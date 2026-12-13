@@ -2,6 +2,7 @@
  * [GC:] EN: Expose authored class names, inheritance and visible definitions to AS3.
  * RU: Предоставить AS3 имена авторских классов, наследование и видимые определения.
  */
+#include "native_library.hpp"
 #include "global_functions.hpp"
 #include "slot_records.hpp"
 #include "payload_events.hpp"
@@ -176,6 +177,11 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
                 return event;
             }
         }
+        const GlobalNative library = library_value_id(context, value);
+        if (library != NoNative)
+        {
+            return library;
+        }
         const GlobalNative record = record_value_id(context, value);
         if (record != NoNative)
         {
@@ -215,6 +221,10 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
  * RU: Вернуть имя id либо null для родителя корневого класса. */
 FVM_Result native_name(GlobalNative id, bool super, FVM_Value &out)
 {
+    if (const char *name = library_class_name(id))
+    {
+        return super ? native_name(library_base(id), false, out) : fvm_value_string(&out, name);
+    }
     if (const char *name = error_class_name(id))
     {
         return super ? native_name(id == NativeEOFError ? NativeIOError :
@@ -370,20 +380,45 @@ FVM_Result ReflectionOperation::call(GlobalNative id, size_t count, const FVM_Va
     {
         return result;
     }
+    result = lookup_definition(script, &script.movie, values[0], false, frame_.available_, frame_.depth_ + 1, out);
+    return result == FVM_NOT_FOUND ?
+        raise_error(context, NativeReferenceError, "Definition is not in this ApplicationDomain", DefinitionMissing) : result;
+}
+
+
+/* [GC:] EN/RU: See reflection.hpp. / См. reflection.hpp. */
+FVM_Result lookup_definition(Script &script, FVM_AVM2Movie *domain, const FVM_Value &text, bool probe,
+                             size_t available, unsigned int depth, FVM_Value &out)
+{
     FVM_Value package, local;
-    split(values[0], package, local);
-    for (size_t i = 0; i < script.movie.classes.size(); ++i)
+    split(text, package, local);
+    if (domain)
     {
-        result = script.work.step();
-        if (result != FVM_OK)
+        for (size_t i = 0; i < domain->classes.size(); ++i)
         {
-            return result;
-        }
-        const Class &klass = script.movie.classes[i];
-        if (klass.public_name && klass.entry < script.movie.visible && same(package, klass.package) && same(local, klass.name))
-        {
+            FVM_Result result = script.work.step();
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            const Class &klass = domain->classes[i];
+            if (!klass.public_name || klass.entry >= domain->visible || !same(package, klass.package) || !same(local, klass.name))
+            {
+                continue;
+            }
+            if (probe)
+            {
+                fvm_value_boolean(&out, 1);
+                return FVM_OK;
+            }
+            FVM_Object *root = script.root;
+            if (domain != &script.movie && private_object(domain->library, "root", root) != FVM_OK)
+            {
+                return FVM_NOT_FOUND;
+            }
+            Script owner(script.context, *domain, klass.entry, root, script.work);
             FVM_Value global;
-            result = script.resolve(klass.entry, frame_.available_, frame_.depth_ + 1, global);
+            result = owner.resolve(klass.entry, available, depth, global);
             if (result != FVM_OK)
             {
                 return result;
@@ -399,12 +434,17 @@ FVM_Result ReflectionOperation::call(GlobalNative id, size_t count, const FVM_Va
     Name name = Name();
     name.public_member = fvm_value_string_size(&package) == 0;
     builtins(local, package_flags(FVM_ABC_PACKAGE_NS, package), name);
-    if (name.native != NoNative && (name.builtin_type || builtin_class_defined(name.native) ||
+    if (name.native == NoNative || !(name.builtin_type || builtin_class_defined(name.native) ||
         global_function(name.native) || name.native == NativeInfinity || name.native == NativeNaN ||
-        name.native == NativeUndefined))
+        name.native == NativeUndefined || library_namespace(name.native)))
     {
-        return script.read_class(name.native, out);
+        return FVM_NOT_FOUND;
     }
-    return raise_error(context, NativeReferenceError, "Definition is not in this ApplicationDomain", DefinitionMissing);
+    if (probe)
+    {
+        fvm_value_boolean(&out, 1);
+        return FVM_OK;
+    }
+    return script.read_class(name.native, out);
 }
 }

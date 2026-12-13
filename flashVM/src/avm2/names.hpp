@@ -194,7 +194,40 @@ enum GlobalNative
     NativeUnescape, /* AS3 unescape utility. */
     NativeEscapeMultiByte, /* AS3 escapeMultiByte utility. */
     NativeUnescapeMultiByte, /* AS3 unescapeMultiByte utility. */
-    NativeIsXMLName /* AS3 isXMLName utility. */
+    NativeIsXMLName, /* AS3 isXMLName utility. */
+    NativeNamespace, /* Namespace. */
+    NativeQName, /* QName. */
+    NativeStackFrame, /* flash.sampler::StackFrame. */
+    NativeSample, /* flash.sampler::Sample. */
+    NativeNewObjectSample, /* flash.sampler::NewObjectSample. */
+    NativeDeleteObjectSample, /* flash.sampler::DeleteObjectSample. */
+    NativeContextMenu, /* flash.ui::ContextMenu. */
+    NativeApplicationDomain, /* flash.system::ApplicationDomain. */
+    NativeSecurityDomain, /* flash.system::SecurityDomain. */
+    NativeLoaderContext, /* flash.system::LoaderContext. */
+    NativeKeyboard, /* flash.ui::Keyboard. */
+    NativeMouse, /* flash.ui::Mouse. */
+    NativeSystem, /* flash.system::System. */
+    NativeCapabilities, /* flash.system::Capabilities. */
+    NativeFSCommand, /* flash.system::FSCommand. */
+    NativeAccessibility, /* flash.accessibility::Accessibility. */
+    NativeClearSamples, /* flash.sampler::clearSamples. */
+    NativeStartSampling, /* flash.sampler::startSampling. */
+    NativePauseSampling, /* flash.sampler::pauseSampling. */
+    NativeStopSampling, /* flash.sampler::stopSampling. */
+    NativeGetSamples, /* flash.sampler::getSamples. */
+    NativeGetSampleCount, /* flash.sampler::getSampleCount. */
+    NativeGetSize, /* flash.sampler::getSize. */
+    NativeGetMemberNames, /* flash.sampler::getMemberNames. */
+    NativeGetInvocationCount, /* flash.sampler::getInvocationCount. */
+    NativeGetGetterInvocationCount, /* flash.sampler::getGetterInvocationCount. */
+    NativeGetSetterInvocationCount, /* flash.sampler::getSetterInvocationCount. */
+    NativeIsGetterSetter, /* flash.sampler::isGetterSetter. */
+    NativeSamplerInvocationCount, /* flash.sampler::_getInvocationCount. */
+    NativeFscommand, /* flash.system::fscommand. */
+    NativeNavigateToURL, /* flash.net::navigateToURL. */
+    NativeAS3Namespace, /* Public AS3 builtin namespace value. */
+    NativeFlashProxyNamespace /* flash.utils.flash_proxy namespace value. */
 };
 
 

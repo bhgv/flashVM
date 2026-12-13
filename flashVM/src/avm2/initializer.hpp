@@ -86,6 +86,7 @@ struct Method
     bool rest;             /* Collect surplus actual arguments in a new local Array. */
     bool jit_attempted;    /* Positive or negative result cached by the movie. */
     bool static_member;    /* The receiver is the declaring class object. */
+    unsigned long invocations; /* Saturating count of sampled entries for this method. */
 };
 
 

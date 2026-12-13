@@ -2,6 +2,7 @@
  * EN: Coerce AVM2 primitives using the shared value layer and 32-bit rules.
  * RU: Преобразовать скаляры AVM2 через общий слой значений и 32-битные правила.
  */
+#include "native_library.hpp"
 #include "types.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
@@ -41,7 +42,7 @@ static bool class_value(FVM_Context *context, const FVM_Value &value)
 void default_value(Type type, FVM_Value &out)
 {
     fvm_value_undefined(&out);
-    if (is_error_type(type))
+    if (is_error_type(type) || library_reference(type))
     {
         out.type = FVM_VALUE_NULL;
         return;
@@ -162,6 +163,10 @@ void default_value(Type type, FVM_Value &out)
 /* EN/RU: See types.hpp. / См. types.hpp. */
 bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type, size_t klass)
 {
+    if (library_reference(type))
+    {
+        return library_instance(movie.owner, value, type);
+    }
     switch (type)
     {
     case AnyType:
@@ -266,6 +271,15 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
 /* EN/RU: See types.hpp. / См. types.hpp. */
 FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool convert_string)
 {
+    if (library_reference(type))
+    {
+        if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
+        {
+            default_value(type, value);
+            return FVM_OK;
+        }
+        return library_instance(context, value, type) ? FVM_OK : FVM_ERROR;
+    }
     if (is_error_type(type))
     {
         if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)

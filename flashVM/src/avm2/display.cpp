@@ -2,6 +2,7 @@
  * EN: Expose selected AS3 display scalars on the existing root clip.
  * RU: Предоставить поддерживаемые свойства AS3 у существующего корневого клипа.
  */
+#include "native_library.hpp"
 #include "host_bindings.hpp"
 #include "simple_button.hpp"
 #include "../standard/movieclip_button.hpp"
@@ -86,6 +87,7 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
         load_name(name, "filters") || load_name(name, "cacheAsBitmap") || load_name(name, "blendMode") ||
         bitmap_display_property(name) || has_text_property(clip, name) ||
         load_name(name, "transform") ||
+        (load_name(name, "contextMenu") && (!clip || display_matches(clip, InteractiveObjectType))) ||
         (load_name(name, "hitArea") && (!clip || display_matches(clip, SpriteType))) ||
         load_name(name, "graphics") || input_property(name) || tab_property(name) || button_state_property(clip, name) ||
         (movieclip && has_timeline_property(name)) ||
@@ -98,6 +100,10 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
 FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
+    if (load_name(name, "contextMenu"))
+    {
+        return read_library_member(context, fvm_movieclip_storage::object(clip), name, out);
+    }
     const unsigned int button_slot = button_state_property(clip, name);
     if (button_slot)
     {
@@ -216,6 +222,10 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
 FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  const FVM_Value &value)
 {
+    if (load_name(name, "contextMenu"))
+    {
+        return write_library_member(context, fvm_movieclip_storage::object(clip), name, value);
+    }
     const unsigned int button_slot = button_state_property(clip, name);
     if (button_slot)
     {

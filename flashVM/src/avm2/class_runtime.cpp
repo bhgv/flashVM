@@ -2,6 +2,7 @@
  * [GC:] EN: Materialize authored AVM2 classes and execute their initializers.
  * RU: Создавать классы AVM2 и выполнять их инициализаторы.
  */
+#include "native_library.hpp"
 #include "global_functions.hpp"
 #include "activation.hpp"
 #include "scalar_classes.hpp"
@@ -60,6 +61,10 @@ FVM_Result Script::read_class(GlobalNative id, FVM_Value &out)
             movie.resource->indexed[id] = out;
         }
         return result;
+    }
+    if (library_namespace(id))
+    {
+        return library_namespace_value(*this, id, out);
     }
     switch (id)
     {

@@ -2,6 +2,9 @@
  * [GC:] EN: Construct and read AS3 Loader, URLRequest, LoaderInfo and event values.
  * RU: Создавать и читать значения AS3 Loader, URLRequest, LoaderInfo и событий.
  */
+#include "native_library.hpp"
+#include "library_values.hpp"
+#include "domain_resource.hpp"
 #include "payload_events.hpp"
 #include "display_options.hpp"
 #include "loader.hpp"
@@ -200,7 +203,7 @@ const char *loader_event_name(LoaderEvent event)
 /* EN/RU: See loader.hpp. / См. loader.hpp. */
 bool builtin_class_defined(GlobalNative id)
 {
-    return id == NativeMath || id == NativeEndian || id == NativeObjectEncoding || id == NativePixelSnapping ||
+    return library_class(id) || id == NativeMath || id == NativeEndian || id == NativeObjectEncoding || id == NativePixelSnapping ||
         id == NativeEventPhase || option_class_name(id) ||
         text_option_class(id) || gradient_option_class(id) || filter_option_class(id) ||
         (id >= NativeEventDispatcher && id <= NativeProgressEvent) || core_class_type(id) != AnyType;
@@ -311,7 +314,18 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
     }
     if (value->resource_kind == FVM_RESOURCE_AVM2_LOADER_INFO)
     {
-        if (load_name(name, "loader"))
+        if (load_name(name, "applicationDomain"))
+        {
+            FVM_Object *content = load_object(value, InfoContent);
+            FVM_Object *child = 0;
+            FVM_Object *domain = content && state(content, child) == FVM_OK ? fvm_avm2_bound_domain(child) : 0;
+            if (domain)
+            {
+                return application_domain(*domain, out);
+            }
+            out = object(0);
+        }
+        else if (load_name(name, "loader"))
         {
             out = load_slot(value, InfoLoader);
         }

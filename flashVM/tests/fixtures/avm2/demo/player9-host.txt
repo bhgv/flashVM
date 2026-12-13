@@ -1,0 +1,15 @@
+namespace|test|urn:flashvm|true
+qname|urn:flashvm|entry|urn:flashvm::entry|*::*
+global-names|true|true
+domain|true|true|true|true|false
+domain-miss|true|true
+loader-context|true|true|true
+context-menu|true|true|true|false|Open|Copy
+keyboard|13|37|126|true|false|false
+system|true|true|true
+capabilities|true|StandAlone|true|false
+host-functions|true
+sampling|true|true|true|true|true
+profiles|true|1|true|1|1|1
+sampler-release|true
+sampler-clear|0

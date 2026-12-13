@@ -2,6 +2,7 @@
  * [GC:] EN: Invoke AVM2 methods and constructors on rooted receivers within their lexical domain.
  * RU: Вызывать методы и конструкторы AVM2 на удерживаемых получателях в их лексическом домене.
  */
+#include "native_library.hpp"
 #include "url_variables.hpp"
 #include "global_functions.hpp"
 #include "slot_records.hpp"
@@ -107,6 +108,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return BitmapOperation(*this).construct(builtin, count, args, out);
         }
+        if (library_class(builtin))
+        {
+            return LibraryOperation(*this).construct(builtin, count, args, out);
+        }
         if (builtin == NativeURLVariables)
         {
             return QueryOperation(*this).construct(count, args, out);
@@ -206,80 +211,6 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         out = fvm_movieclip_storage::object(instance);
     }
     return result;
-}
-
-
-/* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &receiver, size_t count,
-                                  const FVM_Value *args, FVM_Value &out)
-{
-    const GlobalNative builtin = builtin_class_id(script_.context, function);
-    if (builtin == NativeXml || builtin == NativeXmlList)
-    {
-        return XmlOperation(*this).construct(builtin, count, args, false, out);
-    }
-    if (builtin == NativeArray)
-    {
-        return construct_array(count, args, out);
-    }
-    if (builtin == NativeDate)
-    {
-        return date_call(script_.context, out);
-    }
-    if (builtin == NativeByteArray)
-    {
-        return ByteArrayOperation(*this).construct(true, count, args, out);
-    }
-    if (builtin == NativeRegExp)
-    {
-        return RegexOperation(*this).construct(true, count, args, out);
-    }
-    if (builtin == NativeObject)
-    {
-        return construct_object(count, args, out);
-    }
-    if (is_scalar_class(builtin))
-    {
-        return scalar_class_call(builtin, count, args, out);
-    }
-    if (payload_event_class(builtin) || record_class(builtin) || builtin == NativeURLVariables ||
-        builtin == NativeIEventDispatcher)
-    {
-        return cast_native_reference(builtin, count, args, out);
-    }
-    if (is_error_type(error_type(builtin)))
-    {
-        return construct_error(script_.context, builtin, count, args, out);
-    }
-    return function.type == FVM_VALUE_OBJECT ?
-        invoke_function(script_.context, function.object, receiver, count, args, available_, depth_ + 1, script_.work, out) :
-        FVM_ERROR;
-}
-
-
-/* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::call_data(const FVM_Value &owner, const FVM_Value &receiver, const FVM_Value &name,
-                                 size_t count, const FVM_Value *args, FVM_Value &out)
-{
-    if (owner.type == FVM_VALUE_OBJECT && owner.object && name.type == FVM_VALUE_STRING &&
-        (owner.object->resource_kind == FVM_RESOURCE_ARRAY || owner.object->resource_kind == FVM_RESOURCE_OBJECT))
-    {
-        FVM_Value function;
-        const FVM_Result status = read_dynamic(owner.object, name, function);
-        if (status == FVM_OK)
-        {
-            return call_value(function, receiver, count, args, out);
-        }
-        if (status != FVM_NOT_FOUND)
-        {
-            return status;
-        }
-        if (array_receiver(script_.context, owner) && array_member_arity(name) != FVM_AVM2_NO_METHOD)
-        {
-            return visit_array(owner, name, count, args, out);
-        }
-    }
-    return call_native(script_.context, owner, name, static_cast<unsigned int>(count), args, out);
 }
 
 
@@ -413,7 +344,12 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     {
         result = construct_error(script_.context, binding.native, ins.arguments, args, value);
     }
+    else if (native_global && (binding.native == NativeNamespace || binding.native == NativeQName))
+    {
+        result = LibraryOperation(*this).construct(binding.native, ins.arguments, args, value);
+    }
     else if (native_global && (payload_event_class(binding.native) || record_class(binding.native) ||
+        library_reference(library_type(binding.native)) ||
         binding.native == NativeURLVariables || binding.native == NativeIEventDispatcher))
     {
         result = cast_native_reference(binding.native, ins.arguments, args, value);

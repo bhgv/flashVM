@@ -129,7 +129,17 @@ enum Type
     XMLTagType, /* Native XMLTag or null. */
     ContextMenuItemType, /* Native ContextMenuItem or null. */
     URLVariablesType, /* Native URLVariables or null. */
-    EventDispatcherInterfaceType /* Native IEventDispatcher reference or null. */
+    EventDispatcherInterfaceType, /* Native IEventDispatcher reference or null. */
+    NamespaceValueType, /* Native Namespace reference or null. */
+    QNameValueType, /* Native QName reference or null. */
+    StackFrameType, /* Native StackFrame reference or null. */
+    SampleType, /* Native Sample reference or null. */
+    NewObjectSampleType, /* Native NewObjectSample reference or null. */
+    DeleteObjectSampleType, /* Native DeleteObjectSample reference or null. */
+    ContextMenuType, /* Native ContextMenu reference or null. */
+    ApplicationDomainType, /* Native ApplicationDomain reference or null. */
+    SecurityDomainType, /* Native SecurityDomain reference or null. */
+    LoaderContextType /* Native LoaderContext reference or null. */
 };
 
 

@@ -2,6 +2,7 @@
  * [GC:] EN: Convert AVM2 objects through public methods on the active call stack.
  * RU: Преобразовывать объекты AVM2 через публичные методы активного стека вызовов.
  */
+#include "native_library.hpp"
 #include "activation.hpp"
 #include "url_variables.hpp"
 #include "xml_value.hpp"
@@ -69,6 +70,13 @@ FVM_Result Activation::primitive_member(const FVM_Value &receiver, const Instanc
     FVM_Value callable;
     found = member != 0;
     ByteArray *bytes = byte_array(script_.context, receiver);
+    if (library_value_id(script_.context, receiver) != NoNative && core_name(name, "toString") &&
+        library_method_arity(script_.context, receiver, name) != FVM_AVM2_NO_METHOD)
+    {
+        found = true;
+        const FVM_Result status = read_core_property(receiver, name, callable);
+        return status == FVM_OK ? call_value(callable, receiver, 0, 0, out) : status;
+    }
     if (bytes && core_name(name, "toString"))
     {
         found = true;

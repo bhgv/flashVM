@@ -2,6 +2,7 @@
  * [GC:] EN: Validate reachability, run finalizers and unlink collectible storage.
  * RU: Проверка достижимости, финализация и отсоединение памяти.
  */
+#include "../../core/sampler_state.hpp"
 #include "collect.hpp"
 #include "strings.hpp"
 #include "../background/work.hpp"
@@ -235,6 +236,10 @@ static FVM_Result collect(FVM_Context *context, const FVM_GCGraph *graph, FVM_GC
             }
             ++kept;
             continue;
+        }
+        if (context->avm2_sampler)
+        {
+            fvm_sampler_release(*context, *object);
         }
         if (retired)
         {

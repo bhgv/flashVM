@@ -360,9 +360,16 @@ struct FVM_StyxRpcMovies; /* Optional paired byte-channel codec state. */
 struct FVM_StyxLocalChannels; /* Optional standalone channel service. */
 struct FVM_RasterCache; /* Native raster data retained by an owner and its recordings. */
 
+struct FVM_SamplerState;
+struct FVM_SamplerFrame;
+
 struct FVM_Context
 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
 { /* [GC:] Работаем с очередью объектов для итеративного обхода графа. */
+    FVM_SamplerState *avm2_sampler; /* Optional owner-local bounded diagnostics session. */
+    FVM_SamplerFrame *avm2_sample_frame; /* Borrowed frame chain during AVM2 execution. */
+    uint64_t avm2_sample_identity; /* Never reused while this context exists. */
+    bool avm2_use_code_page; /* Player 9 System string-encoding preference. */
     FVM_CrashState crash;                  /* Copied postmortem reports and stack-owned diagnostic links. */
     struct FVM_FsMount *filesystems;       /* Owner-local mounts with no managed GC edges. */
     FVM_ExecutionModeState execution_mode; /* Context-owned native cache, policy and diagnostic counters. */

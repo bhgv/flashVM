@@ -2,6 +2,7 @@
  * File: src/capi/value_c.cpp.
  */
 
+#include "../core/sampler_state.hpp"
 #include "../standard/function_state.hpp"
 #include "variable_refs.hpp"
 #include "flashvm/function.h"
@@ -1025,6 +1026,10 @@ FVM_Result fvm_object_create(FVM_Context *c, FVM_Object **out)
     }
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     *out = o;
+    if (c->avm2_sampler)
+    {
+        fvm_sampler_allocate(*c, *o);
+    }
     /* [GC:] Учитываем выделения для планирования следующего прохода сборки. */
     if (c->gc_allocations != (unsigned long)-1)
     { /* [GC:] Учитываем выделения для планирования следующего прохода сборки. */

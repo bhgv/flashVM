@@ -3,6 +3,7 @@
  * RU: Удерживать токены срока жизни между доменами, не удерживая родительские фильмы.
  */
 #include "loader_scope.hpp"
+#include "library_values.hpp"
 #include "loader_state.hpp"
 #include "domain_resource.hpp"
 #include "initializer.hpp"
@@ -95,7 +96,11 @@ FVM_Result link_load_scope(FVM_Object *clip, FVM_Object *origin)
     {
         result = ensure_scope(domain, parent_token, child_token);
     }
-    return result == FVM_OK && !loader_scope_active(domain) ? FVM_UNSUPPORTED : result;
+    if (result == FVM_OK && !loader_scope_active(domain))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    return result == FVM_OK ? parent_application_domain(*domain, *origin) : result;
 }
 
 

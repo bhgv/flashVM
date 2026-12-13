@@ -27,6 +27,16 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2160 — Player 9 host and sampler APIs / API хоста и профилировщика Player 9
+
+Thirty-three native definitions add namespaces and domain lookup,
+context menus, host input and system bindings, and VM sampling.
+[Acceptance](SWF9_COMPLETION.md#current-series--v02160)
+
+Тридцать три нативных определения добавляют пространства имён, поиск
+в доменах, контекстное меню, системные привязки и профилировщик VM.
+[Приёмка](SWF9_COMPLETION.ru.md#текущая-серия--v02160)
+
 ### v0.2159 — Player 9 records, events and functions / Записи, события и функции Player 9
 
 Thirty-two new native definitions cover configuration records, events,

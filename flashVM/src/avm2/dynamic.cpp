@@ -2,6 +2,7 @@
  * [GC:] EN: Resolve public dynamic keys without exposing fixed slot storage.
  * RU: Разрешать публичные динамические ключи без доступа к фиксированному хранилищу.
  */
+#include "native_library.hpp"
 #include "url_variables.hpp"
 #include "slot_records.hpp"
 #include "payload_events.hpp"
@@ -89,6 +90,13 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         }
         const FVM_Result member = read_core_property(receiver, name, out);
         return member == FVM_NOT_FOUND ? get_native(context, receiver, name, out) : member;
+    }
+    if (library_value_id(context, receiver) != NoNative || library_class(builtin_class_id(context, receiver)))
+    {
+        FVM_Value name = key;
+        const FVM_Result result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
+        return result != FVM_OK ? result : assigned ?
+            write_library_member(context, receiver, name, *assigned) : read_core_property(receiver, name, out);
     }
     if (record_value_id(context, receiver) != NoNative)
     {

@@ -1,0 +1,133 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Call AVM2 values and dynamic data members in their lexical domain.
+ * RU: Вызывать значения AVM2 и члены данных в их лексическом домене.
+ */
+#include "native_library.hpp"
+#include "url_variables.hpp"
+#include "global_functions.hpp"
+#include "slot_records.hpp"
+#include "activation.hpp"
+#include "bitmap.hpp"
+#include "byte_array.hpp"
+#include "date.hpp"
+#include "display_list.hpp"
+#include "events.hpp"
+#include "graphics.hpp"
+#include "matrix.hpp"
+#include "display_transform.hpp"
+#include "activation_slots.hpp"
+#include "bound_method.hpp"
+#include "core_members.hpp"
+#include "host_bindings.hpp"
+#include "filters.hpp"
+#include "font.hpp"
+#include "loader.hpp"
+#include "regexp.hpp"
+#include "scene.hpp"
+#include "simple_button.hpp"
+#include "timeline_scenes.hpp"
+#include "timer.hpp"
+#include "scalar_classes.hpp"
+#include "text_field.hpp"
+#include "xml_value.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../avm1/encoding_constants.h"
+#include "../standard/movieclip_construction.hpp"
+#include "../standard/movieclip_storage.hpp"
+
+namespace fvm_avm2
+{
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &receiver, size_t count,
+                                  const FVM_Value *args, FVM_Value &out)
+{
+    const GlobalNative builtin = builtin_class_id(script_.context, function);
+    if (builtin == NativeXml || builtin == NativeXmlList)
+    {
+        return XmlOperation(*this).construct(builtin, count, args, false, out);
+    }
+    if (builtin == NativeArray)
+    {
+        return construct_array(count, args, out);
+    }
+    if (builtin == NativeDate)
+    {
+        return date_call(script_.context, out);
+    }
+    if (builtin == NativeByteArray)
+    {
+        return ByteArrayOperation(*this).construct(true, count, args, out);
+    }
+    if (builtin == NativeRegExp)
+    {
+        return RegexOperation(*this).construct(true, count, args, out);
+    }
+    if (builtin == NativeObject)
+    {
+        return construct_object(count, args, out);
+    }
+    if (is_scalar_class(builtin))
+    {
+        return scalar_class_call(builtin, count, args, out);
+    }
+    if (builtin == NativeNamespace || builtin == NativeQName)
+    {
+        return LibraryOperation(*this).construct(builtin, count, args, out);
+    }
+    if (payload_event_class(builtin) || record_class(builtin) || library_reference(library_type(builtin)) || builtin == NativeURLVariables ||
+        builtin == NativeIEventDispatcher)
+    {
+        return cast_native_reference(builtin, count, args, out);
+    }
+    if (is_error_type(error_type(builtin)))
+    {
+        return construct_error(script_.context, builtin, count, args, out);
+    }
+    return function.type == FVM_VALUE_OBJECT ?
+        invoke_function(script_.context, function.object, receiver, count, args, available_, depth_ + 1, script_.work, out) :
+        FVM_ERROR;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::call_data(const FVM_Value &owner, const FVM_Value &receiver, const FVM_Value &name,
+                                 size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    if (owner.type == FVM_VALUE_OBJECT && owner.object && name.type == FVM_VALUE_STRING &&
+        (owner.object->resource_kind == FVM_RESOURCE_ARRAY || owner.object->resource_kind == FVM_RESOURCE_OBJECT))
+    {
+        FVM_Value function;
+        const FVM_Result status = read_dynamic(owner.object, name, function);
+        if (status == FVM_OK)
+        {
+            return call_value(function, receiver, count, args, out);
+        }
+        if (status != FVM_NOT_FOUND)
+        {
+            return status;
+        }
+        if (array_receiver(script_.context, owner) && array_member_arity(name) != FVM_AVM2_NO_METHOD)
+        {
+            return visit_array(owner, name, count, args, out);
+        }
+    }
+    return call_native(script_.context, owner, name, static_cast<unsigned int>(count), args, out);
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::invoke_core(Script &script, const FVM_Value &receiver, const FVM_Value &key, bool array_prototype,
+                                   size_t count, const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out)
+{
+    if (depth >= FVM_AVM1_MAX_SCRIPT_DEPTH)
+    {
+        return FVM_ERROR;
+    }
+    Method intrinsic = Method();
+    intrinsic.lexical_class = FVM_AVM2_NO_CLASS;
+    Activation frame(script, intrinsic, 0, 0, available, depth);
+    return array_prototype ? frame.visit_array(receiver, key, count, args, out) :
+        frame.call_core_member(receiver, key, count, args, out);
+}
+}

@@ -9,6 +9,10 @@
 namespace fvm_avm2
 {
 
+/* EN: Identify a verified bound script function in movie or report absence.
+ * RU: Определить привязанную функцию movie либо вернуть признак отсутствия. */
+size_t sampled_method(const FVM_AVM2Movie &movie, const FVM_Value &value);
+
 
 /* [GC:] EN: Bind index in script's movie to receiver and return a traced method value.
  * RU: Связать метод index фильма script с receiver и вернуть управляемое значение. */

@@ -126,6 +126,20 @@ class CallbackEntry
 
 
 /* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
+size_t sampled_method(const FVM_AVM2Movie &movie, const FVM_Value &value)
+{
+    if (value.type != FVM_VALUE_OBJECT || !value.object || value.object->owner != movie.owner ||
+        value.object->resource_kind != FVM_RESOURCE_AVM2_FUNCTION || load_object(value.object, MethodDomain) != movie.resource)
+    {
+        return FVM_AVM2_NO_METHOD;
+    }
+    const FVM_Value method = load_slot(value.object, MethodIndex);
+    return method.type == FVM_VALUE_NUMBER && method.number < movie.methods.size() ?
+        static_cast<size_t>(method.number) : FVM_AVM2_NO_METHOD;
+}
+
+
+/* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
 FVM_Result bind_method(Script &script, size_t index, const FVM_Value &receiver, FVM_Value &out)
 {
     if (!callable(script.movie, index, receiver))

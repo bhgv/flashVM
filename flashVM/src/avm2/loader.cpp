@@ -8,6 +8,7 @@
 #include "input_events.hpp"
 #include "input_target.hpp"
 #include "loader_scope.hpp"
+#include "library_values.hpp"
 #include "loader_state.hpp"
 #include "activation.hpp"
 #include "byte_array.hpp"
@@ -370,6 +371,20 @@ FVM_Result run(FVM_Object *job, FVM_ExecutionWorkScope &work)
 }
 
 
+/* EN: Check whether the context selects the host's default local Loader domain.
+ * RU: Проверить, выбирает ли контекст стандартный локальный домен Loader. */
+static bool default_load_context(FVM_Context *context, const FVM_Value &value)
+{
+    if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
+    {
+        return true;
+    }
+    return library_value_id(context, value) == NativeLoaderContext &&
+        !load_slot(value.object, LibraryFirst).boolean && !load_object(value.object, LibrarySecond) &&
+        !load_object(value.object, LibraryThird);
+}
+
+
 /* EN/RU: See loader.hpp. / См. loader.hpp. */
 FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Value &name, size_t count,
                        const FVM_Value *args, FVM_Value &out)
@@ -387,7 +402,7 @@ FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Valu
     if (load_name(name, "load"))
     {
         if (!count || count > 2 || !loader_instance(script.context, URLRequestType, args[0]) ||
-            (count == 2 && args[1].type != FVM_VALUE_NULL))
+            (count == 2 && !default_load_context(script.context, args[1])))
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -405,7 +420,7 @@ FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Valu
     }
     if (load_name(name, "loadBytes"))
     {
-        return count && count <= 2 && (count == 1 || args[1].type == FVM_VALUE_NULL) ?
+        return count && count <= 2 && (count == 1 || default_load_context(script.context, args[1])) ?
             enqueue_bytes(script, info, args[0]) : FVM_INVALID_ARGUMENT;
     }
     if (load_name(name, "close"))

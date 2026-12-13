@@ -32,7 +32,8 @@ enum PackageFlag
     AccessibilityPackage = 32768U, /* flash.accessibility. */
     MediaPackage = 65536U, /* flash.media. */
     PrintingPackage = 131072U, /* flash.printing. */
-    DispatcherInterface = 262144U /* flash.events:IEventDispatcher. */
+    DispatcherInterface = 262144U, /* flash.events:IEventDispatcher. */
+    SamplerPackage = 524288U /* flash.sampler. */
 };
 
 

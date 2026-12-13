@@ -446,6 +446,10 @@ Player9Library-*.swf checks records, typed events, IEventDispatcher,
 URLVariables, URI codecs and reflected functions. Repeat the same
 command with Player9Library and its [expected trace](demo/player9-library.txt).
 
+[Player9HostMovie.as](demo/Player9HostMovie.as) checks names and domains,
+context menus, keyboard and mouse operations, and sampler accounting.
+Repeat that command with Player9Host and its [expected trace](demo/player9-host.txt).
+
 ## Building the timeline tests
 
 The same `build-graphics.sh` compiles two Flex optimization settings into

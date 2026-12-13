@@ -452,6 +452,10 @@ URLVariables, URI-кодеки и функции, полученные чере�
 Повторите ту же команду с Player9Library и
 [ожидаемой трассой](demo/player9-library.txt).
 
+[Player9HostMovie.as](demo/Player9HostMovie.as) проверяет имена и домены,
+контекстное меню, клавиатуру, мышь и учёт объектов профилировщика.
+Повторите команду с Player9Host и [его трассой](demo/player9-host.txt).
+
 ## Сборка тестов таймлайна
 
 Тот же `build-graphics.sh` собирает `Timeline-true.swf` и `Timeline-false.swf`

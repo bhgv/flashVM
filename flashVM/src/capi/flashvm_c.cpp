@@ -1,6 +1,7 @@
 /* FlashVM: C embedding API: flashvm.
  * File: src/capi/flashvm_c.cpp.
  */
+#include "../core/sampler_state.hpp"
 #include "../standard/async_tasks.hpp" /* Reap detached script workers at teardown. */
 #include "../standard/timers.hpp" /* Context-owned timer initialization and teardown. */
 
@@ -247,6 +248,10 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->clip_input_dispatching = false;
     context->mouse_dispatching = false;
     context->cursor_visible = true;
+    context->avm2_sampler = 0;
+    context->avm2_sample_frame = 0;
+    context->avm2_sample_identity = 0;
+    context->avm2_use_code_page = false;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     context->script_depth = 0;
     /* [GC:] A new context has no active script caller identity. */
@@ -373,6 +378,7 @@ void fvm_context_destroy(FVM_Context *context)
     fvm_linked_sound_clear(context);
     fvm_avm2::reset_loader(context);
     context->destroying = true;
+    fvm_sampler_stop(*context);
     /* [GC:] Cancel its copied result and native wake before tearing down the heap. */
     fvm_gc_background_cancel(context);
     fvm_audio_context_cleanup(context); /* Host userdata remains borrowed through final output stopping. */

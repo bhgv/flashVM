@@ -2,6 +2,7 @@
  * EN: Resolve AVM2 intrinsic namespaces and read scalar constants.
  * RU: Разрешать пространства встроенных операций AVM2 и читать константы.
  */
+#include "native_library.hpp"
 #include "url_variables.hpp"
 #include "global_functions.hpp"
 #include "slot_records.hpp"
@@ -122,7 +123,8 @@ static FVM_Result read_event_phase(const FVM_Value &key, FVM_Value &out)
 bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
 {
     const GlobalNative id = builtin_class_id(context, receiver);
-    return id == NativeFont || record_value_id(context, receiver) != NoNative || url_variables(context, receiver) ||
+    return id == NativeFont || library_class(id) || library_value_id(context, receiver) != NoNative ||
+        record_value_id(context, receiver) != NoNative || url_variables(context, receiver) ||
         receiver.type == FVM_VALUE_STRING || regex_pattern(context, receiver) ||
         byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||
         matrix_value(context, receiver) || graphics_owner(context, receiver) || timer_value(context, receiver) ||
@@ -159,6 +161,11 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
 FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out)
 {
+    const FVM_Result library = read_library_member(context, receiver, key, out);
+    if (library != FVM_NOT_FOUND)
+    {
+        return library;
+    }
     if (loader_instance(context, FontType, receiver))
     {
         return read_font(*receiver.object, key, out);
@@ -313,6 +320,10 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return call_native(script_.context, receiver, key, static_cast<unsigned int>(count), args, out);
     }
+    if (library_method_arity(script_.context, receiver, key) != FVM_AVM2_NO_METHOD)
+    {
+        return LibraryOperation(*this).call(receiver, key, count, args, out);
+    }
     if (url_variables(script_.context, receiver) && url_variables_arity(key) != FVM_AVM2_NO_METHOD)
     {
         return QueryOperation(*this).call(*receiver.object, url_variables_arity(key), count, args, out);
@@ -410,7 +421,11 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
 FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out,
                                          bool as3_namespace)
 {
-    const FVM_Result read = read_core_member(script_.context, receiver, key, out);
+    FVM_Result read = LibraryOperation(*this).contextual(receiver, key, out);
+    if (read == FVM_NOT_FOUND)
+    {
+        read = read_core_member(script_.context, receiver, key, out);
+    }
     if (read != FVM_NOT_FOUND)
     {
         return read;
@@ -421,6 +436,11 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         return extension;
     }
     const GlobalNative id = builtin_class_id(script_.context, receiver);
+    const size_t library = library_method_arity(script_.context, receiver, key);
+    if (library != FVM_AVM2_NO_METHOD)
+    {
+        return bind_core_method(script_, receiver, key, library, out);
+    }
     const bool array = array_receiver(script_.context, receiver);
     const Type bitmap = bitmap_value_type(script_.context, receiver);
     const size_t arity = array ? array_member_arity(key) :
@@ -466,18 +486,4 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
 }
 
 
-/* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::invoke_core(Script &script, const FVM_Value &receiver, const FVM_Value &key, bool array_prototype,
-                                   size_t count, const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out)
-{
-    if (depth >= FVM_AVM1_MAX_SCRIPT_DEPTH)
-    {
-        return FVM_ERROR;
-    }
-    Method intrinsic = Method();
-    intrinsic.lexical_class = FVM_AVM2_NO_CLASS;
-    Activation frame(script, intrinsic, 0, 0, available, depth);
-    return array_prototype ? frame.visit_array(receiver, key, count, args, out) :
-        frame.call_core_member(receiver, key, count, args, out);
-}
 }

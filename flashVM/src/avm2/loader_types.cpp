@@ -2,6 +2,7 @@
  * EN: Match owner-local AVM2 values against native Loader, display and event types.
  * RU: Сопоставлять значения своего контекста AVM2 с типами Loader, сцены и событий.
  */
+#include "native_library.hpp"
 #include "bitmap.hpp"
 #include "display_transform.hpp"
 #include "graphics.hpp"
@@ -26,6 +27,10 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     }
     FVM_Object *object = value.object;
     const int kind = object->resource_kind;
+    if (library_reference(type))
+    {
+        return library_instance(context, value, type);
+    }
     switch (type)
     {
     case FunctionType:
@@ -90,6 +95,7 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     case EventDispatcherInterfaceType:
         return kind == FVM_RESOURCE_AVM2_EVENT_DISPATCHER || kind == FVM_RESOURCE_AVM2_LOADER_INFO ||
             kind == FVM_RESOURCE_AVM2_TIMER || record_value_id(context, value) == NativeContextMenuItem ||
+            library_value_id(context, value) == NativeContextMenu ||
             loader_instance(context, DisplayObjectType, value);
     case GraphicsType:
         return graphics_owner(context, value) != 0;

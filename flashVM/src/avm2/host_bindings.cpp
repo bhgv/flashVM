@@ -2,6 +2,7 @@
  * EN: Dispatch approved AS3 names to the existing Channel, Mutex, Table and trace implementations.
  * RU: Направлять поддерживаемые имена AS3 в существующие реализации Channel, Mutex, Table и trace.
  */
+#include "native_library.hpp"
 #include "slot_records.hpp"
 #include "host_bindings.hpp"
 #include "activation.hpp"
@@ -357,6 +358,11 @@ FVM_Result set_native(FVM_Context *context, const FVM_Value &receiver, const FVM
     if (receiver.object && receiver.object->resource_kind == FVM_RESOURCE_TEXT_FORMAT && text_format_property(name))
     {
         return fvm_object_set_bytes(context, receiver.object, name.string, fvm_value_string_size(&name), &value);
+    }
+    const FVM_Result library = write_library_member(context, receiver, name, value);
+    if (library != FVM_NOT_FOUND)
+    {
+        return library;
     }
     const FVM_Result record = write_record(context, receiver, name, value);
     if (record != FVM_NOT_FOUND)

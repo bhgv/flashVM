@@ -10,6 +10,8 @@ package demo
     import flash.events.Event;
     import flash.events.IOErrorEvent;
     import flash.events.ProgressEvent;
+    import flash.system.ApplicationDomain;
+    import flash.system.LoaderContext;
     import flash.utils.ByteArray;
 
     public class LoaderBytesMovie extends Sprite
@@ -63,7 +65,7 @@ package demo
         {
             var buffer:ByteArray = bytes(hex);
             length = buffer.length;
-            loader.loadBytes(buffer, null);
+            loader.loadBytes(buffer, new LoaderContext());
             var cursor:Boolean = buffer.position == length;
             buffer.length = 1;
             buffer[0] = 0;
@@ -92,7 +94,9 @@ package demo
             }
             else
             {
-                good = good && loader.contentLoaderInfo.contentType == "application/x-shockwave-flash";
+                var domain:ApplicationDomain = loader.contentLoaderInfo.applicationDomain;
+                good = good && loader.contentLoaderInfo.contentType == "application/x-shockwave-flash" &&
+                    domain !== null && domain.parentDomain === ApplicationDomain.currentDomain;
             }
             trace(phase + "|init|" + good);
         }

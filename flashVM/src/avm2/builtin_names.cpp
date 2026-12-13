@@ -2,6 +2,7 @@
  * EN: Resolve exact builtin class names from ABC namespaces.
  * RU: Разрешать точные имена встроенных классов из пространств ABC.
  */
+#include "native_library.hpp"
 #include "uri_utilities.hpp"
 #include "display_options.hpp"
 #include "builtin_names.hpp"
@@ -112,6 +113,10 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
         if (matches(uri, "flash.printing", sizeof("flash.printing") - 1))
         {
             return PrintingPackage;
+        }
+        if (matches(uri, "flash.sampler", sizeof("flash.sampler") - 1))
+        {
+            return SamplerPackage;
         }
     }
     return 0;
@@ -305,6 +310,10 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
     if (option != NoNative)
     {
         out.native = option;
+        return;
+    }
+    if (library_name(text, packages, out))
+    {
         return;
     }
     const GlobalNative uri = uri_utility(text, packages);
