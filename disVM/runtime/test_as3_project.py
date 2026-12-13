@@ -29,11 +29,17 @@ def labeled_frame(source, output):
 # empty output directory. Return only after verifying the exported images/map.
 # RU: Собрать исходники во временном каталоге либо в пустом каталоге владельца.
 # Завершиться после проверки экспортированных образов и карты.
-def check(runtime, sources, mode, directory):
+def check(runtime, sources, mode, directory, swc=None, cell_library=None):
     names = ("Main.as3", "Quote.as3", "UnitPrice.as3")
     paths = ("/project/Main.as3", "/project/shop/Quote.as3", "/project/measures/UnitPrice.as3")
     for name in (*names, "Document.as3", "FrameArrival.as3", "StatefulDocument.as3", "StatefulDocument.swlp"):
         shutil.copyfile(sources / name, directory / name)
+    if swc is not None:
+        shutil.copyfile(swc, directory / "StatefulLibrary.swc")
+        shutil.copyfile(sources / "swc/SwcQuote.as3", directory / "SwcQuote.as3")
+    if cell_library is not None:
+        shutil.copyfile(cell_library, directory / "StaticCell.swc")
+        shutil.copyfile(sources / "swc/NativeCells.as3", directory / "NativeCells.as3")
     manifest = directory / "Project-debug.sources"
     command = [str(runtime), "--native-spawn", mode, str(runtime.parent / "as3-project.dis")]
     result = subprocess.run(command, cwd=directory, text=True, capture_output=True, timeout=60,
@@ -57,6 +63,22 @@ def check(runtime, sources, mode, directory):
         if (directory / image).read_bytes()[:4] != b"CWS\x09":
             raise RuntimeError("native build did not emit a complete SWF 9")
     labeled_frame(directory / "Document.swf", directory / "Document-labeled.swf")
+    if swc is not None:
+        if "PASS native AS3 SWC project" not in result.stdout:
+            raise RuntimeError("SWC worker acceptance did not run")
+        mapping = (directory / "Library-debug.sources").read_text(encoding="ascii").splitlines()
+        if len(mapping) != 3 or mapping[0] != "ABC1":
+            raise RuntimeError("SWC bytes or extra sources entered the editor's source index")
+        source, body = mapping[1].split()
+        if not bytes.fromhex(source).endswith(b"/StatefulLibrary.as3") or \
+                bytes.fromhex(body) != (sources / "StatefulDocument.as3").read_bytes() or \
+                mapping[2] != paths[1].encode().hex() + " " + (sources / "swc/SwcQuote.as3").read_bytes().hex():
+            raise RuntimeError("SWC project lost an authored source snapshot")
+        for image in ("Library.swf", "Library-debug.swf", "Library-labeled.swf"):
+            if (directory / image).read_bytes()[:4] != b"CWS\x09":
+                raise RuntimeError("SWC project did not emit SWF 9")
+    if cell_library is not None and (directory / "Cells.swf").read_bytes()[:4] != b"CWS\x09":
+        raise RuntimeError("SWC live-cell project did not emit SWF 9")
     print(result.stdout.strip())
 
 
@@ -65,10 +87,12 @@ def check(runtime, sources, mode, directory):
 def main():
     runtime, sources = (Path(arg).resolve() for arg in sys.argv[1:3])
     mode = sys.argv[3]
-    if len(sys.argv) == 5:
+    if len(sys.argv) >= 5:
         directory = Path(sys.argv[4]).resolve()
         directory.mkdir()
-        check(runtime, sources, mode, directory)
+        swc = Path(sys.argv[5]).resolve() if len(sys.argv) >= 6 else None
+        cells = Path(sys.argv[6]).resolve() if len(sys.argv) == 7 else None
+        check(runtime, sources, mode, directory, swc, cells)
     else:
         with tempfile.TemporaryDirectory(prefix="native-as3-project-") as work:
             check(runtime, sources, mode, Path(work))

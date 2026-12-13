@@ -20,6 +20,12 @@ lease after channel close.
 
 ## Build and run
 
+Run `./build-static-cell.sh OUTPUT_DIR --swc` to build the same
+live-cell exchange as an importable library. [startCells](bridge/startCells.as)
+starts the class from a native entry. The [SWC project test](../../../../../../flashVM/tests/fixtures/avm2/README.md#flex-library-with-a-native-as3-project)
+links it into `Cells.swf`. Pass that movie to `avm2_cells.py` with
+`--interface-movie` and `--cancel` to exercise the paired exchange.
+
 Use Apache Flex 4.16.1 in `FLEX_HOME` and the Flash Player 9
 `playerglobal.swc` in `$PLAYERGLOBAL_HOME/9.0`. Run from this directory.
 [Channel](stubs/flashvm/Channel.as) and [Ref](stubs/flashvm/Ref.as) supply

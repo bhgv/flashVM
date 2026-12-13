@@ -18,6 +18,12 @@ Limbo проверяет конфликт ревизии и читает ссы�
 
 ## Сборка и запуск
 
+Команда `./build-static-cell.sh КАТАЛОГ --swc` собирает тот же
+обмен живыми ячейками в библиотеку. [startCells](bridge/startCells.as)
+запускает класс из нативного входа. [Тест проекта SWC](../../../../../../flashVM/tests/fixtures/avm2/README.ru.md#библиотека-flex-в-нативном-проекте-as3)
+связывает его в `Cells.swf`. Для парного обмена передайте этот фильм
+`avm2_cells.py` с ключами `--interface-movie` и `--cancel`.
+
 Используйте Apache Flex 4.16.1 в `FLEX_HOME` и `playerglobal.swc` для
 Flash Player 9 в `$PLAYERGLOBAL_HOME/9.0`. Запускайте команды из этого
 каталога. [Channel](stubs/flashvm/Channel.as) и [Ref](stubs/flashvm/Ref.as)

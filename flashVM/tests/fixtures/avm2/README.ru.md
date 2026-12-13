@@ -2,6 +2,33 @@
 
 [English](README.md) · [Профиль исполнения ABC](../../../doc/SWF_DOCUMENT_METADATA.md#контейнер-abc)
 
+## Библиотека Flex в нативном проекте AS3
+
+С настройками SDK Player 9 из примера ниже запустите
+`./build-swc-project.sh КАТАЛОГ`. Скрипт собирает SWC из
+[unitPrice](project/swc/measures/unitPrice.as), отдельного статического
+[класса](project/swc/measures/ForeignRate.as) и
+[deliveryFee](project/swc/measures/deliveryFee.as).
+[SwcQuote](project/swc/SwcQuote.as3) вызывает библиотеку из нативного AS3
+с явными аргументами, значениями по умолчанию и массивом rest.
+
+[Тест Dis](../../../../disVM/runtime/test_as3_project.py) принимает runtime,
+каталог `project` рядом с этим README, ключ режима, новый каталог вывода
+и собранный `StatefulLibrary.swc`. Он проверяет соседний архив, явно
+переданный снимок, диагностику импортов и выпускает фильмы SWF 9 с индексом
+исходников. [Тест воспроизведения](../../avm2_native_document.cpp) проверяет
+`Library.swf`, `Library-debug.swf` и `Library-labeled.swf` в обоих режимах.
+[Отладчик](../../avm2_source_debug.cpp) принимает `--swc` с отладочным фильмом
+и индексом. Проверяются именованные сцены, пиксели после сборки мусора,
+инициализатор Flex и шаг внутрь его функции пакета.
+
+Необязательный последний аргумент передаёт `StaticCell.swc` для
+[парной проверки живых ячеек](../../../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.ru.md).
+Тест собирает [NativeCells](project/swc/NativeCells.as3) в `Cells.swf` для
+того же обмена по сокету и TCP. Артефакты остаются в каталоге вывода.
+
+## Класс документа и домены
+
 Эти SWF 9 собраны Apache Flex 4.16.1. [Main.as](demo/Main.as) выводит сообщение
 из статического инициализатора, затем записывает `x` нативного корня и
 читает координату и номер кадра из конструктора. [Fails.as](demo/Fails.as)

@@ -158,11 +158,20 @@ the same directory. The plan supplies frames, scene names, labels and display-li
 placements. An error in the plan names its editor. A build without a matching plan
 creates one frame.
 
+For a Flex code library, place `Main.swc` beside `Main.as3`. Build and Debug
+read the sibling through the current Dis namespace. Native callers can pass
+named `.swc` snapshots to [compileproject](compileproject.md). Imports can call
+public functions with `Number` parameters and result, including defaults and rest arrays.
+The linked ABC can use its own classes and static initialization. Archive
+errors name the SWC. Import and arity errors retain the authored source position.
+[SWC profile and fixture](../flashVM/tests/fixtures/avm2/README.md#flex-library-with-a-native-as3-project)
+
 Debug uses the same sources and embeds `debugfile` and `debugline`. The
 preview holds their exact text for the session, with source breakpoints and
-stepping from the constructor into an instance method and imported functions.
-Other member types, authored inheritance, unopened dependencies and SWC input
-remain open work.
+stepping from the constructor into instance methods and imported functions.
+SWC methods retain their original ABC debug positions when the library includes
+them. The source index holds the compiled editor snapshots. Other member types,
+authored inheritance, unopened AS3 dependencies and SWC assets remain open.
 
 [Document source](../flashVM/tests/fixtures/avm2/project/StatefulDocument.as3) · [Timeline](../flashVM/tests/fixtures/avm2/project/StatefulDocument.swlp) · [Native call](compileproject.md) · [C99 service](../disVM/compiler/dvm_compile_as3_project.md)
 

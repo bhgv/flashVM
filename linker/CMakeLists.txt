@@ -1,6 +1,6 @@
 # Autonomous C99 linker: no compiler, Coco/R or VM dependency.
 cmake_minimum_required(VERSION 3.10)
-project(swf_linker VERSION 0.3.21 LANGUAGES C)
+project(swf_linker VERSION 0.3.22 LANGUAGES C)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
@@ -14,9 +14,18 @@ if(NOT TARGET fvm_zlib)
   endif()
   add_subdirectory("${SWL_ZLIB_ROOT}" zlib EXCLUDE_FROM_ALL)
 endif()
+# Use the archive reader shipped with the pinned zlib SDK.
+get_target_property(swl_zlib_headers fvm_zlib INTERFACE_INCLUDE_DIRECTORIES)
+set(swl_minizip "${swl_zlib_headers}/contrib/minizip")
+add_library(swl_minizip_objects OBJECT "${swl_minizip}/unzip.c" "${swl_minizip}/ioapi.c")
+target_include_directories(swl_minizip_objects PRIVATE "${swl_zlib_headers}")
+target_compile_definitions(swl_minizip_objects PRIVATE HAS_STDINT_H USE_FILE32API)
+set_target_properties(swl_minizip_objects PROPERTIES POSITION_INDEPENDENT_CODE ON)
 add_library(swl_core src/linker.c src/abc_movie.c src/archive.c src/assets.c src/inspect.c src/svg_rect.c
+    src/swc.c src/swc_abc.c $<TARGET_OBJECTS:swl_minizip_objects>
     src/scene.c src/scene_debug.c src/scene_input.c src/scene_bits.c src/scene_shape.c src/scene_records.c)
 target_include_directories(swl_core PUBLIC include)
+target_include_directories(swl_core PRIVATE "${swl_minizip}")
 target_link_libraries(swl_core PUBLIC fvm_zlib)
 if(UNIX)
   target_link_libraries(swl_core PUBLIC m)

@@ -2,10 +2,12 @@
 # EN: Compile a workspace snapshot and admit its exact revision.
 # RU: Компиляция снимка документа и публикация по его точной ревизии.
 implement Idecompiler;
+include "sys.m";
 include "idecore.m";
 include "ideworkspace.m";
 include "fircompiler.m";
 include "idecompiler.m";
+include "idefileops.m";
 
 
 # EN: Send a copied request to the borrowed workspace endpoint and consume its reply.
@@ -17,6 +19,54 @@ call(owner: chan of Ideworkspace->Request, request: Ideworkspace->Request): Idew
     request.reply = chan of Ideworkspace->Reply;
     owner <-= request;
     return <-request.reply;
+}
+
+
+# EN: Capture an optional sibling SWC through the worker's namespace.
+# A caller-supplied snapshot for the same path takes priority.
+# RU: Прочитать соседний SWC в пространстве имён рабочего потока.
+# Переданный вызывающим снимок того же пути имеет приоритет.
+library(path: string, inputs: array of (string, array of byte)): (array of (string, array of byte), string)
+{
+    if (len path <= 4 || path[len path - 4:] != ".as3") {
+        return (inputs, "");
+    }
+    sibling := path[:len path - 4] + ".swc";
+    logical := sibling;
+    if (logical[0] != '/') {
+        logical = "/" + logical;
+    }
+    for (i := 0; i < len inputs; ++i) {
+        (name, nil) := inputs[i];
+        if (name == logical) {
+            return (inputs, "");
+        }
+    }
+    sys := load Sys Sys->PATH;
+    if (sys == nil) {
+        return (inputs, "");
+    }
+    (status, entry) := sys->stat(sibling);
+    if (status != 0) {
+        return (inputs, "");
+    }
+    if (entry.length > big Idefileops->MaxBytes) {
+        return (nil, "SWC exceeds 4 MiB: " + sibling);
+    }
+    files := load Idefileops Idefileops->PATH;
+    if (files == nil) {
+        return (nil, "SWC reader unavailable: " + sibling);
+    }
+    (readstatus, data) := files->readbytes(sys, sibling, Idefileops->MaxBytes);
+    if (readstatus != Idefileops->Ok) {
+        return (nil, "Cannot read SWC: " + sibling);
+    }
+    combined := array[len inputs + 1] of (string, array of byte);
+    if (len inputs) {
+        combined[:] = inputs;
+    }
+    combined[len inputs] = (logical, data);
+    return (combined, "");
 }
 
 
@@ -72,10 +122,16 @@ serve(workspace: Ideworkspace, native: Fircompiler,
         file, note: string;
         if (request.language == Fircompiler->AS3 &&
             (request.target == Fircompiler->Swf9 || request.target == Fircompiler->DebugSwf)) {
-            (response.compiler, artifact, debug, response.diagnostic, response.kind,
-             response.line, response.offset, response.length, file, note) =
-                native->compileproject(request.optimize, request.target == Fircompiler->DebugSwf,
-                    array of byte snapshot.text, request.path, request.includes);
+            (inputs, problem) := library(request.path, request.includes);
+            if (problem == "") {
+                (response.compiler, artifact, debug, response.diagnostic, response.kind,
+                 response.line, response.offset, response.length, file, note) =
+                    native->compileproject(request.optimize, request.target == Fircompiler->DebugSwf,
+                        array of byte snapshot.text, request.path, inputs);
+            } else {
+                response.compiler = Fircompiler->Source;
+                response.diagnostic = problem;
+            }
         } else if (request.includes != nil && request.language == Fircompiler->Limbo && request.target == Fircompiler->Dis) {
             (response.compiler, artifact, debug, response.diagnostic, response.kind,
              response.line, response.offset, response.length, file, note) =

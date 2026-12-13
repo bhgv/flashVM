@@ -17,6 +17,13 @@ entry supplies the SWF 9 timeline. The debug index contains the executable
 source snapshots. A malformed scene plan reports that plan's logical path.
 [SWLP1 and ABC](../linker/swl_link_abc_scene.md)
 
+Named `.swc` snapshots can contain code libraries built for Player 9. Pass
+an archive up to 4 MiB as one tuple in `files`. The compiler checks imports
+of `Number` package functions against required, optional and rest parameters
+and links their lazy blocks.
+The aggregate budget for named input snapshots is 8 MiB.
+[SWC reader](../linker/swl_read_swc.md)
+
 The returned tuple uses the same stage, artifact, debug, diagnostic
 and source coordinates as `compile`. A successful debug result carries
 the frozen source index. On failure both byte arrays are nil, and an

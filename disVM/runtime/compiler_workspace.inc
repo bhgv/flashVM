@@ -43,8 +43,18 @@ static int copy_editor_buffer(const EditorSource *edit, DVM_Namespace *group, Dv
     DVM_NamespacePlan plan;
     size_t length = text == H ? 0 : text->len;
     const char *extension = name ? strrchr(name, '.') : NULL;
-    const size_t limit = group ? LIMBO_WORKSPACE_FILE :
-        (extension && !strcmp(extension, ".swlp") ? DVM_SCENE_PLAN_LIMIT : DVM_COMPILER_MAX_SOURCE);
+    size_t limit = group ? LIMBO_WORKSPACE_FILE : DVM_COMPILER_MAX_SOURCE;
+    if (!group && extension)
+    {
+        if (!strcmp(extension, ".swlp"))
+        {
+            limit = DVM_SCENE_PLAN_LIMIT;
+        }
+        else if (!strcmp(extension, ".swc"))
+        {
+            limit = DVM_AS3_SWC_LIMIT;
+        }
+    }
     if (!name || name[0] != '/' || !name[1] || strlen(name) >= DVM_NS_PATH_LIMIT ||
         strpbrk(name, "\r\n") || length > limit || length > EDITOR_SOURCE_BYTES - *combined)
     {

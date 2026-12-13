@@ -58,9 +58,9 @@ Fircompiler: module
     compileworkspace: fn(optimize: int, source: array of byte, path: string, files: array of (string, array of byte)):
         (int, array of byte, array of byte, string, int, int, int, int, string, string);
 
-    # EN: Link an AS3 script or document snapshot with the named source buffers of its project.
+    # EN: Link an AS3 script or document with named source and SWC snapshots.
     # Return the same tuple as compile. Debug embeds ABC source locations.
-    # RU: Связать скрипт запуска или класс документа AS3 с именованными буферами проекта.
+    # RU: Связать скрипт запуска или класс документа AS3 со снимками исходников и SWC.
     # Вернуть кортеж compile. Debug встраивает позиции исходников ABC.
     compileproject: fn(optimize, debug: int, source: array of byte, path: string, files: array of (string, array of byte)):
         (int, array of byte, array of byte, string, int, int, int, int, string, string);

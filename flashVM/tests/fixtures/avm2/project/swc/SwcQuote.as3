@@ -1,0 +1,14 @@
+// Copyright (c) 2026 bhgv
+// EN: Resolve the price in the linked Flex SWC from a native source project.
+// RU: Вызвать цену из SWC Flex в нативно собранном проекте.
+package shop
+{
+    import measures.unitPrice;
+    import measures.deliveryFee;
+
+    public function quote(amount:Number, discount:Number):Number
+    {
+        return amount * unitPrice(4, 0.5) - discount
+            + deliveryFee() + deliveryFee(2, 7, 11) - 22;
+    }
+}

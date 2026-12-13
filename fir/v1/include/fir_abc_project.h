@@ -41,6 +41,8 @@ typedef struct
     int final_class;                          /* Disallow derived authored classes. / Запрет наследования. */
     FirAbcImport imports[FIR_ABC_IMPORT_LIMIT];/* Imports in authored order. */
     unsigned count;                          /* Initialized prefix of imports. */
+    unsigned optional_parameters;             /* Trailing defaults of an external Number function. */
+    int variadic;                             /* External function accepts additional arguments. */
 } FirAbcSourceUnit;
 
 
@@ -77,10 +79,10 @@ int fir_source_abc_module(FILE *input, FILE *output, FirAbcSourceUnit *unit,
 
 
 /* EN: Check imports and calls from verified module against the isolated project
- * declarations. unit and provider array are borrowed compiler-produced metadata.
+ * declarations. unit and providers borrow metadata for sources and linked ABC.
  * Failure reports a source token span or statement line in diagnostic.
  * RU: Сверить импорты и вызовы проверенного module с декларациями проекта.
- * Метаданные компилятора заимствуются. При ошибке diagnostic содержит
+ * Метаданные исходников и связанного ABC заимствуются. При ошибке diagnostic содержит
  * диапазон токена либо строку оператора. */
 int fir_abc_check_links(const FirModule *module, const FirAbcSourceUnit *unit,
     const FirAbcSourceUnit *providers, size_t count, FirSourceDiagnostic *diagnostic,

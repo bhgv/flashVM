@@ -63,26 +63,27 @@ void dvm_compile_debug_actions(const unsigned char *, size_t, unsigned unit, Dvm
 
 
 #define DVM_AS3_MAX_UNITS 9U /* Entry plus up to eight named editor buffers. */
+#define DVM_AS3_SWC_LIMIT (4U * 1024U * 1024U) /* Counted SWC archive bytes. */
 
 
-/* EN: Borrow one immutable editor source for a linked AS3 build.
- * RU: Заимствовать неизменяемый редакторский исходник связанного проекта AS3. */
+/* EN: Borrow one immutable source or library snapshot for an AS3 build.
+ * RU: Заимствовать снимок исходника или библиотеки для сборки AS3. */
 typedef struct
 {
     const char *path;           /* Logical UTF-8 path, terminated with zero. */
-    const unsigned char *data; /* Source bytes, never retained. */
-    size_t size;                /* Exact UTF-8 byte count. */
+    const unsigned char *data; /* Counted bytes, never retained. */
+    size_t size;                /* Exact source or archive length. */
 } DvmAs3Input;
 
 
 /* EN: Compile sources[0] as the entry script or document class and later AS3 units as package functions.
- * Borrow count distinct snapshots and link the transitive imports and matching SWLP1 plan.
+ * Borrow count distinct snapshots and link transitive imports, code-only SWCs and the matching SWLP1 plan.
  * optimize/debug are 0 or 1. Debug writes ABC
  * source locations. No filesystem reads, output on success only, caller releases
  * it with dvm_compile_dispose. Serialize with the other FIR source entries.
  * RU: Скомпилировать sources[0] как скрипт запуска или класс документа, остальные
  * исходники AS3 как функции пакетов. Заимствовать count разных снимков, связать
- * транзитивные импорты и подходящий план SWLP1. optimize/debug равны 0 или 1.
+ * транзитивные импорты, SWC с кодом и подходящий план SWLP1. optimize/debug равны 0 или 1.
  * В режиме debug записать строки ABC. Файлы не читаются, вывод только при успехе.
  * Владелец освобождает его через dvm_compile_dispose. Вызовы FIR последовательны. */
 void dvm_compile_as3_project(const DvmAs3Input *sources, size_t count, int optimize,

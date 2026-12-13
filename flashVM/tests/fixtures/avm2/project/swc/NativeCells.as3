@@ -1,0 +1,16 @@
+// Copyright (c) 2026 bhgv
+// EN: Launch the paired live-cell library from the native AS3 compiler.
+// RU: Запустить библиотеку парных живых ячеек из нативного компилятора AS3.
+package bridge
+{
+    import bridge.startCells;
+
+    public class Cells extends flash.display.MovieClip
+    {
+        public function Cells()
+        {
+            super();
+            trace(startCells());
+        }
+    }
+}

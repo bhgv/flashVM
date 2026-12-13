@@ -75,7 +75,7 @@ documentjob(owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->R
     entry.text = body;
     opened := work(owner, entry);
     if (opened.status != Ideworkspace->Ok) {
-        raise "fail: could not open AS3 document class";
+        raise "fail: could not open AS3 document class " + entry.path;
     }
     job.document = opened.document;
     job.revision = opened.core.revision;
@@ -83,7 +83,15 @@ documentjob(owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->R
     result := build(worker, job);
     entry.document = opened.document;
     entry.operation = Ideworkspace->Artifact;
-    return (result, work(owner, entry));
+    image := work(owner, entry);
+    entry.operation = Ideworkspace->Close;
+    entry.revision = opened.core.revision;
+    entry.force = 1;
+    closed := work(owner, entry);
+    if (closed.status != Ideworkspace->Ok) {
+        raise "fail: could not close AS3 fixture " + entry.path;
+    }
+    return (result, image);
 }
 
 
@@ -232,6 +240,107 @@ members(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompi
 }
 
 
+# EN: Link a real SWC given as a named snapshot and as the entry's sibling.
+# RU: Связать настоящий SWC как именованный снимок и как соседний файл входа.
+libraries(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Request,
+    job: Idecompiler->Request, entry: Ideworkspace->Request)
+{
+    file := sys->open("StatefulLibrary.swc", Sys->OREAD);
+    if (file == nil) {
+        return;
+    }
+    librarypath := sys->fd2path(file);
+    bytes := readsource(sys, "StatefulLibrary.swc");
+    quote := ("/project/shop/Quote.as3", readsource(sys, "SwcQuote.as3"));
+    job.target = Fircompiler->DebugSwf;
+    job.optimize = 0;
+    job.id++;
+    entry.path = "/project/WrongSwcArity.as3";
+    job.includes = array[] of {("/project/Price.swc", bytes)};
+    body := "import measures.unitPrice;\ntrace(unitPrice(4));\n";
+    (result, image) := documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Source || result.status != Ideworkspace->BuildFailed ||
+        result.location == nil || result.location.line != 2 || len image.artifact != 0) {
+        raise "fail: wrong SWC function arity was admitted " + result.diagnostic;
+    }
+
+    job.id++;
+    entry.path = "/project/DuplicateSwc.as3";
+    body = "import measures.unitPrice;\ntrace(unitPrice(4, 0.5));\n";
+    job.includes = array[] of {("/project/Price.swc", bytes), ("/project/Duplicate.swc", bytes)};
+    (result, image) = documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Source || result.status != Ideworkspace->BuildFailed ||
+        result.location == nil || result.location.line != 1 || len image.artifact != 0) {
+        raise "fail: duplicate SWC import was admitted " + result.diagnostic;
+    }
+
+    job.id++;
+    entry.path = "/project/BadSwc.as3";
+    job.includes = array[] of {("/project/Price.swc", array of byte "not an archive")};
+    (result, image) = documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Source || result.status != Ideworkspace->BuildFailed ||
+        len image.artifact != 0) {
+        raise "fail: unreadable SWC was admitted " + result.diagnostic;
+    }
+
+    job.id++;
+    stem := librarypath[:len librarypath - 4];
+    entry.path = stem + ".as3";
+    job.includes = array[] of {quote};
+    body = string readsource(sys, "StatefulDocument.as3");
+    (result, image) = documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok || len result.debug == 0) {
+        raise "fail: sibling SWC debug build " + result.diagnostic;
+    }
+    emit(sys, "Library-debug.swf", image.artifact);
+    emit(sys, "Library-debug.sources", result.debug);
+
+    job.id++;
+    job.target = Fircompiler->Swf9;
+    job.optimize = 1;
+    entry.path = "/project/LibraryRelease.as3";
+    job.includes = array[] of {quote, ("/project/Price.swc", bytes)};
+    (result, image) = documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok || len result.debug != 0) {
+        raise "fail: explicit SWC optimized build " + result.diagnostic;
+    }
+    emit(sys, "Library.swf", image.artifact);
+
+    job.id++;
+    entry.path = "/project/LibraryTimeline.as3";
+    job.includes = array[] of {quote, ("/project/Price.swc", bytes),
+        ("/project/LibraryTimeline.swlp", readsource(sys, "StatefulDocument.swlp"))};
+    (result, image) = documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+        raise "fail: SWC timeline build " + result.diagnostic;
+    }
+    emit(sys, "Library-labeled.swf", image.artifact);
+    sys->print("PASS native AS3 SWC project\n");
+}
+
+
+# EN: Build the native entry that starts the extension test in the SWC.
+# RU: Собрать нативный вход для запуска проверки расширений из SWC.
+cells(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Request,
+    job: Idecompiler->Request, entry: Ideworkspace->Request)
+{
+    (available, nil) := sys->stat("StaticCell.swc");
+    if (available != 0) {
+        return;
+    }
+    job.target = Fircompiler->Swf9;
+    job.optimize = 1;
+    job.id++;
+    entry.path = "/project/NativeCells.as3";
+    job.includes = array[] of {("/project/StaticCell.swc", readsource(sys, "StaticCell.swc"))};
+    (result, image) := documentjob(owner, worker, job, entry, string readsource(sys, "NativeCells.as3"));
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+        raise "fail: native live-cell SWC build " + result.diagnostic;
+    }
+    emit(sys, "Cells.swf", image.artifact);
+}
+
+
 # EN: Exercise missing imports, a successful debug job, and an optimized build.
 # RU: Проверить отсутствующий импорт, удачную отладочную и оптимизированную сборки.
 init()
@@ -319,6 +428,8 @@ init()
 
     documents(sys, owner, worker, job, entry);
     members(sys, owner, worker, job, entry);
+    libraries(sys, owner, worker, job, entry);
+    cells(sys, owner, worker, job, entry);
 
     job.operation = Idecompiler->Shutdown;
     result = build(worker, job);

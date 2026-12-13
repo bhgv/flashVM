@@ -116,10 +116,12 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
             const FirAbcSourceUnit *target = provider(providers, count, ins->text);
             const int callback = ins->op == O_ABC_FUNCTION;
             const unsigned arity = callback ? 0 : fir_abc_arguments(module, ins->a, NULL);
-            if (!target || target->base || target->parameters != arity)
+            if (!target || target->base || target->optional_parameters > target->parameters ||
+                arity < target->parameters - target->optional_parameters ||
+                (!target->variadic && arity > target->parameters))
             {
                 return problem(diagnostic, error, capacity, line, NULL,
-                    callback ? "frame script needs a package function without parameters" :
+                    callback ? "frame script needs a package function callable without arguments" :
                         "no matching Number parameter list for AS3 call", ins->text);
             }
         }

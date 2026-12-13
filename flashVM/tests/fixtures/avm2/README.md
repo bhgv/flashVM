@@ -2,6 +2,34 @@
 
 [Русский](README.ru.md) · [ABC playback profile](../../../doc/SWF_DOCUMENT_METADATA.md#abc-container)
 
+## Flex library with a native AS3 project
+
+With the Player 9 SDK configured as below, run
+`./build-swc-project.sh OUTPUT_DIR` from this directory. The script compiles
+[unitPrice](project/swc/measures/unitPrice.as), its separate static
+[class](project/swc/measures/ForeignRate.as) and
+[deliveryFee](project/swc/measures/deliveryFee.as) into a code SWC.
+[SwcQuote](project/swc/SwcQuote.as3) calls the library from native AS3, using
+explicit, defaulted and rest arguments.
+
+The [Dis test runner](../../../../disVM/runtime/test_as3_project.py)
+takes the runtime, this directory's `project` folder, the engine switch,
+an unused output directory and the generated `StatefulLibrary.swc`.
+It checks the sibling archive and an explicit snapshot, confirms that
+bad imports produce diagnostics and exports the SWF 9 movies and debug index.
+The [playback test](../../avm2_native_document.cpp) checks `Library.swf`,
+`Library-debug.swf` and `Library-labeled.swf` in both engines. The
+[source debugger](../../avm2_source_debug.cpp) accepts `--swc` with the debug
+movie and index. These checks cover named scenes, pixels after collection,
+the Flex initializer and the step into its package function.
+
+An optional final argument supplies `StaticCell.swc` built for the
+[paired live-cell test](../../../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md).
+The runner compiles [NativeCells](project/swc/NativeCells.as3) into `Cells.swf`
+for the same socket/TCP exchange test. Generated images stay in the output directory.
+
+## Document class and domain fixtures
+
 Apache Flex 4.16.1 built these original SWF 9 files. [Main.as](demo/Main.as)
 prints from the static initializer, then writes the native root's `x` and
 reads the first frame and its coordinate from the constructor. [Fails.as](demo/Fails.as)

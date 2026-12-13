@@ -18,8 +18,8 @@ Idecompiler: module
         language: int; # Fircompiler AS1/AS2/AS3/Limbo constant.
         target: int; # Fircompiler Dis/Fir/Swf constant.
         optimize: int; # Exactly zero or one.
-        path: string; # Logical source path for named Limbo/Dis, empty for an unnamed build.
-        includes: array of (string, array of byte); # Build-only copied source overlays.
+        path: string; # Logical source path, empty for an unnamed build.
+        includes: array of (string, array of byte); # Build-only source and SWC snapshots.
         reply: chan of Reply; # Required rendezvous; consume before abandoning call.
     };
 

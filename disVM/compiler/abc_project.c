@@ -3,6 +3,7 @@
  * RU: Компилировать и связывать заимствованные исходники AS3 в компиляторе Dis.
  */
 #include "engine_internal.h"
+#include "abc_libraries.h"
 #include "frame_actions.h"
 #include "fir_abc_class.h"
 #include "swl.h"
@@ -18,6 +19,7 @@ typedef struct
     FILE *fir[DVM_AS3_MAX_UNITS];                 /* Private staged FIR, in source order. */
     FirAbcSourceUnit units[DVM_AS3_MAX_UNITS];      /* Copied imports and exports. */
     FirAbcClassSource document;                    /* Owned constructor, slots and method streams. */
+    DvmAbcLibraries libraries;                    /* Owned SWC blocks and link declarations. */
     SwlAbcBlock blocks[DVM_AS3_MAX_UNITS];          /* Owned object bytes in link order. */
     DvmCompileOutput errors[DVM_AS3_MAX_UNITS];    /* Deferred errors in candidate buffers. */
     unsigned char selected[DVM_AS3_MAX_UNITS];    /* Entry and reachable source dependencies. */
@@ -164,7 +166,11 @@ static int compile_module(Project *project, size_t index, size_t count, const Dv
         return 0;
     }
     FirSourceDiagnostic point = {0};
-    if (!unit->base && !fir_abc_check_links(module, unit, project->units, count, &point, message, capacity))
+    size_t declarations = 0;
+    const FirAbcSourceUnit *providers = project->libraries.providers ? project->libraries.providers : project->units;
+    if (!dvm_abc_library_providers(&project->libraries, project->units, count, index,
+            &declarations, &point, message, capacity) ||
+        (!unit->base && !fir_abc_check_links(module, unit, providers, declarations, &point, message, capacity)))
     {
         output->stage = DVM_COMPILE_SOURCE;
         locate(output, &point, index ? source->path : NULL);
@@ -185,7 +191,7 @@ static int compile_module(Project *project, size_t index, size_t count, const Dv
      * historical key. / Путь библиотеки определяет импортированный исходник. */
     const char *location = debug ? (index ? source->path : FVM_ABC_IDE_SOURCE) : NULL;
     const int emitted = unit->base ?
-        fir_abc_document(object, module, unit, &project->document, project->units, count, optimize,
+        fir_abc_document(object, module, unit, &project->document, providers, declarations, optimize,
             location, &point, message, capacity) :
         fir_abc_module(object, module, unit, location, message, capacity);
     if (emitted)
@@ -304,7 +310,9 @@ static int admit(const DvmAs3Input *sources, size_t count, int optimize, int deb
             return 0;
         }
         const int layout = i != 0 && scene_for(sources[0].path, source->path);
-        if (source->size > (layout ? DVM_SCENE_PLAN_LIMIT : DVM_COMPILER_MAX_SOURCE))
+        const size_t limit = layout ? DVM_SCENE_PLAN_LIMIT :
+            (i && dvm_abc_is_swc(source->path) ? DVM_AS3_SWC_LIMIT : DVM_COMPILER_MAX_SOURCE);
+        if (source->size > limit)
         {
             output->stage = DVM_COMPILE_LIMIT;
             return 0;
@@ -384,14 +392,27 @@ static void compile_project(const DvmAs3Input *sources, size_t count, int optimi
     for (size_t i = 1; ok && i < count; ++i)
     {
         project->errors[i].offset = -1;
-        if (scene != &sources[i])
+        if (scene != &sources[i] && !dvm_abc_is_swc(sources[i].path))
         {
             translate(project, i, &sources[i], &project->errors[i]);
         }
     }
-    ok = ok && select_sources(project, sources, count, output);
-    SwlAbcBlock order[DVM_AS3_MAX_UNITS];
+    DvmAbcLibraries *libraries = &project->libraries;
+    ok = ok && select_sources(project, sources, count, output) &&
+        dvm_abc_read_libraries(libraries, sources, count, output);
+    SwlAbcBlock *order = ok ? malloc((count + libraries->blocks) * sizeof(*order)) : NULL;
+    if (ok && !order)
+    {
+        output->stage = DVM_COMPILE_RESOURCE;
+        ok = 0;
+    }
     size_t used = 0;
+    for (size_t i = 0; ok && i < libraries->count; ++i)
+    {
+        const SwlSwc *library = &libraries->items[i];
+        memcpy(order + used, library->blocks, library->block_count * sizeof(*order));
+        used += library->block_count;
+    }
     /* Libraries are lazy. Put the entry last for eager first-frame execution.
      * Библиотеки ленивые. Последним идёт скрипт запуска первого кадра. */
     for (size_t link = 0; ok && link < count; ++link)
@@ -434,7 +455,9 @@ static void compile_project(const DvmAs3Input *sources, size_t count, int optimi
         free((void *)project->blocks[i].data);
     }
     fir_abc_class_dispose(&project->document);
+    dvm_abc_dispose_libraries(libraries);
     fir_temporary_factory(previous);
+    free(order);
     free(project->module);
     free(project);
 }
