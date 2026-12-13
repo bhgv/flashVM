@@ -20,7 +20,8 @@ Admitting a tag and rendering its content have separate requirements.
 | `DefineSound` (14), `StartSound` (15), `SoundStreamHead` (18), `SoundStreamBlock` (19), `SoundStreamHead2` (45) | Native timeline audio. The test verifies PCM start, stop and mixed samples. Authored streams use the existing root stream path and codec requirements. [Media test](../tests/avm2_media.cpp) · [Stream format](SWF_STREAM_SOUND.md) |
 | `DefineVideoStream` (60), `VideoFrame` (61) | Native embedded video importer. The test verifies the decoded ScreenVideo pixels. Other codecs depend on the video build options. [Media test](../tests/avm2_media.cpp) · [Video coverage](AVM1_VIDEO.md) |
 | `SetTabIndex` (66), `DefineScalingGrid` (78) | Admitted through the native timeline and resource profile. The native Tab walker uses authored and script indices. [Focus events](AVM2_SCENES_EVENTS.md#mouse-and-keyboard) |
-| Authored buttons, linked sound by class name, asset import/export and other unlisted tags | Outside the current AVM2 profile. Extend admission together with playback and lifetime tests. [Native compatibility](SWF8_ROADMAP.md) · [Completion plan](SWF9_COMPLETION.md) |
+| `DefineButton2` (34) | Actionless authored SimpleButton with Up, Over, Down and separate hit geometry. Stage input checks masks and enabled state. Programmatic state assignment, direct class binding and button sound remain open. [Button playback test](../tests/avm2_button.cpp) |
+| Legacy button tags, linked sound by class name, asset import/export and other unlisted tags | Outside the current AVM2 profile. Extend admission together with playback and lifetime tests. [Native compatibility](SWF8_ROADMAP.md) · [Completion plan](SWF9_COMPLETION.md) |
 
 ABC checks and Player 9 APIs have their own coverage in the
 [AVM2 roadmap](AVM2_ROADMAP.md). For byte layouts see the

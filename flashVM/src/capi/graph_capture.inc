@@ -8,7 +8,8 @@
  * slots and resource policy. The returned graph owns its bytes and identities.
  * RU: Снять value из c с политикой ресурсов и живых слотов reader.
  * Полученный граф владеет данными и таблицей идентичностей. */
-Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader *reader = NULL)
+Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader *reader = NULL,
+              FVM_ExecutionWorkScope *probe = NULL)
 {
 
     /* Initialization / Инициализация локального состояния. */
@@ -19,6 +20,10 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
     graph.value = capture_data(c, value, reader, seen, budget);
     for (size_t i = 0; i < seen.size(); ++i)
     {
+        if (probe)
+        {
+            require(probe->step() == FVM_OK, FVM_ERROR);
+        }
         FVM_Object *src = seen[i];
         charge(budget, 40);
         Object dst;
@@ -26,15 +31,18 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
             (fvm_function_transfer_enabled(c) && (src->resource_kind == FVM_RESOURCE_NATIVE_FUNCTION ||
                                                   src->resource_kind == FVM_RESOURCE_SCRIPT_FUNCTION));
         const bool resource = src->resource_kind == FVM_RESOURCE_CHANNEL || src->resource_kind == FVM_RESOURCE_MUTEX;
+        if (probe)
+        {
+            /* [GC:] Implicit slots admit detached data and cell references.
+             * RU: Неявные слоты допускают копируемые данные и ссылки на ячейки. */
+            require(!remote_function && !resource && src->resource_kind != FVM_RESOURCE_MOVIECLIP,
+                FVM_UNSUPPORTED);
+        }
         if (src->resource_kind == FVM_RESOURCE_VARIABLE_REF)
         {
             require((!reader || !reader->data_only) && src->watchers.empty(), FVM_UNSUPPORTED);
-            unsigned long token = 0;
-            const FVM_Result result = fvm_transfer_capture_worker_ref(c, src, &token);
-            require(result == FVM_OK, result);
             dst.kind = FVM_GRAPH_WORKER_REF;
             dst.state.type = FVM_VALUE_NUMBER;
-            dst.state.number = static_cast<double>(token);
             graph.objects.push_back(dst);
             continue;
         }
@@ -225,6 +233,13 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
                        src->accessors.size() + src->implemented_interfaces.size();
         require(count <= max_entries - entries, FVM_UNSUPPORTED);
         entries += count;
+        if (probe)
+        {
+            for (size_t j = 0; j < count; ++j)
+            {
+                require(probe->step() == FVM_OK, FVM_ERROR);
+            }
+        }
         charge(budget, count * 4);
         for (fvm_detail::map<fvm_detail::string, FVM_Value>::iterator p = src->properties.begin();
              p != src->properties.end();
@@ -360,6 +375,24 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
             /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
         }
         graph.objects.push_back(dst);
+    }
+    if (!probe)
+    {
+        /* [GC:] A lease can turn its owner's plain slot into a live accessor.
+         * Copy every ordinary object before exporting references to its slots.
+         * RU: Аренда может заменить обычный слот живым аксессором.
+         * Скопировать обычные объекты до экспорта ссылок на их слоты. */
+        for (size_t i = 0; i < seen.size(); ++i)
+        {
+            Object &record = graph.objects[i];
+            if (record.kind == FVM_GRAPH_WORKER_REF)
+            {
+                unsigned long token = 0;
+                const FVM_Result result = fvm_transfer_capture_worker_ref(c, seen[i], &token);
+                require(result == FVM_OK, result);
+                record.state.number = static_cast<double>(token);
+            }
+        }
     }
     return graph;
 }

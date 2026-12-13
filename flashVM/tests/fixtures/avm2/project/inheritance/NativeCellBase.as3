@@ -18,11 +18,19 @@ package demo
         }
 
 
+        // EN: Return the stored token through the paired entry contract.
+        // RU: Вернуть сохранённый токен через контракт парного входа.
+        public function get ready():Number
+        {
+            return this.token;
+        }
+
+
         // EN: Start the library worker and return its numeric status.
         // RU: Запустить поток библиотеки и вернуть числовой статус.
         public function runCells():Number
         {
-            if (this.token != 19)
+            if (this.ready != 19)
             {
                 return 0;
             }

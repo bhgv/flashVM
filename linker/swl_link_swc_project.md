@@ -25,8 +25,10 @@ references in shapes, sprites, text and resource records. Lazy library ABC
 precedes authored ABC. Sprite class bindings appear between the two groups.
 SWL 0.3.25 also relocates bitmap references in DefineMorphShape and
 DefineMorphShape2 fills and strokes. Placement ratios and both contours keep
-their wire values. Font classes, active library root timelines and direct
-bitmap class bindings remain outside this profile.
+their wire values. SWL 0.3.26 relocates actionless DefineButton2 records
+inside linked sprites and preserves their transforms, filters and blend selectors.
+Direct button or bitmap class bindings, font classes and active library root
+timelines remain outside this profile.
 
 Returns 1 if the callback accepts a complete film. Invalid inputs, an
 unsupported or unresolved reference, duplicate sprite class bindings, size

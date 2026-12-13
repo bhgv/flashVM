@@ -166,7 +166,8 @@ interfaces named in their `extends` clauses. The compiler resolves explicit
 imports, qualified names and names from the same package. It checks each
 required public method against the class and its superclasses before emitting
 ABC. Native interface signatures take `Number` parameters and return
-`Number` or `void`. The resulting ABC supports typed calls from Flex.
+`Number` or `void`. The resulting ABC supports typed calls from Flex. Number getters and
+Number-to-void setters are supported in classes and interfaces.
 
 Open a matching `.swlp` buffer beside the entry to include an authored timeline.
 For example, build `StatefulDocument.as3` with `StatefulDocument.swlp` open in
@@ -181,7 +182,7 @@ public functions with `Number` parameters and result, including defaults and res
 The linked ABC can use its own classes and static initialization. A linked SWC
 can supply embedded sprite symbols, shapes, morphs, bitmaps, text and fonts.
 SWL keeps them distinct from the authored timeline's assets by remapping
-their character IDs, including bitmap references in morph fills.
+their character IDs, including bitmap references in morph fills and character references in authored button states.
 Archive errors name the SWC. Import and arity errors retain the authored source position.
 [SWC profile and fixture](../flashVM/tests/fixtures/avm2/README.md#flex-library-with-a-native-as3-project)
 
@@ -190,7 +191,7 @@ preview holds their exact text for the session, with source breakpoints and
 stepping from the constructor into instance methods and imported functions.
 SWC methods retain their original ABC debug positions when the library includes
 them. The source index includes the selected superclass and interface buffers.
-Interface accessors, additional parameter and field types, optional constructor
+Additional parameter and field types, optional constructor
 parameters and discovery of unopened source dependencies remain open.
 
 [Inheritance example](dis/examples/as3-inheritance/README.md) · [Timeline](../flashVM/tests/fixtures/avm2/project/StatefulDocument.swlp) · [Native call](compileproject.md) · [C99 service](../disVM/compiler/dvm_compile_as3_project.md)

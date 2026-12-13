@@ -21,7 +21,8 @@ in `declarations`. Otherwise the entry stream supplies the implicit
 constructor. `constructor_parameters` counts its required Number formals
 and its FIR retains the arguments to a leading `super(...)`. Each method stream contains a complete FIR module with its
 own local bindings and authored line markers. Public method declarations
-retain their `override` marker. The caller retains the
+retain their `override` marker. The `accessor` field identifies a Number getter or
+a one-Number void setter in a class or interface. The caller retains the
 entry stream and owns the successful declaration table.
 
 The call returns 1 on success. On failure it closes staged member streams

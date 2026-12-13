@@ -156,14 +156,15 @@ static int bind_contracts(Selection *selection, size_t index)
 
 /* EN: Find a concrete public implementation on this class or a resolved superclass.
  * RU: Найти публичную реализацию в классе или разрешённой базе. */
-static const FirAbcClassMember *implementation(const FirAbcClassSource *source, const char *name)
+static const FirAbcClassMember *implementation(const FirAbcClassSource *source, const FirAbcClassMember *required)
 {
     for (; source; source = source->parent)
     {
         for (size_t i = 0; i < source->count; ++i)
         {
             const FirAbcClassMember *member = &source->members[i];
-            if (!member->private_member && !strcmp(member->name, name))
+            if (!member->private_member && member->accessor == required->accessor &&
+                !strcmp(member->name, required->name))
             {
                 return member;
             }
@@ -198,7 +199,7 @@ static int check_contracts(Selection *selection, size_t index)
             for (size_t j = 0; j < contract->count; ++j)
             {
                 const FirAbcClassMember *required = &contract->members[j];
-                const FirAbcClassMember *provided = implementation(&project->classes[index], required->name);
+                const FirAbcClassMember *provided = implementation(&project->classes[index], required);
                 if (!provided || !provided->body || provided->parameters != required->parameters ||
                     provided->type != required->type)
                 {

@@ -115,6 +115,13 @@ FVM_Result pick(FVM_Object &clip, FVM_Object *fallback, double x, double y, bool
     }
     if (targets && display_matches(&clip, InteractiveObjectType))
     {
+        const Properties::const_iterator enabled = clip.properties.find("enabled");
+        const bool disabled_button = fvm_movieclip_is_as3_button(&clip) && enabled != clip.properties.end() &&
+            enabled->second.type == FVM_VALUE_BOOLEAN && !enabled->second.boolean;
+        if (disabled_button)
+        {
+            return FVM_OK;
+        }
         fallback = input_enabled(&clip, MouseEnabled) ? &clip : 0;
         targets = input_enabled(&clip, MouseChildren);
     }

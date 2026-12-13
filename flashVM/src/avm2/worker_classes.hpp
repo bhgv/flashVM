@@ -5,6 +5,7 @@
 #ifndef FVM_AVM2_WORKER_CLASSES_HPP
 #define FVM_AVM2_WORKER_CLASSES_HPP
 #include "initializer.hpp"
+#include "worker_input.hpp"
 
 namespace fvm_avm2
 {
@@ -50,7 +51,7 @@ class WorkerClasses
 {
     enum Storage
     {
-        PacketSlot,  /* Captured primitive or live reference at a packet index. */
+        PacketSlot,  /* Captured value at a packet index. */
         ClassSlot,   /* Alias of another class reconstructed in the worker. */
         OmittedSlot  /* Owner-local value with no transferable representation. */
     };
@@ -81,7 +82,7 @@ class WorkerClasses
     /* [GC:] EN: Describe ready classes in movie and append supported rooted values to packet.
      * RU: Описать готовые классы movie и добавить допустимые удерживаемые значения в packet. */
     FVM_Result capture(const FVM_AVM2Movie &movie, fvm_detail::vector<FVM_Value> &packet,
-                       FVM_ExecutionWorkScope &work);
+                       WorkerSlots &slots, FVM_ExecutionWorkScope &work);
 
 
     /* [GC:] EN: Allocate all class identities within limit before restoring references to them.

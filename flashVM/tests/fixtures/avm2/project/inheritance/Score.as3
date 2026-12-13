@@ -14,6 +14,7 @@ package rules
         {
             super(quantity * 2, discount);
             this.extra = quantity;
+            this.amount = this.value;
         }
 
 
@@ -21,7 +22,15 @@ package rules
         // RU: Сложить унаследованное и частное поля с надбавкой вызывающего.
         public function score(bonus:Number):Number
         {
-            return this.value + this.extra + bonus;
+            return this.amount + bonus;
+        }
+
+
+        // EN: Override the read side while the base continues to handle writes.
+        // RU: Переопределить чтение, сохранив запись через базовый класс.
+        override public function get amount():Number
+        {
+            return this.value + this.extra;
         }
     }
 }

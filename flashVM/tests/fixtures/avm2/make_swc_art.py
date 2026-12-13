@@ -83,6 +83,20 @@ def morph(code, ident, image):
     return tag(code, header + struct.pack("<I", len(first)) + first + outline(100, 80))
 
 
+# EN: Encode up, over, down and hit records without any AVM1 actions.
+# RU: Закодировать четыре состояния кнопки без действий AVM1.
+def button():
+    shapes = bytearray()
+    records = bytearray()
+    for ident, flags, color in ((8, 9, (240, 32, 48)), (9, 0x12, (48, 96, 240)), (10, 4, (32, 176, 48))):
+        fill = bytes((1, 0, *color, 255, 0))
+        shapes.extend(tag(32, struct.pack("<H", ident) + rect(4, 4) + fill + outline(80, 80)))
+        records.extend(struct.pack("<BHH", flags, ident, 1) + matrix(0) + bytes(1))
+        if flags & 0x10:
+            records.extend(bytes((1, 1)) + struct.pack("<IIB", 0, 0, 8))  # Identity blur.
+    return shapes + tag(34, struct.pack("<HBH", 11, 0, 0) + records + bytes(1))
+
+
 # EN: Emit the source asset movie with intentionally overlapping IDs 1 and 2.
 # RU: Выпустить фильм ресурсов с намеренно совпадающими ID 1 и 2.
 def main(output):
@@ -90,7 +104,7 @@ def main(output):
     pixels = bytes((255, 0x80, 0xe1, 0x00)) * (width * height)
     lossless = struct.pack("<HBHH", image_id, 5, width, height) + zlib.compress(pixels)
     picture = (tag(36, lossless) + tag(32, shape(width, height, image_id)) + label() +
-               morph(46, 6, image_id) + morph(84, 7, image_id))
+               morph(46, 6, image_id) + morph(84, 7, image_id) + button())
     frames = bytearray(struct.pack("<HH", 2, 2))
     for x in (0, 5):
         if x:
@@ -101,10 +115,11 @@ def main(output):
             for depth, ident, left, ratio in ((3, 6, 15, 32768), (4, 7, 25, 65535)):
                 frames.extend(tag(26, struct.pack("<BHH", 0x16, depth, ident) +
                                   matrix(left) + struct.pack("<H", ratio)))
+            frames.extend(tag(26, struct.pack("<BHH", 0x26, 5, 11) + matrix(34) + b"button\0"))
         frames.extend(tag(1))
     frames.extend(tag(0))
     export = tag(56, struct.pack("<HH", 1, 2) + b"Tile\0")
-    body = rect(34, 8) + struct.pack("<HH", 24 * 256, 1) + tag(69, bytes(4)) + \
+    body = rect(40, 8) + struct.pack("<HH", 24 * 256, 1) + tag(69, bytes(4)) + \
         picture + tag(39, frames) + export + tag(1) + tag(0)
     Path(output).write_bytes(b"FWS\x08" + struct.pack("<I", len(body) + 8) + body)
 

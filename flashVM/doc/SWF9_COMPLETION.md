@@ -5,37 +5,40 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2142 |
+| Stage | Work | Completion check | v0.2143 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every feature has a test built from source or a link to a specific open task. | Added native interface signatures, Flex typed dispatch and both morph dictionary tags to fixture coverage. |
-| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | A movie with nested timelines checks seeks, labels, frame order, insertion and removal, listener priority and input against a reference trace. | The linked sprite retains midpoint and endpoint morph placements. The authored timeline enters its named scene. |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Flex and authoring-format fixtures validate pixels, audio, loading order and resource release. | The linked movie verifies bitmap, glyph and interpolated morph pixels. Loader replays it in a child domain. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Reference tests compare results, exceptions and side effects. Valid methods behave identically in both engines. Invalid ABC reports a load-time diagnostic. | Flex ABC calls Number and void methods through emitted interface namespaces. Native class linking binds inherited public implementations. |
-| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | AS3 and Limbo both act as client and provider over sockets and TCP. Check tables, channels, locks, references, value transfer, cancellation and reconnection where supported. Builds without StyxRPC retain local APIs. | The native paired entry inherits a class implementing ICellRunner and runs the live-cell, cancellation and reconnection checks. |
-| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | A multi-module project builds from source, runs in both modes and supports source breakpoints and stepping. A build error produces an editor diagnostic and halts launch. | Build and Debug resolve interface inheritance and implementations. Invalid contracts and cycles produce source diagnostics. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | Report results for x86, x86‑64, ARMv7, ARM64, RV32 and RV64, including actual native entries and open discrepancies for each profile. | Playback, source debugging, Loader and morph tests pass on six Linux architectures. The paired fixture passes 12 socket and TCP runs. |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Added accessor traits, authored button states and implicit-slot graphs to the coverage matrix. |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Authored SimpleButton updates Up, Over and Down from the Stage hit target, including masks, drags and disabled buttons. |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | SWL relocates each button state's characters in the Flex sprite. BitmapData and Loader cover the linked asset. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Coco/R emits getter and setter traits. Both engines reference the inherited setter and overriding getter through a Flex interface. |
+| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | The paired worker receives one cyclic graph across arguments, package slots and static fields. Four live cells retain their identities. |
+| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug preserve source positions for accessors. Invalid signatures and missing setters fail during compilation. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The port matrix includes authored button input, linked assets, source debugging, Loader and the paired socket and TCP fixture. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
 Flex can build reference movies for stages 1–4 while stage 5 adds ABC emission.
 Stage 6 checks the combined result.
 
-## Current series · v0.2142
+## Current series · v0.2143
 
-Coco/R emits interface methods with Number parameters and Number or void
-results. It resolves interfaces in the project snapshots, including multiple
-direct edges and inherited methods. Flex code uses typed receivers with the
-native output. The debug source index retains the selected interfaces.
+Native AS3 supports `function get name():Number` and
+`function set name(value:Number):void` in classes and interfaces. Each side
+resolves through inheritance independently. The [Dis IDE fixture](../../ide/dis/examples/as3-inheritance/README.md)
+builds both sides and calls them from typed Flex code.
 
-SWL relocates bitmap references in both DefineMorphShape formats. The Flex
-fixture checks an interpolated placement and an endpoint, with exact interior
-and exterior pixels alongside the bitmap and glyph from the previous series.
+SWF 9 loads actionless DefineButton2 as a SimpleButton. Pointer input drives
+its authored states and respects the hit shape and masks. SWL relocates the
+characters used by each state. [Button input test](../tests/avm2_button.cpp) ·
+[SWC linker](../../linker/swl_link_swc_project.md)
 
-Open work includes native interface accessors, additional field and parameter
-types, font classes, Player 9 API and opcode conformance, extension parity
-and full performance acceptance.
+Async.run snapshots ordinary object graphs and nested live Ref values in
+package and static fields with its arguments and closure values. The paired
+test exercises cyclic aliases and independent references. [Worker values](ASINC_RUN.md#as3-in-swf-9)
 
-[Fixture](../../ide/dis/examples/as3-inheritance/README.md) · [SWC linker](../../linker/swl_link_swc_project.md)
+Open work includes further native parameter and field types, programmatic
+SimpleButton states and construction, font classes, Player 9 API and opcode
+conformance, remaining extension parity and performance acceptance.
 
 ## Player 9 API inventory
 
@@ -74,6 +77,7 @@ counts to track packages while mapping individual members to tests.
 | `XMLList.(predicate)`, `with` | Attribute and child predicates, node identity and closure scope | [FilterProject.as](../tests/fixtures/avm2/demo/FilterProject.as) |
 | `ByteArray`, `IDataInput`, authored classes and interfaces | Class tests, interface membership, typed cast and TypeError | [PrototypeMovie.as](../tests/fixtures/avm2/demo/PrototypeMovie.as) |
 | `Class`, `SymbolClass`, `BitmapData.draw` | A typed Flex asset class constructs a two-frame sprite and preserves its relocated bitmap fill | [assetScore.as](../tests/fixtures/avm2/project/swc-art/art/assetScore.as) |
+| `SimpleButton`, `DefineButton2` | Native type, enabled state, separate hit shape, mask and colour changes through Stage input. | [Button fixture](../tests/avm2_button.cpp) · [Linked sprite](../tests/fixtures/avm2/project/swc-art/art/Panel.as) |
 
 ## ABC instructions
 

@@ -10,6 +10,10 @@
 #define FIR_ABC_TRACE_INDEX 1U            /* QName of the built-in trace. / QName функции trace. */
 #define FIR_ABC_DISPLAY_DEPTH 7U          /* Built-in ancestry through MovieClip. / Предки MovieClip. */
 #define FIR_ABC_CLASS_SCOPES 32U          /* Runtime class scope budget. / Бюджет областей класса. */
+#define ABC_SCRIPT_INITIALIZER 0U  /* Script method index. / Индекс метода скрипта. */
+#define ABC_CLASS_INITIALIZER 1U   /* Static initialization. / Статический инициализатор. */
+#define ABC_INSTANCE_INITIALIZER 2U /* Document constructor. / Конструктор документа. */
+#define ABC_DOCUMENT_INITIALIZERS 3U /* Script, class and instance initializers. / Три инициализатора. */
 
 
 /* EN: Owned growable octet buffer with sticky allocation failure.
@@ -156,9 +160,9 @@ unsigned fir_abc_private_space(FirAbcProgram *program, const char *name);
 unsigned fir_abc_interface_space(FirAbcProgram *program, const char *name);
 
 
-/* EN: Return the authored member QName index or zero for an unknown name.
- * RU: Вернуть индекс QName авторского члена или ноль для неизвестного имени. */
-unsigned fir_abc_member_index(FirAbcProgram *program, const char *name);
+/* EN: Return the authored read or write QName index, zero for an unavailable side.
+ * RU: Вернуть индекс QName стороны чтения или записи, ноль при её отсутствии. */
+unsigned fir_abc_member_index(FirAbcProgram *program, const char *name, int write);
 
 
 /* EN: Append a body using the supplied method index, stack/local limits, outer

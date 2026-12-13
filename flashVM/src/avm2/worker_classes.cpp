@@ -6,7 +6,6 @@
 #include "activation.hpp"
 #include "instance.hpp"
 #include "loader.hpp"
-#include "../capi/variable_refs.hpp"
 #include "flashvm/execution.h"
 #include "flashvm/table.h"
 
@@ -76,7 +75,7 @@ FVM_Result restore_worker_scope(Script &script, const WorkerScope &scope, FVM_Va
 
 /* [GC:] EN/RU: See worker_classes.hpp. / См. worker_classes.hpp. */
 FVM_Result WorkerClasses::capture(const FVM_AVM2Movie &movie, fvm_detail::vector<FVM_Value> &packet,
-                                  FVM_ExecutionWorkScope &work)
+                                  WorkerSlots &slots, FVM_ExecutionWorkScope &work)
 {
     for (size_t i = 0; i < movie.classes.size(); ++i)
     {
@@ -125,16 +124,24 @@ FVM_Result WorkerClasses::capture(const FVM_AVM2Movie &movie, fvm_detail::vector
                 field.kind = ClassSlot;
                 field.source = alias;
             }
-            else if ((klass.unshared_statics.empty() || !klass.unshared_statics[slot]) &&
-                     ((!value->metatable && value->type != FVM_VALUE_OBJECT) || fvm_is_variable_ref(value)))
+            else if (klass.unshared_statics.empty() || !klass.unshared_statics[slot])
             {
-                if (packet.size() == FVM_EXEC_MAX_LITERAL_ENTRIES)
+                bool portable = false;
+                result = slots.accepts(*value, portable);
+                if (result != FVM_OK)
                 {
-                    return FVM_OUT_OF_MEMORY;
+                    return result;
                 }
-                field.kind = PacketSlot;
-                field.source = packet.size();
-                packet.push_back(*value);
+                if (portable)
+                {
+                    if (packet.size() == FVM_EXEC_MAX_LITERAL_ENTRIES)
+                    {
+                        return FVM_OUT_OF_MEMORY;
+                    }
+                    field.kind = PacketSlot;
+                    field.source = packet.size();
+                    packet.push_back(*value);
+                }
             }
             fields_.push_back(field);
         }

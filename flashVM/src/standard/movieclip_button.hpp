@@ -36,6 +36,16 @@ void fvm_movieclip_init_button(FVM_Object *clip, FVM_Object *state, FVM_Object *
 bool fvm_movieclip_is_button(FVM_Object *clip);
 
 
+/* EN: Identify a button from an AVM2 timeline, including loaded SWF content.
+ * RU: Определить кнопку шкалы AVM2, включая загруженный SWF. */
+bool fvm_movieclip_is_as3_button(FVM_Object *clip);
+
+
+/* [GC:] EN: Select the visual state through the existing native frame scenes.
+ * RU: Выбрать состояние через существующие сцены кадров. */
+FVM_Result fvm_movieclip_button_frame(FVM_Context *context, FVM_Object *clip, unsigned frame);
+
+
 /* [GC:] EN: Test the independent HitTest state at the host's world point.
  * RU: Проверить отдельное состояние HitTest в мировой точке указателя. */
 FVM_Result fvm_movieclip_button_hit(FVM_Context *context, FVM_Object *clip, double x, double y, bool &hit);

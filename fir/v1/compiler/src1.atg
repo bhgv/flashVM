@@ -427,8 +427,8 @@ PRODUCTIONS
   /* EN: Collect one method signature without generating an executable body.
    * RU: Сохранить сигнатуру метода без генерации исполняемого тела. */
   AbcInterfaceMethod =
-    (. char name[FIR_TEXT] = ""; .)
-    "function" AbcPart<name> (. source_class_interface_method(name, source_mark()); .)
+    (. char name[FIR_TEXT] = ""; FirAbcAccessor accessor = FIR_ABC_ACCESSOR_NONE; .)
+    "function" AbcMemberName<name,&accessor> (. source_class_interface_method(name, accessor, source_mark()); .)
     "(" [ AbcParameter { "," AbcParameter } ] ")" ":" ident
     (. capture(); source_abc_method_result(); .)
     ";" (. source_class_end(); .)
@@ -450,11 +450,11 @@ PRODUCTIONS
    * RU: Подготовить локальные привязки и проверить возврат каждого метода.
    * Конструктор одноимёнен классу и может передавать числовые выражения. */
   AbcMemberFunction<int private_member, int override_member> =
-    (. char name[FIR_TEXT] = ""; int constructor; .)
-    "function" AbcPart<name>
+    (. char name[FIR_TEXT] = ""; int constructor; FirAbcAccessor accessor = FIR_ABC_ACCESSOR_NONE; .)
+    "function" AbcMemberName<name,&accessor>
     (.
-        constructor = source_project_is_constructor(name);
-        source_class_begin(name, constructor, private_member, override_member, source_mark());
+        constructor = accessor == FIR_ABC_ACCESSOR_NONE && source_project_is_constructor(name);
+        source_class_begin(name, constructor, private_member, override_member, accessor, source_mark());
     .)
     (
         IF(constructor) "(" [ AbcParameter { "," AbcParameter } ] ")" "{"
@@ -466,6 +466,15 @@ PRODUCTIONS
           "{" { Statement } "}"
     )
     (. source_class_end(); .)
+  .
+
+  /* EN: Recognize contextual get and set only when followed by a property name.
+   * RU: Распознать get и set как аксессоры только перед именем свойства. */
+  AbcMemberName<char *name, FirAbcAccessor *accessor> =
+    AbcPart<name>
+    [ IF(Sym != LparenSym && (!strcmp(name, "get") || !strcmp(name, "set")))
+      (. *accessor = !strcmp(name, "get") ? FIR_ABC_ACCESSOR_GET : FIR_ABC_ACCESSOR_SET; name[0] = 0; .)
+      AbcPart<name> ]
   .
 
   /* EN: Stage the superclass arguments in the constructor before user statements.

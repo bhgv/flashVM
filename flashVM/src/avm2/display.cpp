@@ -3,6 +3,8 @@
  * RU: Предоставить поддерживаемые свойства AS3 у существующего корневого клипа.
  */
 #include "host_bindings.hpp"
+#include "../standard/movieclip_button.hpp"
+#include "../swf/button_constants.h"
 #include "abc_ids.h"
 #include "bitmap.hpp"
 #include "bound_method.hpp"
@@ -84,7 +86,8 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
         load_name(name, "transform") ||
         (load_name(name, "hitArea") && (!clip || display_matches(clip, SpriteType))) ||
         load_name(name, "graphics") || input_property(name) || tab_property(name) ||
-        (movieclip && (has_timeline_property(name) || load_name(name, "enabled"))) ||
+        (movieclip && has_timeline_property(name)) ||
+        (load_name(name, "enabled") && (movieclip || fvm_movieclip_is_as3_button(clip))) ||
         display_property(name, movieclip) != FVM_AVM1_PROPERTY_COUNT;
 }
 
@@ -105,7 +108,7 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
     {
         return read_timeline_property(*clip, name, work, out);
     }
-    if (movieclip && load_name(name, "enabled"))
+    if (load_name(name, "enabled") && (movieclip || fvm_movieclip_is_as3_button(clip)))
     {
         const FVM_Result result = fvm_object_get(context, clip, "enabled", &out);
         if (result != FVM_OK)
@@ -210,10 +213,14 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
     {
         return write_hit_area(*clip, value);
     }
-    if (movieclip && load_name(name, "enabled"))
+    if (load_name(name, "enabled") && (movieclip || fvm_movieclip_is_as3_button(clip)))
     {
         FVM_Value enabled = value;
-        const FVM_Result result = coerce(context, enabled, BooleanType);
+        FVM_Result result = coerce(context, enabled, BooleanType);
+        if (result == FVM_OK && !enabled.boolean && fvm_movieclip_is_as3_button(clip))
+        {
+            result = fvm_movieclip_button_frame(context, clip, FVM_BUTTON_UP_FRAME);
+        }
         return result == FVM_OK ? fvm_object_set(context, clip, "enabled", &enabled) : result;
     }
     const bool filters = load_name(name, "filters");

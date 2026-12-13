@@ -36,9 +36,12 @@ def check_symbols(movie):
     targets = {}
     sprites = set()
     morphs = {}
+    buttons = set()
     for code, payload in tags(movie):
         if code == 39:
             sprites.add(struct.unpack_from("<H", payload)[0])
+        elif code == 34:
+            buttons.add(struct.unpack_from("<H", payload)[0])
         elif code in (46, 84):
             morphs[code] = struct.unpack_from("<H", payload)[0]
         elif code == 76:
@@ -54,6 +57,8 @@ def check_symbols(movie):
         raise RuntimeError("linked Flex sprite collides with authored character IDs")
     if morphs.keys() != {46, 84} or len({tile, *morphs.values()} - {0, 1, 2}) != 3:
         raise RuntimeError("linked morph definitions lost distinct IDs")
+    if len(buttons) != 1 or buttons & {0, 1, 2, tile, *morphs.values()}:
+        raise RuntimeError("linked button definition lost its own ID")
 
 
 # EN: Use a new directory so results cannot come from an older test run.

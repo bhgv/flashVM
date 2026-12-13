@@ -15,6 +15,7 @@ static FirAbcClassMember *method;   /* Borrowed active method, NULL in a constru
 static FILE *entry;                /* Borrowed root stream while lowering a member body. */
 static int constructor_seen;       /* Set after accepting the single authored constructor. */
 static int interface_parameters[FIR_AS_ARGUMENTS]; /* Interned names of the active abstract signature. */
+static SourceMark member_mark;     /* Copied identifier of the active signature. */
 
 
 /* EN/RU: See fir_abc_class.h. / См. fir_abc_class.h. */
@@ -67,15 +68,17 @@ static void reject(SourceMark at, const char *description)
 
 /* EN: Add a copied checked declaration. Return a borrowed item or NULL.
  * RU: Добавить копию проверенной декларации. Вернуть её либо NULL. */
-static FirAbcClassMember *declare(const char *name, int private_member, SourceMark at)
+static FirAbcClassMember *declare(const char *name, int private_member, FirAbcAccessor accessor, SourceMark at)
 {
     if (!document)
     {
         reject(at, "AS3 class members require project compilation");
         return NULL;
     }
+    const int write = accessor == FIR_ABC_ACCESSOR_SET;
     if (!fir_abc_member_name(name) || fir_abc_member(name) ||
-        fir_abc_class_member(document, name))
+        fir_abc_class_member(document, name, write, 0) ||
+        !fir_abc_accessor_pair(accessor, private_member, fir_abc_class_member(document, name, !write, 0)))
     {
         reject(at, "invalid, inherited or duplicate AS3 class member");
         return NULL;
@@ -96,7 +99,9 @@ static FirAbcClassMember *declare(const char *name, int private_member, SourceMa
     memset(member, 0, sizeof(*member));
     strcpy(member->name, name);
     member->private_member = private_member;
+    member->accessor = accessor;
     member->line = (unsigned)at.line;
+    member_mark = at;
     return member;
 }
 
@@ -104,7 +109,7 @@ static FirAbcClassMember *declare(const char *name, int private_member, SourceMa
 /* EN/RU: See source_project.h. / См. source_project.h. */
 FirAbcClassMember *source_class_slot(const char *name, int private_member, SourceMark at)
 {
-    FirAbcClassMember *slot = declare(name, private_member, at);
+    FirAbcClassMember *slot = declare(name, private_member, FIR_ABC_ACCESSOR_NONE, at);
     if (slot)
     {
         slot->type = T_F64;
@@ -114,7 +119,8 @@ FirAbcClassMember *source_class_slot(const char *name, int private_member, Sourc
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-void source_class_begin(const char *name, int constructor, int private_member, int override_member, SourceMark at)
+void source_class_begin(const char *name, int constructor, int private_member, int override_member,
+    FirAbcAccessor accessor, SourceMark at)
 {
     if (override_member && (constructor || private_member))
     {
@@ -136,7 +142,7 @@ void source_class_begin(const char *name, int constructor, int private_member, i
     }
     else
     {
-        method = declare(name, private_member, at);
+        method = declare(name, private_member, accessor, at);
         if (!method)
         {
             return;
@@ -164,6 +170,10 @@ void source_class_begin(const char *name, int constructor, int private_member, i
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_class_end(void)
 {
+    if (method && !fir_abc_accessor_signature(method))
+    {
+        reject(member_mark, "invalid AS3 accessor signature");
+    }
     if (!method || !method->abstract_member)
     {
         source_abc_body_end(entry, method ? method->type : T_VOID);
@@ -174,9 +184,9 @@ void source_class_end(void)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-void source_class_interface_method(const char *name, SourceMark at)
+void source_class_interface_method(const char *name, FirAbcAccessor accessor, SourceMark at)
 {
-    method = declare(name, 0, at);
+    method = declare(name, 0, accessor, at);
     if (method)
     {
         method->abstract_member = 1;

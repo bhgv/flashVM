@@ -208,6 +208,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {DisplayPackage, "IBitmapDrawable", NativeBitmapDrawable, BitmapDrawableType},
         {DisplayPackage, "Sprite", NativeSprite, SpriteType},
         {DisplayPackage, "MovieClip", NativeMovieClip, MovieClipType},
+        {DisplayPackage, "SimpleButton", NativeSimpleButton, SimpleButtonType},
         {DisplayPackage, "Scene", NativeScene, SceneType},
         {DisplayPackage, "FrameLabel", NativeFrameLabel, FrameLabelType},
         {DisplayPackage, "Stage", NativeStage, StageType},

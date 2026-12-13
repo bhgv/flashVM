@@ -17,7 +17,8 @@ Inheritance retains public Number fields, public methods and lexical private nam
 
 For `FIR_ABC_INTERFACE`, provide the declared abstract signatures in
 `declarations`. The output contains method traits without bodies and uses the
-interface namespace expected by typed calls. For classes, `unit.interfaces`
+interface namespace expected by typed calls. Getters and setters use their own
+trait kinds and resolve independently. For classes, `unit.interfaces`
 contains the resolved direct interface references. The project caller checks
 the interface graph and inherited public method signatures before emission.
 

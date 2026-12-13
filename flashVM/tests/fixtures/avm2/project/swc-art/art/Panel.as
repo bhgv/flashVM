@@ -5,6 +5,8 @@ package art
 {
     import flash.display.BitmapData;
     import flash.display.MovieClip;
+    import flash.display.SimpleButton;
+    import flash.utils.getQualifiedClassName;
 
     public final class Panel
     {
@@ -21,7 +23,7 @@ package art
                 throw "embedded class lost its identity";
             }
             var clip:MovieClip = new Tile();
-            var pixels:BitmapData = new BitmapData(34, 8, false, 0);
+            var pixels:BitmapData = new BitmapData(40, 8, false, 0);
             pixels.draw(clip);
             if (pixels.getPixel(1, 1) != 0x80e100)
             {
@@ -39,6 +41,17 @@ package art
             {
                 throw "SWC morph bitmap or placement ratio was not preserved: " +
                     [middle, middleOutside, end, endOutside].join(",");
+            }
+            var button:SimpleButton = clip.getChildAt(4) as SimpleButton;
+            if (button == null || !button.enabled || button is MovieClip ||
+                getQualifiedClassName(button) != "flash.display::SimpleButton" || pixels.getPixel(35, 1) != 0xf02030)
+            {
+                throw "SWC button class or visual states were not preserved";
+            }
+            button.enabled = false;
+            if (button.enabled)
+            {
+                throw "SWC button ignored enabled";
             }
             pixels.dispose();
             return clip.totalFrames + clip.getChildAt(0).x;

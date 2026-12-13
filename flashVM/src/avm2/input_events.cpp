@@ -13,6 +13,8 @@
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/stage_update.hpp"
 #include "../standard/text_edit.hpp"
+#include "../standard/movieclip_button.hpp"
+#include "../swf/button_constants.h"
 
 namespace fvm_avm2
 {
@@ -332,7 +334,17 @@ FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, doub
     const Properties::const_iterator held = stage->properties.find(ButtonKey);
     const Pointer pointer = {x, y, delta, held != stage->properties.end() && held->second.boolean, context->keyboard};
     FVM_StageUpdateEventScope redraw(context, true);
-    if (old != target)
+    if (old != target && fvm_movieclip_is_as3_button(old) && attached_to_stage(old))
+    {
+        result = fvm_movieclip_button_frame(context, old, FVM_BUTTON_UP_FRAME);
+    }
+    if (result == FVM_OK && (old != target || down || up) && fvm_movieclip_is_as3_button(target))
+    {
+        const unsigned int frame = !pointer.down ? FVM_BUTTON_OVER_FRAME :
+            (down || press == target) ? FVM_BUTTON_DOWN_FRAME : FVM_BUTTON_UP_FRAME;
+        result = fvm_movieclip_button_frame(context, target, frame);
+    }
+    if (result == FVM_OK && old != target)
     {
         result = hover_transition(*stage, old, *target, pointer, work);
     }

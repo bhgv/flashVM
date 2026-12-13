@@ -47,13 +47,13 @@ session uses its lease. AS3 argument count follows the shared VM and graph
 budgets, including for rest parameters. To open a private StyxRPC channel in the worker,
 pass its `token` to `Channel(token)` while the issuing channel is alive.
 Use [`Channel.open`](AS3_CHANNEL_OPEN.md) to enroll by name.
-The worker sees scalar package globals and initialized scalar class fields
-as of launch. Class identities and lexical scopes are rebuilt in its own
-domain. A package slot and a static field containing a live `Ref` share
-the lease with the same reference in a direct argument. A field holding an object owned by
-the caller is inaccessible in the worker until it assigns a local value.
-Pass portable object values explicitly or capture them in the closure.
-Owner-only package object slots report [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) when read in a worker.
+The worker snapshots ready package globals and entered static fields at
+launch. Portable object graphs from these slots, including nested `Ref`
+values, share the argument packet and its identity map. The worker rebuilds
+class identities and lexical scopes in its own domain.
+Display objects and other owner-only values remain isolated. Pass channel and
+mutex capabilities explicitly. Reading an isolated slot reports
+[`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) until the worker assigns its own value.
 Bound instance methods require the owner's object and are unsupported as
 worker entry points.
 

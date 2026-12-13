@@ -65,7 +65,8 @@ int source_class_active(void);
 
 /* EN: Begin a separate authored body with borrowed name and authored span.
  * RU: Начать отдельное тело с заимствованным именем и координатами. */
-void source_class_begin(const char *name, int constructor, int private_member, int override_member, SourceMark at);
+void source_class_begin(const char *name, int constructor, int private_member, int override_member,
+    FirAbcAccessor accessor, SourceMark at);
 
 
 /* EN: Finish the staged body and return the lowerer to its original stream.
@@ -204,7 +205,7 @@ void source_project_interface_edge(const char *name, SourceMark at);
 
 /* EN: Record a method declaration with no body at the copied source span.
  * RU: Сохранить декларацию метода без тела с координатами исходника. */
-void source_class_interface_method(const char *name, SourceMark at);
+void source_class_interface_method(const char *name, FirAbcAccessor accessor, SourceMark at);
 
 /* EN: Record an abstract parameter name at the checked one-based slot.
  * Return one if this signature requires no executable FIR.

@@ -90,6 +90,7 @@ int swl_wire_definition(unsigned code)
     case WireText: case WireText2: case WireEditText:
     case WireSound:
     case WireSprite:
+    case WireButton2:
     case WireJpeg2:
     case WireJpeg3:
     case WireLossless:

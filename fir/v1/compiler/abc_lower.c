@@ -144,7 +144,7 @@ static int display(FirAbcProgram *program, const FirModule *module, const FirIns
     const unsigned name = member ?
         (fir_abc_allows(member, program->base, operation) ?
             fir_abc_qname(program, separator ? separator + 1 : ins->text) : 0) :
-        fir_abc_member_index(program, ins->text);
+        fir_abc_member_index(program, ins->text, operation == FIR_ABC_WRITE);
     if (!name)
     {
         return 0;
@@ -179,7 +179,7 @@ static int display(FirAbcProgram *program, const FirModule *module, const FirIns
  * RU: Выпустить вызов авторского метода или связанный обработчик с тем же получателем. */
 static int authored_method(FirAbcProgram *program, const FirModule *module, const FirInstruction *ins)
 {
-    const unsigned name = fir_abc_member_index(program, ins->text);
+    const unsigned name = fir_abc_member_index(program, ins->text, 0);
     if (!name)
     {
         return 0;

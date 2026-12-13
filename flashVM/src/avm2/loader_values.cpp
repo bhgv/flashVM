@@ -312,6 +312,7 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     case TextFieldType:
     case SpriteType:
     case MovieClipType:
+    case SimpleButtonType:
         return display_matches(object, type);
     case TextFormatType:
         return kind == FVM_RESOURCE_TEXT_FORMAT;

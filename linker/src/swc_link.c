@@ -209,6 +209,8 @@ static int append_asset(Dictionary *dictionary, const SwlWireTag *record)
     {
     case WireSprite:
         return sprite(payload, record->size, map);
+    case WireButton2:
+        return swl_wire_button2(payload, record->size, map);
     case WireShape: case WireShape2: case WireShape3: case WireShape4:
         return swl_wire_shape(record->code, payload, record->size, map);
     case WireMorph: case WireMorph2:

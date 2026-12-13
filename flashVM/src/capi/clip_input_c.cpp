@@ -1,6 +1,7 @@
 /* FlashVM: bounded retained input broadcasts over a prepared native MovieClip scene. */
 #include "flashvm/clip_actions.h"
 #include "../core/native_call_guard.hpp"
+#include "../avm2/domain_resource.hpp"
 #include "../core/optional_method.hpp"
 #include "../standard/stage_update.hpp"
 #include "../core/execution_work_scope.hpp"
@@ -272,11 +273,15 @@ FVM_Result dispatch(
         if (pointer)
         {
             fvm_detail::vector<FVM_Object *> controls;
+            const bool as3_stage = root == c->swf_root && root->resource_result.object &&
+                fvm_avm2_bound_domain(root->resource_result.object);
             for (size_t i = 0; i < batch.size(); ++i)
             {
-                if (batch[i].text || fvm_movieclip_is_button(batch[i].clip))
+                FVM_Object *clip = batch[i].clip;
+                if (batch[i].text ||
+                    (fvm_movieclip_is_button(clip) && !(as3_stage && fvm_movieclip_is_as3_button(clip))))
                 {
-                    controls.push_back(batch[i].clip);
+                    controls.push_back(clip);
                 }
             }
             result = fvm_movieclip_pointer(c, root, event, controls, work);

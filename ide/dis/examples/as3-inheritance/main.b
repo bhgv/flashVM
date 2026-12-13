@@ -184,6 +184,15 @@ init()
     reject(owner, worker, "/project/UnknownInterface.as3",
         "package rules { public class UnknownInterface implements Missing {} }",
         nil, "missing AS3 interface source");
+    reject(owner, worker, "/project/IBadAccessor.as3",
+        "package rules { public interface IBadAccessor { function get amount(x:Number):Number; } }",
+        nil, "invalid AS3 accessor signature");
+    reject(owner, worker, "/project/MissingSetter.as3",
+        "package rules { public class MissingSetter implements IReading {\n"
+            + "public function total():Number { return 1; }\n"
+            + "public function setReading(next:Number):void {}\n"
+            + "public function get amount():Number { return 1; } } }",
+        array[] of {reading}, "incompatible AS3 interface method amount");
     reject(owner, worker, "/project/DuplicateInterface.as3",
         "package rules { public class DuplicateInterface implements IReading, rules.IReading {} }",
         array[] of {reading}, "duplicate AS3 interface");

@@ -44,6 +44,10 @@ GlobalNative role(FVM_Object *clip)
     {
         return NativeTextField;
     }
+    if (fvm_movieclip_is_as3_button(clip))
+    {
+        return NativeSimpleButton;
+    }
     if (data->properties.find("static_art") != data->properties.end())
     {
         return NativeDisplayObject;
@@ -80,6 +84,8 @@ bool display_matches(FVM_Object *clip, Type type)
         return id == NativeSprite || id == NativeMovieClip;
     case MovieClipType:
         return id == NativeMovieClip;
+    case SimpleButtonType:
+        return id == NativeSimpleButton;
     case DisplayContainerType:
         return id == NativeSprite || id == NativeMovieClip || id == NativeLoader;
     case InteractiveObjectType:

@@ -30,6 +30,7 @@ enum SwlWireCode
     WireJpeg3 = 35,       /* DefineBitsJPEG3. */
     WireLossless2 = 36,   /* DefineBitsLossless2. */
     WireEditText = 37,    /* DefineEditText. */
+    WireButton2 = 34,     /* DefineButton2 with no AVM1 bytecode. */
     WireSprite = 39,      /* DefineSprite. */
     WireLabel = 43,       /* FrameLabel. */
     WireMorph = 46,       /* DefineMorphShape. */
@@ -87,6 +88,11 @@ int swl_wire_shape(unsigned code, unsigned char *data, size_t size, const uint16
 /* EN: Relocate bitmap references in a morph's paired fills and strokes.
  * RU: Перенумеровать растры в парных заливках и штрихах морфинга. */
 int swl_wire_morph(unsigned code, unsigned char *data, size_t size, const uint16_t *map);
+
+
+/* EN: Relocate each visual state of an actionless DefineButton2.
+ * RU: Перенумеровать элементы всех состояний DefineButton2 без действий. */
+int swl_wire_button2(unsigned char *data, size_t size, const uint16_t *map);
 
 /* EN: Relocate font references within a static or authored editable text definition.
  * RU: Перенумеровать ссылки на шрифты внутри статического или редактируемого текста. */

@@ -15,18 +15,21 @@ static inline int fir_abc_class_table(const FirAbcClassSource *source)
 }
 
 
-/* EN: Borrow a declared member from a valid table by its unqualified name.
+/* EN: Borrow one declared read or write side, optionally restricting visibility.
  * Return NULL when the borrowed table or member is absent.
  * RU: Заимствовать объявленный член из допустимой таблицы по короткому имени.
  * Вернуть NULL при отсутствии таблицы или члена. */
-static inline const FirAbcClassMember *fir_abc_class_member(const FirAbcClassSource *source, const char *name)
+static inline const FirAbcClassMember *fir_abc_class_member(const FirAbcClassSource *source,
+    const char *name, int write, int public_only)
 {
     for (size_t i = 0; source && i < source->count; ++i)
     {
-        if (memchr(source->members[i].name, 0, sizeof(source->members[i].name)) &&
-            !strcmp(source->members[i].name, name))
+        const FirAbcClassMember *member = &source->members[i];
+        if ((!public_only || !member->private_member) &&
+            member->accessor != (write ? FIR_ABC_ACCESSOR_GET : FIR_ABC_ACCESSOR_SET) &&
+            memchr(member->name, 0, sizeof(member->name)) && !strcmp(member->name, name))
         {
-            return &source->members[i];
+            return member;
         }
     }
     return NULL;
@@ -35,18 +38,46 @@ static inline const FirAbcClassMember *fir_abc_class_member(const FirAbcClassSou
 
 /* EN: Find a public inherited trait using the linked source hierarchy.
  * RU: Найти публичный унаследованный член в связанной цепочке исходников. */
-static inline const FirAbcClassMember *fir_abc_inherited_member(const FirAbcClassSource *source, const char *name)
+static inline const FirAbcClassMember *fir_abc_inherited_member(const FirAbcClassSource *source,
+    const char *name, int write)
 {
     const FirAbcClassSource *ancestor = source ? source->parent : NULL;
     for (unsigned depth = 0; ancestor && depth < 32U && fir_abc_class_table(ancestor); ++depth)
     {
-        const FirAbcClassMember *member = fir_abc_class_member(ancestor, name);
-        if (member && !member->private_member)
+        const FirAbcClassMember *member = fir_abc_class_member(ancestor, name, write, 1);
+        if (member)
         {
             return member;
         }
         ancestor = ancestor->parent;
     }
     return NULL;
+}
+
+
+/* EN: Accept an absent counterpart or the complementary accessor in the indicated namespace.
+ * RU: Допустить отсутствующую сторону или дополнительный аксессор в указанном пространстве имён. */
+static inline int fir_abc_accessor_pair(FirAbcAccessor accessor, int private_member,
+    const FirAbcClassMember *other)
+{
+    return !other || (accessor != FIR_ABC_ACCESSOR_NONE && other->accessor != FIR_ABC_ACCESSOR_NONE &&
+        accessor != other->accessor && private_member == other->private_member);
+}
+
+
+/* EN: Check the native profile's Number getter or Number-to-void setter.
+ * RU: Сверить сигнатуру чтения Number или записи Number с результатом void. */
+static inline int fir_abc_accessor_signature(const FirAbcClassMember *member)
+{
+    switch (member->accessor)
+    {
+    case FIR_ABC_ACCESSOR_NONE:
+        return 1;
+    case FIR_ABC_ACCESSOR_GET:
+        return member->type == T_F64 && !member->parameters;
+    case FIR_ABC_ACCESSOR_SET:
+        return member->type == T_VOID && member->parameters == 1;
+    }
+    return 0;
 }
 #endif

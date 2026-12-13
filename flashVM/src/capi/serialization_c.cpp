@@ -42,6 +42,7 @@
 #include "../core/transfer_resource.hpp"
 #include "../core/capability_internal.hpp"
 #include "../core/native_call_guard.hpp"
+#include "../core/execution_work_scope.hpp"
 #include "flashvm/serialization.h"
 #include "../standard/text_state.hpp"
 #include "../standard/text_listeners.hpp"
@@ -2162,6 +2163,9 @@ extern "C" FVM_Result fvm_serialization_register_callback(
     }
     /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
 }
+#include "worker_graph_probe.inc"
+
+
 /* [ASINC] [GC:] EN/RU: See graph_slot_reader.hpp. / См. graph_slot_reader.hpp. */
 FVM_Result fvm_serialize_graph_slots(FVM_Context *c, const FVM_Value *v, unsigned char **data, size_t *size,
     const FVM_GraphSlotReader *reader)

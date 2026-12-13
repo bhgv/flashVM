@@ -15,6 +15,7 @@ package art
         var rule:IScore = new Rule(quantity, discount);
         var reading:IReading = rule;
         reading.setReading(rule.score(2));
-        return reading.total() - 2;
+        reading.amount = reading.total() - quantity;
+        return reading.amount - 2;
     }
 }

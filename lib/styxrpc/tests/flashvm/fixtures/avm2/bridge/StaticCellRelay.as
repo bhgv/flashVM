@@ -13,6 +13,9 @@ package bridge
     {
         public static var wire:Channel;              // Mounted StyxRPC channel.
         public static var pending:Ref;               // Limbo lease held until the callback.
+        public static var snapshot:Array;           // Another entry point into the argument graph.
+        public static var hidden:Array;             // Independent graph with implicit live references.
+        public static var localDisplay:Object;      // Scene object available in the owner only.
         public static var delta:int = 2;            // Scalar copied at launch, then written in each VM.
 
 
@@ -25,12 +28,25 @@ package bridge
         }
 
 
+        // EN: Keep graph aliases and an independent collection in implicit worker slots.
+        // RU: Сохранить ссылки на граф и независимую коллекцию в неявных слотах потока.
+        public static function retainPacket(packet:Array, model:Array):void
+        {
+            snapshot = packet;
+            bridgeSnapshot = packet[0];
+            hidden = model;
+        }
+
+
         // EN: Follow a cyclic graph and update four separate cells through live references.
         // RU: Проверить циклический граф и изменить четыре отдельные ячейки через живые ссылки.
         public static function updateCell(argument:Ref, other:Ref, packet:Array, ...extras):Array
         {
             if (pending !== argument || bridgeLease !== argument || packet[0].alias !== argument ||
                 packet[0].cycle !== packet || packet[1][0] !== other || packet[0].label !== "ordinary" ||
+                snapshot !== packet || bridgeSnapshot !== packet[0] || hidden[0] !== other ||
+                hidden[1] !== packet[1][1] || hidden[2] !== extras[9] || hidden[3] !== argument ||
+                hidden[4] !== "private" || hidden[5] !== false ||
                 packet[2] !== 3 || packet[3] !== true || extras.length !== 12 ||
                 extras[0] !== 7 || extras[1] !== "word" || extras[2] !== true || extras[3] !== null ||
                 extras[4] !== argument || extras[5] !== packet[1][1] ||
@@ -45,6 +61,7 @@ package bridge
                 throw "transferred resource lost its qualified class name";
             }
             checkTable(table);
+            bridgeSnapshot.workerOnly = true;
             if (!("value" in argument) || !("value" in other) ||
                 !("value" in packet[1][1]) || !("value" in extras[9]) || "missing" in argument)
             {

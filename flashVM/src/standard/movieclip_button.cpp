@@ -3,6 +3,7 @@
  * RU: Построение геометрии попадания и выполнение действий кнопок в их родительской шкале.
  */
 #include "movieclip_button.hpp"
+#include "../avm2/domain_resource.hpp"
 #include "movieclip_scene.hpp"
 #include "movieclip_state.hpp"
 #include "movieclip_storage.hpp"
@@ -199,6 +200,15 @@ bool fvm_movieclip_is_button(FVM_Object *clip)
 }
 
 
+/* EN/RU: See movieclip_button.hpp. / См. movieclip_button.hpp. */
+bool fvm_movieclip_is_as3_button(FVM_Object *clip)
+{
+    FVM_Object *data = 0;
+    return state(clip, data) == FVM_OK && data->properties.find(actions_key) != data->properties.end() &&
+        fvm_avm2_timeline_domain(data) != 0;
+}
+
+
 /* [GC:] EN/RU: See movieclip_button.hpp. / См. movieclip_button.hpp. */
 FVM_Result fvm_movieclip_button_hit(FVM_Context *context, FVM_Object *clip, double x, double y, bool &hit)
 {
@@ -233,8 +243,7 @@ FVM_Result fvm_movieclip_button_hit(FVM_Context *context, FVM_Object *clip, doub
 
 
 /* [GC:] EN/RU: See movieclip_button.hpp. / См. movieclip_button.hpp. */
-FVM_Result fvm_movieclip_button_transition(FVM_Context *context, FVM_Object *clip, unsigned event,
-    unsigned frame, const char *method, FVM_ExecutionWorkScope &work)
+FVM_Result fvm_movieclip_button_frame(FVM_Context *context, FVM_Object *clip, unsigned frame)
 {
     FVM_Object *data = 0;
     FVM_Result result = state(clip, data);
@@ -259,7 +268,20 @@ FVM_Result fvm_movieclip_button_transition(FVM_Context *context, FVM_Object *cli
         data->properties["entered"] = number(1);
         context->stage_update_pending = true;
     }
-    result = fvm_movieclip_button_sound(context, data, event);
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See movieclip_button.hpp. / См. movieclip_button.hpp. */
+FVM_Result fvm_movieclip_button_transition(FVM_Context *context, FVM_Object *clip, unsigned event,
+    unsigned frame, const char *method, FVM_ExecutionWorkScope &work)
+{
+    FVM_Result result = fvm_movieclip_button_frame(context, clip, frame);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    result = fvm_movieclip_button_sound(context, clip->resource_result.object, event);
     if (result == FVM_OK)
     {
         result = deliver(context, clip, event, 0, work);

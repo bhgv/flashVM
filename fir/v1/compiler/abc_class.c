@@ -11,19 +11,6 @@
 #include <math.h>
 #include <stdlib.h>
 
-#define ABC_CLASS_SEALED 1U        /* No dynamic instance slots. / Экземпляр без динамических полей. */
-#define ABC_CLASS_FINAL 2U         /* No authored subclasses. / Запрет производных классов. */
-#define ABC_CLASS_INTERFACE 4U     /* Abstract interface. / Абстрактный интерфейс. */
-#define ABC_TRAIT_NUMBER_SLOT 0U   /* Typed mutable field. / Изменяемое типизированное поле. */
-#define ABC_TRAIT_METHOD 1U        /* Instance method. / Метод экземпляра. */
-#define ABC_TRAIT_OVERRIDE 0x20U   /* Method replaces a base trait. / Переопределение. */
-#define ABC_TRAIT_CLASS 4U         /* Script class declaration. / Декларация класса. */
-#define ABC_CONSTANT_DOUBLE 0x06U  /* Double pool default. / Начальное значение из пула double. */
-#define ABC_SCRIPT_INITIALIZER 0U  /* Script method index. / Индекс метода скрипта. */
-#define ABC_CLASS_INITIALIZER 1U   /* Static initialization. / Статический инициализатор. */
-#define ABC_INSTANCE_INITIALIZER 2U /* Document constructor. / Конструктор документа. */
-#define ABC_DOCUMENT_INITIALIZERS 3U /* Script, class and instance initializers. / Три инициализатора. */
-
 
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
 int fir_abc_class_names(FirAbcProgram *program, const FirAbcClassSource *source)
@@ -64,14 +51,14 @@ int fir_abc_class_names(FirAbcProgram *program, const FirAbcClassSource *source)
 
 
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
-unsigned fir_abc_member_index(FirAbcProgram *program, const char *name)
+unsigned fir_abc_member_index(FirAbcProgram *program, const char *name, int write)
 {
-    const FirAbcClassMember *member = fir_abc_class_member(program->document, name);
+    const FirAbcClassMember *member = fir_abc_class_member(program->document, name, write, 0);
     if (member)
     {
         return program->members[member - program->document->members].name;
     }
-    return fir_abc_inherited_member(program->document, name) ? fir_abc_qname(program, name) : 0;
+    return fir_abc_inherited_member(program->document, name, write) ? fir_abc_qname(program, name) : 0;
 }
 
 
@@ -83,11 +70,15 @@ static int overrides(const FirAbcClassSource *source, FirSourceDiagnostic *diagn
     for (size_t i = 0; i < source->count; ++i)
     {
         const FirAbcClassMember *member = &source->members[i];
+        const int write = member->accessor == FIR_ABC_ACCESSOR_SET;
         const FirAbcClassMember *parent = member->private_member ? NULL :
-            fir_abc_inherited_member(source, member->name);
-        if (member->override_member ?
+            fir_abc_inherited_member(source, member->name, write);
+        const FirAbcClassMember *other = member->private_member ? NULL :
+            fir_abc_inherited_member(source, member->name, !write);
+        if ((parent != other && !fir_abc_accessor_pair(member->accessor, 0, other)) ||
+            (member->override_member ?
             (!parent || !parent->body || !member->body || member->type != parent->type ||
-                member->parameters != parent->parameters) : parent != NULL)
+                member->parameters != parent->parameters || member->accessor != parent->accessor) : parent != NULL))
         {
             diagnostic->kind = FIR_DIAG_SEMANTIC;
             diagnostic->has_location = member->line != 0;
@@ -133,9 +124,16 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
     {
         const FirAbcClassMember *member = &source->members[i];
         FirAbcEncodedMember *encoded = &program->members[i];
+        if (!memchr(member->name, 0, sizeof(member->name)) || !fir_abc_member_name(member->name))
+        {
+            return 0;
+        }
+        const int write = member->accessor == FIR_ABC_ACCESSOR_SET;
         const int method = member->body != NULL || member->abstract_member;
-        if (!memchr(member->name, 0, sizeof(member->name)) || !fir_abc_member_name(member->name) ||
-            fir_abc_class_member(source, member->name) != member ||
+        const FirAbcClassMember *other = fir_abc_class_member(source, member->name, !write, 0);
+        if (fir_abc_class_member(source, member->name, write, 0) != member ||
+            (other != member && !fir_abc_accessor_pair(member->accessor, member->private_member, other)) ||
+            !fir_abc_accessor_signature(member) || (!method && member->accessor != FIR_ABC_ACCESSOR_NONE) ||
             (interface_type != !!member->abstract_member) ||
             (interface_type && (member->body || member->private_member || member->override_member)) ||
             (method ? (member->type != T_F64 && member->type != T_VOID) ||
@@ -296,170 +294,4 @@ int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const Fir
         }
     }
     return 1;
-}
-
-
-/* EN: Fill the script initializer's owned instruction buffer with the scope
- * chain captured by newclass. Bind the resulting class on the script object.
- * RU: Записать в буфер инициализатора цепочку областей для newclass
- * и привязать созданный класс к объекту скрипта. */
-static void class_activation(FirAbcBuffer *code, const FirAbcProgram *program)
-{
-    fir_abc_byte(code, ABC_THIS);
-    fir_abc_byte(code, ABC_PUSH_SCOPE);
-    fir_abc_byte(code, ABC_SCOPE_OBJECT);
-    fir_abc_byte(code, 0);
-    for (unsigned i = 0; i < program->class_scope_count; ++i)
-    {
-        fir_abc_operand(code, ABC_GET_LEX, program->class_scopes[i]);
-        fir_abc_byte(code, ABC_PUSH_SCOPE);
-    }
-    if (program->base == FIR_ABC_INTERFACE)
-    {
-        fir_abc_byte(code, ABC_PUSH_NULL);
-    }
-    else
-    {
-        fir_abc_operand(code, ABC_GET_LEX, program->class_scopes[program->class_scope_count - 1]);
-    }
-    fir_abc_operand(code, ABC_NEW_CLASS, 0);
-    for (unsigned i = 0; i < program->class_scope_count; ++i)
-    {
-        fir_abc_byte(code, ABC_POP_SCOPE);
-    }
-    fir_abc_operand(code, ABC_INIT_PROPERTY, program->exported);
-    fir_abc_byte(code, ABC_RETURN);
-}
-
-
-/* EN: Append authored method signatures after the initializer signatures.
- * RU: Записать сигнатуры методов вслед за сигнатурами инициализаторов. */
-static void method_signatures(FirAbcBuffer *file, const FirAbcProgram *program)
-{
-    const unsigned char signature[] = {0, 0, 0, 0}; /* Parameters, result, name and flags. */
-    fir_abc_uint(file, ABC_DOCUMENT_INITIALIZERS + program->method_count);
-    fir_abc_bytes(file, signature, sizeof(signature));
-    fir_abc_bytes(file, signature, sizeof(signature));
-    fir_abc_uint(file, program->constructor_parameters);
-    fir_abc_uint(file, 0);
-    for (unsigned i = 0; i < program->constructor_parameters; ++i)
-    {
-        fir_abc_uint(file, program->number);
-    }
-    fir_abc_byte(file, 0);
-    fir_abc_byte(file, 0);
-    for (size_t i = 0; program->document && i < program->document->count; ++i)
-    {
-        const FirAbcClassMember *member = &program->document->members[i];
-        if (member->body || member->abstract_member)
-        {
-            fir_abc_uint(file, member->parameters);
-            fir_abc_uint(file, member->type == T_F64 ? program->number : program->void_type);
-            for (unsigned param = 0; param < member->parameters; ++param)
-            {
-                fir_abc_uint(file, program->number);
-            }
-            fir_abc_uint(file, program->members[i].label);
-            fir_abc_byte(file, 0);
-        }
-    }
-}
-
-
-/* EN: Append declared instance traits with checked indices and typed slot defaults.
- * RU: Записать члены экземпляра с проверенными индексами и начальными значениями. */
-static void instance_traits(FirAbcBuffer *file, const FirAbcProgram *program)
-{
-    const size_t count = program->document ? program->document->count : 0;
-    fir_abc_uint(file, (uint32_t)count);
-    for (size_t i = 0; i < count; ++i)
-    {
-        const FirAbcEncodedMember *encoded = &program->members[i];
-        fir_abc_uint(file, encoded->name);
-        if (program->document->members[i].body || program->document->members[i].abstract_member)
-        {
-            fir_abc_byte(file, ABC_TRAIT_METHOD |
-                (program->document->members[i].override_member ? ABC_TRAIT_OVERRIDE : 0U));
-            fir_abc_uint(file, 0); /* Automatic dispatch id. / Автоматический идентификатор. */
-            fir_abc_uint(file, encoded->index);
-        }
-        else
-        {
-            fir_abc_byte(file, ABC_TRAIT_NUMBER_SLOT);
-            fir_abc_uint(file, encoded->index);
-            fir_abc_uint(file, program->number);
-            fir_abc_uint(file, encoded->default_value);
-            if (encoded->default_value)
-            {
-                fir_abc_byte(file, ABC_CONSTANT_DOUBLE);
-            }
-        }
-    }
-}
-
-
-/* EN: Append one class and its script trait after serializing method signatures.
- * RU: Записать класс и член скрипта после сигнатур методов. */
-static void declarations(FirAbcBuffer *file, const FirAbcProgram *program)
-{
-    method_signatures(file, program);
-    fir_abc_uint(file, 0); /* No metadata. / Без метаданных. */
-    fir_abc_uint(file, 1); /* One instance and one class. / Один экземпляр и класс. */
-    fir_abc_uint(file, program->exported);
-    const int interface_type = program->base == FIR_ABC_INTERFACE;
-    fir_abc_uint(file, interface_type ? 0 : program->class_scopes[program->class_scope_count - 1]);
-    fir_abc_byte(file, ABC_CLASS_SEALED | (interface_type ? ABC_CLASS_INTERFACE :
-        program->final_class ? ABC_CLASS_FINAL : 0));
-    fir_abc_uint(file, program->interface_count);
-    for (unsigned i = 0; i < program->interface_count; ++i)
-    {
-        fir_abc_uint(file, program->interfaces[i]);
-    }
-    fir_abc_uint(file, ABC_INSTANCE_INITIALIZER);
-    instance_traits(file, program);
-    fir_abc_uint(file, ABC_CLASS_INITIALIZER);
-    fir_abc_uint(file, 0); /* No static traits. / Без статических членов. */
-    fir_abc_uint(file, 1); /* One script. / Один скрипт. */
-    fir_abc_uint(file, ABC_SCRIPT_INITIALIZER);
-    fir_abc_uint(file, 1); /* One exported class trait. / Один экспортируемый член. */
-    fir_abc_uint(file, program->exported);
-    fir_abc_byte(file, ABC_TRAIT_CLASS);
-    fir_abc_uint(file, 1); /* Slot in the script object. / Ячейка объекта скрипта. */
-    fir_abc_uint(file, 0); /* Class table index. / Индекс в таблице классов. */
-}
-
-
-/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
-void fir_abc_class(FirAbcBuffer *file, const FirAbcProgram *program)
-{
-    FirAbcBuffer entry = {0};
-    class_activation(&entry, program);
-    if (entry.failed)
-    {
-        file->failed = 1;
-    }
-    declarations(file, program);
-    const unsigned char class_init[] = {ABC_RETURN}; /* Empty static initializer. / Пустой инициализатор. */
-    const unsigned script_depth = 1 + program->class_scope_count;
-    const unsigned instance_depth = script_depth + 1;
-    const int interface_type = program->base == FIR_ABC_INTERFACE;
-    fir_abc_uint(file, interface_type ? 2 : ABC_DOCUMENT_INITIALIZERS + program->method_count);
-    fir_abc_body(file, ABC_SCRIPT_INITIALIZER, 2, 1, 0, script_depth, entry.data, entry.size);
-    fir_abc_body(file, ABC_CLASS_INITIALIZER, 0, 1, script_depth, script_depth, class_init, sizeof(class_init));
-    if (!interface_type)
-    {
-        fir_abc_body(file, ABC_INSTANCE_INITIALIZER, program->root.stack, program->root.locals,
-            instance_depth, instance_depth + 1, program->root.code.data, program->root.code.size);
-    }
-    for (size_t i = 0; program->document && i < program->document->count; ++i)
-    {
-        const FirAbcEncodedMember *encoded = &program->members[i];
-        const FirAbcBody *body = &encoded->body;
-        if (body->code.size)
-        {
-            fir_abc_body(file, encoded->index, body->stack, body->locals,
-                instance_depth, instance_depth + 1, body->code.data, body->code.size);
-        }
-    }
-    free(entry.data);
 }

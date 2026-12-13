@@ -66,10 +66,11 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
         return fir_abc_allows(native, base, operation) ? NULL :
             "AS3 document member is unavailable on the declared base";
     }
-    const FirAbcClassMember *member = fir_abc_class_member(declarations, ins->text);
+    const int write = op == O_ABC_SET;
+    const FirAbcClassMember *member = fir_abc_class_member(declarations, ins->text, write, 0);
     if (!member)
     {
-        member = fir_abc_inherited_member(declarations, ins->text);
+        member = fir_abc_inherited_member(declarations, ins->text, write);
     }
     if (!member)
     {
@@ -77,9 +78,10 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
     }
     if (op == O_ABC_GET || op == O_ABC_SET)
     {
-        return member->body ? "AS3 Number slot required" : NULL;
+        return member->body && member->accessor == FIR_ABC_ACCESSOR_NONE ?
+            "AS3 Number property required" : NULL;
     }
-    if (!member->body)
+    if (!member->body || member->accessor != FIR_ABC_ACCESSOR_NONE)
     {
         return "AS3 method required";
     }

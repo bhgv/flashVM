@@ -30,5 +30,21 @@ package rules
         {
             this.value = next;
         }
+
+
+        // EN: Read the retained value through the base accessor.
+        // RU: Прочитать сохранённое значение базовым аксессором.
+        public function get amount():Number
+        {
+            return this.value;
+        }
+
+
+        // EN: Replace the retained value independently of the read override.
+        // RU: Заменить значение независимо от переопределённого чтения.
+        public function set amount(next:Number):void
+        {
+            this.value = next;
+        }
     }
 }

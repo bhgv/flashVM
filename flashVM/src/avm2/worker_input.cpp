@@ -4,12 +4,39 @@
  */
 #include "worker_input.hpp"
 #include "data_literals.hpp"
+#include "../capi/variable_refs.hpp"
 #include "../core/transfer_resource.hpp"
 #include "../core/runtime.hpp"
 #include "flashvm/execution.h"
 
 namespace fvm_avm2
 {
+
+
+/* EN/RU: See worker_input.hpp. / См. worker_input.hpp. */
+FVM_Result WorkerSlots::accepts(const FVM_Value &value, bool &portable)
+{
+    portable = fvm_is_variable_ref(&value) || (value.type != FVM_VALUE_OBJECT && !value.metatable);
+    if (portable || value.type != FVM_VALUE_OBJECT || !value.object || value.metatable)
+    {
+        return FVM_OK;
+    }
+    const size_t identity = reinterpret_cast<size_t>(value.object);
+    const fvm_detail::map<size_t, bool>::const_iterator match = seen_.find(identity);
+    if (match != seen_.end())
+    {
+        portable = match->second;
+        return FVM_OK;
+    }
+    const FVM_Result result = fvm_worker_value_probe(owner_, value, work_);
+    if (result != FVM_OK && result != FVM_UNSUPPORTED)
+    {
+        return result;
+    }
+    portable = result == FVM_OK;
+    seen_[identity] = portable;
+    return FVM_OK;
+}
 
 
 /* EN/RU: See worker_input.hpp. / См. worker_input.hpp. */

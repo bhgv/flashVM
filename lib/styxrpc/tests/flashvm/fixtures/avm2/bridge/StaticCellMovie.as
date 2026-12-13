@@ -38,6 +38,7 @@ package bridge
                 throw "Channel membership does not expose its available methods";
             }
             StaticCellRelay.wire = wire;
+            StaticCellRelay.localDisplay = this;
             var own:Ref = new Ref(4);
             var change:ICellChange = new CellChange();
             var send:Function = wire.send;
@@ -68,6 +69,7 @@ package bridge
             packet[0].cycle = packet;
             ownerColor = new ColorTransform(2, 1, 1, 1, 9);
             packet[0].color = ownerColor;
+            StaticCellRelay.retainPacket(packet, [other, local, tail, lease, "private", false]);
             StaticCellRelay.delta = 50;
             var run:Function = Async.run;
             if (!("run" in Async) || !("iterator" in table))
@@ -101,7 +103,9 @@ package bridge
             var table:Table = packet[0].table as Table;
             var color:ColorTransform = packet[0].color as ColorTransform;
             if (packet[0].alias !== packet[4] || packet[0].cycle !== packet ||
-                packet[0].label !== "ordinary" || packet[2] !== 3 || packet[3] !== true ||
+                packet[0].label !== "ordinary" || packet[0].workerOnly !== true ||
+                "workerOnly" in StaticCellRelay.snapshot[0] || StaticCellRelay.snapshot[2] !== 100 ||
+                packet[2] !== 3 || packet[3] !== true ||
                 packet[1][0].value !== 14 || packet[1][1].value !== 12 || packet[4].value !== 57 ||
                 packet[5].value !== 43 || table == null || table[2] !== 17 || table[19] !== 99 ||
                 table["tag"] !== "leased" || 23 in table || "23" in table ||

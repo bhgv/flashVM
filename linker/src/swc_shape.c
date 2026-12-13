@@ -87,6 +87,72 @@ static int matrix(Shape *shape)
 }
 
 
+/* EN: Skip bounded SWF 8 effects after a button's color transform.
+ * RU: Пропустить эффекты SWF 8 после цветового преобразования кнопки. */
+static int button_filters(Shape *shape)
+{
+    const unsigned fixed[] = {23, 9, 15, 27, 0, 0, 80, 0}; /* Filter payload bytes after the ID. */
+    const unsigned count = bits(shape, 8);
+    for (unsigned i = 0; i < count; ++i)
+    {
+        const unsigned kind = bits(shape, 8);
+        if (kind >= sizeof(fixed) / sizeof(*fixed))
+        {
+            return 0;
+        }
+        size_t size = fixed[kind];
+        if (kind == 4 || kind == 7) /* Gradient glow and bevel. */
+        {
+            size = 19U + 5U * bits(shape, 8); /* Four color bytes and one ratio per stop. */
+        }
+        else if (kind == 5) /* Convolution. */
+        {
+            const unsigned columns = bits(shape, 8);
+            const unsigned rows = bits(shape, 8);
+            size = 13U + 4U * columns * rows;
+        }
+        if (!bytes(shape, size))
+        {
+            return 0;
+        }
+    }
+    return !shape->failed;
+}
+
+
+/* EN/RU: See swc_tags.h. / См. swc_tags.h. */
+int swl_wire_button2(unsigned char *data, size_t size, const uint16_t *map)
+{
+    if (size < 6 || size > SIZE_MAX / 8U || data[2] > 1 || swl_wire_word(data + 3))
+    {
+        return 0;
+    }
+    Shape cursor = {data, size, 5U * 8U, map, 0, 4, 0};
+    for (;;)
+    {
+        const unsigned flags = bits(&cursor, 8);
+        if (!flags)
+        {
+            return !cursor.failed && cursor.bit == size * 8U;
+        }
+        unsigned char *fields = bytes(&cursor, 4); /* UI16 character followed by UI16 depth. */
+        if (!(flags & 15U) || (flags & ~63U) || !fields || !swl_wire_word(fields + 2) ||
+            !swl_wire_relocate(fields, 2, map) || !matrix(&cursor))
+        {
+            return 0;
+        }
+        const unsigned add = bits(&cursor, 1);
+        const unsigned multiply = bits(&cursor, 1);
+        const unsigned width = bits(&cursor, 4);
+        if (!advance(&cursor, 4U * width * (add + multiply)) || !bytes(&cursor, 0) ||
+            ((flags & 16U) && !button_filters(&cursor)) || ((flags & 32U) && !bytes(&cursor, 1)))
+        {
+            return 0;
+        }
+    }
+}
+
+
 /* EN: Consume one fill style and rewrite its bitmap ID when present.
  * RU: Прочитать тип заливки и при необходимости заменить ID растра. */
 static int fill(Shape *shape)

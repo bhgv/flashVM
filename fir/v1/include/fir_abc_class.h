@@ -6,6 +6,16 @@
 #define FIR_ABC_CLASS_H
 #include "fir_abc_project.h"
 
+/* EN: Select the trait side implemented by a member body or interface signature.
+ * RU: Указать сторону члена для тела или сигнатуры интерфейса. */
+typedef enum
+{
+    FIR_ABC_ACCESSOR_NONE, /* Ordinary method or field. / Обычный метод или поле. */
+    FIR_ABC_ACCESSOR_GET,  /* Property read. / Чтение свойства. */
+    FIR_ABC_ACCESSOR_SET   /* Property write. / Запись свойства. */
+} FirAbcAccessor;
+
+
 /* EN: Source declaration and its optional owned method stream.
  * RU: Декларация исходника и принадлежащий ей поток метода. */
 typedef struct
@@ -20,6 +30,7 @@ typedef struct
     int override_member;      /* Explicit override of a public instance method. */
     unsigned line;            /* Physical declaration line for link diagnostics. */
     int abstract_member;      /* Interface method signature with no executable body. */
+    FirAbcAccessor accessor;  /* Getter, setter or an ordinary member. / Вид члена. */
 } FirAbcClassMember;
 
 

@@ -2,9 +2,7 @@
  * EN: Drive authored buttons and nine-slice sprites through real input and raster paths.
  * RU: Проверка авторских кнопок и Scale9 через ввод и растеризацию.
  */
-#define FVM_SHAPE_FIXTURE_ONLY
-#include "swf_shape.cpp"
-#include "../src/swf/button_constants.h"
+#include "swf_button_fixture.hpp"
 #include "../src/render/movie_raster.h"
 #include "flashvm/clip_actions.h"
 #include "flashvm/execution.h"
@@ -24,33 +22,6 @@ void expect(bool condition, const char *description)
     {
         std::fprintf(stderr, "%s: %s\n", __FILE__, description);
         std::exit(EXIT_FAILURE);
-    }
-}
-
-
-/* EN: Give the shared rectangle fixture a distinct opaque fill.
- * RU: Задать прямоугольнику из общего теста отдельный непрозрачный цвет. */
-Bytes tile(unsigned id, unsigned channel)
-{
-    Bytes result = shape(id, 32);
-    result[13] = channel == 0 ? 255 : 0;
-    result[14] = channel == 1 ? 255 : 0;
-    result[15] = channel == 2 ? 255 : 0;
-    return result;
-}
-
-
-/* EN: Encode one button child, optionally including DefineButton2 color data.
- * RU: Закодировать элемент кнопки с цветом для DefineButton2. */
-void child(Bytes &records, unsigned state, unsigned id, long shift, bool extended)
-{
-    records.push_back((unsigned char)state);
-    u16(records, id);
-    u16(records, 1);
-    append(records, matrix(shift, 0));
-    if (extended)
-    {
-        records.push_back(0);
     }
 }
 

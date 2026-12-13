@@ -8,5 +8,8 @@ package demo
         // EN: Start the library worker and return its status.
         // RU: Запустить поток библиотеки и вернуть статус.
         function runCells():Number;
+
+        // EN: Read the entry's constructor token. / RU: Прочитать токен конструктора.
+        function get ready():Number;
     }
 }

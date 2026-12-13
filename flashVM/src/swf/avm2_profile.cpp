@@ -210,6 +210,16 @@ FVM_Result FVM_SWFAVM2Profile::accept(unsigned int tag, const unsigned char *dat
     case FVM_SWF_TAG_CSM_TEXT_SETTINGS:
     case FVM_SWF_SCALING_GRID:
         return FVM_OK; /* Metadata for resources validated by the native importer. */
+    case FVM_SWF_DEFINE_BUTTON2:
+        if (size < 6)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (little(data + 3, 2))
+        {
+            return FVM_UNSUPPORTED; /* AS3 buttons have no conditional AVM1 actions. */
+        }
+        return define(*this, tag, data, size, limit);
     case FVM_SWF_TAG_DEFINE_SPRITE:
     case FVM_SWF_TAG_DEFINE_SHAPE:
     case FVM_SWF_TAG_DEFINE_SHAPE2:
