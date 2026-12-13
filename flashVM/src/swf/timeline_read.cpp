@@ -47,7 +47,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
                             bool mute_root_streams,
                             size_t *shared_sound_events,
                             bool detached_root,
-                            bool avm2_root)
+                            bool avm2)
 {
     /* Empty DefineSprite class symbols have zero frames and an End-only stream.
      * Root playback still requires a frame; do not synthesize one in the dictionary. */
@@ -117,7 +117,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
                     }
                 }
             }
-            return fvm_swf_document_finish(timeline.document, avm2_root);
+            return fvm_swf_document_finish(timeline.document, avm2);
         }
         if (tag == FVM_SWF_SOUND_STREAM_HEAD || tag == FVM_SWF_SOUND_STREAM_HEAD2 ||
             tag == FVM_SWF_SOUND_STREAM_BLOCK)
@@ -286,7 +286,8 @@ FVM_Result inspect_timeline(FVM_Context *context,
         }
         else if (tag == FVM_SWF_TAG_DEFINE_SPRITE && sprites)
         {
-            if (version < 3 || count < 6)
+            const bool header_only = avm2 && count == 4 && !little(p + at + 2, 2);
+            if (version < 3 || (count < 6 && !header_only))
             {
                 return FVM_INVALID_ARGUMENT;
             }
@@ -301,12 +302,14 @@ FVM_Result inspect_timeline(FVM_Context *context,
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            FVM_Result r =
-                inspect_timeline(context, bytes, at + 4, at + count, version, sprite, 0, 0, 0, 0, bitmap_limit, known, 0, videos, morphs, buttons,
-                    false, &sound_events);
-            if (r != FVM_OK)
+            if (!header_only)
             {
-                return r;
+                const FVM_Result r = inspect_timeline(context, bytes, at + 4, at + count, version, sprite, 0, 0,
+                    0, 0, bitmap_limit, known, 0, videos, morphs, buttons, false, &sound_events, false, avm2);
+                if (r != FVM_OK)
+                {
+                    return r;
+                }
             }
             timeline.sound_source = timeline.sound_source || sprite.sound_source;
             sprites->push_back(sprite);
@@ -404,7 +407,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
                      tag == FVM_SWF_TAG_REMOVE_OBJECT2)
             {
                 FVM_SWFPlacement control;
-                FVM_Result r = fvm_swf_read_placement(p, at, count, tag, version, known, control);
+                FVM_Result r = fvm_swf_read_placement(p, at, count, tag, version, known, avm2, control);
                 if (r != FVM_OK)
                 {
                     return r;

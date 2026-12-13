@@ -92,7 +92,8 @@ enum Type
     ColorTransformType,    /* Native eight-channel ColorTransform or null. */
     TransformType,         /* Transform bound to a native display node, or null. */
     ClassType,             /* A verified class object or null. */
-    SimpleButtonType       /* Authored native button or null. */
+    SimpleButtonType,      /* Authored native button or null. */
+    FontType               /* Native embedded-font view or null. */
 };
 
 

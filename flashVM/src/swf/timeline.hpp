@@ -86,17 +86,19 @@ struct Export
  * supplies dictionary outputs. Sprites borrow known and publish only their own
  * controls. Version and bitmap_limit bound decoding. The mute flag applies to root
  * sound blocks already validated by the caller. A detached root retains its own PCM blocks.
+ * avm2 applies to the whole movie dictionary, including nested controls.
  * RU: Проверить канонический поток [at, end). Корень заполняет словари,
  * спрайт заимствует known и заполняет свою шкалу. version и bitmap_limit ограничивают
  * разбор. Флаг mute относится к уже проверенным блокам звука корня. Отдельно
- * загруженный корень хранит собственные блоки PCM. */
+ * загруженный корень хранит собственные блоки PCM. avm2 относится ко всему
+ * словарю фильма, в том числе к командам вложенных спрайтов. */
 FVM_Result inspect_timeline(FVM_Context *context, const fvm_detail::vector<unsigned char> &bytes,
     size_t at, size_t end, unsigned int version, Timeline &timeline,
     fvm_detail::vector<Timeline> *sprites, fvm_detail::vector<Export> *exports,
     fvm_detail::vector<FVM_SWFShape> *shapes, fvm_detail::vector<FVM_SWFBitmap> *bitmaps,
     size_t bitmap_limit, fvm_detail::map<unsigned long, bool> &known, FVM_SWFTextResources *text,
     FVM_SWFVideos &videos, FVM_SWFMorphs &morphs, FVM_SWFButtonResources &buttons, bool mute_root_streams = false,
-    size_t *shared_sound_events = 0, bool detached_root = false, bool avm2_root = false);
+    size_t *shared_sound_events = 0, bool detached_root = false, bool avm2 = false);
 
 
 /* EN: Select and validate registered display resources outside the ordinary shape/bitmap branches.

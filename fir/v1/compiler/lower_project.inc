@@ -279,13 +279,17 @@ int source_abc_read(const char *path)
     {
         spelling = "bool";
     }
+    else if (type == T_STRING)
+    {
+        spelling = "string";
+    }
     else if (member && (member->flags & FIR_ABC_BUTTON_STATE))
     {
         spelling = "any";
     }
     else if (type != T_F64)
     {
-        reject("scalar expression requires a Number or Boolean property");
+        reject("scalar expression requires a Number, Boolean or String property");
     }
     const int value = table_value(type);
     if (!failed)

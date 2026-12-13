@@ -29,6 +29,8 @@ unsigned int fvm_swf::text_resource_version(unsigned int tag)
         case FVM_SWF_TAG_DEFINE_FONT_ALIGN_ZONES:
         case FVM_SWF_TAG_CSM_TEXT_SETTINGS:
             return FVM_SWF_VERSION_8;
+        case FVM_SWF_TAG_DEFINE_FONT_NAME:
+            return FVM_SWF_VERSION_9;
     }
     return 0;
 }
@@ -44,6 +46,7 @@ FVM_Result fvm_swf::read_text_resource(const unsigned char *bytes, size_t size, 
         case FVM_SWF_TAG_DEFINE_FONT_INFO:
         case FVM_SWF_TAG_DEFINE_FONT_INFO2:
         case FVM_SWF_TAG_DEFINE_FONT_ALIGN_ZONES:
+        case FVM_SWF_TAG_DEFINE_FONT_NAME:
             return fvm_swf_read_font_info(bytes, size, tag, resources);
         case FVM_SWF_TAG_CSM_TEXT_SETTINGS:
             return fvm_swf_read_text_settings(bytes, size, resources);

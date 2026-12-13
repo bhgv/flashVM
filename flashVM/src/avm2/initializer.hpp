@@ -382,6 +382,14 @@ struct FVM_AVM2BlockSource
 };
 
 
+enum FVM_AVM2SymbolKind
+{
+    FVM_AVM2_SPRITE_SYMBOL,
+    FVM_AVM2_BUTTON_SYMBOL,
+    FVM_AVM2_FONT_SYMBOL
+};
+
+
 /* EN: One validated SymbolClass record borrowing its spelling from the SWF.
  * RU: Проверенная запись SymbolClass с заимствованным именем из SWF. */
 struct FVM_AVM2SymbolSource
@@ -390,7 +398,7 @@ struct FVM_AVM2SymbolSource
     const char *name;     /* NUL-terminated fully qualified class name. */
     unsigned int frame;   /* Frame that declares the binding. */
     size_t blocks;        /* Number of ABC tags seen before the binding. */
-    bool button;          /* The dictionary entry is a DefineButton2. */
+    FVM_AVM2SymbolKind kind; /* Native dictionary definition type. */
 };
 
 

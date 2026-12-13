@@ -465,6 +465,7 @@ struct FVM_Context
                                    API. */
     fvm_detail::vector<unsigned char> swf_bytes; /* [GC:] Stored bytes of the loaded SWF. */
     FVM_Object *avm2_pending;                    /* [GC:] Canonical AVM2 domain until the root is imported. */
+    FVM_Object *avm2_font_registry;              /* [GC:] Explicitly registered outlines for this owner. */
     size_t avm2_domains;                         /* Live native domains in this heap. */
     fvm_avm2::FramePhases *avm2_frame_phases;      /* Borrowed owner-thread tick coordinator, or null. */
     fvm_avm2::FrameSubscription *avm2_frame_subscriptions; /* Owner-thread list of frame subscriptions. */

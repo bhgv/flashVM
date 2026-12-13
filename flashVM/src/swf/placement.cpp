@@ -55,7 +55,7 @@ static bool visual_character(const fvm_detail::map<unsigned long, bool> &known, 
 
 /* EN/RU: See placement.hpp. / См. placement.hpp. */
 FVM_Result fvm_swf_read_placement(const unsigned char *source, size_t offset, size_t size, unsigned tag, unsigned version,
-    const fvm_detail::map<unsigned long, bool> &known, FVM_SWFPlacement &out)
+    const fvm_detail::map<unsigned long, bool> &known, bool avm2, FVM_SWFPlacement &out)
 {
     const unsigned char *bytes = source + offset;
     FVM_SWFReader reader(bytes, size);
@@ -67,7 +67,7 @@ FVM_Result fvm_swf_read_placement(const unsigned char *source, size_t offset, si
             out.character = (unsigned int)reader.integer(2);
         }
         out.depth = (unsigned int)reader.integer(2);
-        return reader.finished() && out.depth &&
+        return reader.finished() && (out.depth || avm2) &&
             (tag == FVM_SWF_TAG_REMOVE_OBJECT2 || visual_character(known, out.character)) ? FVM_OK : FVM_INVALID_ARGUMENT;
     }
     if (tag == FVM_SWF_TAG_PLACE_OBJECT)
@@ -150,6 +150,6 @@ FVM_Result fvm_swf_read_placement(const unsigned char *source, size_t offset, si
         }
         out.tag = FVM_SWF_TAG_PLACE_OBJECT2;
     }
-    return reader.finished() && out.depth &&
+    return reader.finished() && (out.depth || avm2) &&
         (!(out.flags & FVM_SWF_PLACE_CHARACTER) || visual_character(known, out.character)) ? FVM_OK : FVM_INVALID_ARGUMENT;
 }

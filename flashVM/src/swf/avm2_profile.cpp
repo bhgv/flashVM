@@ -60,6 +60,12 @@ bool display_control(unsigned int tag, const unsigned char *bytes, size_t size)
  * RU: Проверить ограниченный поток действий DefineSprite с исходным числом кадров. */
 FVM_Result sprite(const unsigned char *data, size_t size)
 {
+    /* EN: A class-only sprite can consist of its zero-frame header.
+     * RU: Спрайт для привязки класса может состоять из заголовка с нулём кадров. */
+    if (size == 4 && !little(data + 2, 2))
+    {
+        return FVM_OK;
+    }
     if (size < 6)
     {
         return FVM_INVALID_ARGUMENT;
@@ -161,7 +167,7 @@ FVM_Result bindings(FVM_SWFAVM2Profile &profile, const unsigned char *bytes, siz
         {
             return result;
         }
-        bool button = false;
+        FVM_AVM2SymbolKind kind = FVM_AVM2_SPRITE_SYMBOL;
         if (binding.id)
         {
             const fvm_detail::map<unsigned long, unsigned int>::const_iterator match = profile.characters.find(binding.id);
@@ -169,13 +175,22 @@ FVM_Result bindings(FVM_SWFAVM2Profile &profile, const unsigned char *bytes, siz
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            button = match->second == FVM_SWF_DEFINE_BUTTON2;
-            if (!button && match->second != FVM_SWF_TAG_DEFINE_SPRITE)
+            switch (match->second)
             {
+            case FVM_SWF_DEFINE_BUTTON2:
+                kind = FVM_AVM2_BUTTON_SYMBOL;
+                break;
+            case FVM_SWF_TAG_DEFINE_FONT2:
+            case FVM_SWF_TAG_DEFINE_FONT3:
+                kind = FVM_AVM2_FONT_SYMBOL;
+                break;
+            case FVM_SWF_TAG_DEFINE_SPRITE:
+                break;
+            default:
                 return FVM_UNSUPPORTED;
             }
         }
-        const FVM_AVM2SymbolSource source = {binding.id, binding.name, frame, blocks, button};
+        const FVM_AVM2SymbolSource source = {binding.id, binding.name, frame, blocks, kind};
         profile.symbols.push_back(source);
     }
     return FVM_OK;
@@ -211,6 +226,7 @@ FVM_Result FVM_SWFAVM2Profile::accept(unsigned int tag, const unsigned char *dat
     case FVM_SWF_TAG_DEFINE_FONT_INFO:
     case FVM_SWF_TAG_DEFINE_FONT_INFO2:
     case FVM_SWF_TAG_DEFINE_FONT_ALIGN_ZONES:
+    case FVM_SWF_TAG_DEFINE_FONT_NAME:
     case FVM_SWF_TAG_CSM_TEXT_SETTINGS:
     case FVM_SWF_SCALING_GRID:
         return FVM_OK; /* Metadata for resources validated by the native importer. */

@@ -199,7 +199,7 @@ FVM_Result construct_instance(Script &script, FVM_Object *clip, size_t index, si
         return FVM_ERROR;
     }
     FVM_Result result = init_instance(script.movie, clip, index, script.work);
-    if (result == FVM_OK && klass.base != NativeObject)
+    if (result == FVM_OK && klass.base != NativeObject && klass.base != NativeFont)
     {
         mark_display(clip, klass.base);
         result = construct_children(declaring, clip, available, depth);

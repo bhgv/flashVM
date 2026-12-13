@@ -164,8 +164,9 @@ FVM_Result background(FVM_Context *context, const Properties &control)
 }
 
 
-/* Apply one live control; sprite replacement changes pose while preserving the live timeline. */
-FVM_Result apply(FVM_Context *c, FVM_Object *parent, FVM_Object *children, const Properties &control)
+/* EN: Apply a live control to parent's children. avm2 admits raw depth zero.
+ * RU: Применить команду к потомкам parent. avm2 допускает нулевую глубину. */
+FVM_Result apply(FVM_Context *c, FVM_Object *parent, FVM_Object *children, const Properties &control, bool avm2)
 {
     unsigned long op = 0, depth = 0, flags = 0;
     FVM_Result r = integer(control, "op", FVM_SWF_TAG_SET_TAB_INDEX, op);
@@ -177,7 +178,7 @@ FVM_Result apply(FVM_Context *c, FVM_Object *parent, FVM_Object *children, const
     {
         r = integer(control, "depth", FVM_MOVIECLIP_MAX_AUTHORED_DEPTH, depth);
     }
-    if (r != FVM_OK || (!depth && op != FVM_SWF_TAG_SET_TAB_INDEX))
+    if (r != FVM_OK || (!depth && !avm2 && op != FVM_SWF_TAG_SET_TAB_INDEX))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -281,8 +282,9 @@ bool shape_symbol(FVM_Object *symbol)
 }
 
 
-/* Compose authored controls without running constructors or any skipped frame actions. */
-FVM_Result accumulate(FVM_Context *c, const Properties &control, Display &display)
+/* EN: Compose one control into display without running skipped frame scripts. avm2 permits depth zero.
+ * RU: Добавить команду в display без запуска пропущенных скриптов. avm2 допускает нулевую глубину. */
+FVM_Result accumulate(FVM_Context *c, const Properties &control, Display &display, bool avm2)
 {
     unsigned long op = 0, depth = 0, flags = 0;
     FVM_Result r = integer(control, "op", FVM_SWF_TAG_SET_TAB_INDEX, op);
@@ -294,7 +296,7 @@ FVM_Result accumulate(FVM_Context *c, const Properties &control, Display &displa
     {
         r = integer(control, "depth", FVM_MOVIECLIP_MAX_AUTHORED_DEPTH, depth);
     }
-    if (r != FVM_OK || (!depth && op != FVM_SWF_TAG_SET_TAB_INDEX))
+    if (r != FVM_OK || (!depth && !avm2 && op != FVM_SWF_TAG_SET_TAB_INDEX))
     {
         return FVM_INVALID_ARGUMENT;
     }

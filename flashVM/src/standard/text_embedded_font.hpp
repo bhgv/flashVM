@@ -42,10 +42,10 @@ FVM_Object *fvm_text_clip_catalog(const FVM_Object *clip_state);
 void fvm_text_bind_catalog(FVM_Object *field, FVM_Object *clip_state, bool embedded);
 
 
-/* [GC:] EN: Resolve one family and style strictly within the supplied catalog.
- * Select the empty outline source when fallback is requested or the face is absent.
- * RU: Найти семейство и стиль только в указанном каталоге. При явном запросе
- * или отсутствии шрифта использовать источник пустых контуров. */
+/* [GC:] EN: Resolve the family and style in the supplied catalog, then among AS3 registrations
+ * in context. Use the empty outline source when requested or if the face is absent.
+ * RU: Найти семейство и стиль в каталоге, затем среди регистраций AS3 в context.
+ * При явном запросе или отсутствии шрифта использовать источник пустых контуров. */
 FVM_Result fvm_text_resolve_outline(FVM_Context *context, FVM_Object *catalog, const fvm_detail::string &name,
     unsigned int variant, bool missing_only, fvm_detail::string &key);
 

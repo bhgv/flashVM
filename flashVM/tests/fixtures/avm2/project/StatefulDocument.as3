@@ -61,6 +61,8 @@ package demo
         {
             this.adjust(5);
             trace(this.counter);
+            trace(this.currentLabel);
+            trace(this.currentFrameLabel);
         }
 
         // EN: Add delta to the private slot and exercise a void branch return.

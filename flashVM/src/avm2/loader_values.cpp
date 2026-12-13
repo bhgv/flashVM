@@ -325,6 +325,8 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
         return display_matches(object, type);
     case TextFormatType:
         return kind == FVM_RESOURCE_TEXT_FORMAT;
+    case FontType:
+        return kind == FVM_RESOURCE_AVM2_FONT;
     case BitmapDataType:
     case PointType:
     case RectangleType:

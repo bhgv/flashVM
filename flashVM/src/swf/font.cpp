@@ -233,6 +233,12 @@ FVM_Result fvm_swf_read_font_info(const unsigned char *bytes, size_t size, unsig
     {
         return FVM_INVALID_ARGUMENT;
     }
+    if (tag == FVM_SWF_TAG_DEFINE_FONT_NAME)
+    {
+        fvm_detail::string full_name, copyright;
+        return reader.string(full_name) && reader.string(copyright) && reader.finished() ?
+            FVM_OK : FVM_INVALID_ARGUMENT;
+    }
     if (tag == FVM_SWF_TAG_DEFINE_FONT_ALIGN_ZONES)
     {
         return font->second.tag == FVM_SWF_TAG_DEFINE_FONT3 && read_zones(reader, font->second.glyphs.size())

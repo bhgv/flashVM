@@ -512,6 +512,29 @@ flashvm_tests_avm2_text /path/to/DejaVuSans.ttf /tmp/flashvm-graphics/Text-*.swf
 включая порядок событий, отключённую цель, всплытие и отпускание над
 другим объектом.
 
+## Встроенные шрифты
+
+Запустите команды из корня репозитория в том же окружении Flex с SWC Player 9.
+Соберите профиль текста и пары из клиентского SWF и библиотеки шрифтов.
+
+```sh
+cmake -S flashVM -B build/text -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/text-jit.defs"
+cmake --build build/text --target flashvm_tests_avm2_text
+flashVM/tests/fixtures/avm2/build-fonts.sh build/text/fonts
+build/text/flashvm_tests_avm2_text --registered-fonts flashVM/tests/fixtures/geometry.ttf \
+  build/text/fonts/Font-false.swf build/text/fonts/FontLibrary-false.swf \
+  build/text/fonts/Font-true.swf build/text/fonts/FontLibrary-true.swf
+```
+
+[FontLibraryMovie.as](demo/FontLibraryMovie.as) проверяет привязанные обычный
+и жирный шрифты, покрытие символов, свойства для чтения, регистрацию и порядок
+перечисления. Для сгенерированных Flex подклассов в тесте есть [база
+FontAsset](font-support/mx/core/FontAsset.as). [FontMovie.as](demo/FontMovie.as)
+загружает библиотеку и выгружает её перед выбором зарегистрированного шрифта.
+Тест запускает GC между тактами и проверяет освобождение домена библиотеки
+и пиксели глифа в основном MovieClip. Каждая пара запускается в
+интерпретаторе и JIT. [API Font](../../../doc/AVM2_TEXT_REFLECTION.ru.md#встроенные-шрифты-font)
+
 ## XML и авторские медиа
 
 Тот же сценарий собирает [XmlMovie.as](demo/XmlMovie.as) с оптимизацией Flex

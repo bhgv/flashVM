@@ -15,7 +15,7 @@ struct FVM_SWFPlacement
     unsigned int frame;                         /* One-based frame containing this control. */
     unsigned int tag;                           /* Managed control tag after normalization. */
     unsigned int flags;                         /* Presence and move bits from the first placement byte. */
-    unsigned int depth;                         /* Positive SWF depth before ActionScript conversion. */
+    unsigned int depth;                         /* Raw SWF depth before ActionScript conversion. */
     unsigned int character;                     /* Referenced dictionary ID when supplied. */
     unsigned long token;                        /* Stable creation identity within the timeline. */
     unsigned int clip_depth;                    /* Raw inclusive mask end; zero disables masking. */
@@ -44,9 +44,11 @@ struct FVM_SWFPlacement
 
 
 /* EN: Read size bytes at offset in the canonical source and check referenced
- * symbols in known. Tag and version select the format. Discard out on error.
+ * symbols in known. Tag and version select the format, avm2 admits depth zero.
+ * Discard out on error.
  * RU: Прочитать size байтов по offset в каноническом source и найти ресурсы
- * в known. Тег и версия задают формат. При ошибке вызывающий отбрасывает out. */
+ * в known. Тег и версия задают формат, avm2 допускает нулевую глубину.
+ * При ошибке вызывающий отбрасывает out. */
 FVM_Result fvm_swf_read_placement(const unsigned char *source, size_t offset, size_t size, unsigned tag, unsigned version,
-    const fvm_detail::map<unsigned long, bool> &known, FVM_SWFPlacement &out);
+    const fvm_detail::map<unsigned long, bool> &known, bool avm2, FVM_SWFPlacement &out);
 #endif

@@ -77,7 +77,7 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsi
     if (passed)
     {
         unsigned long navigation = 0, after_tick = 0;
-        passed = paused_at(context, output.root, frames) && pixels(context, output.root, false) &&
+        passed = paused_at(context, output.root, frames) && pixels(context, output.root, scene && frames == 2) &&
             fvm_movieclip_get_navigation(context, output.root, &navigation) == FVM_OK && navigation == 1 &&
             fvm_gc_collect(context, 0) == FVM_OK && fvm_movieclip_advance(context, output.root, 3) == FVM_OK &&
             paused_at(context, output.root, frames) && pixels(context, output.root, scene && frames == 2) &&
@@ -88,13 +88,18 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsi
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
     std::vector<std::string> expected(1, "22");
     expected.push_back(frames == 1 ? "1" : "2");
-    if (listener)
-    {
-        expected.push_back("71");
-    }
     if (frames == 2)
     {
         expected.push_back("53");
+        if (listener)
+        {
+            expected.push_back("second");
+            expected.push_back("second");
+        }
+    }
+    if (listener)
+    {
+        expected.push_back("71");
     }
     passed = passed && output.lines == expected &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
@@ -102,6 +107,13 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsi
                   !stats.native_entries && stats.interpreter_entries >= 7);
     std::printf("Native AS3 document, mode %d on %s, %u frames: %s\n",
         mode, fvm_jit_backend_name(), frames, passed ? "PASS" : "FAIL");
+    if (!passed)
+    {
+        for (size_t i = 0; i < output.lines.size(); ++i)
+        {
+            std::fprintf(stderr, "%s\n", output.lines[i].c_str());
+        }
+    }
     fvm_context_destroy(context);
     return passed;
 }

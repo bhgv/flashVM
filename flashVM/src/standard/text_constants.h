@@ -18,6 +18,10 @@
 #define FVM_TEXT_LIBRARY_FONT_EXPORTS_KEY "font_exports" /* Linkage names for shared embedded faces. */
 #define FVM_TEXT_CATALOG_MISSING_KEY "missing_face" /* Empty outline source used for missing characters/families. */
 #define FVM_TEXT_CATALOG_LINKAGE_KEY "linked_names" /* Flash 8 font linkage lookup in a portable catalog. */
+#define FVM_TEXT_OUTLINE_LAYOUT_KEY "has_layout" /* Face carries authored metrics for enumeration. */
+#define FVM_TEXT_OUTLINE_COVERAGE_KEY "glyph_codes" /* Counted bitset of mapped BMP characters. */
+#define FVM_TEXT_OUTLINE_CODE_COUNT 65536U /* DefineFont2/3 UI16 character code space. */
+#define FVM_TEXT_OUTLINE_BITS_PER_BYTE 7U /* Keep the counted glyph map in the VM's ASCII string range. */
 #define FVM_TEXT_FIELD_EMBED_MODE_KEY "_text_embed_mode" /* Explicit embedded mode for scoped script fields. */
 #define FVM_TEXT_FIELD_TAB_AVERAGE_MULTIPLIER 4.0        /* AS2 default tab interval in average character widths. */
 #define FVM_TEXT_FIELD_TAB 0x09U /* Stored tabs require actual layout admission before edits publish. */

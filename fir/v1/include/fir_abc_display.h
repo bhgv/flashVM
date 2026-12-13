@@ -62,6 +62,8 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
         {"alpha", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
         {"graphics", FIR_ABC_READ | FIR_ABC_GRAPHICS, 0, 0, T_ANY},
         {"currentFrame", FIR_ABC_READ | FIR_ABC_TIMELINE, 0, 0, T_F64},
+        {"@currentLabel", FIR_ABC_READ | FIR_ABC_TIMELINE, 0, 0, T_STRING},
+        {"@currentFrameLabel", FIR_ABC_READ | FIR_ABC_TIMELINE, 0, 0, T_STRING},
         {"totalFrames", FIR_ABC_READ | FIR_ABC_TIMELINE, 0, 0, T_F64},
         {"framesLoaded", FIR_ABC_READ | FIR_ABC_TIMELINE, 0, 0, T_F64},
         {"play", FIR_ABC_INVOKE | FIR_ABC_TIMELINE, 0, 0, T_VOID},

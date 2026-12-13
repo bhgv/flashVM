@@ -96,6 +96,43 @@ static FVM_Result store_string(FVM_Context *context, FVM_Object *record, const c
 }
 
 
+/* [GC:] EN: Store a counted map of the face's native character codes for AS3 Font.
+ * RU: Сохранить карту кодов символов шрифта для Font в AS3. */
+static FVM_Result store_coverage(FVM_Context *context, FVM_Object *face, const FVM_SWFFont &font)
+{
+    size_t extent = 0;
+    for (size_t i = 0; i < font.codes.size(); ++i)
+    {
+        const size_t byte = font.codes[i] / FVM_TEXT_OUTLINE_BITS_PER_BYTE;
+        if (font.codes[i] >= FVM_TEXT_OUTLINE_CODE_COUNT)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (byte >= extent)
+        {
+            extent = byte + 1;
+        }
+    }
+    fvm_detail::vector<char> coverage(extent);
+    for (size_t i = 0; i < font.codes.size(); ++i)
+    {
+        const unsigned int code = font.codes[i];
+        const size_t byte = code / FVM_TEXT_OUTLINE_BITS_PER_BYTE;
+        const unsigned mask = 1U << (code % FVM_TEXT_OUTLINE_BITS_PER_BYTE);
+        coverage[byte] = static_cast<char>(static_cast<unsigned char>(coverage[byte]) | mask);
+    }
+    FVM_Value map, layout;
+    const FVM_Result status = fvm_value_string_bytes(&map, extent ? coverage.begin() : "", extent);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    fvm_value_boolean(&layout, (font.flags & FVM_SWF_FONT_HAS_LAYOUT) != 0);
+    face->properties[FVM_TEXT_OUTLINE_LAYOUT_KEY] = layout;
+    return fvm_object_set(context, face, FVM_TEXT_OUTLINE_COVERAGE_KEY, &map);
+}
+
+
 /* [GC:] EN/RU: See edit_text.hpp. / См. edit_text.hpp. */
 FVM_Result fvm_swf_build_outline_face(FVM_Context *context, const FVM_SWFFont &font, FVM_Object **out)
 {
@@ -113,6 +150,10 @@ FVM_Result fvm_swf_build_outline_face(FVM_Context *context, const FVM_SWFFont &f
     if (result == FVM_OK)
     {
         result = store_string(context, face, "name", font.name.empty() ? fvm_detail::string("_sans") : font.name);
+    }
+    if (result == FVM_OK)
+    {
+        result = store_coverage(context, face, font);
     }
     if (result == FVM_OK)
     {

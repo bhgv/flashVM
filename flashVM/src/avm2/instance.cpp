@@ -100,7 +100,7 @@ Instance instance(const FVM_AVM2Movie &movie, const FVM_Value &value)
     }
     FVM_Object *receiver = value.object;
     FVM_Object *data = 0, *storage = receiver;
-    if (receiver->resource_kind != FVM_RESOURCE_AVM2_INSTANCE &&
+    if (receiver->resource_kind != FVM_RESOURCE_AVM2_INSTANCE && receiver->resource_kind != FVM_RESOURCE_AVM2_FONT &&
         (state(receiver, data) != FVM_OK || private_object(data, InstanceKey, storage) != FVM_OK))
     {
         return result;
@@ -275,6 +275,13 @@ FVM_Result init_instance(FVM_AVM2Movie &movie, FVM_Object *receiver, size_t inde
             return FVM_ERROR;
         }
         receiver->resource_kind = FVM_RESOURCE_AVM2_INSTANCE;
+    }
+    else if (klass.base == NativeFont)
+    {
+        if (receiver->resource_kind != FVM_RESOURCE_AVM2_FONT)
+        {
+            return FVM_ERROR;
+        }
     }
     else
     {

@@ -84,6 +84,7 @@ const NativeName Names[] = {
     {NativeTextFormatAlign, "flash.text::TextFormatAlign", NativeObject},
     {NativeFontStyle, "flash.text::FontStyle", NativeObject},
     {NativeFontType, "flash.text::FontType", NativeObject},
+    {NativeFont, "flash.text::Font", NativeObject},
     {NativeByteArray, "flash.utils::ByteArray", NativeObject},
     {NativeEndian, "flash.utils::Endian", NativeObject},
     {NativeObjectEncoding, "flash.net::ObjectEncoding", NativeObject},
@@ -164,7 +165,7 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
         }
         const GlobalNative ids[] = {NativeFunction, NativeDate, NativeRegExp, NativeXml, NativeXmlList, NativeBitmapData,
             NativeBitmap, NativeShape, NativeMovieClip, NativeSprite, NativeStage, NativeLoader, NativeTextField,
-            NativeSimpleButton,
+            NativeSimpleButton, NativeFont,
             NativeTextFormat, NativeByteArray, NativePoint, NativeRectangle, NativeMatrix, NativeKeyboardEvent,
             NativeMouseEvent, NativeFocusEvent, NativeTimerEvent, NativeTimer, NativeEvent, NativeEventDispatcher,
             NativeColorTransform, NativeTransform};

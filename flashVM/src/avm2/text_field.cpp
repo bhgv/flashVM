@@ -5,6 +5,7 @@
 #include "text_field.hpp"
 #include "activation.hpp"
 #include "core_members.hpp"
+#include "font.hpp"
 #include "graphics.hpp"
 #include "host_bindings.hpp"
 #include "loader_state.hpp"
@@ -14,6 +15,8 @@
 #include "../standard/movieclip_construction.hpp"
 #include "../standard/text_edit.hpp"
 #include "../standard/text_embedded_font.hpp"
+#include "../standard/text_constants.h"
+#include "flashvm/property.h"
 #include "flashvm/stage.h"
 #include "flashvm/standard_text.h"
 #include <cstring>
@@ -102,6 +105,11 @@ FVM_Result make_text_field(Script &script, FVM_Value &out)
         return result;
     }
     fvm_value_boolean(&field->properties["html"], 1);
+    if (!fvm_text_catalog(field))
+    {
+        fvm_value_boolean(&field->properties[FVM_TEXT_FIELD_EMBED_MODE_KEY], false);
+        field->attributes[FVM_TEXT_FIELD_EMBED_MODE_KEY] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY;
+    }
     mark_display(clip, NativeTextField);
     state->properties["static_art"] = number(1);
     state->properties["text_field"] = object(field);
@@ -129,6 +137,10 @@ bool valid_option(const PropertyName &member, const FVM_Value &value)
 FVM_Result construct_text(Script &script, GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
 {
     FVM_Context *context = script.context;
+    if (id == NativeFont)
+    {
+        return construct_font(context, count, out);
+    }
     if (count > (id == NativeTextField ? 0 : FormatArguments))
     {
         return raise_error(context, NativeArgumentError, "Wrong number of text constructor arguments",

@@ -16,6 +16,7 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "filters.hpp"
+#include "font.hpp"
 #include "loader.hpp"
 #include "regexp.hpp"
 #include "reflection.hpp"
@@ -109,7 +110,7 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return construct_filter(builtin, count, args, out);
         }
-        if (builtin == NativeTextField || builtin == NativeTextFormat)
+        if (builtin == NativeFont || builtin == NativeTextField || builtin == NativeTextFormat)
         {
             return construct_text(script_, builtin, count, args, out);
         }
@@ -174,15 +175,16 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
     }
     const unsigned long symbol = symbol_visible(script_.movie, klass) ? klass.symbol : 0;
     FVM_Object *instance = 0;
-    const bool ordinary = klass.base == NativeObject;
-    FVM_Result result = ordinary ? fvm_object_create(script_.context, &instance) :
-        fvm_movieclip_create_symbol(script_.context, script_.movie.library, symbol, &instance);
+    const bool display = klass.base != NativeObject && klass.base != NativeFont;
+    FVM_Result result = klass.base == NativeFont ? make_font(script_.context, font_symbol(script_.movie, symbol), instance) :
+        display ? fvm_movieclip_create_symbol(script_.context, script_.movie.library, symbol, &instance) :
+        fvm_object_create(script_.context, &instance);
     if (result != FVM_OK)
     {
         return result;
     }
     FVM_ObjectRootScope retained(script_.context, instance);
-    if (!ordinary)
+    if (display)
     {
         result = prepare_scene(script_.context, instance);
     }
@@ -268,11 +270,11 @@ FVM_Result Activation::call_data(const FVM_Value &owner, const FVM_Value &receiv
 static bool core_receiver(FVM_Context *context, const FVM_Value &receiver)
 {
     const GlobalNative id = builtin_class_id(context, receiver);
-    return receiver.type == FVM_VALUE_STRING || regex_pattern(context, receiver) ||
+    return id == NativeFont || receiver.type == FVM_VALUE_STRING || regex_pattern(context, receiver) ||
         byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||
         matrix_value(context, receiver) || graphics_owner(context, receiver) || timer_value(context, receiver) ||
         bitmap_value_type(context, receiver) != AnyType || filter_value_id(context, receiver) != NoNative ||
-        id == NativeString || id == NativeMath || id == NativeDate;
+        id == NativeString || id == NativeMath || id == NativeDate || loader_instance(context, FontType, receiver);
 }
 
 

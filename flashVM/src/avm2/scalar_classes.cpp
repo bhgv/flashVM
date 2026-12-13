@@ -105,6 +105,8 @@ Type core_class_type(GlobalNative id)
         return TextFieldType;
     case NativeTextFormat:
         return TextFormatType;
+    case NativeFont:
+        return FontType;
     case NativeGraphics:
         return GraphicsType;
     case NativeMatrix:

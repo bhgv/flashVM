@@ -5031,12 +5031,14 @@ FVM_Result fvm_movieclip_scene_insert(FVM_Context *c, FVM_Object *p, FVM_Object 
     {
         r = integer_field(placement, "token", 0xffffffffUL, token);
     }
-    if (r == FVM_OK && !total && c->avm2_domains && fvm_avm2_bound_domain(library))
+    const bool avm2 = c->avm2_domains && (!total || !depth) && fvm_avm2_bound_domain(library);
+    if (r == FVM_OK && !total && avm2)
     {
-        /* An End-only AVM2 sprite presents one blank frame when instantiated. */
+        /* EN: An empty AVM2 sprite presents one blank frame when instantiated.
+         * RU: У экземпляра пустого спрайта AVM2 есть один пустой кадр. */
         total = 1;
     }
-    if (r != FVM_OK || !total || !depth || !token)
+    if (r != FVM_OK || !total || (!depth && !avm2) || !token)
     {
         return FVM_INVALID_ARGUMENT;
     }

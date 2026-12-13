@@ -13,7 +13,7 @@ font to reproduce glyphs. [Text implementation](../src/avm2/text_field.cpp) ·
 | Text content and edit indices | `text`, `htmlText`, `appendText`, `replaceText` and `length` use the shared text engine. Script offsets are UTF-16 code units. |
 | Appearance and layout | `textColor`, background and border flags/colors, `wordWrap`, `multiline`, `autoSize`, `textWidth`, `textHeight` and scroll positions map to native fields. HTML and font selection have the limits of the native text engine. |
 | Formatting | `new TextFormat(...)`, `defaultTextFormat`, `getTextFormat(beginIndex, endIndex)` and `setTextFormat(format, beginIndex, endIndex)` use managed style objects. With both indices omitted, the range covers the text. |
-| Input | `TextFieldType.INPUT`, `displayAsPassword`, `maxChars`, `restrict` and `selectable` use the existing TextField controls. Full selection and caret APIs, styling classes, advanced text events and AS3 font registration remain open. |
+| Input | `TextFieldType.INPUT`, `displayAsPassword`, `maxChars`, `restrict` and `selectable` use the existing TextField controls. Full selection and caret APIs, styling classes and advanced text events remain open. |
 
 `TextFormatAlign` supplies `LEFT`, `CENTER`, `RIGHT` and `JUSTIFY` for
 `TextFormat.align`. `FontStyle` supplies `REGULAR`, `BOLD`, `ITALIC` and
@@ -22,6 +22,26 @@ constants are read-only and can be read through a computed public property
 name. `getDefinitionByName` returns the same built-in class object used by
 a static import. [Text option bindings](../src/avm2/text_field.cpp) ·
 [Source-built text test](../tests/fixtures/avm2/demo/TextMovie.as)
+
+### Embedded Font
+
+Instantiate a subclass of `flash.text.Font` linked to DefineFont2 or
+DefineFont3 through SymbolClass. Its read-only `fontName`, `fontStyle` and
+`fontType` describe the authored family, variant and `embedded` type. An
+unlinked `new Font()` returns `null` for the three getters.
+
+| API | Behaviour |
+| --- | --- |
+| `font.hasGlyphs(text:String):Boolean` | Tests the outline's character map. A linked font accepts the empty string and returns false when a character is absent, including outside the Basic Multilingual Plane. |
+| `Font.enumerateFonts(includeDeviceFonts:Boolean = false):Array` | Returns Font views of outlines with layout in the calling movie and explicitly registered outlines in the context. Sorts by family with ASCII case folding. Device discovery remains open, so either flag value returns the available embedded faces. |
+| `Font.registerFont(font:Class):void` | Registers the linked outline once in the current VM context. An invalid class raises `ArgumentError` #1508. The outline stays available after unload. A script-created TextField using `embedFonts` can select that family and variant with `TextFormat`. |
+
+The renderer first looks for the exact family and variant in the field's
+movie catalog. It then searches explicit registrations in that context.
+Playback needs the text/font profile for glyph pixels. The loader test
+renders a registered glyph after the source domain has been collected.
+[Font implementation](../src/avm2/font.cpp) ·
+[Build the test](../tests/fixtures/avm2/README.md#embedded-fonts)
 
 Assigning an attached interactive object to `Stage.focus` sends bubbling
 `FocusEvent.FOCUS_OUT` to the old target and `FOCUS_IN` to the new one.

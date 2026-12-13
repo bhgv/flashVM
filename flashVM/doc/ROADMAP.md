@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2156 — Embedded Font and constructor navigation / Встроенные шрифты и переходы из конструктора
+
+AS3 can inspect linked DefineFont2/3 outlines and register them for text in
+other movies of the same context. The nine external timeline checks include
+constructor navigation and a named child at depth zero. Coco/R emits reads
+of `MovieClip.currentLabel` and `currentFrameLabel`.
+[Acceptance and open work](SWF9_COMPLETION.md#current-series--v02156)
+
+AS3 читает свойства шрифтов DefineFont2/3 и регистрирует их для текста в
+других фильмах того же контекста. Девять внешних проверок таймлайна включают
+переход из конструктора и именованный клип на глубине 0. Coco/R генерирует
+чтение `MovieClip.currentLabel` и `currentFrameLabel`.
+[Приёмка и открытые задачи](SWF9_COMPLETION.ru.md#текущая-серия--v02156)
+
 ### v0.2147 — Authored SimpleButton states / Состояния авторской кнопки
 
 The SWF 9 fixtures exercise authored state identity, replacement, hit testing

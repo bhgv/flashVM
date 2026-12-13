@@ -16,6 +16,7 @@
 #include "regexp.hpp"
 #include "host_bindings.hpp"
 #include "filters.hpp"
+#include "font.hpp"
 #include "instance.hpp"
 #include "loader.hpp"
 #include "timer.hpp"
@@ -371,6 +372,10 @@ FVM_Result Activation::property(const Instruction &ins)
                  core_name(binding.member, "defaultObjectEncoding"))
         {
             result = ByteArrayOperation(*this).write_default_encoding(*receiver.object, value);
+        }
+        else if (!super && loader_instance(script_.context, FontType, receiver) && font_property(binding.member))
+        {
+            result = protect_core_constant(script_.context, receiver, binding.member);
         }
         else if (klass != FVM_AVM2_NO_CLASS)
         {

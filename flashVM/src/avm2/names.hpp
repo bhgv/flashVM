@@ -124,7 +124,8 @@ enum GlobalNative
     NativeTextFormatAlign,     /* flash.text.TextFormatAlign. */
     NativeFontStyle,           /* flash.text.FontStyle. */
     NativeFontType,            /* flash.text.FontType. */
-    NativeEventPhase           /* flash.events.EventPhase constants. */
+    NativeEventPhase,          /* flash.events.EventPhase constants. */
+    NativeFont                 /* flash.text.Font. */
 };
 
 

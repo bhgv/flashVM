@@ -15,6 +15,7 @@
 #define FVM_SWF_TAG_DEFINE_FONT_ALIGN_ZONES 73U /* Optional SWF 8 glyph hinting zones. */
 #define FVM_SWF_TAG_CSM_TEXT_SETTINGS 74U      /* Optional SWF 8 text antialias parameters. */
 #define FVM_SWF_TAG_DEFINE_FONT3 75U           /* DefineFont2 layout with higher outline resolution. */
+#define FVM_SWF_TAG_DEFINE_FONT_NAME 88U        /* SWF 9 full font name and copyright metadata. */
 #define FVM_SWF_FONT_HAS_LAYOUT 0x80U         /* The code map is followed by font metrics. */
 #define FVM_SWF_FONT_WIDE_OFFSETS 0x08U        /* Offsets in DefineFont2/3 are UI32. */
 #define FVM_SWF_FONT_WIDE_CODES 0x04U          /* Character and kerning codes are UI16. */

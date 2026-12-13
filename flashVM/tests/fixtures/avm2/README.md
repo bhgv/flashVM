@@ -507,6 +507,29 @@ The same command checks [DoubleClickMovie.as](demo/DoubleClickMovie.as)
 for the event order, disabled targets, bubbling and release on a different
 target.
 
+## Embedded fonts
+
+From the repository root, use the same Flex and Player 9 SWC environment.
+Build the text profile and compile matching client and font-library SWFs.
+
+```sh
+cmake -S flashVM -B build/text -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/text-jit.defs"
+cmake --build build/text --target flashvm_tests_avm2_text
+flashVM/tests/fixtures/avm2/build-fonts.sh build/text/fonts
+build/text/flashvm_tests_avm2_text --registered-fonts flashVM/tests/fixtures/geometry.ttf \
+  build/text/fonts/Font-false.swf build/text/fonts/FontLibrary-false.swf \
+  build/text/fonts/Font-true.swf build/text/fonts/FontLibrary-true.swf
+```
+
+[FontLibraryMovie.as](demo/FontLibraryMovie.as) exercises linked regular and
+bold faces, glyph coverage, read-only properties, registration and enumeration
+order. The fixture supplies Flex's generated subclasses with a [small
+FontAsset base](font-support/mx/core/FontAsset.as). [FontMovie.as](demo/FontMovie.as)
+loads the library and unloads it before selecting a registered font. The
+test collects between ticks and checks that the library domain is gone and
+the glyph pixels still render in the host MovieClip. Each pair runs in the
+interpreter and JIT. [AS3 Font API](../../../doc/AVM2_TEXT_REFLECTION.md#embedded-font)
+
 ## XML and authored media
 
 The graphics build also compiles [XmlMovie.as](demo/XmlMovie.as) with and

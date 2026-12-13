@@ -3,6 +3,7 @@
  * RU: Сравнить скриптовый текст и штатную отрисовку глифов в обоих режимах.
  */
 #include "avm2_fixture.hpp"
+#include "../src/core/runtime.hpp"
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
 #include "flashvm/jit.h"
@@ -21,6 +22,12 @@ const char *const Expected[] = {
     "text|A🙂|3|true|true", "options|true|left|center|right|justify|bold|boldItalic|italic|regular|device|embedded|true",
     "lookup|true|true|true|true", "format|15|2245734|16|center", "scene|true|true|true|52|24"
 }; /* Width and height checks use a caller-supplied font. Colors are exact. */
+
+const char *const FontExpected[] = {
+    "before|0", "font|zSeries|regular|embedded|ASeries|bold",
+    "glyphs|true|false|true|false|false", "base|true|true|true|true|true|false",
+    "traits|true|true|true|zSeries", "library|2|ASeries|zSeries", "after|2|ASeries|true|true|true"
+}; /* Both classes are emitted by Flex from subsets of repository-owned fonts. */
 
 
 /* EN: Read binary input from path into a caller-owned vector.
@@ -111,6 +118,79 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &font, con
     fvm_context_destroy(context);
     return passed;
 }
+
+
+/* EN: Lend fonts.swf to the Loader from the test's immutable buffer.
+ * RU: Предоставить Loader файл fonts.swf из неизменяемого буфера теста. */
+FVM_Result read_library(const char *, const char *path, FVM_SWFLibrarySource *source, void *data)
+{
+    const Bytes &font_movie = *static_cast<const Bytes *>(data);
+    if (std::strcmp(path, "fonts.swf") || font_movie.empty())
+    {
+        return FVM_NOT_FOUND;
+    }
+    source->location = "/fixture/fonts.swf";
+    source->bytes = &font_movie[0];
+    source->size = font_movie.size();
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Check isolated registration, collection of the library's domain and retained glyph pixels.
+ * RU: Проверить изоляцию регистрации, сборку домена библиотеки и отрисовку удерживаемых глифов. */
+bool verify_fonts(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &font, const Bytes &image, Bytes &library)
+{
+    FVM_Context *context = 0;
+    if (font.empty() || image.empty() || library.empty() || fvm_context_create(runtime, &context) != FVM_OK)
+    {
+        return false;
+    }
+    Trace output;
+    FVM_Result status = fvm_execution_set_mode(context, mode, 0);
+    if (status == FVM_OK)
+    {
+        status = fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED);
+    }
+    if (status == FVM_OK)
+    {
+        status = fvm_standard_text_register_font(context, "swf9-test", &font[0], font.size(), 0);
+    }
+    if (status == FVM_OK)
+    {
+        status = fvm_swf_set_library_reader(context, "/fixture/root.swf", read_library, &library);
+    }
+    if (status == FVM_OK)
+    {
+        status = first_frame(image, output, context);
+    }
+    for (unsigned int tick = 0; status == FVM_OK && tick < 3; ++tick)
+    {
+        status = fvm_gc_collect(context, 0);
+        if (status == FVM_OK)
+        {
+            status = fvm_movieclip_advance(context, output.root, 1);
+        }
+    }
+    FVM_ExecutionStats stats;
+    stats.struct_size = sizeof(stats);
+    const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
+    const bool passed = status == FVM_OK && context->avm2_domains == 1 && inspect_pixels(context, output.root) &&
+        output.lines == std::vector<std::string>(FontExpected, FontExpected + sizeof(FontExpected) / sizeof(*FontExpected)) &&
+        fvm_execution_get_stats(context, &stats) == FVM_OK &&
+        (native ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
+                  !stats.native_entries && stats.interpreter_entries);
+    std::printf("AVM2 embedded fonts mode %d on %s: %s (%d, %lu domains)\n", mode,
+        fvm_jit_backend_name(), passed ? "PASS" : "FAIL", status, static_cast<unsigned long>(context->avm2_domains));
+    if (!passed)
+    {
+        for (size_t i = 0; i < output.lines.size(); ++i)
+        {
+            std::fprintf(stderr, "%s\n", output.lines[i].c_str());
+        }
+    }
+    fvm_context_destroy(context);
+    return passed;
+}
 }
 
 
@@ -128,13 +208,28 @@ int main(int argc, char **argv)
     {
         return EXIT_FAILURE;
     }
-    const Bytes font = read_file(argv[1]);
+    const bool registered = !std::strcmp(argv[1], "--registered-fonts");
+    const Bytes font = read_file(argv[registered ? 2 : 1]);
     bool passed = true;
-    for (int i = 2; i < argc; ++i)
+    if (registered && (argc < 5 || argc % 2 == 0))
+    {
+        std::fprintf(stderr, "Usage: --registered-fonts HOST_FONT MOVIE LIBRARY [MOVIE LIBRARY ...]\n");
+        passed = false;
+    }
+    for (int i = registered ? 3 : 2; i < argc && (!registered || i + 1 < argc); i += registered ? 2 : 1)
     {
         const Bytes movie = read_file(argv[i]);
-        passed = verify(runtime, FVM_EXECUTION_INTERPRETER, font, movie) && passed;
-        passed = verify(runtime, FVM_EXECUTION_JIT, font, movie) && passed;
+        if (registered)
+        {
+            Bytes library = read_file(argv[i + 1]);
+            passed = verify_fonts(runtime, FVM_EXECUTION_INTERPRETER, font, movie, library) && passed;
+            passed = verify_fonts(runtime, FVM_EXECUTION_JIT, font, movie, library) && passed;
+        }
+        else
+        {
+            passed = verify(runtime, FVM_EXECUTION_INTERPRETER, font, movie) && passed;
+            passed = verify(runtime, FVM_EXECUTION_JIT, font, movie) && passed;
+        }
     }
     fvm_runtime_destroy(runtime);
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;

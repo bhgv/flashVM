@@ -117,6 +117,7 @@ void default_value(Type type, FVM_Value &out)
     case RectangleType:
     case TextFieldType:
     case TextFormatType:
+    case FontType:
     case FocusEventType:
     case XmlType:
     case XmlListType:
@@ -191,6 +192,7 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
     case RectangleType:
     case TextFieldType:
     case TextFormatType:
+    case FontType:
     case FocusEventType:
     case XmlType:
     case XmlListType:
@@ -291,6 +293,7 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
     case RectangleType:
     case TextFieldType:
     case TextFormatType:
+    case FontType:
     case FocusEventType:
     case XmlType:
     case XmlListType:

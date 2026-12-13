@@ -16,6 +16,7 @@
 #include "graphics_gradient.hpp"
 #include "host_bindings.hpp"
 #include "filters.hpp"
+#include "font.hpp"
 #include "loader.hpp"
 #include "matrix.hpp"
 #include "display_transform.hpp"
@@ -124,6 +125,8 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
         (id == NativeObjectEncoding && read_object_encoding_constant(key, constant) == FVM_OK) ||
         (id == NativeEventPhase && read_event_phase(key, constant) == FVM_OK) ||
         (id == NativePixelSnapping && read_pixel_snapping(context, key, constant) == FVM_OK) ||
+        (id == NativeFont && font_arity(key, true) != FVM_AVM2_NO_METHOD) ||
+        (loader_instance(context, FontType, receiver) && font_property(key)) ||
         (text_option_class(id) && text_constant(id, key, constant) == FVM_OK) ||
         (gradient_option_class(id) && read_gradient_constant(id, key, constant) == FVM_OK) ||
         (filter_option_class(id) && read_filter_constant(id, key, constant) == FVM_OK))
@@ -137,6 +140,10 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
 FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out)
 {
+    if (loader_instance(context, FontType, receiver))
+    {
+        return read_font(*receiver.object, key, out);
+    }
     const GlobalNative filter = filter_value_id(context, receiver);
     if (filter != NoNative)
     {
@@ -341,6 +348,11 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
         }
     }
     const GlobalNative id = builtin_class_id(script_.context, receiver);
+    if ((id == NativeFont || loader_instance(script_.context, FontType, receiver)) &&
+        font_arity(key, id == NativeFont) != FVM_AVM2_NO_METHOD)
+    {
+        return FontOperation(*this).call(receiver, key, count, args, out);
+    }
     if (id == NativeDate)
     {
         return DateOperation(*this).static_method(key, count, args, out);
@@ -394,6 +406,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         filter_value_id(script_.context, receiver) != NoNative && core_name(key, "clone") ? 0 :
         receiver.type == FVM_VALUE_STRING ? string_member_arity(key) :
         id == NativeMath ? math_member_arity(key) :
+        id == NativeFont || loader_instance(script_.context, FontType, receiver) ? font_arity(key, id == NativeFont) :
         id == NativeString && core_name(key, "fromCharCode") ? 0 : FVM_AVM2_NO_METHOD;
     if (arity == FVM_AVM2_NO_METHOD)
     {

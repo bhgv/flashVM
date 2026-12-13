@@ -72,7 +72,7 @@ static FVM_Result select_span_style(FVM_Context *context, FVM_Object *catalog, b
     }
     if (embedded)
     {
-        return catalog ? select_scoped_style(context, catalog, active, true) : FVM_OK;
+        return (catalog || context->avm2_font_registry) ? select_scoped_style(context, catalog, active, true) : FVM_OK;
     }
     fvm_detail::string key = font_source_key(active.font.c_str(), active.font.size(), active.variant);
     if (active.variant && context->fonts.find(key) == context->fonts.end())

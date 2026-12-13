@@ -25,7 +25,7 @@ using namespace fvm_movieclip_storage;
 /* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
 FramePhases::FramePhases(FVM_Context *context, FVM_ExecutionWorkScope &work, FVM_NativeCallGuard &guard)
     : context_(context), previous_(context ? context->avm2_frame_phases : 0), work_(work), guard_(guard),
-      recording_seeks_(false), script_clip_(0), script_seek_(0), script_play_(false), next_script_(0),
+      recording_seeks_(true), script_clip_(0), script_seek_(0), script_play_(false), next_script_(0),
       roots_(context, retained_), seek_roots_(context, seeks_)
 {
     if (context_)
@@ -253,9 +253,16 @@ FVM_Result FramePhases::apply_seeks(bool early)
 FVM_Result FramePhases::begin(FVM_Object &root, const fvm_detail::vector<FVM_Object *> &levels)
 {
     recording_seeks_ = true;
-    const FVM_Result result = event(root, levels, EnterFrame);
+    FVM_Result result = event(root, levels, EnterFrame);
     recording_seeks_ = false;
-    return result == FVM_OK ? apply_seeks(true) : result;
+    if (result == FVM_OK)
+    {
+        result = apply_seeks(true);
+    }
+    /* EN: Record constructor navigation during the main display projection too.
+     * RU: Учитывать навигацию конструкторов и при основном построении сцены. */
+    recording_seeks_ = result == FVM_OK;
+    return result;
 }
 
 

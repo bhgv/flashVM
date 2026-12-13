@@ -8,6 +8,7 @@
 #include "date.hpp"
 #include "display_list.hpp"
 #include "events.hpp"
+#include "font.hpp"
 #include "graphics.hpp"
 #include "graphics_gradient.hpp"
 #include "matrix.hpp"
@@ -121,6 +122,21 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         ByteArray *bytes = byte_array(context, receiver);
         return bytes ? ByteArrayOperation(*this).write(*bytes, name, *assigned) :
             RegexOperation(*this).write(receiver, name, *assigned);
+    }
+    if (builtin == NativeFont || loader_instance(context, FontType, receiver))
+    {
+        FVM_Value name = key;
+        const FVM_Result status = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        const FVM_Result member = assigned ? protect_core_constant(context, receiver, name) :
+            read_core_property(receiver, name, out);
+        if (member != FVM_NOT_FOUND)
+        {
+            return member;
+        }
     }
     if (assigned && builtin == NativeByteArray)
     {
@@ -253,6 +269,11 @@ FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Valu
     }
     int deleted = 0;
     FVM_Result result = FVM_OK;
+    if (loader_instance(script_.context, FontType, receiver) && font_property(name))
+    {
+        fvm_value_boolean(&out, false);
+        return FVM_OK;
+    }
     if (!fixed && name.type == FVM_VALUE_STRING)
     {
         const Instance target = instance(script_.movie, receiver);
@@ -328,6 +349,12 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         return FVM_OK;
     }
     const GlobalNative native = builtin_class_id(context, receiver);
+    if ((native == NativeFont && font_arity(name, true) != FVM_AVM2_NO_METHOD) ||
+        (loader_instance(context, FontType, receiver) && (font_property(name) || font_arity(name, false) != FVM_AVM2_NO_METHOD)))
+    {
+        present = 1;
+        return FVM_OK;
+    }
     const size_t klass = class_index(movie, receiver);
     const Instance target = instance(movie, receiver);
     const TraitKey public_key = {movie.public_namespace, name.string, fvm_value_string_size(&name)};

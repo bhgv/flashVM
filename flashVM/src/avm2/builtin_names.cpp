@@ -206,6 +206,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {TextPackage, "TextFormatAlign", NativeTextFormatAlign, AnyType},
         {TextPackage, "FontStyle", NativeFontStyle, AnyType},
         {TextPackage, "FontType", NativeFontType, AnyType},
+        {TextPackage, "Font", NativeFont, FontType},
         {DisplayPackage, "BitmapData", NativeBitmapData, BitmapDataType},
         {DisplayPackage, "Bitmap", NativeBitmap, BitmapType},
         {DisplayPackage, "PixelSnapping", NativePixelSnapping, AnyType},

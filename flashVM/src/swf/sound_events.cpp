@@ -98,10 +98,12 @@ struct EventScan
 };
 
 
-/* EN: Walk one bounded control stream and any immediate sprite definitions.
- * RU: Разобрать ограниченный поток команд и его определения спрайтов. */
+/* EN: Walk one bounded control stream and its sprite definitions. Nested streams
+ * inherit avm2 from the root FileAttributes.
+ * RU: Разобрать ограниченный поток команд и его спрайты. Вложенные потоки
+ * наследуют avm2 из корневого FileAttributes. */
 FVM_Result scan_events(const unsigned char *bytes, size_t size, unsigned int id, unsigned int total,
-    unsigned int version, EventScan &scan, FVM_ExecutionWorkScope &work)
+    unsigned int version, EventScan &scan, FVM_ExecutionWorkScope &work, bool avm2 = false)
 {
     size_t at = 0;
     unsigned int frame = 1;
@@ -145,7 +147,12 @@ FVM_Result scan_events(const unsigned char *bytes, size_t size, unsigned int id,
             }
             return FVM_OK;
         }
-        if (tag == FVM_SWF_SOUND_EVENT_TAG)
+        if (tag == FVM_SWF_TAG_FILE_ATTRIBUTES && !id && version >= FVM_SWF_VERSION_9 &&
+            length == FVM_SWF_SOUND_UI32_BYTES)
+        {
+            avm2 = (bytes[at] & FVM_SWF_FILE_ATTRIBUTES_AS3) != 0;
+        }
+        else if (tag == FVM_SWF_SOUND_EVENT_TAG)
         {
             if (frame > total)
             {
@@ -217,11 +224,16 @@ FVM_Result scan_events(const unsigned char *bytes, size_t size, unsigned int id,
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            const FVM_Result result = scan_events(bytes + at + body.position(),
-                length - body.position(), child, child_frames, version, scan, work);
-            if (result != FVM_OK)
+            /* EN: An empty class symbol contributes no control stream or sound events.
+             * RU: Пустой символ класса не содержит команд и звуковых событий. */
+            if (!avm2 || child_frames || length != body.position())
             {
-                return result;
+                const FVM_Result result = scan_events(bytes + at + body.position(),
+                    length - body.position(), child, child_frames, version, scan, work, avm2);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
             }
         }
         else if (tag == FVM_SWF_TAG_SHOW_FRAME)

@@ -93,7 +93,7 @@ FVM_Result fvm_movieclip_scene_prepare_removals(FVM_Object &clip, FVM_ExecutionW
     }
     for (size_t i = 0; result == FVM_OK && i < count; ++i)
     {
-        result = apply(context, &clip, children, snapshot[i]);
+        result = apply(context, &clip, children, snapshot[i], true);
     }
     if (result == FVM_OK)
     {
@@ -132,7 +132,8 @@ FVM_Result fvm_movieclip_scene_run(FVM_Context *c, FVM_Object *parent, unsigned 
     }
     const bool authored_button = data->properties.find("button_actions") != data->properties.end();
     const bool probe = data->properties.find("button_probe") != data->properties.end();
-    if (authored_button && !probe && fvm_avm2_timeline_domain(data))
+    const bool avm2 = c->avm2_domains && fvm_avm2_timeline_domain(data);
+    if (authored_button && !probe && avm2)
     {
         return fvm_movieclip_project_button(*parent, static_cast<unsigned>(frame));
     }
@@ -182,7 +183,7 @@ FVM_Result fvm_movieclip_scene_run(FVM_Context *c, FVM_Object *parent, unsigned 
             {
                 return r;
             }
-            r = apply(c, parent, children, snapshot[i]);
+            r = apply(c, parent, children, snapshot[i], avm2);
             if (r != FVM_OK)
             {
                 return r;
@@ -218,7 +219,7 @@ FVM_Result fvm_movieclip_scene_run(FVM_Context *c, FVM_Object *parent, unsigned 
                 {
                     return r;
                 }
-                r = accumulate(c, snapshot[i], desired);
+                r = accumulate(c, snapshot[i], desired, avm2);
                 if (r != FVM_OK)
                 {
                     return r;

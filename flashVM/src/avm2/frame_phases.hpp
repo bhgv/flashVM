@@ -42,7 +42,7 @@ class FramePhases
     FramePhases *previous_; /* Earlier coordinator restored when this scope ends. */
     FVM_ExecutionWorkScope &work_; /* Shared budget for traversal and calls. */
     FVM_NativeCallGuard &guard_; /* Native barrier of the tick. */
-    bool recording_seeks_; /* A frame event is accepting explicit navigation. */
+    bool recording_seeks_; /* Accept explicit navigation during frame events and main construction. */
     FVM_Object *script_clip_; /* Receiver of the currently running frame script, retained in pending_. */
     unsigned long script_seek_; /* Last deferred self-navigation, or zero. */
     bool script_play_; /* Play flag for the deferred self-navigation. */

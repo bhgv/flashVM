@@ -674,7 +674,7 @@ static FVM_Result merge_style(FVM_Context *c, FVM_Object *format, Style &style, 
     {
         return FVM_OK; /* Keep an authored ID even when two faces share a name and style. */
     }
-    if (catalog)
+    if (catalog || (embedded && c->avm2_font_registry))
     {
         return select_scoped_style(c, catalog, style, embedded);
     }
@@ -1896,7 +1896,9 @@ static FVM_Result switch_embedded_face(FVM_Context *context, FVM_Object *object,
     const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator original =
         object->properties.find(FVM_TEXT_FIELD_EMBEDDED_KEY);
     const bool authored = original != object->properties.end() && original->second.type == FVM_VALUE_OBJECT;
-    if (catalog && !authored)
+    const bool scoped = catalog || (context->avm2_font_registry &&
+        object->properties.find(FVM_TEXT_FIELD_EMBED_MODE_KEY) != object->properties.end());
+    if (scoped && !authored)
     {
         FVM_Result status = select_scoped_style(context, catalog, next, enabled);
         if (status == FVM_OK)
@@ -1931,7 +1933,7 @@ static FVM_Result switch_embedded_face(FVM_Context *context, FVM_Object *object,
             next.variant = FVM_TEXT_FONT_REGULAR;
         }
     }
-    if (!catalog || authored)
+    if (!scoped || authored)
     {
         future.font = next.font;
         future.source_key = next.source_key;

@@ -236,6 +236,36 @@ FVM_Object *find_linked_face(FVM_Object *catalog, const fvm_detail::string &name
     }
     return selected == aliases.end() ? 0 : selected->second.object;
 }
+
+
+/* [GC:] EN: Borrow the first matching face by character or registration order.
+ * RU: Получить первое подходящее начертание в порядке ID или регистрации. */
+FVM_Object *find_outline(FVM_Object *catalog, const fvm_detail::string &name, unsigned int variant)
+{
+    if (!catalog)
+    {
+        return 0;
+    }
+    FVM_Object *selected = 0;
+    unsigned long id = 0;
+    for (Faces::const_iterator i = catalog->indexed.begin(); i != catalog->indexed.end(); ++i)
+    {
+        if ((id && i->first >= id) || i->second.type != FVM_VALUE_OBJECT || !i->second.object ||
+            i->second.object->owner != catalog->owner)
+        {
+            continue;
+        }
+        FVM_Object *face = i->second.object;
+        const Values::const_iterator family = face->properties.find("name");
+        if (family != face->properties.end() && family->second.type == FVM_VALUE_STRING &&
+            matches(family->second.string, fvm_string_size(family->second), name) && matches_variant(face, variant))
+        {
+            selected = face;
+            id = i->first;
+        }
+    }
+    return selected ? selected : find_linked_face(catalog, name, variant);
+}
 }
 
 
@@ -308,35 +338,16 @@ void fvm_text_bind_catalog(FVM_Object *field, FVM_Object *clip_state, bool embed
 FVM_Result fvm_text_resolve_outline(FVM_Context *context, FVM_Object *catalog, const fvm_detail::string &name,
     unsigned int variant, bool missing_only, fvm_detail::string &key)
 {
-    if (!catalog || catalog->owner != context)
+    FVM_Object *registry = context->avm2_font_registry;
+    if ((catalog && catalog->owner != context) || (!catalog && !registry))
     {
         return FVM_NOT_FOUND;
     }
-    FVM_Object *selected = 0;
-    unsigned long id = 0;
-    if (!missing_only)
+    FVM_Object *face = missing_only ? 0 : find_outline(catalog, name, variant);
+    if (!face && !missing_only)
     {
-        for (Faces::const_iterator i = catalog->indexed.begin(); i != catalog->indexed.end(); ++i)
-        {
-            if ((id && i->first >= id) || i->second.type != FVM_VALUE_OBJECT || !i->second.object ||
-                i->second.object->owner != context)
-            {
-                continue;
-            }
-            FVM_Object *face = i->second.object;
-            const Values::const_iterator family = face->properties.find("name");
-            if (family != face->properties.end() && family->second.type == FVM_VALUE_STRING &&
-                matches(family->second.string, fvm_string_size(family->second), name) && matches_variant(face, variant))
-            {
-                selected = face;
-                id = i->first;
-            }
-        }
-        if (!selected)
-        {
-            selected = find_linked_face(catalog, name, variant);
-        }
+        face = find_outline(registry, name, variant);
     }
-    return open_face(context, selected ? selected : object_link(catalog, FVM_TEXT_CATALOG_MISSING_KEY),
-        name, variant, key);
+    return open_face(context, face ? face : object_link(catalog ? catalog : registry, FVM_TEXT_CATALOG_MISSING_KEY),
+                    name, variant, key);
 }
