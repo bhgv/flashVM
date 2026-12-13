@@ -94,7 +94,7 @@ void source_abc_return(int value)
 void source_abc_parameter(int name, FirType type)
 {
     const unsigned slot = source_project_parameter(type, location);
-    if (!slot || failed)
+    if (!slot || failed || source_class_interface_parameter(name, slot, location))
     {
         return;
     }

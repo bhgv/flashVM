@@ -5,7 +5,7 @@ package demo
 {
     import bridge.startCells;
 
-    public class NativeCellBase extends flash.display.MovieClip
+    public class NativeCellBase extends flash.display.MovieClip implements ICellRunner
     {
         private var token:Number;
 

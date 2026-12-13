@@ -194,6 +194,24 @@ void source_abc_invoke(const char *path, int receiver, const int *arguments, uns
  * RU: Подготовить список числовых аргументов конструктора базы. */
 void source_abc_super(const int *arguments, unsigned count);
 
+/* EN: Mark the current source unit as an interface at its declared name.
+ * RU: Обозначить текущий исходник интерфейсом с координатами имени. */
+void source_project_interface(SourceMark at);
+
+/* EN: Copy one direct interface name, resolving an import or the current package.
+ * RU: Скопировать прямой интерфейс с учётом импорта или текущего пакета. */
+void source_project_interface_edge(const char *name, SourceMark at);
+
+/* EN: Record a method declaration with no body at the copied source span.
+ * RU: Сохранить декларацию метода без тела с координатами исходника. */
+void source_class_interface_method(const char *name, SourceMark at);
+
+/* EN: Record an abstract parameter name at the checked one-based slot.
+ * Return one if this signature requires no executable FIR.
+ * RU: Записать имя абстрактного параметра в проверенную позицию от единицы.
+ * Вернуть единицу для сигнатуры без исполняемого FIR. */
+int source_class_interface_parameter(int name, unsigned slot, SourceMark at);
+
 /* EN: Borrow the active constructor's parameter count, if present.
  * RU: Заимствовать счётчик параметров активного конструктора. */
 unsigned *source_class_constructor_parameters(void);

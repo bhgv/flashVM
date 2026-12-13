@@ -32,6 +32,7 @@ enum SwlWireCode
     WireEditText = 37,    /* DefineEditText. */
     WireSprite = 39,      /* DefineSprite. */
     WireLabel = 43,       /* FrameLabel. */
+    WireMorph = 46,       /* DefineMorphShape. */
     WireFont2 = 48,       /* DefineFont2. */
     WireExports = 56,     /* ExportAssets names from the original art import. */
     WireVideo = 60,       /* DefineVideoStream. */
@@ -45,7 +46,8 @@ enum SwlWireCode
     WireSymbolClass = 76, /* SymbolClass. */
     WireScalingGrid = 78, /* DefineScalingGrid. */
     WireAbc = 82,         /* DoABC. */
-    WireShape4 = 83       /* DefineShape4. */
+    WireShape4 = 83,      /* DefineShape4. */
+    WireMorph2 = 84       /* DefineMorphShape2. */
 };
 
 typedef struct
@@ -81,6 +83,10 @@ int swl_wire_symbol(const SwlWireTag *tag, size_t *at, unsigned *id, const char 
 /* EN: Relocate character IDs in bitmap fills without interpreting edge geometry.
  * RU: Перенумеровать ID растровых заливок без вычисления геометрии рёбер. */
 int swl_wire_shape(unsigned code, unsigned char *data, size_t size, const uint16_t *map);
+
+/* EN: Relocate bitmap references in a morph's paired fills and strokes.
+ * RU: Перенумеровать растры в парных заливках и штрихах морфинга. */
+int swl_wire_morph(unsigned code, unsigned char *data, size_t size, const uint16_t *map);
 
 /* EN: Relocate font references within a static or authored editable text definition.
  * RU: Перенумеровать ссылки на шрифты внутри статического или редактируемого текста. */

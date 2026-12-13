@@ -21,7 +21,7 @@ package art
                 throw "embedded class lost its identity";
             }
             var clip:MovieClip = new Tile();
-            var pixels:BitmapData = new BitmapData(16, 8, false, 0);
+            var pixels:BitmapData = new BitmapData(34, 8, false, 0);
             pixels.draw(clip);
             if (pixels.getPixel(1, 1) != 0x80e100)
             {
@@ -30,6 +30,15 @@ package art
             if (pixels.getPixel(11, 1) != 0x2040e0)
             {
                 throw "SWC glyph font was not relocated";
+            }
+            var middle:uint = pixels.getPixel(20, 1);
+            var middleOutside:uint = pixels.getPixel(23, 1);
+            var end:uint = pixels.getPixel(28, 1);
+            var endOutside:uint = pixels.getPixel(31, 1);
+            if (middle != 0x80e100 || middleOutside != 0 || end != 0x80e100 || endOutside != 0)
+            {
+                throw "SWC morph bitmap or placement ratio was not preserved: " +
+                    [middle, middleOutside, end, endOutside].join(",");
             }
             pixels.dispose();
             return clip.totalFrames + clip.getChildAt(0).x;

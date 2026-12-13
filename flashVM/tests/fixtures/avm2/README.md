@@ -32,7 +32,9 @@ for the same socket/TCP exchange test. Generated images stay in the output direc
 
 `./build-swc-art.sh OUTPUT_DIR` builds `Tile.swc` with the same Flex and
 Player 9 setup. A [source generator](make_swc_art.py) emits the two-frame
-sprite; [Panel](project/swc-art/art/Panel.as) embeds it with Flex.
+sprite with bitmap fills, a glyph and two morphs. [Panel](project/swc-art/art/Panel.as)
+embeds it with Flex. An intermediate `Interfaces.swc` supplies types only to
+the Flex compiler. The native project compiles the interface sources.
 The [native project](../../../../ide/dis/examples/as3-inheritance/README.md)
 links that archive beside the code SWC and an authored timeline with
 overlapping IDs. It checks virtual dispatch, inherited fields and frame

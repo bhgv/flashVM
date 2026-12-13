@@ -13,6 +13,7 @@ enum
     ABC_JUMP = 0x10,         /* Relative branch. / Переход. */
     ABC_IF_TRUE = 0x11,      /* Branch on Boolean true. / Ветка при true. */
     ABC_POP_SCOPE = 0x1d,    /* Retire a lexical scope. / Снять область видимости. */
+    ABC_PUSH_NULL = 0x20,    /* Null superclass for an interface. / База интерфейса. */
     ABC_UNDEFINED = 0x21,    /* Uninitialized dynamic value. / Значение undefined. */
     ABC_FALSE = 0x27,        /* Logical false. / Логическое false. */
     ABC_TRUE = 0x26,         /* Logical true. / Логическое true. */

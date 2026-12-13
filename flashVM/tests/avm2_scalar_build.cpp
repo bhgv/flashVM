@@ -4,6 +4,7 @@
  */
 #include "avm2_fixture.hpp"
 #include "flashvm/execution_mode.h"
+#include "flashvm/exception.h"
 #include "flashvm/jit.h"
 #include <cstdio>
 #include <cstdlib>
@@ -46,6 +47,17 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
     else
     {
         std::fprintf(stderr, "Compiled SWF 9 mode %d returned %d\n", mode, result);
+        FVM_ExceptionInfo exception;
+        FVM_Value thrown;
+        if (result == FVM_EXCEPTION && fvm_exception_info(context, &exception) == FVM_OK)
+        {
+            std::fprintf(stderr, "%s:%lu %s\n", exception.source, exception.line, exception.message);
+        }
+        else if (result == FVM_EXCEPTION && fvm_exception_get(context, &thrown) == FVM_OK &&
+            thrown.type == FVM_VALUE_STRING)
+        {
+            std::fprintf(stderr, "%s\n", thrown.string);
+        }
         for (size_t i = 0; i < output.lines.size(); ++i)
         {
             std::fprintf(stderr, "%s\n", output.lines[i].c_str());

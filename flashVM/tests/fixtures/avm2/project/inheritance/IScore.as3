@@ -1,0 +1,12 @@
+// Copyright (c) 2026 bhgv
+// EN: Extend the reading interface with a numeric operation.
+// RU: Расширить интерфейс чтения числовой операцией.
+package rules
+{
+    public interface IScore extends IReading
+    {
+        // EN: Compute the score using the caller's bonus.
+        // RU: Вычислить результат с учётом надбавки вызывающего.
+        function score(bonus:Number):Number;
+    }
+}

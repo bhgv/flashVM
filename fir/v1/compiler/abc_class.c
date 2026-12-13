@@ -13,6 +13,7 @@
 
 #define ABC_CLASS_SEALED 1U        /* No dynamic instance slots. / Экземпляр без динамических полей. */
 #define ABC_CLASS_FINAL 2U         /* No authored subclasses. / Запрет производных классов. */
+#define ABC_CLASS_INTERFACE 4U     /* Abstract interface. / Абстрактный интерфейс. */
 #define ABC_TRAIT_NUMBER_SLOT 0U   /* Typed mutable field. / Изменяемое типизированное поле. */
 #define ABC_TRAIT_METHOD 1U        /* Instance method. / Метод экземпляра. */
 #define ABC_TRAIT_OVERRIDE 0x20U   /* Method replaces a base trait. / Переопределение. */
@@ -27,6 +28,10 @@
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
 int fir_abc_class_names(FirAbcProgram *program, const FirAbcClassSource *source)
 {
+    if (program->base == FIR_ABC_INTERFACE)
+    {
+        return source && !source->parent && !program->final_class;
+    }
     const char *names[FIR_ABC_DISPLAY_DEPTH] = {
         "Object", "flash.events.EventDispatcher", "flash.display.DisplayObject",
         "flash.display.InteractiveObject", "flash.display.DisplayObjectContainer",
@@ -121,21 +126,30 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
     }
     program->number = fir_abc_qname(program, "Number");
     program->void_type = fir_abc_qname(program, "void");
+    const int interface_type = program->base == FIR_ABC_INTERFACE;
+    const unsigned interface_space = interface_type ? fir_abc_interface_space(program, class_name) : 0;
     unsigned private_space = 0, slots = 0;
     for (size_t i = 0; i < source->count; ++i)
     {
         const FirAbcClassMember *member = &source->members[i];
         FirAbcEncodedMember *encoded = &program->members[i];
+        const int method = member->body != NULL || member->abstract_member;
         if (!memchr(member->name, 0, sizeof(member->name)) || !fir_abc_member_name(member->name) ||
             fir_abc_class_member(source, member->name) != member ||
-            (member->body ? (member->type != T_F64 && member->type != T_VOID) ||
+            (interface_type != !!member->abstract_member) ||
+            (interface_type && (member->body || member->private_member || member->override_member)) ||
+            (method ? (member->type != T_F64 && member->type != T_VOID) ||
                 member->parameters > FIR_AS_ARGUMENTS || member->has_default :
                 member->type != T_F64 || member->parameters ||
                     (member->has_default && !isfinite(member->default_number))))
         {
             return 0;
         }
-        if (member->private_member)
+        if (interface_type)
+        {
+            encoded->name = fir_abc_name_in(program, member->name, interface_space);
+        }
+        else if (member->private_member)
         {
             if (!private_space)
             {
@@ -147,7 +161,7 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
         {
             encoded->name = fir_abc_qname(program, member->name);
         }
-        if (member->body)
+        if (method)
         {
             encoded->label = fir_abc_string(program, member->name);
             encoded->index = ABC_DOCUMENT_INITIALIZERS + program->method_count++;
@@ -243,6 +257,10 @@ int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const Fir
         }
         return 0;
     }
+    if (program->base == FIR_ABC_INTERFACE)
+    {
+        return 1;
+    }
     if (link && !overrides(link->source, link->diagnostic, error, capacity))
     {
         return 0;
@@ -296,7 +314,14 @@ static void class_activation(FirAbcBuffer *code, const FirAbcProgram *program)
         fir_abc_operand(code, ABC_GET_LEX, program->class_scopes[i]);
         fir_abc_byte(code, ABC_PUSH_SCOPE);
     }
-    fir_abc_operand(code, ABC_GET_LEX, program->class_scopes[program->class_scope_count - 1]);
+    if (program->base == FIR_ABC_INTERFACE)
+    {
+        fir_abc_byte(code, ABC_PUSH_NULL);
+    }
+    else
+    {
+        fir_abc_operand(code, ABC_GET_LEX, program->class_scopes[program->class_scope_count - 1]);
+    }
     fir_abc_operand(code, ABC_NEW_CLASS, 0);
     for (unsigned i = 0; i < program->class_scope_count; ++i)
     {
@@ -326,7 +351,7 @@ static void method_signatures(FirAbcBuffer *file, const FirAbcProgram *program)
     for (size_t i = 0; program->document && i < program->document->count; ++i)
     {
         const FirAbcClassMember *member = &program->document->members[i];
-        if (member->body)
+        if (member->body || member->abstract_member)
         {
             fir_abc_uint(file, member->parameters);
             fir_abc_uint(file, member->type == T_F64 ? program->number : program->void_type);
@@ -351,7 +376,7 @@ static void instance_traits(FirAbcBuffer *file, const FirAbcProgram *program)
     {
         const FirAbcEncodedMember *encoded = &program->members[i];
         fir_abc_uint(file, encoded->name);
-        if (program->document->members[i].body)
+        if (program->document->members[i].body || program->document->members[i].abstract_member)
         {
             fir_abc_byte(file, ABC_TRAIT_METHOD |
                 (program->document->members[i].override_member ? ABC_TRAIT_OVERRIDE : 0U));
@@ -381,9 +406,15 @@ static void declarations(FirAbcBuffer *file, const FirAbcProgram *program)
     fir_abc_uint(file, 0); /* No metadata. / Без метаданных. */
     fir_abc_uint(file, 1); /* One instance and one class. / Один экземпляр и класс. */
     fir_abc_uint(file, program->exported);
-    fir_abc_uint(file, program->class_scopes[program->class_scope_count - 1]);
-    fir_abc_byte(file, ABC_CLASS_SEALED | (program->final_class ? ABC_CLASS_FINAL : 0));
-    fir_abc_uint(file, 0); /* No interfaces. / Без интерфейсов. */
+    const int interface_type = program->base == FIR_ABC_INTERFACE;
+    fir_abc_uint(file, interface_type ? 0 : program->class_scopes[program->class_scope_count - 1]);
+    fir_abc_byte(file, ABC_CLASS_SEALED | (interface_type ? ABC_CLASS_INTERFACE :
+        program->final_class ? ABC_CLASS_FINAL : 0));
+    fir_abc_uint(file, program->interface_count);
+    for (unsigned i = 0; i < program->interface_count; ++i)
+    {
+        fir_abc_uint(file, program->interfaces[i]);
+    }
     fir_abc_uint(file, ABC_INSTANCE_INITIALIZER);
     instance_traits(file, program);
     fir_abc_uint(file, ABC_CLASS_INITIALIZER);
@@ -411,11 +442,15 @@ void fir_abc_class(FirAbcBuffer *file, const FirAbcProgram *program)
     const unsigned char class_init[] = {ABC_RETURN}; /* Empty static initializer. / Пустой инициализатор. */
     const unsigned script_depth = 1 + program->class_scope_count;
     const unsigned instance_depth = script_depth + 1;
-    fir_abc_uint(file, ABC_DOCUMENT_INITIALIZERS + program->method_count);
+    const int interface_type = program->base == FIR_ABC_INTERFACE;
+    fir_abc_uint(file, interface_type ? 2 : ABC_DOCUMENT_INITIALIZERS + program->method_count);
     fir_abc_body(file, ABC_SCRIPT_INITIALIZER, 2, 1, 0, script_depth, entry.data, entry.size);
     fir_abc_body(file, ABC_CLASS_INITIALIZER, 0, 1, script_depth, script_depth, class_init, sizeof(class_init));
-    fir_abc_body(file, ABC_INSTANCE_INITIALIZER, program->root.stack, program->root.locals,
-        instance_depth, instance_depth + 1, program->root.code.data, program->root.code.size);
+    if (!interface_type)
+    {
+        fir_abc_body(file, ABC_INSTANCE_INITIALIZER, program->root.stack, program->root.locals,
+            instance_depth, instance_depth + 1, program->root.code.data, program->root.code.size);
+    }
     for (size_t i = 0; program->document && i < program->document->count; ++i)
     {
         const FirAbcEncodedMember *encoded = &program->members[i];

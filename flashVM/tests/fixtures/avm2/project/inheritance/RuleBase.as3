@@ -14,5 +14,21 @@ package rules
         {
             this.value = quantity - discount;
         }
+
+
+        // EN: Return the retained value through IReading's inherited method.
+        // RU: Вернуть сохранённое значение унаследованным методом IReading.
+        public function total():Number
+        {
+            return this.value;
+        }
+
+
+        // EN: Install the value passed through IReading's void method.
+        // RU: Записать значение, переданное через метод void интерфейса IReading.
+        public function setReading(next:Number):void
+        {
+            this.value = next;
+        }
     }
 }

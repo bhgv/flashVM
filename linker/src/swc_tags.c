@@ -85,6 +85,7 @@ int swl_wire_definition(unsigned code)
     case WireShape2:
     case WireShape3:
     case WireShape4:
+    case WireMorph: case WireMorph2:
     case WireFont: case WireFont2: case WireFont3:
     case WireText: case WireText2: case WireEditText:
     case WireSound:

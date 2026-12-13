@@ -13,7 +13,8 @@ from `compiler_engine.h` with `disvm_compiler_engine`.
 | `debug` | 0 emits a movie, 1 also embeds ABC locations and returns the frozen project source index. |
 | `output` | Required writable result. Dispose it before reuse with `dvm_compile_dispose`. |
 
-The entry's transitive imports and superclass chain determine the link set. The compiler resolves
+The entry's transitive imports, superclasses and interfaces determine the link
+set. A class can implement interfaces from other source snapshots. The compiler resolves
 `Object`, `Sprite` and `MovieClip` from the player. A display entry with a
 zero-argument constructor binds its document QName through `SymbolClass`.
 An included `.swlp` snapshot with the entry's directory

@@ -41,6 +41,7 @@ int fir_source_abc_class(FILE *input, FILE *output, FirAbcSourceUnit *unit, FirA
         unit->parameters = 0;
         unit->base = FIR_ABC_NO_BASE;
         unit->final_class = 0;
+        unit->interface_count = 0;
     }
     else if (declarations)
     {

@@ -112,16 +112,10 @@ void source_project_export(char *name, const char *function, size_t size, Source
 }
 
 
-/* EN/RU: See source_project.h. / См. source_project.h. */
-void source_project_base(const char *name, int final_class, SourceMark at)
+/* EN: Resolve an explicitly imported short name before considering its package.
+ * RU: Разрешить явно импортированное короткое имя до проверки пакета. */
+static const char *imported_name(const char *name)
 {
-    if (!name[0])
-    {
-        project->base = FIR_ABC_OBJECT;
-        project->final_class = final_class;
-        return;
-    }
-    const char *resolved = name;
     if (!strchr(name, '.'))
     {
         for (unsigned i = 0; i < project->count; ++i)
@@ -129,32 +123,80 @@ void source_project_base(const char *name, int final_class, SourceMark at)
             const char *imported = project->imports[i].name;
             if (!strcmp(local_name(imported), name))
             {
-                resolved = imported;
-                break;
+                return imported;
             }
         }
     }
-    project->base = fir_abc_display_base(resolved);
+    return name;
+}
+
+
+/* EN: Write a qualified dependency and its token span to a zeroed record.
+ * RU: Записать полное имя зависимости и координаты токена в пустую запись. */
+static void qualified_edge(FirAbcImport *edge, const char *name, const char *resolved, SourceMark at)
+{
+    const char *separator = strrchr(project->exported, '.');
+    if (resolved == name && !strchr(name, '.') && separator)
+    {
+        const size_t prefix = (size_t)(separator - project->exported);
+        memcpy(edge->name, project->exported, prefix);
+        source_project_part(edge->name, name, strlen(name), at);
+    }
+    else
+    {
+        strcpy(edge->name, resolved);
+    }
+    edge->line = at.line;
+    edge->offset = at.offset;
+    edge->length = at.length;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_project_base(const char *name, int final_class, SourceMark at)
+{
+    const char *resolved = imported_name(name);
+    project->base = !name[0] ? FIR_ABC_OBJECT : fir_abc_display_base(resolved);
     if (!project->base)
     {
-        FirAbcImport *parent = &project->superclass;
-        const char *separator = strrchr(project->exported, '.');
-        if (resolved == name && !strchr(name, '.') && separator)
-        {
-            const size_t prefix = (size_t)(separator - project->exported);
-            memcpy(parent->name, project->exported, prefix);
-            source_project_part(parent->name, name, strlen(name), at);
-        }
-        else
-        {
-            strcpy(parent->name, resolved);
-        }
-        parent->line = at.line;
-        parent->offset = at.offset;
-        parent->length = at.length;
+        qualified_edge(&project->superclass, name, resolved, at);
         project->base = FIR_ABC_AUTHORED_BASE;
     }
     project->final_class = final_class;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_project_interface(SourceMark at)
+{
+    project->base = FIR_ABC_INTERFACE;
+    if (!source_class_active())
+    {
+        reject(at, "AS3 interface requires project compilation");
+    }
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_project_interface_edge(const char *name, SourceMark at)
+{
+    if (project->interface_count == FIR_ABC_INTERFACE_LIMIT)
+    {
+        reject(at, "too many direct AS3 interfaces");
+        return;
+    }
+    const char *resolved = imported_name(name);
+    FirAbcImport *edge = &project->interfaces[project->interface_count];
+    qualified_edge(edge, name, resolved, at);
+    for (unsigned i = 0; i < project->interface_count; ++i)
+    {
+        if (!strcmp(project->interfaces[i].name, edge->name))
+        {
+            reject(at, "duplicate AS3 interface");
+            return;
+        }
+    }
+    ++project->interface_count;
 }
 
 

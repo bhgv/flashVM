@@ -84,6 +84,8 @@ typedef struct
     unsigned exported;    /* Exported QName or zero for a script. / Имя экспорта. */
     unsigned class_scopes[FIR_ABC_CLASS_SCOPES]; /* Ancestor QNames in scope order. / Имена предков. */
     unsigned class_scope_count;  /* Ancestor prefix for a document. / Число предков документа. */
+    unsigned interfaces[FIR_ABC_INTERFACE_LIMIT]; /* Qualified names of direct interface parents. */
+    unsigned interface_count;   /* Initialized prefix of interface names. */
     unsigned constructor_parameters; /* Required Number formals of instance initializer. */
     int explicit_super;          /* Constructor FIR supplies the base dispatch. */
     FirAbcDisplayBase base;       /* Native superclass of this document. / Нативная база документа. */
@@ -148,6 +150,10 @@ unsigned fir_abc_double(FirAbcProgram *program, double value);
 /* EN: Declare one class-unique namespace using a borrowed display name.
  * RU: Создать уникальное пространство класса с заимствованным именем. */
 unsigned fir_abc_private_space(FirAbcProgram *program, const char *name);
+
+/* EN: Intern the method namespace for an exported interface.
+ * RU: Сохранить пространство имён методов экспортируемого интерфейса. */
+unsigned fir_abc_interface_space(FirAbcProgram *program, const char *name);
 
 
 /* EN: Return the authored member QName index or zero for an unknown name.

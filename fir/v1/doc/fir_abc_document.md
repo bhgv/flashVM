@@ -15,6 +15,12 @@ and keep its source metadata alive. Emit ancestors as separate lazy blocks.
 Inheritance retains public Number fields, public methods and lexical private names.
 [Project caller](../../../disVM/compiler/abc_sources.c)
 
+For `FIR_ABC_INTERFACE`, provide the declared abstract signatures in
+`declarations`. The output contains method traits without bodies and uses the
+interface namespace expected by typed calls. For classes, `unit.interfaces`
+contains the resolved direct interface references. The project caller checks
+the interface graph and inherited public method signatures before emission.
+
 `optimize` selects verified optimization with 1 or unoptimized lowering
 with 0. `source` sets the `debugfile` value for each body. NULL omits debug
 positions. The required `diagnostic` receives source errors and the optional

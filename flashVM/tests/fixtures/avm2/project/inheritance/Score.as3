@@ -3,7 +3,7 @@
 // RU: Передать числовые выражения по пользовательской цепочке Object.
 package rules
 {
-    public final class Score extends RuleBase
+    public final class Score extends RuleBase implements IScore, IReading
     {
         private var extra:Number;
 
@@ -17,11 +17,11 @@ package rules
         }
 
 
-        // EN: Use both the inherited and private fields after construction.
-        // RU: Использовать унаследованное и частное поля после создания.
-        public function score():Number
+        // EN: Combine the inherited and private fields with the caller's bonus.
+        // RU: Сложить унаследованное и частное поля с надбавкой вызывающего.
+        public function score(bonus:Number):Number
         {
-            return this.value + this.extra;
+            return this.value + this.extra + bonus;
         }
     }
 }

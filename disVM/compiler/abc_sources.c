@@ -16,6 +16,9 @@ typedef struct
     size_t length;             /* Occupied queue entries. / Длина очереди. */
     size_t parents[DVM_AS3_MAX_UNITS]; /* Resolved subclass edges. / Ссылки на базы. */
     unsigned char binding[DVM_AS3_MAX_UNITS]; /* Active inheritance chain. / Активная цепочка. */
+    size_t interfaces[DVM_AS3_MAX_UNITS][FIR_ABC_INTERFACE_LIMIT]; /* Resolved interface edges. */
+    unsigned contracts[DVM_AS3_MAX_UNITS]; /* Interface closure as a bit set of project unit indexes. */
+    unsigned char contract_state[DVM_AS3_MAX_UNITS]; /* Unseen, visiting or complete abstract declarations. */
 } Selection;
 
 
@@ -104,7 +107,7 @@ static int bind_class(Selection *selection, size_t index)
     }
     const size_t parent = selection->parents[index];
     const FirAbcSourceUnit *base = &project->units[parent];
-    if (!base->base || base->final_class)
+    if (!base->base || base->base == FIR_ABC_INTERFACE || base->final_class)
     {
         return report(selection, index, &unit->superclass, base->final_class ?
             "cannot extend final AS3 class" : "AS3 superclass must be a class");
@@ -117,6 +120,96 @@ static int bind_class(Selection *selection, size_t index)
     unit->base = base->base;
     project->classes[index].parent = &project->classes[parent];
     selection->binding[index] = 0;
+    return 1;
+}
+
+
+/* EN: Resolve an abstract inheritance graph to a bit set without revisiting shared parents.
+ * RU: Свести граф наследования интерфейсов в битовую маску без повторного обхода общих баз. */
+static int bind_contracts(Selection *selection, size_t index)
+{
+    const FirAbcSourceUnit *unit = &selection->project->units[index];
+    if (selection->contract_state[index] == 2)
+    {
+        return 1;
+    }
+    selection->contract_state[index] = 1;
+    unsigned closure = 0;
+    for (unsigned i = 0; i < unit->interface_count; ++i)
+    {
+        const size_t parent = selection->interfaces[index][i];
+        if (selection->contract_state[parent] == 1)
+        {
+            return report(selection, index, &unit->interfaces[i], "cyclic AS3 interface inheritance");
+        }
+        if (!bind_contracts(selection, parent))
+        {
+            return 0;
+        }
+        closure |= (1U << parent) | selection->contracts[parent];
+    }
+    selection->contracts[index] = closure;
+    selection->contract_state[index] = 2;
+    return 1;
+}
+
+
+/* EN: Find a concrete public implementation on this class or a resolved superclass.
+ * RU: Найти публичную реализацию в классе или разрешённой базе. */
+static const FirAbcClassMember *implementation(const FirAbcClassSource *source, const char *name)
+{
+    for (; source; source = source->parent)
+    {
+        for (size_t i = 0; i < source->count; ++i)
+        {
+            const FirAbcClassMember *member = &source->members[i];
+            if (!member->private_member && !strcmp(member->name, name))
+            {
+                return member;
+            }
+        }
+    }
+    return NULL;
+}
+
+
+/* EN: Check all declared obligations and report a failing implements token before emission.
+ * RU: Проверить все заявленные контракты и сообщить ошибку на токене implements. */
+static int check_contracts(Selection *selection, size_t index)
+{
+    const DvmAbcSources *project = selection->project;
+    const FirAbcSourceUnit *unit = &project->units[index];
+    if (unit->base == FIR_ABC_INTERFACE)
+    {
+        return 1;
+    }
+    unsigned checked = 0;
+    for (unsigned edge = 0; edge < unit->interface_count; ++edge)
+    {
+        const size_t parent = selection->interfaces[index][edge];
+        const unsigned closure = (1U << parent) | selection->contracts[parent];
+        for (size_t i = 0; i < selection->count; ++i)
+        {
+            if (!((closure & ~checked) & (1U << i)))
+            {
+                continue;
+            }
+            const FirAbcClassSource *contract = &project->classes[i];
+            for (size_t j = 0; j < contract->count; ++j)
+            {
+                const FirAbcClassMember *required = &contract->members[j];
+                const FirAbcClassMember *provided = implementation(&project->classes[index], required->name);
+                if (!provided || !provided->body || provided->parameters != required->parameters ||
+                    provided->type != required->type)
+                {
+                    char message[FIR_TEXT + 70];
+                    snprintf(message, sizeof(message), "incompatible AS3 interface method %s", required->name);
+                    return report(selection, index, &unit->interfaces[edge], message);
+                }
+            }
+        }
+        checked |= closure;
+    }
     return 1;
 }
 
@@ -148,6 +241,20 @@ int dvm_abc_select_sources(DvmAbcSources *project, const DvmAs3Input *sources, s
                 return report(&selection, consumer, &unit->superclass, "missing AS3 superclass source");
             }
         }
+        for (unsigned i = 0; i < unit->interface_count; ++i)
+        {
+            const FirAbcImport *item = &unit->interfaces[i];
+            size_t *target = &selection.interfaces[consumer][i];
+            if (!admit(&selection, consumer, item, target))
+            {
+                return 0;
+            }
+            if (*target == NO_SOURCE || project->units[*target].base != FIR_ABC_INTERFACE)
+            {
+                return report(&selection, consumer, item, *target == NO_SOURCE ?
+                    "missing AS3 interface source" : "AS3 interface expected");
+            }
+        }
         for (size_t i = 0; i < unit->count; ++i)
         {
             const FirAbcImport *item = &unit->imports[i];
@@ -160,7 +267,9 @@ int dvm_abc_select_sources(DvmAbcSources *project, const DvmAs3Input *sources, s
     }
     for (size_t visit = 0; visit < selection.length; ++visit)
     {
-        if (!bind_class(&selection, selection.pending[visit]))
+        const size_t index = selection.pending[visit];
+        if (!bind_class(&selection, index) || !bind_contracts(&selection, index) ||
+            !check_contracts(&selection, index))
         {
             return 0;
         }

@@ -371,7 +371,9 @@ PRODUCTIONS
     (
         IF(Sym==packageSym) "package" [ AbcName<package_name> ] "{"
         { AbcImport }
-        "public" ( AbcFunction<package_name> | AbcClass<package_name> )
+        "public" ( AbcFunction<package_name>
+            | IF(AbcWordAhead("interface")) AbcInterface<package_name>
+            | AbcClass<package_name> )
         "}"
         | TraceProgram
     )
@@ -397,7 +399,39 @@ PRODUCTIONS
       (. at.line = S_NextLine; at.offset = S_NextPos; at.length = (size_t)S_NextLen; .)
       AbcName<base> ]
     (. source_project_base(base, final_class, at); .)
+    [ IF(AbcWordAhead("implements")) ident AbcInterfaceNames ]
     "{" { AbcClassMember } "}"
+  .
+
+  /* EN: Record interface names after implements or an interface's extends.
+   * RU: Сохранить имена интерфейсов после implements или extends интерфейса. */
+  AbcInterfaceNames =
+    (. char name[FIR_TEXT] = ""; SourceMark at; .)
+    (. at.line = S_NextLine; at.offset = S_NextPos; at.length = (size_t)S_NextLen; .)
+    AbcName<name> (. source_project_interface_edge(name, at); .)
+    {
+        ","
+        (. name[0] = 0; at.line = S_NextLine; at.offset = S_NextPos; at.length = (size_t)S_NextLen; .)
+        AbcName<name> (. source_project_interface_edge(name, at); .)
+    }
+  .
+
+  /* EN: Parse one package interface and retain its Number/void signatures.
+   * RU: Разобрать интерфейс пакета и сохранить сигнатуры Number/void. */
+  AbcInterface<char *name> =
+    ident AbcExport<name> (. source_project_interface(source_mark()); .)
+    [ IF(AbcWordAhead("extends")) ident AbcInterfaceNames ]
+    "{" { AbcInterfaceMethod } "}"
+  .
+
+  /* EN: Collect one method signature without generating an executable body.
+   * RU: Сохранить сигнатуру метода без генерации исполняемого тела. */
+  AbcInterfaceMethod =
+    (. char name[FIR_TEXT] = ""; .)
+    "function" AbcPart<name> (. source_class_interface_method(name, source_mark()); .)
+    "(" [ AbcParameter { "," AbcParameter } ] ")" ":" ident
+    (. capture(); source_abc_method_result(); .)
+    ";" (. source_class_end(); .)
   .
 
   /* EN: Route a visibility-qualified declaration to the slot or function parser.

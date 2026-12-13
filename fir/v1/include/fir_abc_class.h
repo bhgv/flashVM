@@ -19,6 +19,7 @@ typedef struct
     double default_number;    /* Default Number when supplied. / Начальное Number. */
     int override_member;      /* Explicit override of a public instance method. */
     unsigned line;            /* Physical declaration line for link diagnostics. */
+    int abstract_member;      /* Interface method signature with no executable body. */
 } FirAbcClassMember;
 
 

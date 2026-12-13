@@ -8,6 +8,9 @@ borrowed UTF-8 `input` stream and writes marked FIR to the borrowed `entry`
 stream. `unit` receives the copied imports and export. A class without
 `extends` has the native `Object` base. An authored superclass
 sets `FIR_ABC_AUTHORED_BASE` and supplies its qualified name and coordinates.
+An interface uses `FIR_ABC_INTERFACE`. Its methods have
+`abstract_member` set and no body. `unit.interfaces` retains the qualified
+names and coordinates of direct interface dependencies.
 `declarations` is
 writable storage for the explicit constructor, slots and method streams.
 Pass fresh storage or first [dispose the previous class](fir_abc_class_dispose.md).

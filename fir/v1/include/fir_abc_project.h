@@ -8,6 +8,7 @@
 #include <string.h>
 
 #define FIR_ABC_IMPORT_LIMIT 32U /* Maximum explicit imports in a source unit. */
+#define FIR_ABC_INTERFACE_LIMIT 8U /* Maximum direct interface edges in a source unit. */
 
 
 /* EN: Native inheritance admitted by the document-class source profile.
@@ -18,6 +19,7 @@ typedef enum
     FIR_ABC_SPRITE,     /* flash.display.Sprite */
     FIR_ABC_MOVIECLIP,  /* flash.display.MovieClip */
     FIR_ABC_OBJECT,     /* Core Object with ordinary instance traits. */
+    FIR_ABC_INTERFACE, /* Abstract instance signatures without a superclass. */
     FIR_ABC_AUTHORED_BASE /* Superclass awaits project binding. / База из исходников. */
 } FirAbcDisplayBase;
 
@@ -46,6 +48,8 @@ typedef struct
     unsigned optional_parameters;             /* Trailing defaults of an external Number function. */
     int variadic;                             /* External function accepts additional arguments. */
     FirAbcImport superclass;                  /* Authored superclass QName and source location. */
+    FirAbcImport interfaces[FIR_ABC_INTERFACE_LIMIT]; /* Direct implements or interface extends edges. */
+    unsigned interface_count;                 /* Initialized direct interface references. */
 } FirAbcSourceUnit;
 
 

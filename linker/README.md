@@ -1,4 +1,4 @@
-# SWL linker 0.3.24
+# SWL linker 0.3.25
 
 [Package one ABC as a SWF 9 movie](swl_abc.md).
 

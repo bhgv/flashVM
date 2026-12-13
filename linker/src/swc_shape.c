@@ -242,6 +242,100 @@ int swl_wire_shape(unsigned code, unsigned char *data, size_t size, const uint16
 }
 
 
+/* EN: Skip one aligned swf RECT after its bit field length.
+ * RU: Пропустить выровненный SWF RECT после его битовой длины. */
+static int rectangle(Shape *shape)
+{
+    advance(shape, 4U * bits(shape, 5));
+    return bytes(shape, 0) != NULL;
+}
+
+
+/* EN: Keep paired color and matrix fields while remapping any shared bitmap.
+ * RU: Сохранить парные цвета и матрицы, заменив ID общего растра. */
+static int morph_fill(Shape *shape, int extended)
+{
+    const unsigned type = bits(shape, 8);
+    if (!type)
+    {
+        return bytes(shape, 8) != NULL;
+    }
+    if (type >= 0x40U && type <= (extended ? 0x43U : 0x41U))
+    {
+        unsigned char *id = bytes(shape, 2);
+        return id && swl_wire_relocate(id, 2, shape->map) && matrix(shape) && matrix(shape);
+    }
+    if ((type == 0x10U || type == 0x12U || (extended && type == 0x13U)) &&
+        matrix(shape) && matrix(shape))
+    {
+        const unsigned count = bits(shape, 8);
+        return bytes(shape, 10U * count + (type == 0x13U ? 4U : 0U)) != NULL;
+    }
+    return 0;
+}
+
+
+/* EN: Read both widths and the optional MorphLineStyle2 fill of one stroke.
+ * RU: Прочитать обе ширины и необязательную заливку MorphLineStyle2. */
+static int morph_line(Shape *shape, int extended)
+{
+    if (!bytes(shape, 4))
+    {
+        return 0;
+    }
+    if (extended)
+    {
+        const unsigned flags = bits(shape, 16);
+        if (((flags >> 12) & 3U) == 2U && !bytes(shape, 2))
+        {
+            return 0;
+        }
+        if (flags & 0x0800U)
+        {
+            return morph_fill(shape, extended);
+        }
+    }
+    return bytes(shape, 8) != NULL;
+}
+
+
+/* EN/RU: See swc_tags.h. / См. swc_tags.h. */
+int swl_wire_morph(unsigned code, unsigned char *data, size_t size, const uint16_t *map)
+{
+    const int extended = code == WireMorph2;
+    Shape shape = {data, size, 16U, map, 2, 4, size < 2};
+    if (!rectangle(&shape) || !rectangle(&shape) ||
+        (extended && (!rectangle(&shape) || !rectangle(&shape) || !bytes(&shape, 1))))
+    {
+        return 0;
+    }
+    const unsigned char *offset = bytes(&shape, 4);
+    const size_t start = shape.bit / 8U;
+    if (!offset || swl_u32(offset) >= size - start)
+    {
+        return 0;
+    }
+    shape.size = start + swl_u32(offset);
+    const unsigned fills = count_styles(&shape);
+    for (unsigned i = 0; i < fills; ++i)
+    {
+        if (!morph_fill(&shape, extended))
+        {
+            return 0;
+        }
+    }
+    const unsigned lines = count_styles(&shape);
+    for (unsigned i = 0; i < lines; ++i)
+    {
+        if (!morph_line(&shape, extended))
+        {
+            return 0;
+        }
+    }
+    return !shape.failed && shape.bit / 8U < shape.size;
+}
+
+
 /* EN: Relocate a text record's font, requiring a local definition of the right kind.
  * RU: Перенумеровать шрифт записи текста, проверив локальное определение. */
 static int text_font(Shape *shape, const unsigned char *types, int edit)

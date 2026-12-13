@@ -175,21 +175,45 @@ init()
         array[] of {numeric}, "wrong argument count for AS3 superclass constructor");
     reject(owner, worker, "/project/RequiredRoot.as3", numericbody, nil,
         "AS3 document constructor must accept zero arguments");
+    reading := ("/project/rules/IReading.as3", read(sys, "IReading.as3"));
+    scoring := ("/project/rules/IScore.as3", read(sys, "IScore.as3"));
+    reject(owner, worker, "/project/WrongInterface.as3",
+        "package rules { public class WrongInterface implements IReading {\n"
+            + "public function total(arg:Number):Number { return arg; } } }",
+        array[] of {reading}, "incompatible AS3 interface method");
+    reject(owner, worker, "/project/UnknownInterface.as3",
+        "package rules { public class UnknownInterface implements Missing {} }",
+        nil, "missing AS3 interface source");
+    reject(owner, worker, "/project/DuplicateInterface.as3",
+        "package rules { public class DuplicateInterface implements IReading, rules.IReading {} }",
+        array[] of {reading}, "duplicate AS3 interface");
+    reject(owner, worker, "/project/ILoop.as3",
+        "package rules { public interface ILoop extends IAgain {} }",
+        array[] of {("/project/IAgain.as3", array of byte
+            "package rules { public interface IAgain extends ILoop {} }")},
+        "cyclic AS3 interface inheritance");
     rules := array[] of {numeric,
         ("/project/rules/Score.as3", read(sys, "Score.as3")),
-        ("/project/rules/RuleBase.as3", read(sys, "RuleBase.as3")), inputs[4]};
-    (result, image) = build(owner, worker, "/project/Constructors.as3",
-        "package demo { import rules.Score; import art.ruleScore;\n"
-            + "public class Constructors extends NumericBase {\n"
-            + "public function Constructors() { super(30,18); this.gotoAndStop(1);\n"
-            + "trace(this.value + ruleScore(9,4)); } } }", rules, 0);
+        ("/project/rules/RuleBase.as3", read(sys, "RuleBase.as3")), reading, scoring, inputs[4]};
+    constructorbody := "package demo { import rules.Score; import art.ruleScore;\n"
+        + "public class Constructors extends NumericBase {\n"
+        + "public function Constructors() { super(30,18); this.gotoAndStop(1);\n"
+        + "trace(this.value + ruleScore(9,4)); } } }";
+    (result, image) = build(owner, worker, "/project/Constructors.as3", constructorbody, rules, 0);
     if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
         raise "fail: native numeric constructor build " + result.diagnostic;
     }
     write(sys, "Constructors.swf", image);
+    (result, image) = build(owner, worker, "/project/Constructors.as3", constructorbody, rules, 1);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok || len result.debug == 0) {
+        raise "fail: native interface debug build " + result.diagnostic;
+    }
+    write(sys, "Constructors-debug.swf", image);
+    write(sys, "Constructors-debug.sources", result.debug);
 
     cells := array[] of {
         ("/project/demo/NativeCellBase.as3", read(sys, "NativeCellBase.as3")),
+        ("/project/demo/ICellRunner.as3", read(sys, "ICellRunner.as3")),
         ("/project/StaticCell.swc", read(sys, "StaticCell.swc"))
     };
     (result, image) = build(owner, worker, "/project/NativeCellEntry.as3",

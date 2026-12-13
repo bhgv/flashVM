@@ -161,6 +161,13 @@ Each class keeps its own private names. A class without `extends` uses
 `Object` and can be created by linked ABC, including a Flex library.
 The compiler emits its class without a document binding.
 
+Open the source of each interface used in `implements`, including inherited
+interfaces named in their `extends` clauses. The compiler resolves explicit
+imports, qualified names and names from the same package. It checks each
+required public method against the class and its superclasses before emitting
+ABC. Native interface signatures take `Number` parameters and return
+`Number` or `void`. The resulting ABC supports typed calls from Flex.
+
 Open a matching `.swlp` buffer beside the entry to include an authored timeline.
 For example, build `StatefulDocument.as3` with `StatefulDocument.swlp` open in
 the same directory. The plan supplies frames, scene names, labels and display-list
@@ -172,8 +179,9 @@ read the sibling through the current Dis namespace. Native callers can pass
 named `.swc` snapshots to [compileproject](compileproject.md). Imports can call
 public functions with `Number` parameters and result, including defaults and rest arrays.
 The linked ABC can use its own classes and static initialization. A linked SWC
-can supply embedded sprite symbols, shapes, bitmaps, text and embedded fonts. SWL keeps them distinct
-from the authored timeline's assets by remapping their character IDs.
+can supply embedded sprite symbols, shapes, morphs, bitmaps, text and fonts.
+SWL keeps them distinct from the authored timeline's assets by remapping
+their character IDs, including bitmap references in morph fills.
 Archive errors name the SWC. Import and arity errors retain the authored source position.
 [SWC profile and fixture](../flashVM/tests/fixtures/avm2/README.md#flex-library-with-a-native-as3-project)
 
@@ -181,9 +189,9 @@ Debug uses the same sources and embeds `debugfile` and `debugline`. The
 preview holds their exact text for the session, with source breakpoints and
 stepping from the constructor into instance methods and imported functions.
 SWC methods retain their original ABC debug positions when the library includes
-them. The source index includes the selected superclass buffers. Interfaces,
-additional parameter and field types, optional constructor parameters and
-discovery of unopened source dependencies remain open.
+them. The source index includes the selected superclass and interface buffers.
+Interface accessors, additional parameter and field types, optional constructor
+parameters and discovery of unopened source dependencies remain open.
 
 [Inheritance example](dis/examples/as3-inheritance/README.md) · [Timeline](../flashVM/tests/fixtures/avm2/project/StatefulDocument.swlp) · [Native call](compileproject.md) · [C99 service](../disVM/compiler/dvm_compile_as3_project.md)
 

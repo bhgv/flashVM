@@ -35,9 +35,12 @@ def tags(path):
 def check_symbols(movie):
     targets = {}
     sprites = set()
+    morphs = {}
     for code, payload in tags(movie):
         if code == 39:
             sprites.add(struct.unpack_from("<H", payload)[0])
+        elif code in (46, 84):
+            morphs[code] = struct.unpack_from("<H", payload)[0]
         elif code == 76:
             count, = struct.unpack_from("<H", payload)
             at = 2
@@ -49,6 +52,8 @@ def check_symbols(movie):
     tile = targets.get(b"art.Panel_Tile")
     if tile is None or tile in (0, 1, 2) or tile not in sprites or 2 not in sprites:
         raise RuntimeError("linked Flex sprite collides with authored character IDs")
+    if morphs.keys() != {46, 84} or len({tile, *morphs.values()} - {0, 1, 2}) != 3:
+        raise RuntimeError("linked morph definitions lost distinct IDs")
 
 
 # EN: Use a new directory so results cannot come from an older test run.
@@ -68,6 +73,8 @@ def main():
     }
     for source in (*paths.values(), args.sources / "StatefulDocument.swlp",
                    args.sources / "inheritance/Score.as3", args.sources / "inheritance/RuleBase.as3",
+                   args.sources / "inheritance/IReading.as3", args.sources / "inheritance/IScore.as3",
+                   args.sources / "inheritance/ICellRunner.as3",
                    args.sources / "inheritance/NativeCellBase.as3", args.sources / "inheritance/NativeCellEntry.as3"):
         shutil.copyfile(source, args.output / source.name)
     shutil.copyfile(args.price, args.output / "StatefulLibrary.swc")
@@ -82,6 +89,12 @@ def main():
     expected = ["ABC1"] + [path.encode().hex() + " " + source.read_bytes().hex() for path, source in paths.items()]
     if (args.output / "Inherited-debug.sources").read_text(encoding="ascii").splitlines() != expected:
         raise RuntimeError("source index lost an authored class or included binary library bytes")
+    abstract_index = (args.output / "Constructors-debug.sources").read_text(encoding="ascii").splitlines()
+    for name in ("IReading.as3", "IScore.as3"):
+        encoded_path = f"/project/rules/{name}".encode().hex()
+        encoded_source = (args.sources / "inheritance" / name).read_bytes().hex()
+        if encoded_path + " " + encoded_source not in abstract_index:
+            raise RuntimeError(f"source index omitted selected interface {name}")
     check_symbols(args.output / "Inherited-labeled.swf")
     print(result.stdout.strip())
 

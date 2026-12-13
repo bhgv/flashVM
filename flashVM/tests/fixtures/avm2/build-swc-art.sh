@@ -22,8 +22,18 @@ cp "$fixtures/project/swc-art/mx/core/MovieClipAsset.as" "$source/mx/core/"
 python3 "$fixtures/make_swc_art.py" "$source/art/Tile.swf"
 
 printf '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>\n' > "$output/art-flex.xml"
+interfaces="$output/interface-source"
+mkdir -p "$interfaces/rules"
+for name in IReading IScore; do
+    cp "$fixtures/project/inheritance/$name.as3" "$interfaces/rules/$name.as"
+done
 "$sdk/bin/compc" -load-config="$output/art-flex.xml" \
     -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
+    -compiler.source-path="$interfaces" -include-classes rules.IReading rules.IScore \
+    -target-player=9.0.0 -swf-version=9 -output="$output/Interfaces.swc"
+"$sdk/bin/compc" -load-config="$output/art-flex.xml" \
+    -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
+    -compiler.external-library-path+="$output/Interfaces.swc" \
     -compiler.source-path="$source" -include-classes art.assetScore art.Panel art.ruleScore \
     -target-player=9.0.0 -swf-version=9 -compiler.debug=true \
     -output="$output/Tile.swc"

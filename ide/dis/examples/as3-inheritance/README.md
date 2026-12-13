@@ -35,8 +35,12 @@ to run the DisVM build worker in the interpreter.
 `Constructors.swf` also verifies inherited Number constructor arguments.
 The document forwards two values to its MovieClip base. Flex creates
 [Score](../../../../flashVM/tests/fixtures/avm2/project/inheritance/Score.as3)
-from the linked domain by class name. Both engines print `71`.
-The art fixture checks exact pixels from both a relocated bitmap and glyph.
+from the linked domain by class name. Flex calls `Number` and `void` methods
+through [IScore](../../../../flashVM/tests/fixtures/avm2/project/inheritance/IScore.as3)
+and its parent interface. One implementation is inherited from the class base.
+Both engines print `71` in the release and debug films.
+The art fixture checks a relocated bitmap, a glyph and interior and exterior
+pixels of two bitmap-backed morphs at different placement ratios.
 
 The [playback test](../../../../flashVM/tests/avm2_native_document.cpp) with
 `--scene` checks the three document variants. Expect `22`, followed by the

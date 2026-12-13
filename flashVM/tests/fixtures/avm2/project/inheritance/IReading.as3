@@ -1,0 +1,16 @@
+// Copyright (c) 2026 bhgv
+// EN: Declare the inherited numeric method of the linked rules.
+// RU: Объявить наследуемый числовой метод связанных правил.
+package rules
+{
+    public interface IReading
+    {
+        // EN: Return the current value.
+        // RU: Вернуть текущее значение.
+        function total():Number;
+
+        // EN: Replace the current value without returning a result.
+        // RU: Записать текущее значение без возврата результата.
+        function setReading(next:Number):void;
+    }
+}

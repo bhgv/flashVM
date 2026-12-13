@@ -23,8 +23,10 @@ by character ID. SymbolClass entries may bind sprites.
 The linker allocates fresh IDs around the authored dictionary and updates
 references in shapes, sprites, text and resource records. Lazy library ABC
 precedes authored ABC. Sprite class bindings appear between the two groups.
-Morph shapes, font classes, active library root timelines and direct bitmap
-class bindings remain outside this profile.
+SWL 0.3.25 also relocates bitmap references in DefineMorphShape and
+DefineMorphShape2 fills and strokes. Placement ratios and both contours keep
+their wire values. Font classes, active library root timelines and direct
+bitmap class bindings remain outside this profile.
 
 Returns 1 if the callback accepts a complete film. Invalid inputs, an
 unsupported or unresolved reference, duplicate sprite class bindings, size

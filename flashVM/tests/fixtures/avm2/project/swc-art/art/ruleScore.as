@@ -4,13 +4,17 @@
 package art
 {
     import flash.utils.getDefinitionByName;
+    import rules.IReading;
+    import rules.IScore;
 
     // EN: Construct the project's rule with two numbers and read its score.
     // RU: Создать правило проекта с двумя числами и прочитать результат.
     public function ruleScore(quantity:Number, discount:Number):Number
     {
         var Rule:Class = getDefinitionByName("rules.Score") as Class;
-        var rule:Object = new Rule(quantity, discount);
-        return rule.score();
+        var rule:IScore = new Rule(quantity, discount);
+        var reading:IReading = rule;
+        reading.setReading(rule.score(2));
+        return reading.total() - 2;
     }
 }

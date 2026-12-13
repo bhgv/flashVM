@@ -9,6 +9,7 @@
 #include <string.h>
 
 #define ABC_NAMESPACE_PRIVATE 0x05U /* Distinct lexical namespace. / Отдельное пространство класса. */
+#define ABC_NAMESPACE_INTERFACE 0x08U /* Namespace shared with typed ABC interface calls. */
 #define ABC_NAMESPACE_PACKAGE 0x16U /* Public package namespace. / Пространство пакета. */
 #define ABC_QNAME_KIND 0x07U        /* Statically resolved QName. / Статическое имя. */
 
@@ -106,6 +107,42 @@ static unsigned name_space(FirAbcProgram *program, unsigned kind, unsigned text)
 unsigned fir_abc_private_space(FirAbcProgram *program, const char *name)
 {
     return name_space(program, ABC_NAMESPACE_PRIVATE, fir_abc_string(program, name));
+}
+
+
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+unsigned fir_abc_interface_space(FirAbcProgram *program, const char *name)
+{
+    char uri[FIR_TEXT];
+    strcpy(uri, name);
+    char *separator = strrchr(uri, '.');
+    if (separator)
+    {
+        *separator = ':';
+    }
+    return name_space(program, ABC_NAMESPACE_INTERFACE, fir_abc_string(program, uri));
+}
+
+
+/* EN: Copy the checked direct interface names into the constant pool before writing ABC.
+ * RU: Записать проверенные имена прямых интерфейсов в пул до выпуска ABC. */
+static int interface_names(FirAbcProgram *program, const FirAbcSourceUnit *unit)
+{
+    if (unit->interface_count > FIR_ABC_INTERFACE_LIMIT)
+    {
+        return 0;
+    }
+    program->interface_count = unit->interface_count;
+    for (unsigned i = 0; i < unit->interface_count; ++i)
+    {
+        const char *name = unit->interfaces[i].name;
+        if (!memchr(name, 0, FIR_TEXT) || !fir_abc_name(name))
+        {
+            return 0;
+        }
+        program->interfaces[i] = fir_abc_qname(program, name);
+    }
+    return 1;
 }
 
 
@@ -220,7 +257,8 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
         (link && (!unit || !unit->base || !link->source || !link->diagnostic)) ||
         (unit && (module->source_semantics != FIR_ABC_PROJECT || unit->parameters > FIR_AS_ARGUMENTS ||
             !memchr(unit->exported, 0, sizeof(unit->exported)) ||
-            (unsigned)unit->base > FIR_ABC_OBJECT ||
+            (unsigned)unit->base > FIR_ABC_INTERFACE ||
+            (!link && (unit->interface_count || unit->base == FIR_ABC_INTERFACE)) ||
             (unit->base && (unit->parameters || !unit->exported[0])) ||
             (unit->exported[0] ? !fir_abc_name(unit->exported) : unit->parameters != 0))))
     {
@@ -260,7 +298,8 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
         if (program->base)
         {
             program->final_class = unit->final_class;
-            options_ready = fir_abc_class_names(program, link ? link->source : NULL);
+            options_ready = interface_names(program, unit) &&
+                fir_abc_class_names(program, link ? link->source : NULL);
         }
         else
         {

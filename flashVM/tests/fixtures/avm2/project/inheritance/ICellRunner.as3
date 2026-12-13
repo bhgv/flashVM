@@ -1,0 +1,12 @@
+// Copyright (c) 2026 bhgv
+// EN: Declare the native entry contract of the paired cell test.
+// RU: Объявить контракт нативного входа теста парных ячеек.
+package demo
+{
+    public interface ICellRunner
+    {
+        // EN: Start the library worker and return its status.
+        // RU: Запустить поток библиотеки и вернуть статус.
+        function runCells():Number;
+    }
+}

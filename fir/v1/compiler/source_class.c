@@ -14,6 +14,7 @@ static FirAbcClassSource *document; /* Borrowed declarations for this serialized
 static FirAbcClassMember *method;   /* Borrowed active method, NULL in a constructor. */
 static FILE *entry;                /* Borrowed root stream while lowering a member body. */
 static int constructor_seen;       /* Set after accepting the single authored constructor. */
+static int interface_parameters[FIR_AS_ARGUMENTS]; /* Interned names of the active abstract signature. */
 
 
 /* EN/RU: See fir_abc_class.h. / См. fir_abc_class.h. */
@@ -163,9 +164,43 @@ void source_class_begin(const char *name, int constructor, int private_member, i
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_class_end(void)
 {
-    source_abc_body_end(entry, method ? method->type : T_VOID);
+    if (!method || !method->abstract_member)
+    {
+        source_abc_body_end(entry, method ? method->type : T_VOID);
+    }
     entry = NULL;
     method = NULL;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_class_interface_method(const char *name, SourceMark at)
+{
+    method = declare(name, 0, at);
+    if (method)
+    {
+        method->abstract_member = 1;
+    }
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_class_interface_parameter(int name, unsigned slot, SourceMark at)
+{
+    if (!method || !method->abstract_member)
+    {
+        return 0;
+    }
+    for (unsigned i = 0; i + 1U < slot; ++i)
+    {
+        if (interface_parameters[i] == name)
+        {
+            reject(at, "duplicate AS3 interface parameter");
+            return 1;
+        }
+    }
+    interface_parameters[slot - 1U] = name;
+    return 1;
 }
 
 
