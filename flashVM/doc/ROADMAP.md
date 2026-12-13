@@ -27,6 +27,45 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2147 — Authored SimpleButton states / Состояния авторской кнопки
+
+The SWF 9 fixtures exercise authored state identity, replacement, hit testing
+and transition audio. From the repository root, build the AGG profile and
+measure process CPU time per MOVE across 10,000 alternating points inside
+and outside the hit area. The fixture runs both interpreter and JIT modes.
+
+Проверки SWF 9 охватывают идентичность и замену авторских состояний, попадание
+и звуковые переходы. Из корня репозитория соберите профиль AGG и измерьте
+процессорное время на MOVE для 10 000 перемещений между точками внутри и вне
+области попадания. Проверка запускает интерпретатор и JIT.
+
+```sh
+cmake -S flashVM -B build/button -DCMAKE_BUILD_TYPE=Release \
+  -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-jit.defs"
+cmake --build build/button --target flashvm_tests_avm2_button \
+  flashvm_tests_avm2_simple_button flashvm_tests_swf_button_sound
+ctest --test-dir build/button --output-on-failure \
+  -R '^flashvm_tests_(avm2_(simple_)?button|swf_button_sound)$'
+build/button/flashvm_tests_avm2_button --pointer-benchmark
+```
+
+The three button fixtures passed on native x86-64 and on x86, ARMv7, ARM64,
+RV32 and RV64 with Zig 0.15.2 and QEMU 10.0.13. The Dis IDE worker exported
+Build and Debug ABC in interpreter and JIT modes. The AVM2 cell and interface
+fixtures and the mixed RPC fixture passed 12 paired runs over a socket pair
+and TCP. On this x86-64 host, median CPU time across three runs was 33.4 µs
+per MOVE in the interpreter and 24.1 µs in JIT mode.
+
+Три теста кнопок прошли на нативном x86-64 и на x86, ARMv7, ARM64, RV32 и
+RV64 с Zig 0.15.2 и QEMU 10.0.13. Штатный обработчик сборки Dis IDE выпустил
+ABC для Build и Debug в интерпретаторе и JIT. Проверки ячеек и интерфейсов
+AVM2 и смешанного RPC прошли 12 парных прогонов через пару сокетов и TCP.
+На этом хосте x86-64 медиана трёх замеров составила 33,4 мкс CPU на MOVE
+в интерпретаторе и 24,1 мкс в режиме JIT.
+
+[SimpleButton](avm2-display/SimpleButton.md) · [SimpleButton на русском](avm2-display/SimpleButton.ru.md) ·
+[Linux ABI matrix](CROSS_LINUX_ZIG.md#run-avm2-and-background-gc-under-qemu)
+
 
 ## v0.2050 — Incremental desktop camera motion
 

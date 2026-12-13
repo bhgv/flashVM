@@ -14,6 +14,8 @@
 #define FIR_ABC_FRAME_ARGS 32U /* Frame number or label, optional scene. / Номер или метка, затем сцена. */
 #define FIR_ABC_FRAME_SCRIPTS 64U /* Pairs of frame index and Function. / Пары из индекса и Function. */
 #define FIR_ABC_ENABLED 128U  /* Requires MovieClip or SimpleButton. / Нужен MovieClip либо SimpleButton. */
+#define FIR_ABC_BUTTON_STATE 256U /* Requires SimpleButton. / Требуется SimpleButton. */
+#define FIR_ABC_NATIVE_PREFIX '@' /* Private operand prefix. / Префикс внутреннего операнда. */
 #define FIR_ABC_SUPER_OPERAND "@super" /* Constructor dispatch, outside the AS3 identifier grammar. */
 
 
@@ -39,6 +41,10 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
         {"x", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
         {"@visible", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_BOOL},
         {"@enabled", FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_ENABLED, 0, 0, T_BOOL},
+        {"@upState", FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_BUTTON_STATE, 0, 0, T_ANY},
+        {"@overState", FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_BUTTON_STATE, 0, 0, T_ANY},
+        {"@downState", FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_BUTTON_STATE, 0, 0, T_ANY},
+        {"@hitTestState", FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_BUTTON_STATE, 0, 0, T_ANY},
         {"y", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
         {"width", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
         {"height", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
@@ -96,6 +102,7 @@ static inline int fir_abc_allows(const FirAbcMember *member, FirAbcDisplayBase b
     return member && base && base != FIR_ABC_OBJECT && base != FIR_ABC_INTERFACE &&
         (member->flags & operation) &&
         (base != FIR_ABC_SIMPLEBUTTON || !(member->flags & FIR_ABC_GRAPHICS)) &&
+        (!(member->flags & FIR_ABC_BUTTON_STATE) || base == FIR_ABC_SIMPLEBUTTON) &&
         (!(member->flags & FIR_ABC_ENABLED) || base == FIR_ABC_MOVIECLIP ||
             base == FIR_ABC_SIMPLEBUTTON || base == FIR_ABC_AUTHORED_BASE) &&
         (!(member->flags & FIR_ABC_TIMELINE) || base == FIR_ABC_MOVIECLIP || base == FIR_ABC_AUTHORED_BASE);
@@ -103,8 +110,8 @@ static inline int fir_abc_allows(const FirAbcMember *member, FirAbcDisplayBase b
 
 
 /* EN: Resolve a source path on a known native base. Use internal operands for
- * Boolean properties so ordinary authored slots may keep the same spelling.
- * RU: Разрешить путь для известной нативной базы. Внутренние операнды Boolean
+ * native aliases so ordinary authored slots may keep the same spelling.
+ * RU: Разрешить путь для известной нативной базы. Внутренние операнды
  * позволяют обычным авторским полям сохранить те же имена. */
 static inline const FirAbcMember *fir_abc_source_member(const char *path, FirAbcDisplayBase base)
 {
@@ -113,9 +120,15 @@ static inline const FirAbcMember *fir_abc_source_member(const char *path, FirAbc
     {
         return member;
     }
-    const char *operand = !strcmp(path, "enabled") ? "@enabled" :
-        !strcmp(path, "visible") ? "@visible" : NULL;
-    member = operand ? fir_abc_member(operand) : NULL;
+    char operand[FIR_TEXT];
+    const size_t length = strlen(path);
+    if (length >= sizeof(operand) - 1)
+    {
+        return NULL;
+    }
+    operand[0] = FIR_ABC_NATIVE_PREFIX;
+    memcpy(operand + 1, path, length + 1);
+    member = fir_abc_member(operand);
     return fir_abc_allows(member, base, FIR_ABC_READ) ? member : NULL;
 }
 

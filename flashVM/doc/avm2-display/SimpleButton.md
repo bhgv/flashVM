@@ -27,9 +27,14 @@ addChild(button);
 
 A subclass can call the base constructor in a movie built without a
 dictionary binding. A subclass linked to an authored DefineButton2 retains
-the existing SWF states when it calls `super()`. Script access to those
-authored states remains outside this implementation.
+the SWF states when it calls `super()`. Each authored state is exposed as
+a live display object containing its SWF artwork. Reads keep the same
+identity across input transitions and collection. Assigning a replacement
+updates the corresponding slot and keeps the button's authored
+`DefineButtonSound` transitions. An empty original SWF hit frame uses the
+visible geometry. Assigning `null` to `hitTestState` disables the hit area.
 
 [AVM2 constructor and properties](../../src/avm2/simple_button.cpp) ·
 [State projection and hit testing](../../src/standard/movieclip_button_states.cpp) ·
-[SWF 9 regression](../../tests/avm2_simple_button.cpp)
+[Script-created button check](../../tests/avm2_simple_button.cpp) ·
+[Authored button check](../../tests/avm2_button.cpp)

@@ -8,6 +8,7 @@
 #include "../avm1/encoding_constants.h"
 #include "../core/depth_order.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../standard/movieclip_button_states.hpp"
 #include "../standard/movieclip_scene.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "../standard/scene_constants.h"
@@ -109,6 +110,17 @@ FVM_Result construct_children(Script &script, FVM_Object *clip, size_t available
     if (result != FVM_OK)
     {
         return result;
+    }
+    if (fvm_button_states(clip) && children->indexed.size() == 1)
+    {
+        FVM_Object *candidate = children->indexed.begin()->second.object;
+        FVM_Object *data = 0;
+        if (state(candidate, data) == FVM_OK &&
+            data->properties.find("button_state_art") != data->properties.end())
+        {
+            FVM_ObjectRootScope retained(script.context, candidate);
+            return construct_children(script, candidate, available, depth + 1);
+        }
     }
     fvm_detail::vector<unsigned long> order;
     for (Slots::const_iterator i = children->indexed.begin(); i != children->indexed.end(); ++i)

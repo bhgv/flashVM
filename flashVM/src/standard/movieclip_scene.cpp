@@ -1,5 +1,7 @@
 /* FlashVM: incremental and seek reconstruction of managed SWF display lists. */
 #include "movieclip_scene.hpp"
+#include "movieclip_button.hpp"
+#include "../avm2/domain_resource.hpp"
 #include "movieclip_tab_focus.hpp"
 #include "movieclip_video.hpp"
 #include "movieclip_constants.h"
@@ -38,6 +40,12 @@ FVM_Result fvm_movieclip_scene_run(FVM_Context *c, FVM_Object *parent, unsigned 
     {
         return FVM_INVALID_ARGUMENT;
     }
+    const bool authored_button = data->properties.find("button_actions") != data->properties.end();
+    const bool probe = data->properties.find("button_probe") != data->properties.end();
+    if (authored_button && !probe && fvm_avm2_timeline_domain(data))
+    {
+        return fvm_movieclip_project_button(*parent, static_cast<unsigned>(frame));
+    }
     r = object(c, data, "frames", frames);
     if (r != FVM_OK)
     {
@@ -57,8 +65,8 @@ FVM_Result fvm_movieclip_scene_run(FVM_Context *c, FVM_Object *parent, unsigned 
     {
         return r;
     }
-    const bool button = data->properties.find("button_actions") != data->properties.end() ||
-        (data->properties.find("button_probe") != data->properties.end() && frame == FVM_BUTTON_HIT_FRAME);
+    const bool button = authored_button || data->properties.find("button_state_art") != data->properties.end() ||
+        (probe && frame == FVM_BUTTON_HIT_FRAME);
     if (!button && !loop && frame == previous + 1)
     {
         FVM_Object *list = 0;

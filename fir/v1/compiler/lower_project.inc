@@ -274,14 +274,23 @@ int source_abc_read(const char *path)
 {
     const FirAbcMember *member = source_abc_member(path, FIR_ABC_READ);
     const FirType type = member ? member->result : T_F64;
-    if (type != T_F64 && type != T_BOOL)
+    const char *spelling = "f64";
+    if (type == T_BOOL)
+    {
+        spelling = "bool";
+    }
+    else if (member && (member->flags & FIR_ABC_BUTTON_STATE))
+    {
+        spelling = "any";
+    }
+    else if (type != T_F64)
     {
         reject("scalar expression requires a Number or Boolean property");
     }
     const int value = table_value(type);
     if (!failed)
     {
-        fprintf(destination, "    %%v%d: %s = abc.get \"%s\"\n", value, type == T_BOOL ? "bool" : "f64", member ? member->name : path);
+        fprintf(destination, "    %%v%d: %s = abc.get \"%s\"\n", value, spelling, member ? member->name : path);
     }
     return value;
 }
@@ -291,7 +300,14 @@ int source_abc_read(const char *path)
 void source_abc_write(const char *path, int value)
 {
     const FirAbcMember *member = source_abc_member(path, FIR_ABC_WRITE);
-    if (!failed && member && member->result == T_BOOL)
+    if (!failed && member && (member->flags & FIR_ABC_BUTTON_STATE))
+    {
+        if (table_values[value] != T_ANY)
+        {
+            reject("assignment requires a button state object");
+        }
+    }
+    else if (!failed && member && member->result == T_BOOL)
     {
         if (table_values[value] != T_BOOL)
         {

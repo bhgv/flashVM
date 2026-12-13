@@ -11,6 +11,7 @@
 #include "stage_update.hpp"
 #include "movieclip_sound.hpp"
 #include "../core/optional_method.hpp"
+#include "../core/native_call_guard.hpp"
 #include "../core/source_origin.hpp"
 #include "../swf/button_constants.h"
 #include "../avm1/block.hpp"
@@ -60,46 +61,75 @@ FVM_Result prepare_children(FVM_Context *context, FVM_Object *clip, unsigned dep
 }
 
 
-/* [GC:] EN: Create one private hit-only clip which follows its visible peer's world transform.
- * RU: Создать отдельный клип попадания, следующий мировой матрице видимой кнопки. */
-FVM_Result create_probe(FVM_Context *context, FVM_Object *clip, FVM_Object *data, FVM_Object *&probe)
+/* [GC:] EN: Build one authored frame in a separate clip. The caller retains
+ * the button data and receives the clip on success. A legacy probe follows
+ * its button's world matrix without joining the painted tree.
+ * RU: Построить авторский кадр в отдельном клипе. Вызывающая сторона
+ * удерживает данные кнопки и получает клип при успехе. Проба AVM1 следует
+ * мировой матрице кнопки вне дерева отрисовки. */
+FVM_Result create_art(FVM_Object &clip, FVM_Object &data, unsigned frame, bool legacy, FVM_Object *&art)
 {
+    FVM_Context *context = clip.owner;
     FVM_Object *library = 0;
     FVM_Object *frames = 0;
-    FVM_Result result = private_object(data, "library", library);
+    FVM_Result result = private_object(&data, "library", library);
     if (result == FVM_OK)
     {
-        result = private_object(data, "frames", frames);
+        result = private_object(&data, "frames", frames);
     }
     if (result == FVM_OK)
     {
-        result = fvm_movieclip_create(context, "", FVM_BUTTON_HIT_FRAME, &probe);
+        result = fvm_movieclip_create(context, "", FVM_BUTTON_HIT_FRAME, &art);
     }
     if (result != FVM_OK)
     {
         return result;
     }
-    FVM_Object *hit_state = 0;
-    result = state(probe, hit_state);
+    FVM_Object *content = 0;
+    result = state(art, content);
     if (result != FVM_OK)
     {
         return result;
     }
-    /* [GC:] The probe belongs to the button but is absent from the painted display list. */
-    hit_state->properties["parent"] = object(clip);
-    hit_state->properties["library"] = object(library);
-    hit_state->properties["frames"] = object(frames);
-    hit_state->properties["button_probe"] = number(1);
-    result = fvm_movieclip_scene_run(context, probe, FVM_BUTTON_HIT_FRAME, true);
-    if (result == FVM_OK)
+    if (legacy)
     {
-        result = prepare_children(context, probe, 0);
+        content->properties["parent"] = object(&clip);
     }
-    if (result == FVM_OK)
+    content->properties["library"] = object(library);
+    content->properties["frames"] = object(frames);
+    content->properties["button_state_art"] = number(1);
+    content->properties["entered"] = number(1);
+    content->properties["playing"] = number(0);
+    if (frame == FVM_BUTTON_HIT_FRAME)
     {
-        data->properties["button_hit"] = object(probe);
+        content->properties["button_probe"] = number(1);
+    }
+    result = fvm_movieclip_scene_run(context, art, frame, true);
+    if (result == FVM_OK && frame == FVM_BUTTON_HIT_FRAME)
+    {
+        result = prepare_children(context, art, 0);
     }
     return result;
+}
+
+
+/* [GC:] EN: Build and publish the four authored state objects under a native
+ * collector barrier. An empty authored hit frame keeps the SWF visual fallback.
+ * RU: Создать и опубликовать четыре авторских объекта под барьером сборщика.
+ * Пустой авторский кадр попадания сохраняет проверку видимой графики SWF. */
+FVM_Result init_authored_states(FVM_Object &clip, FVM_Object &data)
+{
+    FVM_NativeCallGuard guard(clip.owner);
+    FVM_Object *items[FVM_BUTTON_HIT_FRAME] = {0};
+    for (unsigned frame = FVM_BUTTON_UP_FRAME; frame <= FVM_BUTTON_HIT_FRAME; ++frame)
+    {
+        FVM_Result result = create_art(clip, data, frame, false, items[frame - FVM_BUTTON_UP_FRAME]);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    return fvm_button_init_states(clip, items, true);
 }
 
 
@@ -212,6 +242,38 @@ bool fvm_movieclip_is_as3_button(FVM_Object *clip)
 
 
 /* [GC:] EN/RU: See movieclip_button.hpp. / См. movieclip_button.hpp. */
+FVM_Result fvm_movieclip_prepare_button_states(FVM_Object &clip)
+{
+    if (fvm_button_states(&clip))
+    {
+        return FVM_OK;
+    }
+    return fvm_movieclip_is_as3_button(&clip) ?
+        init_authored_states(clip, *clip.resource_result.object) : FVM_INVALID_ARGUMENT;
+}
+
+
+/* [GC:] EN/RU: See movieclip_button.hpp. / См. movieclip_button.hpp. */
+FVM_Result fvm_movieclip_project_button(FVM_Object &clip, unsigned int frame)
+{
+    if (frame < FVM_BUTTON_UP_FRAME || frame > FVM_BUTTON_DOWN_FRAME)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Result result = fvm_movieclip_prepare_button_states(clip);
+    if (result == FVM_OK)
+    {
+        result = fvm_button_select_state(clip, frame);
+    }
+    if (result == FVM_OK)
+    {
+        clip.resource_result.object->properties["scene_frame"] = number(frame);
+    }
+    return result;
+}
+
+
+/* [GC:] EN/RU: See movieclip_button.hpp. / См. movieclip_button.hpp. */
 FVM_Result fvm_movieclip_button_hit(FVM_Context *context, FVM_Object *clip, double x, double y, bool &hit)
 {
     FVM_Object *data = 0;
@@ -222,13 +284,19 @@ FVM_Result fvm_movieclip_button_hit(FVM_Context *context, FVM_Object *clip, doub
     {
         return result;
     }
-    if (fvm_button_states(clip))
+    if (fvm_movieclip_is_as3_button(clip))
     {
-        return fvm_button_state_hit(*clip, x, y, hit);
+        result = fvm_movieclip_prepare_button_states(*clip);
+        return result == FVM_OK ? fvm_button_state_hit(*clip, x, y, hit) : result;
     }
     if (private_object(data, "button_hit", probe) != FVM_OK)
     {
-        result = create_probe(context, clip, data, probe);
+        FVM_NativeCallGuard guard(context);
+        result = create_art(*clip, *data, FVM_BUTTON_HIT_FRAME, true, probe);
+        if (result == FVM_OK)
+        {
+            data->properties["button_hit"] = object(probe);
+        }
     }
     FVM_Object *children = 0;
     if (result == FVM_OK)
@@ -257,7 +325,8 @@ FVM_Result fvm_movieclip_button_frame(FVM_Context *context, FVM_Object *clip, un
     {
         return result;
     }
-    if (fvm_button_states(clip))
+    const bool authored = data->properties.find(actions_key) != data->properties.end();
+    if (!authored && fvm_button_states(clip))
     {
         return fvm_button_select_state(*clip, frame);
     }
@@ -291,11 +360,16 @@ FVM_Result fvm_movieclip_button_transition(FVM_Context *context, FVM_Object *cli
     unsigned frame, const char *method, FVM_ExecutionWorkScope &work)
 {
     FVM_Result result = fvm_movieclip_button_frame(context, clip, frame);
-    if (result != FVM_OK || fvm_button_states(clip))
+    if (result != FVM_OK)
     {
         return result;
     }
-    result = fvm_movieclip_button_sound(context, clip->resource_result.object, event);
+    FVM_Object *data = clip->resource_result.object;
+    if (fvm_button_states(clip) && data->properties.find(actions_key) == data->properties.end())
+    {
+        return FVM_OK;
+    }
+    result = fvm_movieclip_button_sound(context, data, event);
     if (result == FVM_OK)
     {
         result = deliver(context, clip, event, 0, work);
@@ -324,6 +398,11 @@ FVM_Result fvm_movieclip_button_transition(FVM_Context *context, FVM_Object *cli
 FVM_Result fvm_movieclip_button_key(FVM_Context *context, FVM_Object *clip, unsigned key,
     FVM_ExecutionWorkScope &work)
 {
-    return key && key <= FVM_SWF_BUTTON_KEY_MAX && !fvm_button_states(clip) ?
-        deliver(context, clip, 0, key, work) : FVM_OK;
+    FVM_Object *data = 0;
+    if (!key || key > FVM_SWF_BUTTON_KEY_MAX || state(clip, data) != FVM_OK ||
+        data->properties.find(actions_key) == data->properties.end())
+    {
+        return FVM_OK;
+    }
+    return deliver(context, clip, 0, key, work);
 }

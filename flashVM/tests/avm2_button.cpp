@@ -5,12 +5,16 @@
 #include "swf_button_fixture.hpp"
 #include "avm2_fixture.hpp"
 #include "../src/avm1/display_property_ids.h"
+#include "../src/avm2/host_bindings.hpp"
+#include "../src/core/execution_work_scope.hpp"
 #include "flashvm/standard.h"
 #include "flashvm/swf.h"
 #include "../src/standard/movieclip_state.hpp"
 #include "flashvm/execution_mode.h"
 #include "flashvm/jit.h"
 #include "flashvm/mouse.h"
+#include <cstring>
+#include <ctime>
 #include <fstream>
 #include <iterator>
 
@@ -173,9 +177,84 @@ void state(FVM_Context *context, FVM_Object *root, FVM_Object *button, unsigned 
 }
 
 
+/* EN: Read exposed states through AVM2 display binding and check identity
+ * across collection. Replace a visual slot and clear the hit geometry.
+ * RU: Прочитать состояния через свойства AVM2 и сверить их после сборки
+ * мусора. Заменить видимое состояние и очистить геометрию попадания. */
+void verify_states(FVM_Context *context, FVM_Object *root, FVM_Object *button)
+{
+    FVM_ExecutionWorkScope work(context);
+    const char *names[] = {"upState", "overState", "downState", "hitTestState"};
+    FVM_Value slots[4], name, value;
+    for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
+    {
+        fvm_value_string(&name, names[i]);
+        expect(fvm_avm2::has_display_property(button, name, false) &&
+            fvm_avm2::get_display_property(context, button, name, false, work, slots[i]) == FVM_OK &&
+            slots[i].type == FVM_VALUE_OBJECT, "expose each authored state as a DisplayObject");
+    }
+    expect(fvm_gc_collect(context, 0) == FVM_OK, "collect with inactive states");
+    for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
+    {
+        fvm_value_string(&name, names[i]);
+        expect(fvm_avm2::get_display_property(context, button, name, false, work, value) == FVM_OK &&
+            value.type == FVM_VALUE_OBJECT && value.object == slots[i].object, "retain state identity across collection");
+    }
+    fvm_value_string(&name, "overState");
+    expect(fvm_avm2::set_display_property(context, button, name, false, slots[0]) == FVM_OK &&
+        fvm_avm2::get_display_property(context, button, name, false, work, value) == FVM_OK &&
+        value.type == FVM_VALUE_OBJECT && value.object == slots[0].object &&
+        fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 8, 8) == FVM_OK,
+        "display the replacement on hover");
+    FVM_Value current;
+    expect(fvm_movieclip_get_action_property(context, button, FVM_AVM1_PROPERTY_CURRENT_FRAME, &current) == FVM_OK &&
+        current.type == FVM_VALUE_NUMBER && current.number == FVM_BUTTON_OVER_FRAME,
+        "keep native button state after assignment");
+    unsigned char rgba[24 * 16 * 4] = {0};
+    FVM_RasterSurface surface = {rgba, 24, 16, 24 * 4};
+    const FVM_Result drawn = fvm_movieclip_render(context, root, &surface);
+#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
+    const unsigned char *pixel = rgba + (8 * 24 + 8) * 4;
+    expect(drawn == FVM_OK && pixel[0] == 255 && !pixel[1] && !pixel[2] && pixel[3] == 255,
+        "render the replacement state's original red artwork");
+#else
+    expect(drawn == FVM_UNSUPPORTED, "allow the headless build without rasterization");
+#endif
+    fvm_value_string(&name, "hitTestState");
+    fvm_value_undefined(&value);
+    value.type = FVM_VALUE_NULL;
+    expect(fvm_avm2::set_display_property(context, button, name, false, value) == FVM_OK &&
+        fvm_avm2::get_display_property(context, button, name, false, work, value) == FVM_OK &&
+        value.type == FVM_VALUE_NULL &&
+        fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 8, 8) == FVM_OK,
+        "clear authored hit geometry");
+    state(context, root, button, FVM_BUTTON_UP_FRAME);
+}
+
+
+/* EN: Measure process CPU time per MOVE while alternating inside and outside
+ * the hit area of the placed button in the selected execution mode.
+ * RU: Измерить процессорное время на MOVE при чередовании точки внутри
+ * и вне области попадания в выбранном режиме исполнения. */
+void pointer_benchmark(FVM_Context *context, FVM_ExecutionMode mode)
+{
+    const unsigned moves = 10000;
+    const std::clock_t start = std::clock();
+    for (unsigned i = 0; i < moves; ++i)
+    {
+        expect(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, i % 2 ? 18 : 8, 8) == FVM_OK,
+            "dispatch the measured pointer transitions");
+    }
+    const std::clock_t end = std::clock();
+    expect(start != std::clock_t(-1) && end >= start, "read the process CPU clock");
+    std::printf("Mode %d: %.2f microseconds CPU per MOVE (%u moves)\n", mode,
+        1e6 * (end - start) / (static_cast<double>(CLOCKS_PER_SEC) * moves), moves);
+}
+
+
 /* EN: Exercise regular mouse dispatch, including drag, mask and disabled paths.
  * RU: Проверить обычный ввод мыши, перетаскивание, маску и отключённую кнопку. */
-void verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes *compiled)
+void verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes *compiled, bool benchmark)
 {
     FVM_Context *context = 0;
     expect(fvm_context_create(runtime, &context) == FVM_OK &&
@@ -224,6 +303,11 @@ void verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes *compiled)
             "dispatch stage mouse input");
         state(context, root, button.object, steps[i].frame);
     }
+    if (benchmark)
+    {
+        pointer_benchmark(context, mode);
+    }
+    verify_states(context, root, button.object);
     FVM_Value disabled;
     fvm_value_boolean(&disabled, false);
     expect(fvm_object_set(context, button.object, "enabled", &disabled) == FVM_OK &&
@@ -250,13 +334,15 @@ void verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes *compiled)
 }
 
 
-/* EN: Optionally test the exact DoABC payload exported by the native IDE worker.
- * RU: При необходимости проверить точный DoABC из штатного потока сборки IDE. */
+/* EN: Run the fixture with an optional DoABC payload or the pointer timing flag.
+ * RU: Выполнить проверку с необязательным DoABC или флагом замера ввода. */
 int main(int argc, char **argv)
 {
-    expect(argc == 1 || argc == 2, "expected optional DoABC payload file");
+    expect(argc == 1 || argc == 2, "expected an optional DoABC file or --pointer-benchmark");
+    const bool benchmark = argc == 2 && std::strcmp(argv[1], "--pointer-benchmark") == 0;
+    const bool external = argc == 2 && !benchmark;
     Bytes compiled;
-    if (argc == 2)
+    if (external)
     {
         std::ifstream input(argv[1], std::ios::binary);
         avm2_test::Bytes bytes((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
@@ -267,8 +353,8 @@ int main(int argc, char **argv)
     FVM_Runtime *runtime = 0;
     expect(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK,
         "create a FlashVM runtime");
-    const Bytes *payload = argc == 2 ? &compiled : 0;
-    verify(runtime, FVM_EXECUTION_INTERPRETER, payload);
-    verify(runtime, FVM_EXECUTION_JIT, payload);
+    const Bytes *payload = external ? &compiled : 0;
+    verify(runtime, FVM_EXECUTION_INTERPRETER, payload, benchmark);
+    verify(runtime, FVM_EXECUTION_JIT, payload, benchmark);
     fvm_runtime_destroy(runtime);
 }

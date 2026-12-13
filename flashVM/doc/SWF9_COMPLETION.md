@@ -5,7 +5,7 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2146 |
+| Stage | Work | Completion check | v0.2147 |
 | --- | --- | --- | --- |
 | 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | Added the programmatic SimpleButton constructor, state properties and Matrix transfer to the matrix. |
 | 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Stage selects Up, Over and Down using independent live hit geometry. |
@@ -20,7 +20,7 @@ events and resource release. Stage 4 uses the same object lifetime model.
 Flex can build reference movies for stages 1–4 while stage 5 adds ABC emission.
 Stage 6 checks the combined result.
 
-## Current series · v0.2146
+## Current series · v0.2147
 
 A script-created `SimpleButton` retains four optional DisplayObjects.
 Stage input selects the visible state by testing the independent hit object.
@@ -37,7 +37,14 @@ from the constructor. [Source regression](../tests/fixtures/avm2/project/BoundBu
 `translate` on its matrix, and aliases in the returned graph keep their
 identity. [Worker regression](../tests/avm2_worker_values.cpp)
 
-Remaining work includes access to authored button states, font classes,
+Authored DefineButton2 instances expose the same four properties. Their SWF
+artwork stays live after collection and state changes. The regression checks
+visual replacement, masked input, explicit clearing of the hit area and
+interpreter and JIT execution. Coco/R emits reads and assignments in a
+SimpleButton subclass in Build and Debug.
+[Authored button](../tests/avm2_button.cpp) · [Button audio](../tests/swf_button_sound.cpp)
+
+Remaining work includes font classes,
 additional parameter and field types, Player 9 API and opcode conformance,
 extension parity and performance acceptance.
 
@@ -78,7 +85,7 @@ counts to track packages while mapping individual members to tests.
 | `XMLList.(predicate)`, `with` | Attribute and child predicates, node identity and closure scope | [FilterProject.as](../tests/fixtures/avm2/demo/FilterProject.as) |
 | `ByteArray`, `IDataInput`, authored classes and interfaces | Class tests, interface membership, typed cast and TypeError | [PrototypeMovie.as](../tests/fixtures/avm2/demo/PrototypeMovie.as) |
 | `Class`, `SymbolClass`, `BitmapData.draw` | A typed Flex asset class constructs a two-frame sprite and preserves its relocated bitmap fill | [assetScore.as](../tests/fixtures/avm2/project/swc-art/art/assetScore.as) |
-| `SimpleButton`, `DefineButton2` | Native type, enabled state, separate hit shape, mask and colour changes through Stage input. | [Button fixture](../tests/avm2_button.cpp) · [Linked sprite](../tests/fixtures/avm2/project/swc-art/art/Panel.as) |
+| `SimpleButton`, `DefineButton2` | Live Up, Over, Down and HitTest states, enabled state, masked targeting, graphics replacement and transition audio. | [Button fixture](../tests/avm2_button.cpp) · [Button audio](../tests/swf_button_sound.cpp) |
 | Script-created `SimpleButton` | Four states, reference replacement, independent hit area and Up, Over and Down pixels. | [SWF fixture](../tests/avm2_simple_button.cpp) |
 
 ## ABC instructions

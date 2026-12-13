@@ -17,6 +17,7 @@ namespace
 using namespace fvm_movieclip_storage;
 const char States[] = "avm2_button_states"; /* Managed table of optional state objects. */
 const char Selected[] = "avm2_button_selected"; /* Current visual selector in the button state. */
+const char AuthoredHit[] = "authored_hit";       /* Original, unassigned hit slot with SWF fallback. */
 
 
 /* EN: Borrow the object in a state slot, or null when empty.
@@ -95,7 +96,7 @@ FVM_Object *fvm_button_states(FVM_Object *clip)
 
 
 /* [GC:] EN/RU: See movieclip_button_states.hpp. / См. movieclip_button_states.hpp. */
-FVM_Result fvm_button_init_states(FVM_Object &clip, FVM_Object *const *items)
+FVM_Result fvm_button_init_states(FVM_Object &clip, FVM_Object *const *items, bool authored)
 {
     FVM_Object *data = 0, *states = 0;
     FVM_Result result = state(&clip, data);
@@ -112,19 +113,30 @@ FVM_Result fvm_button_init_states(FVM_Object &clip, FVM_Object *const *items)
     {
         states->indexed[slot] = object(items[slot - FVM_BUTTON_UP_FRAME]);
     }
+    if (authored)
+    {
+        states->properties[AuthoredHit] = number(1);
+    }
     Properties next = data->properties;
     next[States] = object(states);
     next[Selected] = number(FVM_BUTTON_UP_FRAME);
     next["playing"] = number(FVM_MOVIECLIP_PLAYBACK_STOPPED);
-    FVM_Value enabled;
-    fvm_value_boolean(&enabled, 1);
-    Properties flags = clip.properties;
-    flags["enabled"] = enabled;
+    Properties flags;
+    if (!authored)
+    {
+        FVM_Value enabled;
+        fvm_value_boolean(&enabled, 1);
+        flags = clip.properties;
+        flags["enabled"] = enabled;
+    }
     result = project(clip, items[0]);
     if (result == FVM_OK)
     {
         data->properties.swap(next);
-        clip.properties.swap(flags);
+        if (!authored)
+        {
+            clip.properties.swap(flags);
+        }
     }
     return result;
 }
@@ -149,6 +161,10 @@ FVM_Result fvm_button_write_state(FVM_Object &clip, unsigned int slot, FVM_Objec
     if (result == FVM_OK)
     {
         cell->second = object(child);
+        if (slot == FVM_BUTTON_HIT_FRAME)
+        {
+            states->properties.erase(AuthoredHit);
+        }
     }
     return result;
 }
@@ -187,11 +203,38 @@ FVM_Result fvm_button_state_hit(FVM_Object &clip, double x, double y, bool &hit)
     {
         return FVM_OK;
     }
+    if (states->properties.find(AuthoredHit) != states->properties.end())
+    {
+        FVM_Object *children = 0;
+        FVM_Result result = fvm_movieclip_scene_children(shape, &children);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (children->indexed.empty())
+        {
+            FVM_Object *paths = 0;
+            result = private_object(shape->resource_result.object, "paths", paths);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            if (paths->indexed.empty())
+            {
+                return fvm_movieclip_world_shape_hit(clip.owner, &clip, x, y, hit);
+            }
+        }
+    }
+    FVM_Result result = fvm_movieclip_grid_point(clip.owner, &clip, x, y);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
     FVM_Object *origin = parent(shape);
     if (origin != &clip)
     {
         FVM_Affine world;
-        FVM_Result result = fvm_movieclip_world_matrix(clip.owner, &clip, world);
+        result = fvm_movieclip_world_matrix(clip.owner, &clip, world);
         if (result != FVM_OK)
         {
             return result;

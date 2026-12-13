@@ -142,7 +142,7 @@ static int display(FirAbcProgram *program, const FirModule *module, const FirIns
         ins->op == O_ABC_SET ? FIR_ABC_WRITE : FIR_ABC_READ;
     const char *separator = strrchr(ins->text, '.');
     const char *local_name = separator ? separator + 1 : ins->text;
-    if (member && member->result == T_BOOL)
+    if (member && *local_name == FIR_ABC_NATIVE_PREFIX)
     {
         ++local_name; /* Strip the private FIR operand prefix. */
     }

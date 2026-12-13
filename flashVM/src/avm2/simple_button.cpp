@@ -97,7 +97,7 @@ FVM_Result initialize_button(FVM_Object &clip, size_t count, const FVM_Value *ar
 /* EN/RU: See simple_button.hpp. / См. simple_button.hpp. */
 unsigned int button_state_property(FVM_Object *clip, const FVM_Value &name)
 {
-    if (clip && !fvm_button_states(clip))
+    if (clip && !fvm_movieclip_is_as3_button(clip))
     {
         return 0;
     }
@@ -116,11 +116,12 @@ unsigned int button_state_property(FVM_Object *clip, const FVM_Value &name)
 /* [GC:] EN/RU: See simple_button.hpp. / См. simple_button.hpp. */
 FVM_Result read_button_state(FVM_Object &clip, unsigned int slot, FVM_Value &out)
 {
-    const FVM_Object *states = fvm_button_states(&clip);
-    if (!states)
+    const FVM_Result result = fvm_movieclip_prepare_button_states(clip);
+    if (result != FVM_OK)
     {
-        return FVM_INVALID_ARGUMENT;
+        return result;
     }
+    const FVM_Object *states = fvm_button_states(&clip);
     const Slots::const_iterator value = states->indexed.find(slot);
     out = value != states->indexed.end() ? value->second : object(0);
     return FVM_OK;
@@ -131,7 +132,11 @@ FVM_Result read_button_state(FVM_Object &clip, unsigned int slot, FVM_Value &out
 FVM_Result write_button_state(FVM_Object &clip, unsigned int slot, FVM_Value value)
 {
     FVM_Object *child = 0;
-    const FVM_Result result = state_object(clip, value, child);
+    FVM_Result result = state_object(clip, value, child);
+    if (result == FVM_OK)
+    {
+        result = fvm_movieclip_prepare_button_states(clip);
+    }
     return result == FVM_OK ? fvm_button_write_state(clip, slot, child) : result;
 }
 }

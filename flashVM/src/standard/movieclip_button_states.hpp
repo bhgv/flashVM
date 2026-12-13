@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Retain and project live DisplayObject states of a script-created button.
- * RU: Удерживать и показывать объекты состояний кнопки, созданной скриптом.
+ * [GC:] EN: Retain and project live DisplayObject states of an AVM2 button.
+ * RU: Удерживать и показывать объекты состояний кнопки AVM2.
  */
 #ifndef FVM_MOVIECLIP_BUTTON_STATES_HPP
 #define FVM_MOVIECLIP_BUTTON_STATES_HPP /* Private native scene bridge. */
@@ -13,10 +13,12 @@ FVM_Object *fvm_button_states(FVM_Object *clip);
 
 
 /* [GC:] EN: Install the four nullable, rooted DisplayObjects on a new button clip.
- * Initialize the current Up state. On failure publish no states.
+ * Initialize Up and preserve the empty-hit fallback for authored SWF art.
+ * On failure publish no states.
  * RU: Установить четыре удерживаемых объекта или null для новой кнопки.
- * Подготовить состояние Up. При ошибке состояния не публикуются. */
-FVM_Result fvm_button_init_states(FVM_Object &clip, FVM_Object *const *items);
+ * Подготовить Up и сохранить проверку видимой графики при пустом кадре
+ * попадания SWF. При ошибке состояния не публикуются. */
+FVM_Result fvm_button_init_states(FVM_Object &clip, FVM_Object *const *items, bool authored = false);
 
 
 /* [GC:] EN: Replace slot in clip. If currently displayed, switch scene ownership atomically.

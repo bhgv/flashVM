@@ -41,6 +41,18 @@ bool fvm_movieclip_is_button(FVM_Object *clip);
 bool fvm_movieclip_is_as3_button(FVM_Object *clip);
 
 
+/* [GC:] EN: Ensure the rooted AS3 button's state objects are available.
+ * RU: Подготовить объекты состояний удерживаемой кнопки AS3. */
+FVM_Result fvm_movieclip_prepare_button_states(FVM_Object &clip);
+
+
+/* [GC:] EN: Project an authored visual frame without entering its timeline or
+ * triggering sound. The caller retains clip.
+ * RU: Показать видимый кадр удерживаемой авторской кнопки без входа
+ * в кадр таймлайна и без запуска звука. */
+FVM_Result fvm_movieclip_project_button(FVM_Object &clip, unsigned int frame);
+
+
 /* [GC:] EN: Select a native visual state and deliver sound for a supplied transition.
  * A zero sound selector requests only the frame change.
  * RU: Выбрать нативное состояние и доставить звук указанного перехода.
