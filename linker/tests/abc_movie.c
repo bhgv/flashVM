@@ -157,15 +157,21 @@ static int inspect_button_sound(void *user, const unsigned char *data, size_t si
         return 0;
     }
     const unsigned char expected[] = {2, 0, 0, 0, 1, 0, 12, 3, 0, 1, 0, 0, 0, 0, 0, 128, 0, 128, 0, 0, 0, 0};
+    const unsigned char binding[] = {1, 0, 2, 0, 'a', '.', 'B', 0};
+    int sound = 0, symbol = 0;
     SwlWireTag record;
     while (swl_wire_tag(data + 8, size - 8, &cursor, &record))
     {
         if (record.code == WireButtonSound)
         {
-            return record.size == sizeof(expected) && !memcmp(record.data, expected, sizeof(expected));
+            sound = record.size == sizeof(expected) && !memcmp(record.data, expected, sizeof(expected));
+        }
+        if (record.code == WireSymbolClass)
+        {
+            symbol = record.size == sizeof(binding) && !memcmp(record.data, binding, sizeof(binding));
         }
     }
-    return 0;
+    return sound && symbol;
 }
 
 
@@ -177,6 +183,7 @@ static int button_sound_links(const SwlAbcBlock *entry)
         8, 0, 0, 24, 1, 0, /* RECT, rate and frame count. */
         0x89, 0x03, 6, 0, 4, 2, 0, 0, 0, 128, 129, /* DefineSound, ID 6, PCM fixtures. */
         0x86, 0x08, 9, 0, 0, 0, 0, 0, /* Actionless DefineButton2, ID 9. */
+        0x08, 0x13, 1, 0, 9, 0, 'a', '.', 'B', 0, /* SymbolClass for ID 9. */
         0x56, 0x04, 9, 0, 0, 0, 6, 0, 12, 3, 0, 1, 0, 0, 0, 0, 0, 128, 0, 128, 0, 0, 0, 0,
         0x40, 0, 0, 0 /* ShowFrame, End. */
     };

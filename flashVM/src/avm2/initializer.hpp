@@ -390,6 +390,7 @@ struct FVM_AVM2SymbolSource
     const char *name;     /* NUL-terminated fully qualified class name. */
     unsigned int frame;   /* Frame that declares the binding. */
     size_t blocks;        /* Number of ABC tags seen before the binding. */
+    bool button;          /* The dictionary entry is a DefineButton2. */
 };
 
 

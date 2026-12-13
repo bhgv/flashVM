@@ -3,6 +3,7 @@
  * RU: Переиспользовать кадры словаря в размещённых и созданных скриптом клипах.
  */
 #include "movieclip_construction.hpp"
+#include "movieclip_button.hpp"
 #include "movieclip_sound.hpp"
 #include "movieclip_storage.hpp"
 #include "../core/native_call_guard.hpp"
@@ -39,6 +40,7 @@ FVM_Result fvm_movieclip_create_symbol(FVM_Context *context, FVM_Object *library
     {
         return FVM_INVALID_ARGUMENT;
     }
+    FVM_Object *symbol = 0;
     unsigned long count = 1;
     if (id)
     {
@@ -52,7 +54,7 @@ FVM_Result fvm_movieclip_create_symbol(FVM_Context *context, FVM_Object *library
         {
             return FVM_NOT_FOUND;
         }
-        FVM_Object *symbol = definition->second.object;
+        symbol = definition->second.object;
         if (integer_field(symbol, "total", FVM_MOVIECLIP_MAX_FRAMES, count) != FVM_OK ||
             private_object(symbol, "frames", frames) != FVM_OK)
         {
@@ -68,7 +70,13 @@ FVM_Result fvm_movieclip_create_symbol(FVM_Context *context, FVM_Object *library
     }
     if (result == FVM_OK)
     {
-        clip->resource_result.object->properties["library"] = object(library);
+        FVM_Object *data = clip->resource_result.object;
+        data->properties["library"] = object(library);
+        if (symbol && symbol->properties.find("button_actions") != symbol->properties.end())
+        {
+            data->properties["scene_symbol"] = object(symbol);
+            fvm_movieclip_init_button(clip, data, symbol);
+        }
         *out = clip;
     }
     return result;

@@ -10,6 +10,8 @@ import sys
 import tempfile
 import zlib
 
+from test_as3_inheritance import tags
+
 
 # EN: Keep the native ABC and extend the fixture with a second, labeled frame.
 # RU: Сохранить нативный ABC и добавить в тест второй кадр с меткой.
@@ -63,10 +65,14 @@ def check(runtime, sources, mode, directory, swc=None, cell_library=None):
             raise RuntimeError(f"native AS3 project lost source identity or bytes in {index.name}")
     for image in ("Project.swf", "Project-debug.swf", "Document.swf", "Document-debug.swf", "DefaultSprite.swf",
                   "StatefulDocument.swf", "StatefulDocument-debug.swf", "StatefulDocument-labeled.swf",
-                  "Defaults.swf", "Defaults-debug.swf"):
+                  "Defaults.swf", "Defaults-debug.swf", "BoundButton.swf"):
         if (directory / image).read_bytes()[:4] != b"CWS\x09":
             raise RuntimeError("native build did not emit a complete SWF 9")
     labeled_frame(directory / "Document.swf", directory / "Document-labeled.swf")
+    button_blocks = [payload for code, payload in tags(directory / "BoundButton.swf") if code == 82]
+    if len(button_blocks) != 1:
+        raise RuntimeError("native button class must emit exactly one DoABC block")
+    (directory / "BoundButton.doabc").write_bytes(button_blocks[0])
     if swc is not None:
         if "PASS native AS3 SWC project" not in result.stdout:
             raise RuntimeError("SWC worker acceptance did not run")

@@ -5,41 +5,36 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2144 |
+| Stage | Work | Completion check | v0.2145 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Added source and playback coverage for optional Number arguments, authored button sound and ByteArray transfers. |
-| 1. Timeline and events | Stage input delivers the authored hover, press and release sounds once per transition. The AVM1 playback test is retained. |
-| 2. Display and assets | SWL relocates each DefineButtonSound association. Loader replays a native document with an all-optional entry signature. |
-| 3. ABC and Player 9 libraries | ABC signatures encode trailing Number defaults for constructors, methods and package functions. Both engines exercise omission and explicit arguments. |
-| 4. AVM1 extensions in AVM2 | Worker packets preserve ByteArray bytes, cursor, endian, encoding and aliases. Static Linux64 builds use the host integer conversions. |
-| 5. Compiler and Dis IDE | Build and Debug produce the same trace from the native AS3 sources. A required parameter after a default produces a source diagnostic. |
-| 6. Acceptance and release | The port matrix exercises native constructor defaults, source debugging, Loader, button PCM and worker graphs on all six Linux architectures. |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | Class bindings for buttons and RegExp transfer are recorded. |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Placed and script-created linked buttons run the same constructor. Stage input verifies masks and colors. |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | SWL relocates DefineButton2 bindings and sound references. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | AVM2 checks that the base class matches the symbol type. |
+| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Async.run retains RegExp source, flags, lastIndex and aliases across input and result copies. |
+| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | The Dis IDE worker compiles the button class with Coco/R. Playback uses that ABC in an authored movie. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | Linux port checks run the linked button and worker graph in both engines. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
 Flex can build reference movies for stages 1–4 while stage 5 adds ABC emission.
 Stage 6 checks the combined result.
 
-## Current series · v0.2144
+## Current series · v0.2145
 
-Coco/R emits trailing Number defaults in ABC signatures. A linked document
-can start with zero explicit arguments when every constructor argument has
-a default. The native project exercises `super()`, inherited methods,
-omission of all or part of a package argument list and invalid parameter
-order. [Native source](../tests/fixtures/avm2/project/DefaultsDocument.as3) ·
-[IDE compiler service](../../ide/COMPILER-SERVICE.md)
+SWF 9 binds `DefineButton2` to a `SimpleButton` subclass through SymbolClass.
+Timeline placements and script-created instances of the class retain the
+authored button. SWL remaps the binding and retains sound references
+regardless of record order. [Playback](../tests/avm2_button.cpp) ·
+[SWC linker](../../linker/swl_link_swc_project.md)
 
-Stage mouse transitions deliver authored sound through DefineButtonSound.
-SWL relocates the button and each event's sound ID and preserves SOUNDINFO.
-[Playback](../tests/swf_button_sound.cpp) · [SWC linker](../../linker/swl_link_swc_project.md)
+The `Async.run` graph retains RegExp source, flags and signed `lastIndex`.
+The destination compiles its own pattern. Repeated references retain their
+identity. [Worker test](../tests/avm2_worker_values.cpp)
 
-Async.run preserves binary data, position, endian and object encoding for
-ByteArray inside the shared input and result graph. Ordinary data receives
-independent storage in the receiving context. [Worker test](../tests/avm2_worker_values.cpp)
-
-Remaining work includes additional native parameter and field types,
-programmatic SimpleButton states and construction, font classes, Player 9
-API and opcode conformance, extension parity and performance acceptance.
+Remaining work includes programmatic SimpleButton states and construction,
+font classes, additional parameter and field types, Player 9 API and opcode
+conformance, extension parity and performance acceptance.
 
 ## Player 9 API inventory
 

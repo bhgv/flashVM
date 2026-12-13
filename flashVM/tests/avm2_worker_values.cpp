@@ -118,7 +118,7 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, Variant variant, bool ses
         }
         fvm_port_thread_sleep_us(1000);
     }
-    const char *expected = variant == Graph ? "true 0 30 true true 4 payload 65280 4 0 littleEndian true true 0 65280" :
+    const char *expected = variant == Graph ? "true 0 30 true true 4 payload 65280 4 0 littleEndian true true 0 65280 a true true 3 -1 true true true -1" :
         (variant == Created ? "true 0 77 4" : (variant == Queued ? "true 0 42 42 false" : (variant == Dynamic ? "true 0 42 42 95" : "true 0 42 42")));
     const char *again = variant == Graph ? "50 4" : (variant == Created ? "48 4" : "48 48");
     const bool passed = result == FVM_OK && collected && probe.lines.size() == 2 &&

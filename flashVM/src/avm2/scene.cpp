@@ -28,6 +28,7 @@ unsigned long pending_symbol(const FVM_AVM2Movie &movie, FVM_Object *clip)
     if (!display_node(movie, object(clip)) || state(clip, data) != FVM_OK ||
         data->properties.find(Primed) != data->properties.end() ||
         data->properties.find("static_art") != data->properties.end() ||
+        data->properties.find("button_probe") != data->properties.end() ||
         private_object(data, "scene_symbol", definition) != FVM_OK)
     {
         return 0;

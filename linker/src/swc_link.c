@@ -7,6 +7,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define SWL_CHARACTER_RESERVED 1U /* Output ID assigned to a definition. */
+#define SWL_CHARACTER_BOUND 2U     /* Output ID assigned and bound to a class. */
+
+
+/* EN: Retain the output dictionary and mappings for one input library at a time.
+ * RU: Хранить словарь фильма и таблицы перенумерации текущей библиотеки. */
 typedef struct
 {
     unsigned char *used;   /* Character IDs retained by the output movie. */
@@ -45,7 +51,7 @@ static int inspect_movie(const Buffer *movie, Dictionary *dictionary, size_t lib
             {
                 return 0;
             }
-            dictionary->used[swl_wire_word(record.data)] = 1;
+            dictionary->used[swl_wire_word(record.data)] = SWL_CHARACTER_RESERVED;
         }
         if (record.code == WireAbc)
         {
@@ -100,7 +106,7 @@ static int assign_ids(Dictionary *dictionary, const SwlSwc *library)
         }
         dictionary->map[id] = (uint16_t)dictionary->next;
         dictionary->types[id] = (unsigned char)record.code;
-        dictionary->used[dictionary->next++] = 1;
+        dictionary->used[dictionary->next++] = SWL_CHARACTER_RESERVED;
     }
     return cursor == library->storage_size;
 }
@@ -225,8 +231,8 @@ static int append_asset(Dictionary *dictionary, const SwlWireTag *record)
 }
 
 
-/* EN: Keep linked sprite classes and omit the library movie's root binding.
- * RU: Сохранить привязки классов спрайтов, пропуская корень библиотеки. */
+/* EN: Keep linked sprite and button classes and omit the library movie's root binding.
+ * RU: Сохранить привязки классов спрайтов и кнопок, пропуская корень библиотеки. */
 static int append_bindings(Dictionary *dictionary, const SwlWireTag *record)
 {
     if (record->size < 2)
@@ -247,13 +253,16 @@ static int append_bindings(Dictionary *dictionary, const SwlWireTag *record)
         {
             continue;
         }
-        if (dictionary->types[id] != WireSprite || dictionary->bindings == SWL_CHARACTER_COUNT - 1U)
+        const unsigned int type = dictionary->types[id];
+        const uint16_t mapped = dictionary->map[id];
+        if ((type != WireSprite && type != WireButton2) || dictionary->used[mapped] == SWL_CHARACTER_BOUND ||
+            dictionary->bindings == SWL_CHARACTER_COUNT - 1U)
         {
             return 0;
         }
-        dictionary->types[id] = 0; /* Refuse a second class binding for this ID. */
+        dictionary->used[mapped] = SWL_CHARACTER_BOUND;
         ++dictionary->bindings;
-        swl_word(&dictionary->classes, dictionary->map[id]);
+        swl_word(&dictionary->classes, mapped);
         swl_bytes(&dictionary->classes, name, strlen(name) + 1U);
     }
     return !dictionary->classes.failed && cursor == record->size;

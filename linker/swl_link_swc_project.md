@@ -19,21 +19,22 @@ Supported resources include DefineShape through DefineShape4, JPEG2/3,
 lossless bitmaps, sprites with supported placement and frame controls, sound
 and video records, and scale grids. SWL 0.3.24 adds embedded DefineFont,
 DefineFont2/3, font metadata, and text records that refer to these fonts
-by character ID. SymbolClass entries may bind sprites.
+by character ID. SymbolClass entries may bind sprites and actionless DefineButton2 definitions.
 The linker allocates fresh IDs around the authored dictionary and updates
 references in shapes, sprites, text and resource records. Lazy library ABC
-precedes authored ABC. Sprite class bindings appear between the two groups.
+precedes authored ABC. Class bindings appear between the two groups.
 SWL 0.3.25 also relocates bitmap references in DefineMorphShape and
 DefineMorphShape2 fills and strokes. Placement ratios and both contours keep
 their wire values. SWL 0.3.26 relocates actionless DefineButton2 records
 inside linked sprites and preserves their transforms, filters and blend selectors.
 SWL 0.3.27 relocates the DefineButtonSound button and sound IDs. Loop and
-envelope data keep their wire values.
-Direct button or bitmap class bindings, font classes and active library root
+envelope data keep their wire values. SWL 0.3.28 relocates class bindings for
+authored buttons and preserves the resource type for subsequent sound records.
+Bitmap class bindings, font classes and active library root
 timelines remain outside this profile.
 
 Returns 1 if the callback accepts a complete film. Invalid inputs, an
-unsupported or unresolved reference, duplicate sprite class bindings, size
+unsupported or unresolved reference, duplicate class bindings, size
 limits and callback failure return 0. The uncompressed output follows the 64 MiB SWL movie
 limit. The call borrows inputs and does no filesystem I/O. Independent projects
 can link concurrently with independent output callbacks.

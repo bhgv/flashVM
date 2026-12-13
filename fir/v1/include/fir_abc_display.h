@@ -43,7 +43,7 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
         {"scaleX", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
         {"scaleY", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
         {"alpha", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
-        {"graphics", FIR_ABC_READ, 0, 0, T_ANY},
+        {"graphics", FIR_ABC_READ | FIR_ABC_GRAPHICS, 0, 0, T_ANY},
         {"currentFrame", FIR_ABC_READ | FIR_ABC_TIMELINE, 0, 0, T_F64},
         {"totalFrames", FIR_ABC_READ | FIR_ABC_TIMELINE, 0, 0, T_F64},
         {"framesLoaded", FIR_ABC_READ | FIR_ABC_TIMELINE, 0, 0, T_F64},
@@ -92,6 +92,7 @@ static inline int fir_abc_allows(const FirAbcMember *member, FirAbcDisplayBase b
 {
     return member && base && base != FIR_ABC_OBJECT && base != FIR_ABC_INTERFACE &&
         (member->flags & operation) &&
+        (base != FIR_ABC_SIMPLEBUTTON || !(member->flags & FIR_ABC_GRAPHICS)) &&
         (!(member->flags & FIR_ABC_TIMELINE) || base == FIR_ABC_MOVIECLIP || base == FIR_ABC_AUTHORED_BASE);
 }
 

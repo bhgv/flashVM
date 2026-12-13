@@ -165,6 +165,18 @@ documents(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecom
         raise "fail: implicit Sprite constructor build " + result.diagnostic;
     }
     emit(sys, "DefaultSprite.swf", image.artifact);
+
+    # Build the class ABC used by the authored DefineButton2 regression.
+    # Собрать ABC класса для проверки авторского DefineButton2.
+    job.id++;
+    entry.path = "/project/BoundButton.as3";
+    body = "package { import flash.display.SimpleButton; public class BoundButton extends SimpleButton {\n"
+        + "public function BoundButton() { super(); this.x = 0; trace(7); } } }";
+    (result, image) = documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+        raise "fail: authored SimpleButton class build " + result.diagnostic;
+    }
+    emit(sys, "BoundButton.swf", image.artifact);
 }
 
 

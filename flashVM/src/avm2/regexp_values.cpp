@@ -9,6 +9,11 @@
 #include "instance.hpp"
 #include "loader_state.hpp"
 #include "regexp.hpp"
+#include "regexp_snapshot.hpp"
+#include "byte_array.hpp"
+#include "../core/string_internal.hpp"
+#include "../core/numeric_words.hpp"
+#include "flashvm/swf.h"
 #include "../core/object_root_scope.hpp"
 #include "../standard/base_state.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -33,6 +38,10 @@ struct Flag
     uint32_t bit; /* PCRE2 bit, or zero for AS3-only g. */
 };
 
+const size_t CursorBytes = 4U;        /* Big-endian Int32 bit pattern of lastIndex. */
+const size_t SnapshotBytes = 5U;      /* Cursor followed by the AS3 option bitset. */
+const unsigned SnapshotFlags = 31U; /* Bits in the canonical AS3 flag order below. */
+
 const Flag Flags[] = {{"global", 'g', 0}, {"ignoreCase", 'i', PCRE2_CASELESS},
     {"multiline", 'm', PCRE2_MULTILINE}, {"dotall", 's', PCRE2_DOTALL},
     {"extended", 'x', PCRE2_EXTENDED}}; /* Canonical toString order. */
@@ -44,6 +53,103 @@ void release_pattern(void *resource)
 {
     delete static_cast<RegexPattern *>(resource);
 }
+
+
+/* EN: Compile owned UTF-16 units into pattern and return the native status.
+ * RU: Скомпилировать единицы UTF-16 в pattern и вернуть состояние компилятора. */
+FVM_Result compile_units(RegexPattern &pattern, const Units &units)
+{
+    pattern.source.reserve(units.size() + 1);
+    for (size_t i = 0; i < units.size(); ++i)
+    {
+        pattern.source.push_back(static_cast<PCRE2_UCHAR>(units[i]));
+    }
+    pattern.source.push_back(0);
+    int error;
+    pattern.code = pattern.compile(false, error);
+    return pattern.code ? FVM_OK : (error == PCRE2_ERROR_HEAP_FAILED ? FVM_OUT_OF_MEMORY : FVM_INVALID_ARGUMENT);
+}
+}
+
+
+/* EN/RU: See regexp_snapshot.hpp. / См. regexp_snapshot.hpp. */
+FVM_Result capture_regexp(const FVM_Object &object, fvm_detail::string &output)
+{
+    const RegexPattern *pattern = static_cast<const RegexPattern *>(object.resource);
+    if (!pattern || !object.resource_result_valid || object.resource_result.type != FVM_VALUE_NUMBER)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const double index = object.resource_result.number;
+    if (!(index >= FVM_INT32_MIN_NUMBER && index <= FVM_INT32_MAX_NUMBER) ||
+        index != static_cast<int32_t>(index))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    unsigned char data[SnapshotBytes] = {0};
+    write_byte_word(data, CursorBytes, false, static_cast<uint32_t>(static_cast<int32_t>(index)));
+    for (size_t i = 0; i < sizeof(Flags) / sizeof(*Flags); ++i)
+    {
+        if (Flags[i].bit ? (pattern->options & Flags[i].bit) != 0 : pattern->global)
+        {
+            data[CursorBytes] |= static_cast<unsigned char>(1U << i);
+        }
+    }
+    fvm_detail::string encoded(reinterpret_cast<const char *>(data), SnapshotBytes);
+    output.swap(encoded);
+    return FVM_OK;
+}
+
+
+/* EN/RU: See regexp_snapshot.hpp. / См. regexp_snapshot.hpp. */
+bool regexp_snapshot_valid(const fvm_detail::string &input)
+{
+    return input.size() == SnapshotBytes &&
+        (static_cast<unsigned char>(input[CursorBytes]) & ~SnapshotFlags) == 0;
+}
+
+
+/* [GC:] EN/RU: See regexp_snapshot.hpp. / См. regexp_snapshot.hpp. */
+FVM_Result restore_regexp(FVM_Object &object, const fvm_detail::string &input)
+{
+    const FVM_Value source = load_slot(&object, FVM_REGEXP_SOURCE_SLOT);
+    if (!regexp_snapshot_valid(input) || source.type != FVM_VALUE_STRING)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const size_t limit = object.owner->runtime->config.memory_limit_bytes ?
+        object.owner->runtime->config.memory_limit_bytes : FVM_SWF_DEFAULT_LIMIT;
+    if (fvm_string_size(source) > FVM_REGEXP_PATTERN_MAX_UNITS ||
+        fvm_string_size(source) > limit / (sizeof(unsigned int) + sizeof(PCRE2_UCHAR)))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    Units units;
+    FVM_Result status = fvm_string_units(source, units);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    std::auto_ptr<RegexPattern> pattern(new RegexPattern);
+    const unsigned char *data = reinterpret_cast<const unsigned char *>(input.data());
+    for (size_t i = 0; i < sizeof(Flags) / sizeof(*Flags); ++i)
+    {
+        if (data[CursorBytes] & (1U << i))
+        {
+            pattern->options |= Flags[i].bit;
+            pattern->global = pattern->global || !Flags[i].bit;
+        }
+    }
+    status = compile_units(*pattern, units);
+    if (status == FVM_OK)
+    {
+        const unsigned long word = read_byte_word(data, CursorBytes, false);
+        fvm_value_number(&object.resource_result, fvm_numeric_signed_word(word));
+        object.resource_result_valid = true;
+        object.resource = pattern.release();
+        object.release_resource = release_pattern;
+    }
+    return status;
 }
 
 
@@ -160,20 +266,9 @@ FVM_Result RegexOperation::compile(RegexPattern &pattern, const FVM_Value &sourc
     {
         return status;
     }
-    pattern.source.reserve(units.size() + 1);
-    for (size_t i = 0; i < units.size(); ++i)
-    {
-        pattern.source.push_back(static_cast<PCRE2_UCHAR>(units[i]));
-    }
-    pattern.source.push_back(0);
-    int error;
-    pattern.code = pattern.compile(false, error);
-    if (pattern.code)
-    {
-        return FVM_OK;
-    }
-    return error == PCRE2_ERROR_HEAP_FAILED ? FVM_OUT_OF_MEMORY :
-        raise_error(script.context, NativeSyntaxError, "Invalid RegExp pattern", 0);
+    status = compile_units(pattern, units);
+    return status == FVM_INVALID_ARGUMENT ?
+        raise_error(script.context, NativeSyntaxError, "Invalid RegExp pattern", 0) : status;
 }
 
 

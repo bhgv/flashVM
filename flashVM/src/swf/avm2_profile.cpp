@@ -161,6 +161,7 @@ FVM_Result bindings(FVM_SWFAVM2Profile &profile, const unsigned char *bytes, siz
         {
             return result;
         }
+        bool button = false;
         if (binding.id)
         {
             const fvm_detail::map<unsigned long, unsigned int>::const_iterator match = profile.characters.find(binding.id);
@@ -168,12 +169,13 @@ FVM_Result bindings(FVM_SWFAVM2Profile &profile, const unsigned char *bytes, siz
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            if (match->second != FVM_SWF_TAG_DEFINE_SPRITE)
+            button = match->second == FVM_SWF_DEFINE_BUTTON2;
+            if (!button && match->second != FVM_SWF_TAG_DEFINE_SPRITE)
             {
                 return FVM_UNSUPPORTED;
             }
         }
-        const FVM_AVM2SymbolSource source = {binding.id, binding.name, frame, blocks};
+        const FVM_AVM2SymbolSource source = {binding.id, binding.name, frame, blocks, button};
         profile.symbols.push_back(source);
     }
     return FVM_OK;

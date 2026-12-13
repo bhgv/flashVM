@@ -26,6 +26,11 @@ int fir_abc_class_names(FirAbcProgram *program, const FirAbcClassSource *source)
     };
     program->class_scope_count = program->base == FIR_ABC_OBJECT ? 1 :
         FIR_ABC_DISPLAY_DEPTH - (program->base == FIR_ABC_SPRITE);
+    if (program->base == FIR_ABC_SIMPLEBUTTON)
+    {
+        names[4] = "flash.display.SimpleButton";
+        program->class_scope_count = 5;
+    }
     for (unsigned i = 0; i < program->class_scope_count; ++i)
     {
         program->class_scopes[i] = fir_abc_qname(program, names[i]);

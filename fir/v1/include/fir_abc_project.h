@@ -20,7 +20,8 @@ typedef enum
     FIR_ABC_MOVIECLIP,  /* flash.display.MovieClip */
     FIR_ABC_OBJECT,     /* Core Object with ordinary instance traits. */
     FIR_ABC_INTERFACE, /* Abstract instance signatures without a superclass. */
-    FIR_ABC_AUTHORED_BASE /* Superclass awaits project binding. / База из исходников. */
+    FIR_ABC_AUTHORED_BASE, /* Superclass awaits project binding. / База из исходников. */
+    FIR_ABC_SIMPLEBUTTON  /* flash.display.SimpleButton, with an authored symbol. */
 } FirAbcDisplayBase;
 
 
@@ -69,6 +70,10 @@ static inline FirAbcDisplayBase fir_abc_display_base(const char *name)
     if (!strcmp(name, "flash.display.MovieClip"))
     {
         return FIR_ABC_MOVIECLIP;
+    }
+    if (!strcmp(name, "flash.display.SimpleButton"))
+    {
+        return FIR_ABC_SIMPLEBUTTON;
     }
     return FIR_ABC_NO_BASE;
 }

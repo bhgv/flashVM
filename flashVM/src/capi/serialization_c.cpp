@@ -5,6 +5,7 @@
 #include "graph_constants.h"
 #include "graph_slot_reader.hpp"
 #include "../avm2/byte_array_snapshot.hpp"
+#include "../avm2/regexp_snapshot.hpp"
 #include "table_index_binding.hpp"
 #include "../core/property_version_constants.h"
 #include "../core/table_access.hpp"
@@ -212,7 +213,8 @@ bool known_kind(unsigned long kind)
            kind == FVM_RESOURCE_RECTANGLE_CLASS || kind == FVM_RESOURCE_COLOR_TRANSFORM ||
            kind == FVM_RESOURCE_COLOR_TRANSFORM_CLASS || kind == FVM_RESOURCE_TRANSFORM ||
            kind == FVM_RESOURCE_TRANSFORM_CLASS || kind == FVM_RESOURCE_BITMAP_DATA ||
-           kind == FVM_RESOURCE_AVM2_BYTE_ARRAY || kind == FVM_RESOURCE_BITMAP_DATA_CLASS ||
+           kind == FVM_RESOURCE_AVM2_BYTE_ARRAY || kind == FVM_RESOURCE_AVM2_REGEXP ||
+           kind == FVM_RESOURCE_BITMAP_DATA_CLASS ||
            kind == FVM_RESOURCE_COLOR_MATRIX_FILTER ||
            kind == FVM_RESOURCE_COLOR_MATRIX_FILTER_CLASS || kind == FVM_RESOURCE_BITMAP_FILTER ||
            kind == FVM_RESOURCE_BITMAP_FILTER_CLASS || kind == FVM_RESOURCE_BLUR_FILTER ||
@@ -1086,7 +1088,8 @@ Graph read_graph(Reader &r, unsigned int version)
         require(known_kind(o.kind), FVM_UNSUPPORTED);
         /* EN: A native binary payload may contain every byte.
          * RU: Нативная двоичная нагрузка допускает все значения байта. */
-        o.state = r.value(o.kind == FVM_RESOURCE_BITMAP_DATA || o.kind == FVM_RESOURCE_AVM2_BYTE_ARRAY);
+        o.state = r.value(o.kind == FVM_RESOURCE_BITMAP_DATA || o.kind == FVM_RESOURCE_AVM2_BYTE_ARRAY ||
+            o.kind == FVM_RESOURCE_AVM2_REGEXP);
         /* [GC:] Array length is retained typed user data; its primitive metatable
          * is validated and restored through the ordinary graph identity map. */
         require(o.kind == FVM_RESOURCE_ARRAY || o.state.metatable == none);
@@ -1117,6 +1120,10 @@ Graph read_graph(Reader &r, unsigned int version)
         else if (o.kind == FVM_RESOURCE_AVM2_BYTE_ARRAY)
         {
             require(o.state.type == FVM_VALUE_STRING && fvm_avm2::byte_array_snapshot_valid(o.state.string));
+        }
+        else if (o.kind == FVM_RESOURCE_AVM2_REGEXP)
+        {
+            require(o.state.type == FVM_VALUE_STRING && fvm_avm2::regexp_snapshot_valid(o.state.string));
         }
         else if (o.kind == FVM_GRAPH_REMOTE_FUNCTION || o.kind == FVM_GRAPH_REMOTE_CHANNEL ||
                  o.kind == FVM_GRAPH_REMOTE_MUTEX)
@@ -1975,6 +1982,11 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out)
                  ++p)
             { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
                 dst->indexed[p->first] = restore_value(c, p->second, objects);
+            }
+            if (src.kind == FVM_RESOURCE_AVM2_REGEXP)
+            {
+                const FVM_Result restored = fvm_avm2::restore_regexp(*dst, src.state.string);
+                require(restored == FVM_OK, restored);
             }
             /* [GC:] Обходим корни, ссылки или записи кучи в этой фазе сборки. */
             for (fvm_detail::map<fvm_detail::string, Callback>::iterator p = src.methods.begin();

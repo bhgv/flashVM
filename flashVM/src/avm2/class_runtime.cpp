@@ -42,7 +42,7 @@ bool Script::scope_receiver(const FVM_Value &receiver) const
         return true;
     }
     const GlobalNative id = builtin_class_id(context, receiver);
-    return id >= NativeEventDispatcher && id <= NativeMovieClip;
+    return (id >= NativeEventDispatcher && id <= NativeMovieClip) || id == NativeSimpleButton;
 }
 
 

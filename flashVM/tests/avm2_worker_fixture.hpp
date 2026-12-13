@@ -29,12 +29,13 @@ enum Name
     Run, OnDone, Poll, Post, Value, Done, Status, Work, Arrived, Recheck,
     Source, Handle, Amount, Link, Alias, Queue, Send, Recv, Open, Close,
     Gate, Set, Touch, Array, NativeBytes, Binary, BinaryAlias, Position, Endian, Codec,
-    WriteShort, ReadShort, Sample, Late, Count
+    WriteShort, ReadShort, Sample, NativeRegex, Regex, RegexAlias, LastIndex, Test,
+    PatternSource, IgnoreCase, Global, RegexOffset, RegexMatched, Late, Count
 };
 
 enum Text
 {
-    Flashvm = Count, LocalMode, WorkerMessage, Payload, PairPath, FlashUtils, LittleEndian
+    Flashvm = Count, LocalMode, WorkerMessage, Payload, PairPath, FlashUtils, LittleEndian, RegexPattern, RegexFlags, RegexSubject
 };
 
 
@@ -148,6 +149,9 @@ inline Bytes initializer(Variant variant, Bytes &exceptions)
             0xd3, 0x2c, LittleEndian, 0x61, Endian, 0xd3, 0x24, 0, 0x61, Codec,
             0xd3, 0x25, 0x80, 0xfe, 3, 0x4f, WriteShort, 1, 0xd3, 0x24, 0, 0x61, Position,
             0xd1, 0xd3, 0x61, Binary, 0xd1, 0xd3, 0x61, BinaryAlias,
+            0x60, NativeRegex, 0x2c, RegexPattern, 0x2c, RegexFlags, 0x42, 2, 0xd7,
+            0xd3, 0x24, 0xff, 0x61, LastIndex,
+            0xd1, 0xd3, 0x61, Regex, 0xd1, 0xd3, 0x61, RegexAlias,
             0x60, Async, 0x60, Work, 0xd1, 0x46, Run, 2, 0x80, Task, 0x63, 4
         };
         append(code, start);
@@ -182,7 +186,11 @@ inline Bytes worker_body(Variant variant)
             0xd1, 0x66, Binary, 0x80, NativeBytes, 0xd7,
             0xd3, 0x60, Source, 0x66, Binary, 0xac, 0x11, 3, 0, 0, 0x24, 23, 0x03,
             0xd1, 0xd3, 0x46, ReadShort, 0, 0x61, Sample,
-            0xd3, 0x24, 9, 0x4f, WriteShort, 1, 0xd1, 0x48
+            0xd3, 0x24, 9, 0x4f, WriteShort, 1,
+            0xd1, 0x66, Regex, 0xd7, 0xd1, 0xd3, 0x66, LastIndex, 0x61, RegexOffset,
+            0xd3, 0x24, 1, 0x61, LastIndex,
+            0xd1, 0xd3, 0x2c, RegexSubject, 0x46, Test, 1, 0x61, RegexMatched,
+            0xd1, 0x48
         };
         append(code, graph);
     }
@@ -250,7 +258,13 @@ inline Bytes arrived_body(Variant variant)
             0xd2, 0x66, Binary, 0xd2, 0x66, BinaryAlias, 0xac,
             0xd2, 0x66, Binary, 0x60, Source, 0x66, Binary, 0xac, 0x96,
             0x60, Source, 0x66, Binary, 0x66, Position, 0x60, Source, 0x66, Binary, 0x46, ReadShort, 0,
-            0x4f, TraceName, 15, 0xd2, 0x24, 50, 0x61, Amount
+            0xd2, 0x66, Regex, 0x66, PatternSource, 0xd2, 0x66, Regex, 0x66, IgnoreCase,
+            0xd2, 0x66, Regex, 0x66, Global, 0xd2, 0x66, Regex, 0x66, LastIndex,
+            0xd2, 0x66, RegexOffset, 0xd2, 0x66, RegexMatched,
+            0xd2, 0x66, Regex, 0xd2, 0x66, RegexAlias, 0xac,
+            0xd2, 0x66, Regex, 0x60, Source, 0x66, Regex, 0xac, 0x96,
+            0x60, Source, 0x66, Regex, 0x66, LastIndex,
+            0x4f, TraceName, 24, 0xd2, 0x24, 50, 0x61, Amount
         };
         append(code, inspect);
     }
@@ -296,8 +310,9 @@ inline Bytes script(Variant variant)
         "run", "onDone", "poll", "post", "value", "done", "status", "work", "arrived", "recheck",
         "source", "handle", "amount", "link", "alias", "queue", "send", "recv", "open", "close",
         "gate", "set", "touch", "Array", "ByteArray", "binary", "binaryAlias", "position", "endian",
-        "objectEncoding", "writeShort", "readUnsignedShort", "sample", "late", "flashvm",
-        "local", "worker", "payload", "/avm2-cells", "flash.utils", "littleEndian"};
+        "objectEncoding", "writeShort", "readUnsignedShort", "sample", "RegExp", "pattern", "patternAlias",
+        "lastIndex", "test", "source", "ignoreCase", "global", "regexOffset", "regexMatched", "late", "flashvm",
+        "local", "worker", "payload", "/avm2-cells", "flash.utils", "littleEndian", "a", "gi", "xxA"};
     u30(abc, sizeof(names) / sizeof(*names) + 1);
     for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
     {
@@ -378,7 +393,7 @@ inline Bytes script(Variant variant)
     const Bytes worker = worker_body(variant);
     body(abc, 1, 3, 5, scope_depth, scope_depth, &worker[0], worker.size());
     const Bytes arrived = arrived_body(variant);
-    body(abc, 2, variant == Graph ? 18 : 9, 3, 1, 1, &arrived[0], arrived.size());
+    body(abc, 2, variant == Graph ? 26 : 9, 3, 1, 1, &arrived[0], arrived.size());
     const unsigned char member = variant == Graph ? Amount : Value;
     const unsigned char recheck[] = {0x5d, TraceName, 0x60, Handle, 0x46, Poll, 0, 0x66, Value, 0x66, member,
         0x60, Source, 0x66, Amount, 0x4f, TraceName, 2, 0x47};

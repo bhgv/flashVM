@@ -16,7 +16,9 @@ from `compiler_engine.h` with `disvm_compiler_engine`.
 The entry's transitive imports, superclasses and interfaces determine the link
 set. A class can implement methods and Number accessors of interfaces from
 other source snapshots. The compiler resolves
-`Object`, `Sprite` and `MovieClip` from the player. A display entry whose constructor can be called without explicit arguments
+`Object`, `Sprite`, `MovieClip` and `SimpleButton` from the player.
+A class extending `SimpleButton` can bind to an authored `DefineButton2` through SymbolClass.
+A display entry whose constructor can be called without explicit arguments
 binds its document QName through `SymbolClass`. Trailing Number defaults
 can supply all constructor parameters.
 An included `.swlp` snapshot with the entry's directory

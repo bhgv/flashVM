@@ -202,7 +202,7 @@ FVM_Result link_class(Linker &linker, size_t index, unsigned int distance)
         }
     }
     if (!klass.interface_type && klass.base != NativeObject && klass.base != NativeSprite &&
-        klass.base != NativeMovieClip)
+        klass.base != NativeMovieClip && klass.base != NativeSimpleButton)
     {
         return FVM_UNSUPPORTED;
     }
@@ -337,8 +337,9 @@ FVM_Result link_symbols(Linker &linker, const fvm_detail::vector<FVM_AVM2SymbolS
             return FVM_INVALID_ARGUMENT;
         }
         Class &klass = movie.classes[match->second];
-        if (klass.symbol_frame || movie.symbols.find(symbol.id) != movie.symbols.end() ||
-            (klass.base != NativeSprite && klass.base != NativeMovieClip))
+        const bool compatible = symbol.button ? klass.base == NativeSimpleButton :
+            klass.base == NativeSprite || klass.base == NativeMovieClip;
+        if (klass.symbol_frame || movie.symbols.find(symbol.id) != movie.symbols.end() || !compatible)
         {
             return FVM_INVALID_ARGUMENT;
         }
