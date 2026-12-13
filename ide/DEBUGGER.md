@@ -151,6 +151,9 @@ as removed only when comparable snapshots both enumerate its parent.
 Debug adds each script from the compiled scene or the attached SWF's SWD to
 the source tabs. Open any tab before Continue and click an executable line in
 the gutter. Attached tabs can read the original text directly from SWD.
+For a local AS2 movie without SWD, **Debug → Start** stops at the first AVM1
+action. Use **Continue** or step through the actions.
+[Scripted movie launch check](tests/check_movie_debug_start.py)
 
 Right-click a source line and choose **Breakpoint condition…**. Enter a
 condition and press **Apply**. A diamond marks the conditional point. Applying

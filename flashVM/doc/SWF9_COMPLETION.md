@@ -5,7 +5,7 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2148 |
+| Stage | Work | Completion check | v0.2149 |
 | --- | --- | --- | --- |
 | 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | Corrected DefineButton2 and SymbolClass coverage. The Player 9 catalogue has 263 definitions. [Tag matrix](AVM2_SWF9_TAGS.md) |
 | 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Source-built timelines and events pass checks for labels, ordering, propagation and script hit areas. |
@@ -42,7 +42,11 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
-## Current series · v0.2148
+## Current series · v0.2149
+
+Dis IDE **Debug → Start** opens AS2 scene snapshots with an empty SWD block
+and stops at the first AVM1 action. With symbols it stops at the first mapped line.
+[Paired launch regression](../../ide/tests/check_movie_debug_start.py)
 
 The x86-64 pass exercised all 49 selected test executables. Eight needed
 source-built SWF or debug fixtures outside the default CTest invocation.
