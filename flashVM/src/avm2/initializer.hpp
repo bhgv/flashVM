@@ -208,6 +208,7 @@ struct Property
     FVM_Value member;    /* Counted public name for a native receiver, or undefined. */
     bool exported;       /* The matched declaration is visible to domain-only lookup. */
     bool byte_array_member; /* Candidate for native binary I/O interface dispatch. */
+    bool dispatcher_member; /* Candidate for native IEventDispatcher interface dispatch. */
     bool as3_member;     /* Native AS3-qualified member candidate. */
     bool xml_only;       /* Attribute or wildcard selection on XML values only. */
     bool xml_attribute;  /* Select attributes instead of element children. */

@@ -1,0 +1,34 @@
+access-default|true|false
+access|play|true|flash.accessibility::AccessibilityProperties
+id3|artist|true
+sound-context|1000|true
+pan-right|0.25|1|0
+pan-left|true|0
+pan-cross|0|0.25
+header|X-Name|second|0
+filter|*.txt|true
+printing|true|landscape|portrait
+metrics|1|2|4|6
+settings|12|0.25|0.75
+extent|1|4|6
+run|2|5|true
+menu-base|true|false|true|false
+tag|1|item|value
+async|true|true|details
+ime|true|composition
+menu-event|true|true|true
+menu-item|run|true|false|true|true|false
+net-filter|true|true|true
+net-status|true|Net.Test
+sync|true|x
+uri|a:/b?x=%E2%98%83|a%3A%2Fb%3Fx%3D%E2%98%83
+decode|%2f☃|3
+uri-error|true|true
+escape|%E9%uD83D%uDE00+|4|%qq
+multibyte|%C3%A9%20%2B|é +
+xml-name|true|true|false|false
+global-functions|15|space%20here|true|flash.net::URLRequestHeader|true
+globals|true|true|true
+form|2|A B|C D|Я|0|one=two
+form-copy|third|two spaces here|two|Я|true|true
+form-error|true

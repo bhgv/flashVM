@@ -270,6 +270,24 @@ void control_event(FVM_Object &event, EventMethod method, FVM_Value &out)
 
 
 /* EN/RU: See events.hpp. / См. events.hpp. */
+FVM_Value event_property_key(const FVM_AVM2Movie &movie, const FVM_Value &receiver, const Property &binding)
+{
+    FVM_Value name = binding.member;
+    if (name.type != FVM_VALUE_STRING && binding.dispatcher_member &&
+        loader_instance(movie.owner, EventDispatcherInterfaceType, receiver))
+    {
+        const TraitKey &key = movie.member_names[binding.names];
+        fvm_value_string_bytes(&name, key.text, key.length);
+        if (!dispatcher_method_name(name))
+        {
+            fvm_value_undefined(&name);
+        }
+    }
+    return name;
+}
+
+
+/* EN/RU: See events.hpp. / См. events.hpp. */
 size_t event_arity(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name)
 {
     const EventMethod method = member(context, receiver, name);
@@ -384,19 +402,6 @@ FVM_Result EventOperation::construct(GlobalNative id, size_t count, const FVM_Va
 
 
 /* [GC:] EN/RU: See events.hpp. / См. events.hpp. */
-FVM_Result EventOperation::cast_payload(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
-{
-    if (count != 1)
-    {
-        return raise_error(frame_.script_.context, NativeArgumentError, "Event cast expects one value",
-                           FVM_AVM2_ARGUMENT_COUNT_ERROR);
-    }
-    out = args[0];
-    return frame_.coerce_operand(out, payload_event_type(id), FVM_AVM2_NO_CLASS);
-}
-
-
-/* [GC:] EN/RU: See events.hpp. / См. events.hpp. */
 FVM_Result EventOperation::call(FVM_Object &receiver, const FVM_Value &name, size_t count,
                                 const FVM_Value *args, FVM_Value &out)
 {
@@ -423,7 +428,7 @@ FVM_Result EventOperation::call(FVM_Object &receiver, const FVM_Value &name, siz
     }
     if (method == Format)
     {
-        return format_payload_event(receiver, out);
+        return format(receiver, out);
     }
     if (method == Redraw)
     {

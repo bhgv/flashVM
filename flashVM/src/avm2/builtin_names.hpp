@@ -28,7 +28,11 @@ enum PackageFlag
     FiltersPackage = 2048U, /* flash.filters. */
     SystemPackage = 4096U, /* flash.system. */
     UiPackage = 8192U, /* flash.ui. */
-    XmlPackage = 16384U /* flash.xml. */
+    XmlPackage = 16384U, /* flash.xml. */
+    AccessibilityPackage = 32768U, /* flash.accessibility. */
+    MediaPackage = 65536U, /* flash.media. */
+    PrintingPackage = 131072U, /* flash.printing. */
+    DispatcherInterface = 262144U /* flash.events:IEventDispatcher. */
 };
 
 

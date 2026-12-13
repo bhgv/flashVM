@@ -155,6 +155,7 @@ enum GlobalNative
     NativeTextFormatDisplay, /* flash.text.TextFormatDisplay. */
     NativeKeyLocation, /* flash.ui.KeyLocation. */
     NativeXMLNodeType, /* flash.xml.XMLNodeType. */
+    NativePrintJobOrientation, /* flash.printing.PrintJobOrientation. */
     NativeTextEvent, /* flash.events.TextEvent. */
     NativeErrorEvent, /* flash.events.ErrorEvent. */
     NativeSecurityErrorEvent, /* flash.events.SecurityErrorEvent. */
@@ -162,7 +163,38 @@ enum GlobalNative
     NativeActivityEvent, /* flash.events.ActivityEvent. */
     NativeFullScreenEvent, /* flash.events.FullScreenEvent. */
     NativeHTTPStatusEvent, /* flash.events.HTTPStatusEvent. */
-    NativeStatusEvent /* flash.events.StatusEvent. */
+    NativeStatusEvent, /* flash.events.StatusEvent. */
+    NativeAsyncErrorEvent, /* flash.events.AsyncErrorEvent. */
+    NativeContextMenuEvent, /* flash.events.ContextMenuEvent. */
+    NativeIMEEvent, /* flash.events.IMEEvent. */
+    NativeNetFilterEvent, /* flash.events.NetFilterEvent. */
+    NativeNetStatusEvent, /* flash.events.NetStatusEvent. */
+    NativeSyncEvent, /* flash.events.SyncEvent. */
+    NativeAccessibilityProperties, /* flash.accessibility.AccessibilityProperties. */
+    NativeID3Info, /* flash.media.ID3Info. */
+    NativeSoundLoaderContext, /* flash.media.SoundLoaderContext. */
+    NativeSoundTransform, /* flash.media.SoundTransform. */
+    NativeURLRequestHeader, /* flash.net.URLRequestHeader. */
+    NativeFileFilter, /* flash.net.FileFilter. */
+    NativePrintJobOptions, /* flash.printing.PrintJobOptions. */
+    NativeTextLineMetrics, /* flash.text.TextLineMetrics. */
+    NativeCSMSettings, /* flash.text.CSMSettings. */
+    NativeTextExtent, /* flash.text.TextExtent. */
+    NativeTextRun, /* flash.text.TextRun. */
+    NativeContextMenuBuiltInItems, /* flash.ui.ContextMenuBuiltInItems. */
+    NativeXMLTag, /* flash.xml.XMLTag. */
+    NativeContextMenuItem, /* flash.ui.ContextMenuItem. */
+    NativeURLVariables, /* flash.net.URLVariables. */
+    NativeIEventDispatcher, /* flash.events.IEventDispatcher. */
+    NativeDecodeURI, /* AS3 decodeURI utility. */
+    NativeDecodeURIComponent, /* AS3 decodeURIComponent utility. */
+    NativeEncodeURI, /* AS3 encodeURI utility. */
+    NativeEncodeURIComponent, /* AS3 encodeURIComponent utility. */
+    NativeEscape, /* AS3 escape utility. */
+    NativeUnescape, /* AS3 unescape utility. */
+    NativeEscapeMultiByte, /* AS3 escapeMultiByte utility. */
+    NativeUnescapeMultiByte, /* AS3 unescapeMultiByte utility. */
+    NativeIsXMLName /* AS3 isXMLName utility. */
 };
 
 
@@ -200,6 +232,7 @@ struct Name
     bool qualified;      /* Named QName rather than namespace-set Multiname. */
     bool public_member;  /* The lookup includes the empty public namespace. */
     bool byte_array_member; /* The name includes a native binary I/O interface namespace. */
+    bool dispatcher_member; /* The name includes the exact IEventDispatcher namespace. */
     bool as3_member;     /* The name includes the AS3 builtin namespace. */
     bool late_member;    /* Supported MultinameL lookup with its key on the operand stack. */
     bool builtin_type;   /* The name denotes a recognized scalar type. */

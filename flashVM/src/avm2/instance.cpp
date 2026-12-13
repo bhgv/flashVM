@@ -128,7 +128,7 @@ static bool native_prototype(const FVM_AVM2Movie &movie, const FVM_Value &value,
         type = extension_class_type(id);
     }
     return type != AnyType && type != DataInputType && type != DataOutputType && type != BitmapDrawableType &&
-        type != IntType && type != UIntType && matches_type(movie, value, type, FVM_AVM2_NO_CLASS);
+        type != EventDispatcherInterfaceType && type != IntType && type != UIntType && matches_type(movie, value, type, FVM_AVM2_NO_CLASS);
 }
 
 

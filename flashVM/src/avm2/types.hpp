@@ -107,7 +107,29 @@ enum Type
     ActivityEventType, /* Native ActivityEvent or null. */
     FullScreenEventType, /* Native FullScreenEvent or null. */
     HTTPStatusEventType, /* Native HTTPStatusEvent or null. */
-    StatusEventType /* Native StatusEvent or null. */
+    StatusEventType, /* Native StatusEvent or null. */
+    AsyncErrorEventType, /* Native AsyncErrorEvent or null. */
+    ContextMenuEventType, /* Native ContextMenuEvent or null. */
+    IMEEventType, /* Native IMEEvent or null. */
+    NetFilterEventType, /* Native NetFilterEvent or null. */
+    NetStatusEventType, /* Native NetStatusEvent or null. */
+    SyncEventType, /* Native SyncEvent or null. */
+    AccessibilityPropertiesType, /* Native AccessibilityProperties or null. */
+    ID3InfoType, /* Native ID3Info or null. */
+    SoundLoaderContextType, /* Native SoundLoaderContext or null. */
+    SoundTransformType, /* Native SoundTransform or null. */
+    URLRequestHeaderType, /* Native URLRequestHeader or null. */
+    FileFilterType, /* Native FileFilter or null. */
+    PrintJobOptionsType, /* Native PrintJobOptions or null. */
+    TextLineMetricsType, /* Native TextLineMetrics or null. */
+    CSMSettingsType, /* Native CSMSettings or null. */
+    TextExtentType, /* Native TextExtent or null. */
+    TextRunType, /* Native TextRun or null. */
+    ContextMenuBuiltInItemsType, /* Native ContextMenuBuiltInItems or null. */
+    XMLTagType, /* Native XMLTag or null. */
+    ContextMenuItemType, /* Native ContextMenuItem or null. */
+    URLVariablesType, /* Native URLVariables or null. */
+    EventDispatcherInterfaceType /* Native IEventDispatcher reference or null. */
 };
 
 

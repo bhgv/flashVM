@@ -4,6 +4,8 @@
  */
 #include "payload_events.hpp"
 #include "abc_ids.h"
+#include "activation.hpp"
+#include "events.hpp"
 #include "host_bindings.hpp"
 #include "input_event_fields.hpp"
 #include "../core/value_vector_root_scope.hpp"
@@ -21,7 +23,14 @@ enum PayloadSlot
     FullScreenState,  /* Independent FullScreenEvent field in Player 9. */
     HttpStatus,       /* Signed HTTP status code. */
     StatusCode,       /* StatusEvent.code. */
-    StatusLevel       /* StatusEvent.level. */
+    StatusLevel,      /* StatusEvent.level. */
+    AsyncError,       /* Retained Error passed to AsyncErrorEvent. */
+    MenuTarget,       /* Retained pointer target for ContextMenuEvent. */
+    MenuOwner,        /* Retained object owning the context menu. */
+    NetHeader,        /* Retained NetFilterEvent header. */
+    NetData,          /* Retained NetFilterEvent data. */
+    NetInfo,          /* Retained NetStatusEvent info value. */
+    SyncChanges       /* Retained SyncEvent change list. */
 };
 
 struct Field
@@ -39,6 +48,13 @@ const Field FullScreen = {"fullScreen", FullScreenState, BooleanType, false};
 const Field Status = {"status", HttpStatus, IntType, false};
 const Field Code = {"code", StatusCode, StringType, true};
 const Field Level = {"level", StatusLevel, StringType, true};
+const Field Error = {"error", AsyncError, ErrorType, true};
+const Field MouseTarget = {"mouseTarget", MenuTarget, InteractiveObjectType, true};
+const Field ContextMenuOwner = {"contextMenuOwner", MenuOwner, InteractiveObjectType, true};
+const Field Header = {"header", NetHeader, ByteArrayType, true};
+const Field NetPayload = {"data", NetData, ByteArrayType, true};
+const Field Info = {"info", NetInfo, ObjectType, true};
+const Field ChangeList = {"changeList", SyncChanges, ArrayType, true};
 
 struct PayloadClass
 {
@@ -59,6 +75,12 @@ const PayloadClass Classes[] = {
     {NativeFullScreenEvent, NativeActivityEvent, FullScreenEventType, "flash.events::FullScreenEvent", &FullScreen, 0},
     {NativeHTTPStatusEvent, NativeEvent, HTTPStatusEventType, "flash.events::HTTPStatusEvent", &Status, 0},
     {NativeStatusEvent, NativeEvent, StatusEventType, "flash.events::StatusEvent", &Code, &Level},
+    {NativeAsyncErrorEvent, NativeErrorEvent, AsyncErrorEventType, "flash.events::AsyncErrorEvent", &Text, &Error},
+    {NativeContextMenuEvent, NativeEvent, ContextMenuEventType, "flash.events::ContextMenuEvent", &MouseTarget, &ContextMenuOwner},
+    {NativeIMEEvent, NativeTextEvent, IMEEventType, "flash.events::IMEEvent", &Text, 0},
+    {NativeNetFilterEvent, NativeEvent, NetFilterEventType, "flash.events::NetFilterEvent", &Header, &NetPayload},
+    {NativeNetStatusEvent, NativeEvent, NetStatusEventType, "flash.events::NetStatusEvent", &Info, 0},
+    {NativeSyncEvent, NativeEvent, SyncEventType, "flash.events::SyncEvent", &ChangeList, 0},
     {NativeIOErrorEvent, NativeErrorEvent, IOErrorEventType, "flash.events::IOErrorEvent", &Text, 0}
 };
 
@@ -80,6 +102,12 @@ const EventConstant Constants[] = {
     {NativeFullScreenEvent, "FULL_SCREEN", "fullScreen"},
     {NativeHTTPStatusEvent, "HTTP_STATUS", "httpStatus"},
     {NativeStatusEvent, "STATUS", "status"},
+    {NativeAsyncErrorEvent, "ASYNC_ERROR", "asyncError"},
+    {NativeContextMenuEvent, "MENU_ITEM_SELECT", "menuItemSelect"},
+    {NativeContextMenuEvent, "MENU_SELECT", "menuSelect"},
+    {NativeIMEEvent, "IME_COMPOSITION", "imeComposition"},
+    {NativeNetStatusEvent, "NET_STATUS", "netStatus"},
+    {NativeSyncEvent, "SYNC", "sync"},
     {NativeIOErrorEvent, "IO_ERROR", "ioError"},
     {NativeIOErrorEvent, "NETWORK_ERROR", "networkError"},
     {NativeIOErrorEvent, "DISK_ERROR", "diskError"},
@@ -95,7 +123,7 @@ const PayloadClass *payload_class(GlobalNative id)
     {
         return &Classes[sizeof(Classes) / sizeof(*Classes) - 1];
     }
-    return id >= NativeTextEvent && id <= NativeStatusEvent ? &Classes[id - NativeTextEvent] : 0;
+    return id >= NativeTextEvent && id <= NativeSyncEvent ? &Classes[id - NativeTextEvent] : 0;
 }
 
 
@@ -173,27 +201,18 @@ void append(fvm_detail::vector<char> &buffer, const char *bytes, size_t count)
 }
 
 
-/* [GC:] EN: Append one field with the same string quoting as Event.formatToString.
- * RU: Добавить поле с теми же кавычками для строк, что и у Event.formatToString. */
-FVM_Result append_field(FVM_Context *context, fvm_detail::vector<char> &buffer, const char *name, FVM_Value value)
+/* EN: Append an already converted field with Player 9 string quoting.
+ * RU: Дописать преобразованное поле с кавычками строк по правилам Player 9. */
+void append_field(fvm_detail::vector<char> &buffer, const char *name, const FVM_Value &value, bool quoted)
 {
-    fvm_detail::vector<FVM_Value> values(1);
-    FVM_ValueVectorRootScope root(context, values);
-    values[0] = value;
-    const bool quoted = value.type == FVM_VALUE_STRING;
-    const FVM_Result result = coerce(context, values[0], StringType, true);
-    if (result == FVM_OK)
+    append(buffer, " ", 1);
+    append(buffer, name, std::strlen(name));
+    append(buffer, quoted ? "=\"" : "=", quoted ? 2 : 1);
+    append(buffer, value.string, fvm_value_string_size(&value));
+    if (quoted)
     {
-        append(buffer, " ", 1);
-        append(buffer, name, std::strlen(name));
-        append(buffer, quoted ? "=\"" : "=", quoted ? 2 : 1);
-        append(buffer, values[0].string, fvm_value_string_size(&values[0]));
-        if (quoted)
-        {
-            append(buffer, "\"", 1);
-        }
+        append(buffer, "\"", 1);
     }
-    return result;
 }
 }
 
@@ -332,40 +351,43 @@ FVM_Result write_payload_event(FVM_Object &event, const FVM_Value &name, const F
 }
 
 
-/* EN/RU: See payload_events.hpp. / См. payload_events.hpp. */
-FVM_Result format_payload_event(FVM_Object &event, FVM_Value &out)
+/* [GC:] EN/RU: See events.hpp. / См. events.hpp. */
+FVM_Result EventOperation::format(FVM_Object &event, FVM_Value &out)
 {
     const PayloadClass *entry = payload_class(payload_event_id(event));
     FVM_Context *context = event.owner;
-    const char *local = std::strchr(entry->qualified, ':') + 2;
+    /* EN: The original Player 9 implementation uses this historical display name.
+     * RU: Реализация Player 9 использует это историческое имя при форматировании. */
+    const char *local = entry->id == NativeNetFilterEvent ? "NetTransformEvent" : std::strchr(entry->qualified, ':') + 2;
     fvm_detail::vector<char> buffer;
     append(buffer, "[", 1);
     append(buffer, local, std::strlen(local));
-    FVM_Value bubbles, cancelable;
     const unsigned int flags = event_flags(event);
-    fvm_value_boolean(&bubbles, flags & FVM_AVM2_EVENT_BUBBLES);
-    fvm_value_boolean(&cancelable, flags & FVM_AVM2_EVENT_CANCELABLE);
-    const FVM_Value base[] = {load_slot(&event, EventName), bubbles, cancelable, load_slot(&event, EventPhase)};
-    const char *const names[] = {"type", "bubbles", "cancelable", "eventPhase"};
-    FVM_Result result = FVM_OK;
-    for (size_t i = 0; result == FVM_OK && i < sizeof(base) / sizeof(*base); ++i)
+    fvm_detail::vector<FVM_Value> values(entry->second ? 6 : 5);
+    FVM_ValueVectorRootScope roots(context, values);
+    values[0] = load_slot(&event, EventName);
+    fvm_value_boolean(&values[1], flags & FVM_AVM2_EVENT_BUBBLES);
+    fvm_value_boolean(&values[2], flags & FVM_AVM2_EVENT_CANCELABLE);
+    values[3] = load_slot(&event, EventPhase);
+    values[4] = field_value(event, *entry->first);
+    if (entry->second)
     {
-        result = append_field(context, buffer, names[i], base[i]);
+        values[5] = field_value(event, *entry->second);
     }
-    if (result == FVM_OK)
+    const char *const names[] = {"type", "bubbles", "cancelable", "eventPhase",
+        entry->first->name, entry->second ? entry->second->name : 0};
+    for (size_t i = 0; i < values.size(); ++i)
     {
-        result = append_field(context, buffer, entry->first->name, field_value(event, *entry->first));
-    }
-    if (result == FVM_OK && entry->second)
-    {
-        result = append_field(context, buffer, entry->second->name, field_value(event, *entry->second));
-    }
-    if (result != FVM_OK)
-    {
-        return result;
+        const bool quoted = values[i].type == FVM_VALUE_STRING;
+        const FVM_Result result = frame_.coerce_operand(values[i], StringType, FVM_AVM2_NO_CLASS, true);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        append_field(buffer, names[i], values[i], quoted);
     }
     append(buffer, "]", 1);
-    result = fvm_value_string_bytes(&out, buffer.begin(), buffer.size());
+    const FVM_Result result = fvm_value_string_bytes(&out, buffer.begin(), buffer.size());
     return fvm_native_result(context, result, &out);
 }
 }

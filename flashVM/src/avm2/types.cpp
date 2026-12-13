@@ -106,6 +106,28 @@ void default_value(Type type, FVM_Value &out)
     case FullScreenEventType:
     case HTTPStatusEventType:
     case StatusEventType:
+    case AsyncErrorEventType:
+    case ContextMenuEventType:
+    case IMEEventType:
+    case NetFilterEventType:
+    case NetStatusEventType:
+    case SyncEventType:
+    case AccessibilityPropertiesType:
+    case ID3InfoType:
+    case SoundLoaderContextType:
+    case SoundTransformType:
+    case URLRequestHeaderType:
+    case FileFilterType:
+    case PrintJobOptionsType:
+    case TextLineMetricsType:
+    case CSMSettingsType:
+    case TextExtentType:
+    case TextRunType:
+    case ContextMenuBuiltInItemsType:
+    case XMLTagType:
+    case ContextMenuItemType:
+    case URLVariablesType:
+    case EventDispatcherInterfaceType:
     case IOErrorEventType:
     case ProgressEventType:
     case ClassInstanceType:
@@ -190,6 +212,28 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
     case FullScreenEventType:
     case HTTPStatusEventType:
     case StatusEventType:
+    case AsyncErrorEventType:
+    case ContextMenuEventType:
+    case IMEEventType:
+    case NetFilterEventType:
+    case NetStatusEventType:
+    case SyncEventType:
+    case AccessibilityPropertiesType:
+    case ID3InfoType:
+    case SoundLoaderContextType:
+    case SoundTransformType:
+    case URLRequestHeaderType:
+    case FileFilterType:
+    case PrintJobOptionsType:
+    case TextLineMetricsType:
+    case CSMSettingsType:
+    case TextExtentType:
+    case TextRunType:
+    case ContextMenuBuiltInItemsType:
+    case XMLTagType:
+    case ContextMenuItemType:
+    case URLVariablesType:
+    case EventDispatcherInterfaceType:
     case IOErrorEventType:
     case ProgressEventType:
     case SceneType:
@@ -299,6 +343,28 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
     case FullScreenEventType:
     case HTTPStatusEventType:
     case StatusEventType:
+    case AsyncErrorEventType:
+    case ContextMenuEventType:
+    case IMEEventType:
+    case NetFilterEventType:
+    case NetStatusEventType:
+    case SyncEventType:
+    case AccessibilityPropertiesType:
+    case ID3InfoType:
+    case SoundLoaderContextType:
+    case SoundTransformType:
+    case URLRequestHeaderType:
+    case FileFilterType:
+    case PrintJobOptionsType:
+    case TextLineMetricsType:
+    case CSMSettingsType:
+    case TextExtentType:
+    case TextRunType:
+    case ContextMenuBuiltInItemsType:
+    case XMLTagType:
+    case ContextMenuItemType:
+    case URLVariablesType:
+    case EventDispatcherInterfaceType:
     case IOErrorEventType:
     case ProgressEventType:
     case SceneType:

@@ -2,6 +2,8 @@
  * [GC:] EN: Expose authored class names, inheritance and visible definitions to AS3.
  * RU: Предоставить AS3 имена авторских классов, наследование и видимые определения.
  */
+#include "global_functions.hpp"
+#include "slot_records.hpp"
 #include "payload_events.hpp"
 #include "display_options.hpp"
 #include "reflection.hpp"
@@ -66,6 +68,8 @@ const NativeName Names[] = {
     {NativeBitmap, "flash.display::Bitmap", NativeDisplayObject},
     {NativeShape, "flash.display::Shape", NativeDisplayObject},
     {NativeEventDispatcher, "flash.events::EventDispatcher", NativeObject},
+    {NativeIEventDispatcher, "flash.events::IEventDispatcher", NoNative},
+    {NativeURLVariables, "flash.net::URLVariables", NativeObject},
     {NativeEventPhase, "flash.events::EventPhase", NativeObject},
     {NativeDisplayObject, "flash.display::DisplayObject", NativeEventDispatcher},
     {NativeInteractiveObject, "flash.display::InteractiveObject", NativeDisplayObject},
@@ -172,6 +176,11 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
                 return event;
             }
         }
+        const GlobalNative record = record_value_id(context, value);
+        if (record != NoNative)
+        {
+            return record;
+        }
         const GlobalNative filter = filter_value_id(context, value);
         if (filter != NoNative)
         {
@@ -186,7 +195,7 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
             NativeSimpleButton, NativeFont,
             NativeTextFormat, NativeByteArray, NativePoint, NativeRectangle, NativeMatrix, NativeKeyboardEvent,
             NativeMouseEvent, NativeFocusEvent, NativeTimerEvent, NativeTimer, NativeEvent, NativeEventDispatcher,
-            NativeColorTransform, NativeTransform};
+            NativeColorTransform, NativeTransform, NativeURLVariables};
         for (size_t i = 0; i < sizeof(ids) / sizeof(*ids); ++i)
         {
             if (loader_instance(context, core_class_type(ids[i]), value))
@@ -214,6 +223,11 @@ FVM_Result native_name(GlobalNative id, bool super, FVM_Value &out)
     if (const char *name = payload_event_name(id))
     {
         return super ? native_name(payload_event_parent(id), false, out) : fvm_value_string(&out, name);
+    }
+    if (const char *name = record_class_name(id))
+    {
+        return super && id == NativeContextMenuItem ? native_name(NativeEventDispatcher, false, out) :
+            fvm_value_string(&out, super ? "Object" : name);
     }
     if (const char *name = option_class_name(id))
     {
@@ -385,7 +399,9 @@ FVM_Result ReflectionOperation::call(GlobalNative id, size_t count, const FVM_Va
     Name name = Name();
     name.public_member = fvm_value_string_size(&package) == 0;
     builtins(local, package_flags(FVM_ABC_PACKAGE_NS, package), name);
-    if (name.native != NoNative && (name.builtin_type || builtin_class_defined(name.native)))
+    if (name.native != NoNative && (name.builtin_type || builtin_class_defined(name.native) ||
+        global_function(name.native) || name.native == NativeInfinity || name.native == NativeNaN ||
+        name.native == NativeUndefined))
     {
         return script.read_class(name.native, out);
     }

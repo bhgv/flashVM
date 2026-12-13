@@ -43,6 +43,7 @@ const OptionClass Classes[] = {
     {TextPackage, "flash.text::TextFormatDisplay"},
     {UiPackage, "flash.ui::KeyLocation"},
     {XmlPackage, "flash.xml::XMLNodeType"},
+    {PrintingPackage, "flash.printing::PrintJobOrientation"},
 }; /* GlobalNative order, starting at NativeActionScriptVersion. */
 
 
@@ -159,6 +160,8 @@ const OptionConstant Constants[] = {
     {NativeXMLNodeType, "COMMENT_NODE", 0, 8},
     {NativeXMLNodeType, "DOCUMENT_TYPE_NODE", 0, 10},
     {NativeXMLNodeType, "XML_DECLARATION", 0, 13},
+    {NativePrintJobOrientation, "LANDSCAPE", "landscape", 0},
+    {NativePrintJobOrientation, "PORTRAIT", "portrait", 0},
 }; /* Flash Player 9 members, including the 9.0.28 full-screen constant. */
 }
 
@@ -166,7 +169,7 @@ const OptionConstant Constants[] = {
 /* EN/RU: See display_options.hpp. / См. display_options.hpp. */
 GlobalNative option_class_id(const FVM_Value &name, unsigned int packages)
 {
-    if (!(packages & (DisplayPackage | NetPackage | SystemPackage | TextPackage | UiPackage | XmlPackage)))
+    if (!(packages & (DisplayPackage | NetPackage | SystemPackage | TextPackage | UiPackage | XmlPackage | PrintingPackage)))
     {
         return NoNative;
     }
@@ -185,7 +188,7 @@ GlobalNative option_class_id(const FVM_Value &name, unsigned int packages)
 /* EN/RU: See display_options.hpp. / См. display_options.hpp. */
 const char *option_class_name(GlobalNative id)
 {
-    return id >= NativeActionScriptVersion && id <= NativeXMLNodeType ?
+    return id >= NativeActionScriptVersion && id <= NativePrintJobOrientation ?
         Classes[id - NativeActionScriptVersion].qualified : 0;
 }
 

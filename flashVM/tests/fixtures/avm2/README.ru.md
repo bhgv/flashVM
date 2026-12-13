@@ -447,6 +447,11 @@ for optimize in false true; do
 done
 ```
 
+Player9Library-*.swf проверяет записи, типизированные события, IEventDispatcher,
+URLVariables, URI-кодеки и функции, полученные через рефлексию.
+Повторите ту же команду с Player9Library и
+[ожидаемой трассой](demo/player9-library.txt).
+
 ## Сборка тестов таймлайна
 
 Тот же `build-graphics.sh` собирает `Timeline-true.swf` и `Timeline-false.swf`

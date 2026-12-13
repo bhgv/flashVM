@@ -2,6 +2,7 @@
  * EN: Execute verified script and instance member accesses and calls.
  * RU: Исполнять проверенный доступ к членам скрипта и экземпляра и их вызовы.
  */
+#include "events.hpp"
 #include "activation.hpp"
 #include "bitmap.hpp"
 #include "stage.hpp"
@@ -153,7 +154,8 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
             return own;
         }
     }
-    const FVM_Result builtin = read_display_member(script_, receiver, binding.member, !super, out);
+    const FVM_Value builtin_key = super ? binding.member : event_property_key(script_.movie, receiver, binding);
+    const FVM_Result builtin = read_display_member(script_, receiver, builtin_key, !super, out);
     if (builtin != FVM_NOT_FOUND)
     {
         return builtin;

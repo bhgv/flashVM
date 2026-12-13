@@ -3,6 +3,7 @@
  * RU: Преобразовывать объекты AVM2 через публичные методы активного стека вызовов.
  */
 #include "activation.hpp"
+#include "url_variables.hpp"
 #include "xml_value.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
@@ -92,6 +93,10 @@ FVM_Result Activation::primitive_member(const FVM_Value &receiver, const Instanc
     {
         status = read_dynamic(target.storage, name, callable);
     }
+    else if (url_variables(script_.context, receiver) && core_name(name, "toString"))
+    {
+        status = read_core_property(receiver, name, callable);
+    }
     else if (receiver.object->resource_kind == FVM_RESOURCE_ARRAY || receiver.object->resource_kind == FVM_RESOURCE_OBJECT)
     {
         status = read_dynamic(receiver.object, name, callable);
@@ -177,6 +182,20 @@ FVM_Result Activation::coerce_operand(FVM_Value &operand, Type type, size_t klas
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::cast_native_reference(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    if (count != 1)
+    {
+        return raise_error(script_.context, NativeArgumentError, "Class cast expects one value", FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    out = args[0];
+    const FVM_Result result = coerce_operand(out, core_class_type(id), FVM_AVM2_NO_CLASS);
+    return result == FVM_ERROR ?
+        raise_error(script_.context, NativeTypeError, "Incompatible value for native class", FVM_AVM2_COERCION_ERROR) : result;
+}
+
+
+/* [GC:] EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::scalar_class_call(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
 {
     const Type type = core_class_type(id);

@@ -442,6 +442,10 @@ for optimize in false true; do
 done
 ```
 
+Player9Library-*.swf checks records, typed events, IEventDispatcher,
+URLVariables, URI codecs and reflected functions. Repeat the same
+command with Player9Library and its [expected trace](demo/player9-library.txt).
+
 ## Building the timeline tests
 
 The same `build-graphics.sh` compiles two Flex optimization settings into

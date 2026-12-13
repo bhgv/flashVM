@@ -12,6 +12,12 @@ class FVM_ExecutionWorkScope; /* Shared budget for delivery. */
 namespace fvm_avm2
 {
 class Activation; /* Uses standard AS3 argument coercion. */
+struct Property;  /* Resolved ABC property binding. */
+
+
+/* EN: Read a public dispatcher key or authenticate the native interface alias.
+ * RU: Прочитать открытое имя диспетчера либо проверить нативный псевдоним интерфейса. */
+FVM_Value event_property_key(const FVM_AVM2Movie &movie, const FVM_Value &receiver, const Property &binding);
 
 
 /* EN: Match an event or dispatcher method and return its formal arity.
@@ -35,6 +41,10 @@ class EventOperation
 {
     Activation &frame_; /* Live invocation, owner and work budget. */
 
+    /* [GC:] EN: Format the rooted event using normal coercion for its payload objects.
+     * RU: Сформировать строку удерживаемого события штатным приведением объектов данных. */
+    FVM_Result format(FVM_Object &event, FVM_Value &out);
+
   public:
 
 
@@ -47,11 +57,6 @@ class EventOperation
     /* [GC:] EN: Construct a base Event or an owner-local EventDispatcher.
      * RU: Создать базовый Event или EventDispatcher у владельца. */
     FVM_Result construct(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
-
-
-    /* [GC:] EN: Coerce an explicit payload-event class call to the requested native type.
-     * RU: Преобразовать явный вызов класса события к заданному нативному типу. */
-    FVM_Result cast_payload(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
     /* [GC:] EN: Register, query or dispatch a rooted event or change its dispatch flags.

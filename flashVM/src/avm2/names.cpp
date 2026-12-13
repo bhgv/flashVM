@@ -217,6 +217,7 @@ FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool 
         name.public_member = (packages & PublicPackage) != 0;
         name.as3_member = (packages & AS3Package) != 0;
         name.byte_array_member = (packages & ByteArrayInterface) != 0;
+        name.dispatcher_member = (packages & DispatcherInterface) != 0;
         name.xml_attribute = raw.kind == FVM_ABC_QNAME_A || raw.kind == FVM_ABC_MULTINAME_A;
         name.xml_wildcard = !name.text;
         if (name.xml_attribute)

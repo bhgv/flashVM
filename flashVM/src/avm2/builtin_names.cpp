@@ -2,6 +2,7 @@
  * EN: Resolve exact builtin class names from ABC namespaces.
  * RU: Разрешать точные имена встроенных классов из пространств ABC.
  */
+#include "uri_utilities.hpp"
 #include "display_options.hpp"
 #include "builtin_names.hpp"
 #include "abc_ids.h"
@@ -44,6 +45,11 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
          matches(uri, "flash.utils:IDataOutput", sizeof("flash.utils:IDataOutput") - 1)))
     {
         return ByteArrayInterface;
+    }
+    if (kind == FVM_ABC_NAMESPACE &&
+        matches(uri, "flash.events:IEventDispatcher", sizeof("flash.events:IEventDispatcher") - 1))
+    {
+        return DispatcherInterface;
     }
     if (kind == FVM_ABC_PACKAGE_NS)
     {
@@ -94,6 +100,18 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
         if (matches(uri, "flash.xml", sizeof("flash.xml") - 1))
         {
             return XmlPackage;
+        }
+        if (matches(uri, "flash.accessibility", sizeof("flash.accessibility") - 1))
+        {
+            return AccessibilityPackage;
+        }
+        if (matches(uri, "flash.media", sizeof("flash.media") - 1))
+        {
+            return MediaPackage;
+        }
+        if (matches(uri, "flash.printing", sizeof("flash.printing") - 1))
+        {
+            return PrintingPackage;
         }
     }
     return 0;
@@ -243,6 +261,28 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {EventsPackage, "FullScreenEvent", NativeFullScreenEvent, FullScreenEventType},
         {EventsPackage, "HTTPStatusEvent", NativeHTTPStatusEvent, HTTPStatusEventType},
         {EventsPackage, "StatusEvent", NativeStatusEvent, StatusEventType},
+        {EventsPackage, "AsyncErrorEvent", NativeAsyncErrorEvent, AsyncErrorEventType},
+        {EventsPackage, "ContextMenuEvent", NativeContextMenuEvent, ContextMenuEventType},
+        {EventsPackage, "IMEEvent", NativeIMEEvent, IMEEventType},
+        {EventsPackage, "NetFilterEvent", NativeNetFilterEvent, NetFilterEventType},
+        {EventsPackage, "NetStatusEvent", NativeNetStatusEvent, NetStatusEventType},
+        {EventsPackage, "SyncEvent", NativeSyncEvent, SyncEventType},
+        {AccessibilityPackage, "AccessibilityProperties", NativeAccessibilityProperties, AccessibilityPropertiesType},
+        {MediaPackage, "ID3Info", NativeID3Info, ID3InfoType},
+        {MediaPackage, "SoundLoaderContext", NativeSoundLoaderContext, SoundLoaderContextType},
+        {MediaPackage, "SoundTransform", NativeSoundTransform, SoundTransformType},
+        {NetPackage, "URLRequestHeader", NativeURLRequestHeader, URLRequestHeaderType},
+        {NetPackage, "FileFilter", NativeFileFilter, FileFilterType},
+        {PrintingPackage, "PrintJobOptions", NativePrintJobOptions, PrintJobOptionsType},
+        {TextPackage, "TextLineMetrics", NativeTextLineMetrics, TextLineMetricsType},
+        {TextPackage, "CSMSettings", NativeCSMSettings, CSMSettingsType},
+        {TextPackage, "TextExtent", NativeTextExtent, TextExtentType},
+        {TextPackage, "TextRun", NativeTextRun, TextRunType},
+        {UiPackage, "ContextMenuBuiltInItems", NativeContextMenuBuiltInItems, ContextMenuBuiltInItemsType},
+        {UiPackage, "ContextMenuItem", NativeContextMenuItem, ContextMenuItemType},
+        {NetPackage, "URLVariables", NativeURLVariables, URLVariablesType},
+        {EventsPackage, "IEventDispatcher", NativeIEventDispatcher, EventDispatcherInterfaceType},
+        {XmlPackage, "XMLTag", NativeXMLTag, XMLTagType},
         {EventsPackage, "IOErrorEvent", NativeIOErrorEvent, IOErrorEventType},
         {EventsPackage, "ProgressEvent", NativeProgressEvent, ProgressEventType},
         {EventsPackage, "MouseEvent", NativeMouseEvent, MouseEventType},
@@ -265,6 +305,12 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
     if (option != NoNative)
     {
         out.native = option;
+        return;
+    }
+    const GlobalNative uri = uri_utility(text, packages);
+    if (uri != NoNative)
+    {
+        out.native = uri;
         return;
     }
     if (packages & UtilsPackage)

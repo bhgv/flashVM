@@ -2,6 +2,9 @@
  * EN: Resolve AVM2 intrinsic namespaces and read scalar constants.
  * RU: Разрешать пространства встроенных операций AVM2 и читать константы.
  */
+#include "url_variables.hpp"
+#include "global_functions.hpp"
+#include "slot_records.hpp"
 #include "payload_events.hpp"
 #include "display_options.hpp"
 #include "activation.hpp"
@@ -23,8 +26,6 @@
 #include "matrix.hpp"
 #include "display_transform.hpp"
 #include "regexp.hpp"
-#include "reflection.hpp"
-#include "global_number.hpp"
 #include "timer.hpp"
 #include "text_field.hpp"
 #include "../avm1/encoding_constants.h"
@@ -121,7 +122,8 @@ static FVM_Result read_event_phase(const FVM_Value &key, FVM_Value &out)
 bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
 {
     const GlobalNative id = builtin_class_id(context, receiver);
-    return id == NativeFont || receiver.type == FVM_VALUE_STRING || regex_pattern(context, receiver) ||
+    return id == NativeFont || record_value_id(context, receiver) != NoNative || url_variables(context, receiver) ||
+        receiver.type == FVM_VALUE_STRING || regex_pattern(context, receiver) ||
         byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||
         matrix_value(context, receiver) || graphics_owner(context, receiver) || timer_value(context, receiver) ||
         bitmap_value_type(context, receiver) != AnyType || filter_value_id(context, receiver) != NoNative ||
@@ -134,7 +136,8 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
 {
     const GlobalNative id = builtin_class_id(context, receiver);
     FVM_Value constant;
-    if ((id == NativeArray && read_array_option(key, constant) == FVM_OK) ||
+    if ((url_variables(context, receiver) && url_variables_arity(key) != FVM_AVM2_NO_METHOD) ||
+        (id == NativeArray && read_array_option(key, constant) == FVM_OK) ||
         (id == NativeEndian && read_endian(key, constant) == FVM_OK) ||
         (id == NativeObjectEncoding && read_object_encoding_constant(key, constant) == FVM_OK) ||
         (id == NativeEventPhase && read_event_phase(key, constant) == FVM_OK) ||
@@ -159,6 +162,10 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     if (loader_instance(context, FontType, receiver))
     {
         return read_font(*receiver.object, key, out);
+    }
+    if (record_value_id(context, receiver) != NoNative)
+    {
+        return read_record(context, receiver, key, out);
     }
     const GlobalNative filter = filter_value_id(context, receiver);
     if (filter != NoNative)
@@ -306,6 +313,14 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return call_native(script_.context, receiver, key, static_cast<unsigned int>(count), args, out);
     }
+    if (url_variables(script_.context, receiver) && url_variables_arity(key) != FVM_AVM2_NO_METHOD)
+    {
+        return QueryOperation(*this).call(*receiver.object, url_variables_arity(key), count, args, out);
+    }
+    if (record_clone(script_.context, receiver, key))
+    {
+        return clone_record(*receiver.object, count, out);
+    }
     if (filter_value_id(script_.context, receiver) != NoNative && core_name(key, "clone"))
     {
         return clone_filter(*receiver.object, count, out);
@@ -355,20 +370,10 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     }
     if (script_.owns(receiver))
     {
-        const GlobalNative number = number_utility(key);
-        if (number != NoNative)
+        const GlobalNative member = bound_global_function(key);
+        if (member != NoNative)
         {
-            return call_number_utility(number, count, args, out);
-        }
-        const GlobalNative utility = timer_utility(key);
-        if (utility != NoNative)
-        {
-            return TimerOperation(*this).utility(utility, count, args, out);
-        }
-        const GlobalNative reflect = reflection_utility(key);
-        if (reflect != NoNative)
-        {
-            return ReflectionOperation(*this).call(reflect, count, args, out);
+            return call_global_function(member, count, args, out);
         }
     }
     const GlobalNative id = builtin_class_id(script_.context, receiver);
@@ -427,7 +432,9 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         matrix_value(script_.context, receiver) ? matrix_arity(key) :
         timer_value(script_.context, receiver) ? timer_arity(key) :
         bitmap != AnyType ? bitmap_arity(bitmap, key) :
-        filter_value_id(script_.context, receiver) != NoNative && core_name(key, "clone") ? 0 :
+        url_variables(script_.context, receiver) ? url_variables_arity(key) :
+        record_clone(script_.context, receiver, key) ||
+            (filter_value_id(script_.context, receiver) != NoNative && core_name(key, "clone")) ? 0 :
         receiver.type == FVM_VALUE_STRING ? string_member_arity(key) :
         id == NativeMath ? math_member_arity(key) :
         id == NativeFont || loader_instance(script_.context, FontType, receiver) ? font_arity(key, id == NativeFont) :

@@ -2,14 +2,12 @@
  * [GC:] EN: Materialize authored AVM2 classes and execute their initializers.
  * RU: Создавать классы AVM2 и выполнять их инициализаторы.
  */
+#include "global_functions.hpp"
 #include "activation.hpp"
-#include "timer.hpp"
 #include "scalar_classes.hpp"
 #include "activation_slots.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
-#include "reflection.hpp"
-#include "global_number.hpp"
 #include "instance.hpp"
 #include "simple_button.hpp"
 #include "host_bindings.hpp"
@@ -48,17 +46,20 @@ bool Script::scope_receiver(const FVM_Value &receiver) const
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Script::read_class(GlobalNative id, FVM_Value &out)
 {
-    if (is_timer_utility(id))
+    if (global_function(id))
     {
-        return bind_timer_utility(*this, id, out);
-    }
-    if (is_reflection_utility(id))
-    {
-        return bind_reflection(*this, id, out);
-    }
-    if (is_number_utility(id))
-    {
-        return bind_number_utility(*this, id, out);
+        const FVM_Value cached = load_slot(movie.resource, id);
+        if (cached.type == FVM_VALUE_OBJECT)
+        {
+            out = cached;
+            return FVM_OK;
+        }
+        const FVM_Result result = bind_global_function(*this, id, out);
+        if (result == FVM_OK)
+        {
+            movie.resource->indexed[id] = out;
+        }
+        return result;
     }
     switch (id)
     {

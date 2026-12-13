@@ -2,6 +2,9 @@
  * [GC:] EN: Invoke AVM2 methods and constructors on rooted receivers within their lexical domain.
  * RU: Вызывать методы и конструкторы AVM2 на удерживаемых получателях в их лексическом домене.
  */
+#include "url_variables.hpp"
+#include "global_functions.hpp"
+#include "slot_records.hpp"
 #include "activation.hpp"
 #include "bitmap.hpp"
 #include "byte_array.hpp"
@@ -19,8 +22,6 @@
 #include "font.hpp"
 #include "loader.hpp"
 #include "regexp.hpp"
-#include "reflection.hpp"
-#include "global_number.hpp"
 #include "scene.hpp"
 #include "simple_button.hpp"
 #include "timeline_scenes.hpp"
@@ -105,6 +106,14 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
             builtin == NativeRectangle || builtin == NativeColorTransform)
         {
             return BitmapOperation(*this).construct(builtin, count, args, out);
+        }
+        if (builtin == NativeURLVariables)
+        {
+            return QueryOperation(*this).construct(count, args, out);
+        }
+        if (record_class(builtin))
+        {
+            return construct_record(script_.context, builtin, count, args, out);
         }
         if (builtin >= NativeBitmapFilter && builtin <= NativeDisplacementMapFilter)
         {
@@ -233,9 +242,10 @@ FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &re
     {
         return scalar_class_call(builtin, count, args, out);
     }
-    if (payload_event_class(builtin))
+    if (payload_event_class(builtin) || record_class(builtin) || builtin == NativeURLVariables ||
+        builtin == NativeIEventDispatcher)
     {
-        return EventOperation(*this).cast_payload(builtin, count, args, out);
+        return cast_native_reference(builtin, count, args, out);
     }
     if (is_error_type(error_type(builtin)))
     {
@@ -367,21 +377,9 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     {
         result = call_script(binding.target, receiver, ins.arguments, args, value);
     }
-    else if (native_global && binding.native == NativeTrace)
+    else if (native_global && global_function(binding.native))
     {
-        result = trace_values(ins.arguments, args);
-    }
-    else if (native_global && is_timer_utility(binding.native))
-    {
-        result = TimerOperation(*this).utility(binding.native, ins.arguments, args, value);
-    }
-    else if (native_global && is_reflection_utility(binding.native))
-    {
-        result = ReflectionOperation(*this).call(binding.native, ins.arguments, args, value);
-    }
-    else if (native_global && is_number_utility(binding.native))
-    {
-        result = call_number_utility(binding.native, ins.arguments, args, value);
+        result = call_global_function(binding.native, ins.arguments, args, value);
     }
     else if (native_global && binding.native == NativeArray)
     {
@@ -415,9 +413,10 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     {
         result = construct_error(script_.context, binding.native, ins.arguments, args, value);
     }
-    else if (native_global && payload_event_class(binding.native))
+    else if (native_global && (payload_event_class(binding.native) || record_class(binding.native) ||
+        binding.native == NativeURLVariables || binding.native == NativeIEventDispatcher))
     {
-        result = EventOperation(*this).cast_payload(binding.native, ins.arguments, args, value);
+        result = cast_native_reference(binding.native, ins.arguments, args, value);
     }
     else if (!super && ((binding.binding == SlotBinding && script_.owns_entry(binding.entry, receiver)) ||
                         activation_scope(script_.movie, receiver)))
@@ -461,9 +460,10 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
         }
         else
         {
-            if (!super && event_arity(script_.context, receiver, binding.member) != FVM_AVM2_NO_METHOD)
+            const FVM_Value event_key = event_property_key(script_.movie, receiver, binding);
+            if (!super && event_arity(script_.context, receiver, event_key) != FVM_AVM2_NO_METHOD)
             {
-                return EventOperation(*this).call(*receiver.object, binding.member, ins.arguments, args, value);
+                return EventOperation(*this).call(*receiver.object, event_key, ins.arguments, args, value);
             }
             result = call_loader(script_, receiver, binding.member, ins.arguments, args, value);
             if (result == FVM_NOT_FOUND)

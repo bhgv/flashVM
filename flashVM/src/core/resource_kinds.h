@@ -148,4 +148,6 @@
 #define FVM_RESOURCE_AVM2_XML_LIST 98 /* Ordered managed XML views. */
 #define FVM_RESOURCE_AVM2_WITH_SCOPE 99 /* Private retained dynamic scope of an ABC closure. */
 #define FVM_RESOURCE_AVM2_FONT 100 /* AS3 Font retaining an immutable SWF face. */
+#define FVM_RESOURCE_AVM2_SLOT_RECORD 101 /* Sealed native AS3 record with GC-traced slots. */
+#define FVM_RESOURCE_AVM2_URL_VARIABLES 102 /* Dynamic AS3 form-query properties. */
 #endif

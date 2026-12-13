@@ -27,6 +27,18 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2159 — Player 9 records, events and functions / Записи, события и функции Player 9
+
+Thirty-two new native definitions cover configuration records, events,
+IEventDispatcher, URLVariables and string utilities. Sixteen existing
+functions and constants become accessible through reflective lookup.
+[Acceptance](SWF9_COMPLETION.md#current-series--v02159)
+
+Тридцать два новых нативных определения покрывают записи настроек,
+события, IEventDispatcher, URLVariables и строковые функции.
+Шестнадцать уже реализованных функций и констант доступны через рефлексию.
+[Приёмка](SWF9_COMPLETION.ru.md#текущая-серия--v02159)
+
 ### v0.2158 — Player 9 definitions / Определения Player 9
 
 Twenty-seven more Player 9 definitions resolve from AS3. Thirteen option

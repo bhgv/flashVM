@@ -32,6 +32,5 @@ void reset_payload_clone(FVM_Object &event);
 FVM_Result read_payload_constant(GlobalNative id, const FVM_Value &name, FVM_Value &out);
 FVM_Result read_payload_event(FVM_Object &event, const FVM_Value &name, FVM_Value &out);
 FVM_Result write_payload_event(FVM_Object &event, const FVM_Value &name, const FVM_Value &value);
-FVM_Result format_payload_event(FVM_Object &event, FVM_Value &out);
 }
 #endif
