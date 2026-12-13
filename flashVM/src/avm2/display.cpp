@@ -5,6 +5,7 @@
 #include "host_bindings.hpp"
 #include "simple_button.hpp"
 #include "../standard/movieclip_button.hpp"
+#include "../standard/movieclip_effects.hpp"
 #include "../swf/button_constants.h"
 #include "abc_ids.h"
 #include "bitmap.hpp"
@@ -82,7 +83,7 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
 {
     return load_name(name, "parent") || load_name(name, "root") || load_name(name, "stage") ||
         load_name(name, "numChildren") || load_name(name, "loaderInfo") || load_name(name, "mask") ||
-        load_name(name, "filters") || load_name(name, "cacheAsBitmap") ||
+        load_name(name, "filters") || load_name(name, "cacheAsBitmap") || load_name(name, "blendMode") ||
         bitmap_display_property(name) || has_text_property(clip, name) ||
         load_name(name, "transform") ||
         (load_name(name, "hitArea") && (!clip || display_matches(clip, SpriteType))) ||
@@ -131,6 +132,10 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
     if (load_name(name, "filters") || load_name(name, "cacheAsBitmap"))
     {
         return fvm_object_get_bytes(context, clip, name.string, fvm_value_string_size(&name), &out);
+    }
+    if (load_name(name, "blendMode"))
+    {
+        return fvm_movieclip_read_blend(*clip, out);
     }
     if (load_name(name, "graphics"))
     {
@@ -233,6 +238,18 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
             result = fvm_movieclip_button_frame(context, clip, FVM_BUTTON_UP_FRAME);
         }
         return result == FVM_OK ? fvm_object_set(context, clip, "enabled", &enabled) : result;
+    }
+    if (load_name(name, "blendMode"))
+    {
+        FVM_Value converted = value;
+        const FVM_Result status = coerce(context, converted, StringType);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        const unsigned int mode = fvm_movieclip_blend_selector(converted);
+        return mode ? fvm_movieclip_write_blend(*clip, mode) :
+            raise_error(context, NativeArgumentError, "Invalid blendMode", FVM_AVM2_BLEND_MODE_ERROR);
     }
     const bool filters = load_name(name, "filters");
     if (filters || load_name(name, "cacheAsBitmap"))

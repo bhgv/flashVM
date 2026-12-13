@@ -2,6 +2,7 @@
  * EN: Resolve exact builtin class names from ABC namespaces.
  * RU: Разрешать точные имена встроенных классов из пространств ABC.
  */
+#include "display_options.hpp"
 #include "builtin_names.hpp"
 #include "abc_ids.h"
 #include "host_bindings.hpp"
@@ -237,6 +238,15 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
             out.native = klass.native;
             out.type = klass.type;
             out.builtin_type = klass.type != AnyType;
+            return;
+        }
+    }
+    if (packages & DisplayPackage)
+    {
+        const GlobalNative option = display_option_id(text);
+        if (option != NoNative)
+        {
+            out.native = option;
             return;
         }
     }

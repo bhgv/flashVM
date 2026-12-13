@@ -86,6 +86,9 @@ package demo
             if (event)
             {
                 trace(71);
+                this.blendMode = "multiply";
+                trace(this.blendMode);
+                this.blendMode = "normal";
             }
         }
     }

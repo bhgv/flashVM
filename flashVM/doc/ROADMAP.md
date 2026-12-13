@@ -27,6 +27,16 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2157 — Player 9 display options / Параметры сцены Player 9
+
+Ten classes provide 48 constants through static imports and reflection.
+AS3 and native IDE builds use `DisplayObject.blendMode` with the SWF renderer.
+[Acceptance](SWF9_COMPLETION.md#current-series--v02157)
+
+Десять классов предоставляют 48 констант через статический импорт и рефлексию.
+AS3 и нативные сборки IDE используют `DisplayObject.blendMode` через отрисовщик SWF.
+[Приёмка](SWF9_COMPLETION.ru.md#текущая-серия--v02157)
+
 ### v0.2156 — Embedded Font and constructor navigation / Встроенные шрифты и переходы из конструктора
 
 AS3 can inspect linked DefineFont2/3 outlines and register them for text in

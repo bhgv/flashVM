@@ -642,7 +642,7 @@ PRODUCTIONS
     (. char path[FIR_TEXT] = ""; SourceMark at; int value, receiver, values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
     AbcWord<"this"> "." AbcName<path> (. at = source_mark(); .)
     (
-        "=" Expression<&value> (. source_restore(at); source_abc_write(path, value); .)
+        "=" AbcArgument<&value,0> (. source_restore(at); source_abc_write(path, value); .)
         | (. receiver = source_abc_receiver(path); .)
           AbcArguments<values,&count,at,source_abc_argument_flags(path)>
           (. source_restore(at); source_abc_invoke(path, receiver, values, count); .)

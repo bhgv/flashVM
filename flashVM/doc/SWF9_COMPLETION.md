@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2156 |
+| Stage | Work | Completion check | v0.2157 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | Of 263 catalogue definitions, 89 resolve through `getDefinitionByName`, including `flash.text.Font`. [Definition lookup](#player-9-definition-lookup) · [Tag matrix](AVM2_SWF9_TAGS.md) |
-| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Constructor navigation runs on the initial tick. The external trace covers an empty class symbol and a named child at depth zero. [Timeline and external corpus](#timeline-benchmark-and-external-corpus) |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | `Font.registerFont` keeps outlines available after unload and collection of the library domain. Device fonts and additional media and Loader formats remain open. [Embedded Font](AVM2_TEXT_REFLECTION.md#embedded-font) |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | AS3 handles native Font types and linked subclasses, bound `hasGlyphs`, and checked registration and property writes. ApplicationDomain, networking and further opcode conformance remain open. [Font source check](../tests/fixtures/avm2/demo/FontLibraryMovie.as) |
-| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Live cells, interfaces, mixed RPC and inherited SWC cell access passed over socket pairs and TCP in both modes. Remaining extension work is in the [parity plan](AVM2_ROADMAP.md). |
-| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Coco/R emits string reads of `currentLabel` and `currentFrameLabel`. Scene list, maximized SVG Test and AS2 Debug Start checks exercise the paired desktop. [Build and Debug](#native-build-and-debug-acceptance) |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | Core playback and nine external traces pass on six Linux ABIs. The full release corpus, other OS targets and complete performance matrix remain open. [Current results](#current-series--v02156) |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 99 of 263 catalogue entries resolve through `getDefinitionByName`. Ten display option classes expose 48 constants. [Catalogue check](#player-9-definition-lookup) |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Checked authored depths, events, constructors and queued navigation. `StageAlign` and `StageScaleMode` feed the native Stage properties. [Timeline](#timeline-benchmark-and-external-corpus) |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | `DisplayObject.blendMode` uses the native renderer. The tests pass constants to `Graphics.lineStyle` and `BitmapData.copyChannel`. [Display options](AVM2_SCENES_EVENTS.md#player-9-display-constants) |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Checked class identity, computed keys and read-only errors. ApplicationDomain, networking, storage and broader ABC coverage remain open. |
+| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Checked paired live cells, interfaces, mixed RPC and inherited SWC cell access. |
+| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Coco/R emits `blendMode` reads and writes in Build and Debug. Paired IDE tests cover Scene lists, SVG Test and Debug Start. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | The Linux matrix covers six architectures. The full release corpus, other OS targets and complete performance acceptance remain open. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -42,7 +42,35 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
-## Current series · v0.2156
+## Current series · v0.2157
+
+Ten display option classes expose 48 constants. The SWF 9 fixture compares
+them with static references from the Player 9 SWC in both engines. It also
+checks `DisplayObject.blendMode`, Stage policy, Graphics strokes and
+BitmapData channel copying. [AS3 fixture](../tests/fixtures/avm2/demo/DisplayOptionsMovie.as)
+
+Build and Debug check Coco/R reads and writes of `blendMode`. Five QEMU
+ports without StyxRPC passed 14 selected tests each and both builds of the
+display options fixture. Nine external timeline traces matched on all six
+Linux architectures. The x86-64 profile with StyxRPC passed 16 paired runs.
+
+After [building the Flex fixtures](../tests/fixtures/avm2/README.md#build-graphics-tests),
+run both variants against the expected trace.
+
+```sh
+for optimize in false true; do
+  build/swf9/flashvm_tests_avm2_timeline --reference \
+    "build/swf9/fixtures/DisplayOptions-$optimize.swf" \
+    flashVM/tests/fixtures/avm2/demo/display-options.txt 1
+done
+```
+
+Three x86-64 samples of the [timeline benchmark](#timeline-benchmark-and-external-corpus)
+gave 36–43 µs CPU per tick in the interpreter and 53–60 µs in JIT.
+
+<a id="current-series--v02156"></a>
+
+### v0.2156
 
 The SWF 9 importer retains raw depth zero for AVM2 placement and removal.
 It accepts a zero-frame DefineSprite consisting of its header. A class linked
@@ -199,7 +227,7 @@ python3 flashVM/scripts/check_swf9_definitions.py \
 
 The harness builds a SWF 9, queries every definition from the SWC and then
 compares the trace in the interpreter and JIT. Each output row records one
-name's lookup result. Of the 263 names, 89 resolve and 174 report a missing
+name's lookup result. Of the 263 names, 99 resolve and 164 report a missing
 definition. Member coverage is tracked by the API tests below.
 
 ## Timeline, benchmark and external corpus

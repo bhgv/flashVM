@@ -2,6 +2,7 @@
  * [GC:] EN: Construct and read AS3 Loader, URLRequest, LoaderInfo and event values.
  * RU: Создавать и читать значения AS3 Loader, URLRequest, LoaderInfo и событий.
  */
+#include "display_options.hpp"
 #include "loader.hpp"
 #include "display_transform.hpp"
 #include "abc_ids.h"
@@ -202,7 +203,7 @@ const char *loader_event_name(LoaderEvent event)
 bool builtin_class_defined(GlobalNative id)
 {
     return id == NativeMath || id == NativeEndian || id == NativeObjectEncoding || id == NativePixelSnapping ||
-        id == NativeEventPhase ||
+        id == NativeEventPhase || display_option_name(id) ||
         text_option_class(id) || gradient_option_class(id) || filter_option_class(id) ||
         (id >= NativeEventDispatcher && id <= NativeProgressEvent) || core_class_type(id) != AnyType;
 }

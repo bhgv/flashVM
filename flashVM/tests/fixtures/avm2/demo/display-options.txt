@@ -1,0 +1,14 @@
+ActionScriptVersion|true
+BitmapDataChannel|true
+BlendMode|true
+CapsStyle|true
+JointStyle|true
+LineScaleMode|true
+StageAlign|true
+StageDisplayState|true
+StageQuality|true
+StageScaleMode|true
+stage|TL|noScale
+blend|multiply|true
+channel|true
+const|true|multiply

@@ -2,6 +2,7 @@
  * EN: Resolve AVM2 intrinsic namespaces and read scalar constants.
  * RU: Разрешать пространства встроенных операций AVM2 и читать константы.
  */
+#include "display_options.hpp"
 #include "activation.hpp"
 #include "amf3.hpp"
 #include "array_sort_flags.h"
@@ -127,6 +128,7 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
         (id == NativePixelSnapping && read_pixel_snapping(context, key, constant) == FVM_OK) ||
         (id == NativeFont && font_arity(key, true) != FVM_AVM2_NO_METHOD) ||
         (loader_instance(context, FontType, receiver) && font_property(key)) ||
+        (display_option_name(id) && read_display_constant(id, key, constant) == FVM_OK) ||
         (text_option_class(id) && text_constant(id, key, constant) == FVM_OK) ||
         (gradient_option_class(id) && read_gradient_constant(id, key, constant) == FVM_OK) ||
         (filter_option_class(id) && read_filter_constant(id, key, constant) == FVM_OK))
@@ -194,6 +196,10 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     if (filter_option_class(id))
     {
         return read_filter_constant(id, key, out);
+    }
+    if (display_option_name(id))
+    {
+        return read_display_constant(id, key, out);
     }
     if (gradient_option_class(id))
     {

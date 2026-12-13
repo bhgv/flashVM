@@ -12,6 +12,19 @@
  * RU: Добавить свойство blendMode Flash 8 в подготовленный прототип объекта сцены. */
 void fvm_movieclip_bind_blend_mode(FVM_Object *prototype);
 
+/* EN: Return the canonical name for a valid renderer selector.
+ * RU: Вернуть каноническое имя допустимого режима отрисовщика. */
+const char *fvm_movieclip_blend_name(unsigned int mode);
+
+/* EN: Resolve an exact string value to its renderer selector, or zero.
+ * RU: Найти режим отрисовщика по точному значению строки либо вернуть ноль. */
+unsigned int fvm_movieclip_blend_selector(const FVM_Value &value);
+
+/* [GC:] EN: Read or set the blend selector on the clip's owner thread.
+ * RU: Прочитать или установить режим смешивания в потоке владельца клипа. */
+FVM_Result fvm_movieclip_read_blend(FVM_Object &clip, FVM_Value &out);
+FVM_Result fvm_movieclip_write_blend(FVM_Object &clip, unsigned int mode);
+
 
 /* EN: Identify a native effect accessor for transfer. / RU: Определить обработчик эффекта при переносе. */
 unsigned long fvm_movie_effect_callback_id(FVM_NativeFunction);

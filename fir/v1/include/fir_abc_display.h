@@ -42,6 +42,7 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
     static const FirAbcMember members[] = {
         {"x", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
         {"@visible", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_BOOL},
+        {"@blendMode", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_STRING},
         {"@enabled", FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_ENABLED, 0, 0, T_BOOL},
         {"@mouseEnabled", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_BOOL},
         {"@doubleClickEnabled", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_BOOL},

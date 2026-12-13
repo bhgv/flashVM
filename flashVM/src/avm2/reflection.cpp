@@ -2,6 +2,7 @@
  * [GC:] EN: Expose authored class names, inheritance and visible definitions to AS3.
  * RU: Предоставить AS3 имена авторских классов, наследование и видимые определения.
  */
+#include "display_options.hpp"
 #include "reflection.hpp"
 #include "activation.hpp"
 #include "bound_method.hpp"
@@ -188,6 +189,10 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
  * RU: Вернуть имя id либо null для родителя корневого класса. */
 FVM_Result native_name(GlobalNative id, bool super, FVM_Value &out)
 {
+    if (const char *name = display_option_name(id))
+    {
+        return fvm_value_string(&out, super ? "Object" : name);
+    }
     for (size_t i = 0; i < sizeof(Names) / sizeof(*Names); ++i)
     {
         if (Names[i].id == id)

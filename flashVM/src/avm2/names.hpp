@@ -125,7 +125,17 @@ enum GlobalNative
     NativeFontStyle,           /* flash.text.FontStyle. */
     NativeFontType,            /* flash.text.FontType. */
     NativeEventPhase,          /* flash.events.EventPhase constants. */
-    NativeFont                 /* flash.text.Font. */
+    NativeFont,                /* flash.text.Font. */
+    NativeActionScriptVersion,  /* flash.display.ActionScriptVersion. */
+    NativeBitmapDataChannel,    /* flash.display.BitmapDataChannel. */
+    NativeBlendMode,            /* flash.display.BlendMode. */
+    NativeCapsStyle,            /* flash.display.CapsStyle. */
+    NativeJointStyle,           /* flash.display.JointStyle. */
+    NativeLineScaleMode,        /* flash.display.LineScaleMode. */
+    NativeStageAlign,           /* flash.display.StageAlign. */
+    NativeStageDisplayState,    /* flash.display.StageDisplayState. */
+    NativeStageQuality,         /* flash.display.StageQuality. */
+    NativeStageScaleMode        /* flash.display.StageScaleMode. */
 };
 
 

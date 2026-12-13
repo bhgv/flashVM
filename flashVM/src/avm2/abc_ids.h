@@ -90,6 +90,7 @@
 #define FVM_AVM2_GRAPHICS_COORDINATE_ERROR 2004 /* Graphics geometry outside engine bounds. */
 #define FVM_AVM2_DISPLAY_CHILD_BOUNDS 2006 /* Child index outside its current range. */
 #define FVM_AVM2_DISPLAY_NULL_ARGUMENT 2007 /* Required display-list operand is null. */
+#define FVM_AVM2_BLEND_MODE_ERROR 2008       /* Unrecognized DisplayObject.blendMode value. */
 #define FVM_AVM2_DISPLAY_CYCLE 2024 /* Inserting a parent into its own descendants. */
 #define FVM_AVM2_DISPLAY_NOT_CHILD 2025 /* Object is not directly owned by the container. */
 #define FVM_AVM2_DISPLAY_LOADER_MUTATION 2069 /* The Loader class owns its content list. */

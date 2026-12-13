@@ -318,6 +318,13 @@ void source_abc_write(const char *path, int value)
             reject("assignment requires a Boolean value");
         }
     }
+    else if (!failed && member && member->result == T_STRING)
+    {
+        if (table_values[value] != T_STRING)
+        {
+            reject("assignment requires a String value");
+        }
+    }
     else
     {
         source_numeric_identity(value);

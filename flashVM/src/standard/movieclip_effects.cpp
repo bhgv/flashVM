@@ -97,15 +97,8 @@ unsigned int blend_mode(const FVM_Value &value)
 {
     if (value.type == FVM_VALUE_STRING)
     {
-        const size_t size = fvm_string_size(value);
-        for (unsigned int mode = FVM_BLEND_NORMAL; mode <= FVM_BLEND_HARDLIGHT; ++mode)
-        {
-            const char *name = blend_names[mode - FVM_BLEND_NORMAL];
-            if (size == std::strlen(name) && !std::memcmp(value.string, name, size))
-            {
-                return mode;
-            }
-        }
+        const unsigned int mode = fvm_movieclip_blend_selector(value);
+        return mode ? mode : static_cast<unsigned int>(FVM_BLEND_NORMAL);
     }
     if (value.type == FVM_VALUE_NUMBER && value.number >= FVM_BLEND_NORMAL && value.number <= FVM_BLEND_HARDLIGHT)
     {
@@ -157,6 +150,47 @@ FVM_Result blend_set(FVM_Context *context, FVM_Object *clip, unsigned int count,
     return fvm_stage_request_update(context);
 }
 
+}
+
+
+/* EN/RU: See movieclip_effects.hpp. / См. movieclip_effects.hpp. */
+const char *fvm_movieclip_blend_name(unsigned int mode)
+{
+    return mode >= FVM_BLEND_NORMAL && mode <= FVM_BLEND_HARDLIGHT ? blend_names[mode - FVM_BLEND_NORMAL] : 0;
+}
+
+
+/* EN/RU: See movieclip_effects.hpp. / См. movieclip_effects.hpp. */
+unsigned int fvm_movieclip_blend_selector(const FVM_Value &value)
+{
+    if (value.type == FVM_VALUE_STRING)
+    {
+        const size_t size = fvm_string_size(value);
+        for (unsigned int mode = FVM_BLEND_NORMAL; mode <= FVM_BLEND_HARDLIGHT; ++mode)
+        {
+            const char *name = fvm_movieclip_blend_name(mode);
+            if (size == std::strlen(name) && !std::memcmp(value.string, name, size))
+            {
+                return mode;
+            }
+        }
+    }
+    return 0;
+}
+
+
+/* EN/RU: See movieclip_effects.hpp. / См. movieclip_effects.hpp. */
+FVM_Result fvm_movieclip_read_blend(FVM_Object &clip, FVM_Value &out)
+{
+    return blend_get(clip.owner, &clip, 0, 0, &out, 0);
+}
+
+
+/* EN/RU: See movieclip_effects.hpp. / См. movieclip_effects.hpp. */
+FVM_Result fvm_movieclip_write_blend(FVM_Object &clip, unsigned int mode)
+{
+    const FVM_Value value = fvm_movieclip_storage::number(mode);
+    return blend_set(clip.owner, &clip, 1, &value, 0, 0);
 }
 
 

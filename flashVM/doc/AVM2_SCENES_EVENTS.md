@@ -62,6 +62,20 @@ the listener function collectible.
 [Frame subscriptions](../src/avm2/frame_subscriptions.cpp) ·
 [Weak edges](../src/gc/common/weak_object.cpp)
 
+## Player 9 display constants
+
+The 48 constants belong to `ActionScriptVersion`, `BitmapDataChannel`,
+`BlendMode`, `CapsStyle`, `JointStyle`, `LineScaleMode`, `StageAlign`,
+`StageDisplayState`, `StageQuality` and `StageScaleMode`.
+Static imports and `getDefinitionByName` share class identity. Computed keys
+can read constants. Assigning to a constant raises `ReferenceError` #1074.
+
+`DisplayObject.blendMode` reads and writes the same selector the renderer
+uses for PlaceObject3. An invalid name raises `ArgumentError` #2008. Stage
+accepts `StageAlign` and `StageScaleMode`. `StageQuality` and
+`StageDisplayState` provide their constant sets. Stage quality and full-screen
+control remain open. [AS3 source check](../tests/fixtures/avm2/demo/DisplayOptionsMovie.as)
+
 ## Display list lifetime
 
 | Change | Events |

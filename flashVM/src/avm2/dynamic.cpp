@@ -2,6 +2,7 @@
  * [GC:] EN: Resolve public dynamic keys without exposing fixed slot storage.
  * RU: Разрешать публичные динамические ключи без доступа к фиксированному хранилищу.
  */
+#include "display_options.hpp"
 #include "activation.hpp"
 #include "bitmap.hpp"
 #include "byte_array.hpp"
@@ -166,7 +167,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         builtin == NativeInt || builtin == NativeUInt || builtin == NativeNumber || builtin == NativeArray || builtin == NativeEndian ||
         builtin == NativeByteArray || builtin == NativeObjectEncoding || builtin == NativeDate ||
         builtin == NativePixelSnapping || builtin == NativeEventPhase ||
-        gradient_option_class(builtin) || text_option_class(builtin)))
+        display_option_name(builtin) || gradient_option_class(builtin) || text_option_class(builtin)))
     {
         FVM_Value name = key;
         const FVM_Result converted = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);

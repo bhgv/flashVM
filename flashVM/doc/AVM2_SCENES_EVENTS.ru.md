@@ -62,6 +62,22 @@ FlashVM читает корневой тег `DefineSceneAndFrameLabelData` (86)
 [Кадровые подписки](../src/avm2/frame_subscriptions.cpp) ·
 [Слабые ссылки](../src/gc/common/weak_object.cpp)
 
+## Константы сцены Player 9
+
+48 констант доступны через `ActionScriptVersion`, `BitmapDataChannel`,
+`BlendMode`, `CapsStyle`, `JointStyle`, `LineScaleMode`, `StageAlign`,
+`StageDisplayState`, `StageQuality` и `StageScaleMode`.
+Статический импорт и `getDefinitionByName` возвращают один объект класса.
+Имена членов можно задавать строкой. Попытка записать константу вызывает
+`ReferenceError` #1074.
+
+`DisplayObject.blendMode` читает и меняет тот же режим, который отрисовщик
+получает из PlaceObject3. Недопустимое имя вызывает `ArgumentError` #2008.
+Stage принимает значения `StageAlign` и `StageScaleMode`. Для
+`StageQuality` и `StageDisplayState` реализованы константы. Управление
+качеством и полноэкранным режимом Stage остаётся открытым.
+[Проверка из исходника AS3](../tests/fixtures/avm2/demo/DisplayOptionsMovie.as)
+
 ## Добавление и удаление объектов
 
 | Изменение | События |

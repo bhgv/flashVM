@@ -100,6 +100,7 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsi
     if (listener)
     {
         expected.push_back("71");
+        expected.push_back("multiply");
     }
     passed = passed && output.lines == expected &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
