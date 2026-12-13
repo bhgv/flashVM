@@ -47,7 +47,8 @@ const EventSpelling Events[] = {
     {"timer", "TIMER"}, {"timerComplete", "TIMER_COMPLETE"},
     {"focusIn", "FOCUS_IN"}, {"focusOut", "FOCUS_OUT"},
     {"keyFocusChange", "KEY_FOCUS_CHANGE"}, {"mouseFocusChange", "MOUSE_FOCUS_CHANGE"},
-    {"rollOut", "ROLL_OUT"}, {"rollOver", "ROLL_OVER"}, {"doubleClick", "DOUBLE_CLICK"}
+    {"rollOut", "ROLL_OUT"}, {"rollOver", "ROLL_OVER"}, {"doubleClick", "DOUBLE_CLICK"},
+    {"frameConstructed", "FRAME_CONSTRUCTED"}, {"exitFrame", "EXIT_FRAME"}
 }; /* Same order as LoaderEvent. */
 
 
@@ -198,12 +199,18 @@ const char *loader_event_name(LoaderEvent event)
 
 
 /* EN/RU: See loader.hpp. / См. loader.hpp. */
+bool builtin_class_defined(GlobalNative id)
+{
+    return id == NativeMath || id == NativeEndian || id == NativeObjectEncoding || id == NativePixelSnapping ||
+        text_option_class(id) || gradient_option_class(id) || filter_option_class(id) ||
+        (id >= NativeEventDispatcher && id <= NativeProgressEvent) || core_class_type(id) != AnyType;
+}
+
+
+/* EN/RU: See loader.hpp. / См. loader.hpp. */
 FVM_Result builtin_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out)
 {
-    if (id != NativeMath && id != NativeEndian && id != NativeObjectEncoding && id != NativePixelSnapping &&
-        !text_option_class(id) &&
-        !gradient_option_class(id) && !filter_option_class(id) &&
-        (id < NativeEventDispatcher || id > NativeProgressEvent) && core_class_type(id) == AnyType)
+    if (!builtin_class_defined(id))
     {
         return FVM_UNSUPPORTED;
     }

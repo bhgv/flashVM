@@ -37,6 +37,9 @@ made by a handler. Automatic tab and pointer focus policy remains open.
 | `getQualifiedSuperclassName(value)` | Returns the direct authored or supported native base name. Returns `null` at the root. |
 
 Lookup covers the active movie domain and registered built-in classes.
+`Math`, `flash.utils::Endian`, `flash.display::GradientType` and
+`flash.filters::BitmapFilterQuality` resolve to the same class objects as
+static references. [Built-in class bindings](../src/avm2/loader_values.cpp)
 Typed `Class` storage, `is Class` and `as Class` recognize authored class
 objects, built-in classes and installed extension classes.
 [Class type implementation](../src/avm2/types.cpp)

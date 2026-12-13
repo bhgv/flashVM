@@ -19,7 +19,7 @@ using namespace avm2_test;
 
 const char *const Expected[] = {
     "text|A🙂|3|true|true", "options|true|left|center|right|justify|bold|boldItalic|italic|regular|device|embedded|true",
-    "format|15|2245734|16|center", "scene|true|true|true|52|24"
+    "lookup|true|true|true|true", "format|15|2245734|16|center", "scene|true|true|true|52|24"
 }; /* Width and height checks use a caller-supplied font. Colors are exact. */
 
 

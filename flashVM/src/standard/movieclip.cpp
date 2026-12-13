@@ -70,10 +70,12 @@
 #include "../core/execution_work_scope.hpp"
 #include "../avm2/domain_resource.hpp"
 #include "../avm2/events.hpp"
+#include "../avm2/frame_phases.hpp"
 #include "../avm2/loader.hpp"
 #include "../avm2/scene.hpp"
 #include "../avm2/timeline.hpp"
 #include "../avm2/timeline_events.hpp"
+#include "../avm2/timeline_fields.hpp"
 #include "flashvm/property.h"
 #include "flashvm/serialization.h"
 #include "flashvm/movieclip.h"
@@ -4038,12 +4040,12 @@ FVM_Result run_initializers(FVM_Context *c, FVM_Object *data, FVM_ExecutionWorkS
 }
 
 
-/* [GC:] EN: Advance clip o at depth under work. root_guard identifies this traversal's
- * native barrier, which AVM2 may temporarily lift with the current path rooted.
- * RU: Продвинуть клип o на глубине depth с бюджетом work. root_guard указывает
- * барьер обхода, который AVM2 может приостановить после укоренения пути. */
+/* [GC:] EN: Advance clip o at depth under work and queue its AVM2 frame script.
+ * root_guard identifies the traversal barrier lifted during rooted constructors.
+ * RU: Продвинуть o на глубине depth с бюджетом work и отложить кадровый скрипт AVM2.
+ * root_guard указывает барьер обхода, приостанавливаемый в удерживаемых конструкторах. */
 FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_ExecutionWorkScope &work,
-                   FVM_NativeCallGuard *root_guard)
+                   FVM_NativeCallGuard *root_guard, fvm_avm2::FramePhases &phases)
 {
     FVM_Result charged = work.step();
     if (charged != FVM_OK)
@@ -4057,13 +4059,7 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
     }
     if (static_art(o))
     {
-        const FVM_Result pulled = fvm_textfield_pull(c, fvm_movieclip_text_field(o));
-        if (pulled != FVM_OK || !root_guard)
-        {
-            return pulled;
-        }
-        /* A script-visible leaf can listen even though it has no timeline. */
-        return fvm_avm2::dispatch_timeline(*o, *checked, 0, false, work, *root_guard);
+        return fvm_textfield_pull(c, fvm_movieclip_text_field(o));
     }
     if (depth > FVM_MOVIECLIP_ADVANCE_MAX_DEPTH)
     {
@@ -4210,13 +4206,9 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
             }
         }
     }
-    if (root_guard)
+    if (movie && entered_this_tick)
     {
-        r = fvm_avm2::dispatch_timeline(*o, *data, current, entered_this_tick, work, *root_guard);
-        if (r != FVM_OK)
-        {
-            return r;
-        }
+        phases.schedule(*o, *data, current);
     }
     /* Retained onClipEvent(enterFrame) bytecode precedes the optional named handler.
      * No table means no additional work, preserving native-only tick accounting. */
@@ -4305,7 +4297,7 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
         {
             continue;
         }
-        r = advance(c, child, depth + 1, work, root_guard);
+        r = advance(c, child, depth + 1, work, root_guard, phases);
         if (r != FVM_OK)
         {
             return r;
@@ -4500,7 +4492,12 @@ const Method methods[] = {{"toString", clip_string},
 FVM_Result fvm_movieclip_scene_enter_loaded(FVM_Context *context, FVM_Object *clip, FVM_ExecutionWorkScope &work)
 {
     FVM_NativeCallGuard guard(context);
-    return advance(context, clip, 0, work, context->avm2_domains ? &guard : 0);
+    FVM_Context *owner = context->avm2_domains ? context : 0;
+    FVM_ObjectRootScope retained(owner, clip);
+    fvm_avm2::FramePhases phases(owner, work, guard);
+    const FVM_Result result = advance(context, clip, 0, work, owner ? &guard : 0, phases);
+    const fvm_detail::vector<FVM_Object *> levels;
+    return result == FVM_OK && owner ? phases.finish(*clip, levels) : result;
 }
 
 
@@ -4871,6 +4868,10 @@ FVM_Result fvm_movieclip_scene_update(FVM_Context *c, FVM_Object *o, FVM_Object 
         if (name.type != FVM_VALUE_STRING || std::memchr(name.string, 0, fvm_string_size(name)))
         {
             return FVM_INVALID_ARGUMENT;
+        }
+        if (c->avm2_domains)
+        {
+            fvm_avm2::note_timeline_name(*data, name);
         }
         FVM_Value old_name;
         r = field(o, "_name", old_name);
@@ -6113,14 +6114,20 @@ extern "C" FVM_Result fvm_movieclip_advance(FVM_Context *c, FVM_Object *o, unsig
                 }
             }
             FVM_ValueVectorRootScope level_roots(root_guard ? c : 0, levels);
-            r = advance(c, o, 0, work, root_guard);
+            FVM_ObjectRootScope tick_root(root_guard ? c : 0, o);
+            fvm_avm2::FramePhases phases(root_guard ? c : 0, work, guard);
+            r = phases.event(*o, roots, fvm_avm2::EnterFrame);
+            if (r == FVM_OK)
+            {
+                r = advance(c, o, 0, work, root_guard, phases);
+            }
             for (size_t j = 0; j < roots.size() && r == FVM_OK; ++j)
             {
-                r = advance(c, roots[j], 0, work, root_guard);
+                r = advance(c, roots[j], 0, work, root_guard, phases);
             }
-            if (r == FVM_OK && root_guard && o == c->swf_root)
+            if (r == FVM_OK && root_guard)
             {
-                r = fvm_avm2::stage_frame_event(c, work, guard);
+                r = phases.finish(*o, roots);
             }
             fvm_async_tasks_exchange(c, false);
             /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */

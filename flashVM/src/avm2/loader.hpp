@@ -14,8 +14,13 @@ namespace fvm_avm2
 class Script; /* Current AVM2 script and its movie. */
 
 
-/* [GC:] EN: Get the domain's stable class token for a loader class or Ref.
- * RU: Получить постоянный токен домена для класса загрузчика или Ref. */
+/* EN: Check whether id has a movie-local builtin class token.
+ * RU: Проверить, имеет ли id токен встроенного класса в домене фильма. */
+bool builtin_class_defined(GlobalNative id);
+
+
+/* [GC:] EN: Get the domain's stable builtin class token, or return UNSUPPORTED for id.
+ * RU: Получить постоянный токен встроенного класса в домене либо вернуть UNSUPPORTED. */
 FVM_Result builtin_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out);
 
 

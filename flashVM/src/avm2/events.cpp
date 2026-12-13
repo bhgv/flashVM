@@ -292,13 +292,6 @@ bool has_event_table(FVM_Object &clip)
 
 
 /* [GC:] EN/RU: See events.hpp. / См. events.hpp. */
-FVM_Result enter_frame_event(FVM_Object &clip, FVM_ExecutionWorkScope &work)
-{
-    return dispatch_native_event(clip, EnterFrame, work);
-}
-
-
-/* [GC:] EN/RU: See events.hpp. / См. events.hpp. */
 FVM_Result stage_resize_event(FVM_Context *context)
 {
     try
@@ -317,21 +310,6 @@ FVM_Result stage_resize_event(FVM_Context *context)
     {
         return FVM_OUT_OF_MEMORY;
     }
-}
-
-
-/* [GC:] EN/RU: See events.hpp. / См. events.hpp. */
-FVM_Result stage_frame_event(FVM_Context *context, FVM_ExecutionWorkScope &work, FVM_NativeCallGuard &guard)
-{
-    FVM_Object *stage = 0;
-    const FVM_Result found = main_stage(context, false, stage);
-    if (found != FVM_OK || !stage || !has_event_table(*stage))
-    {
-        return found;
-    }
-    FVM_ObjectRootScope root(context, stage);
-    FVM_NativeCallGuard::RootedRegion rooted(guard);
-    return enter_frame_event(*stage, work);
 }
 
 

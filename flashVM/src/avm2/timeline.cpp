@@ -259,30 +259,17 @@ FVM_Result TimelineOperation::call(FVM_Object &clip, const FVM_Value &name, size
 
 
 /* [GC:] EN/RU: See timeline.hpp. / См. timeline.hpp. */
-FVM_Result dispatch_timeline(FVM_Object &clip, FVM_Object &data, unsigned long frame, bool entered,
-                             FVM_ExecutionWorkScope &work, FVM_NativeCallGuard &guard)
+FVM_Result dispatch_frame_script(FVM_Object &clip, FVM_Object &data, unsigned long frame,
+                                 FVM_ExecutionWorkScope &work)
 {
-    const bool listeners = has_event_table(clip);
     FVM_Object *table = frame_scripts(data);
-    if (!listeners && !table)
-    {
-        return FVM_OK;
-    }
-    FVM_ObjectRootScope clip_root(clip.owner, &clip);
-    FVM_NativeCallGuard::RootedRegion rooted(guard);
-    FVM_Result status = listeners ? enter_frame_event(clip, work) : FVM_OK;
-    if (status != FVM_OK || !entered)
-    {
-        return status;
-    }
-    table = frame_scripts(data);
     FVM_Object *callback = table ? load_object(table, frame) : 0;
     if (!callback)
     {
         return FVM_OK;
     }
     bool removed = false;
-    status = fvm_movieclip_scene_removed(clip.owner, &clip, &removed);
+    FVM_Result status = fvm_movieclip_scene_removed(clip.owner, &clip, &removed);
     if (status != FVM_OK || removed)
     {
         return status;

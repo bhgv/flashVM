@@ -7,7 +7,6 @@
 #include "names.hpp"
 
 class FVM_ExecutionWorkScope; /* Shared budget for delivery. */
-class FVM_NativeCallGuard;    /* Traversal entry protected from GC until values are rooted. */
 
 namespace fvm_avm2
 {
@@ -24,11 +23,6 @@ size_t event_arity(FVM_Context *context, const FVM_Value &receiver, const FVM_Va
 bool dispatcher_method_name(const FVM_Value &name);
 
 
-/* [GC:] EN: Deliver a native frame tick only when an event table exists.
- * RU: Доставить нативный кадровый тик только при наличии таблицы событий. */
-FVM_Result enter_frame_event(FVM_Object &clip, FVM_ExecutionWorkScope &work);
-
-
 /* EN: Check whether a clip has a private event table. The caller retains the clip.
  * RU: Проверить наличие закрытой таблицы событий. Вызывающая сторона удерживает клип. */
 bool has_event_table(FVM_Object &clip);
@@ -37,11 +31,6 @@ bool has_event_table(FVM_Object &clip);
 /* [GC:] EN: Deliver a native viewport resize to the current Stage.
  * RU: Доставить изменение размера области в текущий Stage. */
 FVM_Result stage_resize_event(FVM_Context *context);
-
-
-/* [GC:] EN: Deliver the canonical Stage frame tick under the traversal work budget.
- * RU: Доставить кадровый тик основного Stage в рамках бюджета обхода. */
-FVM_Result stage_frame_event(FVM_Context *context, FVM_ExecutionWorkScope &work, FVM_NativeCallGuard &guard);
 
 
 /* EN: Convert public arguments for synchronous event calls in the active frame.

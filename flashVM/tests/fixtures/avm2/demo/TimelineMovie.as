@@ -25,6 +25,8 @@ package demo
             addEventListener(eventName, tick);
             addEventListener(eventName, tick);
             addEventListener(eventName, once, false, 5);
+            addEventListener("frameConstructed", phase);
+            addEventListener("exitFrame", phase);
             addFrameScript(0, first, 1, second, 2, third);
             try
             {
@@ -42,6 +44,16 @@ package demo
             shape.addEventListener(eventName, onceOnShape);
             addChild(shape);
             trace("init", currentFrame, totalFrames, currentLabel, hasEventListener(eventName));
+        }
+
+
+        // EN: Verify both initial broadcasts and remove each completed subscription.
+        // RU: Проверить оба начальных события и снять каждую сработавшую подписку.
+        private function phase(event:Event):void
+        {
+            trace(event.type, event.target === this, event.currentTarget === this,
+                event.eventPhase, event.bubbles, event.cancelable);
+            removeEventListener(event.type, phase);
         }
 
 

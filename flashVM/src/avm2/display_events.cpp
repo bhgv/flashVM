@@ -123,12 +123,16 @@ bool member_of(FVM_Object &root, FVM_Object *node)
 }
 
 
-/* [GC:] EN: Notify rooted stage members still in root and with the expected stage state.
- * RU: Известить удерживаемых участников, оставшихся в root с ожидаемым состоянием Stage. */
+/* [GC:] EN: Notify rooted members still in root and with the expected stage state.
+ * After authored removal, former_path supplies the old ancestors above root.
+ * RU: Известить удерживаемых участников root с ожидаемым состоянием Stage.
+ * После удаления с таймлайна former_path хранит прежних предков выше root. */
 FVM_Result stage_members(FVM_Object &root, const fvm_detail::vector<FVM_Value> &nodes, LoaderEvent id,
-                         bool staged, FVM_ExecutionWorkScope &work, size_t available, unsigned int depth)
+                         bool staged, FVM_ExecutionWorkScope &work, size_t available, unsigned int depth,
+                         const fvm_detail::vector<FVM_Value> *former_path = 0)
 {
-    const fvm_detail::vector<FVM_Value> no_ancestors;
+    fvm_detail::vector<FVM_Value> path;
+    FVM_ValueVectorRootScope retained(root.owner, path);
     for (size_t i = 0; i < nodes.size(); ++i)
     {
         FVM_Object &child = *nodes[i].object;
@@ -136,10 +140,18 @@ FVM_Result stage_members(FVM_Object &root, const fvm_detail::vector<FVM_Value> &
         {
             continue;
         }
-        FVM_Result status = work.step();
+        path.clear();
+        FVM_Result status = capture_event_path(child, path, work);
+        if (status == FVM_OK && former_path)
+        {
+            for (size_t j = 0; j < former_path->size(); ++j)
+            {
+                path.push_back((*former_path)[j]);
+            }
+        }
         if (status == FVM_OK)
         {
-            status = emit(child, id, no_ancestors, 0, work, available, depth);
+            status = emit(child, id, path, 0, work, available, depth);
         }
         if (status != FVM_OK)
         {
@@ -148,6 +160,14 @@ FVM_Result stage_members(FVM_Object &root, const fvm_detail::vector<FVM_Value> &
     }
     return FVM_OK;
 }
+}
+
+
+/* [GC:] EN/RU: See display_events.hpp. / См. display_events.hpp. */
+FVM_Result capture_display_subtree(FVM_Object &root, fvm_detail::vector<FVM_Value> &nodes,
+                                   FVM_ExecutionWorkScope &work)
+{
+    return collect(root, true, 0, nodes, work);
 }
 
 
@@ -219,7 +239,7 @@ FVM_Result DisplayEvents::projected_remove(FVM_Object &child, const fvm_detail::
     }
     if (result == FVM_OK && leaving_stage)
     {
-        result = stage_members(child, nodes, RemovedFromStage, false, work_, available_, depth_);
+        result = stage_members(child, nodes, RemovedFromStage, false, work_, available_, depth_, &path);
     }
     return result;
 }

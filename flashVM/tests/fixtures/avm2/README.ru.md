@@ -438,10 +438,14 @@ zlib. Для сборки нужен Flex с `playerglobal.swc` Flash Player 9.
 Тот же `build-graphics.sh` собирает `Timeline-true.swf` и `Timeline-false.swf`
 из [TimelineMovie.as](demo/TimelineMovie.as) с двумя настройками оптимизации Flex.
 Передайте оба фильма [flashvm_tests_avm2_timeline](../../avm2_timeline.cpp).
-Тест достраивает три кадра и две метки в памяти. Он сверяет порядок вызовов,
+Тест достраивает три кадра и две метки в памяти. Он сверяет порядок
+`enterFrame`, `frameConstructed`, скриптов кадра и `exitFrame`,
 переходы по метке и номеру, остановленный клип, удаление слушателя и скрипта,
 возврат к первому кадру при проигрывании и сохранение обработчиков после сборки мусора. Без файлов тест выполняет сырой ABC.
-Сборка с JIT проверяет вход в машинный код.
+Сборка с JIT проверяет вход в машинный код. Режим
+`--reference SWF TRACE TICKS` сверяет готовый SWF с текстовой трассой
+обоими движками в пределах указанного числа тиков.
+[Эталонные SWF](../../../doc/SWF9_COMPLETION.ru.md#таймлайн-замеры-и-внешний-корпус) ·
 [Контракт таймлайна](../../../doc/avm2-display/README.ru.md#таймлайн)
 
 ## Сцены и события
@@ -571,20 +575,6 @@ AS3 и `--swf9`. FWS без оптимизации и CWS с оптимизац�
 `flashvm_tests_avm2_scalar_build`, затем повторите для `Number-false.swf`.
 Тест сверяет префиксы числа, строки с нулевым символом, основания и ошибку
 числа аргументов в обоих режимах.
-
-<!-- source-links:start -->
-## Исходники / Source declarations
-
-Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-Source line links describe the current checkout, including in historical notes.
-
-| Символ / Symbol | Вид / Kind | Исходник / Source |
-| --- | --- | --- |
-| `GRAPHICS_AGG` | DEFS switch | [cmake/BuildDefinitions.cmake:7](../../../cmake/BuildDefinitions.cmake#L7) |
-| `JIT` | DEFS switch | [cmake/BuildDefinitions.cmake:13](../../../cmake/BuildDefinitions.cmake#L13) |
-<!-- source-links:end -->
-
 ## Связанный проект E4X
 
 [FilterProject.as](demo/FilterProject.as) получает XML из
@@ -626,3 +616,16 @@ Source line links describe the current checkout, including in historical notes.
 Передайте три варианта StatefulDocument с `--scene` для сверки спрайта
 и Graphics. Ключ `--members` проверяет шаг из конструктора в метод экземпляра
 и импортированную библиотеку.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `GRAPHICS_AGG` | DEFS switch | [cmake/BuildDefinitions.cmake:7](../../../cmake/BuildDefinitions.cmake#L7) |
+| `JIT` | DEFS switch | [cmake/BuildDefinitions.cmake:13](../../../cmake/BuildDefinitions.cmake#L13) |
+<!-- source-links:end -->

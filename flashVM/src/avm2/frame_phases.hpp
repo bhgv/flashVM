@@ -1,0 +1,71 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Keep AS3 frame broadcasts and frame scripts ordered across a tick.
+ * RU: Упорядочивать кадровые события и скрипты AS3 в пределах одного тика.
+ */
+#ifndef FVM_AVM2_FRAME_PHASES_HPP
+#define FVM_AVM2_FRAME_PHASES_HPP
+#include "loader_state.hpp"
+#include "../core/value_vector_root_scope.hpp"
+
+class FVM_NativeCallGuard; /* Native barrier that the tick may open after rooting. */
+
+namespace fvm_avm2
+{
+
+
+/* [GC:] EN: Stage frame callbacks until projection finishes for all tick roots.
+ * RU: Отложить кадровые скрипты до окончания проекции всех корней тика. */
+class FramePhases
+{
+
+
+    /* [GC:] EN: One callback candidate captured when its timeline is projected.
+     * RU: Кандидат на исполнение скрипта, сохранённый при проекции шкалы. */
+    struct Frame
+    {
+        FVM_Object *clip; /* Captured receiver, rooted in retained_. */
+        FVM_Object *data; /* State supplying this script, rooted in retained_. */
+        unsigned long frame; /* Absolute frame constructed for this invocation. */
+    };
+
+    FVM_Context *context_; /* Owner, or null when no AVM2 domain is live. */
+    FVM_ExecutionWorkScope &work_; /* Shared budget for traversal and calls. */
+    FVM_NativeCallGuard &guard_; /* Native barrier of the tick. */
+    fvm_detail::vector<Frame> pending_; /* Frame scripts in native construction order. */
+    fvm_detail::vector<FVM_Value> retained_; /* [GC:] Receivers and states from pending_. */
+    FVM_ValueVectorRootScope roots_; /* [GC:] Retain the queue across callbacks. */
+
+
+    /* [GC:] EN: Send id to the snapshot of one retained root's subtree.
+     * RU: Послать id по снимку поддерева одного удерживаемого корня. */
+    FVM_Result broadcast(FVM_Object &root, LoaderEvent id);
+
+
+    /* [GC:] EN: Run the queued scripts for clips still on the constructed frame.
+     * RU: Выполнить скрипты клипов, оставшихся на построенном кадре. */
+    FVM_Result run_scripts();
+
+  public:
+
+
+    /* [GC:] EN: Borrow the optional owner, budget and barrier for one tick.
+     * RU: Заимствовать необязательный контекст, бюджет и барьер на один тик. */
+    FramePhases(FVM_Context *context, FVM_ExecutionWorkScope &work, FVM_NativeCallGuard &guard);
+
+
+    /* [GC:] EN: Retain the constructed frame's receiver and state for later delivery.
+     * RU: Удержать получателя и состояние построенного кадра до исполнения. */
+    void schedule(FVM_Object &clip, FVM_Object &data, unsigned long frame);
+
+
+    /* [GC:] EN: Deliver id to root, other retained levels and the presented Stage.
+     * RU: Доставить id корню, остальным удерживаемым уровням и показанному Stage. */
+    FVM_Result event(FVM_Object &root, const fvm_detail::vector<FVM_Object *> &levels, LoaderEvent id);
+
+
+    /* [GC:] EN: After all roots are projected, deliver frameConstructed, scripts and exitFrame.
+     * RU: После проекции корней доставить frameConstructed, выполнить скрипты и послать exitFrame. */
+    FVM_Result finish(FVM_Object &root, const fvm_detail::vector<FVM_Object *> &levels);
+};
+}
+#endif

@@ -10,6 +10,12 @@ namespace fvm_avm2
 {
 
 
+/* [GC:] EN: Append the current display subtree in painter order. The caller roots nodes.
+ * RU: Добавить текущее поддерево в порядке отрисовки. Вызывающий удерживает nodes. */
+FVM_Result capture_display_subtree(FVM_Object &root, fvm_detail::vector<FVM_Value> &nodes,
+                                   FVM_ExecutionWorkScope &work);
+
+
 /* [GC:] EN: Deliver synchronous display notifications with the caller's execution budget.
  * RU: Доставлять синхронные события сцены с бюджетом вызывающей стороны. */
 class DisplayEvents

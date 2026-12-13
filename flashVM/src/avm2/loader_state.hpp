@@ -77,6 +77,8 @@ enum LoaderEvent
     MouseRollOut, /* The pointer left a distinct display branch. */
     MouseRollOver, /* The pointer entered a distinct display branch. */
     MouseDoubleClick, /* The second complete click in an enabled pair. */
+    FrameConstructed, /* The display list for the tick is ready for frame scripts. */
+    ExitFrame,        /* The tick's frame scripts have finished. */
     LoadUnknown   /* No supported event matches. */
 };
 

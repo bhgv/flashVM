@@ -5,6 +5,7 @@
 #include "scene.hpp"
 #include "instance.hpp"
 #include "graphics.hpp"
+#include "timeline_fields.hpp"
 #include "../avm1/encoding_constants.h"
 #include "../core/depth_order.hpp"
 #include "../core/object_root_scope.hpp"
@@ -136,7 +137,7 @@ FVM_Result construct_children(Script &script, FVM_Object *clip, size_t available
         }
     }
     result = fvm_depth_order::sort(order, script.work);
-    if (result != FVM_OK || order.empty())
+    if (result != FVM_OK)
     {
         return result;
     }
@@ -161,7 +162,7 @@ FVM_Result construct_children(Script &script, FVM_Object *clip, size_t available
             }
         }
     }
-    return FVM_OK;
+    return sync_timeline_fields(script, *clip);
 }
 
 

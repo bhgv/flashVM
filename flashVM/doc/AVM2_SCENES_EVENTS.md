@@ -45,9 +45,10 @@ the document child. The host owns the Stage child list. [Stage binding](../src/a
 | `stopPropagation()`, `stopImmediatePropagation()` | Stop dispatch to further objects. The second method also skips the remaining listeners at the current object. |
 | `preventDefault()`, `isDefaultPrevented()` | Mark and read cancellation. `preventDefault` applies to cancelable events. |
 
-Native `ENTER_FRAME` and `LoaderInfo` events deliver at the target.
-Stage receives `ENTER_FRAME` after the context movie advances and `RESIZE`
-when the host viewport changes in `noScale`.
+Native `ENTER_FRAME`, `FRAME_CONSTRUCTED`, `EXIT_FRAME` and
+`LoaderInfo` events deliver at the target. Stage receives the three frame
+events with the active movie and `RESIZE` when the host viewport changes
+in `noScale`.
 Dispatch uses the owner's existing GC and execution budget.
 [Dispatch and phases](../src/avm2/events.cpp) · [Listener table](../src/avm2/loader_events.cpp)
 
@@ -55,10 +56,10 @@ Dispatch uses the owner's existing GC and execution budget.
 
 | Change | Events |
 | --- | --- |
-| `addChild`, `addChildAt` | `ADDED` bubbles from the inserted child. Entry into Stage delivers `ADDED_TO_STAGE` at each recipient in the subtree. |
-| `removeChild`, `removeChildAt` | `REMOVED` bubbles through the old parent before unlinking. `REMOVED_FROM_STAGE` is delivered at each recipient when the subtree leaves Stage. |
+| `addChild`, `addChildAt` | `ADDED` bubbles from the inserted child. Entry into Stage delivers `ADDED_TO_STAGE` to each object in the subtree, with capture and target phases. |
+| `removeChild`, `removeChildAt` | `REMOVED` bubbles through the old parent before unlinking. Leaving Stage delivers `REMOVED_FROM_STAGE` to each object in the subtree, with capture and target phases. |
 | Reparenting | Sends `REMOVED` and `ADDED`. A move within the same Stage preserves stage membership. Reordering within a parent emits neither event. |
-| Authored placements | The native frame records added and removed identities. Delivery runs after constructors and before the frame listener and script. The old path serves removal, and an unchanged placed identity emits no event. |
+| Authored placements | The native frame records added and removed identities. Delivery runs after constructors and before `FRAME_CONSTRUCTED` and frame scripts. The old path serves removal, and an unchanged placed identity emits no event. |
 | `Loader` content | The child is constructed before its `ADDED` and before `LoaderInfo.INIT`. Unload delivers removal before clearing the old content and sending `LoaderInfo.UNLOAD`. |
 
 Callbacks may edit the display list. A nested move of the same child can

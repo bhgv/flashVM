@@ -5,12 +5,12 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2150 |
+| Stage | Work | Completion check | v0.2151 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | Tested lookup of all 263 catalogue definitions. 77 resolve through `getDefinitionByName`. [Definition lookup](#player-9-definition-lookup) · [Tag matrix](AVM2_SWF9_TAGS.md) |
-| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Source-built timelines and events pass checks for labels, ordering, propagation and script hit areas. |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | Checked graphics, filters, BitmapData and Loader from VFS and memory with SWF 9 movies. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Ran scalar ABC, exceptions and E4X, including Flex-built XML and native debugger fixtures. |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | Tested lookup of all 263 catalogue definitions. 87 resolve through `getDefinitionByName`. [Definition lookup](#player-9-definition-lookup) · [Tag matrix](AVM2_SWF9_TAGS.md) |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Three external SWF 9 movies match their reference traces. [Timeline and external corpus](#timeline-benchmark-and-external-corpus) |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | Named placements populate typed public fields. Graphics, filters, BitmapData and Loader have SWF 9 checks. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Checked scalar ABC, exceptions and E4X. Definition lookup preserves built-in class identity. |
 | 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Async.run copies the six Matrix coefficients and retains repeated references across the input and result graphs. |
 | 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | CTest runs the Dis IDE Build/Debug worker and checks the exact exported SWF and source index in FlashVM. |
 | 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | Checked branches, exceptions, GC, timelines, Loader, workers and source stops on six Linux architectures. Full release corpus and performance scope remain open. |
@@ -42,7 +42,28 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
-## Current series · v0.2150
+## Current series · v0.2151
+
+At each advance FlashVM dispatches `enterFrame` to the active tree, builds
+the frame, dispatches `frameConstructed`, runs frame scripts and dispatches
+`exitFrame`. The stage lifecycle events `addedToStage` and
+`removedFromStage` traverse the capture path. A named authored placement
+populates a compatible writable public field on its parent after construction.
+[Frame phases](../src/avm2/frame_phases.cpp) ·
+[Timeline fields](../src/avm2/timeline_fields.cpp)
+
+`getDefinitionByName` and static references share built-in class bindings.
+The tests exercise `Math`, `Endian` and gradient and filter option classes.
+[Class identity regression](../tests/fixtures/avm2/demo/TextMovie.as)
+
+On x86-64, Build and Debug passed in both DisVM engines. The paired
+cell, interface and mixed RPC suites passed over socket pairs and TCP
+in both engines. The five QEMU ports with StyxRPC disabled each passed
+14 selected tests. The three matching external frame traces were checked
+on all six Linux architectures.
+[Port setup](CROSS_LINUX_ZIG.md#run-avm2-and-background-gc-under-qemu)
+
+## Checks from earlier series
 
 The native Dis IDE compiler accepts mouse and Tab controls on its supported
 display bases. Build and Debug fixtures exercise a `SimpleButton` and a
@@ -119,7 +140,7 @@ python3 flashVM/scripts/check_swf9_definitions.py \
 
 The harness builds a SWF 9, queries every definition from the SWC and then
 compares the trace in the interpreter and JIT. Each output row records one
-name's lookup result. Of the 263 names, 77 resolve and 186 report a missing
+name's lookup result. Of the 263 names, 87 resolve and 176 report a missing
 definition. Member coverage is tracked by the API tests below.
 
 ## Timeline, benchmark and external corpus
@@ -136,11 +157,28 @@ The benchmark checks the trace on every run. It measures process CPU time
 from an in-memory SWF through first-frame execution, and separately for
 one timeline advance and one explicit collection between ticks.
 
-The external Ruffle SWF 9 case `swf_9_goto_in_exit_frame_handler` runs for
-five ticks. FlashVM reaches the two early child constructors and reports
-[`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) in the first tick. `Event.FRAME_CONSTRUCTED`, `Event.EXIT_FRAME`
-and the ordering of a nested `gotoAndStop` across those phases remain open.
-[Pinned upstream fixture and trace](https://github.com/ruffle-rs/ruffle/tree/a10a49fed1b75ad1bac00fc56726f44746950eb1/tests/tests/swfs/avm2/swf_9_goto_in_exit_frame_handler)
+Three x86-64 runs in the JIT-enabled, StyxRPC-enabled profile measured
+33–49 µs CPU per timeline advance in the interpreter and 53–71 µs in JIT.
+The benchmark runs 200 opens and 1,400 advances per engine per sample.
+
+The external Ruffle `swf_9_goto_in_…_handler` tests compare five complete
+ticks in both engines. Download `test.swf` and `output.txt` from the directory
+for the selected test.
+[Pinned fixture revision](https://github.com/ruffle-rs/ruffle/tree/a10a49fed1b75ad1bac00fc56726f44746950eb1/tests/tests/swfs/avm2)
+
+```sh
+build/swf9/flashvm_tests_avm2_timeline --reference /path/to/test.swf /path/to/output.txt 5
+```
+
+| Navigation handler | Trace comparison |
+| --- | --- |
+| `exitFrame`, `addedToStage`, `added` | Exact match in the interpreter and JIT. |
+| `enterFrame` | The targeted child's constructor runs after its new sibling's constructor. |
+| `frameConstructed` | Navigation builds the child on the following tick. The reference builds it on the current tick. |
+| `removedFromStage` | Removal notifications follow `enterFrame`. The reference sends them earlier. |
+
+Frame event broadcasts to listeners outside the active display tree remain
+open.
 
 ## Player 9 API inventory
 
@@ -195,15 +233,3 @@ Verified methods use shared execution semantics in the interpreter and JIT.
 | Calls and types | `call`, `callstatic`, `callproperty`, `callpropvoid`, `callsuper`, `construct*`, `newfunction`, `newactivation`, `newclass`, `instanceof`, `istype`, `astype`. [Classes and interfaces](AVM2_INHERITANCE.md) | `callmethod`, coverage of builtin classes and explicit prototype objects. |
 | Exceptions and E4X | `throw`, `newcatch`, typed handlers, `getdescendants`, `checkfilter`, XML predicates, XML escaping. [Handler tests](../tests/avm2_exceptions.cpp) · [XML](AVM2_XML.md) | `dxns`, `dxnslate`, qualified predicates, child mutation and additional handler scope checks. |
 | Debug data | Embedded files, lines and local declarations in `debugfile`, `debugline` and `debug`. [Breakpoint test](../tests/avm2_source_debug.cpp) | Local names from the source compiler, conditional breakpoints and Flash Player comparison. |
-
-<!-- source-links:start -->
-## Исходники / Source declarations
-
-Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-Source line links describe the current checkout, including in historical notes.
-
-| Символ / Symbol | Вид / Kind | Исходник / Source |
-| --- | --- | --- |
-| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
-<!-- source-links:end -->

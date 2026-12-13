@@ -433,11 +433,15 @@ Without movie arguments the test checks a rejected and retried native transfer.
 The same `build-graphics.sh` compiles two Flex optimization settings into
 `Timeline-true.swf` and `Timeline-false.swf` from [TimelineMovie.as](demo/TimelineMovie.as).
 Pass both movies to [flashvm_tests_avm2_timeline](../../avm2_timeline.cpp).
-It adds three frames and two labels in memory. It checks callback order,
+It adds three frames and two labels in memory. It checks the order of
+`enterFrame`, `frameConstructed`, frame scripts and `exitFrame`,
 seeks by label and number, stopped playback, listener and script removal,
 playback after wrapping and callback lifetime
 across collection. With no movie arguments it runs raw ABC. A build with
-JIT checks that native code runs.
+JIT checks that native code runs. Use `--reference SWF TRACE TICKS` to
+compare an existing SWF with its text trace in both engines for the given
+number of ticks.
+[Reference SWFs](../../../doc/SWF9_COMPLETION.md#timeline-benchmark-and-external-corpus) ·
 [Timeline contract](../../../doc/avm2-display/README.md#timeline)
 
 ## Scenes and events
@@ -568,20 +572,6 @@ Pass [number.txt](demo/number.txt) and `Number-true.swf` as a pair to
 `flashvm_tests_avm2_scalar_build` and repeat for `Number-false.swf`.
 This covers parsed prefixes, embedded NUL, radix and argument count errors
 in both execution modes.
-
-<!-- source-links:start -->
-## Исходники / Source declarations
-
-Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-Source line links describe the current checkout, including in historical notes.
-
-| Символ / Symbol | Вид / Kind | Исходник / Source |
-| --- | --- | --- |
-| `GRAPHICS_AGG` | DEFS switch | [cmake/BuildDefinitions.cmake:7](../../../cmake/BuildDefinitions.cmake#L7) |
-| `JIT` | DEFS switch | [cmake/BuildDefinitions.cmake:13](../../../cmake/BuildDefinitions.cmake#L13) |
-<!-- source-links:end -->
-
 ## Linked E4X project
 
 [FilterProject.as](demo/FilterProject.as) consumes XML from
@@ -622,3 +612,16 @@ and an authored sprite. The Dis worker links this plan to the project. Pass
 the corresponding three StatefulDocument variants with `--scene` to check
 the sprite as well as code-generated Graphics. Use `--members` for a source
 step from the constructor into its instance method and the imported library.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `GRAPHICS_AGG` | DEFS switch | [cmake/BuildDefinitions.cmake:7](../../../cmake/BuildDefinitions.cmake#L7) |
+| `JIT` | DEFS switch | [cmake/BuildDefinitions.cmake:13](../../../cmake/BuildDefinitions.cmake#L13) |
+<!-- source-links:end -->

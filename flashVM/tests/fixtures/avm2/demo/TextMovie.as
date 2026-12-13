@@ -5,7 +5,9 @@
 package demo
 {
     import flash.display.InteractiveObject;
+    import flash.display.GradientType;
     import flash.display.MovieClip;
+    import flash.filters.BitmapFilterQuality;
     import flash.text.FontStyle;
     import flash.text.FontType;
     import flash.text.TextField;
@@ -13,6 +15,7 @@ package demo
     import flash.text.TextFieldType;
     import flash.text.TextFormat;
     import flash.text.TextFormatAlign;
+    import flash.utils.Endian;
     import flash.utils.getDefinitionByName;
 
     public class TextMovie extends MovieClip
@@ -46,6 +49,10 @@ package demo
                 "|" + align.LEFT + "|" + align.CENTER + "|" + align.RIGHT + "|" + align.JUSTIFY +
                 "|" + styles.BOLD + "|" + styles.BOLD_ITALIC + "|" + styles.ITALIC + "|" + styles.REGULAR +
                 "|" + types.DEVICE + "|" + types.EMBEDDED + "|" + unchanged);
+            trace("lookup|" + (getDefinitionByName("Math") === Math) +
+                "|" + (getDefinitionByName("flash.display.GradientType") === GradientType) +
+                "|" + (getDefinitionByName("flash.filters::BitmapFilterQuality") === BitmapFilterQuality) +
+                "|" + (getDefinitionByName("flash.utils.Endian") === Endian));
             var format:TextFormat = new TextFormat(null, 15, 0x224466);
             format.align = align[center];
             field.setTextFormat(format, 0, field.length);

@@ -7,7 +7,6 @@
 #include "names.hpp"
 
 class FVM_ExecutionWorkScope; /* Shared budget of playback and nested calls. */
-class FVM_NativeCallGuard;    /* Collector barrier of the display traversal. */
 
 namespace fvm_avm2
 {
@@ -19,12 +18,10 @@ class Activation; /* Coerces the arguments of a script call. */
 size_t timeline_arity(const FVM_Value &name, bool movieclip);
 
 
-/* [GC:] EN: Borrow clip and its checked data under the traversal guard. Root
- * the callback state before opening the barrier to dispatch the tick and frame script.
- * RU: Заимствовать clip и проверенные данные под барьером обхода.
- * Удержать состояние обработчиков перед исполнением события и скрипта. */
-FVM_Result dispatch_timeline(FVM_Object &clip, FVM_Object &data, unsigned long frame, bool entered,
-                             FVM_ExecutionWorkScope &work, FVM_NativeCallGuard &guard);
+/* [GC:] EN: Run frame's callback on retained clip and data with the shared work budget.
+ * RU: Выполнить обработчик frame у удерживаемого clip с данными data и общим бюджетом. */
+FVM_Result dispatch_frame_script(FVM_Object &clip, FVM_Object &data, unsigned long frame,
+                                 FVM_ExecutionWorkScope &work);
 
 
 /* EN: Convert and execute native timeline operations in an active AVM2 frame.

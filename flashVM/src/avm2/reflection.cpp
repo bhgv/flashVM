@@ -12,7 +12,6 @@
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "scalar_classes.hpp"
-#include "text_field.hpp"
 #include "../core/numeric_constants.h"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -41,6 +40,7 @@ struct NativeName
 
 const NativeName Names[] = {
     {NativeObject, "Object", NoNative}, {NativeArray, "Array", NativeObject},
+    {NativeMath, "Math", NativeObject},
     {NativeFunction, "Function", NativeObject}, {NativeClass, "Class", NativeObject},
     {NativeDate, "Date", NativeObject},
     {NativeRegExp, "RegExp", NativeObject}, {NativeNumber, "Number", NativeObject},
@@ -58,6 +58,9 @@ const NativeName Names[] = {
     {NativeGradientBevelFilter, "flash.filters::GradientBevelFilter", NativeBitmapFilter},
     {NativeConvolutionFilter, "flash.filters::ConvolutionFilter", NativeBitmapFilter},
     {NativeDisplacementMapFilter, "flash.filters::DisplacementMapFilter", NativeBitmapFilter},
+    {NativeBitmapFilterQuality, "flash.filters::BitmapFilterQuality", NativeObject},
+    {NativeBitmapFilterType, "flash.filters::BitmapFilterType", NativeObject},
+    {NativeDisplacementMapFilterMode, "flash.filters::DisplacementMapFilterMode", NativeObject},
     {NativeBitmap, "flash.display::Bitmap", NativeDisplayObject},
     {NativeShape, "flash.display::Shape", NativeDisplayObject},
     {NativeEventDispatcher, "flash.events::EventDispatcher", NativeObject},
@@ -69,6 +72,10 @@ const NativeName Names[] = {
     {NativeSimpleButton, "flash.display::SimpleButton", NativeInteractiveObject},
     {NativeStage, "flash.display::Stage", NativeDisplayContainer},
     {NativeLoader, "flash.display::Loader", NativeDisplayContainer},
+    {NativeGradientType, "flash.display::GradientType", NativeObject},
+    {NativeInterpolationMethod, "flash.display::InterpolationMethod", NativeObject},
+    {NativeSpreadMethod, "flash.display::SpreadMethod", NativeObject},
+    {NativePixelSnapping, "flash.display::PixelSnapping", NativeObject},
     {NativeTextField, "flash.text::TextField", NativeInteractiveObject},
     {NativeTextFormat, "flash.text::TextFormat", NativeObject},
     {NativeTextFieldAutoSize, "flash.text::TextFieldAutoSize", NativeObject},
@@ -77,6 +84,8 @@ const NativeName Names[] = {
     {NativeFontStyle, "flash.text::FontStyle", NativeObject},
     {NativeFontType, "flash.text::FontType", NativeObject},
     {NativeByteArray, "flash.utils::ByteArray", NativeObject},
+    {NativeEndian, "flash.utils::Endian", NativeObject},
+    {NativeObjectEncoding, "flash.net::ObjectEncoding", NativeObject},
     {NativePoint, "flash.geom::Point", NativeObject},
     {NativeRectangle, "flash.geom::Rectangle", NativeObject},
     {NativeMatrix, "flash.geom::Matrix", NativeObject},
@@ -343,7 +352,7 @@ FVM_Result ReflectionOperation::call(GlobalNative id, size_t count, const FVM_Va
     Name name = Name();
     name.public_member = fvm_value_string_size(&package) == 0;
     builtins(local, package_flags(FVM_ABC_PACKAGE_NS, package), name);
-    if (name.native != NoNative && (name.builtin_type || text_option_class(name.native)))
+    if (name.native != NoNative && (name.builtin_type || builtin_class_defined(name.native)))
     {
         return script.read_class(name.native, out);
     }

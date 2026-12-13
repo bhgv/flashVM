@@ -65,7 +65,13 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bo
     FVM_Result result = ready ? first_frame(image, output, context) : FVM_ERROR;
     if (external && result == FVM_OK)
     {
-        result = fvm_gc_collect(context, 0);
+        /* EN: A listener installed by the first constructor receives the next tick.
+         * RU: Слушатель из первого конструктора получает следующий тик. */
+        result = output.lines.size() + 2 == expected.size() ? fvm_gc_collect(context, 0) : FVM_ERROR;
+        if (result == FVM_OK)
+        {
+            result = fvm_movieclip_advance(context, output.root, 1);
+        }
         if (result == FVM_OK)
         {
             result = fvm_stage_set_viewport(context, 730, 420);

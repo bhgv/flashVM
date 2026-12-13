@@ -68,17 +68,17 @@ bool render(FVM_Context *context, FVM_Object *root, unsigned int frame, bool fil
     }
     if (filters)
     {
-        return sample(pixels, width, 6, 6, frame == 1 ? 0xff005522UL : 0xff225566UL);
+        return sample(pixels, width, 6, 6, frame < 3 ? 0xff005522UL : 0xff225566UL);
     }
-    const unsigned long shared = frame == 1 ? 0xff112233UL : 0xffee5566UL;
-    return sample(pixels, width, 4, 6, frame == 3 ? 0xff0000ffUL : shared) &&
+    const unsigned long shared = frame < 3 ? 0xff112233UL : 0xffee5566UL;
+    return sample(pixels, width, 4, 6, frame == 4 ? 0xff0000ffUL : shared) &&
         sample(pixels, width, 12, 4, shared) &&
-        sample(pixels, width, 7, 8, frame == 3 ? 0UL : 0xff112233UL);
+        sample(pixels, width, 7, 8, frame == 4 ? 0UL : 0xff112233UL);
 }
 
 
-/* EN: Run a three-tick scene with collection between ticks and native-entry verification.
- * RU: Выполнить три тика со сборкой мусора между ними и проверкой машинных входов. */
+/* EN: Check the first construction and three listener ticks, collecting between ticks.
+ * RU: Проверить первое построение и три тика слушателя со сборкой мусора между тиками. */
 bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bool filters)
 {
     FVM_Context *context = 0;
@@ -97,7 +97,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bo
         status = first_frame(image, output, context);
     }
     bool painted = status == FVM_OK && render(context, output.root, 1, filters);
-    for (unsigned int frame = 2; painted && frame <= 3; ++frame)
+    for (unsigned int frame = 2; painted && frame <= 4; ++frame)
     {
         status = fvm_gc_collect(context, 0);
         if (status == FVM_OK)
