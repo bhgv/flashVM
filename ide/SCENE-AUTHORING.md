@@ -185,13 +185,17 @@ Shape records use the same packed bytes in both dispatch modes.
    accepted ActionScript.
 3. Choose **Apply & Test** or press **Ctrl+Enter** in the frame editor
    to check the draft and run the changed movie. You can also use
-   **Movie → Test** or **Ctrl+Enter** on the page to open the **Test Movie**
+   **Movie → Test**, **Build → Test** on the right shelf, or **Ctrl+Enter**
+   on the page to open the **Test Movie**
    window and click its stage. Move, resize or maximize the playback window
    using its frame. The **Output** button and **Movie → Output** both open
    the `trace()` log. A frame action runs after its placements are ready.
    The test uses an in-memory SWF of the queued revision in a separate
-   FlashVM context with its own timeline, object names and globals. The
-   editable playhead and artwork stay at the prior revision. Close the test
+   FlashVM context and thread with its own timeline, object names and
+   globals. The desktop receives completed frames and trace output while
+   the guest works. Test Movie and its output window each have their own
+   placement worker. The editable playhead and artwork stay at the prior
+   revision. Close the test
    window or use **Exit test** to stop its guest. Build and execution failures
    appear in the test window.
 4. Press **Ctrl+S** on the page to save the SVG with its frame code.
@@ -246,6 +250,7 @@ A scene supports up to 8 layers, 16 definitions, 64 keys and frame numbers
 1–120. Expanded artwork follows the existing per-page geometry and one MiB
 SVG budgets. [Scene validation](dis/bridge/idevectorscene.b) ·
 [Scene planner](as/desktop-paired-swf-movie.as) · [Movie check](tests/check_scene_movie.py) ·
-[Test playback](../flashVM/src/styxrpc/player_preview.cpp) ·
+[Test playback](../flashVM/src/core/movie_debug/player_preview_worker.cpp) ·
+[Maximized SVG shelf Test](tests/check_movie_test_maximize.py) ·
 [Frame editor](as/desktop-paired-svg-frame-editor.as) ·
 [Frame script check](tests/check_scene_actions.py)

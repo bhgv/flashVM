@@ -29,7 +29,7 @@ removeDesktopScenePalette = function(editor) {
     if (palette) {
         var cancelled = _root.cancelDesktopSVGKeyDrag(editor, desktopScenePaletteContact);
         editor.scenePalette = false;
-        var removed = palette.removeMovieClip();
+        var removed = _root.removeDesktopFloatingPane(palette);
         desktopScenePalettesDirty = true;
     }
 };
@@ -41,7 +41,7 @@ bindDesktopScenePalette = function(editor) {
     var removed = _root.removeDesktopScenePalette(editor);
     if (_root.desktopSceneOwnerVisible(editor.pane)) {
         var layer = _root.desktopScenePaletteLayer();
-        var palette = layer.createEmptyMovieClip("scene" + editor.slot, Math.max(1, layer.getNextHighestDepth()));
+        var palette = _root.createDesktopFloatingPane(layer, "scene" + editor.slot);
         palette._desktopSceneOwner = editor;
         palette._dragRasterKey = 16384 + editor.slot;
         palette._dragRasterHeader = 24;

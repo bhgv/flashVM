@@ -96,15 +96,15 @@ followDesktopDisDisplay = function() {
 };
 
 
-// EN: Draw one ordinary playback tick and arrange the next one at the guest's authored frame rate.
-// RU: Показать обычный такт проигрывателя и назначить следующий с авторской частотой кадров.
+// EN: Request playback and present a completed guest image at the authored frame rate.
+// RU: Запросить такт и показать готовый растр гостя с авторской частотой кадров.
 advanceDesktopDisDisplay = function(screen) {
     if (screen == desktopDisDisplay && screen.sceneTesting && _root.desktopDisDisplayRunning()) {
         var guest = screen.sceneMovie;
         if (guest.tick()) {
             var pane = screen.movieWindow.pane;
             var raster = pane.getInstanceAtDepth(6);
-            if (!raster || raster.previewRevision != guest.revision) {
+            if (guest.image && (!raster || raster.previewRevision != guest.revision)) {
                 var painted = _root.paintDesktopMovieWindow(screen.movieWindow);
                 var shown = _root.presentDesktopEditor(pane);
             }

@@ -132,8 +132,8 @@ failDesktopSVGTest = function(editor, message) {
 };
 
 
-// EN: Step the guest once and schedule the next tick at its frozen frame rate.
-// RU: Выполнить такт гостя и назначить следующий с частотой снимка ролика.
+// EN: Request a guest tick and display only completed frames at the frozen rate.
+// RU: Запросить такт гостя и показывать готовые кадры с частотой снимка ролика.
 advanceDesktopSVGTest = function(editor) {
     var guest = editor.sceneMovie;
     if (!!guest * !editor.closed) {
@@ -147,7 +147,7 @@ advanceDesktopSVGTest = function(editor) {
             var film = window.pane.getInstanceAtDepth(6);
             var changed = !film + !!(film.previewRevision - guest.revision);
             var frame = guest.frame;
-            if (changed + !!(frame - editor.movieFrame)) {
+            if (frame * (changed + !!(frame - editor.movieFrame))) {
                 editor.movieFrame = frame;
                 var painted = _root.paintDesktopMovieWindow(window);
                 if (!editor.movieStandalone) {

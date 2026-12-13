@@ -1758,7 +1758,25 @@ FVM_Result seek(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Value *
         }
     }
 
-    /* Publish explicit navigation even when a selected/entered frame number stays identical. */
+    /* An AVM2 frame callback sees its original frame until it returns. */
+    if (c->avm2_frame_phases && fvm_avm2_timeline_domain(data))
+    {
+        FVM_Value current;
+        const bool same_frame = field(data, "frame", current) == FVM_OK &&
+            current.type == FVM_VALUE_NUMBER && current.number == desired;
+        const unsigned long deferred = same_frame ? 0 : static_cast<unsigned long>(desired);
+        if (fvm_avm2::FramePhases::queue_script_seek(*c, *o, deferred, play))
+        {
+            if (same_frame)
+            {
+                data->properties["playing"] = number(play ? 1 : 0);
+            }
+            fvm_value_undefined(out);
+            return FVM_OK;
+        }
+    }
+
+    /* Publish navigation for host commands and the remaining MovieClip event paths. */
     r = fvm_movieclip_note_navigation(data);
     if (r != FVM_OK)
     {

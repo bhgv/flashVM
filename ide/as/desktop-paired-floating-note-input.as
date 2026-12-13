@@ -61,7 +61,8 @@ closeDesktopFloatingNote = function(note) {
         var welcome = _root.paintDesktopWelcome();
     }
     desktopNotes[note.id] = false;
-    var removed = note.pane.removeMovieClip();
+    var stoppedLayout = note.layoutWorker.close();
+    var removed = _root.removeDesktopFloatingPane(note.pane);
     if (note.preview) {
         var editor = note.preview;
         note.preview = false;

@@ -16,8 +16,7 @@ makeDesktopDebugTabs = function(owner, remote) {
     group.first = 0;
     var wide = Math.min(640, desktopFrontWidth - 8);
     var high = Math.min(340, desktopFrontHeight - 8);
-    var point = _root.placeNewDesktopFloating(owner.pane, 94, 56, wide, high);
-    group.geometry = [point[0], point[1], wide, high, false, false];
+    group.geometry = [94, 56, wide, high, false, false];
     return group;
 };
 
@@ -70,6 +69,7 @@ saveDesktopDebugVisit = function(group) {
     var draft = group.active;
     if (draft) {
         group.geometry = [draft.x, draft.y, draft.width, draft.height, draft.maximized, draft.maxRect];
+        group.positioned = true;
         group.shelfWidth = draft.codeShelfPreferred;
         var frame = draft.frame;
         if (frame && draft.debugText) {

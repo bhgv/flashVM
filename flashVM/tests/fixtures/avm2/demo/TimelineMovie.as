@@ -154,6 +154,7 @@ package demo
             {
                 revisited = true;
                 nextFrame();
+                trace("deferred", currentFrame);
             }
             else
             {

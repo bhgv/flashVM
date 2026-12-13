@@ -190,7 +190,7 @@ static bool matching_point(const FVM_DebugPoints &points, const fvm_detail::stri
 FVM_Result fvm_debug_breakpoint_poll(FVM_Context *c, const FVM_Value *returned)
 {
     FVM_ExecutionModeState &state = c->execution_mode;
-    if (!state.breakpoint_handler || state.breakpoint_busy || state.replay_depth)
+    if ((!state.breakpoint_handler && !state.breakpoint_probe) || state.breakpoint_busy || state.replay_depth)
     {
         return FVM_OK;
     }
@@ -202,6 +202,10 @@ FVM_Result fvm_debug_breakpoint_poll(FVM_Context *c, const FVM_Value *returned)
         {
             return checked;
         }
+    }
+    if (!state.breakpoint_handler)
+    {
+        return FVM_OK;
     }
     bool stepping = pause || (state.breakpoint_step && c->script_depth <= state.breakpoint_depth);
     const bool abc_point = c->crash.active && c->crash.active->source_mark &&

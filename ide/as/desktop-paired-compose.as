@@ -65,7 +65,7 @@ function composeDesktopItem(owner, depth, buttonArt) {
             desktopPane._dragRasterWidth = desktopW;
             desktopPane._dragRasterHeight = desktopH;
             desktopPane._dragRasterHeader = desktopHeaderHeight;
-            if (!owner * desktopInputEnabled * !(desktopParent - 1)) {
+            if (!owner * desktopInputEnabled) {
                 desktopStagedPaneWorkers[desktopId] = true;
                 var worker = desktopPaneWorkers[desktopId];
                 if (!worker.task) {

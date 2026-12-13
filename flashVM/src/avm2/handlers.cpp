@@ -58,7 +58,7 @@ FVM_Result execute(FVM_JitInvocation *frame, unsigned int index,
         }
         const bool poll = (state.steps++ & FVM_JIT_POLL_MASK) == 0;
         FVM_Result result = state.activation.checkpoint(poll);
-        if (result == FVM_OK && state.diagnostic)
+        if (result == FVM_OK && (state.diagnostic || (poll && state.context->execution_mode.breakpoint_probe)))
         {
             result = fvm_debug_breakpoint_poll(state.context, 0);
         }

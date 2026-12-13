@@ -65,6 +65,10 @@
 
 # Frame-free IDE execution target
 
+- Each independently opened IDE window has its own resident ActionScript
+  `asinc` owner for window work, from opening through acknowledged retirement.
+  The desktop display owner applies copied geometry and renders the shared
+  scene. The Test and Debug movie VMs run on their own guest owner threads.
 - UI behavior belongs in FlashVM AS actors/native graphics extensions. Keep Dis
   document/compiler/debug services behind typed messages; captured motion must
   not require a Dis round trip for every pointer sample.

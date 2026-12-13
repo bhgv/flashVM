@@ -5,14 +5,14 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2153 |
+| Stage | Work | Completion check | v0.2154 |
 | --- | --- | --- | --- |
 | 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | Tested lookup of all 263 catalogue definitions. 88 resolve through `getDefinitionByName`. [Definition lookup](#player-9-definition-lookup) · [Tag matrix](AVM2_SWF9_TAGS.md) |
-| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Six external SWF 9 movies match their reference traces. Live offstage objects receive frame broadcasts. [Timeline and external corpus](#timeline-benchmark-and-external-corpus) |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Added two external traces for queued self-navigation in frame scripts. Live offstage objects receive frame broadcasts. [Timeline and external corpus](#timeline-benchmark-and-external-corpus) |
 | 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | A retained Loader child receives a host listener after unload. Graphics, filters and BitmapData have SWF 9 checks. |
 | 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Added `EventPhase` and its three constants. Scalar ABC, exceptions and E4X have passing checks. |
 | 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | The inherited project built with a live-cell SWC passed the paired exchange over socket pairs and TCP. |
-| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug emit listener registration, removal and a bound method with a `*` parameter. CTest checks the exact SWF and source index. |
+| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Test for a maximized SVG runs AS2 on its guest owner. Build and Debug emit listener registration, removal and a bound method with a `*` parameter. |
 | 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | Checked branches, exceptions, GC, timelines, Loader, workers and source stops on six Linux architectures. Full release corpus and performance scope remain open. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
@@ -42,7 +42,29 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
-## Current series · v0.2153
+## Current series · v0.2154
+
+Self-navigation requested during a frame script runs after its return. The
+script reads the original frame until it returns. A seek to the same frame
+updates playback without rerunning its script. The external
+`swf_9_queued_goto_scripts` and `movieclip_queued_noop_goto_swf9` traces check
+frame and event order.
+[Navigation](../src/avm2/frame_phases.cpp) · [Timeline check](../tests/avm2_timeline.cpp)
+
+**Build → Test** on the right shelf executes the AS2 movie on a guest thread.
+The desktop receives completed frames and trace output. Test Movie and
+Output each have a placement worker. The maximized SVG editor follows the
+desktop camera and keeps its normal stacking.
+[IDE regression](../../ide/tests/check_movie_test_maximize.py)
+
+Both DisVM modes passed the native AS3 Build and Debug checks on x86-64.
+The paired cell, interface, mixed RPC and inherited live-cell checks passed
+in the interpreter and JIT over socket pairs and TCP, for 16 runs. Each of the
+five QEMU ports with StyxRPC disabled passed 14 selected tests. The eight
+external timeline traces matched on all six Linux architectures.
+[Port setup](CROSS_LINUX_ZIG.md#run-avm2-and-background-gc-under-qemu)
+
+### v0.2153
 
 The three frame events reach live receivers outside the display tree
 on the canonical movie tick. Registration leaves the receiver collectible.
@@ -181,6 +203,7 @@ build/swf9/flashvm_tests_avm2_timeline --reference /path/to/test.swf /path/to/ou
 | --- | --- |
 | `exitFrame`, `addedToStage`, `added` | Exact match in the interpreter and JIT. |
 | `enterFrame`, `frameConstructed`, `removedFromStage` | Exact match in both engines, including constructor, event and frame-script order. |
+| `swf_9_queued_goto_scripts`, `movieclip_queued_noop_goto_swf9` | Exact match in both engines using the fixtures' one and two ticks, respectively. |
 
 Outstanding cases include removal order during loops and reconstruction,
 and scripts of new descendants after late seeks.

@@ -251,6 +251,19 @@ timeline. When the input FIFO is full, SDL can still wait for worker wakes
 and native close. Adjacent redundant motion samples can make room for a
 transition.
 
+SVG documents, source editors and terminals have individual ActionScript
+workers for their model and file commands. Test Movie and Output each start a
+placement worker on opening and retire it on closing. The worker receives a
+copy of visible window bounds. The display owner applies the returned
+position and continues to own the shared MovieClip tree and hit testing.
+
+On the right shelf, **Build → Test** runs the movie in a separate guest VM
+thread. The display reads completed frames and trace output while the guest
+processes copied input and frame requests. Closing Output leaves Test
+running. A maximized SVG editor stays on the desktop table, keeps normal
+stacking and moves with the table's pan and scroll.
+[Maximized Test regression](tests/check_movie_test_maximize.py)
+
 On release, FlashVM applies the final position to the local MovieClip tree
 and keeps the final composite as the displayed geometry. A table with a
 complete tile cache retains the same pane images, stage and rails for the next

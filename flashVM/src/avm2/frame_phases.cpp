@@ -14,6 +14,7 @@
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_scene.hpp"
+#include "../standard/movieclip_state.hpp"
 #include "flashvm/movieclip.h"
 
 namespace fvm_avm2
@@ -24,7 +25,8 @@ using namespace fvm_movieclip_storage;
 /* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
 FramePhases::FramePhases(FVM_Context *context, FVM_ExecutionWorkScope &work, FVM_NativeCallGuard &guard)
     : context_(context), previous_(context ? context->avm2_frame_phases : 0), work_(work), guard_(guard),
-      recording_seeks_(false), next_script_(0), roots_(context, retained_), seek_roots_(context, seeks_)
+      recording_seeks_(false), script_clip_(0), script_seek_(0), script_play_(false), next_script_(0),
+      roots_(context, retained_), seek_roots_(context, seeks_)
 {
     if (context_)
     {
@@ -51,6 +53,20 @@ void FramePhases::request_seek(FVM_Context &context, FVM_Object &clip)
     {
         phases->seeks_.push_back(object(&clip));
     }
+}
+
+
+/* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
+bool FramePhases::queue_script_seek(FVM_Context &context, FVM_Object &clip, unsigned long frame, bool play)
+{
+    FramePhases *phases = context.avm2_frame_phases;
+    if (!phases || phases->script_clip_ != &clip)
+    {
+        return false;
+    }
+    phases->script_seek_ = frame;
+    phases->script_play_ = play;
+    return true;
 }
 
 
@@ -248,7 +264,7 @@ FVM_Result FramePhases::run_scripts()
 {
     while (next_script_ < pending_.size())
     {
-        const Frame &item = pending_[next_script_++];
+        const Frame item = pending_[next_script_++];
         FVM_Object *state_now = 0;
         if (state(item.clip, state_now) != FVM_OK || state_now != item.data)
         {
@@ -267,8 +283,20 @@ FVM_Result FramePhases::run_scripts()
         if (entered.type == FVM_VALUE_NUMBER && entered.number &&
             frame.type == FVM_VALUE_NUMBER && frame.number == item.frame)
         {
-            FVM_NativeCallGuard::RootedRegion rooted(guard_);
-            result = dispatch_frame_script(*item.clip, *item.data, item.frame, work_);
+            script_clip_ = item.clip;
+            script_seek_ = 0;
+            {
+                FVM_NativeCallGuard::RootedRegion rooted(guard_);
+                result = dispatch_frame_script(*item.clip, *item.data, item.frame, work_);
+            }
+            script_clip_ = 0;
+            if (result == FVM_OK && script_seek_ && state(item.clip, state_now) == FVM_OK && state_now == item.data)
+            {
+                const FVM_Value address = number(script_seek_);
+                recording_seeks_ = true;
+                result = fvm_movieclip_frame_control(context_, item.clip, FVM_EXEC_GOTO_FRAME, &address, script_play_);
+                recording_seeks_ = false;
+            }
             if (result != FVM_OK)
             {
                 return result;
@@ -285,17 +313,14 @@ FVM_Result FramePhases::finish(FVM_Object &root, const fvm_detail::vector<FVM_Ob
     recording_seeks_ = true;
     FVM_Result result = event(root, levels, FrameConstructed);
     recording_seeks_ = false;
-    if (result == FVM_OK)
+    while (result == FVM_OK)
     {
         result = run_scripts();
-    }
-    if (result == FVM_OK && !seeks_.empty())
-    {
-        result = apply_seeks(false);
-        if (result == FVM_OK)
+        if (result != FVM_OK || seeks_.empty())
         {
-            result = run_scripts();
+            break;
         }
+        result = apply_seeks(false);
     }
     return result == FVM_OK ? event(root, levels, ExitFrame) : result;
 }

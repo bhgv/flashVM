@@ -64,9 +64,9 @@ bindDesktopFloatingNote = function(note, width, height) {
             if (note.reference) {
                 note.reference.history[note.reference.index][4] = top;
             }
-            var removed = pane.removeMovieClip();
+            var removed = _root.removeDesktopFloatingPane(pane);
         }
-        pane = layer.createEmptyMovieClip("floatingNote" + note.id, Math.max(1, layer.getNextHighestDepth()));
+        pane = _root.createDesktopFloatingPane(layer, "floatingNote" + note.id);
         pane._desktopNote = note;
         pane._hitWidth = wide;
         pane._hitHeight = high;
@@ -197,16 +197,15 @@ openDesktopFloatingNote = function(note, title, text, x, y, follow, preview, con
         }
         if (preview) {
             note.preview = preview;
-            note.width = 574;
-            note.height = 372;
+            var available = _root.desktopFloatingMaxRect(desktopFrontWidth, desktopFrontHeight);
+            note.width = Math.min(574, Math.floor(available[2]));
+            note.height = Math.min(372, Math.floor(available[3]));
         }
         if (!note.debugRemote) {
             note.width = Math.min(note.width, desktopFrontWidth - 8);
             note.height = Math.min(note.height, desktopFrontHeight - 8);
         }
-        var position = _root.placeNewDesktopFloating(preview.pane, x, y, note.width, note.height);
-        note.x = position[0];
-        note.y = position[1];
+        var started = _root.startDesktopFloatingWindowPlacement(note, preview.pane, x, y, !!preview);
         desktopNotes[index] = note;
     }
     var bound = _root.bindDesktopFloatingNote(note, desktopFrontWidth, desktopFrontHeight);

@@ -179,7 +179,8 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
     }
     const char *const lines[] = {"scenes 2 Intro 129 Outro 4 133 133 local 4", "label 1 second", "label 3 last",
         "snapshot 0 2 1 1 opening opening", "middle 2 Outro second null", "missing 2109",
-        "ending 3 last last", "intro 1 Outro second", "intro 1 Outro second", "back Intro 1 opening"};
+        "ending 3 last last", "intro 1 Outro second", "middle 2 Outro second null", "missing 2109",
+        "ending 3 last last", "intro 1 Outro second", "back Intro 1 opening"};
     const std::vector<std::string> expected(lines, lines + sizeof(lines) / sizeof(*lines));
     Trace output;
     const bool ready = fvm_execution_set_mode(context, mode, 0) == FVM_OK &&

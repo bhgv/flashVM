@@ -30,19 +30,16 @@ bindDesktopClipWindow = function(draft, width, height) {
     }
     var layer = desktopFront.windows.floatingCode;
     if (!draft.worldPosition) {
-        var position = _root.placeNewDesktopFloating(draft.editor.pane, draft.x, draft.y, wide, tall);
-        draft.x = position[0];
-        draft.y = position[1];
+        var started = _root.startDesktopFloatingWindowPlacement(draft, draft.editor.pane, draft.x, draft.y, false);
         draft.worldPosition = true;
     }
     var pane = draft.pane;
     if (!pane + !!(pane._hitWidth - wide) + !!(pane._hitHeight - tall) +
         !!(draft.frontDepth - desktopFrontDepth)) {
         if (pane) {
-            var removed = pane.removeMovieClip();
+            var removed = _root.removeDesktopFloatingPane(pane);
         }
-        pane = layer.createEmptyMovieClip("clipCode" + draft.editor.slot + "_" + draft.number,
-            Math.max(1, layer.getNextHighestDepth()));
+        pane = _root.createDesktopFloatingPane(layer, "clipCode" + draft.editor.slot + "_" + draft.number);
         pane._desktopClipDraft = draft;
         draft.pane = pane;
         draft.frontDepth = desktopFrontDepth;
@@ -179,7 +176,10 @@ closeDesktopClipWindow = function(draft) {
                 }
             }
         }
-        var removed = draft.pane.removeMovieClip();
+        if (draft.layoutWorker) {
+            var stopped = draft.layoutWorker.close();
+        }
+        var removed = _root.removeDesktopFloatingPane(draft.pane);
         var retired = _root.retireDesktopEditor(draft);
         var released = _root.releaseDesktopFrameEdit(draft.editor, draft);
         if (!draft.editor.closed) {

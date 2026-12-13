@@ -43,6 +43,9 @@ class FramePhases
     FVM_ExecutionWorkScope &work_; /* Shared budget for traversal and calls. */
     FVM_NativeCallGuard &guard_; /* Native barrier of the tick. */
     bool recording_seeks_; /* A frame event is accepting explicit navigation. */
+    FVM_Object *script_clip_; /* Receiver of the currently running frame script, retained in pending_. */
+    unsigned long script_seek_; /* Last deferred self-navigation, or zero. */
+    bool script_play_; /* Play flag for the deferred self-navigation. */
     size_t next_script_; /* Index of the first frame script candidate not yet visited. */
     fvm_detail::vector<Frame> pending_; /* Frame scripts in native construction order. */
     fvm_detail::map<size_t, Frame> early_frames_; /* Seek projections deferred to traversal order for scripting. */
@@ -95,6 +98,13 @@ class FramePhases
     /* [GC:] EN: Retain clip if an owner-thread frame listener is selecting its frame.
      * RU: Удержать clip, если слушатель кадра в потоке владельца выбирает его кадр. */
     static void request_seek(FVM_Context &context, FVM_Object &clip);
+
+
+    /* [GC:] EN: Defer a frame script's self-navigation. A zero frame cancels
+     * a previous request while allowing the caller to update play mode now.
+     * RU: Отложить переход кадрового скрипта в своём клипе. Нулевой кадр
+     * отменяет предыдущий запрос, чтобы вызывающий сразу сменил режим. */
+    static bool queue_script_seek(FVM_Context &context, FVM_Object &clip, unsigned long frame, bool play);
 
 
     /* EN: Return the early projection for the current state of clip, or zero.

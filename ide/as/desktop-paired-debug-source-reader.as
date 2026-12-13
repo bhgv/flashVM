@@ -58,8 +58,11 @@ hideDesktopDebugTabs = function(group, retainView) {
         if (desktopClipFocus && desktopClipFocus.windowId == draft.windowId) {
             desktopClipFocus = false;
         }
+        if (draft.layoutWorker) {
+            var stopped = draft.layoutWorker.close();
+        }
         var retired = _root.retireDesktopEditor(draft);
-        var removed = draft.pane.removeMovieClip();
+        var removed = _root.removeDesktopFloatingPane(draft.pane);
         group.active = false;
         if (!group.remote) {
             group.owner.movieSource = false;
@@ -165,7 +168,7 @@ showDesktopDebugTab = function(group, visit, line, column, focus) {
         draft.language = tab[4];
         draft.title = tab[2];
         draft.queue = [];
-        draft.worldPosition = true;
+        draft.worldPosition = group.positioned;
         draft.x = geometry[0];
         draft.y = geometry[1];
         draft.width = geometry[2];

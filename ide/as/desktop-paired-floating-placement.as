@@ -24,6 +24,35 @@ desktopWindowRect = function(pane, layer) {
 };
 
 
+// EN: Register a live floating pane for placement without enumerating vacant depths.
+// RU: Зарегистрировать плавающую панель для размещения без перебора пустых глубин.
+createDesktopFloatingPane = function(layer, name) {
+    var pane = layer.createEmptyMovieClip(name, Math.max(1, layer.getNextHighestDepth()));
+    if (!layer.placementPanes) {
+        layer.placementPanes = [];
+    }
+    var registered = layer.placementPanes.push(pane);
+    return pane;
+};
+
+
+// EN: Remove exactly this window from placement and from the display tree.
+// RU: Снять конкретное окно с учёта размещения и из дерева сцены.
+removeDesktopFloatingPane = function(pane) {
+    if (pane) {
+        var panes = pane._parent.placementPanes;
+        var index = 0;
+        while (index < panes.length && panes[index] != pane) {
+            index = index + 1;
+        }
+        if (index < panes.length) {
+            var removed = panes.splice(index, 1);
+        }
+        var removed = pane.removeMovieClip();
+    }
+};
+
+
 // EN: Collect visible window roots and live floating panes only when opening a window.
 // RU: Собрать видимые корни и плавающие панели только при открытии окна.
 desktopOccupiedWindows = function(layer) {
@@ -36,11 +65,10 @@ desktopOccupiedWindows = function(layer) {
         }
         index = index + 1;
     }
-    index = 1;
-    var limit = layer.getNextHighestDepth();
-    while (index < limit) {
-        var pane = layer.getInstanceAtDepth(index);
-        var bounds = _root.desktopWindowRect(pane, layer);
+    index = 0;
+    var panes = layer.placementPanes;
+    while (index < panes.length) {
+        var bounds = _root.desktopWindowRect(panes[index], layer);
         if (bounds) {
             var stored = rectangles.push(bounds);
         }
@@ -50,69 +78,22 @@ desktopOccupiedWindows = function(layer) {
 };
 
 
-// EN: Measure coverage of this proposed window against the copied geometry.
-// RU: Измерить перекрытие предлагаемого окна по скопированной геометрии.
-desktopWindowCover = function(rectangles, x, y, wide, high) {
-    var area = 0;
-    var index = 0;
-    while (index < rectangles.length) {
-        var rect = rectangles[index];
-        area = area + Math.max(0, Math.min(rect[2], x + wide) - Math.max(rect[0], x)) *
-            Math.max(0, Math.min(rect[3], y + high) - Math.max(rect[1], y));
-        index = index + 1;
-    }
-    return area;
-};
-
-
-// EN: Find a nearby uncovered position for a new floating window, keeping its title reachable.
-// RU: Найти свободное место рядом для нового плавающего окна, сохранив доступный заголовок.
-placeNewDesktopFloating = function(owner, x, y, wide, high) {
+// EN: Copy placement geometry into values that can cross a worker boundary.
+// RU: Скопировать геометрию размещения в значения для передачи рабочему потоку.
+captureDesktopFloatingPlacement = function(owner, x, y, wide, high, keepBody) {
     var layer = desktopFront.windows.floatingCode;
     var active = desktopEditors[desktopEditorActive] || desktopSVG[desktopSVGActive];
     var anchor = _root.desktopWindowRect(owner || active.pane, layer);
     var preferred = _root.desktopCodeLocal(layer, x, y);
     var first = _root.desktopCodeLocal(layer, 84, 0);
-    var last = _root.desktopCodeLocal(layer, desktopFrontWidth - 68, desktopFrontHeight - 32);
-    var limits = [first.x, Math.max(first.x, last.x - wide), Math.max(0, first.y), Math.max(0, last.y)];
+    var last = _root.desktopCodeLocal(layer, desktopFrontWidth - 68, desktopFrontHeight - 32 + 20 * !!keepBody);
+    var upper = Math.max(0, first.y);
+    var lower = Math.max(upper, last.y - high * !!keepBody);
+    var limits = [first.x, Math.max(first.x, last.x - wide), upper, lower];
     var origin = [preferred.x, preferred.y];
     if (anchor) {
         origin = [anchor[0], anchor[1]];
     }
     var rectangles = _root.desktopOccupiedWindows(layer);
-    return _root.bestDesktopFloatingPosition(rectangles, limits, origin, wide, high);
-};
-
-
-// EN: Rank candidates against the edges of existing windows by overlap, then distance.
-// RU: Оценить позиции у границ существующих окон по перекрытию, затем расстоянию.
-bestDesktopFloatingPosition = function(rectangles, limits, origin, wide, high) {
-    var x = Math.max(limits[0], Math.min(limits[1], origin[0]));
-    var y = Math.max(limits[2], Math.min(limits[3], origin[1]));
-    var best = [x, y];
-    var cover = _root.desktopWindowCover(rectangles, x, y, wide, high);
-    var distance = 0;
-    var index = 0;
-    while (index < rectangles.length) {
-        var rect = rectangles[index];
-        var xs = [rect[0] - wide - 12, rect[2] + 12, rect[0], rect[0], x, x];
-        var ys = [y, y, rect[1] - high - 12, rect[3] + 12, rect[1] - high - 12, rect[3] + 12];
-        var edge = 0;
-        while (edge < xs.length) {
-            var px = Math.max(limits[0], Math.min(limits[1], xs[edge]));
-            var py = Math.max(limits[2], Math.min(limits[3], ys[edge]));
-            var area = _root.desktopWindowCover(rectangles, px, py, wide, high);
-            var dx = px - x;
-            var dy = py - y;
-            var travel = dx * dx + dy * dy;
-            if (area < cover || (area == cover && travel < distance)) {
-                best = [px, py];
-                cover = area;
-                distance = travel;
-            }
-            edge = edge + 1;
-        }
-        index = index + 1;
-    }
-    return best;
+    return [rectangles, limits, origin, wide, high];
 };
