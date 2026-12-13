@@ -144,6 +144,10 @@ Reply.status относится к workspace; Reply.compiler — нативна�
 компилятор проверяет, допустим ли вызов без аргументов.
 Конструктор читает и меняет свойства Number, например `this.x`, и может
 рисовать через `this.graphics.beginFill`, `drawRect` и `endFill`.
+С непосредственной базой `Sprite`, `MovieClip` или `SimpleButton` компилятор
+читает и записывает булевы `mouseEnabled`, `doubleClickEnabled`, `tabEnabled`
+и числовой `tabIndex`. Плеер приводит `tabIndex` к типу `int` AS3.
+У `Sprite` и `MovieClip` также доступны булевы `mouseChildren` и `tabChildren`.
 У `MovieClip` доступны свойства и команды таймлайна. Имена кадров и сцен
 задаются строковыми литералами. В `this.addFrameScript` за каждым индексом
 кадра от нуля идёт импортированная функция или метод экземпляра без параметров.

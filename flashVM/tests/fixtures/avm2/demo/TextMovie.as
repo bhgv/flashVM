@@ -6,10 +6,14 @@ package demo
 {
     import flash.display.InteractiveObject;
     import flash.display.MovieClip;
+    import flash.text.FontStyle;
+    import flash.text.FontType;
     import flash.text.TextField;
     import flash.text.TextFieldAutoSize;
     import flash.text.TextFieldType;
     import flash.text.TextFormat;
+    import flash.text.TextFormatAlign;
+    import flash.utils.getDefinitionByName;
 
     public class TextMovie extends MovieClip
     {
@@ -25,9 +29,28 @@ package demo
             replace(0, 2, "A");
             trace("text|" + field.text + "|" + field.length + "|" + (field.textWidth > 0) +
                 "|" + (field.textHeight > 0));
-            field.setTextFormat(new TextFormat(null, 15, 0x224466), 0, field.length);
+            var align:Class = getDefinitionByName("flash.text::TextFormatAlign") as Class;
+            var styles:Class = getDefinitionByName("flash.text.FontStyle") as Class;
+            var types:Class = getDefinitionByName("flash.text.FontType") as Class;
+            var center:String = "CENTER";
+            var unchanged:Boolean = false;
+            try
+            {
+                align[center] = "left";
+            }
+            catch (error:ReferenceError)
+            {
+                unchanged = error.errorID == 1074;
+            }
+            trace("options|" + (align === TextFormatAlign && styles === FontStyle && types === FontType) +
+                "|" + align.LEFT + "|" + align.CENTER + "|" + align.RIGHT + "|" + align.JUSTIFY +
+                "|" + styles.BOLD + "|" + styles.BOLD_ITALIC + "|" + styles.ITALIC + "|" + styles.REGULAR +
+                "|" + types.DEVICE + "|" + types.EMBEDDED + "|" + unchanged);
+            var format:TextFormat = new TextFormat(null, 15, 0x224466);
+            format.align = align[center];
+            field.setTextFormat(format, 0, field.length);
             trace("format|" + field.getTextFormat().size + "|" + field.getTextFormat().color +
-                "|" + field.defaultTextFormat.size);
+                "|" + field.defaultTextFormat.size + "|" + field.getTextFormat().align);
             field.autoSize = TextFieldAutoSize.NONE;
             field.type = TextFieldType.INPUT;
             field.width = 52;

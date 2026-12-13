@@ -15,6 +15,7 @@
 #define FIR_ABC_FRAME_SCRIPTS 64U /* Pairs of frame index and Function. / Пары из индекса и Function. */
 #define FIR_ABC_ENABLED 128U  /* Requires MovieClip or SimpleButton. / Нужен MovieClip либо SimpleButton. */
 #define FIR_ABC_BUTTON_STATE 256U /* Requires SimpleButton. / Требуется SimpleButton. */
+#define FIR_ABC_CONTAINER 512U /* Requires a display container. / Требуется контейнер сцены. */
 #define FIR_ABC_NATIVE_PREFIX '@' /* Private operand prefix. / Префикс внутреннего операнда. */
 #define FIR_ABC_SUPER_OPERAND "@super" /* Constructor dispatch, outside the AS3 identifier grammar. */
 
@@ -41,6 +42,12 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
         {"x", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
         {"@visible", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_BOOL},
         {"@enabled", FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_ENABLED, 0, 0, T_BOOL},
+        {"@mouseEnabled", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_BOOL},
+        {"@doubleClickEnabled", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_BOOL},
+        {"@tabEnabled", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_BOOL},
+        {"@tabIndex", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
+        {"@mouseChildren", FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_CONTAINER, 0, 0, T_BOOL},
+        {"@tabChildren", FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_CONTAINER, 0, 0, T_BOOL},
         {"@upState", FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_BUTTON_STATE, 0, 0, T_ANY},
         {"@overState", FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_BUTTON_STATE, 0, 0, T_ANY},
         {"@downState", FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_BUTTON_STATE, 0, 0, T_ANY},
@@ -102,6 +109,7 @@ static inline int fir_abc_allows(const FirAbcMember *member, FirAbcDisplayBase b
     return member && base && base != FIR_ABC_OBJECT && base != FIR_ABC_INTERFACE &&
         (member->flags & operation) &&
         (base != FIR_ABC_SIMPLEBUTTON || !(member->flags & FIR_ABC_GRAPHICS)) &&
+        (!(member->flags & FIR_ABC_CONTAINER) || base == FIR_ABC_SPRITE || base == FIR_ABC_MOVIECLIP) &&
         (!(member->flags & FIR_ABC_BUTTON_STATE) || base == FIR_ABC_SIMPLEBUTTON) &&
         (!(member->flags & FIR_ABC_ENABLED) || base == FIR_ABC_MOVIECLIP ||
             base == FIR_ABC_SIMPLEBUTTON || base == FIR_ABC_AUTHORED_BASE) &&

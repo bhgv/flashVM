@@ -18,6 +18,7 @@
 #include "loader.hpp"
 #include "regexp.hpp"
 #include "stage.hpp"
+#include "text_field.hpp"
 #include "timer.hpp"
 #include "xml_value.hpp"
 #include "../avm1/member_key.hpp"
@@ -148,7 +149,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     if (!assigned && (receiver.type == FVM_VALUE_STRING || builtin == NativeMath || builtin == NativeString ||
         builtin == NativeInt || builtin == NativeUInt || builtin == NativeNumber || builtin == NativeArray || builtin == NativeEndian ||
         builtin == NativeByteArray || builtin == NativeObjectEncoding || builtin == NativeDate ||
-        builtin == NativePixelSnapping || gradient_option_class(builtin)))
+        builtin == NativePixelSnapping || gradient_option_class(builtin) || text_option_class(builtin)))
     {
         FVM_Value name = key;
         const FVM_Result converted = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);

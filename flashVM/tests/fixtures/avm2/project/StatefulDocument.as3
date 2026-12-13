@@ -14,6 +14,14 @@ package demo
         {
             super();
             this.x = this.offset(2, 3);
+            this.mouseChildren = !this.mouseChildren;
+            this.tabChildren = !this.tabChildren;
+            if (this.mouseChildren || this.tabChildren)
+            {
+                this.x = 0;
+            }
+            this.mouseChildren = true;
+            this.tabChildren = true;
             this.y = 6;
             this.graphics.beginFill(0x20c060);
             this.graphics.drawRect(0, 0, 16, 8);

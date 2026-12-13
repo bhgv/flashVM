@@ -15,9 +15,18 @@ package {
             this.overState = this.overState;
             this.downState = this.downState;
             this.hitTestState = this.hitTestState;
+            this.mouseEnabled = !this.mouseEnabled;
+            this.doubleClickEnabled = !this.doubleClickEnabled;
+            this.tabEnabled = !this.tabEnabled;
+            this.tabIndex = 3;
             this.enabled = !this.enabled;
-            if (!this.enabled && this.visible) {
+            if (!this.enabled && this.visible && !this.mouseEnabled && this.doubleClickEnabled &&
+                !this.tabEnabled && this.tabIndex == 3) {
                 this.enabled = true;
+                this.mouseEnabled = true;
+                this.doubleClickEnabled = false;
+                this.tabEnabled = true;
+                this.tabIndex = -1;
                 trace(7);
             }
         }

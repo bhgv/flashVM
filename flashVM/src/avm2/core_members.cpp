@@ -105,6 +105,7 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
         (id == NativeEndian && read_endian(key, constant) == FVM_OK) ||
         (id == NativeObjectEncoding && read_object_encoding_constant(key, constant) == FVM_OK) ||
         (id == NativePixelSnapping && read_pixel_snapping(context, key, constant) == FVM_OK) ||
+        (text_option_class(id) && text_constant(id, key, constant) == FVM_OK) ||
         (gradient_option_class(id) && read_gradient_constant(id, key, constant) == FVM_OK) ||
         (filter_option_class(id) && read_filter_constant(id, key, constant) == FVM_OK))
     {
@@ -184,7 +185,7 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     {
         return read_pixel_snapping(context, key, out);
     }
-    if (id == NativeTextFieldAutoSize || id == NativeTextFieldType)
+    if (text_option_class(id))
     {
         return text_constant(id, key, out);
     }

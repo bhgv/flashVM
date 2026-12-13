@@ -31,8 +31,13 @@ FVM_Result read_text_property(FVM_Object &clip, const FVM_Value &name, FVM_Value
 FVM_Result write_text_property(FVM_Object &clip, const FVM_Value &name, const FVM_Value &value);
 
 
-/* EN: Read a counted TextFieldAutoSize or TextFieldType constant, or return NOT_FOUND.
- * RU: Прочитать константу TextFieldAutoSize или TextFieldType по имени либо вернуть NOT_FOUND. */
+/* EN: Identify one of the classes whose public members are text option constants.
+ * RU: Определить класс, открытые члены которого являются текстовыми константами. */
+bool text_option_class(GlobalNative id);
+
+
+/* EN: Read class id's constant by counted name, or return NOT_FOUND.
+ * RU: Прочитать константу класса id по имени с длиной либо вернуть NOT_FOUND. */
 FVM_Result text_constant(GlobalNative id, const FVM_Value &name, FVM_Value &out);
 
 

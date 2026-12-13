@@ -15,6 +15,14 @@ font to reproduce glyphs. [Text implementation](../src/avm2/text_field.cpp) ·
 | Formatting | `new TextFormat(...)`, `defaultTextFormat`, `getTextFormat(beginIndex, endIndex)` and `setTextFormat(format, beginIndex, endIndex)` use managed style objects. With both indices omitted, the range covers the text. |
 | Input | `TextFieldType.INPUT`, `displayAsPassword`, `maxChars`, `restrict` and `selectable` use the existing TextField controls. Full selection and caret APIs, styling classes, advanced text events and AS3 font registration remain open. |
 
+`TextFormatAlign` supplies `LEFT`, `CENTER`, `RIGHT` and `JUSTIFY` for
+`TextFormat.align`. `FontStyle` supplies `REGULAR`, `BOLD`, `ITALIC` and
+`BOLD_ITALIC`, and `FontType` supplies `DEVICE` and `EMBEDDED`. These string
+constants are read-only and can be read through a computed public property
+name. `getDefinitionByName` returns the same built-in class object used by
+a static import. [Text option bindings](../src/avm2/text_field.cpp) ·
+[Source-built text test](../tests/fixtures/avm2/demo/TextMovie.as)
+
 Assigning an attached interactive object to `Stage.focus` sends bubbling
 `FocusEvent.FOCUS_OUT` to the old target and `FOCUS_IN` to the new one.
 `relatedObject` carries the other endpoint or `null`. Setting the same

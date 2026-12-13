@@ -14,6 +14,7 @@
 #include "global_number.hpp"
 #include "instance.hpp"
 #include "simple_button.hpp"
+#include "text_field.hpp"
 #include "host_bindings.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -77,7 +78,7 @@ FVM_Result Script::read_class(GlobalNative id, FVM_Value &out)
         break;
     }
     if (id == NativeMath || id == NativeEndian || id == NativeObjectEncoding || id == NativePixelSnapping ||
-        id == NativeTextFieldAutoSize || id == NativeTextFieldType ||
+        text_option_class(id) ||
         (gradient_option_class(id) || filter_option_class(id)) ||
         (id >= NativeEventDispatcher && id <= NativeProgressEvent) || core_class_type(id) != AnyType)
     {

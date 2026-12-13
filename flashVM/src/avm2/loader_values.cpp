@@ -16,6 +16,7 @@
 #include "graphics_gradient.hpp"
 #include "input_events.hpp"
 #include "stage.hpp"
+#include "text_field.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_construction.hpp"
 
@@ -200,7 +201,7 @@ const char *loader_event_name(LoaderEvent event)
 FVM_Result builtin_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out)
 {
     if (id != NativeMath && id != NativeEndian && id != NativeObjectEncoding && id != NativePixelSnapping &&
-        id != NativeTextFieldAutoSize && id != NativeTextFieldType &&
+        !text_option_class(id) &&
         !gradient_option_class(id) && !filter_option_class(id) &&
         (id < NativeEventDispatcher || id > NativeProgressEvent) && core_class_type(id) == AnyType)
     {

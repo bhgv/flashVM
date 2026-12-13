@@ -145,6 +145,11 @@ Other constructors accept required `Number` parameters. A leading
 An omitted constructor or `super()` receives the default base call. The
 constructor can read or assign Number display properties such as `this.x`
 and draw with `this.graphics.beginFill`, `drawRect` and `endFill`.
+On a direct `Sprite`, `MovieClip` or `SimpleButton` base, the compiler accepts
+Boolean reads and assignments for `mouseEnabled`, `doubleClickEnabled` and
+`tabEnabled`, and numeric reads and assignments for `tabIndex`. The player
+converts `tabIndex` to an AS3 `int`. On `Sprite` and `MovieClip` the compiler
+also accepts Boolean `mouseChildren` and `tabChildren`.
 `MovieClip` also provides frame properties and navigation. Frame and scene
 names are string literals. `this.addFrameScript` accepts frame indices
 starting at zero, each followed by an imported function or an instance method

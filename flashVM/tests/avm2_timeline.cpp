@@ -8,12 +8,39 @@
 #include "flashvm/jit.h"
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
 #include <fstream>
 #include <iterator>
 
 namespace
 {
 using namespace avm2_test;
+
+
+/* EN: Accumulate CPU seconds across validated runs of the source-built timeline.
+ * RU: Суммировать процессорное время проверенных прогонов таймлайна из исходника. */
+struct Timing
+{
+    double open;     /* Read the memory image and run the first frame. */
+    double advance;  /* Advance the root timeline by one tick. */
+    double collect;  /* Run one foreground collection between ticks. */
+    unsigned movies; /* Successfully measured first frames. */
+    unsigned ticks;  /* Successfully measured advances and collections. */
+};
+
+
+/* EN: Accumulate the interval since start. False means the CPU clock failed.
+ * RU: Прибавить интервал с start. False означает сбой процессорных часов. */
+bool accumulate(std::clock_t start, double &total)
+{
+    const std::clock_t end = std::clock();
+    if (start == std::clock_t(-1) || end == std::clock_t(-1) || end < start)
+    {
+        return false;
+    }
+    total += static_cast<double>(end - start) / CLOCKS_PER_SEC;
+    return true;
+}
 
 
 /* EN: Create a dependency-free SWF 9 that stops a clip and reads the event constant.
@@ -129,7 +156,7 @@ Bytes with_frames(const Bytes &compiled)
 
 /* EN: Run one movie, force collection between ticks and check actual native entries.
  * RU: Запустить фильм, собрать мусор между тиками и проверить входы в машинный код. */
-bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bool external)
+bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bool external, Timing *timing = 0)
 {
     FVM_Context *context = 0;
     if (image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
@@ -146,23 +173,34 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bo
     Trace output;
     const bool ready = fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
         fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK;
+    const std::clock_t open = timing ? std::clock() : 0;
     FVM_Result result = ready ? first_frame(image, output, context) : FVM_ERROR;
+    bool measured = !timing || accumulate(open, timing->open);
     for (unsigned int tick = 1; external && result == FVM_OK && tick < 8; ++tick)
     {
+        const std::clock_t gc = timing ? std::clock() : 0;
         result = fvm_gc_collect(context, 0);
+        measured = measured && (!timing || accumulate(gc, timing->collect));
         if (result == FVM_OK)
         {
+            const std::clock_t advance = timing ? std::clock() : 0;
             result = fvm_movieclip_advance(context, output.root, 1);
+            measured = measured && (!timing || accumulate(advance, timing->advance));
         }
     }
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
-    const bool passed = result == FVM_OK && output.lines == expected &&
+    const bool passed = measured && result == FVM_OK && output.lines == expected &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (native ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
                   !stats.native_entries && stats.interpreter_entries);
-    if (passed)
+    if (passed && timing)
+    {
+        ++timing->movies;
+        timing->ticks += 7;
+    }
+    else if (passed)
     {
         std::printf("AVM2 timeline mode %d on %s, %lu native entries\n",
             mode, fvm_jit_backend_name(), stats.native_entries);
@@ -185,6 +223,12 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bo
  * RU: Запустить компактный ABC и собранные из исходника SWF из командной строки. */
 int main(int argc, char **argv)
 {
+    const bool benchmark = argc > 1 && !std::strcmp(argv[1], "--benchmark");
+    if (benchmark && argc < 3)
+    {
+        std::fprintf(stderr, "--benchmark requires at least one source-built Timeline SWF\n");
+        return EXIT_FAILURE;
+    }
     FVM_Config config;
     FVM_Runtime *runtime = 0;
     if (fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
@@ -196,12 +240,24 @@ int main(int argc, char **argv)
     for (size_t i = 0; passed && i < sizeof(modes) / sizeof(*modes); ++i)
     {
         passed = verify(runtime, modes[i], smoke_movie(), false);
-        for (int file = 1; file < argc && passed; ++file)
+        Timing timing = {};
+        for (int file = benchmark ? 2 : 1; file < argc && passed; ++file)
         {
             std::ifstream input(argv[file], std::ios::binary);
             const std::istreambuf_iterator<char> start(input);
             const Bytes compiled(start, (std::istreambuf_iterator<char>()));
-            passed = verify(runtime, modes[i], with_frames(compiled), true);
+            const Bytes image = with_frames(compiled);
+            const unsigned samples = benchmark ? 100 : 1;
+            for (unsigned sample = 0; sample < samples && passed; ++sample)
+            {
+                passed = verify(runtime, modes[i], image, true, benchmark ? &timing : 0);
+            }
+        }
+        if (passed && benchmark)
+        {
+            std::printf("Mode %d: %.2f microseconds CPU to open (%u runs), advance %.2f, collect %.2f (%u ticks)\n",
+                modes[i], 1e6 * timing.open / timing.movies, timing.movies,
+                1e6 * timing.advance / timing.ticks, 1e6 * timing.collect / timing.ticks, timing.ticks);
         }
     }
     fvm_runtime_destroy(runtime);

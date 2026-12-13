@@ -39,6 +39,16 @@ struct PropertyName
     Type type;         /* Coercion on write, VoidType for a read-only property. */
 };
 
+
+/* EN: Match an AS3 text enum member to its exact Player 9 spelling.
+ * RU: Сопоставить текстовую константу AS3 со значением из Player 9. */
+struct TextConstant
+{
+    GlobalNative owner; /* Class declaring this constant. */
+    const char *name;   /* Public AS3 identifier. */
+    const char *value;  /* Exact Player 9 string value. */
+};
+
 const PropertyName Properties[] = {
     {"text", "text", StringType}, {"htmlText", "htmlText", StringType},
     {"wordWrap", "wordWrap", BooleanType}, {"multiline", "multiline", BooleanType},
@@ -220,17 +230,39 @@ FVM_Result write_text_property(FVM_Object &clip, const FVM_Value &name, const FV
 
 
 /* EN/RU: See text_field.hpp. / См. text_field.hpp. */
+bool text_option_class(GlobalNative id)
+{
+    return id == NativeTextFieldAutoSize || id == NativeTextFieldType ||
+        id == NativeTextFormatAlign || id == NativeFontStyle || id == NativeFontType;
+}
+
+
+/* EN/RU: See text_field.hpp. / См. text_field.hpp. */
 FVM_Result text_constant(GlobalNative id, const FVM_Value &name, FVM_Value &out)
 {
-    const char *const keys[] = {"NONE", "LEFT", "CENTER", "RIGHT", "DYNAMIC", "INPUT"};
-    const char *const values[] = {"none", "left", "center", "right", "dynamic", "input"};
-    const size_t start = id == NativeTextFieldAutoSize ? 0 : 4;
-    const size_t end = id == NativeTextFieldAutoSize ? 4 : sizeof(keys) / sizeof(*keys);
-    for (size_t i = start; i < end; ++i)
+    static const TextConstant constants[] = {
+        {NativeTextFieldAutoSize, "NONE", "none"},
+        {NativeTextFieldAutoSize, "LEFT", "left"},
+        {NativeTextFieldAutoSize, "CENTER", "center"},
+        {NativeTextFieldAutoSize, "RIGHT", "right"},
+        {NativeTextFieldType, "DYNAMIC", "dynamic"},
+        {NativeTextFieldType, "INPUT", "input"},
+        {NativeTextFormatAlign, "LEFT", "left"},
+        {NativeTextFormatAlign, "CENTER", "center"},
+        {NativeTextFormatAlign, "RIGHT", "right"},
+        {NativeTextFormatAlign, "JUSTIFY", "justify"},
+        {NativeFontStyle, "BOLD", "bold"},
+        {NativeFontStyle, "BOLD_ITALIC", "boldItalic"},
+        {NativeFontStyle, "ITALIC", "italic"},
+        {NativeFontStyle, "REGULAR", "regular"},
+        {NativeFontType, "DEVICE", "device"},
+        {NativeFontType, "EMBEDDED", "embedded"}
+    };
+    for (size_t i = 0; i < sizeof(constants) / sizeof(*constants); ++i)
     {
-        if (core_name(name, keys[i]))
+        if (constants[i].owner == id && core_name(name, constants[i].name))
         {
-            return fvm_value_string(&out, values[i]);
+            return fvm_value_string(&out, constants[i].value);
         }
     }
     return FVM_NOT_FOUND;

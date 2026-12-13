@@ -16,6 +16,14 @@
 | Форматирование | `new TextFormat(...)`, `defaultTextFormat`, `getTextFormat(beginIndex, endIndex)` и `setTextFormat(format, beginIndex, endIndex)` используют управляемые объекты стиля. Если оба индекса опущены, диапазон покрывает весь текст. |
 | Ввод | `TextFieldType.INPUT`, `displayAsPassword`, `maxChars`, `restrict` и `selectable` используют существующие средства TextField. Полный API выделения и курсора, таблицы стилей, дополнительные события текста и регистрация шрифтов из AS3 остаются в плане. |
 
+`TextFormatAlign` задаёт `LEFT`, `CENTER`, `RIGHT` и `JUSTIFY` для
+`TextFormat.align`. У `FontStyle` доступны `REGULAR`, `BOLD`, `ITALIC` и
+`BOLD_ITALIC`, у `FontType` — `DEVICE` и `EMBEDDED`. Строковые константы
+доступны только для чтения, в том числе по вычисляемому публичному имени.
+`getDefinitionByName` возвращает тот же объект класса, что и статический
+импорт. [Привязки констант](../src/avm2/text_field.cpp) ·
+[Исходник проверки текста](../tests/fixtures/avm2/demo/TextMovie.as)
+
 Запись прикреплённого интерактивного объекта в `Stage.focus` отправляет
 всплывающее событие `FocusEvent.FOCUS_OUT` прежнему получателю и
 `FOCUS_IN` новому. `relatedObject` содержит вторую сторону или `null`.

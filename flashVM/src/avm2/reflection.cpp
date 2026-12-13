@@ -12,6 +12,7 @@
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "scalar_classes.hpp"
+#include "text_field.hpp"
 #include "../core/numeric_constants.h"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -70,6 +71,11 @@ const NativeName Names[] = {
     {NativeLoader, "flash.display::Loader", NativeDisplayContainer},
     {NativeTextField, "flash.text::TextField", NativeInteractiveObject},
     {NativeTextFormat, "flash.text::TextFormat", NativeObject},
+    {NativeTextFieldAutoSize, "flash.text::TextFieldAutoSize", NativeObject},
+    {NativeTextFieldType, "flash.text::TextFieldType", NativeObject},
+    {NativeTextFormatAlign, "flash.text::TextFormatAlign", NativeObject},
+    {NativeFontStyle, "flash.text::FontStyle", NativeObject},
+    {NativeFontType, "flash.text::FontType", NativeObject},
     {NativeByteArray, "flash.utils::ByteArray", NativeObject},
     {NativePoint, "flash.geom::Point", NativeObject},
     {NativeRectangle, "flash.geom::Rectangle", NativeObject},
@@ -337,7 +343,7 @@ FVM_Result ReflectionOperation::call(GlobalNative id, size_t count, const FVM_Va
     Name name = Name();
     name.public_member = fvm_value_string_size(&package) == 0;
     builtins(local, package_flags(FVM_ABC_PACKAGE_NS, package), name);
-    if (name.builtin_type && name.native != NoNative)
+    if (name.native != NoNative && (name.builtin_type || text_option_class(name.native)))
     {
         return script.read_class(name.native, out);
     }
