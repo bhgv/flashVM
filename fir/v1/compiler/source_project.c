@@ -115,6 +115,12 @@ void source_project_export(char *name, const char *function, size_t size, Source
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_project_base(const char *name, int final_class, SourceMark at)
 {
+    if (!name[0])
+    {
+        project->base = FIR_ABC_OBJECT;
+        project->final_class = final_class;
+        return;
+    }
     const char *resolved = name;
     if (!strchr(name, '.'))
     {
@@ -178,7 +184,8 @@ unsigned source_project_parameter(FirType type, SourceMark at)
         return 0;
     }
     FirAbcClassMember *method = source_class_method();
-    unsigned *count = method ? &method->parameters : &project->parameters;
+    unsigned *constructor = source_class_constructor_parameters();
+    unsigned *count = method ? &method->parameters : constructor ? constructor : &project->parameters;
     if (*count == FIR_AS_ARGUMENTS)
     {
         reject(at, "too many parameters in the scalar AS3 function");

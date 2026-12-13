@@ -84,6 +84,8 @@ typedef struct
     unsigned exported;    /* Exported QName or zero for a script. / Имя экспорта. */
     unsigned class_scopes[FIR_ABC_CLASS_SCOPES]; /* Ancestor QNames in scope order. / Имена предков. */
     unsigned class_scope_count;  /* Ancestor prefix for a document. / Число предков документа. */
+    unsigned constructor_parameters; /* Required Number formals of instance initializer. */
+    int explicit_super;          /* Constructor FIR supplies the base dispatch. */
     FirAbcDisplayBase base;       /* Native superclass of this document. / Нативная база документа. */
     int final_class;             /* Final instance flag. / Флаг final. */
     int constructor;             /* Emit the base call for the active body. / Вызвать базу. */

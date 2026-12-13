@@ -220,7 +220,7 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
         (link && (!unit || !unit->base || !link->source || !link->diagnostic)) ||
         (unit && (module->source_semantics != FIR_ABC_PROJECT || unit->parameters > FIR_AS_ARGUMENTS ||
             !memchr(unit->exported, 0, sizeof(unit->exported)) ||
-            (unsigned)unit->base > FIR_ABC_MOVIECLIP ||
+            (unsigned)unit->base > FIR_ABC_OBJECT ||
             (unit->base && (unit->parameters || !unit->exported[0])) ||
             (unit->exported[0] ? !fir_abc_name(unit->exported) : unit->parameters != 0))))
     {

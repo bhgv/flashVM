@@ -9,7 +9,7 @@ package demo
         // RU: Инициализировать базу и вывести результат обмена ячейками.
         public function NativeCellEntry()
         {
-            super();
+            super(7,12);
             trace(this.runCells());
         }
     }

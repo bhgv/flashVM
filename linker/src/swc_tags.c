@@ -85,6 +85,8 @@ int swl_wire_definition(unsigned code)
     case WireShape2:
     case WireShape3:
     case WireShape4:
+    case WireFont: case WireFont2: case WireFont3:
+    case WireText: case WireText2: case WireEditText:
     case WireSound:
     case WireSprite:
     case WireJpeg2:
@@ -102,7 +104,8 @@ int swl_wire_definition(unsigned code)
 /* EN/RU: See swc_tags.h. / См. swc_tags.h. */
 int swl_wire_resource(unsigned code)
 {
-    return swl_wire_definition(code) || code == WireScalingGrid || code == WireVideoFrame;
+    return swl_wire_definition(code) || code == WireScalingGrid || code == WireVideoFrame ||
+        code == WireFontInfo || code == WireFontInfo2 || code == WireFontZones || code == WireTextSettings;
 }
 
 

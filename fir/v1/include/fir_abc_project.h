@@ -17,6 +17,7 @@ typedef enum
     FIR_ABC_NO_BASE,    /* Script or package function. / Скрипт или функция. */
     FIR_ABC_SPRITE,     /* flash.display.Sprite */
     FIR_ABC_MOVIECLIP,  /* flash.display.MovieClip */
+    FIR_ABC_OBJECT,     /* Core Object with ordinary instance traits. */
     FIR_ABC_AUTHORED_BASE /* Superclass awaits project binding. / База из исходников. */
 } FirAbcDisplayBase;
 
@@ -52,6 +53,10 @@ typedef struct
  * RU: Определить нативную базу по заимствованному полному имени. */
 static inline FirAbcDisplayBase fir_abc_display_base(const char *name)
 {
+    if (!strcmp(name, "Object"))
+    {
+        return FIR_ABC_OBJECT;
+    }
     if (!strcmp(name, "flash.display.Sprite"))
     {
         return FIR_ABC_SPRITE;

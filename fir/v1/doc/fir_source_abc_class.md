@@ -5,7 +5,8 @@
 Call `fir_source_abc_class(input, entry, unit, declarations, error, capacity,
 diagnostic)` with `fir1_source_api` and `fir1_io`. The function reads the
 borrowed UTF-8 `input` stream and writes marked FIR to the borrowed `entry`
-stream. `unit` receives the copied imports and export. An authored superclass
+stream. `unit` receives the copied imports and export. A class without
+`extends` has the native `Object` base. An authored superclass
 sets `FIR_ABC_AUTHORED_BASE` and supplies its qualified name and coordinates.
 `declarations` is
 writable storage for the explicit constructor, slots and method streams.
@@ -14,7 +15,8 @@ With NULL declarations, the single-body profile applies.
 
 For a class with an explicit constructor, use the owned constructor stream
 in `declarations`. Otherwise the entry stream supplies the implicit
-constructor. Each method stream contains a complete FIR module with its
+constructor. `constructor_parameters` counts its required Number formals
+and its FIR retains the arguments to a leading `super(...)`. Each method stream contains a complete FIR module with its
 own local bindings and authored line markers. Public method declarations
 retain their `override` marker. The caller retains the
 entry stream and owns the successful declaration table.

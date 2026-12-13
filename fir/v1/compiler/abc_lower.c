@@ -117,6 +117,26 @@ static void call_arguments(FirAbcProgram *program, const FirModule *module, int 
  * RU: Выпустить допустимую операцию с this либо ранее сохранённым Graphics. */
 static int display(FirAbcProgram *program, const FirModule *module, const FirInstruction *ins)
 {
+    if (ins->op == O_ABC_INVOKE && !strcmp(ins->text, FIR_ABC_SUPER_OPERAND))
+    {
+        if (!program->constructor || !program->explicit_super)
+        {
+            return 0;
+        }
+        int arguments[FIR_AS_ARGUMENTS];
+        const unsigned count = fir_abc_arguments(module, ins->b, arguments);
+        fir_abc_byte(&program->code, ABC_THIS);
+        for (unsigned i = 0; i < count; ++i)
+        {
+            local(program, ABC_LOAD, arguments[i]);
+        }
+        fir_abc_operand(&program->code, ABC_CONSTRUCT_SUPER, count);
+        if (program->stack < count + 1U)
+        {
+            program->stack = count + 1U;
+        }
+        return 1;
+    }
     const FirAbcMember *member = fir_abc_member(ins->text);
     const unsigned operation = ins->op == O_ABC_INVOKE ? FIR_ABC_INVOKE :
         ins->op == O_ABC_SET ? FIR_ABC_WRITE : FIR_ABC_READ;
@@ -339,7 +359,7 @@ int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, 
     {
         fir_abc_byte(&program->code, ABC_THIS);
         fir_abc_byte(&program->code, ABC_PUSH_SCOPE);
-        if (program->constructor)
+        if (program->constructor && !program->explicit_super)
         {
             fir_abc_byte(&program->code, ABC_THIS);
             fir_abc_operand(&program->code, ABC_CONSTRUCT_SUPER, 0);

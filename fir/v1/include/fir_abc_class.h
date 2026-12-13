@@ -32,6 +32,7 @@ typedef struct FirAbcClassSource
     size_t capacity;            /* Reserved elements. / Число выделенных элементов. */
     const char *qualified_name; /* Borrowed QName from this source unit's metadata. */
     const struct FirAbcClassSource *parent; /* Borrowed, linked authored superclass. */
+    unsigned constructor_parameters;       /* Required Number parameters of this constructor. */
 } FirAbcClassSource;
 
 

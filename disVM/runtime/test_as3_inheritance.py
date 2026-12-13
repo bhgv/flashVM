@@ -67,6 +67,7 @@ def main():
         "/project/shop/Quote.as3": args.sources / "swc/SwcQuote.as3",
     }
     for source in (*paths.values(), args.sources / "StatefulDocument.swlp",
+                   args.sources / "inheritance/Score.as3", args.sources / "inheritance/RuleBase.as3",
                    args.sources / "inheritance/NativeCellBase.as3", args.sources / "inheritance/NativeCellEntry.as3"):
         shutil.copyfile(source, args.output / source.name)
     shutil.copyfile(args.price, args.output / "StatefulLibrary.swc")

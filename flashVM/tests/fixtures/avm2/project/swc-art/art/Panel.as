@@ -27,6 +27,10 @@ package art
             {
                 throw "SWC bitmap fill was not relocated";
             }
+            if (pixels.getPixel(11, 1) != 0x2040e0)
+            {
+                throw "SWC glyph font was not relocated";
+            }
             pixels.dispose();
             return clip.totalFrames + clip.getChildAt(0).x;
         }

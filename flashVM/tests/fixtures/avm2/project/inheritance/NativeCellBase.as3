@@ -7,10 +7,25 @@ package demo
 
     public class NativeCellBase extends flash.display.MovieClip
     {
+        private var token:Number;
+
+
+        // EN: Retain the sum of two values supplied by the entry constructor.
+        // RU: Сохранить сумму двух значений из конструктора точки входа.
+        public function NativeCellBase(left:Number, right:Number)
+        {
+            this.token = left + right;
+        }
+
+
         // EN: Start the library worker and return its numeric status.
         // RU: Запустить поток библиотеки и вернуть числовой статус.
         public function runCells():Number
         {
+            if (this.token != 19)
+            {
+                return 0;
+            }
             return startCells();
         }
     }

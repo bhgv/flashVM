@@ -13,6 +13,7 @@
 #define FIR_ABC_TIMELINE 16U   /* Requires a MovieClip. / Требуется MovieClip. */
 #define FIR_ABC_FRAME_ARGS 32U /* Frame number or label, optional scene. / Номер или метка, затем сцена. */
 #define FIR_ABC_FRAME_SCRIPTS 64U /* Pairs of frame index and Function. / Пары из индекса и Function. */
+#define FIR_ABC_SUPER_OPERAND "@super" /* Constructor dispatch, outside the AS3 identifier grammar. */
 
 
 /* EN: Signature of one supported display property or method.
@@ -89,7 +90,7 @@ static inline int fir_abc_arity(const FirAbcMember *member, unsigned count)
  * RU: Проверить возможность операции для нативной базы документа. */
 static inline int fir_abc_allows(const FirAbcMember *member, FirAbcDisplayBase base, unsigned operation)
 {
-    return member && base && (member->flags & operation) &&
+    return member && base && base != FIR_ABC_OBJECT && (member->flags & operation) &&
         (!(member->flags & FIR_ABC_TIMELINE) || base == FIR_ABC_MOVIECLIP || base == FIR_ABC_AUTHORED_BASE);
 }
 

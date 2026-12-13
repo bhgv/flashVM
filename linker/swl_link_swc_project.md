@@ -17,12 +17,14 @@ Available in SWL 0.3.23.
 
 Supported resources include DefineShape through DefineShape4, JPEG2/3,
 lossless bitmaps, sprites with supported placement and frame controls, sound
-and video records, and scale grids. SymbolClass entries may bind sprites.
+and video records, and scale grids. SWL 0.3.24 adds embedded DefineFont,
+DefineFont2/3, font metadata, and text records that refer to these fonts
+by character ID. SymbolClass entries may bind sprites.
 The linker allocates fresh IDs around the authored dictionary and updates
-references in shapes, sprites and resource records. Lazy library ABC precedes
-authored ABC. Sprite class bindings appear between the two groups. Fonts,
-morph shapes, active library root timelines and direct bitmap class bindings
-are outside this profile.
+references in shapes, sprites, text and resource records. Lazy library ABC
+precedes authored ABC. Sprite class bindings appear between the two groups.
+Morph shapes, font classes, active library root timelines and direct bitmap
+class bindings remain outside this profile.
 
 Returns 1 if the callback accepts a complete film. Invalid inputs, an
 unsupported or unresolved reference, duplicate sprite class bindings, size

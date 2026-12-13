@@ -15,6 +15,9 @@ enum SwlWireCode
     WireShape = 2,        /* DefineShape. */
     WirePlace = 4,        /* PlaceObject. */
     WireRemove = 5,       /* RemoveObject. */
+    WireFont = 10,        /* DefineFont. */
+    WireText = 11,        /* DefineText. */
+    WireFontInfo = 13,    /* DefineFontInfo. */
     WireSound = 14,       /* DefineSound. */
     WireStartSound = 15,  /* Timeline sound by ID. */
     WireLossless = 20,    /* DefineBitsLossless. */
@@ -23,15 +26,22 @@ enum SwlWireCode
     WirePlace2 = 26,      /* PlaceObject2. */
     WireRemove2 = 28,     /* RemoveObject2. */
     WireShape3 = 32,      /* DefineShape3. */
+    WireText2 = 33,       /* DefineText2. */
     WireJpeg3 = 35,       /* DefineBitsJPEG3. */
     WireLossless2 = 36,   /* DefineBitsLossless2. */
+    WireEditText = 37,    /* DefineEditText. */
     WireSprite = 39,      /* DefineSprite. */
     WireLabel = 43,       /* FrameLabel. */
+    WireFont2 = 48,       /* DefineFont2. */
     WireExports = 56,     /* ExportAssets names from the original art import. */
     WireVideo = 60,       /* DefineVideoStream. */
     WireVideoFrame = 61,  /* VideoFrame. */
+    WireFontInfo2 = 62,   /* DefineFontInfo2. */
     WireAttributes = 69, /* FileAttributes. */
     WirePlace3 = 70,      /* PlaceObject3. */
+    WireFontZones = 73,   /* DefineFontAlignZones. */
+    WireTextSettings = 74,/* CSMTextSettings. */
+    WireFont3 = 75,       /* DefineFont3. */
     WireSymbolClass = 76, /* SymbolClass. */
     WireScalingGrid = 78, /* DefineScalingGrid. */
     WireAbc = 82,         /* DoABC. */
@@ -71,4 +81,9 @@ int swl_wire_symbol(const SwlWireTag *tag, size_t *at, unsigned *id, const char 
 /* EN: Relocate character IDs in bitmap fills without interpreting edge geometry.
  * RU: Перенумеровать ID растровых заливок без вычисления геометрии рёбер. */
 int swl_wire_shape(unsigned code, unsigned char *data, size_t size, const uint16_t *map);
+
+/* EN: Relocate font references within a static or authored editable text definition.
+ * RU: Перенумеровать ссылки на шрифты внутри статического или редактируемого текста. */
+int swl_wire_text(unsigned code, unsigned char *data, size_t size, const uint16_t *map,
+    const unsigned char *types);
 #endif

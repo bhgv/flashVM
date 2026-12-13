@@ -24,6 +24,6 @@ python3 "$fixtures/make_swc_art.py" "$source/art/Tile.swf"
 printf '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>\n' > "$output/art-flex.xml"
 "$sdk/bin/compc" -load-config="$output/art-flex.xml" \
     -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
-    -compiler.source-path="$source" -include-classes art.assetScore art.Panel \
+    -compiler.source-path="$source" -include-classes art.assetScore art.Panel art.ruleScore \
     -target-player=9.0.0 -swf-version=9 -compiler.debug=true \
     -output="$output/Tile.swc"

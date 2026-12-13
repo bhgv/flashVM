@@ -334,3 +334,18 @@ void source_abc_invoke(const char *path, int receiver, const int *arguments, uns
         fputc('\n', destination);
     }
 }
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_super(const int *arguments, unsigned count)
+{
+    if (!count || failed)
+    {
+        return;
+    }
+    const int chain = source_abc_chain(arguments, count, 0);
+    if (!failed)
+    {
+        fprintf(destination, "    abc.invoke \"%s\", %%v%d\n", FIR_ABC_SUPER_OPERAND, chain);
+    }
+}

@@ -1,0 +1,27 @@
+// Copyright (c) 2026 bhgv
+// EN: Forward numeric expressions through an authored Object hierarchy.
+// RU: Передать числовые выражения по пользовательской цепочке Object.
+package rules
+{
+    public final class Score extends RuleBase
+    {
+        private var extra:Number;
+
+
+        // EN: Forward a computed quantity and retain the original one.
+        // RU: Передать рассчитанное количество и сохранить исходное.
+        public function Score(quantity:Number, discount:Number)
+        {
+            super(quantity * 2, discount);
+            this.extra = quantity;
+        }
+
+
+        // EN: Use both the inherited and private fields after construction.
+        // RU: Использовать унаследованное и частное поля после создания.
+        public function score():Number
+        {
+            return this.value + this.extra;
+        }
+    }
+}

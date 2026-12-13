@@ -44,7 +44,7 @@ static int translate(Project *project, size_t index, const DvmAs3Input *source, 
         const int function = unit->exported[0] && !unit->base;
         if (passed && (index ? !unit->exported[0] : function))
         {
-            const char *message = index ? "AS3 library needs a public package function or display class" :
+            const char *message = index ? "AS3 library needs a public package function or class" :
                 "AS3 project needs an entry script or document class";
             snprintf(output->message, sizeof(output->message), "%s", message);
             point.kind = FIR_DIAG_SEMANTIC;
@@ -340,7 +340,22 @@ static void compile_project(const DvmAs3Input *sources, size_t count, int optimi
     {
         output->stage = DVM_COMPILE_BACKEND;
         const FirAbcSourceUnit *entry = project->declarations.units;
-        ok = link_movie(order, used, entry->base ? entry->exported : NULL, scene, libraries, output);
+        const int display = entry->base == FIR_ABC_SPRITE || entry->base == FIR_ABC_MOVIECLIP;
+        if (display && project->declarations.classes[0].constructor_parameters)
+        {
+            FirSourceDiagnostic point = {0};
+            point.kind = FIR_DIAG_SEMANTIC;
+            point.has_location = 1;
+            point.line = 1;
+            output->stage = DVM_COMPILE_SOURCE;
+            snprintf(output->message, sizeof(output->message), "AS3 document constructor must accept zero arguments");
+            dvm_abc_location(output, &point, NULL);
+            ok = 0;
+        }
+        else
+        {
+            ok = link_movie(order, used, display ? entry->exported : NULL, scene, libraries, output);
+        }
     }
     if (ok && source_map)
     {

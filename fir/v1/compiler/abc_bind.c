@@ -54,6 +54,10 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
     {
         return NULL;
     }
+    if (op == O_ABC_INVOKE && !strcmp(ins->text, FIR_ABC_SUPER_OPERAND))
+    {
+        return NULL; /* Class emission checks the base constructor signature. */
+    }
     const FirAbcMember *native = fir_abc_member(ins->text);
     if (native && op != O_ABC_METHOD && op != O_ABC_BOUND)
     {

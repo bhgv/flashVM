@@ -1,0 +1,18 @@
+// Copyright (c) 2026 bhgv
+// EN: Verify implicit Object inheritance and Number constructor storage.
+// RU: Проверить неявное наследование Object и поля конструктора Number.
+package rules
+{
+    public class RuleBase
+    {
+        public var value:Number;
+
+
+        // EN: Store both input values in a calculated Number slot.
+        // RU: Сохранить результат вычисления по двум входным числам.
+        public function RuleBase(quantity:Number, discount:Number)
+        {
+            this.value = quantity - discount;
+        }
+    }
+}

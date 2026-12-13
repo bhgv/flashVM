@@ -107,7 +107,7 @@ static int bind_class(Selection *selection, size_t index)
     if (!base->base || base->final_class)
     {
         return report(selection, index, &unit->superclass, base->final_class ?
-            "cannot extend final AS3 class" : "AS3 superclass must be a display class");
+            "cannot extend final AS3 class" : "AS3 superclass must be a class");
     }
     selection->binding[index] = 1;
     if (!bind_class(selection, parent))

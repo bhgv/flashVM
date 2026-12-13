@@ -194,6 +194,13 @@ static int append_asset(Dictionary *dictionary, const SwlWireTag *record)
     }
     unsigned char *payload = assets->data + assets->size - record->size;
     const uint16_t *map = dictionary->map;
+    const unsigned original = record->size >= 2 ? dictionary->types[swl_wire_word(payload)] : 0;
+    if (((record->code == WireFontInfo || record->code == WireFontInfo2) && original != WireFont) ||
+        (record->code == WireFontZones && original != WireFont3) ||
+        (record->code == WireTextSettings && original != WireText && original != WireText2 && original != WireEditText))
+    {
+        return 0;
+    }
     if (!swl_wire_relocate(payload, record->size, map))
     {
         return 0;
@@ -204,6 +211,8 @@ static int append_asset(Dictionary *dictionary, const SwlWireTag *record)
         return sprite(payload, record->size, map);
     case WireShape: case WireShape2: case WireShape3: case WireShape4:
         return swl_wire_shape(record->code, payload, record->size, map);
+    case WireText: case WireText2: case WireEditText:
+        return swl_wire_text(record->code, payload, record->size, map, dictionary->types);
     default:
         return 1;
     }

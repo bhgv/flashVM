@@ -32,6 +32,12 @@ exports release, debug, labeled, eager-script and StyxRPC films. The Python
 runner verifies the copied source map and the asset IDs. Use `--no-jit`
 to run the DisVM build worker in the interpreter.
 
+`Constructors.swf` also verifies inherited Number constructor arguments.
+The document forwards two values to its MovieClip base. Flex creates
+[Score](../../../../flashVM/tests/fixtures/avm2/project/inheritance/Score.as3)
+from the linked domain by class name. Both engines print `71`.
+The art fixture checks exact pixels from both a relocated bitmap and glyph.
+
 The [playback test](../../../../flashVM/tests/avm2_native_document.cpp) with
 `--scene` checks the three document variants. Expect `22`, followed by the
 frame count and `53` from the frame callback in the labeled film.

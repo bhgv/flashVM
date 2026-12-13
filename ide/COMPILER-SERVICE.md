@@ -138,8 +138,10 @@ ignored. Missing imports and errors in used modules identify the affected file.
 Declare a public document class whose inheritance chain reaches
 `flash.display.MovieClip` or `flash.display.Sprite`. An authored superclass
 can be fully qualified, imported explicitly or named in the same package.
-Open its source and the other ancestors in the workspace. A public constructor
-takes no parameters.
+Open its source and the other ancestors in the workspace. The document
+constructor must accept zero arguments because the player creates the root.
+Other constructors accept required `Number` parameters. A leading
+`super(...)` forwards numeric expressions to the resolved base constructor.
 An omitted constructor or `super()` receives the default base call. The
 constructor can read or assign Number display properties such as `this.x`
 and draw with `this.graphics.beginFill`, `drawRect` and `endFill`.
@@ -155,7 +157,9 @@ access and calls. The compiler resolves references after it reads the class,
 so a field or method can appear after its first use. A subclass sees its
 inherited public fields and methods. A matching `override` replaces a public
 method on the original receiver, including calls made inside a base method.
-Each class keeps its own private names.
+Each class keeps its own private names. A class without `extends` uses
+`Object` and can be created by linked ABC, including a Flex library.
+The compiler emits its class without a document binding.
 
 Open a matching `.swlp` buffer beside the entry to include an authored timeline.
 For example, build `StatefulDocument.as3` with `StatefulDocument.swlp` open in
@@ -168,7 +172,7 @@ read the sibling through the current Dis namespace. Native callers can pass
 named `.swc` snapshots to [compileproject](compileproject.md). Imports can call
 public functions with `Number` parameters and result, including defaults and rest arrays.
 The linked ABC can use its own classes and static initialization. A linked SWC
-can supply embedded sprite symbols, shapes and bitmaps. SWL keeps them distinct
+can supply embedded sprite symbols, shapes, bitmaps, text and embedded fonts. SWL keeps them distinct
 from the authored timeline's assets by remapping their character IDs.
 Archive errors name the SWC. Import and arity errors retain the authored source position.
 [SWC profile and fixture](../flashVM/tests/fixtures/avm2/README.md#flex-library-with-a-native-as3-project)
@@ -177,9 +181,9 @@ Debug uses the same sources and embeds `debugfile` and `debugline`. The
 preview holds their exact text for the session, with source breakpoints and
 stepping from the constructor into instance methods and imported functions.
 SWC methods retain their original ABC debug positions when the library includes
-them. The source index includes the selected superclass buffers. General AS3
-classes, other field types, constructor arguments and discovery of unopened
-source dependencies remain open.
+them. The source index includes the selected superclass buffers. Interfaces,
+additional parameter and field types, optional constructor parameters and
+discovery of unopened source dependencies remain open.
 
 [Inheritance example](dis/examples/as3-inheritance/README.md) · [Timeline](../flashVM/tests/fixtures/avm2/project/StatefulDocument.swlp) · [Native call](compileproject.md) · [C99 service](../disVM/compiler/dvm_compile_as3_project.md)
 

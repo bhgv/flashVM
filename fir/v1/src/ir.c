@@ -1482,7 +1482,8 @@ int fir_verify(FirModule *m, char *error, size_t cap)
                 goto bad_type;
             }
             if (!(member ? (flags & FIR_ABC_INVOKE) && fir_abc_arity(member, (unsigned)count) :
-                  fir_abc_member_name(in->text)))
+                  fir_abc_member_name(in->text) ||
+                    (!strcmp(in->text, FIR_ABC_SUPER_OPERAND) && count > 0)))
             {
                 goto bad_type;
             }

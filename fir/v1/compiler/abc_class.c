@@ -6,6 +6,8 @@
 #include "abc_class_lookup.h"
 #include "fir_abc_names.h"
 #include "abc_opcodes.h"
+#include "fir_abc_display.h"
+#include "source_line.h"
 #include <math.h>
 #include <stdlib.h>
 
@@ -30,7 +32,8 @@ int fir_abc_class_names(FirAbcProgram *program, const FirAbcClassSource *source)
         "flash.display.InteractiveObject", "flash.display.DisplayObjectContainer",
         "flash.display.Sprite", "flash.display.MovieClip"
     };
-    program->class_scope_count = FIR_ABC_DISPLAY_DEPTH - (program->base == FIR_ABC_SPRITE);
+    program->class_scope_count = program->base == FIR_ABC_OBJECT ? 1 :
+        FIR_ABC_DISPLAY_DEPTH - (program->base == FIR_ABC_SPRITE);
     for (unsigned i = 0; i < program->class_scope_count; ++i)
     {
         program->class_scopes[i] = fir_abc_qname(program, names[i]);
@@ -181,6 +184,53 @@ static int capture_body(FirAbcProgram *program, FirAbcBody *body, const FirModul
 }
 
 
+/* EN: Check the borrowed constructor's one base dispatch against its resolved signature.
+ * RU: Сверить единственный вызов базы в конструкторе с разрешённой сигнатурой. */
+static int constructor_signature(FirAbcProgram *program, const FirModule *module,
+    const FirAbcDocumentLink *link, char *error, size_t capacity)
+{
+    unsigned calls = 0, arity = 0, line = 0, call_line = 0;
+    for (int i = 0; i < module->count; ++i)
+    {
+        const FirInstruction *ins = &module->instructions[i];
+        if (ins->removed)
+        {
+            continue;
+        }
+        fir_source_line(module, ins, &line);
+        if (ins->op == O_ABC_INVOKE && !strcmp(ins->text, FIR_ABC_SUPER_OPERAND))
+        {
+            ++calls;
+            arity = fir_abc_arguments(module, ins->b, NULL);
+            call_line = line;
+        }
+    }
+    const FirAbcClassSource *source = link ? link->source : NULL;
+    const unsigned required = source && source->parent ? source->parent->constructor_parameters : 0;
+    program->constructor_parameters = source ? source->constructor_parameters : 0;
+    program->explicit_super = calls != 0;
+    if (calls <= 1 && arity == required && program->constructor_parameters <= FIR_AS_ARGUMENTS)
+    {
+        if (program->constructor_parameters)
+        {
+            program->number = fir_abc_qname(program, "Number");
+        }
+        return 1;
+    }
+    if (link)
+    {
+        link->diagnostic->kind = FIR_DIAG_SEMANTIC;
+        link->diagnostic->has_location = 1;
+        link->diagnostic->line = call_line ? call_line : 1;
+    }
+    if (error && capacity)
+    {
+        snprintf(error, capacity, "wrong argument count for AS3 superclass constructor");
+    }
+    return 0;
+}
+
+
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
 int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const FirAbcSourceUnit *unit,
     const FirAbcDocumentLink *link, char *error, size_t capacity)
@@ -198,6 +248,11 @@ int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const Fir
         return 0;
     }
     program->constructor = 1;
+    if (!constructor_signature(program, workspace, link, error, capacity))
+    {
+        return 0;
+    }
+    program->parameters = program->constructor_parameters;
     if (!capture_body(program, &program->root, workspace, error, capacity))
     {
         return 0;
@@ -258,10 +313,16 @@ static void method_signatures(FirAbcBuffer *file, const FirAbcProgram *program)
 {
     const unsigned char signature[] = {0, 0, 0, 0}; /* Parameters, result, name and flags. */
     fir_abc_uint(file, ABC_DOCUMENT_INITIALIZERS + program->method_count);
-    for (unsigned i = 0; i < ABC_DOCUMENT_INITIALIZERS; ++i)
+    fir_abc_bytes(file, signature, sizeof(signature));
+    fir_abc_bytes(file, signature, sizeof(signature));
+    fir_abc_uint(file, program->constructor_parameters);
+    fir_abc_uint(file, 0);
+    for (unsigned i = 0; i < program->constructor_parameters; ++i)
     {
-        fir_abc_bytes(file, signature, sizeof(signature));
+        fir_abc_uint(file, program->number);
     }
+    fir_abc_byte(file, 0);
+    fir_abc_byte(file, 0);
     for (size_t i = 0; program->document && i < program->document->count; ++i)
     {
         const FirAbcClassMember *member = &program->document->members[i];

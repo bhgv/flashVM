@@ -41,17 +41,34 @@ def matrix(x, bitmap=False):
     return bits((*scale, (0, 1), (width, 5), (delta, width), (0, width)))
 
 
-# EN: Encode one clipped bitmap fill and the edges of its rectangle.
-# RU: Закодировать обрезанную растровую заливку и рёбра прямоугольника.
-def shape(width, height, image):
+# EN: Encode a rectangular contour with one fill selected at the origin.
+# RU: Закодировать прямоугольный контур с одной заливкой от начала координат.
+def outline(width, height):
     path = [(1, 4), (0, 4), (0, 1), (3, 5), (1, 5), (0, 1), (0, 1), (1, 1)]
     for delta, vertical in ((width, 0), (height, 1), (-width, 0), (-height, 1)):
         delta *= 20
         limit = max(2, abs(delta).bit_length() + 1)
         path.extend(((1, 1), (1, 1), (limit - 2, 4), (0, 1), (vertical, 1), (delta, limit)))
     path.append((0, 6))
+    return bits(path)
+
+
+# EN: Encode one clipped bitmap fill and the edges of its rectangle.
+# RU: Закодировать обрезанную растровую заливку и рёбра прямоугольника.
+def shape(width, height, image):
     return struct.pack("<H", 1) + rect(width, height) + bytes((1, 0x41)) + \
-        struct.pack("<H", image) + matrix(0, bitmap=True) + b"\0" + bits(path)
+        struct.pack("<H", image) + matrix(0, bitmap=True) + b"\0" + outline(width, height)
+
+
+# EN: Emit an original one-glyph font and one positioned blue glyph using it.
+# RU: Выпустить шрифт с одним глифом и разместить его в синем тексте.
+def label():
+    glyph = outline(1024, 1024)
+    font = struct.pack("<HBBB", 4, 0, 0, 4) + b"Test" + \
+        struct.pack("<HHH", 1, 4, 4 + len(glyph)) + glyph + b"A"
+    text = struct.pack("<H", 5) + rect(4, 4) + matrix(0) + bytes((1, 1, 0x8c)) + \
+        struct.pack("<H4BH", 4, 0x20, 0x40, 0xe0, 255, 80) + bytes((1, 0, 0))
+    return tag(48, font) + tag(33, text)
 
 
 # EN: Emit the source asset movie with intentionally overlapping IDs 1 and 2.
@@ -60,12 +77,14 @@ def main(output):
     width, height, image_id = 9, 4, 3
     pixels = bytes((255, 0x80, 0xe1, 0x00)) * (width * height)
     lossless = struct.pack("<HBHH", image_id, 5, width, height) + zlib.compress(pixels)
-    picture = tag(36, lossless) + tag(32, shape(width, height, image_id))
+    picture = tag(36, lossless) + tag(32, shape(width, height, image_id)) + label()
     frames = bytearray(struct.pack("<HH", 2, 2))
     for x in (0, 5):
         if x:
             frames.extend(tag(28, struct.pack("<H", 1)))
         frames.extend(tag(26, struct.pack("<BHH", 0x26, 1, 1) + matrix(x) + b"swatch\0"))
+        if not x:
+            frames.extend(tag(26, struct.pack("<BHH", 0x06, 2, 5) + matrix(10)))
         frames.extend(tag(1))
     frames.extend(tag(0))
     export = tag(56, struct.pack("<HH", 1, 2) + b"Tile\0")

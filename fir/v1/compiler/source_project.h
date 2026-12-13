@@ -190,5 +190,13 @@ int source_abc_receiver(const char *path);
  * RU: Вызвать метод сцены с заимствованными вычисленными аргументами. */
 void source_abc_invoke(const char *path, int receiver, const int *arguments, unsigned count);
 
+/* EN: Stage counted numeric operands for the base constructor.
+ * RU: Подготовить список числовых аргументов конструктора базы. */
+void source_abc_super(const int *arguments, unsigned count);
+
+/* EN: Borrow the active constructor's parameter count, if present.
+ * RU: Заимствовать счётчик параметров активного конструктора. */
+unsigned *source_class_constructor_parameters(void);
+
 
 #endif

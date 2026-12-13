@@ -88,7 +88,7 @@ reject(owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Reques
     if (result.compiler != Fircompiler->Source || result.status != Ideworkspace->BuildFailed ||
         result.location == nil || result.location.line <= 0 || len bytes ||
         len result.diagnostic < len reason || result.diagnostic[:len reason] != reason) {
-        raise "fail: wrong AS3 diagnostic " + result.diagnostic;
+        raise "fail: wrong AS3 diagnostic for " + path + " " + result.diagnostic;
     }
 }
 
@@ -165,6 +165,28 @@ init()
         raise "fail: eager AS3 art build " + result.diagnostic;
     }
     write(sys, "Inherited-eager.swf", image);
+
+    numericbody := "package demo { public class NumericBase extends flash.display.MovieClip {\n"
+        + "public var value:Number;\n"
+        + "public function NumericBase(a:Number,b:Number) { this.value = a+b; } } }";
+    numeric := ("/project/demo/NumericBase.as3", array of byte numericbody);
+    reject(owner, worker, "/project/MissingArguments.as3",
+        "package demo { public class MissingArguments extends NumericBase {} }",
+        array[] of {numeric}, "wrong argument count for AS3 superclass constructor");
+    reject(owner, worker, "/project/RequiredRoot.as3", numericbody, nil,
+        "AS3 document constructor must accept zero arguments");
+    rules := array[] of {numeric,
+        ("/project/rules/Score.as3", read(sys, "Score.as3")),
+        ("/project/rules/RuleBase.as3", read(sys, "RuleBase.as3")), inputs[4]};
+    (result, image) = build(owner, worker, "/project/Constructors.as3",
+        "package demo { import rules.Score; import art.ruleScore;\n"
+            + "public class Constructors extends NumericBase {\n"
+            + "public function Constructors() { super(30,18); this.gotoAndStop(1);\n"
+            + "trace(this.value + ruleScore(9,4)); } } }", rules, 0);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+        raise "fail: native numeric constructor build " + result.diagnostic;
+    }
+    write(sys, "Constructors.swf", image);
 
     cells := array[] of {
         ("/project/demo/NativeCellBase.as3", read(sys, "NativeCellBase.as3")),

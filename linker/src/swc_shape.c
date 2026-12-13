@@ -240,3 +240,79 @@ int swl_wire_shape(unsigned code, unsigned char *data, size_t size, const uint16
     }
     return styles(&shape) && records(&shape);
 }
+
+
+/* EN: Relocate a text record's font, requiring a local definition of the right kind.
+ * RU: Перенумеровать шрифт записи текста, проверив локальное определение. */
+static int text_font(Shape *shape, const unsigned char *types, int edit)
+{
+    unsigned char *field = bytes(shape, 2);
+    if (!field)
+    {
+        return 0;
+    }
+    const unsigned type = types[swl_wire_word(field)];
+    return (type == WireFont2 || type == WireFont3 || (!edit && type == WireFont)) &&
+        swl_wire_relocate(field, 2, shape->map);
+}
+
+
+/* EN: Locate the FontID after the editable text flags. Preserve its other fields.
+ * RU: Найти FontID за флагами редактируемого текста. Сохранить остальные поля. */
+static int edit_text(Shape *shape, const unsigned char *types)
+{
+    const unsigned flags = bits(shape, 16);
+    return !shape->failed && !(flags & 0x0080U) &&
+        (!(flags & 0x0100U) || text_font(shape, types, 1));
+}
+
+
+/* EN: Walk bounded text records and skip packed glyphs without changing their values.
+ * RU: Пройти ограниченные записи текста и пропустить упакованные глифы без изменений. */
+static int glyph_runs(Shape *shape, const unsigned char *types)
+{
+    if (!matrix(shape))
+    {
+        return 0;
+    }
+    const unsigned index_width = bits(shape, 8);
+    const unsigned advance_width = bits(shape, 8);
+    while (!shape->failed && index_width <= 16U && advance_width <= 32U)
+    {
+        const unsigned flags = bits(shape, 8);
+        if (!flags)
+        {
+            return bytes(shape, 0) == shape->data + shape->size;
+        }
+        if ((flags & 0xf0U) != 0x80U || ((flags & 8U) && !text_font(shape, types, 0)))
+        {
+            return 0;
+        }
+        const unsigned fields = ((flags & 4U) ? shape->color : 0U) +
+            ((flags & 1U) ? 2U : 0U) + ((flags & 2U) ? 2U : 0U) + ((flags & 8U) ? 2U : 0U);
+        if (!bytes(shape, fields))
+        {
+            return 0;
+        }
+        const unsigned count = bits(shape, 8);
+        if (!advance(shape, count * (index_width + advance_width)) || !bytes(shape, 0))
+        {
+            return 0;
+        }
+    }
+    return 0;
+}
+
+
+/* EN/RU: See swc_tags.h. / См. swc_tags.h. */
+int swl_wire_text(unsigned code, unsigned char *data, size_t size, const uint16_t *map,
+    const unsigned char *types)
+{
+    Shape text = {data, size, 16U, map, 0, code == WireText ? 3U : 4U, size < 2};
+    advance(&text, 4U * bits(&text, 5));
+    if (!bytes(&text, 0))
+    {
+        return 0;
+    }
+    return code == WireEditText ? edit_text(&text, types) : glyph_runs(&text, types);
+}

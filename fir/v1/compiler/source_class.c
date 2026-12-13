@@ -174,3 +174,10 @@ FirAbcClassMember *source_class_method(void)
 {
     return method;
 }
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+unsigned *source_class_constructor_parameters(void)
+{
+    return document && entry && !method ? &document->constructor_parameters : NULL;
+}
