@@ -59,10 +59,10 @@ is UTF-8 bytes. For Limbo/Dis give `path` as a relative or absolute logical sour
 name in the caller's namespace. The name may identify an unsaved file. An empty
 path selects the bounded in-memory source profile for Limbo/Dis. Other targets
 use that profile regardless of path. Targets 1–4 select Dis, FIR, SWF 8 with
-AVM1, or Actions. Target 7 (`Fircompiler->Swf9`) accepts scalar AS3 and returns
-a complete CWS 9. Its debug array is nil. Dis IDE uses the project entry for
-AS3 builds and uses embedded ABC locations for AS3 Debug.
-[Scalar backend](../fir/v1/doc/fir_abc.md)
+AVM1, or Actions. Target 7 (`Fircompiler->Swf9`) compiles a standalone AS3
+script or document class to CWS 9. Its debug array is nil. Dis IDE uses the
+project entry for imported source files and embedded ABC locations for Debug.
+[ABC backend](../fir/v1/doc/fir_abc_module.md)
 
 FIR output is canonical. Dis uses the existing NC64 scalar/hosted backend. SWF is
 a complete SWF8 file produced from a private SWO through libswl_core with stage
@@ -127,7 +127,7 @@ again before admitting the result.
 
 ## AS3 projects
 
-Open the entry script and its named `.as3` dependency buffers. Build and Run
+Open the entry script or document class and its named `.as3` dependency buffers. Build and Run
 compile the entry and the transitive imports from those snapshots. A library
 contains one public package function with `Number` parameters and a `Number`
 result. Code can use the existing scalar `if`, loops and expressions. Imports
@@ -135,13 +135,23 @@ name functions explicitly, such as `import shop.quote;`. Calls are checked
 against the declared arity before SWL links the movie. Unrelated buffers are
 ignored. Missing imports and errors in used modules identify the affected file.
 
+Declare a public document class extending `flash.display.MovieClip` or
+`flash.display.Sprite` in a named or unnamed package. The base can be fully
+qualified or explicitly imported. A public constructor takes no parameters.
+An omitted constructor or `super()` receives the default base call. The
+constructor can read or assign Number display properties such as `this.x`
+and draw with `this.graphics.beginFill`, `drawRect` and `endFill`.
+`MovieClip` also provides frame properties and navigation. Frame and scene
+names are string literals. `this.addFrameScript` accepts frame indices
+starting at zero, each followed by an imported function without parameters.
+
 Debug uses the same sources and embeds `debugfile` and `debugline`. The
 preview holds their exact text for the session, with source breakpoints and
-stepping across block boundaries. The native project path supports editor
-snapshots, scalar functions and separate ABC blocks. Loading unopened
-dependency files, AS3 classes and SWC inputs remain open work.
+stepping from the constructor into imported functions. The compiler emits
+one frame. General class members and authored inheritance, unopened
+dependencies, and SWC input remain open work.
 
-[Project source](../flashVM/tests/fixtures/avm2/project/) · [Native call](compileproject.md) · [C99 service](../disVM/compiler/dvm_compile_as3_project.md)
+[Document source](../flashVM/tests/fixtures/avm2/project/Document.as3) · [Member signatures](../fir/v1/include/fir_abc_display.h) · [Native call](compileproject.md) · [C99 service](../disVM/compiler/dvm_compile_as3_project.md)
 
 ## Build and package
 

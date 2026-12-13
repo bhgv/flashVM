@@ -25,7 +25,14 @@ int source_project_active(void)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 int source_project_function(void)
 {
-    return project && project->exported[0];
+    return project && project->exported[0] && project->base == FIR_ABC_NO_BASE;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+FirAbcDisplayBase source_project_document(void)
+{
+    return project ? project->base : FIR_ABC_NO_BASE;
 }
 
 
@@ -69,7 +76,7 @@ void source_project_import(const char *name, SourceMark at)
 {
     if (!project || !strchr(name, '.'))
     {
-        reject(at, "AS3 project imports require a qualified function name");
+        reject(at, "AS3 project imports require a qualified name");
         return;
     }
     for (unsigned i = 0; i < project->count; ++i)
@@ -100,6 +107,41 @@ void source_project_export(char *name, const char *function, size_t size, Source
     if (project)
     {
         strcpy(project->exported, name);
+    }
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_project_base(const char *name, int final_class, SourceMark at)
+{
+    FirAbcDisplayBase base = fir_abc_display_base(name);
+    if (!base && !strchr(name, '.'))
+    {
+        for (unsigned i = 0; i < project->count; ++i)
+        {
+            const char *imported = project->imports[i].name;
+            if (!strcmp(local_name(imported), name))
+            {
+                base = fir_abc_display_base(imported);
+                break;
+            }
+        }
+    }
+    if (!base)
+    {
+        reject(at, "AS3 document base must resolve to flash.display.Sprite or MovieClip");
+    }
+    project->base = base;
+    project->final_class = final_class;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_project_constructor(const char *name, SourceMark at)
+{
+    if (strcmp(local_name(project->exported), name))
+    {
+        reject(at, "AS3 constructor name must match the document class");
     }
 }
 
@@ -136,7 +178,8 @@ const char *source_project_target(const char *name, SourceMark at)
     }
     for (unsigned i = 0; project && i < project->count; ++i)
     {
-        if (!strcmp(local_name(project->imports[i].name), name))
+        if (!fir_abc_display_base(project->imports[i].name) &&
+            !strcmp(local_name(project->imports[i].name), name))
         {
             return project->imports[i].name;
         }

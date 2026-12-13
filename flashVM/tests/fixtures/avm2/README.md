@@ -560,3 +560,16 @@ builds both optimized and debug variants. Playback tests compare the
 can embed the generated project as its child by giving its path as the second
 argument to `build-loader-bytes.sh`. Pass `--project` to
 `flashvm_tests_avm2_loader_bytes` for that child trace.
+
+[Document.as3](project/Document.as3) declares a native document class and
+draws a rectangle. A two-frame copy adds the `second` label and runs
+[FrameArrival.as3](project/FrameArrival.as3) on that frame. The worker also
+builds an unnamed-package Sprite with an implicit constructor. Run
+[test_as3_project.py](../../../../disVM/runtime/test_as3_project.py) with
+the built Dis runtime, this `project` directory, `--jit` or `--no-jit`, and
+an output directory. Pass `Document.swf`, `Document-debug.swf`,
+`Document-labeled.swf` and `DefaultSprite.swf` in that order to
+`flashvm_tests_avm2_native_document`. The test checks the playhead, callback,
+pixels after GC and native entry counters. Use `--document` for source
+stepping with the debug source index and for the Loader fixture embedding
+`Document.swf`.

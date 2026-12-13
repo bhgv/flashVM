@@ -1,5 +1,6 @@
 /* C99 numeric source lowering; parser actions are declared in lower.h. */
 #include "lower.h"
+#include "fir_number.h"
 #include "source_project.h"
 #include <stdlib.h>
 #include <string.h>
@@ -274,7 +275,7 @@ int source_constant(int negative)
             reject("Limbo real profile requires decimal real literals; integer/radix conversions are unsupported");
         }
         errno = 0;
-        value = strtod(text, &end);
+        value = fir_parse_number(text, &end);
         if (negative)
         {
             value = -value;

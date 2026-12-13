@@ -28,20 +28,34 @@ const char *const Expected[] = {
 };
 
 
+/* EN: Select the child supplied to the same Loader lifecycle fixture.
+ * RU: Выбрать дочерний фильм для одной проверки жизненного цикла Loader. */
+enum Child
+{
+    OriginalChild,         /* Small primary Flex fixture. / Основной образец Flex. */
+    LinkedScriptChild,     /* Native script and imported functions. / Скрипт и функции пакетов. */
+    LinkedDocumentChild    /* Native document and constructor. / Документ с конструктором. */
+};
+
+
 /* EN: Admit the same Loader lifecycle for the original fixture or the linked
  * project. The child runs inside the existing open/progress/init sequence.
  * RU: Сверить общий жизненный цикл Loader для исходного образца или проекта.
  * Дочерний фильм выполняется между progress и init. */
-std::vector<std::string> expected_trace(bool project)
+std::vector<std::string> expected_trace(Child child)
 {
     std::vector<std::string> expected(Expected, Expected + sizeof(Expected) / sizeof(*Expected));
-    if (project)
+    if (child != OriginalChild)
     {
-        const char *const child[] = {"22", "3", "12.5"};
+        const char *const script[] = {"22", "3", "12.5"};
+        const char *const document[] = {"22", "1"};
+        const char *const *values = child == LinkedScriptChild ? script : document;
+        const size_t count = child == LinkedScriptChild ? sizeof(script) / sizeof(*script) :
+            sizeof(document) / sizeof(*document);
         const std::vector<std::string>::iterator item = std::find(expected.begin(), expected.end(), "child");
         if (item != expected.end())
         {
-            expected.insert(expected.erase(item), child, child + sizeof(child) / sizeof(*child));
+            expected.insert(expected.erase(item), values, values + count);
         }
     }
     return expected;
@@ -50,7 +64,7 @@ std::vector<std::string> expected_trace(bool project)
 
 /* EN: Pump past all pending jobs, then compare the complete event and engine trace.
  * RU: Дождаться всех ожидающих задач, затем сверить события и режим исполнения. */
-bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bool project)
+bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, Child child)
 {
     FVM_Context *context = 0;
     if (image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
@@ -71,7 +85,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bo
     {
         result = fvm_movieclip_advance(context, output.root, 1);
     }
-    const std::vector<std::string> expected = expected_trace(project);
+    const std::vector<std::string> expected = expected_trace(child);
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
@@ -106,10 +120,19 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bo
  * RU: Принять один или несколько фильмов SWF 9, собранных из исходников. */
 int main(int argc, char **argv)
 {
-    const bool project = argc > 1 && !std::strcmp(argv[1], "--project");
-    if (argc == (project ? 2 : 1))
+    Child child = OriginalChild;
+    if (argc > 1 && !std::strcmp(argv[1], "--project"))
     {
-        return project ? EXIT_FAILURE : 77;
+        child = LinkedScriptChild;
+    }
+    if (argc > 1 && !std::strcmp(argv[1], "--document"))
+    {
+        child = LinkedDocumentChild;
+    }
+    const int first = child == OriginalChild ? 1 : 2;
+    if (argc == first)
+    {
+        return child == OriginalChild ? 77 : EXIT_FAILURE;
     }
     FVM_Config config;
     FVM_Runtime *runtime = 0;
@@ -118,12 +141,12 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
     bool passed = true;
-    for (int i = project ? 2 : 1; i < argc; ++i)
+    for (int i = first; i < argc; ++i)
     {
         std::ifstream input(argv[i], std::ios::binary);
         const Bytes image((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
-        passed = verify(runtime, FVM_EXECUTION_INTERPRETER, image, project) &&
-            verify(runtime, FVM_EXECUTION_JIT, image, project) &&
+        passed = verify(runtime, FVM_EXECUTION_INTERPRETER, image, child) &&
+            verify(runtime, FVM_EXECUTION_JIT, image, child) &&
             passed;
     }
     fvm_runtime_destroy(runtime);

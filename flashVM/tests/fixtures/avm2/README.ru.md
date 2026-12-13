@@ -566,3 +566,15 @@ Source line links describe the current checkout, including in historical notes.
 собранный проект, если передать его вторым аргументом
 `build-loader-bytes.sh`. Для этого фильма `flashvm_tests_avm2_loader_bytes`
 принимает `--project` и сверяет вывод дочернего проекта.
+
+[Document.as3](project/Document.as3) объявляет класс документа и рисует
+прямоугольник. В двухкадровой копии метка `second` ведёт на кадр,
+где выполняется [FrameArrival.as3](project/FrameArrival.as3). Рабочий
+процесс также собирает Sprite из безымянного пакета с неявным конструктором.
+Передайте [test_as3_project.py](../../../../disVM/runtime/test_as3_project.py)
+собранный Dis, каталог `project`, режим `--jit` или `--no-jit` и каталог вывода.
+`flashvm_tests_avm2_native_document` принимает `Document.swf`,
+`Document-debug.swf`, `Document-labeled.swf` и `DefaultSprite.swf`
+в этом порядке. Проверяются кадр, обработчик, пиксели после GC и машинные
+входы. Ключ `--document` выбирает шаги по карте отладочного фильма и
+проверку Loader со встроенным `Document.swf`.

@@ -1,0 +1,33 @@
+// Copyright (c) 2026 bhgv
+// EN: Run a native document constructor, a separate package function and a frame jump.
+// RU: Проверить нативный конструктор, отдельную функцию пакета и переход между кадрами.
+package demo
+{
+    import flash.display.MovieClip;
+    import shop.quote;
+    import demo.frameArrival;
+
+    public final class Document extends MovieClip
+    {
+        public function Document()
+        {
+            super();
+            this.x = quote(2, 3);
+            this.y = 6;
+            this.graphics.beginFill(0x20c060);
+            this.graphics.drawRect(0, 0, 16, 8);
+            this.graphics.endFill();
+            if (this.totalFrames > 1)
+            {
+                this.addFrameScript(1, frameArrival);
+                this.gotoAndStop("second");
+            }
+            else
+            {
+                this.gotoAndStop(1);
+            }
+            trace(this.x);
+            trace(this.totalFrames);
+        }
+    }
+}

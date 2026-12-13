@@ -58,7 +58,7 @@ typedef enum
     FIR_LIMBO_I32,
     FIR_LIMBO_REAL,  /* Homogeneous real numeric tutorial; no implicit integer conversions. */
     FIR_LIMBO_TABLES,/* Typed big-table profile with explicit conversions. */
-    FIR_ABC_PROJECT  /* AS3 package functions and checked separate linking. */
+    FIR_ABC_PROJECT  /* Separately linked AS3 scripts, functions and documents. */
 } FirSemantics;
 
 
@@ -221,7 +221,11 @@ typedef enum
     O_AS_EQ,
     O_AS_STRICT_EQ,
     O_ABC_PARAM,        /* Copy a Number formal from the ABC call frame. */
-    O_ABC_CALL          /* Call a known package QName with ordered arguments. */
+    O_ABC_CALL,         /* Call a known package QName with ordered arguments. */
+    O_ABC_GET,          /* Read a known document property on this. */
+    O_ABC_SET,          /* Write a known document property on this. */
+    O_ABC_INVOKE,       /* Call a known document or Graphics method. */
+    O_ABC_FUNCTION      /* Read a linked zero-argument package function. */
 } FirOp;
 
 /* Conservative operation effects. Unknown opcodes have every flag set. */

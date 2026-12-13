@@ -12,4 +12,12 @@
  * RU: Скопировать готовый временный поток в собственный массив. Поток заимствован. */
 DvmCompileStage dvm_compiler_capture(FILE *stream, unsigned char **destination, size_t *size);
 
+
+/* EN: Compile a single borrowed AS3 source to SWF 9 with optional ABC positions.
+ * The legacy single-source result carries no separate editor source index.
+ * RU: Скомпилировать заимствованный исходник AS3 в SWF 9 с необязательными
+ * позициями ABC. Результат одного файла выдаётся без отдельного индекса исходников. */
+void dvm_compile_as3_single(const unsigned char *source, size_t size, int optimize,
+    int debug, DvmCompileOutput *output);
+
 #endif

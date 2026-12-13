@@ -1,0 +1,11 @@
+// Copyright (c) 2026 bhgv
+// EN: Trace the arrival at the labeled second frame.
+// RU: Отметить факт входа во второй кадр с меткой.
+package demo
+{
+    public function frameArrival():Number
+    {
+        trace(53);
+        return 0;
+    }
+}

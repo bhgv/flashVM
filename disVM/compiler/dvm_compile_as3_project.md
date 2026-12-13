@@ -8,12 +8,14 @@ from `compiler_engine.h` with `disvm_compiler_engine`.
 
 | Argument | Meaning |
 | --- | --- |
-| `sources`, `count` | Borrowed array of 1–9 snapshots. The first is the entry script. Later snapshots offer package functions. Each has a distinct UTF-8 path and at most 64 KiB of source. |
+| `sources`, `count` | Borrowed array of 1–9 snapshots. The first is the entry script or document class. Later snapshots offer package functions. Each has a distinct UTF-8 path and at most 64 KiB of source. |
 | `optimize` | 0 preserves FIR, 1 runs the verified optimizer before emitting ABC. |
 | `debug` | 0 emits a movie, 1 also embeds ABC locations and returns the frozen project source index. |
 | `output` | Required writable result. Dispose it before reuse with `dvm_compile_dispose`. |
 
-Only the transitive imports of the entry are linked. The result stage and
+The entry's transitive imports determine the link set. The compiler resolves
+`Sprite` and `MovieClip` from the player and binds the document QName through
+`SymbolClass`. The output contains one SWF 9 frame. The result stage and
 diagnostic identify failures. Successful buffers are caller-owned and
 limited to 2 MiB each. Serialize with the other compile-service calls
 that use the generated FIR parser. The call waits for compilation and

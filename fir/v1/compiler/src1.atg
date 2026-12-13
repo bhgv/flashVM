@@ -36,6 +36,21 @@ static int AliasAhead(void)
 static int depth; /* Bounded parser recursion; reset for every source module. */
 
 
+/* EN: Match an AS3-only word without reserving it in the shared Limbo scanner.
+ * RU: Сопоставить слово AS3, не резервируя его в общем сканере Limbo. */
+static int AbcWordAhead(const char *word)
+{
+    char text[16] = "";
+    const size_t width = strlen(word);
+    if (width >= sizeof(text) || (size_t)S_NextLen != width)
+    {
+        return 0;
+    }
+    S_GetString(S_NextPos, S_NextLen, text, sizeof(text) - 1);
+    return !strcmp(text, word);
+}
+
+
 /* Find the next nontrivia byte after the current lookahead token.
  * Return a borrowed scanner position; never consume tokens or allocate. The
  * generated scanner remains responsible for reporting malformed comments. */
@@ -348,32 +363,82 @@ PRODUCTIONS
     }
   .
 
-  /* EN: Compile a script or one public function in a namespace. Every source
-   * uses the ordinary scalar CFG; the function signature belongs to the project.
-   * RU: Скомпилировать скрипт либо публичную функцию в пакете. Для тела
-   * используется обычный скалярный CFG, сигнатура принадлежит проекту. */
+  /* EN: Compile one script, package function or document class with its imports.
+   * RU: Скомпилировать скрипт, функцию пакета или класс документа с импортами. */
   AbcUnit =
     (. char package_name[FIR_TEXT] = ""; .)
     { AbcImport }
     (
-        IF(Sym==packageSym) "package" AbcName<package_name> "{"
+        IF(Sym==packageSym) "package" [ AbcName<package_name> ] "{"
         { AbcImport }
-        "public" "function" ident
-        (.
-            char name[FIR_TEXT] = "";
-            capture();
-            if (S_Len < FIR_TEXT)
-            {
-                S_GetString(S_Pos, S_Len, name, FIR_TEXT - 1);
-            }
-            source_project_export(package_name, name, (size_t)S_Len, source_mark());
-        .)
-        "(" [ AbcParameter { "," AbcParameter } ] ")" ":" ident
-        (. capture(); source_project_number(source_annotation(), source_mark()); .)
-        "{" { Statement } "}" (. source_flow_finish(); .)
+        "public" ( AbcFunction<package_name> | AbcClass<package_name> )
         "}"
         | TraceProgram
     )
+  .
+
+  /* EN: Compile a package function, enforcing Number formals and a total return.
+   * RU: Скомпилировать функцию пакета с параметрами Number и обязательным возвратом. */
+  AbcFunction<char *name> =
+    "function" AbcExport<name>
+    "(" [ AbcParameter { "," AbcParameter } ] ")" ":" ident
+    (. capture(); source_project_number(source_annotation(), source_mark()); .)
+    "{" { Statement } "}" (. source_flow_finish(); .)
+  .
+
+  /* EN: Compile a display class with an optional authored zero-argument constructor.
+   * RU: Скомпилировать класс сцены с необязательным конструктором без аргументов. */
+  AbcClass<char *name> =
+    (. char base[FIR_TEXT] = ""; SourceMark at; int final_class = 0; .)
+    [ IF(AbcWordAhead("final")) ident (. final_class = 1; .) ]
+    AbcWord<"class"> AbcExport<name> AbcWord<"extends">
+    (. at.line = S_NextLine; at.offset = S_NextPos; at.length = (size_t)S_NextLen; .)
+    AbcName<base> (. source_project_base(base, final_class, at); .)
+    "{" [ AbcConstructor ] "}"
+  .
+
+  /* EN: Compile the scalar body after the optional explicit call to the native base.
+   * The backend emits the implicit call when the prefix is absent.
+   * RU: Скомпилировать скалярное тело после необязательного вызова базы.
+   * При его отсутствии вызов добавляет генератор ABC. */
+  AbcConstructor =
+    (. char name[FIR_TEXT] = ""; .)
+    "public" "function" AbcPart<name>
+    (. source_project_constructor(name, source_mark()); .)
+    "(" ")" "{"
+    [ IF(AbcWordAhead("super")) ident "(" ")" ";" ]
+    { Statement }
+    "}"
+  .
+
+  /* EN: Require one contextual keyword while keeping the shared scanner neutral.
+   * RU: Потребовать контекстное ключевое слово без изменения общего сканера. */
+  AbcWord<const char *word> =
+    (. int present = AbcWordAhead(word); .)
+    ident
+    (.
+        if (!present)
+        {
+            capture();
+            SourceMark at = source_mark();
+            source_error(FIR_DIAG_SYNTAX, 0, at.offset, at.length, word);
+        }
+    .)
+  .
+
+  /* EN: Attach the consumed function or class identifier to its package.
+   * RU: Добавить идентификатор функции или класса к имени пакета. */
+  AbcExport<char *package_name> =
+    ident
+    (.
+        char name[FIR_TEXT] = "";
+        capture();
+        if (S_Len < FIR_TEXT)
+        {
+            S_GetString(S_Pos, S_Len, name, FIR_TEXT - 1);
+        }
+        source_project_export(package_name, name, (size_t)S_Len, source_mark());
+    .)
   .
 
   /* EN: Retain the complete imported QName and its first authored token.
@@ -421,13 +486,54 @@ PRODUCTIONS
   /* EN: Evaluate call operands in source order using the ordinary expression grammar.
    * RU: Вычислить аргументы слева направо общей грамматикой выражений. */
   AbcCall<int name, SourceMark at, int *result> =
-    (. int argument, values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
+    (. int values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
+    AbcArguments<values,&count,at,0>
+    (. source_restore(at); *result = source_abc_call(name, values, count); .)
+  .
+
+  /* EN: Build a counted list without changing the order of expression side effects.
+   * RU: Построить список с длиной и сохранить порядок действий выражений. */
+  AbcArguments<int *values, unsigned *count, SourceMark at, int frame_scripts> =
+    (. int argument; .)
     "(" (. ++depth; .)
     [
-        Expression<&argument> (. source_abc_argument(values, &count, argument, at); .)
-        { "," Expression<&argument> (. source_abc_argument(values, &count, argument, at); .) }
+        AbcArgument<&argument,0> (. source_abc_argument(values, count, argument, at); .)
+        {
+            "," AbcArgument<&argument,frame_scripts && *count % 2>
+            (. source_abc_argument(values, count, argument, at); .)
+        }
     ]
-    ")" (. --depth; source_restore(at); *result = source_abc_call(name, values, count); .)
+    ")" (. --depth; .)
+  .
+
+  /* EN: Read a callback in the Function slot, or a scalar or literal frame name.
+   * RU: Прочитать функцию в позиции Function либо скаляр или литерал имени кадра. */
+  AbcArgument<int *result, int callback> =
+    (. int name; .)
+    IF(callback) Name<&name> (. *result = source_abc_function(name); .)
+    | textlit (. capture(); *result = source_table_text(1); .)
+    | Expression<result>
+  .
+
+  /* EN: Read a numeric property relative to the document receiver.
+   * RU: Прочитать числовое свойство объекта документа. */
+  AbcRead<int *result> =
+    (. char path[FIR_TEXT] = ""; .)
+    AbcWord<"this"> "." AbcName<path> (. *result = source_abc_read(path); .)
+  .
+
+  /* EN: Keep the method receiver in FIR before evaluating its arguments.
+   * RU: Сохранить получателя метода в FIR до вычисления его аргументов. */
+  AbcDisplayEffect =
+    (. char path[FIR_TEXT] = ""; SourceMark at; int value, receiver, values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
+    AbcWord<"this"> "." AbcName<path> (. at = source_mark(); .)
+    (
+        "=" Expression<&value> (. source_restore(at); source_abc_write(path, value); .)
+        | (. receiver = source_abc_receiver(path); .)
+          AbcArguments<values,&count,at,source_abc_frame_scripts(path)>
+          (. source_restore(at); source_abc_invoke(path, receiver, values, count); .)
+    )
+    ";"
   .
 
   /* Scalar AS3 reuses the typed CFG used by the Limbo numerics. */
@@ -447,6 +553,7 @@ PRODUCTIONS
         | IF(source_as3_profile() && (Sym==breakSym || Sym==continueSym)) LoopTransfer
         | IF(source_project_function() && Sym==returnSym)
           "return" Expression<&value> ";" (. source_flow_return(value); .)
+        | IF(source_project_document() && AbcWordAhead("this")) AbcDisplayEffect
         | IF(AsincAhead()) UnsupportedAsinc
         | ASDeclaration ";"
         | ASUpdate ";"
@@ -1143,6 +1250,7 @@ PRODUCTIONS
     IF(Sym==LparenSym && depth<64) "("                                  (. ++depth; .)
     Expression<result> ")"                                              (. --depth; .)
     | IF(AsincAhead()) UnsupportedAsinc                                 (. *result = 0; .)
+    | IF(source_project_document() && AbcWordAhead("this")) AbcRead<result>
     | IF(source_as3_profile() && (Sym==PlusPlusSym || Sym==MinusMinusSym))
       TableIncrementOperator<&direction> (. operation = source_mark(); .)
       Name<&name> (. *result = source_numeric_increment(name, direction, operation, 0); .)

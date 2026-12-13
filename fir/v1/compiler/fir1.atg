@@ -390,6 +390,10 @@ PRODUCTIONS
     number (. capture(B_LITERAL); .)
     | "abc.call" (. fir_build_op(O_ABC_CALL); .)
     textlit (. capture(B_LITERAL); .) [ "," A ]
+    | "abc.get" (. fir_build_op(O_ABC_GET); .)
+    textlit (. capture(B_LITERAL); .)
+    | "abc.function" (. fir_build_op(O_ABC_FUNCTION); .)
+    textlit (. capture(B_LITERAL); .)
     | "as.global_get" (. fir_build_op(O_AS_GLOBAL_GET); .)
     textlit (. capture(B_LITERAL); .)
     | "as.member_get" (. fir_build_op(O_AS_MEMBER_GET); .)
@@ -470,6 +474,10 @@ PRODUCTIONS
     A "," B
     | "as.member_set" (. fir_build_op(O_AS_MEMBER_SET); .)
     A "," textlit (. capture(B_LITERAL); .) "," B
+    | "abc.set" (. fir_build_op(O_ABC_SET); .)
+    textlit (. capture(B_LITERAL); .) "," A
+    | "abc.invoke" (. fir_build_op(O_ABC_INVOKE); .)
+    [ A "," ] textlit (. capture(B_LITERAL); .) [ "," B ]
     | "ref.store" (. fir_build_op(O_REF_STORE); .) A "," B
     | "big.store" (. fir_build_op(O_BIG_STORE); .) A "," B
     | "table.lock" (. fir_build_op(O_TABLE_LOCK); .) A

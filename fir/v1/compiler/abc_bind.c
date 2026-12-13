@@ -32,7 +32,10 @@ static int problem(FirSourceDiagnostic *diagnostic, char *error, size_t capacity
     diagnostic->line = span ? (size_t)span->line : line;
     diagnostic->byte_offset = span ? (size_t)span->offset : 0;
     diagnostic->byte_length = span ? span->length : 0;
-    snprintf(error, capacity, "%s: %s", message, name);
+    if (error && capacity)
+    {
+        snprintf(error, capacity, "%s: %s", message, name);
+    }
     return 0;
 }
 
@@ -46,7 +49,7 @@ int fir_abc_check_links(const FirModule *module, const FirAbcSourceUnit *unit,
     for (unsigned i = 0; i < unit->count; ++i)
     {
         const FirAbcImport *item = &unit->imports[i];
-        if (!provider(providers, count, item->name))
+        if (!fir_abc_display_base(item->name) && !provider(providers, count, item->name))
         {
             return problem(diagnostic, error, capacity, 0, item, "missing AS3 import", item->name);
         }
@@ -60,13 +63,16 @@ int fir_abc_check_links(const FirModule *module, const FirAbcSourceUnit *unit,
             continue;
         }
         fir_source_line(module, ins, &line);
-        if (ins->op == O_ABC_CALL)
+        if (ins->op == O_ABC_CALL || ins->op == O_ABC_FUNCTION)
         {
             const FirAbcSourceUnit *target = provider(providers, count, ins->text);
-            if (!target || target->parameters != fir_abc_arguments(module, ins->a, NULL))
+            const int callback = ins->op == O_ABC_FUNCTION;
+            const unsigned arity = callback ? 0 : fir_abc_arguments(module, ins->a, NULL);
+            if (!target || target->base || target->parameters != arity)
             {
                 return problem(diagnostic, error, capacity, line, NULL,
-                    "no matching Number parameter list for AS3 call", ins->text);
+                    callback ? "frame script needs a package function without parameters" :
+                        "no matching Number parameter list for AS3 call", ins->text);
             }
         }
     }

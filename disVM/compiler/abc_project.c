@@ -60,10 +60,11 @@ static int translate(Project *project, size_t index, const DvmAs3Input *source, 
         output->stage = DVM_COMPILE_SOURCE;
         FirAbcSourceUnit *unit = &project->units[index];
         passed = fir_source_abc_module(input, fir, unit, output->message, sizeof(output->message), &point);
-        if (passed && ((unit->exported[0] != 0) != (index != 0)))
+        const int function = unit->exported[0] && !unit->base;
+        if (passed && (function != (index != 0)))
         {
             const char *message = index ? "AS3 library needs a public package function" :
-                "AS3 project needs a top-level entry script";
+                "AS3 project needs an entry script or document class";
             snprintf(output->message, sizeof(output->message), "%s", message);
             point.kind = FIR_DIAG_SEMANTIC;
             point.has_location = 1;
@@ -102,6 +103,10 @@ static int select_sources(Project *project, const DvmAs3Input *sources, size_t c
         for (size_t i = 0; i < unit->count; ++i)
         {
             const FirAbcImport *item = &unit->imports[i];
+            if (fir_abc_display_base(item->name))
+            {
+                continue;
+            }
             size_t found = 0;
             for (size_t source = 1; source < count; ++source)
             {
@@ -292,9 +297,12 @@ static int admit(const DvmAs3Input *sources, size_t count, int optimize, int deb
 }
 
 
-/* EN/RU: See compiler_engine.h. / См. compiler_engine.h. */
-void dvm_compile_as3_project(const DvmAs3Input *sources, size_t count, int optimize,
-    int debug, DvmCompileOutput *output)
+/* EN: Link borrowed project sources, optionally copying the selected sources
+ * into a separate index for the caller's editor. The result owns all bytes.
+ * RU: Связать заимствованные исходники и при необходимости скопировать
+ * выбранные файлы в индекс редактора. Результат владеет всеми массивами. */
+static void compile_project(const DvmAs3Input *sources, size_t count, int optimize,
+    int debug, int source_map, DvmCompileOutput *output)
 {
     if (!output)
     {
@@ -344,10 +352,11 @@ void dvm_compile_as3_project(const DvmAs3Input *sources, size_t count, int optim
     {
         const SwlOptions options = {640, 480, 12, 0};
         output->stage = DVM_COMPILE_BACKEND;
-        ok = swl_link_abc_movie(&options, order, used, NULL, 1, publish, output,
+        const FirAbcSourceUnit *entry = project->units;
+        ok = swl_link_abc_movie(&options, order, used, entry->base ? entry->exported : NULL, 1, publish, output,
             output->message, sizeof(output->message));
     }
-    if (ok && debug)
+    if (ok && source_map)
     {
         output->stage = source_index(sources, project, count, output);
         ok = output->stage == DVM_COMPILE_OK;
@@ -371,4 +380,21 @@ void dvm_compile_as3_project(const DvmAs3Input *sources, size_t count, int optim
     fir_temporary_factory(previous);
     free(project->module);
     free(project);
+}
+
+
+/* EN/RU: See compiler_engine.h. / См. compiler_engine.h. */
+void dvm_compile_as3_project(const DvmAs3Input *sources, size_t count, int optimize,
+    int debug, DvmCompileOutput *output)
+{
+    compile_project(sources, count, optimize, debug, debug, output);
+}
+
+
+/* EN/RU: See engine_internal.h. / См. engine_internal.h. */
+void dvm_compile_as3_single(const unsigned char *source, size_t size, int optimize,
+    int debug, DvmCompileOutput *output)
+{
+    const DvmAs3Input unit = {FVM_ABC_IDE_SOURCE, source, size};
+    compile_project(&unit, 1, optimize, debug, 0, output);
 }

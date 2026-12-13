@@ -1,0 +1,65 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Shared ABC 46.16 opcode encodings for native AS3 emission.
+ * RU: Общие коды операций ABC 46.16 для нативной трансляции AS3.
+ */
+#ifndef FIR_ABC_OPCODES_H
+#define FIR_ABC_OPCODES_H
+
+
+/* EN: ABC 46.16 instructions used by the scalar lowering.
+ * RU: Инструкции ABC 46.16 для скалярного понижения. */
+enum
+{
+    ABC_JUMP = 0x10,         /* Relative branch. / Переход. */
+    ABC_IF_TRUE = 0x11,      /* Branch on Boolean true. / Ветка при true. */
+    ABC_POP_SCOPE = 0x1d,    /* Retire a lexical scope. / Снять область видимости. */
+    ABC_UNDEFINED = 0x21,    /* Uninitialized dynamic value. / Значение undefined. */
+    ABC_FALSE = 0x27,        /* Logical false. / Логическое false. */
+    ABC_TRUE = 0x26,         /* Logical true. / Логическое true. */
+    ABC_STRING = 0x2c,       /* Counted string pool entry. / Строка из пула. */
+    ABC_INT = 0x2d,          /* Signed integer pool entry. / Целое из пула. */
+    ABC_DOUBLE = 0x2f,       /* Double pool entry. / Вещественное из пула. */
+    ABC_PUSH_SCOPE = 0x30,   /* Publish the script receiver scope. / Опубликовать область скрипта. */
+    ABC_RETURN = 0x47,       /* Return from the script. / Выйти из скрипта. */
+    ABC_RETURN_VALUE = 0x48,/* Return a stack value. / Вернуть значение. */
+    ABC_CONSTRUCT_SUPER = 0x49, /* Invoke a base initializer. / Вызвать инициализатор базы. */
+    ABC_CALL_LEX = 0x4c,     /* Invoke a package function. / Вызвать функцию пакета. */
+    ABC_CALL_VOID = 0x4f,    /* Invoke a property and discard the result. / Вызвать свойство. */
+    ABC_NEW_CLASS = 0x58,   /* Activate a declared class. / Активировать класс. */
+    ABC_FIND_STRICT = 0x5d, /* Resolve a package definition. / Найти определение пакета. */
+    ABC_GET_LEX = 0x60,     /* Read a resolved definition. / Прочитать определение. */
+    ABC_SET_PROPERTY = 0x61, /* Assign a property. / Присвоить свойство. */
+    ABC_LOAD = 0x62,         /* Read local. / Прочитать локальную ячейку. */
+    ABC_STORE = 0x63,        /* Write local. / Записать локальную ячейку. */
+    ABC_SCOPE_OBJECT = 0x65, /* Read a lexical scope by index. / Прочитать область по индексу. */
+    ABC_GET_PROPERTY = 0x66, /* Read a property. / Прочитать свойство. */
+    ABC_INIT_PROPERTY = 0x68, /* Initialize a property. / Инициализировать свойство. */
+    ABC_TO_INT = 0x73,       /* Normalize to signed32. / Нормализовать до signed32. */
+    ABC_NUMBER = 0x75,       /* Convert to Number. / Привести к Number. */
+    ABC_BOOL = 0x76,         /* Convert to Boolean. / Привести к Boolean. */
+    ABC_NOT = 0x96,          /* Boolean negation. / Логическое отрицание. */
+    ABC_ADD = 0xa0,          /* Add or concatenate. / Сложить или соединить строки. */
+    ABC_SUB = 0xa1,          /* Subtract. / Вычесть. */
+    ABC_MUL = 0xa2,          /* Multiply. / Умножить. */
+    ABC_DIV = 0xa3,          /* Divide. / Разделить. */
+    ABC_REMAINDER = 0xa4,    /* Number remainder. / Остаток Number. */
+    ABC_SHIFT_LEFT = 0xa5,   /* Masked left shift. / Сдвиг влево с маской. */
+    ABC_SHIFT_RIGHT = 0xa6,  /* Masked signed right shift. / Знаковый сдвиг вправо. */
+    ABC_SHIFT_UNSIGNED = 0xa7, /* Masked unsigned shift. / Беззнаковый сдвиг. */
+    ABC_AND = 0xa8,          /* Intersection of signed32 operands. / Пересечение signed32. */
+    ABC_OR = 0xa9,           /* Union of signed32 operands. / Объединение signed32. */
+    ABC_XOR = 0xaa,          /* Exclusive-or of signed32 operands. / Исключающее ИЛИ signed32. */
+    ABC_LOOSE_EQUAL = 0xab,  /* Compare scalars with coercion. / Сравнить скаляры с приведением. */
+    ABC_EQUAL = 0xac,        /* Compare without conversion. / Сравнить без приведения. */
+    ABC_LESS = 0xad,         /* Numeric less-than. / Сравнение меньше. */
+    ABC_LESS_EQUAL = 0xae,   /* Ordered <=. / Упорядоченное <=. */
+    ABC_GREATER = 0xaf,      /* Ordered >. / Упорядоченное >. */
+    ABC_GREATER_EQUAL = 0xb0,/* Ordered >=. / Упорядоченное >=. */
+    ABC_INT_ADD = 0xc5,      /* Signed32 wrapping add. / Сложение signed32. */
+    ABC_INT_SUB = 0xc6,      /* Signed32 wrapping subtract. / Вычитание signed32. */
+    ABC_INT_MUL = 0xc7,      /* Signed32 wrapping multiply. / Умножение signed32. */
+    ABC_THIS = 0xd0,       /* Read local zero. / Прочитать локальную ячейку 0. */
+    ABC_DEBUG_LINE = 0xf0,   /* Statement's authored line. / Строка исходного оператора. */
+    ABC_DEBUG_FILE = 0xf1    /* Source filename. / Имя исходника. */
+};
+#endif

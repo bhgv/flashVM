@@ -14,7 +14,7 @@ Fircompiler: module
     Actions, # Optional AS2 View compile to a validated standard AVM1 action block.
     DebugActions: con iota + 1; # Same frontend with debugger marks, path is the numeric source unit.
     DebugSwf: con 6; # Compile one standalone movie and return its matching SWD.
-    Swf9: con 7; # Compile a scalar AS3 script into AVM2 SWF 9 without a debug map.
+    Swf9: con 7; # Compile a standalone AS3 script or document class into AVM2 SWF 9.
     Ok, # Complete independent artifact and debug bytes.
     Invalid, # Invalid language, target or optimization option.
     Source, # Source frontend failure; inspect the copied diagnostic kind/span.
@@ -58,9 +58,9 @@ Fircompiler: module
     compileworkspace: fn(optimize: int, source: array of byte, path: string, files: array of (string, array of byte)):
         (int, array of byte, array of byte, string, int, int, int, int, string, string);
 
-    # EN: Link one AS3 entry snapshot with the named source buffers of its project.
+    # EN: Link an AS3 script or document snapshot with the named source buffers of its project.
     # Return the same tuple as compile. Debug embeds ABC source locations.
-    # RU: Связать точку входа AS3 с именованными буферами исходников проекта.
+    # RU: Связать скрипт запуска или класс документа AS3 с именованными буферами проекта.
     # Вернуть кортеж compile. Debug встраивает позиции исходников ABC.
     compileproject: fn(optimize, debug: int, source: array of byte, path: string, files: array of (string, array of byte)):
         (int, array of byte, array of byte, string, int, int, int, int, string, string);

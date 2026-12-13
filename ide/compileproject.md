@@ -2,8 +2,8 @@
 
 [Русский](compileproject.ru.md) · [Module](../disVM/module/fircompiler.m) · [Compiler service](COMPILER-SERVICE.md#as3-projects)
 
-The native Dis module compiles one AS3 entry buffer and its imported
-package functions from copied editor snapshots.
+The native Dis module compiles an AS3 script or document class and its
+imported package functions from copied editor snapshots.
 
 `compileproject(optimize, debug, source, path, files)` borrows the
 entry bytes, its logical path and the array of `(path, bytes)` library

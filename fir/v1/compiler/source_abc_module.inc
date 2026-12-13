@@ -24,6 +24,8 @@ int fir_source_abc_module(FILE *input, FILE *output, FirAbcSourceUnit *unit,
     {
         unit->count = 0;
         unit->parameters = 0;
+        unit->base = FIR_ABC_NO_BASE;
+        unit->final_class = 0;
     }
     return ok;
 }

@@ -5,8 +5,19 @@
 #ifndef FIR_ABC_PROJECT_H
 #define FIR_ABC_PROJECT_H
 #include "fir_abc.h"
+#include <string.h>
 
 #define FIR_ABC_IMPORT_LIMIT 32U /* Maximum explicit imports in a source unit. */
+
+
+/* EN: Native inheritance admitted by the document-class source profile.
+ * RU: Нативное наследование в профиле исходников класса документа. */
+typedef enum
+{
+    FIR_ABC_NO_BASE,    /* Script or package function. / Скрипт или функция. */
+    FIR_ABC_SPRITE,     /* flash.display.Sprite */
+    FIR_ABC_MOVIECLIP   /* flash.display.MovieClip */
+} FirAbcDisplayBase;
 
 
 /* EN: One imported name and its original UTF-8 token range.
@@ -24,11 +35,29 @@ typedef struct
  * RU: Ограниченные метаданные деклараций, принадлежащие владельцу FIR. */
 typedef struct
 {
-    char exported[FIR_TEXT];                 /* Exported function QName, or empty for an entry script. */
+    char exported[FIR_TEXT];                 /* Exported class/function QName, or empty for a script. */
     unsigned parameters;                     /* Ordered Number formals of the exported function. */
+    FirAbcDisplayBase base;                   /* Native base for a document. / База документа. */
+    int final_class;                          /* Disallow derived authored classes. / Запрет наследования. */
     FirAbcImport imports[FIR_ABC_IMPORT_LIMIT];/* Imports in authored order. */
     unsigned count;                          /* Initialized prefix of imports. */
 } FirAbcSourceUnit;
+
+
+/* EN: Identify a borrowed qualified name resolved from the player, or return no base.
+ * RU: Определить нативную базу по заимствованному полному имени. */
+static inline FirAbcDisplayBase fir_abc_display_base(const char *name)
+{
+    if (!strcmp(name, "flash.display.Sprite"))
+    {
+        return FIR_ABC_SPRITE;
+    }
+    if (!strcmp(name, "flash.display.MovieClip"))
+    {
+        return FIR_ABC_MOVIECLIP;
+    }
+    return FIR_ABC_NO_BASE;
+}
 
 
 #ifdef __cplusplus

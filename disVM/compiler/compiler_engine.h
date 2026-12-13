@@ -51,8 +51,8 @@ typedef struct
 
 
 /* Compile borrowed bytes with language=1..4, target=1 Dis/2 FIR/3 SWF/4 Actions,
- * or 7 SWF9 for scalar AS3, and optimize=0/1. Replace uninitialized result; callers
- * must dispose any previous result first. Blocking/serialized: our source parser
+ * or 7 SWF9 for a standalone AS3 script or document, and optimize=0/1.
+ * Initialize output after releasing any previous result. Blocking/serialized: our source parser
  * is process-global. No VM, filesystem publication, subprocess or callback occurs. */
 void dvm_compile(
     int language, int target, int optimize, const unsigned char *source, size_t size, DvmCompileOutput *output);
@@ -75,24 +75,24 @@ typedef struct
 } DvmAs3Input;
 
 
-/* EN: Compile sources[0] as the entry script and later units as package functions.
+/* EN: Compile sources[0] as the entry script or document class and later units as package functions.
  * Borrow count distinct snapshots and link only the entry's transitive imports.
  * optimize/debug are 0 or 1. Debug writes ABC
  * source locations. No filesystem reads, output on success only, caller releases
  * it with dvm_compile_dispose. Serialize with the other FIR source entries.
- * RU: Скомпилировать sources[0] как скрипт запуска, остальные как функции
+ * RU: Скомпилировать sources[0] как скрипт запуска или класс документа, остальные как функции
  * пакетов. Заимствовать count разных снимков и связывать транзитивные импорты
- * скрипта. optimize/debug равны 0 или 1.
+ * входного файла. optimize/debug равны 0 или 1.
  * В режиме debug записать строки ABC. Файлы не читаются, вывод только при успехе.
  * Владелец освобождает его через dvm_compile_dispose. Вызовы FIR последовательны. */
 void dvm_compile_as3_project(const DvmAs3Input *sources, size_t count, int optimize,
     int debug, DvmCompileOutput *output);
 
 
-/* EN: Compile single-file ActionScript into owned FWS and exact SWD.
- * RU: Скомпилировать один файл ActionScript в FWS и соответствующий SWD. */
+/* EN: Compile one ActionScript source with SWD for AVM1 or embedded positions for AVM2.
+ * RU: Скомпилировать файл ActionScript с SWD для AVM1 или позициями в ABC для AVM2. */
 #define DVM_COMPILER_TARGET_DEBUG_SWF 6 /* Separate movie and symbol outputs. */
-#define DVM_COMPILER_TARGET_SWF9 7     /* Scalar AS3 in an AVM2 movie. */
+#define DVM_COMPILER_TARGET_SWF9 7     /* Native AS3 in an AVM2 movie. */
 void dvm_compile_debug_swf(int language, const unsigned char *source, size_t size, DvmCompileOutput *output);
 
 

@@ -2,6 +2,7 @@
  * has process-global state: serialize parsing; sequential calls reset state.
  * Verification/optimisation/emission use caller-owned modules independently. */
 #include "builder.h"
+#include "fir_number.h"
 #include "fir1s.h"
 #include "fir1p.h"
 #include <stdlib.h>
@@ -198,7 +199,7 @@ static void literal(const char *text, int line)
     errno = 0;
     if (in->op == O_STRING || in->op == O_AS_GLOBAL_GET || in->op == O_AS_GLOBAL_SET ||
         in->op == O_AS_LOCAL_SET || in->op == O_AS_MEMBER_SET ||
-        in->op == O_AS_MEMBER_CALL || in->op == O_AS_MEMBER_ARGS || in->op == O_ABC_CALL)
+        in->op == O_AS_MEMBER_CALL || in->op == O_AS_MEMBER_ARGS || in->op >= O_ABC_CALL)
     {
         unquote(text, in->text);
     }
@@ -234,7 +235,7 @@ static void literal(const char *text, int line)
     }
     else
     {
-        in->real = strtod(text, &end);
+        in->real = fir_parse_number(text, &end);
         /* strtod may report ERANGE for a representable nonzero subnormal.
          * Keep rejecting overflow and values rounded entirely to zero. */
         if (*end || (errno && !(errno == ERANGE && in->real != 0.0 && in->real >= -DBL_MIN && in->real <= DBL_MIN)) ||

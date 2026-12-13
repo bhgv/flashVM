@@ -65,6 +65,101 @@ work(owner: chan of Ideworkspace->Request, job: Ideworkspace->Request): Ideworks
 }
 
 
+# EN: Open a fresh document and build its exact revision through the same worker.
+# RU: Открыть новый документ и собрать его точную ревизию тем же рабочим потоком.
+documentjob(owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Request,
+    job: Idecompiler->Request, entry: Ideworkspace->Request, body: string): (Idecompiler->Reply, Ideworkspace->Reply)
+{
+    entry.operation = Ideworkspace->Open;
+    entry.document = 0;
+    entry.text = body;
+    opened := work(owner, entry);
+    if (opened.status != Ideworkspace->Ok) {
+        raise "fail: could not open AS3 document class";
+    }
+    job.document = opened.document;
+    job.revision = opened.core.revision;
+    job.path = entry.path;
+    result := build(worker, job);
+    entry.document = opened.document;
+    entry.operation = Ideworkspace->Artifact;
+    return (result, work(owner, entry));
+}
+
+
+# EN: Verify failure leaves no artifact, then export debug and optimized documents.
+# RU: Проверить отсутствие артефакта при ошибке, выгрузить отладочный и оптимизированный фильм.
+documents(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Request,
+    job: Idecompiler->Request, entry: Ideworkspace->Request)
+{
+    job.target = Fircompiler->DebugSwf;
+    job.optimize = 0;
+    handler := "/project/demo/FrameArrival.as3";
+    includes := job.includes;
+    job.id++;
+    entry.path = "/project/SpriteMisuse.as3";
+    body := "package demo { public class Incorrect extends flash.display.Sprite {\n"
+            + "public function Incorrect() { this.stop(); } } }\n";
+    (result, image) := documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Source || result.status != Ideworkspace->BuildFailed ||
+        result.location == nil || result.location.line != 2 || len result.debug != 0 ||
+        len image.artifact != 0) {
+        raise "fail: Sprite timeline method was admitted " + result.diagnostic;
+    }
+
+    job.id++;
+    entry.path = "/project/BadConstructor.as3";
+    body = "package demo { public class Incorrect extends flash.display.MovieClip {\n"
+           + "public function WrongName() {} } }\n";
+    (result, image) = documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Source || result.location == nil ||
+        result.location.line != 2 || len image.artifact != 0) {
+        raise "fail: incorrect constructor name was admitted " + result.diagnostic;
+    }
+
+    job.id++;
+    entry.path = "/project/BadFrameHandler.as3";
+    body = string readsource(sys, "Document.as3");
+    job.includes = array[] of {includes[0], includes[1], (handler, array of byte
+        "package demo { public function frameArrival(arg:Number):Number { return arg; } }")};
+    (result, image) = documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Source || result.status != Ideworkspace->BuildFailed ||
+        result.location == nil || result.location.line != 22 || len image.artifact != 0) {
+        raise "fail: incompatible frame callback was admitted " + result.diagnostic;
+    }
+
+    job.id++;
+    job.includes = array[] of {includes[0], includes[1], (handler, readsource(sys, "FrameArrival.as3"))};
+    entry.path = "/project/Document.as3";
+    (result, image) = documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok || len result.debug == 0) {
+        raise "fail: AS3 document class debug build " + result.diagnostic;
+    }
+    emit(sys, "Document-debug.swf", image.artifact);
+    emit(sys, "Document-debug.sources", result.debug);
+
+    job.id++;
+    job.target = Fircompiler->Swf9;
+    job.optimize = 1;
+    entry.path = "/project/Document-release.as3";
+    (result, image) = documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok || len result.debug != 0) {
+        raise "fail: AS3 document class optimized build " + result.diagnostic;
+    }
+    emit(sys, "Document.swf", image.artifact);
+
+    job.id++;
+    job.includes = nil;
+    entry.path = "/project/DefaultSprite.as3";
+    body = "package { public class DefaultSprite extends flash.display.Sprite {} }";
+    (result, image) = documentjob(owner, worker, job, entry, body);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+        raise "fail: implicit Sprite constructor build " + result.diagnostic;
+    }
+    emit(sys, "DefaultSprite.swf", image.artifact);
+}
+
+
 # EN: Exercise missing imports, a successful debug job, and an optimized build.
 # RU: Проверить отсутствующий импорт, удачную отладочную и оптимизированную сборки.
 init()
@@ -149,6 +244,8 @@ init()
         raise "fail: AS3 project optimized build " + result.diagnostic;
     }
     emit(sys, "Project.swf", image.artifact);
+
+    documents(sys, owner, worker, job, entry);
 
     job.operation = Idecompiler->Shutdown;
     result = build(worker, job);

@@ -63,6 +63,14 @@ void fir_abc_uint(FirAbcBuffer *buffer, uint32_t value)
 }
 
 
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+void fir_abc_operand(FirAbcBuffer *buffer, unsigned opcode, unsigned value)
+{
+    fir_abc_byte(buffer, opcode);
+    fir_abc_uint(buffer, value);
+}
+
+
 /* EN: Append one counted UTF-8 spelling while borrowing its bytes.
  * RU: Дописать строку UTF-8 с длиной, заимствуя её байты. */
 static unsigned string_bytes(FirAbcProgram *program, const char *value, size_t length)
@@ -116,12 +124,9 @@ static void pool(FirAbcBuffer *file, const FirAbcBuffer *entries, unsigned count
 }
 
 
-/* EN: Emit a body header and code with no handlers or activation traits.
- * Transfer no ownership of the staged code.
- * RU: Записать заголовок и код тела без обработчиков и членов активации.
- * Владение подготовленным кодом не передаётся. */
-static void body(FirAbcBuffer *file, unsigned method, unsigned stack, unsigned locals,
-                 unsigned outer, unsigned scope, const unsigned char *code, size_t size)
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+void fir_abc_body(FirAbcBuffer *file, unsigned method, unsigned stack, unsigned locals,
+    unsigned outer, unsigned scope, const unsigned char *code, size_t size)
 {
     fir_abc_uint(file, method);
     fir_abc_uint(file, stack);
@@ -167,9 +172,9 @@ static void script(FirAbcBuffer *file, const FirAbcProgram *program, const FirMo
     if (function)
     {
         const unsigned char ready[] = {0x47}; /* The trait supplies the method. / Метод задан членом. */
-        body(file, 0, 0, 1, 0, 0, ready, sizeof(ready));
+        fir_abc_body(file, 0, 0, 1, 0, 0, ready, sizeof(ready));
     }
-    body(file, function ? 1 : 0, program->stack, (unsigned)module->value_count + 1 + program->parameters,
+    fir_abc_body(file, function ? 1 : 0, program->stack, (unsigned)module->value_count + 1 + program->parameters,
         function ? 1 : 0, 1, program->code.data, program->code.size);
 }
 
@@ -184,11 +189,13 @@ int fir_abc_module(FILE *output, FirModule *module, const FirAbcSourceUnit *unit
     if (!output || !module || module->avm1_frame || module->avm1_asinc || module->avm1_worker_count ||
         (unit && (module->source_semantics != FIR_ABC_PROJECT || unit->parameters > FIR_AS_ARGUMENTS ||
             !memchr(unit->exported, 0, sizeof(unit->exported)) ||
+            (unsigned)unit->base > FIR_ABC_MOVIECLIP ||
+            (unit->base && (unit->parameters || !unit->exported[0])) ||
             (unit->exported[0] ? !fir_abc_name(unit->exported) : unit->parameters != 0))))
     {
         if (error && capacity)
         {
-            snprintf(error, capacity, "invalid scalar ABC script or function");
+            snprintf(error, capacity, "invalid scalar ABC script, function or document class");
         }
         return 0;
     }
@@ -211,9 +218,18 @@ int fir_abc_module(FILE *output, FirModule *module, const FirAbcSourceUnit *unit
     if (unit && unit->exported[0])
     {
         program->exported = fir_abc_qname(program, unit->exported);
-        program->label = fir_abc_string(program, unit->exported);
-        program->number = fir_abc_qname(program, "Number");
-        program->parameters = unit->parameters;
+        program->base = unit->base;
+        if (program->base)
+        {
+            program->final_class = unit->final_class;
+            fir_abc_class_names(program);
+        }
+        else
+        {
+            program->label = fir_abc_string(program, unit->exported);
+            program->number = fir_abc_qname(program, "Number");
+            program->parameters = unit->parameters;
+        }
     }
     if (source && *source)
     {
@@ -231,7 +247,14 @@ int fir_abc_module(FILE *output, FirModule *module, const FirAbcSourceUnit *unit
         pool(&file, &program->spaces, program->space_count);
         fir_abc_byte(&file, 1); /* No namespace sets. / Без наборов пространств. */
         pool(&file, &program->names, program->name_count);
-        script(&file, program, module);
+        if (program->base)
+        {
+            fir_abc_class(&file, program, module);
+        }
+        else
+        {
+            script(&file, program, module);
+        }
         ok = !file.failed && fwrite(file.data, 1, file.size, output) == file.size;
         if (!ok && error && capacity)
         {

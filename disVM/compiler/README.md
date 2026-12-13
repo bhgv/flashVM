@@ -22,9 +22,11 @@ any previous result before reusing its storage; input stays caller-owned.
 Both returned buffers are native-owned copies and must not be installed as a
 shared Dis/FlashVM heap object. The native binding copies them into mapped roots.
 
-For scalar AS3, target 7 produces CWS 9 and leaves the debug buffer empty.
+For a standalone AS3 script or document class, target 7 produces CWS 9 with
+an empty debug buffer. The [project API](dvm_compile_as3_project.md) accepts
+imported source snapshots.
 The backend emits verified ABC and passes it to SWL. The source and artifact
-budgets apply. [FIR ABC](../../fir/v1/doc/fir_abc.md)
+budgets apply. [FIR ABC](../../fir/v1/doc/fir_abc_module.md)
 
 ## Canonical binary layout (0.1.1)
 

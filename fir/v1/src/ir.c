@@ -1,6 +1,7 @@
 /* FIR 1.0 SSA verifier and canonical printer. Parsing lives in the
  * Coco/R grammar compiler/fir1.atg and its semantic builder. */
 #include "builder.h"
+#include "fir_abc_display.h"
 #include "fir_abc_names.h"
 #include <string.h>
 #include <stdarg.h>
@@ -185,7 +186,11 @@ static const char *const ops[] = {"const.i32",
                                   "as.eq",
                                   "as.strict_eq",
                                   "abc.param",
-                                  "abc.call"};
+                                  "abc.call",
+                                  "abc.get",
+                                  "abc.set",
+                                  "abc.invoke",
+                                  "abc.function"};
 
 
 /* Map a private retained-cell type to its exact source payload type.
@@ -509,6 +514,26 @@ static int argument_count(const FirModule *module, int value)
 }
 
 
+/* EN: Check a counted, already validated argument chain against copied flags.
+ * RU: Сверить проверенную цепочку аргументов с переданными флагами сигнатуры. */
+static int abc_argument_types(const FirModule *module, int head, unsigned flags)
+{
+    unsigned position = 0;
+    for (int value = head; value >= 0; ++position)
+    {
+        const FirInstruction *item = &module->instructions[module->values[value].definition];
+        const FirValue *value_type = &module->values[item->a];
+        if (!fir_abc_accepts(flags, position, value_type->type) ||
+            (value_type->type == T_ANY && module->instructions[value_type->definition].op != O_ABC_FUNCTION))
+        {
+            return 0;
+        }
+        value = item->b;
+    }
+    return 1;
+}
+
+
 /* EN: Check reachable CFG blocks, dominance, SSA and retained-owner flow.
  * Borrow m while checking. On failure return zero with a bounded diagnostic.
  * RU: Проверить достижимые блоки, доминирование, SSA и владение. При ошибке
@@ -652,7 +677,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
     {
         FirInstruction *in = &m->instructions[i];
         int unary, binary, optional_second;
-        if ((unsigned)in->op > O_ABC_CALL || (unsigned)in->type > T_AS_SLOT || in->block < 0 ||
+        if ((unsigned)in->op > O_ABC_FUNCTION || (unsigned)in->type > T_AS_SLOT || in->block < 0 ||
             in->block >= m->block_count || in->result < -1 || in->result >= m->value_count || in->a < -1 ||
             in->a >= m->value_count || in->b < -1 || in->b >= m->value_count || in->yes < -1 ||
             in->yes >= m->block_count || in->no < -1 || in->no >= m->block_count || !memchr(in->text, 0, FIR_TEXT))
@@ -701,6 +726,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
                 in->op == O_NUMBER || in->op == O_RECV || in->op == O_TRACE || in->op == O_CLOSE || in->op == O_IF ||
                 in->op == O_TABLE_LOAD || in->op == O_TABLE_LEN || in->op == O_TABLE_KEYS || in->op == O_KEYS_LEN ||
                 in->op == O_VALUE_TYPE || in->op == O_TO_BIG || in->op == O_TO_INT || in->op == O_TO_TEXT ||
+                in->op == O_ABC_SET ||
                 in->op == O_BIG_NEG || in->op == O_BIG_NOT || in->op == O_AS_LOCAL || in->op == O_AS_LOAD;
         binary = in->op == O_AS_MEMBER_GET || in->op == O_AS_MEMBER_PUT || in->op == O_AS_MEMBER_ARGS || in->op == O_I32_STORE || in->op == O_F64_STORE ||
                  in->op == O_F64_EQ || in->op == O_F64_LT ||
@@ -716,8 +742,10 @@ int fir_verify(FirModule *m, char *error, size_t cap)
                  in->op == O_TABLE_SPLICE || in->op == O_STRING_RANGE || in->op == O_STRING_SPLICE ||
                  in->op == O_STRING_CHAR_RANGE || (in->op >= O_AS_MOD && in->op <= O_AS_USHR) ||
                  in->op == O_AS_STORE || (in->op >= O_AS_LT && in->op <= O_AS_STRICT_EQ);
-        optional_second = in->op == O_AS_MEMBER_CALL || in->op == O_AS_ARG || in->op == O_AS_CONSTRUCT;
-        if ((in->op != O_RETURN && in->op != O_ABC_CALL && (in->a >= 0) != (unary || binary || optional_second)) ||
+        optional_second = in->op == O_AS_MEMBER_CALL || in->op == O_AS_ARG ||
+                          in->op == O_AS_CONSTRUCT || in->op == O_ABC_INVOKE;
+        if ((in->op != O_RETURN && in->op != O_ABC_CALL && in->op != O_ABC_INVOKE &&
+                (in->a >= 0) != (unary || binary || optional_second)) ||
             (!optional_second && (in->b >= 0) != binary) ||
             (in->yes >= 0) != (in->op == O_IF || in->op == O_JUMP) || (in->no >= 0) != (in->op == O_IF) ||
             (in->result >= 0 && m->values[in->result].definition != i))
@@ -764,7 +792,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
                in->op != O_F64_STORE && in->op != O_BIG_STORE && in->op != O_REF_STORE && in->op != O_TABLE_SPLICE &&
                in->op != O_TABLE_LOCK && in->op != O_TABLE_UNLOCK && in->op != O_AS_GLOBAL_SET &&
                in->op != O_AS_MEMBER_SET && in->op != O_AS_MEMBER_PUT && in->op != O_AS_LOCAL_SET &&
-               in->op != O_AS_STORE))) != (in->result >= 0))
+               in->op != O_AS_STORE && in->op != O_ABC_SET && in->op != O_ABC_INVOKE))) != (in->result >= 0))
         {
             return fail(error, cap, "line %d: wrong result arity", in->line);
         }
@@ -1276,7 +1304,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
             expected = T_ANY;
             break;
         case O_AS_ARG:
-            if (!a || a > T_ANY || (abc && a != T_F64) ||
+            if (!a || a > T_ANY || (abc && a != T_F64 && a != T_STRING && a != T_ANY) ||
                 (in->b >= 0 && c != T_AS_ARGS) || argument_count(m, in->result) < 1)
             {
                 goto bad_type;
@@ -1349,6 +1377,13 @@ int fir_verify(FirModule *m, char *error, size_t cap)
             }
             expected = T_F64;
             break;
+        case O_ABC_FUNCTION:
+            if (!abc || !fir_abc_name(in->text))
+            {
+                goto bad_type;
+            }
+            expected = T_ANY;
+            break;
         case O_NUMBER:
             if (!a || a > T_ANY)
             {
@@ -1410,12 +1445,47 @@ int fir_verify(FirModule *m, char *error, size_t cap)
             break;
         case O_ABC_CALL:
             if (!abc || !fir_abc_name(in->text) ||
-                (in->a >= 0 && (a != T_AS_ARGS || argument_count(m, in->a) < 1)))
+                (in->a >= 0 && (a != T_AS_ARGS || argument_count(m, in->a) < 1 ||
+                    !abc_argument_types(m, in->a, 0))))
             {
                 goto bad_type;
             }
             expected = T_F64;
             break;
+        case O_ABC_GET:
+        case O_ABC_SET:
+        {
+            const FirAbcMember *member = fir_abc_member(in->text);
+            const unsigned operation = in->op == O_ABC_GET ? FIR_ABC_READ : FIR_ABC_WRITE;
+            if (!abc || !member || !(member->flags & operation) ||
+                (in->op == O_ABC_SET && a != member->result))
+            {
+                goto bad_type;
+            }
+            expected = in->op == O_ABC_GET ? member->result : T_VOID;
+            break;
+        }
+        case O_ABC_INVOKE:
+        {
+            const FirAbcMember *member = fir_abc_member(in->text);
+            const int count = in->b < 0 || c == T_AS_ARGS ? argument_count(m, in->b) : -1;
+            if (!abc || !member || !(member->flags & FIR_ABC_INVOKE) ||
+                count < 0 || !fir_abc_arity(member, (unsigned)count) ||
+                (in->a >= 0) != ((member->flags & FIR_ABC_GRAPHICS) != 0) ||
+                !abc_argument_types(m, in->b, member->flags))
+            {
+                goto bad_type;
+            }
+            if (in->a >= 0)
+            {
+                const FirInstruction *receiver = &m->instructions[m->values[in->a].definition];
+                if (receiver->op != O_ABC_GET || strcmp(receiver->text, "graphics"))
+                {
+                    goto bad_type;
+                }
+            }
+            break;
+        }
         case O_RETURN:
             if (a != T_VOID && !(abc && a == T_F64) && (!m->avm1_frame || a > T_ANY))
             {
@@ -1653,13 +1723,18 @@ int fir_print(FILE *out, const FirModule *m)
                 fprintf(out, ", %s", m->values[in->op == O_AS_GLOBAL_SET || in->op == O_AS_LOCAL_SET ? in->a : in->b].name);
             }
         }
-        else if (in->op == O_STRING || in->op == O_ABC_CALL)
+        else if (in->op == O_STRING || in->op >= O_ABC_CALL)
         {
             fputc(' ', out);
-            quoted(out, in->text);
-            if (in->op == O_ABC_CALL && in->a >= 0)
+            if (in->op == O_ABC_INVOKE && in->a >= 0)
             {
-                fprintf(out, ", %s", m->values[in->a].name);
+                fprintf(out, "%s, ", m->values[in->a].name);
+            }
+            quoted(out, in->text);
+            const int value = in->op == O_ABC_INVOKE ? in->b : in->a;
+            if (value >= 0)
+            {
+                fprintf(out, ", %s", m->values[value].name);
             }
         }
         else

@@ -2,10 +2,8 @@
 #include "compiler_engine.h"
 #include "engine_internal.h"
 #include "frame_actions.h"
-#include "fir_abc.h"
 #include "source_marked.h"
 #include "swl.h"
-#include "../../common/debug/abc_source.h"
 #include "../../common/debug/avm1_source.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -92,9 +90,7 @@ static void compile(
     output->offset = -1;
     output->stage = DVM_COMPILE_INVALID;
     const int frame = target == DVM_COMPILER_TARGET_ACTIONS;
-    const int avm2 = target == DVM_COMPILER_TARGET_SWF9;
-    if (language < 1 || language > 4 || target < 1 || (target > DVM_COMPILER_TARGET_ACTIONS && !avm2) ||
-        (avm2 && language != FIR_AS3) ||
+    if (language < 1 || language > 4 || target < 1 || target > DVM_COMPILER_TARGET_ACTIONS ||
         (frame && language != FIR_AS2) || (optimize != 0 && optimize != 1) ||
         (!source && size))
     {
@@ -204,10 +200,7 @@ static void compile(
             output->stage = DVM_COMPILE_RESOURCE;
             goto done;
         }
-        const int compiled = avm2 ? fir_abc_debug(object, module, unit ? FVM_ABC_IDE_SOURCE : NULL,
-                output->message, sizeof(output->message)) :
-            fir_object_debug(object, module, unit, output->message, sizeof(output->message));
-        if (!compiled)
+        if (!fir_object_debug(object, module, unit, output->message, sizeof(output->message)))
         {
             goto done;
         }
@@ -221,35 +214,22 @@ static void compile(
             dvm_frame_actions(swo, swo_size, output);
             goto done;
         }
-        if (avm2)
+        linker = swl_create(&options);
+        if (!linker)
         {
-            const SwlAbcBlock block = {swo, swo_size, NULL, 0};
-            output->stage = DVM_COMPILE_BACKEND;
-            if (!swl_link_abc_movie(&options, &block, 1, NULL, 1, write_swf, binary,
-                                    output->message, sizeof(output->message)))
-            {
-                goto done;
-            }
+            output->stage = DVM_COMPILE_RESOURCE;
+            goto done;
         }
-        else
+        output->stage = DVM_COMPILE_BACKEND;
+        int (*emit)(SwlContext *, SwlWriter, void *, char *, size_t) = unit ? swl_emit_uncompressed : swl_emit;
+        if (!swl_add_object(linker, swo, swo_size, output->message, sizeof(output->message)) ||
+            !emit(linker, write_swf, binary, output->message, sizeof(output->message)))
         {
-            linker = swl_create(&options);
-            if (!linker)
-            {
-                output->stage = DVM_COMPILE_RESOURCE;
-                goto done;
-            }
-            output->stage = DVM_COMPILE_BACKEND;
-            int (*emit)(SwlContext *, SwlWriter, void *, char *, size_t) = unit ? swl_emit_uncompressed : swl_emit;
-            if (!swl_add_object(linker, swo, swo_size, output->message, sizeof(output->message)) ||
-                !emit(linker, write_swf, binary, output->message, sizeof(output->message)))
-            {
-                goto done;
-            }
+            goto done;
         }
     }
     output->stage = dvm_compiler_capture(binary, &output->artifact, &output->artifact_size);
-    if (output->stage == DVM_COMPILE_OK && !avm2)
+    if (output->stage == DVM_COMPILE_OK)
     {
         output->stage = dvm_compiler_capture(debug, &output->debug, &output->debug_size);
     }
@@ -304,6 +284,11 @@ done:
 void dvm_compile(
     int language, int target, int optimize, const unsigned char *source, size_t size, DvmCompileOutput *output)
 {
+    if (language == FIR_AS3 && target == DVM_COMPILER_TARGET_SWF9)
+    {
+        dvm_compile_as3_single(source, size, optimize, 0, output);
+        return;
+    }
     compile(language, target, optimize, source, size, output, 0);
 }
 
@@ -328,7 +313,7 @@ void dvm_compile_debug_swf(int language, const unsigned char *source, size_t siz
 {
     if (language == FIR_AS3)
     {
-        compile(language, DVM_COMPILER_TARGET_SWF9, 0, source, size, output, 1);
+        dvm_compile_as3_single(source, size, 0, 1, output);
         return;
     }
     compile(language, 3, 0, source, size, output, 1);

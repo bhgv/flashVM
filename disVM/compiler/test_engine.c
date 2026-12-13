@@ -100,6 +100,15 @@ int main(int argc, char **argv)
         goto failed;
     }
     dvm_compile_dispose(&output);
+    static const unsigned char document[] =
+        "package { public class DefaultSprite extends flash.display.Sprite {} }";
+    dvm_compile(3, DVM_COMPILER_TARGET_SWF9, 1, document, sizeof(document) - 1, &output);
+    if (output.stage != DVM_COMPILE_OK || output.artifact_size < 8 ||
+        memcmp(output.artifact, "CWS\x09", 4) || output.debug || output.debug_size)
+    {
+        goto failed;
+    }
+    dvm_compile_dispose(&output);
     static const unsigned char bad_abc[] = "trace(1);\nwhile ( ) { trace(2); }";
     dvm_compile_debug_swf(3, bad_abc, sizeof(bad_abc) - 1, &output);
     if (output.stage != DVM_COMPILE_SOURCE || output.line != 2 || !failed_cleanly(&output))

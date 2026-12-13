@@ -1,0 +1,113 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Signatures shared by document source checking and ABC emission.
+ * RU: Сигнатуры для проверки исходника документа и генерации ABC.
+ */
+#ifndef FIR_ABC_DISPLAY_H
+#define FIR_ABC_DISPLAY_H
+#include "fir_abc_project.h"
+
+#define FIR_ABC_READ 1U        /* Read a property. / Чтение свойства. */
+#define FIR_ABC_WRITE 2U       /* Write a property. / Запись свойства. */
+#define FIR_ABC_INVOKE 4U      /* Invoke a method. / Вызов метода. */
+#define FIR_ABC_GRAPHICS 8U    /* Requires the Graphics receiver. / Получатель Graphics. */
+#define FIR_ABC_TIMELINE 16U   /* Requires a MovieClip. / Требуется MovieClip. */
+#define FIR_ABC_FRAME_ARGS 32U /* Frame number or label, optional scene. / Номер или метка, затем сцена. */
+#define FIR_ABC_FRAME_SCRIPTS 64U /* Pairs of frame index and Function. / Пары из индекса и Function. */
+
+
+/* EN: Signature of one supported display property or method.
+ * RU: Сигнатура поддерживаемого свойства или метода сцены. */
+typedef struct
+{
+    const char *name;  /* Source path relative to this. / Путь от this. */
+    unsigned flags;    /* Supported operations and receiver. / Операции и получатель. */
+    unsigned minimum;  /* Minimum accepted argument count. / Минимум аргументов. */
+    unsigned maximum;  /* Maximum accepted argument count. / Максимум аргументов. */
+    FirType result;    /* Property type, or T_VOID for methods. / Тип свойства или T_VOID. */
+} FirAbcMember;
+
+
+/* EN: Look up a borrowed member path. The returned immutable signature has
+ * static lifetime. No allocation, scope lookup or runtime property read occurs.
+ * RU: Найти заимствованный путь. Сигнатура статична, выделение памяти,
+ * поиск области и обращение к свойству при исполнении здесь не выполняются. */
+static inline const FirAbcMember *fir_abc_member(const char *name)
+{
+    static const FirAbcMember members[] = {
+        {"x", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
+        {"y", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
+        {"width", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
+        {"height", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
+        {"rotation", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
+        {"scaleX", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
+        {"scaleY", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
+        {"alpha", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
+        {"graphics", FIR_ABC_READ, 0, 0, T_ANY},
+        {"currentFrame", FIR_ABC_READ | FIR_ABC_TIMELINE, 0, 0, T_F64},
+        {"totalFrames", FIR_ABC_READ | FIR_ABC_TIMELINE, 0, 0, T_F64},
+        {"framesLoaded", FIR_ABC_READ | FIR_ABC_TIMELINE, 0, 0, T_F64},
+        {"play", FIR_ABC_INVOKE | FIR_ABC_TIMELINE, 0, 0, T_VOID},
+        {"stop", FIR_ABC_INVOKE | FIR_ABC_TIMELINE, 0, 0, T_VOID},
+        {"nextFrame", FIR_ABC_INVOKE | FIR_ABC_TIMELINE, 0, 0, T_VOID},
+        {"prevFrame", FIR_ABC_INVOKE | FIR_ABC_TIMELINE, 0, 0, T_VOID},
+        {"nextScene", FIR_ABC_INVOKE | FIR_ABC_TIMELINE, 0, 0, T_VOID},
+        {"prevScene", FIR_ABC_INVOKE | FIR_ABC_TIMELINE, 0, 0, T_VOID},
+        {"gotoAndPlay", FIR_ABC_INVOKE | FIR_ABC_TIMELINE | FIR_ABC_FRAME_ARGS, 1, 2, T_VOID},
+        {"gotoAndStop", FIR_ABC_INVOKE | FIR_ABC_TIMELINE | FIR_ABC_FRAME_ARGS, 1, 2, T_VOID},
+        {"addFrameScript", FIR_ABC_INVOKE | FIR_ABC_TIMELINE | FIR_ABC_FRAME_SCRIPTS, 2, FIR_AS_ARGUMENTS, T_VOID},
+        {"graphics.beginFill", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 1, 2, T_VOID},
+        {"graphics.endFill", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 0, 0, T_VOID},
+        {"graphics.clear", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 0, 0, T_VOID},
+        {"graphics.moveTo", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 2, 2, T_VOID},
+        {"graphics.lineTo", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 2, 2, T_VOID},
+        {"graphics.curveTo", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 4, 4, T_VOID},
+        {"graphics.drawRect", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 4, 4, T_VOID},
+        {"graphics.drawCircle", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 3, 3, T_VOID},
+        {"graphics.drawEllipse", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 4, 4, T_VOID}
+    }; /* Keep in step with the player members admitted by this profile. */
+    for (size_t i = 0; i < sizeof(members) / sizeof(members[0]); ++i)
+    {
+        if (!strcmp(members[i].name, name))
+        {
+            return &members[i];
+        }
+    }
+    return NULL;
+}
+
+
+/* EN: Check argument count, including complete pairs for frame scripts.
+ * RU: Проверить число аргументов с учётом полных пар у кадровых скриптов. */
+static inline int fir_abc_arity(const FirAbcMember *member, unsigned count)
+{
+    return count >= member->minimum && count <= member->maximum &&
+        (!(member->flags & FIR_ABC_FRAME_SCRIPTS) || count % 2 == 0);
+}
+
+
+/* EN: Test whether a signature supports operation on the document's native base.
+ * RU: Проверить возможность операции для нативной базы документа. */
+static inline int fir_abc_allows(const FirAbcMember *member, FirAbcDisplayBase base, unsigned operation)
+{
+    return member && base && (member->flags & operation) &&
+        (!(member->flags & FIR_ABC_TIMELINE) || base == FIR_ABC_MOVIECLIP);
+}
+
+
+/* EN: Check a copied argument type against the signature at its zero-based position.
+ * A zero flags value denotes a scalar package function.
+ * RU: Проверить тип аргумента по позиции от нуля. Нулевые флаги означают
+ * скалярную функцию пакета. */
+static inline int fir_abc_accepts(unsigned flags, unsigned position, FirType type)
+{
+    if (flags & FIR_ABC_FRAME_ARGS)
+    {
+        return type == T_STRING || (position == 0 && type == T_F64);
+    }
+    if ((flags & FIR_ABC_FRAME_SCRIPTS) && position % 2)
+    {
+        return type == T_ANY;
+    }
+    return type == T_F64;
+}
+#endif
