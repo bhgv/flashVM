@@ -1,5 +1,6 @@
 /* C99 numeric source lowering; parser actions are declared in lower.h. */
 #include "lower.h"
+#include "source_project.h"
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
@@ -1345,10 +1346,20 @@ void source_return(int value)
     {
         source_numeric_identity(value);
     }
-    source_trace(value);
-    if (!failed)
+    if (source_project_function())
     {
-        fputs("    return\n", destination);
+        if (!failed)
+        {
+            fprintf(destination, "    return %%v%d\n", value);
+        }
+    }
+    else
+    {
+        source_trace(value);
+        if (!failed)
+        {
+            fputs("    return\n", destination);
+        }
     }
     terminal = 1;
 }
@@ -1451,6 +1462,9 @@ static int table_operation(FirType type, const char *spelling, int a, int b)
     }
     return result;
 }
+
+
+#include "lower_project.inc"
 
 
 /* Lower an exact decimal big constant; fractions, overflow and unsupported radices fail explicitly. */

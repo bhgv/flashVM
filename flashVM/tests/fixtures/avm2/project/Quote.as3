@@ -1,0 +1,17 @@
+// Copyright (c) 2026 bhgv
+// EN: Calculate a quote using a separately compiled price function.
+// RU: Рассчитать стоимость через отдельно скомпилированную функцию цены.
+package shop
+{
+    import measures.unitPrice;
+
+    public function quote(amount:Number, discount:Number):Number
+    {
+        var gross:Number = amount * unitPrice();
+        if (amount > 1)
+        {
+            return gross - discount;
+        }
+        return gross;
+    }
+}

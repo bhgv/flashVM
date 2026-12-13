@@ -198,7 +198,7 @@ static void literal(const char *text, int line)
     errno = 0;
     if (in->op == O_STRING || in->op == O_AS_GLOBAL_GET || in->op == O_AS_GLOBAL_SET ||
         in->op == O_AS_LOCAL_SET || in->op == O_AS_MEMBER_SET ||
-        in->op == O_AS_MEMBER_CALL || in->op == O_AS_MEMBER_ARGS)
+        in->op == O_AS_MEMBER_CALL || in->op == O_AS_MEMBER_ARGS || in->op == O_ABC_CALL)
     {
         unquote(text, in->text);
     }
@@ -218,7 +218,7 @@ static void literal(const char *text, int line)
             in->big = (int64_t)value;
         }
     }
-    else if (in->op == O_I32)
+    else if (in->op == O_I32 || in->op == O_ABC_PARAM)
     {
         const char *digits = text + (*text == '-' || *text == '+');
         int base = digits[0] == '0' && (digits[1] == 'x' || digits[1] == 'X') ? 16 : 10;
@@ -290,6 +290,7 @@ void fir_build_token(int role, const char *text, int line)
         m->source_semantics = !strcmp(text, "avm1_numeric")   ? FIR_AVM1_NUMERIC
                               : !strcmp(text, "limbo_tables") ? FIR_LIMBO_TABLES
                               : !strcmp(text, "limbo_real")   ? FIR_LIMBO_REAL
+                              : !strcmp(text, "abc_project")  ? FIR_ABC_PROJECT
                                                               : FIR_LIMBO_I32;
         return;
     }

@@ -10,7 +10,7 @@ void Fircompiler_compile(void *frame)
 {
     F_Fircompiler_compile call;
     dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Fircompiler_compile, ret), sizeof(CompilerResult));
-    build_source(&call, H);
+    build_source(&call, H, 0);
 }
 
 
@@ -27,5 +27,23 @@ void Fircompiler_compileworkspace(void *frame)
     call.optimize = input.optimize;
     call.language = 4;
     call.target = 1;
-    build_source(&call, input.files);
+    build_source(&call, input.files, 0);
+}
+
+
+/* [GC:] EN: Compile an AS3 project from the editor's typed snapshot tuple.
+ * RU: Собрать проект AS3 из типизированного кортежа редакторских снимков. */
+void Fircompiler_compileproject(void *frame)
+{
+    F_Fircompiler_compileproject input;
+    dvm_sys_capture(frame, &input, sizeof(input), offsetof(F_Fircompiler_compileproject, ret), sizeof(CompilerResult));
+    F_Fircompiler_compile call = {0};
+    call.ret = (void *)input.ret;
+    call.source = input.source;
+    call.path = input.path;
+    call.optimize = input.optimize;
+    call.language = 3;
+    call.target = input.debug == 0 ? DVM_COMPILER_TARGET_SWF9 :
+        input.debug == 1 ? DVM_COMPILER_TARGET_DEBUG_SWF : 0;
+    build_source(&call, input.files, 1);
 }

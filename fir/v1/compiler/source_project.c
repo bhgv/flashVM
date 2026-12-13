@@ -1,0 +1,157 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Keep copied AS3 package headers for link-time checking.
+ * RU: Хранить копии заголовков пакетов AS3 для проверки при связывании.
+ */
+#include "source_project.h"
+#include <string.h>
+
+static FirAbcSourceUnit *project; /* Borrowed between serial entry and retirement. */
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_project_use(FirAbcSourceUnit *unit)
+{
+    project = unit;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_project_active(void)
+{
+    return project != NULL;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_project_function(void)
+{
+    return project && project->exported[0];
+}
+
+
+/* EN: Report the first source error at the copied byte span.
+ * RU: Передать первую ошибку по скопированному байтовому диапазону. */
+static void reject(SourceMark at, const char *message)
+{
+    source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, message);
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_project_part(char *name, const char *part, size_t size, SourceMark at)
+{
+    size_t used = strlen(name);
+    if (!size || size >= FIR_TEXT || used + size + (used != 0) >= FIR_TEXT)
+    {
+        reject(at, "AS3 qualified name exceeds 255 bytes");
+        return;
+    }
+    if (used)
+    {
+        name[used++] = '.';
+    }
+    memcpy(name + used, part, size);
+    name[used + size] = 0;
+}
+
+
+/* EN: Return the final segment from a borrowed qualified name.
+ * RU: Вернуть последний сегмент заимствованного полного имени. */
+static const char *local_name(const char *name)
+{
+    const char *separator = strrchr(name, '.');
+    return separator ? separator + 1 : name;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_project_import(const char *name, SourceMark at)
+{
+    if (!project || !strchr(name, '.'))
+    {
+        reject(at, "AS3 project imports require a qualified function name");
+        return;
+    }
+    for (unsigned i = 0; i < project->count; ++i)
+    {
+        if (!strcmp(local_name(project->imports[i].name), local_name(name)))
+        {
+            reject(at, "duplicate or ambiguous AS3 import");
+            return;
+        }
+    }
+    if (project->count == FIR_ABC_IMPORT_LIMIT)
+    {
+        reject(at, "AS3 import count exceeds the project compiler limit");
+        return;
+    }
+    FirAbcImport *item = &project->imports[project->count++];
+    strcpy(item->name, name);
+    item->offset = at.offset;
+    item->length = at.length;
+    item->line = at.line;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_project_export(char *name, const char *function, size_t size, SourceMark at)
+{
+    source_project_part(name, function, size, at);
+    if (project)
+    {
+        strcpy(project->exported, name);
+    }
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_project_number(FirType type, SourceMark at)
+{
+    if (type != T_F64)
+    {
+        reject(at, "project function parameters and result require Number");
+    }
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+unsigned source_project_parameter(FirType type, SourceMark at)
+{
+    source_project_number(type, at);
+    if (!project || project->parameters == FIR_AS_ARGUMENTS)
+    {
+        reject(at, "too many parameters in the scalar AS3 function");
+        return 0;
+    }
+    return ++project->parameters;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+const char *source_project_target(const char *name, SourceMark at)
+{
+    if (source_project_function() && !strcmp(local_name(project->exported), name))
+    {
+        return project->exported;
+    }
+    for (unsigned i = 0; project && i < project->count; ++i)
+    {
+        if (!strcmp(local_name(project->imports[i].name), name))
+        {
+            return project->imports[i].name;
+        }
+    }
+    reject(at, "AS3 call needs an imported package function");
+    return NULL;
+}
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_argument(int *values, unsigned *count, int value, SourceMark at)
+{
+    if (*count == FIR_AS_ARGUMENTS)
+    {
+        reject(at, "too many arguments in the scalar AS3 call");
+        return;
+    }
+    values[(*count)++] = value;
+}

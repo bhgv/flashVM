@@ -1,0 +1,10 @@
+// Copyright (c) 2026 bhgv
+// EN: Provide a stable return value from a zero-argument package function.
+// RU: Вернуть фиксированную цену из функции пакета без аргументов.
+package measures
+{
+    public function unitPrice():Number
+    {
+        return 12.5;
+    }
+}

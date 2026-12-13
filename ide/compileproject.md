@@ -1,0 +1,19 @@
+# Fircompiler.compileproject
+
+[Русский](compileproject.ru.md) · [Module](../disVM/module/fircompiler.m) · [Compiler service](COMPILER-SERVICE.md#as3-projects)
+
+The native Dis module compiles one AS3 entry buffer and its imported
+package functions from copied editor snapshots.
+
+`compileproject(optimize, debug, source, path, files)` borrows the
+entry bytes, its logical path and the array of `(path, bytes)` library
+candidates for the call. A nil path uses the default editor name.
+Use absolute distinct paths for the library candidates. `optimize`
+and `debug` are 0 or 1. Debug currently expects unoptimized input.
+File counts and byte budgets follow [the C service](../disVM/compiler/dvm_compile_as3_project.md).
+
+The returned tuple uses the same stage, artifact, debug, diagnostic
+and source coordinates as `compile`. A successful debug result carries
+the frozen source index. On failure both byte arrays are nil, and an
+error in a dependency reports its path. Only the calling resident waits.
+The workspace worker retains revision admission and owns launch decisions.

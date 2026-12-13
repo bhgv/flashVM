@@ -1,0 +1,10 @@
+// Copyright (c) 2026 bhgv
+// EN: Call a package function with arguments evaluated from left to right.
+// RU: Вызвать функцию пакета с вычислением аргументов слева направо.
+import shop.quote;
+
+var amount:Number = 2;
+var answer:Number = quote(amount++, amount);
+trace(answer);
+trace(amount);
+trace(quote(1, 4));

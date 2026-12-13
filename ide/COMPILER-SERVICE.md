@@ -60,8 +60,8 @@ name in the caller's namespace. The name may identify an unsaved file. An empty
 path selects the bounded in-memory source profile for Limbo/Dis. Other targets
 use that profile regardless of path. Targets 1–4 select Dis, FIR, SWF 8 with
 AVM1, or Actions. Target 7 (`Fircompiler->Swf9`) accepts scalar AS3 and returns
-a complete CWS 9 with eager ABC. Its debug array is nil. Dis IDE Run selects
-this target for AS3. Source debugging still uses the existing AVM1 profile.
+a complete CWS 9. Its debug array is nil. Dis IDE uses the project entry for
+AS3 builds and uses embedded ABC locations for AS3 Debug.
 [Scalar backend](../fir/v1/doc/fir_abc.md)
 
 FIR output is canonical. Dis uses the existing NC64 scalar/hosted backend. SWF is
@@ -124,6 +124,24 @@ run in parallel. Resident cancellation interrupts the private source stream and
 the current include wait on providers that support cancellation. A build-panel
 request itself has no cancellation operation. Workspace checks the revision
 again before admitting the result.
+
+## AS3 projects
+
+Open the entry script and its named `.as3` dependency buffers. Build and Run
+compile the entry and the transitive imports from those snapshots. A library
+contains one public package function with `Number` parameters and a `Number`
+result. Code can use the existing scalar `if`, loops and expressions. Imports
+name functions explicitly, such as `import shop.quote;`. Calls are checked
+against the declared arity before SWL links the movie. Unrelated buffers are
+ignored. Missing imports and errors in used modules identify the affected file.
+
+Debug uses the same sources and embeds `debugfile` and `debugline`. The
+preview holds their exact text for the session, with source breakpoints and
+stepping across block boundaries. The native project path supports editor
+snapshots, scalar functions and separate ABC blocks. Loading unopened
+dependency files, AS3 classes and SWC inputs remain open work.
+
+[Project source](../flashVM/tests/fixtures/avm2/project/) · [Native call](compileproject.md) · [C99 service](../disVM/compiler/dvm_compile_as3_project.md)
 
 ## Build and package
 

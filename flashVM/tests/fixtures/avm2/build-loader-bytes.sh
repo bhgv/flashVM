@@ -3,6 +3,14 @@
 # EN: Build Loader memory inputs and movies in an external directory.
 # RU: Собрать входные данные Loader и фильмы во внешнем каталоге.
 set -eu
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
+    echo "Usage: build-loader-bytes.sh OUTPUT_DIR [CHILD_SWF]" >&2
+    exit 2
+fi
+project=
+if [ "$#" -eq 2 ]; then
+    project=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
+fi
 : "${FLEX_HOME:?Set FLEX_HOME to the Apache Flex SDK directory}"
 sdk=$(cd "$FLEX_HOME" && pwd)
 PLAYERGLOBAL_HOME=$(cd "${PLAYERGLOBAL_HOME:-"$sdk/frameworks/libs/player"}" && pwd)
@@ -22,15 +30,19 @@ compile() {
 }
 mkdir -p "$output/demo"
 for optimize in true false; do
-    compile "$optimize" "$optimize" "BytesChild-$optimize.swf" LoaderBytesChild
-    python3 - "$output" "$optimize" <<'PY'
+    child=$project
+    if [ -z "$child" ]; then
+        compile "$optimize" "$optimize" "BytesChild-$optimize.swf" LoaderBytesChild
+        child="$output/BytesChild-$optimize.swf"
+    fi
+    python3 - "$output" "$child" <<'PY'
 from pathlib import Path
 import struct
 import sys
 import zlib
 
 output = Path(sys.argv[1])
-swf = (output / ("BytesChild-" + sys.argv[2] + ".swf")).read_bytes()
+swf = Path(sys.argv[2]).read_bytes()
 
 def chunk(name, data):
     return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))

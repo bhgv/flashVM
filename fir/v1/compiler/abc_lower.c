@@ -3,6 +3,7 @@
  * RU: Генерировать ABC для скалярных SSA-значений и проверенного потока FIR.
  */
 #include "abc_internal.h"
+#include "fir_abc_names.h"
 #include "source_line.h"
 #include <string.h>
 
@@ -21,8 +22,10 @@ enum
     ABC_DOUBLE = 0x2f,       /* Double pool entry. / Вещественное из пула. */
     ABC_PUSH_SCOPE = 0x30,   /* Publish the script receiver scope. / Опубликовать область скрипта. */
     ABC_RETURN = 0x47,       /* Return from the script. / Выйти из скрипта. */
+    ABC_RETURN_VALUE = 0x48,/* Return a stack value. / Вернуть значение. */
+    ABC_CALL_LEX = 0x4c,     /* Invoke a package function. / Вызвать функцию пакета. */
     ABC_CALL_VOID = 0x4f,    /* Invoke a property and discard the result. / Вызвать свойство. */
-    ABC_FIND = 0x5d,         /* Resolve the trace receiver. / Найти получателя trace. */
+    ABC_FIND_STRICT = 0x5d, /* Resolve a package definition. / Найти определение пакета. */
     ABC_LOAD = 0x62,         /* Read local. / Прочитать локальную ячейку. */
     ABC_STORE = 0x63,        /* Write local. / Записать локальную ячейку. */
     ABC_TO_INT = 0x73,       /* Normalize to signed32. / Нормализовать до signed32. */
@@ -65,9 +68,9 @@ static void operand(FirAbcBuffer *code, unsigned op, unsigned value)
 
 /* EN: Map an SSA identity to its local slot after the script receiver.
  * RU: Сопоставить SSA-значение локальной ячейке после получателя скрипта. */
-static void local(FirAbcBuffer *code, unsigned op, int index)
+static void local(FirAbcProgram *program, unsigned op, int index)
 {
-    operand(code, op, (unsigned)index + 1);
+    operand(&program->code, op, (unsigned)index + 1 + program->parameters);
 }
 
 
@@ -150,16 +153,39 @@ static unsigned binary(FirOp op)
 }
 
 
+/* EN: Emit one call after the FIR arguments have evaluated. Only the
+ * stack order and lexical receiver are determined here.
+ * RU: Выпустить вызов после вычисления аргументов в FIR. Здесь задаются
+ * только порядок стека и лексический получатель. */
+static void call(FirAbcProgram *program, const FirModule *module, const FirInstruction *ins)
+{
+    int arguments[FIR_AS_ARGUMENTS];
+    const unsigned count = fir_abc_arguments(module, ins->a, arguments);
+    const unsigned name = fir_abc_qname(program, ins->text);
+    operand(&program->code, ABC_FIND_STRICT, name);
+    for (unsigned i = 0; i < count; ++i)
+    {
+        local(program, ABC_LOAD, arguments[i]);
+    }
+    operand(&program->code, ABC_CALL_LEX, name);
+    fir_abc_uint(&program->code, count);
+    if (program->stack < count + 1)
+    {
+        program->stack = count + 1;
+    }
+}
+
+
 /* EN: Emit one FIR instruction with an isolated operand stack and locally stored result.
  * RU: Записать инструкцию FIR с отдельным использованием стека и результатом в локальной ячейке. */
-static int lower(FirAbcProgram *program, const FirInstruction *ins)
+static int lower(FirAbcProgram *program, const FirModule *module, const FirInstruction *ins)
 {
     FirAbcBuffer *code = &program->code;
     const unsigned arithmetic = binary(ins->op);
     if (arithmetic)
     {
-        local(code, ABC_LOAD, ins->a);
-        local(code, ABC_LOAD, ins->b);
+        local(program, ABC_LOAD, ins->a);
+        local(program, ABC_LOAD, ins->b);
         fir_abc_byte(code, arithmetic);
     }
     else
@@ -189,39 +215,67 @@ static int lower(FirAbcProgram *program, const FirInstruction *ins)
         case O_F64_LOAD:
         case O_BOOL_LOAD:
         case O_AS_LOAD:
-            local(code, ABC_LOAD, ins->a);
+            local(program, ABC_LOAD, ins->a);
             break;
         case O_I32_STORE:
         case O_F64_STORE:
         case O_BOOL_STORE:
         case O_AS_STORE:
-            local(code, ABC_LOAD, ins->b);
-            local(code, ABC_STORE, ins->a);
+            local(program, ABC_LOAD, ins->b);
+            local(program, ABC_STORE, ins->a);
             break;
         case O_NUMBER:
         case O_TO_INT:
         case O_BOOL_NOT:
         case O_AS_TO_BOOLEAN:
-            local(code, ABC_LOAD, ins->a);
+            local(program, ABC_LOAD, ins->a);
             fir_abc_byte(code, ins->op == O_NUMBER ? ABC_NUMBER : ins->op == O_TO_INT ? ABC_TO_INT :
                          ins->op == O_BOOL_NOT ? ABC_NOT : ABC_BOOL);
             break;
         case O_TRACE:
-            operand(code, ABC_FIND, FIR_ABC_TRACE_INDEX);
-            local(code, ABC_LOAD, ins->a);
+            operand(code, ABC_FIND_STRICT, FIR_ABC_TRACE_INDEX);
+            local(program, ABC_LOAD, ins->a);
             operand(code, ABC_CALL_VOID, FIR_ABC_TRACE_INDEX);
             fir_abc_byte(code, 1);
             break;
         case O_IF:
-            local(code, ABC_LOAD, ins->a);
+            local(program, ABC_LOAD, ins->a);
             branch(program, ABC_IF_TRUE, ins->yes);
             branch(program, ABC_JUMP, ins->no);
             break;
         case O_JUMP:
             branch(program, ABC_JUMP, ins->yes);
             break;
+        case O_ABC_PARAM:
+            if ((unsigned)ins->integer > program->parameters)
+            {
+                return 0;
+            }
+            operand(code, ABC_LOAD, (unsigned)ins->integer);
+            break;
+        case O_ABC_CALL:
+            call(program, module, ins);
+            break;
+        case O_AS_ARG:
+            return 1; /* Compile-time sequence. / Последовательность компилятора. */
         case O_RETURN:
-            fir_abc_byte(code, ABC_RETURN);
+            if (program->exported)
+            {
+                if (ins->a < 0)
+                {
+                    return 0;
+                }
+                local(program, ABC_LOAD, ins->a);
+                fir_abc_byte(code, ABC_RETURN_VALUE);
+            }
+            else
+            {
+                if (ins->a >= 0)
+                {
+                    return 0;
+                }
+                fir_abc_byte(code, ABC_RETURN);
+            }
             break;
         default:
             return 0;
@@ -229,7 +283,7 @@ static int lower(FirAbcProgram *program, const FirInstruction *ins)
     }
     if (ins->result >= 0)
     {
-        local(code, ABC_STORE, ins->result);
+        local(program, ABC_STORE, ins->result);
     }
     return 1;
 }
@@ -254,12 +308,16 @@ static void resolve(FirAbcProgram *program)
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
 int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, size_t capacity)
 {
-    fir_abc_byte(&program->code, ABC_GLOBAL);
-    fir_abc_byte(&program->code, ABC_PUSH_SCOPE);
+    if (!program->exported)
+    {
+        fir_abc_byte(&program->code, ABC_GLOBAL);
+        fir_abc_byte(&program->code, ABC_PUSH_SCOPE);
+    }
     if (program->source_file)
     {
         operand(&program->code, ABC_DEBUG_FILE, program->source_file);
     }
+    int previous = -1;
     for (int i = 0; i < module->count; ++i)
     {
         const FirInstruction *ins = &module->instructions[i];
@@ -267,17 +325,21 @@ int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, 
         {
             continue;
         }
-        if (!program->offsets[ins->block])
+        if (ins->block != previous)
         {
             program->offsets[ins->block] = program->code.size;
+            previous = ins->block;
         }
         unsigned line = 0;
-        const int marked = program->source_file ? fir_source_line(module, ins, &line) : 0;
+        const int marked = fir_source_line(module, ins, &line);
         if (marked > 0)
         {
-            operand(&program->code, ABC_DEBUG_LINE, line);
+            if (program->source_file)
+            {
+                operand(&program->code, ABC_DEBUG_LINE, line);
+            }
         }
-        else if (marked < 0 || !lower(program, ins))
+        else if (marked < 0 || !lower(program, module, ins))
         {
             if (error && capacity)
             {
@@ -287,7 +349,8 @@ int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, 
             return 0;
         }
     }
-    if (program->code.failed || program->ints.failed || program->doubles.failed || program->strings.failed)
+    if (program->code.failed || program->ints.failed || program->doubles.failed ||
+        program->strings.failed || program->names.failed || program->spaces.failed)
     {
         if (error && capacity)
         {

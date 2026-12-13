@@ -70,7 +70,13 @@ serve(workspace: Ideworkspace, native: Fircompiler,
         artifact: array of byte;
         debug: array of byte;
         file, note: string;
-        if (request.includes != nil && request.language == Fircompiler->Limbo && request.target == Fircompiler->Dis) {
+        if (request.language == Fircompiler->AS3 &&
+            (request.target == Fircompiler->Swf9 || request.target == Fircompiler->DebugSwf)) {
+            (response.compiler, artifact, debug, response.diagnostic, response.kind,
+             response.line, response.offset, response.length, file, note) =
+                native->compileproject(request.optimize, request.target == Fircompiler->DebugSwf,
+                    array of byte snapshot.text, request.path, request.includes);
+        } else if (request.includes != nil && request.language == Fircompiler->Limbo && request.target == Fircompiler->Dis) {
             (response.compiler, artifact, debug, response.diagnostic, response.kind,
              response.line, response.offset, response.length, file, note) =
                 native->compileworkspace(request.optimize, array of byte snapshot.text, request.path, request.includes);

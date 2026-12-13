@@ -550,3 +550,13 @@ to build both optimization modes with debug lines. Pass the output directory
 as the second directory to `flashvm_tests_avm2_input`. The two SWFs can also
 follow the Flex and Coco/R debug movies in `flashvm_tests_avm2_source_debug`
 to check a breakpoint and one step on the predicates.
+
+## Native AS3 project
+
+[Main.as3](project/Main.as3) imports [Quote.as3](project/Quote.as3), which calls
+[UnitPrice.as3](project/UnitPrice.as3). The [Dis fixture](../../../../ide/dis/examples/as3-project/main.b)
+builds both optimized and debug variants. Playback tests compare the
+[trace](project/trace.txt) and source stepping across files. The Loader fixture
+can embed the generated project as its child by giving its path as the second
+argument to `build-loader-bytes.sh`. Pass `--project` to
+`flashvm_tests_avm2_loader_bytes` for that child trace.

@@ -5,34 +5,36 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2135 |
+| Stage | Work | Completion check | v0.2136 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every feature has a test built from source or a link to a specific open task. | Added a source-built project and a verifier case for dynamic scope joins. |
-| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | A movie with nested timelines checks seeks, labels, frame order, insertion and removal, listener priority and input against a reference trace. | Pointer input targets two separate shapes placed by the XML selection and misses the gap between them. |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Flex and authoring-format fixtures validate pixels, audio, loading order and resource release. | The linked project creates native graphics from XML data and checks target-local coordinates. Stage quality and media remain open. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Reference tests compare results, exceptions and side effects. Valid methods behave identically in both engines. Invalid ABC reports a load-time diagnostic. | Implemented `pushwith`, predicate selection, captured dynamic scope and XMLList enumeration. Qualified predicates and child mutation remain open. |
-| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | AS3 and Limbo both act as client and provider over sockets and TCP. Check tables, channels, locks, references, value transfer, cancellation and reconnection where supported. Builds without StyxRPC retain local APIs. | The worker test passes two distinct live references both in the arguments and in the captured dynamic receiver. The paired fixture still sends 15 mixed arguments. |
-| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | A multi-module project builds from source, runs in both modes and supports source breakpoints and stepping. A build error produces an editor diagnostic and halts launch. | Coco/R parses both sources. Flex links them and emits source lines. The runtime breaks on an E4X predicate and steps to the next line. Native project linking remains open. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | Report results for x86, x86‑64, ARMv7, ARM64, RV32 and RV64, including actual native entries and open discrepancies for each profile. | The Linux matrix checks both engines, source stepping and native StyxRPC in the available paired profiles. |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every feature has a test built from source or a link to a specific open task. | Added a native multi-source project and diagnostics for imports, signatures and syntax in a dependency. |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | A movie with nested timelines checks seeks, labels, frame order, insertion and removal, listener priority and input against a reference trace. | The new project executes its lazy library calls between Loader progress and init. The existing scene and input suites are exercised. |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Flex and authoring-format fixtures validate pixels, audio, loading order and resource release. | Loader loads the native compiler output from ByteArray and checks unloading and the following PNG load. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Reference tests compare results, exceptions and side effects. Valid methods behave identically in both engines. Invalid ABC reports a load-time diagnostic. | The compiler emits typed Number formals, package QName calls and returns. The new project verifies argument order and branch results. |
+| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | AS3 and Limbo both act as client and provider over sockets and TCP. Check tables, channels, locks, references, value transfer, cancellation and reconnection where supported. Builds without StyxRPC retain local APIs. | The complete acceptance run still exercises several live references and mixed arguments over the paired socket and TCP sessions. |
+| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | A multi-module project builds from source, runs in both modes and supports source breakpoints and stepping. A build error produces an editor diagnostic and halts launch. | Dis IDE links a script and its imported Number functions through the internal Coco/R/FIR compiler. Source points work in each compiled file. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | Report results for x86, x86‑64, ARMv7, ARM64, RV32 and RV64, including actual native entries and open discrepancies for each profile. | The optimized and debug builds run in both engines on all six Linux architectures. The Dis workers produce identical files in both modes. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
 Flex can build reference movies for stages 1–4 while stage 5 adds ABC emission.
 Stage 6 checks the combined result.
 
-## Current series · v0.2135
+## Current series · v0.2136
 
-Two linked AS3 sources build a SWF 9 project with Apache Flex. Its E4X
-predicates construct an ordered selection that retains the original XML nodes.
-The movie uses that selection to draw shapes and handle host pointer events.
-The debugger stops on the attribute predicate and steps to the element
-predicate in both execution modes.
+Dis IDE builds a scalar AS3 entry script and imported public package functions
+from its own editor snapshots. Coco/R lowers the sources to FIR, which emits
+one ABC block per source. SWL puts the libraries in the movie as lazy blocks.
+A missing import, a wrong argument count or a syntax error in a required
+library produces a diagnostic in the corresponding source. Unrelated open
+buffers stay outside the link.
 
-Dynamic scopes captured by closures remain in lexical order after the caller
-leaves the scope. A worker reconstructs a transferable receiver with the same
-packet as its arguments, so aliases to live Ref cells survive in both places.
+The preview debugger accepts the frozen source index, stops at a line in the
+first imported function and steps into a second library. The same native project
+also runs as a child of a Flex-authored Loader fixture. The complete AS3 class
+and SWC compiler and the remaining Player 9 APIs and media are open work.
 
-[Project](../tests/fixtures/avm2/demo/FilterProject.as) · [Data](../tests/fixtures/avm2/demo/FilterCatalog.as) · [Events](../tests/avm2_input.cpp) · [Source stepping](../tests/avm2_source_debug.cpp) · [Worker check](../tests/avm2_worker_fixture.hpp)
+[Project sources](../tests/fixtures/avm2/project/) · [Compiler contract](../../ide/COMPILER-SERVICE.md#as3-projects) · [Source stepping](../tests/avm2_source_debug.cpp) · [Loader](../tests/avm2_loader_bytes.cpp)
 
 ## Player 9 API inventory
 

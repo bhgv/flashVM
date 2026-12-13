@@ -290,9 +290,56 @@ bool await(FVM_Context *context, FVM_Object *guest, const char *name, double exp
 }
 
 
+/* EN: Encode one borrowed movie or source index for the preview entry.
+ * RU: Закодировать ролик или индекс исходников для входа в просмотр. */
+std::string hex_bytes(const Bytes &bytes)
+{
+    static const char digits[] = "0123456789abcdef"; /* Hex digits. */
+    std::string hex;
+    hex.reserve(bytes.size() * 2);
+    for (size_t i = 0; i < bytes.size(); ++i)
+    {
+        hex += digits[bytes[i] >> 4];
+        hex += digits[bytes[i] & 15];
+    }
+    return hex;
+}
+
+
+/* EN: Control the current stop, accepting only the matching snapshot token.
+ * RU: Управлять остановкой с подтверждением токена текущего снимка. */
+bool resume(FVM_Context *context, FVM_Object *guest, MovieCommand command)
+{
+    FVM_Value args[2], result;
+    fvm_value_number(&args[0], command);
+    return fvm_object_get(context, guest, "debugStop", &args[1]) == FVM_OK &&
+        fvm_object_call(context, guest, "control", 2, args, &result) == FVM_OK && result.boolean;
+}
+
+
+/* EN: Stop in the imported function, then step into a separate source unit.
+ * RU: Остановиться в импортированной функции и войти шагом в другой файл. */
+bool project_points(FVM_Context *context, FVM_Object *guest)
+{
+    FVM_Value args[3], result, status, snapshot;
+    fvm_value_number(&args[0], 2);
+    fvm_value_number(&args[1], 10);
+    fvm_value_number(&args[2], 1);
+    return await(context, guest, "debugUnit", 1) && await(context, guest, "debugLine", 6) &&
+        fvm_object_call(context, guest, "point", 3, args, &result) == FVM_OK && result.boolean &&
+        await(context, guest, "debugPointAck", 1) &&
+        fvm_object_get(context, guest, "debugPointStatus", &status) == FVM_OK && status.number == FVM_OK &&
+        resume(context, guest, MovieContinue) && await(context, guest, "debugUnit", 2) &&
+        await(context, guest, "debugLine", 10) && resume(context, guest, MovieSourceStep) &&
+        await(context, guest, "debugUnit", 3) && await(context, guest, "debugLine", 8) &&
+        fvm_object_get(context, guest, "debugText", &snapshot) == FVM_OK &&
+        snapshot.type == FVM_VALUE_STRING && std::strstr(snapshot.string, "measures.unitPrice");
+}
+
+
 /* EN: Use the IDE's native guest entry with embedded source and a queued line point.
  * RU: Запустить штатного гостя IDE со встроенным исходником и точкой на строке. */
-bool preview(FVM_Context *context, const Bytes &image)
+bool preview(FVM_Context *context, const Bytes &image, const Bytes *project = 0)
 {
     FVM_Object *input = 0;
     if (fvm_object_create(context, &input) != FVM_OK)
@@ -304,17 +351,12 @@ bool preview(FVM_Context *context, const Bytes &image)
     {
         return false;
     }
-    static const char digits[] = "0123456789abcdef";
-    std::string hex;
-    for (size_t i = 0; i < image.size(); ++i)
-    {
-        hex += digits[image[i] >> 4];
-        hex += digits[image[i] & 15];
-    }
-    FVM_Value args[4], handle, result, token, status;
+    const std::string hex = hex_bytes(image);
+    const std::string symbols = project ? hex_bytes(*project) : std::string();
+    FVM_Value args[4], handle, result, status;
     fvm_value_string(&args[0], hex.c_str());
     fvm_value_number(&args[1], 24);
-    fvm_value_string(&args[2], "");
+    fvm_value_string(&args[2], symbols.c_str());
     fvm_value_boolean(&args[3], 1);
     if (fvm_object_call(context, input, "openMovieDebug", 4, args, &handle) != FVM_OK ||
         handle.type != FVM_VALUE_OBJECT)
@@ -323,6 +365,11 @@ bool preview(FVM_Context *context, const Bytes &image)
     }
     FVM_Object *guest = handle.object;
     FVM_ObjectRootScope guest_root(context, guest);
+    if (project)
+    {
+        const bool passed = project_points(context, guest);
+        return fvm_object_call(context, guest, "close", 0, 0, &result) == FVM_OK && passed;
+    }
     fvm_value_number(&args[0], 1);
     fvm_value_number(&args[1], 5);
     fvm_value_number(&args[2], 1);
@@ -330,15 +377,29 @@ bool preview(FVM_Context *context, const Bytes &image)
         fvm_object_call(context, guest, "point", 3, args, &result) == FVM_OK && result.boolean &&
         await(context, guest, "debugPointAck", 1) &&
         fvm_object_get(context, guest, "debugPointStatus", &status) == FVM_OK && status.number == FVM_OK &&
-        fvm_object_get(context, guest, "debugStop", &token) == FVM_OK;
-    fvm_value_number(&args[0], MovieContinue);
-    if (passed)
-    {
-        args[1] = token;
-        passed = fvm_object_call(context, guest, "control", 2, args, &result) == FVM_OK && result.boolean &&
-            await(context, guest, "debugLine", 5) && await(context, guest, "debugUnit", 1);
-    }
+        resume(context, guest, MovieContinue) && await(context, guest, "debugLine", 5) &&
+        await(context, guest, "debugUnit", 1);
     return fvm_object_call(context, guest, "close", 0, 0, &result) == FVM_OK && passed;
+}
+/* EN: Load the two borrowed paths for the compiled native project acceptance.
+ * RU: Загрузить ролик и карту, собранные нативным проектом для проверки. */
+bool project_preview(FVM_Runtime *runtime, const char *swf, const char *index)
+{
+    std::ifstream movie(swf, std::ios::binary), sources(index, std::ios::binary);
+    const Bytes image((std::istreambuf_iterator<char>(movie)), std::istreambuf_iterator<char>());
+    const Bytes symbols((std::istreambuf_iterator<char>(sources)), std::istreambuf_iterator<char>());
+    const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
+    bool passed = !image.empty() && !symbols.empty();
+    for (size_t i = 0; passed && i < sizeof(modes) / sizeof(*modes); ++i)
+    {
+        FVM_Context *context = 0;
+        passed = fvm_context_create(runtime, &context) == FVM_OK &&
+            fvm_execution_set_mode(context, modes[i], 0) == FVM_OK && preview(context, image, &symbols);
+        std::printf("Dis IDE linked ABC preview mode %d on %s, %s\n", modes[i], fvm_jit_backend_name(),
+            passed ? "PASS" : "FAIL");
+        fvm_context_destroy(context);
+    }
+    return passed;
 }
 }
 
@@ -356,6 +417,12 @@ int main(int argc, char **argv)
     if (fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return EXIT_FAILURE;
+    }
+    if (argc == 4 && !std::strcmp(argv[1], "--project"))
+    {
+        const bool passed = project_preview(runtime, argv[2], argv[3]);
+        fvm_runtime_destroy(runtime);
+        return passed ? EXIT_SUCCESS : EXIT_FAILURE;
     }
     bool passed = true;
     for (int i = 1; i < argc; ++i)

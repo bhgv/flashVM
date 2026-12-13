@@ -3,7 +3,7 @@
  * RU: Скопировать буферы редактора, пока кадр вызова компилятора удерживается.
  */
 
-#define EDITOR_SOURCE_COUNT 8U /* Independent editor slots that a build may consult. */
+#define EDITOR_SOURCE_COUNT (DVM_AS3_MAX_UNITS - 1U) /* Independent editor source slots. */
 #define EDITOR_SOURCE_BYTES (8U * 1024U * 1024U) /* Combined native buffer budget. */
 
 
@@ -42,20 +42,29 @@ static int copy_editor_buffer(const EditorSource *edit, DVM_Namespace *group, Dv
     const char *name = dvm_runtime_file_path(label);
     DVM_NamespacePlan plan;
     size_t length = text == H ? 0 : text->len;
-    if (!name || name[0] != '/' || strpbrk(name, "\r\n") || !dvm_namespace_plan(group, name, &plan) ||
-        !plan.path[1] || length > LIMBO_WORKSPACE_FILE || length > EDITOR_SOURCE_BYTES - *combined)
+    const size_t limit = group ? LIMBO_WORKSPACE_FILE : DVM_COMPILER_MAX_SOURCE;
+    if (!name || name[0] != '/' || !name[1] || strlen(name) >= DVM_NS_PATH_LIMIT ||
+        strpbrk(name, "\r\n") || length > limit || length > EDITOR_SOURCE_BYTES - *combined)
     {
         return 0;
     }
+    if (group)
+    {
+        if (!dvm_namespace_plan(group, name, &plan) || !plan.path[1])
+        {
+            return 0;
+        }
+        name = plan.path;
+    }
     for (size_t previous = 0; previous < out->count; ++previous)
     {
-        if (!strcmp(out->files[previous].path, plan.path))
+        if (!strcmp(out->files[previous].path, name))
         {
             return 0;
         }
     }
     DvmCompilerSource *file = &out->files[out->count++];
-    file->path = strdup(plan.path);
+    file->path = strdup(name);
     file->data = malloc(length ? length : 1);
     file->size = length;
     if (!file->path || !file->data || (length && dvm_runtime_bytes_snapshot(text->data, file->data, length)))
@@ -116,4 +125,41 @@ static int copy_overrides(Array *input, DVM_Namespace *group, DvmCompilerSources
         }
     }
     return 1;
+}
+
+
+/* EN: Borrow the copied entry and optional editor buffers during serial compilation.
+ * RU: Заимствовать скопированную точку входа и буферы редактора на время сборки. */
+static void compile_as3(const F_Fircompiler_compile *call, const char *path, const unsigned char *source,
+    size_t size, const DvmCompilerSources *overrides, DvmCompileOutput *output)
+{
+    DvmAs3Input units[DVM_AS3_MAX_UNITS];
+    const DvmAs3Input entry = {path, source, size};
+    units[0] = entry;
+    for (size_t i = 0; i < overrides->count; ++i)
+    {
+        const DvmCompilerSource *file = &overrides->files[i];
+        const DvmAs3Input input = {file->path, file->data, file->size};
+        units[i + 1] = input;
+    }
+    dvm_compile_as3_project(units, overrides->count + 1, call->optimize,
+        call->target == DVM_COMPILER_TARGET_DEBUG_SWF, output);
+}
+
+
+/* EN: Parse a rooted numeric source label for the DebugActions target.
+ * RU: Разобрать числовую метку исходника для цели DebugActions. */
+static unsigned debug_unit(String *path)
+{
+    const char *at = path == H ? NULL : dvm_runtime_file_path(path);
+    unsigned unit = 0;
+    if (!at)
+    {
+        return 0;
+    }
+    while (*at >= '0' && *at <= '9' && unit <= FVM_AVM1_SOURCE_UNIT_MAX)
+    {
+        unit = 10 * unit + (unsigned)(*at++ - '0');
+    }
+    return *at || unit > FVM_AVM1_SOURCE_UNIT_MAX ? 0 : unit;
 }

@@ -18,6 +18,7 @@
 #include "vfs/native_wait.h"
 #include "../../tools/limbo-bootstrap/host/workspace_io.h"
 #include "../../common/debug/avm1_source.h"
+#include "../../common/debug/abc_source.h"
 #include <pthread.h>
 #include <stddef.h>
 
@@ -162,6 +163,10 @@ static void compile_snapshot(const F_Fircompiler_compile *call, DVM_Namespace *g
             {
                 dvm_compile_debug_actions(source, size, unit, output);
             }
+            else if (path)
+            {
+                compile_as3(call, path, source, size, overrides, output);
+            }
             else if (call->target == DVM_COMPILER_TARGET_DEBUG_SWF)
             {
                 dvm_compile_debug_swf(call->language, source, size, output);
@@ -198,29 +203,11 @@ static void compile_snapshot(const F_Fircompiler_compile *call, DVM_Namespace *g
 }
 
 
-/* EN: Parse a rooted numeric source label for the DebugActions target.
- * RU: Разобрать числовую метку исходника для цели DebugActions. */
-static unsigned debug_unit(String *path)
-{
-    const char *at = path == H ? NULL : dvm_runtime_file_path(path);
-    unsigned unit = 0;
-    if (!at)
-    {
-        return 0;
-    }
-    while (*at >= '0' && *at <= '9' && unit <= FVM_AVM1_SOURCE_UNIT_MAX)
-    {
-        unit = 10 * unit + (unsigned)(*at++ - '0');
-    }
-    return *at || unit > FVM_AVM1_SOURCE_UNIT_MAX ? 0 : unit;
-}
-
-
 /* [GC:] EN: Validate a rooted call and take independent source/path copies.
  * Return output with native ownership; no guest pointer is used during I/O.
  * RU: Проверить rooted call и скопировать source/path. output владеет данными
  * C; во время I/O указатели на объекты Dis не используются. */
-static void capture_source(const F_Fircompiler_compile *call, Array *files, DvmCompileOutput *output)
+static void capture_source(const F_Fircompiler_compile *call, Array *files, int project, DvmCompileOutput *output)
 {
     memset(output, 0, sizeof(*output));
     output->offset = -1;
@@ -256,18 +243,27 @@ static void capture_source(const F_Fircompiler_compile *call, Array *files, DvmC
         }
     }
     int named = call->language == 4 && call->target == 1 && call->path != H && call->path->len != 0;
-    if (!named && files != H)
+    if (!named && !project && files != H)
     {
-        strcpy(output->message, "editor overrides need a named Limbo build");
+        strcpy(output->message, "editor source buffers require a project build");
         return;
     }
-    if (named)
+    if (named || project)
     {
-        path = dvm_runtime_file_path(call->path);
+        path = call->path == H ? NULL : dvm_runtime_file_path(call->path);
+        if (project && (call->path == H || (path && !path[0])))
+        {
+            path = FVM_ABC_IDE_SOURCE;
+        }
         if (!path || strlen(path) >= DVM_NS_PATH_LIMIT || strpbrk(path, "\r\n"))
         {
-            strcpy(output->message, "invalid logical Limbo source path");
+            strcpy(output->message, "invalid logical source path");
             return;
+        }
+        if (project)
+        {
+            strcpy(plan.path, path);
+            path = plan.path;
         }
     }
     size_t size = 0;
@@ -323,7 +319,7 @@ static void capture_source(const F_Fircompiler_compile *call, Array *files, DvmC
         strcpy(output->message, "could not capture the editor include buffers");
         return;
     }
-    compile_snapshot(call, group, named ? plan.path : NULL, source, size, unit, &overrides, output);
+    compile_snapshot(call, group, named ? plan.path : path, source, size, unit, &overrides, output);
     dispose_overrides(&overrides);
 }
 
@@ -332,7 +328,7 @@ static void capture_source(const F_Fircompiler_compile *call, Array *files, DvmC
  * Native buffers are retired even on managed allocation failure.
  * RU: Собрать вызов из frame и скопировать оба результата после reentry.
  * Буферы C освобождаются и при ошибке управляемой аллокации. */
-static void build_source(F_Fircompiler_compile *call, Array *files)
+static void build_source(F_Fircompiler_compile *call, Array *files, int project)
 {
     DvmCompileOutput output;
     CompilerBuild build;
@@ -340,7 +336,7 @@ static void build_source(F_Fircompiler_compile *call, Array *files)
     dvm_sys_owner(&call->path);
     dvm_sys_owner(&files);
     clear_result(call->ret);
-    capture_source(call, files, &output);
+    capture_source(call, files, project, &output);
     build.result = call->ret;
     build.output = &output;
     if (!kprotect(publish_result, &build))
@@ -476,8 +472,10 @@ void dvm_compiler_initialize(void)
 {
     F_Fircompiler_compile layout;
     F_Fircompiler_compileworkspace workspace;
+    F_Fircompiler_compileproject project;
     F_Fircompiler_scene scene;
     if (sizeof(*layout.ret) != sizeof(CompilerResult) || sizeof(*workspace.ret) != sizeof(CompilerResult) ||
+        sizeof(*project.ret) != sizeof(CompilerResult) ||
         sizeof(*scene.ret) != sizeof(SceneLinkResult) ||
         builtinmod("$Fircompiler", Fircompilermodtab, Fircompilermodlen) == nil)
     {

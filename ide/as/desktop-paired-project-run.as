@@ -78,6 +78,33 @@ acceptDesktopRunAsset = function(mode, fields) {
 };
 
 
+// EN: Recover the ordered names and frozen source rows from an ABC build.
+// RU: Извлечь упорядоченные имена и замороженные исходники сборки ABC.
+desktopABCProjectSources = function(editor, symbols, entry) {
+    var manifest = "1 " + entry;
+    if (symbols.substr(0, 10) == "414243310a") {
+        var index = _root.desktopFrameUTF8Text(_root.desktopFrameBytes(symbols), String);
+        var rows = index.substr(6).split("\n");
+        var paths = [];
+        var part = 0;
+        manifest = "";
+        while (part < rows.length) {
+            var row = rows[part];
+            var split = row.indexOf(" ");
+            if (split > 0) {
+                var unit = part + 1;
+                var path = _root.desktopFrameUTF8Text(_root.desktopFrameBytes(row.substr(0, split)), String);
+                paths[unit] = path.substr(1);
+                manifest = manifest + unit + " " + row.substr(split + 1) + "\n";
+            }
+            part = part + 1;
+        }
+        editor.movieSourcePaths = paths;
+    }
+    return manifest;
+};
+
+
 // EN: Start a compiled ActionScript program in the same player used for scenes.
 // RU: Запустить собранную программу ActionScript в том же плеере, что и сцены.
 runDesktopProgramMovie = function(mode, path, fields) {
@@ -103,7 +130,8 @@ runDesktopProgramMovie = function(mode, path, fields) {
     var output = _root.showDesktopSVGTestOutput(editor);
     var data = fields[3];
     if (editor.sceneDebug) {
-        data = data + "\n" + fields[2] + "\n\n1 " + fields[1];
+        var manifest = _root.desktopABCProjectSources(editor, fields[2], fields[1]);
+        data = data + "\n" + fields[2] + "\n\n" + manifest;
     }
     var started = _root.launchDesktopSVGGuest(editor, data);
 };

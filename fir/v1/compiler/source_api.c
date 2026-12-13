@@ -4,6 +4,7 @@
 #include "src1p.h"
 #include "src1s.h"
 #include "lower.h"
+#include "source_project.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -421,7 +422,8 @@ int fir_source_debug(FILE *input,
             : language == FIR_AS2 ? "as2"
             : language == FIR_AS3 ? "as3"
                                   : "limbo",
-            source_semantics() == FIR_LIMBO_I32      ? "limbo_i32"
+            source_project_active()               ? "abc_project"
+            : source_semantics() == FIR_LIMBO_I32      ? "limbo_i32"
             : source_semantics() == FIR_LIMBO_TABLES ? "limbo_tables"
             : source_semantics() == FIR_LIMBO_REAL   ? "limbo_real"
                                                      : "avm1_numeric");
@@ -494,3 +496,5 @@ int fir_source(FILE *input, FILE *output, FirLanguage language, const char *name
 {
     return fir_source_ex(input, output, language, name, error, capacity, NULL);
 }
+
+#include "source_abc_module.inc"

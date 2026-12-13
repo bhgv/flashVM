@@ -6,6 +6,7 @@
 #include "flashvm/crash.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/jit.h"
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -27,9 +28,29 @@ const char *const Expected[] = {
 };
 
 
+/* EN: Admit the same Loader lifecycle for the original fixture or the linked
+ * project. The child runs inside the existing open/progress/init sequence.
+ * RU: Сверить общий жизненный цикл Loader для исходного образца или проекта.
+ * Дочерний фильм выполняется между progress и init. */
+std::vector<std::string> expected_trace(bool project)
+{
+    std::vector<std::string> expected(Expected, Expected + sizeof(Expected) / sizeof(*Expected));
+    if (project)
+    {
+        const char *const child[] = {"22", "3", "12.5"};
+        const std::vector<std::string>::iterator item = std::find(expected.begin(), expected.end(), "child");
+        if (item != expected.end())
+        {
+            expected.insert(expected.erase(item), child, child + sizeof(child) / sizeof(*child));
+        }
+    }
+    return expected;
+}
+
+
 /* EN: Pump past all pending jobs, then compare the complete event and engine trace.
  * RU: Дождаться всех ожидающих задач, затем сверить события и режим исполнения. */
-bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
+bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bool project)
 {
     FVM_Context *context = 0;
     if (image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
@@ -50,7 +71,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
     {
         result = fvm_movieclip_advance(context, output.root, 1);
     }
-    const std::vector<std::string> expected(Expected, Expected + sizeof(Expected) / sizeof(*Expected));
+    const std::vector<std::string> expected = expected_trace(project);
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
@@ -85,9 +106,10 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
  * RU: Принять один или несколько фильмов SWF 9, собранных из исходников. */
 int main(int argc, char **argv)
 {
-    if (argc == 1)
+    const bool project = argc > 1 && !std::strcmp(argv[1], "--project");
+    if (argc == (project ? 2 : 1))
     {
-        return 77;
+        return project ? EXIT_FAILURE : 77;
     }
     FVM_Config config;
     FVM_Runtime *runtime = 0;
@@ -96,11 +118,12 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
     bool passed = true;
-    for (int i = 1; i < argc; ++i)
+    for (int i = project ? 2 : 1; i < argc; ++i)
     {
         std::ifstream input(argv[i], std::ios::binary);
         const Bytes image((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
-        passed = verify(runtime, FVM_EXECUTION_INTERPRETER, image) && verify(runtime, FVM_EXECUTION_JIT, image) &&
+        passed = verify(runtime, FVM_EXECUTION_INTERPRETER, image, project) &&
+            verify(runtime, FVM_EXECUTION_JIT, image, project) &&
             passed;
     }
     fvm_runtime_destroy(runtime);

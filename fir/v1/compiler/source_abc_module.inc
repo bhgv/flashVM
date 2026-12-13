@@ -1,0 +1,29 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Stage AS3 project metadata alongside the existing serial FIR source parser.
+ * RU: Подготовить метаданные проекта AS3 вместе с последовательным парсером FIR.
+ */
+
+
+/* EN/RU: See fir_abc_project.h. / См. fir_abc_project.h. */
+int fir_source_abc_module(FILE *input, FILE *output, FirAbcSourceUnit *unit,
+    char *error, size_t capacity, FirSourceDiagnostic *diagnostic)
+{
+    if (!unit)
+    {
+        if (error && capacity)
+        {
+            snprintf(error, capacity, "missing AS3 project metadata");
+        }
+        return 0;
+    }
+    memset(unit, 0, sizeof(*unit));
+    source_project_use(unit);
+    const int ok = fir_source_marked(input, output, FIR_AS3, "project", error, capacity, diagnostic);
+    source_project_use(NULL);
+    if (!ok)
+    {
+        unit->count = 0;
+        unit->parameters = 0;
+    }
+    return ok;
+}

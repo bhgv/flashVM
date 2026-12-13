@@ -3,6 +3,8 @@
  * RU: Собрать скрипт ABC 46.16 после успешного понижения FIR.
  */
 #include "abc_internal.h"
+#include "fir_abc_names.h"
+#include "fir_abc_project.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -61,13 +63,47 @@ void fir_abc_uint(FirAbcBuffer *buffer, uint32_t value)
 }
 
 
-/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
-unsigned fir_abc_string(FirAbcProgram *program, const char *value)
+/* EN: Append one counted UTF-8 spelling while borrowing its bytes.
+ * RU: Дописать строку UTF-8 с длиной, заимствуя её байты. */
+static unsigned string_bytes(FirAbcProgram *program, const char *value, size_t length)
 {
-    const size_t length = strlen(value);
     fir_abc_uint(&program->strings, (uint32_t)length);
     fir_abc_bytes(&program->strings, value, length);
     return ++program->string_count;
+}
+
+
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+unsigned fir_abc_string(FirAbcProgram *program, const char *value)
+{
+    return string_bytes(program, value, strlen(value));
+}
+
+
+/* EN: Save a package namespace and return its index after the implicit entry.
+ * RU: Записать пространство пакета и вернуть индекс после неявной записи. */
+static unsigned package(FirAbcProgram *program, unsigned text)
+{
+    fir_abc_byte(&program->spaces, 0x16);
+    fir_abc_uint(&program->spaces, text);
+    return ++program->space_count;
+}
+
+
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+unsigned fir_abc_qname(FirAbcProgram *program, const char *qualified)
+{
+    const char *separator = strrchr(qualified, '.');
+    unsigned space = program->space_count ? 1 : package(program, 0);
+    if (separator)
+    {
+        space = package(program, string_bytes(program, qualified, (size_t)(separator - qualified)));
+    }
+    const unsigned name = fir_abc_string(program, separator ? separator + 1 : qualified);
+    fir_abc_byte(&program->names, 0x07);
+    fir_abc_uint(&program->names, space);
+    fir_abc_uint(&program->names, name);
+    return ++program->name_count;
 }
 
 
@@ -80,39 +116,79 @@ static void pool(FirAbcBuffer *file, const FirAbcBuffer *entries, unsigned count
 }
 
 
-/* EN: Append the shared trace QName, the script initializer and its body.
- * RU: Дописать общий QName trace, инициализатор скрипта и его тело. */
-static void script(FirAbcBuffer *file, const FirAbcProgram *program, const FirModule *module)
+/* EN: Emit a body header and code with no handlers or activation traits.
+ * Transfer no ownership of the staged code.
+ * RU: Записать заголовок и код тела без обработчиков и членов активации.
+ * Владение подготовленным кодом не передаётся. */
+static void body(FirAbcBuffer *file, unsigned method, unsigned stack, unsigned locals,
+                 unsigned outer, unsigned scope, const unsigned char *code, size_t size)
 {
-    const unsigned char tables[] = {
-        2, 0x16, 0,               /* Public PackageNamespace. / Публичное пространство. */
-        1,                        /* No namespace sets. / Без наборов пространств. */
-        2, 0x07, 1, 1,            /* QName(public, trace). */
-        1, 0, 0, 0, 0,            /* One method with no parameters. / Метод без параметров. */
-        0, 0,                     /* No metadata or classes. / Без метаданных и классов. */
-        1, 0, 0,                  /* One script with no traits. / Скрипт без членов. */
-        1, 0, 2                   /* One body, max stack two. / Тело со стеком из двух значений. */
-    };
-    fir_abc_bytes(file, tables, sizeof(tables));
-    fir_abc_uint(file, (uint32_t)module->value_count + 1);
-    fir_abc_byte(file, 0); /* Empty initial scopes. / Исходная область пуста. */
-    fir_abc_byte(file, 1); /* One global scope. / Одна глобальная область. */
-    fir_abc_uint(file, (uint32_t)program->code.size);
-    fir_abc_bytes(file, program->code.data, program->code.size);
-    fir_abc_byte(file, 0); /* No handlers. / Без обработчиков. */
-    fir_abc_byte(file, 0); /* No activation traits. / Без членов активации. */
+    fir_abc_uint(file, method);
+    fir_abc_uint(file, stack);
+    fir_abc_uint(file, locals);
+    fir_abc_uint(file, outer);
+    fir_abc_uint(file, scope);
+    fir_abc_uint(file, (uint32_t)size);
+    fir_abc_bytes(file, code, size);
+    fir_abc_byte(file, 0);
+    fir_abc_byte(file, 0);
 }
 
 
-/* EN: Support one scalar FIR script and publish its complete ABC once assembled.
- * RU: Поддержать один скалярный скрипт FIR и выдать ABC после полной сборки. */
-int fir_abc_debug(FILE *output, FirModule *module, const char *source, char *error, size_t capacity)
+/* EN: Append signatures, the optional method trait and the owned script bodies.
+ * RU: Дописать сигнатуры, необязательный член метода и тела скрипта. */
+static void script(FirAbcBuffer *file, const FirAbcProgram *program, const FirModule *module)
 {
-    if (!output || !module || module->avm1_frame || module->avm1_asinc || module->avm1_worker_count)
+    const int function = program->exported != 0;
+    const unsigned char initializer[] = {0, 0, 0, 0}; /* Script signature. / Сигнатура скрипта. */
+    fir_abc_byte(file, function ? 2 : 1);
+    fir_abc_bytes(file, initializer, sizeof(initializer));
+    if (function)
+    {
+        fir_abc_uint(file, program->parameters);
+        fir_abc_uint(file, program->number);
+        for (unsigned i = 0; i < program->parameters; ++i)
+        {
+            fir_abc_uint(file, program->number);
+        }
+        fir_abc_uint(file, program->label);
+        fir_abc_byte(file, 0); /* Standard method flags. / Обычный метод. */
+    }
+    const unsigned char header[] = {0, 0, 1, 0}; /* No metadata/classes, one script. */
+    fir_abc_bytes(file, header, sizeof(header));
+    fir_abc_byte(file, function ? 1 : 0);
+    if (function)
+    {
+        fir_abc_uint(file, program->exported);
+        const unsigned char method_trait[] = {1, 0, 1}; /* Method trait, auto dispatch id, method 1. */
+        fir_abc_bytes(file, method_trait, sizeof(method_trait));
+    }
+    fir_abc_byte(file, function ? 2 : 1);
+    if (function)
+    {
+        const unsigned char ready[] = {0x47}; /* The trait supplies the method. / Метод задан членом. */
+        body(file, 0, 0, 1, 0, 0, ready, sizeof(ready));
+    }
+    body(file, function ? 1 : 0, program->stack, (unsigned)module->value_count + 1 + program->parameters,
+        function ? 1 : 0, 1, program->code.data, program->code.size);
+}
+
+
+/* EN: Verify, lower and write one complete block. The optional source unit
+ * supplies the method signature, not the method body. All staging is private.
+ * RU: Проверить, понизить и записать целый блок. Единица исходника задаёт
+ * сигнатуру, тело берётся из module. Буферы остаются приватными. */
+int fir_abc_module(FILE *output, FirModule *module, const FirAbcSourceUnit *unit,
+    const char *source, char *error, size_t capacity)
+{
+    if (!output || !module || module->avm1_frame || module->avm1_asinc || module->avm1_worker_count ||
+        (unit && (module->source_semantics != FIR_ABC_PROJECT || unit->parameters > FIR_AS_ARGUMENTS ||
+            !memchr(unit->exported, 0, sizeof(unit->exported)) ||
+            (unit->exported[0] ? !fir_abc_name(unit->exported) : unit->parameters != 0))))
     {
         if (error && capacity)
         {
-            snprintf(error, capacity, "ABC needs an ordinary top-level FIR script");
+            snprintf(error, capacity, "invalid scalar ABC script or function");
         }
         return 0;
     }
@@ -130,7 +206,15 @@ int fir_abc_debug(FILE *output, FirModule *module, const char *source, char *err
         return 0;
     }
     FirAbcBuffer file = {0};
-    fir_abc_string(program, "trace");
+    fir_abc_qname(program, "trace");
+    program->stack = 2;
+    if (unit && unit->exported[0])
+    {
+        program->exported = fir_abc_qname(program, unit->exported);
+        program->label = fir_abc_string(program, unit->exported);
+        program->number = fir_abc_qname(program, "Number");
+        program->parameters = unit->parameters;
+    }
     if (source && *source)
     {
         program->source_file = fir_abc_string(program, source);
@@ -144,6 +228,9 @@ int fir_abc_debug(FILE *output, FirModule *module, const char *source, char *err
         fir_abc_byte(&file, 1); /* No unsigned constants. / Без беззнаковых констант. */
         pool(&file, &program->doubles, program->double_count);
         pool(&file, &program->strings, program->string_count);
+        pool(&file, &program->spaces, program->space_count);
+        fir_abc_byte(&file, 1); /* No namespace sets. / Без наборов пространств. */
+        pool(&file, &program->names, program->name_count);
         script(&file, program, module);
         ok = !file.failed && fwrite(file.data, 1, file.size, output) == file.size;
         if (!ok && error && capacity)
@@ -153,11 +240,20 @@ int fir_abc_debug(FILE *output, FirModule *module, const char *source, char *err
     }
     free(file.data);
     free(program->code.data);
+    free(program->names.data);
+    free(program->spaces.data);
     free(program->strings.data);
     free(program->doubles.data);
     free(program->ints.data);
     free(program);
     return ok;
+}
+
+
+/* EN/RU: See fir_abc.h. / См. fir_abc.h. */
+int fir_abc_debug(FILE *output, FirModule *module, const char *source, char *error, size_t capacity)
+{
+    return fir_abc_module(output, module, NULL, source, error, capacity);
 }
 
 

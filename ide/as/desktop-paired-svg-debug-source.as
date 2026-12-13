@@ -48,6 +48,9 @@ openDesktopMovieSource = function(editor, follow, preserve) {
         var language = "as2";
         if (editor.movieStandalone) {
             path = editor.movieSourceLabel;
+            if (editor.movieSourcePaths) {
+                path = editor.movieSourcePaths[guest.debugUnit] || path;
+            }
             language = editor.movieLanguage;
         }
         var tab = _root.desktopDebugTab(group, guest.debugUnit, path, language);

@@ -19,17 +19,20 @@ clearlocaldebug(desktop: ref DesktopState)
 }
 
 
-# EN: Capture each other named Limbo editor once while the desktop owns the build command.
-# RU: Снять снимки соседних именованных редакторов Limbo, пока команда принадлежит столу.
-workspaceincludes(desktop: ref DesktopState, entry: chan of Idedeskpane->Request): array of (string, array of byte)
+# EN: Capture each other named editor of the selected language once.
+# RU: Снять по одному снимку других именованных редакторов выбранного языка.
+workspacebuffers(desktop: ref DesktopState, entry: chan of Idedeskpane->Request, as3: int): array of (string, array of byte)
 {
     files := array[len desktop.windows] of (string, array of byte);
     count := 0;
     for (slot := 0; slot < len desktop.windows; ++slot) {
         editor := desktop.windows[slot];
         path := desktop.shown[slot].path;
-        if (editor == nil || editor == entry || desktop.shown[slot].kind != Idedeskpane->Editor ||
-            len path < 3 || (path[len path-2:] != ".m" && path[len path-2:] != ".b" && path[len path-3:] != ".bs")) {
+        if (editor == nil || editor == entry || desktop.shown[slot].kind != Idedeskpane->Editor || len path < 3) {
+            continue;
+        }
+        suffix := domains->suffix(path);
+        if ((as3 && suffix != ".as3") || (!as3 && suffix != ".m" && suffix != ".b" && suffix != ".bs")) {
             continue;
         }
         source := panecall(editor, Idedeskpane->FetchSource, "", nil);
@@ -41,6 +44,14 @@ workspaceincludes(desktop: ref DesktopState, entry: chan of Idedeskpane->Request
         }
     }
     return files[:count];
+}
+
+
+# EN: Read the named Limbo buffers for a build or a debug rebuild.
+# RU: Прочитать именованные буферы Limbo для сборки или пересборки отладчика.
+workspaceincludes(desktop: ref DesktopState, entry: chan of Idedeskpane->Request): array of (string, array of byte)
+{
+    return workspacebuffers(desktop, entry, 0);
 }
 
 

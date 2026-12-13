@@ -4,6 +4,7 @@
 COMPILER Src1
 #include "lower.h"
 #include "source_marked.h"
+#include "source_project.h"
 #include <string.h> /* Declare strcmp used by the generated asinc lookahead resolver. */
 
 /* Copy the previous scanner token into semantic storage, including its source span.
@@ -328,7 +329,8 @@ PRODUCTIONS
   /* Entire input must match exactly one supported tutorial profile. */
   Src1 =
     (
-        TraceProgram
+        IF(source_project_active()) AbcUnit
+        | TraceProgram
         | LimboProgram
     )
     EOF
@@ -346,6 +348,88 @@ PRODUCTIONS
     }
   .
 
+  /* EN: Compile a script or one public function in a namespace. Every source
+   * uses the ordinary scalar CFG; the function signature belongs to the project.
+   * RU: Скомпилировать скрипт либо публичную функцию в пакете. Для тела
+   * используется обычный скалярный CFG, сигнатура принадлежит проекту. */
+  AbcUnit =
+    (. char package_name[FIR_TEXT] = ""; .)
+    { AbcImport }
+    (
+        IF(Sym==packageSym) "package" AbcName<package_name> "{"
+        { AbcImport }
+        "public" "function" ident
+        (.
+            char name[FIR_TEXT] = "";
+            capture();
+            if (S_Len < FIR_TEXT)
+            {
+                S_GetString(S_Pos, S_Len, name, FIR_TEXT - 1);
+            }
+            source_project_export(package_name, name, (size_t)S_Len, source_mark());
+        .)
+        "(" [ AbcParameter { "," AbcParameter } ] ")" ":" ident
+        (. capture(); source_project_number(source_annotation(), source_mark()); .)
+        "{" { Statement } "}" (. source_flow_finish(); .)
+        "}"
+        | TraceProgram
+    )
+  .
+
+  /* EN: Retain the complete imported QName and its first authored token.
+   * RU: Сохранить полное имя импорта и координаты первого токена. */
+  AbcImport =
+    (. char name[FIR_TEXT] = ""; SourceMark at; .)
+    "import" (. at.line = S_NextLine; at.offset = S_NextPos; at.length = (size_t)S_NextLen; .)
+    AbcName<name> ";" (. source_project_import(name, at); .)
+  .
+
+  /* EN: Combine scanner-produced name parts. Wildcard imports remain a syntax error.
+   * RU: Собрать имя из частей сканера. Импорт с маской остаётся ошибкой синтаксиса. */
+  AbcName<char *name> =
+    AbcPart<name> { "." AbcPart<name> }
+  .
+
+  /* EN: Append one consumed identifier to the caller's initialized buffer.
+   * RU: Дописать потреблённый идентификатор в инициализированный буфер. */
+  AbcPart<char *name> =
+    ident
+    (.
+        char part[FIR_TEXT] = "";
+        capture();
+        if (S_Len < FIR_TEXT)
+        {
+            S_GetString(S_Pos, S_Len, part, FIR_TEXT - 1);
+        }
+        source_project_part(name, part, (size_t)S_Len, source_mark());
+    .)
+  .
+
+  /* EN: Declare the next numeric parameter with its original lexical binding.
+   * RU: Объявить очередной числовой параметр с исходной привязкой. */
+  AbcParameter =
+    (. int name; SourceMark at; FirType type; .)
+    Name<&name> (. at = source_mark(); .) ":" ident
+    (.
+        capture();
+        type = source_annotation();
+        source_restore(at);
+        source_abc_parameter(name, type);
+    .)
+  .
+
+  /* EN: Evaluate call operands in source order using the ordinary expression grammar.
+   * RU: Вычислить аргументы слева направо общей грамматикой выражений. */
+  AbcCall<int name, SourceMark at, int *result> =
+    (. int argument, values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
+    "(" (. ++depth; .)
+    [
+        Expression<&argument> (. source_abc_argument(values, &count, argument, at); .)
+        { "," Expression<&argument> (. source_abc_argument(values, &count, argument, at); .) }
+    ]
+    ")" (. --depth; source_restore(at); *result = source_abc_call(name, values, count); .)
+  .
+
   /* Scalar AS3 reuses the typed CFG used by the Limbo numerics. */
   Statement =
                                                                         (.
@@ -361,6 +445,8 @@ PRODUCTIONS
         | IF(source_as3_profile() && Sym==forSym) NumericFor
         | IF(source_as3_profile() && Sym==doSym) DoWhile
         | IF(source_as3_profile() && (Sym==breakSym || Sym==continueSym)) LoopTransfer
+        | IF(source_project_function() && Sym==returnSym)
+          "return" Expression<&value> ";" (. source_flow_return(value); .)
         | IF(AsincAhead()) UnsupportedAsinc
         | ASDeclaration ";"
         | ASUpdate ";"
@@ -1068,6 +1154,7 @@ PRODUCTIONS
               source_restore(target);
               *result = source_numeric_increment(name, direction, operation, 1);
           .)
+          | IF(source_project_active() && Sym==LparenSym && depth<64) AbcCall<name,target,result>
           | (. *result = source_scalar_read(name); .)
       )
     | Literal<result,0>

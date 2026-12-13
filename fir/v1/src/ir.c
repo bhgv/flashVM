@@ -1,6 +1,7 @@
 /* FIR 1.0 SSA verifier and canonical printer. Parsing lives in the
  * Coco/R grammar compiler/fir1.atg and its semantic builder. */
 #include "builder.h"
+#include "fir_abc_names.h"
 #include <string.h>
 #include <stdarg.h>
 #include <math.h>
@@ -182,7 +183,9 @@ static const char *const ops[] = {"const.i32",
                                   "as.le",
                                   "as.ge",
                                   "as.eq",
-                                  "as.strict_eq"};
+                                  "as.strict_eq",
+                                  "abc.param",
+                                  "abc.call"};
 
 
 /* Map a private retained-cell type to its exact source payload type.
@@ -524,12 +527,13 @@ int fir_verify(FirModule *m, char *error, size_t cap)
     {
         return fail(error, cap, "invalid IR table counts");
     }
-    if ((unsigned)m->source_language > FIR_LIMBO || (unsigned)m->source_semantics > FIR_LIMBO_TABLES ||
+    const int abc = m->source_language == FIR_AS3 && m->source_semantics == FIR_ABC_PROJECT;
+    if ((unsigned)m->source_language > FIR_LIMBO || (unsigned)m->source_semantics > FIR_ABC_PROJECT ||
         (!m->source_language != !m->source_semantics) ||
         (m->source_language && (m->source_language == FIR_LIMBO
                                     ? (m->source_semantics != FIR_LIMBO_I32 && m->source_semantics != FIR_LIMBO_REAL &&
                                        m->source_semantics != FIR_LIMBO_TABLES)
-                                    : m->source_semantics != FIR_AVM1_NUMERIC)))
+                                    : m->source_semantics != FIR_AVM1_NUMERIC && !abc)))
     {
         return fail(error, cap, "incompatible source language/semantics profile");
     }
@@ -648,7 +652,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
     {
         FirInstruction *in = &m->instructions[i];
         int unary, binary, optional_second;
-        if ((unsigned)in->op > O_AS_STRICT_EQ || (unsigned)in->type > T_AS_SLOT || in->block < 0 ||
+        if ((unsigned)in->op > O_ABC_CALL || (unsigned)in->type > T_AS_SLOT || in->block < 0 ||
             in->block >= m->block_count || in->result < -1 || in->result >= m->value_count || in->a < -1 ||
             in->a >= m->value_count || in->b < -1 || in->b >= m->value_count || in->yes < -1 ||
             in->yes >= m->block_count || in->no < -1 || in->no >= m->block_count || !memchr(in->text, 0, FIR_TEXT))
@@ -713,7 +717,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
                  in->op == O_STRING_CHAR_RANGE || (in->op >= O_AS_MOD && in->op <= O_AS_USHR) ||
                  in->op == O_AS_STORE || (in->op >= O_AS_LT && in->op <= O_AS_STRICT_EQ);
         optional_second = in->op == O_AS_MEMBER_CALL || in->op == O_AS_ARG || in->op == O_AS_CONSTRUCT;
-        if ((in->op != O_RETURN && (in->a >= 0) != (unary || binary || optional_second)) ||
+        if ((in->op != O_RETURN && in->op != O_ABC_CALL && (in->a >= 0) != (unary || binary || optional_second)) ||
             (!optional_second && (in->b >= 0) != binary) ||
             (in->yes >= 0) != (in->op == O_IF || in->op == O_JUMP) || (in->no >= 0) != (in->op == O_IF) ||
             (in->result >= 0 && m->values[in->result].definition != i))
@@ -1272,7 +1276,8 @@ int fir_verify(FirModule *m, char *error, size_t cap)
             expected = T_ANY;
             break;
         case O_AS_ARG:
-            if (!a || a > T_ANY || (in->b >= 0 && c != T_AS_ARGS) || argument_count(m, in->result) < 1)
+            if (!a || a > T_ANY || (abc && a != T_F64) ||
+                (in->b >= 0 && c != T_AS_ARGS) || argument_count(m, in->result) < 1)
             {
                 goto bad_type;
             }
@@ -1396,8 +1401,23 @@ int fir_verify(FirModule *m, char *error, size_t cap)
                 goto bad_type;
             }
             break;
+        case O_ABC_PARAM:
+            if (!abc || in->integer < 1 || in->integer > FIR_AS_ARGUMENTS)
+            {
+                goto bad_type;
+            }
+            expected = T_F64;
+            break;
+        case O_ABC_CALL:
+            if (!abc || !fir_abc_name(in->text) ||
+                (in->a >= 0 && (a != T_AS_ARGS || argument_count(m, in->a) < 1)))
+            {
+                goto bad_type;
+            }
+            expected = T_F64;
+            break;
         case O_RETURN:
-            if (a != T_VOID && (!m->avm1_frame || a > T_ANY))
+            if (a != T_VOID && !(abc && a == T_F64) && (!m->avm1_frame || a > T_ANY))
             {
                 goto bad_type;
             }
@@ -1526,6 +1546,7 @@ int fir_print(FILE *out, const FirModule *m)
                 m->source_semantics == FIR_LIMBO_I32      ? "limbo_i32"
                 : m->source_semantics == FIR_LIMBO_TABLES ? "limbo_tables"
                 : m->source_semantics == FIR_LIMBO_REAL   ? "limbo_real"
+                : m->source_semantics == FIR_ABC_PROJECT  ? "abc_project"
                                                           : "avm1_numeric");
     }
     if (m->avm1_method[0])
@@ -1602,7 +1623,7 @@ int fir_print(FILE *out, const FirModule *m)
         {
             fprintf(out, " %" PRId64, in->big);
         }
-        else if (in->op == O_I32)
+        else if (in->op == O_I32 || in->op == O_ABC_PARAM)
         {
             fprintf(out, " %ld", (long)in->integer);
         }
@@ -1632,10 +1653,14 @@ int fir_print(FILE *out, const FirModule *m)
                 fprintf(out, ", %s", m->values[in->op == O_AS_GLOBAL_SET || in->op == O_AS_LOCAL_SET ? in->a : in->b].name);
             }
         }
-        else if (in->op == O_STRING)
+        else if (in->op == O_STRING || in->op == O_ABC_CALL)
         {
             fputc(' ', out);
             quoted(out, in->text);
+            if (in->op == O_ABC_CALL && in->a >= 0)
+            {
+                fprintf(out, ", %s", m->values[in->a].name);
+            }
         }
         else
         {

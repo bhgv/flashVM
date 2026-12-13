@@ -1,0 +1,53 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Shared spelling and argument-list rules for the scalar AS3 compiler.
+ * RU: Общие правила имён и списков аргументов скалярного компилятора AS3.
+ */
+#ifndef FIR_ABC_NAMES_H
+#define FIR_ABC_NAMES_H
+#include "fir.h"
+
+
+/* EN: Validate a terminated dotted AS3 name restricted to ASCII identifiers.
+ * RU: Проверить завершённое нулём имя AS3 из идентификаторов ASCII через точку. */
+static inline int fir_abc_name(const char *text)
+{
+    int first = 1;
+    for (; *text; ++text)
+    {
+        const char ch = *text;
+        if (!first && ch == '.')
+        {
+            first = 1;
+            continue;
+        }
+        if (ch != '_' && ch != '$' && !(ch >= 'a' && ch <= 'z') &&
+            !(ch >= 'A' && ch <= 'Z') && (first || ch < '0' || ch > '9'))
+        {
+            return 0;
+        }
+        first = 0;
+    }
+    return !first;
+}
+
+
+/* EN: Read a verified argument chain, optionally writing its SSA ids to the
+ * caller's array of FIR_AS_ARGUMENTS entries. head=-1 means no arguments.
+ * RU: Прочитать проверенную цепочку и при наличии values записать индексы SSA.
+ * Размер values равен FIR_AS_ARGUMENTS, head=-1 означает отсутствие аргументов. */
+static inline unsigned fir_abc_arguments(const FirModule *module, int head, int *values)
+{
+    unsigned count = 0;
+    while (head >= 0)
+    {
+        const FirInstruction *item = &module->instructions[module->values[head].definition];
+        if (values)
+        {
+            values[count] = item->a;
+        }
+        ++count;
+        head = item->b;
+    }
+    return count;
+}
+#endif

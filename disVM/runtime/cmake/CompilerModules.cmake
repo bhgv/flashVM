@@ -27,7 +27,7 @@ set_source_files_properties(compiler_sdk.c PROPERTIES OBJECT_DEPENDS "${compiler
 
 if(DVM_RUNTIME_COMPILER)
     set(compiler_examples)
-    foreach(example compiler-service build-panel artifact-export)
+    foreach(example compiler-service build-panel artifact-export as3-project)
         set(source "${root}/ide/dis/examples/${example}/main.b")
         set(product "${CMAKE_CURRENT_BINARY_DIR}/${example}.dis")
         add_custom_command(OUTPUT "${product}" "${CMAKE_CURRENT_BINARY_DIR}/${example}.sbl"

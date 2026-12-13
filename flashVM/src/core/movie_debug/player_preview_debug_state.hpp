@@ -80,7 +80,7 @@ struct MovieDebug
     FVM_DebugTasks *tasks;                  /* Shared native worker stop registry. */
     FVM_PortThread *thread;                 /* Owned by the editor; joined once before destruction. */
     fvm_detail::vector<unsigned char> swf;  /* Owned by the debug thread once it starts. */
-    fvm_detail::vector<unsigned char> symbols; /* Copied linker-produced SWD, possibly empty. */
+    fvm_detail::vector<unsigned char> symbols; /* Copied SWD or native ABC project index. */
     FVM_ExecutionMode mode;                 /* Copied editor dispatch preference. */
     bool start_at_source;                   /* The AS controller requests a mapped first stop. */
     unsigned long period;                   /* Guest frame interval, milliseconds. */

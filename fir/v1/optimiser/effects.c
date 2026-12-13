@@ -58,6 +58,7 @@ unsigned fir_effects(FirOp op)
     case O_BOOL_NOT:
     case O_AS_TO_BOOLEAN:
     case O_AS_ARG:
+    case O_ABC_PARAM:
     case O_AS_STRICT_EQ:
     case O_BOOL_EQ:
     case O_I32_AND:

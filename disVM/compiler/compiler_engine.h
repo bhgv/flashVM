@@ -62,6 +62,33 @@ void dvm_compile(
 void dvm_compile_debug_actions(const unsigned char *, size_t, unsigned unit, DvmCompileOutput *);
 
 
+#define DVM_AS3_MAX_UNITS 9U /* Entry plus up to eight named editor buffers. */
+
+
+/* EN: Borrow one immutable editor source for a linked AS3 build.
+ * RU: Заимствовать неизменяемый редакторский исходник связанного проекта AS3. */
+typedef struct
+{
+    const char *path;           /* Logical UTF-8 path, terminated with zero. */
+    const unsigned char *data; /* Source bytes, never retained. */
+    size_t size;                /* Exact UTF-8 byte count. */
+} DvmAs3Input;
+
+
+/* EN: Compile sources[0] as the entry script and later units as package functions.
+ * Borrow count distinct snapshots and link only the entry's transitive imports.
+ * optimize/debug are 0 or 1. Debug writes ABC
+ * source locations. No filesystem reads, output on success only, caller releases
+ * it with dvm_compile_dispose. Serialize with the other FIR source entries.
+ * RU: Скомпилировать sources[0] как скрипт запуска, остальные как функции
+ * пакетов. Заимствовать count разных снимков и связывать транзитивные импорты
+ * скрипта. optimize/debug равны 0 или 1.
+ * В режиме debug записать строки ABC. Файлы не читаются, вывод только при успехе.
+ * Владелец освобождает его через dvm_compile_dispose. Вызовы FIR последовательны. */
+void dvm_compile_as3_project(const DvmAs3Input *sources, size_t count, int optimize,
+    int debug, DvmCompileOutput *output);
+
+
 /* EN: Compile single-file ActionScript into owned FWS and exact SWD.
  * RU: Скомпилировать один файл ActionScript в FWS и соответствующий SWD. */
 #define DVM_COMPILER_TARGET_DEBUG_SWF 6 /* Separate movie and symbol outputs. */

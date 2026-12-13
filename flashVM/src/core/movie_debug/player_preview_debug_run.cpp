@@ -3,6 +3,7 @@
  * RU: Исполнять отлаживаемый ролик в его потоке и останавливать на действиях AVM1 с корнями.
  */
 #include "player_preview_debug_state.hpp"
+#include "preview_abc_sources.hpp"
 #include "../../../ports/monotonic_port.h"
 #include "../../gc/background/background.h"
 #include "../../jit/mode_internal.hpp"
@@ -30,6 +31,7 @@ struct Session
     FVM_PlayerDebugAssets assets;                  /* Owner-only resource destinations. */
     FVM_PlayerDebugScene scene;                     /* Detached raster and copied live tree. */
     fvm_detail::vector<unsigned char> previous;    /* Last image supplied to the editor. */
+    FVM_AbcPreviewSources abc;                   /* Exact source identities for queued breakpoints. */
     bool enter_source;                             /* Find a mapped line after startup or return. */
 
     explicit Session(MovieDebug &state) : movie(state), assets(guest, state), enter_source(false) {}
@@ -118,10 +120,19 @@ void apply_point(Session &session)
     MoviePoint &point = session.movie.point;
     if (point.pending)
     {
-        if (session.movie.symbols.empty() && session.movie.start_at_source && point.unit == 1)
+        const char *path = session.abc.path(point.unit);
+        if (!path && session.movie.symbols.empty() && session.movie.start_at_source && point.unit == 1)
+        {
+            path = FVM_ABC_IDE_SOURCE;
+        }
+        if (path)
         {
             point.status = point.enabled && point.condition_size ? FVM_UNSUPPORTED :
-                fvm_debug_set_abc_source_breakpoint(session.guest.context, FVM_ABC_IDE_SOURCE, point.line, point.enabled);
+                fvm_debug_set_abc_source_breakpoint(session.guest.context, path, point.line, point.enabled);
+        }
+        else if (!session.abc.paths.empty())
+        {
+            point.status = FVM_NOT_FOUND;
         }
         else
         {
@@ -245,11 +256,15 @@ FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, vo
     movie.sample = copied;
     movie.watch.pending = 0;
     movie.source_unit = mapped ? source.module_id : 0;
-    if (mapped && !movie.source_unit && movie.symbols.empty() && movie.start_at_source &&
-        source.source_size == sizeof(FVM_ABC_IDE_SOURCE) - 1 &&
-        !std::memcmp(source.source, FVM_ABC_IDE_SOURCE, source.source_size))
+    if (mapped && !movie.source_unit)
     {
-        movie.source_unit = 1;
+        movie.source_unit = session.abc.unit(source.source, source.source_size);
+        if (!movie.source_unit && movie.symbols.empty() && movie.start_at_source &&
+            source.source_size == sizeof(FVM_ABC_IDE_SOURCE) - 1 &&
+            !std::memcmp(source.source, FVM_ABC_IDE_SOURCE, source.source_size))
+        {
+            movie.source_unit = 1;
+        }
     }
     movie.source_line = mapped ? source.line : 0;
     movie.command = MovieIdle;
@@ -382,8 +397,10 @@ void run(Session &session)
     {
         return;
     }
-    if (!symbols.empty() && fvm_debug_load_swd(session.guest.context, movie.swf.begin(), movie.swf.size(),
-            symbols.begin(), symbols.size()) != FVM_OK)
+    const int indexed = session.abc.read(symbols);
+    if (indexed < 0 || (!indexed && !symbols.empty() &&
+            fvm_debug_load_swd(session.guest.context, movie.swf.begin(), movie.swf.size(),
+                symbols.begin(), symbols.size()) != FVM_OK))
     {
         fvm_port_sync_lock(movie.sync);
         movie.failure = "Could not load matching ActionScript symbols";

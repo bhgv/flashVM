@@ -37,7 +37,7 @@ extern "C"
 #define FIR_LIMIT 4096
 #define FIR_BLOCKS 256
 #define FIR_TEXT 256
-#define FIR_AS_ARGUMENTS 8 /* Limit for static AVM1 argument lists. */
+#define FIR_AS_ARGUMENTS 8 /* Limit for the static FIR source argument lists. */
 
 
 /* Optional source provenance; this is not a claim of complete language support. */
@@ -57,7 +57,8 @@ typedef enum
     FIR_AVM1_NUMERIC,
     FIR_LIMBO_I32,
     FIR_LIMBO_REAL,  /* Homogeneous real numeric tutorial; no implicit integer conversions. */
-    FIR_LIMBO_TABLES /* Typed big-table source profile; no implicit dynamic conversions. */
+    FIR_LIMBO_TABLES,/* Typed big-table profile with explicit conversions. */
+    FIR_ABC_PROJECT  /* AS3 package functions and checked separate linking. */
 } FirSemantics;
 
 
@@ -218,9 +219,10 @@ typedef enum
     O_AS_LE,
     O_AS_GE,
     O_AS_EQ,
-    O_AS_STRICT_EQ
+    O_AS_STRICT_EQ,
+    O_ABC_PARAM,        /* Copy a Number formal from the ABC call frame. */
+    O_ABC_CALL          /* Call a known package QName with ordered arguments. */
 } FirOp;
-
 
 /* Conservative operation effects. Unknown opcodes have every flag set. */
 enum
@@ -256,7 +258,6 @@ typedef struct
     char text[FIR_TEXT];
 } FirInstruction;
 
-
 /* Symbol-table entry: printable spelling, defining instruction index and type. */
 typedef struct
 {
@@ -264,7 +265,6 @@ typedef struct
     int definition;
     FirType type;
 } FirValue;
-
 
 /* Label entry: forward references are resolved before verification. */
 typedef struct

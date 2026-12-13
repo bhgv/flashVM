@@ -30,6 +30,9 @@ registerDesktopMovieSources = function(editor) {
             var language = "as2";
             if (editor.movieStandalone) {
                 path = editor.movieSourceLabel;
+                if (editor.movieSourcePaths) {
+                    path = editor.movieSourcePaths[unit] || path;
+                }
                 language = editor.movieLanguage;
             }
             var tab = _root.desktopDebugTab(group, unit, path, language);

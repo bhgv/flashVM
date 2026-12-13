@@ -58,6 +58,13 @@ Fircompiler: module
     compileworkspace: fn(optimize: int, source: array of byte, path: string, files: array of (string, array of byte)):
         (int, array of byte, array of byte, string, int, int, int, int, string, string);
 
+    # EN: Link one AS3 entry snapshot with the named source buffers of its project.
+    # Return the same tuple as compile. Debug embeds ABC source locations.
+    # RU: Связать точку входа AS3 с именованными буферами исходников проекта.
+    # Вернуть кортеж compile. Debug встраивает позиции исходников ABC.
+    compileproject: fn(optimize, debug: int, source: array of byte, path: string, files: array of (string, array of byte)):
+        (int, array of byte, array of byte, string, int, int, int, int, string, string);
+
     MaxScenePlan: con 32*1024*1024; # Counted bytes of a prepared SWLP1 plan.
     SceneFws, SceneCws, SceneBounds, SceneDebug: con iota; # FWS, CWS, path bounds or FWS with optional SWD.
 

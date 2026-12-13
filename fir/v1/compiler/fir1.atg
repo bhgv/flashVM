@@ -201,6 +201,7 @@ PRODUCTIONS
             | "limbo_i32"
             | "limbo_real"
             | "limbo_tables"
+            | "abc_project"
         )
                                                                         (. capture(B_SEMANTICS); .)
     ]
@@ -385,6 +386,10 @@ PRODUCTIONS
     A
     | IntegerBinary A "," B
     | FloatingBinary A "," B
+    | "abc.param" (. fir_build_op(O_ABC_PARAM); .)
+    number (. capture(B_LITERAL); .)
+    | "abc.call" (. fir_build_op(O_ABC_CALL); .)
+    textlit (. capture(B_LITERAL); .) [ "," A ]
     | "as.global_get" (. fir_build_op(O_AS_GLOBAL_GET); .)
     textlit (. capture(B_LITERAL); .)
     | "as.member_get" (. fir_build_op(O_AS_MEMBER_GET); .)

@@ -52,3 +52,10 @@ An unannotated local initialized with a Boolean also uses a Boolean slot.
 Conditions and `!` accept either scalar type. Both arms of a conditional
 expression can be Number or both can be Boolean. `&&` and `||` accept pairs
 of either type and return the selected operand using AS3 truthiness.
+
+The FIR 0.81 project source profile accepts an entry script and imported
+public package functions. A library takes Number parameters and returns a
+Number. The Dis compiler checks each import and call, emits separate ABC
+blocks and links the used sources into SWF 9.
+[Project build](../../../ide/COMPILER-SERVICE.md#as3-projects) ·
+[Source API](fir_source_abc_module.md) · [Link checks](fir_abc_check_links.md) · [Emitter](fir_abc_module.md)

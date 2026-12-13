@@ -18,6 +18,11 @@ int fir_object_admit(FirModule *module, char *error, size_t capacity)
     {
         return 0;
     }
+    if (module->source_semantics == FIR_ABC_PROJECT)
+    {
+        snprintf(error, capacity, "AS3 project entries require the ABC backend");
+        return 0;
+    }
     if (sizeof(double) != 8 || DBL_MANT_DIG != 53)
     {
         snprintf(error, capacity, "backend requires IEEE binary64 double");

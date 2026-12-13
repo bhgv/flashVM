@@ -1,5 +1,6 @@
 /* Source/FIR/linker libraries execute here without borrowing either VM heap. */
 #include "compiler_engine.h"
+#include "engine_internal.h"
 #include "frame_actions.h"
 #include "fir_abc.h"
 #include "source_marked.h"
@@ -14,7 +15,7 @@
 /* Copy one complete staged stream to bounded owned bytes. stream is borrowed;
  * destination/size are caller slots. Return stage on failure without publishing
  * a partial buffer. Rewind/read errors are distinct from an oversized result. */
-static DvmCompileStage capture(FILE *stream, unsigned char **destination, size_t *size)
+DvmCompileStage dvm_compiler_capture(FILE *stream, unsigned char **destination, size_t *size)
 {
     long length;
     unsigned char *bytes;
@@ -210,7 +211,7 @@ static void compile(
         {
             goto done;
         }
-        output->stage = capture(object, &swo, &swo_size);
+        output->stage = dvm_compiler_capture(object, &swo, &swo_size);
         if (output->stage != DVM_COMPILE_OK)
         {
             goto done;
@@ -247,10 +248,10 @@ static void compile(
             }
         }
     }
-    output->stage = capture(binary, &output->artifact, &output->artifact_size);
+    output->stage = dvm_compiler_capture(binary, &output->artifact, &output->artifact_size);
     if (output->stage == DVM_COMPILE_OK && !avm2)
     {
-        output->stage = capture(debug, &output->debug, &output->debug_size);
+        output->stage = dvm_compiler_capture(debug, &output->debug, &output->debug_size);
     }
 done:
     if (output->stage != DVM_COMPILE_OK)

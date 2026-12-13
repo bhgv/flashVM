@@ -555,3 +555,14 @@ Source line links describe the current checkout, including in historical notes.
 `flashvm_tests_avm2_input`. В `flashvm_tests_avm2_source_debug` оба SWF
 передаются после отладочных фильмов Flex и Coco/R для проверки точки
 останова и шага по строкам предикатов.
+
+## Нативный проект AS3
+
+[Main.as3](project/Main.as3) импортирует [Quote.as3](project/Quote.as3), а тот
+вызывает [UnitPrice.as3](project/UnitPrice.as3).
+[Пример Dis](../../../../ide/dis/examples/as3-project/main.b) собирает
+оптимизированный и отладочный варианты. Проверки сверяют
+[вывод](project/trace.txt) и шаги между файлами. Тест Loader загружает
+собранный проект, если передать его вторым аргументом
+`build-loader-bytes.sh`. Для этого фильма `flashvm_tests_avm2_loader_bytes`
+принимает `--project` и сверяет вывод дочернего проекта.

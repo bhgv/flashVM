@@ -2,7 +2,7 @@
 # EN: Build and verify FIR C99 parsing, optimization, lowering and linking.
 # RU: Сборка и проверка разбора, оптимизации, понижения и линковки FIR C99.
 cmake_minimum_required(VERSION 3.10)
-project(fir1 VERSION 0.80.0 LANGUAGES C)
+project(fir1 VERSION 0.81.0 LANGUAGES C)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
@@ -49,7 +49,7 @@ get_target_property(swl_nc64_headers swl_nc64 INTERFACE_INCLUDE_DIRECTORIES)
 add_library(fir1_ir src/ir.c src/pipeline.c src/builder.c
   optimiser/peephole.c optimiser/effects.c optimiser/integer_facts.c optimiser/locality.c
   optimiser/private_table.c compiler/object.c compiler/object_format.c compiler/dis.c
-  compiler/abc_program.c compiler/abc_lower.c
+  compiler/abc_program.c compiler/abc_lower.c compiler/abc_bind.c
   compiler/nc64/image.c compiler/nc64/numeric.c compiler/nc64/scalar.c
   compiler/nc64/table.c compiler/nc64/table_layout.c compiler/nc64/table_operations.c
   compiler/nc64/table_values.c)
@@ -81,7 +81,7 @@ add_custom_command(OUTPUT "${generated}/src1p.c" "${generated}/src1s.c"
 add_library(fir1_source_generated OBJECT compiler/source_parser.c compiler/source_scanner.c "${generated}/src1p.c" "${generated}/src1s.c")
 target_compile_definitions(fir1_source_generated PRIVATE CUSTOM_BUFF)
 target_include_directories(fir1_source_generated PUBLIC "${generated}")
-add_library(fir1_source_api compiler/source_api.c compiler/lower.c)
+add_library(fir1_source_api compiler/source_api.c compiler/source_project.c compiler/lower.c)
 target_include_directories(fir1_source_api PUBLIC include)
 target_include_directories(fir1_source_api PRIVATE "${generated}")
 target_sources(fir1_source_api PRIVATE $<TARGET_OBJECTS:fir1_source_generated>)

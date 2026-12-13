@@ -116,6 +116,9 @@ serve(core: Idecore, document: chan of Idecore->Request, workspace: Ideworkspace
                     response.debugext = ".sbl";
                 } else if (builttarget == Fircompiler->DebugSwf) {
                     response.debugext = ".swd";
+                    if (builtlanguage == Fircompiler->AS3) {
+                        response.debugext = ".sources";
+                    }
                 }
             }
         } else if (request.operation == Diagnostic) {
