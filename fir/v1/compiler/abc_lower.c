@@ -141,9 +141,13 @@ static int display(FirAbcProgram *program, const FirModule *module, const FirIns
     const unsigned operation = ins->op == O_ABC_INVOKE ? FIR_ABC_INVOKE :
         ins->op == O_ABC_SET ? FIR_ABC_WRITE : FIR_ABC_READ;
     const char *separator = strrchr(ins->text, '.');
+    const char *local_name = separator ? separator + 1 : ins->text;
+    if (member && member->result == T_BOOL)
+    {
+        ++local_name; /* Strip the private FIR operand prefix. */
+    }
     const unsigned name = member ?
-        (fir_abc_allows(member, program->base, operation) ?
-            fir_abc_qname(program, separator ? separator + 1 : ins->text) : 0) :
+        (fir_abc_allows(member, program->base, operation) ? fir_abc_qname(program, local_name) : 0) :
         fir_abc_member_index(program, ins->text, operation == FIR_ABC_WRITE);
     if (!name)
     {

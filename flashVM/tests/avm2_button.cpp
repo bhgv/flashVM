@@ -132,6 +132,22 @@ Bytes button_movie(bool actions, const char *base = 0, unsigned int id = 4, cons
 }
 
 
+/* EN: Build a source or hand-assembled button subclass with no SymbolClass record.
+ * RU: Собрать класс кнопки из исходника либо ABC без записи SymbolClass. */
+Bytes unbound_movie(const Bytes *compiled)
+{
+    Bytes tags, empty;
+    button_as3_header(tags);
+    tag(tags, 82, compiled ? *compiled : button_class("SimpleButton"));
+    tag(tags, 82, create_button());
+    tag(tags, 1, empty);
+    tag(tags, 0, empty);
+    Bytes image = movie(tags, 1);
+    image[3] = 9;
+    return image;
+}
+
+
 /* EN: Check both the native state and one opaque interior pixel after input.
  * RU: Проверить нативное состояние и пиксель внутренней заливки после ввода. */
 void state(FVM_Context *context, FVM_Object *root, FVM_Object *button, unsigned frame)
@@ -223,6 +239,12 @@ void verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes *compiled)
     const Bytes legacy = button_movie(true);
     expect(fvm_load_memory(context, &legacy[0], legacy.size()) == FVM_UNSUPPORTED,
         "reject conditional AVM1 code in AS3 buttons");
+    const Bytes unbound = unbound_movie(compiled);
+    const avm2_test::Bytes standalone(unbound.begin(), unbound.end());
+    avm2_test::Trace constructed;
+    expect(avm2_test::first_frame(standalone, constructed, context) == FVM_OK &&
+        constructed.lines.size() == 1 && constructed.lines[0] == announcement,
+        "construct an unbound SimpleButton subclass through its native super");
     fvm_context_destroy(context);
 }
 }

@@ -5,36 +5,41 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2145 |
+| Stage | Work | Completion check | v0.2146 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | Class bindings for buttons and RegExp transfer are recorded. |
-| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Placed and script-created linked buttons run the same constructor. Stage input verifies masks and colors. |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | SWL relocates DefineButton2 bindings and sound references. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | AVM2 checks that the base class matches the symbol type. |
-| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Async.run retains RegExp source, flags, lastIndex and aliases across input and result copies. |
-| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | The Dis IDE worker compiles the button class with Coco/R. Playback uses that ABC in an authored movie. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | Linux port checks run the linked button and worker graph in both engines. |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | Added the programmatic SimpleButton constructor, state properties and Matrix transfer to the matrix. |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Stage selects Up, Over and Down using independent live hit geometry. |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | Visible button states retain display identity and use the native rasterizer and transforms. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | AVM2 invokes the native SimpleButton base constructor for subclasses without a dictionary binding. |
+| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Async.run copies the six Matrix coefficients and retains repeated references across the input and result graphs. |
+| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Coco/R emits Boolean reads and writes for supported native display properties in Build and Debug. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | The six Linux architectures run the state transitions in both engines, with separate paired DisVM checks. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
 Flex can build reference movies for stages 1–4 while stage 5 adds ABC emission.
 Stage 6 checks the combined result.
 
-## Current series · v0.2145
+## Current series · v0.2146
 
-SWF 9 binds `DefineButton2` to a `SimpleButton` subclass through SymbolClass.
-Timeline placements and script-created instances of the class retain the
-authored button. SWL remaps the binding and retains sound references
-regardless of record order. [Playback](../tests/avm2_button.cpp) ·
-[SWC linker](../../linker/swl_link_swc_project.md)
+A script-created `SimpleButton` retains four optional DisplayObjects.
+Stage input selects the visible state by testing the independent hit object.
+Reading a state returns the same instance and writes replace it by reference.
+A subclass can invoke the native constructor without SymbolClass.
+[SimpleButton](avm2-display/SimpleButton.md) · [SWF regression](../tests/avm2_simple_button.cpp)
 
-The `Async.run` graph retains RegExp source, flags and signed `lastIndex`.
-The destination compiles its own pattern. Repeated references retain their
-identity. [Worker test](../tests/avm2_worker_values.cpp)
+The Dis IDE compiler uses Boolean values for reads and assignments of
+`visible` on a native display base and `enabled` on MovieClip and
+SimpleButton. The button fixture exercises both properties before returning
+from the constructor. [Source regression](../tests/fixtures/avm2/project/BoundButton.as3)
 
-Remaining work includes programmatic SimpleButton states and construction,
-font classes, additional parameter and field types, Player 9 API and opcode
-conformance, extension parity and performance acceptance.
+`Async.run` copies native `flash.geom.Matrix` objects. The receiver can call
+`translate` on its matrix, and aliases in the returned graph keep their
+identity. [Worker regression](../tests/avm2_worker_values.cpp)
+
+Remaining work includes access to authored button states, font classes,
+additional parameter and field types, Player 9 API and opcode conformance,
+extension parity and performance acceptance.
 
 ## Player 9 API inventory
 
@@ -74,6 +79,7 @@ counts to track packages while mapping individual members to tests.
 | `ByteArray`, `IDataInput`, authored classes and interfaces | Class tests, interface membership, typed cast and TypeError | [PrototypeMovie.as](../tests/fixtures/avm2/demo/PrototypeMovie.as) |
 | `Class`, `SymbolClass`, `BitmapData.draw` | A typed Flex asset class constructs a two-frame sprite and preserves its relocated bitmap fill | [assetScore.as](../tests/fixtures/avm2/project/swc-art/art/assetScore.as) |
 | `SimpleButton`, `DefineButton2` | Native type, enabled state, separate hit shape, mask and colour changes through Stage input. | [Button fixture](../tests/avm2_button.cpp) · [Linked sprite](../tests/fixtures/avm2/project/swc-art/art/Panel.as) |
+| Script-created `SimpleButton` | Four states, reference replacement, independent hit area and Up, Over and Down pixels. | [SWF fixture](../tests/avm2_simple_button.cpp) |
 
 ## ABC instructions
 

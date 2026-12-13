@@ -3,6 +3,7 @@
  * RU: Предоставить поддерживаемые свойства AS3 у существующего корневого клипа.
  */
 #include "host_bindings.hpp"
+#include "simple_button.hpp"
 #include "../standard/movieclip_button.hpp"
 #include "../swf/button_constants.h"
 #include "abc_ids.h"
@@ -85,7 +86,7 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
         bitmap_display_property(name) || has_text_property(clip, name) ||
         load_name(name, "transform") ||
         (load_name(name, "hitArea") && (!clip || display_matches(clip, SpriteType))) ||
-        load_name(name, "graphics") || input_property(name) || tab_property(name) ||
+        load_name(name, "graphics") || input_property(name) || tab_property(name) || button_state_property(clip, name) ||
         (movieclip && has_timeline_property(name)) ||
         (load_name(name, "enabled") && (movieclip || fvm_movieclip_is_as3_button(clip))) ||
         display_property(name, movieclip) != FVM_AVM1_PROPERTY_COUNT;
@@ -96,6 +97,11 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
 FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
+    const unsigned int button_slot = button_state_property(clip, name);
+    if (button_slot)
+    {
+        return read_button_state(*clip, button_slot, out);
+    }
     if (load_name(name, "transform"))
     {
         return read_display_transform(*clip, out);
@@ -205,6 +211,11 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
 FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  const FVM_Value &value)
 {
+    const unsigned int button_slot = button_state_property(clip, name);
+    if (button_slot)
+    {
+        return write_button_state(*clip, button_slot, value);
+    }
     if (load_name(name, "transform"))
     {
         return write_display_transform(*clip, value);

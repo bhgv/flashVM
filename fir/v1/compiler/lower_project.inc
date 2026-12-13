@@ -198,7 +198,7 @@ int source_abc_call(int name, const int *arguments, unsigned count)
  * RU: Проверить имя члена до разрешения его сигнатуры компоновщиком. */
 static int source_abc_authored(const char *name)
 {
-    if (!source_class_active() || !fir_abc_member_name(name) || fir_abc_member(name))
+    if (!source_class_active() || !fir_abc_member_name(name) || fir_abc_source_member(name, source_project_document()))
     {
         reject("expected an authored AS3 document method");
         return 0;
@@ -255,7 +255,7 @@ int source_abc_function(int name)
  * RU: Вернуть проверенную сигнатуру или сообщить о неподдерживаемом пути. */
 static const FirAbcMember *source_abc_member(const char *path, unsigned operation)
 {
-    const FirAbcMember *member = fir_abc_member(path);
+    const FirAbcMember *member = fir_abc_source_member(path, source_project_document());
     if (!member && source_class_active() && fir_abc_member_name(path))
     {
         return NULL;
@@ -273,14 +273,15 @@ static const FirAbcMember *source_abc_member(const char *path, unsigned operatio
 int source_abc_read(const char *path)
 {
     const FirAbcMember *member = source_abc_member(path, FIR_ABC_READ);
-    if (member && member->result != T_F64)
+    const FirType type = member ? member->result : T_F64;
+    if (type != T_F64 && type != T_BOOL)
     {
-        reject("numeric expression requires a Number property");
+        reject("scalar expression requires a Number or Boolean property");
     }
-    const int value = table_value(T_F64);
+    const int value = table_value(type);
     if (!failed)
     {
-        fprintf(destination, "    %%v%d: f64 = abc.get \"%s\"\n", value, path);
+        fprintf(destination, "    %%v%d: %s = abc.get \"%s\"\n", value, type == T_BOOL ? "bool" : "f64", member ? member->name : path);
     }
     return value;
 }
@@ -289,11 +290,21 @@ int source_abc_read(const char *path)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_write(const char *path, int value)
 {
-    source_abc_member(path, FIR_ABC_WRITE);
-    source_numeric_identity(value);
+    const FirAbcMember *member = source_abc_member(path, FIR_ABC_WRITE);
+    if (!failed && member && member->result == T_BOOL)
+    {
+        if (table_values[value] != T_BOOL)
+        {
+            reject("assignment requires a Boolean value");
+        }
+    }
+    else
+    {
+        source_numeric_identity(value);
+    }
     if (!failed)
     {
-        fprintf(destination, "    abc.set \"%s\", %%v%d\n", path, value);
+        fprintf(destination, "    abc.set \"%s\", %%v%d\n", member ? member->name : path, value);
     }
 }
 

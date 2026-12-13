@@ -209,6 +209,7 @@ bool known_kind(unsigned long kind)
            kind == FVM_RESOURCE_MOVIECLIP || kind == FVM_RESOURCE_MOVIECLIP_CLASS || kind == FVM_RESOURCE_TEXT_FORMAT ||
            kind == FVM_RESOURCE_TEXT_FORMAT_CLASS || kind == FVM_RESOURCE_TEXT_FIELD_CLASS ||
            kind == FVM_RESOURCE_TEXT_FIELD || kind == FVM_RESOURCE_POINT || kind == FVM_RESOURCE_MATRIX ||
+           kind == FVM_RESOURCE_AVM2_MATRIX ||
            kind == FVM_RESOURCE_POINT_CLASS || kind == FVM_RESOURCE_MATRIX_CLASS || kind == FVM_RESOURCE_RECTANGLE ||
            kind == FVM_RESOURCE_RECTANGLE_CLASS || kind == FVM_RESOURCE_COLOR_TRANSFORM ||
            kind == FVM_RESOURCE_COLOR_TRANSFORM_CLASS || kind == FVM_RESOURCE_TRANSFORM ||

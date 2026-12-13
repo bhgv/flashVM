@@ -166,17 +166,20 @@ documents(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecom
     }
     emit(sys, "DefaultSprite.swf", image.artifact);
 
-    # Build the class ABC used by the authored DefineButton2 regression.
-    # Собрать ABC класса для проверки авторского DefineButton2.
-    job.id++;
     entry.path = "/project/BoundButton.as3";
-    body = "package { import flash.display.SimpleButton; public class BoundButton extends SimpleButton {\n"
-        + "public function BoundButton() { super(); this.x = 0; trace(7); } } }";
-    (result, image) = documentjob(owner, worker, job, entry, body);
-    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
-        raise "fail: authored SimpleButton class build " + result.diagnostic;
+    body = string readsource(sys, "BoundButton.as3");
+    targets := array[] of {Fircompiler->Swf9, Fircompiler->DebugSwf};
+    outputs := array[] of {"BoundButton.swf", "BoundButton-debug.swf"};
+    for (i := 0; i < len targets; i++) {
+        job.id++;
+        job.target = targets[i];
+        job.optimize = i == 0;
+        (result, image) = documentjob(owner, worker, job, entry, body);
+        if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+            raise "fail: authored SimpleButton class build " + result.diagnostic;
+        }
+        emit(sys, outputs[i], image.artifact);
     }
-    emit(sys, "BoundButton.swf", image.artifact);
 }
 
 

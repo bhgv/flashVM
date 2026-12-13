@@ -76,7 +76,7 @@ static FirAbcClassMember *declare(const char *name, int private_member, FirAbcAc
         return NULL;
     }
     const int write = accessor == FIR_ABC_ACCESSOR_SET;
-    if (!fir_abc_member_name(name) || fir_abc_member(name) ||
+    if (!fir_abc_member_name(name) || fir_abc_source_member(name, source_project_document()) ||
         fir_abc_class_member(document, name, write, 0) ||
         !fir_abc_accessor_pair(accessor, private_member, fir_abc_class_member(document, name, !write, 0)))
     {

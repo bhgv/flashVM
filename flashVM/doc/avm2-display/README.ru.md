@@ -17,7 +17,7 @@
 
 ### Создание объектов
 
-[Shape](Shape.ru.md) · [Sprite](Sprite.ru.md) · [MovieClip](MovieClip.ru.md)
+[Shape](Shape.ru.md) · [Sprite](Sprite.ru.md) · [MovieClip](MovieClip.ru.md) · [SimpleButton](SimpleButton.ru.md)
 
 ### DisplayObjectContainer
 

@@ -1,0 +1,21 @@
+// Copyright (c) 2026 bhgv
+// EN: Verify native Boolean reads and writes in an AS3 button subclass.
+// RU: Проверить нативное чтение и запись Boolean в подклассе кнопки AS3.
+
+package {
+    import flash.display.SimpleButton;
+
+    public class BoundButton extends SimpleButton {
+        // EN: Toggle its enabled state before announcing construction.
+        // RU: Переключить состояние enabled перед сообщением о создании.
+        public function BoundButton() {
+            super();
+            this.x = 0;
+            this.enabled = !this.enabled;
+            if (!this.enabled && this.visible) {
+                this.enabled = true;
+                trace(7);
+            }
+        }
+    }
+}

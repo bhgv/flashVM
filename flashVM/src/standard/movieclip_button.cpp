@@ -3,6 +3,7 @@
  * RU: Построение геометрии попадания и выполнение действий кнопок в их родительской шкале.
  */
 #include "movieclip_button.hpp"
+#include "movieclip_button_states.hpp"
 #include "../avm2/domain_resource.hpp"
 #include "movieclip_scene.hpp"
 #include "movieclip_state.hpp"
@@ -196,7 +197,8 @@ void fvm_movieclip_init_button(FVM_Object *clip, FVM_Object *data, FVM_Object *d
 bool fvm_movieclip_is_button(FVM_Object *clip)
 {
     FVM_Object *data = 0;
-    return state(clip, data) == FVM_OK && data->properties.find(actions_key) != data->properties.end();
+    return state(clip, data) == FVM_OK && (data->properties.find(actions_key) != data->properties.end() ||
+        fvm_button_states(clip));
 }
 
 
@@ -204,8 +206,8 @@ bool fvm_movieclip_is_button(FVM_Object *clip)
 bool fvm_movieclip_is_as3_button(FVM_Object *clip)
 {
     FVM_Object *data = 0;
-    return state(clip, data) == FVM_OK && data->properties.find(actions_key) != data->properties.end() &&
-        fvm_avm2_timeline_domain(data) != 0;
+    return state(clip, data) == FVM_OK && (fvm_button_states(clip) ||
+        (data->properties.find(actions_key) != data->properties.end() && fvm_avm2_timeline_domain(data)));
 }
 
 
@@ -219,6 +221,10 @@ FVM_Result fvm_movieclip_button_hit(FVM_Context *context, FVM_Object *clip, doub
     if (result != FVM_OK)
     {
         return result;
+    }
+    if (fvm_button_states(clip))
+    {
+        return fvm_button_state_hit(*clip, x, y, hit);
     }
     if (private_object(data, "button_hit", probe) != FVM_OK)
     {
@@ -251,6 +257,10 @@ FVM_Result fvm_movieclip_button_frame(FVM_Context *context, FVM_Object *clip, un
     {
         return result;
     }
+    if (fvm_button_states(clip))
+    {
+        return fvm_button_select_state(*clip, frame);
+    }
     unsigned long previous = 0;
     result = integer_field(data, "frame", FVM_BUTTON_DOWN_FRAME, previous);
     if (result != FVM_OK)
@@ -281,7 +291,7 @@ FVM_Result fvm_movieclip_button_transition(FVM_Context *context, FVM_Object *cli
     unsigned frame, const char *method, FVM_ExecutionWorkScope &work)
 {
     FVM_Result result = fvm_movieclip_button_frame(context, clip, frame);
-    if (result != FVM_OK)
+    if (result != FVM_OK || fvm_button_states(clip))
     {
         return result;
     }
@@ -314,5 +324,6 @@ FVM_Result fvm_movieclip_button_transition(FVM_Context *context, FVM_Object *cli
 FVM_Result fvm_movieclip_button_key(FVM_Context *context, FVM_Object *clip, unsigned key,
     FVM_ExecutionWorkScope &work)
 {
-    return key && key <= FVM_SWF_BUTTON_KEY_MAX ? deliver(context, clip, 0, key, work) : FVM_OK;
+    return key && key <= FVM_SWF_BUTTON_KEY_MAX && !fvm_button_states(clip) ?
+        deliver(context, clip, 0, key, work) : FVM_OK;
 }

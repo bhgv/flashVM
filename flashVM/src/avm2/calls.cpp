@@ -21,6 +21,7 @@
 #include "reflection.hpp"
 #include "global_number.hpp"
 #include "scene.hpp"
+#include "simple_button.hpp"
 #include "timeline_scenes.hpp"
 #include "timer.hpp"
 #include "scalar_classes.hpp"
@@ -78,6 +79,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         if (builtin == NativeArray)
         {
             return construct_array(count, args, out);
+        }
+        if (builtin == NativeSimpleButton)
+        {
+            return construct_button(script_, count, args, out);
         }
         if (builtin == NativeShape || builtin == NativeSprite || builtin == NativeMovieClip)
         {
@@ -168,10 +173,6 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         return FVM_ERROR;
     }
     const unsigned long symbol = symbol_visible(script_.movie, klass) ? klass.symbol : 0;
-    if (klass.base == NativeSimpleButton && !symbol)
-    {
-        return FVM_UNSUPPORTED;
-    }
     FVM_Object *instance = 0;
     const bool ordinary = klass.base == NativeObject;
     FVM_Result result = ordinary ? fvm_object_create(script_.context, &instance) :

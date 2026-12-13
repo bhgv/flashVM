@@ -17,7 +17,7 @@ complete synchronously in the movie context.
 
 ### Object construction
 
-[Shape](Shape.md) · [Sprite](Sprite.md) · [MovieClip](MovieClip.md)
+[Shape](Shape.md) · [Sprite](Sprite.md) · [MovieClip](MovieClip.md) · [SimpleButton](SimpleButton.md)
 
 ### DisplayObjectContainer
 

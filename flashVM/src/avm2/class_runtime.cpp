@@ -13,6 +13,7 @@
 #include "reflection.hpp"
 #include "global_number.hpp"
 #include "instance.hpp"
+#include "simple_button.hpp"
 #include "host_bindings.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -190,6 +191,11 @@ FVM_Result Activation::class_operation(const Instruction &ins)
             const FVM_Value *args = ins.arguments ? stack_.begin() + first + 1 : 0;
             result = invoke(owner, base.instance_init, receiver, ins.arguments, args, available_, depth_ + 1,
                             ignored, base.scope.begin());
+        }
+        else if (movie.classes[method_.klass].base == NativeSimpleButton)
+        {
+            result = initialize_button(*receiver.object, ins.arguments,
+                ins.arguments ? stack_.begin() + first + 1 : 0);
         }
         if (result == FVM_OK)
         {

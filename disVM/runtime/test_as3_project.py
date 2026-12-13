@@ -35,7 +35,7 @@ def check(runtime, sources, mode, directory, swc=None, cell_library=None):
     names = ("Main.as3", "Quote.as3", "UnitPrice.as3")
     paths = ("/project/Main.as3", "/project/shop/Quote.as3", "/project/measures/UnitPrice.as3")
     defaults = ("DefaultsDocument.as3", "OptionalBase.as3", "Adjust.as3")
-    for name in (*names, *defaults, "Document.as3", "FrameArrival.as3", "StatefulDocument.as3", "StatefulDocument.swlp"):
+    for name in (*names, *defaults, "Document.as3", "FrameArrival.as3", "StatefulDocument.as3", "StatefulDocument.swlp", "BoundButton.as3"):
         shutil.copyfile(sources / name, directory / name)
     if swc is not None:
         shutil.copyfile(swc, directory / "StatefulLibrary.swc")
@@ -65,14 +65,15 @@ def check(runtime, sources, mode, directory, swc=None, cell_library=None):
             raise RuntimeError(f"native AS3 project lost source identity or bytes in {index.name}")
     for image in ("Project.swf", "Project-debug.swf", "Document.swf", "Document-debug.swf", "DefaultSprite.swf",
                   "StatefulDocument.swf", "StatefulDocument-debug.swf", "StatefulDocument-labeled.swf",
-                  "Defaults.swf", "Defaults-debug.swf", "BoundButton.swf"):
+                  "Defaults.swf", "Defaults-debug.swf", "BoundButton.swf", "BoundButton-debug.swf"):
         if (directory / image).read_bytes()[:4] != b"CWS\x09":
             raise RuntimeError("native build did not emit a complete SWF 9")
     labeled_frame(directory / "Document.swf", directory / "Document-labeled.swf")
-    button_blocks = [payload for code, payload in tags(directory / "BoundButton.swf") if code == 82]
-    if len(button_blocks) != 1:
-        raise RuntimeError("native button class must emit exactly one DoABC block")
-    (directory / "BoundButton.doabc").write_bytes(button_blocks[0])
+    for button in ("BoundButton", "BoundButton-debug"):
+        button_blocks = [payload for code, payload in tags(directory / (button + ".swf")) if code == 82]
+        if len(button_blocks) != 1:
+            raise RuntimeError("native button class must emit exactly one DoABC block")
+        (directory / (button + ".doabc")).write_bytes(button_blocks[0])
     if swc is not None:
         if "PASS native AS3 SWC project" not in result.stdout:
             raise RuntimeError("SWC worker acceptance did not run")

@@ -112,7 +112,7 @@ void unlink_name(Properties &fields, const fvm_detail::string &name, const FVM_O
 
 /* [GC:] EN/RU: See movieclip_order.hpp. / См. movieclip_order.hpp. */
 FVM_Result attach(FVM_Object &container, FVM_Object &table, FVM_Object &child, Order &order, size_t index,
-                  FVM_ExecutionWorkScope &work)
+                  FVM_ExecutionWorkScope &work, bool bind_name)
 {
     FVM_Context *context = container.owner;
     FVM_NativeCallGuard guard(context);
@@ -189,7 +189,7 @@ FVM_Result attach(FVM_Object &container, FVM_Object &table, FVM_Object &child, O
             unlink_name(old_bindings, fvm_detail::string(), &child, display);
         }
     }
-    if (name.size() && bindings.find(name) == bindings.end())
+    if (bind_name && name.size() && bindings.find(name) == bindings.end())
     {
         bindings[name] = object(display);
     }
