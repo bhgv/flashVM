@@ -59,15 +59,25 @@ Dispatch uses the owner's existing GC and execution budget.
 | `addChild`, `addChildAt` | `ADDED` bubbles from the inserted child. Entry into Stage delivers `ADDED_TO_STAGE` to each object in the subtree, with capture and target phases. |
 | `removeChild`, `removeChildAt` | `REMOVED` bubbles through the old parent before unlinking. Leaving Stage delivers `REMOVED_FROM_STAGE` to each object in the subtree, with capture and target phases. |
 | Reparenting | Sends `REMOVED` and `ADDED`. A move within the same Stage preserves stage membership. Reordering within a parent emits neither event. |
-| Authored placements | The native frame records added and removed identities. Delivery runs after constructors and before `FRAME_CONSTRUCTED` and frame scripts. The old path serves removal, and an unchanged placed identity emits no event. |
+| Authored placements | The native frame records added and removed identities. Leading explicit removals in a forward frame deliver before `ENTER_FRAME`. The remaining notifications deliver before `FRAME_CONSTRUCTED` and frame scripts. The old path serves removal, and an unchanged placed identity emits no event. |
 | `Loader` content | The child is constructed before its `ADDED` and before `LoaderInfo.INIT`. Unload delivers removal before clearing the old content and sending `LoaderInfo.UNLOAD`. |
 
 Callbacks may edit the display list. A nested move of the same child can
 complete the edit, and the outer operation rechecks its parent when the
-callback returns. An authored removal is delivered after projection, so
+callback returns. An authored removal is delivered after unlinking, so
 the target's live `parent` and `stage` reflect the new tree at that point.
-Exact Player 9 ordering for seeks from frame lifecycle listeners remains open.
 [Script edits](../src/avm2/display_events.cpp) · [Authored frames](../src/avm2/timeline_events.cpp) · [Loader](../src/avm2/loader.cpp)
+
+## Frame navigation order
+
+Navigation updates the selected frame immediately. A seek from `ENTER_FRAME`
+or an early authored removal handler constructs the target frame after
+`ENTER_FRAME` delivery and before the normal timeline advance. Its script
+runs in display tree order. A seek from `FRAME_CONSTRUCTED` runs after
+previously queued scripts and before `EXIT_FRAME`. A seek from
+`EXIT_FRAME` constructs the frame on the following tick.
+[Frame phase implementation](../src/avm2/frame_phases.cpp) ·
+[Reference traces](SWF9_COMPLETION.md#timeline-benchmark-and-external-corpus)
 
 ## Mouse and keyboard
 

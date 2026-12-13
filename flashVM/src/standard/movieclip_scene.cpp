@@ -2,6 +2,7 @@
 #include "movieclip_scene.hpp"
 #include "movieclip_button.hpp"
 #include "../avm2/domain_resource.hpp"
+#include "../avm2/timeline_events.hpp"
 #include "movieclip_tab_focus.hpp"
 #include "movieclip_video.hpp"
 #include "movieclip_constants.h"
@@ -20,8 +21,97 @@
 #include "movieclip_scene_controls.inc"
 
 
-/* Apply a forward frame incrementally or reconstruct its authored state after a seek/loop. */
-FVM_Result fvm_movieclip_scene_run(FVM_Context *c, FVM_Object *parent, unsigned long frame, bool loop)
+/* [GC:] EN/RU: See movieclip_scene.hpp. / См. movieclip_scene.hpp. */
+FVM_Result fvm_movieclip_scene_prepare_removals(FVM_Object &clip, FVM_ExecutionWorkScope &work,
+                                               FVM_NativeCallGuard &guard, FVM_SceneRemovals &removals)
+{
+    FVM_Context *context = clip.owner;
+    FVM_Object *data = 0;
+    FVM_Result result = fvm_movieclip_scene_state(&clip, &data);
+    if (result != FVM_OK || !fvm_avm2_timeline_domain(data) ||
+        data->properties.find("scene_frame") == data->properties.end() ||
+        data->properties.find("button_actions") != data->properties.end() ||
+        data->properties.find("button_state_art") != data->properties.end() ||
+        data->properties.find("button_probe") != data->properties.end())
+    {
+        return result;
+    }
+    FVM_Value entered, playing;
+    unsigned long frame = 0, total = 0, projected = 0;
+    if (field(data, "entered", entered) != FVM_OK || entered.type != FVM_VALUE_NUMBER || !entered.number ||
+        field(data, "playing", playing) != FVM_OK || playing.type != FVM_VALUE_NUMBER || !playing.number ||
+        integer(data, "frame", FVM_MOVIECLIP_MAX_FRAMES, frame) != FVM_OK ||
+        integer(data, "total", FVM_MOVIECLIP_MAX_FRAMES, total) != FVM_OK || frame >= total ||
+        integer(data, "scene_frame", FVM_MOVIECLIP_MAX_FRAMES, projected) != FVM_OK || projected != frame)
+    {
+        return FVM_OK;
+    }
+    FVM_Object *frames = 0, *list = 0;
+    result = object(context, data, "frames", frames);
+    if (result == FVM_OK)
+    {
+        result = controls(context, frames, frame + 1, list);
+    }
+    if (result != FVM_OK || !list)
+    {
+        return result;
+    }
+    const Slots::const_iterator first = list->indexed.find(0);
+    unsigned long first_op = 0;
+    if (first == list->indexed.end() || first->second.type != FVM_VALUE_OBJECT || !first->second.object ||
+        integer(first->second.object, "op", FVM_SWF_TAG_SET_TAB_INDEX, first_op) != FVM_OK ||
+        (first_op != FVM_SWF_TAG_REMOVE_OBJECT && first_op != FVM_SWF_TAG_REMOVE_OBJECT2))
+    {
+        return FVM_OK;
+    }
+    fvm_detail::vector<Properties> snapshot;
+    result = snapshot_controls(context, list, snapshot, work);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    size_t count = 0;
+    for (; count < snapshot.size(); ++count)
+    {
+        unsigned long op = 0;
+        if (integer(snapshot[count], "op", FVM_SWF_TAG_SET_TAB_INDEX, op) != FVM_OK ||
+            (op != FVM_SWF_TAG_REMOVE_OBJECT && op != FVM_SWF_TAG_REMOVE_OBJECT2))
+        {
+            break;
+        }
+    }
+    if (!count)
+    {
+        return FVM_OK;
+    }
+    FVM_Object *children = 0;
+    result = fvm_movieclip_scene_children(&clip, &children);
+    fvm_avm2::TimelineEvents events(&clip, work);
+    if (result == FVM_OK)
+    {
+        result = events.before_frame(true);
+    }
+    for (size_t i = 0; result == FVM_OK && i < count; ++i)
+    {
+        result = apply(context, &clip, children, snapshot[i]);
+    }
+    if (result == FVM_OK)
+    {
+        result = events.after_projection();
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    removals.frame = frame + 1;
+    removals.count = count;
+    FVM_NativeCallGuard::RootedRegion rooted(guard);
+    return events.deliver();
+}
+
+
+/* EN/RU: See movieclip_scene.hpp. / См. movieclip_scene.hpp. */
+FVM_Result fvm_movieclip_scene_run(FVM_Context *c, FVM_Object *parent, unsigned long frame, bool loop, size_t consumed)
 {
     if (!c || !parent || parent->owner != c || frame < 1 || frame > FVM_MOVIECLIP_MAX_FRAMES)
     {
@@ -81,7 +171,11 @@ FVM_Result fvm_movieclip_scene_run(FVM_Context *c, FVM_Object *parent, unsigned 
         {
             return r;
         }
-        for (size_t i = 0; i < snapshot.size(); ++i)
+        if (consumed > snapshot.size())
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        for (size_t i = consumed; i < snapshot.size(); ++i)
         {
             r = work.step();
             if (r != FVM_OK)

@@ -1768,6 +1768,10 @@ FVM_Result seek(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Value *
     data->properties["frame"] = number(desired);
     data->properties["playing"] = number(play ? 1 : 0);
     data->properties["entered"] = number(0);
+    if (c->avm2_frame_phases && fvm_avm2_timeline_domain(data))
+    {
+        fvm_avm2::FramePhases::request_seek(*c, *o);
+    }
     fvm_value_undefined(out);
     return FVM_OK;
 }
@@ -4040,59 +4044,19 @@ FVM_Result run_initializers(FVM_Context *c, FVM_Object *data, FVM_ExecutionWorkS
 }
 
 
-/* [GC:] EN: Advance clip o at depth under work and queue its AVM2 frame script.
- * root_guard identifies the traversal barrier lifted during rooted constructors.
- * RU: Продвинуть o на глубине depth с бюджетом work и отложить кадровый скрипт AVM2.
- * root_guard указывает барьер обхода, приостанавливаемый в удерживаемых конструкторах. */
-FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_ExecutionWorkScope &work,
-                   FVM_NativeCallGuard *root_guard, fvm_avm2::FramePhases &phases)
+/* [GC:] EN: Project and enter one timeline frame. The caller retains o, data and
+ * frames. Use the shared work budget and lift root_guard for rooted constructors.
+ * Honor already applied removals and return the entered AS3 frame through
+ * avm2_frame, or zero when none ran.
+ * RU: Построить и запустить один кадр. Вызывающий удерживает o, data и frames.
+ * Использовать общий бюджет и приостановить root_guard в удерживаемых конструкторах.
+ * Учесть уже выполненные удаления и записать номер кадра AS3 в avm2_frame либо ноль. */
+FVM_Result advance_frame(FVM_Context *c, FVM_Object *o, FVM_Object *data, FVM_Object *frames,
+                         FVM_ExecutionWorkScope &work, FVM_NativeCallGuard *root_guard,
+                         const FVM_SceneRemovals &removals, unsigned long &avm2_frame)
 {
-    FVM_Result charged = work.step();
-    if (charged != FVM_OK)
-    {
-        return charged;
-    }
-    FVM_Object *checked = 0;
-    if (!o || o->owner != c || state(o, checked) != FVM_OK || checked->owner != c)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (static_art(o))
-    {
-        return fvm_textfield_pull(c, fvm_movieclip_text_field(o));
-    }
-    if (depth > FVM_MOVIECLIP_ADVANCE_MAX_DEPTH)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-
-    /* Initialization / Инициализация локального состояния. */
-    FVM_Object *data = 0, *frames = 0, *children = 0;
-    FVM_Result r = state(o, data);
-    if (r != FVM_OK)
-    {
-        return r;
-    }
-    r = private_object(data, "frames", frames);
-    if (r != FVM_OK)
-    {
-        return r;
-    }
-    r = private_object(data, "children", children);
-    if (r != FVM_OK)
-    {
-        return r;
-    }
-    if (!frames || frames->owner != c || !children || children->owner != c)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    /* [GC:] A descendant may reach an AVM2 safe point after a callback replaces this content. */
-    FVM_Context *root_context = root_guard ? c : 0;
-    FVM_ObjectRootScope clip_root(root_context, o), data_root(root_context, data);
-    FVM_ObjectRootScope frames_root(root_context, frames), children_root(root_context, children);
     unsigned long current = 0, total = 0;
-    r = integer_field(data, "frame", FVM_MOVIECLIP_MAX_FRAMES, current);
+    FVM_Result r = integer_field(data, "frame", FVM_MOVIECLIP_MAX_FRAMES, current);
     if (r != FVM_OK)
     {
         return r;
@@ -4119,7 +4083,8 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
     /* Computation / Вычисление и обновление состояния. */
     field(data, "entered", entered);
     field(data, "playing", playing);
-    const bool entered_this_tick = !entered.number || (playing.number && total > 1);
+    const bool continuing = removals.count && current < total && removals.frame == current + 1;
+    const bool entered_this_tick = !entered.number || (playing.number && total > 1) || continuing;
     if (entered_this_tick)
     {
         fvm_avm2::TimelineEvents events(movie ? o : 0, work);
@@ -4136,7 +4101,8 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
         bool loop = entered.number && current == 1;
         if (entered.number || !movie || !fvm_avm2_scene_prepared(data, current))
         {
-            r = fvm_movieclip_scene_run(c, o, current, loop);
+            const size_t consumed = removals.frame == current ? removals.count : 0;
+            r = fvm_movieclip_scene_run(c, o, current, loop, consumed);
         }
         if (r == FVM_OK)
         {
@@ -4206,7 +4172,73 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
             }
         }
     }
-    if (movie && entered_this_tick)
+    avm2_frame = movie && entered_this_tick ? current : 0;
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Advance clip o at depth under work and queue its AVM2 frame script.
+ * root_guard identifies the traversal barrier lifted during rooted constructors.
+ * RU: Продвинуть o на глубине depth с бюджетом work и отложить кадровый скрипт AVM2.
+ * root_guard указывает барьер обхода, приостанавливаемый в удерживаемых конструкторах. */
+FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_ExecutionWorkScope &work,
+                   FVM_NativeCallGuard *root_guard, fvm_avm2::FramePhases &phases)
+{
+    FVM_Result charged = work.step();
+    if (charged != FVM_OK)
+    {
+        return charged;
+    }
+    FVM_Object *checked = 0;
+    if (!o || o->owner != c || state(o, checked) != FVM_OK || checked->owner != c)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (static_art(o))
+    {
+        return fvm_textfield_pull(c, fvm_movieclip_text_field(o));
+    }
+    if (depth > FVM_MOVIECLIP_ADVANCE_MAX_DEPTH)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+
+    /* Initialization / Инициализация локального состояния. */
+    FVM_Object *data = 0, *frames = 0, *children = 0;
+    FVM_Result r = state(o, data);
+    if (r != FVM_OK)
+    {
+        return r;
+    }
+    r = private_object(data, "frames", frames);
+    if (r != FVM_OK)
+    {
+        return r;
+    }
+    r = private_object(data, "children", children);
+    if (r != FVM_OK)
+    {
+        return r;
+    }
+    if (!frames || frames->owner != c || !children || children->owner != c)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    /* [GC:] A descendant may reach an AVM2 safe point after a callback replaces this content. */
+    FVM_Context *root_context = root_guard ? c : 0;
+    FVM_ObjectRootScope clip_root(root_context, o), data_root(root_context, data);
+    FVM_ObjectRootScope frames_root(root_context, frames), children_root(root_context, children);
+    unsigned long current = phases.early_frame(*o, *data);
+    if (!current)
+    {
+        const FVM_SceneRemovals removals = phases.early_removals(*o, *data);
+        r = advance_frame(c, o, data, frames, work, root_guard, removals, current);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
+    }
+    if (current)
     {
         phases.schedule(*o, *data, current);
     }
@@ -4486,6 +4518,35 @@ const Method methods[] = {{"toString", clip_string},
                           {"cubicCurveTo", cubic_curve_to},
                           {"setMask", fvm_movieclip_set_mask}};
 } // namespace
+
+
+/* [GC:] EN/RU: See movieclip_scene.hpp. / См. movieclip_scene.hpp. */
+FVM_Result fvm_movieclip_scene_apply_seek(FVM_Object &clip, FVM_ExecutionWorkScope &work,
+                                         FVM_NativeCallGuard &guard, const FVM_SceneRemovals &removals,
+                                         unsigned long &frame)
+{
+    using namespace fvm_movieclip_storage;
+    frame = 0;
+    FVM_Object *data = 0, *frames = 0;
+    FVM_Result status = state(&clip, data);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    FVM_Value entered;
+    status = field(data, "entered", entered);
+    if (status != FVM_OK || entered.type != FVM_VALUE_NUMBER || entered.number || !fvm_avm2_timeline_domain(data))
+    {
+        return status;
+    }
+    status = private_object(data, "frames", frames);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    FVM_ObjectRootScope clip_root(clip.owner, &clip), data_root(clip.owner, data), frames_root(clip.owner, frames);
+    return advance_frame(clip.owner, &clip, data, frames, work, &guard, removals, frame);
+}
 
 
 /* [GC:] EN/RU: See movieclip_scene.hpp. / См. movieclip_scene.hpp. */
@@ -6116,7 +6177,7 @@ extern "C" FVM_Result fvm_movieclip_advance(FVM_Context *c, FVM_Object *o, unsig
             FVM_ValueVectorRootScope level_roots(root_guard ? c : 0, levels);
             FVM_ObjectRootScope tick_root(root_guard ? c : 0, o);
             fvm_avm2::FramePhases phases(root_guard ? c : 0, work, guard);
-            r = phases.event(*o, roots, fvm_avm2::EnterFrame);
+            r = phases.begin(*o, roots);
             if (r == FVM_OK)
             {
                 r = advance(c, o, 0, work, root_guard, phases);

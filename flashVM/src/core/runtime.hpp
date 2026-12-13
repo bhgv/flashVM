@@ -45,6 +45,7 @@ struct FVM_Channel;
 struct FVM_ResourceBroker;
 struct FVM_LocalSharedObject;
 namespace fvm_net { struct Connection; } /* Forward declaration of weak transport entries. */
+namespace fvm_avm2 { class FramePhases; } /* Owner-side frame phase coordination. */
 
 
 /* [GC:] EN: Keep the external container binding and its pinned callback table.
@@ -460,6 +461,7 @@ struct FVM_Context
     fvm_detail::vector<unsigned char> swf_bytes; /* [GC:] Stored bytes of the loaded SWF. */
     FVM_Object *avm2_pending;                    /* [GC:] Canonical AVM2 domain until the root is imported. */
     size_t avm2_domains;                         /* Live native domains in this heap. */
+    fvm_avm2::FramePhases *avm2_frame_phases;      /* Borrowed owner-thread tick coordinator, or null. */
     bool avm2_running;                           /* One of this context's AVM2 movies is executing. */
     bool avm2_loading;                           /* Owner is applying a deferred Loader batch. */
     fvm_detail::vector<FVM_Object *> avm2_loads;    /* [GC:] Pending managed Loader operations in call order. */

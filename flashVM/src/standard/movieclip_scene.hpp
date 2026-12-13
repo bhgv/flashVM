@@ -4,6 +4,16 @@
 #include "../core/runtime.hpp"
 
 class FVM_ExecutionWorkScope; /* Shared budget of a media tick. */
+class FVM_NativeCallGuard;    /* Native barrier that may be suspended during AS3 calls. */
+
+
+/* EN: Describe controls already applied before ENTER_FRAME in one forward frame.
+ * RU: Описать команды очередного кадра, применённые до ENTER_FRAME. */
+struct FVM_SceneRemovals
+{
+    unsigned long frame; /* Upcoming frame, or zero when no prefix was applied. */
+    size_t count;         /* Leading removal controls already consumed. */
+};
 
 
 /* [GC:] Return validated private clip state owned by its managed resource edge. */
@@ -40,6 +50,26 @@ FVM_Result fvm_movieclip_scene_remove(FVM_Context *, FVM_Object *);
 FVM_Result fvm_movieclip_scene_enter_loaded(FVM_Context *, FVM_Object *, FVM_ExecutionWorkScope &);
 
 
-/* Apply this frame's controls, reconstructing the display state on jumps and loop boundaries. */
-FVM_Result fvm_movieclip_scene_run(FVM_Context *, FVM_Object *, unsigned long frame, bool loop);
+/* [GC:] EN: Construct clip's selected, unentered AS3 frame under the shared work
+ * budget and barrier. Return the constructed frame in frame, or zero when idle.
+ * RU: Построить выбранный, ещё не исполненный кадр AS3 с общим бюджетом и барьером.
+ * Записать номер построенного кадра в frame или ноль, если перехода нет. */
+FVM_Result fvm_movieclip_scene_apply_seek(FVM_Object &clip, FVM_ExecutionWorkScope &work,
+                                         FVM_NativeCallGuard &guard, const FVM_SceneRemovals &removals,
+                                         unsigned long &frame);
+
+
+/* [GC:] EN: Unlink the leading explicit removals of clip's next incremental frame and
+ * send lifecycle events. Return the consumed prefix using the shared work and barrier.
+ * RU: Выполнить начальные явные удаления очередного кадра clip и разослать события.
+ * Вернуть число выполненных команд с общим бюджетом и барьером. */
+FVM_Result fvm_movieclip_scene_prepare_removals(FVM_Object &clip, FVM_ExecutionWorkScope &work,
+                                               FVM_NativeCallGuard &guard, FVM_SceneRemovals &removals);
+
+
+/* EN: Apply frame to the retained clip in its owning context. A forward step
+ * skips consumed control records. Jumps and loops reconstruct authored state.
+ * RU: Применить frame к удерживаемому клипу его контекста. При шаге вперёд
+ * пропустить consumed обработанных команд. Переходы и циклы восстанавливают состояние. */
+FVM_Result fvm_movieclip_scene_run(FVM_Context *, FVM_Object *, unsigned long frame, bool loop, size_t consumed = 0);
 #endif

@@ -5,10 +5,10 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2151 |
+| Stage | Work | Completion check | v0.2152 |
 | --- | --- | --- | --- |
 | 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | Tested lookup of all 263 catalogue definitions. 87 resolve through `getDefinitionByName`. [Definition lookup](#player-9-definition-lookup) · [Tag matrix](AVM2_SWF9_TAGS.md) |
-| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Three external SWF 9 movies match their reference traces. [Timeline and external corpus](#timeline-benchmark-and-external-corpus) |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Six external SWF 9 movies match their reference traces. [Timeline and external corpus](#timeline-benchmark-and-external-corpus) |
 | 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | Named placements populate typed public fields. Graphics, filters, BitmapData and Loader have SWF 9 checks. |
 | 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Checked scalar ABC, exceptions and E4X. Definition lookup preserves built-in class identity. |
 | 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Async.run copies the six Matrix coefficients and retains repeated references across the input and result graphs. |
@@ -42,15 +42,15 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
-## Current series · v0.2151
+## Current series · v0.2152
 
-At each advance FlashVM dispatches `enterFrame` to the active tree, builds
-the frame, dispatches `frameConstructed`, runs frame scripts and dispatches
-`exitFrame`. The stage lifecycle events `addedToStage` and
-`removedFromStage` traverse the capture path. A named authored placement
-populates a compatible writable public field on its parent after construction.
+FlashVM applies the leading explicit removals of a forward authored
+frame before `enterFrame`. Seeks from these events build their target
+frames before the ordinary tree advance. Seeks from `frameConstructed`
+build after queued frame scripts and before `exitFrame`. A separate Flex
+test checks that `enterFrame` observes the tree after an explicit removal.
 [Frame phases](../src/avm2/frame_phases.cpp) ·
-[Timeline fields](../src/avm2/timeline_fields.cpp)
+[Authored removal test](../tests/fixtures/avm2/demo/AuthoredEventsMovie.as)
 
 `getDefinitionByName` and static references share built-in class bindings.
 The tests exercise `Math`, `Endian` and gradient and filter option classes.
@@ -59,7 +59,7 @@ The tests exercise `Math`, `Endian` and gradient and filter option classes.
 On x86-64, Build and Debug passed in both DisVM engines. The paired
 cell, interface and mixed RPC suites passed over socket pairs and TCP
 in both engines. The five QEMU ports with StyxRPC disabled each passed
-14 selected tests. The three matching external frame traces were checked
+14 selected tests. The six external frame traces were checked
 on all six Linux architectures.
 [Port setup](CROSS_LINUX_ZIG.md#run-avm2-and-background-gc-under-qemu)
 
@@ -157,7 +157,7 @@ The benchmark checks the trace on every run. It measures process CPU time
 from an in-memory SWF through first-frame execution, and separately for
 one timeline advance and one explicit collection between ticks.
 
-Three x86-64 runs in the JIT-enabled, StyxRPC-enabled profile measured
+In v0.2151, three x86-64 runs in the JIT-enabled, StyxRPC-enabled profile measured
 33–49 µs CPU per timeline advance in the interpreter and 53–71 µs in JIT.
 The benchmark runs 200 opens and 1,400 advances per engine per sample.
 
@@ -173,12 +173,11 @@ build/swf9/flashvm_tests_avm2_timeline --reference /path/to/test.swf /path/to/ou
 | Navigation handler | Trace comparison |
 | --- | --- |
 | `exitFrame`, `addedToStage`, `added` | Exact match in the interpreter and JIT. |
-| `enterFrame` | The targeted child's constructor runs after its new sibling's constructor. |
-| `frameConstructed` | Navigation builds the child on the following tick. The reference builds it on the current tick. |
-| `removedFromStage` | Removal notifications follow `enterFrame`. The reference sends them earlier. |
+| `enterFrame`, `frameConstructed`, `removedFromStage` | Exact match in both engines, including constructor, event and frame-script order. |
 
-Frame event broadcasts to listeners outside the active display tree remain
-open.
+Outstanding cases include frame broadcasts to listeners outside the active
+tree, removal order during loops and reconstruction, and scripts of new
+descendants after late seeks.
 
 ## Player 9 API inventory
 

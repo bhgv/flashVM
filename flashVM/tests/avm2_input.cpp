@@ -44,8 +44,9 @@ const char *const ScriptTrace[] = {
 }; /* Expected synchronous edits, including reparenting from a listener. */
 
 const char *const AuthoredTrace[] = {
-    "added|true|3|1", "addedToStage|true|2", "removed|true|3|0", "removedFromStage|true|2"
-}; /* Expected projected tag transitions, with no event for a move. */
+    "added|true|3|1", "addedToStage|true|2", "enterFrame|1",
+    "removed|true|3|0", "removedFromStage|true|2", "enterFrame|0"
+}; /* Expected placement and removal, with the old child gone before ENTER_FRAME. */
 
 const char *const LoaderTrace[] = {
     "loader-added|true", "loader-init|1", "loader-removed|true", "loader-stage|true", "loader-unload|true"

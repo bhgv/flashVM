@@ -211,6 +211,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     std::memset(&context->swf_info, 0, sizeof(context->swf_info));
     context->avm2_pending = 0;
     context->avm2_domains = 0;
+    context->avm2_frame_phases = 0;
     context->avm2_running = false;
     context->avm2_loading = false;
     context->swf_is_avm2 = false;
