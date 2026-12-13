@@ -55,7 +55,8 @@ def main():
               "PASS SDL undo and redo revealed the restored key on its page")
     with TemporaryDirectory(prefix="paired-key-retime-") as directory:
         root = Path(directory)
-        movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,), fps=1)
+        grid = observer.with_name("paired-scene-grid-view.as")
+        movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (observer, grid), fps=1)
         saved = []
         for mode in ("--no-jit", "--jit"):
             drawing = run_grid(args, root / mode[2:], movie, mode, source, "FVM_PAIRED_TEST_SCENE_KEY_RETIME", traces)

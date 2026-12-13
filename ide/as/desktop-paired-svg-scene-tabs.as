@@ -1,38 +1,22 @@
 // Copyright (c) 2026 bhgv
-// EN: Lay out layer selection, keyframe cells and library commands.
-// RU: Размещать выбор слоёв, клетки ключевых кадров и команды библиотеки.
+// EN: Compose the timeline presentation and the movie commands.
+// RU: Собирать выбранный вид таймлайна и команды ролика.
 
 
-// EN: Draw the copied layer list and commands for its active track.
-// RU: Нарисовать скопированный список слоёв и команды выбранной дорожки.
-paintDesktopSVGLayers = function(editor, panel, width, view) {
-    var layers = view[2];
-    var size = width / layers.length;
-    var index = 0;
-    while (Math.max(0, layers.length - index)) {
-        var name = layers[index][0];
-        if (!layers[index][1]) {
-            name = "(" + name + ")";
-        }
-        if (layers[index][5]) {
-            name = name + " [L]";
-        }
-        var item = _root.paintDesktopSVGSceneButton(panel, 30 + index, name,
-            [size * index, 20, size, 19], !(index - view[1]));
-        index = index + 1;
+// EN: Compose one timeline presentation with the current worker projection.
+// RU: Собрать выбранный вид таймлайна по текущему снимку потока.
+paintDesktopSVGTimeline = function(editor, panel, width, view) {
+    if (editor.timelineGridMode) {
+        var grid = _root.paintDesktopSVGTimelineGrid(editor, panel, width, view);
+    } else {
+        var rows = _root.paintDesktopSVGFrameList(editor, panel, width, view);
     }
-    var visibility = "Show";
-    if (layers[view[1]][1]) {
-        visibility = "Hide";
-    }
-    var commands = _root.paintDesktopSVGSceneRow(panel, 40, width, [10, 11, 12, 13, 14, 15],
-        ["Add", "Rename", visibility, "Front", "Back", "Delete"]);
 };
 
 
 // EN: Lay out the common ruler and the visible slice of front-to-back tracks.
 // RU: Разместить общую шкалу и видимую часть дорожек от передней к задней.
-paintDesktopSVGTimeline = function(editor, panel, width, view) {
+paintDesktopSVGTimelineGrid = function(editor, panel, width, view) {
     var grid = editor.scenePalette.timelineGrid;
     var ruler = _root.paintDesktopSVGTimelineRuler(editor, panel, width, view, grid);
     var row = 0;
@@ -43,6 +27,13 @@ paintDesktopSVGTimeline = function(editor, panel, width, view) {
         row = row + 1;
         y = y + desktopSVGTimelineRowHeight;
     }
+    var commands = _root.paintDesktopSVGTimelineCommands(editor, panel, y, width);
+};
+
+
+// EN: Paint frame commands at y in either view of the same selected layer and playhead.
+// RU: Нарисовать команды кадра на высоте y для обоих видов выбранного слоя и кадра.
+paintDesktopSVGTimelineCommands = function(editor, panel, y, width) {
     var playback = "Play";
     if (editor.scenePlaying) {
         playback = "Stop";
@@ -52,33 +43,6 @@ paintDesktopSVGTimeline = function(editor, panel, width, view) {
         labels = [playback, "Copy", "Blank", "Del", "Tween", "Stop"];
     }
     var commands = _root.paintDesktopSVGSceneRow(panel, y, width, [22, 23, 24, 25, 26, 27], labels);
-};
-
-
-// EN: Draw one selected library entry and controls for importing and placing art.
-// RU: Нарисовать выбранную запись библиотеки и команды импорта и размещения.
-paintDesktopSVGLibrary = function(editor, panel, width, view) {
-    var list = view[3];
-    var choice = Math.max(0, Math.min(list.length - 1, editor.libraryCursor));
-    var name = "Library empty";
-    if (list.length) {
-        var entry = list[choice];
-        name = entry[1] + "  " + (choice + 1) + "/" + list.length;
-        if (entry[3]) {
-            name = name + " · " + entry[4];
-        }
-    }
-    var left = _root.paintDesktopSVGSceneButton(panel, 50, "<", [0, 20, 17, 19], false);
-    var title = _root.paintDesktopSVGSceneButton(panel, 51, name, [17, 20, width - 34, 19], true);
-    var right = _root.paintDesktopSVGSceneButton(panel, 52, ">", [width - 17, 20, 17, 19], false);
-    var commands = _root.paintDesktopSVGSceneRow(panel, 40, width, [53, 54, 58, 55, 56, 57],
-        ["Import", "Symbol", "Group", "Place", "Update", "Delete"]);
-    var edit = "Edit";
-    if (view[12] * !(list[choice][0] - view[12])) {
-        edit = "Done";
-    }
-    var clip = _root.paintDesktopSVGSceneRow(panel, 60, width, [59, 83, 84, 85],
-        [edit, "Code", "Rename", "ID"]);
 };
 
 

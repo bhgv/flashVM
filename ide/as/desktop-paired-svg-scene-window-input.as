@@ -82,10 +82,9 @@ routeDesktopScenePalettePointer = function(kind, code, phase, x, y) {
                 overPalette) {
                 if (!(held.command - _root.desktopSVGSceneHit(editor, x, y))) {
                     var closed = _root.closeDesktopSVGId(editor);
-                    if (!(held.command - 51)) {
+                    var pressed = _root.pressDesktopSVGScene(editor, held.command);
+                    if (editor.sceneTab == 3 && held.command - desktopSVGSceneLibraryID == editor.librarySlot) {
                         var tapped = _root.tapDesktopLibraryClip(editor, x, y, hostInput.get("timeMs"));
-                    } else {
-                        var pressed = _root.pressDesktopSVGScene(editor, held.command);
                     }
                 }
             }
@@ -100,11 +99,20 @@ routeDesktopScenePalettePointer = function(kind, code, phase, x, y) {
             if (primary) {
                 nativeDrag = _root.pressDesktopScenePalette(editor, kind, code, x, y);
             }
-            if (!(kind - 3) * !!editor.frame * !(editor.sceneTab - 2) * !editor.frameDraft *
+            if (kind == 3 && editor.frame && editor.sceneTab <= 3 && !editor.frameDraft &&
                 !hostInput.get("control")) {
                 var wheel = hostInput.get("wheel");
                 if (wheel) {
-                    var scrolled = _root.scrollDesktopSVGTimelineLayers(editor, 1 - 2 * !!Math.max(0, wheel));
+                    var delta = 1;
+                    if (wheel > 0) {
+                        delta = 0 - 1;
+                    }
+                    var scrolled = false;
+                    if (editor.sceneTab == 2 && editor.timelineGridMode) {
+                        scrolled = _root.scrollDesktopSVGTimelineLayers(editor, delta);
+                    } else {
+                        scrolled = _root.scrollDesktopSVGSceneList(editor, delta);
+                    }
                     if (scrolled) {
                         var painted = _root.paintDesktopSVGScenePanel(editor);
                         var shown = _root.presentDesktopEditor();

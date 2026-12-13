@@ -7,6 +7,10 @@ the timeline, the library and movie controls. Drag its title bar to make
 room for drawing. The palette stays above its SVG window and closes with it.
 The drawing tools edit the selected layer at the current exposure.
 
+**Library** shows each definition on its own row, with its name and type.
+Scroll with the wheel or the header arrows. Select a row to use **Place**,
+**Edit** or the other controls for that definition.
+
 ## Import a picture and name it
 
 1. Put a PNG, JPEG or single-frame GIF89a in the workspace.
@@ -50,18 +54,24 @@ Committed edits update the linked instances and can be undone.
 
 ## Animate with layers and keys
 
-**Layers** selects, adds, names, shows and hides tracks. **Front** and **Back**
-move the selected layer one position in paint order. Hidden layers retain their
-artwork.
+**Layers** lists the scene's tracks vertically, with the frontmost on top.
+Click a name to select that layer. The **Visible** and **Lock** columns act
+on their own row. **Front** and **Back** move the selected layer one position
+in paint order. Hidden layers retain their artwork.
 
-In **Timeline**, the frontmost layers appear at the top. Click an exposure
-cell to select its layer and frame together. Click or drag along the frame
-ruler to move the playhead with the current layer selected. The ruler
-arrows page through the frames. Use the wheel or the footer arrows to
-reach the other layers when the window shows only part of the list.
+A layer controls which artwork appears and in what stacking order. The
+**Timeline** controls when that artwork appears. Its vertical list shows the
+selected layer's frames with keys, held exposures, labels and AS2 markers.
+Click a row to move the playhead. The wheel and header arrows scroll the list.
 
-A filled square marks a populated key and a hollow square marks a blank
-key. Each layer holds the last key until its next one. **Copy key** makes
+Choose **Grid** to see all layers against the horizontal frame ruler.
+Click a cell to select its layer and frame together. Drag along the ruler to
+scrub the active layer and drag a key to retime it. The ruler arrows page
+through frames. The wheel and footer arrows scroll the layer rows. Choose
+**List** to return to the same layer and playhead in the vertical view.
+
+In the grid, a filled square marks a populated key and a hollow square marks
+a blank key. Each layer holds the last key until its next one. **Copy key** makes
 the current contents independently editable at another frame. **Blank key**
 starts an empty exposure. **Remove** restores the preceding hold.
 Frame 1 always has a key.
@@ -250,6 +260,7 @@ A scene supports up to 8 layers, 16 definitions, 64 keys and frame numbers
 1–120. Expanded artwork follows the existing per-page geometry and one MiB
 SVG budgets. [Scene validation](dis/bridge/idevectorscene.b) ·
 [Scene planner](as/desktop-paired-swf-movie.as) · [Movie check](tests/check_scene_movie.py) ·
+[Scene lists check](tests/check_scene_lists.py) ·
 [Test playback](../flashVM/src/core/movie_debug/player_preview_worker.cpp) ·
 [Maximized SVG shelf Test](tests/check_movie_test_maximize.py) ·
 [Frame editor](as/desktop-paired-svg-frame-editor.as) ·

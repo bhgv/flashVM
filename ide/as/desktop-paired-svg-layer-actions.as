@@ -116,13 +116,26 @@ desktopSVGLayerActions = function(model, makeRetime) {
                 model.sceneError = "Use an unused layer name.";
             }
         }
-        if (!mode.indexOf("layerVisible")) {
-            var next = model.replaceLayer(scene, model.layer, [track[0], !track[1], track[2], track[3]]);
-            var applied = model.adoptScene(next, model.layer, model.frame);
-        }
-        if (!mode.indexOf("layerLock")) {
-            var next = model.replaceLayer(scene, model.layer, [track[0], track[1], track[2], !track[3]]);
-            var applied = model.adoptScene(next, model.layer, model.frame);
+        if (mode == "layerVisible" || mode == "layerLock") {
+            // EN: A row sends its name, while toolbar and key commands send zero for the active layer.
+            // RU: Строка передаёт имя слоя, а панель и клавиши передают ноль для активного слоя.
+            var target = model.layer;
+            if (argument) {
+                target = 0;
+                while (target < layers.length && layers[target][0] != argument) {
+                    target = target + 1;
+                }
+            }
+            if (layers[target]) {
+                var layer = layers[target].slice();
+                if (mode == "layerVisible") {
+                    layer[1] = !layer[1];
+                } else {
+                    layer[3] = !layer[3];
+                }
+                var next = model.replaceLayer(scene, target, layer);
+                var applied = model.adoptScene(next, model.layer, model.frame);
+            }
         }
         if (!mode.indexOf("layerOrder")) {
             var target = Math.min(layers.length - 1, Math.max(0, model.layer + argument));

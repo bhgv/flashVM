@@ -42,8 +42,9 @@ paintDesktopSVGScenePanel = function(editor) {
         var fitted = _root.fitDesktopScenePalette(editor);
         var view = editor.frame[9];
         var width = palette._hitWidth - 14;
-        var signature = editor.sceneTab + "|" + editor.timelineOrigin + "|" + editor.timelineLayerTop +
-            "|" + editor.libraryCursor + "|" +
+        var signature = editor.sceneTab + "|" + editor.timelineGridMode + "|" +
+            editor.sceneListTop[editor.sceneTab] + "|" + editor.timelineOrigin + "|" + editor.timelineLayerTop +
+            "|" + editor.libraryCursor + "|" + editor.librarySlot + "|" +
             !!editor.scenePlaying + "|" + !!editor.sceneTesting + "|" + editor.movieFrame + "|" +
             !!editor.frameDraft + "|" + !!editor.onionEnabled + "|" + view.join("|") + "|" + editor.sceneNotice;
         if (!(editor.sceneTab - 5)) {
@@ -87,12 +88,11 @@ paintDesktopSVGSceneControls = function(editor, panel, width, view) {
         _root.paintDesktopSVGLibrary, _root.paintDesktopSVGMovie, _root.paintDesktopSVGObjects];
     var paint = painters[editor.sceneTab - 1];
     var drawn = paint(editor, panel, width, view);
-    var timeline = !(editor.sceneTab - 2);
+    var timeline = editor.sceneTab == 2;
     var label = view[10][view[0]];
-    var buttonWidth = Math.min(60, width / 4);
+    var buttonWidth = Math.min(60, width / 6);
     var grid = editor.scenePalette.timelineGrid;
-    var y = 60 + timeline * grid[3] * desktopSVGTimelineRowHeight +
-        20 * (!(editor.sceneTab - 4) + !(editor.sceneTab - 3)) + 40 * !(editor.sceneTab - 5);
+    var y = editor.scenePalette.sceneFooter;
     var statusX = 2;
     var statusRight = timeline * 2 * buttonWidth;
     if (timeline) {
@@ -100,7 +100,11 @@ paintDesktopSVGSceneControls = function(editor, panel, width, view) {
             [width - buttonWidth, y, buttonWidth, 19], !!label);
         var onion = _root.paintDesktopSVGSceneButton(panel, 29, "Onion",
             [width - 2 * buttonWidth, y, buttonWidth, 19], editor.onionEnabled);
-        if (Math.max(0, view[2].length - grid[3])) {
+        var alternate = "Grid";
+        if (editor.timelineGridMode) {
+            alternate = "List";
+        }
+        if (editor.timelineGridMode && view[2].length > grid[3]) {
             var up = _root.paintDesktopSVGSceneButton(panel, 38, "↑", [0, y, 18, 19], false);
             var down = _root.paintDesktopSVGSceneButton(panel, 39, "↓", [18, y, 18, 19], false);
             statusX = 38;
@@ -108,17 +112,9 @@ paintDesktopSVGSceneControls = function(editor, panel, width, view) {
         var shapeToggle = _root.paintDesktopSVGSceneButton(panel, 70, "Shape",
             [statusX, y, buttonWidth, 19], false);
         statusX = statusX + buttonWidth;
-    }
-    if (!(editor.sceneTab - 1)) {
-        var lock = "Lock";
-        if (view[2][view[1]][5]) {
-            lock = "Unlock";
-        }
-        var control = _root.paintDesktopSVGSceneButton(panel, 71, lock,
-            [width - 2 * buttonWidth, y, buttonWidth, 19], view[2][view[1]][5]);
-        var control = _root.paintDesktopSVGSceneButton(panel, 72, "Objects",
-            [width - buttonWidth, y, buttonWidth, 19], false);
-        statusRight = 2 * buttonWidth;
+        var layout = _root.paintDesktopSVGSceneButton(panel, desktopSVGSceneLayoutID, alternate,
+            [statusX, y, buttonWidth, 19], false);
+        statusX = statusX + buttonWidth;
     }
     var notice = panel.createTextField("status", 5, statusX, y,
         Math.max(1, width - statusX - 2 - statusRight), 18);

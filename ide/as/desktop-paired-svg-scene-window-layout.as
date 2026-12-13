@@ -55,8 +55,8 @@ layoutDesktopScenePalette = function(editor, width, height) {
 };
 
 
-// EN: Fit the palette chrome and the visible timeline rows to the viewport.
-// RU: Вписать оформление палитры и видимые строки таймлайна в окно.
+// EN: Fit the editor's current palette tab and its visible rows to the viewport.
+// RU: Вписать текущую вкладку палитры редактора и её видимые строки в окно.
 fitDesktopScenePalette = function(editor) {
     var palette = editor.scenePalette;
     var width = palette.viewportWidth;
@@ -65,19 +65,39 @@ fitDesktopScenePalette = function(editor) {
         palette.normalWidth = Math.min(408, width - 8);
         palette.layoutHeight = height;
     }
-    var wide = palette.normalWidth;
-    var tall = 110 + 20 * (!(editor.sceneTab - 4) + !(editor.sceneTab - 3)) + 40 * !(editor.sceneTab - 5);
+    var wide = Math.min(palette.normalWidth, width - 8);
+    var footer = 60;
     var layers = 1;
-    if (editor.frame) {
-        layers = editor.frame[9][2].length;
+    var view = editor.frame[9];
+    if (view) {
+        layers = view[2].length;
     }
     var grid = _root.desktopSVGTimelineGrid(wide - 14, palette.layoutHeight, layers);
     palette.timelineGrid = grid;
     editor.timelineOrigin = Math.min(121 - grid[1], editor.timelineOrigin);
     editor.timelineLayerTop = Math.min(layers - grid[3], editor.timelineLayerTop);
-    if (!(editor.sceneTab - 2)) {
-        tall = tall + desktopSVGTimelineRowHeight * grid[3];
+    if (editor.sceneTab == 4) {
+        footer = 80;
     }
+    if (editor.sceneTab == 5) {
+        footer = 100;
+    }
+    if (editor.sceneTab == 2 && editor.timelineGridMode) {
+        footer = footer + desktopSVGTimelineRowHeight * grid[3];
+    }
+    var list = false;
+    if (view) {
+        list = _root.desktopSVGSceneList(editor, view);
+    }
+    if (list) {
+        var end = _root.fitDesktopSVGSceneList(editor, view, list, height);
+        footer = end + 20;
+        if (editor.sceneTab == 3) {
+            footer = end + 40;
+        }
+    }
+    palette.sceneFooter = footer;
+    var tall = footer + 50;
     if (!!(palette._hitWidth - wide) + !!(palette._hitHeight - tall) + !palette.skin) {
         palette._hitWidth = wide;
         palette._hitHeight = tall;
@@ -98,7 +118,6 @@ fitDesktopScenePalette = function(editor) {
     if (detail + 1) {
         caption = caption.substr(0, detail);
     }
-    var view = editor.frame[9];
     var title = "Scene";
     if (caption) {
         title = "Scene · " + caption;

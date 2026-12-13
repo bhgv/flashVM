@@ -84,9 +84,40 @@ submitDesktopSceneEntry = function(editor, action, value, identity, uncompressed
 };
 
 
-// EN: Apply one displayed scene control ID to the focused pane.
-// RU: Выполнить команду по ID показанного элемента активной панели.
-pressDesktopSVGScene = function(editor, code) {
+// EN: Change the editor's local layout or scroll position and report whether it owns code.
+// RU: Изменить локальный вид или прокрутку редактора и сообщить, относится ли к ним code.
+pressDesktopSVGSceneView = function(editor, code) {
+    var view = editor.frame[9];
+    var handled = false;
+    var changed = false;
+    if (code == desktopSVGSceneLayoutID && editor.sceneTab == 2) {
+        editor.timelineGridMode = !editor.timelineGridMode;
+        editor.scenePalette.listSelection = "";
+        var revealed = _root.revealDesktopSVGTimelineFrame(editor, view[0]);
+        var frontRow = view[2].length - 1 - view[1];
+        editor.timelineLayerTop = Math.max(0, frontRow - editor.scenePalette.timelineGrid[3] + 1);
+        handled = true;
+        changed = true;
+    }
+    if (code == desktopSVGSceneUpID || code == desktopSVGSceneDownID) {
+        var delta = 1;
+        if (code == desktopSVGSceneUpID) {
+            delta = 0 - 1;
+        }
+        handled = true;
+        changed = _root.scrollDesktopSVGSceneList(editor, delta);
+    }
+    if (changed) {
+        var painted = _root.paintDesktopSVGScenePanel(editor);
+        var shown = _root.presentDesktopEditor();
+    }
+    return handled;
+};
+
+
+// EN: Apply a displayed document control to the focused pane.
+// RU: Выполнить команду документа по ID показанного элемента активной панели.
+pressDesktopSVGSceneDocument = function(editor, code) {
     var view = editor.frame[9];
     if (code - 22) {
         var stopped = _root.stopDesktopSVGPlayback(editor);
@@ -104,6 +135,9 @@ pressDesktopSVGScene = function(editor, code) {
     }
     if (Math.max(0, code - 29) * !Math.max(0, code - 37)) {
         var queued = _root.queueDesktopScene(editor, "layerSelect", code - 30);
+    }
+    if (editor.sceneTab == 1) {
+        var acted = _root.pressDesktopSVGLayerRow(editor, view[2], code);
     }
     if (!(code - 10)) {
         var field = _root.openDesktopSVGField(editor, 0, "New layer name", "", "layerAdd", 65);
@@ -158,4 +192,13 @@ pressDesktopSVGScene = function(editor, code) {
     var library = _root.pressDesktopLibraryControls(editor, code);
     var movie = _root.pressDesktopSVGMovieControl(editor, view, code);
     var shown = _root.paintDesktopSVGPane(editor);
+};
+
+
+// EN: Route a displayed palette control to the view or its document worker.
+// RU: Направить команду показанного элемента виду или потоку документа.
+pressDesktopSVGScene = function(editor, code) {
+    if (!_root.pressDesktopSVGSceneView(editor, code)) {
+        var pressed = _root.pressDesktopSVGSceneDocument(editor, code);
+    }
 };

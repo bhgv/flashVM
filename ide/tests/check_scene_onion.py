@@ -83,7 +83,8 @@ def main():
     with TemporaryDirectory(prefix="paired-scene-onion-") as directory:
         root = Path(directory)
         observer = Path(__file__).with_name("paired-scene-onion.as").resolve()
-        movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,), fps=1)
+        grid = observer.with_name("paired-scene-grid-view.as")
+        movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (observer, grid), fps=1)
         source = stage()
         outputs = []
         for mode in ("--no-jit", "--jit"):

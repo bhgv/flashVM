@@ -120,7 +120,8 @@ def main():
     with TemporaryDirectory(prefix="paired-scene-timeline-") as directory:
         root = Path(directory)
         observer = Path(__file__).with_name("paired-scene-timeline.as").resolve()
-        movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,), fps=1)
+        grid = observer.with_name("paired-scene-grid-view.as")
+        movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (observer, grid), fps=1)
         interpreted = check(args, root / "interpreter", movie, "--no-jit")
         compiled = check(args, root / "jit", movie, "--jit")
         if interpreted != compiled:

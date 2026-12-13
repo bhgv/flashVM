@@ -8,10 +8,18 @@
 pressDesktopLibraryControls = function(editor, code) {
     var view = editor.frame[9];
     var library = view[3];
-    var selected = Math.max(0, Math.min(library.length - 1, editor.libraryCursor));
-    if (!(code - 50) + !(code - 52)) {
+    var selected = _root.desktopSVGLibraryIndex(editor, library);
+    if (code > desktopSVGSceneLibraryID && code <= desktopSVGSceneLibraryID + 16) {
+        var chosen = _root.selectDesktopLibraryClip(editor, code - desktopSVGSceneLibraryID);
+    }
+    if (library.length && (code == 50 || code == 52)) {
+        var delta = 0 - 1;
+        if (code == 52) {
+            delta = 1;
+        }
+        var index = Math.max(0, Math.min(library.length - 1, selected + delta));
         editor.libraryTap = false;
-        editor.libraryCursor = Math.max(0, Math.min(library.length - 1, selected + 2 * !(code - 52) - 1));
+        var moved = _root.selectDesktopLibraryClip(editor, library[index][0]);
     }
     if (!(code - 53) * !editor.sceneImport) {
         var field = _root.openDesktopSVGFile(editor, "Import image", "import", 0, "", false);

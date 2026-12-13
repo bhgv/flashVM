@@ -83,7 +83,7 @@ queueDesktopSVGTimelineScrub = function(editor, contact, frame) {
 // щелчок по ключу от его перетаскивания.
 beginDesktopSVGTimelineScrub = function(editor, contact, x) {
     var target = _root.desktopSVGTimelineTarget(editor, contact.command);
-    if (target.length * !(editor.sceneTab - 2) * !editor.objectIdEdit.pending) {
+    if (target.length && editor.sceneTab == 2 && editor.timelineGridMode && !editor.objectIdEdit.pending) {
         var closed = _root.closeDesktopSVGId(editor);
         var stopped = _root.stopDesktopSVGPlayback(editor);
         var ended = _root.stopDesktopSVGTest(editor);

@@ -2,7 +2,8 @@
 
 [Русский](play-timeline.ru.md) · [All lessons](README.md)
 
-Create a scene with two distinct keyframes.
+Create a scene with two distinct keyframes. Choose **Grid** in **Scene → Timeline**
+to see the horizontal ruler shown below.
 
 ![Preview and stop the timeline](images/play-timeline.svg)
 

@@ -55,11 +55,16 @@ onTerminalEvent = function() {
         clipInputNativeDrag = true;
     }
     if (!!entry[3] * !clipInputCode * !clipInputTargetPosted * !(editor.sceneTab - 3)) {
-        var palette = editor.scenePalette;
-        var rowX = Math.round(palette._x + palette.controls._x + 45);
-        var rowY = Math.round(palette._y + palette.controls._y + 28);
-        var shared = _root.writeMovieClipInputResult("library-tap.txt", rowX + " " + rowY + "\n");
-        clipInputTargetPosted = true;
+        var row = editor.scenePalette.controls.getInstanceAtDepth(desktopSVGSceneLibraryID + entry[0]);
+        if (row) {
+            var point = [];
+            point.x = 45;
+            point.y = 10;
+            var mapped = row.localToGlobal(point);
+            var shared = _root.writeMovieClipInputResult("library-tap.txt",
+                Math.round(point.x) + " " + Math.round(point.y) + "\n");
+            clipInputTargetPosted = true;
+        }
     }
     var placed = !clipInputCode * !(editor.frame[2].length - 4);
     var moved = clipInputNativeDrag * !(draft.pane._x - clipInputOrigin[0] - 80) *

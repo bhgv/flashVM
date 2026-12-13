@@ -3,11 +3,25 @@
 // RU: Направлять команды ID, кода и размещения выбранной записи библиотеки.
 
 
-// EN: Find the library entry currently displayed by the companion.
-// RU: Найти запись, которую сейчас показывает палитра библиотеки.
+// EN: Find the editor's selected asset in list, falling back to the old row after removal.
+// RU: Найти выбранный ресурс редактора в list, при удалении вернуться к прежней строке.
+desktopSVGLibraryIndex = function(editor, list) {
+    var index = 0;
+    while (index < list.length && list[index][0] != editor.librarySlot) {
+        index = index + 1;
+    }
+    if (index >= list.length) {
+        index = Math.max(0, Math.min(list.length - 1, editor.libraryCursor));
+    }
+    return index;
+};
+
+
+// EN: Return the current library selection from the editor's displayed projection.
+// RU: Вернуть выбранную запись библиотеки из показанного снимка редактора.
 selectedDesktopLibraryEntry = function(editor) {
     var list = editor.frame[9][3];
-    return list[Math.max(0, Math.min(list.length - 1, editor.libraryCursor))];
+    return list[_root.desktopSVGLibraryIndex(editor, list)];
 };
 
 
@@ -16,12 +30,15 @@ selectedDesktopLibraryEntry = function(editor) {
 selectDesktopLibraryClip = function(editor, slot) {
     var list = editor.frame[9][3];
     var at = 0;
-    while (Math.max(0, list.length - at) * !!(list[at][0] - slot)) {
+    while (at < list.length && list[at][0] != slot) {
         at = at + 1;
     }
-    if (Math.max(0, list.length - at)) {
+    if (at < list.length) {
+        if (editor.librarySlot != slot) {
+            editor.libraryTap = false;
+        }
         editor.libraryCursor = at;
-        editor.libraryTap = false;
+        editor.librarySlot = slot;
         editor.sceneTab = 3;
     }
 };
