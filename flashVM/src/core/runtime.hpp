@@ -44,8 +44,13 @@ struct FVM_Worker;
 struct FVM_Channel;
 struct FVM_ResourceBroker;
 struct FVM_LocalSharedObject;
+class FVM_WeakObjectRef; /* Owner-thread weak edge in a native resource. */
 namespace fvm_net { struct Connection; } /* Forward declaration of weak transport entries. */
-namespace fvm_avm2 { class FramePhases; } /* Owner-side frame phase coordination. */
+namespace fvm_avm2
+{
+class FramePhases;        /* Owner-side frame phase coordination. */
+class FrameSubscription;  /* Non-owning broadcast receiver registration. */
+}
 
 
 /* [GC:] EN: Keep the external container binding and its pinned callback table.
@@ -462,6 +467,7 @@ struct FVM_Context
     FVM_Object *avm2_pending;                    /* [GC:] Canonical AVM2 domain until the root is imported. */
     size_t avm2_domains;                         /* Live native domains in this heap. */
     fvm_avm2::FramePhases *avm2_frame_phases;      /* Borrowed owner-thread tick coordinator, or null. */
+    fvm_avm2::FrameSubscription *avm2_frame_subscriptions; /* Owner-thread list of frame subscriptions. */
     bool avm2_running;                           /* One of this context's AVM2 movies is executing. */
     bool avm2_loading;                           /* Owner is applying a deferred Loader batch. */
     fvm_detail::vector<FVM_Object *> avm2_loads;    /* [GC:] Pending managed Loader operations in call order. */
@@ -571,7 +577,8 @@ struct FVM_Context
     /* [GC:] Учитываем фазу освобождения ресурсов сборщиком. */
     bool gc_releasing; /* Whether collector resource release is in progress. */
     /* [GC:] Описываем или используем состояние сборщика и его активные корни. */
-    FVM_GCRootFrame *gc_frames; /* [GC:] Linked active collector root frames. */
+    FVM_GCRootFrame *gc_frames;        /* [GC:] Linked active collector root frames. */
+    FVM_WeakObjectRef *gc_weak_objects; /* [GC:] Native weak edges cleared during the owner sweep. */
     /* [GC:] Описываем или используем состояние сборщика и его активные корни. */
     unsigned int gc_native_depth;   /* Current native-call collector barrier depth. */
     FVM_ThisCell *script_this_cell; /* [GC:] Active and suspended typed this cells. */

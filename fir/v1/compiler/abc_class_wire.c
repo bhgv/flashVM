@@ -110,7 +110,7 @@ static void method_signatures(FirAbcBuffer *file, const FirAbcProgram *program)
             fir_abc_uint(file, member->type == T_F64 ? program->number : program->void_type);
             for (unsigned param = 0; param < member->parameters; ++param)
             {
-                fir_abc_uint(file, program->number);
+                fir_abc_uint(file, member->wildcard_parameters & (1U << param) ? 0 : program->number);
             }
             fir_abc_uint(file, program->members[i].label);
             fir_abc_method_options(file, &program->members[i].defaults);

@@ -42,12 +42,12 @@ content uses the Loader's own load and unload operations.
 | `Event.UNLOAD` | The previous content was removed by `unload` or before a replacement starts. At this point `content` is null. |
 
 `addEventListener(type, listener, useCapture = false, priority = 0, useWeakReference = false)`
-accepts a bound AS3 method. It retains the listener, orders calls by signed
-priority and registration order, and ignores duplicate registrations.
+accepts an AS3 function. A strong subscription retains the listener.
+`useWeakReference` leaves the function collectible. Calls follow signed
+priority and registration order, and a duplicate keeps its existing settings.
 `removeEventListener(type, listener, useCapture = false)` uses the method's
 domain, receiver and method identity. `hasEventListener(type)` reports a
-matching registration. The profile uses target dispatch with strong
-listeners and a snapshot of the current event's registrations.
+matching live registration. Target dispatch takes a snapshot of live listeners.
 [Listener registration and delivery](../src/avm2/loader_events.cpp)
 
 Read `type`, `target` and `currentTarget` on an event. Both targets are its
@@ -56,7 +56,10 @@ its byte counts and an I/O error retains its text. A request made by a
 listener runs on a subsequent tick. Cancelling during an event suppresses
 later events for that request. A loaded movie and the movies it loaded lose
 pending work when their loader lifetime ends. Detached content remains
-reachable while code explicitly references it. [Lifetime tokens](../src/avm2/loader_scope.cpp)
+reachable while code explicitly references it. A host listener on that
+child can still receive frame broadcasts.
+[Lifetime tokens](../src/avm2/loader_scope.cpp) ·
+[Loader events regression](../tests/fixtures/avm2/demo/LoaderEventsMovie.as)
 
 ## VFS and execution
 
@@ -67,8 +70,9 @@ relative or absolute VFS path, and returns a canonical location and complete
 bytes. The core invokes the reader synchronously on the context owner at
 the end of a timeline tick. The optional release hook retires that lease
 on the same thread. Requesting, cancelling, dispatching and replacing content
-take place on that owner. Pending requests, callbacks and fields are strong
-edges for the existing background collector.
+take place on that owner. Pending requests, ordinary callbacks and fields are strong edges for the
+background collector. A listener registered with `useWeakReference` leaves
+its callback collectible.
 [SWF reader contract](../include/flashvm/swf.h) · [Styx adapter](../src/styxrpc/movie_load.c)
 
 The source is a complete buffer. The image decoder uses the shared

@@ -76,7 +76,8 @@ static inline int fir_abc_accessor_signature(const FirAbcClassMember *member)
     case FIR_ABC_ACCESSOR_GET:
         return member->type == T_F64 && !member->parameters;
     case FIR_ABC_ACCESSOR_SET:
-        return member->type == T_VOID && member->parameters == 1 && !member->defaults.count;
+        return member->type == T_VOID && member->parameters == 1 && !member->wildcard_parameters &&
+            !member->defaults.count;
     }
     return 0;
 }

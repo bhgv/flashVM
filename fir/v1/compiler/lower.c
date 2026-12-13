@@ -1105,6 +1105,21 @@ void source_declare(int name, int value, int constant, FirType annotation)
             source_numeric_identity(value);
         }
     }
+    if (source_project_document() && annotation == T_ANY)
+    {
+        name = local_declaration(name);
+        if (bindings[name] >= 0)
+        {
+            reject("duplicate declaration");
+            return;
+        }
+        bindings[name] = value;
+        table_bindings[name] = T_ANY;
+        immutable[name] = 1;
+        source_debug_access("declare", value, names[name], debug_scopes[binding_scope[name]],
+                            binding_scope[name], name + 1, location);
+        return;
+    }
     source_bind(name, value, 1);
     immutable[name] = constant;
 }

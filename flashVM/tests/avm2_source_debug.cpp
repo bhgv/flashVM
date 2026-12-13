@@ -468,7 +468,7 @@ int main(int argc, char **argv)
     {
         const unsigned entry_line = inherited ? 18 : members ? 16 : document ? 15 : 6;
         const ProjectKind kind = inherited ? InheritedProject : swc ? SwcProject : SourceProject;
-        const unsigned member_line = swc ? 42 : members ? 50 : 0;
+        const unsigned member_line = swc ? 42 : members ? 51 : 0;
         const bool passed = project_preview(runtime, argv[2], argv[3], entry_line, member_line, kind);
         fvm_runtime_destroy(runtime);
         return passed ? EXIT_SUCCESS : EXIT_FAILURE;

@@ -7,6 +7,8 @@ package demo
     import flash.display.Shape;
     import flash.display.Sprite;
     import flash.events.Event;
+    import flash.events.EventPhase;
+    import flash.utils.getDefinitionByName;
 
     public final class TimelineMovie extends MovieClip
     {
@@ -14,6 +16,8 @@ package demo
         private var revisited:Boolean; // EN/RU: Frame two ran before / Второй кадр уже исполнен.
         private var resumed:Boolean;   // EN/RU: Normal playback resumed / Проигрывание возобновлено.
         private var shape:Shape;       // EN/RU: Attached leaf / Присоединённая фигура.
+        private var offstage:Sprite;   // EN/RU: Detached, retained subscriber / Удерживаемый получатель вне сцены.
+        private var liveCallback:Function; // EN/RU: Sole strong reference to a weak listener / Сильная ссылка слабой подписки.
 
 
         // EN: Stop the playhead, install callbacks and check a rejected registration.
@@ -36,14 +40,46 @@ package demo
             {
                 trace("rejected", error.errorID);
             }
-            var child:Sprite = new Sprite();
-            child.addEventListener(eventName, detached);
-            addChild(child);
-            removeChild(child);
+            subscribeOffstage(eventName);
             shape = new Shape();
             shape.addEventListener(eventName, onceOnShape);
             addChild(shape);
             trace("init", currentFrame, totalFrames, currentLabel, hasEventListener(eventName));
+        }
+
+
+        // EN: Keep one offstage receiver and one weak callback. The other receiver and
+        // weak callback lose their last strong references when the constructor returns.
+        // RU: Удержать одного получателя вне сцены и один слабый обработчик. Второй
+        // получатель и обработчик теряют последние сильные ссылки после конструктора.
+        private function subscribeOffstage(eventName:String):void
+        {
+            var phases:Class = getDefinitionByName("flash.events::EventPhase") as Class;
+            trace("phase", phases === EventPhase, phases["CAPTURING_PHASE"], phases["BUBBLING_PHASE"]);
+            offstage = new Sprite();
+            offstage.addEventListener(eventName, detached);
+            offstage.addEventListener("frameConstructed", detached);
+            offstage.addEventListener("exitFrame", detached);
+            liveCallback = function(event:Event):void
+            {
+                trace("weak live", event.target === offstage);
+                liveCallback = null;
+            };
+            offstage.addEventListener(eventName, liveCallback, false, 0, true);
+            offstage.addEventListener(eventName, function(event:Event):void
+            {
+                trace("unreachable listener");
+            }, false, 0, true);
+            subscribeUnreachable(eventName);
+        }
+
+
+        // EN: Create a receiver in a scope that no closure captures.
+        // RU: Создать получателя в области, которую не захватывает замыкание.
+        private function subscribeUnreachable(eventName:String):void
+        {
+            var abandoned:Sprite = new Sprite();
+            abandoned.addEventListener(eventName, unreachable);
         }
 
 
@@ -146,11 +182,25 @@ package demo
         }
 
 
-        // EN: Any call means a detached child was incorrectly ticked.
-        // RU: Вызов означает ошибочный тик отсоединённого потомка.
+        // EN: Observe a direct broadcast outside the tree, then join the active scene.
+        // RU: Проверить прямую рассылку вне дерева, затем присоединиться к сцене.
         private function detached(event:Event):void
         {
-            trace("detached");
+            trace("detached", event.type, event.target === offstage,
+                event.currentTarget === offstage, event.eventPhase == EventPhase.AT_TARGET);
+            offstage.removeEventListener(event.type, detached);
+            if (event.type == Event.ENTER_FRAME)
+            {
+                addChild(offstage);
+            }
+        }
+
+
+        // EN: Report an unexpected delivery to a collected receiver.
+        // RU: Записать ошибочную доставку освобождённому получателю.
+        private function unreachable(event:Event):void
+        {
+            trace("unreachable receiver", event.type);
         }
     }
 }

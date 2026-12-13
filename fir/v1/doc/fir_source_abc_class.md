@@ -25,6 +25,10 @@ own local bindings and authored line markers. Public method declarations
 retain their `override` marker. The `accessor` field identifies a Number getter or
 a one-Number void setter in a class or interface. The caller retains the
 entry stream and owns the successful declaration table.
+`wildcard_parameters` marks the ordinary method parameters declared with
+`*`. The source adapter exposes those parameters as read-only bindings.
+[Parameter declaration](../compiler/source_project.c) ·
+[Member metadata](../include/fir_abc_class.h)
 
 The call returns 1 on success. On failure it closes staged member streams
 and preserves the parsed export name for locating bad dependencies. The

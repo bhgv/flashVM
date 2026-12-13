@@ -56,18 +56,15 @@ class FramePhases
     FramePhases &operator=(const FramePhases &);
 
 
-    /* [GC:] EN: Send id to the snapshot of one retained root's subtree.
-     * RU: Послать id по снимку поддерева одного удерживаемого корня. */
-    FVM_Result broadcast(FVM_Object &root, LoaderEvent id);
-
-
     /* [GC:] EN: Apply explicit removal prefixes on the retained EnterFrame subtree.
      * RU: Выполнить начальные команды удаления в удерживаемом поддереве ENTER_FRAME. */
     FVM_Result prepare_removals(const fvm_detail::vector<FVM_Value> &nodes);
 
 
-    /* [GC:] EN: Send id to the retained roots and Stage, using the tick budget.
-     * RU: Послать id удерживаемым корням и Stage с бюджетом текущего тика. */
+    /* [GC:] EN: Snapshot and notify the rooted receivers of id. A canonical tick
+     * also delivers to Stage and live receivers outside the display tree.
+     * RU: Зафиксировать получателей id и доставить событие. Тик основного фильма
+     * охватывает также Stage и живых получателей вне дерева сцены. */
     FVM_Result event(FVM_Object &root, const fvm_detail::vector<FVM_Object *> &levels, LoaderEvent id);
 
 

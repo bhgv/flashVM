@@ -38,7 +38,8 @@ the document child. The host owns the Stage child list. [Stage binding](../src/a
 | --- | --- |
 | `new Event(type:String, bubbles:Boolean = false, cancelable:Boolean = false)` | Create an event with a public name. A new event has null `target` and `currentTarget`. |
 | `new EventDispatcher()` | Create an independent dispatcher. The listener table is allocated on first registration. Display objects, Stage and LoaderInfo use the same table. |
-| `addEventListener`, `removeEventListener` | Capture and regular subscriptions have distinct identities. The dispatcher retains strong callbacks until removal or collection. Higher priorities run first, then registration order. Weak references remain open. |
+| `addEventListener`, `removeEventListener` | Capture and target registrations are distinct. Strong subscriptions retain their functions. Weak subscriptions allow collection. Higher priorities run first, then registration order. |
+| `EventPhase` | `CAPTURING_PHASE`, `AT_TARGET` and `BUBBLING_PHASE` give the three unsigned phase values used by `eventPhase`. [Phase values](../src/avm2/abc_ids.h#L97) |
 | `hasEventListener(type)`, `willTrigger(type)` | Query the recipient, or query the recipient and its ancestors. |
 | `dispatchEvent(event)` | Capture runs from Stage to the parent, then the target, then bubble in reverse when enabled. The path is retained across scene edits by listeners. Redispatch uses a fresh instance. Return `false` when the default is prevented. |
 | `clone()` | Native events copy their public payload, type, bubbles and cancelable flags into a fresh object. Target, current target, dispatch phase and cancellation start in their initial state. Mouse stage coordinates are derived from the new target when present. |
@@ -51,6 +52,15 @@ events with the active movie and `RESIZE` when the host viewport changes
 in `noScale`.
 Dispatch uses the owner's existing GC and execution budget.
 [Dispatch and phases](../src/avm2/events.cpp) · [Listener table](../src/avm2/loader_events.cpp)
+
+On the canonical movie tick, a frame broadcast takes a snapshot of its
+receivers. It visits the active display tree, Stage and then live subscribers
+outside the tree. Each receiver is visited once, even if a callback moves it.
+These events use `EventPhase.AT_TARGET`. A broadcast subscription leaves
+its receiver collectible. A `useWeakReference` registration also leaves
+the listener function collectible.
+[Frame subscriptions](../src/avm2/frame_subscriptions.cpp) ·
+[Weak edges](../src/gc/common/weak_object.cpp)
 
 ## Display list lifetime
 

@@ -23,11 +23,6 @@ size_t event_arity(FVM_Context *context, const FVM_Value &receiver, const FVM_Va
 bool dispatcher_method_name(const FVM_Value &name);
 
 
-/* EN: Check whether a clip has a private event table. The caller retains the clip.
- * RU: Проверить наличие закрытой таблицы событий. Вызывающая сторона удерживает клип. */
-bool has_event_table(FVM_Object &clip);
-
-
 /* [GC:] EN: Deliver a native viewport resize to the current Stage.
  * RU: Доставить изменение размера области в текущий Stage. */
 FVM_Result stage_resize_event(FVM_Context *context);

@@ -276,6 +276,10 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             {
                 return 0;
             }
+            if (ins->type != ((program->wildcard_parameters & (1U << (ins->integer - 1))) ? T_ANY : T_F64))
+            {
+                return 0;
+            }
             fir_abc_operand(code, ABC_LOAD, (unsigned)ins->integer);
             break;
         case O_ABC_CALL:

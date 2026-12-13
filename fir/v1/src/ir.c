@@ -1307,7 +1307,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
             expected = T_ANY;
             break;
         case O_AS_ARG:
-            if (!a || a > T_ANY || (abc && a != T_F64 && a != T_STRING && a != T_ANY) ||
+            if (!a || a > T_ANY || (abc && a != T_F64 && a != T_STRING && a != T_BOOL && a != T_ANY) ||
                 (in->b >= 0 && c != T_AS_ARGS) || argument_count(m, in->result) < 1)
             {
                 goto bad_type;
@@ -1445,7 +1445,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
             {
                 goto bad_type;
             }
-            expected = T_F64;
+            expected = in->type == T_ANY ? T_ANY : T_F64;
             break;
         case O_ABC_CALL:
         case O_ABC_METHOD:

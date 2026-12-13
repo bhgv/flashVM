@@ -123,7 +123,8 @@ enum GlobalNative
     NativeSimpleButton,        /* flash.display.SimpleButton. */
     NativeTextFormatAlign,     /* flash.text.TextFormatAlign. */
     NativeFontStyle,           /* flash.text.FontStyle. */
-    NativeFontType             /* flash.text.FontType. */
+    NativeFontType,            /* flash.text.FontType. */
+    NativeEventPhase           /* flash.events.EventPhase constants. */
 };
 
 

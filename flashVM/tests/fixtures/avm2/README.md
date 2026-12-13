@@ -440,7 +440,8 @@ playback after wrapping and callback lifetime
 across collection. With no movie arguments it runs raw ABC. A build with
 JIT checks that native code runs. Use `--reference SWF TRACE TICKS` to
 compare an existing SWF with its text trace in both engines for the given
-number of ticks.
+number of ticks. The authored source covers offstage frame delivery and
+weak callback and receiver lifetime across collection.
 [Reference SWFs](../../../doc/SWF9_COMPLETION.md#timeline-benchmark-and-external-corpus) ·
 [Timeline contract](../../../doc/avm2-display/README.md#timeline)
 

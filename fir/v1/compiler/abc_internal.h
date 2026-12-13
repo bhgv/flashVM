@@ -115,6 +115,7 @@ typedef struct
     unsigned label;       /* String used for the function name. / Строка имени. */
     unsigned number;      /* QName for Number. / Полное имя Number. */
     unsigned parameters;  /* Formal registers preceding SSA. / Регистры параметров. */
+    unsigned wildcard_parameters; /* Untyped registers in this body. / Нетипизированные параметры тела. */
     unsigned stack;       /* Maximum operand stack used by this body. / Ёмкость стека. */
     unsigned source_file; /* Optional debugfile pool entry. / Запись имени исходника. */
     size_t offsets[FIR_BLOCKS];    /* Instruction starts indexed by verified block. / Начала блоков. */

@@ -14,7 +14,9 @@ base in `unit.base` before emission. Set each class's borrowed `parent`
 and keep its source metadata alive. Emit ancestors as separate lazy blocks.
 Inheritance retains public Number fields, public methods and lexical private names.
 The method and constructor signatures encode trailing Number defaults.
-A base constructor call may omit these arguments.
+A base constructor call may omit these arguments. Method parameters marked
+in `wildcard_parameters` use the ABC wildcard type. Override and interface
+checks compare those positions as part of the signature.
 [Project caller](../../../disVM/compiler/abc_sources.c)
 
 For `FIR_ABC_INTERFACE`, provide the declared abstract signatures in

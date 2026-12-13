@@ -220,12 +220,15 @@ void source_project_number(FirType type, SourceMark at)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 unsigned source_project_parameter(FirType type, SourceMark at)
 {
-    source_project_number(type, at);
     if (!project)
     {
         return 0;
     }
     FirAbcClassMember *method = source_class_method();
+    if (!method || type != T_ANY)
+    {
+        source_project_number(type, at);
+    }
     FirAbcClassSource *constructor = source_class_constructor();
     unsigned *count = method ? &method->parameters : constructor ?
         &constructor->constructor_parameters : &project->parameters;
@@ -233,6 +236,10 @@ unsigned source_project_parameter(FirType type, SourceMark at)
     {
         reject(at, "too many parameters in the scalar AS3 function");
         return 0;
+    }
+    if (method && type == T_ANY)
+    {
+        method->wildcard_parameters |= 1U << *count;
     }
     return ++*count;
 }

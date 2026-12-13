@@ -283,14 +283,6 @@ bool dispatcher_method_name(const FVM_Value &name)
 }
 
 
-/* EN/RU: See events.hpp. / См. events.hpp. */
-bool has_event_table(FVM_Object &clip)
-{
-    FVM_Object *state = 0;
-    return event_table(clip, false, state) == FVM_OK && state;
-}
-
-
 /* [GC:] EN/RU: See events.hpp. / См. events.hpp. */
 FVM_Result stage_resize_event(FVM_Context *context)
 {
@@ -449,6 +441,6 @@ FVM_Result EventOperation::call(FVM_Object &receiver, const FVM_Value &name, siz
     }
     FVM_Object *table = 0;
     result = event_table(receiver, method == Listen, table);
-    return result == FVM_OK && table ? loader_listeners(table, name, count, values.begin(), out) : result;
+    return result == FVM_OK && table ? loader_listeners(receiver, table, name, count, values.begin(), out) : result;
 }
 }

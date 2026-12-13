@@ -16,6 +16,7 @@
 #define FIR_ABC_ENABLED 128U  /* Requires MovieClip or SimpleButton. / Нужен MovieClip либо SimpleButton. */
 #define FIR_ABC_BUTTON_STATE 256U /* Requires SimpleButton. / Требуется SimpleButton. */
 #define FIR_ABC_CONTAINER 512U /* Requires a display container. / Требуется контейнер сцены. */
+#define FIR_ABC_EVENT_LISTENER 1024U /* Takes a type and callback. / Принимает тип события и обработчик. */
 #define FIR_ABC_NATIVE_PREFIX '@' /* Private operand prefix. / Префикс внутреннего операнда. */
 #define FIR_ABC_SUPER_OPERAND "@super" /* Constructor dispatch, outside the AS3 identifier grammar. */
 
@@ -72,6 +73,8 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
         {"gotoAndPlay", FIR_ABC_INVOKE | FIR_ABC_TIMELINE | FIR_ABC_FRAME_ARGS, 1, 2, T_VOID},
         {"gotoAndStop", FIR_ABC_INVOKE | FIR_ABC_TIMELINE | FIR_ABC_FRAME_ARGS, 1, 2, T_VOID},
         {"addFrameScript", FIR_ABC_INVOKE | FIR_ABC_TIMELINE | FIR_ABC_FRAME_SCRIPTS, 2, FIR_AS_ARGUMENTS, T_VOID},
+        {"addEventListener", FIR_ABC_INVOKE | FIR_ABC_EVENT_LISTENER, 2, 5, T_VOID},
+        {"removeEventListener", FIR_ABC_INVOKE | FIR_ABC_EVENT_LISTENER, 2, 3, T_VOID},
         {"graphics.beginFill", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 1, 2, T_VOID},
         {"graphics.endFill", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 0, 0, T_VOID},
         {"graphics.clear", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 0, 0, T_VOID},
@@ -141,6 +144,18 @@ static inline const FirAbcMember *fir_abc_source_member(const char *path, FirAbc
 }
 
 
+/* EN: Report the callback arity at position, or -1 for an ordinary operand.
+ * RU: Вернуть арность обработчика на позиции position либо -1 для обычного операнда. */
+static inline int fir_abc_callback_arity(unsigned flags, unsigned position)
+{
+    if ((flags & FIR_ABC_EVENT_LISTENER) && position == 1)
+    {
+        return 1;
+    }
+    return (flags & FIR_ABC_FRAME_SCRIPTS) && position % 2 ? 0 : -1;
+}
+
+
 /* EN: Check a copied argument type against the signature at its zero-based position.
  * A zero flags value denotes a scalar package function.
  * RU: Проверить тип аргумента по позиции от нуля. Нулевые флаги означают
@@ -151,9 +166,13 @@ static inline int fir_abc_accepts(unsigned flags, unsigned position, FirType typ
     {
         return type == T_STRING || (position == 0 && type == T_F64);
     }
-    if ((flags & FIR_ABC_FRAME_SCRIPTS) && position % 2)
+    if (fir_abc_callback_arity(flags, position) >= 0)
     {
         return type == T_ANY;
+    }
+    if (flags & FIR_ABC_EVENT_LISTENER)
+    {
+        return type == (position == 0 ? T_STRING : position == 3 ? T_F64 : T_BOOL);
     }
     return type == T_F64;
 }

@@ -6,6 +6,7 @@
 #include "strings.hpp"
 #include "../background/work.hpp"
 #include "../common/edges.hpp"
+#include "../common/weak_object.hpp"
 #include "flashvm/metamethod.h"
 
 
@@ -219,6 +220,7 @@ static FVM_Result collect(FVM_Context *context, const FVM_GCGraph *graph, FVM_GC
         mark_live(context, strings, original_count, 0, true);
     }
 
+    FVM_WeakObjectRef::sweep(*context);
     unsigned long freed = 0;
     size_t kept = first_dead;
     for (size_t i = first_dead; i < context->objects.size(); ++i)

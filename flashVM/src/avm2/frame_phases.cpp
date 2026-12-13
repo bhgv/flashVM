@@ -5,6 +5,7 @@
 #include "frame_phases.hpp"
 #include "display_events.hpp"
 #include "events.hpp"
+#include "frame_subscriptions.hpp"
 #include "stage.hpp"
 #include "timeline.hpp"
 #include "input_target.hpp"
@@ -90,34 +91,6 @@ void FramePhases::schedule(FVM_Object &clip, FVM_Object &data, unsigned long fra
 
 
 /* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
-FVM_Result FramePhases::broadcast(FVM_Object &root, LoaderEvent id)
-{
-    fvm_detail::vector<FVM_Value> nodes;
-    FVM_ValueVectorRootScope retained(context_, nodes);
-    FVM_Result result = capture_display_subtree(root, nodes, work_);
-    if (result == FVM_OK && id == EnterFrame)
-    {
-        result = prepare_removals(nodes);
-    }
-    for (size_t i = 0; result == FVM_OK && i < nodes.size(); ++i)
-    {
-        FVM_Object &node = *nodes[i].object;
-        if (has_event_table(node))
-        {
-            bool removed = false;
-            result = fvm_movieclip_scene_removed(context_, &node, &removed);
-            if (result == FVM_OK && !removed)
-            {
-                FVM_NativeCallGuard::RootedRegion rooted(guard_);
-                result = dispatch_native_event(node, id, work_);
-            }
-        }
-    }
-    return result;
-}
-
-
-/* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
 FVM_Result FramePhases::prepare_removals(const fvm_detail::vector<FVM_Value> &nodes)
 {
     for (size_t i = 0; i < nodes.size(); ++i)
@@ -155,28 +128,62 @@ FVM_Result FramePhases::prepare_removals(const fvm_detail::vector<FVM_Value> &no
 /* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
 FVM_Result FramePhases::event(FVM_Object &root, const fvm_detail::vector<FVM_Object *> &levels, LoaderEvent id)
 {
-    if (!context_)
+    if (!context_ || (id != EnterFrame && !context_->avm2_frame_subscriptions))
     {
         return FVM_OK;
     }
-    FVM_Result result = broadcast(root, id);
+    const bool canonical = &root == context_->swf_root;
+    fvm_detail::vector<FVM_Value> nodes;
+    FVM_ValueVectorRootScope retained_nodes(context_, nodes);
+    FVM_Result result = capture_display_subtree(root, nodes, work_);
     for (size_t i = 0; result == FVM_OK && i < levels.size(); ++i)
     {
-        result = broadcast(*levels[i], id);
+        result = capture_display_subtree(*levels[i], nodes, work_);
     }
-    if (result != FVM_OK || &root != context_->swf_root)
+    if (result == FVM_OK && id == EnterFrame)
+    {
+        result = prepare_removals(nodes);
+    }
+    if (result != FVM_OK || !context_->avm2_frame_subscriptions)
     {
         return result;
     }
-    FVM_Object *stage = 0;
-    result = main_stage(context_, false, stage);
-    if (result != FVM_OK || !stage || !has_event_table(*stage))
+    if (canonical)
     {
-        return result;
+        FVM_Object *stage = 0;
+        result = main_stage(context_, false, stage);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (stage)
+        {
+            nodes.push_back(object(stage));
+        }
     }
-    FVM_ObjectRootScope retained(context_, stage);
-    FVM_NativeCallGuard::RootedRegion rooted(guard_);
-    return dispatch_native_event(*stage, id, work_);
+    fvm_detail::vector<FVM_Value> receivers;
+    FVM_ValueVectorRootScope retained_receivers(context_, receivers);
+    fvm_detail::map<size_t, bool> scheduled;
+    for (size_t i = 0; i < nodes.size(); ++i)
+    {
+        FVM_Object &target = *nodes[i].object;
+        const size_t key = reinterpret_cast<size_t>(&target);
+        if (scheduled.find(key) == scheduled.end() && frame_subscribed(target, id))
+        {
+            receivers.push_back(nodes[i]);
+            scheduled[key] = true;
+        }
+    }
+    if (canonical)
+    {
+        result = append_frame_subscribers(*context_, id, scheduled, receivers, work_);
+    }
+    for (size_t i = 0; result == FVM_OK && i < receivers.size(); ++i)
+    {
+        FVM_NativeCallGuard::RootedRegion rooted(guard_);
+        result = dispatch_native_event(*receivers[i].object, id, work_);
+    }
+    return result;
 }
 
 

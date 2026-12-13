@@ -60,7 +60,7 @@ bool paused_at(FVM_Context *context, FVM_Object *root, unsigned frames)
  * constructor uniqueness, graphics, GC and documented frame selection.
  * RU: Выполнить SWF в отдельном контексте и сверить машинные входы,
  * единственный запуск конструктора, графику, сборку мусора и переход. */
-bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsigned frames, bool scene)
+bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsigned frames, bool scene, bool listener)
 {
     FVM_Context *context = 0;
     FVM_SWFInfo info;
@@ -80,15 +80,23 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsi
         passed = paused_at(context, output.root, frames) && pixels(context, output.root, false) &&
             fvm_movieclip_get_navigation(context, output.root, &navigation) == FVM_OK && navigation == 1 &&
             fvm_gc_collect(context, 0) == FVM_OK && fvm_movieclip_advance(context, output.root, 3) == FVM_OK &&
-            paused_at(context, output.root, frames) && pixels(context, output.root, scene) &&
+            paused_at(context, output.root, frames) && pixels(context, output.root, scene && frames == 2) &&
             fvm_movieclip_get_navigation(context, output.root, &after_tick) == FVM_OK && navigation == after_tick;
     }
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
-    const unsigned lines = frames == 1 ? 2 : 3;
-    passed = passed && output.lines.size() == lines && output.lines[0] == "22" &&
-        output.lines[1] == (frames == 1 ? "1" : "2") && (frames == 1 || output.lines[2] == "53") &&
+    std::vector<std::string> expected(1, "22");
+    expected.push_back(frames == 1 ? "1" : "2");
+    if (listener)
+    {
+        expected.push_back("71");
+    }
+    if (frames == 2)
+    {
+        expected.push_back("53");
+    }
+    passed = passed && output.lines == expected &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (native ? stats.native_entries >= 7 && !stats.interpreter_entries && !stats.fallbacks :
                   !stats.native_entries && stats.interpreter_entries >= 7);
@@ -129,7 +137,8 @@ bool sprite(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
  * RU: Проверить оптимизированный, отладочный и двухкадровый фильмы вне дерева исходников. */
 int main(int argc, char **argv)
 {
-    const bool scene = argc > 1 && !std::strcmp(argv[1], "--scene");
+    const bool listener = argc > 1 && !std::strcmp(argv[1], "--listener-scene");
+    const bool scene = listener || (argc > 1 && !std::strcmp(argv[1], "--scene"));
     const int first = scene ? 2 : 1;
     if (argc != first + 4)
     {
@@ -147,9 +156,8 @@ int main(int argc, char **argv)
         std::ifstream input(argv[i], std::ios::binary);
         const Bytes bytes(std::istreambuf_iterator<char>(input), (std::istreambuf_iterator<char>()));
         const unsigned frames = i == argc - 2 ? 2 : 1;
-        const bool placed = scene && frames == 2;
-        const bool interpreted = play(runtime, FVM_EXECUTION_INTERPRETER, bytes, frames, placed);
-        passed = play(runtime, FVM_EXECUTION_JIT, bytes, frames, placed) && interpreted && passed;
+        const bool interpreted = play(runtime, FVM_EXECUTION_INTERPRETER, bytes, frames, scene, listener);
+        passed = play(runtime, FVM_EXECUTION_JIT, bytes, frames, scene, listener) && interpreted && passed;
     }
     std::ifstream input(argv[argc - 1], std::ios::binary);
     const Bytes bytes(std::istreambuf_iterator<char>(input), (std::istreambuf_iterator<char>()));

@@ -37,6 +37,7 @@ package demo
             }
             trace(this.x);
             trace(this.totalFrames);
+            this.addEventListener("exitFrame", this.exitFrame, false, 1, false);
         }
 
         private var counter:Number = 48;
@@ -72,6 +73,18 @@ package demo
                 return;
             }
             trace(0);
+        }
+
+
+        // EN: Receive the Event argument and remove the same bound handler.
+        // RU: Получить аргумент Event и снять тот же связанный обработчик.
+        private function exitFrame(event:*):void
+        {
+            this.removeEventListener("exitFrame", this.exitFrame, false);
+            if (event)
+            {
+                trace(71);
+            }
         }
     }
 }

@@ -98,11 +98,11 @@ void source_abc_parameter(int name, FirType type)
     {
         return;
     }
-    int value = table_value(T_F64);
+    const int value = table_value(type);
     if (!failed)
     {
-        fprintf(destination, "    %%v%d: f64 = abc.param %u\n", value, slot);
-        source_declare(name, value, 0, T_F64);
+        fprintf(destination, "    %%v%d: %s = abc.param %u\n", value, type == T_ANY ? "any" : "f64", slot);
+        source_declare(name, value, 0, type);
     }
 }
 
@@ -231,10 +231,10 @@ int source_abc_bound(const char *name)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-int source_abc_frame_scripts(const char *path)
+unsigned source_abc_argument_flags(const char *path)
 {
     const FirAbcMember *member = fir_abc_member(path);
-    return member && (member->flags & FIR_ABC_FRAME_SCRIPTS);
+    return member ? member->flags : 0;
 }
 
 

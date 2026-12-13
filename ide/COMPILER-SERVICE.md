@@ -154,10 +154,19 @@ also accepts Boolean `mouseChildren` and `tabChildren`.
 names are string literals. `this.addFrameScript` accepts frame indices
 starting at zero, each followed by an imported function or an instance method
 without parameters.
+Display bases also accept `this.addEventListener` and
+`this.removeEventListener` with a string event name and a bound method or
+imported function that accepts one argument. Registration can include
+Boolean capture and weak-reference arguments and a numeric priority.
+An ordinary method may declare a `*` formal to read the event value.
+The source profile treats that binding as read-only.
+[Native member signatures](../fir/v1/include/fir_abc_display.h) ·
+[Build and Debug regression](../flashVM/tests/fixtures/avm2/project/StatefulDocument.as3)
 
 The class can declare public and private `Number` fields and public and private
 methods. A field defaults to `NaN` or to its signed numeric literal. Methods
-take `Number` formals and return `Number` or `void`. Use `this` for member
+return `Number` or `void` and accept `Number` formals alongside the untyped
+formals described above. Use `this` for member
 access and calls. The compiler resolves references after it reads the class,
 so a field or method can appear after its first use. A subclass sees its
 inherited public fields and methods. A matching `override` replaces a public

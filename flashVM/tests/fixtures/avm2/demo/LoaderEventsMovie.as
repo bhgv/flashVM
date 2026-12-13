@@ -4,6 +4,7 @@
  */
 package demo
 {
+    import flash.display.DisplayObject;
     import flash.display.Loader;
     import flash.display.MovieClip;
     import flash.events.Event;
@@ -11,7 +12,8 @@ package demo
 
     public class LoaderEventsMovie extends MovieClip
     {
-        private var loader:Loader;
+        private var loader:Loader; /* Active loader / Текущий загрузчик. */
+        private var former:DisplayObject; /* Child retained after unload / Потомок после выгрузки. */
 
         public function LoaderEventsMovie()
         {
@@ -31,7 +33,8 @@ package demo
 
         private function initialized(e:Event):void
         {
-            loader.content.addEventListener(Event.REMOVED_FROM_STAGE, leaving);
+            former = loader.content;
+            former.addEventListener(Event.REMOVED_FROM_STAGE, leaving);
             trace("loader-init|" + loader.numChildren);
             loader.unload();
         }
@@ -49,6 +52,16 @@ package demo
         private function unloaded(e:Event):void
         {
             trace("loader-unload|" + (loader.content === null && loader.numChildren === 0));
+            former.addEventListener("exitFrame", formerFrame);
+        }
+
+
+        /* EN: Confirm a retained child can still receive a host listener after unload.
+         * RU: Проверить доставку обработчику основного фильма после выгрузки потомка. */
+        private function formerFrame(e:Event):void
+        {
+            trace("loader-detached|" + (e.target === former) + "|" + (former.stage === null));
+            former.removeEventListener(e.type, formerFrame);
         }
     }
 }

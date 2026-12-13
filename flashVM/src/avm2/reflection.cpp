@@ -64,6 +64,7 @@ const NativeName Names[] = {
     {NativeBitmap, "flash.display::Bitmap", NativeDisplayObject},
     {NativeShape, "flash.display::Shape", NativeDisplayObject},
     {NativeEventDispatcher, "flash.events::EventDispatcher", NativeObject},
+    {NativeEventPhase, "flash.events::EventPhase", NativeObject},
     {NativeDisplayObject, "flash.display::DisplayObject", NativeEventDispatcher},
     {NativeInteractiveObject, "flash.display::InteractiveObject", NativeDisplayObject},
     {NativeDisplayContainer, "flash.display::DisplayObjectContainer", NativeInteractiveObject},

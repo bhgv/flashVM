@@ -146,9 +146,9 @@ LoaderEvent loader_event_id(const FVM_Value &name, bool constant);
 const char *loader_event_name(LoaderEvent event);
 
 
-/* [GC:] EN: Register, remove or query a listener on rooted LoaderInfo.
- * RU: Зарегистрировать, удалить или проверить слушателя удерживаемого LoaderInfo. */
-FVM_Result loader_listeners(FVM_Object *info, const FVM_Value &name, size_t count,
+/* [GC:] EN: Update the listener table info of rooted receiver using name and args.
+ * RU: Обновить таблицу info удерживаемого receiver по имени name и аргументам args. */
+FVM_Result loader_listeners(FVM_Object &receiver, FVM_Object *info, const FVM_Value &name, size_t count,
                              const FVM_Value *args, FVM_Value &out);
 
 
@@ -157,9 +157,9 @@ FVM_Result loader_listeners(FVM_Object *info, const FVM_Value &name, size_t coun
 FVM_Result event_table(FVM_Object &receiver, bool create, FVM_Object *&out);
 
 
-/* EN: Query the exact type in a borrowed listener table.
- * RU: Проверить точное имя в заимствованной таблице слушателей. */
-bool has_listener(const FVM_Object *info, const FVM_Value &name);
+/* EN: Query a live listener of name in info, optionally limited to the target phase.
+ * RU: Проверить живую подписку на name в info, при необходимости только в фазе цели. */
+bool has_listener(const FVM_Object *info, const FVM_Value &name, bool direct = false);
 
 
 /* [GC:] EN: Create an Event with a copied name. The caller retains out before calling script.

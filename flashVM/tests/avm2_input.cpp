@@ -49,7 +49,8 @@ const char *const AuthoredTrace[] = {
 }; /* Expected placement and removal, with the old child gone before ENTER_FRAME. */
 
 const char *const LoaderTrace[] = {
-    "loader-added|true", "loader-init|1", "loader-removed|true", "loader-stage|true", "loader-unload|true"
+    "loader-added|true", "loader-init|1", "loader-removed|true", "loader-stage|true", "loader-unload|true",
+    "loader-detached|true|true"
 }; /* Expected display events around the existing LoaderInfo notifications. */
 
 

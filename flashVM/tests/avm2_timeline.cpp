@@ -269,10 +269,11 @@ int main(int argc, char **argv)
         return passed ? EXIT_SUCCESS : EXIT_FAILURE;
     }
     const std::vector<std::string> smoke(1, "1 enterFrame frameConstructed exitFrame");
-    const char *const lines[] = {"rejected 2109", "init 1 3 start true",
-        "frameConstructed true true 2 false false", "script 1", "missing 2109 1",
-        "exitFrame true true 2 false false", "once enterFrame true true 2 false false",
-        "tick 1 1 start", "shape true true", "tick 2 1 start", "script 2", "tick 3 3 middle",
+    const char *const lines[] = {"rejected 2109", "phase true 1 3", "init 1 3 start true",
+        "frameConstructed true true 2 false false", "detached frameConstructed true true true",
+        "script 1", "missing 2109 1", "exitFrame true true 2 false false", "detached exitFrame true true true",
+        "once enterFrame true true 2 false false", "tick 1 1 start", "shape true true",
+        "detached enterFrame true true true", "weak live true", "tick 2 1 start", "script 2", "tick 3 3 middle",
         "script 3", "tick 4 2 middle", "removed true", "script 2", "script 1", "wrapped 1"};
     const std::vector<std::string> expected(lines, lines + sizeof(lines) / sizeof(*lines));
     const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};

@@ -21,7 +21,7 @@ def verify(runtime, sources, mode, scalar, document, debugger, button):
         checks = (
             (scalar, trace, "Project.swf", trace, "Project-debug.swf"),
             (document, "Document.swf", "Document-debug.swf", "Document-labeled.swf", "DefaultSprite.swf"),
-            (document, "--scene", "StatefulDocument.swf", "StatefulDocument-debug.swf",
+            (document, "--listener-scene", "StatefulDocument.swf", "StatefulDocument-debug.swf",
              "StatefulDocument-labeled.swf", "DefaultSprite.swf"),
             (debugger, "--project", "Project-debug.swf", "Project-debug.sources"),
             (debugger, "--document", "Document-debug.swf", "Document-debug.sources"),

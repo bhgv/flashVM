@@ -32,7 +32,8 @@ typedef struct
     char name[FIR_TEXT];      /* Unqualified member name. / Короткое имя члена. */
     FILE *body;               /* Owned complete FIR for a method. NULL for a slot. */
     FirType type;             /* Slot type or method result. / Тип поля или результата. */
-    unsigned parameters;      /* Number formals. / Число параметров Number. */
+    unsigned parameters;      /* Number of formals. / Число формальных параметров. */
+    unsigned wildcard_parameters; /* Bit per untyped formal. / Бит на параметр типа *. */
     int private_member;       /* Class-private namespace. / Пространство private. */
     int has_default;          /* Explicit slot value. / Явное значение поля. */
     double default_number;    /* Default Number when supplied. / Начальное Number. */

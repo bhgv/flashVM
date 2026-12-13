@@ -96,6 +96,24 @@ static FVM_Result read_array_option(const FVM_Value &key, FVM_Value &out)
 }
 
 
+/* EN: Read a public EventPhase constant into out, or return NOT_FOUND for key.
+ * RU: Прочитать открытую константу EventPhase в out либо вернуть NOT_FOUND для key. */
+static FVM_Result read_event_phase(const FVM_Value &key, FVM_Value &out)
+{
+    const char *const names[] = {"CAPTURING_PHASE", "AT_TARGET", "BUBBLING_PHASE"};
+    const unsigned int phases[] = {FVM_AVM2_EVENT_CAPTURE, FVM_AVM2_EVENT_AT_TARGET, FVM_AVM2_EVENT_BUBBLE};
+    for (size_t i = 0; i < sizeof(phases) / sizeof(*phases); ++i)
+    {
+        if (core_name(key, names[i]))
+        {
+            fvm_value_number(&out, phases[i]);
+            return FVM_OK;
+        }
+    }
+    return FVM_NOT_FOUND;
+}
+
+
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
 FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key)
 {
@@ -104,6 +122,7 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
     if ((id == NativeArray && read_array_option(key, constant) == FVM_OK) ||
         (id == NativeEndian && read_endian(key, constant) == FVM_OK) ||
         (id == NativeObjectEncoding && read_object_encoding_constant(key, constant) == FVM_OK) ||
+        (id == NativeEventPhase && read_event_phase(key, constant) == FVM_OK) ||
         (id == NativePixelSnapping && read_pixel_snapping(context, key, constant) == FVM_OK) ||
         (text_option_class(id) && text_constant(id, key, constant) == FVM_OK) ||
         (gradient_option_class(id) && read_gradient_constant(id, key, constant) == FVM_OK) ||
@@ -180,6 +199,10 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     if (id == NativeObjectEncoding)
     {
         return read_object_encoding_constant(key, out);
+    }
+    if (id == NativeEventPhase)
+    {
+        return read_event_phase(key, out);
     }
     if (id == NativePixelSnapping)
     {

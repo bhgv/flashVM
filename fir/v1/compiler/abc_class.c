@@ -84,6 +84,7 @@ static int overrides(const FirAbcClassSource *source, FirSourceDiagnostic *diagn
             (member->override_member ?
             (!parent || !parent->body || !member->body || member->type != parent->type ||
                 member->parameters != parent->parameters || member->defaults.count < parent->defaults.count ||
+                member->wildcard_parameters != parent->wildcard_parameters ||
                 member->accessor != parent->accessor) : parent != NULL))
         {
             diagnostic->kind = FIR_DIAG_SEMANTIC;
@@ -143,8 +144,9 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
             (interface_type != !!member->abstract_member) ||
             (interface_type && (member->body || member->private_member || member->override_member)) ||
             (method ? (member->type != T_F64 && member->type != T_VOID) ||
-                member->parameters > FIR_AS_ARGUMENTS || member->has_default :
-                member->type != T_F64 || member->parameters || member->defaults.count ||
+                member->parameters > FIR_AS_ARGUMENTS || (member->wildcard_parameters >> member->parameters) ||
+                    member->has_default :
+                member->type != T_F64 || member->parameters || member->wildcard_parameters || member->defaults.count ||
                     (member->has_default && !isfinite(member->default_number))))
         {
             return 0;
@@ -284,6 +286,7 @@ int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const Fir
         return 0;
     }
     program->parameters = program->constructor_parameters;
+    program->wildcard_parameters = 0;
     if (!capture_body(program, &program->root, workspace, error, capacity))
     {
         return 0;
@@ -297,6 +300,7 @@ int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const Fir
             continue;
         }
         program->parameters = member->parameters;
+        program->wildcard_parameters = member->wildcard_parameters;
         program->number_result = member->type == T_F64;
         if (fseek(member->body, 0, SEEK_SET) || !fir_parse(member->body, workspace, error, capacity) ||
             !fir_verify(workspace, error, capacity) ||

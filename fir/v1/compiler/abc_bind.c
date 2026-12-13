@@ -41,6 +41,24 @@ static int problem(FirSourceDiagnostic *diagnostic, char *error, size_t capacity
 }
 
 
+/* EN: Find a local or inherited member, preferring the current declaration.
+ * RU: Найти собственный или унаследованный член с приоритетом текущего объявления. */
+static const FirAbcClassMember *resolve_member(const FirAbcClassSource *declarations,
+    const char *name, int write)
+{
+    const FirAbcClassMember *member = fir_abc_class_member(declarations, name, write, 0);
+    return member ? member : fir_abc_inherited_member(declarations, name, write);
+}
+
+
+/* EN: Return whether the borrowed signature accepts arity supplied arguments.
+ * RU: Проверить, принимает ли заимствованная сигнатура arity аргументов. */
+static int accepts_arity(unsigned arity, unsigned total, unsigned optional, int variadic)
+{
+    return optional <= total && arity >= total - optional && (variadic || arity <= total);
+}
+
+
 /* EN: Check an authored member reference and its argument count and result use.
  * The verified FIR owns the argument chain. Return the first error or NULL.
  * RU: Сверить ссылку на член, число аргументов и использование результата.
@@ -67,11 +85,7 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
             "AS3 document member is unavailable on the declared base";
     }
     const int write = op == O_ABC_SET;
-    const FirAbcClassMember *member = fir_abc_class_member(declarations, ins->text, write, 0);
-    if (!member)
-    {
-        member = fir_abc_inherited_member(declarations, ins->text, write);
-    }
+    const FirAbcClassMember *member = resolve_member(declarations, ins->text, write);
     if (!member)
     {
         return "missing AS3 document member";
@@ -89,10 +103,61 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
     {
         return "void AS3 method has no Number result";
     }
-    const unsigned arity = op == O_ABC_BOUND ? 0 :
-        fir_abc_arguments(module, op == O_ABC_INVOKE ? ins->b : ins->a, NULL);
-    return arity <= member->parameters && member->defaults.count <= member->parameters &&
-        arity >= member->parameters - member->defaults.count ? NULL : "wrong argument count for AS3 document method";
+    if (op == O_ABC_BOUND)
+    {
+        return NULL;
+    }
+    const unsigned arity = fir_abc_arguments(module, op == O_ABC_INVOKE ? ins->b : ins->a, NULL);
+    return accepts_arity(arity, member->parameters, member->defaults.count, 0) ?
+        NULL : "wrong argument count for AS3 document method";
+}
+
+
+/* EN: Check a callback definition at the point where a native method uses it.
+ * RU: Проверить объявление обработчика в месте передачи нативному методу. */
+static int callback_accepts(const FirInstruction *callback, unsigned arity,
+    const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count)
+{
+    if (callback->op == O_ABC_BOUND)
+    {
+        const FirAbcClassMember *method = resolve_member(declarations, callback->text, 0);
+        return method && method->body && method->accessor == FIR_ABC_ACCESSOR_NONE &&
+            accepts_arity(arity, method->parameters, method->defaults.count, 0);
+    }
+    if (callback->op == O_ABC_FUNCTION)
+    {
+        const FirAbcSourceUnit *target = provider(providers, count, callback->text);
+        return target && !target->base &&
+            accepts_arity(arity, target->parameters, target->optional_parameters, target->variadic);
+    }
+    return 0;
+}
+
+
+/* EN: Validate all callback operands in a native invocation's verified argument chain.
+ * RU: Проверить все обработчики в проверенной цепочке аргументов нативного вызова. */
+static const char *check_callbacks(const FirModule *module, const FirInstruction *ins,
+    const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count)
+{
+    const FirAbcMember *native = ins->op == O_ABC_INVOKE ? fir_abc_member(ins->text) : NULL;
+    if (!native || !(native->flags & (FIR_ABC_FRAME_SCRIPTS | FIR_ABC_EVENT_LISTENER)))
+    {
+        return NULL;
+    }
+    int arguments[FIR_AS_ARGUMENTS];
+    const unsigned length = fir_abc_arguments(module, ins->b, arguments);
+    for (unsigned i = 0; i < length; ++i)
+    {
+        const int arity = fir_abc_callback_arity(native->flags, i);
+        const int definition = module->values[arguments[i]].definition;
+        if (arity >= 0 && !callback_accepts(&module->instructions[definition], (unsigned)arity,
+            declarations, providers, count))
+        {
+            return arity ? "event listener needs a function callable with one argument" :
+                "frame script needs a function callable without arguments";
+        }
+    }
+    return NULL;
 }
 
 
@@ -126,6 +191,10 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
         }
         fir_source_line(module, ins, &line);
         const char *reason = check_member(module, ins, declarations, unit->base);
+        if (!reason)
+        {
+            reason = check_callbacks(module, ins, declarations, providers, count);
+        }
         if (reason)
         {
             return problem(diagnostic, error, capacity, line, NULL, reason, ins->text);
@@ -133,15 +202,15 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
         if (ins->op == O_ABC_CALL || ins->op == O_ABC_FUNCTION)
         {
             const FirAbcSourceUnit *target = provider(providers, count, ins->text);
-            const int callback = ins->op == O_ABC_FUNCTION;
-            const unsigned arity = callback ? 0 : fir_abc_arguments(module, ins->a, NULL);
-            if (!target || target->base || target->optional_parameters > target->parameters ||
-                arity < target->parameters - target->optional_parameters ||
-                (!target->variadic && arity > target->parameters))
+            if (!target || target->base)
+            {
+                return problem(diagnostic, error, capacity, line, NULL, "missing AS3 package function", ins->text);
+            }
+            if (ins->op == O_ABC_CALL && !accepts_arity(fir_abc_arguments(module, ins->a, NULL),
+                target->parameters, target->optional_parameters, target->variadic))
             {
                 return problem(diagnostic, error, capacity, line, NULL,
-                    callback ? "frame script needs a package function callable without arguments" :
-                        "no matching Number parameter list for AS3 call", ins->text);
+                    "no matching Number parameter list for AS3 call", ins->text);
             }
         }
     }

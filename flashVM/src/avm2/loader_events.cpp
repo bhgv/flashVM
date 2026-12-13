@@ -5,11 +5,14 @@
 #include "bound_method.hpp"
 #include "abc_ids.h"
 #include "events.hpp"
+#include "frame_subscriptions.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "names.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../gc/common/weak_object.hpp"
 #include <algorithm>
+#include <new>
 
 namespace fvm_avm2
 {
@@ -19,7 +22,7 @@ namespace
 enum Registration
 {
     ListenerType,     /* Counted type string delivered to this registration. */
-    ListenerFunction, /* Strong bound AVM2 callback. */
+    ListenerFunction, /* Retained callback for a strong registration. */
     ListenerPriority, /* Signed dispatch priority. */
     ListenerOrder,    /* Registration order for equal priorities. */
     ListenerCapture   /* True for a listener on the capture path. */
@@ -97,18 +100,23 @@ FVM_Result native_event(FVM_Object &target, LoaderEvent id, size_t bytes, const 
 }
 
 
-/* EN: Check an optional Boolean flag using the ordinary AVM2 coercion.
- * RU: Проверить необязательный булев флаг обычным преобразованием AVM2. */
-FVM_Result require_false(FVM_Context *context, const FVM_Value &value)
+/* [GC:] EN: Release the private registration's optional weak edge.
+ * RU: Освободить необязательную слабую ссылку закрытой подписки. */
+void release_weak_listener(void *data)
 {
-    FVM_Value flag = value;
-    const FVM_Result result = coerce(context, flag, BooleanType);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    return flag.boolean ? FVM_UNSUPPORTED : FVM_OK;
+    delete static_cast<FVM_WeakObjectRef *>(data);
 }
+
+
+/* [GC:] EN: Borrow item's callback until collection, or return null if it expired.
+ * RU: Заимствовать обработчик item до сборки или вернуть ноль, если он освобождён. */
+FVM_Object *listener_callback(const FVM_Object *item)
+{
+    return item->release_resource == release_weak_listener ?
+        static_cast<const FVM_WeakObjectRef *>(item->resource)->get() : load_object(item, ListenerFunction);
+}
+
+
 }
 
 
@@ -185,7 +193,7 @@ FVM_Result event_table(FVM_Object &receiver, bool create, FVM_Object *&out)
 
 
 /* EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
-bool has_listener(const FVM_Object *info, const FVM_Value &name)
+bool has_listener(const FVM_Object *info, const FVM_Value &name, bool direct)
 {
     if (!info)
     {
@@ -194,7 +202,9 @@ bool has_listener(const FVM_Object *info, const FVM_Value &name)
     const Slots &entries = load_object(info, InfoListeners)->indexed;
     for (Slots::const_iterator i = entries.begin(); i != entries.end(); ++i)
     {
-        if (event_name_equal(load_slot(i->second.object, ListenerType), name))
+        const FVM_Object *item = i->second.object;
+        if ((!direct || !load_slot(item, ListenerCapture).boolean) &&
+            event_name_equal(load_slot(item, ListenerType), name) && listener_callback(item))
         {
             return true;
         }
@@ -204,7 +214,7 @@ bool has_listener(const FVM_Object *info, const FVM_Value &name)
 
 
 /* EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
-FVM_Result loader_listeners(FVM_Object *info, const FVM_Value &name, size_t count,
+FVM_Result loader_listeners(FVM_Object &receiver, FVM_Object *info, const FVM_Value &name, size_t count,
                              const FVM_Value *args, FVM_Value &out)
 {
     const bool add = load_name(name, "addEventListener");
@@ -238,25 +248,35 @@ FVM_Result loader_listeners(FVM_Object *info, const FVM_Value &name, size_t coun
     {
         return capture_result;
     }
-    if (count > ListenerWeakArgument)
+    FVM_Value weak = count > ListenerWeakArgument ? args[ListenerWeakArgument] : number(0);
+    const FVM_Result weak_result = coerce(context, weak, BooleanType);
+    if (weak_result != FVM_OK)
     {
-        const FVM_Result result = require_false(context, args[ListenerWeakArgument]);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
+        return weak_result;
     }
+    const LoaderEvent id = loader_event_id(type, false);
     FVM_Object *callback = args[ListenerCallbackArgument].object;
-    for (Slots::iterator i = entries.begin(); i != entries.end(); ++i)
+    for (Slots::iterator i = entries.begin(); i != entries.end();)
     {
+        const unsigned long slot = i->first;
         FVM_Object *item = i->second.object;
-        if (event_name_equal(load_slot(item, ListenerType), type) &&
+        ++i;
+        FVM_Object *existing = listener_callback(item);
+        if (!existing)
+        {
+            entries.erase(slot);
+        }
+        else if (event_name_equal(load_slot(item, ListenerType), type) &&
             load_slot(item, ListenerCapture).boolean == capture.boolean &&
-            same_method(load_object(item, ListenerFunction), callback))
+            same_method(existing, callback))
         {
             if (remove)
             {
-                entries.erase(i->first);
+                entries.erase(slot);
+                if (!capture.boolean && !has_listener(info, type, true))
+                {
+                    unregister_frame_subscription(*info, id);
+                }
             }
             return FVM_OK;
         }
@@ -288,11 +308,33 @@ FVM_Result loader_listeners(FVM_Object *info, const FVM_Value &name, size_t coun
             return result;
         }
         item->indexed[ListenerType] = owned;
-        item->indexed[ListenerFunction] = object(callback);
+        if (weak.boolean)
+        {
+            item->resource = new (std::nothrow) FVM_WeakObjectRef(*callback);
+            if (!item->resource)
+            {
+                return FVM_OUT_OF_MEMORY;
+            }
+            item->release_resource = release_weak_listener;
+        }
+        else
+        {
+            item->indexed[ListenerFunction] = object(callback);
+        }
         item->indexed[ListenerPriority] = priority;
         item->indexed[ListenerOrder] = number(sequence + 1);
         item->indexed[ListenerCapture] = capture;
-        entries[static_cast<unsigned long>(sequence + 1)] = object(item);
+        const unsigned long slot = static_cast<unsigned long>(sequence + 1);
+        entries[slot] = object(item);
+        if (!capture.boolean)
+        {
+            result = register_frame_subscription(receiver, *info, id);
+            if (result != FVM_OK)
+            {
+                entries.erase(slot);
+                return result;
+            }
+        }
         info->indexed[InfoSequence] = number(sequence + 1);
     }
     return result;
@@ -328,15 +370,25 @@ FVM_Result event_phase(FVM_Object &target, FVM_Object &event, unsigned int phase
         return FVM_OK;
     }
     std::sort(listeners.begin(), listeners.end(), dispatch_before);
+    fvm_detail::vector<FVM_Value> callbacks;
+    FVM_ValueVectorRootScope rooted_callbacks(context, callbacks);
+    for (size_t i = 0; i < listeners.size(); ++i)
+    {
+        FVM_Object *callback = listener_callback(listeners[i].object);
+        if (callback)
+        {
+            callbacks.push_back(object(callback));
+        }
+    }
     event.indexed[EventCurrent] = object(&target);
     event.indexed[EventPhase] = number(phase);
     const FVM_Value argument = object(&event);
-    for (size_t i = 0; i < listeners.size(); ++i)
+    for (size_t i = 0; i < callbacks.size(); ++i)
     {
         result = work.step();
         if (result == FVM_OK)
         {
-            FVM_Object *callback = load_object(listeners[i].object, ListenerFunction);
+            FVM_Object *callback = callbacks[i].object;
             FVM_Value ignored;
             result = depth ? invoke_function(context, callback, object(0), 1, &argument, available, depth, work, ignored) :
                 deliver_method(callback, argument, work);

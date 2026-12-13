@@ -160,9 +160,9 @@ void source_abc_argument(int *values, unsigned *count, int value, SourceMark at)
 int source_abc_call(int name, const int *arguments, unsigned count);
 
 
-/* EN: Report whether the borrowed method path takes frame/function pairs.
- * RU: Определить, принимает ли метод по заимствованному пути пары кадр/функция. */
-int source_abc_frame_scripts(const char *path);
+/* EN: Return the argument flags of a borrowed native method path, or zero.
+ * RU: Вернуть флаги аргументов нативного метода по path либо ноль. */
+unsigned source_abc_argument_flags(const char *path);
 
 
 /* EN: Read an unshadowed imported package function from its parser name index.

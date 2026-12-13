@@ -185,6 +185,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {UtilsPackage, "IDataInput", NativeDataInput, DataInputType},
         {UtilsPackage, "IDataOutput", NativeDataOutput, DataOutputType},
         {EventsPackage, "EventDispatcher", NativeEventDispatcher, EventDispatcherType},
+        {EventsPackage, "EventPhase", NativeEventPhase, AnyType},
         {DisplayPackage, "DisplayObject", NativeDisplayObject, DisplayObjectType},
         {DisplayPackage, "InteractiveObject", NativeInteractiveObject, InteractiveObjectType},
         {DisplayPackage, "DisplayObjectContainer", NativeDisplayContainer, DisplayContainerType},

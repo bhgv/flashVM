@@ -39,8 +39,9 @@ mutations with Error #2069.
 On each active AVM2 tick, `Event.ENTER_FRAME` precedes placement and
 constructors. `Event.FRAME_CONSTRUCTED` follows construction, then scripts
 run for frames just entered, and `Event.EXIT_FRAME` ends the tick.
-Stopped clips on the active display tree receive the three events. They
-have the same `target` and `currentTarget`, with phase 2. Frame addresses
+Live listeners receive all three events even outside the display tree on
+the canonical movie tick. The events share `target` and `currentTarget` and
+use `EventPhase.AT_TARGET`. Frame addresses
 start at one and frame script indices start at zero. Named scenes, Stage and the dispatch phases
 have a separate reference. [Build the test movies](../../tests/fixtures/avm2/README.md#building-the-timeline-tests)
 

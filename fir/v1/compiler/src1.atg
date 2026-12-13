@@ -5,6 +5,7 @@ COMPILER Src1
 #include "lower.h"
 #include "source_marked.h"
 #include "source_project.h"
+#include "fir_abc_display.h"
 #include <string.h> /* Declare strcmp used by the generated asinc lookahead resolver. */
 
 /* Copy the previous scanner token into semantic storage, including its source span.
@@ -566,14 +567,14 @@ PRODUCTIONS
     .)
   .
 
-  /* EN: Declare the next numeric parameter with its original lexical binding.
-   * RU: Объявить очередной числовой параметр с исходной привязкой. */
+  /* EN: Declare the next parameter with its original lexical binding.
+   * RU: Объявить очередной параметр с исходной привязкой. */
   AbcParameter =
     (. int name, optional = 0, negative = 0; SourceMark at; FirType type; .)
-    Name<&name> (. at = source_mark(); .) ":" ident
+    Name<&name> (. at = source_mark(); .) ":"
+    ( ident (. capture(); type = source_annotation(); .)
+    | "*" (. type = T_ANY; .) )
     (.
-        capture();
-        type = source_annotation();
         source_restore(at);
         source_abc_parameter(name, type);
     .)
@@ -592,13 +593,14 @@ PRODUCTIONS
 
   /* EN: Build a counted list without changing the order of expression side effects.
    * RU: Построить список с длиной и сохранить порядок действий выражений. */
-  AbcArguments<int *values, unsigned *count, SourceMark at, int frame_scripts> =
-    (. int argument; .)
+  AbcArguments<int *values, unsigned *count, SourceMark at, unsigned flags> =
+    (. int argument, callback; .)
     "(" (. ++depth; .)
     [
         AbcArgument<&argument,0> (. source_abc_argument(values, count, argument, at); .)
         {
-            "," AbcArgument<&argument,frame_scripts && *count % 2>
+            "," (. callback = fir_abc_callback_arity(flags, *count) >= 0; .)
+            AbcArgument<&argument,callback>
             (. source_abc_argument(values, count, argument, at); .)
         }
     ]
@@ -642,7 +644,7 @@ PRODUCTIONS
     (
         "=" Expression<&value> (. source_restore(at); source_abc_write(path, value); .)
         | (. receiver = source_abc_receiver(path); .)
-          AbcArguments<values,&count,at,source_abc_frame_scripts(path)>
+          AbcArguments<values,&count,at,source_abc_argument_flags(path)>
           (. source_restore(at); source_abc_invoke(path, receiver, values, count); .)
     )
     ";"
