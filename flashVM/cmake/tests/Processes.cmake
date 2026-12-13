@@ -21,6 +21,30 @@ if(FVM_BUILD_TESTS)
         find_package(Python3 COMPONENTS Interpreter QUIET)
     endif()
 endif()
+set(FVM_DISVM_AS3_RUNTIME "" CACHE FILEPATH "Built DisVM executable with its as3-project.dis fixture")
+if(FVM_BUILD_TESTS AND FVM_DISVM_AS3_RUNTIME)
+    get_filename_component(disvm_as3_directory "${FVM_DISVM_AS3_RUNTIME}" DIRECTORY)
+    set(disvm_as3_worker "${PROJECT_SOURCE_DIR}/../disVM/runtime/test_as3_project_playback.py")
+    if(CMAKE_CROSSCOMPILING OR NOT Python3_Interpreter_FOUND OR
+       NOT EXISTS "${disvm_as3_worker}" OR NOT EXISTS "${FVM_DISVM_AS3_RUNTIME}" OR
+       NOT EXISTS "${disvm_as3_directory}/as3-project.dis")
+        message(FATAL_ERROR "The native AS3 project checks require a native build, Python 3 and a built DisVM compiler runtime")
+    endif()
+    add_custom_target(flashvm_avm2_native_project_checks DEPENDS
+        flashvm_tests_avm2_scalar_build flashvm_tests_avm2_native_document
+        flashvm_tests_avm2_source_debug flashvm_tests_avm2_button)
+    foreach(mode IN ITEMS interpreter jit)
+        add_test(NAME flashvm_avm2_native_project_${mode}
+            COMMAND "${Python3_EXECUTABLE}" "${disvm_as3_worker}"
+                --mode "${mode}" --runtime "${FVM_DISVM_AS3_RUNTIME}"
+                --sources "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/project"
+                --scalar "$<TARGET_FILE:flashvm_tests_avm2_scalar_build>"
+                --document "$<TARGET_FILE:flashvm_tests_avm2_native_document>"
+                --debugger "$<TARGET_FILE:flashvm_tests_avm2_source_debug>"
+                --button "$<TARGET_FILE:flashvm_tests_avm2_button>")
+        set_tests_properties(flashvm_avm2_native_project_${mode} PROPERTIES TIMEOUT 150)
+    endforeach()
+endif()
 if(FVM_BUILD_TESTS AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING AND TARGET flashvm_examples_embedding_gradients_main)
     add_test(NAME flashvm_gradient_strokes_tutorial
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/check_gradient_strokes_example.py

@@ -5,22 +5,50 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2147 |
+| Stage | Work | Completion check | v0.2148 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | Added the programmatic SimpleButton constructor, state properties and Matrix transfer to the matrix. |
-| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Stage selects Up, Over and Down using independent live hit geometry. |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | Visible button states retain display identity and use the native rasterizer and transforms. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | AVM2 invokes the native SimpleButton base constructor for subclasses without a dictionary binding. |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | Corrected DefineButton2 and SymbolClass coverage. The Player 9 catalogue has 263 definitions. [Tag matrix](AVM2_SWF9_TAGS.md) |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Source-built timelines and events pass checks for labels, ordering, propagation and script hit areas. |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | Checked graphics, filters, BitmapData and Loader from VFS and memory with SWF 9 movies. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Ran scalar ABC, exceptions and E4X, including Flex-built XML and native debugger fixtures. |
 | 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Async.run copies the six Matrix coefficients and retains repeated references across the input and result graphs. |
-| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Coco/R emits Boolean reads and writes for supported native display properties in Build and Debug. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | The six Linux architectures run the state transitions in both engines, with separate paired DisVM checks. |
+| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | CTest runs the Dis IDE Build/Debug worker and checks the exact exported SWF and source index in FlashVM. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | Checked branches, exceptions, GC, timelines, Loader, workers and source stops on six Linux architectures. Full release corpus and performance scope remain open. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
 Flex can build reference movies for stages 1–4 while stage 5 adds ABC emission.
 Stage 6 checks the combined result.
 
-## Current series · v0.2147
+## Native Build and Debug acceptance
+
+The test uses the DisVM runtime built with the compiler service and its
+`as3-project.dis` companion. From the repository root, build the runtime
+and point the FlashVM test build at it.
+
+```sh
+./build-workspace.sh --projects disvm-runtime --no-install --no-player
+cmake -S flashVM -B build/as3-playback \
+  -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-jit.defs" \
+  -DFVM_DISVM_AS3_RUNTIME="$PWD/build/workspace/disvm-runtime/disvm"
+cmake --build build/as3-playback --target flashvm_avm2_native_project_checks
+ctest --test-dir build/as3-playback --output-on-failure -R '^flashvm_avm2_native_project_'
+```
+
+In each DisVM engine, the worker exports Build and Debug from the same
+source snapshots. FlashVM loads those exports in both engines and checks
+the trace, authored and script-created display state, labeled timelines
+and source steps into linked code. The optional native check requires
+Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
+[Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## Current series · v0.2148
+
+The x86-64 pass exercised all 49 selected test executables. Eight needed
+source-built SWF or debug fixtures outside the default CTest invocation.
+Text and PNG checks also ran with fonts and image codecs enabled. The
+five QEMU guests ran the same seven language, timeline, Loader, worker, GC
+and debugger fixtures. [Flex fixture commands](../tests/fixtures/avm2/README.md)
 
 A script-created `SimpleButton` retains four optional DisplayObjects.
 Stage input selects the visible state by testing the independent hit object.

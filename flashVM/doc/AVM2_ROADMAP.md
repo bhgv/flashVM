@@ -59,7 +59,10 @@ superseding a queued request, cancelling during `open`, unloading and replacing
 the canonical root. Pending loads from a retired domain or its loaded descendants
 are cancelled. [Loader API](AVM2_SWF_LOADER.md) · [Memory VFS test](../tests/avm2_loader.cpp)
 
-- Extend Loader coverage to loadBytes and additional API options. Cover teardown of general event subscriptions and running tasks together with those features in stages 4 and 5.
+Loader also accepts SWF and images from `loadBytes` with the default or
+null context. Extend coverage to the other LoaderContext options, and
+exercise subscription and task teardown alongside stages 4 and 5.
+[Loader API and memory fixtures](AVM2_SWF_LOADER.md)
 
 ## 3. Language semantics and bytecode verification
 
