@@ -1,0 +1,6 @@
+video|160|90|0|0|2|true|true
+dynamic|flash.net::DynamicPropertyOutput|42|true|false|true
+dynamic-closed|2015
+external|flash.utils::ObjectOutput|flash.utils::ObjectInput|257|hello|true|42|43|tail
+input-closed|2015
+static|Ab/Cd|4|Ab/Cd|b/C|1|true|false

@@ -27,6 +27,14 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2162 — Player 9 video, static text and AMF3 / Видео, статический текст и AMF3 Player 9
+
+Nine definitions cover Video, authored text and guest AMF3 serialization.
+[Acceptance](SWF9_COMPLETION.md#current-series--v02162)
+
+Девять определений покрывают Video, авторский текст и пользовательскую сериализацию AMF3.
+[Приёмка](SWF9_COMPLETION.ru.md#текущая-серия--v02162)
+
 ### v0.2161 — Player 9 data, media and diagnostics / Данные, медиа и диагностика Player 9
 
 Thirty-four definitions connect XML, storage, VFS data, media,

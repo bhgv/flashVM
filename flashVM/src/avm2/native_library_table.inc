@@ -47,6 +47,15 @@ const LibraryClass LibraryClasses[] = {
     {NativeTraceClass, AnyType, TracePackage, "flash.trace::Trace"},
     {NativeSound, SoundType, MediaPackage, "flash.media::Sound"},
     {NativeSoundChannel, SoundChannelType, MediaPackage, "flash.media::SoundChannel"},
+    {NativeVideo, VideoType, MediaPackage, "flash.media::Video"},
+    {NativeStaticText, StaticTextType, TextPackage, "flash.text::StaticText"},
+    {NativeTextSnapshot, TextSnapshotType, TextPackage, "flash.text::TextSnapshot"},
+    {NativeDynamicPropertyOutput, DynamicPropertyOutputType, NetPackage, "flash.net::DynamicPropertyOutput"},
+    {NativeIDynamicPropertyOutput, IDynamicPropertyOutputType, NetPackage, "flash.net::IDynamicPropertyOutput"},
+    {NativeIDynamicPropertyWriter, IDynamicPropertyWriterType, NetPackage, "flash.net::IDynamicPropertyWriter"},
+    {NativeIExternalizable, IExternalizableType, UtilsPackage, "flash.utils::IExternalizable"},
+    {NativeObjectInput, ObjectInputType, UtilsPackage, "flash.utils::ObjectInput"},
+    {NativeObjectOutput, ObjectOutputType, UtilsPackage, "flash.utils::ObjectOutput"},
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

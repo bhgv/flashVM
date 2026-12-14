@@ -172,6 +172,16 @@ fvm_swf_shape_build(FVM_Context *c, const FVM_SWFShape &shape, FVM_Object **out,
     definition->properties["frames"] = object(frames);
     /* [GC:] Solid geometry is an ordinary managed graph rather than a backend resource pointer. */
     definition->properties["paths"] = object(paths);
+    if (shape.static_text)
+    {
+        FVM_Value text;
+        r = fvm_value_string_utf16(c, shape.text.size() ? shape.text.begin() : 0, shape.text.size(), &text);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
+        definition->properties["static_text"] = text;
+    }
     for (size_t i = 0; i < shape.paints.size(); ++i)
     {
         const FVM_SWFShapePaint &paint = shape.paints[i];

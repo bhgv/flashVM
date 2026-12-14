@@ -38,6 +38,8 @@ class Activation
     friend class ReflectionOperation;              /* Resolves a definition within the current call budget. */
     friend class MatrixOperation;                  /* Coerces typed coefficients and method arguments. */
     friend class DateOperation;                    /* AS3 coercion for Date methods and properties. */
+    friend FVM_Result write_amf_stream(Activation &, FVM_Object &, const FVM_Value &, const FVM_Value &);
+    friend FVM_Result add_amf_property(Activation &, FVM_Object &, size_t, const FVM_Value *, FVM_Value &);
     friend class ByteArrayOperation;               /* Uses regular AVM2 argument and property coercion. */
     friend class RegexOperation;                   /* Uses regular AVM2 coercion and callback invocation. */
 

@@ -2,6 +2,7 @@
  * [GC:] EN: Identify authored classes and manage their class and instance field storage.
  * RU: Определять авторские классы и хранить поля классов и экземпляров.
  */
+#include "amf_contracts.hpp"
 #include "instance.hpp"
 #include "../core/property_key.hpp"
 #include "class_layout.hpp"
@@ -90,6 +91,31 @@ bool class_method_receiver(const FVM_AVM2Movie &movie, size_t index, const FVM_V
 }
 
 
+/* EN: Get the stored authored instance or display sidecar.
+ * RU: Получить хранилище авторского экземпляра или объекта сцены. */
+static FVM_Object *authored_storage(FVM_Object *receiver)
+{
+    if (receiver->resource_kind == FVM_RESOURCE_AVM2_INSTANCE || receiver->resource_kind == FVM_RESOURCE_AVM2_FONT)
+    {
+        return receiver;
+    }
+    FVM_Object *data = 0, *storage = 0;
+    return state(receiver, data) == FVM_OK && private_object(data, InstanceKey, storage) == FVM_OK ? storage : 0;
+}
+
+
+/* EN/RU: See instance.hpp. / См. instance.hpp. */
+const FVM_AVM2Movie *instance_domain(FVM_Context *context, const FVM_Value &value)
+{
+    FVM_Object *storage = value.type == FVM_VALUE_OBJECT && value.object && value.object->owner == context ?
+        authored_storage(value.object) : 0;
+    FVM_Object *token = storage && storage->resource_result_valid && storage->resource_result.type == FVM_VALUE_OBJECT ?
+        storage->resource_result.object : 0;
+    return token && token->resource_kind == FVM_RESOURCE_AVM2_CLASS && token->resource_result_valid &&
+        token->resource_result.type == FVM_VALUE_OBJECT ? fvm_avm2_domain_plan(token->resource_result.object) : 0;
+}
+
+
 /* EN/RU: See instance.hpp. / См. instance.hpp. */
 Instance instance(const FVM_AVM2Movie &movie, const FVM_Value &value)
 {
@@ -98,14 +124,8 @@ Instance instance(const FVM_AVM2Movie &movie, const FVM_Value &value)
     {
         return result;
     }
-    FVM_Object *receiver = value.object;
-    FVM_Object *data = 0, *storage = receiver;
-    if (receiver->resource_kind != FVM_RESOURCE_AVM2_INSTANCE && receiver->resource_kind != FVM_RESOURCE_AVM2_FONT &&
-        (state(receiver, data) != FVM_OK || private_object(data, InstanceKey, storage) != FVM_OK))
-    {
-        return result;
-    }
-    if (!storage->resource_result_valid)
+    FVM_Object *storage = authored_storage(value.object);
+    if (!storage || !storage->resource_result_valid)
     {
         return result;
     }
@@ -128,7 +148,8 @@ static bool native_prototype(const FVM_AVM2Movie &movie, const FVM_Value &value,
         type = extension_class_type(id);
     }
     return type != AnyType && type != DataInputType && type != DataOutputType && type != BitmapDrawableType &&
-        type != EventDispatcherInterfaceType && type != IntType && type != UIntType && matches_type(movie, value, type, FVM_AVM2_NO_CLASS);
+        type != EventDispatcherInterfaceType && type != IDynamicPropertyOutputType &&
+        type != IDynamicPropertyWriterType && type != IExternalizableType && type != IntType && type != UIntType && matches_type(movie, value, type, FVM_AVM2_NO_CLASS);
 }
 
 

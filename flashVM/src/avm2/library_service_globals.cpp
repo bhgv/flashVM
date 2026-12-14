@@ -108,6 +108,13 @@ FVM_Result describe_members(Script &script, const MemberLayout &layout, fvm_deta
 }
 
 
+/* EN/RU: See library_services.hpp. / См. library_services.hpp. */
+FVM_Object *class_aliases(FVM_Context *context)
+{
+    return fvm_xml::edge(context->global, AliasTable);
+}
+
+
 /* [GC:] EN: Run an owner-scoped global service. Arguments are rooted by Activation.
  * RU: Вызвать общую службу владельца. Аргументы удерживаются Activation. */
 FVM_Result ServiceOperation::global(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
@@ -213,7 +220,7 @@ FVM_Result ServiceOperation::global(GlobalNative id, size_t count, const FVM_Val
         return result;
     }
     const fvm_detail::string name(values[0].string, fvm_value_string_size(&values[0]));
-    FVM_Object *registry = fvm_xml::edge(context->global, AliasTable);
+    FVM_Object *registry = class_aliases(context);
     if (id == NativeGetClassByAlias)
     {
         if (registry)

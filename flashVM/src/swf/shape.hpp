@@ -72,10 +72,12 @@ struct FVM_SWFShape
     unsigned int id;                              /* Nonzero dictionary character identifier. */
     FVM_PathBounds bounds;                        /* Declared SWF bounds in pixels, retained for inspection. */
     fvm_detail::vector<FVM_SWFShapePaint> paints; /* Ordered fills followed by ordered strokes. */
+    fvm_detail::vector<unsigned short> text; /* UTF-16 for authored text, with optional line breaks. */
+    bool static_text; /* The shape came from DefineText or DefineText2. */
 
 
     /* Start an unidentified resource with empty bounds. */
-    FVM_SWFShape() : id(0)
+    FVM_SWFShape() : id(0), static_text(false)
     {
         bounds.x_min = bounds.y_min = bounds.x_max = bounds.y_max = 0;
     }

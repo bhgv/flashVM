@@ -20,6 +20,7 @@ struct Property;
 
 /* EN: Borrow the builtin name, accepting binary interfaces for a ByteArray receiver.
  * RU: Заимствовать имя встроенного члена с учётом интерфейсов получателя ByteArray. */
+FVM_Value amf_member_key(const FVM_AVM2Movie &, const Property &, const FVM_Value &);
 FVM_Value core_member_key(const FVM_AVM2Movie &movie, const Property &binding, bool binary = false);
 
 

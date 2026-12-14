@@ -2,6 +2,9 @@
  * EN: Execute verified script and instance member accesses and calls.
  * RU: Исполнять проверенный доступ к членам скрипта и экземпляра и их вызовы.
  */
+#include "amf_contracts.hpp"
+#include "library_scene_values.hpp"
+#include "native_library.hpp"
 #include "events.hpp"
 #include "activation.hpp"
 #include "bitmap.hpp"
@@ -90,8 +93,7 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
     if (!super)
     {
         const bool as3_namespace = binding.as3_member && binding.member.type != FVM_VALUE_STRING;
-        const bool binary = byte_array(script_.context, receiver) != 0;
-        const FVM_Result core = read_core_property(receiver, core_member_key(script_.movie, binding, binary), out, as3_namespace);
+        const FVM_Result core = read_core_property(receiver, amf_member_key(script_.movie, binding, receiver), out, as3_namespace);
         if (core != FVM_NOT_FOUND)
         {
             return core;
@@ -369,6 +371,21 @@ FVM_Result Activation::property(const Instruction &ins)
                   (bitmap_display_property(binding.member) && display_matches(receiver.object, BitmapType))))
         {
             result = BitmapOperation(*this).write(*receiver.object, binding.member, value);
+        }
+        else if (!super && (library_value_id(script_.context, receiver) == NativeObjectInput ||
+                 library_value_id(script_.context, receiver) == NativeObjectOutput))
+        {
+            result = write_amf_stream(*this, *receiver.object, amf_member_key(script_.movie, binding, receiver), value);
+        }
+        else if (!super && library_value_id(script_.context, receiver) == NativeVideo &&
+                 (core_name(binding.member, "deblocking") || core_name(binding.member, "smoothing")))
+        {
+            result = write_scene_value(receiver, NativeVideo, binding.member, value);
+        }
+        else if (!super && core_name(binding.member, "dynamicPropertyWriter") &&
+                 builtin_class_id(script_.context, receiver) == NativeObjectEncoding)
+        {
+            result = set_dynamic_property_writer(*receiver.object, value);
         }
         else if (!super && builtin_class_id(script_.context, receiver) == NativeByteArray &&
                  core_name(binding.member, "defaultObjectEncoding"))

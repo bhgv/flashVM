@@ -285,6 +285,7 @@ struct Class
     bool linking;                                      /* An ancestor walk is currently visiting this class. */
     bool sealed;                                        /* Reject new public instance properties. */
     bool final_class;                                   /* Disallows an authored subclass. */
+    unsigned int amf_interfaces;                       /* Declared and inherited AMF3 interfaces. */
     bool interface_type;                                /* Abstract type, with a class value but no instances. */
     bool public_name;                                   /* A public definition accessible by runtime spelling. */
     unsigned int symbol;                               /* SWF character ID, zero for the document. */
@@ -333,6 +334,9 @@ struct FVM_AVM2Movie
     fvm_detail::vector<fvm_avm2::TraitKey> member_names;     /* Instance name candidates used by properties. */
     fvm_detail::map<unsigned long, size_t> symbols;         /* SWF resource ID to authored class. */
     size_t document_class;                                 /* Class linked to the root, or no class. */
+    size_t amf_output_namespace;                           /* IDynamicPropertyOutput namespace. */
+    size_t amf_writer_namespace;                           /* IDynamicPropertyWriter namespace. */
+    size_t amf_external_namespace;                         /* IExternalizable namespace. */
     size_t public_namespace;                               /* Canonical empty public namespace, or zero. */
     size_t class_bytes;                                    /* Retained instance trait and slot table storage. */
     unsigned int registered_frame;                         /* Highest frame whose ABC has been registered. */
@@ -351,7 +355,8 @@ struct FVM_AVM2Movie
 
 
     /* EN: Prepare an empty unpublished plan. RU: Подготовить пустой план до публикации. */
-    FVM_AVM2Movie() : document_class(FVM_AVM2_NO_CLASS), public_namespace(0), class_bytes(0), registered_frame(0),
+    FVM_AVM2Movie() : document_class(FVM_AVM2_NO_CLASS), amf_output_namespace(0),
+        amf_writer_namespace(0), amf_external_namespace(0), public_namespace(0), class_bytes(0), registered_frame(0),
         native_bytes(0), native_methods(0),
         visible(0), state_bytes(0), next(0), fault(FVM_OK), enabled(false), constructed(false), unloaded(false),
         owner(0), resource(0), library(0)

@@ -2,6 +2,7 @@
  * [GC:] EN: Native class and function registry for the Player 9 library group.
  * RU: Реестр нативных классов и функций этой группы библиотеки Player 9.
  */
+#include "amf_contracts.hpp"
 #include "native_library.hpp"
 #include "builtin_names.hpp"
 #include "core_members.hpp"
@@ -107,7 +108,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return id >= NativeNamespace && id <= NativeSoundChannel;
+    return id >= NativeNamespace && id <= NativeObjectOutput;
 }
 
 
@@ -130,6 +131,8 @@ GlobalNative library_base(GlobalNative id)
 {
     switch (id)
     {
+    case NativeVideo:
+    case NativeStaticText:
     case NativeMorphShape:
         return NativeDisplayObject;
     case NativeAVM1Movie:
@@ -167,7 +170,7 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return type >= NamespaceValueType && type <= SoundChannelType;
+    return type >= NamespaceValueType && type <= ObjectOutputType;
 }
 
 
@@ -175,6 +178,11 @@ bool library_reference(Type type)
 bool library_instance(FVM_Context *context, const FVM_Value &receiver, Type type)
 {
     const GlobalNative id = library_value_id(context, receiver);
+    if (type == IDynamicPropertyOutputType || type == IDynamicPropertyWriterType || type == IExternalizableType)
+    {
+        return (type == IDynamicPropertyOutputType && id == NativeDynamicPropertyOutput) ||
+            amf_implements(context, receiver, type);
+    }
     return id != NoNative && (library_type(id) == type || (type == XmlNodeType && id == NativeXmlDocument) ||
         (type == SampleType && library_base(id) == NativeSample));
 }

@@ -2,6 +2,7 @@
  * EN: Share bounded class lookup between bytecode verification and execution.
  * RU: Переиспользовать ограниченный поиск по классам в верификаторе и исполнителе.
  */
+#include "amf_contracts.hpp"
 #include "class_layout.hpp"
 
 namespace fvm_avm2
@@ -122,6 +123,12 @@ FVM_Result find_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical,
             const Class &klass = movie.classes[first];
             const ClassMember *member = statics ? static_member(movie, first, lexical, key, access) :
                 named_member(movie, first, lexical, key, access);
+            if (!statics && !member && access != WriteMember && amf_alias(movie, klass.amf_interfaces, key))
+            {
+                TraitKey public_key = key;
+                public_key.space = movie.public_namespace;
+                member = named_member(movie, first, lexical, public_key, ReadMember);
+            }
             if (!statics && !member && !klass.interface_aliases.empty())
             {
                 const fvm_detail::map<TraitKey, unsigned char>::const_iterator alias = klass.interface_aliases.find(key);

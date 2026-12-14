@@ -2,6 +2,7 @@
  * EN: Bind fixed script members to namespace-aware static lookups.
  * RU: Связать фиксированные члены скрипта со статическими именами пространств.
  */
+#include "amf_contracts.hpp"
 #include "prepare.hpp"
 #include "abc_ids.h"
 #include <cstring>
@@ -426,6 +427,10 @@ FVM_Result link_packages(Linker &linker, Block &block)
             }
             space.id = linker.next_namespace++;
             linker.packages[spelling] = space.id;
+        }
+        if (uri && space.kind == FVM_ABC_NAMESPACE)
+        {
+            link_amf_namespace(linker.movie, *uri, space.id);
         }
         if (public_space)
         {

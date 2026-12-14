@@ -26,6 +26,7 @@ size_t class_index(const FVM_AVM2Movie &movie, const FVM_Value &value);
 
 /* EN: Borrow the verified private state of a same-domain instance.
  * RU: Заимствовать проверенное закрытое состояние экземпляра данного домена. */
+const FVM_AVM2Movie *instance_domain(FVM_Context *, const FVM_Value &);
 Instance instance(const FVM_AVM2Movie &movie, const FVM_Value &value);
 
 

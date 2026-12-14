@@ -40,9 +40,11 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     case RegExpType:
         return kind == FVM_RESOURCE_AVM2_REGEXP;
     case DataInputType:
-        return kind == FVM_RESOURCE_AVM2_BYTE_ARRAY || library_value_id(context, value) == NativeURLStream;
-    case ByteArrayType:
+        return kind == FVM_RESOURCE_AVM2_BYTE_ARRAY || library_value_id(context, value) == NativeURLStream ||
+            library_value_id(context, value) == NativeObjectInput;
     case DataOutputType:
+        return kind == FVM_RESOURCE_AVM2_BYTE_ARRAY || library_value_id(context, value) == NativeObjectOutput;
+    case ByteArrayType:
         return kind == FVM_RESOURCE_AVM2_BYTE_ARRAY;
     case DisplayObjectType:
     {

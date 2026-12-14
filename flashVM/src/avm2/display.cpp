@@ -22,6 +22,7 @@
 #include "stage.hpp"
 #include "text_field.hpp"
 #include "display_transform.hpp"
+#include "library_scene_values.hpp"
 #include "flashvm/property.h"
 #include "../avm1/display_property_ids.h"
 #include "../core/native_call_guard.hpp"
@@ -84,6 +85,7 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
 {
     return load_name(name, "parent") || load_name(name, "root") || load_name(name, "stage") ||
         load_name(name, "numChildren") || load_name(name, "loaderInfo") || load_name(name, "mask") ||
+        (load_name(name, "textSnapshot") && (!clip || display_matches(clip, DisplayContainerType))) ||
         load_name(name, "filters") || load_name(name, "cacheAsBitmap") || load_name(name, "blendMode") ||
         bitmap_display_property(name) || has_text_property(clip, name) ||
         load_name(name, "transform") ||
@@ -100,6 +102,10 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
 FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
+    if (load_name(name, "textSnapshot"))
+    {
+        return text_snapshot(*clip, work, out);
+    }
     if (load_name(name, "contextMenu"))
     {
         return read_library_member(context, fvm_movieclip_storage::object(clip), name, out);
@@ -343,6 +349,11 @@ FVM_Result read_display_member(Script &script, const FVM_Value &receiver, const 
     }
     if (is_stage(script.context, receiver))
     {
+        if (load_name(name, "textSnapshot"))
+        {
+            FVM_Object *document = stage_document(*receiver.object);
+            return document ? text_snapshot(*document, script.work, out) : FVM_NOT_FOUND;
+        }
         const FVM_Result result = read_stage(*receiver.object, name, out);
         if (result != FVM_NOT_FOUND)
         {

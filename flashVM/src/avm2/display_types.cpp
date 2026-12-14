@@ -11,6 +11,7 @@
 #include "../standard/movieclip_construction.hpp"
 #include "../standard/movieclip_button.hpp"
 #include "../standard/movieclip_storage.hpp"
+#include "../standard/movieclip_video.hpp"
 #include "../standard/text_edit.hpp"
 
 namespace fvm_avm2
@@ -49,10 +50,20 @@ GlobalNative role(FVM_Object *clip)
         return NativeSimpleButton;
     }
     FVM_Object *symbol = 0;
-    if (private_object(data, "scene_symbol", symbol) == FVM_OK &&
-        symbol->properties.find("morph_end_paths") != symbol->properties.end())
+    if (private_object(data, "scene_symbol", symbol) == FVM_OK)
     {
-        return NativeMorphShape;
+        if (fvm_video_symbol(symbol))
+        {
+            return NativeVideo;
+        }
+        if (symbol->properties.find("static_text") != symbol->properties.end())
+        {
+            return NativeStaticText;
+        }
+        if (symbol->properties.find("morph_end_paths") != symbol->properties.end())
+        {
+            return NativeMorphShape;
+        }
     }
     if (data->properties.find("static_art") != data->properties.end())
     {

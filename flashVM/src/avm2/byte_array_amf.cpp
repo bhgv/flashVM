@@ -4,6 +4,7 @@
  */
 #include "activation.hpp"
 #include "amf3.hpp"
+#include "amf_contracts.hpp"
 #include "byte_array_ids.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
@@ -72,14 +73,14 @@ FVM_Result ByteArrayOperation::write_default_encoding(FVM_Object &klass, const F
 }
 
 
-namespace
-{
-
-
 /* EN: Translate a codec failure into the corresponding AS3 exception.
  * RU: Преобразовать статус кодека в соответствующее исключение AS3. */
 FVM_Result amf_error(FVM_Context *context, FVM_Result status)
 {
+    if (context->exception_pending)
+    {
+        return status;
+    }
     if (status == FVM_NOT_FOUND)
     {
         return raise_error(context, NativeEOFError, "Incomplete AMF value", FVM_AVM2_BYTES_EOF);
@@ -92,15 +93,18 @@ FVM_Result amf_error(FVM_Context *context, FVM_Result status)
 }
 
 
+namespace
+{
 /* [GC:] EN: Read from bytes without changing its cursor on invalid input.
  * RU: Прочитать из bytes без изменения курсора при некорректном вводе. */
-FVM_Result read_object(Script &script, ByteArray &bytes, FVM_Value &out, size_t limit)
+FVM_Result read_object(Script &script, ByteArray &bytes, FVM_Value &out, size_t limit, unsigned int depth)
 {
     if (!bytes.available())
     {
         return FVM_NOT_FOUND;
     }
-    const unsigned char *data = bytes.data.begin() + bytes.position;
+    const size_t start = bytes.position;
+    const unsigned char *data = bytes.data.begin() + start;
     size_t used = 0;
     FVM_Result status;
     if (bytes.encoding == FVM_AMF_ENCODING_0)
@@ -122,12 +126,16 @@ FVM_Result read_object(Script &script, ByteArray &bytes, FVM_Value &out, size_t 
         status = builtin_class(script.movie, NativeByteArray, klass);
         if (status == FVM_OK)
         {
-            status = read_amf3(script, data, bytes.available(), byte_array_default_encoding(*klass.object), limit, out, used);
+            status = read_amf3(script, data, bytes.available(), byte_array_default_encoding(*klass.object), limit, depth, out, used);
         }
     }
     if (status == FVM_OK)
     {
-        bytes.position += used;
+        if (bytes.position != start || used > bytes.available())
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        bytes.position = start + used;
     }
     return status;
 }
@@ -135,24 +143,29 @@ FVM_Result read_object(Script &script, ByteArray &bytes, FVM_Value &out, size_t 
 
 /* [GC:] EN: Stage an AMF encoding so the input can refer to the destination buffer.
  * RU: Подготовить AMF во временном буфере, чтобы вход мог ссылаться на назначение. */
-FVM_Result write_object(Script &script, ByteArray &bytes, const FVM_Value &input, size_t limit)
+FVM_Result write_object(Script &script, ByteArray &bytes, const FVM_Value &input, size_t limit, unsigned int depth)
 {
     const size_t capacity = byte_array_limit(script);
-    if (bytes.position >= capacity)
+    const size_t start = bytes.position;
+    if (start >= capacity)
     {
         return FVM_OUT_OF_MEMORY;
     }
-    const size_t writable = std::min(capacity - bytes.position, limit);
+    const size_t writable = std::min(capacity - start, limit);
     Bytes encoded;
     FVM_Result status = bytes.encoding == FVM_AMF_ENCODING_0 ?
         fvm_sol::write_remoting(script.context, 1, &input,
             std::min(writable, static_cast<size_t>(FVM_SOL_MAX_BYTES)), false, encoded, &script.work) :
-        write_amf3(script, input, limit, writable, encoded);
+        write_amf3(script, input, limit, writable, depth, encoded);
     if (status != FVM_OK)
     {
         return status;
     }
-    const size_t end = bytes.position + encoded.size();
+    if (bytes.position != start || encoded.size() > writable)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const size_t end = start + encoded.size();
     if (end > bytes.data.size())
     {
         status = resize_byte_array(script, bytes.data, end);
@@ -161,7 +174,7 @@ FVM_Result write_object(Script &script, ByteArray &bytes, const FVM_Value &input
             return status;
         }
     }
-    std::memcpy(bytes.data.begin() + bytes.position, encoded.begin(), encoded.size());
+    std::memcpy(bytes.data.begin() + start, encoded.begin(), encoded.size());
     bytes.position = end;
     return FVM_OK;
 }
@@ -169,8 +182,8 @@ FVM_Result write_object(Script &script, ByteArray &bytes, const FVM_Value &input
 
 
 /* [GC:] EN/RU: See amf3.hpp. / См. amf3.hpp. */
-FVM_Result byte_array_object(Script &script, ByteArray &bytes, const FVM_Value *input, FVM_Value &out, size_t limit)
+FVM_Result byte_array_object(Script &script, ByteArray &bytes, const FVM_Value *input, FVM_Value &out, size_t limit, unsigned int depth)
 {
-    return amf_error(script.context, input ? write_object(script, bytes, *input, limit) : read_object(script, bytes, out, limit));
+    return amf_error(script.context, input ? write_object(script, bytes, *input, limit, depth) : read_object(script, bytes, out, limit, depth));
 }
 }

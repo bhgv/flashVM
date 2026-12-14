@@ -455,6 +455,28 @@ weak Dictionary, CSS, class aliases, shared services, VFS data, media
 defaults and diagnostics. Run the timeline harness with
 `--service-reference` and the [expected trace](demo/player9-services.txt).
 
+## Player 9 media and AMF3
+
+[Player9MediaAMFMovie.as](demo/Player9MediaAMFMovie.as) exercises Video,
+StaticText, TextSnapshot and the AMF3 callbacks. The graphics build needs
+Flex, Player 9 `playerglobal.swc` and Python 3 for the authored text tag.
+It produces both optimization variants. Run from the repository root
+with the JIT playback harness in PATH.
+
+```sh
+flashVM/tests/fixtures/avm2/build-graphics.sh /tmp/flashvm-graphics
+for optimize in false true; do
+  flashvm_tests_avm2_timeline --reference \
+    "/tmp/flashvm-graphics/Player9MediaAMF-text-$optimize.swf" \
+    flashVM/tests/fixtures/avm2/demo/player9-media-amf.txt 1
+done
+```
+
+The [expected trace](demo/player9-media-amf.txt) covers a blank Video's two
+sizes, a two-line static label, a writer-selected object cycle, and
+externalizable primitive and nested data. The callback stream references
+reject calls after the codec returns.
+
 ## Building the timeline tests
 
 The same `build-graphics.sh` compiles two Flex optimization settings into

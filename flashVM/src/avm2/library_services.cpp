@@ -2,11 +2,13 @@
  * [GC:] EN: Expose selected Player 9 contracts over the shared VM-side service instances.
  * RU: Подключить контракты Player 9 к общим объектам служб виртуальной машины.
  */
+#include "amf_contracts.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "graphics.hpp"
+#include "library_scene_values.hpp"
 #include "library_services.hpp"
 #include "library_values.hpp"
 #include "loader_state.hpp"
@@ -159,7 +161,7 @@ const char *setter(GlobalNative id, const FVM_Value &name)
 /* EN/RU: See library_services.hpp. / См. library_services.hpp. */
 bool service_class(GlobalNative id)
 {
-    return id >= NativeXmlNode && id <= NativeSoundChannel;
+    return id >= NativeXmlNode && id <= NativeObjectOutput;
 }
 
 
@@ -169,7 +171,8 @@ GlobalNative service_value_id(FVM_Context *context, FVM_Object *value)
     if (value->resource_kind == FVM_RESOURCE_MOVIECLIP)
     {
         const GlobalNative role = display_role(value);
-        return role == NativeMorphShape || role == NativeAVM1Movie ? role : NoNative;
+        return role == NativeMorphShape || role == NativeAVM1Movie || role == NativeStaticText ||
+            role == NativeVideo ? role : NoNative;
     }
     const fvm_detail::map<fvm_detail::string, unsigned int>::const_iterator xml = value->attributes.find("$xmlState");
     if (xml != value->attributes.end() && (xml->second & FVM_PROPERTY_READ_ONLY))
@@ -192,6 +195,10 @@ GlobalNative service_value_id(FVM_Context *context, FVM_Object *value)
 FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, GlobalNative id, GlobalNative klass,
                                const FVM_Value &name, FVM_Value &out)
 {
+    if (id == NativeObjectInput || id == NativeObjectOutput)
+    {
+        return read_amf_stream(*receiver.object, id, name, out);
+    }
     if (klass == NativeSecurity)
     {
         const FVM_Result result = security_property(context, name, out);
@@ -203,6 +210,10 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
     const Member *member = find_member(id == NoNative ? klass : id, id == NoNative, name);
     if (!member || member->method)
     {
+        if (id >= NativeVideo && id <= NativeTextSnapshot)
+        {
+            return read_scene_value(receiver, id, name, out);
+        }
         return read_service_data(context, receiver, id == NoNative ? klass : id, name, out);
     }
     FVM_Object *source = id == NoNative ? legacy_class(context, klass) : receiver.object;
@@ -246,6 +257,13 @@ FVM_Result write_service_member(FVM_Context *context, const FVM_Value &receiver,
     const Member *member = find_member(id, false, name);
     if (!member)
     {
+        if (id >= NativeVideo && id <= NativeTextSnapshot)
+        {
+            const FVM_Result result = write_scene_value(receiver, id, name, value);
+            FVM_Value ignored;
+            return result == FVM_NOT_FOUND && read_scene_value(receiver, id, name, ignored) == FVM_OK ?
+                raise_error(context, NativeReferenceError, "Read-only scene value", FVM_AVM2_READ_ONLY_ERROR) : result;
+        }
         return write_service_data(context, receiver, id, name, value);
     }
     if (member->method || member->write_type == AnyType)
@@ -270,7 +288,19 @@ size_t service_method_arity(FVM_Context *context, const FVM_Value &receiver, Glo
                             const FVM_Value &name)
 {
     const GlobalNative selected = id == NoNative ? klass : id;
+    if (id == NativeObjectInput || id == NativeObjectOutput)
+    {
+        return amf_stream_arity(id, name);
+    }
+    if (id == NativeDynamicPropertyOutput && core_name(name, "writeDynamicProperty"))
+    {
+        return 2;
+    }
     const Member *member = find_member(selected, id == NoNative, name);
+    if (selected >= NativeVideo && selected <= NativeTextSnapshot && id == selected)
+    {
+        return scene_value_arity(selected, name);
+    }
     return member && member->method ? member->minimum : service_data_arity(context, receiver, selected, name);
 }
 
@@ -279,6 +309,10 @@ size_t service_method_arity(FVM_Context *context, const FVM_Value &receiver, Glo
  * RU: Создать через стандартный класс либо выделить управляемую службу. */
 FVM_Result ServiceOperation::construct(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
 {
+    if (id == NativeVideo)
+    {
+        return construct_video(frame_.script_, count, args, out);
+    }
     return id <= NativeMicrophone && id != NativeXmlParser ? legacy_construct(id, count, args, out) :
         data_construct(id, count, args, out);
 }
@@ -370,6 +404,22 @@ FVM_Result ServiceOperation::legacy_call(const FVM_Value &receiver, GlobalNative
 FVM_Result ServiceOperation::call(const FVM_Value &receiver, GlobalNative id, GlobalNative klass, const FVM_Value &name,
                                    size_t count, const FVM_Value *args, FVM_Value &out)
 {
+    if (id == NativeVideo)
+    {
+        return call_video(*receiver.object, name, count, args, out);
+    }
+    if (id == NativeObjectInput || id == NativeObjectOutput)
+    {
+        return call_amf_stream(frame_, *receiver.object, id, name, count, args, out);
+    }
+    if (id == NativeDynamicPropertyOutput && core_name(name, "writeDynamicProperty"))
+    {
+        return add_amf_property(frame_, *receiver.object, count, args, out);
+    }
+    if (id == NativeTextSnapshot)
+    {
+        return call_text_snapshot(*receiver.object, name, count, args, frame_.script_.work, out);
+    }
     const GlobalNative selected = id == NoNative ? klass : id;
     const FVM_Result result = legacy_call(receiver, selected, id == NoNative, name, count, args, out);
     return result == FVM_NOT_FOUND ? data_call(receiver, selected, name, count, args, out) : result;

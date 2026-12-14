@@ -60,6 +60,11 @@ class ServiceOperation
 };
 
 
+/* EN: Borrow the owner-local registerClassAlias table.
+ * RU: Получить таблицу registerClassAlias контекста. */
+FVM_Object *class_aliases(FVM_Context *);
+
+
 /* EN: Read or bind managed data service members without executing guest code.
  * RU: Прочитать или связать члены служб данных без выполнения кода гостя. */
 FVM_Result read_service_data(FVM_Context *, const FVM_Value &, GlobalNative, const FVM_Value &, FVM_Value &);

@@ -75,6 +75,9 @@ FVM_Result fvm_swf_read_static_text(const unsigned char *bytes, size_t size, uns
     unsigned int font_id = 0;
     const FVM_SWFFont *font = 0;
     bool waiting = false;
+    bool seen_text = false;
+    double baseline = 0;
+    out.static_text = true;
     FVM_SWFShapePaint style;
     double x = 0, y = 0, scale = 0;
     size_t commands = 0;
@@ -119,6 +122,7 @@ FVM_Result fvm_swf_read_static_text(const unsigned char *bytes, size_t size, uns
                 linked->second = true;
                 waiting = true;
                 out.paints.clear();
+                out.text.clear();
             }
         }
         if (flags & FVM_SWF_TEXT_HAS_COLOR)
@@ -148,6 +152,15 @@ FVM_Result fvm_swf_read_static_text(const unsigned char *bytes, size_t size, uns
         {
             break;
         }
+        if (count && !waiting && seen_text && y != baseline)
+        {
+            out.text.push_back(10);
+        }
+        if (count)
+        {
+            seen_text = true;
+            baseline = y;
+        }
         for (unsigned int index = 0; index < count; ++index)
         {
             size_t glyph_id = (size_t)reader.bits(glyph_bits);
@@ -160,6 +173,12 @@ FVM_Result fvm_swf_read_static_text(const unsigned char *bytes, size_t size, uns
             {
                 continue;
             }
+            if (out.text.size() >= FVM_SWF_TEXT_INSTANCE_COMMAND_LIMIT)
+            {
+                return FVM_OUT_OF_MEMORY;
+            }
+            const unsigned int code = glyph_id < font->codes.size() ? font->codes[glyph_id] : 0xfffd;
+            out.text.push_back(static_cast<unsigned short>(code <= 0xffff ? code : 0xfffd));
             const fvm_detail::vector<FVM_PathCommand> &glyph = font->glyphs[glyph_id];
             if (glyph.size() > FVM_SWF_TEXT_INSTANCE_COMMAND_LIMIT - commands ||
                 glyph.size() > FVM_SWF_TEXT_GLYPH_COMMAND_LIMIT - resources.text_commands - commands)

@@ -273,7 +273,7 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
         default_value(ObjectType, call_receiver);
     }
     result = !super && ins.opcode != ConstructProp && intrinsic_receiver(script_.context, receiver) ?
-        call_core_member(receiver, core_member_key(script_.movie, binding, byte_array(script_.context, receiver) != 0),
+        call_core_member(receiver, amf_member_key(script_.movie, binding, receiver),
                          ins.arguments, args, value) : FVM_NOT_FOUND;
     if (result != FVM_NOT_FOUND)
     {

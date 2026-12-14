@@ -2,11 +2,15 @@
  * EN: Encode AVM2 data as AMF3, retaining object identity and String references.
  * RU: Кодировать данные AVM2 в AMF3 с сохранением идентичности объектов и ссылок на строки.
  */
+#include "amf_contracts.hpp"
 #include "activation.hpp"
 #include "amf3.hpp"
+#include "loader.hpp"
 #include "byte_array_ids.h"
 #include "../core/numeric_constants.h"
 #include "../core/string_internal.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../core/value_vector_root_scope.hpp"
 #include "../standard/date_calendar.hpp"
 #include "../standard/shared/sol.hpp"
 #include "flashvm/property.h"
@@ -48,10 +52,16 @@ class Writer
     Script &script_;    /* Work budget and owner of the borrowed value graph. */
     size_t limit_;      /* Remaining memory budget for retained reference tables. */
     size_t capacity_;   /* Maximum wire length at the destination cursor. */
-    Bytes output_;      /* Complete wire bytes are published only on success. */
+    ByteArray output_;  /* Staged wire bytes and cursor shared with externalizable objects. */
     fvm_detail::map<unsigned long, size_t> objects_; /* Object indices keyed by stable owner slot. */
     fvm_detail::map<fvm_detail::string, size_t> strings_; /* String indices by counted bytes. */
-    bool dynamic_trait_; /* Whether the anonymous dynamic trait already occupies slot zero. */
+    unsigned int call_depth_; /* Depth of the initiating ByteArray operation. */
+    FVM_Value writer_;  /* ObjectEncoding writer for this serialization. */
+    fvm_detail::vector<FVM_Value> retained_; /* Keep objects alive when a callback mutates the graph. */
+    FVM_ValueVectorRootScope roots_; /* Root the writer and wire object references. */
+    size_t dynamic_trait_; /* Index of the anonymous trait, or unset. */
+    size_t trait_count_; /* Number of traits emitted so far. */
+    FVM_Result nested_status_; /* A failed nested write invalidates the staged value. */
 
 
     /* EN: Bound memory retained in reference tables before adding data.
@@ -67,11 +77,12 @@ class Writer
      * RU: Открыть диапазон записи с учётом ёмкости назначения. */
     unsigned char *append(size_t count)
     {
-        const size_t start = output_.size();
-        require(count <= capacity_ - start, FVM_OUT_OF_MEMORY);
-        const FVM_Result status = resize_byte_array(script_, output_, start + count);
+        const size_t start = output_.position;
+        require(start <= capacity_ && count <= capacity_ - start, FVM_OUT_OF_MEMORY);
+        const FVM_Result status = resize_byte_array(script_, output_.data, start + count);
         require(status == FVM_OK, status);
-        return output_.begin() + start;
+        output_.position += count;
+        return output_.data.begin() + start;
     }
 
 
@@ -182,9 +193,9 @@ class Writer
 
     /* EN: Emit an object reference or enroll the object before writing its children.
      * RU: Записать ссылку на объект либо зарегистрировать объект до записи его потомков. */
-    bool reference(const FVM_Object &object)
+    bool reference(const FVM_Value &value)
     {
-        const unsigned long slot = static_cast<unsigned long>(object.gc_slot);
+        const unsigned long slot = static_cast<unsigned long>(value.object->gc_slot);
         const fvm_detail::map<unsigned long, size_t>::const_iterator found = objects_.find(slot);
         if (found != objects_.end())
         {
@@ -194,14 +205,17 @@ class Writer
         const size_t index = objects_.size();
         require(index <= FVM_AMF3_REF_LIMIT, FVM_UNSUPPORTED);
         reserve(sizeof(fvm_detail::map<unsigned long, size_t>::entry));
+        reserve(sizeof(FVM_Value));
         objects_[slot] = index;
+        retained_.push_back(value);
         return false;
     }
 
 
-    /* EN: Emit own named data fields, folding Array indices into its associative portion.
-     * RU: Записать собственные именованные поля, включая ассоциативные индексы Array. */
-    void fields(const FVM_Object &object, size_t dense, bool array, unsigned int depth)
+    /* EN: Gather named properties before nested guest callbacks may modify the source.
+     * RU: Скопировать именованные свойства до изменения источника вложенными вызовами. */
+    void collect_fields(const FVM_Object &object, size_t dense, bool array,
+                        fvm_detail::vector<fvm_detail::string> &keys, fvm_detail::vector<FVM_Value> &values)
     {
         for (Slots::const_iterator i = object.indexed.begin(); i != object.indexed.end(); ++i)
         {
@@ -210,7 +224,7 @@ class Writer
                 const fvm_detail::string key = named_index(i->first);
                 if (enumerable(object, key))
                 {
-                    named(key, i->second, depth);
+                    save_field(key, i->second, keys, values);
                 }
             }
         }
@@ -218,8 +232,32 @@ class Writer
         {
             if ((!array || i->first != "length") && enumerable(object, i->first))
             {
-                named(i->first, i->second, depth);
+                save_field(i->first, i->second, keys, values);
             }
+        }
+    }
+
+    /* EN: Retain a counted name and its value in the serialization snapshot.
+     * RU: Сохранить имя с известной длиной и его значение для сериализации. */
+    void save_field(const fvm_detail::string &key, const FVM_Value &value,
+                    fvm_detail::vector<fvm_detail::string> &keys, fvm_detail::vector<FVM_Value> &values)
+    {
+        reserve(sizeof(fvm_detail::string) + sizeof(FVM_Value));
+        reserve(key.size());
+        const FVM_Result status = script_.work.step();
+        require(status == FVM_OK, status);
+        keys.push_back(key);
+        values.push_back(value);
+    }
+
+    /* EN: Emit collected keys and their rooted values at the current object depth.
+     * RU: Записать собранные ключи и удерживаемые значения на текущей глубине объекта. */
+    void emit_fields(const fvm_detail::vector<fvm_detail::string> &keys,
+                     const fvm_detail::vector<FVM_Value> &values, unsigned int depth)
+    {
+        for (size_t i = 0; i < keys.size(); ++i)
+        {
+            named(keys[i], values[i], depth);
         }
     }
 
@@ -241,7 +279,18 @@ class Writer
             ++dense;
         }
         inline_header(dense);
-        fields(object, dense, true, depth + 1);
+        fvm_detail::vector<fvm_detail::string> keys;
+        fvm_detail::vector<FVM_Value> fields, items;
+        FVM_ValueVectorRootScope field_roots(script_.context, fields);
+        FVM_ValueVectorRootScope item_roots(script_.context, items);
+        collect_fields(object, dense, true, keys, fields);
+        require(dense <= limit_ / sizeof(FVM_Value), FVM_OUT_OF_MEMORY);
+        reserve(dense * sizeof(FVM_Value));
+        items.reserve(dense);
+        for (size_t i = 0; i < dense; ++i)
+        {
+            items.push_back(object.indexed.find(static_cast<unsigned long>(i))->second);
+        }
         if (length > dense)
         {
             const unsigned long last = static_cast<unsigned long>(length - 1);
@@ -250,31 +299,51 @@ class Writer
             {
                 FVM_Value missing;
                 fvm_value_undefined(&missing);
-                named(key, missing, depth + 1); /* Carry the length across trailing holes. */
+                save_field(key, missing, keys, fields); /* Carry the length across trailing holes. */
             }
         }
+        emit_fields(keys, fields, depth + 1);
         inline_header(0);
-        for (size_t i = 0; i < dense; ++i)
+        for (size_t i = 0; i < items.size(); ++i)
         {
-            value(object.indexed.find(static_cast<unsigned long>(i))->second, depth + 1);
+            value(items[i], depth + 1);
         }
     }
 
+
+    /* EN: Keep nested external writes in the same AMF3 reference namespace.
+     * RU: Сохранять вложенные записи в том же пространстве ссылок AMF3. */
+    static FVM_Result external_write(AmfStream &stream, const FVM_Value *item, FVM_Value &)
+    {
+        Writer &writer = *static_cast<Writer *>(stream.codec);
+        try
+        {
+            require(writer.nested_status_ == FVM_OK, writer.nested_status_);
+            writer.value(*item, stream.depth + 1);
+        }
+        catch (const fvm_sol::Failure &failure)
+        {
+            writer.nested_status_ = failure.result;
+        }
+        return writer.nested_status_;
+    }
 
     /* EN: Serialize a supported managed buffer or data object without executing accessors.
      * RU: Сериализовать поддерживаемый буфер или объект данных без вызова аксессоров. */
     void object(const FVM_Value &item, unsigned int depth)
     {
-        const FVM_Object *object = item.object;
+        FVM_Object *object = item.object;
         require(object && object->owner == script_.context);
         const ByteArray *bytes = byte_array(script_.context, item);
         const bool indexed = object->resource_kind == FVM_RESOURCE_ARRAY;
         const bool date = fvm_date_calendar::native(script_.context, item) != 0;
-        require(bytes || indexed || date || ((object->resource_kind == FVM_RESOURCE_OBJECT ||
+        const bool external = object->resource_kind == FVM_RESOURCE_AVM2_INSTANCE &&
+            amf_implements(script_.context, item, IExternalizableType);
+        require(bytes || indexed || date || external || ((object->resource_kind == FVM_RESOURCE_OBJECT ||
             object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT) &&
             !object->constructable.callback && !object->invocable.callback), FVM_UNSUPPORTED);
         *append(1) = bytes ? AmfByteArray : indexed ? AmfArray : date ? AmfDate : AmfObject;
-        if (reference(*object))
+        if (reference(item))
         {
             return;
         }
@@ -296,19 +365,48 @@ class Writer
             inline_header(0);
             real(object->resource_result.number);
         }
+        else if (external)
+        {
+            FVM_Value alias;
+            const FVM_Result registered = external_alias(script_, item, alias);
+            require(registered == FVM_OK, registered);
+            u29(FVM_AMF3_INLINE | FVM_AMF3_INLINE_TRAITS | FVM_AMF3_EXTERNALIZABLE);
+            string(alias.string, fvm_string_size(alias));
+            ++trait_count_;
+            AmfStream stream = {output_, this, depth, external_write};
+            const FVM_Result status = call_external_method(script_, item, stream, false, limit_, call_depth_ + depth);
+            require(status == FVM_OK, status);
+            require(nested_status_ == FVM_OK, nested_status_);
+            require(output_.position <= capacity_, FVM_OUT_OF_MEMORY);
+        }
         else
         {
-            if (dynamic_trait_)
+            if (dynamic_trait_ != static_cast<size_t>(-1))
             {
-                u29(FVM_AMF3_INLINE); /* Object is inline with a reference to trait zero. */
+                u29((static_cast<unsigned long>(dynamic_trait_) << FVM_AMF3_TRAIT_INDEX_SHIFT) | FVM_AMF3_INLINE);
             }
             else
             {
+                require(trait_count_ <= (FVM_AMF3_U29_MAX >> FVM_AMF3_TRAIT_INDEX_SHIFT), FVM_UNSUPPORTED);
                 u29(FVM_AMF3_INLINE | FVM_AMF3_INLINE_TRAITS | FVM_AMF3_DYNAMIC_TRAIT);
                 inline_header(0); /* Empty alias. */
-                dynamic_trait_ = true;
+                dynamic_trait_ = trait_count_++;
             }
-            fields(*object, 0, false, depth + 1);
+            FVM_Value custom;
+            if (writer_.type == FVM_VALUE_OBJECT)
+            {
+                size_t used = 0;
+                const FVM_Result status = collect_amf_properties(script_, writer_, item, limit_, call_depth_, custom, used);
+                require(status == FVM_OK, status);
+                reserve(used);
+                object = custom.object;
+            }
+            FVM_ObjectRootScope root(script_.context, object);
+            fvm_detail::vector<fvm_detail::string> keys;
+            fvm_detail::vector<FVM_Value> fields;
+            FVM_ValueVectorRootScope field_roots(script_.context, fields);
+            collect_fields(*object, 0, false, keys, fields);
+            emit_fields(keys, fields, depth + 1);
             inline_header(0);
         }
     }
@@ -318,9 +416,15 @@ class Writer
 
     /* EN: Borrow the script and configure metadata and output limits for one value.
      * RU: Заимствовать скрипт и задать пределы метаданных и записи одного значения. */
-    Writer(Script &script, size_t limit, size_t capacity)
-        : script_(script), limit_(limit), capacity_(capacity), dynamic_trait_(false)
+    Writer(Script &script, size_t limit, size_t capacity, unsigned int depth)
+        : script_(script), limit_(limit), capacity_(capacity), output_(FVM_AMF_ENCODING_3), call_depth_(depth),
+          roots_(script.context, retained_), dynamic_trait_(static_cast<size_t>(-1)), trait_count_(0), nested_status_(FVM_OK)
     {
+        FVM_Value encoding;
+        const FVM_Result status = builtin_class(script.movie, NativeObjectEncoding, encoding);
+        require(status == FVM_OK, status);
+        writer_ = dynamic_property_writer(*encoding.object);
+        retained_.push_back(writer_);
     }
 
 
@@ -358,18 +462,18 @@ class Writer
     /* EN: Transfer the completed buffer to its caller. / RU: Передать готовый буфер вызывающей стороне. */
     void publish(Bytes &out)
     {
-        out.swap(output_);
+        out.swap(output_.data);
     }
 };
 }
 
 
 /* EN/RU: See amf3.hpp. / См. amf3.hpp. */
-FVM_Result write_amf3(Script &script, const FVM_Value &value, size_t limit, size_t capacity, Bytes &out)
+FVM_Result write_amf3(Script &script, const FVM_Value &value, size_t limit, size_t capacity, unsigned int depth, Bytes &out)
 {
     try
     {
-        Writer writer(script, limit, capacity);
+        Writer writer(script, limit, capacity, depth);
         writer.value(value, 0);
         writer.publish(out);
         return FVM_OK;

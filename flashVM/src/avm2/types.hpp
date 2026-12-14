@@ -162,7 +162,16 @@ enum Type
     AccessibilityImplementationType /* Native AccessibilityImplementation reference or null. */,
     SetIntervalTimerType /* Native SetIntervalTimer reference or null. */,
     SoundType /* Native Sound reference or null. */,
-    SoundChannelType /* Native SoundChannel reference or null. */
+    SoundChannelType /* Native SoundChannel reference or null. */,
+    VideoType /* Native Video reference or null. */,
+    StaticTextType /* Native StaticText reference or null. */,
+    TextSnapshotType /* Native TextSnapshot reference or null. */,
+    DynamicPropertyOutputType /* Native DynamicPropertyOutput reference or null. */,
+    IDynamicPropertyOutputType /* Native IDynamicPropertyOutput reference or null. */,
+    IDynamicPropertyWriterType /* Native IDynamicPropertyWriter reference or null. */,
+    IExternalizableType /* Native IExternalizable reference or null. */,
+    ObjectInputType /* Native ObjectInput reference or null. */,
+    ObjectOutputType /* Native ObjectOutput reference or null. */
 };
 
 

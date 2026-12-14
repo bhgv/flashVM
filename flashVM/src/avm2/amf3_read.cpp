@@ -4,6 +4,7 @@
  */
 #include "activation.hpp"
 #include "amf3.hpp"
+#include "amf_contracts.hpp"
 #include "byte_array_ids.h"
 #include "../core/property_key.hpp"
 #include "../core/string_internal.hpp"
@@ -25,6 +26,8 @@ typedef fvm_detail::vector<FVM_Value> Values; /* Counted values rooted through t
  * RU: Хранить имена фиксированных полей и признак следующих за ними именованных значений. */
 struct Trait
 {
+    FVM_Value alias; /* Counted alias, rooted by the string table. */
+    bool external;   /* Guest-owned payload. */
     Values names; /* Names are owned by the string table. */
     bool dynamic; /* The record is followed by dynamic members. */
 };
@@ -39,6 +42,9 @@ class Reader
     size_t size_;                  /* Available bytes at data_. */
     size_t at_;                    /* Bytes read in this value. */
     size_t limit_;                 /* Remaining budget for decoded data and references. */
+    ByteArray snapshot_;            /* Owned input after the first guest callback is needed. */
+    unsigned int call_depth_;      /* Depth of the initiating ByteArray operation. */
+    FVM_Result nested_status_;     /* Reject a value after a partial nested read. */
     unsigned int encoding_;       /* Default encoding of a reconstructed ByteArray. */
     Values objects_;               /* Object references in first appearance order. */
     Values strings_;               /* Nonempty Strings in first appearance order. */
@@ -120,7 +126,9 @@ class Reader
      * RU: Проверить индекс ссылки и тип, обозначенный маркером. */
     FVM_Value reference(size_t index, int kind)
     {
-        require(index < objects_.size() && objects_[index].object->resource_kind == kind);
+        require(index < objects_.size());
+        const int actual = objects_[index].object->resource_kind;
+        require(actual == kind || (kind == FVM_RESOURCE_OBJECT && actual == FVM_RESOURCE_AVM2_INSTANCE));
         return objects_[index];
     }
 
@@ -207,15 +215,17 @@ class Reader
             require(index < traits_.size());
             return index;
         }
-        require(!(header & FVM_AMF3_EXTERNALIZABLE), FVM_UNSUPPORTED);
+
         const size_t count = header >> FVM_AMF3_TRAIT_COUNT_SHIFT;
         require(count < size_ - at_, FVM_NOT_FOUND); /* An alias and at least one byte per name. */
         require(count <= limit_ / sizeof(FVM_Value), FVM_OUT_OF_MEMORY);
         reserve(count * sizeof(FVM_Value));
         reserve(sizeof(Trait));
-        string(); /* An unregistered alias is reconstructed as a plain data object. */
         Trait out;
+        out.alias = string();
         out.dynamic = (header & FVM_AMF3_DYNAMIC_TRAIT) != 0;
+        out.external = (header & FVM_AMF3_EXTERNALIZABLE) != 0;
+        require(!out.external || (!count && !out.dynamic));
         out.names.reserve(count);
         for (size_t i = 0; i < count; ++i)
         {
@@ -229,6 +239,50 @@ class Reader
     }
 
 
+    /* [GC:] EN: Read nested objects with the same cursor and reference tables.
+     * RU: Читать вложенные объекты с тем же курсором и таблицами ссылок. */
+    static FVM_Result external_read(AmfStream &stream, const FVM_Value *, FVM_Value &out)
+    {
+        Reader &reader = *static_cast<Reader *>(stream.codec);
+        reader.at_ = stream.bytes.position;
+        try
+        {
+            require(reader.nested_status_ == FVM_OK, reader.nested_status_);
+            out = reader.value(stream.depth + 1);
+            stream.bytes.position = reader.at_;
+        }
+        catch (const fvm_sol::Failure &failure)
+        {
+            reader.nested_status_ = failure.result;
+        }
+        return reader.nested_status_;
+    }
+
+    /* [GC:] EN: Copy the source before invoking constructors or deserializers that may modify it.
+     * RU: Скопировать источник до вызова конструктора или десериализатора, способного его изменить. */
+    FVM_Value external(const FVM_Value &alias, unsigned int depth)
+    {
+        if (snapshot_.data.empty())
+        {
+            reserve(size_);
+            const FVM_Result resized = resize_byte_array(script_, snapshot_.data, size_);
+            require(resized == FVM_OK, resized);
+            std::memcpy(snapshot_.data.begin(), data_, size_);
+            data_ = snapshot_.data.begin();
+        }
+        FVM_Value out;
+        const FVM_Result created = new_external_value(script_, alias, limit_, call_depth_ + depth, out);
+        require(created == FVM_OK, created);
+        objects_.push_back(out);
+        snapshot_.position = at_;
+        AmfStream stream = {snapshot_, this, depth, external_read};
+        const FVM_Result status = call_external_method(script_, out, stream, true, limit_, call_depth_ + depth);
+        require(status == FVM_OK, status);
+        require(nested_status_ == FVM_OK, nested_status_);
+        at_ = snapshot_.position;
+        return out;
+    }
+
     /* [GC:] EN: Materialize anonymous and unknown aliased Objects as owned data.
      * RU: Восстановить анонимные объекты и объекты неизвестных типов как обычные данные. */
     FVM_Value object(unsigned int depth)
@@ -240,6 +294,10 @@ class Reader
         }
         const size_t index = trait(header);
         reserve(sizeof(FVM_Object) + sizeof(FVM_Value));
+        if (traits_[index].external)
+        {
+            return external(traits_[index].alias, depth);
+        }
         FVM_Object *node = 0;
         const FVM_Result status = fvm_object_create(script_.context, &node);
         require(status == FVM_OK, status);
@@ -324,8 +382,10 @@ class Reader
 
     /* [GC:] EN: Borrow input and link reference tables to the owner collector.
      * RU: Заимствовать входные байты и связать таблицы ссылок со сборщиком владельца. */
-    Reader(Script &script, const unsigned char *input, size_t size, unsigned int encoding, size_t limit)
-        : script_(script), data_(input), size_(size), at_(0), limit_(limit), encoding_(encoding),
+    Reader(Script &script, const unsigned char *input, size_t size, unsigned int encoding,
+           size_t limit, unsigned int depth)
+        : script_(script), data_(input), size_(size), at_(0), limit_(limit), snapshot_(FVM_AMF_ENCODING_3),
+          call_depth_(depth), nested_status_(FVM_OK), encoding_(encoding),
           object_roots_(script.context, objects_), string_roots_(script.context, strings_)
     {
     }
@@ -389,11 +449,11 @@ class Reader
 
 /* [GC:] EN/RU: See amf3.hpp. / См. amf3.hpp. */
 FVM_Result read_amf3(Script &script, const unsigned char *data, size_t size, unsigned int encoding,
-                     size_t limit, FVM_Value &out, size_t &used)
+                     size_t limit, unsigned int depth, FVM_Value &out, size_t &used)
 {
     try
     {
-        Reader reader(script, data, size, encoding, limit);
+        Reader reader(script, data, size, encoding, limit, depth);
         out = reader.value(0);
         used = reader.consumed();
         return FVM_OK;

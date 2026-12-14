@@ -239,6 +239,15 @@ enum GlobalNative
     NativeTraceClass, /* flash.trace::Trace. */
     NativeSound, /* flash.media::Sound. */
     NativeSoundChannel, /* flash.media::SoundChannel. */
+    NativeVideo, /* flash.media::Video. */
+    NativeStaticText, /* flash.text::StaticText. */
+    NativeTextSnapshot, /* flash.text::TextSnapshot. */
+    NativeDynamicPropertyOutput, /* flash.net::DynamicPropertyOutput. */
+    NativeIDynamicPropertyOutput, /* flash.net::IDynamicPropertyOutput. */
+    NativeIDynamicPropertyWriter, /* flash.net::IDynamicPropertyWriter. */
+    NativeIExternalizable, /* flash.utils::IExternalizable. */
+    NativeObjectInput, /* flash.utils::ObjectInput. */
+    NativeObjectOutput, /* flash.utils::ObjectOutput. */
     NativeClearSamples, /* flash.sampler::clearSamples. */
     NativeStartSampling, /* flash.sampler::startSampling. */
     NativePauseSampling, /* flash.sampler::pauseSampling. */

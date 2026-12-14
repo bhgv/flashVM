@@ -33,6 +33,7 @@
 #include "movieclip_effects.hpp"
 #include "movie_loader.hpp"
 #include "movieclip_video.hpp"
+#include "../swf/video.hpp"
 #include "video_class.hpp"
 #include "movieclip_morph.hpp"
 #include "movieclip_storage.hpp"
@@ -2589,6 +2590,18 @@ FVM_Result bounds(FVM_Context *c,
     bool populated = false;
     FVM_PathBounds &destination = authored_box ? local : out;
     bool &present = authored_box ? populated : any;
+    if (data->properties.find("avm2_video_bounds") != data->properties.end())
+    {
+        FVM_Object *symbol = 0;
+        unsigned long width = 0, height = 0;
+        if (private_object(data, "scene_symbol", symbol) == FVM_OK &&
+            integer_field(symbol, "video_width", FVM_VIDEO_MAX_EXTENT, width) == FVM_OK &&
+            integer_field(symbol, "video_height", FVM_VIDEO_MAX_EXTENT, height) == FVM_OK)
+        {
+            const FVM_PathBounds video = {0, 0, static_cast<double>(width), static_cast<double>(height)};
+            include_bounds(destination, present, authored_box ? video : project_box(video, world));
+        }
+    }
     for (Slots::iterator i = path_snapshot.begin(); i != path_snapshot.end(); ++i)
     {
         if (i->second.type != FVM_VALUE_OBJECT)

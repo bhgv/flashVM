@@ -2,6 +2,7 @@
  * EN: Resolve AVM2 intrinsic namespaces and read scalar constants.
  * RU: Разрешать пространства встроенных операций AVM2 и читать константы.
  */
+#include "amf_contracts.hpp"
 #include "native_library.hpp"
 #include "url_variables.hpp"
 #include "global_functions.hpp"
@@ -54,6 +55,26 @@ FVM_Value core_member_key(const FVM_AVM2Movie &movie, const Property &binding, b
 
 
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
+FVM_Value amf_member_key(const FVM_AVM2Movie &movie, const Property &binding, const FVM_Value &receiver)
+{
+    const GlobalNative id = library_value_id(movie.owner, receiver);
+    FVM_Value key = core_member_key(movie, binding, byte_array(movie.owner, receiver) != 0 ||
+        id == NativeObjectInput || id == NativeObjectOutput);
+    if (key.type != FVM_VALUE_STRING && binding.name_count == 1 &&
+        id == NativeDynamicPropertyOutput)
+    {
+        const TraitKey &member = movie.member_names[binding.names];
+        FVM_Value candidate;
+        fvm_value_string_bytes(&candidate, member.text, member.length);
+        if (amf_dynamic_output_key(movie, member.space, candidate))
+        {
+            key = candidate;
+        }
+    }
+    return key;
+}
+
+
 bool core_name(const FVM_Value &key, const char *name)
 {
     const size_t size = std::strlen(name);
@@ -243,6 +264,11 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     }
     if (id == NativeObjectEncoding)
     {
+        if (core_name(key, "dynamicPropertyWriter"))
+        {
+            out = dynamic_property_writer(*receiver.object);
+            return FVM_OK;
+        }
         return read_object_encoding_constant(key, out);
     }
     if (id == NativeEventPhase)

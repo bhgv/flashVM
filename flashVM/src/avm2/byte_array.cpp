@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "amf3.hpp"
+#include "amf_contracts.hpp"
 #include "byte_array.hpp"
 #include "byte_array_ids.h"
 #include "core_members.hpp"
@@ -401,7 +402,7 @@ FVM_Result ByteArrayOperation::method(ByteArray &bytes, const FVM_Value &key,
     case Zlib:
         return byte_array_zlib(script, bytes, member->input);
     case AMF:
-        return byte_array_object(script, bytes, member->input ? 0 : args, out, frame_.available_);
+        return byte_array_object(script, bytes, member->input ? 0 : args, out, frame_.available_, frame_.depth_ + 1);
     case Text:
     case UTF:
     case UTFBytes:
@@ -460,4 +461,37 @@ FVM_Result ByteArrayOperation::method(ByteArray &bytes, const FVM_Value &key,
     bytes.position = end;
     return FVM_OK;
 }
+/* EN/RU: See amf_contracts.hpp. / См. amf_contracts.hpp. */
+size_t amf_stream_arity(GlobalNative id, const FVM_Value &key)
+{
+    const Member *member = find_method(key);
+    return member && member->input == (id == NativeObjectInput) && member->codec != Zlib &&
+        member->codec != Text ? member->arity : FVM_AVM2_NO_METHOD;
+}
+
+FVM_Result call_amf_stream(Activation &frame, FVM_Object &view, GlobalNative id, const FVM_Value &key,
+                           size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    const Member *member = find_method(key);
+    if (amf_stream_arity(id, key) == FVM_AVM2_NO_METHOD)
+    {
+        return FVM_NOT_FOUND;
+    }
+    AmfStream *stream = static_cast<AmfStream *>(view.resource);
+    if (!stream)
+    {
+        return raise_error(view.owner, NativeIllegalOperationError, "External stream is closed", 2015);
+    }
+    if (member->codec != AMF)
+    {
+        return ByteArrayOperation(frame).method(stream->bytes, key, count, args, out);
+    }
+    if (count != member->arity)
+    {
+        return raise_error(view.owner, NativeArgumentError, "Wrong number of stream arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    fvm_value_undefined(&out);
+    return amf_error(view.owner, stream->object(*stream, member->input ? 0 : args, out));
+}
+
 }

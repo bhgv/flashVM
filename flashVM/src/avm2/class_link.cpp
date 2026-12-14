@@ -2,6 +2,7 @@
  * EN: Index display-backed ABC classes, instance traits and SWF character bindings.
  * RU: Индексировать классы сцены ABC, члены экземпляров и привязки символов SWF.
  */
+#include "amf_contracts.hpp"
 #include "prepare.hpp"
 #include "reader.hpp"
 #include <cstring>
@@ -113,6 +114,7 @@ FVM_Result read_class(Linker &linker, Block &block, size_t index, const FVM_ABCI
     klass.name = block.constants.strings[name.text];
     klass.entry = FVM_AVM2_NO_ENTRY;
     klass.hierarchy_depth = 0;
+    klass.amf_interfaces = 0;
     klass.linking = false;
     klass.symbol = klass.symbol_frame = 0;
     klass.symbol_blocks = 0;
@@ -195,6 +197,7 @@ FVM_Result link_class(Linker &linker, size_t index, unsigned int distance)
         }
         hierarchy_depth += base.hierarchy_depth;
         klass.base = base.base;
+        klass.amf_interfaces = base.amf_interfaces;
         result = inherit_interfaces(linker, klass, klass.base_class, false);
         if (result != FVM_OK)
         {
@@ -222,6 +225,12 @@ FVM_Result link_class(Linker &linker, size_t index, unsigned int distance)
             return result;
         }
         const FVM_AVM2Movie &movie = linker.movie;
+        const unsigned int amf = amf_contract(block.constants.names.values[ref].native);
+        if (parent == FVM_AVM2_NO_CLASS && amf)
+        {
+            klass.amf_interfaces |= amf;
+            continue;
+        }
         if (parent == FVM_AVM2_NO_CLASS || !movie.classes[parent].interface_type ||
             movie.entries[movie.classes[parent].entry].frame > movie.entries[klass.entry].frame)
         {
@@ -230,6 +239,7 @@ FVM_Result link_class(Linker &linker, size_t index, unsigned int distance)
         result = link_class(linker, parent, distance + 1);
         if (result == FVM_OK)
         {
+            klass.amf_interfaces |= movie.classes[parent].amf_interfaces;
             result = inherit_interfaces(linker, klass, parent, true);
         }
         if (result != FVM_OK)
@@ -250,7 +260,11 @@ FVM_Result link_class(Linker &linker, size_t index, unsigned int distance)
     }
     if (result == FVM_OK && !klass.interface_type)
     {
-        result = bind_interfaces(linker, index);
+        result = bind_amf_contracts(linker, index);
+        if (result == FVM_OK)
+        {
+            result = bind_interfaces(linker, index);
+        }
     }
     if (result == FVM_OK)
     {
