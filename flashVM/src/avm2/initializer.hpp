@@ -220,7 +220,7 @@ struct Property
     XmlName xml_name;    /* Element or attribute name independent of public trait dispatch. */
     bool runtime_namespace; /* The operand stack contains a Namespace. */
     bool runtime_name;      /* The operand stack contains the local name. */
-    size_t runtime_space;   /* Fixed namespace for a late local name, if specified. */
+    bool runtime_public;   /* The late namespace set admits public properties. */
     size_t names;        /* First candidate QName for instance dispatch. */
     size_t name_count;   /* Number of candidate QNames. */
 };

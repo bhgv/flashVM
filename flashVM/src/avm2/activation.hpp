@@ -432,7 +432,7 @@ class Activation
 
     /* [GC:] EN: Find a runtime name in the rooted scope chain, requiring a match in strict mode.
      * RU: Найти динамическое имя в удерживаемой цепочке областей, в строгом режиме требовать совпадение. */
-    FVM_Result find_qualified_scope(const XmlName &selector, size_t space, bool strict, FVM_Value &out);
+    FVM_Result find_qualified_scope(const XmlName &selector, const Property *set, bool strict, FVM_Value &out);
 
 
     /* [GC:] EN: Dispatch qualified operands borrowed from the rooted stack.
@@ -444,6 +444,11 @@ class Activation
     /* [GC:] EN: Resolve one public stack key, which may address declared or dynamic properties.
      * RU: Разрешить публичный ключ стека в объявленное либо динамическое свойство. */
     FVM_Result access_late(const FVM_Value &receiver, const FVM_Value &key, const FVM_Value *assigned, FVM_Value &out);
+
+
+    /* [GC:] EN: Delete a public stack key, preserving Dictionary and Table key identity.
+     * RU: Удалить открытый ключ стека с сохранением идентичности ключей Dictionary и Table. */
+    FVM_Result delete_late_property(const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out);
 
 
     /* EN: Delete a public name, checking fixed members without invoking accessors.

@@ -1,0 +1,17 @@
+5 5 5 8 6
+9 11 false
+14 true undefined
+22 22 21 4
+77
+29 22 33
+true
+13
+9
+readonly 1074
+writeonly 1077
+setter 62
+ambiguous 1008
+static ambiguity 1008
+getter ambiguity 1008
+setter ambiguity 1008
+81 undefined true undefined

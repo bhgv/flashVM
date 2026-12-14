@@ -48,6 +48,7 @@ FVM_Result link_late(Linker &linker, const Block &block, ScriptLink &script,
     binding.entry = FVM_AVM2_NO_ENTRY;
     binding.runtime_namespace = name.late_namespace;
     binding.runtime_name = name.late_member;
+    binding.runtime_public = name.public_member;
     binding.xml_attribute = binding.xml_name.attribute = name.xml_attribute;
     if (!name.late_member)
     {
@@ -60,27 +61,38 @@ FVM_Result link_late(Linker &linker, const Block &block, ScriptLink &script,
             fvm_value_string(&binding.xml_name.local, "*");
         }
     }
-    if (!name.late_namespace && !name.public_member)
+    const NamespaceSet none = {0, 0};
+    const NamespaceSet &set = name.late_namespace ? none : names.sets[name.space];
+    if (!name.late_namespace && !set.count)
     {
-        const NamespaceSet &set = names.sets[name.space];
-        if (set.count != 1)
-        {
-            return FVM_UNSUPPORTED;
-        }
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (set.count == 1 && !name.public_member)
+    {
         const Namespace &space = names.spaces[names.namespace_members[set.first]];
-        binding.runtime_space = space.id;
-        if (space.kind == FVM_ABC_NAMESPACE || space.kind == FVM_ABC_EXPLICIT_NS)
+        if (space.kind == FVM_ABC_NAMESPACE || space.kind == FVM_ABC_EXPLICIT_NS ||
+            space.kind == FVM_ABC_PACKAGE_NS)
         {
             binding.xml_name.uri = space.uri ? block.constants.strings[space.uri] : empty_xml_uri();
         }
     }
     const size_t retained = plan_size(linker.movie);
     const size_t width = sizeof(Property) + sizeof(fvm_detail::map<unsigned long, size_t>::entry);
-    if (retained > linker.limit || temporary > linker.limit - retained || width > linker.limit - retained - temporary)
+    if (retained > linker.limit || temporary > linker.limit - retained ||
+        width > linker.limit - retained - temporary ||
+        set.count > (linker.limit - retained - temporary - width) / sizeof(TraitKey))
     {
         return FVM_OUT_OF_MEMORY;
     }
     target = linker.movie.properties.size();
+    binding.names = linker.movie.member_names.size();
+    binding.name_count = set.count;
+    for (size_t i = 0; i < set.count; ++i)
+    {
+        const Namespace &space = names.spaces[names.namespace_members[set.first + i]];
+        const TraitKey key = {space.id, "", 0};
+        linker.movie.member_names.push_back(key);
+    }
     linker.movie.properties.push_back(binding);
     script.names[index] = target;
     linker.limit -= sizeof(fvm_detail::map<unsigned long, size_t>::entry);
@@ -96,7 +108,8 @@ FVM_Result decode_late(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &l
 {
     const Name &name = block.constants.names.values[index];
     const Opcode opcode = record.op.opcode;
-    const bool simple = name.public_member && !name.late_namespace && !name.xml_attribute;
+    const bool simple = name.public_member && !name.late_namespace && !name.xml_attribute &&
+        block.constants.names.sets[name.space].count == 1;
     record.pops = 1;
     record.pushes = 1;
     switch (opcode)

@@ -76,11 +76,8 @@ FVM_Result Activation::super_base(size_t instance_class, size_t &base) const
 FVM_Result Activation::lookup_member(size_t klass, const Instance &target, const Property &binding,
                                      MemberAccess access, bool super, const ClassMember *&out)
 {
-    if (klass != FVM_AVM2_NO_CLASS && !super)
-    {
-        return find_member(script_.movie, klass, method_.lexical_class, binding, access, out, true);
-    }
-    size_t first = target.storage ? target.index : FVM_AVM2_NO_CLASS;
+    const bool statics = klass != FVM_AVM2_NO_CLASS && !super;
+    size_t first = statics ? klass : (target.storage ? target.index : FVM_AVM2_NO_CLASS);
     if (super)
     {
         const FVM_Result result = super_base(first, first);
@@ -89,7 +86,10 @@ FVM_Result Activation::lookup_member(size_t klass, const Instance &target, const
             return result;
         }
     }
-    return find_member(script_.movie, first, method_.lexical_class, binding, access, out);
+    const FVM_Result result = find_member(script_.movie, first, method_.lexical_class,
+                                          binding, access, out, statics);
+    return result == FVM_ERROR ? raise_error(script_.context, NativeTypeError,
+        "Ambiguous property binding", FVM_AVM2_AMBIGUOUS_BINDING_ERROR) : result;
 }
 
 

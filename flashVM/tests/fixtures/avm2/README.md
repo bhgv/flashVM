@@ -709,6 +709,19 @@ done
 
 The test runs each SWF in both engines and compares the [trace](demo/runtime-super.txt).
 
+## Computed namespace sets
+
+[ComputedNamespaceMovie.as](demo/ComputedNamespaceMovie.as) exercises
+literal and computed names with custom namespace candidates. It checks
+nearest and ambiguous declarations, base reads and writes, static slots,
+accessors and public dynamic fallback. The Dictionary test distinguishes
+two QName objects with identical names.
+
+Use the [runtime superclass build command](#runtime-superclass-names).
+Replace the source with `demo/ComputedNamespaceMovie.as` and the expected
+trace with [computed-namespaces.txt](demo/computed-namespaces.txt). Both Flex
+optimization variants run in both engines.
+
 ## Native AS3 project
 
 [Main.as3](project/Main.as3) imports [Quote.as3](project/Quote.as3), which calls

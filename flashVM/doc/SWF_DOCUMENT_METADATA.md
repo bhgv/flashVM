@@ -109,6 +109,15 @@ SWF с AVM2. Ошибка валидации сохраняет старый ф�
 интерпретатора и JIT. [Тест байткода](../tests/avm2_abc.cpp) ·
 [Литералы в рабочем потоке](../tests/avm2_worker_values.cpp)
 
+Вычисляемое имя с `MultinameL` сохраняет набор открытых ABC-пространств.
+Поиск члена экземпляра начинается с его класса, а через `super` с
+лексической базы. Ближайшее объявление выигрывает, а два совпадения на
+одном уровне вызывают TypeError 1008. Для записи и чтения проверяется
+соответствующая сторона уже выбранного свойства. Открытое динамическое
+свойство используется при отсутствии объявленного члена.
+[Поиск трейтов](../src/avm2/runtime_traits.cpp) ·
+[Тест набора пространств](../tests/fixtures/avm2/demo/ComputedNamespaceMovie.as)
+
 У авторских динамических экземпляров фиксированные слоты отделены от
 собственных публичных свойств. Вычисляемые имена подходят для чтения,
 записи, удаления и вызова сохранённой функции. `in` проверяет наличие без
@@ -325,6 +334,15 @@ properties from name and value pairs. `getproperty`, `setproperty` and
 `initproperty` with public `MultinameL` take a key from the stack for
 native data containers. Both interpreter and JIT use the same handlers.
 [ABC regression](../tests/avm2_abc.cpp) · [Literals in a worker](../tests/avm2_worker_values.cpp)
+
+Computed `MultinameL` operands retain the open ABC namespaces. Member
+lookup starts at the instance class, or at the lexical base for `super`.
+A closer trait wins and distinct matches at the same level raise TypeError
+1008. The engine chooses the trait before checking its readable or writable
+side. Public dynamic properties are available when the set admits public
+lookup and no declared trait matches.
+[Trait lookup](../src/avm2/runtime_traits.cpp) ·
+[Namespace-set test](../tests/fixtures/avm2/demo/ComputedNamespaceMovie.as)
 
 Authored dynamic instances store own public names separately from fixed
 slots. Computed names can address reads, writes, deletion and calls of

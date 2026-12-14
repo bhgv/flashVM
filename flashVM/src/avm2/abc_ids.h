@@ -77,6 +77,7 @@
 #define FVM_AVM2_APPLY_ARRAY_ERROR 1116 /* Function.apply received a non-Array argument list. */
 #define FVM_AVM2_ARRAY_LENGTH_ERROR 1005 /* Invalid numeric Array constructor length. */
 #define FVM_AVM2_NONCALLABLE_ERROR 1006 /* A selected conversion member is not callable. */
+#define FVM_AVM2_AMBIGUOUS_BINDING_ERROR 1008 /* More than one trait matches the same name. */
 #define FVM_AVM2_XML_FILTER_TYPE_ERROR 1123 /* E4X filter requires XML or XMLList. */
 #define FVM_AVM2_COERCION_ERROR 1034 /* A value fails conversion to the required class. */
 #define FVM_AVM2_INSTANCEOF_ERROR 1040 /* Right operand of instanceof is not a class or function. */

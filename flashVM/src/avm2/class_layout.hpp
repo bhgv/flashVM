@@ -32,10 +32,12 @@ bool is_subclass(const FVM_AVM2Movie &movie, size_t actual, size_t expected);
 bool matches_instance_type(const FVM_AVM2Movie &movie, size_t actual, size_t expected);
 
 
-/* EN: Find a named member from first, using lexical for private and protected access.
- * RU: Найти член начиная с first с учётом закрытых и защищённых имён для lexical. */
+/* EN: Find a named member from first, using lexical for visibility. On a
+ * match, distance if supplied receives the number of base classes traversed.
+ * RU: Найти член с учётом видимости из lexical. При совпадении записать
+ * в переданный distance число переходов к базовому классу от first. */
 const ClassMember *named_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical,
-                                   const TraitKey &key, MemberAccess access);
+                               const TraitKey &key, MemberAccess access, size_t *distance = 0);
 
 
 /* EN: Resolve one member of the exact class object with lexical visibility.

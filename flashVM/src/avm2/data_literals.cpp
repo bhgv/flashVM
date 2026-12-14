@@ -200,6 +200,43 @@ FVM_Result Activation::data_literal(const Instruction &ins)
 }
 
 
+/* [GC:] EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::delete_late_property(const FVM_Value &receiver, const FVM_Value &key, FVM_Value &value)
+{
+    if (xml_value(script_.context, receiver))
+    {
+        XmlName name;
+        FVM_Result result = XmlOperation(*this).selection_name(key, false, name, true);
+        if (result == FVM_OK)
+        {
+            return XmlOperation(*this).update_selection(*receiver.object, name, 0, value);
+        }
+        return result;
+    }
+    if (dictionary_value(script_.context, receiver))
+    {
+        return remove_property(receiver, key, 0, value);
+    }
+    if (receiver.type == FVM_VALUE_OBJECT && receiver.object &&
+        extension_table_instance(script_.context, receiver.object) && fvm_avm1_raw_table_key(script_.context, receiver, key))
+    {
+        return fvm_exec_delete_member(script_.context, &receiver, &key, &value);
+    }
+    FVM_Value name = key;
+    const FVM_Result result = coerce(script_.context, name, StringType, true);
+    if (result == FVM_OK)
+    {
+        const size_t klass = class_index(script_.movie, receiver);
+        const TraitKey public_key = {script_.movie.public_namespace, name.string, fvm_value_string_size(&name)};
+        const ClassMember *fixed = klass == FVM_AVM2_NO_CLASS ?
+            named_member(script_.movie, instance(script_.movie, receiver).index, method_.lexical_class, public_key, AnyMember) :
+            static_member(script_.movie, klass, method_.lexical_class, public_key, AnyMember);
+        return remove_property(receiver, name, fixed, value);
+    }
+    return result;
+}
+
+
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::late_property(const Instruction &ins)
 {
@@ -219,37 +256,9 @@ FVM_Result Activation::late_property(const Instruction &ins)
             DeleteQualifiedLate : GetQualifiedLate;
         result = dispatch_qualified(operation, binding, receiver, &key, write ? &stack_.back() : 0, value);
     }
-    else if (ins.opcode == DeletePublicLate && xml_value(script_.context, receiver))
-    {
-        XmlName name;
-        result = XmlOperation(*this).selection_name(key, false, name, true);
-        if (result == FVM_OK)
-        {
-            result = XmlOperation(*this).update_selection(*receiver.object, name, 0, value);
-        }
-    }
-    else if (ins.opcode == DeletePublicLate && dictionary_value(script_.context, receiver))
-    {
-        result = remove_property(receiver, key, 0, value);
-    }
-    else if (ins.opcode == DeletePublicLate && receiver.type == FVM_VALUE_OBJECT && receiver.object &&
-        extension_table_instance(script_.context, receiver.object) && fvm_avm1_raw_table_key(script_.context, receiver, key))
-    {
-        result = fvm_exec_delete_member(script_.context, &receiver, &key, &value);
-    }
     else if (ins.opcode == DeletePublicLate)
     {
-        FVM_Value name = key;
-        result = coerce(script_.context, name, StringType, true);
-        if (result == FVM_OK)
-        {
-            const size_t klass = class_index(script_.movie, receiver);
-            const TraitKey public_key = {script_.movie.public_namespace, name.string, fvm_value_string_size(&name)};
-            const ClassMember *fixed = klass == FVM_AVM2_NO_CLASS ?
-                named_member(script_.movie, instance(script_.movie, receiver).index, method_.lexical_class, public_key, AnyMember) :
-                static_member(script_.movie, klass, method_.lexical_class, public_key, AnyMember);
-            result = remove_property(receiver, name, fixed, value);
-        }
+        result = delete_late_property(receiver, key, value);
     }
     else
     {

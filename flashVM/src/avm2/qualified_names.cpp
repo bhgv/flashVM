@@ -4,13 +4,13 @@
  */
 #include "activation.hpp"
 #include "class_layout.hpp"
-#include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
 #include "library_values.hpp"
-#include "loader.hpp"
+#include "library_dictionary.hpp"
 #include "loader_state.hpp"
 #include "proxy.hpp"
+#include "runtime_traits.hpp"
 #include "xml_value.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/native_call_guard.hpp"
@@ -20,72 +20,6 @@ namespace fvm_avm2
 namespace
 {
 const unsigned int DescendantsError = 1016; /* Descendants requires XML, XMLList or a Proxy override. */
-
-
-/* EN: Match an exact counted URI without comparing Namespace object identity.
- * RU: Сопоставить точный URI известной длины без сравнения идентичности Namespace. */
-bool equal_uri(const FVM_Value &left, const FVM_Value &right)
-{
-    const size_t size = fvm_value_string_size(&left);
-    return right.type == FVM_VALUE_STRING && size == fvm_value_string_size(&right) &&
-        (!size || !std::memcmp(left.string, right.string, size));
-}
-
-
-/* EN: Read one candidate from a fixed instance or class layout.
- * RU: Получить один кандидат из таблицы экземпляра или класса. */
-const ClassMember *lookup(const FVM_AVM2Movie &movie, size_t klass, size_t lexical, bool statics,
-                          size_t space, const FVM_Value &name, MemberAccess access)
-{
-    const TraitKey key = {space, name.string, fvm_value_string_size(&name)};
-    return statics ? static_member(movie, klass, lexical, key, access) :
-        named_member(movie, klass, lexical, key, access);
-}
-
-
-/* EN: Find a visible trait for a fixed namespace or the namespaces with a matching URI.
- * RU: Найти доступный трейт для фиксированного пространства или пространств с нужным URI. */
-FVM_Result resolve_trait(Script &script, size_t klass, size_t lexical, bool statics,
-                         size_t space, const XmlName &name, MemberAccess access, const ClassMember *&out)
-{
-    out = 0;
-    if (klass == FVM_AVM2_NO_CLASS)
-    {
-        return FVM_OK;
-    }
-    if (space || (name.uri.type == FVM_VALUE_STRING && !fvm_value_string_size(&name.uri)))
-    {
-        out = lookup(script.movie, klass, lexical, statics, space ? space : script.movie.public_namespace,
-                     name.local, access);
-        return FVM_OK;
-    }
-    if (name.uri.type != FVM_VALUE_STRING)
-    {
-        return FVM_OK;
-    }
-    const fvm_detail::map<size_t, FVM_Value> &uris = script.movie.proxy_uris;
-    for (fvm_detail::map<size_t, FVM_Value>::const_iterator i = uris.begin(); i != uris.end(); ++i)
-    {
-        const FVM_Result budget = script.work.step();
-        if (budget != FVM_OK)
-        {
-            return budget;
-        }
-        if (equal_uri(name.uri, i->second))
-        {
-            const ClassMember *member = lookup(script.movie, klass, lexical, statics, i->first, name.local, access);
-            if (member && out && out != member)
-            {
-                return raise_error(script.context, NativeReferenceError, "Ambiguous runtime QName", FVM_AVM2_SEALED_READ_ERROR);
-            }
-            if (member)
-            {
-                out = member;
-            }
-        }
-    }
-    return FVM_OK;
-}
 
 
 /* EN: Select the dynamic Proxy trait for a normalized runtime operation.
@@ -183,84 +117,6 @@ FVM_Result Activation::xml_namespace_instruction(const Instruction &ins)
 }
 
 
-/* [GC:] EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::find_qualified_scope(const XmlName &selector, size_t space, bool strict, FVM_Value &out)
-{
-    FVM_Context *context = script_.context;
-    const XmlName fixed = resolve_xml_name(selector, empty_xml_uri());
-    const bool public_name = !selector.attribute && (space == script_.movie.public_namespace ||
-        (!space && fixed.uri.type == FVM_VALUE_STRING && !fvm_value_string_size(&fixed.uri)));
-    const FVM_Value *fallback = 0;
-    for (size_t depth = outer_count_ + scopes_.size(); depth > 0; --depth)
-    {
-        FVM_Result result = script_.work.step();
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        const size_t index = depth - 1;
-        const FVM_Value &scope = scope_at(index);
-        const bool dynamic_scope = with_scope_at(index);
-        if (dynamic_scope && xml_value(context, scope))
-        {
-            XmlName xml = resolve_xml_name(selector, default_xml_uri());
-            if (selector.uri.type == FVM_VALUE_UNDEFINED && fvm_value_string_size(&selector.local) &&
-                selector.local.string[0] == '@')
-            {
-                result = XmlOperation(*this).selection_name(selector.local, selector.attribute, xml);
-            }
-            int present = 0;
-            if (result == FVM_OK)
-            {
-                result = xml_has_name(*scope.object, xml, script_.work, present);
-            }
-            if (result != FVM_OK || present)
-            {
-                out = scope;
-                return result;
-            }
-            if (!fallback && xml.attribute)
-            {
-                fallback = &scope;
-            }
-            continue;
-        }
-        if (selector.attribute)
-        {
-            continue;
-        }
-        const size_t klass = class_index(script_.movie, scope);
-        const bool statics = klass != FVM_AVM2_NO_CLASS;
-        const Instance target = statics ? Instance() : instance(script_.movie, scope);
-        const ClassMember *member = 0;
-        result = resolve_trait(script_, statics ? klass : target.index, method_.lexical_class,
-                               statics, space, fixed, AnyMember, member);
-        if (result != FVM_OK || member)
-        {
-            out = scope;
-            return result;
-        }
-        if (public_name && (dynamic_scope || target.storage || script_.owns(scope)))
-        {
-            int present = 0;
-            result = has_public_member(scope, selector.local, present);
-            if (result != FVM_OK || present)
-            {
-                out = scope;
-                return result;
-            }
-        }
-    }
-    if (fallback || !strict)
-    {
-        out = fallback ? *fallback : script_.global();
-        return FVM_OK;
-    }
-    return raise_error(context, NativeReferenceError, "Qualified name is not in scope",
-                       FVM_AVM2_DEFINITION_MISSING_ERROR);
-}
-
-
 /* [GC:] EN: Resolve one runtime name and dispatch it without modifying the operand stack.
  * RU: Разрешить динамическое имя и выполнить операцию без изменения стека операндов. */
 FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property &binding, const FVM_Value &receiver,
@@ -277,35 +133,46 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
         opcode == CallSuperLate || opcode == CallSuperLateVoid;
     const bool lexical = opcode == FindQualifiedLate || opcode == FindQualifiedStrictLate;
     const bool xml_receiver = !super && xml_value(context, receiver);
+    const size_t klass = class_index(script_.movie, receiver);
+    const bool statics = !super && klass != FVM_AVM2_NO_CLASS;
+    const Instance target = statics ? Instance() : instance(script_.movie, receiver);
+    const FVM_Value *key = binding.runtime_name ? operands + binding.runtime_namespace : 0;
     XmlName selector = binding.xml_name;
-    size_t space = binding.runtime_space;
-    if (binding.runtime_name)
+    const Property *set = binding.name_count ? &binding : 0;
+    const bool qname = key && !dictionary_value(context, receiver) && xml_qname(context, *key, selector);
+    if (qname)
     {
-        const FVM_Value &key = operands[binding.runtime_namespace];
-        if (xml_qname(context, key, selector))
+        selector.attribute = selector.attribute || binding.xml_attribute;
+        set = 0;
+    }
+    else if (key)
+    {
+        if (set && set->runtime_public && !super && !lexical && !deep && !build && !selector.attribute &&
+            !statics && !target.storage)
         {
-            selector.attribute = selector.attribute || binding.xml_attribute;
-            space = 0;
-        }
-        else if (xml_receiver && !binding.runtime_namespace && binding.xml_name.uri.type == FVM_VALUE_UNDEFINED)
-        {
-            const FVM_Result result = XmlOperation(*this).selection_name(key, binding.xml_attribute, selector, !deep);
-            if (result != FVM_OK)
+            if (call)
             {
-                return result;
+                return call_late_property(receiver, *key, ins.arguments, args, out);
             }
+            return remove ? delete_late_property(receiver, *key, out) :
+                access_late(receiver, *key, write ? args : 0, out);
+        }
+        FVM_Result converted;
+        if (xml_receiver && !binding.runtime_namespace && binding.xml_name.uri.type == FVM_VALUE_UNDEFINED)
+        {
+            converted = XmlOperation(*this).selection_name(*key, binding.xml_attribute, selector, !deep);
         }
         else
         {
-            selector.local = key;
-            const FVM_Result converted = coerce_operand(selector.local, StringType, FVM_AVM2_NO_CLASS, true);
-            if (converted != FVM_OK)
-            {
-                return converted;
-            }
+            selector.local = *key;
+            converted = coerce_operand(selector.local, StringType, FVM_AVM2_NO_CLASS, true);
+        }
+        if (converted != FVM_OK)
+        {
+            return converted;
         }
     }
-    if (binding.runtime_namespace)
+    if (binding.runtime_namespace && !qname)
     {
         const FVM_Value &ns = operands[0];
         if (library_value_id(context, ns) != NativeNamespace)
@@ -316,10 +183,14 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
     }
     if (lexical)
     {
-        return find_qualified_scope(selector, space, opcode == FindQualifiedStrictLate, out);
+        return find_qualified_scope(selector, set, opcode == FindQualifiedStrictLate, out);
     }
     if (xml_receiver && !call && !build)
     {
+        if (set && !set->runtime_public && set->name_count > 1)
+        {
+            return FVM_UNSUPPORTED;
+        }
         const XmlName xml = resolve_xml_name(selector, default_xml_uri());
         if (write || remove)
         {
@@ -329,33 +200,7 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
     }
 
     const bool proxy = !super && proxy_receiver(script_.movie, receiver);
-    const bool public_name = selector.uri.type == FVM_VALUE_UNDEFINED ||
-        (selector.uri.type == FVM_VALUE_STRING && !fvm_value_string_size(&selector.uri));
-    if (!super && !proxy && !deep && !selector.attribute && public_name && !space)
-    {
-        if (call)
-        {
-            return call_late_property(receiver, selector.local, ins.arguments, args, out);
-        }
-        if (build)
-        {
-            FVM_Value klass;
-            const FVM_Result result = access_late(receiver, selector.local, 0, klass);
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-            FVM_ObjectRootScope root(context, klass.type == FVM_VALUE_OBJECT ? klass.object : 0);
-            return construct(klass, ins.arguments, args, out);
-        }
-        if (!remove)
-        {
-            return access_late(receiver, selector.local, write ? args : 0, out);
-        }
-    }
-    const size_t klass = class_index(script_.movie, receiver);
-    const bool statics = !super && klass != FVM_AVM2_NO_CLASS;
-    const Instance target = statics ? Instance() : instance(script_.movie, receiver);
+    const bool public_name = runtime_public_name(selector, set);
     size_t first = statics ? klass : target.index;
     if (super)
     {
@@ -369,21 +214,16 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
     const ClassMember *member = 0;
     if (!selector.attribute && !deep)
     {
-        const FVM_Result result = resolve_trait(script_, first, method_.lexical_class,
-            statics, space, resolve_xml_name(selector, empty_xml_uri()), access, member);
+        const FVM_Result result = resolve_runtime_trait(script_, first, method_.lexical_class,
+            statics, set, selector, access, member);
+        if (result == FVM_NOT_FOUND)
+        {
+            return raise_error(context, NativeReferenceError, "Property access is prohibited",
+                               write ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_WRITE_ONLY_ERROR);
+        }
         if (result != FVM_OK)
         {
             return result;
-        }
-        if (!member && write)
-        {
-            const FVM_Result fixed = resolve_trait(script_, first, method_.lexical_class,
-                statics, space, resolve_xml_name(selector, empty_xml_uri()), AnyMember, member);
-            if (fixed != FVM_OK || member)
-            {
-                return fixed != FVM_OK ? fixed :
-                    raise_error(context, NativeReferenceError, "Cannot write read-only property", FVM_AVM2_READ_ONLY_ERROR);
-            }
         }
     }
     if (member)
@@ -434,16 +274,32 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
         FVM_ObjectRootScope root(context, constructor.type == FVM_VALUE_OBJECT ? constructor.object : 0);
         return construct(constructor, ins.arguments, args, out);
     }
+    if (!super && !deep && !selector.attribute && public_name)
+    {
+        if (call)
+        {
+            return call_late_property(receiver, selector.local, ins.arguments, args, out);
+        }
+        if (build)
+        {
+            FVM_Value value;
+            const FVM_Result result = access_late(receiver, selector.local, 0, value);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            FVM_ObjectRootScope root(context, value.type == FVM_VALUE_OBJECT ? value.object : 0);
+            return construct(value, ins.arguments, args, out);
+        }
+        return remove ? delete_late_property(receiver, selector.local, out) :
+            access_late(receiver, selector.local, write ? args : 0, out);
+    }
     if (deep)
     {
         return raise_error(context, NativeTypeError, "Descendants requires XML", DescendantsError);
     }
     if (remove)
     {
-        if (public_name && !selector.attribute)
-        {
-            return remove_property(receiver, selector.local, 0, out);
-        }
         fvm_value_boolean(&out, true);
         return FVM_OK;
     }

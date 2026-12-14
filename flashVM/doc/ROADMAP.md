@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2173 — ABC namespace sets / Наборы пространств имён ABC
+
+AVM2 keeps the namespace candidates for computed names. Instance and class
+traits resolve before public dynamic properties. For literal and computed
+names, the closest declaration in the inheritance chain takes precedence.
+Two distinct declarations at the same level raise TypeError 1008.
+[SWF 9 acceptance](SWF9_COMPLETION.md#current-series--v02173)
+
+AVM2 сохраняет набор пространств для вычисляемого имени и сначала ищет
+объявленный член экземпляра или класса. При обращении по буквальному или
+вычисляемому имени выигрывает ближайшее объявление в цепочке наследования.
+Два совпадения на одном уровне вызывают TypeError 1008.
+[Приёмка SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02173)
+
 ### v0.2172 — Closed SWF contours and computed super names / Замкнутые контуры SWF и вычисляемые имена super
 
 The shared scene linker rounds absolute coordinates before encoding SWF edges.
