@@ -50,6 +50,9 @@ loadDesktopEditor = function(editor) {
 retireDesktopEditor = function(editor) {
     if (editor) {
         editor.closed = true;
+        if (editor.movieDraftRead) {
+            var failed = _root.finishDesktopMovieDraftRead(editor, editor.movieDraftRead, false);
+        }
         var key = editor.pane._dragRasterKey;
         if (!!key * !!desktopDebugTip * !(desktopDebugTip.pane._dragRasterKey - key)) {
             var tip = _root.clearDesktopDebugTip();

@@ -27,6 +27,35 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2170 — MovieClip drafts in Test and persistent scene debugging / Черновики в Test и отладка сцены
+
+Test captures open MovieClip drafts from their owner workers and compiles
+them into the temporary scene. The regression checks successive angles and
+the displayed bitmap for a one-frame clip, then restarts with a new draft
+and verifies that a compiler diagnostic reaches Test Movie.
+[Authoring guide](../../ide/MOVIECLIP-AUTHORING.md#apply-a-script) ·
+[Paired playback check](../../ide/tests/check_movie_test_rotation.py)
+
+Scene tabs change only the palette. The paired debugger check starts from
+the right shelf and verifies that switching to Movie and moving the desktop
+viewport preserve the paused guest, Debug Movie, Watch and source tabs. It
+clicks the source gutter to reject a blank line and to set and remove a valid
+breakpoint, then checks Continue and Step in the toolbar.
+[Debugger check](../../ide/tests/check_movie_debug_session.py)
+
+Test читает открытые черновики MovieClip из их потоков и компилирует их во
+временную сцену. Проверка измеряет последовательные углы и показанный растр
+однокадрового клипа, затем перезапускает просмотр с новым черновиком и
+проверяет показ ошибки компиляции в Test Movie.
+[Руководство](../../ide/MOVIECLIP-AUTHORING.ru.md#применить-скрипт)
+
+Вкладки Scene меняют вид палитры. Проверка запускает отладку с правой полки и
+проверяет сохранение остановки, Debug Movie, Watch и вкладок исходника при
+переходе в Movie и прокрутке рабочего стола. Нажатиями на поле строк она
+проверяет отказ для пустой строки, постановку и снятие рабочей точки,
+затем выполняет Continue и Step с панели отладчика.
+[Проверка отладчика](../../ide/tests/check_movie_debug_session.py)
+
 ### v0.2169 — E4X selection origins and attribute names / Источники выборок и имена атрибутов E4X
 
 Attribute renaming retains the XML wrapper. An indexed write can create a

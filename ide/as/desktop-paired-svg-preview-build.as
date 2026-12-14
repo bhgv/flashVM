@@ -64,18 +64,19 @@ launchDesktopSVGGuest = function(editor, data) {
 };
 
 
-// EN: Cache only successful data for the exact revision, focus slot and registration.
-// RU: Запомнить пригодные данные лишь для точной ревизии, символа и точки регистрации.
-prepareDesktopSVGGuest = function(editor, focus, reply) {
+// EN: Launch one frozen build. Only an accepted scene snapshot can use its revision cache.
+// RU: Запустить одну сборку снимка. Кеш ревизии доступен для принятого снимка сцены.
+prepareDesktopSVGGuest = function(editor, focus, reply, drafts) {
     editor.sceneMovieRate = reply[3];
     var key = reply[5] + "|" + focus + "|" + reply[4] + "|" + !!editor.sceneDebug;
+    var cacheable = !drafts || !drafts.length;
     var cached = editor.movieCache;
-    if (cached && cached[0] == key) {
+    if (cacheable && cached && cached[0] == key) {
         var replay = _root.launchDesktopSVGGuest(editor, cached[1]);
     } else {
         var ticket = editor.movieTicket;
         var task = _root.buildDesktopSVGTest(reply[2], _root.buildDesktopSVGMovie,
-            _root.desktopSVGMovieTools(editor.frameActions), [focus, reply[4]], !!editor.sceneDebug);
+            _root.desktopSVGMovieTools(editor.frameActions), [focus, reply[4]], !!editor.sceneDebug, drafts);
         editor.movieTask = task;
         var watched = task.onDone(function(result) {
             if (!editor.closed && editor.sceneTesting && ticket == editor.movieTicket) {
@@ -90,7 +91,9 @@ prepareDesktopSVGGuest = function(editor, focus, reply) {
                         if (!data.indexOf("!")) {
                             var failed = _root.failDesktopMovieBuild(editor, data.substr(1));
                         } else {
-                            editor.movieCache = [key, data];
+                            if (cacheable) {
+                                editor.movieCache = [key, data];
+                            }
                             var ready = _root.launchDesktopSVGGuest(editor, data);
                         }
                     }

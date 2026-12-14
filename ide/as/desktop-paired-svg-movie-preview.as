@@ -5,8 +5,9 @@
 
 // EN: Build the same bytes as export and return a copied primitive to the owner.
 // RU: Собрать байты экспорта и вернуть владельцу копию в виде строки.
-asinc function buildDesktopSVGTest(source, build, tools, focus, debug) {
+asinc function buildDesktopSVGTest(source, build, tools, focus, debug, drafts) {
     tools[0][13] = debug;
+    tools[0][15] = drafts;
     var built = build(source, tools[0], tools[1], vfs, String, flash.display.BitmapData, focus, true);
     var parts = built[0];
     var result = "!Could not build the test movie";
@@ -202,11 +203,7 @@ testDesktopSVGMovie = function(editor, slot, debug) {
             if (debug) {
                 editor.movieDebugFocus = focus;
             }
-            var queued = _root.queueDesktopEditorJob(editor, ["movieSnapshot", focus], function(reply) {
-                if (!editor.closed * editor.sceneTesting * !(ticket - editor.movieTicket)) {
-                    var launched = _root.prepareDesktopSVGGuest(editor, focus, reply);
-                }
-            });
+            var queued = _root.captureDesktopSVGTestSnapshot(editor, focus, ticket, !debug);
         } else {
             editor.sceneNotice = "Movie preview requires a graphical player";
         }

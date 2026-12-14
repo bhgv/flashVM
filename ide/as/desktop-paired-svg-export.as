@@ -25,6 +25,7 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     var checked = modelTools[9];
     var cache = modelTools[8].slice();
     var debug = !!modelTools[13];
+    var drafts = modelTools[15];
     var sources = [];
     var debugClips = false;
     if (debug) {
@@ -96,6 +97,10 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     var frames = model.actionFrames(scene);
     var actions = [];
     var failure = "";
+    if (drafts && drafts.length) {
+        var overlay = modelTools[14][0];
+        failure = overlay(scene, drafts, modelTools[14][1], files);
+    }
     var index = 0;
     while (!failure * Math.max(0, frames.length - index)) {
         var frame = frames[index];

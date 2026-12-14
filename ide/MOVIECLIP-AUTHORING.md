@@ -34,8 +34,14 @@ its own title bar. This works for MovieClip source and for frame source opened
 with **F9**. The drawing window keeps its position and extent.
 
 To check a clip's code, put `trace("MovieClip started");` in its source and
-choose **Accept**. Open the clip timeline and choose **Movie → Test**.
-Open **Movie → Output** to see its trace. A fresh Test starts a new log.
+choose **Test** on the right shelf. Test reads the open MovieClip drafts for
+the active SVG document in worker order. It compiles those drafts into the
+private playback snapshot and keeps the editor windows and their drafts open.
+Use **Accept** when the source should become part of the authored clip.
+An invalid draft shows the compiler diagnostic in Test Movie. Running **Test**
+again on the shelf starts a fresh guest and trace log. Open **Movie → Output**
+to inspect the output. [Paired Test check](tests/check_movie_test_rotation.py)
+
 **Movie → Debug** starts a separate FlashVM context and stops at the first
 AVM1 action. Its window shows the action offset, stack and locals and offers
 **Pause**, **Continue**, **Step** and **Next**. The authoring debugger here steps

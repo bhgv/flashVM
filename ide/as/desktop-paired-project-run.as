@@ -179,6 +179,9 @@ routeDesktopProjectAction = function(action) {
     var handled = false;
     if (scene && scene.frame) {
         if (action == 62 || action == 64) {
+            if (action == 62 && scene.sceneTesting && !scene.sceneDebug) {
+                var stopped = _root.stopDesktopSVGTest(scene, true);
+            }
             if (!scene.sceneTesting || !!scene.sceneDebug != (action == 64)) {
                 var started = _root.testDesktopSVGMovie(scene, 0, action == 64);
             }

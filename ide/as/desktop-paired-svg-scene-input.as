@@ -84,12 +84,24 @@ submitDesktopSceneEntry = function(editor, action, value, identity, uncompressed
 };
 
 
-// EN: Change the editor's local layout or scroll position and report whether it owns code.
-// RU: Изменить локальный вид или прокрутку редактора и сообщить, относится ли к ним code.
+// EN: Apply a tab, layout or scroll command to the editor's palette without changing its movie.
+// RU: Переключить вкладку, вид или прокрутку палитры, сохранив запущенный ролик редактора.
 pressDesktopSVGSceneView = function(editor, code) {
     var view = editor.frame[9];
     var handled = false;
     var changed = false;
+    if (code >= 1 && code <= 4) {
+        handled = true;
+        if (editor.sceneTab != code) {
+            if (code == 2) {
+                var revealed = _root.revealDesktopSVGTimelineFrame(editor, view[0]);
+                var frontRow = view[2].length - 1 - view[1];
+                editor.timelineLayerTop = Math.max(0, frontRow - editor.scenePalette.timelineGrid[3] + 1);
+            }
+            editor.sceneTab = code;
+            changed = true;
+        }
+    }
     if (code == desktopSVGSceneLayoutID && editor.sceneTab == 2) {
         editor.timelineGridMode = !editor.timelineGridMode;
         editor.scenePalette.listSelection = "";
@@ -119,19 +131,11 @@ pressDesktopSVGSceneView = function(editor, code) {
 // RU: Выполнить команду документа по ID показанного элемента активной панели.
 pressDesktopSVGSceneDocument = function(editor, code) {
     var view = editor.frame[9];
-    if (code - 22) {
+    if (code != 22) {
         var stopped = _root.stopDesktopSVGPlayback(editor);
     }
-    if ((code - 62) * (code - 87) * (code - 89)) {
+    if (code != 62 && code != 87 && code != 89) {
         var ended = _root.stopDesktopSVGTest(editor);
-    }
-    if (Math.max(0, 5 - code)) {
-        if (!(code - 2) * !!(editor.sceneTab - 2)) {
-            var revealed = _root.revealDesktopSVGTimelineFrame(editor, view[0]);
-            var frontRow = view[2].length - 1 - view[1];
-            editor.timelineLayerTop = Math.max(0, frontRow - editor.scenePalette.timelineGrid[3] + 1);
-        }
-        editor.sceneTab = code;
     }
     if (Math.max(0, code - 29) * !Math.max(0, code - 37)) {
         var queued = _root.queueDesktopScene(editor, "layerSelect", code - 30);

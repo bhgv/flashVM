@@ -96,4 +96,7 @@ finishDesktopEditorWorker = function(editor) {
     editor.pending = false;
     editor.queue = [];
     var released = _root.stopDesktopEditorSync(editor);
+    if (editor.movieDraftRead) {
+        var failed = _root.finishDesktopMovieDraftRead(editor, editor.movieDraftRead, false);
+    }
 };

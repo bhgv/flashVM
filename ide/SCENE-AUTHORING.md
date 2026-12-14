@@ -234,7 +234,22 @@ compilation. The build reuses checked blocks across scene and MovieClip
 frames and passes their hex directly to SWL. Export validates its complete
 revision before creating the destination.
 
-Test, Debug and Export share the same scene linker. The editor resolves the exposures and submits a frozen plan to a Limbo service in the paired namespace. The service uses [SWL](../linker/swl_link_scene.md) to pack and link all tags in memory, then returns the SWF. Test and Debug use FWS. Export writes CWS by default and supports FWS explicitly.
+Test, Debug and Export share the same scene linker. Test takes a snapshot of
+the open MovieClip source drafts along with the active SVG document. The
+detached compiler overlays their first-frame source on its private scene model
+before it submits the frozen plan to the paired Limbo service. The service
+uses [SWL](../linker/swl_link_scene.md) to link the tags in memory and return
+the SWF. Test and Debug use FWS. Export writes CWS by default and supports FWS
+explicitly. [MovieClip source and Test](MOVIECLIP-AUTHORING.md#apply-a-script)
+
+**Debug → Start** on the right shelf opens the scene debugger. You can change
+tabs in the Scene window and scroll the workspace while the movie is paused.
+Click beside an executable source line to set a breakpoint. An outlined
+marker shows a pending request and fills when the guest confirms it. Click
+again to clear it. A line with no executable action shows a diagnosis and
+the pending marker disappears. **Continue** resumes execution and **Step**
+advances to the next mapped action.
+[Paired debugger check](tests/check_movie_debug_session.py)
 
 Each build samples a MovieClip timeline once, including when both the
 library linkage and an instance use it. Each variant keeps its own

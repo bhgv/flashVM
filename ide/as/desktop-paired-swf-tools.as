@@ -18,6 +18,7 @@ desktopSVGMovieTools = function(cache) {
     model[10] = _root.desktopSVGBounds;
     model[11] = _root.desktopSVGRegistration;
     model[12] = _root.desktopSWFBounds;
+    model[14] = [_root.overlayDesktopMovieDrafts, _root.desktopFrameTextBytes];
     var encode = [_root.desktopSWFShape, _root.desktopSWFRecords, _root.desktopSWFAssets,
         _root.desktopSWFImage, false, _root.desktopSWFTimeline, _root.desktopSWFCentering,
         _root.desktopSWFLink];

@@ -104,13 +104,18 @@ hoverDesktopDebugSource = function(editor, x, y) {
 };
 
 
-// EN: Recognize source tabs owned by the active debugger, even before its first source stop.
-// RU: Узнать вкладки действующего отладчика до первой остановки в исходнике.
+// EN: Allow authored points before launch and require a live owner for debugger source tabs.
+// RU: Разрешить точки в авторском коде до запуска, а во вкладках отладки проверять владельца.
 desktopDebugSourceCanBreak = function(editor) {
     var group = editor.debugGroup;
     var supported = !!editor.debugUnit;
     if (group.remote) {
         supported = group.owner == desktopWatch && (desktopDebugMenuAttached || group.owner.avm1 || desktopDisTasks);
+    }
+    if (group && !group.remote) {
+        var owner = group.owner;
+        supported = supported && owner.movieSourceGroup == group &&
+            !!owner.sceneDebug && !!owner.sceneMovie;
     }
     return supported;
 };
