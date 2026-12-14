@@ -1,0 +1,405 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Parse control flow and emit its source structure.
+ * RU: Разобрать управление и выпустить его структуру.
+ */
+  /* Loops re-evaluate conditions and carry typed locals through private cells.
+   * Body-local declarations are retired before continuation. No implicit return. */
+  TableWhile =
+    IF(Sym==whileSym && depth>=64) "while" (.
+          capture();
+          source_scope_limit();
+      .)
+    | IF(Sym==whileSym && depth<64)
+    (.
+        int loop = 0;
+        SourceCondition condition;
+        SourceMark operation;
+    .)
+    "while"
+    (.
+        capture();
+        operation = source_mark();
+        loop = source_loop_begin();
+        if (source_as3_profile()) fir_source_statement_line(S_Line);
+    .)
+    "(" FlowCondition<&condition> ")"
+    (.
+        source_restore(operation);
+        ++depth;
+        source_loop_condition(loop, condition);
+    .)
+    "{"
+    (.
+        capture();
+        source_enter_scope();
+    .)
+    FlowBody
+    "}" (. capture(); .)
+    (.
+        source_leave_scope();
+        source_restore(operation);
+        source_loop_end(loop);
+        --depth;
+    .)
+  .
+
+  /* EN: Compile a braced AS3 post-test loop, retaining the tail source line.
+   * RU: Скомпилировать цикл AS3 с блоком тела и сохранить строку условия. */
+  DoWhile =
+    IF(Sym==doSym && depth>=64) "do" (.
+        capture();
+        source_scope_limit();
+    .)
+    | IF(Sym==doSym && depth<64)
+    (.
+        int loop, discard;
+        SourceCondition condition;
+        condition.value = 0;
+        condition.invert = 0;
+    .)
+    "do"
+    (.
+        capture();
+        fir_source_statement_line(S_Line);
+        loop = source_do_begin();
+        ++depth;
+    .)
+    "{" (. capture(); source_enter_scope(); .)
+    FlowBody
+    "}" (. capture(); source_leave_scope(); .)
+    "while"
+    (.
+        capture();
+        discard = source_do_test(loop);
+        if (discard < 0)
+        {
+            fir_source_statement_line(S_Line);
+        }
+    .)
+    "(" FlowCondition<&condition> ")" ";"
+    (.
+        source_do_end(loop, discard, condition);
+        --depth;
+    .)
+  .
+
+  /* FlashVM extension: one immutable key snapshot, live typed values per pass.
+   * Bindings shadow only after the receiver has evaluated in the outer scope. */
+  TableFor =
+    IF(Sym==forSym && depth>=64) "for" (.
+          capture();
+          source_scope_limit();
+      .)
+    | IF(Sym==forSym && depth<64)
+    (. SourceMark operation; .)
+    "for"
+    (.
+        capture();
+        operation = source_mark();
+    .)
+    "("
+    ( IF(ForInAhead(Sym)) TableForIn<operation> | TableCountedFor<operation> )
+  .
+
+  /* One name binds the value; two bind key and value. Receiver evaluation still
+   * precedes the shared lexical body scope, so outer names remain visible there. */
+  TableForIn<SourceMark operation> =
+    (.
+        int key = 0;
+        int value = 0;
+        int table = 0;
+        SourceIteration iteration;
+        SourceMark keymark;
+        SourceMark valuemark;
+    .)
+    Name<&key> (. keymark = source_mark(); .)
+    (
+        "," Name<&value> (. valuemark = source_mark(); .)
+        | (.
+            value = key;
+            valuemark = keymark;
+            key = -1;
+        .)
+    )
+    "in" TableExpression<&table> ")"
+    (.
+        source_restore(operation);
+        ++depth;
+        iteration = source_iteration_begin(table);
+    .)
+    "{"
+    (.
+        capture();
+        source_enter_scope();
+        source_iteration_bind(iteration, key, value, keymark, valuemark);
+    .)
+    FlowBody
+    "}"
+    (.
+        capture();
+        source_leave_scope();
+        source_restore(operation);
+        source_iteration_end(iteration);
+        --depth;
+    .)
+  .
+
+
+  /* EN: Compile a counted loop and stage the step before its body. Limbo
+   * declarations use a header scope. AS3 declarations belong to the script.
+   * RU: Скомпилировать счётный цикл, подготовив шаг до его тела. Объявления
+   * Limbo принадлежат области заголовка. Объявления AS3 принадлежат скрипту. */
+  TableCountedFor<SourceMark operation> =
+    (.
+        SourceFor control;
+        SourceCondition condition;
+        int has_condition = 0;
+    .)
+    (.
+        if (!source_as3_profile())
+        {
+            source_enter_scope();
+        }
+    .)
+    [ FlowForInit ] ";"
+    (.
+        source_restore(operation);
+        control = source_for_begin();
+        if (source_as3_profile()) fir_source_statement_line(S_NextLine);
+    .)
+    [ FlowCondition<&condition> (. has_condition = 1; .) ] ";"
+    (.
+        source_restore(operation);
+        if (!has_condition)
+        {
+            condition = source_for_true();
+        }
+        ++depth;
+        source_loop_condition(control.loop, condition);
+        source_for_step_begin(control);
+    .)
+    [ FlowForClause ] ")"
+    (. source_for_step_end(control); .)
+    "{"
+    (.
+        if (!source_table_profile())
+        {
+            capture();
+            source_enter_scope();
+        }
+    .)
+    FlowBody
+    "}"
+    (.
+        if (!source_table_profile())
+        {
+            capture();
+            source_leave_scope();
+        }
+    .)
+    (.
+        source_restore(operation);
+        source_for_end(control);
+        if (!source_as3_profile())
+        {
+            source_leave_scope();
+        }
+        --depth;
+    .)
+  .
+
+  /* Numeric for has a counted header only; table snapshot iteration stays typed.
+   * A consumed keyword guarantees progress at the shared parser depth limit. */
+  NumericFor =
+    IF(Sym==forSym && depth>=64) "for" (.
+          capture();
+          source_scope_limit();
+      .)
+    | IF(Sym==forSym && depth<64)
+    (. SourceMark operation; .)
+    "for"
+    (.
+        capture();
+        operation = source_mark();
+    .)
+    "(" TableCountedFor<operation>
+  .
+
+  /* EN: Accept AS3 var declarations in the initializer, followed by the ordinary condition.
+   * RU: Принять объявления var AS3 в инициализаторе перед обычным условием. */
+  FlowForInit =
+    IF(source_as3_profile() && Sym==varSym)
+    (. fir_source_statement_line(S_NextLine); .)
+    "var" Binding<0> { "," Binding<0> }
+    | FlowForClause
+  .
+
+  /* EN: Lower header assignments in order and preserve the source mark of each.
+   * RU: Выпустить присваивания заголовка по порядку, сохраняя исходную позицию каждого. */
+  FlowForClause =
+    IF(source_table_profile()) TableForClause
+    | IF(source_as3_profile())
+      (. fir_source_statement_line(S_NextLine); .) ASUpdate
+      { "," (. fir_source_statement_line(S_NextLine); .) ASUpdate }
+    | NumericBinding<0>
+  .
+
+  /* Ordinary lexical blocks share the parser's nesting budget and path state. */
+  FlowBlock =
+    IF(Sym==LbraceSym && depth>=64) "{"
+    (.
+        capture();
+        source_scope_limit();
+    .)
+    | IF(Sym==LbraceSym && depth<64) "{"
+    (.
+        capture();
+        ++depth;
+        source_enter_scope();
+    .)
+    FlowBody
+    "}"
+    (.
+        capture();
+        source_leave_scope();
+        --depth;
+    .)
+  .
+
+  /* A transfer closes its path. No unreachable block is fabricated for suffixes. */
+  FlowBody =
+    IF(source_as3_profile()) { Statement }
+    | IF(source_table_profile()) TableFlowBody
+    | NumericFlowBody
+  .
+
+  /* Separate profile FIRST sets keep statement recovery bounded and consuming. */
+  TableFlowBody =
+    {
+        (. source_statement(); .)
+        ( FlowIf | FlowReturn | TableStatement )
+    }
+  .
+
+  /* A numeric body admits scalar statements, while and structured transfers.
+   * Unsupported statement starters remain outside this repetition's FIRST set. */
+  NumericFlowBody =
+    {
+        (. source_statement(); .)
+        ( FlowIf | FlowReturn | NumericStatement )
+    }
+  .
+
+  /* Both scalar and table profiles use the same structured branch/loop helpers.
+   * Arithmetic parsing remains profile-owned; no expression is parsed twice. */
+  FlowCondition<SourceCondition *condition> =
+    IF(source_table_profile()) TableCondition<condition>
+    | LimboCondition<condition>
+  .
+
+  /* Numeric locals retain their existing strict initialized declaration syntax.
+   * While and innermost transfers now share full function-level flow handling. */
+  NumericStatement =
+    LimboStatement
+    | TableWhile
+    | NumericFor
+    | LoopTransfer
+  .
+
+  /* A source return exits the function; it is not a jump to a loop continuation. */
+  FlowReturn =
+    (.
+        int value = 0;
+        SourceMark operation;
+    .)
+    "return"
+    (.
+        capture();
+        operation = source_mark();
+    .)
+    ( IF(source_table_profile()) TableExpression<&value> | Expression<&value> ) ";"
+    (.
+        source_restore(operation);
+        source_flow_return(value);
+    .)
+  .
+
+  /* Only the innermost active loop is targeted; named transfers are not added. */
+  LoopTransfer =
+    "break"
+    (.
+        capture();
+        source_loop_transfer(0);
+    .)
+    ";"
+    | "continue"
+    (.
+        capture();
+        source_loop_transfer(1);
+    .)
+    ";"
+  .
+
+  /* Structured conditionals work at function/block/loop scope. Empty false arms
+   * join normally; all-terminal choices keep their original two-block budget. */
+  FlowIf =
+    IF(Sym==ifSym && depth>=64) "if"
+    (.
+        capture();
+        source_scope_limit();
+    .)
+    | IF(Sym==ifSym && depth<64)
+    (.
+        SourceChoice choice;
+        SourceCondition condition;
+        SourceMark operation;
+    .)
+    "if"
+    (.
+        capture();
+        if (source_as3_profile()) fir_source_statement_line(S_Line);
+        operation = source_mark();
+        choice = source_choice_begin();
+    .)
+    "(" FlowCondition<&condition> ")"
+    (.
+        source_restore(operation);
+        ++depth;
+        source_choice_test(choice, condition);
+    .)
+    "{"
+    (.
+        capture();
+        source_enter_scope();
+    .)
+    FlowBody
+    "}"
+    (.
+        capture();
+        source_leave_scope();
+        source_restore(operation);
+        source_choice_else(&choice);
+    .)
+    [ "else"
+      (
+          FlowIf
+          | "{"
+            (.
+                capture();
+                source_enter_scope();
+            .)
+            FlowBody
+            "}"
+            (.
+                capture();
+                source_leave_scope();
+            .)
+      )
+    ]
+    (.
+        source_restore(operation);
+        source_choice_end(choice);
+        --depth;
+    .)
+  .
+

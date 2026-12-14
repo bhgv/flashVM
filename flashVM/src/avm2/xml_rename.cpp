@@ -34,6 +34,7 @@ struct BindingEdit
 {
     FVM_Object *attributes; /* Borrowed lexical map owner. */
     Properties values;      /* Prepared attributes, retained by existing nodes and the native call. */
+    fvm_xml::PropertyFlags flags; /* Prepared visibility of namespace bindings. */
 };
 
 typedef fvm_detail::vector<BindingEdit> Bindings; /* Complete staged namespace changes. */
@@ -84,7 +85,8 @@ Text binding_key(const Text &prefix)
 
 /* [GC:] EN: Stage a default or explicit binding on a rooted element.
  * RU: Подготовить объявление префикса или пространства по умолчанию для элемента. */
-FVM_Result stage_binding(FVM_Object &node, const Text &key, const FVM_Value &uri, Bindings &edits)
+FVM_Result stage_binding(FVM_Object &node, const Text &key, const FVM_Value &uri, Bindings &edits,
+                         bool name_only = false)
 {
     FVM_Object *attributes = fvm_xml::edge(&node, "attributes");
     if (attributes->properties.size() >= FVM_XML_MAX_NODES &&
@@ -92,8 +94,16 @@ FVM_Result stage_binding(FVM_Object &node, const Text &key, const FVM_Value &uri
     {
         return FVM_OUT_OF_MEMORY;
     }
-    BindingEdit entry = {attributes, attributes->properties};
+    BindingEdit entry = {attributes, attributes->properties, attributes->attributes};
     entry.values[key] = uri;
+    if (name_only)
+    {
+        entry.flags[key] = FVM_XML_NAME_BINDING;
+    }
+    else
+    {
+        entry.flags.erase(key);
+    }
     edits.push_back(entry);
     return FVM_OK;
 }
@@ -194,7 +204,7 @@ FVM_Result select_prefix(FVM_Object &node, const FVM_Value &uri, const FVM_Value
         if (bindings.find(key) == bindings.end())
         {
             prefix = candidate;
-            return stage_binding(node, key, uri, edits);
+            return stage_binding(node, key, uri, edits, true);
         }
     }
     return FVM_OUT_OF_MEMORY;
@@ -348,7 +358,9 @@ FVM_Result XmlOperation::rename_call(FVM_Object &value, const FVM_Value &method,
     {
         for (size_t i = 0; i < edits.size(); ++i)
         {
-            edits[i].attributes->properties.swap(edits[i].values);
+            BindingEdit &edit = edits[i];
+            edit.attributes->properties.swap(edit.values);
+            edit.attributes->attributes.swap(edit.flags);
         }
         data->properties.find("label")->second = managed;
     }

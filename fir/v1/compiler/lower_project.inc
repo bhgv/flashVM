@@ -397,3 +397,5 @@ void source_abc_super(const int *arguments, unsigned count)
         fprintf(destination, "    abc.invoke \"%s\", %%v%d\n", FIR_ABC_SUPER_OPERAND, chain);
     }
 }
+
+#include "lower_xml_expression.inc"

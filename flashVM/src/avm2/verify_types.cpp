@@ -3,6 +3,7 @@
  * RU: Учитывать скалярные и объектные типы на стыках ABC для фиксированных слотов.
  */
 #include "instruction_decode.hpp"
+#include "class_layout.hpp"
 
 namespace fvm_avm2
 {
@@ -20,6 +21,8 @@ enum Kind
     NumberKind = 8U,    /* Int, UInt or Number primitive. */
     StringKind = 16U,   /* Counted string primitive. */
     ObjectKind = 32U,   /* Object, function or class value. */
+    ReceiverKind = 64U, /* Entry receiver whose class or script layout is known. */
+    ActivationKind = 128U, /* Activation with the current method's exact trait table. */
     UnknownKind = UndefinedKind | NullKind | BooleanKind | NumberKind | StringKind | ObjectKind
 };
 
@@ -136,11 +139,11 @@ unsigned char produced(const Instruction &op)
     case NewObject:
     case NewArray:
     case NewFunction:
-    case NewActivation:
     case NewCatch:
     case NewClass:
     case PushNamespace:
     case GetGlobalScope: return ObjectKind;
+    case NewActivation: return ActivationKind;
     case Coerce:
     case AsType: return declared(static_cast<Type>(op.index));
     default: return UnknownKind;
@@ -245,6 +248,51 @@ void transfer(const Record &record, const FrameLayout &layout, FrameShape &shape
         }
     }
 }
+
+
+/* EN: Confirm a known initializer receiver's slot against its linked layout.
+ * RU: Сверить слот известного получателя инициализатора со связанной схемой. */
+bool receiver_slot(const FVM_AVM2Movie &movie, const Method &method, const Instruction &op)
+{
+    if (method.klass == FVM_AVM2_NO_CLASS)
+    {
+        return op.arguments != FVM_AVM2_NO_SLOT;
+    }
+    const unsigned long slot_id = static_cast<unsigned long>(op.index);
+    const size_t field = method.static_member ? static_slot(movie, method.klass, method.lexical_class, slot_id) :
+        instance_slot(movie, method.lexical_class, slot_id);
+    return field != FVM_AVM2_NO_SLOT && (op.opcode == GetSlot || !movie.fields[field].slot.constant);
+}
+
+
+/* EN: Admit access only when a possible receiver has this slot. Unknown object layouts stay dynamic.
+ * RU: Допустить доступ, если хотя бы один возможный получатель имеет слот.
+ * Неизвестную схему объекта проверить при выполнении. */
+FVM_Result check_slot(Linker &linker, const Method &method, const Instruction &op, unsigned char kinds)
+{
+    const FVM_AVM2Movie &movie = linker.movie;
+    if ((kinds & ObjectKind) || ((kinds & ReceiverKind) && receiver_slot(movie, method, op)))
+    {
+        return FVM_OK;
+    }
+    if (kinds & ActivationKind)
+    {
+        for (size_t i = method.activation; i < method.activation + method.activation_count; ++i)
+        {
+            if (!linker.lookup_budget)
+            {
+                return FVM_OUT_OF_MEMORY;
+            }
+            --linker.lookup_budget;
+            const ActivationSlot &slot = movie.activation_slots[i];
+            if (slot.id == op.index && (op.opcode == GetSlot || !slot.slot.constant))
+            {
+                return FVM_OK;
+            }
+        }
+    }
+    return FVM_INVALID_ARGUMENT;
+}
 }
 
 
@@ -281,7 +329,11 @@ FVM_Result verify_slot_types(Linker &linker, const Method &method, const FVM_ABC
     {
         scratch[i] = UndefinedKind;
     }
-    scratch[0] = UnknownKind;
+    const size_t method_id = static_cast<size_t>(&method - movie.methods.begin());
+    const Class *klass = method.klass == FVM_AVM2_NO_CLASS ? 0 : &movie.classes[method.klass];
+    const bool known_receiver = klass ? method_id == klass->instance_init || method_id == klass->static_init :
+        method_id == movie.entries[method.entry].method;
+    scratch[0] = known_receiver ? static_cast<unsigned char>(ReceiverKind) : static_cast<unsigned char>(UnknownKind);
     for (size_t i = 0; i < method.parameter_count; ++i)
     {
         scratch[i + 1] = declared(movie.parameters[method.parameters + i].type);
@@ -348,9 +400,10 @@ FVM_Result verify_slot_types(Linker &linker, const Method &method, const FVM_ABC
         if (shapes[i].seen && (record.op.opcode == GetSlot || record.op.opcode == SetSlot))
         {
             const size_t receiver = i * layout.width + layout.stack + shapes[i].stack - record.pops;
-            if (!(frames[receiver] & ObjectKind))
+            const FVM_Result result = check_slot(linker, method, record.op, frames[receiver]);
+            if (result != FVM_OK)
             {
-                return FVM_INVALID_ARGUMENT;
+                return result;
             }
         }
     }

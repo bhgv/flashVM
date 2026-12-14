@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2175 — Native E4X expressions / Нативные выражения E4X
+
+Dis IDE Build and Debug compile XML and XMLList construction and computed
+E4X reads, writes and calls. Namespace queries and serialization preserve
+expanded names across prefix changes. The verifier checks fixed slots on
+known initializer and activation layouts.
+[SWF 9 acceptance](SWF9_COMPLETION.md#current-series--v02175)
+
+Build и Debug в Dis IDE собирают конструкторы XML и XMLList, чтение,
+запись и вызовы через выражения E4X. Запросы пространств и сериализация
+учитывают сохранённые полные имена после смены префикса. Верификатор
+проверяет фиксированные слоты по схемам инициализатора и активации.
+[Приёмка SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02175)
+
 ### v0.2174 — Qualified globals and E4X / Квалифицированные глобалы и E4X
 
 Runtime-qualified reads, writes and calls resolve published script traits

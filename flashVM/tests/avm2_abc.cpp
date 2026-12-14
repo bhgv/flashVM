@@ -71,10 +71,12 @@ FVM_Result inspect(unsigned int code, unsigned char attributes, unsigned char fl
 
 /* EN: Build one ABC with scalar constants and a public trace multiname.
  * If dormant is true, add a script before the entry point with no exported traits.
- * Flags initializes the method flags. With slot, declare script slot 1.
+ * Flags initializes the method flags. Slot declares script slot 1 and activation declares local slot 1.
  * RU: Собрать ABC со скалярами и публичным именем trace. При dormant добавить
- * перед точкой входа скрипт без экспорта. Flags задаёт флаги метода, slot объявляет слот 1. */
-Bytes initializer_abc(const unsigned char *code, size_t size, bool dormant, unsigned char flags = 0, bool slot = false)
+ * перед точкой входа скрипт без экспорта. Flags задаёт флаги метода, slot объявляет
+ * слот скрипта 1, activation объявляет локальный слот 1. */
+Bytes initializer_abc(const unsigned char *code, size_t size, bool dormant, unsigned char flags = 0,
+                      bool slot = false, bool activation = false)
 {
     const unsigned char pools[] = {
         16, 0, 46, 0, 2, 42, 2, 150, 1, 2, 0, 0, 0, 0, 0, 0, 0xf8, 0x3f,
@@ -90,10 +92,10 @@ Bytes initializer_abc(const unsigned char *code, size_t size, bool dormant, unsi
         abc.insert(abc.end(), signature, signature + sizeof(signature));
     }
     const unsigned char script[] = {0, 0, methods, 0, static_cast<unsigned char>(slot)};
+    const unsigned char trait[] = {4, 0, 1, 0, 0};
     abc.insert(abc.end(), script, script + sizeof(script));
     if (slot)
     {
-        const unsigned char trait[] = {4, 0, 1, 0, 0};
         abc.insert(abc.end(), trait, trait + sizeof(trait));
     }
     if (dormant)
@@ -112,7 +114,11 @@ Bytes initializer_abc(const unsigned char *code, size_t size, bool dormant, unsi
     abc.insert(abc.end(), body, body + sizeof(body));
     abc.insert(abc.end(), code, code + size);
     abc.push_back(0);
-    abc.push_back(0);
+    abc.push_back(static_cast<unsigned char>(activation));
+    if (activation)
+    {
+        abc.insert(abc.end(), trait, trait + sizeof(trait));
+    }
     return abc;
 }
 
@@ -143,6 +149,8 @@ bool playback()
     const unsigned char mixed_slot_join[] = {
         0x26, 0x11, 6, 0, 0, 0x24, 1, 0x10, 2, 0, 0, 0x55, 0, 0x6c, 1, 0x29, 0x47
     }; /* One path introduces an object, so the slot stays checked at runtime. */
+    const unsigned char activation_slot[] = {0x57, 0xd5, 0xd1, 0x6c, 1, 0x29, 0x47};
+    const unsigned char wrong_activation_slot[] = {0x57, 0xd5, 0xd1, 0x6c, 2, 0x29, 0x47};
     const unsigned char bad_local[] = {0xd3, 0x29, 0x47};
     const unsigned char bad_constant[] = {0x2c, 5, 0x29, 0x47};
     const unsigned char bad_class[] = {0xd0, 0x58, 0, 0x29, 0x47}; /* newclass without a class declaration. */
@@ -165,10 +173,12 @@ bool playback()
         movie(initializer_abc(bad_class, sizeof(bad_class), false), 0),
         movie(initializer_abc(missing_namespace, sizeof(missing_namespace), false), 0),
         movie(initializer_abc(xml_default, sizeof(xml_default), false), 0),
-        movie(initializer_abc(slot_join, sizeof(slot_join), false, 0, true), 0)
+        movie(initializer_abc(slot_join, sizeof(slot_join), false, 0, true), 0),
+        movie(initializer_abc(wrong_activation_slot, sizeof(wrong_activation_slot), false, 2, false, true), 0)
     };
     const Bytes wrong = movie(initializer_abc(unsupported, sizeof(unsupported), false), 0);
     const Bytes mixed_slot_types = movie(initializer_abc(mixed_slot_join, sizeof(mixed_slot_join), false, 0, true), 0);
+    const Bytes valid_activation = movie(initializer_abc(activation_slot, sizeof(activation_slot), false, 2, false, true), 0);
     const Bytes empty = movie(initializer_abc(empty_literals, sizeof(empty_literals), false), 0);
     const Bytes default_namespace = movie(initializer_abc(xml_default, sizeof(xml_default), false, 0x40), 0);
     const Bytes namespace_value = movie(initializer_abc(namespace_literal, sizeof(namespace_literal), false), 0);
@@ -188,6 +198,7 @@ bool playback()
         fvm_swf_inspect(&mixed[0], mixed.size(), &info) != FVM_UNSUPPORTED ||
         fvm_swf_inspect(&empty[0], empty.size(), &info) != FVM_OK ||
         fvm_swf_inspect(&mixed_slot_types[0], mixed_slot_types.size(), &info) != FVM_OK ||
+        fvm_swf_inspect(&valid_activation[0], valid_activation.size(), &info) != FVM_OK ||
         fvm_swf_inspect(&image[0], image.size(), &info) != FVM_OK ||
         fvm_swf_inspect(&default_namespace[0], default_namespace.size(), &info) != FVM_OK)
     {

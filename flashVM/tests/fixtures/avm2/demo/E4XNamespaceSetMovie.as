@@ -45,5 +45,6 @@ class Query {
         var attributes:XML = <root xmlns:a="urn:a" xmlns:b="urn:b" xmlns:c="urn:c" a:code="A" b:code="B" c:code="C" code="E"/>;
         var nested:XML = <wrapper>{attributes}</wrapper>;
         trace(attributes.@code.length(), nested..@code.length());
+        trace("item" in root, "missing" in root, 0 in root[key], 1 in root[key]);
     }
 }

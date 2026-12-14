@@ -267,6 +267,14 @@ FVM_Result xml_rename_attribute(FVM_Object &attribute, const XmlName &name, cons
     {
         staged[i->first] = i->second;
     }
+    fvm_xml::PropertyFlags flags = fvm_xml::edge(node, "attributes")->attributes;
+    if (prefix.type == FVM_VALUE_UNDEFINED)
+    {
+        for (fvm_xml::Properties::const_iterator i = declarations.begin(); i != declarations.end(); ++i)
+        {
+            flags[i->first] = FVM_XML_NAME_BINDING;
+        }
+    }
     if (staged.size() > FVM_XML_MAX_NODES)
     {
         return FVM_OUT_OF_MEMORY;
@@ -283,6 +291,7 @@ FVM_Result xml_rename_attribute(FVM_Object &attribute, const XmlName &name, cons
             displaced->second.object->properties.find(AttributeOwner)->second = fvm_xml::object(0);
         }
         fields.swap(staged);
+        fvm_xml::edge(node, "attributes")->attributes.swap(flags);
         cache.swap(wrappers);
         xml_sync_attributes(*node);
     }

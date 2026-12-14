@@ -49,7 +49,8 @@ bool xml_namespace_declaration(const char *, size_t);
 
 /* [GC:] EN: Borrow the URI of a name's prefix by walking the rooted node and its ancestors.
  * RU: Заимствовать URI префикса, обходя удерживаемый узел и его предков. */
-FVM_Result xml_namespace_uri(FVM_Object &, const char *, size_t, bool, FVM_ExecutionWorkScope &, FVM_Value &, bool *declared = 0);
+FVM_Result xml_namespace_uri(FVM_Object &, const char *, size_t, bool, FVM_ExecutionWorkScope &, FVM_Value &,
+                             bool *declared = 0, bool visible_only = false);
 
 
 /* EN: Match an expanded name in a rooted tree; charge namespace resolution to work.

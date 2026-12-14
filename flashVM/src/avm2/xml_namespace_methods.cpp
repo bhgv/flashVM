@@ -54,11 +54,11 @@ FVM_Result namespace_array(FVM_Context *context, FVM_Object *node, bool inherite
     Properties bindings, parent_bindings;
     if (node)
     {
-        FVM_Result result = fvm_xml::namespace_bindings(node, inherited, bindings, work);
+        FVM_Result result = fvm_xml::namespace_bindings(node, inherited, bindings, work, true);
         if (result == FVM_OK && !inherited)
         {
             FVM_Object *parent = fvm_xml::edge(fvm_xml::state(context, node), "parent");
-            result = fvm_xml::namespace_bindings(parent, true, parent_bindings, work);
+            result = fvm_xml::namespace_bindings(parent, true, parent_bindings, work, true);
         }
         if (result != FVM_OK)
         {
@@ -234,6 +234,7 @@ FVM_Result XmlOperation::namespace_call(FVM_Object &value, const FVM_Value &name
         for (Changes::iterator i = changes.begin(); i != changes.end(); ++i)
         {
             i->attributes->properties.erase(i->key);
+            i->attributes->attributes.erase(i->key);
         }
     }
     return result;

@@ -1,0 +1,182 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Parse table bindings and updates.
+ * RU: Разобрать связки и обновления таблиц.
+ */
+  /* Conditions borrow an already normalized expression result; no implicit truthiness. */
+  TableCondition<SourceCondition *condition> =
+    (. int value = 0; .)
+    TableExpression<&value> (. *condition = source_table_truth(value); .)
+  .
+
+  /* Capture local bindings or table receiver/key once, then read the old value
+   * before a compound RHS. Plain assignment remains insertion-capable and does
+   * not read a missing/uninitialized destination. Arithmetic retains its op span. */
+  TableStatement =
+    (. int value = 0; .)
+    LoopTransfer
+    | TableFor
+    | TableWhile
+    | TableDelete<&value> ";"
+    | TableBindingStatement<1> ";"
+    | FlowBlock
+  .
+
+  /* Reusable header clause; the enclosing grammar owns its delimiter. */
+  TableForClause =
+    (. int value = 0; .)
+    TableDelete<&value>
+    | TableBindingStatement<0>
+  .
+
+  TableBindingStatement<int allow_alias> =
+    (.
+        int name = 0;
+        int value = -1;
+        int type = 0;
+        int key = 0;
+        int slot = 0;
+        int receiver = 0;
+        int end = 0;
+        int slice = 0;
+        int old = 0;
+        int op = 0;
+        int direction = 0;
+        SourceMark target;
+        SourceMark access;
+        SourceMark operation;
+    .)
+    BindingHead (. target = source_mark(); .)
+    (
+        ":"
+        (
+            "type" AliasTarget<&type> (. source_alias_local((FirType)type, allow_alias); .)
+            | (. name = source_alias_value_name(); .)
+              TableType<&type> [ "=" TableExpression<&value> ]
+              (.
+                  source_restore(target);
+                  source_table_bind(name, value, type, 1);
+              .)
+        )
+        | (. name = source_alias_value_name(); .)
+        (
+            ":=" TableExpression<&value>
+            (.
+                source_restore(target);
+                source_table_bind(name, value, 0, 1);
+            .)
+            | TableIncrementOperator<&direction>
+            (.
+                operation = source_mark();
+                source_restore(target);
+                old = source_read(name);
+                source_restore(operation);
+                value = source_table_increment(old, direction);
+                source_restore(target);
+                source_table_bind(name, value, 0, 0);
+            .)
+            | TableAssignmentOperator<&op>
+            (.
+                operation = source_mark();
+                source_restore(target);
+                if (op)
+                {
+                    old = source_read(name);
+                }
+            .)
+            TableExpression<&value>
+            (.
+                source_restore(operation);
+                if (op)
+                {
+                    value = source_table_update(old, value, op);
+                }
+                source_restore(target);
+                source_table_bind(name, value, 0, 0);
+            .)
+            |
+            (.
+                source_restore(target);
+                receiver = source_read(name);
+                source_table_lease(receiver, 1);
+            .)
+            TableWriteKey<&key,&end,&slice,&access>
+            (.
+                source_restore(access);
+                if (!slice && source_string_receiver(receiver))
+                {
+                    slot = source_string_char_range(receiver, key);
+                    slice = 2;
+                }
+                else
+                {
+                    slot = slice ? source_table_range(receiver, key, end) : source_table_index(receiver, key);
+                }
+            .)
+            (
+                TableIncrementOperator<&direction>
+                (.
+                    operation = source_mark();
+                    if (slice)
+                    {
+                        source_table_slice_compound();
+                    }
+                    old = source_table_load(slot);
+                    source_restore(operation);
+                    value = source_table_increment(old, direction);
+                    source_restore(access);
+                    source_table_store(slot, value);
+                .)
+                |
+                TableAssignmentOperator<&op>
+                (.
+                    operation = source_mark();
+                    if (op)
+                    {
+                        if (slice)
+                        {
+                            source_table_slice_compound();
+                        }
+                        else
+                        {
+                            old = source_table_load(slot);
+                        }
+                    }
+                .)
+                TableExpression<&value>
+                (.
+                    source_restore(operation);
+                    if (op)
+                    {
+                        value = source_table_update(old, value, op);
+                    }
+                    else
+                    {
+                        source_restore(access);
+                    }
+                    if (slice)
+                    {
+                        if (slice == 2)
+                        {
+                            value = source_string_rune(value);
+                        }
+                        value = source_table_splice(slot, value);
+                        if (value >= 0)
+                        {
+                            source_restore(target);
+                            source_table_bind(name, value, 0, 0);
+                        }
+                    }
+                    else
+                    {
+                        source_table_store(slot, value);
+                    }
+                .)
+            )
+            (.
+                source_restore(target);
+                source_table_lease(receiver, 0);
+            .)
+        )
+    )
+  .
+

@@ -70,3 +70,10 @@ with the same FIR and SWL commands.
 fir1 abc fir/v1/examples/as3/computed-members.fir computed.abc
 swl abc computed.swf computed.abc
 ```
+
+In a native project, Coco/R parses `new XML`, `XMLList`, `Namespace` and
+`QName`, public selectors and method calls. An inferred managed `const`
+retains the constructed value. A computed key can update an attribute on
+that XML object. The `Main.as3` example uses normal Build and Debug and
+checks its trace in FlashVM.
+[Project fixture](../../../flashVM/tests/fixtures/avm2/project/Main.as3)

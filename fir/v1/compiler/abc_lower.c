@@ -263,6 +263,35 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             local(program, ABC_LOAD, ins->b);
             fir_abc_operand(code, ABC_GET_PROPERTY, fir_abc_public_late(program));
             break;
+        case O_AS_MEMBER_CALL:
+        case O_AS_MEMBER_ARGS:
+        {
+            if (!fir_abc_name(ins->text) || strchr(ins->text, '.'))
+            {
+                return 0;
+            }
+            const unsigned name = fir_abc_qname(program, ins->text);
+            const unsigned count = ins->op == O_AS_MEMBER_ARGS ? fir_abc_arguments(module, ins->b, NULL) : ins->b >= 0;
+            local(program, ABC_LOAD, ins->a);
+            if (ins->op == O_AS_MEMBER_ARGS)
+            {
+                call_arguments(program, module, ins->b, ABC_CALL_PROPERTY, name);
+            }
+            else
+            {
+                if (count)
+                {
+                    local(program, ABC_LOAD, ins->b);
+                }
+                fir_abc_operand(code, ABC_CALL_PROPERTY, name);
+                fir_abc_uint(code, count);
+            }
+            if (program->stack < count + 1U)
+            {
+                program->stack = count + 1U;
+            }
+            break;
+        }
         case O_AS_MEMBER_PUT:
         {
             int arguments[FIR_AS_ARGUMENTS];

@@ -25,6 +25,7 @@ struct ChildBinding
 {
     FVM_Object *attributes; /* Borrowed lexical map, rooted by the original tree. */
     Properties staged;      /* Prepared attributes, including the inherited declaration. */
+    fvm_xml::PropertyFlags flags; /* Prepared visibility of retained declarations. */
 };
 
 typedef fvm_detail::vector<ChildBinding> ChildBindings; /* Child maps to publish together. */
@@ -107,8 +108,9 @@ FVM_Result preserve_children(FVM_Object &data, const Text &key, const Text &pref
             {
                 return FVM_OUT_OF_MEMORY;
             }
-            ChildBinding edit = {attributes, attributes->properties};
+            ChildBinding edit = {attributes, attributes->properties, attributes->attributes};
             edit.staged[key] = previous;
+            edit.flags[key] = FVM_XML_NAME_BINDING;
             children.push_back(edit);
         }
     }
@@ -120,7 +122,7 @@ FVM_Result preserve_children(FVM_Object &data, const Text &key, const Text &pref
  * RU: Подготовить метку элемента и атрибуты со старым пространством под свободным префиксом. */
 FVM_Result preserve_names(FVM_Object &node, const FVM_Value &name, const Text &prefix, const FVM_Value &previous,
                           FVM_ExecutionWorkScope &work, Properties &staged, XmlAttributeKeys &keys,
-                          FVM_Value &new_name, FVM_Value &new_prefix)
+                          FVM_Value &new_name, FVM_Value &new_prefix, Text &private_key)
 {
     const size_t size = fvm_value_string_size(&name);
     const bool rename_node = xml_uses_prefix(name.string, size, prefix, false);
@@ -186,7 +188,8 @@ FVM_Result preserve_names(FVM_Object &node, const FVM_Value &name, const Text &p
             staged[i->first] = i->second;
         }
     }
-    staged[binding_key(replacement)] = previous;
+    private_key = binding_key(replacement);
+    staged[private_key] = previous;
     return FVM_OK;
 }
 }
@@ -289,17 +292,19 @@ FVM_Result xml_add_namespace(FVM_Object &node, const FVM_Value &uri, const FVM_V
             return FVM_OUT_OF_MEMORY;
         }
         attributes->properties[key] = uri;
+        attributes->attributes.erase(key);
         return FVM_OK;
     }
     FVM_NativeCallGuard guard(node.owner);
     Properties staged;
     ChildBindings children;
     XmlAttributeKeys keys;
+    Text private_key;
     FVM_Value new_name, new_prefix;
     result = preserve_children(*data, key, prefix, previous, work, children);
     if (result == FVM_OK)
     {
-        result = preserve_names(node, name, prefix, previous, work, staged, keys, new_name, new_prefix);
+        result = preserve_names(node, name, prefix, previous, work, staged, keys, new_name, new_prefix, private_key);
     }
     if (result != FVM_OK)
     {
@@ -311,14 +316,22 @@ FVM_Result xml_add_namespace(FVM_Object &node, const FVM_Value &uri, const FVM_V
         return FVM_OUT_OF_MEMORY;
     }
     staged[key] = uri;
+    fvm_xml::PropertyFlags flags = attributes->attributes;
+    if (!private_key.empty())
+    {
+        flags[private_key] = FVM_XML_NAME_BINDING;
+    }
+    flags.erase(key);
     result = xml_rekey_attribute_cache(node, keys, new_prefix, work);
     if (result == FVM_OK)
     {
         data->properties.find("label")->second = new_name;
         attributes->properties.swap(staged);
+        attributes->attributes.swap(flags);
         for (size_t i = 0; i < children.size(); ++i)
         {
             children[i].attributes->properties.swap(children[i].staged);
+            children[i].attributes->attributes.swap(children[i].flags);
         }
     }
     return result;

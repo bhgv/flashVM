@@ -17,5 +17,5 @@ pretty-list|<a/>|<b/>
 namespace-lists|2|0|2
 inherited|urn:items|urn:items|urn:unused
 add|urn:added|1
-remove|urn:items|true|true|urn:added
+remove|urn:clash|true|true|urn:added
 reset|true|true|true|true|2

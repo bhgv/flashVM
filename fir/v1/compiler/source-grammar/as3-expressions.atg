@@ -1,0 +1,76 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Parse native AS3 constructor expressions and public member selectors.
+ * RU: Разобрать выражения конструкторов AS3 и открытые обращения к членам.
+ */
+
+  /* EN: Compile a constructor and its selectors without changing evaluation order.
+   * RU: Скомпилировать конструктор и обращения к членам по порядку вычисления. */
+  AbcNew<int *result> =
+    (. char name[FIR_TEXT] = ""; SourceMark at; int constructor; unsigned count = 0;
+       int values[FIR_AS_ARGUMENTS]; .)
+    AbcWord<"new"> AbcPart<name>
+    (. at = source_mark(); constructor = source_abc_constructor(name); .)
+    AbcArguments<values,&count,at,0>
+    (. source_restore(at); *result = source_abc_construct(constructor, values, count); .)
+    { AbcSelector<result> }
+  .
+
+  /* EN: Read one public name or invoke a method on the evaluated receiver.
+   * RU: Прочитать открытое имя или вызвать метод вычисленного получателя. */
+  AbcSelector<int *result> =
+    (. char name[FIR_TEXT] = ""; SourceMark at; int key, values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
+    "[" (. at = source_mark(); ++depth; .)
+    AbcArgument<&key,0> "]"
+    (. --depth; source_restore(at); *result = source_abc_computed_read(*result, key); .)
+    | "." AbcPart<name> (. at = source_mark(); .)
+      (
+        IF(Sym==LparenSym && depth<64) AbcArguments<values,&count,at,0>
+        (. source_restore(at); *result = source_abc_public_call(*result, name, values, count); .)
+        | (. *result = source_abc_public_read(*result, name); .)
+      )
+  .
+
+  /* EN: Update a scalar binding or write a managed property in evaluation order.
+   * RU: Обновить скалярную связку или записать свойство в порядке вычисления. */
+  ASAssignment =
+    (.
+        int name, value, op, direction, receiver, key, previous = 0;
+        SourceMark target, operation;
+    .)
+    Name<&name> (. target = source_mark(); .)
+    (
+        IF(source_as3_profile() && (Sym==PlusPlusSym || Sym==MinusMinusSym))
+        TableIncrementOperator<&direction>
+        (.
+            operation = source_mark();
+            source_restore(target);
+            source_numeric_increment(name, direction, operation, 1);
+        .)
+        | IF(source_project_active() && Sym==LbrackSym && depth<64)
+          (. receiver = source_read(name); .) "[" (. ++depth; .)
+          AbcArgument<&key,0> "]" (. --depth; .)
+          "=" AbcArgument<&value,0>
+          (. source_restore(target); source_abc_computed_write(receiver, key, value); .)
+        | AssignmentOperator<&op>
+        (.
+            operation = source_mark();
+            if (source_as3_profile() && op)
+            {
+                source_restore(target);
+                previous = source_read(name);
+            }
+        .)
+        Expression<&value>
+        (.
+            if (source_as3_profile() && op)
+            {
+                source_restore(operation);
+                value = source_binary(previous, value, op);
+                op = 0;
+            }
+            source_restore(target);
+            source_assign_at(name, value, op, operation);
+        .)
+    )
+  .
+

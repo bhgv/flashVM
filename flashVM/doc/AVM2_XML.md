@@ -130,6 +130,13 @@ raise TypeError #1118 before any child or parent edges are published.
 
 ## Namespace editing and remaining coverage
 
+Rebinding a prefix updates the visible declarations returned by
+`namespace(prefix)`, `namespaceDeclarations()` and `inScopeNamespaces()`.
+Existing names keep their URIs. The writer selects a prefix for output by
+URI while the tree keeps its declarations. `in` checks a child or attribute
+name or a numeric XML or XMLList index without building a selection.
+
+
 Copying an attached element or serializing it separately preserves the nearest
 ancestor bindings. `addNamespace` installs an explicit prefix, including a
 replacement for a prefix already in use. Existing names retain their URI and

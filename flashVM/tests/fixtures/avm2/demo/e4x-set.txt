@@ -5,5 +5,6 @@ ABDE
 1|C
 urn:d|new
 3 3
+true false true false
 1 0
 processing <? processing instruction! ?>

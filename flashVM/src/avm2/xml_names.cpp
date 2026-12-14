@@ -101,7 +101,7 @@ bool xml_namespace_declaration(const char *text, size_t size)
 
 /* [GC:] EN/RU: See xml_names.hpp. / См. xml_names.hpp. */
 FVM_Result xml_namespace_uri(FVM_Object &node, const char *text, size_t prefix, bool attribute,
-                             FVM_ExecutionWorkScope &work, FVM_Value &uri, bool *declared)
+                             FVM_ExecutionWorkScope &work, FVM_Value &uri, bool *declared, bool visible_only)
 {
     uri = empty_xml_uri();
     if (declared)
@@ -144,7 +144,7 @@ FVM_Result xml_namespace_uri(FVM_Object &node, const char *text, size_t prefix, 
         if (const FVM_Object *attrs = fvm_xml::edge(current, "attributes"))
         {
             const fvm_xml::Properties::const_iterator found = attrs->properties.find(key);
-            if (found != attrs->properties.end())
+            if (found != attrs->properties.end() && (!visible_only || !fvm_xml::name_binding(*attrs, key)))
             {
                 if (declared)
                 {

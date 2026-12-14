@@ -69,12 +69,18 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 # The source grammar has its own executable: never link its Parse/S_Get globals
 # with those of fir1. Both grammars use the same explicit external generator.
+set(source_grammar_dir "${CMAKE_CURRENT_SOURCE_DIR}/compiler/source-grammar")
+set(source_grammar_parts)
+foreach(part IN ITEMS scanner as3-project as3-expressions limbo scalar table-statements control-flow table-expressions)
+  list(APPEND source_grammar_parts "${source_grammar_dir}/${part}.atg")
+endforeach()
 add_custom_command(OUTPUT "${generated}/src1p.c" "${generated}/src1s.c"
   "${generated}/src1p.h" "${generated}/src1s.h" "${generated}/src1c.h" "${generated}/src1e.h"
-  COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_CURRENT_SOURCE_DIR}/compiler/src1.atg" "${generated}/src1.atg"
+  COMMAND ${CMAKE_COMMAND} "-DOUTPUT=${generated}/src1.atg" "-DPARTS=${source_grammar_parts}"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/compiler/assemble_source_grammar.cmake"
   COMMAND ${CMAKE_COMMAND} -E env "CRFRAMES=${COCOR_ROOT}/frames" "${COCOR_EXECUTABLE}" src1.atg
   WORKING_DIRECTORY "${generated}"
-  DEPENDS compiler/src1.atg "${COCOR_EXECUTABLE}"
+  DEPENDS ${source_grammar_parts} compiler/assemble_source_grammar.cmake "${COCOR_EXECUTABLE}"
     "${COCOR_ROOT}/frames/scan_c.frm" "${COCOR_ROOT}/frames/scan_h.frm"
     "${COCOR_ROOT}/frames/parser_c.frm" "${COCOR_ROOT}/frames/parser_h.frm"
   VERBATIM)

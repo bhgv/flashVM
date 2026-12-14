@@ -8,6 +8,7 @@
 
 #define FVM_XML_CLASS_VERSION 0x0008U /* Hide XML and XMLNode before SWF5. */
 #define FVM_XML_NAMESPACE_VERSION 0x1000U /* Hide namespace members and idMap before SWF8. */
+#define FVM_XML_NAME_BINDING 0x10000U /* Private E4X backing for names with no visible declaration. */
 #define FVM_XML_ELEMENT 1U            /* AVM1 element nodeType. */
 #define FVM_XML_TEXT 3U               /* AVM1 text nodeType. */
 #define FVM_XML_INSTRUCTION 7U        /* E4X processing-instruction node. */
@@ -31,6 +32,7 @@
 namespace fvm_xml
 {
 typedef fvm_detail::map<fvm_detail::string, FVM_Value> Properties; /* Owned named AVM1 fields. */
+typedef fvm_detail::map<fvm_detail::string, unsigned int> PropertyFlags; /* Own property flags. */
 typedef fvm_detail::map<unsigned long, FVM_Value> Slots; /* Indexed managed node edges. */
 
 
@@ -177,7 +179,13 @@ FVM_Result stringify_tree(FVM_Context *context, FVM_Object *node, FVM_Value *out
 
 /* [GC:] EN: Collect namespace declarations into target, keeping closer bindings already present.
  * RU: Добавить объявления пространств в target с приоритетом уже найденных ближайших. */
-FVM_Result namespace_bindings(FVM_Object *node, bool ancestors, Properties &target, FVM_ExecutionWorkScope &work);
+FVM_Result namespace_bindings(FVM_Object *node, bool ancestors, Properties &target, FVM_ExecutionWorkScope &work,
+                              bool visible_only = false, FVM_Object *copy_flags = 0);
+
+
+/* EN: Report whether the attribute map retains this key only to resolve expanded names.
+ * RU: Проверить, хранит ли карта ключ только для разрешения полных имён. */
+bool name_binding(const FVM_Object &attributes, const fvm_detail::string &key);
 
 
 /* [GC:] EN: Resolve a namespace declaration from the node and its ancestors.

@@ -1,0 +1,348 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Scan tokens and start the source grammar.
+ * RU: Определить лексемы и начать грамматику исходника.
+ */
+/* Experimental source adapters, also generated with bhgv/coco-r-C.
+ * This grammar intentionally accepts only the documented tutorial subset.
+ * Generated globals belong to fir1_source, separate from the FIR parser. */
+COMPILER Src1
+#include "lower.h"
+#include "source_marked.h"
+#include "source_project.h"
+#include "fir_abc_display.h"
+#include <string.h> /* Declare strcmp used by the generated asinc lookahead resolver. */
+
+/* Copy the previous scanner token into semantic storage, including its source span.
+ * No arguments or ownership transfer. Oversized tokens become sticky diagnostics. */
+static void capture(void)
+{
+    char text[256] = "";
+    if (S_Len < 256)
+    {
+        S_GetString(S_Pos, S_Len, text, 255);
+    }
+    source_token(text, S_Line, S_Pos, (size_t)S_Len, S_Len >= 256);
+}
+
+/* Ask the semantic catalog about exactly one scanner-produced lookahead token.
+ * Return boolean without consuming input or scanning source syntax a second time. */
+static int AliasAhead(void)
+{
+    char text[256] = "";
+    if (S_NextLen >= 256)
+    {
+        return 0;
+    }
+    S_GetString(S_NextPos, S_NextLen, text, 255);
+    return source_alias_named(text);
+}
+
+
+static int depth; /* Bounded parser recursion; reset for every source module. */
+
+
+/* EN: Match an AS3-only word without reserving it in the shared Limbo scanner.
+ * RU: Сопоставить слово AS3, не резервируя его в общем сканере Limbo. */
+static int AbcWordAhead(const char *word)
+{
+    char text[16] = "";
+    const size_t width = strlen(word);
+    if (width >= sizeof(text) || (size_t)S_NextLen != width)
+    {
+        return 0;
+    }
+    S_GetString(S_NextPos, S_NextLen, text, sizeof(text) - 1);
+    return !strcmp(text, word);
+}
+
+
+/* Find the next nontrivia byte after the current lookahead token.
+ * Return a borrowed scanner position; never consume tokens or allocate. The
+ * generated scanner remains responsible for reporting malformed comments. */
+static long AfterToken(void)
+{
+    long pos = S_NextPos + S_NextLen;
+    for (;;)
+    {
+        int ch = S_CurrentCh(pos);
+        int next = S_CurrentCh(pos + 1);
+        if (ch == ' ' || ch == 9 || ch == 10 || ch == 13)
+        {
+            ++pos;
+        }
+        else if (ch == '#' || (ch == '/' && next == '/'))
+        {
+            while (S_CurrentCh(pos) && S_CurrentCh(pos) != 10)
+            {
+                ++pos;
+            }
+        }
+        else if (ch == '/' && next == '*')
+        {
+            pos += 2;
+            while (S_CurrentCh(pos) && !(S_CurrentCh(pos) == '*' && S_CurrentCh(pos + 1) == '/'))
+            {
+                ++pos;
+            }
+            if (!S_CurrentCh(pos))
+            {
+                return pos;
+            }
+            pos += 2;
+        }
+        else
+        {
+            return pos;
+        }
+    }
+}
+
+/* Contextual AS extension lookahead. Preserve ordinary bindings named asinc;
+ * executable source profiles reject only its function/block prefix explicitly.
+ * Scanner positions are borrowed; no tokens are consumed or reparsed. */
+static int AsincAhead(void)
+{
+    char text[6] = "";
+    const char *word = "function";
+    long pos;
+    unsigned int index;
+    int next;
+    if (S_NextLen != 5)
+    {
+        return 0;
+    }
+    S_GetString(S_NextPos, S_NextLen, text, 5);
+    if (strcmp(text, "asinc"))
+    {
+        return 0;
+    }
+    pos = AfterToken();
+    if (S_CurrentCh(pos) == '{')
+    {
+        return 1;
+    }
+    for (index = 0; index < 8; ++index)
+    {
+        if (S_CurrentCh(pos + index) != word[index])
+        {
+            return 0;
+        }
+    }
+    next = S_CurrentCh(pos + 8);
+    return !((next >= 'a' && next <= 'z') || (next >= 'A' && next <= 'Z') ||
+             (next >= '0' && next <= '9') || next == '_' || next == '$' || next == 92 || next >= 128);
+}
+
+
+
+/* Select snapshot for-in after one name followed by comma or the keyword in.
+ * Borrow scanner trivia/bytes without consuming them; distinguish in from an
+ * identifier prefix such as inbox. Coco/R parses every actual header token. */
+static int ForInAhead(int token)
+{
+    long pos = AfterToken();
+    int boundary = S_CurrentCh(pos + 2);
+    int namebyte = (boundary >= 'A' && boundary <= 'Z') ||
+                   (boundary >= 'a' && boundary <= 'z') ||
+                   (boundary >= '0' && boundary <= '9') || boundary == '_';
+    return (token == identSym || token == valueSym || token == realSym) &&
+           (S_CurrentCh(pos) == ',' ||
+            (S_CurrentCh(pos) == 'i' && S_CurrentCh(pos + 1) == 'n' && !namebyte));
+}
+
+
+/* Recognize a numeric operand after a sign without consuming scanner input.
+ * Return boolean; ordinary unary expressions keep the shared recursion bound. */
+static int LiteralAhead(void)
+{
+    long pos = AfterToken();
+    int ch = S_CurrentCh(pos);
+    int next = S_CurrentCh(pos + 1);
+    return (ch >= '0' && ch <= '9') || (ch == '.' && next >= '0' && next <= '9');
+}
+
+
+/* Resolve a constructor's bare-name field without treating == as assignment.
+ * Return boolean using borrowed scanner bytes; the expression grammar still
+ * parses every key/value and evaluates ordinary identifier expressions. */
+static int NamedFieldAhead(void)
+{
+    long pos = AfterToken();
+    return S_CurrentCh(pos) == '=' && S_CurrentCh(pos + 1) != '=';
+}
+
+
+/* Distinguish a separator from one trailing comma, including intervening trivia.
+ * Return boolean; an empty/repeated field remains a generated-parser error. */
+static int MoreFieldsAhead(void)
+{
+    return S_CurrentCh(AfterToken()) != '}';
+}
+
+CHARACTERS
+  /* Portable module identifiers. */
+  letter =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_"
+  .
+
+  /* Decimal digits for literals with optional fraction and exponent. */
+  digit =
+    "0123456789"
+  .
+
+  /* Hexadecimal digits for ActionScript literals. */
+  hex =
+    digit + "abcdefABCDEF"
+  .
+
+  /* Radix digits are checked against the selected base by C99 lowering. */
+  alpha =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+  .
+
+  /* Comment bytes excluding EOF and line delimiters. */
+  linebyte =
+    ANY - CHR(0) - CHR(10) - CHR(13)
+  .
+
+  /* Non-nesting block comment components. */
+  nonstar =
+    ANY - "*" - CHR(0)
+  .
+
+  nonstarslash =
+    ANY - "*" - "/" - CHR(0)
+  .
+
+  /* Table keys use the existing FIR escape set; NUL strings are not silently truncated. */
+  quotedbyte = ANY - '"' - "\\" - CHR(0) - CHR(10) - CHR(13).
+  escaped = '"' + "\\nrt".
+
+TOKENS
+  /* Explicit copied UTF-8 key, validated before lowering. */
+  textlit = '"' { quotedbyte | "\\" escaped } '"'.
+  /* Module name; keywords are distinguished by the generated scanner. */
+  ident =
+    letter
+    {
+        letter
+        | digit
+    }
+  .
+
+  /* Nonnegative number; unary minus belongs to Primary. */
+  numeral =
+    (
+        digit
+        {
+            digit
+        }
+        [
+            "."
+            {
+                digit
+            }
+        ]
+        | "." digit
+        {
+            digit
+        }
+    )
+    [
+        (
+            "e"
+            | "E"
+        )
+        [
+            "+"
+            | "-"
+        ]
+        digit
+        {
+            digit
+        }
+    ]
+  .
+
+  /* Hex belongs to AS; explicit radix belongs to Limbo. Semantic checks reject
+  * the wrong language rather than silently choosing different arithmetic. */
+  hexnum =
+    "0"
+    (
+        "x"
+        | "X"
+    )
+    hex
+    {
+        hex
+    }
+  .
+
+  radix =
+    digit
+    {
+        digit
+    }
+    (
+        "r"
+        | "R"
+    )
+    (
+        digit
+        | alpha
+    )
+    {
+        digit
+        | alpha
+    }
+  .
+
+  /* Prevent ++/-- from being silently read as two unary operators. */
+  increment =
+    "++"
+    | "--"
+  .
+
+PRAGMAS
+  /* Native Limbo comments; their use in AS profiles is a semantic error. */
+  hashcomment =
+    "#"
+    {
+        linebyte
+    }
+  .
+
+                                                                        (.
+                                                                            source_token("", S_NextLine, S_NextPos, (size_t)S_NextLen, 0);
+                                                                            source_hash_comment();
+                                                                        .)
+  /* Human-readable tutorial comments are ignored by parsing. */
+  linecomment =
+    "//"
+    {
+        linebyte
+    }
+  .
+
+  /* Closing delimiter is required, including at EOF. */
+  blockcomment =
+    "/*"
+    {
+        nonstar
+        | "*"
+        {
+            "*"
+        }
+        nonstarslash
+    }
+    "*"
+    {
+        "*"
+    }
+    "/"
+  .
+
+IGNORE
+  CHR(9) + CHR(10) + CHR(13)
+
+PRODUCTIONS

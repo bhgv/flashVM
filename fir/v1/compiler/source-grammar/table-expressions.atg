@@ -1,0 +1,369 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Parse table expressions and close the source grammar.
+ * RU: Разобрать выражения таблиц и завершить грамматику.
+ */
+  /* Statement-only postfix updates share the captured assignment destination. */
+  TableIncrementOperator<int *direction> =
+    "++"
+    (.
+        capture();
+        *direction = 1;
+    .)
+    | "--"
+    (.
+        capture();
+        *direction = -1;
+    .)
+  .
+
+  /* Operator spellings match Inferno compound arithmetic. The bounded table
+   * profile keeps big arithmetic and explicit int shift counts, without **=. */
+  TableAssignmentOperator<int *op> =
+    ( "=" (. *op = 0; .)
+      | "+=" (. *op = '+'; .)
+      | "-=" (. *op = '-'; .)
+      | "*=" (. *op = '*'; .)
+      | "/=" (. *op = '/'; .)
+      | "%=" (. *op = '%'; .)
+      | "&=" (. *op = '&'; .)
+      | "|=" (. *op = '|'; .)
+      | "^=" (. *op = '^'; .)
+      | "<<=" (. *op = '<'; .)
+      | ">>=" (. *op = '>'; .)
+    ) (. capture(); .)
+  .
+
+  /* Table values stay big. String locals may provide keys; key snapshots use type inference. */
+  TableType<int *type> =
+    "int" (. *type = T_I32; .)
+    | "big" (. *type = T_I64; .)
+    | "string" (. *type = T_STRING; .)
+    | "table" "of" "big" (. *type = T_TABLE_BIG; .)
+    | ident (. capture(); *type = source_table_alias(); .)
+  .
+
+  /* Assignment-only selector. Range bounds run once and are captured before RHS.
+   * Both bounds are explicit in this initial executable profile. */
+  TableWriteKey<int *key, int *end, int *slice, SourceMark *access> =
+    (. *slice = 0; .)
+    (
+        "." (ident | "value" | "type") (. capture(); *access = source_mark(); *key = source_table_text(0); .)
+        | "[" (. capture(); *access = source_mark(); .) TableExpression<key>
+          [ ":" TableExpression<end> (. *slice = 1; .) ] "]"
+    )
+  .
+
+  /* Dotted identifiers are literal string keys, not lookups of a local binding with that name. */
+  TableKey<int *key> =
+    "." (ident | "value" | "type") (. capture(); *key = source_table_text(0); .)
+    | "[" TableExpression<key> "]"
+  .
+
+  /* Deletion captures a receiver/key once and never reads a missing value. */
+  TableDelete<int *result> =
+    (. int name = 0, key = 0, slot = 0; SourceMark operation; .)
+    "delete" (. capture(); operation = source_mark(); .)
+    Name<&name> (. slot = source_read(name); .) TableKey<&key>
+    (. slot = source_table_index(slot, key); source_restore(operation);
+       *result = source_table_delete(slot); .)
+  .
+
+  /* Logical operators match Inferno: && binds more tightly than ||. RHS code
+   * is emitted only inside its guarded CFG arm, never eagerly before a branch. */
+  TableExpression<int *result> =
+    (.
+        int right = 0;
+        SourceLogic logic;
+        SourceMark operation;
+    .)
+    TableLogicalAnd<result>
+    {
+        "||" (. capture(); operation = source_mark(); logic = source_logic_begin(*result, 1); .)
+        TableLogicalAnd<&right>
+        (. source_restore(operation); *result = source_logic_end(logic, right); .)
+    }
+  .
+
+  /* Every && RHS begins after its own control-flow edge and shares the block budget. */
+  TableLogicalAnd<int *result> =
+    (.
+        int right = 0;
+        SourceLogic logic;
+        SourceMark operation;
+    .)
+    TableMembership<result>
+    {
+        "&&" (. capture(); operation = source_mark(); logic = source_logic_begin(*result, 0); .)
+        TableMembership<&right>
+        (. source_restore(operation); *result = source_logic_end(logic, right); .)
+    }
+  .
+
+  /* Membership binds below bitwise OR and above the logical operators. */
+  TableMembership<int *result> =
+    (. int table = 0; SourceMark operation; .)
+    TableBitOr<result>
+    [ "in" (. capture(); operation = source_mark(); .) TableBitOr<&table>
+      (. source_restore(operation); *result = source_table_has(table, *result); .)
+    ]
+  .
+
+  /* Bitwise OR is weakest numeric level; each level associates left. */
+  TableBitOr<int *result> =
+    (. int right = 0;
+       SourceMark operation;
+    .)
+    TableBitXor<result>
+    {
+        "|" (. capture(); operation = source_mark(); .) TableBitXor<&right>
+        (. source_restore(operation); *result = source_table_binary(*result, right, '|'); .)
+    }
+  .
+
+  /* XOR binds more tightly than OR and less tightly than AND. */
+  TableBitXor<int *result> =
+    (. int right = 0;
+       SourceMark operation;
+    .)
+    TableBitAnd<result>
+    {
+        "^" (. capture(); operation = source_mark(); .) TableBitAnd<&right>
+        (. source_restore(operation); *result = source_table_binary(*result, right, '^'); .)
+    }
+  .
+
+  /* AND binds more tightly than the other bitwise operators, below arithmetic sums. */
+  TableBitAnd<int *result> =
+    (. int right = 0;
+       SourceMark operation;
+    .)
+    TableEquality<result>
+    {
+        "&" (. capture(); operation = source_mark(); .) TableEquality<&right>
+        (. source_restore(operation); *result = source_table_binary(*result, right, '&'); .)
+    }
+  .
+
+  /* Inferno limbo.y places equality below ordering and above bitwise AND.
+   * Comparisons are values, evaluated once left-to-right. Static types reject
+   * mixed numeric operands and ordered bools rather than inventing coercions. */
+  TableEquality<int *result> =
+    (.
+        int right = 0;
+        SourceRelation relation = SOURCE_EQUAL;
+        SourceMark operation;
+    .)
+    TableOrdering<result>
+    {
+        ( "==" (. relation = SOURCE_EQUAL; .)
+          | "!=" (. relation = SOURCE_NOT_EQUAL; .)
+        ) (. capture(); operation = source_mark(); .)
+        TableOrdering<&right>
+        (. source_restore(operation); *result = source_table_relation(*result, right, relation); .)
+    }
+  .
+
+  /* Ordering binds below shifts and above equality, matching the owning Limbo grammar. */
+  TableOrdering<int *result> =
+    (.
+        int right = 0;
+        SourceRelation relation = SOURCE_EQUAL;
+        SourceMark operation;
+    .)
+    TableShift<result>
+    {
+        ( "<" (. relation = SOURCE_LESS; .)
+          | ">" (. relation = SOURCE_GREATER; .)
+          | "<=" (. relation = SOURCE_LESS_EQUAL; .)
+          | ">=" (. relation = SOURCE_GREATER_EQUAL; .)
+        ) (. capture(); operation = source_mark(); .)
+        TableShift<&right>
+        (. source_restore(operation); *result = source_table_relation(*result, right, relation); .)
+    }
+  .
+
+  /* Limbo shifts bind below sums and above bitwise AND; counts require explicit int values. */
+  TableShift<int *result> =
+    (. int right = 0;
+       int direction = 0;
+       SourceMark operation;
+    .)
+    TableSum<result>
+    {
+        ( "<<" (. capture(); operation = source_mark(); direction = '<'; .)
+          | ">>" (. capture(); operation = source_mark(); direction = '>'; .)
+        )
+        TableSum<&right>
+        (. source_restore(operation); *result = source_table_shift(*result, right, direction); .)
+    }
+  .
+
+  /* Big sums associate left; products bind more tightly than addition/subtraction. */
+  TableSum<int *result> =
+    (. int right = 0;
+       int op = 0;
+       SourceMark operation;
+    .)
+    TableProduct<result>
+    {
+        ( "+" (. capture(); operation = source_mark(); op = '+'; .)
+          | "-" (. capture(); operation = source_mark(); op = '-'; .)
+        )
+        TableProduct<&right>
+        (. source_restore(operation); *result = source_table_binary(*result, right, op); .)
+    }
+  .
+
+  /* Multiplication, division and remainder associate left at the same precedence. */
+  TableProduct<int *result> =
+    (. int right = 0;
+       int op = 0;
+       SourceMark operation;
+    .)
+    TableUnary<result>
+    {
+        ( "*" (. capture(); operation = source_mark(); op = '*'; .)
+          | "/" (. capture(); operation = source_mark(); op = '/'; .)
+          | "%" (. capture(); operation = source_mark(); op = '%'; .)
+        )
+        TableUnary<&right>
+        (. source_restore(operation); *result = source_table_binary(*result, right, op); .)
+    }
+  .
+
+  /* Every group, prefix and nested index goes through this shared depth boundary.
+   * The recovery alternative consumes a token and records a resource diagnostic. */
+  TableUnary<int *result> =
+    IF(depth < 64) (. ++depth; .)
+    TablePrefix<result> (. --depth; .)
+    | IF(depth >= 64) ident (. source_scope_limit(); *result = 0; .)
+  .
+
+  /* Constructors lower directly to existing new/index/store FIR. Positional
+   * numbering starts at zero and advances only for positional fields. Each
+   * captured location is checked before its value expression is parsed. */
+  TableConstructor<int *result> =
+    (. int position = 0; .)
+    "table" (. capture(); .) "of" "big" (. *result = source_table_new(); .)
+    [ "{"
+      [ TableField<*result,&position>
+        { IF(Sym==CommaSym && MoreFieldsAhead()) "," TableField<*result,&position> }
+        [ "," ]
+      ]
+      "}"
+    ]
+  .
+
+  /* Key expressions run once, then location validation precedes the RHS.
+   * Bare names become copied string keys; bracket keys retain their exact type.
+   * The parser restores each key origin when publishing the final store. */
+  TableField<int owner, int *position> =
+    (.
+        int key = 0;
+        int slot = 0;
+        int value = 0;
+        SourceMark origin;
+    .)
+    (
+        IF((Sym==identSym || Sym==valueSym || Sym==typeSym) && NamedFieldAhead())
+        (ident | "value" | "type") (. capture(); origin = source_mark(); key = source_table_text(0);
+                 slot = source_table_index(owner, key); .)
+        "=" TableExpression<&value>
+        | "[" (. capture(); origin = source_mark(); .)
+          TableExpression<&key> "]"
+          (. source_restore(origin); slot = source_table_index(owner, key); .)
+          "=" TableExpression<&value>
+        | IF(!((Sym==identSym || Sym==valueSym || Sym==typeSym) && NamedFieldAhead()))
+          (.
+              source_token("", S_NextLine, S_NextPos, (size_t)S_NextLen, 0);
+              origin = source_mark();
+              key = source_table_position((*position)++);
+              slot = source_table_index(owner, key);
+          .)
+          TableExpression<&value>
+    )
+    (. source_restore(origin); source_table_store(slot, value); .)
+  .
+
+  /* Numeric literals are exact big constants. Limbo big/string casts and typeof
+   * retain their own operator span while recursively parsing a bounded operand. */
+  TablePrefix<int *result> =
+    (. int name = 0;
+       int key = 0;
+       int end = 0;
+       int slice = 0;
+       SourceMark operation;
+       SourceMark literal;
+       SourceMark access;
+       FirType cast = T_VOID;
+    .)
+    (
+        IF(Sym==MinusSym && LiteralAhead()) "-" (. capture(); operation = source_mark(); .)
+        numeral
+          (. capture();
+             literal = source_mark();
+             operation.length = (size_t)(literal.offset - operation.offset) + literal.length;
+             source_restore(operation);
+             *result = source_table_constant(1);
+          .)
+        | "-" (. capture(); operation = source_mark(); .) TableUnary<result>
+          (. source_restore(operation); *result = source_table_unary(*result, '-'); .)
+        | "+" (. capture(); operation = source_mark(); .) TableUnary<result>
+          (. source_restore(operation); *result = source_table_unary(*result, '+'); .)
+        | "~" (. capture(); operation = source_mark(); .) TableUnary<result>
+          (. source_restore(operation); *result = source_table_unary(*result, '~'); .)
+        | "!" (. capture(); operation = source_mark(); .) TableUnary<result>
+          (. source_restore(operation); *result = source_table_not(*result); .)
+        | TableDelete<result>
+        | "countof" (. capture(); operation = source_mark(); .) TableUnary<result>
+          (. source_restore(operation); *result = source_table_count(*result); .)
+        | "len" (. capture(); operation = source_mark(); .) TableUnary<result>
+          (. source_restore(operation); *result = source_table_len(*result); .)
+        /* Prefer a catalog type name to a value expression; no local may shadow it. */
+        | IF(Sym==identSym && AliasAhead())
+          ident
+          (.
+              capture();
+              operation = source_mark();
+              cast = source_alias_type();
+          .)
+          TableUnary<result>
+          (.
+              source_restore(operation);
+              *result = source_alias_cast(*result, cast);
+          .)
+        | "int" (. capture(); operation = source_mark(); .) TableUnary<result>
+          (. source_restore(operation); *result = source_table_convert(*result, 2); .)
+        | "big" (. capture(); operation = source_mark(); .) TableUnary<result>
+          (. source_restore(operation); *result = source_table_convert(*result, 0); .)
+        | "string" (. capture(); operation = source_mark(); .) TableUnary<result>
+          (. source_restore(operation); *result = source_table_convert(*result, 1); .)
+        | "typeof" (. capture(); operation = source_mark(); .) TableUnary<result>
+          (. source_restore(operation); *result = source_table_typeof(*result); .)
+        | "keysof" (. capture(); operation = source_mark(); .) TableUnary<result>
+          (. source_restore(operation); *result = source_table_keys(*result); .)
+        | (
+            Name<&name> (. *result = source_read(name); .)
+            | TableConstructor<result>
+            | textlit (. capture(); *result = source_table_text(1); .)
+            | numeral
+              (. capture(); *result = source_table_constant(0); .)
+            | "(" TableExpression<result> ")"
+          )
+          {
+              "." (ident | "value" | "type") (. capture(); key = source_table_text(0);
+                            *result = source_table_load(source_table_index(*result, key)); .)
+              | "[" (. capture(); access = source_mark(); .) TableExpression<&key>
+                (. slice = 0; .)
+                [ ":" TableExpression<&end> (. slice = 1; .) ] "]"
+                (. source_restore(access);
+                   *result = slice ? source_table_slice(*result, key, end)
+                                  : source_table_subscript(*result, key); .)
+          }
+    )
+  .
+
+END
+  Src1
+  .
+

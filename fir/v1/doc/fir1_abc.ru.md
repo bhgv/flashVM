@@ -73,3 +73,10 @@ Dis проверяет импорты и вызовы, выпускает отд
 fir1 abc fir/v1/examples/as3/computed-members.fir computed.abc
 swl abc computed.swf computed.abc
 ```
+
+В нативном проекте Coco/R разбирает конструкции `new XML`, `XMLList`,
+`Namespace` и `QName`, выборки публичных членов и вызовы. `const` с
+выведенным управляемым значением удерживает объект. Вычисляемый ключ
+подходит и для записи атрибута удерживаемого XML. Пример в `Main.as3`
+использует обычные Build и Debug и сверяет трассу в FlashVM.
+[Проверка](../../../flashVM/tests/fixtures/avm2/project/Main.as3)

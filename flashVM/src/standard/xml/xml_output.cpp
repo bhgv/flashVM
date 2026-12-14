@@ -3,6 +3,7 @@
  * RU: Запись нативных деревьев XML и поиск унаследованных пространств имён.
  */
 #include "xml_internal.hpp"
+#include "xml_serial_names.hpp"
 #include "../../core/string_internal.hpp"
 #include "flashvm/execution.h"
 #include "flashvm/property.h"
@@ -162,29 +163,10 @@ class Writer
 
     /* [GC:] EN: Snapshot enumerable attributes before coercion callbacks.
      * RU: Скопировать перечислимые атрибуты до вызовов преобразования. */
-    FVM_Result attributes(FVM_Object *owner, FVM_Object *inherited)
+    FVM_Result attributes(const Properties &snapshot)
     {
-        if (!owner || owner->owner != context_)
-        {
-            return FVM_OK;
-        }
-        Properties snapshot = owner->properties;
-        if (inherited)
-        {
-            const FVM_Result result = namespace_bindings(inherited, true, snapshot, work_);
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-        }
         for (Properties::const_iterator i = snapshot.begin(); i != snapshot.end(); ++i)
         {
-            const fvm_detail::map<fvm_detail::string, unsigned int>::const_iterator flags =
-                owner->attributes.find(i->first);
-            if (flags != owner->attributes.end() && (flags->second & FVM_PROPERTY_DONT_ENUM))
-            {
-                continue;
-            }
             FVM_Result result = work_.step();
             if (result == FVM_OK)
             {
@@ -216,7 +198,7 @@ class Writer
 
 
     /* [GC:] EN: Emit the captured child order. / RU: Записать сохранённый порядок потомков. */
-    FVM_Result children(const Slots &snapshot, unsigned int depth, bool indent_children = false)
+    FVM_Result children(const Slots &snapshot, unsigned int depth, const Properties &scope, bool indent_children = false)
     {
         for (unsigned long i = 0; i < snapshot.size(); ++i)
         {
@@ -228,7 +210,7 @@ class Writer
             FVM_Result result = indent_children ? newline(depth + 1) : FVM_OK;
             if (result == FVM_OK)
             {
-                result = write(child->second.object, depth + 1);
+                result = write(child->second.object, depth + 1, scope);
             }
             if (result != FVM_OK)
             {
@@ -273,7 +255,7 @@ class Writer
 
     /* [GC:] EN: Emit one node's representation at the current depth.
      * RU: Записать один узел на текущей глубине. */
-    FVM_Result write(FVM_Object *node, unsigned int depth)
+    FVM_Result write(FVM_Object *node, unsigned int depth, const Properties &scope)
     {
         FVM_Result result = work_.step();
         if (result != FVM_OK || depth > FVM_XML_MAX_DEPTH)
@@ -318,7 +300,7 @@ class Writer
         result = read_label(node, data, "nodeName", name);
         if (result == FVM_OK && name.type == FVM_VALUE_NULL)
         {
-            return children(snapshot, depth);
+            return children(snapshot, depth, scope);
         }
         if (result == FVM_OK)
         {
@@ -328,7 +310,33 @@ class Writer
         {
             return result;
         }
-        const fvm_detail::string key(string.string, fvm_string_size(string));
+        SerialNames names;
+        names.label = fvm_detail::string(string.string, fvm_string_size(string));
+        if (from_tree_)
+        {
+            const fvm_detail::string source = names.label;
+            result = serial_names(*node, source, scope, !depth, work_, names);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        else if (const FVM_Object *owner = edge(node, "attributes"))
+        {
+            if (owner->owner == context_)
+            {
+                const Properties snapshot_attributes = owner->properties;
+                for (Properties::const_iterator i = snapshot_attributes.begin(); i != snapshot_attributes.end(); ++i)
+                {
+                    const PropertyFlags::const_iterator flag = owner->attributes.find(i->first);
+                    if (flag == owner->attributes.end() || !(flag->second & FVM_PROPERTY_DONT_ENUM))
+                    {
+                        names.properties[i->first] = i->second;
+                    }
+                }
+            }
+        }
+        const fvm_detail::string &key = names.label;
         result = append("<", 1);
         if (result == FVM_OK)
         {
@@ -336,8 +344,7 @@ class Writer
         }
         if (result == FVM_OK)
         {
-            FVM_Object *parent = from_tree_ && !depth ? edge(data, "parent") : 0;
-            result = attributes(edge(node, "attributes"), parent);
+            result = attributes(names.properties);
         }
         if (result != FVM_OK || snapshot.empty())
         {
@@ -352,7 +359,7 @@ class Writer
         result = append(">", 1);
         if (result == FVM_OK)
         {
-            result = children(snapshot, depth, nested);
+            result = children(snapshot, depth, names.bindings, nested);
         }
         if (result == FVM_OK && nested)
         {
@@ -392,7 +399,8 @@ class Writer
      * RU: Выдать строку заданной длины, живущую после завершения записи. */
     FVM_Result run(FVM_Object *node, FVM_Value *out)
     {
-        FVM_Result result = write(node, 0);
+        const Properties scope;
+        FVM_Result result = write(node, 0, scope);
         if (result == FVM_OK)
         {
             result = fvm_value_string_bytes(out, text_.empty() ? "" : text_.begin(), text_.size());

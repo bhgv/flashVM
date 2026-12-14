@@ -35,9 +35,10 @@ static FVM_Object *editable_node(FVM_Object &value)
 FVM_Result xml_retain_bindings(FVM_Object &source, FVM_Object &clone, FVM_Object &receiver,
                              FVM_ExecutionWorkScope &work)
 {
-    fvm_xml::Properties &target = fvm_xml::edge(&clone, "attributes")->properties;
+    FVM_Object *attributes = fvm_xml::edge(&clone, "attributes");
+    fvm_xml::Properties &target = attributes->properties;
     FVM_Object *parent = fvm_xml::edge(fvm_xml::state(source.owner, &source), "parent");
-    const FVM_Result bindings = fvm_xml::namespace_bindings(parent, true, target, work);
+    const FVM_Result bindings = fvm_xml::namespace_bindings(parent, true, target, work, false, attributes);
     if (bindings != FVM_OK)
     {
         return bindings;

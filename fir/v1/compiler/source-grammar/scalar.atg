@@ -1,0 +1,307 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Parse scalar expressions shared by source profiles.
+ * RU: Разобрать скалярные выражения профилей исходника.
+ */
+  /* EN: Bind the AS3 conditional below logical-or and parse nested arms right to left.
+   * RU: Разбирать условие AS3 ниже логического ИЛИ и связывать вложенные ветви справа налево. */
+  Expression<int *result> =
+    (.
+        SourceTernary conditional;
+        SourceMark operation;
+        int yes = 0, no = 0;
+    .)
+    NumericLogicalOr<result>
+    [
+        IF(source_as3_profile() && Sym==QuerySym) "?"
+        (.
+            capture();
+            operation = source_mark();
+            if (depth >= 64)
+            {
+                source_scope_limit();
+                return;
+            }
+            ++depth;
+            conditional = source_ternary_begin(*result);
+        .)
+        Expression<&yes> ":"
+        (.
+            source_restore(operation);
+            source_ternary_else(&conditional, yes);
+        .)
+        Expression<&no>
+        (.
+            source_restore(operation);
+            *result = source_ternary_end(conditional, no);
+            --depth;
+        .)
+    ]
+  .
+
+  /* Union is the lowest bit level; each operand evaluates once, left to right. */
+  NumericBitOr<int *result> =
+    (.
+        int right = 0;
+        SourceMark operation;
+    .)
+    IntegerXor<result>
+    {
+        "|"
+        (.
+            capture();
+            operation = source_mark();
+        .)
+        IntegerXor<&right>
+        (.
+            source_restore(operation);
+            *result = source_integer_bits(*result, right, '|');
+        .)
+    }
+  .
+
+  /* Exclusive-or binds more tightly than union and associates left. */
+  IntegerXor<int *result> =
+    (.
+        int right = 0;
+        SourceMark operation;
+    .)
+    IntegerAnd<result>
+    {
+        "^"
+        (.
+            capture();
+            operation = source_mark();
+        .)
+        IntegerAnd<&right>
+        (.
+            source_restore(operation);
+            *result = source_integer_bits(*result, right, '^');
+        .)
+    }
+  .
+
+  /* Intersection binds more tightly than exclusive-or; shifts bind above it. */
+  IntegerAnd<int *result> =
+    (.
+        int right = 0;
+        SourceMark operation;
+    .)
+    NumericEquality<result>
+    {
+        "&"
+        (.
+            capture();
+            operation = source_mark();
+        .)
+        NumericEquality<&right>
+        (.
+            source_restore(operation);
+            *result = source_integer_bits(*result, right, '&');
+        .)
+    }
+  .
+
+  /* EN: Shifts bind below sums. AS3 masks counts while Limbo checks its signed range.
+   * RU: Сдвиги слабее сумм. AS3 маскирует счётчик, Limbo проверяет знаковый диапазон. */
+  IntegerShift<int *result> =
+    (.
+        int right = 0;
+        int direction = 0;
+        SourceMark operation;
+    .)
+    NumericSum<result>
+    {
+        ( "<<" (. direction = '<'; .) | ">>" (. direction = '>'; .) | ">>>" (. direction = 'u'; .) )
+        (.
+            capture();
+            operation = source_mark();
+        .)
+        NumericSum<&right>
+        (.
+            source_restore(operation);
+            *result = source_integer_bits(*result, right, direction);
+        .)
+    }
+  .
+
+  /* Sums associate left and retain the existing arithmetic semantics. */
+  NumericSum<int *result> =
+                                                                        (.
+                                                                            int right = 0, op = 0;
+                                                                            SourceMark operator;
+                                                                        .)
+    Product<result>
+    {
+        (
+            "+"                                                         (.
+                                                                            op = '+';
+                                                                            capture();
+                                                                            operator = source_mark();
+                                                                        .)
+            | "-"                                                       (.
+                                                                            op = '-';
+                                                                            capture();
+                                                                            operator = source_mark();
+                                                                        .)
+        )
+        Product<&right>                                                 (.
+                                                                            source_restore(operator);
+                                                                            *result = source_binary(*result, right, op);
+                                                                        .)
+    }
+  .
+
+  /* Products associate left; int division/remainder are checked, AS division stays binary64. */
+  Product<int *result> =
+                                                                        (.
+                                                                            int right = 0, op = 0;
+                                                                            SourceMark operator;
+                                                                        .)
+    Unary<result>
+    {
+        (
+            "*"                                                         (.
+                                                                            op = '*';
+                                                                            capture();
+                                                                            operator = source_mark();
+                                                                        .)
+            | "/"                                                       (.
+                                                                            op = '/';
+                                                                            capture();
+                                                                            operator = source_mark();
+                                                                        .)
+            | "%"                                                       (.
+                                                                            op = '%';
+                                                                            capture();
+                                                                            operator = source_mark();
+                                                                        .)
+        )
+        Unary<&right>                                                   (.
+                                                                            source_restore(operator);
+                                                                            *result = source_binary(*result, right, op);
+                                                                        .)
+    }
+  .
+
+  /* Signed literal branches preserve INT32_MIN; other unary chains are bounded.
+   * An exact catalog alias selects a prefix cast before the ordinary value-name arm.
+   * An over-budget alias consumes its head and reports the shared nesting limit;
+   * admitted casts require depth<64, sharing the group/unary budget. */
+  Unary<int *result> =
+    (.
+        int negative = 0;
+        FirType cast = T_VOID;
+        SourceMark operation;
+    .)
+    IF(Sym==MinusSym && LiteralAhead()) "-" Literal<result,1>
+    | IF(Sym==PlusSym && LiteralAhead()) "+" Literal<result,0>
+    | IF((Sym==PlusSym || Sym==MinusSym) && depth<64)
+    (
+        "+"
+        | "-"                                                           (. negative = 1; .)
+    )
+    (.
+        capture();
+        operation = source_mark();
+        ++depth;
+    .)
+    Unary<result>                                                       (.
+                                                                            --depth;
+                                                                            source_restore(operation);
+                                                                            *result = negative ? source_negate(*result) : source_numeric_identity(*result);
+                                                                        .)
+    | IF(Sym==identSym && AliasAhead() && depth>=64)
+      ident
+      (.
+          capture();
+          source_scope_limit();
+          *result = 0;
+      .)
+    | IF(Sym==identSym && AliasAhead() && depth<64)
+      ident
+      (.
+          capture();
+          operation = source_mark();
+          cast = source_alias_type();
+          ++depth;
+      .)
+      Unary<result>
+      (.
+          --depth;
+          source_restore(operation);
+          *result = source_alias_cast(*result, cast);
+      .)
+    | IF(Sym==TildeSym && depth<64) "~"
+      (.
+          capture();
+          operation = source_mark();
+          ++depth;
+      .)
+      Unary<result>
+      (.
+          --depth;
+          source_restore(operation);
+          *result = source_integer_not(*result);
+      .)
+    | IF(Sym==TildeSym && depth>=64) "~" (. capture(); source_scope_limit(); *result = 0; .)
+    | IF(Sym==BangSym && depth>=64) "!"
+    (.
+        capture();
+        source_scope_limit();
+        *result = 0;
+    .)
+    | IF(Sym==BangSym && depth<64) "!"
+    (.
+        capture();
+        operation = source_mark();
+        ++depth;
+    .)
+    Unary<result>
+    (.
+        --depth;
+        source_restore(operation);
+        *result = source_table_not(*result);
+    .)
+    | Primary<result>
+  .
+
+  /* The shared literal path always captures the complete consumed token. */
+  Literal<int *result,int negative> =
+    (
+        numeral
+        | hexnum
+        | radix
+    )
+                                                                        (.
+                                                                            capture();
+                                                                            *result = source_constant(negative);
+                                                                        .)
+  .
+
+  /* Groups and unary operators share a maximum nesting of 64. */
+  Primary<int *result> =
+    (. int name = 0, direction; SourceMark target, operation; .)
+    IF(Sym==LparenSym && depth<64) "("                                  (. ++depth; .)
+    Expression<result> ")"                                              (. --depth; .)
+    | IF(AsincAhead()) UnsupportedAsinc                                 (. *result = 0; .)
+    | IF(source_project_active() && depth<64 && AbcWordAhead("new")) AbcNew<result>
+    | IF(source_project_document() && AbcWordAhead("this")) AbcRead<result>
+    | IF(source_as3_profile() && (Sym==PlusPlusSym || Sym==MinusMinusSym))
+      TableIncrementOperator<&direction> (. operation = source_mark(); .)
+      Name<&name> (. *result = source_numeric_increment(name, direction, operation, 0); .)
+    | Name<&name> (. target = source_mark(); .)
+      (
+          IF(source_as3_profile() && (Sym==PlusPlusSym || Sym==MinusMinusSym)) TableIncrementOperator<&direction>
+          (.
+              operation = source_mark();
+              source_restore(target);
+              *result = source_numeric_increment(name, direction, operation, 1);
+          .)
+          | IF(source_project_active() && Sym==LparenSym && depth<64) AbcCall<name,target,result>
+          | IF(source_project_active() && depth<64 && (Sym==PointSym || Sym==LbrackSym))
+            (. *result = source_read(name); .) AbcSelector<result> { AbcSelector<result> }
+          | (. *result = source_scalar_read(name); .)
+      )
+    | Literal<result,0>
+  .
+

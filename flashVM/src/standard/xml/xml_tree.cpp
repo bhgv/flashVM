@@ -323,6 +323,13 @@ FVM_Result clone_node(FVM_Context *context, FVM_Object *node, bool deep, FVM_Obj
     if (original_attributes && new_attributes)
     {
         new_attributes->properties = original_attributes->properties;
+        for (Properties::const_iterator i = original_attributes->properties.begin(); i != original_attributes->properties.end(); ++i)
+        {
+            if (name_binding(*original_attributes, i->first))
+            {
+                new_attributes->attributes[i->first] = FVM_XML_NAME_BINDING;
+            }
+        }
     }
     if (type == FVM_XML_INSTRUCTION)
     {

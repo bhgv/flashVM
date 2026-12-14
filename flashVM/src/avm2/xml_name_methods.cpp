@@ -10,7 +10,9 @@
 #include "library_values.hpp"
 #include "loader_state.hpp"
 #include "../core/native_call_guard.hpp"
+#include "../core/value_compare.hpp"
 #include "../standard/xml/xml_internal.hpp"
+#include <cstdio>
 
 namespace fvm_avm2
 {
@@ -71,6 +73,47 @@ FVM_Result name_value(FVM_Context *context, GlobalNative id, FVM_Value uri, FVM_
         }
     }
     return result;
+}
+
+
+/* EN: Report the name's current visible prefix, or undefined for a retained URI.
+ * RU: Вернуть видимый префикс имени или undefined для сохранённого URI. */
+FVM_Result visible_prefix(FVM_Object &node, const FVM_Value &uri, FVM_Value &prefix, FVM_ExecutionWorkScope &work)
+{
+    FVM_NativeCallGuard guard(node.owner);
+    if (!fvm_value_string_size(&uri))
+    {
+        return fvm_value_string(&prefix, "");
+    }
+    FVM_Value visible;
+    const FVM_Result result = xml_namespace_uri(node, prefix.string, fvm_value_string_size(&prefix), false,
+                                               work, visible, 0, true);
+    if (result != FVM_OK || fvm_values_strict_equal(uri, visible))
+    {
+        return result;
+    }
+    fvm_value_undefined(&prefix);
+    fvm_xml::Properties bindings;
+    const FVM_Result declared = fvm_xml::namespace_bindings(&node, true, bindings, work, true);
+    if (declared != FVM_OK)
+    {
+        return declared;
+    }
+    for (fvm_xml::Properties::const_iterator i = bindings.begin(); i != bindings.end(); ++i)
+    {
+        const FVM_Result step = work.step();
+        if (step != FVM_OK)
+        {
+            return step;
+        }
+        if (fvm_values_strict_equal(i->second, uri))
+        {
+            const size_t width = i->first == "xmlns" ? i->first.size() : sizeof("xmlns:") - 1;
+            const FVM_Result read = fvm_value_string_bytes(&prefix, i->first.c_str() + width, i->first.size() - width);
+            return fvm_native_result(node.owner, read, &prefix);
+        }
+    }
+    return FVM_OK;
 }
 }
 
@@ -147,7 +190,10 @@ FVM_Result xml_inspect_name(FVM_Object &value, const FVM_Value &method, size_t c
     }
     if (value.resource_kind == FVM_RESOURCE_AVM2_XML_LIST && value.indexed.size() != 1)
     {
-        return raise_error(value.owner, NativeTypeError, "XML name method requires one item", FVM_AVM2_XML_SINGLE_ITEM_ERROR);
+        const char *member = space ? "namespace" : qualified ? "name" : "localName";
+        char message[112];
+        std::snprintf(message, sizeof(message), "Error #1086: The %s method only works on lists containing one item.", member);
+        return raise_error(value.owner, NativeTypeError, message, FVM_AVM2_XML_SINGLE_ITEM_ERROR);
     }
     FVM_Object &item = value.resource_kind == FVM_RESOURCE_AVM2_XML ? value : *value.indexed.begin()->second.object;
     FVM_Object *node = xml_node(item);
@@ -167,7 +213,7 @@ FVM_Result xml_inspect_name(FVM_Object &value, const FVM_Value &method, size_t c
         if (node)
         {
             result = xml_namespace_uri(*node, requested.string, fvm_value_string_size(&requested), false,
-                                       work, name.uri, &declared);
+                                       work, name.uri, &declared, true);
         }
         return result == FVM_OK && declared ? name_value(value.owner, NativeNamespace, name.uri, requested, out) : result;
     }
@@ -200,6 +246,15 @@ FVM_Result xml_inspect_name(FVM_Object &value, const FVM_Value &method, size_t c
     }
     if (space || qualified)
     {
+        FVM_Object *owner = node ? node : xml_attribute_owner(item);
+        if (space && owner)
+        {
+            const FVM_Result result = visible_prefix(*owner, name.uri, prefix, work);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
         return name_value(value.owner, space ? NativeNamespace : NativeQName, name.uri,
                           space ? prefix : name.local, out, qualified && name.attribute);
     }

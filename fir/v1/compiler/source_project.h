@@ -180,6 +180,41 @@ int source_abc_bound(const char *name);
 int source_abc_method(const char *name, const int *arguments, unsigned count);
 
 
+/* EN: Resolve one supported builtin constructor before parsing its operands.
+ * RU: Разрешить поддерживаемый нативный конструктор до разбора аргументов. */
+int source_abc_constructor(const char *name);
+
+
+/* EN: Emit construction using the captured constructor and evaluated arguments.
+ * RU: Выпустить создание объекта с сохранённым конструктором и вычисленными аргументами. */
+int source_abc_construct(int constructor, const int *arguments, unsigned count);
+
+
+/* EN: Read a dynamic E4X key from the captured receiver.
+ * RU: Прочитать вычисляемый ключ E4X у сохранённого получателя. */
+int source_abc_computed_read(int receiver, int key);
+
+
+/* EN: Read a literal public name from the captured receiver.
+ * RU: Прочитать буквальное публичное имя у сохранённого получателя. */
+int source_abc_public_read(int receiver, const char *name);
+
+
+/* EN: Call a public method using the receiver and arguments in evaluation order.
+ * RU: Вызвать публичный метод с получателем и аргументами в порядке вычисления. */
+int source_abc_public_call(int receiver, const char *name, const int *arguments, unsigned count);
+
+
+/* EN: Declare a scalar or an inferred, immutable managed value in the native project.
+ * RU: Объявить скаляр или выведенное неизменяемое управляемое значение проекта. */
+void source_abc_binding(int name, int value, int constant, FirType annotation);
+
+
+/* EN: Write a captured key and value on a managed receiver.
+ * RU: Записать вычисленный ключ и значение у управляемого получателя. */
+void source_abc_computed_write(int receiver, int key, int value);
+
+
 /* EN: Emit a scalar read from a borrowed path relative to the document receiver.
  * RU: Выпустить чтение скаляра по заимствованному пути от объекта документа. */
 int source_abc_read(const char *path);

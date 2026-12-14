@@ -13,6 +13,7 @@
 #define FIR_ABC_TIMELINE 16U   /* Requires a MovieClip. / Требуется MovieClip. */
 #define FIR_ABC_FRAME_ARGS 32U /* Frame number or label, optional scene. / Номер или метка, затем сцена. */
 #define FIR_ABC_FRAME_SCRIPTS 64U /* Pairs of frame index and Function. / Пары из индекса и Function. */
+#define FIR_ABC_NATIVE_VALUES 0x4000U /* AS3 scalar or managed argument. / Скалярный или управляемый аргумент AS3. */
 #define FIR_ABC_ENABLED 128U  /* Requires MovieClip or SimpleButton. / Нужен MovieClip либо SimpleButton. */
 #define FIR_ABC_BUTTON_STATE 256U /* Requires SimpleButton. / Требуется SimpleButton. */
 #define FIR_ABC_CONTAINER 512U /* Requires a display container. / Требуется контейнер сцены. */
@@ -165,6 +166,10 @@ static inline int fir_abc_callback_arity(unsigned flags, unsigned position)
  * скалярную функцию пакета. */
 static inline int fir_abc_accepts(unsigned flags, unsigned position, FirType type)
 {
+    if (flags & FIR_ABC_NATIVE_VALUES)
+    {
+        return type == T_F64 || type == T_BOOL || type == T_STRING || type == T_ANY;
+    }
     if (flags & FIR_ABC_FRAME_ARGS)
     {
         return type == T_STRING || (position == 0 && type == T_F64);

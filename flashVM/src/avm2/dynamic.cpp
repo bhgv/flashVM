@@ -50,20 +50,7 @@ bool public_data(const FVM_Object &object)
 }
 
 
-/* EN: Inspect native Table indices and their metatables without reading a live slot.
- * RU: Проверить индексы Table и метатаблиц без чтения значения живой ячейки. */
-bool indexed_table_member(const FVM_Object *table, unsigned long index)
-{
-    for (unsigned int depth = 0; table && depth < FVM_PROTOTYPE_MAX_DEPTH; ++depth)
-    {
-        if (table->indexed.find(index) != table->indexed.end())
-        {
-            return true;
-        }
-        table = table->metatable;
-    }
-    return false;
-}
+
 }
 
 
@@ -372,61 +359,6 @@ FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Valu
     if (result == FVM_OK)
     {
         fvm_value_boolean(&out, deleted != 0);
-    }
-    return result;
-}
-
-
-/* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::contains_property()
-{
-    const size_t first = stack_.size() - 2;
-    const FVM_Value &receiver = stack_.back();
-    FVM_Context *context = script_.context;
-    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.object->owner != context)
-    {
-        return raise_error(context, NativeTypeError, "Invalid right operand of in", FVM_AVM2_NULL_PROPERTY_ERROR);
-    }
-    FVM_Value name = stack_[first];
-    int present = 0;
-    FVM_Result result = FVM_OK;
-    if (dictionary_value(context, receiver))
-    {
-        FVM_Value ignored;
-        bool found = false;
-        result = dictionary_read(*receiver.object, name, ignored, found);
-        present = found ? 1 : 0;
-    }
-    else if (proxy_receiver(script_.movie, receiver))
-    {
-        result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
-        if (result == FVM_OK)
-        {
-            result = has_public_member(receiver, name, present);
-        }
-        if (result == FVM_OK && !present)
-        {
-            FVM_Value found;
-            result = ProxyOperation(*this).call(receiver, ProxyHas, name, 0, 0, found);
-            present = result == FVM_OK && found.boolean;
-        }
-    }
-    else if (extension_table_instance(context, receiver.object) && fvm_avm1_raw_table_key(context, receiver, name))
-    {
-        present = indexed_table_member(receiver.object, static_cast<unsigned long>(name.number));
-    }
-    else
-    {
-        result = coerce(context, name, StringType, true);
-        if (result == FVM_OK)
-        {
-            result = has_public_member(receiver, name, present);
-        }
-    }
-    if (result == FVM_OK)
-    {
-        stack_.pop_back();
-        fvm_value_boolean(&stack_.back(), present != 0);
     }
     return result;
 }

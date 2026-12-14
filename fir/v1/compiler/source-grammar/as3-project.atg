@@ -1,0 +1,453 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Parse package, class and scalar source declarations.
+ * RU: Разобрать пакеты, классы и объявления скалярного исходника.
+ */
+  /* Entire input must match exactly one supported tutorial profile. */
+  Src1 =
+    (
+        IF(source_project_active()) AbcUnit
+        | TraceProgram
+        | LimboProgram
+    )
+    EOF
+  .
+
+  /* Empty statements emit no instruction; at least one statement is required. */
+  TraceProgram =
+                                                                        (.
+                                                                            depth = 0;
+                                                                            source_language(0);
+                                                                        .)
+    Statement
+    {
+        Statement
+    }
+  .
+
+  /* EN: Compile one script, package function or document class with its imports.
+   * RU: Скомпилировать скрипт, функцию пакета или класс документа с импортами. */
+  AbcUnit =
+    (. char package_name[FIR_TEXT] = ""; .)
+    { AbcImport }
+    (
+        IF(Sym==packageSym) "package" [ AbcName<package_name> ] "{"
+        { AbcImport }
+        "public" ( AbcFunction<package_name>
+            | IF(AbcWordAhead("interface")) AbcInterface<package_name>
+            | AbcClass<package_name> )
+        "}"
+        | TraceProgram
+    )
+  .
+
+  /* EN: Compile a package function, enforcing Number formals and a total return.
+   * RU: Скомпилировать функцию пакета с параметрами Number и обязательным возвратом. */
+  AbcFunction<char *name> =
+    "function" AbcExport<name>
+    "(" [ AbcParameter { "," AbcParameter } ] ")" ":" ident
+    (. capture(); source_project_number(source_annotation(), source_mark()); .)
+    "{" { Statement } "}" (. source_flow_finish(); .)
+  .
+
+  /* EN: Record the optional superclass before parsing the class body.
+   * RU: Записать необязательную базу до разбора тела класса. */
+  AbcClass<char *name> =
+    (. char base[FIR_TEXT] = ""; SourceMark at; int final_class = 0; .)
+    [ IF(AbcWordAhead("final")) ident (. final_class = 1; .) ]
+    AbcWord<"class"> AbcExport<name>
+    (. at.line = S_NextLine; at.offset = S_NextPos; at.length = (size_t)S_NextLen; .)
+    [ IF(AbcWordAhead("extends")) ident
+      (. at.line = S_NextLine; at.offset = S_NextPos; at.length = (size_t)S_NextLen; .)
+      AbcName<base> ]
+    (. source_project_base(base, final_class, at); .)
+    [ IF(AbcWordAhead("implements")) ident AbcInterfaceNames ]
+    "{" { AbcClassMember } "}"
+  .
+
+  /* EN: Record interface names after implements or an interface's extends.
+   * RU: Сохранить имена интерфейсов после implements или extends интерфейса. */
+  AbcInterfaceNames =
+    (. char name[FIR_TEXT] = ""; SourceMark at; .)
+    (. at.line = S_NextLine; at.offset = S_NextPos; at.length = (size_t)S_NextLen; .)
+    AbcName<name> (. source_project_interface_edge(name, at); .)
+    {
+        ","
+        (. name[0] = 0; at.line = S_NextLine; at.offset = S_NextPos; at.length = (size_t)S_NextLen; .)
+        AbcName<name> (. source_project_interface_edge(name, at); .)
+    }
+  .
+
+  /* EN: Parse one package interface and retain its Number/void signatures.
+   * RU: Разобрать интерфейс пакета и сохранить сигнатуры Number/void. */
+  AbcInterface<char *name> =
+    ident AbcExport<name> (. source_project_interface(source_mark()); .)
+    [ IF(AbcWordAhead("extends")) ident AbcInterfaceNames ]
+    "{" { AbcInterfaceMethod } "}"
+  .
+
+  /* EN: Collect one method signature without generating an executable body.
+   * RU: Сохранить сигнатуру метода без генерации исполняемого тела. */
+  AbcInterfaceMethod =
+    (. char name[FIR_TEXT] = ""; FirAbcAccessor accessor = FIR_ABC_ACCESSOR_NONE; .)
+    "function" AbcMemberName<name,&accessor> (. source_class_interface_method(name, accessor, source_mark()); .)
+    "(" [ AbcParameter { "," AbcParameter } ] ")" ":" ident
+    (. capture(); source_abc_method_result(); .)
+    ";" (. source_class_end(); .)
+  .
+
+  /* EN: Route a visibility-qualified declaration to the slot or function parser.
+   * RU: Разобрать поле или функцию с указанной видимостью. */
+  AbcClassMember =
+    (. int private_member = 0, override_member = 0; .)
+    [ IF(AbcWordAhead("override")) ident (. override_member = 1; .) ]
+    ( "public" | AbcWord<"private"> (. private_member = 1; .) )
+    [ IF(!override_member && AbcWordAhead("override")) ident (. override_member = 1; .) ]
+    ( AbcMemberFunction<private_member, override_member>
+      | AbcMemberSlot<private_member, override_member> )
+  .
+
+  /* EN: Stage each member's local bindings and verify its own return paths.
+   * A constructor matches the class name and can forward Number expressions.
+   * RU: Подготовить локальные привязки и проверить возврат каждого метода.
+   * Конструктор одноимёнен классу и может передавать числовые выражения. */
+  AbcMemberFunction<int private_member, int override_member> =
+    (. char name[FIR_TEXT] = ""; int constructor; FirAbcAccessor accessor = FIR_ABC_ACCESSOR_NONE; .)
+    "function" AbcMemberName<name,&accessor>
+    (.
+        constructor = accessor == FIR_ABC_ACCESSOR_NONE && source_project_is_constructor(name);
+        source_class_begin(name, constructor, private_member, override_member, accessor, source_mark());
+    .)
+    (
+        IF(constructor) "(" [ AbcParameter { "," AbcParameter } ] ")" "{"
+        [ IF(AbcWordAhead("super")) AbcSuper ]
+        { Statement }
+        "}"
+        | "(" [ AbcParameter { "," AbcParameter } ] ")" ":" ident
+          (. capture(); source_abc_method_result(); .)
+          "{" { Statement } "}"
+    )
+    (. source_class_end(); .)
+  .
+
+  /* EN: Recognize contextual get and set only when followed by a property name.
+   * RU: Распознать get и set как аксессоры только перед именем свойства. */
+  AbcMemberName<char *name, FirAbcAccessor *accessor> =
+    AbcPart<name>
+    [ IF(Sym != LparenSym && (!strcmp(name, "get") || !strcmp(name, "set")))
+      (. *accessor = !strcmp(name, "get") ? FIR_ABC_ACCESSOR_GET : FIR_ABC_ACCESSOR_SET; name[0] = 0; .)
+      AbcPart<name> ]
+  .
+
+  /* EN: Stage the superclass arguments in the constructor before user statements.
+   * RU: Подготовить аргументы базы перед остальными инструкциями конструктора. */
+  AbcSuper =
+    (. SourceMark at; int values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
+    ident (. at = source_mark(); .)
+    AbcArguments<values,&count,at,0> ";"
+    (. source_restore(at); source_abc_super(values, count); .)
+  .
+
+  /* EN: Record a Number trait and its optional signed numeric default.
+   * RU: Сохранить поле Number и необязательное числовое значение со знаком. */
+  AbcMemberSlot<int private_member, int override_member> =
+    (. char name[FIR_TEXT] = ""; FirAbcClassMember *slot; int negative = 0; .)
+    "var" AbcPart<name>
+    (.
+        if (override_member)
+        {
+            SourceMark at = source_mark();
+            source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, "override requires a method");
+        }
+        slot = source_class_slot(name, private_member, source_mark());
+    .)
+    ":" ident (. capture(); source_project_number(source_annotation(), source_mark()); .)
+    [
+        "=" [ "+" | "-" (. negative = 1; .) ]
+        ( numeral | hexnum ) (. capture(); source_abc_slot_default(slot, negative); .)
+    ]
+    ";"
+  .
+
+  /* EN: Require one contextual keyword while keeping the shared scanner neutral.
+   * RU: Потребовать контекстное ключевое слово без изменения общего сканера. */
+  AbcWord<const char *word> =
+    (. int present = AbcWordAhead(word); .)
+    ident
+    (.
+        if (!present)
+        {
+            capture();
+            SourceMark at = source_mark();
+            source_error(FIR_DIAG_SYNTAX, 0, at.offset, at.length, word);
+        }
+    .)
+  .
+
+  /* EN: Attach the consumed function or class identifier to its package.
+   * RU: Добавить идентификатор функции или класса к имени пакета. */
+  AbcExport<char *package_name> =
+    ident
+    (.
+        char name[FIR_TEXT] = "";
+        capture();
+        if (S_Len < FIR_TEXT)
+        {
+            S_GetString(S_Pos, S_Len, name, FIR_TEXT - 1);
+        }
+        source_project_export(package_name, name, (size_t)S_Len, source_mark());
+    .)
+  .
+
+  /* EN: Retain the complete imported QName and its first authored token.
+   * RU: Сохранить полное имя импорта и координаты первого токена. */
+  AbcImport =
+    (. char name[FIR_TEXT] = ""; SourceMark at; .)
+    "import" (. at.line = S_NextLine; at.offset = S_NextPos; at.length = (size_t)S_NextLen; .)
+    AbcName<name> ";" (. source_project_import(name, at); .)
+  .
+
+  /* EN: Combine scanner-produced name parts. Wildcard imports remain a syntax error.
+   * RU: Собрать имя из частей сканера. Импорт с маской остаётся ошибкой синтаксиса. */
+  AbcName<char *name> =
+    AbcPart<name> { "." AbcPart<name> }
+  .
+
+  /* EN: Append one consumed identifier to the caller's initialized buffer.
+   * RU: Дописать потреблённый идентификатор в инициализированный буфер. */
+  AbcPart<char *name> =
+    (ident | "type" | "value")
+    (.
+        char part[FIR_TEXT] = "";
+        capture();
+        if (S_Len < FIR_TEXT)
+        {
+            S_GetString(S_Pos, S_Len, part, FIR_TEXT - 1);
+        }
+        source_project_part(name, part, (size_t)S_Len, source_mark());
+    .)
+  .
+
+  /* EN: Declare the next parameter with its original lexical binding.
+   * RU: Объявить очередной параметр с исходной привязкой. */
+  AbcParameter =
+    (. int name, optional = 0, negative = 0; SourceMark at; FirType type; .)
+    Name<&name> (. at = source_mark(); .) ":"
+    ( ident (. capture(); type = source_annotation(); .)
+    | "*" (. type = T_ANY; .) )
+    (.
+        source_restore(at);
+        source_abc_parameter(name, type);
+    .)
+    [ "=" [ "+" | "-" (. negative = 1; .) ]
+      ( numeral | hexnum ) (. capture(); optional = 1; .) ]
+    (. source_abc_parameter_default(optional, negative, at); .)
+  .
+
+  /* EN: Evaluate call operands in source order using the ordinary expression grammar.
+   * RU: Вычислить аргументы слева направо общей грамматикой выражений. */
+  AbcCall<int name, SourceMark at, int *result> =
+    (. int values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
+    AbcArguments<values,&count,at,0>
+    (. source_restore(at); *result = source_abc_call(name, values, count); .)
+  .
+
+  /* EN: Build a counted list without changing the order of expression side effects.
+   * RU: Построить список с длиной и сохранить порядок действий выражений. */
+  AbcArguments<int *values, unsigned *count, SourceMark at, unsigned flags> =
+    (. int argument, callback; .)
+    "(" (. ++depth; .)
+    [
+        AbcArgument<&argument,0> (. source_abc_argument(values, count, argument, at); .)
+        {
+            "," (. callback = fir_abc_callback_arity(flags, *count) >= 0; .)
+            AbcArgument<&argument,callback>
+            (. source_abc_argument(values, count, argument, at); .)
+        }
+    ]
+    ")" (. --depth; .)
+  .
+
+  /* EN: Read a callback in the Function slot, or a scalar or literal frame name.
+   * RU: Прочитать функцию в позиции Function либо скаляр или литерал имени кадра. */
+  AbcArgument<int *result, int callback> =
+    (. int name; .)
+    IF(callback && AbcWordAhead("this")) AbcBound<result>
+    | IF(callback) Name<&name> (. *result = source_abc_function(name); .)
+    | textlit (. capture(); *result = source_table_text(1); .)
+    | Expression<result>
+  .
+
+  /* EN: Borrow the same receiver as its bound frame callback.
+   * RU: Связать кадровый метод с текущим экземпляром документа. */
+  AbcBound<int *result> =
+    (. char path[FIR_TEXT] = ""; .)
+    AbcWord<"this"> "." AbcPart<path> (. *result = source_abc_bound(path); .)
+  .
+
+  /* EN: Read a Number slot or invoke an authored Number method on this.
+   * RU: Прочитать поле Number либо вызвать авторский метод Number на this. */
+  AbcRead<int *result> =
+    (. char path[FIR_TEXT] = ""; SourceMark at; int values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
+    AbcWord<"this"> "." AbcName<path> (. at = source_mark(); .)
+    (
+        IF(Sym==LparenSym && depth<64) AbcArguments<values,&count,at,0>
+        (. source_restore(at); *result = source_abc_method(path, values, count); .)
+        | (. *result = source_abc_read(path); .)
+    )
+  .
+
+  /* EN: Keep the method receiver in FIR before evaluating its arguments.
+   * RU: Сохранить получателя метода в FIR до вычисления его аргументов. */
+  AbcDisplayEffect =
+    (. char path[FIR_TEXT] = ""; SourceMark at; int value, receiver, values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
+    AbcWord<"this"> "." AbcName<path> (. at = source_mark(); .)
+    (
+        "=" AbcArgument<&value,0> (. source_restore(at); source_abc_write(path, value); .)
+        | (. receiver = source_abc_receiver(path); .)
+          AbcArguments<values,&count,at,source_abc_argument_flags(path)>
+          (. source_restore(at); source_abc_invoke(path, receiver, values, count); .)
+    )
+    ";"
+  .
+
+  /* Scalar AS3 reuses the typed CFG used by the Limbo numerics. */
+  Statement =
+                                                                        (.
+                                                                            int value = 0;
+                                                                            source_statement();
+                                                                            if (Sym != ifSym && Sym != whileSym && Sym != forSym && Sym != doSym)
+                                                                                fir_source_statement_line(S_NextLine);
+                                                                        .)
+    (
+        "trace" "(" Expression<&value> ")" ";"                          (. source_trace(value); .)
+        | IF(source_as3_profile() && Sym==ifSym) FlowIf
+        | IF(source_as3_profile() && Sym==whileSym) TableWhile
+        | IF(source_as3_profile() && Sym==forSym) NumericFor
+        | IF(source_as3_profile() && Sym==doSym) DoWhile
+        | IF(source_as3_profile() && (Sym==breakSym || Sym==continueSym)) LoopTransfer
+        | IF((source_project_function() || source_project_document()) && Sym==returnSym)
+          AbcReturn
+        | IF(source_project_document() && AbcWordAhead("this")) AbcDisplayEffect
+        | IF(AsincAhead()) UnsupportedAsinc
+        | ASDeclaration ";"
+        | ASUpdate ";"
+        | ";"
+    )
+  .
+
+  /* EN: Check the result against the active function or constructor signature.
+   * RU: Проверить возвращаемое значение по сигнатуре метода или конструктора. */
+  AbcReturn =
+    (. int value = -1; SourceMark at; .)
+    "return" (. capture(); at = source_mark(); .)
+    [ Expression<&value> ] ";" (. source_restore(at); source_abc_return(value); .)
+  .
+
+  /* EN: Share prefix updates between statements and loop headers.
+   * RU: Использовать префиксные изменения в операторах и заголовках циклов. */
+  ASUpdate =
+    IF(Sym==PlusPlusSym || Sym==MinusMinusSym)
+    (. int name, direction; SourceMark operation; .)
+    TableIncrementOperator<&direction> (. operation = source_mark(); .)
+    Name<&name>
+    (.
+        if (source_as3_profile())
+        {
+            source_numeric_increment(name, direction, operation, 0);
+        }
+        else
+        {
+            source_error(FIR_DIAG_SEMANTIC, 0, operation.offset, operation.length,
+                         "prefix updates require the scalar AS3 profile");
+        }
+    .)
+    | ASAssignment
+  .
+
+  /* Never turn a recognized asynchronous source into synchronous FIR. The
+   * diagnostic is sticky and output remains transactional on later recovery. */
+  UnsupportedAsinc =
+    ident                                                               (.
+                                                                            SourceMark location;
+                                                                            capture();
+                                                                            location = source_mark();
+                                                                            source_error(FIR_DIAG_SEMANTIC, 0, location.offset, location.length,
+                                                                                "asinc requires executable lexical-closure/task lowering, which is not available in this profile");
+                                                                        .)
+  .
+
+  /* AS3 const is enforced by the binding table, not merely accepted as spelling. */
+  ASDeclaration =
+                                                                        (. int constant = 0; .)
+    (
+        "var"
+        | "const"                                                       (. constant = 1; .)
+    )
+    Binding<constant>
+    {
+        "," Binding<constant>
+    }
+  .
+
+  /* Every numeric binding needs an initializer in this restricted profile. */
+  Binding<int constant> =
+                                                                        (.
+                                                                            int name = 0, value = 0;
+                                                                            FirType annotation = T_VOID;
+                                                                            SourceMark target;
+                                                                        .)
+    Name<&name>                                                         (. target = source_mark(); .)
+    [
+        ":" ident                                                       (.
+                                                                            capture();
+                                                                            annotation = source_annotation();
+                                                                        .)
+    ]
+    "=" Expression<&value>                                              (.
+                                                                            source_restore(target);
+                                                                            source_abc_binding(name, value, constant, annotation);
+                                                                        .)
+  .
+
+  /* Homogeneous Limbo int supports checked /= and %=; AS remainder stays rejected. */
+  AssignmentOperator<int *op> =
+    (
+        "=" (. *op = 0; .)
+        | "+=" (. *op = '+'; .)
+        | "-=" (. *op = '-'; .)
+        | "*=" (. *op = '*'; .)
+        | "/=" (. *op = '/'; .)
+        | "%=" (. *op = '%'; .)
+        | "&=" (. *op = '&'; .)
+        | "|=" (. *op = '|'; .)
+        | "^=" (. *op = '^'; .)
+        | "<<=" (. *op = '<'; .)
+        | ">>=" (. *op = '>'; .)
+    )
+    (. capture(); .)
+  .
+
+  /* Intern a source identifier separately from reading its current binding. */
+  Name<int *name> =
+    (
+        ident
+        | "real"
+        | "type"
+        | "value"
+    )
+                                                                        (.
+                                                                            capture();
+                                                                            *name = source_name();
+                                                                        .)
+  .
+
+  /* Save a statement's head without assigning it to the value namespace.
+   * The colon branch distinguishes a local type declaration before interning. */
+  BindingHead =
+    (ident | "real" | "type" | "value")
+    (.
+        capture();
+        source_alias_header();
+    .)
+  .
+

@@ -1,0 +1,264 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Parse typed Limbo declarations and source units.
+ * RU: Разобрать типизированные объявления и модули Limbo.
+ */
+  /* Limbo value() is a tutorial entry, not the Inferno loader ABI. */
+  LimboProgram =
+                                                                        (.
+                                                                            int header = 0;
+                                                                            depth = 0;
+                                                                            source_language(1);
+                                                                        .)
+    "implement" ident                                                   (.
+                                                                            capture();
+                                                                            source_module(1);
+                                                                        .)
+    ";"
+    /* Stop after the module header; requiring an identifier guarantees EOF progress. */
+    { IF(!header && Sym==identSym) LimboHeader<&header> }
+    (. source_alias_module(header); .)
+    "{" { LimboAlias } (. source_alias_validate(); .) "value" ":" "fn" "(" ")" ":" ResultType<1> ";"
+    "}" ";" "value" "(" ")" ":" ResultType<0> "{" (. source_alias_body(); .)
+    FlowBody "}"
+    (.
+        capture();
+        source_flow_finish();
+    .)
+  .
+
+  /* A factored header distinguishes earlier file aliases from the module without
+   * rescanning bytes or adding recursive C frames per declaration. */
+  LimboHeader<int *module> =
+    (. int type = T_VOID; .)
+    ident (. capture(); source_alias_header(); .) ":"
+    (
+        "type" AliasTarget<&type> ";" (. source_alias_declare((FirType)type); .)
+        | "module" (. source_module(0); source_alias_scope(1); *module = 1; .)
+    )
+  .
+
+  /* Module aliases precede value() and remain visible to its implementing body. */
+  LimboAlias =
+    (. int type = T_VOID; .)
+    ident (. capture(); source_alias_header(); .) ":" "type" AliasTarget<&type> ";"
+    (. source_alias_declare((FirType)type); .)
+  .
+
+  /* Save named edges. The complete prefix resolves forwards/cycles; a local
+   * declaration resolves its edge immediately in the current lexical scope. */
+  AliasTarget<int *type> =
+    "int" (. *type = T_I32; .)
+    | "real" (. *type = T_F64; .)
+    | "big" (. *type = T_I64; .)
+    | "string" (. *type = T_STRING; .)
+    | "table" "of" "big" (. *type = T_TABLE_BIG; .)
+    | ident (. capture(); *type = source_alias_target(); .)
+  .
+
+  /* The interface records the numeric result type; the definition must match it.
+  * Keeping this choice in Coco/R avoids scanning source text for type keywords. */
+  ResultType<int declaration> =
+    "int"                                                               (. capture(); source_result_type(0, declaration); .)
+    | "real"                                                            (. capture(); source_result_type(1, declaration); .)
+    | "big" (. capture(); source_result_type(2, declaration); .)
+    | ident (. capture(); source_result_alias(declaration); .)
+  .
+
+  /* Locals stay homogeneous: explicit int/real conversions are not implemented. */
+  BindingType =
+    "int"                                                               (. capture(); source_binding_type(0); .)
+    | "real"                                                            (. capture(); source_binding_type(1); .)
+    | ident (. capture(); source_binding_alias(); .)
+  .
+
+  /* Numeric conditions compose strict relations lazily. && binds above ||;
+   * bool values never become numeric source bindings or implicit truthiness. */
+  LimboCondition<SourceCondition *condition> =
+    (.
+        int value = 0;
+    .)
+    Expression<&value>
+    (.
+        *condition = source_table_truth(value);
+    .)
+  .
+
+  /* Guard each disjunction RHS before emitting its arithmetic or comparisons. */
+  NumericLogicalOr<int *result> =
+    (.
+        int right = 0;
+        SourceLogic logic;
+        SourceMark operation;
+    .)
+    NumericLogicalAnd<result>
+    {
+        "||"
+        (.
+            capture();
+            operation = source_mark();
+            logic = source_logic_begin(*result, 1);
+        .)
+        NumericLogicalAnd<&right>
+        (.
+            source_restore(operation);
+            *result = source_logic_end(logic, right);
+        .)
+    }
+  .
+
+  /* Guard each conjunction RHS and retain exact authored operator provenance. */
+  NumericLogicalAnd<int *result> =
+    (.
+        int right = 0;
+        SourceLogic logic;
+        SourceMark operation;
+    .)
+    NumericBitOr<result>
+    {
+        "&&"
+        (.
+            capture();
+            operation = source_mark();
+            logic = source_logic_begin(*result, 0);
+        .)
+        NumericBitOr<&right>
+        (.
+            source_restore(operation);
+            *result = source_logic_end(logic, right);
+        .)
+    }
+  .
+
+  /* Equality binds below ordering and above bitwise AND, as in Limbo.
+   * Bool equality is admitted only between normalized intermediate conditions. */
+  NumericEquality<int *result> =
+    (.
+        int right = 0;
+        SourceRelation relation = SOURCE_EQUAL;
+        SourceMark operation;
+    .)
+    NumericOrdering<result>
+    {
+        (
+            "==" (. relation = SOURCE_EQUAL; .)
+            | "!=" (. relation = SOURCE_NOT_EQUAL; .)
+        )
+        (.
+            capture();
+            operation = source_mark();
+        .)
+        NumericOrdering<&right>
+        (.
+            source_restore(operation);
+            *result = source_numeric_relation(*result, right, relation);
+        .)
+    }
+  .
+
+  /* Ordered comparisons retain exact numeric types and source operand order.
+   * Chained comparisons parse normally; an ordered bool operand rejects later. */
+  NumericOrdering<int *result> =
+    (.
+        int right = 0;
+        SourceRelation relation = SOURCE_LESS;
+        SourceMark operation;
+    .)
+    IntegerShift<result>
+    {
+        (
+            "<" (. relation = SOURCE_LESS; .)
+            | ">" (. relation = SOURCE_GREATER; .)
+            | "<=" (. relation = SOURCE_LESS_EQUAL; .)
+            | ">=" (. relation = SOURCE_GREATER_EQUAL; .)
+        )
+        (.
+            capture();
+            operation = source_mark();
+        .)
+        IntegerShift<&right>
+        (.
+            source_restore(operation);
+            *result = source_numeric_relation(*result, right, relation);
+        .)
+    }
+  .
+
+  /* Limbo inferred declarations and initialized int declarations stay distinct
+  * from reassignment. The IF resolvers consume an over-budget brace without
+  * descent, and otherwise admit bounded block recursion. Neither may leave an
+  * opening brace unconsumed in the enclosing statement repetition.
+  * No arbitrary module loader ABI is implied. */
+  LimboStatement =
+    ";"
+    | IF(Sym==LbraceSym && depth>=64) "{"
+      (.
+          capture();
+          source_scope_limit();
+      .)
+    | IF(Sym==LbraceSym && depth<64) LimboBlock
+    | NumericBinding<1> ";"
+  .
+
+  /* Delimiter-free numeric binding shared by statements and counted headers.
+   * Header aliases reject; staged step declarations reject in the binding API. */
+  NumericBinding<int allow_alias> =
+    (.
+        int name = 0;
+        int value = 0;
+        int op = 0;
+        int direction = 0;
+        int type = T_VOID;
+        SourceMark target;
+        SourceMark operation;
+    .)
+    BindingHead (. target = source_mark(); .)
+    (
+        ":"
+        (
+            "type" AliasTarget<&type>
+            (. source_alias_local((FirType)type, allow_alias); .)
+            | (. name = source_alias_value_name(); .)
+              BindingType "=" Expression<&value>
+              (.
+                  source_restore(target);
+                  source_bind(name, value, 1);
+              .)
+        )
+        | (. name = source_alias_value_name(); .)
+          (
+              ":=" Expression<&value>
+              (.
+                  source_restore(target);
+                  source_bind(name, value, 1);
+              .)
+              | TableIncrementOperator<&direction>
+                (.
+                    operation = source_mark();
+                    source_restore(target);
+                    source_numeric_increment(name, direction, operation, 1);
+                .)
+              | AssignmentOperator<&op> (. operation = source_mark(); .) Expression<&value>
+              (.
+                  source_restore(target);
+                  source_assign_at(name, value, op, operation);
+              .)
+          )
+    )
+  .
+
+  /* Limbo braces delimit lexical bindings; writes to outer bindings persist.
+  * The shared nesting budget bounds blocks, groups and unary recursion. */
+  LimboBlock =
+    "{"                                                                 (.
+                                                                            ++depth;
+                                                                            capture();
+                                                                            source_enter_scope();
+                                                                        .)
+    FlowBody
+    "}"                                                                 (.
+                                                                            capture();
+                                                                            source_leave_scope();
+                                                                            --depth;
+                                                                        .)
+  .
+
