@@ -37,7 +37,7 @@ FVM_Result prepare_signature(const Block &block, Linker &linker, size_t index)
         return FVM_INVALID_ARGUMENT;
     }
     if (encoded.flags & ~(FVM_ABC_METHOD_OPTIONAL | FVM_ABC_METHOD_NAMES |
-                          FVM_ABC_METHOD_ACTIVATION | FVM_ABC_METHOD_ARG_LOCAL))
+                          FVM_ABC_METHOD_ACTIVATION | FVM_ABC_METHOD_DXNS | FVM_ABC_METHOD_ARG_LOCAL))
     {
         return FVM_UNSUPPORTED;
     }
@@ -61,6 +61,7 @@ FVM_Result prepare_signature(const Block &block, Linker &linker, size_t index)
     method.parameter_count = encoded.parameters;
     method.required = encoded.parameters - encoded.optional;
     method.arguments_object = (encoded.flags & FVM_ABC_METHOD_ARGUMENTS) != 0;
+    method.sets_dxns = (encoded.flags & FVM_ABC_METHOD_DXNS) != 0;
     method.rest = (encoded.flags & FVM_ABC_METHOD_REST) != 0;
     FVM_ABCReader types(block.source.data, block.source.size, encoded.parameter_types);
     FVM_ABCReader defaults(block.source.data, block.source.size, encoded.option_data);
@@ -77,6 +78,7 @@ FVM_Result prepare_signature(const Block &block, Linker &linker, size_t index)
         {
             return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
         }
+        param.namespace_initial = false;
         fvm_value_undefined(&param.initial);
         if (i >= method.required)
         {
@@ -86,7 +88,7 @@ FVM_Result prepare_signature(const Block &block, Linker &linker, size_t index)
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            result = constant_value(block.constants, kind, value, param.initial);
+            result = constant_value(block.constants, kind, value, param.initial, param.namespace_initial);
             if (result != FVM_OK)
             {
                 return result;

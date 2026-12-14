@@ -50,9 +50,10 @@ FVM_Result read_slot(const Constants &constants, const FVM_ABCTrait &trait, Slot
     out.klass = FVM_AVM2_NO_CLASS;
     out.constant = (trait.flags & FVM_ABC_TRAIT_KIND_MASK) == FVM_ABC_TRAIT_CONST;
     out.initialized = trait.value != 0;
+    out.namespace_initial = false;
     if (trait.value)
     {
-        result = constant_value(constants, trait.value_kind, trait.value, out.initial);
+        result = constant_value(constants, trait.value_kind, trait.value, out.initial, out.namespace_initial);
     }
     else
     {
@@ -188,7 +189,7 @@ FVM_Result read_script_traits(Linker &linker, Block &block, ScriptLink &script, 
     for (size_t i = 0; i < records.size(); ++i)
     {
         const FVM_ABCTrait &record = records[i];
-        Property binding;
+        Property binding = Property();
         binding.entry = script.entry;
         binding.exported = false;
         binding.as3_member = binding.byte_array_member = binding.dispatcher_member = false;
@@ -237,6 +238,7 @@ FVM_Result read_script_traits(Linker &linker, Block &block, ScriptLink &script, 
                 slot.value_class = FVM_AVM2_NO_CLASS;
                 slot.constant = true;
                 slot.initialized = false;
+                slot.namespace_initial = false;
                 default_value(slot.type, slot.initial);
                 binding.binding = ClassBinding;
             }
@@ -284,8 +286,8 @@ FVM_Result link_property(Linker &linker, const Block &block, ScriptLink &script,
         return FVM_OK;
     }
     const Name &name = names.values[name_id];
-    const bool xml_only = name.xml_wildcard || name.xml_attribute;
-    if ((!name.text && !xml_only) || (xml_only && !name.public_member))
+    const bool xml_only = name.xml_wildcard || name.xml_attribute || name.xml_any_namespace;
+    if (!name.text && !xml_only)
     {
         return FVM_UNSUPPORTED;
     }
@@ -312,13 +314,35 @@ FVM_Result link_property(Linker &linker, const Block &block, ScriptLink &script,
     link.native = name.native;
     link.names = movie.member_names.size();
     const NamespaceSet qname = {0, 1};
-    const NamespaceSet &set = name.qualified ? qname : names.sets[name.space];
+    const NamespaceSet &set = name.qualified || name.xml_any_namespace ? qname : names.sets[name.space];
     const size_t count = xml_only ? 0 : set.count;
     link.name_count = count;
     fvm_value_undefined(&link.member);
     if (name.public_member)
     {
         link.member = text;
+        link.xml_name.local = text;
+    }
+    link.xml_name.attribute = name.xml_attribute;
+    if (name.xml_any_namespace)
+    {
+        link.xml_name.local = text;
+        link.xml_name.uri.type = FVM_VALUE_NULL;
+    }
+    else if (!name.public_member && (name.qualified || set.count == 1))
+    {
+        const size_t space = name.qualified ? name.space : names.namespace_members[set.first];
+        const Namespace &selected = names.spaces[space];
+        if (selected.kind == FVM_ABC_NAMESPACE || selected.kind == FVM_ABC_EXPLICIT_NS ||
+            selected.kind == FVM_ABC_PACKAGE_NS)
+        {
+            link.xml_name.local = text;
+            link.xml_name.uri = selected.uri ? block.constants.strings[selected.uri] : empty_xml_uri();
+        }
+    }
+    if (xml_only && link.xml_name.local.type != FVM_VALUE_STRING)
+    {
+        return FVM_UNSUPPORTED;
     }
     if (block.traits.size() || linker.exports.size())
     {

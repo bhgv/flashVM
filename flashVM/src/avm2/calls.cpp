@@ -8,6 +8,7 @@
 #include "global_functions.hpp"
 #include "slot_records.hpp"
 #include "activation.hpp"
+#include "library_dictionary.hpp"
 #include "bitmap.hpp"
 #include "byte_array.hpp"
 #include "date.hpp"
@@ -225,6 +226,16 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
 FVM_Result Activation::call_late_property(const FVM_Value &receiver, const FVM_Value &key,
                                           size_t count, const FVM_Value *args, FVM_Value &out)
 {
+    XmlName qualified;
+    if (!dictionary_value(script_.context, receiver) && xml_qname(script_.context, key, qualified))
+    {
+        Property binding = Property();
+        binding.runtime_name = true;
+        Instruction operation = Instruction();
+        operation.opcode = CallQualifiedLate;
+        operation.arguments = count;
+        return dispatch_qualified(operation, binding, receiver, &key, args, out);
+    }
     FVM_Value name = key;
     FVM_Result result;
     if (intrinsic_receiver(script_.context, receiver))

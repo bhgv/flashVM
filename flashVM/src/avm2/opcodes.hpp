@@ -17,6 +17,8 @@ enum Opcode
     Throw = 0x03,         /* Raise the top operand through the existing exception API. */
     GetSuper = 0x04,      /* Read a property starting at the lexical base class. */
     SetSuper = 0x05,      /* Write a property starting at the lexical base class. */
+    Dxns = 0x06,          /* Set the default XML namespace from a counted literal. */
+    DxnsLate = 0x07,      /* Set the default XML namespace from the stack. */
     Kill = 0x08,          /* Reset a local register to undefined. */
     Label = 0x09,         /* Explicit instruction boundary. */
     IfNotLessThan = 0x0c, /* Branch when less-than yields false or unordered. */
@@ -54,6 +56,7 @@ enum Opcode
     PushInt = 0x2d,       /* Push an ABC Int32 constant. */
     PushUInt = 0x2e,      /* Push an ABC UInt32 constant. */
     PushDouble = 0x2f,    /* Push an ABC binary64 constant. */
+    PushNamespace = 0x31, /* Load a public namespace constant. */
     PushScope = 0x30,     /* Push an operand onto the scope stack. */
     HasNext2 = 0x32,      /* Advance an enumeration through two local registers. */
     NewFunction = 0x40,   /* Create a function with the current lexical scopes. */
@@ -159,7 +162,16 @@ enum Opcode
     SetPublicLate = 0x101, /* Verified public MultinameL write. */
     DeletePublicLate = 0x102, /* Verified public MultinameL deletion. */
     CallPublicLate = 0x103, /* Call a property with a verified stack key. */
-    CallPublicLateVoid = 0x104 /* Call a property with a stack key and discard the result. */
+    CallPublicLateVoid = 0x104, /* Call a property with a stack key and discard the result. */
+    GetQualifiedLate = 0x105,   /* Read using linked and runtime QName operands. */
+    SetQualifiedLate = 0x106,   /* Write using linked and runtime QName operands. */
+    DeleteQualifiedLate = 0x107, /* Delete using linked and runtime QName operands. */
+    DescendantsLate = 0x108,     /* Query descendants with a computed selector. */
+    CallQualifiedLate = 0x109,   /* Call using linked and runtime QName operands. */
+    CallQualifiedLateVoid = 0x10a, /* Discard the result of a qualified runtime call. */
+    ConstructQualifiedLate = 0x10b, /* Construct from a computed property. */
+    FindQualifiedLate = 0x10c, /* Locate a computed name on an active XML with scope. */
+    FindQualifiedStrictLate = 0x10d /* Locate a computed name, requiring a visible match. */
 };
 
 

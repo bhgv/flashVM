@@ -37,7 +37,7 @@ FVM_Result make_value(FVM_Context *context, const FVM_Value &data, FVM_Object *&
 
 /* [GC:] EN: Parse managed source into an unpublished document and publish an XML or XMLList.
  * RU: Разобрать source во временный документ и опубликовать XML или XMLList. */
-FVM_Result parse(FVM_Context *context, const FVM_Value &source, bool list, FVM_Value &out)
+FVM_Result parse(FVM_Context *context, const FVM_Value &source, const FVM_Value &uri, bool list, FVM_Value &out)
 {
     FVM_NativeCallGuard guard(context);
     FVM_Object *document = 0;
@@ -56,6 +56,23 @@ FVM_Result parse(FVM_Context *context, const FVM_Value &source, bool list, FVM_V
         return raise_error(context, NativeTypeError, "Malformed XML", FVM_AVM2_XML_MALFORMED);
     }
     const fvm_xml::Slots &children = fvm_xml::state(context, document)->indexed;
+    if (fvm_value_string_size(&uri))
+    {
+        for (fvm_xml::Slots::const_iterator i = children.begin(); i != children.end(); ++i)
+        {
+            FVM_Object *node = i->second.object;
+            FVM_Object *attrs = fvm_xml::edge(node, "attributes");
+            if (attrs && fvm_xml::kind(fvm_xml::state(context, node)) == FVM_XML_ELEMENT &&
+                attrs->properties.find("xmlns") == attrs->properties.end())
+            {
+                result = fvm_xml::store_text(context, attrs, "xmlns", uri.string, fvm_value_string_size(&uri));
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+            }
+        }
+    }
     FVM_Object *value = 0;
     if (list)
     {
@@ -123,6 +140,10 @@ FVM_Result clone(FVM_Object &source, FVM_ExecutionWorkScope &work, FVM_Value &ou
     else
     {
         result = xml_wrap_attribute(context, source.resource_result, value);
+        if (result == FVM_OK)
+        {
+            value->indexed = source.indexed;
+        }
     }
     if (result == FVM_OK)
     {
@@ -296,6 +317,6 @@ FVM_Result XmlOperation::construct(GlobalNative id, size_t count, const FVM_Valu
             return result;
         }
     }
-    return parse(context, source[0], list, out);
+    return parse(context, source[0], frame_.default_xml_uri(), list, out);
 }
 }

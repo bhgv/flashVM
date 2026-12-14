@@ -5,6 +5,7 @@
 #ifndef FVM_AVM2_PROXY_HPP
 #define FVM_AVM2_PROXY_HPP
 #include "names.hpp"
+#include "xml_names.hpp"
 
 struct FVM_AVM2Movie;
 
@@ -25,6 +26,11 @@ bool proxy_receiver(const FVM_AVM2Movie &, const FVM_Value &);
 /* EN: Check an override against Proxy's intrinsic trait using the linked QName.
  * RU: Проверить переопределение встроенного метода Proxy по связанному QName. */
 FVM_Result check_proxy_override(Linker &, const TraitKey &, const ClassMember &);
+
+/* EN: Recognize the linked spelling of an intrinsic Proxy trait.
+ * RU: Распознать связанное имя встроенного метода Proxy. */
+bool proxy_trait(const FVM_AVM2Movie &, const Property &);
+
 
 enum ProxyHook
 {
@@ -54,6 +60,10 @@ class ProxyOperation
     /* EN: Pass a static property as QName, with trailing args to its override.
      * RU: Передать статическое имя в виде QName и оставшиеся args переопределению. */
     FVM_Result property(const FVM_Value &, ProxyHook, const Property &, size_t, const FVM_Value *, FVM_Value &);
+
+    /* [GC:] EN: Pass an explicit qualified name, preserving its attribute flag and wildcard URI.
+     * RU: Передать полное имя с признаком атрибута и подстановочным URI. */
+    FVM_Result qualified(const FVM_Value &, ProxyHook, const XmlName &, size_t, const FVM_Value *, FVM_Value &);
 
     /* EN: Pass a runtime key or enumeration index, with extra operands if present.
      * RU: Передать динамическое имя или индекс перебора с дополнительными операндами. */

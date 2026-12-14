@@ -251,6 +251,48 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
             ((value & FVM_ABC_SHORT_SIGN_BIT) ? FVM_ABC_SHORT_MODULUS : 0L));
         record.pushes = 1;
         return FVM_OK;
+    case Dxns:
+    {
+        if (!method.sets_dxns || !reader.number(value) || (value && value >= block.constants.strings.size()))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (value)
+        {
+            record.op.literal = block.constants.strings[value];
+        }
+        else
+        {
+            fvm_value_string(&record.op.literal, "");
+        }
+        return FVM_OK;
+    }
+    case DxnsLate:
+        record.pops = 1;
+        return method.sets_dxns ? FVM_OK : FVM_INVALID_ARGUMENT;
+    case PushNamespace:
+    {
+        const Names &names = block.constants.names;
+        if (!reader.number(value) || !value || value >= names.spaces.size())
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const Namespace &space = names.spaces[value];
+        if (space.kind != FVM_ABC_NAMESPACE && space.kind != FVM_ABC_PACKAGE_NS && space.kind != FVM_ABC_EXPLICIT_NS)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        if (space.uri)
+        {
+            record.op.literal = block.constants.strings[space.uri];
+        }
+        else
+        {
+            fvm_value_string(&record.op.literal, "");
+        }
+        record.pushes = 1;
+        return FVM_OK;
+    }
     case PushString:
         record.pushes = 1;
         return literal(reader, constants.strings, record.op.literal) ? FVM_OK : FVM_INVALID_ARGUMENT;

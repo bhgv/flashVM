@@ -2,6 +2,7 @@
  * [GC:] EN: Identify authored classes and manage their class and instance field storage.
  * RU: Определять авторские классы и хранить поля классов и экземпляров.
  */
+#include "library_values.hpp"
 #include "proxy.hpp"
 #include "amf_contracts.hpp"
 #include "instance.hpp"
@@ -357,7 +358,11 @@ FVM_Result initialize_fields(const FVM_AVM2Movie &movie, FVM_Object *storage, co
         if (field.initialized)
         {
             FVM_Value value = field.initial;
-            result = fvm_native_result(movie.owner, coerce_linked(movie, value, field.type, field.value_class), &value);
+            result = field.namespace_initial ? namespace_constant(movie.owner, value) : FVM_OK;
+            if (result == FVM_OK)
+            {
+                result = fvm_native_result(movie.owner, coerce_linked(movie, value, field.type, field.value_class), &value);
+            }
             if (result != FVM_OK)
             {
                 return result;

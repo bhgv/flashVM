@@ -84,9 +84,10 @@ FVM_Result Activation::lookup_member(size_t klass, const Instance &target, const
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &binding, FVM_Value &out, bool super)
 {
-    if (!super && binding.member.type == FVM_VALUE_STRING && xml_value(script_.context, receiver))
+    if (!super && binding.xml_name.local.type == FVM_VALUE_STRING && xml_value(script_.context, receiver))
     {
-        return xml_select(*receiver.object, binding.member, binding.xml_attribute, false, script_.work, out);
+        const XmlName name = resolve_xml_name(binding.xml_name, default_xml_uri());
+        return xml_select(*receiver.object, name, false, script_.work, out);
     }
     if (binding.xml_only && (super || !proxy_receiver(script_.movie, receiver)))
     {
@@ -241,14 +242,11 @@ FVM_Result Activation::property(const Instruction &ins)
     if (ins.opcode == DeleteProperty)
     {
         const FVM_Value &receiver = stack_.back();
-        if (binding.xml_only && !proxy_receiver(script_.movie, receiver))
+        if (binding.xml_name.local.type == FVM_VALUE_STRING && xml_value(script_.context, receiver))
         {
-            if (!binding.xml_attribute || !xml_value(script_.context, receiver))
-            {
-                return FVM_UNSUPPORTED;
-            }
             FVM_Value deleted;
-            const FVM_Result result = XmlOperation(*this).update_attribute(*receiver.object, binding.member, 0, deleted);
+            const FVM_Result result = XmlOperation(*this).update_selection(*receiver.object,
+                resolve_xml_name(binding.xml_name, default_xml_uri()), 0, deleted);
             if (result == FVM_OK)
             {
                 stack_.back() = deleted;
@@ -296,7 +294,7 @@ FVM_Result Activation::property(const Instruction &ins)
         const FVM_Value &receiver = stack_.back();
         FVM_Value value;
         const FVM_Result result = xml_value(script_.context, receiver) ?
-            xml_select(*receiver.object, binding.member, binding.xml_attribute, true, script_.work, value) :
+            xml_select(*receiver.object, resolve_xml_name(binding.xml_name, default_xml_uri()), true, script_.work, value) :
             proxy_receiver(script_.movie, receiver) ?
                 ProxyOperation(*this).property(receiver, ProxyDescendants, binding, 0, 0, value) : FVM_UNSUPPORTED;
         if (result == FVM_OK)
@@ -321,14 +319,15 @@ FVM_Result Activation::property(const Instruction &ins)
     const bool init = ins.opcode == InitProperty;
     FVM_Result result;
     const bool super = ins.opcode == SetSuper;
-    if (binding.xml_only && (super || !proxy_receiver(script_.movie, receiver)))
+    if (!super && binding.xml_name.local.type == FVM_VALUE_STRING && xml_value(script_.context, receiver))
     {
-        if (super || !binding.xml_attribute || !xml_value(script_.context, receiver))
-        {
-            return FVM_UNSUPPORTED;
-        }
         FVM_Value ignored;
-        result = XmlOperation(*this).update_attribute(*receiver.object, binding.member, &value, ignored);
+        result = XmlOperation(*this).update_selection(*receiver.object,
+            resolve_xml_name(binding.xml_name, default_xml_uri()), &value, ignored);
+    }
+    else if (binding.xml_only && (super || !proxy_receiver(script_.movie, receiver)))
+    {
+        return FVM_UNSUPPORTED;
     }
     else if (!super && activation_scope(script_.movie, receiver))
     {

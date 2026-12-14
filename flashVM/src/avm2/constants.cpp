@@ -3,6 +3,7 @@
  * RU: Декодировать скалярные константы ABC и публичные имена профиля.
  */
 #include "constants.hpp"
+#include "xml_names.hpp"
 #include "reader.hpp"
 #include "../avm1/number_decode.hpp"
 
@@ -117,12 +118,27 @@ FVM_Result read_constants(const unsigned char *data, size_t size, const FVM_ABCL
 
 
 /* EN/RU: See constants.hpp. / См. constants.hpp. */
-FVM_Result constant_value(const Constants &constants, unsigned int kind, unsigned long index, FVM_Value &out)
+FVM_Result constant_value(const Constants &constants, unsigned int kind, unsigned long index, FVM_Value &out,
+                          bool &namespace_literal)
 {
+    namespace_literal = false;
     const fvm_detail::vector<FVM_Value> *pool = 0;
     fvm_value_undefined(&out);
     switch (kind)
     {
+    case FVM_ABC_NAMESPACE:
+    case FVM_ABC_PACKAGE_NS:
+    case FVM_ABC_EXPLICIT_NS:
+    {
+        if (!index || index >= constants.names.spaces.size() || constants.names.spaces[index].kind != kind)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const unsigned long uri = constants.names.spaces[index].uri;
+        out = uri ? constants.strings[uri] : empty_xml_uri();
+        namespace_literal = true;
+        return FVM_OK;
+    }
     case FVM_ABC_UNDEFINED:
         return FVM_OK;
     case FVM_ABC_NULL:

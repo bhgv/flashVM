@@ -3,6 +3,7 @@
  * RU: Создавать литералы данных AVM2 и разрешать ключи нативных данных.
  */
 #include "activation.hpp"
+#include "xml_value.hpp"
 #include "library_dictionary.hpp"
 #include "data_literals.hpp"
 #include "host_bindings.hpp"
@@ -208,7 +209,26 @@ FVM_Result Activation::late_property(const Instruction &ins)
     const FVM_Value &receiver = stack_[first];
     const FVM_Value &key = stack_[first + 1];
     FVM_Result result;
-    if (ins.opcode == DeletePublicLate && dictionary_value(script_.context, receiver))
+    XmlName qualified;
+    if (!dictionary_value(script_.context, receiver) && xml_qname(script_.context, key, qualified))
+    {
+        Property binding = Property();
+        binding.runtime_name = true;
+        Instruction operation = ins;
+        operation.opcode = write ? SetQualifiedLate : ins.opcode == DeletePublicLate ?
+            DeleteQualifiedLate : GetQualifiedLate;
+        result = dispatch_qualified(operation, binding, receiver, &key, write ? &stack_.back() : 0, value);
+    }
+    else if (ins.opcode == DeletePublicLate && xml_value(script_.context, receiver))
+    {
+        XmlName name;
+        result = XmlOperation(*this).selection_name(key, false, name, true);
+        if (result == FVM_OK)
+        {
+            result = XmlOperation(*this).update_selection(*receiver.object, name, 0, value);
+        }
+    }
+    else if (ins.opcode == DeletePublicLate && dictionary_value(script_.context, receiver))
     {
         result = remove_property(receiver, key, 0, value);
     }

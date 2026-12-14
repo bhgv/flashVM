@@ -2,6 +2,7 @@
  * EN: Execute verified ABC activations with shared FlashVM values and work accounting.
  * RU: Исполнять проверенные активации ABC с общими значениями и бюджетом FlashVM.
  */
+#include "library_values.hpp"
 #include "library_services.hpp"
 #include "../core/sampler_state.hpp"
 #include "handlers.hpp"
@@ -143,6 +144,20 @@ FVM_Result Activation::stack(const Instruction &ins)
     case NewObject:
     case NewArray:
         return data_literal(ins);
+    case Dxns:
+    case DxnsLate:
+    case PushNamespace:
+        return xml_namespace_instruction(ins);
+    case GetQualifiedLate:
+    case SetQualifiedLate:
+    case DeleteQualifiedLate:
+    case DescendantsLate:
+    case CallQualifiedLate:
+    case CallQualifiedLateVoid:
+    case ConstructQualifiedLate:
+    case FindQualifiedLate:
+    case FindQualifiedStrictLate:
+        return qualified_property(ins);
     case GetPublicLate:
     case SetPublicLate:
     case DeletePublicLate:
@@ -328,6 +343,11 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
     available -= sizeof(Activation) + slots * sizeof(FVM_Value);
     const FVM_Value *enclosing = outer_count ? (outer ? outer : &script.global()) : 0;
     Activation activation(script, method, enclosing, outer_count, available, depth);
+    if (active && active->resource_result_valid && active->resource_result.type == FVM_VALUE_STRING)
+    {
+        activation.default_xml_uri_ = fvm_detail::string(active->resource_result.string,
+            fvm_value_string_size(&active->resource_result));
+    }
     activation.initial_receiver_ = receiver.type == FVM_VALUE_OBJECT ? receiver.object : 0;
     activation.locals_[0] = receiver;
     for (size_t i = 0; i < method.parameter_count; ++i)
@@ -335,7 +355,11 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
         const Parameter &parameter = script.movie.parameters[method.parameters + i];
         FVM_Value &local = activation.locals_[i + 1];
         local = i < count ? args[i] : parameter.initial;
-        const FVM_Result result = activation.coerce_operand(local, parameter.type, parameter.klass);
+        FVM_Result result = i >= count && parameter.namespace_initial ? namespace_constant(script.context, local) : FVM_OK;
+        if (result == FVM_OK)
+        {
+            result = activation.coerce_operand(local, parameter.type, parameter.klass);
+        }
         if (result != FVM_OK)
         {
             return result;

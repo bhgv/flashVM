@@ -1,0 +1,366 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Prepare named E4X child edits before publishing parent and child edges.
+ * RU: Подготавливать изменения детей E4X перед публикацией связей родителя и детей.
+ */
+#include "xml_value.hpp"
+#include "activation.hpp"
+#include "abc_ids.h"
+#include "core_members.hpp"
+#include "host_bindings.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../standard/xml/xml_internal.hpp"
+
+namespace fvm_avm2
+{
+namespace
+{
+using fvm_xml::Slots;
+using fvm_xml::object;
+const unsigned int AmbiguousXmlTarget = 1089; /* XMLList assignment requires a singleton target. */
+
+
+/* EN: Borrow the element item for a writable XML or singleton XMLList.
+ * RU: Заимствовать элемент из изменяемого XML или XMLList из одного элемента. */
+FVM_Object *editable_node(FVM_Object &value)
+{
+    if (value.resource_kind == FVM_RESOURCE_AVM2_XML)
+    {
+        return xml_node(value);
+    }
+    return value.indexed.size() == 1 ? xml_node(*value.indexed.begin()->second.object) : 0;
+}
+
+
+/* [GC:] EN: Copy inherited namespace bindings into a detached clone, preserving own declarations.
+ * RU: Скопировать унаследованные пространства в отделённый клон, сохраняя собственные объявления. */
+FVM_Result retain_namespaces(FVM_Object &source, FVM_Object &clone, FVM_Object &receiver,
+                             FVM_ExecutionWorkScope &work)
+{
+    fvm_xml::Properties &target = fvm_xml::edge(&clone, "attributes")->properties;
+    FVM_Object *parent = fvm_xml::edge(fvm_xml::state(source.owner, &source), "parent");
+    for (unsigned int depth = 0; parent && depth < FVM_XML_MAX_DEPTH; ++depth)
+    {
+        const FVM_Result cost = work.step();
+        if (cost != FVM_OK)
+        {
+            return cost;
+        }
+        if (const FVM_Object *attributes = fvm_xml::edge(parent, "attributes"))
+        {
+            for (fvm_xml::Properties::const_iterator i = attributes->properties.begin();
+                 i != attributes->properties.end(); ++i)
+            {
+                const FVM_Result tested = work.step();
+                if (tested != FVM_OK)
+                {
+                    return tested;
+                }
+                if (xml_namespace_declaration(i->first.c_str(), i->first.size()) &&
+                    target.find(i->first) == target.end())
+                {
+                    target[i->first] = i->second;
+                }
+            }
+        }
+        parent = fvm_xml::edge(fvm_xml::state(source.owner, parent), "parent");
+    }
+    if (target.find("xmlns") == target.end())
+    {
+        FVM_Value inherited;
+        const FVM_Result found = xml_namespace_uri(receiver, "", 0, false, work, inherited);
+        if (found != FVM_OK)
+        {
+            return found;
+        }
+        if (fvm_value_string_size(&inherited))
+        {
+            target["xmlns"] = empty_xml_uri();
+        }
+    }
+    return target.size() <= FVM_XML_MAX_NODES ? FVM_OK : FVM_OUT_OF_MEMORY;
+}
+
+
+/* [GC:] EN: Make an independent detached replacement node or text for one rooted XML item.
+ * RU: Создать отделённый узел или текст для одного удерживаемого элемента XML. */
+FVM_Result copy_item(FVM_Object &item, FVM_Object &receiver, FVM_ExecutionWorkScope &work, FVM_Value &out)
+{
+    FVM_Object *node = xml_node(item);
+    FVM_Object *copy = 0;
+    FVM_Result status = node ? fvm_xml::clone_node(item.owner, node, true, &copy, work, 0) :
+        fvm_xml::make_node(item.owner, 0, 0, FVM_XML_TEXT, item.resource_result, &copy);
+    if (status == FVM_OK)
+    {
+        FVM_ObjectRootScope root(item.owner, copy);
+        if (node && fvm_xml::kind(fvm_xml::state(item.owner, node)) == FVM_XML_ELEMENT)
+        {
+            status = retain_namespaces(*node, *copy, receiver, work);
+        }
+        if (status == FVM_OK)
+        {
+            out = object(copy);
+        }
+    }
+    return status;
+}
+
+
+/* [GC:] EN: Prepare a named empty element with the requested expanded name.
+ * RU: Создать пустой элемент с указанным полным именем. */
+FVM_Result make_element(FVM_Object &receiver, const XmlName &name, FVM_Value &out)
+{
+    FVM_Object *element = 0;
+    const FVM_Result status = fvm_xml::make_node(receiver.owner, 0, 0, FVM_XML_ELEMENT, name.local, &element);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    FVM_ObjectRootScope root(receiver.owner, element);
+    const FVM_Value uri = name.uri.type == FVM_VALUE_STRING ? name.uri : empty_xml_uri();
+    const FVM_Result saved = fvm_xml::store_text(receiver.owner, fvm_xml::edge(element, "attributes"),
+        "xmlns", uri.string, fvm_value_string_size(&uri));
+    if (saved == FVM_OK)
+    {
+        out = object(element);
+    }
+    return saved;
+}
+
+
+/* EN: Append ordered children to a staged list within the existing XML node bound.
+ * RU: Добавить упорядоченных детей в подготовленный список в пределах лимита XML. */
+FVM_Result append(Slots &slots, const FVM_Value &value)
+{
+    const size_t count = slots.size();
+    if (count >= FVM_XML_MAX_NODES)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    slots[count] = value;
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Commit staged children and their parents after every allocation succeeds.
+ * RU: Сохранить подготовленных детей и их родителей после завершения всех выделений. */
+void publish(FVM_Object &node, FVM_Object &data, Slots &replacement, fvm_xml::ChildArrayUpdate &view)
+{
+    for (Slots::const_iterator i = data.indexed.begin(); i != data.indexed.end(); ++i)
+    {
+        FVM_Object *child = fvm_xml::state(node.owner, i->second.object);
+        child->properties.find("parent")->second = object(0);
+    }
+    data.indexed.swap(replacement);
+    for (Slots::const_iterator i = data.indexed.begin(); i != data.indexed.end(); ++i)
+    {
+        FVM_Object *child = fvm_xml::state(node.owner, i->second.object);
+        child->properties.find("parent")->second = object(&node);
+    }
+    view.publish();
+}
+
+
+/* EN: Match a child by its expanded name, including text only for the full wildcard.
+ * RU: Сопоставить ребёнка по полному имени, включая текст только для полного шаблона. */
+FVM_Result child_matches(FVM_Object &node, const XmlName &name, FVM_ExecutionWorkScope &work, bool &found)
+{
+    FVM_Object *data = fvm_xml::state(node.owner, &node);
+    if (fvm_xml::kind(data) != FVM_XML_ELEMENT)
+    {
+        found = core_name(name.local, "*") && name.uri.type == FVM_VALUE_NULL;
+        return FVM_OK;
+    }
+    const FVM_Value label = fvm_xml::label(data);
+    return match_xml_name(node, label.string, fvm_value_string_size(&label), name, work, found);
+}
+
+
+/* [GC:] EN: Replace selected children with prepared nodes, preserving order and the first matched position.
+ * RU: Заменить выбранных детей подготовленными узлами с сохранением порядка и первой позиции. */
+FVM_Result replace_children(FVM_Object &node, const XmlName &name, const fvm_detail::vector<FVM_Value> &incoming,
+                            bool preserve_first, FVM_ExecutionWorkScope &work)
+{
+    FVM_Object &data = *fvm_xml::state(node.owner, &node);
+    Slots replacement;
+    FVM_Object *kept = 0;
+    bool matched = false;
+    for (Slots::const_iterator i = data.indexed.begin(); i != data.indexed.end(); ++i)
+    {
+        FVM_Result status = work.step();
+        bool found = false;
+        if (status == FVM_OK)
+        {
+            status = child_matches(*i->second.object, name, work, found);
+        }
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        if (!found)
+        {
+            status = append(replacement, i->second);
+        }
+        else if (!matched)
+        {
+            if (preserve_first)
+            {
+                kept = i->second.object;
+                status = append(replacement, i->second);
+            }
+            else
+            {
+                for (size_t at = 0; at < incoming.size() && status == FVM_OK; ++at)
+                {
+                    status = append(replacement, incoming[at]);
+                }
+            }
+            matched = true;
+        }
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
+    if (!matched)
+    {
+        if (preserve_first)
+        {
+            return FVM_NOT_FOUND;
+        }
+        for (size_t at = 0; at < incoming.size(); ++at)
+        {
+            const FVM_Result status = append(replacement, incoming[at]);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+        }
+        if (incoming.empty())
+        {
+            return FVM_OK;
+        }
+    }
+    fvm_xml::ChildArrayUpdate view(&data, replacement);
+    if (kept)
+    {
+        FVM_Object &state = *fvm_xml::state(node.owner, kept);
+        Slots content;
+        if (!incoming.empty())
+        {
+            content[0] = incoming[0];
+        }
+        fvm_xml::ChildArrayUpdate child_view(&state, content);
+        publish(*kept, state, content, child_view);
+    }
+    publish(node, data, replacement, view);
+    return FVM_OK;
+}
+}
+
+
+/* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
+FVM_Result XmlOperation::update_selection(FVM_Object &value, const XmlName &name,
+                                          const FVM_Value *assigned, FVM_Value &out)
+{
+    if (name.attribute)
+    {
+        return update_attribute(value, name, assigned, out);
+    }
+    if (!assigned)
+    {
+        fvm_value_boolean(&out, true);
+    }
+    const bool wildcard = core_name(name.local, "*");
+    if (!wildcard && !xml_local_name(name.local))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    FVM_Context *context = value.owner;
+    if (value.resource_kind == FVM_RESOURCE_AVM2_XML_LIST && value.indexed.size() != 1)
+    {
+        return raise_error(context, NativeTypeError, "XML child edit requires one target", AmbiguousXmlTarget);
+    }
+    FVM_Object *node = editable_node(value);
+    FVM_ObjectRootScope retained(context, node);
+    FVM_Object *data = fvm_xml::state(context, node);
+    if (!data || fvm_xml::kind(data) != FVM_XML_ELEMENT)
+    {
+        return FVM_OK;
+    }
+    FVM_ExecutionWorkScope &work = frame_.script_.work;
+    fvm_detail::vector<FVM_Value> incoming;
+    FVM_ValueVectorRootScope roots(context, incoming);
+    if (assigned && xml_value(context, *assigned))
+    {
+        FVM_Object &source = *assigned->object;
+        const bool multiple = source.resource_kind == FVM_RESOURCE_AVM2_XML_LIST;
+        const size_t count = multiple ? source.indexed.size() : 1;
+        incoming.resize(count);
+        for (size_t i = 0; i < count; ++i)
+        {
+            const FVM_Result cost = work.step();
+            if (cost != FVM_OK)
+            {
+                return cost;
+            }
+            FVM_Object &item = multiple ? *source.indexed.find(i)->second.object : source;
+            const FVM_Result copied = copy_item(item, *node, work, incoming[i]);
+            if (copied != FVM_OK)
+            {
+                return copied;
+            }
+        }
+        return replace_children(*node, name, incoming, false, work);
+    }
+    if (!assigned)
+    {
+        return replace_children(*node, name, incoming, false, work);
+    }
+    FVM_Value text = *assigned;
+    FVM_Result result = frame_.coerce_operand(text, StringType, FVM_AVM2_NO_CLASS, true);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const size_t size = fvm_value_string_size(&text);
+    if (size > FVM_XML_MAX_BYTES)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    FVM_Object *content = 0;
+    if (size)
+    {
+        result = fvm_xml::make_node(context, 0, 0, FVM_XML_TEXT, text, &content);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_ObjectRootScope content_root(context, content);
+        incoming.push_back(object(content));
+    }
+    result = replace_children(*node, name, incoming, !wildcard, work);
+    if (result != FVM_NOT_FOUND)
+    {
+        return result;
+    }
+    FVM_Value element;
+    result = make_element(*node, name, element);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope added(context, element.object);
+    if (content)
+    {
+        result = fvm_xml::append_new(element.object, fvm_xml::state(context, element.object),
+            content, fvm_xml::state(context, content));
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    incoming.resize(1);
+    incoming[0] = element;
+    return replace_children(*node, name, incoming, false, work);
+}
+}

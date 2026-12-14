@@ -22,6 +22,11 @@ enum LibrarySlot
  * RU: Выделить пустое значение id и вернуть его для удержания вызывающим. */
 FVM_Result new_library_value(FVM_Context *context, GlobalNative id, FVM_Value &out);
 
+/* [GC:] EN: Materialize a public Namespace from a borrowed constant-pool URI.
+ * RU: Создать управляемый Namespace из заимствованного URI пула констант. */
+FVM_Result namespace_constant(FVM_Context *context, FVM_Value &value);
+
+
 /* EN: Access a current application-domain facade without adding an ownership cycle in C++.
  * RU: Получить представление текущего домена приложений через управляемые ссылки. */
 FVM_Result application_domain(FVM_Object &domain, FVM_Value &out);

@@ -285,6 +285,16 @@ FVM_Result Activation::capture_function(size_t index, size_t count, FVM_Value &o
         }
         function->indexed[MethodScope + i] = scope;
     }
+    if (!default_xml_uri_.empty())
+    {
+        function->resource_result = default_xml_uri();
+        const FVM_Result saved = fvm_native_result(script_.context, FVM_OK, &function->resource_result);
+        if (saved != FVM_OK)
+        {
+            return saved;
+        }
+        function->resource_result_valid = true;
+    }
     out = object(function);
     return FVM_OK;
 }

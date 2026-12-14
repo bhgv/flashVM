@@ -29,6 +29,139 @@ FVM_Result decode_arguments(FVM_ABCReader &reader, const FVM_ABCBody &body, Reco
 }
 
 
+namespace
+{
+/* EN: Reserve one late name with its static XML components and exact linked namespace.
+ * RU: Сохранить динамическое имя, его статические части XML и связанное пространство. */
+FVM_Result link_late(Linker &linker, const Block &block, ScriptLink &script,
+                    unsigned long index, size_t temporary, size_t &target)
+{
+    const fvm_detail::map<unsigned long, size_t>::const_iterator cached = script.names.find(index);
+    if (cached != script.names.end())
+    {
+        target = cached->second;
+        return FVM_OK;
+    }
+    const Names &names = block.constants.names;
+    const Name &name = names.values[index];
+    Property binding = Property();
+    binding.entry = FVM_AVM2_NO_ENTRY;
+    binding.runtime_namespace = name.late_namespace;
+    binding.runtime_name = name.late_member;
+    binding.xml_attribute = binding.xml_name.attribute = name.xml_attribute;
+    if (!name.late_member)
+    {
+        if (name.text)
+        {
+            binding.xml_name.local = block.constants.strings[name.text];
+        }
+        else
+        {
+            fvm_value_string(&binding.xml_name.local, "*");
+        }
+    }
+    if (!name.late_namespace && !name.public_member)
+    {
+        const NamespaceSet &set = names.sets[name.space];
+        if (set.count != 1)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        const Namespace &space = names.spaces[names.namespace_members[set.first]];
+        binding.runtime_space = space.id;
+        if (space.kind == FVM_ABC_NAMESPACE || space.kind == FVM_ABC_EXPLICIT_NS)
+        {
+            binding.xml_name.uri = space.uri ? block.constants.strings[space.uri] : empty_xml_uri();
+        }
+    }
+    const size_t retained = plan_size(linker.movie);
+    const size_t width = sizeof(Property) + sizeof(fvm_detail::map<unsigned long, size_t>::entry);
+    if (retained > linker.limit || temporary > linker.limit - retained || width > linker.limit - retained - temporary)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    target = linker.movie.properties.size();
+    linker.movie.properties.push_back(binding);
+    script.names[index] = target;
+    linker.limit -= sizeof(fvm_detail::map<unsigned long, size_t>::entry);
+    return FVM_OK;
+}
+
+
+/* EN: Validate the complete receiver, namespace, name and argument stack layout.
+ * RU: Проверить размещение получателя, пространства, имени и аргументов на стеке. */
+FVM_Result decode_late(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &linker,
+                      const Block &block, ScriptLink &script, unsigned long index,
+                      size_t temporary, Record &record)
+{
+    const Name &name = block.constants.names.values[index];
+    const Opcode opcode = record.op.opcode;
+    const bool simple = name.public_member && !name.late_namespace && !name.xml_attribute;
+    record.pops = 1;
+    record.pushes = 1;
+    switch (opcode)
+    {
+    case GetProperty:
+        record.op.opcode = simple ? GetPublicLate : GetQualifiedLate;
+        break;
+    case SetProperty:
+    case InitProperty:
+        record.op.opcode = simple ? SetPublicLate : SetQualifiedLate;
+        record.pops = 2;
+        record.pushes = 0;
+        break;
+    case DeleteProperty:
+        record.op.opcode = simple ? DeletePublicLate : DeleteQualifiedLate;
+        break;
+    case FindProperty:
+    case FindPropStrict:
+        record.op.opcode = opcode == FindProperty ? FindQualifiedLate : FindQualifiedStrictLate;
+        record.pops = 0;
+        record.needs_with = true;
+        break;
+    case GetDescendants:
+        record.op.opcode = DescendantsLate;
+        break;
+    case ConstructProp:
+    case CallProperty:
+    case CallPropVoid:
+    {
+        const FVM_Result status = decode_arguments(reader, body, record);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        if (opcode == ConstructProp)
+        {
+            record.op.opcode = ConstructQualifiedLate;
+        }
+        else if (opcode == CallPropVoid)
+        {
+            record.op.opcode = simple ? CallPublicLateVoid : CallQualifiedLateVoid;
+        }
+        else
+        {
+            record.op.opcode = simple ? CallPublicLate : CallQualifiedLate;
+        }
+        break;
+    }
+    default:
+        return FVM_UNSUPPORTED;
+    }
+    const unsigned int extra = static_cast<unsigned int>(name.late_member) + static_cast<unsigned int>(name.late_namespace);
+    if (record.pops > body.max_stack || extra > body.max_stack - record.pops)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    record.pops += extra;
+    if (record.op.opcode >= GetQualifiedLate)
+    {
+        return link_late(linker, block, script, index, temporary, record.op.index);
+    }
+    return FVM_OK;
+}
+}
+
 /* EN: Resolve a static property or verify a public runtime key on the stack.
  * RU: Разрешить имя статического свойства либо проверить публичный ключ на стеке. */
 FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &linker, const Block &block,
@@ -39,41 +172,9 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (block.constants.names.values[name].late_member)
+    if (block.constants.names.values[name].late_member || block.constants.names.values[name].late_namespace)
     {
-        switch (record.op.opcode)
-        {
-        case GetProperty:
-            record.op.opcode = GetPublicLate;
-            record.pops = 2;
-            record.pushes = 1;
-            return FVM_OK;
-        case SetProperty:
-        case InitProperty:
-            record.op.opcode = SetPublicLate;
-            record.pops = 3;
-            return FVM_OK;
-        case DeleteProperty:
-            record.op.opcode = DeletePublicLate;
-            record.pops = 2;
-            record.pushes = 1;
-            return FVM_OK;
-        case CallProperty:
-        case CallPropVoid:
-        {
-            const bool discard = record.op.opcode == CallPropVoid;
-            const FVM_Result result = decode_arguments(reader, body, record);
-            if (result != FVM_OK || record.pops >= body.max_stack)
-            {
-                return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
-            }
-            record.op.opcode = discard ? CallPublicLateVoid : CallPublicLate;
-            ++record.pops;
-            return FVM_OK;
-        }
-        default:
-            return FVM_UNSUPPORTED;
-        }
+        return decode_late(reader, body, linker, block, script, name, temporary, record);
     }
     const FVM_Result result = link_property(linker, block, script, name, record.op.index, temporary);
     if (result != FVM_OK)
@@ -83,10 +184,10 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
     const FVM_AVM2Movie &movie = linker.movie;
     const Property &binding = movie.properties[record.op.index];
     const Opcode opcode = record.op.opcode;
-    const bool xml_update = binding.xml_attribute && (opcode == SetProperty || opcode == InitProperty || opcode == DeleteProperty);
+    const bool xml_update = binding.xml_only && (opcode == SetProperty || opcode == InitProperty || opcode == DeleteProperty);
     const bool lexical = opcode == FindProperty || opcode == FindPropStrict || opcode == GetLex;
     if ((binding.xml_only && opcode != GetProperty && opcode != GetDescendants && !xml_update && !lexical) ||
-        (opcode == GetDescendants && binding.member.type != FVM_VALUE_STRING))
+        (opcode == GetDescendants && binding.xml_name.local.type != FVM_VALUE_STRING))
     {
         return FVM_UNSUPPORTED;
     }
@@ -118,7 +219,7 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
         {
             if (klass == FVM_AVM2_NO_CLASS)
             {
-                if (binding.member.type != FVM_VALUE_STRING)
+                if (binding.xml_name.local.type != FVM_VALUE_STRING)
                 {
                     return FVM_UNSUPPORTED;
                 }
@@ -140,10 +241,11 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
                 }
             }
             const bool dynamic = !owner.sealed && binding.member.type == FVM_VALUE_STRING;
-            if (!member && (method.static_member || (!dynamic && (ordinary_base(owner.base) ||
+            const bool inherited = !method.static_member && owner.base == NativeProxy && proxy_trait(movie, binding);
+            if (!member && !inherited && (method.static_member || (!dynamic && (ordinary_base(owner.base) ||
                 (!has_display_property(0, binding.member, owner.base == NativeMovieClip) && !has_display_method(0, binding.member))))))
             {
-                if (binding.member.type != FVM_VALUE_STRING)
+                if (binding.xml_name.local.type != FVM_VALUE_STRING)
                 {
                     return FVM_UNSUPPORTED;
                 }

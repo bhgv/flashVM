@@ -64,7 +64,7 @@ FVM_Result catch_slot(Linker &linker, const Block &block, unsigned long name, Ex
     }
     linker.lookup_budget -= length + 1;
     const TraitKey key = {pool.spaces[qualified.space].id, text.string, length};
-    const Slot slot = {handler.type, FVM_AVM2_NO_CLASS, handler.klass, false, false, FVM_Value()};
+    const Slot slot = {handler.type, FVM_AVM2_NO_CLASS, handler.klass, false, false, false, FVM_Value()};
     ActivationSlot field = {key, 1, slot};
     default_value(handler.type, field.slot.initial);
     handler.slot = linker.movie.activation_slots.size();

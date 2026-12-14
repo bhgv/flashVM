@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2164 |
+| Stage | Work | Completion check | v0.2165 |
 | --- | --- | --- | --- |
 | 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 263 of 263 entries resolve. [Catalogue check](#player-9-definition-lookup) |
-| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | A weak method survives collection while its receiver is retained. |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | PrintJob captures pages through an optional host. TextRenderer exposes configuration properties. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Source-built SWF 9 tests cover optional services and 61 stream character sets. |
-| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Live-cell and mixed RPC transport checks cover the extension stage. |
-| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Native Build and Debug and the desktop regressions cover the IDE stage. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Acceptance results](#current-series--v02164) record port and performance checks. |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | The input and lifecycle fixtures and eight external timeline traces passed in both engines. |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | BitmapData, filters, text and Loader image fixtures passed on x86-64. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Source-built SWF 9 checks qualified names, filters and namespace-aware XML edits. |
+| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Twelve live-cell and mixed RPC checks passed across DisVM modes and transports. |
+| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Coco/R Build and Debug, Scene lists, Debug Start and maximized SVG Test ran through the paired IDE. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Acceptance results](#current-series--v02165) record six architectures, paired playback and CPU measurements. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -42,7 +42,56 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
-## Current series · v0.2164
+## Current series · v0.2165
+
+The Player 9 SWC catalogue still resolves all 263 definitions. This
+series extends the ABC and E4X behavior behind four groups of operations.
+
+| Area | Checked behavior |
+| --- | --- |
+| ABC namespaces | Resolve explicit and runtime Namespace/QName operands for properties, attributes and calls. Decode `pushnamespace`, Namespace defaults and `dxns`/`dxnslate`. Reject an omitted method flag or missing runtime operands. |
+| E4X selection | Match expanded names on children, attributes and descendants. Respect prefix rebinding, wildcards, computed keys and qualified filter scopes. Preserve a closure's default XML namespace. |
+| E4X changes | Update and delete attributes by URI and local name, preserve namespace declarations, retain the first matching child on text assignment and copy replacements in order. |
+| Proxy | Pass the resolved QName to the authored traps, preserving the attribute flag for `flash_proxy::isAttribute`. |
+
+[XML behavior and limits](AVM2_XML.md) ·
+[SWF 9 fixture](../tests/fixtures/avm2/README.md#e4x-qualified-names-and-namespace-edits)
+
+### Acceptance
+
+The new namespace fixture and the previous XmlMovie fixture passed in
+optimized and unoptimized form, in the interpreter and JIT, on Linux
+x86-64, x86, ARMv7, AArch64, RV32 and RV64. On x86-64, 46 selected CTest
+checks passed and ten optional source fixtures were skipped by CTest.
+Each of the five QEMU targets passed 15 selected CTest checks. The eight
+external SWF 9 timeline traces passed on all six architectures. Flex-built
+input events and the linked FilterProject also passed in both engines
+on x86-64.
+[Linux port setup](CROSS_LINUX_ZIG.md#run-avm2-and-background-gc-under-qemu)
+
+All 12 paired transport runs with DisVM passed. Coco/R Build and Debug
+passed in both DisVM modes and both FlashVM playback modes.
+
+Both Scene list checks and all four Debug Start variants passed. In a
+separate sequential run, all four maximized SVG shelf Test variants
+passed. Two previous runs timed out in JIT while waiting for the SVG
+editor to become ready, before the Test command. One also logged an
+AVM1 worker execution error. The cause remains open.
+
+Three [timeline benchmark](#timeline-benchmark-and-external-corpus) samples
+on x86-64 measured 31–40 µs CPU per advance in the interpreter and
+44–49 µs in JIT. Collection used 22–26 µs and 24–26 µs respectively.
+Startup took 0.60–0.75 ms and 0.74–0.93 ms respectively.
+
+The remaining ABC work includes general runtime lexical and super lookup,
+multi-namespace sets and full verifier conformance. E4X still needs XML
+settings, explicit namespace editing, comments and processing instructions
+and multi-item XMLList mutation. The roadmap also tracks Player 9 member
+and display parity, AVM1 extensions and production host integrations.
+
+<a id="current-series--v02164"></a>
+
+## v0.2164
 
 All 263 names exported by the Player 9 SWC now resolve. The eight additions
 preserve their package names and provide the following behavior.
@@ -622,7 +671,7 @@ python3 flashVM/scripts/check_swf9_definitions.py \
 
 The harness builds a SWF 9, queries every definition from the SWC and then
 compares the trace in the interpreter and JIT. Each output row records one
-name's lookup result. All 263 names resolve in v0.2164. The API tests below
+name's lookup result. All 263 names resolve in v0.2165. The API tests below
 record behavior of individual members.
 
 ## Timeline, benchmark and external corpus
@@ -717,7 +766,7 @@ Verified methods use shared execution semantics in the interpreter and JIT.
 | Group | Covered | Open |
 | --- | --- | --- |
 | Stack, registers, numbers and branches | Constants, local registers, `kill`, numeric and bitwise operations, `if*`, `jump`, `lookupswitch`. [Scalar tests](../tests/avm2_scalar.cpp) | Verifier type and branch join conformance. |
-| Scope, properties and enumeration | `pushscope`, `pushwith`, `getscopeobject`, `getouterscope`, fixed slots, public `MultinameL` get/set/delete, `hasnext2`, `nextname`, `nextvalue`. [Property tests](../tests/avm2_worker_values.cpp) | Runtime qualified names and namespaces. |
+| Scope, properties and enumeration | `pushscope`, `pushwith`, `getscopeobject`, `getouterscope`, fixed slots, `MultinameL/LA` and `RTQName/A/L/LA` property operands, `hasnext2`, `nextname`, `nextvalue`. [Property tests](../tests/avm2_worker_values.cpp) · [ABC tests](../tests/avm2_abc.cpp) | General runtime lexical and super lookup and multi-namespace sets. |
 | Calls and types | `call`, `callstatic`, `callproperty`, `callpropvoid`, `callsuper`, `construct*`, `newfunction`, `newactivation`, `newclass`, `instanceof`, `istype`, `astype`. [Classes and interfaces](AVM2_INHERITANCE.md) | `callmethod`, coverage of builtin classes and explicit prototype objects. |
-| Exceptions and E4X | `throw`, `newcatch`, typed handlers, `getdescendants`, `checkfilter`, XML predicates, XML escaping. [Handler tests](../tests/avm2_exceptions.cpp) · [XML](AVM2_XML.md) | `dxns`, `dxnslate`, qualified predicates, child mutation and additional handler scope checks. |
+| Exceptions and E4X | `throw`, `newcatch`, typed handlers, `getdescendants`, `checkfilter`, `dxns`, `dxnslate`, qualified XML predicates, XML escaping and named child edits. [Handler tests](../tests/avm2_exceptions.cpp) · [XML](AVM2_XML.md) | Additional handler scope checks and the remaining E4X editing operations. |
 | Debug data | Embedded files, lines and local declarations in `debugfile`, `debugline` and `debug`. [Breakpoint test](../tests/avm2_source_debug.cpp) | Local names from the source compiler, conditional breakpoints and Flash Player comparison. |

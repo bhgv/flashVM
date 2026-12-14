@@ -713,20 +713,6 @@ and an authored sprite. The Dis worker links this plan to the project. Pass
 the corresponding three StatefulDocument variants with `--scene` to check
 the sprite as well as code-generated Graphics. Use `--members` for a source
 step from the constructor into its instance method and the imported library.
-
-<!-- source-links:start -->
-## Исходники / Source declarations
-
-Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-Source line links describe the current checkout, including in historical notes.
-
-| Символ / Symbol | Вид / Kind | Исходник / Source |
-| --- | --- | --- |
-| `GRAPHICS_AGG` | DEFS switch | [cmake/BuildDefinitions.cmake:7](../../../cmake/BuildDefinitions.cmake#L7) |
-| `JIT` | DEFS switch | [cmake/BuildDefinitions.cmake:13](../../../cmake/BuildDefinitions.cmake#L13) |
-<!-- source-links:end -->
-
 ## Player 9 optional services and character sets
 
 [Player 9 host contract](../../../doc/FVM_PLAYER9_SET_CALLBACK.md) ·
@@ -768,3 +754,42 @@ printf '%s\n' '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>' > "
   "$build/Player9Optional.swf" "$demo/player9-optional.txt" 1
 "$build/flashvm_tests_avm2_player9_host" "$build/Player9Optional.swf"
 ```
+
+## E4X qualified names and namespace edits
+
+The graphics build compiles [E4XNamespaceMovie.as](demo/E4XNamespaceMovie.as)
+with and without Flex optimization. The trace checks URI shadowing, runtime
+namespace and local-name operands, attribute and descendant selection,
+qualified predicates, namespace inspection, child replacement and deletion,
+fixed namespaced traits and Proxy dispatch. The final lines test a rejected
+namespace operand and separate defaults in the caller, callee and closure.
+The ABC CTest also covers the SETS_DXNS flag, pushnamespace and runtime name
+stack underflow.
+
+Сборка графических проверок компилирует SWF с оптимизацией Flex и без неё.
+Трасса сверяет переопределение URI, операнды пространства и имени со стека,
+атрибуты и потомков, квалифицированные фильтры, чтение Namespace, замену
+детей, трейты и Proxy. Последние строки сверяют неверный операнд Namespace
+и настройки пространства у вызывающего, метода и замыкания.
+
+```sh
+flashVM/tests/fixtures/avm2/build-graphics.sh build/flashvm/fixtures
+for optimize in false true; do
+  build/flashvm/flashvm_tests_avm2_timeline --reference \
+    "build/flashvm/fixtures/E4XNamespace-$optimize.swf" \
+    flashVM/tests/fixtures/avm2/demo/e4x-namespace.txt 1
+done
+```
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `GRAPHICS_AGG` | DEFS switch | [cmake/BuildDefinitions.cmake:7](../../../cmake/BuildDefinitions.cmake#L7) |
+| `JIT` | DEFS switch | [cmake/BuildDefinitions.cmake:13](../../../cmake/BuildDefinitions.cmake#L13) |
+<!-- source-links:end -->

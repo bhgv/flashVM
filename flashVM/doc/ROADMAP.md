@@ -27,6 +27,16 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2165 — AVM2 qualified names and E4X edits / Квалифицированные имена AVM2 и изменения E4X
+
+Runtime Namespace and QName operands select traits and XML nodes. E4X
+supports frame defaults, qualified predicates, attribute updates and named
+child replacement and deletion. [Acceptance](SWF9_COMPLETION.md#current-series--v02165)
+
+Операнды Namespace и QName со стека выбирают трейты и XML-узлы. E4X
+поддерживает пространство кадра, квалифицированные фильтры, запись атрибутов
+и замену и удаление детей по имени. [Приёмка](SWF9_COMPLETION.ru.md#текущая-серия--v02165)
+
 ### v0.2164 — Complete Player 9 definition lookup / Поиск всех определений Player 9
 
 All 263 catalogue definitions resolve. Optional host services exercise

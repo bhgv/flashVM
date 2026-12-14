@@ -2,6 +2,7 @@
  * [GC:] EN: Keep the dynamic-scope flag when a closure outlives its local stack.
  * RU: Сохранять признак динамической области после выхода из локального кадра.
  */
+#include "proxy.hpp"
 #include "with_scope.hpp"
 #include "activation.hpp"
 #include "activation_slots.hpp"
@@ -79,6 +80,7 @@ FVM_Result Activation::capture_scope(size_t index, FVM_Value &out)
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, FVM_Value &out)
 {
+    const FVM_Value *xml_attribute_scope = 0;
     if (opcode != FindDefinition && (method_.lexical_class != FVM_AVM2_NO_CLASS ||
         method_.enclosing != FVM_AVM2_NO_METHOD || method_.activation_count || method_.handler_count || !with_scopes_.empty()))
     {
@@ -86,12 +88,17 @@ FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, 
         {
             const size_t index = depth - 1;
             const FVM_Value &scope = scope_at(index);
-            if (with_scope_at(index) && binding.member.type == FVM_VALUE_STRING)
+            if (with_scope_at(index))
             {
                 int present = 0;
                 const bool xml = xml_value(script_.context, scope);
-                const FVM_Result result = xml ? xml_has_name(*scope.object, binding.member,
-                    binding.xml_attribute, script_.work, present) : binding.xml_only ? FVM_OK :
+                if (xml && binding.xml_attribute && !xml_attribute_scope)
+                {
+                    xml_attribute_scope = &scope;
+                }
+                const FVM_Result result = xml && binding.xml_name.local.type == FVM_VALUE_STRING ?
+                    xml_has_name(*scope.object, resolve_xml_name(binding.xml_name, default_xml_uri()), script_.work, present) :
+                    binding.xml_only || binding.member.type != FVM_VALUE_STRING ? FVM_OK :
                     has_public_member(scope, binding.member, present);
                 if (result != FVM_OK || present)
                 {
@@ -134,12 +141,18 @@ FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, 
             {
                 return own;
             }
-            if (member || own == FVM_OK || (display && (has_display_property(scope.object, binding.member,
+            if (member || own == FVM_OK || (proxy_receiver(script_.movie, scope) && proxy_trait(script_.movie, binding)) ||
+                (display && (has_display_property(scope.object, binding.member,
                 display_matches(scope.object, MovieClipType)) || has_display_method(scope.object, binding.member))))
             {
                 out = scope;
                 return FVM_OK;
             }
+        }
+        if (xml_attribute_scope)
+        {
+            out = *xml_attribute_scope;
+            return FVM_OK;
         }
         if (opcode != FindProperty && binding.binding == NoBinding && binding.native == NoNative)
         {

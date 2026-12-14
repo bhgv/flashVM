@@ -49,6 +49,7 @@
 #define FVM_ABC_METHOD_REST 0x04U     /* Capture surplus arguments in the next local. */
 #define FVM_ABC_METHOD_ARG_LOCAL (FVM_ABC_METHOD_ARGUMENTS | FVM_ABC_METHOD_REST) /* One extra register. */
 #define FVM_ABC_METHOD_OPTIONAL 0x08U /* The signature supplies trailing defaults. */
+#define FVM_ABC_METHOD_DXNS 0x40U /* This body may set its default XML namespace. */
 #define FVM_ABC_METHOD_NAMES 0x80U   /* Debug parameter names follow the signature. */
 #define FVM_ABC_DEBUG_LOCAL 1U       /* A debug record describes a local register. */
 #define FVM_ABC_DEBUG_LOCAL_LIMIT 257U /* One receiver slot and 256 encodable locals. */

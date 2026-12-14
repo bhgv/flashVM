@@ -52,6 +52,7 @@ class Activation
     size_t outer_count_;                         /* Actual enclosing entries for this invocation. */
     size_t available_;                           /* Remaining allocation allowance for callees. */
     unsigned int depth_;                         /* Current bounded native call depth. */
+    fvm_detail::string default_xml_uri_;          /* Owned counted default namespace for this activation. */
     FVM_Object *initial_receiver_;               /* Constructor receiver retained by the caller. */
     fvm_detail::vector<FVM_Value> locals_;        /* [GC:] Indexed registers. */
     fvm_detail::vector<FVM_Value> stack_;         /* [GC:] Operand stack. */
@@ -407,6 +408,27 @@ class Activation
     /* [GC:] EN: Read or write an approved public member using the rooted stack key.
      * RU: Прочитать либо записать публичный член с удерживаемым ключом со стека. */
     FVM_Result late_property(const Instruction &ins);
+
+
+    /* EN: Borrow the activation's current namespace for XML selection.
+     * RU: Заимствовать текущее пространство кадра для выбора XML. */
+    FVM_Value default_xml_uri() const;
+
+
+    /* [GC:] EN: Execute dxns, dxnslate or pushnamespace, consuming checked operands.
+     * RU: Выполнить dxns, dxnslate или pushnamespace с проверенными операндами. */
+    FVM_Result xml_namespace_instruction(const Instruction &ins);
+
+
+    /* [GC:] EN: Dispatch a verified name with qualified stack operands.
+     * RU: Разрешить проверенное имя с квалифицированными операндами стека. */
+    FVM_Result qualified_property(const Instruction &ins);
+
+
+    /* [GC:] EN: Dispatch qualified operands borrowed from the rooted stack.
+     * RU: Выполнить операцию с квалифицированными операндами из удерживаемого стека. */
+    FVM_Result dispatch_qualified(const Instruction &, const Property &, const FVM_Value &,
+                                 const FVM_Value *, const FVM_Value *, FVM_Value &);
 
 
     /* [GC:] EN: Resolve one public stack key, which may address declared or dynamic properties.

@@ -9,7 +9,6 @@
 #include "../core/execution_work_scope.hpp"
 #include "../standard/xml/xml_internal.hpp"
 
-#define FVM_AVM2_XML_SINGLE_ITEM_ERROR 1086U /* XML method requires a singleton XMLList. */
 
 namespace fvm_avm2
 {

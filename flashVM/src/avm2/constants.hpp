@@ -32,6 +32,6 @@ FVM_Result read_constants(const unsigned char *data, size_t size, const FVM_ABCL
 
 /* EN: Resolve a default value's constant pool index and kind into out.
  * RU: Разрешить индекс и вид значения по умолчанию и записать его в out. */
-FVM_Result constant_value(const Constants &constants, unsigned int kind, unsigned long index, FVM_Value &out);
+FVM_Result constant_value(const Constants &constants, unsigned int kind, unsigned long index, FVM_Value &out, bool &namespace_literal);
 }
 #endif

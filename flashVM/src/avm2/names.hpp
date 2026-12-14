@@ -323,10 +323,12 @@ struct Name
     bool byte_array_member; /* The name includes a native binary I/O interface namespace. */
     bool dispatcher_member; /* The name includes the exact IEventDispatcher namespace. */
     bool as3_member;     /* The name includes the AS3 builtin namespace. */
-    bool late_member;    /* Supported MultinameL lookup with its key on the operand stack. */
+    bool late_member;    /* Local name is on the operand stack. */
+    bool late_namespace; /* Namespace is on the operand stack. */
     bool builtin_type;   /* The name denotes a recognized scalar type. */
     bool xml_attribute;  /* QNameA or MultinameA lookup. */
     bool xml_wildcard;   /* Static wildcard local name. */
+    bool xml_any_namespace; /* QName uses namespace zero, denoting any namespace. */
 };
 
 

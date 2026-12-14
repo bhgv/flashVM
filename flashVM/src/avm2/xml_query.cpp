@@ -25,18 +25,9 @@ enum ChildFilter
 };
 
 
-/* EN: Match an unqualified counted XML name or the wildcard.
- * RU: Сопоставить XML-имя без пространства либо подстановочный знак. */
-bool name_matches(const FVM_Value &key, const char *name, size_t length)
-{
-    return core_name(key, "*") || (fvm_value_string_size(&key) == length &&
-        !std::memcmp(key.string, name, length));
-}
-
-
 /* [GC:] EN: Append attribute leaves, excluding namespace declarations. Values belong to the rooted element.
  * RU: Добавить атрибуты без объявлений пространств. Значения принадлежат удерживаемому элементу. */
-FVM_Result attributes(FVM_Object &list, FVM_Object *node, const FVM_Value &key, FVM_ExecutionWorkScope &work)
+FVM_Result attributes(FVM_Object &list, FVM_Object *node, const XmlName &key, FVM_ExecutionWorkScope &work)
 {
     FVM_Object *attributes = fvm_xml::edge(node, "attributes");
     const fvm_xml::Properties &fields = attributes->properties;
@@ -49,8 +40,17 @@ FVM_Result attributes(FVM_Object &list, FVM_Object *node, const FVM_Value &key, 
         }
         const char *name = i->first.c_str();
         const size_t length = i->first.size();
-        if (i->first == "xmlns" || (length > 6 && !std::memcmp(name, "xmlns:", 6)) ||
-            !name_matches(key, name, length))
+        if (xml_namespace_declaration(name, length))
+        {
+            continue;
+        }
+        bool matches;
+        result = match_xml_name(*node, name, length, key, work, matches);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (!matches)
         {
             continue;
         }
@@ -58,7 +58,12 @@ FVM_Result attributes(FVM_Object &list, FVM_Object *node, const FVM_Value &key, 
         result = xml_wrap_attribute(list.owner, i->second, item);
         if (result == FVM_OK)
         {
-            result = xml_list_add(list, item);
+            FVM_ObjectRootScope root(list.owner, item);
+            result = xml_attribute_label(*item, *node, name, length, work);
+            if (result == FVM_OK)
+            {
+                result = xml_list_add(list, item);
+            }
         }
         if (result != FVM_OK)
         {
@@ -71,8 +76,7 @@ FVM_Result attributes(FVM_Object &list, FVM_Object *node, const FVM_Value &key, 
 
 /* [GC:] EN: Collect selected children or their descendants in source order. The caller roots list and data.
  * RU: Собрать выбранных детей или потомков в порядке исходника. Вызывающий удерживает list и data. */
-FVM_Result children(FVM_Object &list, FVM_Object *data, const FVM_Value &key, bool attribute,
-                    bool deep, ChildFilter filter, FVM_ExecutionWorkScope &work)
+FVM_Result children(FVM_Object &list, FVM_Object *data, const XmlName &key, bool deep, ChildFilter filter, FVM_ExecutionWorkScope &work)
 {
     for (fvm_xml::Slots::const_iterator i = data->indexed.begin(); i != data->indexed.end(); ++i)
     {
@@ -84,15 +88,20 @@ FVM_Result children(FVM_Object &list, FVM_Object *data, const FVM_Value &key, bo
         FVM_Object *node = i->second.object;
         FVM_Object *child = fvm_xml::state(list.owner, node);
         const bool element = fvm_xml::kind(child) == FVM_XML_ELEMENT;
-        if (attribute && element)
+        if (key.attribute && element)
         {
             result = attributes(list, node, key, work);
         }
-        else if (!attribute && (filter == TextChild ? fvm_xml::kind(child) == FVM_XML_TEXT :
-                               element || (filter == AnyChild && core_name(key, "*"))))
+        else if (!key.attribute && (filter == TextChild ? fvm_xml::kind(child) == FVM_XML_TEXT :
+                               element || (filter == AnyChild && core_name(key.local, "*") && key.uri.type == FVM_VALUE_NULL)))
         {
             const FVM_Value name = fvm_xml::label(child);
-            if (name_matches(key, name.string, fvm_value_string_size(&name)))
+            bool matches = !element;
+            if (element)
+            {
+                result = match_xml_name(*node, name.string, fvm_value_string_size(&name), key, work, matches);
+            }
+            if (result == FVM_OK && matches)
             {
                 FVM_Object *item = 0;
                 result = xml_wrap_node(list.owner, node, item);
@@ -104,7 +113,7 @@ FVM_Result children(FVM_Object &list, FVM_Object *data, const FVM_Value &key, bo
         }
         if (result == FVM_OK && deep && element)
         {
-            result = children(list, child, key, attribute, true, filter, work);
+            result = children(list, child, key, true, filter, work);
         }
         if (result != FVM_OK)
         {
@@ -151,7 +160,7 @@ bool index(const FVM_Value &key, unsigned long &out)
  * select that immediate child of each item instead of applying the name query.
  * RU: Собрать список из удерживаемого XML или XMLList. Если задан ordinal,
  * выбрать дочерний узел с этим номером у каждого элемента вместо поиска по имени. */
-FVM_Result query(FVM_Object &value, const FVM_Value &key, bool attribute, bool deep, ChildFilter filter,
+FVM_Result query(FVM_Object &value, const XmlName &key, bool deep, ChildFilter filter,
                  FVM_ExecutionWorkScope &work, FVM_Value &out, const unsigned long *ordinal = 0)
 {
     FVM_Object *list = 0;
@@ -190,8 +199,8 @@ FVM_Result query(FVM_Object &value, const FVM_Value &key, bool attribute, bool d
             }
             else
             {
-                result = attribute && !deep ? attributes(*list, node, key, work) :
-                    children(*list, data, key, attribute, deep, filter, work);
+                result = key.attribute && !deep ? attributes(*list, node, key, work) :
+                    children(*list, data, key, deep, filter, work);
             }
         }
         if (result != FVM_OK)
@@ -207,8 +216,7 @@ FVM_Result query(FVM_Object &value, const FVM_Value &key, bool attribute, bool d
 
 /* EN: Match one XML element's immediate children or attributes.
  * RU: Проверить непосредственных детей или атрибуты одного элемента. */
-static FVM_Result has_node_name(FVM_Object &item, const FVM_Value &key, bool attribute,
-                                FVM_ExecutionWorkScope &work, int &present)
+static FVM_Result has_node_name(FVM_Object &item, const XmlName &key, FVM_ExecutionWorkScope &work, int &present)
 {
     FVM_Object *node = xml_node(item);
     FVM_Object *data = fvm_xml::state(item.owner, node);
@@ -216,7 +224,7 @@ static FVM_Result has_node_name(FVM_Object &item, const FVM_Value &key, bool att
     {
         return FVM_OK;
     }
-    if (attribute)
+    if (key.attribute)
     {
         const fvm_xml::Properties &fields = fvm_xml::edge(node, "attributes")->properties;
         for (fvm_xml::Properties::const_iterator i = fields.begin(); i != fields.end(); ++i)
@@ -226,14 +234,15 @@ static FVM_Result has_node_name(FVM_Object &item, const FVM_Value &key, bool att
             {
                 return result;
             }
-            if (i->first == "xmlns" || (i->first.size() > 6 && !std::memcmp(i->first.c_str(), "xmlns:", 6)))
+            if (!xml_namespace_declaration(i->first.c_str(), i->first.size()))
             {
-                continue;
-            }
-            if (name_matches(key, i->first.c_str(), i->first.size()))
-            {
-                present = 1;
-                return FVM_OK;
+                bool matched;
+                const FVM_Result found = match_xml_name(*node, i->first.c_str(), i->first.size(), key, work, matched);
+                if (found != FVM_OK || matched)
+                {
+                    present = found == FVM_OK && matched;
+                    return found;
+                }
             }
         }
         return FVM_OK;
@@ -245,10 +254,20 @@ static FVM_Result has_node_name(FVM_Object &item, const FVM_Value &key, bool att
         {
             return result;
         }
-        FVM_Object *child = fvm_xml::state(item.owner, i->second.object);
-        const FVM_Value name = fvm_xml::label(child);
-        if (core_name(key, "*") || (fvm_xml::kind(child) == FVM_XML_ELEMENT &&
-            name_matches(key, name.string, fvm_value_string_size(&name))))
+        FVM_Object *child_node = i->second.object;
+        FVM_Object *child = fvm_xml::state(item.owner, child_node);
+        if (fvm_xml::kind(child) == FVM_XML_ELEMENT)
+        {
+            const FVM_Value local = fvm_xml::label(child);
+            bool matched;
+            const FVM_Result found = match_xml_name(*child_node, local.string, fvm_value_string_size(&local), key, work, matched);
+            if (found != FVM_OK || matched)
+            {
+                present = found == FVM_OK && matched;
+                return found;
+            }
+        }
+        else if (core_name(key.local, "*") && key.uri.type == FVM_VALUE_NULL)
         {
             present = 1;
             return FVM_OK;
@@ -259,20 +278,19 @@ static FVM_Result has_node_name(FVM_Object &item, const FVM_Value &key, bool att
 
 
 /* EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
-FVM_Result xml_has_name(FVM_Object &value, const FVM_Value &name, bool attribute,
-                        FVM_ExecutionWorkScope &work, int &present)
+FVM_Result xml_has_name(FVM_Object &value, const XmlName &name, FVM_ExecutionWorkScope &work, int &present)
 {
     present = 0;
     if (value.resource_kind == FVM_RESOURCE_AVM2_XML)
     {
-        return has_node_name(value, name, attribute, work, present);
+        return has_node_name(value, name, work, present);
     }
     for (fvm_xml::Slots::const_iterator i = value.indexed.begin(); i != value.indexed.end(); ++i)
     {
         FVM_Result result = work.step();
         if (result == FVM_OK)
         {
-            result = has_node_name(*i->second.object, name, attribute, work, present);
+            result = has_node_name(*i->second.object, name, work, present);
         }
         if (result != FVM_OK || present)
         {
@@ -300,11 +318,11 @@ FVM_Result append_xml_selection(FVM_Object &list, const FVM_Value &key, const FV
 
 
 /* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
-FVM_Result xml_select(FVM_Object &value, const FVM_Value &key, bool attribute, bool deep,
+FVM_Result xml_select(FVM_Object &value, const XmlName &key, bool deep,
                       FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
     unsigned long position;
-    if (!attribute && !deep && index(key, position))
+    if (key.indexed && !key.attribute && !deep && index(key.local, position))
     {
         fvm_value_undefined(&out);
         if (value.resource_kind == FVM_RESOURCE_AVM2_XML)
@@ -324,7 +342,7 @@ FVM_Result xml_select(FVM_Object &value, const FVM_Value &key, bool attribute, b
         }
         return FVM_OK;
     }
-    return query(value, key, attribute, deep, AnyChild, work, out);
+    return query(value, key, deep, AnyChild, work, out);
 }
 
 
@@ -335,6 +353,11 @@ FVM_Result XmlOperation::call(FVM_Object &value, const FVM_Value &name, size_t c
     if (core_name(name, "contains"))
     {
         return contains(value, count, args, out);
+    }
+    const FVM_Result named = xml_inspect_name(value, name, count, args, frame_.script_.work, out);
+    if (named != FVM_NOT_FOUND)
+    {
+        return named;
     }
     const FVM_Result tree = xml_tree_call(value, name, count, frame_.script_.work, out);
     if (tree != FVM_NOT_FOUND)
@@ -373,27 +396,44 @@ FVM_Result XmlOperation::call(FVM_Object &value, const FVM_Value &name, size_t c
     }
     FVM_Value key;
     fvm_value_string(&key, "*");
-    if (count)
+    XmlName selector;
+    const FVM_Result selected = selection_name(count ? args[0] : key, attribute || all_attributes, selector, child);
+    if (selected != FVM_OK)
     {
-        key = args[0];
-        const FVM_Result result = frame_.coerce_operand(key, StringType, FVM_AVM2_NO_CLASS, true);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
+        return selected;
     }
     const ChildFilter filter = text ? TextChild : elements ? ElementChild : AnyChild;
-    const bool attribute_name = child && fvm_value_string_size(&key) && key.string[0] == '@';
-    if (attribute_name)
+    unsigned long ordinal;
+    return query(value, selector, descendants, filter, frame_.script_.work, out,
+                 child && selector.indexed && !selector.attribute && index(selector.local, ordinal) ? &ordinal : 0);
+}
+
+
+/* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
+FVM_Result XmlOperation::selection_name(const FVM_Value &key, bool attribute, XmlName &out, bool numeric)
+{
+    XmlName selected = XmlName();
+    if (!xml_qname(frame_.script_.context, key, selected))
     {
-        const FVM_Result result = fvm_value_string_bytes(&key, key.string + 1, fvm_value_string_size(&key) - 1);
-        if (result != FVM_OK)
+        selected.local = key;
+        selected.indexed = numeric;
+        if (!numeric || key.type != FVM_VALUE_NUMBER)
         {
-            return result;
+            const FVM_Result result = frame_.coerce_operand(selected.local, StringType, FVM_AVM2_NO_CLASS, true);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            if (fvm_value_string_size(&selected.local) && selected.local.string[0] == '@')
+            {
+                fvm_value_string_bytes(&selected.local, selected.local.string + 1,
+                                       fvm_value_string_size(&selected.local) - 1);
+                selected.attribute = true;
+            }
         }
     }
-    unsigned long ordinal;
-    return query(value, key, attribute || all_attributes || attribute_name, descendants,
-                 filter, frame_.script_.work, out, child && !attribute_name && index(key, ordinal) ? &ordinal : 0);
+    selected.attribute = selected.attribute || attribute;
+    out = resolve_xml_name(selected, frame_.default_xml_uri());
+    return FVM_OK;
 }
 }

@@ -2,6 +2,7 @@
  * [GC:] EN: Initialize and resolve persistent globals in a rooted AVM2 movie domain.
  * RU: Инициализировать и разрешать постоянные глобалы удерживаемого домена AVM2.
  */
+#include "library_values.hpp"
 #include "activation.hpp"
 #include "instance.hpp"
 #include "../avm1/encoding_constants.h"
@@ -91,7 +92,11 @@ FVM_Result Script::prepare_global(size_t available)
         value = slot.initial;
         if (slot.initialized)
         {
-            result = fvm_native_result(context, coerce_linked(movie, value, slot.type, slot.value_class), &value);
+            result = slot.namespace_initial ? namespace_constant(context, value) : FVM_OK;
+            if (result == FVM_OK)
+            {
+                result = fvm_native_result(context, coerce_linked(movie, value, slot.type, slot.value_class), &value);
+            }
             if (result != FVM_OK)
             {
                 return result;

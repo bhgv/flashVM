@@ -308,7 +308,8 @@ FVM_Result Activation::enumerate(const Instruction &ins)
             if (ins.opcode == NextValue)
             {
                 const FVM_Value key = value;
-                result = xml_select(*receiver.object, key, false, false, script_.work, value);
+                const XmlName selected = {key, empty_xml_uri(), false, true};
+                result = xml_select(*receiver.object, selected, false, script_.work, value);
             }
         }
     }

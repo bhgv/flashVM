@@ -5,6 +5,9 @@
 #ifndef FVM_AVM2_XML_VALUE_HPP
 #define FVM_AVM2_XML_VALUE_HPP
 #include "names.hpp"
+#include "xml_names.hpp"
+
+#define FVM_AVM2_XML_SINGLE_ITEM_ERROR 1086U /* XML method requires a singleton XMLList. */
 
 class FVM_ExecutionWorkScope;
 
@@ -22,14 +25,13 @@ bool xml_value(FVM_Context *context, const FVM_Value &value);
  * A numeric key on a non-descendant read selects an index. Borrow key for the call.
  * RU: Вернуть элементы XML для выбранных дочерних узлов или атрибутов.
  * Числовой ключ при прямом чтении выбирает индекс. Ключ заимствуется на время вызова. */
-FVM_Result xml_select(FVM_Object &value, const FVM_Value &key, bool attribute, bool deep,
+FVM_Result xml_select(FVM_Object &value, const XmlName &name, bool deep,
                       FVM_ExecutionWorkScope &work, FVM_Value &out);
 
 
 /* EN: Report direct named membership without allocating a selection.
  * RU: Проверить наличие имени без создания XMLList. */
-FVM_Result xml_has_name(FVM_Object &value, const FVM_Value &name, bool attribute,
-                        FVM_ExecutionWorkScope &work, int &present);
+FVM_Result xml_has_name(FVM_Object &value, const XmlName &name, FVM_ExecutionWorkScope &work, int &present);
 
 
 /* [GC:] EN: Append a rooted XML entry by an index at or beyond a detached list's end.
@@ -51,6 +53,18 @@ FVM_Result xml_wrap_node(FVM_Context *context, FVM_Object *node, FVM_Object *&ou
 /* [GC:] EN: Create an XML attribute carrying its plain string value.
  * RU: Создать атрибут XML с его строковым значением. */
 FVM_Result xml_wrap_attribute(FVM_Context *context, const FVM_Value &value, FVM_Object *&out);
+
+
+/* [GC:] EN: Store an attribute snapshot's local name, URI and prefix from its rooted source element.
+ * RU: Сохранить локальное имя, URI и префикс снимка атрибута из удерживаемого элемента. */
+FVM_Result xml_attribute_label(FVM_Object &attribute, FVM_Object &owner, const char *, size_t,
+                               FVM_ExecutionWorkScope &);
+
+
+/* [GC:] EN: Return name(), localName() or namespace() for an XML item or singleton list.
+ * RU: Вернуть name(), localName() или namespace() для узла XML либо списка из одного элемента. */
+FVM_Result xml_inspect_name(FVM_Object &, const FVM_Value &, size_t, const FVM_Value *,
+                            FVM_ExecutionWorkScope &, FVM_Value &);
 
 
 /* [GC:] EN: Create an empty list in context for a caller to fill before publishing.
@@ -124,9 +138,19 @@ class XmlOperation
     FVM_Result escape(const FVM_Value &source, bool attribute, FVM_Value &out);
 
 
+    /* [GC:] EN: Convert one E4X key, preserving QName, attribute and numeric identity.
+     * RU: Преобразовать ключ E4X, сохраняя QName, признак атрибута и числовой индекс. */
+    FVM_Result selection_name(const FVM_Value &key, bool attribute, XmlName &out, bool numeric = false);
+
+
+    /* [GC:] EN: Update or delete a named child or attribute of a rooted XML target.
+     * RU: Изменить или удалить именованный узел либо атрибут удерживаемого XML. */
+    FVM_Result update_selection(FVM_Object &, const XmlName &, const FVM_Value *, FVM_Value &);
+
+
     /* [GC:] EN: Set a simple attribute to assigned, or delete it and report success in out.
      * RU: Записать простому атрибуту assigned либо удалить его с результатом в out. */
-    FVM_Result update_attribute(FVM_Object &value, const FVM_Value &name,
+    FVM_Result update_attribute(FVM_Object &value, const XmlName &name,
                                 const FVM_Value *assigned, FVM_Value &out);
 };
 }

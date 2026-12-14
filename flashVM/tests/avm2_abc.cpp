@@ -73,16 +73,16 @@ FVM_Result inspect(unsigned int code, unsigned char attributes, unsigned char fl
  * If dormant is true, add a script before the entry point with no exported traits.
  * RU: Собрать ABC со скалярами и публичным именем trace. При dormant добавить
  * перед точкой входа скрипт без экспортированных членов. */
-Bytes initializer_abc(const unsigned char *code, size_t size, bool dormant)
+Bytes initializer_abc(const unsigned char *code, size_t size, bool dormant, unsigned char flags = 0)
 {
     const unsigned char pools[] = {
         16, 0, 46, 0, 2, 42, 2, 150, 1, 2, 0, 0, 0, 0, 0, 0, 0xf8, 0x3f,
         5, 5, 't', 'r', 'a', 'c', 'e', 4, 'v', 'o', 'i', 'd', 7, 'i', 'g', 'n', 'o', 'r', 'e', 'd',
-        3, 'a', 0, 'b', 2, 0x16, 0, 2, 1, 1, 3, 0x09, 1, 1, 0x07, 1, 2
+        3, 'a', 0, 'b', 3, 0x16, 0, 0x08, 3, 2, 1, 1, 4, 0x09, 1, 1, 0x07, 1, 2, 0x11
     };
     Bytes abc(pools, pools + sizeof(pools));
     const unsigned char methods = dormant ? 2 : 1;
-    const unsigned char signature[] = {0, 2, 0, 0};
+    const unsigned char signature[] = {0, 2, 0, flags};
     abc.push_back(methods);
     for (unsigned int i = 0; i < methods; ++i)
     {
@@ -135,7 +135,10 @@ bool playback()
     const unsigned char bad_constant[] = {0x2c, 5, 0x29, 0x47};
     const unsigned char bad_class[] = {0xd0, 0x58, 0, 0x29, 0x47}; /* newclass without a class declaration. */
     const unsigned char empty_literals[] = {0x56, 0, 0x29, 0x55, 0, 0x29, 0x47};
-    const unsigned char unsupported[] = {0x06, 1, 0x47}; /* dxns, default XML namespace. */
+    const unsigned char unsupported[] = {0x43, 1, 0, 0x47}; /* Unimplemented callmethod. */
+    const unsigned char missing_namespace[] = {0xd0, 0x66, 3, 0x29, 0x47}; /* RTQNameL needs two extra operands. */
+    const unsigned char xml_default[] = {0x06, 3, 0x47}; /* dxns requires SETS_DXNS. */
+    const unsigned char namespace_literal[] = {0xd0, 0x30, 0x5d, 1, 0x31, 2, 0x70, 0x4f, 1, 1, 0x47};
     const unsigned char runaway[] = {0x10, 0xfc, 0xff, 0xff};
     const Bytes entry = initializer_abc(loop, sizeof(loop), true);
     const Bytes second = initializer_abc(next, sizeof(next), false);
@@ -147,10 +150,14 @@ bool playback()
         movie(initializer_abc(scope_join, sizeof(scope_join), false), 0),
         movie(initializer_abc(bad_local, sizeof(bad_local), false), 0),
         movie(initializer_abc(bad_constant, sizeof(bad_constant), false), 0),
-        movie(initializer_abc(bad_class, sizeof(bad_class), false), 0)
+        movie(initializer_abc(bad_class, sizeof(bad_class), false), 0),
+        movie(initializer_abc(missing_namespace, sizeof(missing_namespace), false), 0),
+        movie(initializer_abc(xml_default, sizeof(xml_default), false), 0)
     };
     const Bytes wrong = movie(initializer_abc(unsupported, sizeof(unsupported), false), 0);
     const Bytes empty = movie(initializer_abc(empty_literals, sizeof(empty_literals), false), 0);
+    const Bytes default_namespace = movie(initializer_abc(xml_default, sizeof(xml_default), false, 0x40), 0);
+    const Bytes namespace_value = movie(initializer_abc(namespace_literal, sizeof(namespace_literal), false), 0);
     const Bytes mixed = movie(entry, 0, true);
     const Bytes infinite = movie(initializer_abc(runaway, sizeof(runaway), false), 0);
     FVM_SWFInfo info;
@@ -166,7 +173,8 @@ bool playback()
     if (fvm_swf_inspect(&wrong[0], wrong.size(), &info) != FVM_UNSUPPORTED ||
         fvm_swf_inspect(&mixed[0], mixed.size(), &info) != FVM_UNSUPPORTED ||
         fvm_swf_inspect(&empty[0], empty.size(), &info) != FVM_OK ||
-        fvm_swf_inspect(&image[0], image.size(), &info) != FVM_OK)
+        fvm_swf_inspect(&image[0], image.size(), &info) != FVM_OK ||
+        fvm_swf_inspect(&default_namespace[0], default_namespace.size(), &info) != FVM_OK)
     {
         std::fputs("Wrong ABC admission result\n", stderr);
         return false;
@@ -221,7 +229,9 @@ bool playback()
         fvm_load_memory(context, &infinite[0], infinite.size()) == FVM_OK &&
         fvm_swf_root(context, &output.root) == FVM_OK &&
         fvm_movieclip_advance(context, output.root, 1) == FVM_ERROR &&
-        fvm_movieclip_advance(context, output.root, 1) == FVM_ERROR && output.lines.size() == 5;
+        fvm_movieclip_advance(context, output.root, 1) == FVM_ERROR && output.lines.size() == 5 &&
+        first_frame(namespace_value, output, context) == FVM_OK &&
+        output.lines.size() == 6 && output.lines.back() == "ignored";
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
     if (!success)

@@ -7,6 +7,7 @@
 #include "abc.hpp"
 #include "abc_ids.h"
 #include "names.hpp"
+#include "xml_names.hpp"
 #include "opcodes.hpp"
 #include "flashvm/value.h"
 #include "../details/vector.hpp"
@@ -83,6 +84,7 @@ struct Method
     size_t result_class;   /* Authored class for a reference return type. */
     FVM_JitCode *native;   /* Owned code, built on first JIT entry. */
     bool arguments_object; /* Materialize actual arguments and arguments.callee. */
+    bool sets_dxns;        /* The method may change its default XML namespace. */
     bool rest;             /* Collect surplus actual arguments in a new local Array. */
     bool jit_attempted;    /* Positive or negative result cached by the movie. */
     bool static_member;    /* The receiver is the declaring class object. */
@@ -160,6 +162,7 @@ struct Parameter
 {
     Type type;         /* Parameter conversion applied on entry. */
     size_t klass;      /* Authored class for a reference argument. */
+    bool namespace_initial; /* The default carries a URI to materialize as a Namespace. */
     FVM_Value initial; /* Default value from the constant pool. */
 };
 
@@ -173,6 +176,7 @@ struct Slot
     size_t value_class;/* Authored instance type, or no class for a built-in type. */
     bool constant;     /* Only the first initproperty may set a const. */
     bool initialized;  /* Explicit default already initialized a const. */
+    bool namespace_initial; /* An explicit namespace literal begins as its borrowed URI. */
     FVM_Value initial; /* Borrowed scalar constant or implicit type default. */
 };
 
@@ -213,6 +217,10 @@ struct Property
     bool as3_member;     /* Native AS3-qualified member candidate. */
     bool xml_only;       /* Attribute or wildcard selection on XML values only. */
     bool xml_attribute;  /* Select attributes instead of element children. */
+    XmlName xml_name;    /* Element or attribute name independent of public trait dispatch. */
+    bool runtime_namespace; /* The operand stack contains a Namespace. */
+    bool runtime_name;      /* The operand stack contains the local name. */
+    size_t runtime_space;   /* Fixed namespace for a late local name, if specified. */
     size_t names;        /* First candidate QName for instance dispatch. */
     size_t name_count;   /* Number of candidate QNames. */
 };

@@ -81,14 +81,19 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     }
     if (xml_value(context, receiver))
     {
+        XmlName name;
+        const FVM_Result converted = XmlOperation(*this).selection_name(key, false, name, true);
+        if (converted != FVM_OK)
+        {
+            return converted;
+        }
         if (assigned)
         {
-            return append_xml_selection(*receiver.object, key, *assigned, script_.work);
+            return name.attribute || core_name(name.local, "*") || xml_local_name(name.local) ?
+                XmlOperation(*this).update_selection(*receiver.object, name, assigned, out) :
+                append_xml_selection(*receiver.object, name.local, *assigned, script_.work);
         }
-        FVM_Value name = key;
-        const FVM_Result converted = key.type == FVM_VALUE_NUMBER ? FVM_OK :
-            coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
-        return converted == FVM_OK ? xml_select(*receiver.object, name, false, false, script_.work, out) : converted;
+        return xml_select(*receiver.object, name, false, script_.work, out);
     }
     if (!assigned && url_variables(context, receiver))
     {

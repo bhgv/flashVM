@@ -132,6 +132,13 @@ bool proxy_receiver(const FVM_AVM2Movie &movie, const FVM_Value &value)
 
 
 /* EN/RU: See proxy.hpp. / См. proxy.hpp. */
+bool proxy_trait(const FVM_AVM2Movie &movie, const Property &binding)
+{
+    return binding.name_count == 1 && find_hook(movie, movie.member_names[binding.names]) != ProxyNoHook;
+}
+
+
+/* EN/RU: See proxy.hpp. / См. proxy.hpp. */
 FVM_Result check_proxy_override(Linker &linker, const TraitKey &key, const ClassMember &member)
 {
     const FVM_AVM2Movie &movie = linker.movie;
@@ -178,6 +185,10 @@ FVM_Result ProxyOperation::property(const FVM_Value &receiver, ProxyHook hook, c
                                     size_t count, const FVM_Value *args, FVM_Value &out)
 {
     const FVM_AVM2Movie &movie = frame_.script_.movie;
+    if (binding.xml_only)
+    {
+        return qualified(receiver, hook, resolve_xml_name(binding.xml_name, empty_xml_uri()), count, args, out);
+    }
     FVM_Value name = binding.member, uri, key;
     fvm_value_string(&uri, "");
     if (name.type != FVM_VALUE_STRING && binding.name_count == 1)
@@ -196,6 +207,16 @@ FVM_Result ProxyOperation::property(const FVM_Value &receiver, ProxyHook hook, c
         return FVM_NOT_FOUND;
     }
     const FVM_Result status = proxy_name(movie.owner, name, uri, binding.xml_attribute, key);
+    return status == FVM_OK ? call(receiver, hook, key, count, args, out) : status;
+}
+
+
+/* [GC:] EN/RU: See proxy.hpp. / См. proxy.hpp. */
+FVM_Result ProxyOperation::qualified(const FVM_Value &receiver, ProxyHook hook, const XmlName &name,
+                                    size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    FVM_Value key;
+    const FVM_Result status = proxy_name(frame_.script_.context, name.local, name.uri, name.attribute, key);
     return status == FVM_OK ? call(receiver, hook, key, count, args, out) : status;
 }
 

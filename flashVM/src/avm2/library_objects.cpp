@@ -246,9 +246,10 @@ FVM_Result LibraryOperation::construct(GlobalNative id, size_t count, const FVM_
                     fvm_value_string(&values[0], "");
                 }
             }
-            else if (result == FVM_OK && core_name(values[1], "*"))
+            else if (result == FVM_OK)
             {
-                values[0] = object(0);
+                values[0] = core_name(values[1], "*") ? object(0) : frame_.default_xml_uri();
+                result = fvm_native_result(context, FVM_OK, &values[0]);
             }
         }
         if (result == FVM_OK)

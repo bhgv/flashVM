@@ -178,14 +178,15 @@ FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool 
         unsigned int packages;
         if (raw.kind == FVM_ABC_QNAME || raw.kind == FVM_ABC_QNAME_A)
         {
-            if (raw.first >= out.spaces.size() || (!raw.first && raw.second))
+            if (raw.first && raw.first >= out.spaces.size())
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            name.qualified = true;
-            name.space = out.spaces[raw.first].identity;
+            name.qualified = raw.first != 0;
+            name.xml_any_namespace = !name.qualified;
+            name.space = raw.first ? out.spaces[raw.first].identity : 0;
             name.text = raw.second;
-            packages = raw.first ? out.spaces[raw.first].packages : static_cast<unsigned int>(PublicPackage);
+            packages = raw.first ? out.spaces[raw.first].packages : 0;
         }
         else if (raw.kind == FVM_ABC_MULTINAME || raw.kind == FVM_ABC_MULTINAME_A)
         {
@@ -197,13 +198,29 @@ FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool 
             name.text = raw.first;
             packages = set_kinds[raw.second];
         }
-        else if (raw.kind == FVM_ABC_MULTINAME_L)
+        else if (raw.kind == FVM_ABC_MULTINAME_L || raw.kind == FVM_ABC_MULTINAME_LA)
         {
             if (!raw.first || raw.first >= out.sets.size())
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            name.late_member = (set_kinds[raw.first] & PublicPackage) != 0;
+            name.space = raw.first;
+            name.late_member = true;
+            name.public_member = (set_kinds[raw.first] & PublicPackage) != 0;
+            name.xml_attribute = raw.kind == FVM_ABC_MULTINAME_LA;
+            continue;
+        }
+        else if (raw.kind == FVM_ABC_RTQNAME || raw.kind == FVM_ABC_RTQNAME_A ||
+                 raw.kind == FVM_ABC_RTQNAME_L || raw.kind == FVM_ABC_RTQNAME_LA)
+        {
+            if (raw.first && raw.first >= strings.size())
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            name.text = raw.first;
+            name.late_namespace = true;
+            name.late_member = raw.kind == FVM_ABC_RTQNAME_L || raw.kind == FVM_ABC_RTQNAME_LA;
+            name.xml_attribute = raw.kind == FVM_ABC_RTQNAME_A || raw.kind == FVM_ABC_RTQNAME_LA;
             continue;
         }
         else

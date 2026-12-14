@@ -2,6 +2,7 @@
  * [GC:] EN: Link typed activation members and allocate their shared lexical storage.
  * RU: Связывать типизированные члены активации и создавать их общее лексическое хранилище.
  */
+#include "library_values.hpp"
 #include "activation_slots.hpp"
 #include "instance.hpp"
 #include "prepare.hpp"
@@ -204,8 +205,12 @@ FVM_Result Activation::new_activation()
         if (field.initialized)
         {
             FVM_Value value = field.initial;
-            const FVM_Result initialized = fvm_native_result(script_.context,
-                coerce_linked(script_.movie, value, field.type, field.value_class), &value);
+            FVM_Result initialized = field.namespace_initial ? namespace_constant(script_.context, value) : FVM_OK;
+            if (initialized == FVM_OK)
+            {
+                initialized = fvm_native_result(script_.context,
+                    coerce_linked(script_.movie, value, field.type, field.value_class), &value);
+            }
             if (initialized != FVM_OK)
             {
                 return initialized;
