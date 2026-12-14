@@ -27,6 +27,16 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2164 — Complete Player 9 definition lookup / Поиск всех определений Player 9
+
+All 263 catalogue definitions resolve. Optional host services exercise
+printing, heap diagnostics and authoring. Binary streams handle 61
+character sets. [Acceptance](SWF9_COMPLETION.md#current-series--v02164)
+
+Разрешаются все 263 определения каталога. Необязательные службы хоста
+подключают печать, диагностику кучи и авторские операции. Двоичные потоки
+поддерживают 61 кодировку. [Приёмка](SWF9_COMPLETION.ru.md#текущая-серия--v02164)
+
 ### v0.2163 — Player 9 Proxy, binary sockets and weak listeners / Proxy, двоичные сокеты и слабые подписки Player 9
 
 Five definitions connect dynamic Proxy dispatch, binary Socket transport,

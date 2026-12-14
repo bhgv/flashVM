@@ -2,6 +2,7 @@
  * [GC:] EN: Read and update verified slots in the native Player 9 library values.
  * RU: Читать и обновлять проверенные поля нативных значений библиотеки Player 9.
  */
+#include "player9_services.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
@@ -140,6 +141,10 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (player9_class(id) || player9_class(klass))
+    {
+        return read_player9(context, receiver, id == NoNative ? klass : id, name, out);
+    }
     if (service_class(id) || service_class(klass))
     {
         return read_service_member(context, receiver, id, klass, name, out);
@@ -214,6 +219,11 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
         }
         return result;
     }
+    const FVM_Result player9 = write_player9(context, receiver, name, value);
+    if (player9 != FVM_NOT_FOUND)
+    {
+        return player9;
+    }
     FVM_Value ignored;
     return read_library_member(context, receiver, name, ignored) == FVM_OK ?
         raise_error(context, NativeReferenceError, "Cannot write read-only library property", FVM_AVM2_READ_ONLY_ERROR) :
@@ -242,6 +252,10 @@ size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, con
         return core_name(name, "getDefinition") || core_name(name, "hasDefinition") ? 1 : FVM_AVM2_NO_METHOD;
     }
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (player9_class(id) || player9_class(klass))
+    {
+        return player9_arity(id == NoNative ? klass : id, id != NoNative, name);
+    }
     return service_class(id) || service_class(klass) ?
         service_method_arity(context, receiver, id, klass, name) : host_method_arity(klass, name);
 }

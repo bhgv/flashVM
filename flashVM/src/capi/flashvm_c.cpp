@@ -251,6 +251,13 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->avm2_sampler = 0;
     context->avm2_sample_frame = 0;
     context->avm2_sample_identity = 0;
+    context->player9_callback = 0;
+    context->player9_userdata = 0;
+    context->player9_revision = 0;
+    context->player9_callback_active = false;
+    context->player9_text_adf = 0;
+    context->player9_text_mode = 0;
+    context->player9_text_antialias = 0;
     context->avm2_use_code_page = false;
     context->avm2_trace_active = false;
     context->avm2_trace_level = 0;

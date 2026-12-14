@@ -34,6 +34,7 @@ class Activation
     friend class XmlOperation;                     /* Uses AVM2 string conversion and the shared work budget. */
     friend class SocketOperation;                  /* Coerces typed host and port with rooted operands. */
     friend class ProxyOperation;                   /* Calls the authored override in its lexical scope. */
+    friend class Player9Operation;                 /* Coerces native Player 9 service operands. */
     friend class ServiceOperation;                 /* Runs standard service calls in this rooted frame. */
     friend class LibraryOperation;                 /* Uses lexical scope and coercion for standard library types. */
     friend class QueryOperation;                   /* Uses script coercion and budget for form fields. */

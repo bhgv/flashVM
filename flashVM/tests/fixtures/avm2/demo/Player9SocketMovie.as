@@ -34,7 +34,7 @@ package demo
             output.endian = Endian.LITTLE_ENDIAN;
             output.writeShort(0x1234);
             output.writeByte(0);
-            output.writeUTFBytes("hi");
+            output.writeMultiByte("Яя", "windows-1251");
             trace("socket-connect|" + (event.target === socket) + "|" + socket.connected);
             socket.flush();
         }
@@ -47,7 +47,7 @@ package demo
             if (input.bytesAvailable >= 4)
             {
                 trace("socket-data|" + (event.target === socket) + "|" + input.readUnsignedShort() +
-                    "|" + input.readUTFBytes(2) + "|" + input.bytesAvailable + "|" + event.bytesTotal);
+                    "|" + input.readMultiByte(2, "cp1251") + "|" + input.bytesAvailable + "|" + event.bytesTotal);
             }
         }
 

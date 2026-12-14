@@ -26,7 +26,7 @@ namespace
 const char BigEndian[] = "bigEndian";        /* AS3 spelling of big-endian order. */
 const char LittleEndian[] = "littleEndian";  /* AS3 spelling of little-endian order. */
 
-enum Codec { Boolean, Signed, Unsigned, Float, Double, UTF, UTFBytes, Copy, Zlib, Text, AMF };
+enum Codec { Boolean, Signed, Unsigned, Float, Double, UTF, UTFBytes, MultiByte, Copy, Zlib, Text, AMF };
 
 struct Member
 {
@@ -49,6 +49,7 @@ const Member Methods[] = {
     {"readDouble", Double, 0, 8, true}, {"writeDouble", Double, 1, 8, false},
     {"readUTF", UTF, 0, 0, true}, {"readUTFBytes", UTFBytes, 1, 0, true},
     {"writeUTF", UTF, 1, 0, false}, {"writeUTFBytes", UTFBytes, 1, 0, false},
+    {"readMultiByte", MultiByte, 2, 0, true}, {"writeMultiByte", MultiByte, 2, 0, false},
     {"readBytes", Copy, 3, 0, true}, {"writeBytes", Copy, 3, 0, false},
     {"compress", Zlib, 0, 0, false}, {"uncompress", Zlib, 0, 0, true},
     {"readObject", AMF, 0, 0, true}, {"writeObject", AMF, 1, 0, false},
@@ -403,6 +404,8 @@ FVM_Result ByteArrayOperation::method(ByteArray &bytes, const FVM_Value &key,
         return byte_array_zlib(script, bytes, member->input);
     case AMF:
         return byte_array_object(script, bytes, member->input ? 0 : args, out, frame_.available_, frame_.depth_ + 1);
+    case MultiByte:
+        return multibyte(bytes, member->input, args, out);
     case Text:
     case UTF:
     case UTFBytes:

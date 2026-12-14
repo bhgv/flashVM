@@ -2,6 +2,7 @@
  * [GC:] EN: Bind Player 9 keyboard, cursor, platform and URL services to the owner context.
  * RU: Связать клавиатуру, курсор, параметры платформы и службу URL Player 9 с владельцем.
  */
+#include "player9_services.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -264,6 +265,10 @@ FVM_Result LibraryOperation::host(GlobalNative id, const FVM_Value &name, size_t
 FVM_Result LibraryOperation::global(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
 {
     FVM_Context *context = frame_.script_.context;
+    if (id >= NativeHeapDump && id <= NativeMMEndCommand)
+    {
+        return Player9Operation(frame_).global(id, count, args, out);
+    }
     if (id >= NativeRegisterClassAlias)
     {
         return ServiceOperation(frame_).global(id, count, args, out);

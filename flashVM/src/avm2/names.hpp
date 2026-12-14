@@ -252,6 +252,11 @@ enum GlobalNative
     NativeSocket, /* flash.net::Socket. */
     NativeWeakFunctionClosure, /* flash.events::WeakFunctionClosure. */
     NativeWeakMethodClosure, /* flash.events::WeakMethodClosure. */
+    NativePrintJob, /* flash.printing::PrintJob. */
+    NativeTextRenderer, /* flash.text::TextRenderer. */
+    NativeCustomActions, /* adobe.utils::CustomActions. */
+    NativeXmlUi, /* adobe.utils::XMLUI. */
+    NativeProductManager, /* adobe.utils::ProductManager. */
     NativeClearSamples, /* flash.sampler::clearSamples. */
     NativeStartSampling, /* flash.sampler::startSampling. */
     NativePauseSampling, /* flash.sampler::pauseSampling. */
@@ -274,6 +279,9 @@ enum GlobalNative
     NativeProfile, /* flash.profiler::profile. */
     NativeEnterDebugger, /* flash.debugger::enterDebugger. */
     NativeShowRedrawRegions, /* flash.profiler::showRedrawRegions. */
+    NativeHeapDump, /* flash.profiler::heapDump. */
+    NativeMMExecute, /* adobe.utils::MMExecute. */
+    NativeMMEndCommand, /* adobe.utils::MMEndCommand. */
     NativeAS3Namespace, /* Public AS3 builtin namespace value. */
     NativeFlashProxyNamespace /* flash.utils.flash_proxy namespace value. */
 };

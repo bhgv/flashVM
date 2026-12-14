@@ -65,7 +65,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, un
         }
     }
     static const char *const delivered[] = {
-        "socket-connect|true|true", "socket-data|true|22136|ok|0|0", "socket-close|false"
+        "socket-connect|true|true", "socket-data|true|22136|Да|0|0", "socket-close|false"
     };
     bool passed = status == FVM_OK && trace_output.lines.size() == lines && policy.attempts == 1;
     if (passed)

@@ -182,6 +182,10 @@ package demo
             stream.load(new URLRequest("payload.bin"));
             trace("loaded|" + completed + "|" + (loader.data === "") + "|" + stream.readUnsignedShort() +
                 "|" + stream.bytesAvailable);
+            if (stream.readMultiByte(2, "iso-8859-1") != "\u0003\u0004" || stream.bytesAvailable != 0)
+            {
+                throw new Error("URLStream charset");
+            }
             var interrupted:URLLoader = new URLLoader();
             interrupted.addEventListener(Event.OPEN, interrupt);
             interrupted.addEventListener(Event.COMPLETE, complete);

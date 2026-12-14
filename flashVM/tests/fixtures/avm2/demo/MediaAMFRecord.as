@@ -21,6 +21,7 @@ package demo
             viewName = getQualifiedClassName(output);
             output.endian = Endian.LITTLE_ENDIAN;
             output.writeShort(code);
+            output.writeMultiByte("Я", "windows-1251");
             output.writeObject(payload);
         }
 
@@ -30,6 +31,10 @@ package demo
             input = source;
             source.endian = Endian.LITTLE_ENDIAN;
             code = source.readShort();
+            if (source.readMultiByte(1, "cp1251") != "Я")
+            {
+                throw new Error("AMF external charset");
+            }
             payload = source.readObject() as Array;
         }
     }

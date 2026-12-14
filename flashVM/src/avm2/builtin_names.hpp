@@ -37,7 +37,8 @@ enum PackageFlag
     ExternalPackage = 1048576U, /* flash.external. */
     ProfilerPackage = 2097152U, /* flash.profiler. */
     DebuggerPackage = 4194304U, /* flash.debugger. */
-    TracePackage = 8388608U /* flash.trace. */
+    TracePackage = 8388608U, /* flash.trace. */
+    AdobeUtilsPackage = 16777216U /* adobe.utils. */
 };
 
 

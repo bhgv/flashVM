@@ -3,6 +3,7 @@
  * RU: Создавать имена, меню и значения диагностики Player 9 и выполнять их операции.
  */
 #include "activation.hpp"
+#include "player9_services.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
@@ -169,6 +170,10 @@ FVM_Result LibraryOperation::construct(GlobalNative id, size_t count, const FVM_
 {
     Script &script = frame_.script_;
     FVM_Context *context = script.context;
+    if (player9_class(id))
+    {
+        return Player9Operation(frame_).construct(id, count, args, out);
+    }
     if (service_class(id))
     {
         return ServiceOperation(frame_).construct(id, count, args, out);
@@ -282,6 +287,10 @@ FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &na
     FVM_Context *context = frame_.script_.context;
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (player9_class(id) || player9_class(klass))
+    {
+        return Player9Operation(frame_).call(receiver, id == NoNative ? klass : id, id != NoNative, name, count, args, out);
+    }
     if (service_class(id) || service_class(klass))
     {
         return ServiceOperation(frame_).call(receiver, id, klass, name, count, args, out);

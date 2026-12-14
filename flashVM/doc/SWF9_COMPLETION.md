@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2163 |
+| Stage | Work | Completion check | v0.2164 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 255 of 263 entries resolve. [Catalogue check](#player-9-definition-lookup) |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 263 of 263 entries resolve. [Catalogue check](#player-9-definition-lookup) |
 | 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | A weak method survives collection while its receiver is retained. |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | The redraw diagnostic is included in immediate and recorded stage presentation. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Proxy dispatch and binary Socket were exercised from source-built SWF 9. |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | PrintJob captures pages through an optional host. TextRenderer exposes configuration properties. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Source-built SWF 9 tests cover optional services and 61 stream character sets. |
 | 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Live-cell and mixed RPC transport checks cover the extension stage. |
 | 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Native Build and Debug and the desktop regressions cover the IDE stage. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Acceptance results](#current-series--v02163) record port and performance checks. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Acceptance results](#current-series--v02164) record port and performance checks. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -42,7 +42,59 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
-## Current series · v0.2163
+## Current series · v0.2164
+
+All 263 names exported by the Player 9 SWC now resolve. The eight additions
+preserve their package names and provide the following behavior.
+
+| Definition | Checked behavior |
+| --- | --- |
+| `PrintJob` | EventDispatcher identity, cancellation, page settings and ordered capture and submission through an optional host. The standalone player returns false from start. |
+| `TextRenderer` | Context-wide display mode, antialias mode and ADF quality settings, validation and a host operation for advanced font tables. Built-in text rendering continues to use the ordinary rasterizer. |
+| `heapDump` | Optional owner callback with a label and a bounded object inventory. The standalone player returns without taking a snapshot. |
+| `CustomActions`, `MMEndCommand`, `MMExecute`, `XMLUI` | Typed authoring operations through an explicitly registered host. Standalone reads return empty results. |
+| `ProductManager` | EventDispatcher identity and an absent Adobe updater. Installation, download and launch are unavailable. |
+
+The binary stream codec implements readMultiByte and writeMultiByte for
+61 character sets. ByteArray, Socket and the AMF3 externalizable streams
+share both operations. URLStream supplies the reader. Tests compare all
+256 byte values of each single-byte mapping with Python, confirm the
+UTF-16 byte orders and exercise counted NUL and EOF. Unknown labels fall
+back to UTF-8. East Asian multibyte legacy encodings, host-specific default
+code pages and byte-for-byte Flash results for malformed text remain open.
+
+[Host reference](FVM_PLAYER9_SET_CALLBACK.md) ·
+[Fixture commands](../tests/fixtures/avm2/README.md#player-9-optional-services-and-character-sets)
+
+### Acceptance
+
+The compatibility sweep checked 263 names on x86-64. The charset and
+host-service SWFs passed in optimized and unoptimized form in both engines
+on Linux x86-64, x86, ARMv7, AArch64, RV32 and RV64. The five QEMU targets
+each passed 15 selected CTest cases, the binary Socket loopback exchange
+with its policy veto, and eight external timeline traces.
+[Linux port setup](CROSS_LINUX_ZIG.md#run-avm2-and-background-gc-under-qemu)
+
+On x86-64, 46 selected CTest checks passed. Source-built runs also checked
+the optional host, ByteArray with the SDK codec probes, Socket and URLStream
+and the AMF3 external stream. All 12 paired tests with DisVM passed. Native
+Coco/R Build and Debug passed in both DisVM modes. The desktop checks covered
+all four maximized SVG Test variants and, on repetition, both Scene list
+runs and all four Debug Start variants. Earlier trials had intermittent
+Scene and Debug Start failures on both v0.2162 and this release.
+
+Three x86-64 benchmark samples measured 584–639 µs CPU to load and run the
+first frame in the interpreter and 652–708 µs in JIT. Each advance took
+29–34 µs and 36–42 µs respectively. Explicit collection took 21–26 µs and
+20–24 µs respectively. [Benchmark procedure](#timeline-benchmark-and-external-corpus)
+
+The scope and verifier work continues. The remaining items include runtime
+qualified ABC operands, E4X, individual Player 9 member and pixel parity,
+AVM1 extension parity and production printer and authoring integrations.
+
+<a id="current-series--v02163"></a>
+
+## v0.2163
 
 Five definitions bring the Player 9 catalogue to 255 of 263 entries.
 
@@ -570,8 +622,8 @@ python3 flashVM/scripts/check_swf9_definitions.py \
 
 The harness builds a SWF 9, queries every definition from the SWC and then
 compares the trace in the interpreter and JIT. Each output row records one
-name's lookup result. Of the 263 names, 241 resolve and 22 report a missing
-definition. Member coverage is tracked by the API tests below.
+name's lookup result. All 263 names resolve in v0.2164. The API tests below
+record behavior of individual members.
 
 ## Timeline, benchmark and external corpus
 

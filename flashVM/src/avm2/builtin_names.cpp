@@ -54,6 +54,10 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
     }
     if (kind == FVM_ABC_PACKAGE_NS)
     {
+        if (matches(uri, "adobe.utils", sizeof("adobe.utils") - 1))
+        {
+            return AdobeUtilsPackage;
+        }
         if (matches(uri, "flashvm", sizeof("flashvm") - 1))
         {
             return ExtensionPackage;

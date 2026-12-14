@@ -156,14 +156,14 @@ FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool 
                        const fvm_detail::vector<FVM_Value> &strings, Names &out, size_t limit)
 {
     out.values.resize(pool.count);
-    fvm_detail::vector<unsigned short> set_kinds(out.sets.size());
+    fvm_detail::vector<unsigned int> set_kinds(out.sets.size());
     for (size_t i = 1; i < out.sets.size(); ++i)
     {
         const NamespaceSet &set = out.sets[i];
         for (size_t j = 0; j < set.count; ++j)
         {
             const Namespace &entry = out.spaces[out.namespace_members[set.first + j]];
-            set_kinds[i] |= static_cast<unsigned short>(entry.packages);
+            set_kinds[i] |= entry.packages;
         }
     }
     FVM_ABCReader reader(data, size, pool.offset);

@@ -726,3 +726,45 @@ Source line links describe the current checkout, including in historical notes.
 | `GRAPHICS_AGG` | DEFS switch | [cmake/BuildDefinitions.cmake:7](../../../cmake/BuildDefinitions.cmake#L7) |
 | `JIT` | DEFS switch | [cmake/BuildDefinitions.cmake:13](../../../cmake/BuildDefinitions.cmake#L13) |
 <!-- source-links:end -->
+
+## Player 9 optional services and character sets
+
+[Player 9 host contract](../../../doc/FVM_PLAYER9_SET_CALLBACK.md) ·
+[Контракт хоста Player 9](../../../doc/FVM_PLAYER9_SET_CALLBACK.ru.md)
+
+Build FlashVM with tests enabled, then use an installed Apache Flex SDK and
+the Player 9 SWC. The charset fixture compiles optimized and unoptimized
+SWFs, verifies all 256 byte values for each single-byte mapping against
+Python and checks explicit UTF byte order, an unknown label fallback,
+a counted zero byte and cursor preservation after EOF. The native host
+fixture exercises all 15 callback operations. Its PrintJob backend captures
+two page values and verifies their order and the inactive-job error.
+
+Соберите FlashVM с тестами и укажите установленный Apache Flex SDK и SWC
+Player 9. Проверка кодировок собирает оптимизированный и неоптимизированный
+SWF, сравнивает все 256 байт каждой однобайтовой таблицы с Python, проверяет
+порядок байтов UTF, неизвестное имя, нулевой байт и сохранение позиции
+при EOF. Нативная проверка охватывает все 15 операций обработчика. Её
+провайдер PrintJob проверяет порядок двух страниц и ошибку закрытого задания.
+
+```sh
+export FLEX_HOME=/path/to/flex
+export PLAYERGLOBAL_HOME=/path/to/playerglobal
+playerglobal="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc"
+build="$PWD/build/flashvm"
+demo=flashVM/tests/fixtures/avm2/demo
+cmake --build "$build" --target flashvm_tests_avm2_timeline flashvm_tests_avm2_player9_host
+python3 flashVM/tests/fixtures/avm2/run_charset_fixture.py \
+  --mxmlc "$FLEX_HOME/bin/mxmlc" --playerglobal "$playerglobal" \
+  "$build/flashvm_tests_avm2_timeline"
+printf '%s\n' '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>' > "$build/player9-flex.xml"
+"$FLEX_HOME/bin/mxmlc" -load-config="$build/player9-flex.xml" \
+  -compiler.external-library-path="$playerglobal" \
+  -compiler.source-path=flashVM/tests/fixtures/avm2 \
+  -compiler.omit-trace-statements=false -compiler.compress=false \
+  -target-player=9.0.0 -swf-version=9 -output="$build/Player9Optional.swf" \
+  "$demo/Player9OptionalMovie.as"
+"$build/flashvm_tests_avm2_timeline" --reference \
+  "$build/Player9Optional.swf" "$demo/player9-optional.txt" 1
+"$build/flashvm_tests_avm2_player9_host" "$build/Player9Optional.swf"
+```

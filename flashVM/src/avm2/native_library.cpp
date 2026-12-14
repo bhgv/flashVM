@@ -109,7 +109,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return id >= NativeNamespace && id <= NativeWeakMethodClosure;
+    return id >= NativeNamespace && id <= NativeProductManager;
 }
 
 
@@ -154,6 +154,8 @@ GlobalNative library_base(GlobalNative id)
     case NativeNetStream:
     case NativeXmlSocket:
     case NativeSocket:
+    case NativePrintJob:
+    case NativeProductManager:
     case NativeLocalConnection:
     case NativeSharedObject:
     case NativeCamera:
@@ -172,7 +174,7 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return type >= NamespaceValueType && type <= WeakMethodClosureType;
+    return type >= NamespaceValueType && type <= ProductManagerType;
 }
 
 
@@ -231,7 +233,7 @@ bool library_namespace(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_function(GlobalNative id)
 {
-    return id >= NativeClearSamples && id <= NativeShowRedrawRegions;
+    return id >= NativeClearSamples && id <= NativeMMEndCommand;
 }
 
 

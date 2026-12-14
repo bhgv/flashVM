@@ -60,6 +60,11 @@ const LibraryClass LibraryClasses[] = {
     {NativeSocket, SocketType, NetPackage, "flash.net::Socket"},
     {NativeWeakFunctionClosure, WeakFunctionClosureType, EventsPackage, "flash.events::WeakFunctionClosure"},
     {NativeWeakMethodClosure, WeakMethodClosureType, EventsPackage, "flash.events::WeakMethodClosure"},
+    {NativePrintJob, PrintJobType, PrintingPackage, "flash.printing::PrintJob"},
+    {NativeTextRenderer, AnyType, TextPackage, "flash.text::TextRenderer"},
+    {NativeCustomActions, AnyType, AdobeUtilsPackage, "adobe.utils::CustomActions"},
+    {NativeXmlUi, AnyType, AdobeUtilsPackage, "adobe.utils::XMLUI"},
+    {NativeProductManager, ProductManagerType, AdobeUtilsPackage, "adobe.utils::ProductManager"},
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},
@@ -84,4 +89,7 @@ const LibraryFunction LibraryFunctions[] = {
     {NativeProfile, ProfilerPackage, "profile", 1, 1},
     {NativeEnterDebugger, DebuggerPackage, "enterDebugger", 0, 0},
     {NativeShowRedrawRegions, ProfilerPackage, "showRedrawRegions", 1, 2},
+    {NativeHeapDump, ProfilerPackage, "heapDump", 1, 1},
+    {NativeMMExecute, AdobeUtilsPackage, "MMExecute", 1, 1},
+    {NativeMMEndCommand, AdobeUtilsPackage, "MMEndCommand", 2, 2},
 };

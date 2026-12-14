@@ -1,0 +1,8 @@
+text-default|default|4
+text-invalid|2008
+text-state|lcd|7|advanced
+product|true|false|false||false|false
+paper-before|true|0|null
+print|false
+no-active-print|2057
+authoring||0

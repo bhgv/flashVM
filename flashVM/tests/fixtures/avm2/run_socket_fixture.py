@@ -55,10 +55,10 @@ def exchange(peer):
             if not chunk:
                 break
             request += chunk
-        if request != b"4\x12\x00hi":
+        if request != b"4\x12\x00\xdf\xff":
             raise ValueError(f"Unexpected Socket request {request!r}")
         peer.sendall(b"xV")
-        peer.sendall(b"ok")
+        peer.sendall(b"\xc4\xe0")
         peer.shutdown(socket.SHUT_WR)
 
 

@@ -93,6 +93,11 @@ class ByteArrayOperation
     FVM_Result read_text(ByteArray &bytes, bool whole, bool prefixed, const FVM_Value *count, FVM_Value &out);
     FVM_Result write_text(ByteArray &bytes, bool prefixed, const FVM_Value &value);
 
+
+    /* [GC:] EN: Convert the counted text/length and charset in args, then commit bytes or the read cursor.
+     * RU: Преобразовать строку или длину и кодировку из args, затем сохранить байты или позицию. */
+    FVM_Result multibyte(ByteArray &bytes, bool read, const FVM_Value *args, FVM_Value &out);
+
   public:
 
     /* EN: Borrow frame for one native call. / RU: Заимствовать кадр для одного нативного вызова. */

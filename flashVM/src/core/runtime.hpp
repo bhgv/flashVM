@@ -14,6 +14,7 @@
 #include "string_storage.hpp"
 #include "../gc/background/state.hpp"
 #include "resource_kinds.h"
+#include "flashvm/player9.h"
 #include "numeric_constants.h"
 #include "../swf/format_constants.h"
 #include "flashvm/function.h"
@@ -369,6 +370,13 @@ struct FVM_Context
     FVM_SamplerState *avm2_sampler; /* Optional owner-local bounded diagnostics session. */
     FVM_SamplerFrame *avm2_sample_frame; /* Borrowed frame chain during AVM2 execution. */
     uint64_t avm2_sample_identity; /* Never reused while this context exists. */
+    FVM_Player9Callback player9_callback; /* Explicit native Player 9 capability. */
+    void *player9_userdata; /* Borrowed host data until capability replacement or teardown. */
+    unsigned long player9_revision; /* Invalidate pending print jobs after capability changes. */
+    bool player9_callback_active; /* Suppress nested host calls while a callback is active. */
+    int player9_text_adf; /* TextRenderer ADF level, zero selects the default. */
+    unsigned int player9_text_mode; /* TextRenderer context-wide display mode index. */
+    unsigned int player9_text_antialias; /* TextRenderer context-wide antialias mode index. */
     bool avm2_use_code_page; /* Player 9 System string-encoding preference. */
     bool avm2_trace_active; /* Prevent recursive calls from the owner Trace listener. */
     unsigned int avm2_trace_level; /* Selected listener method tracing level. */

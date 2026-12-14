@@ -175,7 +175,9 @@ enum Type
     ProxyType, /* Native Proxy reference or null. */
     SocketType, /* Native Socket reference or null. */
     WeakFunctionClosureType, /* Internal weak function listener reference or null. */
-    WeakMethodClosureType /* Internal weak receiver listener reference or null. */
+    WeakMethodClosureType, /* Internal weak receiver listener reference or null. */
+    PrintJobType, /* Native PrintJob reference or null. */
+    ProductManagerType /* Native ProductManager reference or null. */
 };
 
 
