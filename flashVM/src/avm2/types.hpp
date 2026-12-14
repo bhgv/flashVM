@@ -139,7 +139,30 @@ enum Type
     ContextMenuType, /* Native ContextMenu reference or null. */
     ApplicationDomainType, /* Native ApplicationDomain reference or null. */
     SecurityDomainType, /* Native SecurityDomain reference or null. */
-    LoaderContextType /* Native LoaderContext reference or null. */
+    LoaderContextType /* Native LoaderContext reference or null. */,
+    XmlNodeType /* Native XMLNode reference or null. */,
+    XmlDocumentType /* Native XMLDocument reference or null. */,
+    XmlParserType /* Native XMLParser reference or null. */,
+    FileReferenceType /* Native FileReference reference or null. */,
+    FileReferenceListType /* Native FileReferenceList reference or null. */,
+    NetConnectionType /* Native NetConnection reference or null. */,
+    NetStreamType /* Native NetStream reference or null. */,
+    XmlSocketType /* Native XMLSocket reference or null. */,
+    LocalConnectionType /* Native LocalConnection reference or null. */,
+    SharedObjectType /* Native SharedObject reference or null. */,
+    CameraType /* Native Camera reference or null. */,
+    MicrophoneType /* Native Microphone reference or null. */,
+    URLLoaderType /* Native URLLoader reference or null. */,
+    URLStreamType /* Native URLStream reference or null. */,
+    ResponderType /* Native Responder reference or null. */,
+    DictionaryType /* Native Dictionary reference or null. */,
+    StyleSheetType /* Native StyleSheet reference or null. */,
+    MorphShapeType /* Native MorphShape reference or null. */,
+    AVM1MovieType /* Native AVM1Movie reference or null. */,
+    AccessibilityImplementationType /* Native AccessibilityImplementation reference or null. */,
+    SetIntervalTimerType /* Native SetIntervalTimer reference or null. */,
+    SoundType /* Native Sound reference or null. */,
+    SoundChannelType /* Native SoundChannel reference or null. */
 };
 
 

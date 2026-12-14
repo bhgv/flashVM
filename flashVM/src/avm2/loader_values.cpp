@@ -53,7 +53,7 @@ const EventSpelling Events[] = {
     {"focusIn", "FOCUS_IN"}, {"focusOut", "FOCUS_OUT"},
     {"keyFocusChange", "KEY_FOCUS_CHANGE"}, {"mouseFocusChange", "MOUSE_FOCUS_CHANGE"},
     {"rollOut", "ROLL_OUT"}, {"rollOver", "ROLL_OVER"}, {"doubleClick", "DOUBLE_CLICK"},
-    {"frameConstructed", "FRAME_CONSTRUCTED"}, {"exitFrame", "EXIT_FRAME"}
+    {"frameConstructed", "FRAME_CONSTRUCTED"}, {"exitFrame", "EXIT_FRAME"}, {"soundComplete", "SOUND_COMPLETE"}
 }; /* Same order as LoaderEvent. */
 
 

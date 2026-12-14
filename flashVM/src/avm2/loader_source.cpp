@@ -1,0 +1,86 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Lease a rooted movie-relative source from the host VFS.
+ * RU: Получить у хоста VFS источник относительно удерживаемого фильма.
+ */
+#include "loader_source.hpp"
+#include "domain_resource.hpp"
+#include "initializer.hpp"
+#include "../core/runtime.hpp"
+#include "../standard/movieclip_storage.hpp"
+#include "../core/native_call_guard.hpp"
+#include "flashvm/movieclip.h"
+#include "../swf/import_assets.hpp"
+
+namespace fvm_avm2
+{
+using namespace fvm_movieclip_storage;
+/* EN: Use the originating movie's base for nested relative imports.
+ * RU: Использовать базовый адрес исходного фильма для вложенных относительных импортов. */
+FVM_Result load_base(FVM_Object *domain, fvm_detail::string &location)
+{
+    FVM_Context *context = domain->owner;
+    FVM_Object *root = 0;
+    if (private_object(fvm_avm2_domain_plan(domain)->library, "root", root) != FVM_OK)
+    {
+        return FVM_NOT_FOUND;
+    }
+    FVM_Value base;
+    const FVM_Result found = fvm_movieclip_get_source(context, root, &base);
+    if (found != FVM_OK && found != FVM_NOT_FOUND)
+    {
+        return found;
+    }
+    location = found == FVM_OK ? fvm_detail::string(base.string, fvm_value_string_size(&base)) :
+        context->swf_library_base;
+    return FVM_OK;
+}
+
+
+/* EN: Obtain bytes from the rooted snapshot or resolve a counted VFS reference.
+ * RU: Взять байты из удерживаемого снимка или разрешить адрес VFS с известной длиной. */
+FVM_Result read_source(FVM_Object *domain, const FVM_Value &url, const ByteArray *memory, LoadSource &source,
+                       bool allow_empty)
+{
+    FVM_Context *context = domain->owner;
+    FVM_Result result = load_base(domain, source.location);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (memory)
+    {
+        source.value.bytes = memory->data.begin();
+        source.value.size = memory->data.size();
+        source.value.location = source.location.empty() ? "/" : source.location.c_str();
+        return FVM_OK;
+    }
+    const size_t size = fvm_value_string_size(&url);
+    if (!context->swf_library_reader)
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (!size || size > FVM_SWF_IMPORT_LOCATION_MAX || std::memchr(url.string, 0, size))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    for (size_t i = 0; i < size; ++i)
+    {
+        if (std::strchr(":\\?#", url.string[i]))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    const fvm_detail::string reference(url.string, size);
+    FVM_NativeCallGuard guard(context);
+    result = context->swf_library_reader(source.location.c_str(), reference.c_str(), &source.value,
+                                         context->swf_library_userdata);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    return ((source.value.bytes && source.value.size) || (allow_empty && !source.value.size)) && source.value.location && *source.value.location &&
+        std::strlen(source.value.location) <= FVM_SWF_IMPORT_LOCATION_MAX ? FVM_OK : FVM_INVALID_ARGUMENT;
+}
+
+
+}

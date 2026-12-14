@@ -4,6 +4,7 @@
  */
 #include "loader.hpp"
 #include "loader_content.hpp"
+#include "loader_source.hpp"
 #include "display_events.hpp"
 #include "input_events.hpp"
 #include "input_target.hpp"
@@ -193,101 +194,6 @@ FVM_Result enqueue_bytes(Script &script, FVM_Object *info, const FVM_Value &inpu
     }
     std::memcpy(data.begin(), bytes->data.begin(), data.size());
     return enqueue(script, info, snapshot);
-}
-
-
-/* EN: Hold the source and end any VFS lease after import on the same thread.
- * RU: Удерживать источник и завершить заимствование VFS после импорта в том же потоке. */
-class LoadSource
-{
-  public:
-    FVM_SWFLibrarySource value;   /* Counted bytes and path used by the importer. */
-    fvm_detail::string location; /* Owned import base for a memory load. */
-
-
-    /* EN: Start with no bytes or cleanup hook. RU: Начать без байтов и обработчика завершения. */
-    LoadSource()
-    {
-        std::memset(&value, 0, sizeof(value));
-    }
-
-
-    /* EN: Release the provider's source once. RU: Один раз завершить заимствование. */
-    ~LoadSource()
-    {
-        if (value.release)
-        {
-            value.release(value.release_userdata);
-        }
-    }
-};
-
-
-/* EN: Use the originating movie's base for nested relative imports.
- * RU: Использовать базовый адрес исходного фильма для вложенных относительных импортов. */
-FVM_Result load_base(FVM_Object *domain, fvm_detail::string &location)
-{
-    FVM_Context *context = domain->owner;
-    FVM_Object *root = 0;
-    if (private_object(fvm_avm2_domain_plan(domain)->library, "root", root) != FVM_OK)
-    {
-        return FVM_NOT_FOUND;
-    }
-    FVM_Value base;
-    const FVM_Result found = fvm_movieclip_get_source(context, root, &base);
-    if (found != FVM_OK && found != FVM_NOT_FOUND)
-    {
-        return found;
-    }
-    location = found == FVM_OK ? fvm_detail::string(base.string, fvm_value_string_size(&base)) :
-        context->swf_library_base;
-    return FVM_OK;
-}
-
-
-/* EN: Obtain bytes from the rooted snapshot or resolve a counted VFS reference.
- * RU: Взять байты из удерживаемого снимка или разрешить адрес VFS с известной длиной. */
-FVM_Result read_source(FVM_Object *domain, const FVM_Value &url, const ByteArray *memory, LoadSource &source)
-{
-    FVM_Context *context = domain->owner;
-    FVM_Result result = load_base(domain, source.location);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    if (memory)
-    {
-        source.value.bytes = memory->data.begin();
-        source.value.size = memory->data.size();
-        source.value.location = source.location.empty() ? "/" : source.location.c_str();
-        return FVM_OK;
-    }
-    const size_t size = fvm_value_string_size(&url);
-    if (!context->swf_library_reader)
-    {
-        return FVM_NOT_FOUND;
-    }
-    if (!size || size > FVM_SWF_IMPORT_LOCATION_MAX || std::memchr(url.string, 0, size))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    for (size_t i = 0; i < size; ++i)
-    {
-        if (std::strchr(":\\?#", url.string[i]))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-    }
-    const fvm_detail::string reference(url.string, size);
-    FVM_NativeCallGuard guard(context);
-    result = context->swf_library_reader(source.location.c_str(), reference.c_str(), &source.value,
-                                         context->swf_library_userdata);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    return source.value.bytes && source.value.size && source.value.location && *source.value.location &&
-        std::strlen(source.value.location) <= FVM_SWF_IMPORT_LOCATION_MAX ? FVM_OK : FVM_INVALID_ARGUMENT;
 }
 
 

@@ -16,6 +16,7 @@ class Script;     /* Owner script with the active SWF library. */
 /* EN: Record the native AS3 base of a clip before its authored constructor runs.
  * RU: Записать нативную базу клипа AS3 до вызова авторского конструктора. */
 void mark_display(FVM_Object *clip, GlobalNative id);
+GlobalNative display_role(FVM_Object *clip);
 
 
 /* EN: Check a clip against the native AS3 hierarchy.

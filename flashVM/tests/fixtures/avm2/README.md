@@ -450,6 +450,11 @@ command with Player9Library and its [expected trace](demo/player9-library.txt).
 context menus, keyboard and mouse operations, and sampler accounting.
 Repeat that command with Player9Host and its [expected trace](demo/player9-host.txt).
 
+[Player9ServicesMovie.as](demo/Player9ServicesMovie.as) tests legacy XML, a
+weak Dictionary, CSS, class aliases, shared services, VFS data, media
+defaults and diagnostics. Run the timeline harness with
+`--service-reference` and the [expected trace](demo/player9-services.txt).
+
 ## Building the timeline tests
 
 The same `build-graphics.sh` compiles two Flex optimization settings into

@@ -27,6 +27,16 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2161 — Player 9 data, media and diagnostics / Данные, медиа и диагностика Player 9
+
+Thirty-four definitions connect XML, storage, VFS data, media,
+reflection and diagnostic controls to the VM services.
+[Acceptance](SWF9_COMPLETION.md#current-series--v02161)
+
+Тридцать четыре определения подключают XML, хранилище, загрузку
+из VFS, медиа, рефлексию и диагностику к службам VM.
+[Приёмка](SWF9_COMPLETION.ru.md#текущая-серия--v02161)
+
 ### v0.2160 — Player 9 host and sampler APIs / API хоста и профилировщика Player 9
 
 Thirty-three native definitions add namespaces and domain lookup,

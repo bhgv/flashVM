@@ -6,6 +6,7 @@
 #include "builtin_names.hpp"
 #include "core_members.hpp"
 #include "library_values.hpp"
+#include "library_services.hpp"
 #include "loader_state.hpp"
 
 namespace fvm_avm2
@@ -106,7 +107,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return id >= NativeNamespace && id <= NativeAccessibility;
+    return id >= NativeNamespace && id <= NativeSoundChannel;
 }
 
 
@@ -129,6 +130,29 @@ GlobalNative library_base(GlobalNative id)
 {
     switch (id)
     {
+    case NativeMorphShape:
+        return NativeDisplayObject;
+    case NativeAVM1Movie:
+        return NativeDisplayObject;
+    case NativeSetIntervalTimer:
+        return NativeTimer;
+    case NativeXmlDocument:
+        return NativeXmlNode;
+    case NativeIME:
+    case NativeSound:
+    case NativeSoundChannel:
+    case NativeURLStream:
+    case NativeURLLoader:
+    case NativeStyleSheet:
+    case NativeFileReference:
+    case NativeFileReferenceList:
+    case NativeNetConnection:
+    case NativeNetStream:
+    case NativeXmlSocket:
+    case NativeLocalConnection:
+    case NativeSharedObject:
+    case NativeCamera:
+    case NativeMicrophone:
     case NativeContextMenu:
         return NativeEventDispatcher;
     case NativeNewObjectSample:
@@ -143,7 +167,7 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return type >= NamespaceValueType && type <= LoaderContextType;
+    return type >= NamespaceValueType && type <= SoundChannelType;
 }
 
 
@@ -151,16 +175,20 @@ bool library_reference(Type type)
 bool library_instance(FVM_Context *context, const FVM_Value &receiver, Type type)
 {
     const GlobalNative id = library_value_id(context, receiver);
-    return id != NoNative && (library_type(id) == type || (type == SampleType && library_base(id) == NativeSample));
+    return id != NoNative && (library_type(id) == type || (type == XmlNodeType && id == NativeXmlDocument) ||
+        (type == SampleType && library_base(id) == NativeSample));
 }
 
 
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 GlobalNative library_value_id(FVM_Context *context, const FVM_Value &receiver)
 {
-    return receiver.type == FVM_VALUE_OBJECT && receiver.object && receiver.object->owner == context &&
-        receiver.object->resource_kind == FVM_RESOURCE_AVM2_LIBRARY_VALUE ?
-        static_cast<GlobalNative>(load_slot(receiver.object, LibraryId).number) : NoNative;
+    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.object->owner != context)
+    {
+        return NoNative;
+    }
+    return receiver.object->resource_kind == FVM_RESOURCE_AVM2_LIBRARY_VALUE ?
+        static_cast<GlobalNative>(load_slot(receiver.object, LibraryId).number) : service_value_id(context, receiver.object);
 }
 
 
@@ -189,7 +217,7 @@ bool library_namespace(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_function(GlobalNative id)
 {
-    return id >= NativeClearSamples && id <= NativeNavigateToURL;
+    return id >= NativeClearSamples && id <= NativeEnterDebugger;
 }
 
 

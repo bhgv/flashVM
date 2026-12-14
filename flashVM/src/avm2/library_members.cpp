@@ -6,6 +6,7 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "library_host.hpp"
+#include "library_services.hpp"
 #include "library_values.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
@@ -138,6 +139,11 @@ FVM_Result store(FVM_Object &receiver, unsigned long slot, Type type, const FVM_
 FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name, FVM_Value &out)
 {
     const GlobalNative id = library_value_id(context, receiver);
+    const GlobalNative klass = builtin_class_id(context, receiver);
+    if (service_class(id) || service_class(klass))
+    {
+        return read_service_member(context, receiver, id, klass, name, out);
+    }
     if (id != NoNative)
     {
         return read_value(receiver, id, name, out);
@@ -149,7 +155,6 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
         out = object(menu);
         return FVM_OK;
     }
-    const GlobalNative klass = builtin_class_id(context, receiver);
     return library_class(klass) ? read_host_member(context, klass, name, out) : FVM_NOT_FOUND;
 }
 
@@ -158,6 +163,11 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
 FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name, const FVM_Value &value)
 {
     const GlobalNative id = library_value_id(context, receiver);
+    const GlobalNative klass = builtin_class_id(context, receiver);
+    if (service_class(id) || klass == NativeIME)
+    {
+        return write_service_member(context, receiver, id == NoNative ? klass : id, name, value);
+    }
     if (id == NativeLoaderContext)
     {
         if (core_name(name, "applicationDomain"))
@@ -231,6 +241,8 @@ size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, con
     {
         return core_name(name, "getDefinition") || core_name(name, "hasDefinition") ? 1 : FVM_AVM2_NO_METHOD;
     }
-    return host_method_arity(builtin_class_id(context, receiver), name);
+    const GlobalNative klass = builtin_class_id(context, receiver);
+    return service_class(id) || service_class(klass) ?
+        service_method_arity(context, receiver, id, klass, name) : host_method_arity(klass, name);
 }
 }

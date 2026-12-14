@@ -211,6 +211,34 @@ enum GlobalNative
     NativeCapabilities, /* flash.system::Capabilities. */
     NativeFSCommand, /* flash.system::FSCommand. */
     NativeAccessibility, /* flash.accessibility::Accessibility. */
+    NativeXmlNode, /* flash.xml::XMLNode. */
+    NativeXmlDocument, /* flash.xml::XMLDocument. */
+    NativeXmlParser, /* flash.xml::XMLParser. */
+    NativeFileReference, /* flash.net::FileReference. */
+    NativeFileReferenceList, /* flash.net::FileReferenceList. */
+    NativeNetConnection, /* flash.net::NetConnection. */
+    NativeNetStream, /* flash.net::NetStream. */
+    NativeXmlSocket, /* flash.net::XMLSocket. */
+    NativeLocalConnection, /* flash.net::LocalConnection. */
+    NativeSharedObject, /* flash.net::SharedObject. */
+    NativeSecurity, /* flash.system::Security. */
+    NativeExternalInterface, /* flash.external::ExternalInterface. */
+    NativeCamera, /* flash.media::Camera. */
+    NativeMicrophone, /* flash.media::Microphone. */
+    NativeURLLoader, /* flash.net::URLLoader. */
+    NativeURLStream, /* flash.net::URLStream. */
+    NativeResponder, /* flash.net::Responder. */
+    NativeDictionary, /* flash.utils::Dictionary. */
+    NativeStyleSheet, /* flash.text::StyleSheet. */
+    NativeSoundMixer, /* flash.media::SoundMixer. */
+    NativeMorphShape, /* flash.display::MorphShape. */
+    NativeAVM1Movie, /* flash.display::AVM1Movie. */
+    NativeAccessibilityImplementation, /* flash.accessibility::AccessibilityImplementation. */
+    NativeSetIntervalTimer, /* flash.utils::SetIntervalTimer. */
+    NativeIME, /* flash.system::IME. */
+    NativeTraceClass, /* flash.trace::Trace. */
+    NativeSound, /* flash.media::Sound. */
+    NativeSoundChannel, /* flash.media::SoundChannel. */
     NativeClearSamples, /* flash.sampler::clearSamples. */
     NativeStartSampling, /* flash.sampler::startSampling. */
     NativePauseSampling, /* flash.sampler::pauseSampling. */
@@ -226,6 +254,12 @@ enum GlobalNative
     NativeSamplerInvocationCount, /* flash.sampler::_getInvocationCount. */
     NativeFscommand, /* flash.system::fscommand. */
     NativeNavigateToURL, /* flash.net::navigateToURL. */
+    NativeRegisterClassAlias, /* flash.net::registerClassAlias. */
+    NativeGetClassByAlias, /* flash.net::getClassByAlias. */
+    NativeSendToURL, /* flash.net::sendToURL. */
+    NativeDescribeType, /* flash.utils::describeType. */
+    NativeProfile, /* flash.profiler::profile. */
+    NativeEnterDebugger, /* flash.debugger::enterDebugger. */
     NativeAS3Namespace, /* Public AS3 builtin namespace value. */
     NativeFlashProxyNamespace /* flash.utils.flash_proxy namespace value. */
 };

@@ -48,12 +48,25 @@ GlobalNative role(FVM_Object *clip)
     {
         return NativeSimpleButton;
     }
+    FVM_Object *symbol = 0;
+    if (private_object(data, "scene_symbol", symbol) == FVM_OK &&
+        symbol->properties.find("morph_end_paths") != symbol->properties.end())
+    {
+        return NativeMorphShape;
+    }
     if (data->properties.find("static_art") != data->properties.end())
     {
         return NativeDisplayObject;
     }
     return NativeMovieClip;
 }
+}
+
+
+/* EN/RU: See graphics.hpp. / См. graphics.hpp. */
+GlobalNative display_role(FVM_Object *clip)
+{
+    return role(clip);
 }
 
 

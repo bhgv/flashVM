@@ -114,6 +114,22 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
         {
             return PrintingPackage;
         }
+        if (matches(uri, "flash.profiler", sizeof("flash.profiler") - 1))
+        {
+            return ProfilerPackage;
+        }
+        if (matches(uri, "flash.debugger", sizeof("flash.debugger") - 1))
+        {
+            return DebuggerPackage;
+        }
+        if (matches(uri, "flash.trace", sizeof("flash.trace") - 1))
+        {
+            return TracePackage;
+        }
+        if (matches(uri, "flash.external", sizeof("flash.external") - 1))
+        {
+            return ExternalPackage;
+        }
         if (matches(uri, "flash.sampler", sizeof("flash.sampler") - 1))
         {
             return SamplerPackage;

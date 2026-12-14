@@ -33,7 +33,11 @@ enum PackageFlag
     MediaPackage = 65536U, /* flash.media. */
     PrintingPackage = 131072U, /* flash.printing. */
     DispatcherInterface = 262144U, /* flash.events:IEventDispatcher. */
-    SamplerPackage = 524288U /* flash.sampler. */
+    SamplerPackage = 524288U, /* flash.sampler. */
+    ExternalPackage = 1048576U, /* flash.external. */
+    ProfilerPackage = 2097152U, /* flash.profiler. */
+    DebuggerPackage = 4194304U, /* flash.debugger. */
+    TracePackage = 8388608U /* flash.trace. */
 };
 
 

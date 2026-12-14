@@ -7,6 +7,7 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "library_host.hpp"
+#include "library_services.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "../core/sampler_state.hpp"
@@ -263,6 +264,10 @@ FVM_Result LibraryOperation::host(GlobalNative id, const FVM_Value &name, size_t
 FVM_Result LibraryOperation::global(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
 {
     FVM_Context *context = frame_.script_.context;
+    if (id >= NativeRegisterClassAlias)
+    {
+        return ServiceOperation(frame_).global(id, count, args, out);
+    }
     if (id >= NativeClearSamples && id <= NativeSamplerInvocationCount)
     {
         const size_t maximum = library_function_arity(id);

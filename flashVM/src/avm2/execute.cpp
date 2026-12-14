@@ -2,6 +2,7 @@
  * EN: Execute verified ABC activations with shared FlashVM values and work accounting.
  * RU: Исполнять проверенные активации ABC с общими значениями и бюджетом FlashVM.
  */
+#include "library_services.hpp"
 #include "../core/sampler_state.hpp"
 #include "handlers.hpp"
 #include "with_scope.hpp"
@@ -361,6 +362,14 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
     if (fvm_sampler_active(*script.context) && method.invocations != static_cast<unsigned long>(-1))
     {
         ++method.invocations;
+    }
+    if (script.context->avm2_trace_level)
+    {
+        const FVM_Result result = trace_service_entry(script, method, available, depth + 1);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
     }
     FVM_SamplerFrame sampled(script.context, method.name);
     return activation.run(out, static_cast<unsigned int>(count), args);

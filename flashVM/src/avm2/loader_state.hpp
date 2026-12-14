@@ -79,6 +79,7 @@ enum LoaderEvent
     MouseDoubleClick, /* The second complete click in an enabled pair. */
     FrameConstructed, /* The display list for the tick is ready for frame scripts. */
     ExitFrame,        /* The tick's frame scripts have finished. */
+    SoundComplete, /* A sound channel finished naturally. */
     LoadUnknown   /* No supported event matches. */
 };
 
@@ -204,7 +205,7 @@ inline unsigned int event_flags(const FVM_Object &event)
 /* [GC:] EN: Deliver an event snapshot to this LoaderInfo within the current work budget.
  * RU: Доставить снимок события слушателям LoaderInfo с текущим бюджетом работы. */
 FVM_Result loader_dispatch(FVM_Object *info, LoaderEvent event, size_t bytes, const char *text,
-                            FVM_ExecutionWorkScope &work);
+                            FVM_ExecutionWorkScope &work, size_t available = 0, unsigned int depth = 0);
 
 
 /* [GC:] EN: Deliver a target-phase frame event using the shared listener table.

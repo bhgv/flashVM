@@ -3,6 +3,7 @@
  * RU: Продвигать курсоры AVM2 в активации по удерживаемым публичным ключам.
  */
 #include "activation.hpp"
+#include "library_dictionary.hpp"
 #include "host_bindings.hpp"
 #include "xml_value.hpp"
 #include "../capi/property_enumerate_constants.h"
@@ -230,7 +231,36 @@ FVM_Result Activation::enumerate(const Instruction &ins)
     FVM_Value value;
     fvm_value_undefined(&value);
     FVM_Result result = FVM_OK;
-    if (xml_value(script_.context, receiver))
+    if (dictionary_value(script_.context, receiver))
+    {
+        if (local || ins.opcode == HasNext)
+        {
+            result = script_.work.step();
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            cursor = dictionary_next(*receiver.object, cursor);
+            if (local)
+            {
+                if (!cursor)
+                {
+                    default_value(ObjectType, locals_[ins.index]);
+                }
+                fvm_value_number(&locals_[ins.arguments], static_cast<double>(cursor));
+                fvm_value_boolean(&value, cursor != 0);
+            }
+            else
+            {
+                fvm_value_number(&value, static_cast<double>(cursor));
+            }
+        }
+        else
+        {
+            value = dictionary_element(*receiver.object, cursor, ins.opcode == NextValue);
+        }
+    }
+    else if (xml_value(script_.context, receiver))
     {
         const size_t count = receiver.object->resource_kind == FVM_RESOURCE_AVM2_XML ?
             1 : receiver.object->indexed.size();

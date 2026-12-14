@@ -3,6 +3,7 @@
  * RU: Разрешать публичные динамические ключи без доступа к фиксированному хранилищу.
  */
 #include "native_library.hpp"
+#include "library_dictionary.hpp"
 #include "url_variables.hpp"
 #include "slot_records.hpp"
 #include "payload_events.hpp"
@@ -69,6 +70,12 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
 {
     const FVM_AVM2Movie &movie = script_.movie;
     FVM_Context *context = script_.context;
+    if (dictionary_value(context, receiver))
+    {
+        bool present = false;
+        return assigned ? dictionary_write(*receiver.object, key, *assigned) :
+            dictionary_read(*receiver.object, key, out, present);
+    }
     if (xml_value(context, receiver))
     {
         if (assigned)
@@ -301,6 +308,12 @@ FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Valu
     {
         return raise_error(script_.context, NativeTypeError, "Cannot delete property on this value", FVM_AVM2_NULL_PROPERTY_ERROR);
     }
+    if (dictionary_value(script_.context, receiver))
+    {
+        dictionary_erase(*receiver.object, name);
+        fvm_value_boolean(&out, 1);
+        return FVM_OK;
+    }
     int deleted = 0;
     FVM_Result result = FVM_OK;
     if (loader_instance(script_.context, FontType, receiver) && font_property(name))
@@ -350,7 +363,14 @@ FVM_Result Activation::contains_property()
     FVM_Value name = stack_[first];
     int present = 0;
     FVM_Result result = FVM_OK;
-    if (extension_table_instance(context, receiver.object) && fvm_avm1_raw_table_key(context, receiver, name))
+    if (dictionary_value(context, receiver))
+    {
+        FVM_Value ignored;
+        bool found = false;
+        result = dictionary_read(*receiver.object, name, ignored, found);
+        present = found ? 1 : 0;
+    }
+    else if (extension_table_instance(context, receiver.object) && fvm_avm1_raw_table_key(context, receiver, name))
     {
         present = indexed_table_member(receiver.object, static_cast<unsigned long>(name.number));
     }

@@ -252,6 +252,8 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->avm2_sample_frame = 0;
     context->avm2_sample_identity = 0;
     context->avm2_use_code_page = false;
+    context->avm2_trace_active = false;
+    context->avm2_trace_level = 0;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     context->script_depth = 0;
     /* [GC:] A new context has no active script caller identity. */

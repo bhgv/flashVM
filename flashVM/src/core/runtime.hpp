@@ -370,6 +370,8 @@ struct FVM_Context
     FVM_SamplerFrame *avm2_sample_frame; /* Borrowed frame chain during AVM2 execution. */
     uint64_t avm2_sample_identity; /* Never reused while this context exists. */
     bool avm2_use_code_page; /* Player 9 System string-encoding preference. */
+    bool avm2_trace_active; /* Prevent recursive calls from the owner Trace listener. */
+    unsigned int avm2_trace_level; /* Selected listener method tracing level. */
     FVM_CrashState crash;                  /* Copied postmortem reports and stack-owned diagnostic links. */
     struct FVM_FsMount *filesystems;       /* Owner-local mounts with no managed GC edges. */
     FVM_ExecutionModeState execution_mode; /* Context-owned native cache, policy and diagnostic counters. */

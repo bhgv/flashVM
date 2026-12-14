@@ -5,6 +5,8 @@
 #include "avm2_fixture.hpp"
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
+#include "flashvm/avm1_data.h"
+#include "flashvm/swf.h"
 #include "flashvm/jit.h"
 #include <cstdio>
 #include <cstdlib>
@@ -156,10 +158,63 @@ Bytes with_frames(const Bytes &compiled)
 }
 
 
+/* EN: Provide counted data for the AS3 service fixture, including an empty reply.
+ * RU: Предоставить данные заданной длины для проверки AS3, включая пустой ответ. */
+FVM_Result service_source(const char *, const char *path, FVM_SWFLibrarySource *source, void *)
+{
+    static const unsigned char bytes[] = {16, 2, 3, 4};
+    static const char fields[] = "q=one&q=two";
+    static const unsigned char legacy[] = {'F', 'W', 'S', 8, 18, 0, 0, 0, 8, 0, 0, 12, 1, 0, 64, 0, 0, 0};
+    if (!std::strcmp(path, "payload.bin"))
+    {
+        source->bytes = bytes;
+        source->size = sizeof(bytes);
+        source->location = "/payload.bin";
+    }
+    else if (!std::strcmp(path, "fields.txt"))
+    {
+        source->bytes = fields;
+        source->size = sizeof(fields) - 1;
+        source->location = "/fields.txt";
+    }
+    else if (!std::strcmp(path, "legacy.swf"))
+    {
+        source->bytes = legacy;
+        source->size = sizeof(legacy);
+        source->location = "/legacy.swf";
+    }
+    else if (!std::strcmp(path, "empty.txt"))
+    {
+        source->location = "/empty.txt";
+    }
+    else
+    {
+        return FVM_NOT_FOUND;
+    }
+    return FVM_OK;
+}
+
+
+/* EN: Capture the fixture's response-free host request, including method and URL.
+ * RU: Перехватить запрос проверки к хосту, включая метод и URL. */
+FVM_Result service_request(FVM_Context *, FVM_Object *, const FVM_AVM1DataRequestInfo *request,
+                           unsigned long serial, void *count)
+{
+    const char expected[] = "missing.txt";
+    if (!serial || request->method != FVM_AVM1_DATA_GET || request->body_size ||
+        request->url_size != sizeof(expected) - 1 || std::memcmp(request->url, expected, sizeof(expected) - 1))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    ++*static_cast<unsigned int *>(count);
+    return FVM_OK;
+}
+
+
 /* EN: Check a movie's trace and native entries. Borrow expected and optional benchmark storage.
  * RU: Проверить трассу и входы в машинный код. Заимствовать expected и необязательные замеры. */
 bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
-            const std::vector<std::string> &expected, unsigned ticks, Timing *timing = 0)
+            const std::vector<std::string> &expected, unsigned ticks, Timing *timing = 0, bool services = false)
 {
     FVM_Context *context = 0;
     if (image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
@@ -167,7 +222,10 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
         return false;
     }
     Trace output;
-    const bool ready = fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
+    unsigned int sent = 0;
+    const bool ready = (!services || (fvm_swf_set_library_reader(context, "/", service_source, 0) == FVM_OK &&
+        fvm_avm1_set_data_request_ex(context, service_request, &sent) == FVM_OK)) &&
+        fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
         fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK;
     const std::clock_t open = timing ? std::clock() : 0;
     FVM_Result result = ready ? first_frame(image, output, context) : FVM_ERROR;
@@ -187,7 +245,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
-    const bool passed = measured && result == FVM_OK && output.lines == expected &&
+    const bool passed = measured && result == FVM_OK && output.lines == expected && (!services || sent == 1) &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (native ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
                   !stats.native_entries && stats.interpreter_entries);
@@ -216,7 +274,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
 
 /* EN: Read a counted SWF and its independent line trace. Check both engines over ticks.
  * RU: Прочитать SWF и независимую эталонную трассу. Проверить оба движка за ticks тиков. */
-bool reference(FVM_Runtime *runtime, const char *movie_path, const char *trace_path, const char *count)
+bool reference(FVM_Runtime *runtime, const char *movie_path, const char *trace_path, const char *count, bool services)
 {
     char *end = 0;
     const unsigned long ticks = std::strtoul(count, &end, 10);
@@ -239,8 +297,8 @@ bool reference(FVM_Runtime *runtime, const char *movie_path, const char *trace_p
         }
         expect.push_back(line);
     }
-    const bool interpreted = verify(runtime, FVM_EXECUTION_INTERPRETER, movie, expect, ticks);
-    const bool compiled = verify(runtime, FVM_EXECUTION_JIT, movie, expect, ticks);
+    const bool interpreted = verify(runtime, FVM_EXECUTION_INTERPRETER, movie, expect, ticks, 0, services);
+    const bool compiled = verify(runtime, FVM_EXECUTION_JIT, movie, expect, ticks, 0, services);
     return interpreted && compiled;
 }
 }
@@ -262,9 +320,10 @@ int main(int argc, char **argv)
     {
         return EXIT_FAILURE;
     }
-    if (argc > 1 && !std::strcmp(argv[1], "--reference"))
+    const bool services = argc > 1 && !std::strcmp(argv[1], "--service-reference");
+    if (argc > 1 && (services || !std::strcmp(argv[1], "--reference")))
     {
-        const bool passed = argc == 5 && reference(runtime, argv[2], argv[3], argv[4]);
+        const bool passed = argc == 5 && reference(runtime, argv[2], argv[3], argv[4], services);
         fvm_runtime_destroy(runtime);
         return passed ? EXIT_SUCCESS : EXIT_FAILURE;
     }

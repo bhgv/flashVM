@@ -39,8 +39,9 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
         return fvm_date_calendar::native(context, value) != 0;
     case RegExpType:
         return kind == FVM_RESOURCE_AVM2_REGEXP;
-    case ByteArrayType:
     case DataInputType:
+        return kind == FVM_RESOURCE_AVM2_BYTE_ARRAY || library_value_id(context, value) == NativeURLStream;
+    case ByteArrayType:
     case DataOutputType:
         return kind == FVM_RESOURCE_AVM2_BYTE_ARRAY;
     case DisplayObjectType:
@@ -95,7 +96,7 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     case EventDispatcherInterfaceType:
         return kind == FVM_RESOURCE_AVM2_EVENT_DISPATCHER || kind == FVM_RESOURCE_AVM2_LOADER_INFO ||
             kind == FVM_RESOURCE_AVM2_TIMER || record_value_id(context, value) == NativeContextMenuItem ||
-            library_value_id(context, value) == NativeContextMenu ||
+            library_base(library_value_id(context, value)) == NativeEventDispatcher ||
             loader_instance(context, DisplayObjectType, value);
     case GraphicsType:
         return graphics_owner(context, value) != 0;

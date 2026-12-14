@@ -456,6 +456,11 @@ URLVariables, URI-кодеки и функции, полученные чере�
 контекстное меню, клавиатуру, мышь и учёт объектов профилировщика.
 Повторите команду с Player9Host и [его трассой](demo/player9-host.txt).
 
+[Player9ServicesMovie.as](demo/Player9ServicesMovie.as) проверяет старый
+XML, слабые ключи Dictionary, CSS, рефлексию, общие службы, данные VFS,
+начальное состояние медиа и диагностику. Запустите проверку таймлайна с
+`--service-reference` и [ожидаемой трассой](demo/player9-services.txt).
+
 ## Сборка тестов таймлайна
 
 Тот же `build-graphics.sh` собирает `Timeline-true.swf` и `Timeline-false.swf`

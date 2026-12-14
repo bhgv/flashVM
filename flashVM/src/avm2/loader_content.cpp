@@ -7,6 +7,7 @@
 #include "display_events.hpp"
 #include "domain_resource.hpp"
 #include "initializer.hpp"
+#include "graphics.hpp"
 #include "input_target.hpp"
 #include "input_events.hpp"
 #include "loader_scope.hpp"
@@ -18,6 +19,7 @@
 #include "../standard/movieclip_order.hpp"
 #include "../standard/movieclip_scene.hpp"
 #include "flashvm/movieclip.h"
+#include "../swf/format_constants.h"
 #include <new>
 
 namespace fvm_avm2
@@ -170,6 +172,13 @@ FVM_Result install_load_content(FVM_Object &job, const FVM_SWFLibrarySource &sou
     {
         info->indexed[InfoContent] = object(content);
         info->indexed[InfoType] = type;
+        FVM_SWFDocumentInfo document;
+        document.struct_size = sizeof(document);
+        if (movie && fvm_movieclip_swf_document_info(context, content, &document) == FVM_OK &&
+            !(document.file_attributes & FVM_SWF_FILE_ATTRIBUTES_AS3))
+        {
+            mark_display(content, NativeAVM1Movie);
+        }
         result = movie ? link_load_scope(content, load_object(&job, JobDomain)) : FVM_OK;
         if (result == FVM_OK)
         {
