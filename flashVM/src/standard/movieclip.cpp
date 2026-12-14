@@ -33,6 +33,7 @@
 #include "movieclip_effects.hpp"
 #include "movie_loader.hpp"
 #include "movieclip_video.hpp"
+#include "../render/redraw_outline.hpp"
 #include "../swf/video.hpp"
 #include "video_class.hpp"
 #include "movieclip_morph.hpp"
@@ -6286,7 +6287,11 @@ extern "C" FVM_Result fvm_movieclip_render(
         /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
         ColorAffine root_color;
         FVM_Result r = ancestor_color(c, o, root_color);
-        return r == FVM_OK ? render(c, o, surface, root_color, 0) : r;
+        if (r == FVM_OK)
+        {
+            r = render(c, o, surface, root_color, 0);
+        }
+        return r == FVM_OK ? fvm_redraw_outline(*c, o, *surface) : r;
         /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
     }
     /* [GC:] Сохраняем корректное состояние сборщика при исключениях. */
@@ -6336,7 +6341,7 @@ fvm_movieclip_render_view(FVM_Context *c, FVM_Object *clip, FVM_RasterSurface *s
                 result = render(c, layer, surface, root_color, 0, 0, 0, &viewport);
             }
         }
-        return result;
+        return result == FVM_OK ? fvm_redraw_outline(*c, clip, *surface) : result;
     }
     catch (const std::bad_alloc &)
     {
@@ -6396,6 +6401,10 @@ static FVM_Result capture_raster(FVM_Context *c, FVM_Object *clip, const FVM_Aff
                     result = render(c, layer, &extent, root_color, 0, 0, 0, view, 0, 0, recording);
                 }
             }
+        }
+        if (result == FVM_OK && !focused)
+        {
+            result = fvm_redraw_outline(*c, clip, extent, recording);
         }
     }
     catch (const std::bad_alloc &)

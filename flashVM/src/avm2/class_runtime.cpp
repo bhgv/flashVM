@@ -40,7 +40,8 @@ bool Script::scope_receiver(const FVM_Value &receiver) const
         return true;
     }
     const GlobalNative id = builtin_class_id(context, receiver);
-    return (id >= NativeEventDispatcher && id <= NativeMovieClip) || id == NativeSimpleButton || id == NativeFont;
+    return (id >= NativeEventDispatcher && id <= NativeMovieClip) || id == NativeSimpleButton ||
+        id == NativeFont || id == NativeProxy;
 }
 
 
@@ -198,9 +199,10 @@ FVM_Result Activation::class_operation(const Instruction &ins)
             result = initialize_button(*receiver.object, ins.arguments,
                 ins.arguments ? stack_.begin() + first + 1 : 0);
         }
-        else if (movie.classes[method_.klass].base == NativeFont && ins.arguments)
+        else if (ins.arguments && (movie.classes[method_.klass].base == NativeFont ||
+                                  movie.classes[method_.klass].base == NativeProxy))
         {
-            result = raise_error(script_.context, NativeArgumentError, "Font takes no arguments",
+            result = raise_error(script_.context, NativeArgumentError, "Native base takes no arguments",
                 FVM_AVM2_ARGUMENT_COUNT_ERROR);
         }
         if (result == FVM_OK)

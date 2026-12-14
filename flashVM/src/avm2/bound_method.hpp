@@ -34,6 +34,11 @@ size_t core_function_arity(const FVM_Object *function);
 bool function_is_bound(const FVM_Object *function);
 
 
+/* EN: Borrow the object receiver of a rooted bound function.
+ * RU: Заимствовать получателя удерживаемой привязанной функции. */
+FVM_Object *bound_receiver(const FVM_Object *function);
+
+
 /* EN: Compare receiver, domain and method identities for listener lookup.
  * RU: Сравнить идентификаторы получателя, домена и метода при поиске слушателя. */
 bool same_method(const FVM_Object *first, const FVM_Object *second);

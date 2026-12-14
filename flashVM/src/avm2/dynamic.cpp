@@ -2,6 +2,9 @@
  * [GC:] EN: Resolve public dynamic keys without exposing fixed slot storage.
  * RU: Разрешать публичные динамические ключи без доступа к фиксированному хранилищу.
  */
+#include "proxy.hpp"
+#include "library_values.hpp"
+#include "loader_state.hpp"
 #include "native_library.hpp"
 #include "library_dictionary.hpp"
 #include "url_variables.hpp"
@@ -97,6 +100,18 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         }
         const FVM_Result member = read_core_property(receiver, name, out);
         return member == FVM_NOT_FOUND ? get_native(context, receiver, name, out) : member;
+    }
+    if (proxy_receiver(movie, receiver) && library_value_id(context, key) == NativeQName)
+    {
+        const FVM_Value uri = load_slot(key.object, LibraryFirst);
+        if (fvm_value_string_size(&uri))
+        {
+            return ProxyOperation(*this).call(receiver, assigned ? ProxySet : ProxyGet, key, assigned ? 1 : 0, assigned, out);
+        }
+    }
+    if (library_value_id(context, receiver) == NativeProxy)
+    {
+        return ProxyOperation(*this).call(receiver, assigned ? ProxySet : ProxyGet, key, assigned ? 1 : 0, assigned, out);
     }
     if (library_value_id(context, receiver) != NoNative || library_class(builtin_class_id(context, receiver)))
     {
@@ -286,6 +301,10 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     {
         return raise_error(context, NativeReferenceError, "Property access is prohibited", assigned ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_WRITE_ONLY_ERROR);
     }
+    if (movie.classes[target.index].base == NativeProxy)
+    {
+        return ProxyOperation(*this).call(receiver, assigned ? ProxySet : ProxyGet, key, assigned ? 1 : 0, assigned, out);
+    }
     if (movie.classes[target.index].sealed)
     {
         return assigned ? raise_error(context, NativeReferenceError, "Cannot create property on sealed instance", FVM_AVM2_SEALED_WRITE_ERROR) :
@@ -320,6 +339,10 @@ FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Valu
     {
         fvm_value_boolean(&out, false);
         return FVM_OK;
+    }
+    if (!fixed && proxy_receiver(script_.movie, receiver))
+    {
+        return ProxyOperation(*this).call(receiver, ProxyDelete, name, 0, 0, out);
     }
     if (!fixed && name.type == FVM_VALUE_STRING)
     {
@@ -369,6 +392,20 @@ FVM_Result Activation::contains_property()
         bool found = false;
         result = dictionary_read(*receiver.object, name, ignored, found);
         present = found ? 1 : 0;
+    }
+    else if (proxy_receiver(script_.movie, receiver))
+    {
+        result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
+        if (result == FVM_OK)
+        {
+            result = has_public_member(receiver, name, present);
+        }
+        if (result == FVM_OK && !present)
+        {
+            FVM_Value found;
+            result = ProxyOperation(*this).call(receiver, ProxyHas, name, 0, 0, found);
+            present = result == FVM_OK && found.boolean;
+        }
     }
     else if (extension_table_instance(context, receiver.object) && fvm_avm1_raw_table_key(context, receiver, name))
     {

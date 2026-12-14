@@ -171,7 +171,11 @@ enum Type
     IDynamicPropertyWriterType /* Native IDynamicPropertyWriter reference or null. */,
     IExternalizableType /* Native IExternalizable reference or null. */,
     ObjectInputType /* Native ObjectInput reference or null. */,
-    ObjectOutputType /* Native ObjectOutput reference or null. */
+    ObjectOutputType, /* Native ObjectOutput reference or null. */
+    ProxyType, /* Native Proxy reference or null. */
+    SocketType, /* Native Socket reference or null. */
+    WeakFunctionClosureType, /* Internal weak function listener reference or null. */
+    WeakMethodClosureType /* Internal weak receiver listener reference or null. */
 };
 
 

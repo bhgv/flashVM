@@ -122,6 +122,26 @@ FVM_Result ServiceOperation::global(GlobalNative id, size_t count, const FVM_Val
     Script &script = frame_.script_;
     FVM_Context *context = script.context;
     fvm_value_undefined(&out);
+    if (id == NativeShowRedrawRegions)
+    {
+        if (!count || count > 2)
+        {
+            return raise_error(context, NativeArgumentError, "Invalid redraw arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
+        }
+        FVM_Value enable = args[0], color = count == 2 ? args[1] : number(0xff0000);
+        FVM_Result result = frame_.coerce_operand(enable, BooleanType, FVM_AVM2_NO_CLASS);
+        if (result == FVM_OK)
+        {
+            result = frame_.coerce_operand(color, UIntType, FVM_AVM2_NO_CLASS);
+        }
+        if (result == FVM_OK)
+        {
+            context->redraw_outline = enable.boolean != 0;
+            context->redraw_outline_rgb = static_cast<unsigned long>(color.number);
+            result = fvm_stage_request_update(context);
+        }
+        return result;
+    }
     const size_t arity = id == NativeRegisterClassAlias ? 2 : id == NativeEnterDebugger ? 0 : 1;
     if (count != arity)
     {

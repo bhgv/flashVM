@@ -2,7 +2,8 @@
  * [GC:] EN: Invoke AVM2 methods and constructors on rooted receivers within their lexical domain.
  * RU: Вызывать методы и конструкторы AVM2 на удерживаемых получателях в их лексическом домене.
  */
-#include "native_library.hpp"
+#include "proxy.hpp"
+#include "library_values.hpp"
 #include "url_variables.hpp"
 #include "global_functions.hpp"
 #include "slot_records.hpp"
@@ -31,6 +32,7 @@
 #include "text_field.hpp"
 #include "xml_value.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../core/string_internal.hpp"
 #include "../standard/movieclip_construction.hpp"
 #include "../standard/movieclip_storage.hpp"
 
@@ -107,6 +109,11 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
             builtin == NativeRectangle || builtin == NativeColorTransform)
         {
             return BitmapOperation(*this).construct(builtin, count, args, out);
+        }
+        if (builtin == NativeProxy)
+        {
+            return count ? raise_error(script_.context, NativeArgumentError, "Proxy takes no arguments",
+                FVM_AVM2_ARGUMENT_COUNT_ERROR) : new_library_value(script_.context, NativeProxy, out);
         }
         if (library_class(builtin))
         {
@@ -189,7 +196,7 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
     }
     const unsigned long symbol = symbol_visible(script_.movie, klass) ? klass.symbol : 0;
     FVM_Object *instance = 0;
-    const bool display = klass.base != NativeObject && klass.base != NativeFont;
+    const bool display = !ordinary_base(klass.base) && klass.base != NativeFont;
     FVM_Result result = klass.base == NativeFont ? make_font(script_.context, font_symbol(script_.movie, symbol), instance) :
         display ? fvm_movieclip_create_symbol(script_.context, script_.movie.library, symbol, &instance) :
         fvm_object_create(script_.context, &instance);
@@ -231,6 +238,21 @@ FVM_Result Activation::call_late_property(const FVM_Value &receiver, const FVM_V
         if (result != FVM_NOT_FOUND)
         {
             return result;
+        }
+    }
+    if (proxy_receiver(script_.movie, receiver))
+    {
+        FVM_Value literal = name;
+        result = coerce_operand(literal, StringType, FVM_AVM2_NO_CLASS, true);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const TraitKey public_key = {script_.movie.public_namespace, literal.string, fvm_value_string_size(&literal)};
+        const size_t index = instance(script_.movie, receiver).index;
+        if (!named_member(script_.movie, index, method_.lexical_class, public_key, AnyMember))
+        {
+            return ProxyOperation(*this).call(receiver, ProxyCall, name, count, args, out);
         }
     }
     FVM_Value function;
@@ -396,6 +418,29 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
         }
         else
         {
+            if (ins.opcode != ConstructProp && proxy_receiver(script_.movie, receiver))
+            {
+                ProxyOperation operation(*this);
+                result = operation.base_call(receiver, binding, ins.arguments, args, value);
+                if (result == FVM_NOT_FOUND && !super)
+                {
+                    const ClassMember *fixed;
+                    result = lookup_member(klass, target, binding, AnyMember, false, fixed);
+                    if (result == FVM_OK)
+                    {
+                        result = fixed ? FVM_NOT_FOUND :
+                            operation.property(receiver, ProxyCall, binding, ins.arguments, args, value);
+                    }
+                }
+                if (result != FVM_NOT_FOUND && result != FVM_OK)
+                {
+                    return result;
+                }
+                if (result == FVM_OK)
+                {
+                    return FVM_OK;
+                }
+            }
             const FVM_Value event_key = event_property_key(script_.movie, receiver, binding);
             if (!super && event_arity(script_.context, receiver, event_key) != FVM_AVM2_NO_METHOD)
             {

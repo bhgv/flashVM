@@ -127,6 +127,7 @@ struct FVM_XmlSocketJob
     unsigned int destination;    /* Numeric TCP destination port. */
     FVM_XmlSocketPolicyProbe policy; /* Copied policy endpoints and source identity, or no probes. */
     Queue incoming, outgoing;    /* Copied messages owned by this attempt. */
+    bool raw;                    /* Transfer counted bytes without XMLSocket framing. */
     bool cancelled;              /* Owner no longer accepts events. */
     bool connected;              /* TCP establishment was published. */
     bool initial_delivered;       /* Owner consumed the success or failure notification. */
@@ -134,7 +135,7 @@ struct FVM_XmlSocketJob
 
 
     /* EN: Initialize flags before publication. / RU: Инициализировать флаги до публикации. */
-    FVM_XmlSocketJob() : thread(0), sync(0), destination(0), policy(), cancelled(false), connected(false),
+    FVM_XmlSocketJob() : thread(0), sync(0), destination(0), policy(), raw(false), cancelled(false), connected(false),
         initial_delivered(false), finished(false)
     {
     }
@@ -153,6 +154,26 @@ int cancelled(void *opaque)
     const bool stop = job->cancelled;
     fvm_port_sync_unlock(job->sync);
     return stop;
+}
+
+
+/* EN: Copy counted data into the incoming queue shared with the owner.
+ * RU: Скопировать байты с известной длиной в общую очередь входящих данных. */
+bool publish(FVM_XmlSocketJob *job, const char *input, size_t size)
+{
+    FVM_XmlSocketPacket *packet = copy_packet(input, size);
+    if (!packet)
+    {
+        return false;
+    }
+    fvm_port_sync_lock(job->sync);
+    const bool queued = !job->cancelled && job->incoming.push(packet);
+    fvm_port_sync_unlock(job->sync);
+    if (!queued)
+    {
+        std::free(packet);
+    }
+    return queued;
 }
 
 
@@ -189,17 +210,8 @@ bool receive(FVM_XmlSocketJob *job, fvm_detail::vector<char> &partial, size_t &c
         {
             return true;
         }
-        FVM_XmlSocketPacket *packet = copy_packet(previous ? partial.begin() : input, previous + size);
-        if (!packet)
+        if (!publish(job, previous ? partial.begin() : input, previous + size))
         {
-            return false;
-        }
-        fvm_port_sync_lock(job->sync);
-        const bool queued = !job->cancelled && job->incoming.push(packet);
-        fvm_port_sync_unlock(job->sync);
-        if (!queued)
-        {
-            std::free(packet);
             return false;
         }
         partial.clear();
@@ -236,14 +248,15 @@ void transfer(FVM_XmlSocketJob *job, FVM_NetSocket *socket)
         {
             size_t count = 0;
             const int status = fvm_net_stream_read(socket, input, sizeof(input), &count);
-            if (status < 0 || (status > 0 && (!count || !receive(job, partial, capacity, input, count))))
+            if (status < 0 || (status > 0 && (!count || !(job->raw ?
+                publish(job, input, count) : receive(job, partial, capacity, input, count)))))
             {
                 return;
             }
         }
         if (packet && (ready & FVM_NET_STREAM_WRITE))
         {
-            const size_t length = packet->size + 1;
+            const size_t length = packet->size + (job->raw ? 0 : 1);
             const char *data = reinterpret_cast<const char *>(packet + 1);
             size_t count = 0;
             if (fvm_net_stream_write(socket, data + offset, length - offset, &count) < 0)
@@ -296,7 +309,8 @@ void worker(void *opaque)
 
 
 /* EN/RU: See xml_socket_job.hpp. / См. xml_socket_job.hpp. */
-FVM_XmlSocketJob *fvm_xml_socket_job_start(const char *host, unsigned int port, const FVM_XmlSocketPolicyProbe &policy)
+FVM_XmlSocketJob *fvm_xml_socket_job_start(const char *host, unsigned int port, const FVM_XmlSocketPolicyProbe &policy,
+                                          bool raw)
 {
     FVM_XmlSocketJob *job = new (std::nothrow) FVM_XmlSocketJob;
     if (!job)
@@ -313,6 +327,7 @@ FVM_XmlSocketJob *fvm_xml_socket_job_start(const char *host, unsigned int port, 
     std::sprintf(job->port, "%u", port);
     job->destination = port;
     job->policy = policy;
+    job->raw = raw;
     job->sync = fvm_port_sync_create();
     if (job->sync)
     {

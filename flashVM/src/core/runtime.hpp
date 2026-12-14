@@ -511,6 +511,8 @@ struct FVM_Context
     fvm_detail::vector<FVM_AudioChannel *>
         audio_channels;               /* Context-owned registrations; callbacks borrow host userdata. */
     bool audio_busy;                  /* Reject nested channel mutation while a host output callback runs. */
+    unsigned long redraw_outline_rgb; /* RGB of the diagnostic presentation border. */
+    bool redraw_outline;             /* Whether to outline the whole presented viewport. */
     bool stage_update_pending;        /* Coalesced host presentation request; never a GC edge. */
     bool stage_update_allowed;        /* Dynamic eligibility of supported input/interval callback chains. */
     FVM_StageQuality stage_quality;   /* Context-wide vector rendering policy, default HIGH. */

@@ -2,6 +2,7 @@
  * EN: Link static and instance traits and check instance overrides before execution.
  * RU: Связывать статические члены и члены экземпляров и проверять переопределения.
  */
+#include "proxy.hpp"
 #include "prepare.hpp"
 #include "abc_ids.h"
 #include "class_layout.hpp"
@@ -85,6 +86,14 @@ FVM_Result check_override(Linker &linker, size_t owner, const TraitKey &key, con
     const bool override_flag = (member.flags & FVM_ABC_TRAIT_OVERRIDE) != 0;
     if (!previous)
     {
+        if (klass.base == NativeProxy)
+        {
+            const FVM_Result intrinsic = check_proxy_override(linker, key, member);
+            if (intrinsic != FVM_NOT_FOUND)
+            {
+                return intrinsic;
+            }
+        }
         return override_flag ? FVM_INVALID_ARGUMENT : FVM_OK;
     }
     if (!override_flag || previous->binding != member.binding || member.binding == SlotBinding ||

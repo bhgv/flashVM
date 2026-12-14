@@ -41,9 +41,10 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
         return kind == FVM_RESOURCE_AVM2_REGEXP;
     case DataInputType:
         return kind == FVM_RESOURCE_AVM2_BYTE_ARRAY || library_value_id(context, value) == NativeURLStream ||
-            library_value_id(context, value) == NativeObjectInput;
+            (library_value_id(context, value) == NativeObjectInput || library_value_id(context, value) == NativeSocket);
     case DataOutputType:
-        return kind == FVM_RESOURCE_AVM2_BYTE_ARRAY || library_value_id(context, value) == NativeObjectOutput;
+        return kind == FVM_RESOURCE_AVM2_BYTE_ARRAY || library_value_id(context, value) == NativeObjectOutput ||
+            library_value_id(context, value) == NativeSocket;
     case ByteArrayType:
         return kind == FVM_RESOURCE_AVM2_BYTE_ARRAY;
     case DisplayObjectType:
@@ -131,7 +132,8 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     case TimerEventType:
         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeTimerEvent;
     case ProgressEventType:
-        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventId).number == LoadProgress;
+        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT &&
+            (load_slot(object, EventId).number == LoadProgress || load_slot(object, EventId).number == SocketData);
     case IOErrorEventType:
     case TextEventType:
     case ErrorEventType:

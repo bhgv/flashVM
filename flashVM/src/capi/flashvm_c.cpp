@@ -319,6 +319,8 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->input_userdata = 0;
     /* Initialize stage selection before the new context becomes visible to host callbacks. */
     context->audio_busy = false;
+    context->redraw_outline_rgb = 0xff0000;
+    context->redraw_outline = false;
     context->stage_update_pending = context->stage_update_allowed = false;
     context->stage_quality = FVM_STAGE_QUALITY_HIGH;
     context->stage_scale_mode = FVM_STAGE_SHOW_ALL;

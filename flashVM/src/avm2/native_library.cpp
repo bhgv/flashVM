@@ -2,6 +2,7 @@
  * [GC:] EN: Native class and function registry for the Player 9 library group.
  * RU: Реестр нативных классов и функций этой группы библиотеки Player 9.
  */
+#include "proxy.hpp"
 #include "amf_contracts.hpp"
 #include "native_library.hpp"
 #include "builtin_names.hpp"
@@ -108,7 +109,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return id >= NativeNamespace && id <= NativeObjectOutput;
+    return id >= NativeNamespace && id <= NativeWeakMethodClosure;
 }
 
 
@@ -152,6 +153,7 @@ GlobalNative library_base(GlobalNative id)
     case NativeNetConnection:
     case NativeNetStream:
     case NativeXmlSocket:
+    case NativeSocket:
     case NativeLocalConnection:
     case NativeSharedObject:
     case NativeCamera:
@@ -170,13 +172,17 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return type >= NamespaceValueType && type <= ObjectOutputType;
+    return type >= NamespaceValueType && type <= WeakMethodClosureType;
 }
 
 
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_instance(FVM_Context *context, const FVM_Value &receiver, Type type)
 {
+    if (type == ProxyType)
+    {
+        return proxy_instance(context, receiver);
+    }
     const GlobalNative id = library_value_id(context, receiver);
     if (type == IDynamicPropertyOutputType || type == IDynamicPropertyWriterType || type == IExternalizableType)
     {
@@ -225,7 +231,7 @@ bool library_namespace(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_function(GlobalNative id)
 {
-    return id >= NativeClearSamples && id <= NativeEnterDebugger;
+    return id >= NativeClearSamples && id <= NativeShowRedrawRegions;
 }
 
 

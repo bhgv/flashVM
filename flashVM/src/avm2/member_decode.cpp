@@ -2,6 +2,7 @@
  * EN: Resolve static ABC member references and the operand shape of calls.
  * RU: Разрешать статические ссылки ABC на члены и форму операндов вызова.
  */
+#include "proxy.hpp"
 #include "instruction_decode.hpp"
 #include "class_layout.hpp"
 #include "host_bindings.hpp"
@@ -139,7 +140,7 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
                 }
             }
             const bool dynamic = !owner.sealed && binding.member.type == FVM_VALUE_STRING;
-            if (!member && (method.static_member || (!dynamic && (owner.base == NativeObject ||
+            if (!member && (method.static_member || (!dynamic && (ordinary_base(owner.base) ||
                 (!has_display_property(0, binding.member, owner.base == NativeMovieClip) && !has_display_method(0, binding.member))))))
             {
                 if (binding.member.type != FVM_VALUE_STRING)

@@ -337,6 +337,8 @@ struct FVM_AVM2Movie
     size_t amf_output_namespace;                           /* IDynamicPropertyOutput namespace. */
     size_t amf_writer_namespace;                           /* IDynamicPropertyWriter namespace. */
     size_t amf_external_namespace;                         /* IExternalizable namespace. */
+    size_t proxy_namespace;                                /* Canonical flash_proxy namespace. */
+    fvm_detail::map<size_t, FVM_Value> proxy_uris;           /* ABC public namespace URIs used by Proxy arguments. */
     size_t public_namespace;                               /* Canonical empty public namespace, or zero. */
     size_t class_bytes;                                    /* Retained instance trait and slot table storage. */
     unsigned int registered_frame;                         /* Highest frame whose ABC has been registered. */
@@ -356,7 +358,7 @@ struct FVM_AVM2Movie
 
     /* EN: Prepare an empty unpublished plan. RU: Подготовить пустой план до публикации. */
     FVM_AVM2Movie() : document_class(FVM_AVM2_NO_CLASS), amf_output_namespace(0),
-        amf_writer_namespace(0), amf_external_namespace(0), public_namespace(0), class_bytes(0), registered_frame(0),
+        amf_writer_namespace(0), amf_external_namespace(0), proxy_namespace(0), public_namespace(0), class_bytes(0), registered_frame(0),
         native_bytes(0), native_methods(0),
         visible(0), state_bytes(0), next(0), fault(FVM_OK), enabled(false), constructed(false), unloaded(false),
         owner(0), resource(0), library(0)

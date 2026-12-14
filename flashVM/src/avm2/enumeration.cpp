@@ -2,6 +2,7 @@
  * [GC:] EN: Advance activation-local AVM2 enumeration cursors over rooted public keys.
  * RU: Продвигать курсоры AVM2 в активации по удерживаемым публичным ключам.
  */
+#include "proxy.hpp"
 #include "activation.hpp"
 #include "library_dictionary.hpp"
 #include "host_bindings.hpp"
@@ -231,7 +232,22 @@ FVM_Result Activation::enumerate(const Instruction &ins)
     FVM_Value value;
     fvm_value_undefined(&value);
     FVM_Result result = FVM_OK;
-    if (dictionary_value(script_.context, receiver))
+    if (proxy_receiver(script_.movie, receiver))
+    {
+        const bool next = local || ins.opcode == HasNext;
+        const ProxyHook hook = next ? ProxyNextIndex : ins.opcode == NextName ? ProxyNextName : ProxyNextValue;
+        result = ProxyOperation(*this).call(receiver, hook, index, 0, 0, value);
+        if (result == FVM_OK && next && local)
+        {
+            locals_[ins.arguments] = value;
+            if (!value.number)
+            {
+                default_value(ObjectType, locals_[ins.index]);
+            }
+            fvm_value_boolean(&value, value.number != 0);
+        }
+    }
+    else if (dictionary_value(script_.context, receiver))
     {
         if (local || ins.opcode == HasNext)
         {

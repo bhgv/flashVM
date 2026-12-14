@@ -3,6 +3,8 @@
  * RU: Связать методы XMLSocket AVM1 и доставлять результаты в потоке-владельце.
  */
 #include "connections.hpp"
+#include "binary_socket.hpp"
+#include "../../core/object_root_scope.hpp"
 #include "../../core/native_call_guard.hpp"
 #include "../../core/optional_method.hpp"
 #include "../xml/xml_internal.hpp"
@@ -17,6 +19,9 @@ struct FVM_XmlSocketConnection
     FVM_XmlSocketConnection *next; /* Context list, including cancelled attempts awaiting reaping. */
     FVM_Object *object;            /* [GC:] Pinned until no callbacks can reach this attempt. */
     FVM_XmlSocketJob *job;         /* Owned worker; null for an asynchronous authorization failure. */
+    bool binary;                   /* Deliver counted bytes and AVM2 events. */
+    bool connected;                /* The owner accepted the connected event. */
+    bool requires_policy;          /* The attempt had no direct permission. */
     bool active;                   /* Cancelled and terminal attempts never issue further callbacks. */
 };
 
@@ -27,6 +32,22 @@ namespace
 #ifdef OS_PORTS
 const unsigned int max_jobs = 32;      /* Bound live and retired workers in one context. */
 const unsigned int pump_events = 16;   /* Maximum deliveries per socket and host poll. */
+
+/* EN: Release a dequeued native packet even if an event handler fails.
+ * RU: Освободить извлечённый пакет даже при ошибке обработчика. */
+class PacketScope
+{
+    FVM_XmlSocketPacket *packet_; /* Owned packet, or null for a control event. */
+    PacketScope(const PacketScope &);
+    PacketScope &operator=(const PacketScope &);
+
+  public:
+    /* EN: Adopt packet. / RU: Принять владение пакетом. */
+    explicit PacketScope(FVM_XmlSocketPacket *packet) : packet_(packet) {}
+
+    /* EN: Release the packet. / RU: Освободить пакет. */
+    ~PacketScope() { std::free(packet_); }
+};
 
 
 /* EN: Find the current connection for object. / RU: Найти текущее соединение object. */
@@ -90,7 +111,7 @@ void reap(FVM_Context *context, bool closing)
 /* [GC:] EN: Pin self and start a TCP attempt, or queue onConnect(false) when denied.
  * RU: Удержать self и начать TCP, либо поставить onConnect(false) при запрете. */
 FVM_Result start(FVM_Context *context, FVM_Object *self, const Origin &source, const fvm_detail::string &host,
-    unsigned int port, FVM_Value *out)
+    unsigned int port, FVM_Value *out, bool binary = false)
 {
     unsigned int count = 0;
     for (FVM_XmlSocketConnection *entry = context->xml_sockets; entry; entry = entry->next)
@@ -103,7 +124,7 @@ FVM_Result start(FVM_Context *context, FVM_Object *self, const Origin &source, c
     }
     const bool allowed = context->xml_socket_policy
         ? context->xml_socket_policy(context->xml_socket_policy_data, source.source.c_str(), host.c_str(), port) != 0
-        : source.remote && host == source.domain;
+        : !binary && source.remote && host == source.domain;
     FVM_XmlSocketPolicyProbe policy = {{0}, 0, {0}, false, 0};
     if (!allowed && !context->xml_socket_policy)
     {
@@ -120,9 +141,12 @@ FVM_Result start(FVM_Context *context, FVM_Object *self, const Origin &source, c
         delete entry;
         return result;
     }
-    entry->job = allowed || policy.master_port ? fvm_xml_socket_job_start(host.c_str(), port, policy) : 0;
+    entry->job = allowed || policy.master_port ? fvm_xml_socket_job_start(host.c_str(), port, policy, binary) : 0;
     retire(context, current(context, self));
     entry->object = self;
+    entry->binary = binary;
+    entry->connected = false;
+    entry->requires_policy = !allowed;
     entry->active = true;
     entry->next = context->xml_sockets;
     context->xml_sockets = entry;
@@ -272,15 +296,33 @@ FVM_Result dispatch(FVM_Context *context, FVM_XmlSocketConnection *entry)
         {
             break;
         }
+        PacketScope packet_owner(packet);
         FVM_Object *object = entry->object;
+        FVM_ObjectRootScope root(context, object);
         FVM_Result result;
         FVM_Value value;
-        if (event == FVM_XML_SOCKET_DATA)
+        if (entry->binary)
+        {
+            const FVM_BinarySocketEvent id = event == FVM_XML_SOCKET_DATA ? FVM_BINARY_SOCKET_DATA :
+                event == FVM_XML_SOCKET_CONNECTED ? FVM_BINARY_SOCKET_CONNECTED :
+                event == FVM_XML_SOCKET_CLOSED ? FVM_BINARY_SOCKET_CLOSED :
+                entry->requires_policy ? FVM_BINARY_SOCKET_DENIED : FVM_BINARY_SOCKET_IO_ERROR;
+            if (event == FVM_XML_SOCKET_FAILED || event == FVM_XML_SOCKET_CLOSED)
+            {
+                retire(context, entry);
+            }
+            else if (event == FVM_XML_SOCKET_CONNECTED)
+            {
+                entry->connected = true;
+            }
+            result = fvm_avm2::binary_socket_event(*object, id,
+                packet ? reinterpret_cast<const unsigned char *>(packet + 1) : 0, packet ? packet->size : 0);
+        }
+        else if (event == FVM_XML_SOCKET_DATA)
         {
             const char *bytes = reinterpret_cast<const char *>(packet + 1);
             result = fvm_value_string_bytes(&value, bytes, packet->size);
             result = fvm_native_result(context, result, &value);
-            std::free(packet);
             if (result == FVM_OK)
             {
                 result = fvm_object_call_optional_args(context, object, "onData", 1, &value);
@@ -309,6 +351,70 @@ FVM_Result dispatch(FVM_Context *context, FVM_XmlSocketConnection *entry)
 }
 #endif
 }
+
+/* EN/RU: See binary_socket.hpp. / См. binary_socket.hpp. */
+FVM_Result connect_binary_socket(FVM_Object &socket, const FVM_Value &value, int port)
+{
+#ifdef OS_PORTS
+    const Origin source = origin(socket.owner);
+    const fvm_detail::string host = value.type == FVM_VALUE_NULL ? source.domain :
+        hostname(value.string, fvm_string_size(value));
+    if (host.empty() || port < FVM_XML_SOCKET_FIRST_PORT || port > FVM_XML_SOCKET_LAST_PORT)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Value accepted;
+    fvm_value_boolean(&accepted, false);
+    const FVM_Result result = start(socket.owner, &socket, source, host, static_cast<unsigned int>(port), &accepted, true);
+    return result == FVM_OK && !accepted.boolean ? FVM_OUT_OF_MEMORY : result;
+#else
+    (void)socket;
+    (void)value;
+    (void)port;
+    return FVM_UNSUPPORTED;
+#endif
+}
+
+
+/* EN/RU: See binary_socket.hpp. / См. binary_socket.hpp. */
+bool binary_socket_connected(FVM_Object &socket)
+{
+#ifdef OS_PORTS
+    const FVM_XmlSocketConnection *entry = current(socket.owner, &socket);
+    return entry && entry->connected;
+#else
+    (void)socket;
+    return false;
+#endif
+}
+
+
+/* EN/RU: See binary_socket.hpp. / См. binary_socket.hpp. */
+FVM_Result send_binary_socket(FVM_Object &socket, const unsigned char *data, size_t count)
+{
+#ifdef OS_PORTS
+    FVM_XmlSocketConnection *entry = current(socket.owner, &socket);
+    if (!entry || !entry->connected)
+    {
+        return FVM_NOT_FOUND;
+    }
+    return !count || fvm_xml_socket_job_send(entry->job, reinterpret_cast<const char *>(data), count) ? FVM_OK : FVM_ERROR;
+#else
+    (void)socket;
+    (void)data;
+    (void)count;
+    return FVM_UNSUPPORTED;
+#endif
+}
+
+
+/* EN/RU: See binary_socket.hpp. / См. binary_socket.hpp. */
+void close_binary_socket(FVM_Object &socket)
+{
+    FVM_Value ignored;
+    close(socket.owner, &socket, 0, 0, &ignored, 0);
+}
+
 
 const Binding xml_socket_bindings[] = { /* Append-only XMLSocket callback IDs. */
     {5020, 0, construct_socket},

@@ -2,6 +2,7 @@
  * [GC:] EN: Expose selected Player 9 contracts over the shared VM-side service instances.
  * RU: Подключить контракты Player 9 к общим объектам служб виртуальной машины.
  */
+#include "socket.hpp"
 #include "amf_contracts.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
@@ -161,7 +162,7 @@ const char *setter(GlobalNative id, const FVM_Value &name)
 /* EN/RU: See library_services.hpp. / См. library_services.hpp. */
 bool service_class(GlobalNative id)
 {
-    return id >= NativeXmlNode && id <= NativeObjectOutput;
+    return (id >= NativeXmlNode && id <= NativeObjectOutput) || id == NativeSocket;
 }
 
 
@@ -195,6 +196,10 @@ GlobalNative service_value_id(FVM_Context *context, FVM_Object *value)
 FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, GlobalNative id, GlobalNative klass,
                                const FVM_Value &name, FVM_Value &out)
 {
+    if (id == NativeSocket)
+    {
+        return read_socket(*receiver.object, name, out);
+    }
     if (id == NativeObjectInput || id == NativeObjectOutput)
     {
         return read_amf_stream(*receiver.object, id, name, out);
@@ -254,6 +259,10 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
 FVM_Result write_service_member(FVM_Context *context, const FVM_Value &receiver, GlobalNative id,
                                 const FVM_Value &name, const FVM_Value &value)
 {
+    if (id == NativeSocket)
+    {
+        return write_socket(*receiver.object, name, value);
+    }
     const Member *member = find_member(id, false, name);
     if (!member)
     {
@@ -288,6 +297,10 @@ size_t service_method_arity(FVM_Context *context, const FVM_Value &receiver, Glo
                             const FVM_Value &name)
 {
     const GlobalNative selected = id == NoNative ? klass : id;
+    if (id == NativeSocket)
+    {
+        return socket_arity(name);
+    }
     if (id == NativeObjectInput || id == NativeObjectOutput)
     {
         return amf_stream_arity(id, name);
@@ -309,6 +322,10 @@ size_t service_method_arity(FVM_Context *context, const FVM_Value &receiver, Glo
  * RU: Создать через стандартный класс либо выделить управляемую службу. */
 FVM_Result ServiceOperation::construct(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
 {
+    if (id == NativeSocket)
+    {
+        return SocketOperation(frame_).construct(count, args, out);
+    }
     if (id == NativeVideo)
     {
         return construct_video(frame_.script_, count, args, out);
@@ -404,6 +421,10 @@ FVM_Result ServiceOperation::legacy_call(const FVM_Value &receiver, GlobalNative
 FVM_Result ServiceOperation::call(const FVM_Value &receiver, GlobalNative id, GlobalNative klass, const FVM_Value &name,
                                    size_t count, const FVM_Value *args, FVM_Value &out)
 {
+    if (id == NativeSocket)
+    {
+        return SocketOperation(frame_).call(*receiver.object, name, count, args, out);
+    }
     if (id == NativeVideo)
     {
         return call_video(*receiver.object, name, count, args, out);

@@ -64,6 +64,8 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
     movie->amf_output_namespace = plan.amf_output_namespace;
     movie->amf_writer_namespace = plan.amf_writer_namespace;
     movie->amf_external_namespace = plan.amf_external_namespace;
+    movie->proxy_namespace = plan.proxy_namespace;
+    movie->proxy_uris.swap(plan.proxy_uris);
     movie->public_namespace = plan.public_namespace;
     movie->class_bytes = plan.class_bytes;
     movie->abc_bytes.swap(plan.abc_bytes);

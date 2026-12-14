@@ -36,7 +36,8 @@ enum FVM_XmlSocketEvent
  * Return an owned job or null on start failure.
  * RU: Скопировать host и политику, запустить DNS, проверку политики и TCP в рабочем потоке.
  * Вернуть задачу во владение либо null при ошибке запуска. */
-FVM_XmlSocketJob *fvm_xml_socket_job_start(const char *host, unsigned int port, const FVM_XmlSocketPolicyProbe &);
+FVM_XmlSocketJob *fvm_xml_socket_job_start(const char *host, unsigned int port, const FVM_XmlSocketPolicyProbe &,
+                                          bool raw = false);
 
 
 /* EN: Append a bounded copy to the outgoing queue, with no socket I/O.

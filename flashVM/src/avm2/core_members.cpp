@@ -59,7 +59,7 @@ FVM_Value amf_member_key(const FVM_AVM2Movie &movie, const Property &binding, co
 {
     const GlobalNative id = library_value_id(movie.owner, receiver);
     FVM_Value key = core_member_key(movie, binding, byte_array(movie.owner, receiver) != 0 ||
-        id == NativeObjectInput || id == NativeObjectOutput);
+        id == NativeObjectInput || id == NativeObjectOutput || id == NativeSocket);
     if (key.type != FVM_VALUE_STRING && binding.name_count == 1 &&
         id == NativeDynamicPropertyOutput)
     {

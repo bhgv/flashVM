@@ -2,6 +2,7 @@
  * EN: Bind fixed script members to namespace-aware static lookups.
  * RU: Связать фиксированные члены скрипта со статическими именами пространств.
  */
+#include "core_members.hpp"
 #include "amf_contracts.hpp"
 #include "prepare.hpp"
 #include "abc_ids.h"
@@ -431,6 +432,22 @@ FVM_Result link_packages(Linker &linker, Block &block)
         if (uri && space.kind == FVM_ABC_NAMESPACE)
         {
             link_amf_namespace(linker.movie, *uri, space.id);
+            if (core_name(*uri, "http://www.adobe.com/2006/actionscript/flash/proxy"))
+            {
+                linker.movie.proxy_namespace = space.id;
+            }
+        }
+        if (length && uri && (space.kind == FVM_ABC_NAMESPACE || space.kind == FVM_ABC_PACKAGE_NS) &&
+            linker.movie.proxy_uris.find(space.id) == linker.movie.proxy_uris.end())
+        {
+            typedef fvm_detail::map<size_t, FVM_Value> NamespaceUris;
+            const size_t retained = plan_size(linker.movie);
+            if (retained > linker.limit || sizeof(NamespaceUris::entry) > linker.limit - retained)
+            {
+                return FVM_OUT_OF_MEMORY;
+            }
+            linker.movie.class_bytes += sizeof(NamespaceUris::entry);
+            linker.movie.proxy_uris[space.id] = *uri;
         }
         if (public_space)
         {

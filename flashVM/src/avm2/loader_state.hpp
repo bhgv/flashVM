@@ -80,6 +80,10 @@ enum LoaderEvent
     FrameConstructed, /* The display list for the tick is ready for frame scripts. */
     ExitFrame,        /* The tick's frame scripts have finished. */
     SoundComplete, /* A sound channel finished naturally. */
+    SocketConnect, /* A binary TCP connection was established. */
+    SocketClose, /* The peer closed an established socket. */
+    SocketData, /* Counted bytes are available to read. */
+    SocketSecurityError, /* A binary socket attempt was denied. */
     LoadUnknown   /* No supported event matches. */
 };
 

@@ -477,6 +477,34 @@ sizes, a two-line static label, a writer-selected object cycle, and
 externalizable primitive and nested data. The callback stream references
 reject calls after the codec returns.
 
+## Player 9 Proxy, Socket and weak listeners
+
+The graphics build produces both versions of [Player9ProxyMovie.as](demo/Player9ProxyMovie.as)
+and [Player9WeakMovie.as](demo/Player9WeakMovie.as). Run with hardware-independent
+interpreter and JIT checks from the repository root. The redraw command requires
+a graphics backend. It compares the viewport border pixels in immediate and
+recorded rendering.
+
+```sh
+for optimize in false true; do
+  flashvm_tests_avm2_timeline --reference \
+    "/tmp/flashvm-graphics/Player9Proxy-$optimize.swf" \
+    flashVM/tests/fixtures/avm2/demo/player9-proxy.txt 1
+  flashvm_tests_avm2_socket_os_ports "/tmp/flashvm-graphics/Player9Weak-$optimize.swf" redraw
+done
+```
+
+The [Socket fixture](demo/Player9SocketMovie.as) requires the OS ports profile.
+The runner binds a temporary loopback port and compiles that port into the movie.
+The VM checks a policy veto and an allowed byte exchange in each execution mode.
+Use `--sessions 1` for a profile without JIT.
+
+```sh
+python3 flashVM/tests/fixtures/avm2/run_socket_fixture.py \
+  --sdk "$FLEX_HOME" --playerglobal "$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
+  /path/to/flashvm_tests_avm2_socket_os_ports
+```
+
 ## Building the timeline tests
 
 The same `build-graphics.sh` compiles two Flex optimization settings into

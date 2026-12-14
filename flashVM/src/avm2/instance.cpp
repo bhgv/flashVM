@@ -2,6 +2,7 @@
  * [GC:] EN: Identify authored classes and manage their class and instance field storage.
  * RU: Определять авторские классы и хранить поля классов и экземпляров.
  */
+#include "proxy.hpp"
 #include "amf_contracts.hpp"
 #include "instance.hpp"
 #include "../core/property_key.hpp"
@@ -284,7 +285,7 @@ FVM_Result init_instance(FVM_AVM2Movie &movie, FVM_Object *receiver, size_t inde
 {
     FVM_Object *data = 0, *storage = receiver;
     const Class &klass = movie.classes[index];
-    const bool ordinary = klass.base == NativeObject;
+    const bool ordinary = ordinary_base(klass.base);
     if (klass.scope.empty())
     {
         return FVM_ERROR;

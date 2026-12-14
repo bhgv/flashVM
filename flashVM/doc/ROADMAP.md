@@ -27,6 +27,16 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2163 — Player 9 Proxy, binary sockets and weak listeners / Proxy, двоичные сокеты и слабые подписки Player 9
+
+Five definitions connect dynamic Proxy dispatch, binary Socket transport,
+weak event closures and the redraw diagnostic to the existing VM.
+[Acceptance](SWF9_COMPLETION.md#current-series--v02163)
+
+Пять определений подключают динамические операции Proxy, двоичный Socket,
+слабые замыкания событий и контур обновления к существующим механизмам VM.
+[Приёмка](SWF9_COMPLETION.ru.md#текущая-серия--v02163)
+
 ### v0.2162 — Player 9 video, static text and AMF3 / Видео, статический текст и AMF3 Player 9
 
 Nine definitions cover Video, authored text and guest AMF3 serialization.

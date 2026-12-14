@@ -32,6 +32,8 @@ class Activation
     friend class TextOperation;                    /* Coerces text, indices and format arguments. */
     friend class FontOperation;                    /* Roots and coerces font operands. */
     friend class XmlOperation;                     /* Uses AVM2 string conversion and the shared work budget. */
+    friend class SocketOperation;                  /* Coerces typed host and port with rooted operands. */
+    friend class ProxyOperation;                   /* Calls the authored override in its lexical scope. */
     friend class ServiceOperation;                 /* Runs standard service calls in this rooted frame. */
     friend class LibraryOperation;                 /* Uses lexical scope and coercion for standard library types. */
     friend class QueryOperation;                   /* Uses script coercion and budget for form fields. */

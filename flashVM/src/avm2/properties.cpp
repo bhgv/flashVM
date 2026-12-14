@@ -2,6 +2,8 @@
  * EN: Execute verified script and instance member accesses and calls.
  * RU: Исполнять проверенный доступ к членам скрипта и экземпляра и их вызовы.
  */
+#include "socket.hpp"
+#include "proxy.hpp"
 #include "amf_contracts.hpp"
 #include "library_scene_values.hpp"
 #include "native_library.hpp"
@@ -86,7 +88,7 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
     {
         return xml_select(*receiver.object, binding.member, binding.xml_attribute, false, script_.work, out);
     }
-    if (binding.xml_only)
+    if (binding.xml_only && (super || !proxy_receiver(script_.movie, receiver)))
     {
         return FVM_UNSUPPORTED;
     }
@@ -137,6 +139,15 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
     if (klass != FVM_AVM2_NO_CLASS)
     {
         return FVM_NOT_FOUND;
+    }
+    if (!super && proxy_receiver(script_.movie, receiver))
+    {
+        const ClassMember *fixed;
+        const FVM_Result status = lookup_member(klass, target, binding, AnyMember, false, fixed);
+        if (status != FVM_OK || !fixed)
+        {
+            return status != FVM_OK ? status : ProxyOperation(*this).property(receiver, ProxyGet, binding, 0, 0, out);
+        }
     }
     if (target.storage && !super && binding.member.type == FVM_VALUE_STRING)
     {
@@ -230,7 +241,7 @@ FVM_Result Activation::property(const Instruction &ins)
     if (ins.opcode == DeleteProperty)
     {
         const FVM_Value &receiver = stack_.back();
-        if (binding.xml_only)
+        if (binding.xml_only && !proxy_receiver(script_.movie, receiver))
         {
             if (!binding.xml_attribute || !xml_value(script_.context, receiver))
             {
@@ -251,7 +262,9 @@ FVM_Result Activation::property(const Instruction &ins)
         if (result == FVM_OK)
         {
             FVM_Value deleted;
-            result = remove_property(receiver, binding.member, fixed, deleted);
+            result = !fixed && proxy_receiver(script_.movie, receiver) ?
+                ProxyOperation(*this).property(receiver, ProxyDelete, binding, 0, 0, deleted) :
+                remove_property(receiver, binding.member, fixed, deleted);
             if (result == FVM_OK)
             {
                 stack_.back() = deleted;
@@ -280,13 +293,12 @@ FVM_Result Activation::property(const Instruction &ins)
     }
     if (ins.opcode == GetDescendants)
     {
-        if (!xml_value(script_.context, stack_.back()))
-        {
-            return FVM_UNSUPPORTED;
-        }
+        const FVM_Value &receiver = stack_.back();
         FVM_Value value;
-        const FVM_Result result = xml_select(*stack_.back().object, binding.member, binding.xml_attribute,
-                                             true, script_.work, value);
+        const FVM_Result result = xml_value(script_.context, receiver) ?
+            xml_select(*receiver.object, binding.member, binding.xml_attribute, true, script_.work, value) :
+            proxy_receiver(script_.movie, receiver) ?
+                ProxyOperation(*this).property(receiver, ProxyDescendants, binding, 0, 0, value) : FVM_UNSUPPORTED;
         if (result == FVM_OK)
         {
             stack_.back() = value;
@@ -309,7 +321,7 @@ FVM_Result Activation::property(const Instruction &ins)
     const bool init = ins.opcode == InitProperty;
     FVM_Result result;
     const bool super = ins.opcode == SetSuper;
-    if (binding.xml_only)
+    if (binding.xml_only && (super || !proxy_receiver(script_.movie, receiver)))
     {
         if (super || !binding.xml_attribute || !xml_value(script_.context, receiver))
         {
@@ -350,6 +362,17 @@ FVM_Result Activation::property(const Instruction &ins)
         {
             result = write_member(*member, receiver, target.storage ? target.storage : receiver.object, value, init);
         }
+        else if (!super && proxy_receiver(script_.movie, receiver))
+        {
+            const ClassMember *fixed;
+            result = lookup_member(klass, target, binding, AnyMember, false, fixed);
+            if (result == FVM_OK)
+            {
+                FVM_Value ignored;
+                result = fixed ? raise_error(script_.context, NativeReferenceError, "Cannot write read-only property",
+                    FVM_AVM2_READ_ONLY_ERROR) : ProxyOperation(*this).property(receiver, ProxySet, binding, 1, &value, ignored);
+            }
+        }
         else if (FVM_Object *node = super ? 0 : transform_target(script_.context, receiver))
         {
             result = write_transform(*receiver.object, *node, binding.member, value);
@@ -371,6 +394,10 @@ FVM_Result Activation::property(const Instruction &ins)
                   (bitmap_display_property(binding.member) && display_matches(receiver.object, BitmapType))))
         {
             result = BitmapOperation(*this).write(*receiver.object, binding.member, value);
+        }
+        else if (!super && library_value_id(script_.context, receiver) == NativeSocket)
+        {
+            result = write_socket(*receiver.object, amf_member_key(script_.movie, binding, receiver), value);
         }
         else if (!super && (library_value_id(script_.context, receiver) == NativeObjectInput ||
                  library_value_id(script_.context, receiver) == NativeObjectOutput))

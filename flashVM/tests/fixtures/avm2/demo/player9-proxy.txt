@@ -1,0 +1,6 @@
+proxy-get|40|2|qualified|fixed|true
+proxy-call|sum:1,2|invoke:3|fixed
+proxy-has|true|false|true
+proxy-delete|true|true|false|false
+proxy-enum|ab|12
+proxy-base|2088

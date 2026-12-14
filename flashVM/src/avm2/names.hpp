@@ -248,6 +248,10 @@ enum GlobalNative
     NativeIExternalizable, /* flash.utils::IExternalizable. */
     NativeObjectInput, /* flash.utils::ObjectInput. */
     NativeObjectOutput, /* flash.utils::ObjectOutput. */
+    NativeProxy, /* flash.utils::Proxy. */
+    NativeSocket, /* flash.net::Socket. */
+    NativeWeakFunctionClosure, /* flash.events::WeakFunctionClosure. */
+    NativeWeakMethodClosure, /* flash.events::WeakMethodClosure. */
     NativeClearSamples, /* flash.sampler::clearSamples. */
     NativeStartSampling, /* flash.sampler::startSampling. */
     NativePauseSampling, /* flash.sampler::pauseSampling. */
@@ -269,6 +273,7 @@ enum GlobalNative
     NativeDescribeType, /* flash.utils::describeType. */
     NativeProfile, /* flash.profiler::profile. */
     NativeEnterDebugger, /* flash.debugger::enterDebugger. */
+    NativeShowRedrawRegions, /* flash.profiler::showRedrawRegions. */
     NativeAS3Namespace, /* Public AS3 builtin namespace value. */
     NativeFlashProxyNamespace /* flash.utils.flash_proxy namespace value. */
 };

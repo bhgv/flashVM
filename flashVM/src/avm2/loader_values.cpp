@@ -53,7 +53,8 @@ const EventSpelling Events[] = {
     {"focusIn", "FOCUS_IN"}, {"focusOut", "FOCUS_OUT"},
     {"keyFocusChange", "KEY_FOCUS_CHANGE"}, {"mouseFocusChange", "MOUSE_FOCUS_CHANGE"},
     {"rollOut", "ROLL_OUT"}, {"rollOver", "ROLL_OVER"}, {"doubleClick", "DOUBLE_CLICK"},
-    {"frameConstructed", "FRAME_CONSTRUCTED"}, {"exitFrame", "EXIT_FRAME"}, {"soundComplete", "SOUND_COMPLETE"}
+    {"frameConstructed", "FRAME_CONSTRUCTED"}, {"exitFrame", "EXIT_FRAME"}, {"soundComplete", "SOUND_COMPLETE"},
+    {"connect", "CONNECT"}, {"close", "CLOSE"}, {"socketData", "SOCKET_DATA"}, {"securityError", "SECURITY_ERROR"}
 }; /* Same order as LoaderEvent. */
 
 
@@ -61,7 +62,7 @@ const EventSpelling Events[] = {
  * RU: Вернуть конкретный класс AS3 для идентификатора события. */
 GlobalNative event_class(LoaderEvent event)
 {
-    if (event == LoadProgress)
+    if (event == LoadProgress || event == SocketData)
     {
         return NativeProgressEvent;
     }
@@ -165,7 +166,11 @@ FVM_Result read_event(FVM_Object *event, const FVM_Value &name, FVM_Value &out)
     {
         out = load_slot(event, EventPhase);
     }
-    else if (id == LoadProgress && (load_name(name, "bytesLoaded") || load_name(name, "bytesTotal")))
+    else if (id == SocketData && load_name(name, "bytesTotal"))
+    {
+        out = number(0);
+    }
+    else if ((id == LoadProgress || id == SocketData) && (load_name(name, "bytesLoaded") || load_name(name, "bytesTotal")))
     {
         out = load_slot(event, EventBytes);
     }

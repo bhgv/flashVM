@@ -56,6 +56,10 @@ const LibraryClass LibraryClasses[] = {
     {NativeIExternalizable, IExternalizableType, UtilsPackage, "flash.utils::IExternalizable"},
     {NativeObjectInput, ObjectInputType, UtilsPackage, "flash.utils::ObjectInput"},
     {NativeObjectOutput, ObjectOutputType, UtilsPackage, "flash.utils::ObjectOutput"},
+    {NativeProxy, ProxyType, UtilsPackage, "flash.utils::Proxy"},
+    {NativeSocket, SocketType, NetPackage, "flash.net::Socket"},
+    {NativeWeakFunctionClosure, WeakFunctionClosureType, EventsPackage, "flash.events::WeakFunctionClosure"},
+    {NativeWeakMethodClosure, WeakMethodClosureType, EventsPackage, "flash.events::WeakMethodClosure"},
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},
@@ -79,4 +83,5 @@ const LibraryFunction LibraryFunctions[] = {
     {NativeDescribeType, UtilsPackage, "describeType", 1, 1},
     {NativeProfile, ProfilerPackage, "profile", 1, 1},
     {NativeEnterDebugger, DebuggerPackage, "enterDebugger", 0, 0},
+    {NativeShowRedrawRegions, ProfilerPackage, "showRedrawRegions", 1, 2},
 };

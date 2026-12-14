@@ -2,6 +2,7 @@
  * [GC:] EN: Manage listener tables shared by LoaderInfo and AS3 event dispatchers.
  * RU: Управлять таблицами слушателей LoaderInfo и диспетчеров событий AS3.
  */
+#include "weak_listener.hpp"
 #include "bound_method.hpp"
 #include "abc_ids.h"
 #include "events.hpp"
@@ -10,7 +11,6 @@
 #include "loader_state.hpp"
 #include "names.hpp"
 #include "../core/object_root_scope.hpp"
-#include "../gc/common/weak_object.hpp"
 #include <algorithm>
 #include <new>
 
@@ -25,7 +25,8 @@ enum Registration
     ListenerFunction, /* Retained callback for a strong registration. */
     ListenerPriority, /* Signed dispatch priority. */
     ListenerOrder,    /* Registration order for equal priorities. */
-    ListenerCapture   /* True for a listener on the capture path. */
+    ListenerCapture,  /* True for a listener on the capture path. */
+    ListenerWeakClosure /* The wrapper for a weak function or method. */
 };
 const fvm_detail::string EventTable("avm2_event_listeners"); /* Private registry key reused on every tick. */
 
@@ -101,20 +102,12 @@ FVM_Result native_event(FVM_Object &target, LoaderEvent id, size_t bytes, const 
 }
 
 
-/* [GC:] EN: Release the private registration's optional weak edge.
- * RU: Освободить необязательную слабую ссылку закрытой подписки. */
-void release_weak_listener(void *data)
+/* EN: Inspect a rooted strong or weak registration without allocating.
+ * RU: Проверить удерживаемую сильную либо слабую подписку без выделения памяти. */
+bool listener_live(const FVM_Object *item)
 {
-    delete static_cast<FVM_WeakObjectRef *>(data);
-}
-
-
-/* [GC:] EN: Borrow item's callback until collection, or return null if it expired.
- * RU: Заимствовать обработчик item до сборки или вернуть ноль, если он освобождён. */
-FVM_Object *listener_callback(const FVM_Object *item)
-{
-    return item->release_resource == release_weak_listener ?
-        static_cast<const FVM_WeakObjectRef *>(item->resource)->get() : load_object(item, ListenerFunction);
+    FVM_Object *weak = load_object(item, ListenerWeakClosure);
+    return weak ? live_weak_listener(*weak) : load_object(item, ListenerFunction) != 0;
 }
 
 
@@ -144,6 +137,10 @@ FVM_Result new_event(FVM_Context *context, const FVM_Value &name, LoaderEvent id
         if (id == TimerTick || id == TimerComplete)
         {
             out->indexed[EventClass] = number(NativeTimerEvent);
+        }
+        else if (id == SocketSecurityError)
+        {
+            out->indexed[EventClass] = number(NativeSecurityErrorEvent);
         }
     }
     return result;
@@ -205,7 +202,7 @@ bool has_listener(const FVM_Object *info, const FVM_Value &name, bool direct)
     {
         const FVM_Object *item = i->second.object;
         if ((!direct || !load_slot(item, ListenerCapture).boolean) &&
-            event_name_equal(load_slot(item, ListenerType), name) && listener_callback(item))
+            event_name_equal(load_slot(item, ListenerType), name) && listener_live(item))
         {
             return true;
         }
@@ -262,14 +259,15 @@ FVM_Result loader_listeners(FVM_Object &receiver, FVM_Object *info, const FVM_Va
         const unsigned long slot = i->first;
         FVM_Object *item = i->second.object;
         ++i;
-        FVM_Object *existing = listener_callback(item);
-        if (!existing)
+        if (!listener_live(item))
         {
             entries.erase(slot);
         }
         else if (event_name_equal(load_slot(item, ListenerType), type) &&
             load_slot(item, ListenerCapture).boolean == capture.boolean &&
-            same_method(existing, callback))
+            (load_object(item, ListenerWeakClosure) ?
+                same_weak_listener(*load_object(item, ListenerWeakClosure), *callback) :
+                same_method(load_object(item, ListenerFunction), callback)))
         {
             if (remove)
             {
@@ -311,12 +309,13 @@ FVM_Result loader_listeners(FVM_Object &receiver, FVM_Object *info, const FVM_Va
         item->indexed[ListenerType] = owned;
         if (weak.boolean)
         {
-            item->resource = new (std::nothrow) FVM_WeakObjectRef(*callback);
-            if (!item->resource)
+            FVM_Value closure;
+            result = make_weak_listener(*callback, closure);
+            if (result != FVM_OK)
             {
-                return FVM_OUT_OF_MEMORY;
+                return result;
             }
-            item->release_resource = release_weak_listener;
+            item->indexed[ListenerWeakClosure] = closure;
         }
         else
         {
@@ -375,10 +374,19 @@ FVM_Result event_phase(FVM_Object &target, FVM_Object &event, unsigned int phase
     FVM_ValueVectorRootScope rooted_callbacks(context, callbacks);
     for (size_t i = 0; i < listeners.size(); ++i)
     {
-        FVM_Object *callback = listener_callback(listeners[i].object);
-        if (callback)
+        FVM_Object *item = listeners[i].object;
+        FVM_Value callback = load_slot(item, ListenerFunction);
+        if (FVM_Object *weak = load_object(item, ListenerWeakClosure))
         {
-            callbacks.push_back(object(callback));
+            result = weak_listener_function(*weak, work, callback);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        if (callback.type == FVM_VALUE_OBJECT && callback.object)
+        {
+            callbacks.push_back(callback);
         }
     }
     event.indexed[EventCurrent] = object(&target);

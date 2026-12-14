@@ -2,6 +2,7 @@
  * EN: Index display-backed ABC classes, instance traits and SWF character bindings.
  * RU: Индексировать классы сцены ABC, члены экземпляров и привязки символов SWF.
  */
+#include "proxy.hpp"
 #include "amf_contracts.hpp"
 #include "prepare.hpp"
 #include "reader.hpp"
@@ -204,7 +205,7 @@ FVM_Result link_class(Linker &linker, size_t index, unsigned int distance)
             return result;
         }
     }
-    if (!klass.interface_type && klass.base != NativeObject && klass.base != NativeSprite &&
+    if (!klass.interface_type && !ordinary_base(klass.base) && klass.base != NativeSprite &&
         klass.base != NativeMovieClip && klass.base != NativeSimpleButton && klass.base != NativeFont)
     {
         return FVM_UNSUPPORTED;

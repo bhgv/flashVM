@@ -189,6 +189,13 @@ bool function_is_bound(const FVM_Object *function)
 
 
 /* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
+FVM_Object *bound_receiver(const FVM_Object *function)
+{
+    return load_object(function, MethodReceiver);
+}
+
+
+/* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
 bool same_method(const FVM_Object *first, const FVM_Object *second)
 {
     FVM_Object *receiver = load_object(first, MethodReceiver);
