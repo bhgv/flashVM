@@ -37,6 +37,11 @@ The [source index](as/desktop-paired-editor-symbol-index.as) uses the current bu
 
 The [input worker](as/desktop-paired-editor-worker.as) publishes text and caret before starting [delayed coloring](as/desktop-paired-editor-analysis.as) and indexing in separate native AS tasks. The display owner checks revision and viewport before applying a result. The terminal keeps the current command line in its own TextField so typing leaves the wrapped output layout intact. A MovieClip source window uses cached native drag planes. Motion translates the cached content and release commits the final position.
 
+The source worker supplies the syntax language with each view, including
+compact selection replies and the snapshot used to confirm a close. The
+MovieClip source window uses that snapshot during confirmation and after
+Keep Editing. [Close regression](tests/check_clip_close.py)
+
 If an editor worker exits during source synchronization, the desktop releases
 the waiting command. Close still asks for explicit discard if a local revision
 could not be transferred. Cancel keeps the pane visible. Source commands such as

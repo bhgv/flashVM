@@ -13,6 +13,7 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
     var editorCommand = 0;
     var editorResponse = 0;
     var receivedView = false;
+    var receivedLanguage = editor.language; // EN/RU: Language of the in-flight request / язык текущей команды.
     var work = asinc function(initial, builders, behavior, projection) {
         var requests = initial[3];
         var responses = initial[4];
@@ -97,6 +98,10 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
                         payload = [handled, "selection", response[5]];
                     }
                     sentView = response;
+                } else {
+                    if (response[1] == "notice") {
+                        sentView = response[3];
+                    }
                 }
                 if (compact) {
                     editorResponse = compact;
@@ -112,6 +117,9 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
     editor.sequence = 0;
     editor.send = function(message) {
         var queued = commands.send(message);
+        if (message[1] == "language") {
+            receivedLanguage = message[2];
+        }
         editorCommand = message[0];
     };
     var subscribed = editorResponse.onChangeVarAsinc(function(previous, notice) {
@@ -140,12 +148,16 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
             if (current[1] == "selection") {
                 current = [current[0], "view", receivedView[0], receivedView[1], receivedView[4],
                     current[2], receivedView[2], receivedView[3]];
-            } else {
-                if (current[1] == "view") {
-                    // EN: Keep the reusable fields separate from frames that callbacks may color.
-                    // RU: Хранить поля отдельно от кадров, которые колбэки могут раскрасить.
-                    receivedView = [current[2], current[3], current[6], current[7], current[4]];
-                }
+            }
+            var view = current;
+            if (current[1] == "notice") {
+                view = current[3];
+            }
+            if (view[1] == "view") {
+                // EN: Stamp every paintable reply before normal repaint or a command callback.
+                // RU: Задать язык каждого вида до штатной перерисовки или колбэка команды.
+                view.language = receivedLanguage;
+                receivedView = [view[2], view[3], view[6], view[7], view[4]];
             }
             var job = editor.pending;
             editor.pending = false;

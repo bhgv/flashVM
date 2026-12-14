@@ -100,12 +100,13 @@ FVM_Result xml_tree_call(FVM_Object &value, const FVM_Value &name, size_t count,
                          FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
     const bool copy = core_name(name, "copy");
+    const bool normalize = core_name(name, "normalize");
     const bool get_parent = core_name(name, "parent");
     const bool kind = core_name(name, "nodeKind");
     const bool index = core_name(name, "childIndex");
     const bool simple = core_name(name, "hasSimpleContent");
     const bool complex = core_name(name, "hasComplexContent");
-    if (!copy && !get_parent && !kind && !index && !simple && !complex)
+    if (!copy && !normalize && !get_parent && !kind && !index && !simple && !complex)
     {
         return FVM_NOT_FOUND;
     }
@@ -117,6 +118,10 @@ FVM_Result xml_tree_call(FVM_Object &value, const FVM_Value &name, size_t count,
     if (copy)
     {
         return xml_copy(value, work, out);
+    }
+    if (normalize)
+    {
+        return xml_normalize(value, work, out);
     }
     if (get_parent)
     {

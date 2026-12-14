@@ -159,7 +159,6 @@ applyDesktopEditorReply = function(editor, reply, clipboardTicket) {
                 reply = reply[3];
             }
             var old = editor.frame;
-            reply.language = editor.language;
             if (editor.codePopup && (old[6] != reply[6] || old[5][4] != reply[5][4] ||
                 old[5][0] != reply[5][0])) {
                 var closed = _root.closeDesktopCodeCompletion(editor, false);

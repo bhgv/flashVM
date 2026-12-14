@@ -801,6 +801,26 @@ for optimize in false true; do
 done
 ```
 
+## E4X tree editing
+
+[E4XTreeEditMovie.as](demo/E4XTreeEditMovie.as) verifies position-based
+insertion and replacement, names and namespace bindings, indexed XMLList
+changes and text normalization. The trace distinguishes live and copied
+nodes and checks the errors for a cycle and an invalid name.
+
+[E4XTreeEditMovie.as](demo/E4XTreeEditMovie.as) проверяет вставку и замену
+детей, имена и пространства, индексы XMLList и нормализацию текста.
+Трасса сверяет идентичность узлов и ошибки для цикла и неверного имени.
+
+```sh
+flashVM/tests/fixtures/avm2/build-graphics.sh build/flashvm/fixtures
+for optimize in false true; do
+  build/flashvm/flashvm_tests_avm2_timeline --reference \
+    "build/flashvm/fixtures/E4XTreeEdit-$optimize.swf" \
+    flashVM/tests/fixtures/avm2/demo/e4x-tree-edit.txt 1
+done
+```
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

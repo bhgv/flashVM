@@ -1,0 +1,18 @@
+insert|true|true|true|<r><a/><b/><c/></r>
+order|<r><zero/><front/><a/><b/><one/><two/><c/><end/><last/></r>
+missing-anchor|true|0
+cycle|1118|0
+replace|<r><edited/><x/><y/></r>|true|true
+set-children|<r>&lt;literal&gt;&amp;</r>|1
+local|renamed|urn:p|true
+name|qualified|urn:added|true
+set-namespace|fresh|urn:fresh
+defaults||urn:d|urn:d
+instruction||<?next data?>
+bad-name|1117|qualified
+delete|true|2|<r><one/><three/></r>|true
+indexed-text|<r><one/><three>written</three></r>|true
+indexed-list|3|<r><a/><b/><three>written</three></r>|true
+properties|true|true|false|true|true
+detached|2|appended|true
+normalize|true|true|1|1|0|<r>left+right<a> onetwo</a><b/></r>

@@ -91,6 +91,26 @@ across copies. Both kinds are skipped when the parent converts to simple text.
 [Static settings](../src/avm2/xml_settings.cpp) ·
 [XML serialization](../src/standard/xml/xml_output.cpp)
 
+## Tree edits
+
+| Operation | Behavior |
+| --- | --- |
+| `appendChild`, `prependChild`, `insertChildBefore`, `insertChildAfter` | Insert XML or XMLList entries in order. With a null anchor, before appends and after prepends. A foreign anchor returns undefined. |
+| `replace(indexOrName, value)`, `setChildren(value)` | Replace a child at an index or replace matches at the first matching position. A missing name leaves the tree intact. `setChildren` replaces the entire child sequence. String inputs follow the corresponding SWF 9 markup or text conversion. |
+| `setLocalName`, `setName`, `setNamespace` | Rename an element in place. The first two also change a processing instruction's target. Other expanded names are retained. Invalid names raise TypeError #1117. |
+| `list[index] = value`, `delete list[index]` | Edit existing XMLList items and their live parent tree. Detached lists also accept appends. Deletion compacts the indices. |
+| `normalize()` | Merge adjacent text and CDATA in element content and retain the first node. Drop whitespace-only text runs. Return the original XML or XMLList. |
+| `hasOwnProperty(name)`, `propertyIsEnumerable(index)`, `valueOf()` | Check named membership, check a numeric position for enumeration or return the original identity. |
+
+Insertion preserves an unparented XML wrapper when its name bindings fit the
+destination. Inserting a parented node keeps an independent copy. Cycles
+raise TypeError #1118 before any child or parent edges are published.
+
+[Child order](../src/avm2/xml_child_methods.cpp) ·
+[Renaming](../src/avm2/xml_rename.cpp) ·
+[XMLList indices](../src/avm2/xml_list_edit.cpp) ·
+[Normalization](../src/avm2/xml_normalize.cpp)
+
 ## Namespace editing and remaining coverage
 
 Copying an attached element or serializing it separately preserves the nearest
@@ -98,8 +118,10 @@ ancestor bindings. `addNamespace` chooses an available prefix for a URI-only
 argument. A conflicting prefix used by existing names keeps its current
 binding. `removeNamespace` matches local declarations by URI and optional
 prefix while retaining bindings used by an element or attribute name in their
-scope. Remaining gaps include renaming methods, multi-item XMLList mutation
-and exact prefix selection in every conflict case.
+scope. Remaining gaps include live attribute entries, extending selection-backed
+lists by origin name, named edits across multiple items and exact prefix selection
+in conflict cases. Normalization currently covers element contents. Merging
+top-level text entries in XMLList remains open.
 [Namespace methods](../src/avm2/xml_namespace_methods.cpp)
 
 The `pushwith` instruction marks an object scope for dynamic lookup. Flex

@@ -146,9 +146,11 @@ FVM_Result children(FVM_Object &list, FVM_Object *data, const XmlName &key, bool
 }
 
 
-/* EN: Read a canonical list index. Treat other strings as XML names.
- * RU: Прочитать канонический индекс списка. Остальные строки считать именами XML. */
-bool index(const FVM_Value &key, unsigned long &out)
+} // namespace
+
+
+/* EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
+bool xml_index(const FVM_Value &key, unsigned long &out)
 {
     if (key.type == FVM_VALUE_NUMBER)
     {
@@ -176,6 +178,10 @@ bool index(const FVM_Value &key, unsigned long &out)
     }
     return true;
 }
+
+
+namespace
+{
 
 
 /* [GC:] EN: Produce one list from a rooted XML or XMLList. With ordinal set,
@@ -324,27 +330,11 @@ FVM_Result xml_has_name(FVM_Object &value, const XmlName &name, FVM_ExecutionWor
 
 
 /* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
-FVM_Result append_xml_selection(FVM_Object &list, const FVM_Value &key, const FVM_Value &value,
-                                FVM_ExecutionWorkScope &work)
-{
-    unsigned long position;
-    if (list.resource_kind != FVM_RESOURCE_AVM2_XML_LIST || !list.resource_result_valid ||
-        !index(key, position) || position < list.indexed.size() || position >= FVM_XML_MAX_NODES ||
-        !xml_value(list.owner, value) || value.object->resource_kind != FVM_RESOURCE_AVM2_XML)
-    {
-        return FVM_UNSUPPORTED;
-    }
-    const FVM_Result result = work.step();
-    return result == FVM_OK ? xml_list_add(list, value.object) : result;
-}
-
-
-/* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
 FVM_Result xml_select(FVM_Object &value, const XmlName &key, bool deep,
                       FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
     unsigned long position;
-    if (key.indexed && !key.attribute && !deep && index(key.local, position))
+    if (key.indexed && !key.attribute && !deep && xml_index(key.local, position))
     {
         fvm_value_undefined(&out);
         if (value.resource_kind == FVM_RESOURCE_AVM2_XML)
@@ -380,6 +370,21 @@ FVM_Result XmlOperation::call(FVM_Object &value, const FVM_Value &name, size_t c
     if (namespaces != FVM_NOT_FOUND)
     {
         return namespaces;
+    }
+    const FVM_Result property = property_call(value, name, count, args, out);
+    if (property != FVM_NOT_FOUND)
+    {
+        return property;
+    }
+    const FVM_Result edited = child_call(value, name, count, args, out);
+    if (edited != FVM_NOT_FOUND)
+    {
+        return edited;
+    }
+    const FVM_Result renamed = rename_call(value, name, count, args, out);
+    if (renamed != FVM_NOT_FOUND)
+    {
+        return renamed;
     }
     const FVM_Result named = xml_inspect_name(value, name, count, args, frame_.script_.work, out);
     if (named != FVM_NOT_FOUND)
@@ -435,7 +440,7 @@ FVM_Result XmlOperation::call(FVM_Object &value, const FVM_Value &name, size_t c
         comments ? CommentChild : instructions ? InstructionChild : AnyChild;
     unsigned long ordinal;
     return query(value, selector, descendants, filter, frame_.script_.work, out,
-                 child && selector.indexed && !selector.attribute && index(selector.local, ordinal) ? &ordinal : 0);
+                 child && selector.indexed && !selector.attribute && xml_index(selector.local, ordinal) ? &ordinal : 0);
 }
 
 

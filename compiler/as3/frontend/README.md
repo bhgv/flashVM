@@ -14,6 +14,8 @@ Supports ASI/restricted line breaks; declaration/member metadata; nested
 Vector.<...>; regexp with g/i/m/s/x and duplicate-flag checks; E4X XML/XMLList,
 comments, CDATA, PI, expression-interpolated names/values, attribute/wildcard/
 namespace/computed selectors, descendants and filters; default xml namespace.
+The contextual word `dynamic` is accepted in binding names and expressions
+as well as in declaration modifiers.
 XML interpolations use the ordinary Coco/R expression grammar, including nested
 XML/regexp. Shift operators remain ordinary operators outside type context.
 Static closing names, delimiters, Unicode XML names, reference spelling,

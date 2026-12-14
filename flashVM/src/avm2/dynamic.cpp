@@ -89,9 +89,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         }
         if (assigned)
         {
-            return name.attribute || core_name(name.local, "*") || xml_local_name(name.local) ?
-                XmlOperation(*this).update_selection(*receiver.object, name, assigned, out) :
-                append_xml_selection(*receiver.object, name.local, *assigned, script_.work);
+            return XmlOperation(*this).update_selection(*receiver.object, name, assigned, out);
         }
         return xml_select(*receiver.object, name, false, script_.work, out);
     }

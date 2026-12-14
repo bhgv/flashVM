@@ -149,7 +149,7 @@ static int IdentifierReserved(long pos, int length)
     unsigned used = 0, i;
     static const char *const reserved[] = {
         "as",       "break",      "case",      "catch",   "class",      "const",
-        "continue", "default",    "delete",    "do",      "dynamic",    "else",
+        "continue", "default",    "delete",    "do",      "else",
         "extends",  "false",      "final",     "finally", "for",        "function",
         "if",       "implements", "import",    "in",      "instanceof", "interface",
         "internal", "is",         "namespace", "new",     "null",       "override",
@@ -397,12 +397,23 @@ static int AsincAhead(void)
     return 2;
 }
 
-/* Complete repetition FIRST set, including contextual namespace attributes. */
+/* EN: Match a declaration or modifier after trivia at the supplied position.
+ * RU: Сверить объявление или модификатор в заданной позиции после пробелов. */
+static int DeclarationPrefixAt(long pos)
+{
+    return WordAt(pos, "class") || WordAt(pos, "interface") || WordAt(pos, "function") ||
+           WordAt(pos, "var") || WordAt(pos, "const") || WordAt(pos, "public") ||
+           WordAt(pos, "private") || WordAt(pos, "protected") || WordAt(pos, "internal") ||
+           WordAt(pos, "static") || WordAt(pos, "final") || WordAt(pos, "override") || WordAt(pos, "dynamic");
+}
+
+/* EN: Recognize modifiers before declarations. dynamic also starts ordinary expressions.
+ * RU: Распознать модификаторы объявления. dynamic может начинать обычные выражения. */
 static int ModifierAhead(int token)
 {
     return token == publicSym || token == privateSym || token == protectedSym ||
-           token == internalSym || token == staticSym || token == dynamicSym ||
-           token == overrideSym || token == finalSym ||
+           token == internalSym || token == staticSym || token == overrideSym || token == finalSym ||
+           (token == dynamicSym && DeclarationPrefixAt(Trivia(S_NextPos + S_NextLen))) ||
            (token == identSym && !AsincAhead() && CustomModifierAhead());
 }
 static int MemberAhead(int token)
@@ -416,12 +427,15 @@ static int MemberAhead(int token)
 static int DeclarationAhead(int token)
 {
     return AsincAhead() == 2 || token == classSym || token == interfaceSym || token == functionSym ||
-           token == varSym || token == constSym || token == namespaceSym ||
-           token == publicSym || token == privateSym || token == protectedSym ||
-           token == internalSym || token == staticSym || token == dynamicSym ||
-           token == overrideSym || token == finalSym ||
-           (token == identSym && !AsincAhead() && CustomModifierAhead());
+           token == varSym || token == constSym || token == namespaceSym || ModifierAhead(token);
 }
+/* EN: Match an identifier token, including the contextual class modifier.
+ * RU: Сверить токен имени, включая контекстный модификатор класса. */
+static int IdentifierAhead(int token)
+{
+    return token == identSym || token == dynamicSym;
+}
+
 /* get/set are contextual names, not globally reserved scanner keywords. */
 static int AccessorName(void)
 {
@@ -479,13 +493,7 @@ static int MetadataAhead(void)
         else if (ch == ']' && !--depth)
         {
             pos = Trivia(pos + 1);
-            return S_CurrentCh(pos) == '[' || WordAt(pos, "class") ||
-                   WordAt(pos, "interface") || WordAt(pos, "function") ||
-                   WordAt(pos, "var") || WordAt(pos, "const") ||
-                   WordAt(pos, "public") || WordAt(pos, "private") ||
-                   WordAt(pos, "protected") || WordAt(pos, "internal") ||
-                   WordAt(pos, "static") || WordAt(pos, "final") ||
-                   WordAt(pos, "override") || WordAt(pos, "dynamic");
+            return S_CurrentCh(pos) == '[' || DeclarationPrefixAt(pos);
         }
     }
 }
@@ -1517,7 +1525,7 @@ PRODUCTIONS
                                                                         (. as3_syntax_enter(); .)
     (
         IF(AsincAhead()) AsincStatement
-        | IF(Sym == identSym && LabelAhead()) Identifier ":" Statement
+        | IF(IdentifierAhead(Sym) && LabelAhead()) Identifier ":" Statement
         | IF(Sym == LbraceSym) Block
         | ";"
         |
@@ -1555,7 +1563,7 @@ PRODUCTIONS
             | "continue"
         )
         [
-            IF(Sym == identSym && !LineBreak()) Identifier
+            IF(IdentifierAhead(Sym) && !LineBreak()) Identifier
         ]
         Terminator
         | "with" "(" Expression ")" Statement
@@ -2448,12 +2456,16 @@ PRODUCTIONS
                                                                         .)
   .
 
-  /* A binding/expression identifier cannot decode to a reserved word. */
+  /* EN: Recognize binding and expression names, including contextual dynamic.
+   * True reserved words remain invalid even when spelled through escapes.
+   * RU: Разобрать имена выражений и привязок, включая контекстное dynamic.
+   * Зарезервированные слова запрещены и при записи через экранирование. */
   Identifier =
     ident                                                               (.
                                                                             if (IdentifierReserved(S_Pos, S_Len))
                                                                                 SemError(1106);
                                                                         .)
+    | "dynamic"
   .
 
 END

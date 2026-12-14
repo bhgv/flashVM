@@ -3,6 +3,7 @@
  * RU: Подготавливать изменения детей E4X перед публикацией связей родителя и детей.
  */
 #include "xml_value.hpp"
+#include "xml_edit.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -12,8 +13,6 @@
 
 namespace fvm_avm2
 {
-namespace
-{
 using fvm_xml::Slots;
 using fvm_xml::object;
 const unsigned int AmbiguousXmlTarget = 1089; /* XMLList assignment requires a singleton target. */
@@ -21,7 +20,7 @@ const unsigned int AmbiguousXmlTarget = 1089; /* XMLList assignment requires a s
 
 /* EN: Borrow the element item for a writable XML or singleton XMLList.
  * RU: Заимствовать элемент из изменяемого XML или XMLList из одного элемента. */
-FVM_Object *editable_node(FVM_Object &value)
+static FVM_Object *editable_node(FVM_Object &value)
 {
     if (value.resource_kind == FVM_RESOURCE_AVM2_XML)
     {
@@ -33,7 +32,7 @@ FVM_Object *editable_node(FVM_Object &value)
 
 /* [GC:] EN: Copy inherited namespace bindings into a detached clone, preserving own declarations.
  * RU: Скопировать унаследованные пространства в отделённый клон, сохраняя собственные объявления. */
-FVM_Result retain_namespaces(FVM_Object &source, FVM_Object &clone, FVM_Object &receiver,
+FVM_Result xml_retain_bindings(FVM_Object &source, FVM_Object &clone, FVM_Object &receiver,
                              FVM_ExecutionWorkScope &work)
 {
     fvm_xml::Properties &target = fvm_xml::edge(&clone, "attributes")->properties;
@@ -62,7 +61,7 @@ FVM_Result retain_namespaces(FVM_Object &source, FVM_Object &clone, FVM_Object &
 
 /* [GC:] EN: Make an independent detached replacement node or text for one rooted XML item.
  * RU: Создать отделённый узел или текст для одного удерживаемого элемента XML. */
-FVM_Result copy_item(FVM_Object &item, FVM_Object &receiver, FVM_ExecutionWorkScope &work, FVM_Value &out)
+FVM_Result xml_copy_edit_item(FVM_Object &item, FVM_Object &receiver, FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
     FVM_Object *node = xml_node(item);
     FVM_Object *copy = 0;
@@ -73,7 +72,7 @@ FVM_Result copy_item(FVM_Object &item, FVM_Object &receiver, FVM_ExecutionWorkSc
         FVM_ObjectRootScope root(item.owner, copy);
         if (node && fvm_xml::kind(fvm_xml::state(item.owner, node)) == FVM_XML_ELEMENT)
         {
-            status = retain_namespaces(*node, *copy, receiver, work);
+            status = xml_retain_bindings(*node, *copy, receiver, work);
         }
         if (status == FVM_OK)
         {
@@ -86,7 +85,7 @@ FVM_Result copy_item(FVM_Object &item, FVM_Object &receiver, FVM_ExecutionWorkSc
 
 /* [GC:] EN: Prepare a named empty element with the requested expanded name.
  * RU: Создать пустой элемент с указанным полным именем. */
-FVM_Result make_element(FVM_Object &receiver, const XmlName &name, FVM_Value &out)
+static FVM_Result make_element(FVM_Object &receiver, const XmlName &name, FVM_Value &out)
 {
     FVM_Object *element = 0;
     const FVM_Result status = fvm_xml::make_node(receiver.owner, 0, 0, FVM_XML_ELEMENT, name.local, &element);
@@ -108,7 +107,7 @@ FVM_Result make_element(FVM_Object &receiver, const XmlName &name, FVM_Value &ou
 
 /* EN: Append ordered children to a staged list within the existing XML node bound.
  * RU: Добавить упорядоченных детей в подготовленный список в пределах лимита XML. */
-FVM_Result append(Slots &slots, const FVM_Value &value)
+FVM_Result xml_push_child(Slots &slots, const FVM_Value &value)
 {
     const size_t count = slots.size();
     if (count >= FVM_XML_MAX_NODES)
@@ -122,7 +121,7 @@ FVM_Result append(Slots &slots, const FVM_Value &value)
 
 /* [GC:] EN: Commit staged children and their parents after every allocation succeeds.
  * RU: Сохранить подготовленных детей и их родителей после завершения всех выделений. */
-void publish(FVM_Object &node, FVM_Object &data, Slots &replacement, fvm_xml::ChildArrayUpdate &view)
+void xml_publish_children(FVM_Object &node, FVM_Object &data, Slots &replacement, fvm_xml::ChildArrayUpdate &view)
 {
     for (Slots::const_iterator i = data.indexed.begin(); i != data.indexed.end(); ++i)
     {
@@ -141,7 +140,7 @@ void publish(FVM_Object &node, FVM_Object &data, Slots &replacement, fvm_xml::Ch
 
 /* EN: Match a child by its expanded name, including text only for the full wildcard.
  * RU: Сопоставить ребёнка по полному имени, включая текст только для полного шаблона. */
-FVM_Result child_matches(FVM_Object &node, const XmlName &name, FVM_ExecutionWorkScope &work, bool &found)
+static FVM_Result child_matches(FVM_Object &node, const XmlName &name, FVM_ExecutionWorkScope &work, bool &found)
 {
     FVM_Object *data = fvm_xml::state(node.owner, &node);
     if (fvm_xml::kind(data) != FVM_XML_ELEMENT)
@@ -154,10 +153,69 @@ FVM_Result child_matches(FVM_Object &node, const XmlName &name, FVM_ExecutionWor
 }
 
 
+/* EN: Check one staged subtree under the remaining receiver depth budget.
+ * RU: Проверить подготовленное поддерево в пределах оставшейся глубины родителя. */
+static FVM_Result subtree_depth(FVM_Object &node, unsigned int limit, FVM_ExecutionWorkScope &work)
+{
+    const FVM_Result result = work.step();
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const Slots &children = fvm_xml::state(node.owner, &node)->indexed;
+    if (!limit)
+    {
+        return children.empty() ? FVM_OK : FVM_UNSUPPORTED;
+    }
+    for (Slots::const_iterator i = children.begin(); i != children.end(); ++i)
+    {
+        const FVM_Result cost = subtree_depth(*i->second.object, limit - 1, work);
+        if (cost != FVM_OK)
+        {
+            return cost;
+        }
+    }
+    return FVM_OK;
+}
+
+
+/* EN/RU: See xml_edit.hpp. / См. xml_edit.hpp. */
+FVM_Result xml_check_child_depth(FVM_Object &node, const fvm_detail::vector<FVM_Value> &incoming,
+                                 bool nested, FVM_ExecutionWorkScope &work)
+{
+    if (incoming.empty())
+    {
+        return FVM_OK;
+    }
+    unsigned int occupied = static_cast<unsigned int>(nested);
+    for (FVM_Object *parent = &node; parent; parent = fvm_xml::edge(fvm_xml::state(node.owner, parent), "parent"))
+    {
+        const FVM_Result result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (++occupied > FVM_XML_MAX_DEPTH)
+        {
+            return FVM_UNSUPPORTED;
+        }
+    }
+    for (size_t i = 0; i < incoming.size(); ++i)
+    {
+        const FVM_Result result = subtree_depth(*incoming[i].object, FVM_XML_MAX_DEPTH - occupied, work);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    return FVM_OK;
+}
+
+
 /* [GC:] EN: Replace selected children with prepared nodes, preserving order and the first matched position.
  * RU: Заменить выбранных детей подготовленными узлами с сохранением порядка и первой позиции. */
-FVM_Result replace_children(FVM_Object &node, const XmlName &name, const fvm_detail::vector<FVM_Value> &incoming,
-                            bool preserve_first, FVM_ExecutionWorkScope &work)
+FVM_Result xml_replace_named_children(FVM_Object &node, const XmlName &name, const fvm_detail::vector<FVM_Value> &incoming,
+                            bool preserve_first, FVM_ExecutionWorkScope &work, bool create_missing)
 {
     FVM_Object &data = *fvm_xml::state(node.owner, &node);
     Slots replacement;
@@ -177,20 +235,20 @@ FVM_Result replace_children(FVM_Object &node, const XmlName &name, const fvm_det
         }
         if (!found)
         {
-            status = append(replacement, i->second);
+            status = xml_push_child(replacement, i->second);
         }
         else if (!matched)
         {
             if (preserve_first)
             {
                 kept = i->second.object;
-                status = append(replacement, i->second);
+                status = xml_push_child(replacement, i->second);
             }
             else
             {
                 for (size_t at = 0; at < incoming.size() && status == FVM_OK; ++at)
                 {
-                    status = append(replacement, incoming[at]);
+                    status = xml_push_child(replacement, incoming[at]);
                 }
             }
             matched = true;
@@ -202,13 +260,17 @@ FVM_Result replace_children(FVM_Object &node, const XmlName &name, const fvm_det
     }
     if (!matched)
     {
+        if (!create_missing)
+        {
+            return FVM_OK;
+        }
         if (preserve_first)
         {
             return FVM_NOT_FOUND;
         }
         for (size_t at = 0; at < incoming.size(); ++at)
         {
-            const FVM_Result status = append(replacement, incoming[at]);
+            const FVM_Result status = xml_push_child(replacement, incoming[at]);
             if (status != FVM_OK)
             {
                 return status;
@@ -218,6 +280,11 @@ FVM_Result replace_children(FVM_Object &node, const XmlName &name, const fvm_det
         {
             return FVM_OK;
         }
+    }
+    const FVM_Result depth = xml_check_child_depth(node, incoming, kept != 0, work);
+    if (depth != FVM_OK)
+    {
+        return depth;
     }
     fvm_xml::ChildArrayUpdate view(&data, replacement);
     if (kept)
@@ -229,11 +296,10 @@ FVM_Result replace_children(FVM_Object &node, const XmlName &name, const fvm_det
             content[0] = incoming[0];
         }
         fvm_xml::ChildArrayUpdate child_view(&state, content);
-        publish(*kept, state, content, child_view);
+        xml_publish_children(*kept, state, content, child_view);
     }
-    publish(node, data, replacement, view);
+    xml_publish_children(node, data, replacement, view);
     return FVM_OK;
-}
 }
 
 
@@ -244,6 +310,11 @@ FVM_Result XmlOperation::update_selection(FVM_Object &value, const XmlName &name
     if (name.attribute)
     {
         return update_attribute(value, name, assigned, out);
+    }
+    unsigned long index;
+    if (name.indexed && xml_index(name.local, index))
+    {
+        return edit_index(value, index, assigned, out);
     }
     if (!assigned)
     {
@@ -283,17 +354,17 @@ FVM_Result XmlOperation::update_selection(FVM_Object &value, const XmlName &name
                 return cost;
             }
             FVM_Object &item = multiple ? *source.indexed.find(i)->second.object : source;
-            const FVM_Result copied = copy_item(item, *node, work, incoming[i]);
+            const FVM_Result copied = xml_copy_edit_item(item, *node, work, incoming[i]);
             if (copied != FVM_OK)
             {
                 return copied;
             }
         }
-        return replace_children(*node, name, incoming, false, work);
+        return xml_replace_named_children(*node, name, incoming, false, work);
     }
     if (!assigned)
     {
-        return replace_children(*node, name, incoming, false, work);
+        return xml_replace_named_children(*node, name, incoming, false, work);
     }
     FVM_Value text = *assigned;
     FVM_Result result = frame_.coerce_operand(text, StringType, FVM_AVM2_NO_CLASS, true);
@@ -317,7 +388,7 @@ FVM_Result XmlOperation::update_selection(FVM_Object &value, const XmlName &name
         FVM_ObjectRootScope content_root(context, content);
         incoming.push_back(object(content));
     }
-    result = replace_children(*node, name, incoming, !wildcard, work);
+    result = xml_replace_named_children(*node, name, incoming, !wildcard, work);
     if (result != FVM_NOT_FOUND)
     {
         return result;
@@ -340,6 +411,6 @@ FVM_Result XmlOperation::update_selection(FVM_Object &value, const XmlName &name
     }
     incoming.resize(1);
     incoming[0] = element;
-    return replace_children(*node, name, incoming, false, work);
+    return xml_replace_named_children(*node, name, incoming, false, work);
 }
 }

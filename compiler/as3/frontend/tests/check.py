@@ -16,6 +16,8 @@ good = [
     'include "defs.as"; class C {}',
     'include /* path */ "defs.as"\nvar x=1;',
     "var include=1; include(2); obj.include();",
+    "dynamic class C { function f():Object { var dynamic:Object = this; return dynamic; } }",
+    "var dynamic:Object = {}; dynamic.ns::field = 1; dynamic: while(true) break dynamic;",
     "",
     "package { public class Main { public function Main() {} } }",
     "package demo.core { import flash.display.*; public class C extends Sprite implements I { private var n:Number = 1; public function f(x:int):Number { return x + n; } } }",

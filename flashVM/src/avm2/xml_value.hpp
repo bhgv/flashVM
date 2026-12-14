@@ -21,6 +21,11 @@ class Activation;
 bool xml_value(FVM_Context *context, const FVM_Value &value);
 
 
+/* EN: Decode a canonical index or saturate it at the supported XML bound.
+ * RU: Прочитать канонический индекс и ограничить его пределом XML. */
+bool xml_index(const FVM_Value &key, unsigned long &out);
+
+
 /* [GC:] EN: Return one rooted result XML value per selected child or attribute.
  * A numeric key on a non-descendant read selects an index. Borrow key for the call.
  * RU: Вернуть элементы XML для выбранных дочерних узлов или атрибутов.
@@ -32,12 +37,6 @@ FVM_Result xml_select(FVM_Object &value, const XmlName &name, bool deep,
 /* EN: Report direct named membership without allocating a selection.
  * RU: Проверить наличие имени без создания XMLList. */
 FVM_Result xml_has_name(FVM_Object &value, const XmlName &name, FVM_ExecutionWorkScope &work, int &present);
-
-
-/* [GC:] EN: Append a rooted XML entry by an index at or beyond a detached list's end.
- * RU: Добавить удерживаемый XML по индексу за концом независимого списка. */
-FVM_Result append_xml_selection(FVM_Object &list, const FVM_Value &key, const FVM_Value &value,
-                                FVM_ExecutionWorkScope &work);
 
 
 /* [GC:] EN: Format the rooted value as simple text or XML markup, within work.
@@ -93,6 +92,11 @@ FVM_Result xml_tree_call(FVM_Object &value, const FVM_Value &name, size_t count,
                          FVM_ExecutionWorkScope &work, FVM_Value &out);
 
 
+/* [GC:] EN: Normalize text runs inside XML elements and return the input identity.
+ * RU: Нормализовать текст внутри элементов XML и вернуть идентичность входного значения. */
+FVM_Result xml_normalize(FVM_Object &value, FVM_ExecutionWorkScope &work, FVM_Value &out);
+
+
 /* EN: Classify a supported XML/XMLList by element children and list membership.
  * Charge work for each examined child or entry and return its status.
  * RU: Определить наличие сложного содержимого по дочерним элементам и составу
@@ -136,6 +140,29 @@ class XmlOperation
     /* [GC:] EN: Evaluate contains for a rooted XML or XMLList with one candidate.
      * RU: Проверить contains для удерживаемого XML или XMLList с одним операндом. */
     FVM_Result contains(FVM_Object &value, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Inspect XML ownership or enumeration and expose its value identity.
+     * RU: Проверить свойства и перечислимость XML и вернуть идентичность его значения. */
+    FVM_Result property_call(FVM_Object &value, const FVM_Value &name, size_t count,
+                             const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Delete or replace one ordered XMLList entry and update any live parent.
+     * RU: Удалить или заменить запись XMLList с обновлением живого родителя. */
+    FVM_Result edit_index(FVM_Object &value, unsigned long index, const FVM_Value *assigned, FVM_Value &out);
+
+
+    /* [GC:] EN: Insert or replace ordered children of an admitted XML receiver.
+     * RU: Вставить или заменить детей допустимого узла XML с сохранением порядка. */
+    FVM_Result child_call(FVM_Object &value, const FVM_Value &name, size_t count,
+                          const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Rename a single XML node while preserving its identity and child names.
+     * RU: Переименовать одиночный узел XML с сохранением идентичности и имён детей. */
+    FVM_Result rename_call(FVM_Object &value, const FVM_Value &name, size_t count,
+                           const FVM_Value *args, FVM_Value &out);
 
 
     /* [GC:] EN: Inspect or edit a singleton's namespace declarations under the frame budget.

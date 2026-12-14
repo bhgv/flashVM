@@ -74,6 +74,13 @@ FVM_Result parse(FVM_Context *context, const FVM_Value &source, const FVM_Value 
             }
         }
     }
+    // EN: The parser container has no public identity or inherited bindings.
+    // RU: Контейнер парсера не имеет публичной идентичности или пространств.
+    for (fvm_xml::Slots::const_iterator i = children.begin(); i != children.end(); ++i)
+    {
+        FVM_Object *data = fvm_xml::state(context, i->second.object);
+        data->properties.find("parent")->second = object(0);
+    }
     FVM_Object *value = 0;
     if (list)
     {
