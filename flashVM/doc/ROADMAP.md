@@ -27,6 +27,18 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2169 — E4X selection origins and attribute names / Источники выборок и имена атрибутов E4X
+
+Attribute renaming retains the XML wrapper. An indexed write can create a
+missing named attribute, and a named or indexed write can resolve a chain of
+direct child selections before publishing the edit.
+[Acceptance](SWF9_COMPLETION.md#current-series--v02169)
+
+Переименование атрибута сохраняет обёртку XML. Запись по индексу создаёт
+недостающий именованный атрибут, а присваивание по имени или индексу
+разрешает цепочку прямых выборок детей перед публикацией правки.
+[Приёмка](SWF9_COMPLETION.ru.md#текущая-серия--v02169)
+
 ### v0.2168 — Live E4X selections / Живые выборки E4X
 
 Attribute selections retain identity through value changes. XMLList supports

@@ -350,7 +350,7 @@ FVM_Result xml_select(FVM_Object &value, const XmlName &key, bool deep,
         return FVM_OK;
     }
     const FVM_Result result = query(value, key, deep, AnyChild, work, out);
-    return result == FVM_OK && !deep && !key.attribute && xml_local_name(key.local) ?
+    return result == FVM_OK && !deep && (xml_local_name(key.local) || (!key.attribute && core_name(key.local, "*"))) ?
         xml_set_list_origin(*out.object, value, key) : result;
 }
 
@@ -436,8 +436,12 @@ FVM_Result XmlOperation::call(FVM_Object &value, const FVM_Value &name, size_t c
     const ChildFilter filter = text ? TextChild : elements ? ElementChild :
         comments ? CommentChild : instructions ? InstructionChild : AnyChild;
     unsigned long ordinal;
-    return query(value, selector, descendants, filter, frame_.script_.work, out,
-                 child && selector.indexed && !selector.attribute && xml_index(selector.local, ordinal) ? &ordinal : 0);
+    const bool direct_index = child && selector.indexed && !selector.attribute && xml_index(selector.local, ordinal);
+    const FVM_Result result = query(value, selector, descendants, filter, frame_.script_.work, out, direct_index ? &ordinal : 0);
+    const bool direct_name = (attribute || child || (elements && value.resource_kind == FVM_RESOURCE_AVM2_XML_LIST)) &&
+        xml_local_name(selector.local);
+    return result == FVM_OK && !direct_index && (direct_name || children || (child && core_name(selector.local, "*"))) ?
+        xml_set_list_origin(*out.object, value, selector) : result;
 }
 
 

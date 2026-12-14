@@ -3,11 +3,13 @@
  * RU: Преобразовывать значения и изменять именованные атрибуты E4X элемента XML.
  */
 #include "xml_value.hpp"
+#include "xml_edit.hpp"
 #include "activation.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../core/value_compare.hpp"
 #include "../standard/xml/xml_internal.hpp"
 #include <cstdio>
 #include <cstring>
@@ -25,28 +27,72 @@ const char XmlUri[] = "http://www.w3.org/XML/1998/namespace"; /* Reserved scope 
 const char XmlnsUri[] = "http://www.w3.org/2000/xmlns/"; /* Declaration attributes are internal. */
 
 
-/* [GC:] EN: Choose an existing prefix for the requested URI or stage a fresh local declaration.
- * RU: Выбрать имеющийся префикс URI или подготовить новое локальное объявление. */
-FVM_Result attribute_key(FVM_Object &node, const XmlName &name, fvm_xml::Properties &attributes,
-                         FVM_ExecutionWorkScope &work, fvm_detail::string &key)
+/* [GC:] EN: Store a counted prefix binding in the candidate declaration map.
+ * RU: Записать объявление префикса заданной длины в подготавливаемую карту. */
+FVM_Result bind_prefix(FVM_Object &node, const FVM_Value &prefix, FVM_Value uri, fvm_xml::Properties &attributes)
+{
+    const size_t width = fvm_value_string_size(&prefix);
+    const size_t lead = sizeof("xmlns:") - 1;
+    fvm_detail::vector<char> declaration(lead + width);
+    std::memcpy(declaration.begin(), "xmlns:", lead);
+    std::memcpy(declaration.begin() + lead, prefix.string, width);
+    const FVM_Result result = fvm_native_result(node.owner, FVM_OK, &uri);
+    if (result == FVM_OK)
+    {
+        attributes[fvm_detail::string(declaration.begin(), declaration.size())] = uri;
+    }
+    return result;
+}
+}
+
+
+/* [GC:] EN/RU: See xml_edit.hpp. / См. xml_edit.hpp. */
+FVM_Result xml_stage_attribute_key(FVM_Object &node, const XmlName &name, const FVM_Value *preferred,
+                                   fvm_xml::Properties &attributes, FVM_ExecutionWorkScope &work,
+                                   fvm_detail::string &key)
 {
     const size_t local_size = fvm_value_string_size(&name.local);
+    if (!xml_local_name(name.local) || core_name(name.local, "xmlns") || core_name(name.uri, XmlnsUri))
+    {
+        return FVM_UNSUPPORTED;
+    }
     if (!fvm_value_string_size(&name.uri))
     {
         key = fvm_detail::string(name.local.string, local_size);
         return FVM_OK;
     }
     FVM_Value prefix;
+    fvm_value_undefined(&prefix);
     if (core_name(name.uri, XmlUri))
     {
         fvm_value_string(&prefix, "xml");
     }
     else
     {
-        const FVM_Result found = fvm_xml::namespace_value(node.owner, &node, name.uri, true, &prefix);
-        if (found != FVM_OK)
+        if (preferred && xml_local_name(*preferred) && !core_name(*preferred, "xml") && !core_name(*preferred, "xmlns"))
         {
-            return found;
+            FVM_Value existing;
+            FVM_Result result = xml_namespace_uri(node, preferred->string, fvm_value_string_size(preferred), true, work, existing);
+            if (result == FVM_OK && (existing.type == FVM_VALUE_NULL || fvm_values_strict_equal(existing, name.uri)))
+            {
+                prefix = *preferred;
+                if (existing.type == FVM_VALUE_NULL)
+                {
+                    result = bind_prefix(node, prefix, name.uri, attributes);
+                }
+            }
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        if (!fvm_value_string_size(&prefix))
+        {
+            const FVM_Result found = fvm_xml::namespace_value(node.owner, &node, name.uri, true, &prefix);
+            if (found != FVM_OK)
+            {
+                return found;
+            }
         }
     }
     char generated[32];
@@ -66,16 +112,11 @@ FVM_Result attribute_key(FVM_Object &node, const XmlName &name, fvm_xml::Propert
             {
                 width = static_cast<size_t>(length);
                 fvm_value_string_bytes(&prefix, generated, width);
-                char declaration[sizeof(generated) + 6];
-                std::memcpy(declaration, "xmlns:", 6);
-                std::memcpy(declaration + 6, generated, width);
-                FVM_Value uri = name.uri;
-                const FVM_Result copied = fvm_native_result(node.owner, FVM_OK, &uri);
+                const FVM_Result copied = bind_prefix(node, prefix, name.uri, attributes);
                 if (copied != FVM_OK)
                 {
                     return copied;
                 }
-                attributes[fvm_detail::string(declaration, 6 + width)] = uri;
                 break;
             }
         }
@@ -90,7 +131,6 @@ FVM_Result attribute_key(FVM_Object &node, const XmlName &name, fvm_xml::Propert
     std::memcpy(spelling.begin() + width + 1, name.local.string, local_size);
     key = fvm_detail::string(spelling.begin(), spelling.size());
     return FVM_OK;
-}
 }
 
 
@@ -216,7 +256,7 @@ FVM_Result XmlOperation::update_attribute(FVM_Object &value, const XmlName &name
     if (assigned && !changed)
     {
         fvm_detail::string key;
-        const FVM_Result result = attribute_key(*node, name, staged, frame_.script_.work, key);
+        const FVM_Result result = xml_stage_attribute_key(*node, name, 0, staged, frame_.script_.work, key);
         if (result != FVM_OK)
         {
             return result;

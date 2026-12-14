@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Rename element and instruction nodes without moving their identities.
- * RU: Переименовывать элементы и инструкции с сохранением их идентичности.
+ * [GC:] EN: Rename element, attribute and instruction nodes without moving their identities.
+ * RU: Переименовывать элементы, атрибуты и инструкции с сохранением их идентичности.
  */
 #include "xml_value.hpp"
 #include "activation.hpp"
@@ -225,15 +225,16 @@ FVM_Result XmlOperation::rename_call(FVM_Object &value, const FVM_Value &method,
         return raise_error(context, NativeTypeError, "XML rename requires one item", FVM_AVM2_XML_SINGLE_ITEM_ERROR);
     }
     fvm_value_undefined(&out);
-    FVM_Object *node = xml_node(list ? *value.indexed.begin()->second.object : value);
+    FVM_Object &item = list ? *value.indexed.begin()->second.object : value;
+    FVM_Object *node = xml_node(item);
     FVM_Object *data = fvm_xml::state(context, node);
-    if (!data || (fvm_xml::kind(data) != FVM_XML_ELEMENT && fvm_xml::kind(data) != FVM_XML_INSTRUCTION))
+    if (node && (fvm_xml::kind(data) != FVM_XML_ELEMENT && fvm_xml::kind(data) != FVM_XML_INSTRUCTION))
     {
         return FVM_OK;
     }
     FVM_NativeCallGuard guard(context);
-    FVM_ObjectRootScope root(context, node);
-    const bool instruction = fvm_xml::kind(data) == FVM_XML_INSTRUCTION;
+    FVM_ObjectRootScope root(context, &item);
+    const bool instruction = node && fvm_xml::kind(data) == FVM_XML_INSTRUCTION;
     if (instruction && namespace_only)
     {
         return FVM_OK;
@@ -265,7 +266,17 @@ FVM_Result XmlOperation::rename_call(FVM_Object &value, const FVM_Value &method,
         {
             return result;
         }
-        name_parts(fvm_xml::label(data), prefix, local);
+        if (node)
+        {
+            name_parts(fvm_xml::label(data), prefix, local);
+        }
+        else
+        {
+            XmlName prior;
+            FVM_Value unused;
+            xml_read_attribute_name(item, prior, unused);
+            local = prior.local;
+        }
     }
     else
     {
@@ -296,6 +307,20 @@ FVM_Result XmlOperation::rename_call(FVM_Object &value, const FVM_Value &method,
     if (!xml_local_name(local))
     {
         return raise_error(context, NativeTypeError, "Invalid XML local name", FVM_E4X_INVALID_NAME);
+    }
+    if (!node)
+    {
+        if (local_only)
+        {
+            XmlName prior;
+            xml_read_attribute_name(item, prior, preferred);
+            uri = prior.uri;
+        }
+        XmlName name = XmlName();
+        name.local = local;
+        name.uri = uri.type == FVM_VALUE_STRING ? uri : empty_xml_uri();
+        name.attribute = true;
+        return xml_rename_attribute(item, name, preferred, frame_.script_.work);
     }
     Bindings edits;
     if (!instruction)

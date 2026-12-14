@@ -317,6 +317,10 @@ FVM_Result XmlOperation::update_selection(FVM_Object &value, const XmlName &name
         fvm_value_boolean(&out, true);
         return xml_delete_named(value, name, frame_.script_.work);
     }
+    if (assigned && value.resource_kind == FVM_RESOURCE_AVM2_XML_LIST && value.indexed.empty())
+    {
+        return write_empty_selection(value, name, *assigned, out);
+    }
     if (name.attribute)
     {
         return update_attribute(value, name, assigned, out);

@@ -37,6 +37,19 @@ FVM_Result xml_child_matches(FVM_Object &node, const XmlName &name, FVM_Executio
 FVM_Result xml_delete_named(FVM_Object &value, const XmlName &name, FVM_ExecutionWorkScope &work);
 
 
+/* [GC:] EN: Choose an attribute spelling, adding any needed binding to staged declarations.
+ * RU: Выбрать написание атрибута и подготовить нужное объявление пространства. */
+FVM_Result xml_stage_attribute_key(FVM_Object &node, const XmlName &name, const FVM_Value *preferred,
+                                   fvm_xml::Properties &declarations, FVM_ExecutionWorkScope &work,
+                                   fvm_detail::string &key);
+
+
+/* [GC:] EN: Create one missing attribute on node and append its wrapper to staged list entries.
+ * RU: Создать один недостающий атрибут node и добавить обёртку в подготавливаемый список. */
+FVM_Result xml_append_attribute(fvm_xml::Slots &entries, FVM_Object &node, const XmlName &name,
+                                const FVM_Value &text, FVM_ExecutionWorkScope &work);
+
+
 /* EN: Append a borrowed rooted child to ordered staging slots, within the node limit.
  * RU: Добавить удерживаемого ребёнка в подготовленный список в пределах лимита узлов. */
 FVM_Result xml_push_child(fvm_xml::Slots &slots, const FVM_Value &value);

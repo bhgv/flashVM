@@ -801,6 +801,24 @@ for optimize in false true; do
 done
 ```
 
+## E4X selection origins and attribute names
+
+[E4XOriginMovie](demo/E4XOriginMovie.as) exercises retained attribute renaming,
+safe prefix selection, creation through empty attribute queries and resolving
+missing children before a write. It checks matching a node added after a query,
+rejecting an ambiguous creation and extending the results of several direct
+selection methods. [XML API and supported scope](../../../doc/AVM2_XML.md) ·
+[Expected output](demo/e4x-origin.txt)
+
+```sh
+flashVM/tests/fixtures/avm2/build-graphics.sh build/flashvm/fixtures
+for opt in false true; do
+  build/flashvm/flashvm_tests_avm2_timeline --reference \
+    "build/flashvm/fixtures/E4XOrigin-$opt.swf" \
+    flashVM/tests/fixtures/avm2/demo/e4x-origin.txt 1
+done
+```
+
 ## E4X live selections
 
 [E4XSelectionMovie](demo/E4XSelectionMovie.as) compares names, node identity

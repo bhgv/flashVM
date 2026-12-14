@@ -1,0 +1,20 @@
+local|0|true|urn:original
+name|true|true|before
+conflict|true|after|urn:original|same|1
+free|open|urn:free
+invalid|1117|other
+detached|detached|urn:qualified|true|other
+deleted|0|true
+replace-name|true|true|old|keep
+create|1|id-one|true|one two|true
+present|0|external
+path|true|written|inner-id|1
+reuse|true|1|found
+deep|end|true|linked
+ambiguous|0|0
+single-parent|1089|0
+narrow|true|0|unique
+append|2|true|4|true|keep
+elements|1|made|true
+coerce|1|dynamic|true
+coerce-abort|0|0

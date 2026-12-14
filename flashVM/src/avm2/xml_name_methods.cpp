@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Expose names and namespace declarations from rooted XML nodes and attribute snapshots.
- * RU: Возвращать имена и пространства удерживаемых узлов XML и снимков атрибутов.
+ * [GC:] EN: Expose names and namespace declarations from rooted XML nodes and attributes.
+ * RU: Возвращать имена и пространства удерживаемых узлов XML и атрибутов.
  */
 #include "xml_value.hpp"
 #include "abc_ids.h"
@@ -19,7 +19,7 @@ enum AttributeSlot
 {
     AttributeLocal, /* Counted local name copied from the owning element. */
     AttributeUri,   /* Resolved URI from the owning element. */
-    AttributePrefix /* Prefix spelling at the time of selection. */
+    AttributePrefix /* Prefix spelling of the current name. */
 };
 
 
@@ -83,15 +83,30 @@ FVM_Result xml_attribute_label(FVM_Object &attribute, FVM_Object &owner, const c
     XmlName name;
     FVM_Value prefix;
     FVM_NativeCallGuard guard(owner.owner);
-    FVM_Result result = split(owner, text, size, true, work, name, prefix);
-    if (result == FVM_OK)
-    {
-        result = fvm_native_result(owner.owner, FVM_OK, &name.local);
-    }
-    if (result == FVM_OK)
-    {
-        result = fvm_native_result(owner.owner, FVM_OK, &prefix);
-    }
+    const FVM_Result result = split(owner, text, size, true, work, name, prefix);
+    return result == FVM_OK ? xml_store_attribute_name(attribute, name, prefix) : result;
+}
+
+
+/* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
+void xml_read_attribute_name(const FVM_Object &attribute, XmlName &name, FVM_Value &prefix)
+{
+    name = XmlName();
+    name.attribute = true;
+    name.local = load_slot(&attribute, AttributeLocal);
+    name.uri = load_slot(&attribute, AttributeUri);
+    prefix = load_slot(&attribute, AttributePrefix);
+}
+
+
+/* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
+FVM_Result xml_store_attribute_name(FVM_Object &attribute, XmlName name, FVM_Value prefix)
+{
+    FVM_Context *context = attribute.owner;
+    FVM_NativeCallGuard guard(context);
+    FVM_Result result = fvm_native_result(context, FVM_OK, &name.local);
+    result = fvm_native_result(context, result, &name.uri);
+    result = fvm_native_result(context, result, &prefix);
     if (result == FVM_OK)
     {
         attribute.indexed[AttributeLocal] = name.local;
@@ -159,9 +174,7 @@ FVM_Result xml_inspect_name(FVM_Object &value, const FVM_Value &method, size_t c
     }
     else if (!data)
     {
-        name.local = load_slot(&item, AttributeLocal);
-        name.uri = load_slot(&item, AttributeUri);
-        prefix = load_slot(&item, AttributePrefix);
+        xml_read_attribute_name(item, name, prefix);
     }
     else
     {

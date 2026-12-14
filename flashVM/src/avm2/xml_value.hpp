@@ -82,6 +82,22 @@ FVM_Result xml_attribute_label(FVM_Object &attribute, FVM_Object &owner, const c
                                FVM_ExecutionWorkScope &);
 
 
+/* [GC:] EN: Borrow an attribute's expanded name and lexical prefix while its wrapper is rooted.
+ * RU: Заимствовать полное имя и префикс атрибута, пока обёртка удерживается. */
+void xml_read_attribute_name(const FVM_Object &attribute, XmlName &name, FVM_Value &prefix);
+
+
+/* [GC:] EN: Retain and publish name and prefix on a rooted attribute; errors leave its name intact.
+ * RU: Сохранить имя и префикс удерживаемого атрибута, оставив имя прежним при ошибке. */
+FVM_Result xml_store_attribute_name(FVM_Object &attribute, XmlName name, FVM_Value prefix);
+
+
+/* [GC:] EN: Rename an attached or detached attribute, preserving the original wrapper.
+ * RU: Переименовать прикреплённый или отсоединённый атрибут с сохранением обёртки. */
+FVM_Result xml_rename_attribute(FVM_Object &attribute, const XmlName &name, const FVM_Value &prefix,
+                                FVM_ExecutionWorkScope &work);
+
+
 /* [GC:] EN: Return name(), localName() or namespace() for an XML item or singleton list.
  * RU: Вернуть name(), localName() или namespace() для узла XML либо списка из одного элемента. */
 FVM_Result xml_inspect_name(FVM_Object &, const FVM_Value &, size_t, const FVM_Value *,
@@ -103,8 +119,8 @@ FVM_Result xml_make_list(FVM_Context *context, FVM_Object *&list);
 FVM_Result xml_list_add(FVM_Object &list, FVM_Object *entry);
 
 
-/* [GC:] EN: Retain the origin and expanded name for indexed extension of a named child selection.
- * RU: Сохранить источник и полное имя для расширения именованной выборки детей по индексу. */
+/* [GC:] EN: Retain the origin and expanded name for resolving or extending a direct selection.
+ * RU: Сохранить источник и полное имя для разрешения или расширения прямой выборки. */
 FVM_Result xml_set_list_origin(FVM_Object &list, FVM_Object &source, const XmlName &name);
 
 
@@ -183,6 +199,11 @@ class XmlOperation
     /* [GC:] EN: Append to a directly selected child list and its single target parent.
      * RU: Добавить запись в прямую выборку детей и к её единственному родителю. */
     FVM_Result append_selected(FVM_Object &list, const FVM_Value &assigned);
+
+
+    /* [GC:] EN: Resolve an empty direct selection before writing its named child or attribute.
+     * RU: Разрешить пустую прямую выборку перед записью её именованного ребёнка или атрибута. */
+    FVM_Result write_empty_selection(FVM_Object &list, const XmlName &name, const FVM_Value &assigned, FVM_Value &out);
 
 
     /* [GC:] EN: Insert or replace ordered children of an admitted XML receiver.
