@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Freeze one Test request across the SVG worker and its MovieClip source workers.
-// RU: Фиксировать запрос Test в потоке SVG и потоках исходников MovieClip.
+// EN: Freeze a Test or Debug request across the SVG and its MovieClip source workers.
+// RU: Фиксировать запрос Test или Debug в потоках SVG и исходников MovieClip.
 
 
 // EN: Deliver the gathered drafts when the document reply and all typed snapshots are ready.
@@ -23,7 +23,7 @@ finishDesktopMovieDraftRead = function(draft, batch, reply) {
         var editor = batch.editor;
         if (!editor.closed && editor.sceneTesting && editor.movieTicket == batch.ticket) {
             if (!reply || draft.closed || draft.detached) {
-                var failed = _root.failDesktopMovieBuild(editor, draft.title + ": MovieClip source closed before Test could read it");
+                var failed = _root.failDesktopMovieBuild(editor, draft.title + ": MovieClip source closed before the build could read it");
             } else {
                 if (!reply[3]) {
                     var failed = _root.failDesktopMovieBuild(editor, draft.title + ": AS2 source exceeds 8192 UTF-8 bytes");
@@ -48,24 +48,22 @@ captureDesktopMovieDraft = function(batch, draft) {
 };
 
 
-// EN: Freeze the scene and each dirty attached MovieClip independently at the Test request.
-// RU: Зафиксировать сцену и каждый изменённый прикреплённый MovieClip при запросе Test.
-captureDesktopSVGTestSnapshot = function(editor, focus, ticket, includeDrafts) {
+// EN: Freeze the scene and each dirty attached MovieClip independently at launch.
+// RU: Зафиксировать сцену и каждый изменённый прикреплённый MovieClip при запуске.
+captureDesktopSVGTestSnapshot = function(editor, focus, ticket) {
     var batch = [];
     batch.editor = editor;
     batch.focus = focus;
     batch.ticket = ticket;
     batch.pending = 0;
     batch.drafts = [];
-    if (includeDrafts) {
-        var slot = 1;
-        while (slot < editor.clipDrafts.length) {
-            var draft = editor.clipDrafts[slot];
-            if (draft && draft.task && !draft.closed && !draft.detached && _root.dirtyDesktopClipDraft(draft)) {
-                var capture = _root.captureDesktopMovieDraft(batch, draft);
-            }
-            slot = slot + 1;
+    var slot = 1;
+    while (slot < editor.clipDrafts.length) {
+        var draft = editor.clipDrafts[slot];
+        if (draft && draft.task && !draft.closed && !draft.detached && _root.dirtyDesktopClipDraft(draft)) {
+            var capture = _root.captureDesktopMovieDraft(batch, draft);
         }
+        slot = slot + 1;
     }
     var queued = _root.queueDesktopEditorJob(editor, ["movieSnapshot", focus], function(reply) {
         batch.reply = reply;
@@ -83,7 +81,7 @@ overlayDesktopMovieDrafts = function(scene, drafts, encode, files) {
         var draft = drafts[at];
         var entry = scene[1][draft[0] - 1];
         if (!entry[4] || entry[4][0] != draft[1]) {
-            failure = "MovieClip changed before Test. Run Test again.";
+            failure = "MovieClip changed before the build. Start the movie again.";
         } else {
             var source = "";
             if (draft[2].length) {

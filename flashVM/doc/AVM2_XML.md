@@ -123,17 +123,22 @@ raise TypeError #1118 before any child or parent edges are published.
 ## Namespace editing and remaining coverage
 
 Copying an attached element or serializing it separately preserves the nearest
-ancestor bindings. `addNamespace` chooses an available prefix for a URI-only
-argument. A conflicting prefix used by existing names keeps its current
-binding. `removeNamespace` matches local declarations by URI and optional
-prefix while retaining bindings used by an element or attribute name in their
-scope. Attribute renaming uses a free prefix when the requested prefix is
-already bound to a different URI. Direct property selections and named
-`attribute()` and `child()` results retain their source, as do `children()`
-and named `elements()` results on XMLList. Existing entries in descendant and
-numeric `child()` selections can be edited. These selections lack an origin
-for appending new entries. Remaining gaps include prefix reassignments
-by `addNamespace` and editable origins for other filtered results.
+ancestor bindings. `addNamespace` installs an explicit prefix, including a
+replacement for a prefix already in use. Existing names retain their URI and
+local spelling. The runtime can choose a fresh serialization prefix for names
+on the changed element and retain the former lexical binding in dependent
+child branches. A Namespace whose prefix is undefined supplies no declaration.
+`removeNamespace` keeps declarations used by a name in their scope.
+Flash's generated-prefix spelling and exact namespace list order remain open.
+[Binding implementation](../src/avm2/xml_namespace_rebind.cpp)
+
+A QName from an attribute's `name()` retains its attribute flag when reused
+as a computed key. Child selections, `elements()`, `text()`, `comments()` and
+`processingInstructions()` can insert into their original tree. With several
+source elements, an append can use the live parent of the last selected node
+when that parent still belongs to the source. Existing entries in descendant
+and numeric `child()` selections support indexed edits.
+An unresolved origin on a descendant or numeric child still limits appends.
 Selections which contain both an element and its text descendants normalize
 the top-level text runs before normalizing the selected element.
 [Namespace methods](../src/avm2/xml_namespace_methods.cpp)
@@ -142,6 +147,11 @@ The `pushwith` instruction marks an object scope for dynamic lookup. Flex
 uses it with `hasnext2` and `nextvalue` to visit XML nodes and append matching
 nodes to a detached XMLList. A closure retains the scope and looks up the
 current property when called. String scopes expose the implemented String members.
-Qualified predicates may also resolve their names in the active XML scope. [Dynamic scope](../src/avm2/with_scope.cpp) · [Project](../tests/fixtures/avm2/demo/FilterProject.as)
+Qualified predicates resolve their names in the active XML scope. Runtime
+namespace names can also find a matching trait in an authored class scope.
+Simple XML and a singleton XMLList forward a missing callable name to String
+when no child shadows it. A property read still produces an XML selection.
+[Dynamic scope](../src/avm2/with_scope.cpp) · [Runtime names](../src/avm2/qualified_names.cpp) ·
+[Project](../tests/fixtures/avm2/demo/FilterProject.as)
 
 [Qualified name fixture](../tests/fixtures/avm2/README.md#e4x-qualified-names-and-namespace-edits)

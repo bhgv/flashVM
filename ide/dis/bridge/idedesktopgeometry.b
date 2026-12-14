@@ -20,19 +20,19 @@ rootindex(key: int): int
 }
 
 
-# EN: Set the maximized rectangle in table pixels at the current camera.
-# Keep the ordinary geometry for restore and the current stack membership.
-# RU: Развернуть окно в видимой области стола. Сохранить обычную геометрию
-# для восстановления и принадлежность общему порядку окон.
+# EN: Convert the visible desktop rectangle to table pixels at the current pan, scroll and zoom.
+# Match the AS preview from the top of the desktop to the bottom inset.
+# RU: Перевести видимую область в пиксели стола с учётом сдвига, прокрутки и масштаба.
+# Повторить границы предварительного разворота AS от верха стола до нижнего отступа.
 maximizeintable(window: ref Window, width, height, pan, scroll, zoom, desired: int)
 {
     window.maximized = desired;
     window.tablemax = desired;
     if (desired) {
         window.maxleft = 84 - pan * 100 / zoom;
-        window.maxtop = 48 + scroll * 100 / zoom;
+        window.maxtop = scroll * 100 / zoom;
         window.maxwide = (width - tools->RightWidth - 92) * 100 / zoom;
-        window.maxhigh = (height - 60) * 100 / zoom;
+        window.maxhigh = (height - 12) * 100 / zoom;
     }
 }
 

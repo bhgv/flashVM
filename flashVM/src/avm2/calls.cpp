@@ -238,6 +238,11 @@ FVM_Result Activation::call_late_property(const FVM_Value &receiver, const FVM_V
     }
     FVM_Value name = key;
     FVM_Result result;
+    if (xml_value(script_.context, receiver))
+    {
+        result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
+        return result == FVM_OK ? XmlOperation(*this).call(*receiver.object, name, count, args, out) : result;
+    }
     if (intrinsic_receiver(script_.context, receiver))
     {
         result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);

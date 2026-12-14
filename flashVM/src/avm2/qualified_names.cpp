@@ -183,6 +183,84 @@ FVM_Result Activation::xml_namespace_instruction(const Instruction &ins)
 }
 
 
+/* [GC:] EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::find_qualified_scope(const XmlName &selector, size_t space, bool strict, FVM_Value &out)
+{
+    FVM_Context *context = script_.context;
+    const XmlName fixed = resolve_xml_name(selector, empty_xml_uri());
+    const bool public_name = !selector.attribute && (space == script_.movie.public_namespace ||
+        (!space && fixed.uri.type == FVM_VALUE_STRING && !fvm_value_string_size(&fixed.uri)));
+    const FVM_Value *fallback = 0;
+    for (size_t depth = outer_count_ + scopes_.size(); depth > 0; --depth)
+    {
+        FVM_Result result = script_.work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const size_t index = depth - 1;
+        const FVM_Value &scope = scope_at(index);
+        const bool dynamic_scope = with_scope_at(index);
+        if (dynamic_scope && xml_value(context, scope))
+        {
+            XmlName xml = resolve_xml_name(selector, default_xml_uri());
+            if (selector.uri.type == FVM_VALUE_UNDEFINED && fvm_value_string_size(&selector.local) &&
+                selector.local.string[0] == '@')
+            {
+                result = XmlOperation(*this).selection_name(selector.local, selector.attribute, xml);
+            }
+            int present = 0;
+            if (result == FVM_OK)
+            {
+                result = xml_has_name(*scope.object, xml, script_.work, present);
+            }
+            if (result != FVM_OK || present)
+            {
+                out = scope;
+                return result;
+            }
+            if (!fallback && xml.attribute)
+            {
+                fallback = &scope;
+            }
+            continue;
+        }
+        if (selector.attribute)
+        {
+            continue;
+        }
+        const size_t klass = class_index(script_.movie, scope);
+        const bool statics = klass != FVM_AVM2_NO_CLASS;
+        const Instance target = statics ? Instance() : instance(script_.movie, scope);
+        const ClassMember *member = 0;
+        result = resolve_trait(script_, statics ? klass : target.index, method_.lexical_class,
+                               statics, space, fixed, AnyMember, member);
+        if (result != FVM_OK || member)
+        {
+            out = scope;
+            return result;
+        }
+        if (public_name && (dynamic_scope || target.storage || script_.owns(scope)))
+        {
+            int present = 0;
+            result = has_public_member(scope, selector.local, present);
+            if (result != FVM_OK || present)
+            {
+                out = scope;
+                return result;
+            }
+        }
+    }
+    if (fallback || !strict)
+    {
+        out = fallback ? *fallback : script_.global();
+        return FVM_OK;
+    }
+    return raise_error(context, NativeReferenceError, "Qualified name is not in scope",
+                       FVM_AVM2_DEFINITION_MISSING_ERROR);
+}
+
+
 /* [GC:] EN: Resolve one runtime name and dispatch it without modifying the operand stack.
  * RU: Разрешить динамическое имя и выполнить операцию без изменения стека операндов. */
 FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property &binding, const FVM_Value &receiver,
@@ -196,7 +274,7 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
     const bool build = opcode == ConstructQualifiedLate;
     const bool call = opcode == CallQualifiedLate || opcode == CallQualifiedLateVoid;
     const bool lexical = opcode == FindQualifiedLate || opcode == FindQualifiedStrictLate;
-    const bool xml_receiver = lexical || xml_value(context, receiver);
+    const bool xml_receiver = xml_value(context, receiver);
     XmlName selector = binding.xml_name;
     size_t space = binding.runtime_space;
     if (binding.runtime_name)
@@ -236,34 +314,7 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
     }
     if (lexical)
     {
-        const XmlName name = resolve_xml_name(selector, default_xml_uri());
-        const FVM_Value *fallback = 0;
-        for (size_t depth = outer_count_ + scopes_.size(); depth > 0; --depth)
-        {
-            const size_t index = depth - 1;
-            const FVM_Value &scope = scope_at(index);
-            if (with_scope_at(index) && xml_value(context, scope))
-            {
-                if (!fallback && name.attribute)
-                {
-                    fallback = &scope;
-                }
-                int present;
-                const FVM_Result result = xml_has_name(*scope.object, name, script_.work, present);
-                if (result != FVM_OK || present)
-                {
-                    out = scope;
-                    return result;
-                }
-            }
-        }
-        if (fallback || opcode == FindQualifiedLate)
-        {
-            out = fallback ? *fallback : script_.global();
-            return FVM_OK;
-        }
-        return raise_error(context, NativeReferenceError, "Qualified XML name is not in scope",
-                           FVM_AVM2_DEFINITION_MISSING_ERROR);
+        return find_qualified_scope(selector, space, opcode == FindQualifiedStrictLate, out);
     }
     if (xml_receiver && !call && !build)
     {

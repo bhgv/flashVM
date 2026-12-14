@@ -33,6 +33,7 @@ function refreshDesktopAtlas() {
         }
         slot = slot + 1;
     }
+    var debug = _root.refreshDesktopDebugMirrors();
     desktopPresentation = desktopPresentation + 1;
     var published = hostInput.publishFrame(desktopPresentation, true);
 }

@@ -63,6 +63,34 @@ centerDesktopSourceLine = function(editor, line) {
 };
 
 
+// EN: Open the compiled draft text when it still differs from the accepted scene source.
+// RU: Открыть текст собранного черновика, пока он отличается от принятого текста сцены.
+desktopFrozenDebugEdit = function(draft) {
+    var editor = draft.editor;
+    var sources = editor.movieDebugDrafts;
+    var at = 0;
+    var found = false;
+    while (!found && at < sources.length && !editor.movieDebugEdits[draft.debugUnit]) {
+        var source = sources[at];
+        if (source[0] * 128 + 1 == draft.debugUnit && source[1] == draft.sourceIdentity) {
+            found = source;
+        }
+        at = at + 1;
+    }
+    return found;
+};
+
+
+// EN: Start the source window's editor task with the reviewed text and requested caret.
+// RU: Запустить поток окна исходника с выбранным текстом и запрошенной позицией.
+startDesktopDebugEditBuffer = function(draft, text) {
+    draft.message = "";
+    var started = _root.startDesktopEditorWorker(draft, text, 0, 0);
+    var resized = _root.resizeDesktopEditor(draft);
+    var moved = _root.centerDesktopSourceLine(draft, draft.requestedLine);
+};
+
+
 // EN: Read current document bytes in order, then initialize the normal text worker.
 // RU: Прочитать актуальные байты документа по очереди и запустить штатный текстовый поток.
 loadDesktopDebugEdit = function(draft) {
@@ -70,7 +98,11 @@ loadDesktopDebugEdit = function(draft) {
         if (!draft.closed) {
             draft.original = reply[2];
             draft.sourceIdentity = reply[4];
-            if (reply[3]) {
+            var frozen = _root.desktopFrozenDebugEdit(draft);
+            if (reply[3] && frozen) {
+                var started = _root.startDesktopDebugEditBuffer(draft, frozen[2]);
+            }
+            if (reply[3] && !frozen) {
                 var job = _root.readDesktopFrameText(draft.original, _root.desktopFrameBytes, _root.desktopFrameUTF8Text);
                 draft.check = job;
                 var watched = job.onDone(function(result) {
@@ -78,16 +110,14 @@ loadDesktopDebugEdit = function(draft) {
                         draft.check = false;
                         var value = result.value;
                         if (!result.status && value && value.indexOf("k") == 0) {
-                            draft.message = "";
-                            var started = _root.startDesktopEditorWorker(draft, value.substr(1), 0, 0);
-                            var resized = _root.resizeDesktopEditor(draft);
-                            var moved = _root.centerDesktopSourceLine(draft, draft.requestedLine);
+                            var started = _root.startDesktopDebugEditBuffer(draft, value.substr(1));
                         } else {
                             var failed = _root.finishDesktopDebugEdit(draft, "Cannot decode this source");
                         }
                     }
                 });
-            } else {
+            }
+            if (!reply[3]) {
                 var failed = _root.finishDesktopDebugEdit(draft, "The scene no longer owns this source");
             }
         }

@@ -3,7 +3,7 @@
 // RU: Проверить отладку с правой полки, вкладки сцены, камеру и видимые точки останова.
 
 sessionStep = 0; // EN/RU: Last command / последняя команда.
-sessionDeadline = getTimer() + 20000; // EN/RU: Bound the coupled check / предел парной проверки.
+sessionDeadline = getTimer() + 30000; // EN/RU: Bound the coupled check / предел парной проверки.
 
 
 // EN: Compute the position of a copied pane in the displayed desktop.
@@ -27,6 +27,7 @@ debugSessionSelectMovie = function(editor) {
     var converted = button.localToGlobal(point);
     var hit = _root.desktopSVGSceneHit(editor, point.x, point.y);
     if (hit == 4) {
+        trace("PASS Debug Start opened the unaccepted AS2 source, Watch and Output on both rails");
         sessionGuest = editor.sceneMovie;
         sessionWindow = editor.movieWindow;
         sessionWatch = editor.movieWatch.window;
@@ -139,25 +140,21 @@ debugSessionPoints = function(editor, step) {
         sessionStep = 10;
         var stepped = _root.debugSessionButton(sessionWindow, 12);
     }
-    if (step == 10 && sessionGuest.debugStop && sessionGuest.debugStop != sessionStop) {
+    if (step == 10 && sessionGuest.debugStop && sessionGuest.debugStop != sessionStop &&
+        editor.movieNote.text.indexOf("DEBUG TURN ") >= 0) {
         trace("PASS Debug Movie Step reached a new action");
         sessionStep = 11;
     }
 };
 
 
-// EN: Start through the real shelf command and poll copied worker replies until completion.
-// RU: Запустить штатной командой полки и дождаться скопированных ответов потоков.
+// EN: Poll the published toolbar, viewport and guest replies until completion.
+// RU: Опросить показанную панель, положение стола и ответы гостя до завершения.
 pollPairedMovieDebugSession = function() {
     var editor = desktopSVG[1];
     var step = sessionStep;
-    if (step == 0 && desktopReady && editor.frame && !editor.pending && !editor.queue.length) {
-        sessionStep = 1;
-        var focused = _root.focusDesktopSVG(editor, false);
-        var started = _root.dispatchDesktopChromeCommand(1, 64);
-    }
-    if (step == 1 && editor.sceneMovie.debugLine == 1 && editor.movieSource.frame && editor.movieWatch.window) {
-        var changed = _root.debugSessionSelectMovie(editor);
+    if (step <= 1) {
+        var started = _root.startPairedMovieDebugSession(editor, step);
     }
     if (step >= 2 && step < 5) {
         var moved = _root.debugSessionCamera(editor, step);

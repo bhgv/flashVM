@@ -58,6 +58,12 @@ pollPairedMaximizedMovieTest = function() {
             var maximized = _root.dispatchDesktopChromeCommand(1, 11);
         }
         if (step == 1 && pane._desktopMaximized && !desktopMaximizePending[1]) {
+            var top = _root.movieTestPosition(pane);
+            if (Math.abs(top.y) <= 1) {
+                trace("PASS maximized SVG reaches the top of the desktop after layout acknowledgement");
+            } else {
+                trace("FAIL maximized SVG left a gap of " + top.y + " pixels");
+            }
             // EN/RU: Exercise a sparse floating layer / проверить разреженный слой окон.
             if (editor.scenePalette) {
                 var raised = editor.scenePalette.swapDepths(900000);

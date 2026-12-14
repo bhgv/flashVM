@@ -110,7 +110,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60, *, symbols=False):
              "file-browser", "file-dialog", "file-view", "file-input", "file-keys", "file-edit", "focus-marker",
              "scrollbar", "shell-model", "shell-worker", "shell-paint", "shell-scene", "shell-input", "shell-scroll",
              "mirror-source", "mirror-card", "mirror-pixels", "mirror", "atlas",
-             "atlas-place", "atlas-refresh", "atlas-schedule",
+             "atlas-place", "atlas-refresh", "atlas-schedule", "debug-window-mirrors",
              "compose", "theme", "art", "primitive", "round", "cull", "item", "items", "item-step",
              "vector", "vector-fragment", "vector-plan", "vector-result",
              "vector-reset", "vector-paint", "vector-decode", "vector-path", "vector-node", "vector-cubic", "vector-draw",

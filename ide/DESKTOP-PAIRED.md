@@ -348,7 +348,8 @@ new size and reflow the body. The [border handler](as/desktop-paired-window-resi
 sends one final rectangle to the [layout owner](dis/bridge/idedesktopgeometry.b)
 in unscaled table pixels. MovieClip drafts apply their own size locally.
 
-Double-click a title or use **View → Max/N** to fill the visible table.
+Double-click a title or use **View → Max/N** to fill the visible table from
+the top of the desktop to the bottom inset.
 The maximized window stays in the ordinary stack and pans with the table.
 Use another window's thumbnail to bring it to the front, or drag the table
 with the middle mouse button. Max/N restores the previous window geometry.
@@ -360,6 +361,14 @@ click its track. The wheel scrolls vertically and Shift+wheel scrolls horizontal
 
 [SDL window check](tests/check_window_controls.py) verifies both scrollbars,
 window borders, thumbnail reflow and maximized stacking in code and text panes.
+
+**Debug → Start** uses open MovieClip AS2 drafts and opens **Debug Movie**,
+**Source**, **Watch** and **Output**. Source shows the compiled lines for
+breakpoints. Watch displays variables at a stop and Output follows
+`trace()`. The left shelf has a labeled entry for each debug window.
+The right minimap marks its position in the same color. Click a shelf entry
+or map marker to reveal its window on the desktop.
+[Paired debugger check](tests/check_movie_debug_session.py)
 
 ## Verified paired path
 

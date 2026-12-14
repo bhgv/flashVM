@@ -34,6 +34,7 @@ finishDesktopFloatingNoteDrop = function(drop, endX, endY) {
                 y + (endY - drop.startY) / desktopFrontTableScale,
                 desktopFrontWidth, desktopFrontHeight);
             var raised = pane.swapDepths(pane._parent.getNextHighestDepth());
+            var overview = _root.scheduleDesktopAtlas();
             desktopPresentation = desktopPresentation + 1;
             var shown = hostInput.publishFrame(desktopPresentation, false, (pane._x - x) * desktopFrontTableScale, (pane._y - y) * desktopFrontTableScale);
         }

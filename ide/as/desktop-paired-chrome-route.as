@@ -17,7 +17,16 @@ function beginDesktopChrome(kind, code, down, x, y, hit) {
                 left = !(desktopChromeTouchRegion - 3);
                 right = !(desktopChromeTouchRegion - 4);
             }
-            consumed = _root.pressDesktopChrome(kind, code, x, y, hit, left, right, map);
+            var debug = false;
+            if (mouse && code == 1) {
+                debug = _root.desktopDebugMirrorAt(x, y);
+            }
+            if (debug) {
+                var shown = _root.revealDesktopDebugWindow(debug);
+                consumed = true;
+            } else {
+                consumed = _root.pressDesktopChrome(kind, code, x, y, hit, left, right, map);
+            }
         }
     }
     return consumed;

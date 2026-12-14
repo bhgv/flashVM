@@ -6,6 +6,7 @@
 #include "activation.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
+#include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/value_compare.hpp"
 #include "../standard/xml/xml_internal.hpp"
@@ -408,7 +409,7 @@ FVM_Result XmlOperation::call(FVM_Object &value, const FVM_Value &name, size_t c
     const bool key_arg = child || attribute || descendants || elements || instructions;
     if (!length && !markup && !plain && !key_arg && !children && !all_attributes && !text && !comments)
     {
-        return FVM_UNSUPPORTED;
+        return call_simple_string(value, name, count, args, out);
     }
     if (count > static_cast<size_t>(key_arg) || (!count && (child || attribute)))
     {
@@ -438,10 +439,64 @@ FVM_Result XmlOperation::call(FVM_Object &value, const FVM_Value &name, size_t c
     unsigned long ordinal;
     const bool direct_index = child && selector.indexed && !selector.attribute && xml_index(selector.local, ordinal);
     const FVM_Result result = query(value, selector, descendants, filter, frame_.script_.work, out, direct_index ? &ordinal : 0);
-    const bool direct_name = (attribute || child || (elements && value.resource_kind == FVM_RESOURCE_AVM2_XML_LIST)) &&
-        xml_local_name(selector.local);
-    return result == FVM_OK && !direct_index && (direct_name || children || (child && core_name(selector.local, "*"))) ?
-        xml_set_list_origin(*out.object, value, selector) : result;
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const bool element_origin = elements && !selector.attribute && !out.object->indexed.empty();
+    const bool named_origin = (attribute || child || element_origin ||
+        (elements && value.resource_kind == FVM_RESOURCE_AVM2_XML_LIST)) && xml_local_name(selector.local);
+    if (!direct_index && (named_origin || children || (child && core_name(selector.local, "*"))))
+    {
+        return xml_set_list_origin(*out.object, value, selector);
+    }
+    if (element_origin || text || comments || instructions)
+    {
+        // EN: A filtered list can insert a supplied node, without creating a named element.
+        // RU: Выборка может вставить переданный узел без создания именованного элемента.
+        XmlName insertion = XmlName();
+        fvm_value_string(&insertion.local, "*");
+        insertion.uri = object(0);
+        return xml_set_list_origin(*out.object, value, insertion);
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Forward a missing XML method on simple content to the String receiver.
+ * RU: Вызвать отсутствующий метод простого XML на строковом представлении. */
+FVM_Result XmlOperation::call_simple_string(FVM_Object &value, const FVM_Value &name, size_t count,
+                                           const FVM_Value *args, FVM_Value &out)
+{
+    FVM_ExecutionWorkScope &work = frame_.script_.work;
+    const bool list = value.resource_kind == FVM_RESOURCE_AVM2_XML_LIST;
+    if (string_member_arity(name) != FVM_AVM2_NO_METHOD && (!list || value.indexed.size() == 1))
+    {
+        FVM_Object &item = list ? *value.indexed.begin()->second.object : value;
+        XmlName key = XmlName();
+        key.local = name;
+        int present = 0;
+        FVM_Result result = xml_has_name(item, resolve_xml_name(key, frame_.default_xml_uri()), work, present);
+        bool complex = false;
+        if (result == FVM_OK && !present)
+        {
+            result = xml_complex_content(item, work, complex);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_Object *node = xml_node(item);
+        const unsigned int kind = node ? fvm_xml::kind(fvm_xml::state(value.owner, node)) : FVM_XML_TEXT;
+        if (!present && !complex && kind != FVM_XML_COMMENT && kind != FVM_XML_INSTRUCTION)
+        {
+            FVM_NativeCallGuard guard(value.owner);
+            FVM_Value text;
+            result = xml_format(item, false, work, text);
+            return result == FVM_OK ? frame_.call_string(text, name, count, args, out) : result;
+        }
+    }
+    return raise_error(value.owner, NativeTypeError, "XML property is not callable", FVM_AVM2_NONCALLABLE_ERROR);
 }
 
 

@@ -801,6 +801,22 @@ for optimize in false true; do
 done
 ```
 
+## E4X bindings and lexical lookup
+
+[E4XBindingMovie.as](demo/E4XBindingMovie.as) tests prefix rebinding with live
+attribute keys, default namespace changes, appending through filtered lists,
+String calls on simple XML and an ABC runtime namespace in a class scope.
+Build both variants with `build-graphics.sh` and compare against
+[e4x-binding.txt](demo/e4x-binding.txt) in both engines.
+
+```sh
+for optimize in false true; do
+  build/flashvm/flashvm_tests_avm2_timeline --reference \
+    "build/flashvm/fixtures/E4XBinding-$optimize.swf" \
+    flashVM/tests/fixtures/avm2/demo/e4x-binding.txt 1
+done
+```
+
 ## E4X selection origins and attribute names
 
 [E4XOriginMovie](demo/E4XOriginMovie.as) exercises retained attribute renaming,

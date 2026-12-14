@@ -1,0 +1,6 @@
+rebind|urn:new|urn:old|urn:old|urn:shadow|true|second|second|new
+default|urn:new|urn:old|urn:old|0|1
+filtered|updated|element|added|2|more|after|1|2|tail
+strings|hello|world|6|0
+complex|1006
+lexical|37

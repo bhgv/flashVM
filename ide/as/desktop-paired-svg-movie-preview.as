@@ -53,6 +53,7 @@ stopDesktopSVGTest = function(editor, keepWindow) {
         editor.movieRestart = false;
         editor.movieDebugEdits = false;
         editor.movieDebugDirty = false;
+        editor.movieDebugDrafts = false;
         editor.movieTicket = editor.movieTicket + 1;
         if (editor.movieTask) {
             var cancelled = editor.movieTask.cancel();
@@ -94,8 +95,18 @@ showDesktopSVGTestOutput = function(editor) {
     if (!status) {
         status = "trace() output appears here. Run Test to start the movie.";
     }
-    editor.movieNote = _root.openDesktopFloatingNote(editor.movieNote, "Test Output", status,
+    var title = "Test Output";
+    if (editor.sceneDebug) {
+        title = "Debug Output";
+    }
+    if (editor.movieNote && !editor.movieNote.closed) {
+        editor.movieNote.title = title;
+        editor.movieNote.pane.caption.text = title;
+    }
+    editor.movieNote = _root.openDesktopFloatingNote(editor.movieNote, title, status,
         Math.max(100, desktopFrontWidth - 456), 54, true);
+    editor.movieNote.debugOutput = editor.sceneDebug && editor;
+    var shown = _root.presentDesktopEditor(false, true);
 };
 
 
@@ -203,7 +214,7 @@ testDesktopSVGMovie = function(editor, slot, debug) {
             if (debug) {
                 editor.movieDebugFocus = focus;
             }
-            var queued = _root.captureDesktopSVGTestSnapshot(editor, focus, ticket, !debug);
+            var queued = _root.captureDesktopSVGTestSnapshot(editor, focus, ticket);
         } else {
             editor.sceneNotice = "Movie preview requires a graphical player";
         }

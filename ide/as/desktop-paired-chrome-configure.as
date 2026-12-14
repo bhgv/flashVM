@@ -6,15 +6,8 @@ function configureDesktopChrome(pan, scroll) {
     var shelf = desktopFront.getInstanceAtDepth(3);
     var right = desktopFront.getInstanceAtDepth(4);
     var bottom = right.item60._y;
-    var shelfEnd = 8;
-    var slot = 1;
-    while (Math.max(0, 9 - slot)) {
-        var card = shelf["item" + (slot + 19)];
-        if (card) {
-            shelfEnd = Math.max(shelfEnd, card._desktopShelfY + card._hitHeight + 8);
-        }
-        slot = slot + 1;
-    }
+    var debug = _root.refreshDesktopDebugMirrors();
+    var shelfEnd = _root.desktopShelfBottom(shelf);
     var rim = shelf.item11.snapshotBitmap(80, 8, 1, 1, 0, 0, true);
     if (rim) {
         var cover = shelf.createEmptyMovieClip("shelfRim", 220);

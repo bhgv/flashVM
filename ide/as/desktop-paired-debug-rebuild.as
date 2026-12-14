@@ -149,7 +149,16 @@ restartDesktopEditedMovie = function(editor) {
         var queued = _root.queueDesktopEditorJob(editor, ["movieSnapshot", focus], function(reply) {
             if (!editor.closed && editor.sceneTesting && editor.movieTicket == ticket) {
                 if (editor.movieRestart[0] == editor.movieDebugEditEpoch) {
-                    var built = _root.prepareDesktopSVGGuest(editor, focus, reply);
+                    var drafts = [];
+                    var at = 0;
+                    while (at < editor.movieDebugDrafts.length) {
+                        var draft = editor.movieDebugDrafts[at];
+                        if (!editor.movieDebugEdits[draft[0] * 128 + 1]) {
+                            var kept = drafts.push(draft);
+                        }
+                        at = at + 1;
+                    }
+                    var built = _root.prepareDesktopSVGGuest(editor, focus, reply, drafts);
                 } else {
                     var changed = _root.failDesktopMovieBuild(editor, "Source changed again. Continue to rebuild.");
                 }

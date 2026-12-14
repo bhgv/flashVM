@@ -12,6 +12,7 @@ from check_paired_desktop import build_movie
 from check_scene_timeline import run_grid
 
 TRACE = (
+    "PASS maximized SVG reaches the top of the desktop after layout acknowledgement",
     "PASS shelf Test returned before publishing the first guest frame",
     "PASS shelf Test displayed the scripted movie inside the visible desktop",
     "PASS maximized SVG moved with the committed desktop pan and scroll during Test",

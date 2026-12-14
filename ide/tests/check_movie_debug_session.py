@@ -13,10 +13,8 @@ from check_movie_debugger import scene
 from check_paired_desktop import build_movie
 from check_scene_timeline import run_grid
 
-SOURCE = (  # EN/RU: Known executable lines and one empty row / исполняемые строки и пустая строка.
-    'this._rotation += 2;\n\ntrace("DEBUG TURN " + Math.round(this._rotation));\nthis.gotoAndPlay(1);'
-)
 TRACES = (  # EN/RU: Required paired observations / обязательные парные проверки.
+    "PASS Debug Start opened the unaccepted AS2 source, Watch and Output on both rails",
     "PASS Scene Movie kept the right-shelf debug session and its windows",
     "PASS paused debugger and editor returned with the desktop viewport",
     "PASS rejected empty line cleared the pending breakpoint",
@@ -36,12 +34,13 @@ def main():
     args.native_events = None
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
-    source = "\n".join(line for line in scene(True, SOURCE).split("\n")
-                       if line != "K|2" and not line.startswith("S|2|"))
+    source = "\n".join(line for line in scene(True, "").split("\n")
+                       if line != "K|2" and not line.startswith(("S|1|", "S|2|")))
     observer = Path(__file__).with_name("paired-movie-debug-session.as").resolve()
     with TemporaryDirectory(prefix="paired-debug-session-") as temporary:
         root = Path(temporary)
-        movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,), fps=60)
+        shelf = observer.with_name("paired-movie-debug-shelf.as")
+        movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (shelf, observer), fps=60)
         for mode in ("--no-jit", "--jit"):
             run_grid(args, root / mode[2:], movie, mode, source, "", TRACES)
             print(f"PASS shelf debug session in {mode}", flush=True)

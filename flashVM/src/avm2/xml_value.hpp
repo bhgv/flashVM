@@ -175,6 +175,12 @@ class XmlOperation
     FVM_Result call(FVM_Object &value, const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
+    /* [GC:] EN: Call a String method for simple XML when no child shadows its name.
+     * RU: Вызвать метод String для простого XML, если ребёнок не перекрывает имя. */
+    FVM_Result call_simple_string(FVM_Object &value, const FVM_Value &name, size_t count,
+                                 const FVM_Value *args, FVM_Value &out);
+
+
     /* [GC:] EN: Compare rooted operands using E4X abstract equality and the frame budget.
      * RU: Сравнить удерживаемые операнды по правилам равенства E4X в пределах бюджета кадра. */
     FVM_Result equal(const FVM_Value &left, const FVM_Value &right, bool &matches);

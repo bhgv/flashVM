@@ -126,6 +126,9 @@ updateDesktopEditorViewport = function(editor, old, view) {
 // RU: Передать изменившуюся панель и обновить геометрию ввода при появлении, переносе или закрытии окна.
 presentDesktopEditor = function(pane, geometryChanged) {
     if (desktopInputEnabled) {
+        if (geometryChanged) {
+            var debug = _root.refreshDesktopDebugMirrors();
+        }
         var marker = _root.paintDesktopFocusMarker();
         desktopPresentation = desktopPresentation + 1;
         if (!!pane * !pane._dragRasterKey * pane._parent._desktopWindowRoot) {

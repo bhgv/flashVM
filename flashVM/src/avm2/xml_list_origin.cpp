@@ -178,6 +178,44 @@ FVM_Result resolve(FVM_Object &value, Target &target, Values &retained, FVM_Exec
 }
 
 
+/* [GC:] EN: Resolve an append and use the final selected item's live parent when it belongs
+ * to one of several source candidates. Keep the existing empty-selection ambiguity rule.
+ * RU: При дописывании выбрать живого родителя последней записи, если он среди источников.
+ * Для пустой выборки сохранить прежнюю проверку неоднозначности. */
+FVM_Result resolve_append(FVM_Object &list, FVM_Object &source, Target &target, Values &retained,
+                          FVM_ExecutionWorkScope &work)
+{
+    FVM_Result result = resolve(source, target, retained, work, 0);
+    if (result != FVM_OK || !target.multiple || list.indexed.empty())
+    {
+        return result;
+    }
+    FVM_Object &last = *list.indexed.find(list.indexed.size() - 1)->second.object;
+    FVM_Object *node = xml_node(last);
+    FVM_Object *parent = node ? fvm_xml::edge(fvm_xml::state(list.owner, node), "parent") : xml_attribute_owner(last);
+    if (!parent)
+    {
+        return FVM_OK;
+    }
+    const Slots &candidates = target.multiple->indexed;
+    for (Slots::const_iterator i = candidates.begin(); i != candidates.end(); ++i)
+    {
+        result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (xml_node(*i->second.object) == parent)
+        {
+            target.node = parent;
+            target.multiple = 0;
+            break;
+        }
+    }
+    return FVM_OK;
+}
+
+
 /* [GC:] EN: Attach the staged chain as one edit after its endpoint and wrappers are ready.
  * RU: Присоединить подготовленную цепочку одной операцией после готовности узла и обёрток. */
 FVM_Result publish(Target &target, FVM_ExecutionWorkScope &work)
@@ -256,7 +294,7 @@ FVM_Result XmlOperation::append_selected(FVM_Object &list, const FVM_Value &assi
     Values retained;
     FVM_ValueVectorRootScope retained_roots(context, retained);
     Target target;
-    FVM_Result result = resolve(*source, target, retained, work, 0);
+    FVM_Result result = resolve_append(list, *source, target, retained, work);
     if (result != FVM_OK || !target.node)
     {
         return result;
@@ -276,7 +314,7 @@ FVM_Result XmlOperation::append_selected(FVM_Object &list, const FVM_Value &assi
             // EN: Guest coercion may have changed the origin before any tree edit was published.
             // RU: Гостевое преобразование могло изменить источник до публикации правки дерева.
             target = Target();
-            result = resolve(*source, target, retained, work, 0);
+            result = resolve_append(list, *source, target, retained, work);
             if (result != FVM_OK || !target.node)
             {
                 return result;

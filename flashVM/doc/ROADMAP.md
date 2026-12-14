@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2171 — Debugger windows and E4X bindings / Окна отладчика и пространства E4X
+
+Debug Start uses the open MovieClip AS2 drafts and opens Source, Watch and
+Output. The left shelf and minimap reveal each floating debugger window.
+The authored XML and ABC fixture exercises rebinds, attribute QName keys,
+filtered writes, String calls and lexical lookup across the six port builds.
+[SWF 9 acceptance](SWF9_COMPLETION.md#current-series--v02171)
+
+Debug → Start использует открытые черновики AS2 MovieClip и открывает
+Source, Watch и Output. Левая полка и миникарта показывают окна отладки.
+Проверка XML и ABC на шести архитектурах охватывает переназначение префиксов,
+QName атрибутов, правку выборок, вызовы String и поиск имён в области класса.
+[Приёмка SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02171)
+
 ### v0.2170 — MovieClip drafts in Test and persistent scene debugging / Черновики в Test и отладка сцены
 
 Test captures open MovieClip drafts from their owner workers and compiles

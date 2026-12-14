@@ -3,6 +3,7 @@
  * RU: Возвращать имена и пространства удерживаемых узлов XML и атрибутов.
  */
 #include "xml_value.hpp"
+#include "xml_namespace_edit.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
@@ -47,7 +48,8 @@ FVM_Result split(FVM_Object &node, const char *text, size_t size, bool attribute
 
 /* [GC:] EN: Construct a QName or Namespace from counted, owner-local URI and name values.
  * RU: Создать QName или Namespace из локальных URI и имени заданной длины. */
-FVM_Result name_value(FVM_Context *context, GlobalNative id, FVM_Value uri, FVM_Value text, FVM_Value &out)
+FVM_Result name_value(FVM_Context *context, GlobalNative id, FVM_Value uri, FVM_Value text, FVM_Value &out,
+                      bool attribute = false)
 {
     FVM_NativeCallGuard guard(context);
     FVM_Result result = fvm_native_result(context, FVM_OK, &uri);
@@ -63,6 +65,10 @@ FVM_Result name_value(FVM_Context *context, GlobalNative id, FVM_Value uri, FVM_
     {
         out.object->indexed[LibraryFirst] = uri;
         out.object->indexed[LibrarySecond] = text;
+        if (attribute)
+        {
+            fvm_value_boolean(&out.object->indexed[LibraryThird], 1);
+        }
     }
     return result;
 }
@@ -96,6 +102,13 @@ void xml_read_attribute_name(const FVM_Object &attribute, XmlName &name, FVM_Val
     name.local = load_slot(&attribute, AttributeLocal);
     name.uri = load_slot(&attribute, AttributeUri);
     prefix = load_slot(&attribute, AttributePrefix);
+}
+
+
+/* [GC:] EN/RU: See xml_namespace_edit.hpp. / См. xml_namespace_edit.hpp. */
+void xml_publish_attribute_prefix(FVM_Object &attribute, const FVM_Value &prefix)
+{
+    attribute.indexed.find(AttributePrefix)->second = prefix;
 }
 
 
@@ -188,7 +201,7 @@ FVM_Result xml_inspect_name(FVM_Object &value, const FVM_Value &method, size_t c
     if (space || qualified)
     {
         return name_value(value.owner, space ? NativeNamespace : NativeQName, name.uri,
-                          space ? prefix : name.local, out);
+                          space ? prefix : name.local, out, qualified && name.attribute);
     }
     out = name.local;
     return fvm_native_result(value.owner, FVM_OK, &out);

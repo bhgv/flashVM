@@ -425,6 +425,11 @@ class Activation
     FVM_Result qualified_property(const Instruction &ins);
 
 
+    /* [GC:] EN: Find a runtime name in the rooted scope chain, requiring a match in strict mode.
+     * RU: Найти динамическое имя в удерживаемой цепочке областей, в строгом режиме требовать совпадение. */
+    FVM_Result find_qualified_scope(const XmlName &selector, size_t space, bool strict, FVM_Value &out);
+
+
     /* [GC:] EN: Dispatch qualified operands borrowed from the rooted stack.
      * RU: Выполнить операцию с квалифицированными операндами из удерживаемого стека. */
     FVM_Result dispatch_qualified(const Instruction &, const Property &, const FVM_Value &,

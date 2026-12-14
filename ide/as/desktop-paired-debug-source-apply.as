@@ -60,7 +60,7 @@ commitDesktopDebugEdit = function(draft, code, text) {
             var applied = _root.applyDesktopSVG(editor, reply);
             var message = reply[9][5];
             if (!message) {
-                if (draft.original != code) {
+                if (draft.original != code || draft.tab.text != text) {
                     if (editor.sceneDebug && editor.sceneMovie) {
                         var accepted = _root.recordDesktopDebugEdit(editor, draft, text);
                     }

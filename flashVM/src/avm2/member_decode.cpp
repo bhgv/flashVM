@@ -117,7 +117,6 @@ FVM_Result decode_late(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &l
     case FindPropStrict:
         record.op.opcode = opcode == FindProperty ? FindQualifiedLate : FindQualifiedStrictLate;
         record.pops = 0;
-        record.needs_with = true;
         break;
     case GetDescendants:
         record.op.opcode = DescendantsLate;

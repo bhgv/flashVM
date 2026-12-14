@@ -4,6 +4,7 @@
  */
 #include "xml_value.hpp"
 #include "xml_edit.hpp"
+#include "xml_namespace_edit.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/xml/xml_internal.hpp"
@@ -16,6 +17,15 @@ namespace
 const char AttributeCache[] = "avm2Attributes"; /* [GC:] Per-element map from spelling to live wrapper. */
 const char AttributeOwner[] = "attributeOwner"; /* [GC:] Attribute's owning element while attached. */
 const char AttributeKey[] = "attributeKey"; /* Managed spelling used by indexed edits. */
+
+
+/* [GC:] EN: Hold a rooted cached wrapper and its prepared managed spelling.
+ * RU: Удержать кешированную обёртку и подготовленное управляемое написание. */
+struct AttributeSpelling
+{
+    FVM_Object *wrapper; /* Borrowed from the original node's cache. */
+    FVM_Value key;      /* Managed spelling retained by the native call. */
+};
 
 
 /* [GC:] EN: Return or create the cache rooted by node, without publishing any attribute entries.
@@ -157,6 +167,52 @@ void xml_publish_attribute(FVM_Object &attribute, const FVM_Value *text)
     {
         attribute.resource_result = *text;
     }
+}
+
+
+/* [GC:] EN/RU: See xml_namespace_edit.hpp. / См. xml_namespace_edit.hpp. */
+FVM_Result xml_rekey_attribute_cache(FVM_Object &node, const XmlAttributeKeys &keys, FVM_Value prefix,
+                                     FVM_ExecutionWorkScope &work)
+{
+    FVM_Object *owner = fvm_xml::edge(&node, AttributeCache);
+    if (!owner || keys.empty())
+    {
+        return FVM_OK;
+    }
+    fvm_detail::vector<AttributeSpelling> names;
+    fvm_xml::Properties cache;
+    for (fvm_xml::Properties::const_iterator i = owner->properties.begin(); i != owner->properties.end(); ++i)
+    {
+        FVM_Result result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const XmlAttributeKeys::const_iterator moved = keys.find(i->first);
+        if (moved == keys.end())
+        {
+            cache[i->first] = i->second;
+            continue;
+        }
+        const fvm_detail::string &key = moved->second;
+        FVM_Value name;
+        result = fvm_value_string_bytes(&name, key.c_str(), key.size());
+        result = fvm_native_result(node.owner, result, &name);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const AttributeSpelling spelling = {i->second.object, name};
+        names.push_back(spelling);
+        cache[key] = i->second;
+    }
+    for (size_t i = 0; i < names.size(); ++i)
+    {
+        names[i].wrapper->properties.find(AttributeKey)->second = names[i].key;
+        xml_publish_attribute_prefix(*names[i].wrapper, prefix);
+    }
+    owner->properties.swap(cache);
+    return FVM_OK;
 }
 
 

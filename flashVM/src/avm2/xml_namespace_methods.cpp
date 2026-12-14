@@ -3,6 +3,7 @@
  * RU: Читать и изменять объявления пространств E4X с сохранением полных имён.
  */
 #include "xml_value.hpp"
+#include "xml_namespace_edit.hpp"
 #include "activation.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
@@ -13,7 +14,6 @@
 #include "../core/value_compare.hpp"
 #include "../standard/base_state.hpp"
 #include "../standard/xml/xml_internal.hpp"
-#include <cstdio>
 #include <cstring>
 
 #define FVM_E4X_XMLNS_KEY "xmlns" /* Lexical spelling for the default binding. */
@@ -42,80 +42,6 @@ Text binding_prefix(const Text &key)
 {
     const size_t width = sizeof(FVM_E4X_XMLNS_PREFIX) - 1;
     return key.size() > width ? Text(key.c_str() + width, key.size() - width) : Text();
-}
-
-
-/* EN: Construct the lexical declaration key for a counted prefix.
- * RU: Построить ключ объявления для префикса заданной длины. */
-Text binding_key(const Text &prefix)
-{
-    if (prefix.empty())
-    {
-        return Text(FVM_E4X_XMLNS_KEY);
-    }
-    const size_t width = sizeof(FVM_E4X_XMLNS_PREFIX) - 1;
-    fvm_detail::vector<char> key(width + prefix.size());
-    std::memcpy(key.begin(), FVM_E4X_XMLNS_PREFIX, width);
-    std::memcpy(key.begin() + width, prefix.c_str(), prefix.size());
-    return Text(key.begin(), key.size());
-}
-
-
-/* EN: Check whether a lexical name uses prefix. Unprefixed attributes have no default binding.
- * RU: Проверить префикс имени. Атрибуты без префикса обходят пространство по умолчанию. */
-bool uses_prefix(const char *text, size_t size, const Text &prefix, bool attribute)
-{
-    const char *separator = static_cast<const char *>(std::memchr(text, ':', size));
-    if (!separator)
-    {
-        return !attribute && prefix.empty();
-    }
-    return prefix.size() == static_cast<size_t>(separator - text) &&
-        !std::memcmp(text, prefix.c_str(), prefix.size());
-}
-
-
-/* EN: Look for a name using this binding, stopping at its lexical shadow boundaries.
- * RU: Найти имя с данным пространством, не проходя за границы переобъявления префикса. */
-FVM_Result binding_in_use(FVM_Object &node, const Text &key, const Text &prefix, bool root,
-                          unsigned int depth, FVM_ExecutionWorkScope &work, bool &used)
-{
-    if (depth > FVM_XML_MAX_DEPTH)
-    {
-        return FVM_UNSUPPORTED;
-    }
-    FVM_Result result = work.step();
-    FVM_Object *data = fvm_xml::state(node.owner, &node);
-    if (result != FVM_OK || fvm_xml::kind(data) != FVM_XML_ELEMENT)
-    {
-        return result;
-    }
-    const Properties &attributes = fvm_xml::edge(&node, "attributes")->properties;
-    if (!root && attributes.find(key) != attributes.end())
-    {
-        return FVM_OK;
-    }
-    const FVM_Value name = fvm_xml::label(data);
-    used = uses_prefix(name.string, fvm_value_string_size(&name), prefix, false);
-    for (Properties::const_iterator i = attributes.begin(); !used && i != attributes.end(); ++i)
-    {
-        result = work.step();
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        used = !xml_namespace_declaration(i->first.c_str(), i->first.size()) &&
-            uses_prefix(i->first.c_str(), i->first.size(), prefix, true);
-    }
-    for (fvm_xml::Slots::const_iterator i = data->indexed.begin(); !used && i != data->indexed.end(); ++i)
-    {
-        result = binding_in_use(*i->second.object, key, prefix, false, depth + 1, work, used);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-    }
-    return FVM_OK;
 }
 
 
@@ -172,95 +98,20 @@ FVM_Result namespace_array(FVM_Context *context, FVM_Object *node, bool inherite
         }
         array->indexed[length++] = item;
     }
-    fvm_value_number(&array->resource_result, length);
-    out = fvm_xml::object(array);
-    return FVM_OK;
-}
-
-
-/* EN: Select a free serialization prefix for a namespace created without one.
- * RU: Выбрать свободный префикс записи для пространства, созданного без префикса. */
-FVM_Result generated_prefix(FVM_Object &node, const FVM_Value &uri, FVM_ExecutionWorkScope &work, Text &out)
-{
-    Properties bindings;
-    const FVM_Result result = fvm_xml::namespace_bindings(&node, true, bindings, work);
-    if (result != FVM_OK)
+    if (inherited && !length)
     {
-        return result;
-    }
-    for (Properties::const_iterator i = bindings.begin(); i != bindings.end(); ++i)
-    {
-        if (fvm_values_strict_equal(i->second, uri))
-        {
-            out = binding_prefix(i->first);
-            return FVM_OK;
-        }
-    }
-    for (unsigned int i = 0; i <= FVM_XML_MAX_NODES; ++i)
-    {
-        const FVM_Result cost = work.step();
-        if (cost != FVM_OK)
-        {
-            return cost;
-        }
-        char label[32];
-        const int length = std::sprintf(label, "ns%u", i);
-        const Text prefix(label, static_cast<size_t>(length));
-        if (bindings.find(binding_key(prefix)) == bindings.end())
-        {
-            out = prefix;
-            return FVM_OK;
-        }
-    }
-    return FVM_OUT_OF_MEMORY;
-}
-
-
-/* [GC:] EN: Add a declaration when the prefix can be bound without renaming existing nodes.
- * RU: Добавить объявление, если префикс можно связать без переименования существующих узлов. */
-FVM_Result declare(FVM_Object &node, const FVM_Value &uri, const FVM_Value &argument, FVM_ExecutionWorkScope &work)
-{
-    Text prefix;
-    if (argument.type == FVM_VALUE_UNDEFINED)
-    {
-        const FVM_Result result = generated_prefix(node, uri, work, prefix);
+        const FVM_Value empty = empty_xml_uri();
+        FVM_Value item;
+        result = xml_namespace_value(context, empty, empty, item);
         if (result != FVM_OK)
         {
             return result;
         }
+        array->indexed[length++] = item;
     }
-    else
-    {
-        if (fvm_value_string_size(&argument) && !xml_local_name(argument))
-        {
-            return FVM_OK;
-        }
-        prefix = Text(argument.string, fvm_value_string_size(&argument));
-    }
-    if (prefix == "xml" || prefix == "xmlns" || (prefix.empty() && !fvm_value_string_size(&uri)))
-    {
-        return FVM_OK;
-    }
-    FVM_Value current;
-    bool bound = false;
-    FVM_Result result = xml_namespace_uri(node, prefix.c_str(), prefix.size(), false, work, current, &bound);
-    if (result != FVM_OK || (bound && fvm_values_strict_equal(current, uri)))
-    {
-        return result;
-    }
-    const Text key = binding_key(prefix);
-    bool used = false;
-    result = binding_in_use(node, key, prefix, true, 0, work, used);
-    if (result == FVM_OK && !used)
-    {
-        Properties &attributes = fvm_xml::edge(&node, "attributes")->properties;
-        if (attributes.size() >= FVM_XML_MAX_NODES && attributes.find(key) == attributes.end())
-        {
-            return FVM_OUT_OF_MEMORY;
-        }
-        attributes[key] = uri;
-    }
-    return result;
+    fvm_value_number(&array->resource_result, length);
+    out = fvm_xml::object(array);
+    return FVM_OK;
 }
 
 
@@ -299,7 +150,7 @@ FVM_Result stage_removal(FVM_Object &node, const FVM_Value &uri, const FVM_Value
             continue;
         }
         bool used = false;
-        result = binding_in_use(node, i->first, spelling, true, 0, work, used);
+        result = xml_namespace_used(node, i->first, spelling, true, 0, work, used);
         if (result != FVM_OK)
         {
             return result;
@@ -374,7 +225,7 @@ FVM_Result XmlOperation::namespace_call(FVM_Object &value, const FVM_Value &name
     const FVM_Value prefix = load_slot(space.object, LibrarySecond);
     if (add)
     {
-        return declare(*node, uri, prefix, work);
+        return xml_add_namespace(*node, uri, prefix, work);
     }
     Changes changes;
     const FVM_Result result = stage_removal(*node, uri, prefix, 0, work, changes);

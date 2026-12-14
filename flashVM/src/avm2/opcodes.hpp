@@ -170,7 +170,7 @@ enum Opcode
     CallQualifiedLate = 0x109,   /* Call using linked and runtime QName operands. */
     CallQualifiedLateVoid = 0x10a, /* Discard the result of a qualified runtime call. */
     ConstructQualifiedLate = 0x10b, /* Construct from a computed property. */
-    FindQualifiedLate = 0x10c, /* Locate a computed name on an active XML with scope. */
+    FindQualifiedLate = 0x10c, /* Locate a computed name in the scope chain. */
     FindQualifiedStrictLate = 0x10d /* Locate a computed name, requiring a visible match. */
 };
 

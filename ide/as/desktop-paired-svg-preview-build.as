@@ -5,7 +5,7 @@
 
 // EN: Open the matching native guest with the accepted bytes and frame rate.
 // RU: Открыть подходящего гостя с принятыми байтами и частотой кадров.
-launchDesktopSVGGuest = function(editor, data) {
+launchDesktopSVGGuest = function(editor, data, drafts) {
     var old = editor.sceneMovie;
     var restart = editor.movieRestart;
     var guest = false;
@@ -25,6 +25,7 @@ launchDesktopSVGGuest = function(editor, data) {
         editor.sceneMovie = guest;
         editor.movieClipTree = false;
         if (editor.sceneDebug) {
+            editor.movieDebugDrafts = drafts || [];
             var clipsEnd = data.indexOf("\n", manifest + 1);
             editor.movieDebugManifest = data.substr(clipsEnd + 1);
             var clips = data.substring(manifest + 1, clipsEnd).split("\t");
@@ -50,6 +51,14 @@ launchDesktopSVGGuest = function(editor, data) {
             desktopDebugMenuAttached = false;
             if (editor.movieStandalone && !restart) {
                 var tools = _root.showDesktopDebugRemote();
+            }
+            if (!editor.movieStandalone && !restart) {
+                editor.movieOutput = "Waiting for trace()…";
+                if (!startAtSource) {
+                    editor.movieOutput = "This movie has no compiled AS2 source. trace() output appears here.";
+                }
+                var watch = _root.openDesktopMovieWatch(editor);
+                var output = _root.showDesktopSVGTestOutput(editor);
             }
             var catalog = _root.registerDesktopMovieSources(editor);
             var points = _root.startDesktopMoviePoints(editor);
@@ -86,7 +95,11 @@ prepareDesktopSVGGuest = function(editor, focus, reply, drafts) {
                     var changed = _root.failDesktopMovieBuild(editor, "Source changed again. Continue to rebuild.");
                 } else {
                     if (result.status || !data) {
-                        var failed = _root.failDesktopMovieBuild(editor, "Could not build the movie");
+                        var message = "Could not build the movie";
+                        if (result.status) {
+                            message = message + " (worker status " + result.status + ")";
+                        }
+                        var failed = _root.failDesktopMovieBuild(editor, message);
                     } else {
                         if (!data.indexOf("!")) {
                             var failed = _root.failDesktopMovieBuild(editor, data.substr(1));
@@ -94,7 +107,7 @@ prepareDesktopSVGGuest = function(editor, focus, reply, drafts) {
                             if (cacheable) {
                                 editor.movieCache = [key, data];
                             }
-                            var ready = _root.launchDesktopSVGGuest(editor, data);
+                            var ready = _root.launchDesktopSVGGuest(editor, data, drafts);
                         }
                     }
                 }
