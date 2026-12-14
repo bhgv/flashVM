@@ -30,7 +30,10 @@
     AbcArgument<&key,0> "]"
     (. --depth; source_restore(at); *result = source_abc_computed_read(*result, key); .)
     | ( "." | ".." (. flags = FIR_ABC_XML_DESCENDANTS; .) )
-      [ "@" (. flags |= FIR_ABC_XML_ATTRIBUTE; .) ] AbcXmlNamed<result,flags>
+      [ "@" (. flags |= FIR_ABC_XML_ATTRIBUTE; .) ]
+      ( IF((flags & FIR_ABC_XML_ATTRIBUTE) && Sym==LbrackSym) AbcXmlKey<&key>
+        (. *result = source_abc_xml_select(*result, key, -1, flags); .)
+        | AbcXmlNamed<result,flags> )
   .
 
   /* EN: Resolve an explicit namespace before its key, or select an open name.
@@ -39,13 +42,9 @@
    * Выборка в подстановке может завершиться скобкой, которую обработает сканер XML. */
   AbcXmlNamed<int *result, unsigned flags> =
     (. char name[FIR_TEXT] = ""; SourceMark at; int key, space, values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
-    ( "*" (. name[0] = '*'; .) | AbcPart<name> ) (. at = source_mark(); .)
+    AbcXmlName<name> (. at = source_mark(); .)
     (
-      "::" (. if (name[0] == '*')
-                    {
-                        source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, "wildcard namespace qualification is outside the native source profile");
-                    }
-                    space = source_abc_xml_namespace(name); .) AbcXmlKey<&key>
+      AbcXmlQualifier<name,&space,&key,&flags>
       (. source_restore(at); *result = source_abc_xml_select(*result, key, space, flags); .)
       | IF(!flags && name[0] != '*' && Sym==LparenSym && depth<64)
         AbcArguments<values,&count,at,0>
@@ -62,13 +61,62 @@
     )
   .
 
+  /* EN: Recognize the wildcard or append the identifier to the initialized name buffer.
+   * RU: Распознать звёздочку либо дописать идентификатор в буфер имени. */
+  AbcXmlName<char *name> =
+    "*" (. name[0] = '*'; .) | AbcPart<name>
+  .
+
+  /* EN: Resolve an explicit or wildcard namespace before consuming its local key.
+   * RU: Разрешить точное или произвольное пространство перед чтением локального имени. */
+  AbcXmlQualifier<const char *name,int *space,int *key,unsigned *flags> =
+    "::" (. if (name[0] == '*')
+             {
+                 *flags |= FIR_ABC_XML_ANY_NAMESPACE;
+                 *space = -1;
+             }
+             else
+             {
+                 *space = source_abc_xml_namespace(name);
+             } .)
+    AbcXmlKey<key>
+  .
+
   /* EN: Read the local part of a qualified selector, including a computed local name.
    * RU: Прочитать локальную часть точной выборки, включая вычисляемое имя. */
   AbcXmlKey<int *key> =
     (. char local[FIR_TEXT] = ""; .)
     "[" (. ++depth; .) AbcArgument<key,0> "]" (. --depth; .)
-    | ( "*" (. local[0] = '*'; .) | AbcPart<local> )
+    | AbcXmlName<local>
       (. *key = source_abc_xml_text(local, strlen(local)); .)
+  .
+
+  /* EN: Stage a named or computed XML property assignment, preserving evaluation order.
+   * RU: Подготовить запись именованного или вычисляемого свойства XML по порядку вычисления. */
+  AbcXmlWrite<int receiver,SourceMark target> =
+    (. int key, value, space = -1; unsigned flags = 0; .)
+    AbcXmlTarget<&key,&space,&flags> "=" AbcArgument<&value,0>
+    (. source_restore(target); source_abc_xml_write(receiver, key, space, value, flags); .)
+  .
+
+  /* EN: Compile a delete expression using a local receiver and one writable property selector.
+   * RU: Скомпилировать delete с локальным получателем и одной изменяемой выборкой. */
+  AbcXmlDelete<int *result> =
+    (. int name, receiver, key, space = -1; unsigned flags = 0; SourceMark at; .)
+    "delete" (. capture(); at = source_mark(); .) Name<&name> (. receiver = source_read(name); .)
+    ( IF(Sym==LbrackSym) AbcXmlKey<&key> | AbcXmlTarget<&key,&space,&flags> )
+    (. source_restore(at); *result = source_abc_xml_delete(receiver, key, space, flags); .)
+  .
+
+  /* EN: Read the key and namespace of a dotted XML write or delete target.
+   * RU: Прочитать имя и пространство после точки в цели записи или удаления XML. */
+  AbcXmlTarget<int *key,int *space,unsigned *flags> =
+    (. char name[FIR_TEXT] = ""; .)
+    "." [ "@" (. *flags = FIR_ABC_XML_ATTRIBUTE; .) ]
+    ( IF((*flags & FIR_ABC_XML_ATTRIBUTE) && Sym==LbrackSym) AbcXmlKey<key>
+      | AbcXmlName<name>
+        ( AbcXmlQualifier<name,space,key,flags>
+          | IF(1) (. *key = source_abc_xml_text(name, strlen(name)); .) ) )
   .
 
   /* EN: Bind a namespace URI so later selectors can use its lexical name.
@@ -126,6 +174,8 @@
           AbcArgument<&key,0> "]" (. --depth; .)
           "=" AbcArgument<&value,0>
           (. source_restore(target); source_abc_computed_write(receiver, key, value); .)
+        | IF(source_project_active() && Sym==PointSym && depth<64)
+          (. receiver = source_read(name); .) AbcXmlWrite<receiver,target>
         | AssignmentOperator<&op>
         (.
             operation = source_mark();

@@ -43,8 +43,9 @@ typedef struct
  * RU: Индексы пула для последних параметров сигнатуры с умолчаниями. */
 typedef struct
 {
-    unsigned count;                     /* Initialized prefix. / Число записей. */
-    unsigned doubles[FIR_AS_ARGUMENTS]; /* Constant pool indices in source order. */
+    unsigned count;                    /* Initialized prefix. / Число записей. */
+    unsigned values[FIR_AS_ARGUMENTS]; /* Constant pool indices in source order. */
+    unsigned kinds[FIR_AS_ARGUMENTS];  /* ABC literal tags in the same order. */
 } FirAbcEncodedDefaults;
 
 
@@ -57,6 +58,7 @@ typedef struct
     unsigned label;        /* Method name string. / Строка имени метода. */
     unsigned index;        /* Method table index or slot id. / Индекс метода или слота. */
     unsigned default_value;/* Optional double pool index. / Индекс числа для поля. */
+    unsigned parameters[FIR_AS_ARGUMENTS]; /* Encoded QName for each method parameter. */
     FirAbcEncodedDefaults defaults; /* Staged method defaults. / Умолчания метода. */
 } FirAbcEncodedMember;
 
@@ -105,7 +107,8 @@ typedef struct
     unsigned class_scope_count;  /* Ancestor prefix for a document. / Число предков документа. */
     unsigned interfaces[FIR_ABC_INTERFACE_LIMIT]; /* Qualified names of direct interface parents. */
     unsigned interface_count;   /* Initialized prefix of interface names. */
-    unsigned constructor_parameters; /* Number formals of instance initializer. */
+    unsigned constructor_parameters; /* Formal count of the instance initializer. */
+    unsigned root_parameters[FIR_AS_ARGUMENTS]; /* Encoded formals of constructor or function. */
     FirAbcEncodedDefaults root_defaults; /* Constructor or package function defaults. */
     int explicit_super;          /* Constructor FIR supplies the base dispatch. */
     FirAbcDisplayBase base;       /* Native superclass of this document. / Нативная база документа. */
@@ -120,7 +123,7 @@ typedef struct
     unsigned label;       /* String used for the function name. / Строка имени. */
     unsigned number;      /* QName for Number. / Полное имя Number. */
     unsigned parameters;  /* Formal registers preceding SSA. / Регистры параметров. */
-    unsigned wildcard_parameters; /* Untyped registers in this body. / Нетипизированные параметры тела. */
+    const FirType *parameter_types; /* Borrowed declared types of the active body. */
     unsigned stack;       /* Maximum operand stack used by this body. / Ёмкость стека. */
     unsigned body_flags;  /* Method flags for the body being emitted. / Флаги текущего тела. */
     unsigned source_file; /* Optional debugfile pool entry. / Запись имени исходника. */
@@ -172,7 +175,7 @@ unsigned fir_abc_public_late(FirAbcProgram *program);
 /* EN: Emit an E4X runtime name using either a runtime namespace or the borrowed URI set.
  * RU: Записать вычисляемое имя E4X с динамическим пространством или набором URI. */
 unsigned fir_abc_xml_late(FirAbcProgram *program, const char *const *uris, unsigned count,
-                          int attribute, int qualified);
+                          unsigned flags);
 
 
 /* EN: Add a copied binary64 constant and return its pool index.
@@ -180,10 +183,15 @@ unsigned fir_abc_xml_late(FirAbcProgram *program, const char *const *uris, unsig
 unsigned fir_abc_double(FirAbcProgram *program, double value);
 
 
-/* EN: Validate counts and put trailing defaults in the Number pool before emission.
- * RU: Проверить число аргументов и поместить умолчания в пул Number до записи. */
+/* EN: Validate types and encode the trailing optional literals before pool emission.
+ * RU: Сверить типы и закодировать последние необязательные аргументы до записи пула. */
 int fir_abc_defaults(FirAbcProgram *program, FirAbcEncodedDefaults *options,
-    unsigned total, unsigned count, const double *values);
+    const FirType *types, unsigned total, unsigned count, const FirAbcDefault *values);
+
+
+/* EN: Fill the caller's QName indices for the declared formal types before pool emission.
+ * RU: Записать индексы полных имён объявленных типов параметров до записи пула. */
+int fir_abc_formals(FirAbcProgram *program, unsigned *names, const FirType *types, unsigned total);
 
 
 /* EN: Append method flags and the optional parameter table if present.

@@ -36,22 +36,85 @@ typedef struct
 } FirAbcImport;
 
 
+/* EN: Preserve one literal initializer with its authored constant kind.
+ * RU: Сохранить литерал начального значения с авторским видом константы. */
+typedef enum
+{
+    FIR_ABC_DEFAULT_NONE,   /* Required parameter. / Обязательный параметр. */
+    FIR_ABC_DEFAULT_NUMBER, /* Numeric literal. / Числовой литерал. */
+    FIR_ABC_DEFAULT_FALSE,  /* Boolean false. / Логическое false. */
+    FIR_ABC_DEFAULT_TRUE,   /* Boolean true. / Логическое true. */
+    FIR_ABC_DEFAULT_STRING, /* Decoded string literal. / Декодированная строка. */
+    FIR_ABC_DEFAULT_NULL,  /* Null value. / Значение null. */
+    FIR_ABC_DEFAULT_UNDEFINED /* Undefined wildcard default. / Умолчание undefined для *. */
+} FirAbcDefaultKind;
+
+
+/* EN: Store a default by value so no source token or stream survives parsing.
+ * RU: Сохранить значение без ссылки на токен или поток исходника. */
+typedef struct
+{
+    FirAbcDefaultKind kind; /* ABC constant category. / Вид константы ABC. */
+    double number;         /* Used by numeric constants. / Число для числовой константы. */
+    char text[FIR_TEXT];    /* Decoded bytes for a string. / Декодированные байты строки. */
+} FirAbcDefault;
+
+
+/* EN: Admit the currently supported parameter annotations, including wildcard.
+ * RU: Допустить поддерживаемые типы параметров, включая звёздочку. */
+static inline int fir_abc_parameter_type(FirType type)
+{
+    return type == T_F64 || type == T_BOOL || type == T_STRING || type == T_ANY;
+}
+
+
+/* EN: Project typed managed arguments into boxed FIR operands at method entry.
+ * RU: Представить типизированные управляемые аргументы в FIR общими значениями. */
+static inline FirType fir_abc_parameter_value(FirType type)
+{
+    return type == T_F64 ? T_F64 : T_ANY;
+}
+
+
+/* EN: Check a default against its formal's declared type before the pool is emitted.
+ * RU: Сверить литерал умолчания с объявленным типом параметра до записи пула. */
+static inline int fir_abc_default_matches(FirType type, FirAbcDefaultKind kind)
+{
+    switch (kind)
+    {
+    case FIR_ABC_DEFAULT_NUMBER:
+        return type == T_F64 || type == T_ANY;
+    case FIR_ABC_DEFAULT_TRUE:
+    case FIR_ABC_DEFAULT_FALSE:
+        return type == T_BOOL || type == T_ANY;
+    case FIR_ABC_DEFAULT_STRING:
+    case FIR_ABC_DEFAULT_NULL:
+        return type == T_STRING || type == T_ANY;
+    case FIR_ABC_DEFAULT_UNDEFINED:
+        return type == T_ANY;
+    default:
+        return 0;
+    }
+}
+
+
 /* EN: Bounded caller-owned declaration metadata accompanying the emitted FIR.
  * RU: Ограниченные метаданные деклараций, принадлежащие владельцу FIR. */
 typedef struct
 {
     char exported[FIR_TEXT];                 /* Exported class/function QName, or empty for a script. */
-    unsigned parameters;                     /* Ordered Number formals of the exported function. */
+    unsigned parameters;                     /* Number of formals of the exported function. */
+    FirType parameter_types[FIR_AS_ARGUMENTS]; /* Declared types in parameter order. */
     FirAbcDisplayBase base;                   /* Native base for a document. / База документа. */
     int final_class;                          /* Disallow derived authored classes. / Запрет наследования. */
     FirAbcImport imports[FIR_ABC_IMPORT_LIMIT];/* Imports in authored order. */
     unsigned count;                          /* Initialized prefix of imports. */
-    unsigned optional_parameters;             /* Trailing defaults of a Number function. */
+    unsigned optional_parameters;             /* Count of trailing default literals. */
     int variadic;                             /* External function accepts additional arguments. */
     FirAbcImport superclass;                  /* Authored superclass QName and source location. */
     FirAbcImport interfaces[FIR_ABC_INTERFACE_LIMIT]; /* Direct implements or interface extends edges. */
     unsigned interface_count;                 /* Initialized direct interface references. */
-    double parameter_defaults[FIR_AS_ARGUMENTS]; /* Trailing Number literals for an authored function. */
+    FirAbcDefault parameter_defaults[FIR_AS_ARGUMENTS]; /* Trailing authored default literals. */
 } FirAbcSourceUnit;
 
 

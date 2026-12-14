@@ -179,7 +179,7 @@ init()
     scoring := ("/project/rules/IScore.as3", read(sys, "IScore.as3"));
     reject(owner, worker, "/project/WrongInterface.as3",
         "package rules { public class WrongInterface implements IReading {\n"
-            + "public function total(arg:Number):Number { return arg; } } }",
+            + "public function total(arg:Number=0, label:String=null):Number { return arg; } } }",
         array[] of {reading}, "incompatible AS3 interface method");
     reject(owner, worker, "/project/UnknownInterface.as3",
         "package rules { public class UnknownInterface implements Missing {} }",
@@ -189,7 +189,7 @@ init()
         nil, "invalid AS3 accessor signature");
     reject(owner, worker, "/project/MissingSetter.as3",
         "package rules { public class MissingSetter implements IReading {\n"
-            + "public function total():Number { return 1; }\n"
+            + "public function total(enabled:Boolean=true, label:String=null):Number { return 1; }\n"
             + "public function setReading(next:Number):void {}\n"
             + "public function get amount():Number { return 1; } } }",
         array[] of {reading}, "incompatible AS3 interface method amount");

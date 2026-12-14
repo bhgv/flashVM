@@ -1,4 +1,7 @@
-/* History configuration is transactional; release/hard stop and exact retry do not allocate. */
+/* Copyright (c) 2026 bhgv
+ * EN: History configuration is transactional; release/hard stop and exact retry do not allocate.
+ * RU: Проверить последствия отказа выделения памяти для этого API FlashVM.
+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include <cstdlib>
@@ -7,7 +10,9 @@
 static bool fail_alloc = false;
 
 
-void *operator new(size_t n)
+/* EN: Allocate n bytes or simulate exhaustion with std::bad_alloc.
+ * RU: Выделить n байтов либо имитировать исчерпание памяти через std::bad_alloc. */
+void *operator new(size_t n) throw(std::bad_alloc)
 {
     if (fail_alloc)
     {
@@ -21,7 +26,9 @@ void *operator new(size_t n)
     return p;
 }
 
-void *operator new[](size_t n)
+/* EN: Allocate n bytes for an array through the same failure counter.
+ * RU: Выделить n байтов для массива через тот же счётчик отказов. */
+void *operator new[](size_t n) throw(std::bad_alloc)
 {
     return ::operator new(n);
 }

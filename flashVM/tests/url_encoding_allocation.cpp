@@ -1,4 +1,7 @@
-/* Every allocation failure during URL conversion leaves no partial string or live scope. */
+/* Copyright (c) 2026 bhgv
+ * EN: Every allocation failure during URL conversion leaves no partial string or live scope.
+ * RU: Проверить последствия отказа выделения памяти для этого API FlashVM.
+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include <cstdlib>
@@ -7,7 +10,9 @@
 static long fail_after = -1;
 
 
-void *operator new(size_t n)
+/* EN: Allocate n bytes or simulate exhaustion with std::bad_alloc.
+ * RU: Выделить n байтов либо имитировать исчерпание памяти через std::bad_alloc. */
+void *operator new(size_t n) throw(std::bad_alloc)
 {
     if (fail_after == 0)
     {
@@ -25,7 +30,9 @@ void *operator new(size_t n)
     return p;
 }
 
-void *operator new[](size_t n)
+/* EN: Allocate n bytes for an array through the same failure counter.
+ * RU: Выделить n байтов для массива через тот же счётчик отказов. */
+void *operator new[](size_t n) throw(std::bad_alloc)
 {
     return ::operator new(n);
 }

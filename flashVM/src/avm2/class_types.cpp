@@ -18,7 +18,7 @@ FVM_Result class_definition(Linker &linker, const Block &block, unsigned long na
         return FVM_OK;
     }
     const Name &name = names.values[name_id];
-    if (!name.text)
+    if (!name.text || name.xml_any_namespace)
     {
         return FVM_OK;
     }

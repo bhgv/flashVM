@@ -61,9 +61,13 @@ FVM_Result link_late(Linker &linker, const Block &block, ScriptLink &script,
             fvm_value_string(&binding.xml_name.local, "*");
         }
     }
-    const NamespaceSet none = {0, 0};
-    const NamespaceSet &set = name.late_namespace ? none : names.sets[name.space];
-    if (!name.late_namespace && !set.count)
+    const NamespaceSet none = {0, 0, false};
+    const NamespaceSet &set = name.late_namespace || name.xml_any_namespace ? none : names.sets[name.space];
+    if (name.xml_any_namespace)
+    {
+        binding.xml_name.uri.type = FVM_VALUE_NULL;
+    }
+    else if (!name.late_namespace && !set.count)
     {
         return FVM_INVALID_ARGUMENT;
     }

@@ -90,31 +90,7 @@ void source_abc_return(int value)
 }
 
 
-/* EN/RU: See source_project.h. / См. source_project.h. */
-void source_abc_parameter(int name, FirType type)
-{
-    const unsigned slot = source_project_parameter(type, location);
-    if (!slot || failed || source_class_interface_parameter(name, slot, location))
-    {
-        return;
-    }
-    const int value = table_value(type);
-    if (!failed)
-    {
-        fprintf(destination, "    %%v%d: %s = abc.param %u\n", value, type == T_ANY ? "any" : "f64", slot);
-        source_declare(name, value, 0, type);
-    }
-}
-
-
-/* EN/RU: See source_project.h. / См. source_project.h. */
-void source_abc_parameter_default(int present, int negative, SourceMark at)
-{
-    if (!failed)
-    {
-        source_project_default(present, present ? source_real_literal(token, negative) : 0, at);
-    }
-}
+#include "lower_project_parameters.inc"
 
 
 /* EN: Verify ordered operands before building the internal argument chain.

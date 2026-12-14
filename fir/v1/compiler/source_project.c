@@ -225,9 +225,10 @@ unsigned source_project_parameter(FirType type, SourceMark at)
         return 0;
     }
     FirAbcClassMember *method = source_class_method();
-    if (!method || type != T_ANY)
+    if (!fir_abc_parameter_type(type))
     {
-        source_project_number(type, at);
+        reject(at, "unsupported AS3 parameter type");
+        return 0;
     }
     FirAbcClassSource *constructor = source_class_constructor();
     unsigned *count = method ? &method->parameters : constructor ?
@@ -237,25 +238,29 @@ unsigned source_project_parameter(FirType type, SourceMark at)
         reject(at, "too many parameters in the scalar AS3 function");
         return 0;
     }
-    if (method && type == T_ANY)
-    {
-        method->wildcard_parameters |= 1U << *count;
-    }
+    FirType *types = method ? method->parameter_types : constructor ?
+        constructor->constructor_types : project->parameter_types;
+    types[*count] = type;
     return ++*count;
 }
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-void source_project_default(int present, double value, SourceMark at)
+void source_project_default(const FirAbcDefault *value, SourceMark at)
 {
     FirAbcClassMember *method = source_class_method();
     FirAbcClassSource *constructor = source_class_constructor();
     FirAbcDefaults *defaults = method ? &method->defaults : constructor ? &constructor->constructor_defaults : NULL;
     unsigned *count = defaults ? &defaults->count : &project->optional_parameters;
-    double *values = defaults ? defaults->values : project->parameter_defaults;
-    if (present)
+    FirAbcDefault *values = defaults ? defaults->values : project->parameter_defaults;
+    if (value->kind != FIR_ABC_DEFAULT_NONE)
     {
-        values[(*count)++] = value;
+        if (*count == FIR_AS_ARGUMENTS)
+        {
+            reject(at, "too many default AS3 arguments");
+            return;
+        }
+        values[(*count)++] = *value;
     }
     else if (*count)
     {

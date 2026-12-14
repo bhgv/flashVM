@@ -15,7 +15,12 @@
 #define ABC_TRAIT_SETTER 3U        /* Write accessor. / Аксессор записи. */
 #define ABC_TRAIT_OVERRIDE 0x20U   /* Method replaces a base trait. / Переопределение. */
 #define ABC_TRAIT_CLASS 4U         /* Script class declaration. / Декларация класса. */
+#define ABC_CONSTANT_UNDEFINED 0x00U /* Immediate undefined. / Непосредственное undefined. */
+#define ABC_CONSTANT_STRING 0x01U  /* UTF-8 pool default. / Начальное значение из пула UTF-8. */
 #define ABC_CONSTANT_DOUBLE 0x06U  /* Double pool default. / Начальное значение из пула double. */
+#define ABC_CONSTANT_FALSE 0x0aU   /* Immediate false. / Непосредственное false. */
+#define ABC_CONSTANT_TRUE 0x0bU    /* Immediate true. / Непосредственное true. */
+#define ABC_CONSTANT_NULL 0x0cU    /* Immediate null. / Непосредственное null. */
 
 
 /* EN: Fill the script initializer's owned instruction buffer with the scope
@@ -52,8 +57,39 @@ static void class_activation(FirAbcBuffer *code, const FirAbcProgram *program)
 
 
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+int fir_abc_formals(FirAbcProgram *program, unsigned *names, const FirType *types, unsigned total)
+{
+    if (total > FIR_AS_ARGUMENTS)
+    {
+        return 0;
+    }
+    for (unsigned i = 0; i < total; ++i)
+    {
+        switch (types[i])
+        {
+        case T_F64:
+            names[i] = program->number;
+            break;
+        case T_BOOL:
+            names[i] = fir_abc_qname(program, "Boolean");
+            break;
+        case T_STRING:
+            names[i] = fir_abc_qname(program, "String");
+            break;
+        case T_ANY:
+            names[i] = 0;
+            break;
+        default:
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
 int fir_abc_defaults(FirAbcProgram *program, FirAbcEncodedDefaults *options,
-    unsigned total, unsigned count, const double *values)
+    const FirType *types, unsigned total, unsigned count, const FirAbcDefault *values)
 {
     if (count > total || total > FIR_AS_ARGUMENTS)
     {
@@ -62,7 +98,41 @@ int fir_abc_defaults(FirAbcProgram *program, FirAbcEncodedDefaults *options,
     options->count = count;
     for (unsigned i = 0; i < count; ++i)
     {
-        options->doubles[i] = fir_abc_double(program, values[i]);
+        const FirAbcDefault *value = &values[i];
+        if (!fir_abc_default_matches(types[total - count + i], value->kind))
+        {
+            return 0;
+        }
+        options->values[i] = 0;
+        switch (value->kind)
+        {
+        case FIR_ABC_DEFAULT_NUMBER:
+            options->kinds[i] = ABC_CONSTANT_DOUBLE;
+            options->values[i] = fir_abc_double(program, value->number);
+            break;
+        case FIR_ABC_DEFAULT_STRING:
+            if (!memchr(value->text, 0, sizeof(value->text)))
+            {
+                return 0;
+            }
+            options->kinds[i] = ABC_CONSTANT_STRING;
+            options->values[i] = fir_abc_string(program, value->text);
+            break;
+        case FIR_ABC_DEFAULT_FALSE:
+            options->kinds[i] = ABC_CONSTANT_FALSE;
+            break;
+        case FIR_ABC_DEFAULT_TRUE:
+            options->kinds[i] = ABC_CONSTANT_TRUE;
+            break;
+        case FIR_ABC_DEFAULT_NULL:
+            options->kinds[i] = ABC_CONSTANT_NULL;
+            break;
+        case FIR_ABC_DEFAULT_UNDEFINED:
+            options->kinds[i] = ABC_CONSTANT_UNDEFINED;
+            break;
+        default:
+            return 0;
+        }
     }
     return 1;
 }
@@ -78,8 +148,8 @@ void fir_abc_method_options(FirAbcBuffer *file, const FirAbcEncodedDefaults *opt
         fir_abc_uint(file, options->count);
         for (unsigned i = 0; i < options->count; ++i)
         {
-            fir_abc_uint(file, options->doubles[i]);
-            fir_abc_byte(file, ABC_CONSTANT_DOUBLE);
+            fir_abc_uint(file, options->values[i]);
+            fir_abc_byte(file, options->kinds[i]);
         }
     }
 }
@@ -97,7 +167,7 @@ static void method_signatures(FirAbcBuffer *file, const FirAbcProgram *program)
     fir_abc_uint(file, 0);
     for (unsigned i = 0; i < program->constructor_parameters; ++i)
     {
-        fir_abc_uint(file, program->number);
+        fir_abc_uint(file, program->root_parameters[i]);
     }
     fir_abc_byte(file, 0);
     fir_abc_method_options(file, &program->root_defaults, program->root.flags);
@@ -110,7 +180,7 @@ static void method_signatures(FirAbcBuffer *file, const FirAbcProgram *program)
             fir_abc_uint(file, member->type == T_F64 ? program->number : program->void_type);
             for (unsigned param = 0; param < member->parameters; ++param)
             {
-                fir_abc_uint(file, member->wildcard_parameters & (1U << param) ? 0 : program->number);
+                fir_abc_uint(file, program->members[i].parameters[param]);
             }
             fir_abc_uint(file, program->members[i].label);
             fir_abc_method_options(file, &program->members[i].defaults, program->members[i].body.flags);

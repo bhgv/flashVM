@@ -84,7 +84,7 @@ static int overrides(const FirAbcClassSource *source, FirSourceDiagnostic *diagn
             (member->override_member ?
             (!parent || !parent->body || !member->body || member->type != parent->type ||
                 member->parameters != parent->parameters || member->defaults.count < parent->defaults.count ||
-                member->wildcard_parameters != parent->wildcard_parameters ||
+                memcmp(member->parameter_types, parent->parameter_types, sizeof(member->parameter_types)) ||
                 member->accessor != parent->accessor) : parent != NULL))
         {
             diagnostic->kind = FIR_DIAG_SEMANTIC;
@@ -144,9 +144,9 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
             (interface_type != !!member->abstract_member) ||
             (interface_type && (member->body || member->private_member || member->override_member)) ||
             (method ? (member->type != T_F64 && member->type != T_VOID) ||
-                member->parameters > FIR_AS_ARGUMENTS || (member->wildcard_parameters >> member->parameters) ||
+                member->parameters > FIR_AS_ARGUMENTS ||
                     member->has_default :
-                member->type != T_F64 || member->parameters || member->wildcard_parameters || member->defaults.count ||
+                member->type != T_F64 || member->parameters || member->defaults.count ||
                     (member->has_default && !isfinite(member->default_number))))
         {
             return 0;
@@ -169,8 +169,9 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
         }
         if (method)
         {
-            if (!fir_abc_defaults(program, &encoded->defaults, member->parameters, member->defaults.count,
-                member->defaults.values))
+            if (!fir_abc_formals(program, encoded->parameters, member->parameter_types, member->parameters) ||
+                !fir_abc_defaults(program, &encoded->defaults, member->parameter_types, member->parameters,
+                    member->defaults.count, member->defaults.values))
             {
                 return 0;
             }
@@ -237,14 +238,16 @@ static int constructor_signature(FirAbcProgram *program, const FirModule *module
     const unsigned optional = parent ? parent->constructor_defaults.count : 0;
     program->constructor_parameters = source ? source->constructor_parameters : 0;
     program->explicit_super = calls != 0;
-    if (calls <= 1 && optional <= total && arity >= total - optional && arity <= total &&
-        (!source || fir_abc_defaults(program, &program->root_defaults, source->constructor_parameters,
-            source->constructor_defaults.count, source->constructor_defaults.values)))
+    if (program->constructor_parameters && !program->number)
     {
-        if (program->constructor_parameters)
-        {
-            program->number = fir_abc_qname(program, "Number");
-        }
+        program->number = fir_abc_qname(program, "Number");
+    }
+    if (calls <= 1 && optional <= total && arity >= total - optional && arity <= total &&
+        (!source || (fir_abc_formals(program, program->root_parameters, source->constructor_types,
+            source->constructor_parameters) && fir_abc_defaults(program, &program->root_defaults,
+                source->constructor_types, source->constructor_parameters, source->constructor_defaults.count,
+                source->constructor_defaults.values))))
+    {
         return 1;
     }
     if (link)
@@ -287,7 +290,7 @@ int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const Fir
         return 0;
     }
     program->parameters = program->constructor_parameters;
-    program->wildcard_parameters = 0;
+    program->parameter_types = link ? link->source->constructor_types : NULL;
     if (!capture_body(program, &program->root, workspace, error, capacity))
     {
         return 0;
@@ -301,7 +304,7 @@ int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const Fir
             continue;
         }
         program->parameters = member->parameters;
-        program->wildcard_parameters = member->wildcard_parameters;
+        program->parameter_types = member->parameter_types;
         program->number_result = member->type == T_F64;
         if (fseek(member->body, 0, SEEK_SET) || !fir_parse(member->body, workspace, error, capacity) ||
             !fir_verify(workspace, error, capacity) ||

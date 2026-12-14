@@ -134,15 +134,23 @@ FVM_Result namespace_sets(const unsigned char *data, size_t size, const FVM_ABCP
         {
             return FVM_OUT_OF_MEMORY;
         }
-        const NamespaceSet range = {out.namespace_members.size(), (size_t)count};
+        NamespaceSet range = {out.namespace_members.size(), 0, false};
         for (unsigned long j = 0; j < count; ++j)
         {
             unsigned long ns;
-            if (!reader.number(ns) || !ns || ns >= out.spaces.size())
+            if (!reader.number(ns) || (ns && ns >= out.spaces.size()))
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            out.namespace_members.push_back(out.spaces[ns].identity);
+            if (ns)
+            {
+                out.namespace_members.push_back(out.spaces[ns].identity);
+                ++range.count;
+            }
+            else
+            {
+                range.any_namespace = true;
+            }
         }
         out.sets[i] = range;
     }
@@ -196,6 +204,7 @@ FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool 
             }
             name.space = raw.second;
             name.text = raw.first;
+            name.xml_any_namespace = out.sets[raw.second].any_namespace;
             packages = set_kinds[raw.second];
         }
         else if (raw.kind == FVM_ABC_MULTINAME_L || raw.kind == FVM_ABC_MULTINAME_LA)
@@ -206,7 +215,8 @@ FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool 
             }
             name.space = raw.first;
             name.late_member = true;
-            name.public_member = (set_kinds[raw.first] & PublicPackage) != 0;
+            name.xml_any_namespace = out.sets[raw.first].any_namespace;
+            name.public_member = !name.xml_any_namespace && (set_kinds[raw.first] & PublicPackage) != 0;
             name.xml_attribute = raw.kind == FVM_ABC_MULTINAME_LA;
             continue;
         }

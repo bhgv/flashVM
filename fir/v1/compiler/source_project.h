@@ -140,14 +140,24 @@ const char *source_project_target(const char *name, SourceMark at);
 void source_abc_parameter(int name, FirType type);
 
 
-/* EN: Commit the parsed Number default or require a positional argument at at.
- * RU: Сохранить разобранное умолчание Number либо потребовать аргумент в позиции at. */
-void source_abc_parameter_default(int present, int negative, SourceMark at);
+/* EN: Commit a typed default or check the order of required parameters at at.
+ * RU: Сохранить типизированное умолчание или проверить порядок обязательных параметров в at. */
+void source_abc_parameter_default(FirType type, FirAbcDefaultKind kind, int negative, SourceMark at);
+
+
+/* EN: Resolve the captured type token for a formal parameter.
+ * RU: Разрешить захваченный токен типа формального параметра. */
+FirType source_abc_parameter_annotation(void);
+
+
+/* EN: Recognize true, false, null or undefined in a captured default token.
+ * RU: Распознать true, false, null или undefined в захваченном токене умолчания. */
+FirAbcDefaultKind source_abc_named_default(void);
 
 
 /* EN: Retain a parameter default in the active signature, preserving source order.
  * RU: Сохранить умолчание параметра текущей сигнатуры в порядке исходника. */
-void source_project_default(int present, double value, SourceMark at);
+void source_project_default(const FirAbcDefault *value, SourceMark at);
 
 
 /* EN: Append one evaluated SSA argument to the fixed parser vector.
@@ -238,6 +248,16 @@ int source_abc_xml_namespace(const char *name);
 /* EN: Emit an E4X selector with flags and an optional explicit namespace SSA value.
  * RU: Выпустить выборку E4X с флагами и необязательным SSA пространства. */
 int source_abc_xml_select(int receiver, int key, int space, unsigned flags);
+
+
+/* EN: Stage a property write using its evaluated receiver, key, namespace and value.
+ * RU: Подготовить запись свойства по вычисленным получателю, имени, пространству и значению. */
+void source_abc_xml_write(int receiver, int key, int space, int value, unsigned flags);
+
+
+/* EN: Stage deletion through the selected namespace and return its Boolean result as a boxed value.
+ * RU: Подготовить удаление через выбранное пространство и вернуть логический результат как общее значение. */
+int source_abc_xml_delete(int receiver, int key, int space, unsigned flags);
 
 
 /* EN: Change the active method's default XML namespace using an evaluated value.

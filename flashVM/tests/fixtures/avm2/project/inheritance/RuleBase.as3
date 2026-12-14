@@ -16,11 +16,15 @@ package rules
         }
 
 
-        // EN: Return the retained value through IReading's inherited method.
-        // RU: Вернуть сохранённое значение унаследованным методом IReading.
-        public function total():Number
+        // EN: Return the saved reading when enabled. A caller may supply a nullable label.
+        // RU: Вернуть сохранённое значение при enabled. Вызывающий может передать метку или null.
+        public function total(enabled:Boolean = true, label:String = null):Number
         {
-            return this.value;
+            if (enabled)
+            {
+                return this.value;
+            }
+            return 0;
         }
 
 

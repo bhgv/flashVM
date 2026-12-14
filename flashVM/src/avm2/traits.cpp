@@ -313,7 +313,7 @@ FVM_Result link_property(Linker &linker, const Block &block, ScriptLink &script,
     link.target = 0;
     link.native = name.native;
     link.names = movie.member_names.size();
-    const NamespaceSet qname = {0, 1};
+    const NamespaceSet qname = {0, 1, false};
     const NamespaceSet &set = name.qualified || name.xml_any_namespace ? qname : names.sets[name.space];
     const size_t count = xml_only ? 0 : set.count;
     link.name_count = count;

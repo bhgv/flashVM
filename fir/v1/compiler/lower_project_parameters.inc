@@ -1,0 +1,91 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Lower native AS3 parameters and copy optional literals from Coco/R tokens.
+ * RU: Понижать параметры AS3 и сохранять литералы умолчаний из токенов Coco/R.
+ */
+#include "fir_string_literal.h"
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+FirType source_abc_parameter_annotation(void)
+{
+    return !strcmp(token, "String") ? T_STRING : source_annotation();
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_parameter(int name, FirType type)
+{
+    const unsigned slot = source_project_parameter(type, location);
+    if (!slot || failed || source_class_interface_parameter(name, slot, location))
+    {
+        return;
+    }
+    const FirType operand = fir_abc_parameter_value(type);
+    const int value = table_value(operand);
+    if (failed)
+    {
+        return;
+    }
+    fprintf(destination, "    %%v%d: %s = abc.param %u\n", value, operand == T_F64 ? "f64" : "any", slot);
+    if (type == T_STRING || type == T_ANY)
+    {
+        source_abc_binding(name, value, 1, T_VOID);
+    }
+    else
+    {
+        source_declare(name, value, 0, type);
+    }
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+FirAbcDefaultKind source_abc_named_default(void)
+{
+    if (!strcmp(token, "true"))
+    {
+        return FIR_ABC_DEFAULT_TRUE;
+    }
+    if (!strcmp(token, "false"))
+    {
+        return FIR_ABC_DEFAULT_FALSE;
+    }
+    if (!strcmp(token, "null"))
+    {
+        return FIR_ABC_DEFAULT_NULL;
+    }
+    if (!strcmp(token, "undefined"))
+    {
+        return FIR_ABC_DEFAULT_UNDEFINED;
+    }
+    reject("AS3 default parameter requires a literal constant");
+    return FIR_ABC_DEFAULT_NONE;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_parameter_default(FirType type, FirAbcDefaultKind kind, int negative, SourceMark at)
+{
+    if (failed)
+    {
+        return;
+    }
+    FirAbcDefault value = {0};
+    value.kind = kind;
+    if (kind != FIR_ABC_DEFAULT_NONE && !fir_abc_default_matches(type, kind))
+    {
+        reject("AS3 default literal does not match the parameter type");
+        return;
+    }
+    if (kind == FIR_ABC_DEFAULT_NUMBER)
+    {
+        value.number = source_real_literal(token, negative);
+    }
+    else if (kind == FIR_ABC_DEFAULT_STRING)
+    {
+        fir_unquote(token, value.text);
+    }
+    if (!failed)
+    {
+        source_project_default(&value, at);
+    }
+}

@@ -16,12 +16,12 @@ typedef enum
 } FirAbcAccessor;
 
 
-/* EN: Store trailing authored Number defaults in parameter order.
- * RU: Хранить авторские значения Number в порядке последних параметров. */
+/* EN: Store trailing authored defaults in parameter order.
+ * RU: Хранить авторские значения в порядке последних параметров. */
 typedef struct
 {
     unsigned count;                   /* Initialized prefix. / Число значений. */
-    double values[FIR_AS_ARGUMENTS];   /* Literals in signature order. / Литералы сигнатуры. */
+    FirAbcDefault values[FIR_AS_ARGUMENTS]; /* Literals in signature order. / Литералы сигнатуры. */
 } FirAbcDefaults;
 
 
@@ -33,7 +33,7 @@ typedef struct
     FILE *body;               /* Owned complete FIR for a method. NULL for a slot. */
     FirType type;             /* Slot type or method result. / Тип поля или результата. */
     unsigned parameters;      /* Number of formals. / Число формальных параметров. */
-    unsigned wildcard_parameters; /* Bit per untyped formal. / Бит на параметр типа *. */
+    FirType parameter_types[FIR_AS_ARGUMENTS]; /* Declared types in parameter order. */
     int private_member;       /* Class-private namespace. / Пространство private. */
     int has_default;          /* Explicit slot value. / Явное значение поля. */
     double default_number;    /* Default Number when supplied. / Начальное Number. */
@@ -55,7 +55,8 @@ typedef struct FirAbcClassSource
     size_t capacity;            /* Reserved elements. / Число выделенных элементов. */
     const char *qualified_name; /* Borrowed QName from this source unit's metadata. */
     const struct FirAbcClassSource *parent; /* Borrowed, linked authored superclass. */
-    unsigned constructor_parameters;       /* Total Number parameters of this constructor. */
+    unsigned constructor_parameters;       /* Total constructor parameters. */
+    FirType constructor_types[FIR_AS_ARGUMENTS]; /* Declared types of constructor parameters. */
     FirAbcDefaults constructor_defaults;   /* Optional tail of the constructor signature. */
 } FirAbcClassSource;
 

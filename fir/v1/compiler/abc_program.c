@@ -5,6 +5,7 @@
 #include "abc_internal.h"
 #include "fir_abc_names.h"
 #include "fir_abc_project.h"
+#include "fir_abc_e4x.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -163,7 +164,7 @@ unsigned fir_abc_public_late(FirAbcProgram *program)
 {
     if (!program->public_late)
     {
-        program->public_late = fir_abc_xml_late(program, NULL, 0, 0, 0);
+        program->public_late = fir_abc_xml_late(program, NULL, 0, 0);
     }
     return program->public_late;
 }
@@ -171,15 +172,16 @@ unsigned fir_abc_public_late(FirAbcProgram *program)
 
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
 unsigned fir_abc_xml_late(FirAbcProgram *program, const char *const *uris, unsigned count,
-                          int attribute, int qualified)
+                          unsigned flags)
 {
-    if (qualified)
+    const unsigned attribute = flags & FIR_ABC_XML_ATTRIBUTE;
+    if (flags & FIR_ABC_XML_QUALIFIED)
     {
         fir_abc_byte(&program->names, attribute ? 0x12 : 0x11); /* RTQNameLA / RTQNameL. */
     }
     else
     {
-        unsigned spaces[FIR_AS_ARGUMENTS] = {1}; /* Public namespace of trace. */
+        unsigned spaces[FIR_AS_ARGUMENTS] = {flags & FIR_ABC_XML_ANY_NAMESPACE ? 0U : 1U};
         unsigned space_count = 1;
         for (unsigned i = 0; i < count; ++i)
         {
@@ -266,7 +268,7 @@ static void script(FirAbcBuffer *file, const FirAbcProgram *program, const FirMo
         fir_abc_uint(file, program->number);
         for (unsigned i = 0; i < program->parameters; ++i)
         {
-            fir_abc_uint(file, program->number);
+            fir_abc_uint(file, program->root_parameters[i]);
         }
         fir_abc_uint(file, program->label);
         fir_abc_method_options(file, &program->root_defaults, program->body_flags);
@@ -349,9 +351,11 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
             program->label = fir_abc_string(program, unit->exported);
             program->number = fir_abc_qname(program, "Number");
             program->parameters = unit->parameters;
+            program->parameter_types = unit->parameter_types;
             program->number_result = 1;
-            options_ready = fir_abc_defaults(program, &program->root_defaults,
-                unit->parameters, unit->optional_parameters, unit->parameter_defaults);
+            options_ready = fir_abc_formals(program, program->root_parameters, unit->parameter_types, unit->parameters) &&
+                fir_abc_defaults(program, &program->root_defaults, unit->parameter_types, unit->parameters,
+                    unit->optional_parameters, unit->parameter_defaults);
         }
     }
     if (source && *source)

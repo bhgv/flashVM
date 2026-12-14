@@ -68,6 +68,7 @@ def main():
     for name in ("runtime", "sources", "price", "art", "cells", "output"):
         parser.add_argument(name, type=lambda path: Path(path).resolve())
     parser.add_argument("--no-jit", action="store_true")
+    parser.add_argument("--playback", type=lambda path: Path(path).resolve())
     args = parser.parse_args()
     args.output.mkdir()
     paths = {
@@ -101,6 +102,11 @@ def main():
         if encoded_path + " " + encoded_source not in abstract_index:
             raise RuntimeError(f"source index omitted selected interface {name}")
     check_symbols(args.output / "Inherited-labeled.swf")
+    if args.playback:
+        expected = args.output / "Constructors.trace"
+        expected.write_text("71\n", encoding="ascii")
+        subprocess.run([args.playback, expected, args.output / "Constructors.swf",
+                        expected, args.output / "Constructors-debug.swf"], check=True, timeout=30)
     print(result.stdout.strip())
 
 

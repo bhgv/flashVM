@@ -5,9 +5,9 @@ package rules
 {
     public interface IReading
     {
-        // EN: Return the current value.
-        // RU: Вернуть текущее значение.
-        function total():Number;
+        // EN: Allow the caller to suppress the reading or attach a label.
+        // RU: Позволить вызывающему подавить показание или передать метку.
+        function total(enabled:Boolean = true, label:String = null):Number;
 
         // EN: Replace the current value without returning a result.
         // RU: Записать текущее значение без возврата результата.

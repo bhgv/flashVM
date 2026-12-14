@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2178 — Typed AS3 parameters and XML edits / Типы параметров AS3 и правка XML
+
+Native Build and Debug emit typed `Boolean`, `String` and `*` parameters
+with optional literals. E4X resolves wildcard namespaces and compiles
+writes and `delete` through the selected name. Reflective class lookup
+initializes the declaring script before obtaining its class object.
+[SWF 9 acceptance](SWF9_COMPLETION.md#current-series--v02178)
+
+Штатные Build и Debug выпускают типы параметров `Boolean`, `String` и `*`
+с литеральными умолчаниями. E4X разрешает выборки `*::` и компилирует запись
+и `delete` по выбранному имени. Поиск класса через рефлексию запускает
+объявляющий скрипт перед чтением объекта класса.
+[Приёмка SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02178)
+
 ### v0.2177 — Computed E4X names and fixed slots / Вычисляемые имена E4X и фиксированные слоты
 
 Native Build and Debug evaluate tag and attribute names in E4X literals,

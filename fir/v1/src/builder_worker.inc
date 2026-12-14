@@ -33,7 +33,7 @@ static int worker_metadata(int role, const char *text, int line)
     if (role == B_WORKER_CHUNK)
     {
         char decoded[FIR_TEXT];
-        size_t size = unquote(text, decoded);
+        size_t size = fir_unquote(text, decoded);
         if (active->failed || !m->avm1_worker_count ||
             size > sizeof(m->avm1_worker_text) - m->avm1_worker_bytes)
         {

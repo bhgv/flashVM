@@ -37,6 +37,7 @@ enum
     ABC_STORE = 0x63,        /* Write local. / Записать локальную ячейку. */
     ABC_SCOPE_OBJECT = 0x65, /* Read a lexical scope by index. / Прочитать область по индексу. */
     ABC_GET_PROPERTY = 0x66, /* Read a property. / Прочитать свойство. */
+    ABC_DELETE_PROPERTY = 0x6a, /* Delete a property. / Удалить свойство. */
     ABC_GET_DESCENDANTS = 0x59, /* Select E4X descendants. / Выбрать потомков E4X. */
     ABC_INIT_PROPERTY = 0x68, /* Initialize a property. / Инициализировать свойство. */
     ABC_ESCAPE_XML_TEXT = 0x71, /* Escape an E4X text interpolation. / Экранировать содержимое E4X. */

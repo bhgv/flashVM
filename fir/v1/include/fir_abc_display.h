@@ -161,12 +161,12 @@ static inline int fir_abc_callback_arity(unsigned flags, unsigned position)
 
 
 /* EN: Check a copied argument type against the signature at its zero-based position.
- * A zero flags value denotes a scalar package function.
+ * A zero flags value defers authored argument coercion to ABC signatures.
  * RU: Проверить тип аргумента по позиции от нуля. Нулевые флаги означают
- * скалярную функцию пакета. */
+ * авторскую сигнатуру ABC с приведением аргументов при вызове. */
 static inline int fir_abc_accepts(unsigned flags, unsigned position, FirType type)
 {
-    if (flags & FIR_ABC_NATIVE_VALUES)
+    if (!flags || (flags & FIR_ABC_NATIVE_VALUES))
     {
         return type == T_F64 || type == T_BOOL || type == T_STRING || type == T_ANY;
     }

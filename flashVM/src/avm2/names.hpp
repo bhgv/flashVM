@@ -304,8 +304,9 @@ struct Namespace
  * RU: Непрерывный диапазон ссылок на пространства, принадлежащий Names. */
 struct NamespaceSet
 {
-    size_t first; /* First index in namespace_members. */
-    size_t count; /* Number of entries in the set. */
+    size_t first;      /* First index in namespace_members. */
+    size_t count;      /* Number of concrete namespace references. */
+    bool any_namespace; /* The set contains the wildcard namespace index zero. */
 };
 
 

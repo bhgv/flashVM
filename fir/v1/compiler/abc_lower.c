@@ -290,7 +290,7 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             {
                 return 0;
             }
-            if (ins->type != ((program->wildcard_parameters & (1U << (ins->integer - 1))) ? T_ANY : T_F64))
+            if (ins->type != fir_abc_parameter_value(program->parameter_types[ins->integer - 1]))
             {
                 return 0;
             }

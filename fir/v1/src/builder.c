@@ -156,37 +156,7 @@ void fir_build_worker(int block)
 }
 
 
-/* EN: Decode the admitted text token into caller-owned capacity at least strlen(text).
- * RU: Декодировать проверенный токен в буфер длиной не менее strlen(text). */
-static size_t unquote(const char *text, char *out)
-{
-    size_t used = 0, size = strlen(text);
-    for (size_t i = 1; i + 1 < size; ++i)
-    {
-        char c = text[i];
-        if (c == '\\')
-        {
-            c = text[++i];
-            if (c == 'n')
-            {
-                c = '\n';
-            }
-            else if (c == 'r')
-            {
-                c = '\r';
-            }
-            else if (c == 't')
-            {
-                c = '\t';
-            }
-        }
-        out[used++] = c;
-    }
-    out[used] = 0;
-    return used;
-}
-
-
+#include "fir_string_literal.h"
 #include "builder_worker.inc"
 
 
@@ -201,7 +171,7 @@ static void literal(const char *text, int line)
         in->op == O_AS_LOCAL_SET || in->op == O_AS_MEMBER_SET ||
         in->op == O_AS_MEMBER_CALL || in->op == O_AS_MEMBER_ARGS || in->op >= O_ABC_CALL)
     {
-        unquote(text, in->text);
+        fir_unquote(text, in->text);
     }
     else if (in->op == O_BOOL)
     {

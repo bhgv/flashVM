@@ -61,15 +61,18 @@ static int lower_dynamic(FirAbcProgram *program, const FirModule *module, const 
                          ABC_ESCAPE_XML_ATTRIBUTE : ABC_ESCAPE_XML_TEXT);
             break;
         }
-        const size_t marker = sizeof(FIR_ABC_XML_SELECT_OPERAND) - 1;
-        if (ins->op == O_AS_MEMBER_ARGS && !strncmp(ins->text, FIR_ABC_XML_SELECT_OPERAND, marker) &&
-            ins->text[marker] >= '0' && ins->text[marker] <= '0' + (int)FIR_ABC_XML_FLAGS && !ins->text[marker + 1])
+        if (ins->op == O_AS_MEMBER_ARGS)
         {
-            return lower_xml_property(program, module, ins, (unsigned)(ins->text[marker] - '0'), 0);
-        }
-        if (ins->op == O_AS_MEMBER_ARGS && !strcmp(ins->text, FIR_ABC_XML_PUT_OPERAND))
-        {
-            return lower_xml_property(program, module, ins, 0, 1);
+            const int select = xml_operand_flags(ins->text, FIR_ABC_XML_SELECT_OPERAND, 0);
+            const int put = xml_operand_flags(ins->text, FIR_ABC_XML_PUT_OPERAND, 1);
+            const int remove = xml_operand_flags(ins->text, FIR_ABC_XML_DELETE_OPERAND, 0);
+            if (select >= 0 || put >= 0 || remove >= 0)
+            {
+                const FirAbcXmlOperation operation = put >= 0 ? FIR_ABC_XML_WRITE :
+                    remove >= 0 ? FIR_ABC_XML_DELETE : FIR_ABC_XML_READ;
+                const unsigned flags = (unsigned)(put >= 0 ? put : remove >= 0 ? remove : select);
+                return lower_xml_property(program, module, ins, flags, operation);
+            }
         }
         if (!fir_abc_name(ins->text) || strchr(ins->text, '.'))
         {

@@ -8,20 +8,25 @@ package demo
         private var value:Number; // Sum of the arguments used to create the base.
 
 
-        // EN: Store both supplied or default Number inputs.
-        // RU: Сохранить сумму заданных или подставленных параметров Number.
-        public function OptionalBase(first:Number = 3, second:Number = 5)
+        // EN: Store the sum of the numeric inputs and observe the passed label.
+        // RU: Сохранить сумму числовых параметров и вывести переданную метку.
+        public function OptionalBase(first:Number = 3, second:Number = 5, origin:String = "base")
         {
             super();
             this.value = first + second;
+            trace(origin);
         }
 
 
-        // EN: Combine the stored value with an optional numeric increment.
-        // RU: Прибавить к сохранённому значению необязательное число.
-        public function total(increment:Number = -2):Number
+        // EN: Use the optional numeric increment when the Boolean argument enables it.
+        // RU: Использовать необязательную прибавку, если её разрешает логический параметр.
+        public function total(increment:Number = -2, enabled:Boolean = true):Number
         {
-            return this.value + increment;
+            if (enabled)
+            {
+                return this.value + increment;
+            }
+            return this.value;
         }
     }
 }

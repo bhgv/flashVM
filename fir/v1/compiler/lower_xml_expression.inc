@@ -130,9 +130,7 @@ void source_abc_computed_write(int receiver, int key, int value)
 {
     if (open_xml_count || open_scoped_count)
     {
-        int arguments[FIR_AS_ARGUMENTS] = {key, value};
-        const unsigned count = source_abc_open_xml(arguments, 2);
-        source_abc_public_call(receiver, FIR_ABC_XML_PUT_OPERAND, arguments, count);
+        source_abc_xml_write(receiver, key, -1, value, 0);
         return;
     }
     const int arguments[] = {value, key};

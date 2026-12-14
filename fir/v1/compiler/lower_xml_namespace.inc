@@ -180,16 +180,47 @@ static unsigned source_abc_open_xml(int *arguments, unsigned used)
 }
 
 
-/* EN/RU: See source_project.h. / См. source_project.h. */
-int source_abc_xml_select(int receiver, int key, int space, unsigned flags)
+/* EN: Lower a read or a write through the chosen namespace and operands in source order.
+ * RU: Понизить чтение или запись через выбранное пространство и вычисленные операнды. */
+static int source_xml_access(int receiver, int key, int space, int value, unsigned flags, const char *operation)
 {
-    int arguments[FIR_AS_ARGUMENTS] = {key, space};
-    const unsigned count = space >= 0 ? 2 : source_abc_open_xml(arguments, 1);
-    char operand[] = FIR_ABC_XML_SELECT_OPERAND "0";
+    int arguments[FIR_AS_ARGUMENTS] = {key};
+    unsigned count = 1;
+    if (value >= 0)
+    {
+        arguments[count++] = value;
+    }
     if (space >= 0)
     {
         flags |= FIR_ABC_XML_QUALIFIED;
+        arguments[count++] = space;
     }
-    operand[sizeof(operand) - 2] += (char)flags;
+    else if (!(flags & FIR_ABC_XML_ANY_NAMESPACE))
+    {
+        count = source_abc_open_xml(arguments, count);
+    }
+    char operand[sizeof(FIR_ABC_XML_SELECT_OPERAND) + 1];
+    snprintf(operand, sizeof(operand), "%s%c", operation, FIR_ABC_XML_FLAG_DIGITS[flags]);
     return source_abc_public_call(receiver, operand, arguments, count);
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_abc_xml_select(int receiver, int key, int space, unsigned flags)
+{
+    return source_xml_access(receiver, key, space, -1, flags, FIR_ABC_XML_SELECT_OPERAND);
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_xml_write(int receiver, int key, int space, int value, unsigned flags)
+{
+    source_xml_access(receiver, key, space, value, flags, FIR_ABC_XML_PUT_OPERAND);
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_abc_xml_delete(int receiver, int key, int space, unsigned flags)
+{
+    return source_xml_access(receiver, key, space, -1, flags, FIR_ABC_XML_DELETE_OPERAND);
 }

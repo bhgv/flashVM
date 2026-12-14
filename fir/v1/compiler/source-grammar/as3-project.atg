@@ -240,17 +240,21 @@
   /* EN: Declare the next parameter with its original lexical binding.
    * RU: Объявить очередной параметр с исходной привязкой. */
   AbcParameter =
-    (. int name, optional = 0, negative = 0; SourceMark at; FirType type; .)
+    (. int name, negative = 0; SourceMark at; FirType type;
+       FirAbcDefaultKind kind = FIR_ABC_DEFAULT_NONE; .)
     Name<&name> (. at = source_mark(); .) ":"
-    ( ident (. capture(); type = source_annotation(); .)
+    ( ident (. capture(); type = source_abc_parameter_annotation(); .)
     | "*" (. type = T_ANY; .) )
     (.
         source_restore(at);
         source_abc_parameter(name, type);
     .)
-    [ "=" [ "+" | "-" (. negative = 1; .) ]
-      ( numeral | hexnum ) (. capture(); optional = 1; .) ]
-    (. source_abc_parameter_default(optional, negative, at); .)
+    [ "="
+      ( [ "+" | "-" (. negative = 1; .) ]
+        ( numeral | hexnum ) (. capture(); kind = FIR_ABC_DEFAULT_NUMBER; .)
+      | textlit (. capture(); kind = FIR_ABC_DEFAULT_STRING; .)
+      | ident (. capture(); kind = source_abc_named_default(); .) ) ]
+    (. source_abc_parameter_default(type, kind, negative, at); .)
   .
 
   /* EN: Evaluate call operands in source order using the ordinary expression grammar.
@@ -340,6 +344,7 @@
         | IF(source_project_active() && AbcWordAhead("namespace")) AbcNamespace
         | IF(source_project_active() && AbcWordAhead("default")) AbcDefaultXml
         | IF(source_project_active() && AbcWordAhead("use")) AbcUseNamespace
+        | IF(source_project_active() && Sym==deleteSym) AbcXmlDelete<&value> ";"
         | IF(AsincAhead()) UnsupportedAsinc
         | ASDeclaration ";"
         | ASUpdate ";"

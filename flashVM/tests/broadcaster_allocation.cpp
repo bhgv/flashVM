@@ -1,4 +1,7 @@
-/* Sweep native allocation failures: broadcaster publication and list changes remain atomic. */
+/* Copyright (c) 2026 bhgv
+ * EN: Sweep native allocation failures: broadcaster publication and list changes remain atomic.
+ * RU: Проверить последствия отказа выделения памяти для этого API FlashVM.
+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include <cstdlib>
@@ -7,7 +10,9 @@
 static long fail_after = -1;
 
 
-void *operator new(size_t size)
+/* EN: Allocate size bytes or simulate exhaustion with std::bad_alloc.
+ * RU: Выделить size байтов либо имитировать исчерпание памяти через std::bad_alloc. */
+void *operator new(size_t size) throw(std::bad_alloc)
 {
     if (fail_after == 0)
     {
@@ -25,7 +30,9 @@ void *operator new(size_t size)
     return memory;
 }
 
-void *operator new[](size_t size)
+/* EN: Allocate size bytes for an array through the same failure counter.
+ * RU: Выделить size байтов для массива через тот же счётчик отказов. */
+void *operator new[](size_t size) throw(std::bad_alloc)
 {
     return ::operator new(size);
 }

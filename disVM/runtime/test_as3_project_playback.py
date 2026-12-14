@@ -18,8 +18,10 @@ def verify(runtime, sources, mode, scalar, document, debugger, button):
         directory = Path(work)
         check(runtime, sources, mode, directory)
         trace = sources / "trace.txt"
+        defaults = sources / "defaults-trace.txt"
         checks = (
             (scalar, trace, "Project.swf", trace, "Project-debug.swf"),
+            (scalar, defaults, "Defaults.swf", defaults, "Defaults-debug.swf"),
             (document, "Document.swf", "Document-debug.swf", "Document-labeled.swf", "DefaultSprite.swf"),
             (document, "--listener-scene", "StatefulDocument.swf", "StatefulDocument-debug.swf",
              "StatefulDocument-labeled.swf", "DefaultSprite.swf"),

@@ -417,8 +417,9 @@ FVM_Result lookup_definition(Script &script, FVM_AVM2Movie *domain, const FVM_Va
                 return FVM_NOT_FOUND;
             }
             Script owner(script.context, *domain, klass.entry, root, script.work);
-            FVM_Value global;
-            result = owner.resolve(klass.entry, available, depth, global);
+            // EN: A reflected class can belong to a lazy script with no global object yet.
+            // RU: Класс из рефлексии может принадлежать ленивому скрипту без глобального объекта.
+            result = owner.initialize(available, depth);
             if (result != FVM_OK)
             {
                 return result;
