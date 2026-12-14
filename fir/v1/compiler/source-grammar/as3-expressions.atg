@@ -33,8 +33,10 @@
       [ "@" (. flags |= FIR_ABC_XML_ATTRIBUTE; .) ] AbcXmlNamed<result,flags>
   .
 
-  /* EN: Resolve an explicit namespace before evaluating its key, or select an open name.
-   * RU: Вычислить явное пространство до ключа либо выбрать открытое имя. */
+  /* EN: Resolve an explicit namespace before its key, or select an open name.
+   * Interpolation may end the selector at a brace handled by the XML scanner.
+   * RU: Вычислить явное пространство до ключа либо выбрать открытое имя.
+   * Выборка в подстановке может завершиться скобкой, которую обработает сканер XML. */
   AbcXmlNamed<int *result, unsigned flags> =
     (. char name[FIR_TEXT] = ""; SourceMark at; int key, space, values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
     ( "*" (. name[0] = '*'; .) | AbcPart<name> ) (. at = source_mark(); .)
@@ -43,12 +45,12 @@
                     {
                         source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, "wildcard namespace qualification is outside the native source profile");
                     }
-                    space = source_read(source_name()); .) AbcXmlKey<&key>
+                    space = source_abc_xml_namespace(name); .) AbcXmlKey<&key>
       (. source_restore(at); *result = source_abc_xml_select(*result, key, space, flags); .)
       | IF(!flags && name[0] != '*' && Sym==LparenSym && depth<64)
         AbcArguments<values,&count,at,0>
         (. source_restore(at); *result = source_abc_public_call(*result, name, values, count); .)
-      | (. if (flags || name[0] == '*')
+      | IF(1) (. if (flags || name[0] == '*')
            {
                key = source_abc_xml_text(name, strlen(name));
                *result = source_abc_xml_select(*result, key, -1, flags);
@@ -82,6 +84,17 @@
   AbcUseNamespace =
     (. int name; .)
     AbcWord<"use"> AbcWord<"namespace"> Name<&name> (. source_abc_use_namespace(name); .) ";"
+  .
+
+  /* EN: Retain a package or class declaration or open a lexically visible namespace.
+   * RU: Сохранить объявление пакета или класса либо открыть видимое пространство. */
+  AbcScopedNamespace<int in_class> =
+    (. char name[FIR_TEXT] = ""; SourceMark at; .)
+    ( IF(AbcWordAhead("namespace")) AbcWord<"namespace"> AbcPart<name>
+      (. at = source_mark(); .) "=" textlit
+      (. capture(); source_restore(at); source_abc_scoped_namespace(name, in_class); .)
+      | AbcWord<"use"> AbcWord<"namespace"> AbcPart<name>
+        (. source_abc_open_namespace(name, in_class); .) ) ";"
   .
 
   /* EN: Set the XML default for the method after evaluating its operand.

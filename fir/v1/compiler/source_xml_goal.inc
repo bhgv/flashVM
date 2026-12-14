@@ -70,15 +70,10 @@ static void NativeXmlSlice(NativeXmlLiteral *literal, long end)
 }
 
 
-/* EN: Lower one braced interpolation with the escaping required by its XML position.
- * RU: Понизить подстановку в фигурных скобках с экранированием для её позиции XML. */
+/* EN: Evaluate a braced interpolation at position. Escape values, and append names as markup.
+ * RU: Вычислить подстановку в position. Значения экранировать, имена добавить как разметку. */
 static long NativeXmlInterpolate(long position, int part)
 {
-    if (part == E4X_NAME)
-    {
-        source_error(FIR_DIAG_SEMANTIC, 0, position, 1, "computed XML tag and attribute names are not supported");
-        return -1;
-    }
     NativeXmlLiteral *literal = xml_current;
     NativeXmlSlice(literal, position);
     source_seek_markup(position + 1);
@@ -94,7 +89,11 @@ static long NativeXmlInterpolate(long position, int part)
     {
         literal->text = source_abc_xml_join(literal->text, source_abc_xml_text("\"", 1));
     }
-    literal->text = source_abc_xml_join(literal->text, source_abc_xml_escape(literal->constructor, value, attribute));
+    if (part != E4X_NAME)
+    {
+        value = source_abc_xml_escape(literal->constructor, value, attribute);
+    }
+    literal->text = source_abc_xml_join(literal->text, value);
     if (attribute)
     {
         literal->text = source_abc_xml_join(literal->text, source_abc_xml_text("\"", 1));

@@ -45,7 +45,7 @@ int source_abc_construct(int constructor, const int *arguments, unsigned count)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 int source_abc_computed_read(int receiver, int key)
 {
-    if (open_xml_count)
+    if (open_xml_count || open_scoped_count)
     {
         return source_abc_xml_select(receiver, key, -1, 0);
     }
@@ -91,20 +91,34 @@ int source_abc_public_call(int receiver, const char *name, const int *arguments,
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
+FirType source_abc_binding_type(void)
+{
+    return source_project_active() && !strcmp(token, "String") ? T_STRING : source_annotation();
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_binding(int name, int value, int constant, FirType annotation)
 {
-    if (!source_project_active() || !constant || annotation != T_VOID || table_values[value] != T_ANY)
+    const FirType type = table_values[value];
+    if (annotation == T_STRING && (!constant || type != T_STRING))
+    {
+        reject("AS3 String annotation requires a const with a String initializer");
+        return;
+    }
+    if (!source_project_active() || !constant || (annotation != T_VOID && annotation != T_STRING) ||
+        (type != T_ANY && type != T_STRING))
     {
         source_declare(name, value, constant, annotation);
         return;
     }
     if (failed || scope_depth || bindings[name] >= 0)
     {
-        reject("AS3 managed const requires a new binding in the outer scope");
+        reject("AS3 object or string const requires a new binding in the outer scope");
         return;
     }
     bindings[name] = value;
-    table_bindings[name] = T_ANY;
+    table_bindings[name] = type;
     immutable[name] = 1;
     source_debug_access("declare", value, names[name], debug_scopes[binding_scope[name]],
                         binding_scope[name], name + 1, location);
@@ -114,7 +128,7 @@ void source_abc_binding(int name, int value, int constant, FirType annotation)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_computed_write(int receiver, int key, int value)
 {
-    if (open_xml_count)
+    if (open_xml_count || open_scoped_count)
     {
         int arguments[FIR_AS_ARGUMENTS] = {key, value};
         const unsigned count = source_abc_open_xml(arguments, 2);

@@ -71,17 +71,19 @@ FVM_Result inspect(unsigned int code, unsigned char attributes, unsigned char fl
 
 /* EN: Build one ABC with scalar constants and a public trace multiname.
  * If dormant is true, add a script before the entry point with no exported traits.
- * Flags initializes the method flags. Slot declares script slot 1 and activation declares local slot 1.
+ * Flags initializes the method flags. Slot and activation add slot 1 to their respective layouts.
+ * Typed declares the added slot as Number.
  * RU: Собрать ABC со скалярами и публичным именем trace. При dormant добавить
  * перед точкой входа скрипт без экспорта. Flags задаёт флаги метода, slot объявляет
- * слот скрипта 1, activation объявляет локальный слот 1. */
+ * слот скрипта 1, activation объявляет локальный слот 1. Typed задаёт ему тип Number. */
 Bytes initializer_abc(const unsigned char *code, size_t size, bool dormant, unsigned char flags = 0,
-                      bool slot = false, bool activation = false)
+                      bool slot = false, bool activation = false, bool typed = false)
 {
     const unsigned char pools[] = {
         16, 0, 46, 0, 2, 42, 2, 150, 1, 2, 0, 0, 0, 0, 0, 0, 0xf8, 0x3f,
-        5, 5, 't', 'r', 'a', 'c', 'e', 4, 'v', 'o', 'i', 'd', 7, 'i', 'g', 'n', 'o', 'r', 'e', 'd',
-        3, 'a', 0, 'b', 3, 0x16, 0, 0x08, 3, 2, 1, 1, 5, 0x09, 1, 1, 0x07, 1, 2, 0x11, 0x07, 1, 3
+        6, 5, 't', 'r', 'a', 'c', 'e', 4, 'v', 'o', 'i', 'd', 7, 'i', 'g', 'n', 'o', 'r', 'e', 'd',
+        3, 'a', 0, 'b', 6, 'N', 'u', 'm', 'b', 'e', 'r',
+        3, 0x16, 0, 0x08, 3, 2, 1, 1, 6, 0x09, 1, 1, 0x07, 1, 2, 0x11, 0x07, 1, 3, 0x07, 1, 5
     };
     Bytes abc(pools, pools + sizeof(pools));
     const unsigned char methods = dormant ? 2 : 1;
@@ -92,7 +94,7 @@ Bytes initializer_abc(const unsigned char *code, size_t size, bool dormant, unsi
         abc.insert(abc.end(), signature, signature + sizeof(signature));
     }
     const unsigned char script[] = {0, 0, methods, 0, static_cast<unsigned char>(slot)};
-    const unsigned char trait[] = {4, 0, 1, 0, 0};
+    const unsigned char trait[] = {4, 0, 1, static_cast<unsigned char>(typed ? 5 : 0), 0};
     abc.insert(abc.end(), script, script + sizeof(script));
     if (slot)
     {
@@ -152,8 +154,11 @@ bool playback()
     const unsigned char slotless_object[] = {0x55, 0, 0x6c, 1, 0x29, 0x47};
     const unsigned char activation_slot[] = {0x57, 0xd5, 0xd1, 0x6c, 1, 0x29, 0x47};
     const unsigned char wrong_activation_slot[] = {0x57, 0xd5, 0xd1, 0x6c, 2, 0x29, 0x47};
+    const unsigned char global_scalar_receiver[] = {0xd0, 0x30, 0x6e, 1, 0x6c, 1, 0x29, 0x47};
+    const unsigned char script_scalar_receiver[] = {0xd0, 0x6c, 1, 0x6c, 1, 0x29, 0x47};
+    const unsigned char activation_scalar_receiver[] = {0x57, 0x6c, 1, 0x6c, 1, 0x29, 0x47};
     const unsigned char bad_local[] = {0xd3, 0x29, 0x47};
-    const unsigned char bad_constant[] = {0x2c, 5, 0x29, 0x47};
+    const unsigned char bad_constant[] = {0x2c, 6, 0x29, 0x47};
     const unsigned char bad_class[] = {0xd0, 0x58, 0, 0x29, 0x47}; /* newclass without a class declaration. */
     const unsigned char empty_literals[] = {0x56, 0, 0x29, 0x55, 0, 0x29, 0x47};
     const unsigned char unsupported[] = {0x43, 1, 0, 0x47}; /* Unimplemented callmethod. */
@@ -176,7 +181,10 @@ bool playback()
         movie(initializer_abc(xml_default, sizeof(xml_default), false), 0),
         movie(initializer_abc(slot_join, sizeof(slot_join), false, 0, true), 0),
         movie(initializer_abc(slotless_object, sizeof(slotless_object), false, 0, true), 0),
-        movie(initializer_abc(wrong_activation_slot, sizeof(wrong_activation_slot), false, 2, false, true), 0)
+        movie(initializer_abc(wrong_activation_slot, sizeof(wrong_activation_slot), false, 2, false, true), 0),
+        movie(initializer_abc(global_scalar_receiver, sizeof(global_scalar_receiver), false, 0, true, false, true), 0),
+        movie(initializer_abc(script_scalar_receiver, sizeof(script_scalar_receiver), false, 0, true, false, true), 0),
+        movie(initializer_abc(activation_scalar_receiver, sizeof(activation_scalar_receiver), false, 2, false, true, true), 0)
     };
     const Bytes wrong = movie(initializer_abc(unsupported, sizeof(unsupported), false), 0);
     const Bytes mixed_slot_types = movie(initializer_abc(mixed_slot_join, sizeof(mixed_slot_join), false, 0, true), 0);

@@ -30,7 +30,8 @@ enum Kind
     ActivationKind = 128U, /* Activation with the current method's exact trait table. */
     CatchKind = 256U, /* Named catch scope containing its single slot. */
     SlotlessKind = 512U, /* Native value without ABC fixed slots. */
-    UnknownKind = UndefinedKind | NullKind | BooleanKind | NumberKind | StringKind | ObjectKind
+    ScalarKinds = UndefinedKind | NullKind | BooleanKind | NumberKind | StringKind, /* No fixed slots. */
+    UnknownKind = ScalarKinds | ObjectKind /* Value whose layout needs a runtime check. */
 };
 
 
@@ -197,9 +198,13 @@ void join(size_t target, const KindMask *cells, const FrameLayout &layout, const
 }
 
 
+#include "verify_slot_values.inc"
+
+
 /* EN: Apply an instruction to the active spans of the abstract frame.
  * RU: Применить инструкцию к активным диапазонам абстрактного кадра. */
-void transfer(const FVM_AVM2Movie &movie, const Record &record, const FrameLayout &layout, FrameShape &shape, KindMask *cells)
+FVM_Result transfer(Linker &linker, const Method &method, const Record &record,
+                    const FrameLayout &layout, FrameShape &shape, KindMask *cells)
 {
     const Instruction &op = record.op;
     const size_t first = layout.stack + shape.stack - record.pops;
@@ -229,7 +234,7 @@ void transfer(const FVM_AVM2Movie &movie, const Record &record, const FrameLayou
     shape.stack = shape.stack - record.pops + record.pushes;
     if (record.pushes)
     {
-        cells[first] = produced(movie, op);
+        cells[first] = produced(linker.movie, op);
         switch (op.opcode)
         {
         case Dup:
@@ -250,25 +255,14 @@ void transfer(const FVM_AVM2Movie &movie, const Record &record, const FrameLayou
         case GetScopeObject:
             cells[first] = cells[layout.locals + op.index];
             break;
+        case GetSlot:
+        case GetGlobalSlot:
+            return slot_read(linker, method, op, saved, cells[first]);
         default:
             break;
         }
     }
-}
-
-
-/* EN: Confirm a known initializer receiver's slot against its linked layout.
- * RU: Сверить слот известного получателя инициализатора со связанной схемой. */
-bool receiver_slot(const FVM_AVM2Movie &movie, const Method &method, const Instruction &op)
-{
-    if (method.klass == FVM_AVM2_NO_CLASS)
-    {
-        return op.arguments != FVM_AVM2_NO_SLOT;
-    }
-    const unsigned long slot_id = static_cast<unsigned long>(op.index);
-    const size_t field = method.static_member ? static_slot(movie, method.klass, method.lexical_class, slot_id) :
-        instance_slot(movie, method.lexical_class, slot_id);
-    return field != FVM_AVM2_NO_SLOT && (op.opcode == GetSlot || !movie.fields[field].slot.constant);
+    return FVM_OK;
 }
 
 
@@ -278,25 +272,29 @@ bool receiver_slot(const FVM_AVM2Movie &movie, const Method &method, const Instr
 FVM_Result check_slot(Linker &linker, const Method &method, const Instruction &op, KindMask kinds)
 {
     const FVM_AVM2Movie &movie = linker.movie;
-    if ((kinds & ObjectKind) || ((kinds & CatchKind) && op.index == 1) ||
-        ((kinds & ReceiverKind) && receiver_slot(movie, method, op)))
+    if ((kinds & ObjectKind) || ((kinds & CatchKind) && op.index == 1))
     {
         return FVM_OK;
     }
+    if (kinds & ReceiverKind)
+    {
+        const Slot *slot = receiver_slot(movie, method, op);
+        if (slot && (op.opcode == GetSlot || method.klass == FVM_AVM2_NO_CLASS || !slot->constant))
+        {
+            return FVM_OK;
+        }
+    }
     if (kinds & ActivationKind)
     {
-        for (size_t i = method.activation; i < method.activation + method.activation_count; ++i)
+        const Slot *slot;
+        const FVM_Result result = activation_slot(linker, method, op.index, slot);
+        if (result != FVM_OK)
         {
-            if (!linker.lookup_budget)
-            {
-                return FVM_OUT_OF_MEMORY;
-            }
-            --linker.lookup_budget;
-            const ActivationSlot &slot = movie.activation_slots[i];
-            if (slot.id == op.index && (op.opcode == GetSlot || !slot.slot.constant))
-            {
-                return FVM_OK;
-            }
+            return result;
+        }
+        if (slot && (op.opcode == GetSlot || !slot->constant))
+        {
+            return FVM_OK;
         }
     }
     return FVM_INVALID_ARGUMENT;
@@ -381,7 +379,11 @@ FVM_Result verify_slot_types(Linker &linker, const Method &method, const FVM_ABC
                 scratch[layout.stack] = saved;
             }
         }
-        transfer(movie, record, layout, current, scratch.begin());
+        const FVM_Result result = transfer(linker, method, record, layout, current, scratch.begin());
+        if (result != FVM_OK)
+        {
+            return result;
+        }
         if (opcode == Throw || opcode == ReturnVoid || opcode == ReturnValue)
         {
             continue;

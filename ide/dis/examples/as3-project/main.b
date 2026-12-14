@@ -132,7 +132,7 @@ documents(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecom
         "package demo { public function frameArrival(arg:Number):Number { return arg; } }")};
     (result, image) = documentjob(owner, worker, job, entry, body);
     if (result.compiler != Fircompiler->Source || result.status != Ideworkspace->BuildFailed ||
-        result.location == nil || result.location.line != 22 || len image.artifact != 0) {
+        result.location == nil || result.location.line != 30 || len image.artifact != 0) {
         raise "fail: incompatible frame callback was admitted " + result.diagnostic;
     }
 

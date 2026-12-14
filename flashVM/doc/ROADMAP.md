@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2177 — Computed E4X names and fixed slots / Вычисляемые имена E4X и фиксированные слоты
+
+Native Build and Debug evaluate tag and attribute names in E4X literals,
+including names held in `const` String bindings. Package and class declarations
+supply the lexical namespace sets for XML selection. The verifier tracks
+scalar reads from known fixed slots.
+[SWF 9 acceptance](SWF9_COMPLETION.md#current-series--v02177)
+
+Штатные Build и Debug вычисляют имена тегов и атрибутов в литералах E4X,
+в том числе из строковых констант. Объявления в пакете и классе задают
+наборы пространств для выборок XML. Верификатор учитывает скалярный результат
+чтения известного фиксированного слота.
+[Приёмка SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02177)
+
 ### v0.2176 — XML literals and namespace sets / Литералы XML и наборы пространств
 
 Native Build and Debug use the shared Coco/R markup reader for XML and

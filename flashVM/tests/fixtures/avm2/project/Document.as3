@@ -7,8 +7,16 @@ package demo
     import shop.quote;
     import demo.frameArrival;
 
+    public namespace stock = "urn:stock";
+    use namespace stock;
+
     public final class Document extends MovieClip
     {
+        private namespace shelf = "urn:shelf";
+        use namespace shelf;
+
+        // EN: Build the root and exercise namespace directives in a separate method.
+        // RU: Создать корень и проверить директивы пространств в отдельном методе.
         public function Document()
         {
             super();
@@ -28,6 +36,18 @@ package demo
             }
             trace(this.x);
             trace(this.totalFrames);
+            this.checkXml();
+        }
+
+
+        // EN: Select entries through the package and class bindings from this method body.
+        // RU: Выбрать элементы через привязки пакета и класса в теле метода.
+        private function checkXml():void
+        {
+            const entries = <r xmlns:s='urn:stock' xmlns:h='urn:shelf' h:flag='class'><s:item>package</s:item><h:item>class</h:item><item>public</item></r>;
+            trace(entries.item.length());
+            trace(entries.stock::item.toString());
+            trace(entries.@shelf::flag.toString());
         }
     }
 }

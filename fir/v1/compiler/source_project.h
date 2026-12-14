@@ -220,6 +220,21 @@ void source_abc_namespace(int name, int uri);
 void source_abc_use_namespace(int name);
 
 
+/* EN: Save a declaration's identifier and the captured quoted URI for this source unit.
+ * RU: Сохранить идентификатор объявления и захваченный URI в кавычках для единицы исходника. */
+void source_abc_scoped_namespace(const char *name, int in_class);
+
+
+/* EN: Open a namespace named by an ensuing package or class selector.
+ * RU: Открыть пространство для последующих выборок пакета или класса. */
+void source_abc_open_namespace(const char *name, int in_class);
+
+
+/* EN: Emit the captured qualifier as a local value or a declared Namespace.
+ * RU: Выпустить захваченный квалификатор как локальное значение или объявленный Namespace. */
+int source_abc_xml_namespace(const char *name);
+
+
 /* EN: Emit an E4X selector with flags and an optional explicit namespace SSA value.
  * RU: Выпустить выборку E4X с флагами и необязательным SSA пространства. */
 int source_abc_xml_select(int receiver, int key, int space, unsigned flags);
@@ -245,8 +260,13 @@ int source_abc_xml_join(int left, int right);
 int source_abc_xml_escape(int constructor, int value, int attribute);
 
 
-/* EN: Declare a scalar or an inferred, immutable managed value in the native project.
- * RU: Объявить скаляр или выведенное неизменяемое управляемое значение проекта. */
+/* EN: Resolve the captured annotation of a native local and reuse the shared scalar types.
+ * RU: Разрешить захваченный тип локальной привязки и переиспользовать общие скалярные типы. */
+FirType source_abc_binding_type(void);
+
+
+/* EN: Declare a scalar or an immutable object or string in the native project.
+ * RU: Объявить скаляр или неизменяемый объект либо строку в нативном проекте. */
 void source_abc_binding(int name, int value, int constant, FirType annotation);
 
 

@@ -1,11 +1,25 @@
 /* Copyright (c) 2026 bhgv
- * EN: Record namespaces declared in the native AS3 entry script and lower E4X selectors.
- * RU: Хранить пространства входного скрипта AS3 и понижать выборки E4X.
+ * EN: Record native AS3 namespace declarations and lower E4X selectors.
+ * RU: Хранить объявления пространств AS3 и понижать выборки E4X.
  */
+
+
+/* EN: A package or class declaration, independent of method-local SSA numbering.
+ * RU: Объявление пакета или класса, независимое от SSA-нумерации метода. */
+typedef struct SourceXmlNamespace
+{
+    char name[FIR_TEXT]; /* Authored identifier. / Идентификатор из исходника. */
+    char uri[FIR_TEXT];  /* Quoted URI with the compiler's string escapes. / URI в кавычках. */
+    int in_class;       /* True for a class declaration. / Объявление внутри класса. */
+} SourceXmlNamespace;
 
 static int xml_namespace_uri[256]; /* URI's SSA index plus one, indexed by source binding. */
 static int open_xml_uris[FIR_AS_ARGUMENTS - 2]; /* Lexically opened URI SSA values in declaration order. */
 static unsigned open_xml_count; /* Number of active entries in open_xml_uris. */
+static SourceXmlNamespace scoped_xml[256]; /* Declarations in the current source unit. */
+static unsigned scoped_xml_count; /* Number of initialized declarations in scoped_xml. */
+static const SourceXmlNamespace *open_scoped_xml[FIR_AS_ARGUMENTS - 2]; /* Borrowed lexical namespaces. */
+static unsigned open_scoped_count; /* Number of initialized entries in open_scoped_xml. */
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
@@ -13,6 +27,8 @@ void source_abc_reset_namespaces(void)
 {
     memset(xml_namespace_uri, 0, sizeof(xml_namespace_uri));
     open_xml_count = 0;
+    scoped_xml_count = 0;
+    open_scoped_count = 0;
 }
 
 
@@ -56,6 +72,98 @@ void source_abc_use_namespace(int name)
 }
 
 
+/* EN: Find name in the exact requested declaration scope, or return NULL.
+ * RU: Найти name в указанной области объявления, иначе вернуть NULL. */
+static const SourceXmlNamespace *source_xml_find(const char *name, int in_class)
+{
+    for (unsigned i = 0; i < scoped_xml_count; ++i)
+    {
+        if (scoped_xml[i].in_class == in_class && !strcmp(scoped_xml[i].name, name))
+        {
+            return &scoped_xml[i];
+        }
+    }
+    return NULL;
+}
+
+
+/* EN: Resolve name in the class first when in_class is set, then in the package.
+ * RU: При in_class искать name сначала в классе, затем в пакете. */
+static const SourceXmlNamespace *source_xml_visible(const char *name, int in_class)
+{
+    const SourceXmlNamespace *local = in_class ? source_xml_find(name, 1) : NULL;
+    return local ? local : source_xml_find(name, 0);
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_scoped_namespace(const char *name, int in_class)
+{
+    if (failed || source_xml_find(name, in_class) || scoped_xml_count == sizeof(scoped_xml) / sizeof(*scoped_xml))
+    {
+        reject("duplicate or excessive AS3 namespace declaration");
+        return;
+    }
+    SourceXmlNamespace *declaration = &scoped_xml[scoped_xml_count++];
+    strcpy(declaration->name, name);
+    strcpy(declaration->uri, token);
+    declaration->in_class = in_class;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_open_namespace(const char *name, int in_class)
+{
+    const SourceXmlNamespace *declaration = source_xml_visible(name, in_class);
+    if (!declaration)
+    {
+        reject("use namespace requires an earlier declaration in this class or package");
+        return;
+    }
+    for (unsigned i = 0; i < open_scoped_count; ++i)
+    {
+        if (!strcmp(open_scoped_xml[i]->uri, declaration->uri))
+        {
+            return;
+        }
+    }
+    if (open_scoped_count == FIR_AS_ARGUMENTS - 2)
+    {
+        reject("too many open E4X namespaces in the native source profile");
+        return;
+    }
+    open_scoped_xml[open_scoped_count++] = declaration;
+}
+
+
+/* EN: Emit a fresh URI constant for a borrowed declaration in the current FIR body.
+ * RU: Выпустить новую константу URI из объявления в текущем теле FIR. */
+static int source_xml_uri(const SourceXmlNamespace *declaration)
+{
+    const int value = table_value(T_STRING);
+    if (!failed)
+    {
+        fprintf(destination, "    %%v%d: string = const.string %s\n", value, declaration->uri);
+    }
+    return value;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_abc_xml_namespace(const char *name)
+{
+    const int binding = source_name();
+    const SourceXmlNamespace *declaration = source_xml_visible(name, source_project_document());
+    if (!declaration || bindings[binding] >= 0)
+    {
+        return source_read(binding);
+    }
+    const int constructor = source_abc_constructor("Namespace");
+    const int uri = source_xml_uri(declaration);
+    return source_abc_construct(constructor, &uri, 1);
+}
+
+
 /* EN: Append the open namespace URI operands following the initialized arguments.
  * RU: Добавить операнды URI открытых пространств после подготовленных аргументов. */
 static unsigned source_abc_open_xml(int *arguments, unsigned used)
@@ -63,6 +171,10 @@ static unsigned source_abc_open_xml(int *arguments, unsigned used)
     for (unsigned i = 0; i < open_xml_count; ++i)
     {
         arguments[used++] = open_xml_uris[i];
+    }
+    for (unsigned i = 0; i < open_scoped_count; ++i)
+    {
+        arguments[used++] = source_xml_uri(open_scoped_xml[i]);
     }
     return used;
 }

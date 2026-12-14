@@ -88,6 +88,12 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsi
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
     std::vector<std::string> expected(1, "22");
     expected.push_back(frames == 1 ? "1" : "2");
+    if (!listener)
+    {
+        expected.push_back("3");
+        expected.push_back("package");
+        expected.push_back("class");
+    }
     if (frames == 2)
     {
         expected.push_back("53");

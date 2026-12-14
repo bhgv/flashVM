@@ -278,7 +278,10 @@
                                                                         .)
   .
 
-  /* Groups and unary operators share a maximum nesting of 64. */
+  /* EN: Compile a primary operand. The XML scanner can end a name at a closing brace
+   * outside the parser's production call graph.
+   * RU: Скомпилировать первичный операнд. Сканер XML завершает имя закрывающей
+   * фигурной скобкой вне графа вызовов продукций. */
   Primary<int *result> =
     (. int name = 0, direction; SourceMark target, operation; .)
     IF(Sym==LparenSym && depth<64) "("                                  (. ++depth; .)
@@ -286,6 +289,7 @@
     | IF(AsincAhead()) UnsupportedAsinc                                 (. *result = 0; .)
     | IF(source_project_active() && depth<64 && AbcWordAhead("new")) AbcNew<result>
     | IF(source_project_active() && depth<64 && Sym==LessSym) AbcXml<result>
+    | IF(source_project_active() && Sym==textlitSym) textlit (. capture(); *result = source_table_text(1); .)
     | IF(source_project_document() && AbcWordAhead("this")) AbcRead<result>
     | IF(source_as3_profile() && (Sym==PlusPlusSym || Sym==MinusMinusSym))
       TableIncrementOperator<&direction> (. operation = source_mark(); .)
@@ -301,7 +305,7 @@
           | IF(source_project_active() && Sym==LparenSym && depth<64) AbcCall<name,target,result>
           | IF(source_project_active() && depth<64 && (Sym==PointSym || Sym==LbrackSym || Sym==PointPointSym))
             (. *result = source_read(name); .) AbcSelector<result> { AbcSelector<result> }
-          | (. *result = source_scalar_read(name); .)
+          | IF(1) (. *result = source_scalar_read(name); .)
       )
     | Literal<result,0>
   .

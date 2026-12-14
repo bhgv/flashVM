@@ -31,13 +31,21 @@
     { AbcImport }
     (
         IF(Sym==packageSym) "package" [ AbcName<package_name> ] "{"
-        { AbcImport }
-        "public" ( AbcFunction<package_name>
+        AbcPackagePreamble
+        "public" { IF(AbcWordAhead("namespace")) AbcScopedNamespace<0> AbcPackagePreamble "public" }
+        ( AbcFunction<package_name>
             | IF(AbcWordAhead("interface")) AbcInterface<package_name>
             | AbcClass<package_name> )
         "}"
         | TraceProgram
     )
+  .
+
+  /* EN: Collect imports and package-scoped XML namespace declarations and directives.
+   * RU: Собрать импорты, объявления и директивы пространств XML в пакете. */
+  AbcPackagePreamble =
+    { IF(AbcWordAhead("namespace") || AbcWordAhead("use")) AbcScopedNamespace<0>
+      | AbcImport }
   .
 
   /* EN: Compile a package function, enforcing Number formals and a total return.
@@ -61,7 +69,8 @@
       AbcName<base> ]
     (. source_project_base(base, final_class, at); .)
     [ IF(AbcWordAhead("implements")) ident AbcInterfaceNames ]
-    "{" { AbcClassMember } "}"
+    "{" { IF(AbcWordAhead("namespace") || AbcWordAhead("use")) AbcScopedNamespace<1>
+          | AbcClassMember } "}"
   .
 
   /* EN: Record interface names after implements or an interface's extends.
@@ -102,7 +111,8 @@
     [ IF(AbcWordAhead("override")) ident (. override_member = 1; .) ]
     ( "public" | AbcWord<"private"> (. private_member = 1; .) )
     [ IF(!override_member && AbcWordAhead("override")) ident (. override_member = 1; .) ]
-    ( AbcMemberFunction<private_member, override_member>
+    ( IF(!override_member && AbcWordAhead("namespace")) AbcScopedNamespace<1>
+      | AbcMemberFunction<private_member, override_member>
       | AbcMemberSlot<private_member, override_member> )
   .
 
@@ -273,7 +283,6 @@
     (. int name; .)
     IF(callback && AbcWordAhead("this")) AbcBound<result>
     | IF(callback) Name<&name> (. *result = source_abc_function(name); .)
-    | textlit (. capture(); *result = source_table_text(1); .)
     | Expression<result>
   .
 
@@ -392,7 +401,8 @@
     }
   .
 
-  /* Every numeric binding needs an initializer in this restricted profile. */
+  /* EN: Compile an initialized local with an optional type annotation.
+   * RU: Скомпилировать локальную переменную с начальным значением и необязательным типом. */
   Binding<int constant> =
                                                                         (.
                                                                             int name = 0, value = 0;
@@ -403,7 +413,7 @@
     [
         ":" ident                                                       (.
                                                                             capture();
-                                                                            annotation = source_annotation();
+                                                                            annotation = source_abc_binding_type();
                                                                         .)
     ]
     "=" Expression<&value>                                              (.
