@@ -13,12 +13,16 @@ if(NOT EXISTS "${COCOR_EXECUTABLE}" OR NOT EXISTS "${COCOR_ROOT}/frames/scan_c.f
 endif()
 set(generated "${CMAKE_CURRENT_BINARY_DIR}/generated")
 file(MAKE_DIRECTORY "${generated}")
+set(fir_grammar_parts
+  "${CMAKE_CURRENT_SOURCE_DIR}/compiler/fir1.atg"
+  "${CMAKE_CURRENT_SOURCE_DIR}/compiler/fir1-productions.atg")
 add_custom_command(OUTPUT "${generated}/fir1p.c" "${generated}/fir1s.c"
   "${generated}/fir1p.h" "${generated}/fir1s.h" "${generated}/fir1c.h" "${generated}/fir1e.h"
-  COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_CURRENT_SOURCE_DIR}/compiler/fir1.atg" "${generated}/fir1.atg"
+  COMMAND ${CMAKE_COMMAND} "-DOUTPUT=${generated}/fir1.atg" "-DPARTS=${fir_grammar_parts}"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/compiler/assemble_source_grammar.cmake"
   COMMAND ${CMAKE_COMMAND} -E env "CRFRAMES=${COCOR_ROOT}/frames" "${COCOR_EXECUTABLE}" fir1.atg
   WORKING_DIRECTORY "${generated}"
-  DEPENDS compiler/fir1.atg "${COCOR_EXECUTABLE}"
+  DEPENDS ${fir_grammar_parts} compiler/assemble_source_grammar.cmake "${COCOR_EXECUTABLE}"
     "${COCOR_ROOT}/frames/scan_c.frm" "${COCOR_ROOT}/frames/scan_h.frm"
     "${COCOR_ROOT}/frames/parser_c.frm" "${COCOR_ROOT}/frames/parser_h.frm"
   VERBATIM)

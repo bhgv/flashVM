@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-from test_as3_project import check
+from test_as3_project import check, check_rejections
 
 
 # EN: Compile project sources with runtime in the selected mode. Execute each
@@ -33,6 +33,7 @@ def verify(runtime, sources, mode, scalar, document, debugger, button):
         )
         for command in checks:
             subprocess.run(command, cwd=directory, check=True, timeout=30)
+        check_rejections(runtime, directory, mode)
 
 
 # EN: Parse paths to the built executables and fixtures, and select the DisVM engine.

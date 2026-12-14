@@ -369,9 +369,13 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
             program->number = fir_abc_qname(program, "Number");
             program->parameters = unit->parameters;
             program->parameter_types = unit->parameter_types;
-            program->value_result = 1;
-            const FirType result = unit->result == T_VOID ? T_F64 : unit->result;
-            options_ready = fir_abc_formals(program, &program->root_result, &result, 1) &&
+            program->value_result = !unit->result_is_void;
+            const FirType result = unit->result == T_VOID && program->value_result ? T_F64 : unit->result;
+            if (!program->value_result)
+            {
+                program->root_result = fir_abc_qname(program, "void");
+            }
+            options_ready = (!program->value_result || fir_abc_formals(program, &program->root_result, &result, 1)) &&
                 fir_abc_formals(program, program->root_parameters, unit->parameter_types, unit->parameters) &&
                 fir_abc_defaults(program, &program->root_defaults, unit->parameter_types, unit->parameters,
                     unit->optional_parameters, unit->parameter_defaults);
@@ -400,7 +404,7 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
         const unsigned char version[] = {16, 0, 46, 0};
         fir_abc_bytes(&file, version, sizeof(version));
         pool(&file, &program->ints, program->int_count);
-        fir_abc_byte(&file, 1); /* No unsigned constants. / Без беззнаковых констант. */
+        pool(&file, &program->uints, program->uint_count);
         pool(&file, &program->doubles, program->double_count);
         pool(&file, &program->strings, program->string_count);
         pool(&file, &program->spaces, program->space_count);
@@ -428,6 +432,7 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
     free(program->strings.data);
     free(program->doubles.data);
     free(program->ints.data);
+    free(program->uints.data);
     free(program->root.code.data);
     for (size_t i = 0; program->members && i < program->document->count; ++i)
     {

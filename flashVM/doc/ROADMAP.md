@@ -27,6 +27,19 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2180 — Integer AS3 signatures and open namespaces / Целочисленные сигнатуры AS3 и поиск в открытых пространствах
+
+Build and Debug preserve `int` and `uint` signatures, typed assignment
+and void package calls. Unqualified instance lookups resolve accessible
+traits from `use namespace` and report ambiguities at the source use.
+[SWF 9 acceptance](SWF9_COMPLETION.md#current-series--v02180)
+
+Build и Debug сохраняют сигнатуры `int` и `uint`, типизированную
+запись и вызовы функций пакета void. Поиск членов экземпляра через
+`use namespace` учитывает область видимости и выдаёт диагностику в
+позиции неоднозначного обращения.
+[Приёмка SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02180)
+
 ### v0.2179 — Typed AS3 fields, results and namespace traits / Типы полей и результатов AS3 и пространства имён
 
 Build and Debug preserve field, accessor and return types in ABC. Instance

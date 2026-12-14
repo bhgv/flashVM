@@ -20,6 +20,39 @@ static SourceXmlNamespace scoped_xml[256]; /* Declarations in the current source
 static unsigned scoped_xml_count; /* Number of initialized declarations in scoped_xml. */
 static const SourceXmlNamespace *open_scoped_xml[FIR_AS_ARGUMENTS - 2]; /* Borrowed lexical namespaces. */
 static unsigned open_scoped_count; /* Number of initialized entries in open_scoped_xml. */
+static unsigned open_scope_floor[65]; /* Open scoped namespace count before each source block. */
+
+
+/* EN: Save the namespace prefix at the entered lexical depth.
+ * RU: Сохранить число пространств на входе в лексический блок. */
+static void source_abc_namespace_enter(int depth)
+{
+    open_scope_floor[depth] = open_scoped_count;
+}
+
+
+/* EN: Restore the enclosing namespace prefix on leaving a lexical block.
+ * RU: Восстановить набор пространств внешней области при выходе из блока. */
+static void source_abc_namespace_leave(int depth)
+{
+    open_scoped_count = open_scope_floor[depth];
+}
+
+
+/* EN: Return the current namespace prefix length for entering a method.
+ * RU: Вернуть длину набора пространств при входе в метод. */
+static unsigned source_abc_namespace_extent(void)
+{
+    return open_scoped_count;
+}
+
+
+/* EN: Restore the checked prefix saved before compiling a method.
+ * RU: Восстановить набор пространств, сохранённый перед компиляцией метода. */
+static void source_abc_namespace_restore(unsigned count)
+{
+    open_scoped_count = count;
+}
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
@@ -50,7 +83,16 @@ void source_abc_namespace(int name, int uri)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_use_namespace(int name)
 {
-    if (failed || scope_depth || source_project_document() || source_project_function() || !xml_namespace_uri[name])
+    if (failed)
+    {
+        return;
+    }
+    if (source_project_document() || source_project_function())
+    {
+        source_abc_open_namespace(names[name], source_project_document() != FIR_ABC_NO_BASE);
+        return;
+    }
+    if (scope_depth || !xml_namespace_uri[name])
     {
         reject("use namespace requires an earlier namespace in the outer AS3 entry script");
         return;
@@ -162,6 +204,48 @@ void source_abc_open_namespace(const char *name, int in_class)
         return;
     }
     open_scoped_xml[open_scoped_count++] = declaration;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_open_member(char *name)
+{
+    if (failed || !open_scoped_count || !fir_abc_member_name(name))
+    {
+        return;
+    }
+    FirAbcOpenSet set = {0};
+    for (unsigned i = 0; i < open_scoped_count; ++i)
+    {
+        char uri[FIR_TEXT];
+        if (!fir_unquote(open_scoped_xml[i]->uri, uri))
+        {
+            continue; /* Public lookup already participates. / Public уже участвует в поиске. */
+        }
+        unsigned j = 0;
+        while (j < set.count && strcmp(set.uris[j], uri))
+        {
+            ++j;
+        }
+        if (j == set.count)
+        {
+            strcpy(set.uris[set.count++], uri);
+        }
+    }
+    const unsigned index = source_class_open_set(&set, location);
+    if (index)
+    {
+        const FirAbcMember *native = fir_abc_source_member(name, source_project_document());
+        char operand[FIR_TEXT];
+        const int length = snprintf(operand, sizeof(operand), "%c%u:%s", FIR_ABC_OPEN_REFERENCE, index,
+            native ? native->name : name);
+        if (length < 0 || (size_t)length + 2U >= sizeof(operand))
+        {
+            reject("AS3 member with an open namespace exceeds the FIR name limit");
+            return;
+        }
+        strcpy(name, operand);
+    }
 }
 
 

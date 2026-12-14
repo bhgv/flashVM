@@ -58,12 +58,18 @@ int fir_abc_class_names(FirAbcProgram *program, const FirAbcClassSource *source)
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
 unsigned fir_abc_member_index(FirAbcProgram *program, const char *name, int write)
 {
-    const FirAbcClassMember *member = fir_abc_class_member(program->document, name, write, 0);
-    if (member)
+    const char *error = NULL;
+    const FirAbcClassMember *member = fir_abc_resolve_member(program->document, name, write,
+        fir_abc_member(name), &error);
+    if (!member)
+    {
+        return 0;
+    }
+    if (fir_abc_class_member(program->document, member->name, write, 0) == member)
     {
         return program->members[member - program->document->members].name;
     }
-    return fir_abc_inherited_member(program->document, name, write) ? fir_abc_authored_name(program, name) : 0;
+    return fir_abc_authored_name(program, member->name);
 }
 
 

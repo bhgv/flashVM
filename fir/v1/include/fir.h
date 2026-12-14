@@ -24,6 +24,7 @@
 #endif
 #include <stdio.h>
 #include <stdint.h>
+#include "fir_source_diagnostic.h"
 
 
 /* C99 compile-time assertion: binary64 payload copying must read exactly 8 bytes. */
@@ -88,7 +89,8 @@ typedef enum
     T_I32_SLOT,     /* Private mutable signed32 frame cell; no copy or escape. */
     T_F64_SLOT,     /* Private mutable binary64 frame cell; no GC pointer or escape. */
     T_AS_ARGS,      /* Compile-time AVM1 argument list. Never a VM value. */
-    T_AS_SLOT       /* Private mutable AVM1 frame cell; no copy or escape. */
+    T_AS_SLOT,      /* Private mutable AS frame cell; no copy or escape. */
+    T_ABC_UINT      /* ABC signature only. Values use T_ANY in FIR. */
 } FirType;
 
 
@@ -227,7 +229,10 @@ typedef enum
     O_ABC_INVOKE,       /* Call a known document or Graphics method. */
     O_ABC_FUNCTION,     /* Read a linked zero-argument package function. */
     O_ABC_METHOD,       /* Call a Number-returning member on the current document. */
-    O_ABC_BOUND         /* Produce a bound document method for a frame callback. */
+    O_ABC_BOUND,        /* Produce a bound document method for a frame callback. */
+    O_ABC_CALL_VOID,    /* Call a package function and discard the result. */
+    O_ABC_COERCE,      /* Coerce a value to an exact primitive ABC type. */
+    O_ABC_NULLISH      /* Load a null or undefined literal. */
 } FirOp;
 
 /* Conservative operation effects. Unknown opcodes have every flag set. */
@@ -451,35 +456,6 @@ typedef struct
     FirSnapshot snapshot;
     void *user;
 } FirRunOptions;
-
-
-/* First source failure, copied into caller storage. Locations use original
-     * UTF-8 bytes: zero-based offset/length, one-based physical line/byte column.
-     * LF alone starts a line. No location means all location fields are zero. */
-typedef enum
-{
-    FIR_DIAG_NONE = 0,
-    FIR_DIAG_ARGUMENT,
-    FIR_DIAG_INPUT,
-    FIR_DIAG_ENCODING,
-    FIR_DIAG_LIMIT,
-    FIR_DIAG_RESOURCE,
-    FIR_DIAG_SYNTAX,
-    FIR_DIAG_SEMANTIC,
-    FIR_DIAG_OUTPUT
-} FirSourceDiagnosticKind;
-
-
-typedef struct
-{
-    FirSourceDiagnosticKind kind;
-    int code;         /* Coco/R syntax code; zero for other failures. */
-    int has_location; /* A zero-length location is an insertion/EOF point. */
-    size_t byte_offset;
-    size_t byte_length;
-    size_t line;
-    size_t column;
-} FirSourceDiagnostic;
 
 
 /* Additive source API: diagnostic may be NULL, cleared on every call.

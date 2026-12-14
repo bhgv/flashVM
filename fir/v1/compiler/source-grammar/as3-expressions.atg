@@ -8,8 +8,9 @@
   AbcReceiverPath<char *path> =
     (. char member[FIR_TEXT] = ""; .)
     AbcWord<"this"> "." AbcName<path>
-    [ "::" AbcPart<member>
-      (. source_abc_qualify_member(member, path); strcpy(path, member); .) ]
+    ( "::" AbcPart<member>
+      (. source_abc_qualify_member(member, path); strcpy(path, member); .)
+    | (. source_abc_open_member(path); .) )
   .
 
   /* EN: Switch to the XML lexical goal at an operand's opening angle bracket.
@@ -208,3 +209,52 @@
     )
   .
 
+
+  /* EN: Evaluate call operands in source order using the ordinary expression grammar.
+   * RU: Вычислить аргументы слева направо общей грамматикой выражений. */
+  AbcCall<int name, SourceMark at, int *result> =
+    (. int values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
+    AbcArguments<values,&count,at,0>
+    (. source_restore(at); *result = source_abc_call(name, values, count, 0); .)
+  .
+
+  /* EN: Build a counted list without changing the order of expression side effects.
+   * RU: Построить список с длиной и сохранить порядок действий выражений. */
+  AbcArguments<int *values, unsigned *count, SourceMark at, unsigned flags> =
+    (. int argument, callback; .)
+    "(" (. ++depth; .)
+    [
+        AbcArgument<&argument,0> (. source_abc_argument(values, count, argument, at); .)
+        {
+            "," (. callback = fir_abc_callback_arity(flags, *count) >= 0; .)
+            AbcArgument<&argument,callback>
+            (. source_abc_argument(values, count, argument, at); .)
+        }
+    ]
+    ")" (. --depth; .)
+  .
+
+  /* EN: Read a callback in the Function slot, or a scalar or literal frame name.
+   * RU: Прочитать функцию в позиции Function либо скаляр или литерал имени кадра. */
+  AbcArgument<int *result, int callback> =
+    (. int name; .)
+    IF(callback && AbcWordAhead("this")) AbcBound<result>
+    | IF(callback) Name<&name> (. *result = source_abc_function(name); .)
+    | Expression<result>
+  .
+
+  /* EN: Borrow the same receiver as its bound frame callback.
+   * RU: Связать кадровый метод с текущим экземпляром документа. */
+  AbcBound<int *result> =
+    (. char path[FIR_TEXT] = ""; .)
+    AbcReceiverPath<path> (. *result = source_abc_bound(path); .)
+  .
+
+  /* EN: Call a package function for its side effects and discard its result.
+   * RU: Вызвать функцию пакета ради побочных эффектов и отбросить результат. */
+  AbcCallStatement =
+    (. int name, values[FIR_AS_ARGUMENTS]; SourceMark at; unsigned count = 0; .)
+    Name<&name> (. at = source_mark(); .)
+    AbcArguments<values,&count,at,0> ";"
+    (. source_restore(at); source_abc_call(name, values, count, 1); .)
+  .

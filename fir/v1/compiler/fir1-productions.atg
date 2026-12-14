@@ -1,0 +1,341 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Define FIR 1.0 instructions and their typed operands for the Coco/R parser.
+ * RU: Описать инструкции и операнды FIR 1.0 для парсера Coco/R.
+ */
+
+PRODUCTIONS
+  /* Version spelling is fixed; the driver also enforces physical first line. */
+  Fir1 =
+    "FIR" number                                                        (. capture(B_VERSION); .)
+    "module" global                                                     (. capture(B_MODULE); .)
+    [
+        "source_language"
+        (
+            "as1"
+            | "as2"
+            | "as3"
+            | "limbo"
+        )
+                                                                        (. capture(B_LANGUAGE); .)
+        "source_semantics"
+        (
+            "avm1_numeric"
+            | "limbo_i32"
+            | "limbo_real"
+            | "limbo_tables"
+            | "abc_project"
+        )
+                                                                        (. capture(B_SEMANTICS); .)
+    ]
+    [
+        "source_entry"
+        (
+            "avm1_frame"                                                (. fir_build_avm1_frame(); .)
+            | "avm1_method" global                                      (. capture(B_AVM1_METHOD); .)
+                { global                                                (. capture(B_AVM1_PARAMETER); .) }
+            | "avm1_asinc" global                                       (. capture(B_AVM1_METHOD); fir_build_avm1_asinc(); .)
+                { global                                                (. capture(B_AVM1_PARAMETER); .) }
+        )
+    ]
+    [
+        "source_captures" global                                       (. capture(B_AVM1_CAPTURE); .)
+        { global                                                       (. capture(B_AVM1_CAPTURE); .) }
+    ]
+    {
+        "source_worker" global                                         (. capture(B_WORKER_NAME); .)
+        textlit                                                        (. capture(B_WORKER_CHUNK); .)
+        { textlit                                                      (. capture(B_WORKER_CHUNK); .) }
+    }
+    [
+        "requires" "flashvm.channels"                                   (. fir_build_channels(); .)
+    ]
+    "func" global                                                       (. capture(B_FUNCTION); .)
+    "(" ")" "->" "void" "{" Block
+    {
+        Block
+    }
+    "}" EOF
+  .
+
+  /* A block owns all instructions up to the next label or closing brace. */
+  Block =
+    label                                                               (. capture(B_BLOCK); .)
+    ":"
+    {
+        Instruction
+    }
+  .
+
+  /* Each instruction starts a fresh bounded semantic-builder record. */
+  Instruction =
+                                                                        (. fir_build_begin(S_NextLine); .)
+    (
+        Result
+        | Effect
+    )
+                                                                        (. fir_build_end(); .)
+  .
+
+  /* Typed SSA definition; definitions and operand dominance are verified later. */
+  Result =
+    value                                                               (. capture(B_RESULT); .)
+    ":" Type "=" ValueOperation
+  .
+
+  /* Every supported type is explicit; future names are rejected. */
+  Type =
+    (
+        "i32"
+        | "f64"
+        | "bool"
+        | "string"
+        | "any"
+        | "channel"
+        | "i64"
+        | "table.big"
+        | "table.slot"
+        | "big.range"
+        | "keys"
+        | "table.key"
+        | "bool.slot"
+        | "table.range"
+        | "string.range"
+        | "i64.slot"
+        | "string.cell"
+        | "table.cell"
+        | "keys.cell"
+        | "key.cell"
+        | "i32.slot"
+        | "f64.slot"
+        | "as.args"
+        | "as.slot"
+    )
+                                                                        (. capture(B_TYPE); .)
+  .
+
+  /* Constants, pure operations and effectful value producers. */
+  ValueOperation =
+    "as.worker" (. fir_build_worker(0); .) global (. capture(B_WORKER_USE); .)
+    | "as.block" (. fir_build_worker(1); .) global (. capture(B_WORKER_USE); .)
+    | "as.function" (. fir_build_worker(2); .) global (. capture(B_WORKER_USE); .)
+    |
+    "f64.eq" (. fir_build_op(O_F64_EQ); .) A "," B
+    | "f64.lt" (. fir_build_op(O_F64_LT); .) A "," B
+    | "f64.le" (. fir_build_op(O_F64_LE); .) A "," B
+    | "bool.not" (. fir_build_op(O_BOOL_NOT); .) A
+    | "bool.eq" (. fir_build_op(O_BOOL_EQ); .) A "," B
+    | "i32.and" (. fir_build_op(O_I32_AND); .) A "," B
+    | "i32.or" (. fir_build_op(O_I32_OR); .) A "," B
+    | "i32.xor" (. fir_build_op(O_I32_XOR); .) A "," B
+    | "ref.nil" (. fir_build_op(O_REF_NIL); .)
+    | "ref.local" (. fir_build_op(O_REF_LOCAL); .) A
+    | "ref.load" (. fir_build_op(O_REF_LOAD); .) A
+    | "i32.div.signed" (. fir_build_op(O_I32_DIV); .) A "," B
+    | "i32.mod.signed" (. fir_build_op(O_I32_MOD); .) A "," B
+    | "i32.shl.checked" (. fir_build_op(O_I32_SHL); .) A "," B
+    | "i32.shr.checked" (. fir_build_op(O_I32_SHR); .) A "," B
+    | "string.lt" (. fir_build_op(O_STRING_LT); .) A "," B
+    | "string.eq" (. fir_build_op(O_STRING_EQ); .) A "," B
+    | "string.concat" (. fir_build_op(O_STRING_CONCAT); .) A "," B
+    | "string.len" (. fir_build_op(O_STRING_LEN); .) A
+    | "string.at" (. fir_build_op(O_STRING_AT); .) A "," B
+    | "string.slice" (. fir_build_op(O_STRING_SLICE); .) A "," B
+    | "big.local" (. fir_build_op(O_BIG_LOCAL); .)
+    | "big.load" (. fir_build_op(O_BIG_LOAD); .) A
+    | "i32.local" (. fir_build_op(O_I32_LOCAL); .)
+    | "i32.load" (. fir_build_op(O_I32_LOAD); .) A
+    | "f64.local" (. fir_build_op(O_F64_LOCAL); .)
+    | "f64.load" (. fir_build_op(O_F64_LOAD); .) A
+    | "bool.local" (. fir_build_op(O_BOOL_LOCAL); .)
+    | "bool.load" (. fir_build_op(O_BOOL_LOAD); .) A
+    | "const.i64" (. fir_build_op(O_I64); .) number (. capture(B_LITERAL); .)
+    | "table.new" (. fir_build_op(O_TABLE_NEW); .)
+    | "table.index" (. fir_build_op(O_TABLE_INDEX); .) A "," B
+    | "table.load" (. fir_build_op(O_TABLE_LOAD); .) A
+    | "table.count" (. fir_build_op(O_TABLE_COUNT); .) A
+    | "table.has" (. fir_build_op(O_TABLE_HAS); .) A
+    | "table.delete" (. fir_build_op(O_TABLE_DELETE); .) A
+    | "table.len" (. fir_build_op(O_TABLE_LEN); .) A
+    | "range.big" (. fir_build_op(O_BIG_RANGE); .) A "," B
+    | "string.char.range" (. fir_build_op(O_STRING_CHAR_RANGE); .) A "," B
+    | "rune.text" (. fir_build_op(O_RUNE_TEXT); .) A
+    | "string.range" (. fir_build_op(O_STRING_RANGE); .) A "," B
+    | "string.splice" (. fir_build_op(O_STRING_SPLICE); .) A "," B
+    | "table.range" (. fir_build_op(O_TABLE_RANGE); .) A "," B
+    | "table.slice" (. fir_build_op(O_TABLE_SLICE); .) A "," B
+    | "table.keys" (. fir_build_op(O_TABLE_KEYS); .) A
+    | "big.add" (. fir_build_op(O_BIG_ADD); .) A "," B
+    | "big.sub" (. fir_build_op(O_BIG_SUB); .) A "," B
+    | "big.mul" (. fir_build_op(O_BIG_MUL); .) A "," B
+    | "big.div" (. fir_build_op(O_BIG_DIV); .) A "," B
+    | "big.mod" (. fir_build_op(O_BIG_MOD); .) A "," B
+    | "big.and" (. fir_build_op(O_BIG_AND); .) A "," B
+    | "big.or" (. fir_build_op(O_BIG_OR); .) A "," B
+    | "big.xor" (. fir_build_op(O_BIG_XOR); .) A "," B
+    | "big.lt.signed" (. fir_build_op(O_BIG_LT); .) A "," B
+    | "big.eq" (. fir_build_op(O_BIG_EQ); .) A "," B
+    | "value.int" (. fir_build_op(O_TO_INT); .) A
+    | "big.shl" (. fir_build_op(O_BIG_SHL); .) A "," B
+    | "big.shr" (. fir_build_op(O_BIG_SHR); .) A "," B
+    | "big.not" (. fir_build_op(O_BIG_NOT); .) A
+    | "big.neg" (. fir_build_op(O_BIG_NEG); .) A
+    | "value.big" (. fir_build_op(O_TO_BIG); .) A
+    | "value.text" (. fir_build_op(O_TO_TEXT); .) A
+    | "value.type" (. fir_build_op(O_VALUE_TYPE); .) A
+    | "keys.at" (. fir_build_op(O_KEYS_AT); .) A "," B
+    | "keys.len" (. fir_build_op(O_KEYS_LEN); .) A
+    | "const.i32"                                                         (. fir_build_op(O_I32); .)
+    (
+        number
+        | hexnum
+    )
+                                                                        (. capture(B_LITERAL); .)
+    | "const.f64"                                                       (. fir_build_op(O_F64); .)
+    (
+        number
+        | hexnum
+    )
+                                                                        (. capture(B_LITERAL); .)
+    | "const.bool"                                                      (. fir_build_op(O_BOOL); .)
+    (
+        "true"
+        | "false"
+    )
+                                                                        (. capture(B_LITERAL); .)
+    | "const.string"                                                    (. fir_build_op(O_STRING); .)
+    textlit                                                             (. capture(B_LITERAL); .)
+    | "copy"                                                            (. fir_build_op(O_COPY); .)
+    A
+    | IntegerBinary A "," B
+    | FloatingBinary A "," B
+    | "abc.param" (. fir_build_op(O_ABC_PARAM); .)
+    number (. capture(B_LITERAL); .)
+    | "abc.call" (. fir_build_op(O_ABC_CALL); .)
+    textlit (. capture(B_LITERAL); .) [ "," A ]
+    | "abc.get" (. fir_build_op(O_ABC_GET); .)
+    textlit (. capture(B_LITERAL); .)
+    | "abc.function" (. fir_build_op(O_ABC_FUNCTION); .)
+    textlit (. capture(B_LITERAL); .)
+    | "abc.method" (. fir_build_op(O_ABC_METHOD); .)
+    textlit (. capture(B_LITERAL); .) [ "," A ]
+    | "abc.bound" (. fir_build_op(O_ABC_BOUND); .)
+    textlit (. capture(B_LITERAL); .)
+    | "abc.nullish" (. fir_build_op(O_ABC_NULLISH); .)
+    textlit (. capture(B_LITERAL); .)
+    | "abc.coerce" (. fir_build_op(O_ABC_COERCE); .)
+    textlit (. capture(B_LITERAL); .) "," A
+    | "as.global_get" (. fir_build_op(O_AS_GLOBAL_GET); .)
+    textlit (. capture(B_LITERAL); .)
+    | "as.member_get" (. fir_build_op(O_AS_MEMBER_GET); .)
+    A "," B
+    | "as.member_call" (. fir_build_op(O_AS_MEMBER_CALL); .)
+    A "," textlit (. capture(B_LITERAL); .) [ "," B ]
+    | "as.arg" (. fir_build_op(O_AS_ARG); .)
+    A [ "," B ]
+    | "as.member_call_args" (. fir_build_op(O_AS_MEMBER_ARGS); .)
+    A "," textlit (. capture(B_LITERAL); .) "," B
+    | "as.construct"                                                    (. fir_build_op(O_AS_CONSTRUCT); .)
+    A [ "," B ]
+    | "as.local" (. fir_build_op(O_AS_LOCAL); .) A
+    | "as.load" (. fir_build_op(O_AS_LOAD); .) A
+    | "as.add"                                                          (. fir_build_op(O_ASADD); .)
+    A "," B
+    | ASBinary A "," B
+    | "as.to_number"                                                    (. fir_build_op(O_NUMBER); .)
+    A
+    | "as.to_boolean"                                                   (. fir_build_op(O_AS_TO_BOOLEAN); .)
+    A
+    | "limbo.chan_create"                                               (. fir_build_op(O_CHANNEL); .)
+    | "limbo.chan_recv"                                              (. fir_build_op(O_RECV); .)
+    A
+  .
+
+  /* AVM1 Number coercion, bit operators and dynamic comparisons. */
+  ASBinary =
+    "as.mod"                                                           (. fir_build_op(O_AS_MOD); .)
+    | "as.bitand"                                                       (. fir_build_op(O_AS_BITAND); .)
+    | "as.bitor"                                                        (. fir_build_op(O_AS_BITOR); .)
+    | "as.bitxor"                                                       (. fir_build_op(O_AS_BITXOR); .)
+    | "as.shl"                                                          (. fir_build_op(O_AS_SHL); .)
+    | "as.shr"                                                          (. fir_build_op(O_AS_SHR); .)
+    | "as.ushr"                                                         (. fir_build_op(O_AS_USHR); .)
+    | "as.lt" (. fir_build_op(O_AS_LT); .)
+    | "as.gt" (. fir_build_op(O_AS_GT); .)
+    | "as.le" (. fir_build_op(O_AS_LE); .)
+    | "as.ge" (. fir_build_op(O_AS_GE); .)
+    | "as.eq" (. fir_build_op(O_AS_EQ); .)
+    | "as.strict_eq" (. fir_build_op(O_AS_STRICT_EQ); .)
+  .
+
+  /* Fixed-width arithmetic specifies wrap explicitly, comparisons return bool. */
+  IntegerBinary =
+    "i32.add.wrap"                                                      (. fir_build_op(O_ADD); .)
+    | "i32.sub.wrap"                                                    (. fir_build_op(O_SUB); .)
+    | "i32.mul.wrap"                                                    (. fir_build_op(O_MUL); .)
+    | "i32.lt.signed"                                                   (. fir_build_op(O_LT); .)
+    | "i32.eq"                                                          (. fir_build_op(O_EQ); .)
+  .
+
+  /* Strict floating operations: no fast-math rewrites. */
+  FloatingBinary =
+    "f64.add"                                                           (. fir_build_op(O_FADD); .)
+    | "f64.sub"                                                         (. fir_build_op(O_FSUB); .)
+    | "f64.mul"                                                         (. fir_build_op(O_FMUL); .)
+    | "f64.div"                                                         (. fir_build_op(O_FDIV); .)
+  .
+
+  /* First operand role. */
+  A =
+    value                                                               (. capture(B_A); .)
+  .
+
+  /* Second operand role. */
+  B =
+    value                                                               (. capture(B_B); .)
+  .
+
+  /* Statements without SSA results; if has true target followed by false target. */
+  Effect =
+    "as.global_set" (. fir_build_op(O_AS_GLOBAL_SET); .)
+    textlit (. capture(B_LITERAL); .) "," A
+    | "as.local_set" (. fir_build_op(O_AS_LOCAL_SET); .)
+    textlit (. capture(B_LITERAL); .) "," A
+    | "as.member_put" (. fir_build_op(O_AS_MEMBER_PUT); .)
+    A "," B
+    | "as.member_set" (. fir_build_op(O_AS_MEMBER_SET); .)
+    A "," textlit (. capture(B_LITERAL); .) "," B
+    | "abc.call_void" (. fir_build_op(O_ABC_CALL_VOID); .)
+    textlit (. capture(B_LITERAL); .) [ "," A ]
+    | "abc.set" (. fir_build_op(O_ABC_SET); .)
+    textlit (. capture(B_LITERAL); .) "," A
+    | "abc.invoke" (. fir_build_op(O_ABC_INVOKE); .)
+    [ A "," ] textlit (. capture(B_LITERAL); .) [ "," B ]
+    | "ref.store" (. fir_build_op(O_REF_STORE); .) A "," B
+    | "big.store" (. fir_build_op(O_BIG_STORE); .) A "," B
+    | "table.lock" (. fir_build_op(O_TABLE_LOCK); .) A
+    | "table.unlock" (. fir_build_op(O_TABLE_UNLOCK); .) A
+    | "i32.store" (. fir_build_op(O_I32_STORE); .) A "," B
+    | "f64.store" (. fir_build_op(O_F64_STORE); .) A "," B
+    | "bool.store" (. fir_build_op(O_BOOL_STORE); .) A "," B
+    | "as.store" (. fir_build_op(O_AS_STORE); .) A "," B
+    | "table.splice" (. fir_build_op(O_TABLE_SPLICE); .) A "," B
+    | "table.store" (. fir_build_op(O_TABLE_STORE); .) A "," B
+    | "trace"                                                             (. fir_build_op(O_TRACE); .)
+    A
+    | "limbo.chan_send"                                                 (. fir_build_op(O_SEND); .)
+    A "," B
+    | "limbo.chan_close"                                                (. fir_build_op(O_CLOSE); .)
+    A
+    | "if"                                                              (. fir_build_op(O_IF); .)
+    A "," label                                                         (. capture(B_YES); .)
+    "," label                                                           (. capture(B_NO); .)
+    | "jump"                                                            (. fir_build_op(O_JUMP); .)
+    label                                                               (. capture(B_YES); .)
+    | "return"                                                          (. fir_build_op(O_RETURN); .)
+    [ A ]
+  .
+
+END
+  Fir1
+  .
+

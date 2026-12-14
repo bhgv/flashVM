@@ -5,6 +5,7 @@
 #ifndef FIR_ABC_PROJECT_H
 #define FIR_ABC_PROJECT_H
 #include "fir_abc.h"
+#include <math.h>
 #include <string.h>
 
 #define FIR_ABC_IMPORT_LIMIT 32U /* Maximum explicit imports in a source unit. */
@@ -64,7 +65,8 @@ typedef struct
  * RU: Допустить поддерживаемые типы параметров, включая звёздочку. */
 static inline int fir_abc_parameter_type(FirType type)
 {
-    return type == T_F64 || type == T_BOOL || type == T_STRING || type == T_ANY;
+    return type == T_F64 || type == T_BOOL || type == T_STRING || type == T_ANY ||
+        type == T_I32 || type == T_ABC_UINT;
 }
 
 
@@ -83,7 +85,7 @@ static inline int fir_abc_default_matches(FirType type, FirAbcDefaultKind kind)
     switch (kind)
     {
     case FIR_ABC_DEFAULT_NUMBER:
-        return type == T_F64 || type == T_ANY;
+        return type == T_F64 || type == T_ANY || type == T_I32 || type == T_ABC_UINT;
     case FIR_ABC_DEFAULT_TRUE:
     case FIR_ABC_DEFAULT_FALSE:
         return type == T_BOOL || type == T_ANY;
@@ -98,6 +100,26 @@ static inline int fir_abc_default_matches(FirType type, FirAbcDefaultKind kind)
 }
 
 
+/* EN: Check a numeric default for a signature kind before converting to the pool word.
+ * RU: Проверить числовое умолчание до приведения к разрядности пула. */
+static inline int fir_abc_default_number_fits(FirType type, double number)
+{
+    if (!isfinite(number))
+    {
+        return 0;
+    }
+    if (type == T_I32)
+    {
+        return number >= INT32_MIN && number <= INT32_MAX && number == (int32_t)number;
+    }
+    if (type == T_ABC_UINT)
+    {
+        return number >= 0 && number <= UINT32_MAX && number == (uint32_t)number;
+    }
+    return 1;
+}
+
+
 /* EN: Bounded caller-owned declaration metadata accompanying the emitted FIR.
  * RU: Ограниченные метаданные деклараций, принадлежащие владельцу FIR. */
 typedef struct
@@ -105,6 +127,7 @@ typedef struct
     char exported[FIR_TEXT];                 /* Exported class/function QName, or empty for a script. */
     unsigned parameters;                     /* Number of formals of the exported function. */
     FirType result;                           /* Package result type. Zero preserves legacy Number metadata. */
+    int result_is_void;                       /* Explicit void in a package function. / Явный результат void. */
     FirType parameter_types[FIR_AS_ARGUMENTS]; /* Declared types in parameter order. */
     FirAbcDisplayBase base;                   /* Native base for a document. / База документа. */
     int final_class;                          /* Disallow derived authored classes. / Запрет наследования. */

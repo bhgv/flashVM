@@ -165,6 +165,16 @@ int source_scalar_read(int name)
             return table_operation(T_BOOL, "const.bool false", -1, -1);
         }
     }
+    if (!failed && source_project_active() &&
+        (!strcmp(names[name], "null") || (bindings[name] < 0 && !strcmp(names[name], "undefined"))))
+    {
+        const int value = table_value(T_ANY);
+        if (!failed)
+        {
+            fprintf(destination, "    %%v%d: any = abc.nullish \"%s\"\n", value, names[name]);
+        }
+        return value;
+    }
     return source_read(name);
 }
 
@@ -194,6 +204,74 @@ static int local_declaration(int name)
 }
 
 
+/* EN: Test whether a declared local type uses a boxed AS3 frame cell.
+ * RU: Проверить, хранится ли объявленный тип в управляемой ячейке AS3. */
+static int fir_abc_boxed_local(FirType type)
+{
+    return type == T_STRING || type == T_ANY || type == T_I32 || type == T_ABC_UINT;
+}
+
+
+/* EN: Emit exact coercion for a boxed local's declared type. Borrow an SSA ID.
+ * RU: Привести значение к объявленному типу управляемой переменной по индексу SSA. */
+static int source_abc_local_value(int value, FirType type)
+{
+    if (failed || type == T_ANY || type == T_VOID || (type == T_STRING && table_values[value] == T_STRING))
+    {
+        return value;
+    }
+    const char *name = type == T_STRING ? "String" : type == T_I32 ? "int" : "uint";
+    const int converted = table_value(type == T_STRING ? T_STRING : T_ANY);
+    if (!failed)
+    {
+        fprintf(destination, "    %%v%d: %s = abc.coerce \"%s\", %%v%d\n", converted,
+            type == T_STRING ? "string" : "any", name, value);
+    }
+    return converted;
+}
+
+
+/* EN: Install a boxed local with a private dominating cell at declaration.
+ * already_typed indicates a formal value coerced by the ABC activation.
+ * RU: Объявить управляемую переменную с доминирующей ячейкой.
+ * already_typed означает значение параметра, уже приведённое при входе ABC. */
+static void source_abc_declare_box(int name, int value, int constant, FirType type, int already_typed)
+{
+    if (failed)
+    {
+        return;
+    }
+    if (scope_depth || for_step_context >= 0 || !strcmp(names[name], "true") || !strcmp(names[name], "false"))
+    {
+        reject("declare AS3 boxed bindings in the function body before entering a branch or loop");
+        return;
+    }
+    name = local_declaration(name);
+    if (bindings[name] >= 0)
+    {
+        reject("duplicate declaration");
+        return;
+    }
+    if (!already_typed)
+    {
+        value = source_abc_local_value(value, type);
+    }
+    bindings[name] = value;
+    table_bindings[name] = T_ANY;
+    abc_local_types[name] = type;
+    immutable[name] = constant;
+    if (!constant)
+    {
+        table_cells[name] = table_operation(T_AS_SLOT, "as.local", value, -1);
+    }
+    if (!failed)
+    {
+        source_debug_access("declare", value, names[name], debug_scopes[binding_scope[name]],
+            binding_scope[name], name + 1, location);
+    }
+}
+
+
 /* Bind declarations in their lexical owner; initialization reads the outer binding.
  * Nondeclaration writes keep targeting the nearest active outer binding. */
 void source_bind(int name, int value, int declaration)
@@ -215,6 +293,10 @@ void source_bind(int name, int value, int declaration)
     if (boxed_local && !fir_abc_accepts(0, 0, table_values[value]))
     {
         reject("AS3 local requires a value");
+    }
+    if (boxed_local && !declaration)
+    {
+        value = source_abc_local_value(value, abc_local_types[name]);
     }
     if (!boolean_local && !boxed_local && !source_table_profile())
     {

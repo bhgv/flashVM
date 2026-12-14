@@ -16,6 +16,7 @@ enum
     ABC_POP_SCOPE = 0x1d,    /* Retire a lexical scope. / Снять область видимости. */
     ABC_PUSH_NULL = 0x20,    /* Null superclass for an interface. / База интерфейса. */
     ABC_UNDEFINED = 0x21,    /* Uninitialized dynamic value. / Значение undefined. */
+    ABC_POP = 0x29,          /* Discard an evaluated stack value. / Отбросить значение со стека. */
     ABC_FALSE = 0x27,        /* Logical false. / Логическое false. */
     ABC_TRUE = 0x26,         /* Logical true. / Логическое true. */
     ABC_STRING = 0x2c,       /* Counted string pool entry. / Строка из пула. */
@@ -42,6 +43,8 @@ enum
     ABC_INIT_PROPERTY = 0x68, /* Initialize a property. / Инициализировать свойство. */
     ABC_ESCAPE_XML_TEXT = 0x71, /* Escape an E4X text interpolation. / Экранировать содержимое E4X. */
     ABC_ESCAPE_XML_ATTRIBUTE = 0x72, /* Escape an E4X attribute value. / Экранировать атрибут E4X. */
+    ABC_TO_UINT = 0x74,      /* Normalize to unsigned32. / Нормализовать до unsigned32. */
+    ABC_COERCE_STRING = 0x85, /* Coerce to String or null. / Привести к String либо null. */
     ABC_TO_INT = 0x73,       /* Normalize to signed32. / Нормализовать до signed32. */
     ABC_NUMBER = 0x75,       /* Convert to Number. / Привести к Number. */
     ABC_BOOL = 0x76,         /* Convert to Boolean. / Привести к Boolean. */

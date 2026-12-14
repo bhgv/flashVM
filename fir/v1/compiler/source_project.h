@@ -23,6 +23,11 @@ int source_project_active(void);
 int source_project_function(void);
 
 
+/* EN: Test whether the active package or instance function returns a value.
+ * RU: Проверить, возвращает ли значение текущая функция пакета или экземпляра. */
+int source_project_value_result(void);
+
+
 /* EN: Report the current document's native base, or no base for a script or function.
  * RU: Вернуть нативную базу документа либо отсутствие базы для скрипта и функции. */
 FirAbcDisplayBase source_project_document(void);
@@ -99,6 +104,11 @@ void source_abc_method_result(FirType type);
 void source_abc_return(int value);
 
 
+/* EN: Preserve a terminal void return or allow the source footer to append one.
+ * RU: Сохранить завершающий возврат void или разрешить добавить его в конце. */
+void source_abc_void_end(void);
+
+
 /* EN: Convert a boxed project operand in a numeric context and return its SSA id.
  * RU: Привести общий операнд проекта в числовом контексте и вернуть индекс SSA. */
 int source_abc_number_value(int value);
@@ -172,7 +182,7 @@ void source_abc_argument(int *values, unsigned *count, int value, SourceMark at)
 
 /* EN: Emit a typed direct call after arguments have evaluated from left to right.
  * RU: Выпустить типизированный прямой вызов после вычисления аргументов слева направо. */
-int source_abc_call(int name, const int *arguments, unsigned count);
+int source_abc_call(int name, const int *arguments, unsigned count, int discard);
 
 
 /* EN: Return the argument flags of a borrowed native method path, or zero.
@@ -243,6 +253,16 @@ void source_abc_scoped_namespace(const char *name, int in_class);
 /* EN: Write a canonical member operand using the class or package namespace named by qualifier.
  * RU: Записать канонический операнд члена по имени пространства класса или пакета. */
 void source_abc_qualify_member(char *member, const char *qualifier);
+
+
+/* EN: Preserve the active literal namespace scope for a later instance lookup.
+ * RU: Сохранить активные литеральные пространства для поиска члена при компоновке. */
+void source_abc_open_member(char *name);
+
+
+/* EN: Copy a namespace snapshot into the active class and return its one-based index.
+ * RU: Скопировать снимок в текущий класс и вернуть индекс от единицы. */
+unsigned source_class_open_set(const FirAbcOpenSet *set, SourceMark at);
 
 
 /* EN: Open a namespace named by an ensuing package or class selector.

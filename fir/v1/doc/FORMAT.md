@@ -2,7 +2,8 @@
 
 [Русский](FORMAT.ru.md). This is the implemented subset, not a promise that all
 operations from the earlier architecture discussion already exist.
-Authoritative syntax: [fir1.atg](../compiler/fir1.atg).
+The Coco/R grammar combines [the scanner](../compiler/fir1.atg) and
+[the instruction productions](../compiler/fir1-productions.atg).
 
 ## Version, encoding and comments
 

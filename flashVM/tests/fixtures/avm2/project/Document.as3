@@ -61,6 +61,16 @@ package demo
         public var implicitLabel:String;
         public var implicitFlag:Boolean;
         metric var implicitValue:* = undefined;
+        private namespace readings = "urn:readings";
+        use namespace readings;
+        readings var reading:uint = 7;
+
+        // EN: Return the incremented value through an open namespace.
+        // RU: Вернуть увеличенное значение через открытое пространство имён.
+        readings function nextReading():uint
+        {
+            return this.reading + 1;
+        }
 
         // EN: Read the field qualified by the metric URI.
         // RU: Прочитать поле в пространстве имён metric.
@@ -108,7 +118,7 @@ package demo
             trace(this.points);
             trace(this.activeFlag);
             trace(this.caption);
-            trace(this.alias::readValue());
+            trace(this.localReading());
             trace(this.implicitLabel);
             trace(this.implicitFlag);
             trace(this.alias::implicitValue);
@@ -124,10 +134,27 @@ package demo
             trace(this.isEnabled());
             trace(this.alias::total - 1);
             trace(this.activeFlag || (this.label == "shelf" ? frameArrival(false) : "wrong"));
+            trace(this.reading);
+            this.reading = this.nextReading();
+            trace(this.readings::reading);
             if (this.totalFrames > 1)
             {
-                this.addFrameScript(0, this.shelf::frameHook);
+                this.addFrameScript(0, this.frameHook);
             }
+        }
+
+        // EN: Read a trait enabled inside a block and return to public lookup outside it.
+        // RU: Прочитать член из пространства блока и вернуться к публичному поиску после блока.
+        private function localReading():*
+        {
+            var result:* = undefined;
+            if (this.totalFrames > 0)
+            {
+                use namespace alias;
+                result = this.valueAt;
+            }
+            trace(this.points);
+            return result;
         }
 
         // EN: Bind a callback through a class namespace and exercise its lexical receiver.

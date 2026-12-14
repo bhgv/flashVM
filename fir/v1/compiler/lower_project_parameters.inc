@@ -8,6 +8,14 @@
 /* EN/RU: See source_project.h. / См. source_project.h. */
 FirType source_abc_parameter_annotation(void)
 {
+    if (!strcmp(token, "int"))
+    {
+        return T_I32;
+    }
+    if (!strcmp(token, "uint"))
+    {
+        return T_ABC_UINT;
+    }
     return !strcmp(token, "String") ? T_STRING : source_annotation();
 }
 
@@ -27,9 +35,9 @@ void source_abc_parameter(int name, FirType type)
         return;
     }
     fprintf(destination, "    %%v%d: %s = abc.param %u\n", value, operand == T_F64 ? "f64" : "any", slot);
-    if (type == T_STRING || type == T_ANY)
+    if (fir_abc_boxed_local(type))
     {
-        source_abc_binding(name, value, 1, T_VOID);
+        source_abc_declare_box(name, value, 0, type, 1);
     }
     else
     {
@@ -80,6 +88,10 @@ static FirAbcDefault source_abc_default_literal(FirType type, FirAbcDefaultKind 
     if (kind == FIR_ABC_DEFAULT_NUMBER)
     {
         value.number = source_real_literal(token, negative);
+        if (!failed && !fir_abc_default_number_fits(type, value.number))
+        {
+            reject("AS3 default Number is outside the declared integer type");
+        }
     }
     else if (kind == FIR_ABC_DEFAULT_STRING)
     {

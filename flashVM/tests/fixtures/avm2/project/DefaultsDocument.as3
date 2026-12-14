@@ -5,10 +5,17 @@ package demo
 {
     import demo.OptionalBase;
     import demo.adjust;
+    import demo.observe;
 
 
     public final class DefaultsDocument extends OptionalBase
     {
+        private namespace reportAlias = "urn:optional-base";
+        use namespace reportAlias;
+        private var low:int = -2147483648;
+        private var high:uint = 0xffffffff;
+        private var zero:uint;
+
         // EN: Exercise typed defaults and explicit arguments in both classes.
         // RU: Проверить типизированные умолчания и явные аргументы в обоих классах.
         public function DefaultsDocument(increment:Number = 4, enabled:Boolean = false)
@@ -21,6 +28,39 @@ package demo
             trace(adjust());
             trace(adjust(5));
             trace(adjust(1, 2, false, "explicit", 55));
+            trace(this.low);
+            trace(this.high);
+            trace(this.zero);
+            this.low = 0xffffffff;
+            this.high = -2.9;
+            trace(this.low);
+            trace(this.high);
+            var count:uint = this.high;
+            count++;
+            trace(++count);
+            trace(count);
+            var text:String = null;
+            trace(text);
+            var detail:* = "before";
+            var rendered:* = this.high;
+            if (!enabled)
+            {
+                text = rendered;
+                detail = text + "!";
+            }
+            observe(detail);
+            trace(this.wrap(-1));
+            trace(this.inheritedCounter);
+            detail = undefined;
+            observe(detail);
+        }
+
+        // EN: Increment a signed formal and coerce its result through a uint signature.
+        // RU: Увеличить знаковый параметр и привести результат к uint по сигнатуре.
+        private function wrap(value:int):uint
+        {
+            value -= 1;
+            return value;
         }
     }
 }

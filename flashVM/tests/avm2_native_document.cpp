@@ -99,6 +99,7 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsi
         expected.push_back("2");
         expected.push_back("true");
         expected.push_back("stock!");
+        expected.push_back("2");
         expected.push_back("null");
         expected.push_back("null");
         expected.push_back("false");
@@ -107,6 +108,8 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsi
         expected.push_back("false");
         expected.push_back("17");
         expected.push_back("second");
+        expected.push_back("7");
+        expected.push_back("8");
     }
     if (frames == 2)
     {

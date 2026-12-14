@@ -1,0 +1,18 @@
+// Copyright (c) 2026 bhgv
+// EN: Exercise a standalone call to a package function returning void.
+// RU: Проверить вызов функции пакета с результатом void отдельной инструкцией.
+package demo
+{
+    // EN: Trace the reassigned parameter and finish through an explicit void return.
+    // RU: Вывести изменённый параметр и завершиться явным возвратом void.
+    public function observe(value:*):void
+    {
+        if (value)
+        {
+            value += "?";
+            trace(value);
+            return;
+        }
+        trace("empty");
+    }
+}

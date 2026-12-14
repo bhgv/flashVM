@@ -67,6 +67,7 @@ static int blocks_used;             /* Entry plus all terminal/logical CFG block
 static int result_real;             /* Interface return type, checked against the definition before expressions. */
 static FirType table_values[1001];  /* Per-SSA types for bounded numeric and table profiles. */
 static FirType table_bindings[256]; /* Declared/inferred local types, reset for each translation. */
+static FirType abc_local_types[256]; /* Coercion type for each managed binding. */
 static int table_cells[256];        /* Per-binding typed cell identities, -1 until loop promotion. */
 static int loop_serial;             /* Unique loop labels in the translation. */
 static int loop_depth;              /* Active loop count, bounded with parser nesting. */
@@ -117,6 +118,16 @@ static int for_step_context = -1;         /* Current captured step, -1 in ordina
 /* Emit a typed operation after sticky source errors have been checked. */
 static int table_operation(FirType type, const char *spelling, int a, int b);
 
+/* Allocate and record one staged SSA value. */
+static int table_value(FirType type);
+
+
+/* The managed namespace lowering owns the scope snapshots. */
+static void source_abc_namespace_enter(int depth);
+static void source_abc_namespace_leave(int depth);
+static unsigned source_abc_namespace_extent(void);
+static void source_abc_namespace_restore(unsigned count);
+
 
 /* Configure one translation unit; each process owns one generated parser. */
 void source_config(FILE *out, int language)
@@ -146,6 +157,7 @@ void source_config(FILE *out, int language)
     for_step_context = -1;
     memset(table_values, 0, sizeof(table_values));
     memset(table_bindings, 0, sizeof(table_bindings));
+    memset(abc_local_types, 0, sizeof(abc_local_types));
 }
 
 

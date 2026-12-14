@@ -41,16 +41,6 @@ static int problem(FirSourceDiagnostic *diagnostic, char *error, size_t capacity
 }
 
 
-/* EN: Find a local or inherited member, preferring the current declaration.
- * RU: Найти собственный или унаследованный член с приоритетом текущего объявления. */
-static const FirAbcClassMember *resolve_member(const FirAbcClassSource *declarations,
-    const char *name, int write)
-{
-    const FirAbcClassMember *member = fir_abc_class_member(declarations, name, write, 0);
-    return member ? member : fir_abc_inherited_member(declarations, name, write);
-}
-
-
 /* EN: Return whether the borrowed signature accepts arity supplied arguments.
  * RU: Проверить, принимает ли заимствованная сигнатура arity аргументов. */
 static int accepts_arity(unsigned arity, unsigned total, unsigned optional, int variadic)
@@ -77,15 +67,19 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
         return NULL; /* Class emission checks the base constructor signature. */
     }
     const FirAbcMember *native = fir_abc_member(ins->text);
+    const int write = op == O_ABC_SET;
+    const char *error = NULL;
+    const FirAbcClassMember *member = fir_abc_resolve_member(declarations, ins->text, write, native, &error);
+    if (error)
+    {
+        return error;
+    }
     if (native && op != O_ABC_METHOD && op != O_ABC_BOUND)
     {
-        const unsigned operation = op == O_ABC_GET ? FIR_ABC_READ :
-            op == O_ABC_SET ? FIR_ABC_WRITE : FIR_ABC_INVOKE;
+        const unsigned operation = op == O_ABC_GET ? FIR_ABC_READ : write ? FIR_ABC_WRITE : FIR_ABC_INVOKE;
         return fir_abc_allows(native, base, operation) ? NULL :
             "AS3 document member is unavailable on the declared base";
     }
-    const int write = op == O_ABC_SET;
-    const FirAbcClassMember *member = resolve_member(declarations, ins->text, write);
     if (!member)
     {
         return "missing AS3 document member";
@@ -124,7 +118,9 @@ static int callback_accepts(const FirInstruction *callback, unsigned arity,
 {
     if (callback->op == O_ABC_BOUND)
     {
-        const FirAbcClassMember *method = resolve_member(declarations, callback->text, 0);
+        const char *error = NULL;
+        const FirAbcClassMember *method = fir_abc_resolve_member(declarations, callback->text, 0,
+            fir_abc_member(callback->text), &error);
         return method && method->body && method->accessor == FIR_ABC_ACCESSOR_NONE &&
             accepts_arity(arity, method->parameters, method->defaults.count, 0);
     }
@@ -201,16 +197,17 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
         }
         if (reason)
         {
-            return problem(diagnostic, error, capacity, line, NULL, reason, ins->text);
+            const char *name = fir_abc_reference_name(ins->text, NULL);
+            return problem(diagnostic, error, capacity, line, NULL, reason, name ? name : ins->text);
         }
-        if (ins->op == O_ABC_CALL || ins->op == O_ABC_FUNCTION)
+        if (ins->op == O_ABC_CALL || ins->op == O_ABC_CALL_VOID || ins->op == O_ABC_FUNCTION)
         {
             const FirAbcSourceUnit *target = provider(providers, count, ins->text);
             if (!target || target->base)
             {
                 return problem(diagnostic, error, capacity, line, NULL, "missing AS3 package function", ins->text);
             }
-            if (ins->op == O_ABC_CALL)
+            if (ins->op != O_ABC_FUNCTION)
             {
                 if (!accepts_arity(fir_abc_arguments(module, ins->a, NULL),
                     target->parameters, target->optional_parameters, target->variadic))
@@ -218,7 +215,8 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
                     return problem(diagnostic, error, capacity, line, NULL,
                         "no matching parameter list for AS3 call", ins->text);
                 }
-                if (ins->type == T_F64 && target->result != T_VOID && target->result != T_F64)
+                if (ins->op == O_ABC_CALL && (target->result_is_void ||
+                    (ins->type == T_F64 && target->result != T_VOID && target->result != T_F64)))
                 {
                     return problem(diagnostic, error, capacity, line, NULL,
                         "AS3 package result does not match FIR operand", ins->text);

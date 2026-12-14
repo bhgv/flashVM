@@ -141,8 +141,13 @@ static int display(FirAbcProgram *program, const FirModule *module, const FirIns
     const FirAbcMember *member = fir_abc_member(ins->text);
     const unsigned operation = ins->op == O_ABC_INVOKE ? FIR_ABC_INVOKE :
         ins->op == O_ABC_SET ? FIR_ABC_WRITE : FIR_ABC_READ;
-    const char *separator = strrchr(ins->text, '.');
-    const char *local_name = separator ? separator + 1 : ins->text;
+    const char *operand = fir_abc_reference_name(ins->text, NULL);
+    if (!operand)
+    {
+        return 0;
+    }
+    const char *separator = strrchr(operand, '.');
+    const char *local_name = separator ? separator + 1 : operand;
     if (member && *local_name == FIR_ABC_NATIVE_PREFIX)
     {
         ++local_name; /* Strip the private FIR operand prefix. */
@@ -296,11 +301,24 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             }
             fir_abc_operand(code, ABC_LOAD, (unsigned)ins->integer);
             break;
+        case O_ABC_NULLISH:
+            fir_abc_byte(code, !strcmp(ins->text, "null") ? ABC_PUSH_NULL : ABC_UNDEFINED);
+            break;
+        case O_ABC_COERCE:
+            local(program, ABC_LOAD, ins->a);
+            fir_abc_byte(code, !strcmp(ins->text, "int") ? ABC_TO_INT :
+                !strcmp(ins->text, "uint") ? ABC_TO_UINT : ABC_COERCE_STRING);
+            break;
         case O_ABC_CALL:
+        case O_ABC_CALL_VOID:
         {
             const unsigned name = fir_abc_qname(program, ins->text);
             fir_abc_operand(code, ABC_FIND_STRICT, name);
             call_arguments(program, module, ins->a, ABC_CALL_LEX, name);
+            if (ins->op == O_ABC_CALL_VOID)
+            {
+                fir_abc_byte(code, ABC_POP);
+            }
             break;
         }
         case O_ABC_GET:

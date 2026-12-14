@@ -6,10 +6,14 @@
 #include "fir_abc_names.h"
 
 
+static unsigned method_namespace_extent; /* Open namespace count outside the active method. */
+
+
 /* EN/RU: See source_project.h. / См. source_project.h. */
 FILE *source_abc_body_begin(FILE *body)
 {
     FILE *entry = destination;
+    method_namespace_extent = source_abc_namespace_extent();
     source_config(body, FIR_AS3);
     fputs("FIR 1.0\nmodule @project\nsource_language as3\nsource_semantics abc_project\n"
           "func @main() -> void {\n^entry:\n", body);
@@ -33,6 +37,7 @@ void source_abc_body_end(FILE *entry, FirType result)
         {
             reject("AS3 method staging failed");
         }
+        source_abc_namespace_restore(method_namespace_extent);
         source_config(entry, FIR_AS3);
         fir_source_body_marks(entry);
     }
@@ -53,7 +58,7 @@ void source_abc_method_result(FirType type)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_return(int value)
 {
-    const int returns_value = source_project_function();
+    const int returns_value = source_project_value_result();
     if (returns_value != (value >= 0))
     {
         reject(returns_value ? "AS3 method requires a return value" : "void method cannot return a value");
@@ -71,6 +76,13 @@ void source_abc_return(int value)
         fputc('\n', destination);
     }
     path_closed = 1;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_void_end(void)
+{
+    terminal = path_closed;
 }
 
 
@@ -93,6 +105,14 @@ static int source_abc_chain(const int *arguments, unsigned count, unsigned flags
             if (table_values[argument] == T_ANY && fir_abc_accepts(flags, i, T_F64))
             {
                 operands[i] = source_abc_number_value(argument);
+            }
+            else if (table_values[argument] == T_ANY && fir_abc_accepts(flags, i, T_STRING))
+            {
+                operands[i] = source_abc_local_value(argument, T_STRING);
+            }
+            else if (table_values[argument] == T_ANY && fir_abc_accepts(flags, i, T_BOOL))
+            {
+                operands[i] = source_table_truth(argument).value;
             }
             else
             {
@@ -154,17 +174,22 @@ static const char *source_abc_type_spelling(FirType type)
 /* EN: Emit a typed call with borrowed target and evaluated operands.
  * RU: Выпустить типизированный вызов по имени цели и готовым операндам. */
 static int source_abc_emit_call(const char *operation, const char *target,
-    const int *arguments, unsigned count)
+    const int *arguments, unsigned count, int discard)
 {
     if (!target || failed)
     {
         return 0;
     }
     const int chain = source_abc_chain(arguments, count, 0);
-    const int value = table_value(T_ANY);
+    const int value = discard ? -1 : table_value(T_ANY);
     if (!failed)
     {
-        fprintf(destination, "    %%v%d: any = %s ", value, operation);
+        fputs("    ", destination);
+        if (!discard)
+        {
+            fprintf(destination, "%%v%d: any = ", value);
+        }
+        fprintf(destination, "%s ", operation);
         fir_quote(destination, target);
         if (chain >= 0)
         {
@@ -177,9 +202,10 @@ static int source_abc_emit_call(const char *operation, const char *target,
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-int source_abc_call(int name, const int *arguments, unsigned count)
+int source_abc_call(int name, const int *arguments, unsigned count, int discard)
 {
-    return source_abc_emit_call("abc.call", source_abc_target(name), arguments, count);
+    return source_abc_emit_call(discard ? "abc.call_void" : "abc.call",
+        source_abc_target(name), arguments, count, discard);
 }
 
 
@@ -187,7 +213,9 @@ int source_abc_call(int name, const int *arguments, unsigned count)
  * RU: Проверить имя члена до разрешения его сигнатуры компоновщиком. */
 static int source_abc_authored(const char *name)
 {
-    if (!source_class_active() || !fir_abc_member_name(name) || fir_abc_source_member(name, source_project_document()))
+    if (!source_class_active() ||
+        (!fir_abc_member_reference(name) && *name != FIR_ABC_OPEN_REFERENCE) ||
+        (*name != FIR_ABC_OPEN_REFERENCE && fir_abc_source_member(name, source_project_document())))
     {
         reject("expected an authored AS3 document method");
         return 0;
@@ -199,7 +227,7 @@ static int source_abc_authored(const char *name)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 int source_abc_method(const char *name, const int *arguments, unsigned count)
 {
-    return source_abc_authored(name) ? source_abc_emit_call("abc.method", name, arguments, count) : 0;
+    return source_abc_authored(name) ? source_abc_emit_call("abc.method", name, arguments, count, 0) : 0;
 }
 
 
@@ -247,7 +275,7 @@ int source_abc_function(int name)
 static const FirAbcMember *source_abc_member(const char *path, unsigned operation)
 {
     const FirAbcMember *member = fir_abc_source_member(path, source_project_document());
-    if (!member && source_class_active() && fir_abc_member_name(path))
+    if (!member && source_class_active() && fir_abc_member_reference(path))
     {
         return NULL;
     }
@@ -273,7 +301,7 @@ int source_abc_read(const char *path)
     if (!failed)
     {
         fprintf(destination, "    %%v%d: %s = abc.get ", value, source_abc_type_spelling(type));
-        fir_quote(destination, member ? member->name : path);
+        fir_quote(destination, member && *path != FIR_ABC_OPEN_REFERENCE ? member->name : path);
         fputc('\n', destination);
     }
     return value;
@@ -301,6 +329,10 @@ void source_abc_write(const char *path, int value)
     }
     else if (!failed && member && member->result == T_BOOL)
     {
+        if (table_values[value] == T_ANY)
+        {
+            value = source_table_truth(value).value;
+        }
         if (table_values[value] != T_BOOL)
         {
             reject("assignment requires a Boolean value");
@@ -308,6 +340,10 @@ void source_abc_write(const char *path, int value)
     }
     else if (!failed && member && member->result == T_STRING)
     {
+        if (table_values[value] == T_ANY)
+        {
+            value = source_abc_local_value(value, T_STRING);
+        }
         if (table_values[value] != T_STRING)
         {
             reject("assignment requires a String value");
@@ -320,7 +356,7 @@ void source_abc_write(const char *path, int value)
     if (!failed)
     {
         fputs("    abc.set ", destination);
-        fir_quote(destination, member ? member->name : path);
+        fir_quote(destination, member && *path != FIR_ABC_OPEN_REFERENCE ? member->name : path);
         fprintf(destination, ", %%v%d\n", value);
     }
 }

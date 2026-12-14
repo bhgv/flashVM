@@ -116,7 +116,8 @@
             break;
         case O_ABC_FUNCTION:
         case O_ABC_BOUND:
-            if (!abc || !(in->op == O_ABC_FUNCTION ? fir_abc_name(in->text) : fir_abc_member_name(in->text)))
+            if (!abc || !(in->op == O_ABC_FUNCTION ? fir_abc_name(in->text) :
+                fir_abc_member_reference(in->text) || (*in->text == FIR_ABC_OPEN_REFERENCE && fir_abc_member(in->text))))
             {
                 goto bad_type;
             }
@@ -182,14 +183,31 @@
             expected = in->type == T_ANY ? T_ANY : T_F64;
             break;
         case O_ABC_CALL:
+        case O_ABC_CALL_VOID:
         case O_ABC_METHOD:
-            if (!abc || !(in->op == O_ABC_CALL ? fir_abc_name(in->text) : fir_abc_member_name(in->text)) ||
+            if (!abc || !(in->op == O_ABC_METHOD ? fir_abc_member_reference(in->text) ||
+                (*in->text == FIR_ABC_OPEN_REFERENCE && fir_abc_member(in->text)) : fir_abc_name(in->text)) ||
                 (in->a >= 0 && (a != T_AS_ARGS || argument_count(m, in->a) < 1 ||
                     !abc_argument_types(m, in->a, 0))))
             {
                 goto bad_type;
             }
-            expected = in->type == T_ANY ? T_ANY : T_F64;
+            expected = in->op == O_ABC_CALL_VOID ? T_VOID : in->type == T_ANY ? T_ANY : T_F64;
+            break;
+        case O_ABC_NULLISH:
+            if (!abc || (strcmp(in->text, "null") && strcmp(in->text, "undefined")))
+            {
+                goto bad_type;
+            }
+            expected = T_ANY;
+            break;
+        case O_ABC_COERCE:
+            if (!abc || !fir_abc_accepts(0, 0, a) ||
+                (strcmp(in->text, "int") && strcmp(in->text, "uint") && strcmp(in->text, "String")))
+            {
+                goto bad_type;
+            }
+            expected = !strcmp(in->text, "String") ? T_STRING : T_ANY;
             break;
         case O_ABC_GET:
         case O_ABC_SET:
@@ -197,7 +215,7 @@
             const FirAbcMember *member = fir_abc_member(in->text);
             const unsigned operation = in->op == O_ABC_GET ? FIR_ABC_READ : FIR_ABC_WRITE;
             const FirType type = member ? member->result : in->type == T_F64 ? T_F64 : T_ANY;
-            if (!abc || !(member ? (member->flags & operation) != 0 : fir_abc_member_name(in->text)) ||
+            if (!abc || !(member ? (member->flags & operation) != 0 : fir_abc_member_reference(in->text)) ||
                 (in->op == O_ABC_SET && (member ? a != type : !fir_abc_accepts(0, 0, a))))
             {
                 goto bad_type;
@@ -216,7 +234,7 @@
                 goto bad_type;
             }
             if (!(member ? (flags & FIR_ABC_INVOKE) && fir_abc_arity(member, (unsigned)count) :
-                  fir_abc_member_name(in->text) ||
+                  fir_abc_member_reference(in->text) ||
                     (!strcmp(in->text, FIR_ABC_SUPER_OPERAND) && count > 0)))
             {
                 goto bad_type;

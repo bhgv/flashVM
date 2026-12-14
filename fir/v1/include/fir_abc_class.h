@@ -44,6 +44,15 @@ typedef struct
 } FirAbcClassMember;
 
 
+/* EN: Snapshot the literal URIs active at an unqualified instance reference.
+ * RU: Сохранить литеральные URI, активные при обращении без квалификатора. */
+typedef struct
+{
+    unsigned count; /* Initialized prefix. / Число URI. */
+    char uris[FIR_AS_ARGUMENTS - 2][FIR_TEXT]; /* Decoded namespace URIs. / Декодированные URI. */
+} FirAbcOpenSet;
+
+
 /* EN: Copy declarations and own their staged streams until link or disposal.
  * RU: Хранить копии деклараций и их потоки до связывания или очистки. */
 typedef struct FirAbcClassSource
@@ -52,6 +61,9 @@ typedef struct FirAbcClassSource
     FirAbcClassMember *members; /* Owned members in declaration order. */
     size_t count;               /* Initialized prefix. / Число членов. */
     size_t capacity;            /* Reserved elements. / Число выделенных элементов. */
+    FirAbcOpenSet *open_sets;   /* Owned snapshots referenced by staged bodies. / Снимки для тел. */
+    unsigned open_count;       /* Initialized snapshots. / Число снимков. */
+    unsigned open_capacity;    /* Allocated snapshots. / Ёмкость массива снимков. */
     const char *qualified_name; /* Borrowed QName from this source unit's metadata. */
     const struct FirAbcClassSource *parent; /* Borrowed, linked authored superclass. */
     unsigned constructor_parameters;       /* Total constructor parameters. */

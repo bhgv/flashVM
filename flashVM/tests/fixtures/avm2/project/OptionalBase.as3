@@ -5,22 +5,25 @@ package demo
 {
     public class OptionalBase extends flash.display.MovieClip
     {
-        private var value:Number; // Sum of the arguments used to create the base.
+        private namespace report = "urn:optional-base";
+        report var inheritedCounter:uint = 11;
+        private var value:uint; // Sum of the arguments used to create the base.
 
 
         // EN: Store the sum of the numeric inputs and observe the passed label.
         // RU: Сохранить сумму числовых параметров и вывести переданную метку.
-        public function OptionalBase(first:Number = 3, second:Number = 5, origin:String = "base")
+        public function OptionalBase(first:int = 3, second:uint = 5, origin:String = "base")
         {
             super();
             this.value = first + second;
+            origin += "!";
             trace(origin);
         }
 
 
         // EN: Use the optional numeric increment when the Boolean argument enables it.
         // RU: Использовать необязательную прибавку, если её разрешает логический параметр.
-        public function total(increment:Number = -2, enabled:Boolean = true):Number
+        public function total(increment:int = -2, enabled:Boolean = true):int
         {
             if (enabled)
             {

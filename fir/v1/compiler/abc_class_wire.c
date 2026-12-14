@@ -5,6 +5,7 @@
 #include "abc_internal.h"
 #include "abc_opcodes.h"
 #include <stdlib.h>
+#include <math.h>
 
 #define ABC_CLASS_SEALED 1U        /* No dynamic instance slots. / Экземпляр без динамических полей. */
 #define ABC_CLASS_FINAL 2U         /* No authored subclasses. / Запрет производных классов. */
@@ -17,6 +18,8 @@
 #define ABC_TRAIT_CLASS 4U         /* Script class declaration. / Декларация класса. */
 #define ABC_CONSTANT_UNDEFINED 0x00U /* Immediate undefined. / Непосредственное undefined. */
 #define ABC_CONSTANT_STRING 0x01U  /* UTF-8 pool default. / Начальное значение из пула UTF-8. */
+#define ABC_CONSTANT_INT 0x03U     /* Signed pool default. / Начальное знаковое целое. */
+#define ABC_CONSTANT_UINT 0x04U    /* Unsigned pool default. / Начальное беззнаковое целое. */
 #define ABC_CONSTANT_DOUBLE 0x06U  /* Double pool default. / Начальное значение из пула double. */
 #define ABC_CONSTANT_FALSE 0x0aU   /* Immediate false. / Непосредственное false. */
 #define ABC_CONSTANT_TRUE 0x0bU    /* Immediate true. / Непосредственное true. */
@@ -76,6 +79,12 @@ int fir_abc_formals(FirAbcProgram *program, unsigned *names, const FirType *type
         case T_STRING:
             names[i] = fir_abc_qname(program, "String");
             break;
+        case T_I32:
+            names[i] = fir_abc_qname(program, "int");
+            break;
+        case T_ABC_UINT:
+            names[i] = fir_abc_qname(program, "uint");
+            break;
         case T_ANY:
             names[i] = 0;
             break;
@@ -99,7 +108,9 @@ int fir_abc_defaults(FirAbcProgram *program, FirAbcEncodedDefaults *options,
     for (unsigned i = 0; i < count; ++i)
     {
         const FirAbcDefault *value = &values[i];
-        if (!fir_abc_default_matches(types[total - count + i], value->kind))
+        const FirType type = types[total - count + i];
+        if (!fir_abc_default_matches(type, value->kind) ||
+            (value->kind == FIR_ABC_DEFAULT_NUMBER && !fir_abc_default_number_fits(type, value->number)))
         {
             return 0;
         }
@@ -107,8 +118,23 @@ int fir_abc_defaults(FirAbcProgram *program, FirAbcEncodedDefaults *options,
         switch (value->kind)
         {
         case FIR_ABC_DEFAULT_NUMBER:
-            options->kinds[i] = ABC_CONSTANT_DOUBLE;
-            options->values[i] = fir_abc_double(program, value->number);
+            if (type == T_I32)
+            {
+                options->kinds[i] = ABC_CONSTANT_INT;
+                fir_abc_uint(&program->ints, (uint32_t)(int32_t)value->number);
+                options->values[i] = ++program->int_count;
+            }
+            else if (type == T_ABC_UINT)
+            {
+                options->kinds[i] = ABC_CONSTANT_UINT;
+                fir_abc_uint(&program->uints, (uint32_t)value->number);
+                options->values[i] = ++program->uint_count;
+            }
+            else
+            {
+                options->kinds[i] = ABC_CONSTANT_DOUBLE;
+                options->values[i] = fir_abc_double(program, value->number);
+            }
             break;
         case FIR_ABC_DEFAULT_STRING:
             if (!memchr(value->text, 0, sizeof(value->text)))

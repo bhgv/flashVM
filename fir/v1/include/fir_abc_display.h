@@ -5,6 +5,7 @@
 #ifndef FIR_ABC_DISPLAY_H
 #define FIR_ABC_DISPLAY_H
 #include "fir_abc_project.h"
+#include "fir_abc_names.h"
 
 #define FIR_ABC_READ 1U        /* Read a property. / Чтение свойства. */
 #define FIR_ABC_WRITE 2U       /* Write a property. / Запись свойства. */
@@ -89,6 +90,11 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
         {"graphics.drawCircle", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 3, 3, T_VOID},
         {"graphics.drawEllipse", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 4, 4, T_VOID}
     }; /* Keep in step with the player members admitted by this profile. */
+    name = fir_abc_reference_name(name, NULL);
+    if (!name)
+    {
+        return NULL;
+    }
     for (size_t i = 0; i < sizeof(members) / sizeof(members[0]); ++i)
     {
         if (!strcmp(members[i].name, name))

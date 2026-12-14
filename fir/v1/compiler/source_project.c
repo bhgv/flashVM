@@ -25,8 +25,15 @@ int source_project_active(void)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 int source_project_function(void)
 {
-    FirAbcClassMember *method = source_class_method();
-    return method ? method->type != T_VOID : project && project->exported[0] && project->base == FIR_ABC_NO_BASE;
+    return source_class_method() || (project && project->exported[0] && project->base == FIR_ABC_NO_BASE);
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_project_value_result(void)
+{
+    const FirAbcClassMember *method = source_class_method();
+    return method ? method->type != T_VOID : source_project_function() && !project->result_is_void;
 }
 
 
@@ -211,6 +218,7 @@ int source_project_is_constructor(const char *name)
 void source_project_result(FirType type)
 {
     project->result = type;
+    project->result_is_void = type == T_VOID;
 }
 
 

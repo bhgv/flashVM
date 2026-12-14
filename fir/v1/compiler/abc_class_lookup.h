@@ -5,13 +5,15 @@
 #ifndef FIR_ABC_CLASS_LOOKUP_H
 #define FIR_ABC_CLASS_LOOKUP_H
 #include "fir_abc_class.h"
+#include "fir_abc_display.h"
 
 
 /* EN: Check the borrowed table's extent before reading any member.
  * RU: Сверить границы заимствованной таблицы до чтения членов. */
 static inline int fir_abc_class_table(const FirAbcClassSource *source)
 {
-    return !source || (source->count <= source->capacity && (!source->count || source->members));
+    return !source || (source->count <= source->capacity && (!source->count || source->members) &&
+        source->open_count <= source->open_capacity && (!source->open_count || source->open_sets));
 }
 
 
@@ -52,6 +54,78 @@ static inline const FirAbcClassMember *fir_abc_inherited_member(const FirAbcClas
         ancestor = ancestor->parent;
     }
     return NULL;
+}
+
+
+/* EN: Resolve an exact name in the local class, then its public ancestor chain.
+ * RU: Найти точное имя в текущем классе, затем в публичных членах предков. */
+static inline const FirAbcClassMember *fir_abc_exact_member(const FirAbcClassSource *source,
+    const char *name, int write)
+{
+    const FirAbcClassMember *member = fir_abc_class_member(source, name, write, 0);
+    return member ? member : fir_abc_inherited_member(source, name, write);
+}
+
+
+/* EN: Resolve a verified operand against the inherited traits and its captured namespace set.
+ * On malformed scope or multiple distinct candidates return NULL with a diagnostic.
+ * RU: Разрешить операнд по унаследованным членам и сохранённому набору пространств.
+ * При неверном наборе или нескольких кандидатах вернуть NULL и диагностику. */
+static inline const FirAbcClassMember *fir_abc_resolve_member(const FirAbcClassSource *source,
+    const char *operand, int write, const FirAbcMember *native, const char **error)
+{
+    unsigned index;
+    const char *local = fir_abc_reference_name(operand, &index);
+    if (!local || (index && (!source || index > source->open_count || !fir_abc_class_table(source))))
+    {
+        *error = "invalid AS3 open namespace scope";
+        return NULL;
+    }
+    const FirAbcClassMember *member = fir_abc_exact_member(source, local, write);
+    if (!index)
+    {
+        return member;
+    }
+    if (*local == FIR_ABC_NATIVE_PREFIX)
+    {
+        ++local;
+    }
+    const FirAbcOpenSet *set = &source->open_sets[index - 1U];
+    const size_t length = strlen(local);
+    if (set->count > FIR_AS_ARGUMENTS - 2U || length >= FIR_TEXT - 1U)
+    {
+        *error = "invalid AS3 open namespace scope";
+        return NULL;
+    }
+    char name[FIR_TEXT];
+    memcpy(name, local, length);
+    name[length] = FIR_ABC_MEMBER_NAMESPACE;
+    for (unsigned i = 0; i < set->count; ++i)
+    {
+        const char *end = memchr(set->uris[i], 0, FIR_TEXT);
+        if (!end || end == set->uris[i])
+        {
+            *error = "invalid AS3 open namespace URI";
+            return NULL;
+        }
+        const size_t size = (size_t)(end - set->uris[i]);
+        if (size >= FIR_TEXT - length - 1U)
+        {
+            continue; /* No qualified declaration could use this spelling. */
+        }
+        memcpy(name + length + 1U, set->uris[i], size + 1U);
+        const FirAbcClassMember *candidate = fir_abc_exact_member(source, name, write);
+        if (candidate)
+        {
+            if (native || (member && member != candidate))
+            {
+                *error = "ambiguous AS3 member in open namespaces";
+                return NULL;
+            }
+            member = candidate;
+        }
+    }
+    return member;
 }
 
 

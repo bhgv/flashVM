@@ -15,7 +15,8 @@ package {
             this.overState = this.overState;
             this.downState = this.downState;
             this.hitTestState = this.hitTestState;
-            this.mouseEnabled = !this.mouseEnabled;
+            var mouseFlag:* = !this.mouseEnabled;
+            this.mouseEnabled = mouseFlag;
             this.doubleClickEnabled = !this.doubleClickEnabled;
             this.tabEnabled = !this.tabEnabled;
             this.tabIndex = 3;

@@ -7,6 +7,7 @@
 #include "fir.h"
 #include <string.h>
 
+#define FIR_ABC_OPEN_REFERENCE '?' /* Prefix a member use with a captured namespace set. */
 #define FIR_ABC_MEMBER_NAMESPACE '#' /* Separate a trait's local name from its decoded URI. */
 
 /* EN: Validate a terminated dotted AS3 name restricted to ASCII identifiers.
@@ -60,6 +61,46 @@ static inline int fir_abc_member_name(const char *text)
     memcpy(name, text, length);
     name[length] = 0;
     return fir_abc_name(name);
+}
+
+
+/* EN: Decode the optional one-based namespace-set reference and borrow the name.
+ * Return NULL on malformed input. Explicit namespace names have set zero.
+ * RU: Декодировать необязательный индекс набора от единицы и заимствовать имя.
+ * Неверное представление даёт NULL. Явное пространство имеет индекс ноль. */
+static inline const char *fir_abc_reference_name(const char *text, unsigned *index)
+{
+    unsigned set = 0;
+    if (*text == FIR_ABC_OPEN_REFERENCE)
+    {
+        ++text;
+        while (*text >= '0' && *text <= '9')
+        {
+            set = set * 10U + (unsigned)(*text++ - '0');
+            if (set > FIR_LIMIT)
+            {
+                return NULL;
+            }
+        }
+        if (!set || *text++ != ':' || !*text || strchr(text, FIR_ABC_MEMBER_NAMESPACE))
+        {
+            return NULL;
+        }
+    }
+    if (index)
+    {
+        *index = set;
+    }
+    return text;
+}
+
+
+/* EN: Validate a borrowed authored trait reference with an optional namespace set.
+ * RU: Проверить ссылку на авторский член с необязательным набором пространств. */
+static inline int fir_abc_member_reference(const char *text)
+{
+    const char *name = fir_abc_reference_name(text, NULL);
+    return name && fir_abc_member_name(name);
 }
 
 

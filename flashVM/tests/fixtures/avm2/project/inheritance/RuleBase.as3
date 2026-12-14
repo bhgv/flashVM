@@ -7,6 +7,7 @@ package rules
     {
         public var value:Number;
         private namespace baseMeter = "urn:score";
+        use namespace baseMeter;
 
         // EN: Provide a namespaced method overridden through a different alias.
         // RU: Объявить метод, переопределяемый через другой псевдоним URI.
@@ -19,7 +20,7 @@ package rules
         // RU: Вызвать виртуальный метод через исходный псевдоним URI.
         public function awardedBonus(bonus:Number):Number
         {
-            return this.baseMeter::award(bonus);
+            return this.award(bonus);
         }
 
 

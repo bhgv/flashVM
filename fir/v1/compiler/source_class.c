@@ -37,6 +37,7 @@ void fir_abc_class_dispose(FirAbcClassSource *source)
         }
     }
     free(source->members);
+    free(source->open_sets);
     memset(source, 0, sizeof(*source));
 }
 
@@ -63,6 +64,43 @@ int source_class_active(void)
 static void reject(SourceMark at, const char *description)
 {
     source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, description);
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+unsigned source_class_open_set(const FirAbcOpenSet *set, SourceMark at)
+{
+    if (!document || !set->count)
+    {
+        return 0;
+    }
+    for (unsigned i = 0; i < document->open_count; ++i)
+    {
+        const FirAbcOpenSet *old = &document->open_sets[i];
+        if (old->count == set->count && !memcmp(old->uris, set->uris, sizeof(set->uris[0]) * set->count))
+        {
+            return i + 1U;
+        }
+    }
+    if (document->open_count == FIR_LIMIT)
+    {
+        reject(at, "too many AS3 namespace scopes");
+        return 0;
+    }
+    if (document->open_count == document->open_capacity)
+    {
+        const unsigned capacity = document->open_capacity ? 2U * document->open_capacity : 4U;
+        FirAbcOpenSet *sets = realloc(document->open_sets, capacity * sizeof(*sets));
+        if (!sets)
+        {
+            source_error(FIR_DIAG_RESOURCE, 0, at.offset, at.length, "cannot stage AS3 namespace scope");
+            return 0;
+        }
+        document->open_sets = sets;
+        document->open_capacity = capacity;
+    }
+    document->open_sets[document->open_count++] = *set;
+    return document->open_count;
 }
 
 

@@ -69,21 +69,6 @@ void source_declare(int name, int value, int constant, FirType annotation)
             value = source_abc_number_value(value);
         }
     }
-    if (source_project_document() && annotation == T_ANY)
-    {
-        name = local_declaration(name);
-        if (bindings[name] >= 0)
-        {
-            reject("duplicate declaration");
-            return;
-        }
-        bindings[name] = value;
-        table_bindings[name] = T_ANY;
-        immutable[name] = 1;
-        source_debug_access("declare", value, names[name], debug_scopes[binding_scope[name]],
-                            binding_scope[name], name + 1, location);
-        return;
-    }
     source_bind(name, value, 1);
     immutable[name] = constant;
 }
@@ -114,6 +99,10 @@ int source_numeric_increment(int name, int direction, SourceMark operation, int 
     int value;
     int one;
     source_restore(operation);
+    if (!failed && source_project_active() && table_bindings[name] == T_ANY)
+    {
+        previous = source_abc_number_value(previous);
+    }
     one = table_operation(integer_mode ? T_I32 : T_F64, integer_mode ? "const.i32 1" : "const.f64 1", -1, -1);
     value = source_binary(previous, one, direction > 0 ? '+' : '-');
     source_restore(target);
@@ -155,6 +144,7 @@ void source_enter_scope(void)
     }
     ++scope_depth;
     alias_floor[scope_depth] = alias_count;
+    source_abc_namespace_enter(scope_depth);
     alias_scope = 2 + scope_depth;
     debug_scopes[scope_depth] = ++debug_scope_serial;
     source_debug_event("scope-enter", -1, "", debug_scopes[scope_depth], scope_depth, location);
@@ -185,6 +175,7 @@ void source_leave_scope(void)
     }
     source_debug_event("scope-leave", -1, "", debug_scopes[scope_depth], scope_depth, location);
     alias_count = alias_floor[scope_depth];
+    source_abc_namespace_leave(scope_depth);
     --scope_depth;
     alias_scope = 2 + scope_depth;
 }

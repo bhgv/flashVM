@@ -92,12 +92,14 @@ typedef struct
 {
     FirAbcBuffer code;     /* Instructions and immediate operands. / Инструкции и операнды. */
     FirAbcBuffer ints;     /* Encoded signed pool values. / Знаковые целые. */
+    FirAbcBuffer uints;    /* Encoded unsigned pool values. / Беззнаковые целые. */
     FirAbcBuffer doubles;  /* Encoded little-endian binary64 values. / Числа binary64. */
     FirAbcBuffer spaces;   /* Encoded package namespaces. / Пространства пакетов. */
     FirAbcBuffer space_sets; /* Encoded sets of visible namespaces. / Наборы видимых пространств. */
     FirAbcBuffer names;    /* Encoded QNames. / Полные имена. */
     FirAbcBuffer strings;  /* Counted pool spellings. / Строки с длинами. */
-    unsigned int_count;   /* Entries accepted after index zero. / Число целых. */
+    unsigned int_count;   /* Entries accepted after index zero. / Число знаковых целых. */
+    unsigned uint_count;  /* Entries accepted after index zero. / Число беззнаковых целых. */
     unsigned double_count;/* Entries accepted after index zero. / Число binary64. */
     unsigned string_count;/* Entries accepted after index zero. / Число строк. */
     unsigned space_count; /* Number of package namespaces. / Число пространств. */

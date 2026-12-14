@@ -376,7 +376,8 @@ defaults(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecomp
     entry.path = "/project/DefaultsDocument.as3";
     body := string readsource(sys, "DefaultsDocument.as3");
     job.includes = array[] of {("/project/demo/OptionalBase.as3", readsource(sys, "OptionalBase.as3")),
-        ("/project/demo/Adjust.as3", readsource(sys, "Adjust.as3"))};
+        ("/project/demo/Adjust.as3", readsource(sys, "Adjust.as3")),
+        ("/project/demo/Observe.as3", readsource(sys, "Observe.as3"))};
     job.id++;
     (result, image) = documentjob(owner, worker, job, entry, body);
     if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {

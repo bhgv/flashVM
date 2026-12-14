@@ -27,6 +27,41 @@ def labeled_frame(source, output):
     output.write_bytes(b"FWS\x09" + struct.pack("<I", 8 + len(body)) + body)
 
 
+# EN: Run the actual workspace build worker with only the supplied snapshots.
+# RU: Запустить сборщик рабочей области с переданными снимками.
+def run_worker(runtime, directory, mode):
+    command = [str(runtime), "--native-spawn", mode, str(runtime.parent / "as3-project.dis")]
+    return subprocess.run(command, cwd=directory, text=True, capture_output=True, timeout=60,
+                          env=dict(os.environ, TMPDIR=str(directory / "unavailable")))
+
+
+# EN: Require source diagnostics for ambiguous traits, void values and out-of-range defaults.
+# RU: Проверить диагностику неоднозначных членов, выражений void и умолчаний вне диапазона.
+def check_rejections(runtime, directory, mode):
+    cases = (
+        ("Document.as3", "trace(this.reading);", "use namespace metric; trace(this.points);",
+         "ambiguous AS3 member in open namespaces: points", "Document-debug.swf"),
+        ("DefaultsDocument.as3", "observe(detail);", "trace(observe(detail));",
+         "AS3 package result does not match FIR operand: demo.observe", "Defaults-debug.swf"),
+        ("Adjust.as3", "right:uint = 0x10", "right:uint = 0x100000000",
+         "AS3 default Number is outside the declared integer type", "Defaults-debug.swf"),
+    )
+    for filename, original, replacement, diagnostic, artifact in cases:
+        with tempfile.TemporaryDirectory(prefix="native-as3-rejected-", dir=directory) as work:
+            folder = Path(work)
+            for path in directory.iterdir():
+                if path.suffix in (".as3", ".swlp"):
+                    shutil.copyfile(path, folder / path.name)
+            source = folder / filename
+            text = source.read_text(encoding="utf-8")
+            if original not in text:
+                raise RuntimeError(f"missing rejection case in {filename}")
+            source.write_text(text.replace(original, replacement, 1), encoding="utf-8")
+            result = run_worker(runtime, folder, mode)
+            if result.returncode == 0 or diagnostic not in result.stderr or (folder / artifact).exists():
+                raise RuntimeError(result.stdout + result.stderr)
+
+
 # EN: Build borrowed fixtures in an owned temporary directory or the caller's
 # empty output directory. Return only after verifying the exported images/map.
 # RU: Собрать исходники во временном каталоге либо в пустом каталоге владельца.
@@ -34,7 +69,7 @@ def labeled_frame(source, output):
 def check(runtime, sources, mode, directory, swc=None, cell_library=None):
     names = ("Main.as3", "Quote.as3", "UnitPrice.as3")
     paths = ("/project/Main.as3", "/project/shop/Quote.as3", "/project/measures/UnitPrice.as3")
-    defaults = ("DefaultsDocument.as3", "OptionalBase.as3", "Adjust.as3")
+    defaults = ("DefaultsDocument.as3", "OptionalBase.as3", "Adjust.as3", "Observe.as3")
     for name in (*names, *defaults, "Document.as3", "FrameArrival.as3", "StatefulDocument.as3", "StatefulDocument.swlp", "BoundButton.as3"):
         shutil.copyfile(sources / name, directory / name)
     if swc is not None:
@@ -44,15 +79,14 @@ def check(runtime, sources, mode, directory, swc=None, cell_library=None):
         shutil.copyfile(cell_library, directory / "StaticCell.swc")
         shutil.copyfile(sources / "swc/NativeCells.as3", directory / "NativeCells.as3")
     manifest = directory / "Project-debug.sources"
-    command = [str(runtime), "--native-spawn", mode, str(runtime.parent / "as3-project.dis")]
-    result = subprocess.run(command, cwd=directory, text=True, capture_output=True, timeout=60,
-                            env=dict(os.environ, TMPDIR=str(directory / "unavailable")))
+    result = run_worker(runtime, directory, mode)
     if result.returncode or "PASS native AS3 project worker" not in result.stdout:
         raise RuntimeError(result.stdout + result.stderr)
     for index, files, origins in (
             (manifest, names, paths),
             (directory / "Defaults-debug.sources", defaults,
-             ("/project/DefaultsDocument.as3", "/project/demo/OptionalBase.as3", "/project/demo/Adjust.as3")),
+             ("/project/DefaultsDocument.as3", "/project/demo/OptionalBase.as3", "/project/demo/Adjust.as3",
+              "/project/demo/Observe.as3")),
             (directory / "Document-debug.sources", ("Document.as3", *names[1:], "FrameArrival.as3"),
              ("/project/Document.as3", *paths[1:], "/project/demo/FrameArrival.as3")),
             (directory / "StatefulDocument-debug.sources", ("StatefulDocument.as3", *names[1:]),

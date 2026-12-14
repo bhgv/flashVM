@@ -53,9 +53,10 @@
   AbcFunction<char *name> =
     (. FirType type; .)
     "function" AbcExport<name>
-    "(" [ AbcParameter { "," AbcParameter } ] ")" ":" AbcType<&type>
+    "(" [ AbcParameter { "," AbcParameter } ] ")" ":" AbcReturnType<&type>
     (. source_project_result(type); .)
-    "{" { Statement } "}" (. source_flow_finish(); .)
+    "{" { Statement } "}"
+    (. if (type != T_VOID) { source_flow_finish(); } else { source_abc_void_end(); } .)
   .
 
   /* EN: Record the optional superclass before parsing the class body.
@@ -181,15 +182,20 @@
    * RU: Сохранить тип результата метода, включая звёздочку и void. */
   AbcResult =
     (. FirType type; .)
-    ( IF(AbcWordAhead("void")) ident (. type = T_VOID; .)
-    | AbcType<&type> )
-    (. source_abc_method_result(type); .)
+    AbcReturnType<&type> (. source_abc_method_result(type); .)
+  .
+
+  /* EN: Recognize void or a shared value annotation for a declared result.
+   * RU: Разобрать void либо общий тип значения для результата. */
+  AbcReturnType<FirType *type> =
+    ( IF(AbcWordAhead("void")) ident (. *type = T_VOID; .)
+    | AbcType<type> )
   .
 
   /* EN: Decode the shared scalar or wildcard type annotation.
    * RU: Разобрать общий скалярный тип или звёздочку. */
   AbcType<FirType *type> =
-    ( ident (. capture(); *type = source_abc_parameter_annotation(); .)
+    ( ( ident | "int" ) (. capture(); *type = source_abc_parameter_annotation(); .)
     | "*" (. *type = T_ANY; .) )
   .
 
@@ -275,48 +281,8 @@
     (. source_abc_parameter_default(type, kind, negative, at); .)
   .
 
-  /* EN: Evaluate call operands in source order using the ordinary expression grammar.
-   * RU: Вычислить аргументы слева направо общей грамматикой выражений. */
-  AbcCall<int name, SourceMark at, int *result> =
-    (. int values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
-    AbcArguments<values,&count,at,0>
-    (. source_restore(at); *result = source_abc_call(name, values, count); .)
-  .
-
-  /* EN: Build a counted list without changing the order of expression side effects.
-   * RU: Построить список с длиной и сохранить порядок действий выражений. */
-  AbcArguments<int *values, unsigned *count, SourceMark at, unsigned flags> =
-    (. int argument, callback; .)
-    "(" (. ++depth; .)
-    [
-        AbcArgument<&argument,0> (. source_abc_argument(values, count, argument, at); .)
-        {
-            "," (. callback = fir_abc_callback_arity(flags, *count) >= 0; .)
-            AbcArgument<&argument,callback>
-            (. source_abc_argument(values, count, argument, at); .)
-        }
-    ]
-    ")" (. --depth; .)
-  .
-
-  /* EN: Read a callback in the Function slot, or a scalar or literal frame name.
-   * RU: Прочитать функцию в позиции Function либо скаляр или литерал имени кадра. */
-  AbcArgument<int *result, int callback> =
-    (. int name; .)
-    IF(callback && AbcWordAhead("this")) AbcBound<result>
-    | IF(callback) Name<&name> (. *result = source_abc_function(name); .)
-    | Expression<result>
-  .
-
-  /* EN: Borrow the same receiver as its bound frame callback.
-   * RU: Связать кадровый метод с текущим экземпляром документа. */
-  AbcBound<int *result> =
-    (. char path[FIR_TEXT] = ""; .)
-    AbcReceiverPath<path> (. *result = source_abc_bound(path); .)
-  .
-
   /* EN: Read an instance slot or invoke a value-returning method on this.
-   * RU: Прочитать поле Number либо вызвать авторский метод Number на this. */
+   * RU: Прочитать поле экземпляра либо вызвать метод с результатом на this. */
   AbcRead<int *result> =
     (. char path[FIR_TEXT] = ""; SourceMark at; int values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
     AbcReceiverPath<path> (. at = source_mark(); .)
@@ -364,6 +330,8 @@
         | IF(source_project_active() && AbcWordAhead("use")) AbcUseNamespace
         | IF(source_project_active() && Sym==deleteSym) AbcXmlDelete<&value> ";"
         | IF(AsincAhead()) UnsupportedAsinc
+        | IF(source_project_active() && Sym==identSym && S_CurrentCh(AfterToken())=='(')
+          AbcCallStatement
         | ASDeclaration ";"
         | ASUpdate ";"
         | ";"
@@ -434,10 +402,8 @@
                                                                         .)
     Name<&name>                                                         (. target = source_mark(); .)
     [
-        ":" ident                                                       (.
-                                                                            capture();
-                                                                            annotation = source_abc_binding_type();
-                                                                        .)
+        ":" ( ( ident | IF(source_project_active()) "int" ) (. capture(); annotation = source_abc_binding_type(); .)
+            | IF(source_project_active()) "*" (. annotation = T_ANY; .) )
     ]
     "=" Expression<&value>                                              (.
                                                                             source_restore(target);
