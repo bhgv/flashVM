@@ -205,6 +205,46 @@ int source_abc_public_read(int receiver, const char *name);
 int source_abc_public_call(int receiver, const char *name, const int *arguments, unsigned count);
 
 
+/* EN: Clear namespace declarations and use directives for the next source.
+ * RU: Сбросить объявления и use namespace перед следующим исходником. */
+void source_abc_reset_namespaces(void);
+
+
+/* EN: Bind an immutable namespace with its constant URI in the entry script.
+ * RU: Связать неизменяемое пространство с постоянным URI во входном скрипте. */
+void source_abc_namespace(int name, int uri);
+
+
+/* EN: Open the declared namespace for subsequent selectors in this entry script.
+ * RU: Открыть объявленное пространство для последующих выборок входного скрипта. */
+void source_abc_use_namespace(int name);
+
+
+/* EN: Emit an E4X selector with flags and an optional explicit namespace SSA value.
+ * RU: Выпустить выборку E4X с флагами и необязательным SSA пространства. */
+int source_abc_xml_select(int receiver, int key, int space, unsigned flags);
+
+
+/* EN: Change the active method's default XML namespace using an evaluated value.
+ * RU: Задать пространство XML по умолчанию для метода по вычисленному значению. */
+void source_abc_default_xml(int value);
+
+
+/* EN: Lower one bounded slice of the original XML spelling as a FIR string.
+ * RU: Понизить ограниченный отрезок исходного написания XML в строку FIR. */
+int source_abc_xml_text(const char *text, size_t size);
+
+
+/* EN: Join staged XML pieces, or take the right piece if there is no left slice.
+ * RU: Соединить части XML или взять правую часть, если левой ещё нет. */
+int source_abc_xml_join(int left, int right);
+
+
+/* EN: Escape an evaluated interpolation for text or attribute position in the literal.
+ * RU: Экранировать вычисленную подстановку для содержимого или атрибута литерала. */
+int source_abc_xml_escape(int constructor, int value, int attribute);
+
+
 /* EN: Declare a scalar or an inferred, immutable managed value in the native project.
  * RU: Объявить скаляр или выведенное неизменяемое управляемое значение проекта. */
 void source_abc_binding(int name, int value, int constant, FirType annotation);

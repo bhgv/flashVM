@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2176 — XML literals and namespace sets / Литералы XML и наборы пространств
+
+Native Build and Debug use the shared Coco/R markup reader for XML and
+XMLList literals. Substitutions retain their XML position. ABC carries
+lexical namespace sets and the method's default XML namespace. The verifier
+recognizes the fixed slot of a named catch scope.
+[SWF 9 acceptance](SWF9_COMPLETION.md#current-series--v02176)
+
+Нативные Build и Debug используют общий разбор Coco/R для литералов XML и
+XMLList. Подстановки учитывают своё положение в разметке. ABC содержит
+наборы лексических пространств и пространство XML по умолчанию для метода.
+Верификатор учитывает фиксированный слот именованного перехвата.
+[Приёмка SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02176)
+
 ### v0.2175 — Native E4X expressions / Нативные выражения E4X
 
 Dis IDE Build and Debug compile XML and XMLList construction and computed

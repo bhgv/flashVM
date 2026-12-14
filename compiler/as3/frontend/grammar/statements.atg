@@ -1,0 +1,304 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Parse packages, statements and signatures.
+ * RU: Разобрать пакеты, операторы и сигнатуры.
+ */
+PRODUCTIONS
+  /* Полная единица ввода AS3; декларации классов отделены от инструкций. */
+  As3 =
+    {
+        Package
+        | Item
+    }
+    EOF
+  .
+
+  /* Package may be anonymous; qualified names use the ordinary type spelling. */
+  Package =
+    "package"                                                           (. as3_decl_open(AS3_DECL_PACKAGE, S_Pos); .)
+    [
+                                                                        (. as3_decl_name(S_NextPos); .)
+        QualifiedName                                                   (. as3_decl_name_end(S_Pos + S_Len); .)
+    ]
+    "{"
+    {
+        Item
+    }
+    "}"                                                                 (. as3_decl_close(S_Pos + S_Len); .)
+  .
+
+  /* Элемент программы или тела: выбор между декларацией и инструкцией. */
+  Item =
+    IF(Sym == identSym && ConfigBlockAhead()) ConfigBlock
+    |
+    IF(Sym == identSym && WordAt(S_NextPos, "include") &&
+       (S_CurrentCh(Trivia(S_NextPos + S_NextLen)) == 34 ||
+        S_CurrentCh(Trivia(S_NextPos + S_NextLen)) == 39))
+    IncludeDirective
+    | Import
+    | IF(Sym == LbrackSym && MetadataAhead()) MetadataDeclaration
+    | IF(DeclarationAhead(Sym)) Declaration
+    | UseNamespace
+    | Statement
+  .
+
+  /* Namespace guard blocks preserve ordinary item syntax, without evaluation. */
+  ConfigBlock =
+                                                                        (. as3_syntax_enter(); .)
+    Identifier "::" Identifier Block                                    (. as3_syntax_leave(); .)
+  .
+
+  /* Class guards contain members, rather than executable statement lists. */
+  ConfigMembers =
+                                                                        (. as3_syntax_enter(); .)
+    Identifier "::" Identifier "{"
+    {
+        IF(MemberAhead(Sym)) Member
+    }
+    "}"                                                                 (. as3_syntax_leave(); .)
+  .
+
+  /* Contextual include accepts a filename but never reads a host file.
+  Calls/variables named include remain ordinary ActionScript expressions. */
+  IncludeDirective =
+    Identifier text Terminator
+  .
+
+  /* Блок ограничивает последовательность элементов фигурными скобками. */
+  Block =
+    "{"
+    {
+        Item
+    }
+    "}"
+  .
+
+  /* Инструкции языка. Метка проверяется до выражения; блок и объявление
+  функции выбираются явно, чтобы не спутать их с object/function expression.
+  Условие перед else связывает его с ближайшим незавершённым if. */
+  Statement =
+                                                                        (. as3_syntax_enter(); .)
+    (
+        IF(AsincAhead()) AsincStatement
+        | IF(IdentifierAhead(Sym) && LabelAhead()) Identifier ":" Statement
+        | IF(Sym == LbraceSym) Block
+        | ";"
+        |
+        (
+            "var"
+            | "const"
+        )
+        Variables Terminator
+        | IF(Sym == functionSym) "function" Identifier FunctionTail
+        | IF(Sym == defaultSym && DefaultXmlAhead()) "default"
+        Identifier                                                      (.
+                                                                            if (!WordAt(S_Pos, "xml"))
+                                                                                SemError(1104);
+                                                                        .)
+        "namespace" "=" Expression Terminator
+        | IfStatement
+        | WhileStatement
+        | ForStatement
+        | SwitchStatement
+        | TryStatement
+        | "return"
+        [
+            IF(!LineBreak() && Sym != SemicolonSym && Sym != RbraceSym && Sym != EOF_Sym)
+            Expression
+        ]
+        Terminator
+        | "throw"                                                       (.
+                                                                            if (LineBreak())
+                                                                                SemError(1102);
+                                                                        .)
+        Expression Terminator
+        |
+        (
+            "break"
+            | "continue"
+        )
+        [
+            IF(IdentifierAhead(Sym) && !LineBreak()) Identifier
+        ]
+        Terminator
+        | "with" "(" Expression ")" Statement
+        | Expression Terminator
+    )
+                                                                        (. as3_syntax_leave(); .)
+  .
+
+  /* else относится к ближайшему if; предикат не потребляет токен. */
+  IfStatement =
+    "if" "(" Expression ")" Statement
+    [
+        IF(Sym == elseSym) "else" Statement
+    ]
+  .
+
+  /* Проверка до тела и проверка после тела используют одно правило Statement. */
+  WhileStatement =
+    "while" "(" Expression ")" Statement
+    | "do" Statement "while" "(" Expression ")" Terminator
+  .
+
+  /* Suppress relational in until the for-in separator is decided. The saved
+  * mode makes nested for/function/group parses independent of their caller. */
+  ForStatement =
+                                                                        (. int outer = allow_in, each = 0; .)
+    "for"
+    [
+        IF(Sym==identSym && WordAt(S_NextPos,"each")) Identifier        (. each = 1; .)
+    ]
+    "("                                                                 (. allow_in = 0; .)
+    [
+        (
+            "var"
+            | "const"
+        )
+        Variables
+        | Expression
+    ]
+                                                                        (. allow_in = outer; .)
+    (
+        "in" Expression ")" Statement
+        | ";"                                                           (.
+                                                                            if (each)
+                                                                                SemError(1202);
+                                                                        .)
+        [
+            Expression
+        ]
+        ";"
+        [
+            Expression
+        ]
+        ")" Statement
+    )
+  .
+
+  /* Метки и тела ветвей вынесены в SwitchPart для читаемости. */
+  SwitchStatement =
+    "switch" "(" Expression ")" "{"
+    {
+        SwitchPart
+    }
+    "}"
+  .
+
+  /* try обязан иметь catch или finally; допускается их сочетание. */
+  TryStatement =
+    "try" Block
+    (
+        CatchClause
+        {
+            CatchClause
+        }
+        [
+            "finally" Block
+        ]
+        | "finally" Block
+    )
+  .
+
+  /* Multiple typed handlers are preserved in source order; types are not resolved. */
+  CatchClause =
+    "catch" "(" Identifier
+    [
+        ":" TypeName
+    ]
+    ")" Block
+  .
+
+  /* Метка case/default и её инструкции; следующая метка начинает новую ветвь. */
+  SwitchPart =
+    (
+        "case" Assignment ":"
+        | "default" ":"
+    )
+    {
+        IF(Sym != caseSym && Sym != RbraceSym && Sym != EOF_Sym &&
+           (Sym != defaultSym || DefaultXmlAhead()))
+        Item
+    }
+  .
+
+  /* Список объявляемых переменных; запятая разделяет декларации, а не выражения. */
+  Variables =
+    Variable
+    {
+        "," Variable
+    }
+  .
+
+  /* Имя переменной, необязательный тип AS3 и необязательный инициализатор. */
+  Variable =
+                                                                        (. as3_decl_open(AS3_DECL_VARIABLE, S_NextPos); .)
+    Identifier                                                          (.
+                                                                            as3_decl_name(S_Pos);
+                                                                            as3_decl_name_end(S_Pos + S_Len);
+                                                                        .)
+    [
+        ":" TypeName
+    ]
+    [
+        "=" Assignment
+    ]
+                                                                        (. as3_decl_close(S_Pos + S_Len); .)
+  .
+
+  /* Параметры, необязательный возвращаемый тип AS3 и тело функции. */
+  FunctionTail =
+                                                                        (. int outer = allow_in; .)
+    Parameters
+    [
+        ":" ReturnType
+    ]
+                                                                        (. allow_in = 1; .)
+    Block                                                               (. allow_in = outer; .)
+  .
+
+  /* Iteration avoids stack growth with the number of parameters. Local flags
+  * enforce optional ordering and reject every parameter after rest. */
+  Parameters =
+                                                                        (. int optional = 0, rest = 0; .)
+    "("
+    [
+        ParameterItem<&optional,&rest>
+        {
+            "," ParameterItem<&optional,&rest>
+        }
+    ]
+    ")"
+  .
+
+  /* Reject misplaced rest while still consuming the item for error recovery. */
+  ParameterItem<int *optional, int *rest> =
+                                                                        (.
+                                                                            if (*rest)
+                                                                                SemError(1203);
+                                                                        .)
+    "..." Identifier
+    [
+        ":" TypeName
+    ]
+                                                                        (. *rest = 1; .)
+    | Parameter<optional>
+  .
+
+  /* Default-expression constness/type checking belongs to future semantics. */
+  Parameter<int *optional> =
+                                                                        (. int has_default = 0; .)
+    Identifier
+    [
+        ":" TypeName
+    ]
+    [
+        "=" Assignment                                                  (. has_default = 1; .)
+    ]
+                                                                        (.
+                                                                            if (*optional && !has_default)
+                                                                                SemError(1201);
+                                                                            if (has_default)
+                                                                                *optional = 1;
+                                                                        .)
+  .
+

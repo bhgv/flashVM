@@ -5,6 +5,7 @@
 #include "abc_internal.h"
 #include "abc_opcodes.h"
 #include "fir_abc_display.h"
+#include "fir_abc_e4x.h"
 #include "fir_abc_names.h"
 #include "source_line.h"
 #include <string.h>
@@ -201,6 +202,9 @@ static int authored_method(FirAbcProgram *program, const FirModule *module, cons
 }
 
 
+#include "abc_dynamic.inc"
+
+
 /* EN: Emit one FIR instruction with an isolated operand stack and locally stored result.
  * RU: Записать инструкцию FIR с отдельным использованием стека и результатом в локальной ячейке. */
 static int lower(FirAbcProgram *program, const FirModule *module, const FirInstruction *ins)
@@ -236,80 +240,16 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             fir_abc_operand(code, ABC_STRING, fir_abc_string(program, ins->text));
             break;
         case O_AS_GLOBAL_GET:
-            if (!fir_abc_name(ins->text))
-            {
-                return 0;
-            }
-            fir_abc_operand(code, ABC_GET_LEX, fir_abc_qname(program, ins->text));
-            break;
         case O_AS_CONSTRUCT:
-        {
-            int arguments[FIR_AS_ARGUMENTS];
-            const unsigned count = fir_abc_arguments(module, ins->b, arguments);
-            local(program, ABC_LOAD, ins->a);
-            for (unsigned i = 0; i < count; ++i)
-            {
-                local(program, ABC_LOAD, arguments[i]);
-            }
-            fir_abc_operand(code, ABC_CONSTRUCT, count);
-            if (program->stack < count + 1U)
-            {
-                program->stack = count + 1U;
-            }
-            break;
-        }
         case O_AS_MEMBER_GET:
-            local(program, ABC_LOAD, ins->a);
-            local(program, ABC_LOAD, ins->b);
-            fir_abc_operand(code, ABC_GET_PROPERTY, fir_abc_public_late(program));
-            break;
         case O_AS_MEMBER_CALL:
         case O_AS_MEMBER_ARGS:
-        {
-            if (!fir_abc_name(ins->text) || strchr(ins->text, '.'))
-            {
-                return 0;
-            }
-            const unsigned name = fir_abc_qname(program, ins->text);
-            const unsigned count = ins->op == O_AS_MEMBER_ARGS ? fir_abc_arguments(module, ins->b, NULL) : ins->b >= 0;
-            local(program, ABC_LOAD, ins->a);
-            if (ins->op == O_AS_MEMBER_ARGS)
-            {
-                call_arguments(program, module, ins->b, ABC_CALL_PROPERTY, name);
-            }
-            else
-            {
-                if (count)
-                {
-                    local(program, ABC_LOAD, ins->b);
-                }
-                fir_abc_operand(code, ABC_CALL_PROPERTY, name);
-                fir_abc_uint(code, count);
-            }
-            if (program->stack < count + 1U)
-            {
-                program->stack = count + 1U;
-            }
-            break;
-        }
         case O_AS_MEMBER_PUT:
-        {
-            int arguments[FIR_AS_ARGUMENTS];
-            if (fir_abc_arguments(module, ins->b, arguments) != 2)
+            if (!lower_dynamic(program, module, ins))
             {
                 return 0;
             }
-            local(program, ABC_LOAD, ins->a);
-            local(program, ABC_LOAD, arguments[1]);
-            local(program, ABC_LOAD, arguments[0]);
-            fir_abc_operand(code, ABC_SET_PROPERTY, fir_abc_public_late(program));
-            if (program->stack < 3)
-            {
-                program->stack = 3;
-            }
             break;
-        }
-        case O_COPY:
         case O_I32_LOAD:
         case O_F64_LOAD:
         case O_BOOL_LOAD:
@@ -437,6 +377,7 @@ static void resolve(FirAbcProgram *program)
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
 int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, size_t capacity)
 {
+    program->body_flags = 0;
     if (!program->exported || program->class_scope_count)
     {
         fir_abc_byte(&program->code, ABC_THIS);

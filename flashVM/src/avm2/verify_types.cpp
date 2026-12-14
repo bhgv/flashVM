@@ -13,6 +13,11 @@ namespace
 
 /* EN: One conservative union of possible value kinds.
  * RU: Консервативное объединение возможных видов значения. */
+typedef uint16_t KindMask; /* Possible kinds in an abstract verifier register. */
+
+
+/* EN: Track which values may support a fixed slot.
+ * RU: Учитывать, у каких значений возможен фиксированный слот. */
 enum Kind
 {
     UndefinedKind = 1U, /* Uninitialized or explicit undefined. */
@@ -23,6 +28,8 @@ enum Kind
     ObjectKind = 32U,   /* Object, function or class value. */
     ReceiverKind = 64U, /* Entry receiver whose class or script layout is known. */
     ActivationKind = 128U, /* Activation with the current method's exact trait table. */
+    CatchKind = 256U, /* Named catch scope containing its single slot. */
+    SlotlessKind = 512U, /* Native value without ABC fixed slots. */
     UnknownKind = UndefinedKind | NullKind | BooleanKind | NumberKind | StringKind | ObjectKind
 };
 
@@ -50,7 +57,7 @@ struct FrameLayout
 
 /* EN: Map a verified declared parameter, coercion or catch type to its possible kinds.
  * RU: Отобразить проверенный тип параметра, приведения или обработчика в набор видов. */
-unsigned char declared(Type type)
+KindMask declared(Type type)
 {
     switch (type)
     {
@@ -75,7 +82,7 @@ unsigned char declared(Type type)
 
 /* EN: Return the kinds guaranteed by op. Unknown operations keep a conservative mask.
  * RU: Вернуть виды, гарантированные op. Неизвестные операции сохраняют общий набор. */
-unsigned char produced(const Instruction &op)
+KindMask produced(const FVM_AVM2Movie &movie, const Instruction &op)
 {
     switch (op.opcode)
     {
@@ -139,9 +146,9 @@ unsigned char produced(const Instruction &op)
     case NewObject:
     case NewArray:
     case NewFunction:
-    case NewCatch:
+    case PushNamespace: return SlotlessKind;
+    case NewCatch: return movie.handlers[op.index].slot == FVM_AVM2_NO_SLOT ? SlotlessKind : CatchKind;
     case NewClass:
-    case PushNamespace:
     case GetGlobalScope: return ObjectKind;
     case NewActivation: return ActivationKind;
     case Coerce:
@@ -153,12 +160,12 @@ unsigned char produced(const Instruction &op)
 
 /* EN: Accumulate types inside one live span and report additions to the lattice.
  * RU: Объединить типы в активном диапазоне и отметить расширение множества. */
-bool merge(unsigned char *prior, const unsigned char *next, size_t count)
+bool merge(KindMask *prior, const KindMask *next, size_t count)
 {
     bool changed = false;
     for (size_t i = 0; i < count; ++i)
     {
-        const unsigned char value = prior[i] | next[i];
+        const KindMask value = prior[i] | next[i];
         if (value != prior[i])
         {
             prior[i] = value;
@@ -171,12 +178,12 @@ bool merge(unsigned char *prior, const unsigned char *next, size_t count)
 
 /* EN: Propagate one edge whose heights were already checked. Schedule only changed states.
  * RU: Передать ребро с уже проверенными глубинами. Запланировать только изменённые состояния. */
-void join(size_t target, const unsigned char *cells, const FrameLayout &layout, const FrameShape &next,
-          fvm_detail::vector<FrameShape> &shapes, fvm_detail::vector<unsigned char> &frames,
+void join(size_t target, const KindMask *cells, const FrameLayout &layout, const FrameShape &next,
+          fvm_detail::vector<FrameShape> &shapes, fvm_detail::vector<KindMask> &frames,
           fvm_detail::vector<size_t> &pending)
 {
     FrameShape &prior = shapes[target];
-    unsigned char *at = frames.begin() + target * layout.width;
+    KindMask *at = frames.begin() + target * layout.width;
     bool changed = !prior.seen;
     changed = merge(at, cells, layout.locals + next.scope) || changed;
     changed = merge(at + layout.stack, cells + layout.stack, next.stack) || changed;
@@ -192,15 +199,15 @@ void join(size_t target, const unsigned char *cells, const FrameLayout &layout, 
 
 /* EN: Apply an instruction to the active spans of the abstract frame.
  * RU: Применить инструкцию к активным диапазонам абстрактного кадра. */
-void transfer(const Record &record, const FrameLayout &layout, FrameShape &shape, unsigned char *cells)
+void transfer(const FVM_AVM2Movie &movie, const Record &record, const FrameLayout &layout, FrameShape &shape, KindMask *cells)
 {
     const Instruction &op = record.op;
     const size_t first = layout.stack + shape.stack - record.pops;
-    const unsigned char saved = record.pops ? cells[first] : static_cast<unsigned char>(UnknownKind);
-    const unsigned char top = record.pops ? cells[layout.stack + shape.stack - 1] : saved;
+    const KindMask saved = record.pops ? cells[first] : static_cast<KindMask>(UnknownKind);
+    const KindMask top = record.pops ? cells[layout.stack + shape.stack - 1] : saved;
     if (op.opcode == SetLocal || op.opcode == Kill)
     {
-        cells[op.index] = op.opcode == SetLocal ? saved : static_cast<unsigned char>(UndefinedKind);
+        cells[op.index] = op.opcode == SetLocal ? saved : static_cast<KindMask>(UndefinedKind);
     }
     else if (is_local_numeric(op.opcode))
     {
@@ -222,7 +229,7 @@ void transfer(const Record &record, const FrameLayout &layout, FrameShape &shape
     shape.stack = shape.stack - record.pops + record.pushes;
     if (record.pushes)
     {
-        cells[first] = produced(op);
+        cells[first] = produced(movie, op);
         switch (op.opcode)
         {
         case Dup:
@@ -268,10 +275,11 @@ bool receiver_slot(const FVM_AVM2Movie &movie, const Method &method, const Instr
 /* EN: Admit access only when a possible receiver has this slot. Unknown object layouts stay dynamic.
  * RU: Допустить доступ, если хотя бы один возможный получатель имеет слот.
  * Неизвестную схему объекта проверить при выполнении. */
-FVM_Result check_slot(Linker &linker, const Method &method, const Instruction &op, unsigned char kinds)
+FVM_Result check_slot(Linker &linker, const Method &method, const Instruction &op, KindMask kinds)
 {
     const FVM_AVM2Movie &movie = linker.movie;
-    if ((kinds & ObjectKind) || ((kinds & ReceiverKind) && receiver_slot(movie, method, op)))
+    if ((kinds & ObjectKind) || ((kinds & CatchKind) && op.index == 1) ||
+        ((kinds & ReceiverKind) && receiver_slot(movie, method, op)))
     {
         return FVM_OK;
     }
@@ -313,15 +321,16 @@ FVM_Result verify_slot_types(Linker &linker, const Method &method, const FVM_ABC
     const FrameLayout layout = {body.local_count, stack, stack + body.max_stack};
     const FVM_AVM2Movie &movie = linker.movie;
     const size_t retained = plan_size(movie);
-    const size_t row = layout.width + sizeof(FrameShape) + sizeof(size_t);
+    const size_t width_bytes = layout.width * sizeof(KindMask);
+    const size_t row = width_bytes + sizeof(FrameShape) + sizeof(size_t);
     if (retained > linker.limit || reserved > linker.limit - retained ||
-        layout.width > linker.limit - retained - reserved ||
-        records.size() > (linker.limit - retained - reserved - layout.width) / row)
+        width_bytes > linker.limit - retained - reserved ||
+        records.size() > (linker.limit - retained - reserved - width_bytes) / row)
     {
         return FVM_OUT_OF_MEMORY;
     }
-    fvm_detail::vector<unsigned char> frames(records.size() * layout.width);
-    fvm_detail::vector<unsigned char> scratch(layout.width);
+    fvm_detail::vector<KindMask> frames(records.size() * layout.width);
+    fvm_detail::vector<KindMask> scratch(layout.width);
     fvm_detail::vector<FrameShape> shapes(records.size());
     fvm_detail::vector<size_t> pending;
     pending.reserve(records.size());
@@ -333,7 +342,7 @@ FVM_Result verify_slot_types(Linker &linker, const Method &method, const FVM_ABC
     const Class *klass = method.klass == FVM_AVM2_NO_CLASS ? 0 : &movie.classes[method.klass];
     const bool known_receiver = klass ? method_id == klass->instance_init || method_id == klass->static_init :
         method_id == movie.entries[method.entry].method;
-    scratch[0] = known_receiver ? static_cast<unsigned char>(ReceiverKind) : static_cast<unsigned char>(UnknownKind);
+    scratch[0] = known_receiver ? static_cast<KindMask>(ReceiverKind) : static_cast<KindMask>(UnknownKind);
     for (size_t i = 0; i < method.parameter_count; ++i)
     {
         scratch[i + 1] = declared(movie.parameters[method.parameters + i].type);
@@ -359,20 +368,20 @@ FVM_Result verify_slot_types(Linker &linker, const Method &method, const FVM_ABC
             return FVM_OUT_OF_MEMORY;
         }
         linker.lookup_budget -= work;
-        std::memcpy(scratch.begin(), frames.begin() + index * layout.width, layout.width);
+        std::memcpy(scratch.begin(), frames.begin() + index * layout.width, width_bytes);
         for (size_t i = method.handlers; i < method.handlers + method.handler_count; ++i)
         {
             const ExceptionHandler &handler = movie.handlers[i];
             if (index >= handler.first && index < handler.end)
             {
-                const unsigned char saved = scratch[layout.stack];
+                const KindMask saved = scratch[layout.stack];
                 scratch[layout.stack] = declared(handler.type);
                 const FrameShape caught = {1, 0, false, false};
                 join(handler.target, scratch.begin(), layout, caught, shapes, frames, pending);
                 scratch[layout.stack] = saved;
             }
         }
-        transfer(record, layout, current, scratch.begin());
+        transfer(movie, record, layout, current, scratch.begin());
         if (opcode == Throw || opcode == ReturnVoid || opcode == ReturnValue)
         {
             continue;

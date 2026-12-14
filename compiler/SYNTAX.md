@@ -16,7 +16,7 @@ lowering and library wrappers are C99; generated runtime sources stay in builds.
 | Component | Added syntax | Example / authoritative grammar |
 | --- | --- | --- |
 | AS1, AS2, AS3 | Membership `in`; scoped NoIn in for initializers | [AS1](as1/examples/in.as), [AS2](as2/examples/in.as), [AS3](as3/examples/in.as); each frontend .atg |
-| AS3 | Default/final rest parameters, return void, contextual get/set and each, for-each, namespace declarations/use/access, multiple catches | [Functions.as](as3/examples/Functions.as), [as3.atg](as3/frontend/as3.atg) |
+| AS3 | Default/final rest parameters, return void, contextual get/set and each, for-each, namespace declarations/use/access, multiple catches | [Functions.as](as3/examples/Functions.as), [AS3 grammar](as3/frontend/grammar/) |
 | Limbo | Labels on six control forms, nonempty list literals, dereference, array initializers with optional size and trailing comma, checked slices | [Syntax.b](limbo/examples/Syntax.b), [limbo.atg](limbo/frontend/limbo.atg) |
 | Numeric source → FIR | Multiple AS bindings, AS3 const, compound arithmetic, inferred Limbo bindings, unary operators, hex/radix/fractional literals | [Coverage and examples](../fir/v1/doc/SOURCE_SYNTAX.md), [src1.atg](../fir/v1/compiler/src1.atg) |
 | FIR 0.4.1 | Paired source profile fields, signed/hex numbers, `f64.div` | [Format](../fir/v1/doc/FORMAT.md), [profile example](../fir/v1/examples/profiles/main.fir) |

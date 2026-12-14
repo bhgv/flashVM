@@ -1,0 +1,361 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Validate the structure of regexp literals.
+ * RU: Проверять структуру литералов регулярных выражений.
+ */
+/* The regexp parser recognizes structure without compiling or executing a pattern.
+ * Its input is the exact operand-goal span selected by the Coco/R parser. */
+typedef struct
+{
+    long pos, end;
+    unsigned flags, captures, reference, names, references;
+    long name_start[512], name_end[512];
+    long reference_start[512], reference_end[512];
+} RegexInput;
+
+/* Extended mode discards ASCII pattern whitespace and # comments outside classes. */
+static void RegexSpace(RegexInput *input)
+{
+    if (!(input->flags & 16))
+        return;
+    while (input->pos < input->end)
+    {
+        int ch = S_CurrentCh(input->pos);
+        if (ch == ' ' || (ch >= 9 && ch <= 13))
+            ++input->pos;
+        else if (ch == '#')
+        {
+            while (input->pos < input->end && S_CurrentCh(input->pos) != 10 &&
+                   S_CurrentCh(input->pos) != 13)
+                ++input->pos;
+        }
+        else
+            break;
+    }
+}
+/* Read an exact hexadecimal escape into a UTF-16 code unit. */
+static int RegexHex(RegexInput *input, unsigned count, long *value)
+{
+    unsigned i;
+    *value = 0;
+    for (i = 0; i < count; ++i)
+    {
+        int ch, digit;
+        if (input->pos >= input->end)
+            return 0;
+        ch = S_CurrentCh(input->pos++);
+        digit = ch >= '0' && ch <= '9'   ? ch - '0'
+                : ch >= 'a' && ch <= 'f' ? ch - 'a' + 10
+                : ch >= 'A' && ch <= 'F' ? ch - 'A' + 10
+                                         : -1;
+        if (digit < 0)
+            return 0;
+        *value = *value * 16 + digit;
+    }
+    return 1;
+}
+/* Compare name spellings or arbitrary-length decimal bounds without overflow. */
+static int RegexEqual(long a, long a_end, long b, long b_end)
+{
+    if (a_end - a != b_end - b)
+        return 0;
+    while (a < a_end)
+        if (S_CurrentCh(a++) != S_CurrentCh(b++))
+            return 0;
+    return 1;
+}
+/* Named groups use ASCII identifier spelling; names are compared without allocation. */
+static int RegexName(RegexInput *input, int closing, long *start, long *end)
+{
+    int ch;
+    *start = input->pos;
+    ch = S_CurrentCh(input->pos);
+    if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_'))
+        return 0;
+    do
+    {
+        ch = S_CurrentCh(++input->pos);
+    } while (input->pos < input->end &&
+             ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+              (ch >= '0' && ch <= '9') || ch == '_'));
+    *end = input->pos;
+    if (input->pos >= input->end || ch != closing)
+        return 0;
+    ++input->pos;
+    return 1;
+}
+/* Character escapes return -1 for a character set, a scalar for a single character.
+ * Decimal references are counted after the complete pattern to permit forward refs. */
+static int RegexEscape(RegexInput *input, int in_class, long *value)
+{
+    int ch;
+    *value = -1;
+    if (input->pos >= input->end)
+        return 0;
+    ch = S_CurrentCh(input->pos++);
+    if (strchr("dDsSwW", ch))
+        return 1;
+    if (ch == 'x' || ch == 'u')
+        return RegexHex(input, ch == 'x' ? 2 : 4, value);
+    if (ch == 'c')
+    {
+        if (input->pos >= input->end)
+            return 0;
+        ch = S_CurrentCh(input->pos++);
+        if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')))
+            return 0;
+        *value = ch & 31;
+        return 1;
+    }
+    if (ch >= '0' && ch <= '9')
+    {
+        unsigned number = (unsigned)(ch - '0');
+        if (in_class || ch == '0')
+        {
+            unsigned digits = 1;
+            if (ch > '7')
+                return 0;
+            while (digits < (ch <= '3' ? 3u : 2u) && input->pos < input->end &&
+                   S_CurrentCh(input->pos) >= '0' && S_CurrentCh(input->pos) <= '7')
+            {
+                number = number * 8 + S_CurrentCh(input->pos++) - '0';
+                ++digits;
+            }
+            *value = number;
+            return 1;
+        }
+        while (input->pos < input->end && S_CurrentCh(input->pos) >= '0' &&
+               S_CurrentCh(input->pos) <= '9')
+        {
+            if (number > 99)
+                return 0;
+            number = number * 10 + S_CurrentCh(input->pos++) - '0';
+        }
+        if (number > input->reference)
+            input->reference = number;
+        return number <= 99;
+    }
+    if (!in_class && ch == 'k' && S_CurrentCh(input->pos) == '<')
+    {
+        unsigned n = input->references++;
+        if (n >= 512)
+            return 0;
+        ++input->pos;
+        return RegexName(input, '>', &input->reference_start[n],
+                         &input->reference_end[n]);
+    }
+    *value = ch == 'n'   ? 10
+             : ch == 'r' ? 13
+             : ch == 't' ? 9
+             : ch == 'f' ? 12
+             : ch == 'v' ? 11
+             : ch == 'b' ? 8
+                         : ch;
+    return 1;
+}
+/* A class range needs two single-character endpoints in ascending order. */
+static int RegexClassAtom(RegexInput *input, long *value)
+{
+    unsigned long code;
+    if (input->pos >= input->end)
+        return 0;
+    if (S_CurrentCh(input->pos) == 92)
+    {
+        ++input->pos;
+        return RegexEscape(input, 1, value);
+    }
+    if (!IdentifierUnit(&input->pos, input->end, &code))
+        return 0;
+    *value = (long)code;
+    return 1;
+}
+/* Class brackets, escape sequences and ranges have their own lexical context. */
+static int RegexClass(RegexInput *input)
+{
+    if (S_CurrentCh(input->pos) == '^')
+        ++input->pos;
+    while (input->pos < input->end && S_CurrentCh(input->pos) != ']')
+    {
+        long first, last;
+        if (!RegexClassAtom(input, &first))
+            return 0;
+        if (S_CurrentCh(input->pos) == '-' && input->pos + 1 < input->end &&
+            S_CurrentCh(input->pos + 1) != ']')
+        {
+            ++input->pos;
+            if (!RegexClassAtom(input, &last) || first < 0 || last < first)
+                return 0;
+        }
+    }
+    return input->pos < input->end && S_CurrentCh(input->pos++) == ']';
+}
+/* Decimal bounds are compared as digit spans rather than host-sized integers. */
+static int RegexBounds(long first, long first_end, long last, long last_end)
+{
+    while (first + 1 < first_end && S_CurrentCh(first) == '0')
+        ++first;
+    while (last + 1 < last_end && S_CurrentCh(last) == '0')
+        ++last;
+    if (first_end - first != last_end - last)
+        return first_end - first < last_end - last;
+    while (first < first_end)
+    {
+        int a = S_CurrentCh(first++), b = S_CurrentCh(last++);
+        if (a != b)
+            return a < b;
+    }
+    return 1;
+}
+/* One quantifier may be followed by lazy ? or AS3's possessive + suffix. */
+static int RegexQuantifier(RegexInput *input, int atom)
+{
+    int ch;
+    RegexSpace(input);
+    ch = input->pos < input->end ? S_CurrentCh(input->pos) : 0;
+    if (ch != '*' && ch != '+' && ch != '?' && ch != '{')
+        return 1;
+    if (!atom)
+        return 0;
+    ++input->pos;
+    if (ch == '{')
+    {
+        long first = input->pos, first_end, last, last_end;
+        while (input->pos < input->end && S_CurrentCh(input->pos) >= '0' &&
+               S_CurrentCh(input->pos) <= '9')
+            ++input->pos;
+        first_end = input->pos;
+        if (first_end == first)
+            return 0;
+        if (S_CurrentCh(input->pos) == ',')
+        {
+            last = ++input->pos;
+            while (input->pos < input->end && S_CurrentCh(input->pos) >= '0' &&
+                   S_CurrentCh(input->pos) <= '9')
+                ++input->pos;
+            last_end = input->pos;
+            if (last_end != last && !RegexBounds(first, first_end, last, last_end))
+                return 0;
+        }
+        if (input->pos >= input->end || S_CurrentCh(input->pos++) != '}')
+            return 0;
+    }
+    if (input->pos < input->end &&
+        (S_CurrentCh(input->pos) == '?' || S_CurrentCh(input->pos) == '+'))
+        ++input->pos;
+    return 1;
+}
+static int RegexExpression(RegexInput *input);
+/* Groups recurse under the existing parser guard; no unbounded C recursion. */
+static int RegexGroup(RegexInput *input, int *atom)
+{
+    int ch;
+    if (S_CurrentCh(input->pos) == '?')
+    {
+        ++input->pos;
+        ch = S_CurrentCh(input->pos++);
+        if (ch == '=' || ch == '!')
+            *atom = 0;
+        else if (ch == '<')
+        {
+            ch = S_CurrentCh(input->pos++);
+            if (ch != '=' && ch != '!')
+                return 0;
+            *atom = 0;
+        }
+        else if (ch == 'P' && S_CurrentCh(input->pos) == '<')
+        {
+            unsigned i, n = input->names++;
+            if (n >= 512)
+                return 0;
+            ++input->pos;
+            if (!RegexName(input, '>', &input->name_start[n], &input->name_end[n]))
+                return 0;
+            for (i = 0; i < n; ++i)
+                if (RegexEqual(input->name_start[i], input->name_end[i],
+                               input->name_start[n], input->name_end[n]))
+                    return 0;
+            ++input->captures;
+        }
+        else if (ch == 'P' && S_CurrentCh(input->pos) == '=')
+        {
+            unsigned n = input->references++;
+            if (n >= 512)
+                return 0;
+            ++input->pos;
+            return RegexName(input, ')', &input->reference_start[n],
+                             &input->reference_end[n]);
+        }
+        else if (ch != ':' && ch != '>')
+            return 0;
+    }
+    else
+        ++input->captures;
+    if (!RegexExpression(input))
+        return 0;
+    if (input->pos >= input->end || S_CurrentCh(input->pos++) != ')')
+        return 0;
+    return 1;
+}
+/* Disjunction, alternatives, assertions, atoms and quantifiers follow E3 order. */
+static int RegexExpression(RegexInput *input)
+{
+    int ok = 1;
+    as3_syntax_enter();
+    while (ok)
+    {
+        int ch, atom = 1;
+        long value;
+        RegexSpace(input);
+        if (input->pos >= input->end || S_CurrentCh(input->pos) == ')')
+            break;
+        ch = S_CurrentCh(input->pos++);
+        if (ch == '|')
+            continue;
+        if (ch == '^' || ch == '$')
+            atom = 0;
+        else if (ch == '(')
+            ok = RegexGroup(input, &atom);
+        else if (ch == '[')
+            ok = RegexClass(input);
+        else if (ch == 92)
+        {
+            ch = S_CurrentCh(input->pos);
+            if (ch == 'b' || ch == 'B')
+            {
+                ++input->pos;
+                atom = 0;
+            }
+            else
+                ok = RegexEscape(input, 0, &value);
+        }
+        else if (strchr("*+?{}]", ch))
+            ok = 0;
+        if (ok)
+            ok = RegexQuantifier(input, atom);
+    }
+    as3_syntax_leave();
+    return ok;
+}
+/* Resolve references after parsing so forward group references remain possible. */
+static int RegexPattern(long start, long end, unsigned flags)
+{
+    RegexInput input;
+    unsigned i, j;
+    memset(&input, 0, sizeof(input));
+    input.pos = start;
+    input.end = end;
+    input.flags = flags;
+    if (!RegexExpression(&input) || input.pos != end ||
+        input.reference > input.captures)
+        return 0;
+    for (i = 0; i < input.references; ++i)
+    {
+        for (j = 0; j < input.names; ++j)
+            if (RegexEqual(input.reference_start[i], input.reference_end[i],
+                           input.name_start[j], input.name_end[j]))
+                break;
+        if (j == input.names)
+            return 0;
+    }
+    return 1;
+}
+

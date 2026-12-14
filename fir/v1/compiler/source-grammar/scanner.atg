@@ -10,6 +10,7 @@ COMPILER Src1
 #include "source_marked.h"
 #include "source_project.h"
 #include "fir_abc_display.h"
+#include "fir_abc_e4x.h"
 #include <string.h> /* Declare strcmp used by the generated asinc lookahead resolver. */
 
 /* Copy the previous scanner token into semantic storage, including its source span.
@@ -178,6 +179,8 @@ static int MoreFieldsAhead(void)
 {
     return S_CurrentCh(AfterToken()) != '}';
 }
+
+#include "source_xml_goal.inc"
 
 CHARACTERS
   /* Portable module identifiers. */

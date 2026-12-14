@@ -69,10 +69,10 @@ int fir_abc_defaults(FirAbcProgram *program, FirAbcEncodedDefaults *options,
 
 
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
-void fir_abc_method_options(FirAbcBuffer *file, const FirAbcEncodedDefaults *options)
+void fir_abc_method_options(FirAbcBuffer *file, const FirAbcEncodedDefaults *options, unsigned body_flags)
 {
     const unsigned has_optional = 0x08U; /* ABC method_info HAS_OPTIONAL. */
-    fir_abc_byte(file, options->count ? has_optional : 0);
+    fir_abc_byte(file, body_flags | (options->count ? has_optional : 0));
     if (options->count)
     {
         fir_abc_uint(file, options->count);
@@ -100,7 +100,7 @@ static void method_signatures(FirAbcBuffer *file, const FirAbcProgram *program)
         fir_abc_uint(file, program->number);
     }
     fir_abc_byte(file, 0);
-    fir_abc_method_options(file, &program->root_defaults);
+    fir_abc_method_options(file, &program->root_defaults, program->root.flags);
     for (size_t i = 0; program->document && i < program->document->count; ++i)
     {
         const FirAbcClassMember *member = &program->document->members[i];
@@ -113,7 +113,7 @@ static void method_signatures(FirAbcBuffer *file, const FirAbcProgram *program)
                 fir_abc_uint(file, member->wildcard_parameters & (1U << param) ? 0 : program->number);
             }
             fir_abc_uint(file, program->members[i].label);
-            fir_abc_method_options(file, &program->members[i].defaults);
+            fir_abc_method_options(file, &program->members[i].defaults, program->members[i].body.flags);
         }
     }
 }

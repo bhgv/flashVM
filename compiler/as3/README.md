@@ -1,6 +1,6 @@
 # AS3 syntax frontend 0.6.0
 
-`frontend/as3.atg` is the authoritative Coco/R parser source; the driver is C99.
+[`frontend/grammar/`](frontend/grammar/) is the authoritative Coco/R parser source; the driver is C99.
 The frontend checks syntax and produces a declaration tree.
 Expression trees, type checking and ABC generation remain open.
 It accepts package/import, class/interface, extends/implements, modifiers,
@@ -49,7 +49,7 @@ ordinary expressions. Function bodies own their expression context. Productions:
 Relational, ForStatement, GroupedExpression, Arguments, Subscript. This is syntax
 recognition, not property enumeration or FIR lowering.
 
-[Grammar](frontend/as3.atg): Relational/ForStatement. [Example](examples/in.as).
+[Grammar](frontend/grammar/): Relational/ForStatement. [Example](examples/in.as).
 
 ### Declarations and functions 0.3.5
 
@@ -61,7 +61,7 @@ with E1201; any parameter after rest fails with E1203; E1202 rejects classic
 three-clause for-each. each/get/set remain contextual names, not globally reserved
 words. Parameter lists iterate without stack growth proportional to their size.
 
-[Grammar](frontend/as3.atg): Declaration, Parameters, ParameterItem, MethodName,
+[Grammar](frontend/grammar/): Declaration, Parameters, ParameterItem, MethodName,
 NamespaceDeclaration, UseNamespace, CatchClause. [Example](examples/Functions.as).
 Name/type resolution, modifier validity, default-expression constness and
 namespace execution are not implemented. ABC emission remains outside this series; numeric AS3 lowering does not acquire these constructs

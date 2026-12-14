@@ -16,7 +16,7 @@
 | Компонент | Расширение | Пример / грамматика |
 | --- | --- | --- |
 | AS1, AS2, AS3 | `in` в выражениях; локальный NoIn в инициализации for | [AS1](as1/examples/in.as), [AS2](as2/examples/in.as), [AS3](as3/examples/in.as); .atg каждого фронтенда |
-| AS3 | Параметры по умолчанию и завершающий rest, возврат void, контекстные get/set и each, for-each, namespace/use/доступ, несколько catch | [Functions.as](as3/examples/Functions.as), [as3.atg](as3/frontend/as3.atg) |
+| AS3 | Параметры по умолчанию и завершающий rest, возврат void, контекстные get/set и each, for-each, namespace/use/доступ, несколько catch | [Functions.as](as3/examples/Functions.as), [AS3 grammar](as3/frontend/grammar/) |
 | Limbo | Метки шести управляющих конструкций, непустые списки, разыменование, инициализаторы массивов и завершающая запятая, проверяемые формы срезов | [Syntax.b](limbo/examples/Syntax.b), [limbo.atg](limbo/frontend/limbo.atg) |
 | Числовой исходник → FIR | Несколько AS-переменных в объявлении, AS3 const, составные присваивания, Limbo :=, унарные операции, hex/radix/дробные литералы | [Покрытие и примеры](../fir/v1/doc/SOURCE_SYNTAX.ru.md), [src1.atg](../fir/v1/compiler/src1.atg) |
 | FIR 0.4.1 | Парные поля профиля исходника, знаковые/hex-числа, `f64.div` | [Формат](../fir/v1/doc/FORMAT.ru.md), [пример](../fir/v1/examples/profiles/main.fir) |

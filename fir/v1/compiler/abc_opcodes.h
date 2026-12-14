@@ -10,6 +10,7 @@
  * RU: Инструкции ABC 46.16 для скалярного понижения. */
 enum
 {
+    ABC_DEFAULT_XML_LATE = 0x07, /* Set XML default from the stack. / Задать пространство XML со стека. */
     ABC_JUMP = 0x10,         /* Relative branch. / Переход. */
     ABC_IF_TRUE = 0x11,      /* Branch on Boolean true. / Ветка при true. */
     ABC_POP_SCOPE = 0x1d,    /* Retire a lexical scope. / Снять область видимости. */
@@ -36,7 +37,10 @@ enum
     ABC_STORE = 0x63,        /* Write local. / Записать локальную ячейку. */
     ABC_SCOPE_OBJECT = 0x65, /* Read a lexical scope by index. / Прочитать область по индексу. */
     ABC_GET_PROPERTY = 0x66, /* Read a property. / Прочитать свойство. */
+    ABC_GET_DESCENDANTS = 0x59, /* Select E4X descendants. / Выбрать потомков E4X. */
     ABC_INIT_PROPERTY = 0x68, /* Initialize a property. / Инициализировать свойство. */
+    ABC_ESCAPE_XML_TEXT = 0x71, /* Escape an E4X text interpolation. / Экранировать содержимое E4X. */
+    ABC_ESCAPE_XML_ATTRIBUTE = 0x72, /* Escape an E4X attribute value. / Экранировать атрибут E4X. */
     ABC_TO_INT = 0x73,       /* Normalize to signed32. / Нормализовать до signed32. */
     ABC_NUMBER = 0x75,       /* Convert to Number. / Привести к Number. */
     ABC_BOOL = 0x76,         /* Convert to Boolean. / Привести к Boolean. */

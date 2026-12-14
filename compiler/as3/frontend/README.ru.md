@@ -2,7 +2,7 @@
 
 [Сборка, покрытие и ограничения](../README.ru.md).
 
-Грамматика: `as3.atg`; драйвер: `main.c`; тесты: `tests/check.py`.
+Грамматика: [`grammar/`](grammar/); драйвер: `main.c`; тесты: `tests/check.py`.
 
 ## Дерево деклараций 0.6.0
 
@@ -24,12 +24,12 @@ Coco/R-грамматикой, включая вложенные XML/regexp. С�
 
 [XmlVector.as](../examples/XmlVector.as) — пример синтаксиса; см. README примеров.
 
-Новые правила / [Metadata](as3.atg#L2200) | [TypeClose](as3.atg#L2216) | [XmlLiteral](as3.atg#L2297) | [XmlProperty](as3.atg#L2303) | [XmlSelector](as3.atg#L2311) | [Terminator](as3.atg#L2329)
+Новые правила / [Metadata](grammar/declarations.atg#L310) | [TypeClose](grammar/declarations.atg#L326) | [XmlLiteral](grammar/declarations.atg#L407) | [XmlProperty](grammar/declarations.atg#L413) | [XmlSelector](grammar/declarations.atg#L421) | [Terminator](grammar/declarations.atg#L439)
 
 [Parser coverage 0.6.0](../../PARSER_COVERAGE.ru.md) documents XML/cast fixes and remaining boundaries.
 
-Вспомогательный C-код в авторитетной ATG: [XmlCode](as3.atg#L490) | [XmlStart](as3.atg#L514) | [XmlName](as3.atg#L525) | [XmlChar](as3.atg#L540) | [XmlReference](as3.atg#L546) | [XmlComment](as3.atg#L579) | [XmlUntil](as3.atg#L593) | [XmlElement](as3.atg#L620).
+Общий режим чтения E4X для Coco/R: [XmlCode](e4x_markup.inc#L42) | [XmlStart](e4x_markup.inc#L70) | [XmlName](e4x_markup.inc#L83) | [XmlChar](e4x_markup.inc#L102) | [XmlReference](e4x_markup.inc#L111) | [XmlComment](e4x_markup.inc#L149) | [XmlUntil](e4x_markup.inc#L170) | [XmlElement](e4x_markup.inc#L195).
 
 [Лексический профиль 0.6.0](../../LEXICAL_PROFILE.ru.md).
 
-0.6.0: [Identifier](as3.atg#L2341) | [IdentifierUnit](as3.atg#L33) | [IdentifierLine](as3.atg#L215) | [as3_identifier_valid](as3.atg#L86) | [as3_identifier_space](as3.atg#L110) | [as3_string_valid](as3.atg#L175) | [RegexPattern](as3.atg#L1192) | [RegexExpression](as3.atg#L1152) | [RegexEscape](as3.atg#L941) | [RegexQuantifier](as3.atg#L1062) | [RegexClass](as3.atg#L1025) | [VectorLiteral](as3.atg#L1968) | [ConfigBlock](as3.atg#L1436) | [ConfigMembers](as3.atg#L1442).
+0.6.0: [Identifier](grammar/declarations.atg#L454) | [IdentifierUnit](grammar/identifiers.atg#L38) | [IdentifierLine](grammar/identifiers.atg#L220) | [as3_identifier_valid](grammar/identifiers.atg#L91) | [as3_identifier_space](grammar/identifiers.atg#L115) | [as3_string_valid](grammar/identifiers.atg#L180) | [RegexPattern](grammar/regexp.atg#L339) | [RegexExpression](grammar/regexp.atg#L299) | [RegexEscape](grammar/regexp.atg#L88) | [RegexQuantifier](grammar/regexp.atg#L209) | [RegexClass](grammar/regexp.atg#L172) | [VectorLiteral](grammar/declarations.atg#L47) | [ConfigBlock](grammar/statements.atg#L45) | [ConfigMembers](grammar/statements.atg#L51).

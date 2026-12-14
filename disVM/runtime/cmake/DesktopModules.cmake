@@ -65,6 +65,7 @@ if(DVM_DESKTOP_BYTECODE)
         DEPENDS ${paired_as_sources} "${root}/ide/build_paired_view.py" "${root}/ide/build_tutorials.py"
             "${root}/ide/assets/fvm-welcome.svg" "${DVM_AS_VIEW_COMPILER}"
             "${DVM_FIR_COMPILER}" "${DVM_FIR_OPTIMIZER}" "${DVM_SWF_LINKER}" VERBATIM)
+    file(GLOB as3_grammar "${root}/compiler/as3/frontend/grammar/*.atg")
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/help-volumes/.manifest"
         COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_desktop_help.py" "${CMAKE_CURRENT_BINARY_DIR}/help-volumes"
         DEPENDS ${paired_tutorials} ${paired_reference} "${root}/ide/reference/shortcuts.txt"
@@ -73,7 +74,7 @@ if(DVM_DESKTOP_BYTECODE)
             "${root}/ide/reference_parameters.py" "${root}/ide/build_editor_reference.py"
             "${root}/flashVM/VERSION.txt" "${root}/ide/syntax/limbolex.atg"
             "${root}/compiler/as1/frontend/as1.atg" "${root}/compiler/as2/frontend/as2.atg"
-            "${root}/compiler/as3/frontend/as3.atg" ${module_headers} VERBATIM)
+            ${as3_grammar} "${root}/compiler/as3/frontend/e4x_markup.inc" ${module_headers} VERBATIM)
     add_custom_target(disvm_desktop_paired_movie ALL DEPENDS
         "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf" "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swd")
     add_custom_target(disvm_desktop_help ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/help-volumes/.manifest")

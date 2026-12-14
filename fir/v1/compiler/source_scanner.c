@@ -43,3 +43,18 @@ int source_parser_run(unsigned char *text, int size)
     Parse(text, size);
     return 1;
 }
+
+
+/* EN: Resume the generated scanner at the byte after a markup slice.
+ * RU: Продолжить работу сгенерированного сканера после байтов фрагмента разметки. */
+void source_seek_markup(long position)
+{
+    while (S_BuffPos < position)
+    {
+        S_NextCh();
+    }
+    S_NextPos = position;
+    S_NextLen = 0;
+    S_NextLine = S_CurrLine;
+    S_NextCol = S_CurrCol - 1;
+}

@@ -328,6 +328,9 @@
         | IF((source_project_function() || source_project_document()) && Sym==returnSym)
           AbcReturn
         | IF(source_project_document() && AbcWordAhead("this")) AbcDisplayEffect
+        | IF(source_project_active() && AbcWordAhead("namespace")) AbcNamespace
+        | IF(source_project_active() && AbcWordAhead("default")) AbcDefaultXml
+        | IF(source_project_active() && AbcWordAhead("use")) AbcUseNamespace
         | IF(AsincAhead()) UnsupportedAsinc
         | ASDeclaration ";"
         | ASUpdate ";"

@@ -163,11 +163,40 @@ unsigned fir_abc_public_late(FirAbcProgram *program)
 {
     if (!program->public_late)
     {
-        fir_abc_byte(&program->names, ABC_MULTINAME_L_KIND);
-        fir_abc_uint(&program->names, 1);
-        program->public_late = ++program->name_count;
+        program->public_late = fir_abc_xml_late(program, NULL, 0, 0, 0);
     }
     return program->public_late;
+}
+
+
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+unsigned fir_abc_xml_late(FirAbcProgram *program, const char *const *uris, unsigned count,
+                          int attribute, int qualified)
+{
+    if (qualified)
+    {
+        fir_abc_byte(&program->names, attribute ? 0x12 : 0x11); /* RTQNameLA / RTQNameL. */
+    }
+    else
+    {
+        unsigned spaces[FIR_AS_ARGUMENTS] = {1}; /* Public namespace of trace. */
+        unsigned space_count = 1;
+        for (unsigned i = 0; i < count; ++i)
+        {
+            if (*uris[i])
+            {
+                spaces[space_count++] = name_space(program, 0x08, fir_abc_string(program, uris[i]));
+            }
+        }
+        fir_abc_uint(&program->space_sets, space_count);
+        for (unsigned i = 0; i < space_count; ++i)
+        {
+            fir_abc_uint(&program->space_sets, spaces[i]);
+        }
+        fir_abc_byte(&program->names, attribute ? 0x1c : ABC_MULTINAME_L_KIND);
+        fir_abc_uint(&program->names, ++program->space_set_count);
+    }
+    return ++program->name_count;
 }
 
 
@@ -228,7 +257,7 @@ void fir_abc_body(FirAbcBuffer *file, unsigned method, unsigned stack, unsigned 
 static void script(FirAbcBuffer *file, const FirAbcProgram *program, const FirModule *module)
 {
     const int function = program->exported != 0;
-    const unsigned char initializer[] = {0, 0, 0, 0}; /* Script signature. / Сигнатура скрипта. */
+    const unsigned char initializer[] = {0, 0, 0, (unsigned char)(function ? 0 : program->body_flags)};
     fir_abc_byte(file, function ? 2 : 1);
     fir_abc_bytes(file, initializer, sizeof(initializer));
     if (function)
@@ -240,7 +269,7 @@ static void script(FirAbcBuffer *file, const FirAbcProgram *program, const FirMo
             fir_abc_uint(file, program->number);
         }
         fir_abc_uint(file, program->label);
-        fir_abc_method_options(file, &program->root_defaults);
+        fir_abc_method_options(file, &program->root_defaults, program->body_flags);
     }
     const unsigned char header[] = {0, 0, 1, 0}; /* No metadata/classes, one script. */
     fir_abc_bytes(file, header, sizeof(header));
@@ -335,6 +364,14 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
     }
     int ok = options_ready && (program->base ? fir_abc_class_bodies(program, module, unit, link, error, capacity) :
         fir_abc_lower(program, module, error, capacity));
+    if (ok && program->space_sets.failed)
+    {
+        ok = 0;
+        if (error && capacity)
+        {
+            snprintf(error, capacity, "could not write ABC namespace sets");
+        }
+    }
     if (ok)
     {
         const unsigned char version[] = {16, 0, 46, 0};
@@ -344,12 +381,7 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
         pool(&file, &program->doubles, program->double_count);
         pool(&file, &program->strings, program->string_count);
         pool(&file, &program->spaces, program->space_count);
-        fir_abc_byte(&file, program->public_late ? 2 : 1);
-        if (program->public_late)
-        {
-            fir_abc_uint(&file, 1); /* One member in the set. / Один член набора. */
-            fir_abc_uint(&file, 1); /* Namespace of the initial trace QName. / Пространство исходного trace. */
-        }
+        pool(&file, &program->space_sets, program->space_set_count);
         pool(&file, &program->names, program->name_count);
         if (program->base)
         {
@@ -368,6 +400,7 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
     free(file.data);
     free(program->code.data);
     free(program->names.data);
+    free(program->space_sets.data);
     free(program->spaces.data);
     free(program->strings.data);
     free(program->doubles.data);

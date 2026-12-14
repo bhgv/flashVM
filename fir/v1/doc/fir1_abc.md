@@ -77,3 +77,11 @@ retains the constructed value. A computed key can update an attribute on
 that XML object. The `Main.as3` example uses normal Build and Debug and
 checks its trace in FlashVM.
 [Project fixture](../../../flashVM/tests/fixtures/avm2/project/Main.as3)
+
+The shared Coco/R lexical goal recognizes XML and XMLList literals. Content
+and attribute substitutions use the corresponding ABC escapes. An entry
+script can declare `namespace` with a string URI and open it with `use
+namespace`. Computed names use the set of open namespaces. The `ns::name`
+qualifier selects a specific namespace. `default xml namespace` sets the XML
+default for the active method.
+[Native AS3 example](../../../flashVM/tests/fixtures/avm2/project/Main.as3)

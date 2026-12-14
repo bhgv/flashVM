@@ -398,4 +398,5 @@ void source_abc_super(const int *arguments, unsigned count)
     }
 }
 
+#include "fir_abc_e4x.h"
 #include "lower_xml_expression.inc"

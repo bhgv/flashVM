@@ -1,0 +1,267 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Parse operators in precedence order.
+ * RU: Разобрать операторы в порядке приоритета.
+ */
+  /* Самый низкий приоритет: последовательность выражений через запятую. */
+  Expression =
+    Assignment
+    {
+        "," Assignment
+    }
+  .
+
+  /* Присваивание разбирается рекурсией справа: a = b = c.
+  Проверка допустимости левой части относится к будущему семантическому проходу. */
+  Assignment =
+                                                                        (. as3_syntax_enter(); .)
+    (
+        Conditional
+        [
+            IF(Sym == EqualSym || Sym == PlusEqualSym || Sym == MinusEqualSym ||
+               Sym == StarEqualSym || Sym == SlashEqualSym || Sym == PercentEqualSym ||
+               Sym == LessLessEqualSym || Sym == GreaterGreaterEqualSym ||
+               Sym == GreaterGreaterGreaterEqualSym || Sym == AndEqualSym ||
+               Sym == BarEqualSym || Sym == UparrowEqualSym)
+            AssignOp Assignment
+        ]
+    )
+                                                                        (. as3_syntax_leave(); .)
+  .
+
+  /* Обычное и составные присваивания; конкретные операции сохраняются в токенах. */
+  AssignOp =
+    "="
+    | "+="
+    | "-="
+    | "*="
+    | "/="
+    | "%="
+    | "<<="
+    | ">>="
+    | ">>>="
+    | "&="
+    | "|="
+    | "^="
+  .
+
+  /* Тернарный оператор. Правая ветвь рекурсивна, поэтому a?b:c?d:e
+  группируется как a?b:(c?d:e); средняя ветвь допускает присваивание. */
+  Conditional =
+                                                                        (. as3_syntax_enter(); .)
+    (
+        LogicalOr
+        [
+            "?" Assignment ":" Conditional
+        ]
+    )
+                                                                        (. as3_syntax_leave(); .)
+  .
+
+  /* Логическое ИЛИ; более сильные операторы разбираются внутри LogicalAnd. */
+  LogicalOr =
+    LogicalAnd
+    {
+        "||" LogicalAnd
+    }
+  .
+
+  /* Логическое И; следующий уровень — побитовое ИЛИ. */
+  LogicalAnd =
+    BitOr
+    {
+        "&&" BitOr
+    }
+  .
+
+  /* Побитовое ИЛИ. Повторение задаёт левую ассоциативность этого уровня. */
+  BitOr =
+    BitXor
+    {
+        "|" BitXor
+    }
+  .
+
+  /* Побитовое исключающее ИЛИ; операнды имеют более высокий приоритет. */
+  BitXor =
+    BitAnd
+    {
+        "^" BitAnd
+    }
+  .
+
+  /* Побитовое И; сравнения равенства связываются сильнее. */
+  BitAnd =
+    Equality
+    {
+        "&" Equality
+    }
+  .
+
+  /* Сравнения равенства; каждый операнд сначала проходит относительные сравнения. */
+  Equality =
+    Relational
+    {
+        (
+            "=="
+            | "!="
+            | "==="
+            | "!=="
+        )
+        Relational
+    }
+  .
+
+  /* Относительные сравнения; операции сдвига имеют более высокий приоритет. */
+  Relational =
+    Shift
+    {
+        IF(RelationalAhead(Sym))
+        (
+            "<"
+            | ">"
+            | "<="
+            | ">="
+            | "instanceof"
+            | "is"
+            | "as"
+            | "in"
+        )
+        Shift
+    }
+  .
+
+  /* Сдвиги; сложение и вычитание разбираются до выполнения сдвига. */
+  Shift =
+    Additive
+    {
+        (
+            "<<"
+            | ">>"
+            | ">>>"
+        )
+        Additive
+    }
+  .
+
+  /* Сложение/вычитание: повторение — левая ассоциативность, Product — сильнее. */
+  Additive =
+    Product
+    {
+        IF(Sym == PlusSym || Sym == MinusSym)
+        (
+            "+"
+            | "-"
+        )
+        Product
+    }
+  .
+
+  /* Умножение, деление и остаток: операнды разбираются как унарные выражения. */
+  Product =
+    Unary
+    {
+        IF(Sym == StarSym || Sym == SlashSym || Sym == PercentSym)
+        (
+            "*"
+            | "/"
+            | "%"
+        )
+        Unary
+    }
+  .
+
+  /* Префиксные операции рекурсивны; Postfix отвечает за вызовы и обращения. */
+  Unary =
+                                                                        (. as3_syntax_enter(); .)
+    (
+        (
+            "!"
+            | "~"
+            | "+"
+            | "-"
+            | "++"
+            | "--"
+            | "typeof"
+            | "void"
+            | "delete"
+        )
+        Unary
+        | "new"
+        (
+            IF(Sym == LessSym) VectorLiteral PostfixTail
+            | Unary
+        )
+        | Postfix
+    )
+                                                                        (. as3_syntax_leave(); .)
+  .
+
+  /* Цепочка обращений к полям, индексирования и вызовов; затем ++ или --. */
+  Postfix =
+    Primary PostfixTail
+  .
+
+  /* A vector initializer has the same following property/call/index syntax. */
+  PostfixTail =
+    {
+        IF(Sym == PointSym || Sym == PointPointSym || Sym == LbrackSym || Sym == LparenSym)
+        (
+            "."
+            (
+                "<" TypeName TypeClose
+                | "(" Expression ")"
+                | XmlProperty
+            )
+            | ".." XmlProperty
+            | Subscript
+            | Arguments
+        )
+    }
+    [
+        IF(!LineBreak() && (Sym == PlusPlusSym || Sym == MinusMinusSym))
+        (
+            "++"
+            | "--"
+        )
+    ]
+  .
+
+  /* Аргументы разделены запятыми; запятая внутри аргумента требует скобок. */
+  Arguments =
+                                                                        (. int outer = allow_in; .)
+    "("                                                                 (. allow_in = 1; .)
+    [
+        Assignment
+        {
+            "," Assignment
+        }
+    ]
+    ")"                                                                 (. allow_in = outer; .)
+  .
+
+  /* Statement prefix: named deferred function or an immediately posted block.
+   * Scope capture, task results and worker safety belong to semantic lowering. */
+  AsincStatement =
+    Identifier
+    (
+        "function" Identifier FunctionTail
+        | Block
+    )
+  .
+
+  /* Expression form supports a captured block or an anonymous/named function.
+   * Recognizing this syntax does not claim an executable closure backend. */
+  AsincExpression =
+    Identifier
+    (
+        Block
+        | "function" [ Identifier ] FunctionTail
+    )
+  .
+
+  /* Methods retain the enclosing class tool/type syntax after the prefix. */
+  AsincMethod =
+                                                                        (. as3_decl_open(AS3_DECL_ASINC, S_NextPos); .)
+    Identifier "function" MethodName FunctionTail                        (. as3_decl_close(S_Pos + S_Len); .)
+  .
+

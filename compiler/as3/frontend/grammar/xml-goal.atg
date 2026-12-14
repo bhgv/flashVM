@@ -1,0 +1,54 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Connect E4X markup to ordinary expressions.
+ * RU: Связать разметку E4X с обычными выражениями.
+ */
+/* XML is a parser-selected lexical goal. Interpolations re-enter the ordinary
+ * Coco/R expression grammar; XML text never passes through the AS token DFA. */
+static void Get(void);
+static void Expression(void);
+void as3_seek_source(long position);
+
+/* EN: Delegate a braced substitution to the current AS3 expression parser.
+ * RU: Передать подстановку в фигурных скобках текущему парсеру выражений AS3. */
+static long XmlInterpolation(long pos)
+{
+    as3_seek_source(pos + 1);
+    Get();
+    Expression();
+    if (Sym != RbraceSym)
+    {
+        return -1;
+    }
+    return S_NextPos + S_NextLen;
+}
+
+#define E4X_BYTE S_CurrentCh
+#define E4X_EXPRESSION(pos, part) XmlInterpolation(pos)
+#define E4X_ENTER() (as3_syntax_enter(), 1)
+#define E4X_LEAVE() as3_syntax_leave()
+#include "e4x_markup.inc"
+#undef E4X_BYTE
+#undef E4X_EXPRESSION
+#undef E4X_ENTER
+#undef E4X_LEAVE
+
+/* Publish one complete XML literal as the consumed token span for later ASI. */
+static void ReadXml(long start)
+{
+    int line = S_Line, column = S_Col;
+    long end = XmlElement(start);
+    if (end < 0)
+    {
+        SemError(1104);
+        end = start;
+        while (S_CurrentCh(end))
+            ++end;
+    }
+    as3_seek_source(end);
+    S_NextPos = start;
+    S_NextLen = (int)(end - start);
+    S_NextLine = line;
+    S_NextCol = column;
+    Get();
+}
+

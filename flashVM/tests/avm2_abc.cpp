@@ -147,8 +147,9 @@ bool playback()
         0x26, 0x11, 6, 0, 0, 0x24, 1, 0x10, 2, 0, 0, 0x24, 2, 0x6c, 1, 0x29, 0x47
     }; /* Equal stack heights, but both paths supply a slotless number. */
     const unsigned char mixed_slot_join[] = {
-        0x26, 0x11, 6, 0, 0, 0x24, 1, 0x10, 2, 0, 0, 0x55, 0, 0x6c, 1, 0x29, 0x47
-    }; /* One path introduces an object, so the slot stays checked at runtime. */
+        0x26, 0x11, 6, 0, 0, 0x24, 1, 0x10, 2, 0, 0, 0xd0, 0x02, 0x6c, 1, 0x29, 0x47
+    }; /* One path supplies the script's verified global slot. */
+    const unsigned char slotless_object[] = {0x55, 0, 0x6c, 1, 0x29, 0x47};
     const unsigned char activation_slot[] = {0x57, 0xd5, 0xd1, 0x6c, 1, 0x29, 0x47};
     const unsigned char wrong_activation_slot[] = {0x57, 0xd5, 0xd1, 0x6c, 2, 0x29, 0x47};
     const unsigned char bad_local[] = {0xd3, 0x29, 0x47};
@@ -174,6 +175,7 @@ bool playback()
         movie(initializer_abc(missing_namespace, sizeof(missing_namespace), false), 0),
         movie(initializer_abc(xml_default, sizeof(xml_default), false), 0),
         movie(initializer_abc(slot_join, sizeof(slot_join), false, 0, true), 0),
+        movie(initializer_abc(slotless_object, sizeof(slotless_object), false, 0, true), 0),
         movie(initializer_abc(wrong_activation_slot, sizeof(wrong_activation_slot), false, 2, false, true), 0)
     };
     const Bytes wrong = movie(initializer_abc(unsupported, sizeof(unsupported), false), 0);

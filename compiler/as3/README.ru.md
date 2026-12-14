@@ -1,6 +1,6 @@
 # Синтаксический фронтенд AS3 0.6.0
 
-Грамматика `frontend/as3.atg` — источник парсера Coco/R; драйвер на C99.
+Грамматика [`frontend/grammar/`](frontend/grammar/) — источник парсера Coco/R; драйвер на C99.
 Фронтенд проверяет синтаксис и выдаёт дерево деклараций.
 Проверка типов, дерево выражений и генерация ABC остаются в плане.
 Поддержаны package, import, class/interface, extends/implements, модификаторы,
@@ -50,7 +50,7 @@ for до разделителя действует NoIn; скобки, аргу�
 Производства: Relational, ForStatement, GroupedExpression, Arguments, Subscript.
 Это проверка синтаксиса, не перечисление свойств и не lowering в FIR.
 
-[Grammar](frontend/as3.atg): Relational/ForStatement. [Example](examples/in.as).
+[Grammar](frontend/grammar/): Relational/ForStatement. [Example](examples/in.as).
 
 ### Объявления и функции 0.3.5
 
@@ -62,7 +62,7 @@ for до разделителя действует NoIn; скобки, аргу�
 `each`, `get`, `set` — контекстные имена, не глобально зарезервированные слова.
 Параметры разбираются итеративно, без роста стека от длины списка.
 
-[Грамматика](frontend/as3.atg): Declaration, Parameters, ParameterItem,
+[Грамматика](frontend/grammar/): Declaration, Parameters, ParameterItem,
 MethodName, NamespaceDeclaration, UseNamespace, CatchClause.
 [Пример](examples/Functions.as). Проверки имён/типов, допустимости модификаторов,
 константности default и выполнения namespace ещё нет. Генерация ABC остаётся за границей этой серии; числовое понижение AS3 не получает эти

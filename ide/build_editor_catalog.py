@@ -78,7 +78,9 @@ def keywords(language):
     if language == "limbo":
         text = (ROOT / "ide/syntax/limbolex.atg").read_text().split("PRODUCTIONS", 1)[1]
         return sorted(set(re.findall(r'"(\w+)"', text)) | {"raises", "table", "typeof"})
-    text = (ROOT / f"compiler/{language}/frontend/{language}.atg").read_text()
+    frontend = ROOT / f"compiler/{language}/frontend"
+    grammar = frontend / ("grammar/identifiers.atg" if language == "as3" else f"{language}.atg")
+    text = grammar.read_text(encoding="utf-8")
     reserved = text.split("const reserved[] = {", 1)[1].split("};", 1)[0]
     words = set(re.findall(r'"(\w+)"', reserved)) | {"asinc", "include", "use"}
     return sorted(words)

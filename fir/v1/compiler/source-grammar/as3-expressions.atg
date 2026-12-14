@@ -3,6 +3,13 @@
  * RU: Разобрать выражения конструкторов AS3 и открытые обращения к членам.
  */
 
+  /* EN: Switch to the XML lexical goal at an operand's opening angle bracket.
+   * RU: Перейти в лексический режим XML на открывающей угловой скобке операнда. */
+  AbcXml<int *result> =
+    (. const long start = S_NextPos; .)
+    "<" (. *result = NativeXml(start); .) { AbcSelector<result> }
+  .
+
   /* EN: Compile a constructor and its selectors without changing evaluation order.
    * RU: Скомпилировать конструктор и обращения к членам по порядку вычисления. */
   AbcNew<int *result> =
@@ -15,19 +22,74 @@
     { AbcSelector<result> }
   .
 
-  /* EN: Read one public name or invoke a method on the evaluated receiver.
-   * RU: Прочитать открытое имя или вызвать метод вычисленного получателя. */
+  /* EN: Read one member or invoke a method. XML punctuation chooses the lookup kind.
+   * RU: Прочитать член или вызвать метод. Знаки E4X определяют вид поиска. */
   AbcSelector<int *result> =
-    (. char name[FIR_TEXT] = ""; SourceMark at; int key, values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
+    (. SourceMark at; int key; unsigned flags = 0; .)
     "[" (. at = source_mark(); ++depth; .)
     AbcArgument<&key,0> "]"
     (. --depth; source_restore(at); *result = source_abc_computed_read(*result, key); .)
-    | "." AbcPart<name> (. at = source_mark(); .)
-      (
-        IF(Sym==LparenSym && depth<64) AbcArguments<values,&count,at,0>
+    | ( "." | ".." (. flags = FIR_ABC_XML_DESCENDANTS; .) )
+      [ "@" (. flags |= FIR_ABC_XML_ATTRIBUTE; .) ] AbcXmlNamed<result,flags>
+  .
+
+  /* EN: Resolve an explicit namespace before evaluating its key, or select an open name.
+   * RU: Вычислить явное пространство до ключа либо выбрать открытое имя. */
+  AbcXmlNamed<int *result, unsigned flags> =
+    (. char name[FIR_TEXT] = ""; SourceMark at; int key, space, values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
+    ( "*" (. name[0] = '*'; .) | AbcPart<name> ) (. at = source_mark(); .)
+    (
+      "::" (. if (name[0] == '*')
+                    {
+                        source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, "wildcard namespace qualification is outside the native source profile");
+                    }
+                    space = source_read(source_name()); .) AbcXmlKey<&key>
+      (. source_restore(at); *result = source_abc_xml_select(*result, key, space, flags); .)
+      | IF(!flags && name[0] != '*' && Sym==LparenSym && depth<64)
+        AbcArguments<values,&count,at,0>
         (. source_restore(at); *result = source_abc_public_call(*result, name, values, count); .)
-        | (. *result = source_abc_public_read(*result, name); .)
-      )
+      | (. if (flags || name[0] == '*')
+           {
+               key = source_abc_xml_text(name, strlen(name));
+               *result = source_abc_xml_select(*result, key, -1, flags);
+           }
+           else
+           {
+               *result = source_abc_public_read(*result, name);
+           } .)
+    )
+  .
+
+  /* EN: Read the local part of a qualified selector, including a computed local name.
+   * RU: Прочитать локальную часть точной выборки, включая вычисляемое имя. */
+  AbcXmlKey<int *key> =
+    (. char local[FIR_TEXT] = ""; .)
+    "[" (. ++depth; .) AbcArgument<key,0> "]" (. --depth; .)
+    | ( "*" (. local[0] = '*'; .) | AbcPart<local> )
+      (. *key = source_abc_xml_text(local, strlen(local)); .)
+  .
+
+  /* EN: Bind a namespace URI so later selectors can use its lexical name.
+   * RU: Связать URI пространства для последующего обращения по имени. */
+  AbcNamespace =
+    (. int name, uri; SourceMark at; .)
+    AbcWord<"namespace"> Name<&name> (. at = source_mark(); .) "="
+    textlit (. capture(); uri = source_table_text(1); source_restore(at); source_abc_namespace(name, uri); .) ";"
+  .
+
+  /* EN: Open one previously declared namespace for later E4X expressions.
+   * RU: Открыть ранее объявленное пространство для последующих выражений E4X. */
+  AbcUseNamespace =
+    (. int name; .)
+    AbcWord<"use"> AbcWord<"namespace"> Name<&name> (. source_abc_use_namespace(name); .) ";"
+  .
+
+  /* EN: Set the XML default for the method after evaluating its operand.
+   * RU: Задать пространство XML по умолчанию в методе после вычисления операнда. */
+  AbcDefaultXml =
+    (. int uri; SourceMark at; .)
+    AbcWord<"default"> (. at = source_mark(); .) AbcWord<"xml"> AbcWord<"namespace"> "="
+    AbcArgument<&uri,0> ";" (. source_restore(at); source_abc_default_xml(uri); .)
   .
 
   /* EN: Update a scalar binding or write a managed property in evaluation order.

@@ -14,6 +14,7 @@
 #define ABC_CLASS_INITIALIZER 1U   /* Static initialization. / Статический инициализатор. */
 #define ABC_INSTANCE_INITIALIZER 2U /* Document constructor. / Конструктор документа. */
 #define ABC_DOCUMENT_INITIALIZERS 3U /* Script, class and instance initializers. / Три инициализатора. */
+#define ABC_METHOD_SETS_DXNS 0x40U /* Method can change its XML default. / Метод задаёт пространство XML. */
 
 
 /* EN: Owned growable octet buffer with sticky allocation failure.
@@ -34,6 +35,7 @@ typedef struct
     FirAbcBuffer code; /* Owned instructions. / Собственные инструкции. */
     unsigned stack;   /* Maximum operand stack. / Предел стека. */
     unsigned locals;  /* Receiver, formals and FIR value registers. / Регистры тела. */
+    unsigned flags;   /* Method flags derived from the body. / Флаги, вычисленные по телу. */
 } FirAbcBody;
 
 
@@ -88,12 +90,14 @@ typedef struct
     FirAbcBuffer ints;     /* Encoded signed pool values. / Знаковые целые. */
     FirAbcBuffer doubles;  /* Encoded little-endian binary64 values. / Числа binary64. */
     FirAbcBuffer spaces;   /* Encoded package namespaces. / Пространства пакетов. */
+    FirAbcBuffer space_sets; /* Encoded sets of visible namespaces. / Наборы видимых пространств. */
     FirAbcBuffer names;    /* Encoded QNames. / Полные имена. */
     FirAbcBuffer strings;  /* Counted pool spellings. / Строки с длинами. */
     unsigned int_count;   /* Entries accepted after index zero. / Число целых. */
     unsigned double_count;/* Entries accepted after index zero. / Число binary64. */
     unsigned string_count;/* Entries accepted after index zero. / Число строк. */
     unsigned space_count; /* Number of package namespaces. / Число пространств. */
+    unsigned space_set_count; /* Number of namespace sets. / Число наборов пространств. */
     unsigned name_count;  /* Number of QNames. / Число имён. */
     unsigned public_late; /* Shared public MultinameL pool entry. / Общее динамическое имя. */
     unsigned exported;    /* Exported QName or zero for a script. / Имя экспорта. */
@@ -118,6 +122,7 @@ typedef struct
     unsigned parameters;  /* Formal registers preceding SSA. / Регистры параметров. */
     unsigned wildcard_parameters; /* Untyped registers in this body. / Нетипизированные параметры тела. */
     unsigned stack;       /* Maximum operand stack used by this body. / Ёмкость стека. */
+    unsigned body_flags;  /* Method flags for the body being emitted. / Флаги текущего тела. */
     unsigned source_file; /* Optional debugfile pool entry. / Запись имени исходника. */
     size_t offsets[FIR_BLOCKS];    /* Instruction starts indexed by verified block. / Начала блоков. */
     FirAbcBranch branches[2 * FIR_LIMIT]; /* At most two edges per instruction. / До двух рёбер на инструкцию. */
@@ -164,6 +169,12 @@ unsigned fir_abc_name_in(FirAbcProgram *program, const char *name, unsigned spac
 unsigned fir_abc_public_late(FirAbcProgram *program);
 
 
+/* EN: Emit an E4X runtime name using either a runtime namespace or the borrowed URI set.
+ * RU: Записать вычисляемое имя E4X с динамическим пространством или набором URI. */
+unsigned fir_abc_xml_late(FirAbcProgram *program, const char *const *uris, unsigned count,
+                          int attribute, int qualified);
+
+
 /* EN: Add a copied binary64 constant and return its pool index.
  * RU: Добавить константу binary64 и вернуть индекс в пуле. */
 unsigned fir_abc_double(FirAbcProgram *program, double value);
@@ -177,7 +188,7 @@ int fir_abc_defaults(FirAbcProgram *program, FirAbcEncodedDefaults *options,
 
 /* EN: Append method flags and the optional parameter table if present.
  * RU: Записать флаги метода и таблицу умолчаний при её наличии. */
-void fir_abc_method_options(FirAbcBuffer *file, const FirAbcEncodedDefaults *options);
+void fir_abc_method_options(FirAbcBuffer *file, const FirAbcEncodedDefaults *options, unsigned body_flags);
 
 
 /* EN: Declare one class-unique namespace using a borrowed display name.

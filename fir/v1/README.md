@@ -34,6 +34,7 @@ C99 toolchain and the actual path to the external generator executable; this
 release has not been tested on Windows or physical Android hardware.
 For a detached or renamed v1 tree, also pass
 `-DFIR_NC64_LINKER_ROOT=/absolute/path/to/linker/nc64` and keep the root MIT LICENSE.
+A detached build also accepts `-DFIR_AS3_XML_INCLUDE=/path/to/compiler/as3/frontend` for the shared E4X lexical reader.
 `libfir1_ir` incorporates the [NC64 linker](doc/NC64_LINK.md) for executable Dis.
 
 ## Guides

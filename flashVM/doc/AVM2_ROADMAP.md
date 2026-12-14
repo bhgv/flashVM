@@ -370,7 +370,7 @@ SWL packages compiled ABC blocks as FWS/CWS 9 with a document class.
 ABC. Dis IDE Run selects this profile for AS3 files. Full AS3 semantic analysis
 still belongs to the separate frontend milestone. [Scalar ABC](../../fir/v1/doc/fir1_abc.md) · [Compiler service](../../ide/COMPILER-SERVICE.md)
 
-- Generate the AS3 scanner and parser with Coco/R from the existing [.atg grammar](../../compiler/as3/frontend/as3.atg). Build the checked program representation and ABC emitter on that frontend. The linker packages SWF 9 with `DoABC`, `SymbolClass` and resource linkage.
+- Generate the AS3 scanner and parser with Coco/R from the existing [.atg grammar](../../compiler/as3/frontend/grammar/). Build the checked program representation and ABC emitter on that frontend. The linker packages SWF 9 with `DoABC`, `SymbolClass` and resource linkage.
 - Connect IDE Compile, Test and Debug to buffers and VFS. Feed ABC source locations to the existing source tabs, breakpoints, stepping, stack, Watch and console. Apply rebuilds and restarts the application while retaining breakpoints, open sources and watches.
 - **Acceptance.** An unsaved AS3 project builds in memory and runs in the IDE. Debug stops in the constructor and a task, lists locals for the selected frame, and stops in changed source after Apply. Check extension syntax and the same workflow with an attached player.
 

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Call a package function with arguments evaluated from left to right.
-// RU: Вызвать функцию пакета с вычислением аргументов слева направо.
+// EN: Call linked package code, then evaluate E4X literals, substitutions and namespace selectors.
+// RU: Вызвать связанный код пакета, затем вычислить литералы, подстановки и выборки E4X.
 import shop.quote;
 
 var amount:Number = 2;
@@ -15,3 +15,22 @@ const root = new XML("<root item='value'/>");
 trace(root["@item"]);
 root["@item"] = "updated";
 trace(root["@item"].toString());
+const markup = <r quote={"\"<&"}><a>Ж&amp;猫</a><b>{quote(1,4)}</b><![CDATA[x&y]]></r>;
+trace(markup.a.toString());
+trace(markup["@quote"].toString());
+trace(markup.b.toString());
+trace(<><a/><b/></>.length());
+namespace east = "urn:east";
+namespace west = "urn:west";
+use namespace east;
+use namespace west;
+const reports = <r xmlns:e='urn:east' xmlns:w='urn:west' e:id='east'><e:item>A</e:item><w:item>B</w:item><item>C</item><nest><w:item>D</w:item></nest></r>;
+trace(reports.item.length());
+trace(reports.east::item.toString());
+trace(reports.@east::id.toString());
+trace(reports..west::item.length());
+reports["fresh"] = "restored";
+trace(reports.fresh.toString());
+default xml namespace = "urn:local";
+const local = <r><item/></r>;
+trace(local.item[0].namespace().uri);

@@ -57,5 +57,5 @@ ctest --test-dir build-five --output-on-failure
 [Native/cross build guide](../BUILDING.md) ·
 [Five-API C host](tests/embed_five.c) · [Examples](examples.md) ·
 [AS1 ATG](as1/frontend/as1.atg) · [AS2 ATG](as2/frontend/as2.atg) ·
-[AS3 ATG](as3/frontend/as3.atg) · [Limbo ATG](limbo/frontend/limbo.atg) ·
+[AS3 ATG](as3/frontend/grammar/) · [Limbo ATG](limbo/frontend/limbo.atg) ·
 [FIR ATG](../fir/v1/frontend/firsyn.atg).

@@ -285,6 +285,7 @@
     Expression<result> ")"                                              (. --depth; .)
     | IF(AsincAhead()) UnsupportedAsinc                                 (. *result = 0; .)
     | IF(source_project_active() && depth<64 && AbcWordAhead("new")) AbcNew<result>
+    | IF(source_project_active() && depth<64 && Sym==LessSym) AbcXml<result>
     | IF(source_project_document() && AbcWordAhead("this")) AbcRead<result>
     | IF(source_as3_profile() && (Sym==PlusPlusSym || Sym==MinusMinusSym))
       TableIncrementOperator<&direction> (. operation = source_mark(); .)
@@ -298,7 +299,7 @@
               *result = source_numeric_increment(name, direction, operation, 1);
           .)
           | IF(source_project_active() && Sym==LparenSym && depth<64) AbcCall<name,target,result>
-          | IF(source_project_active() && depth<64 && (Sym==PointSym || Sym==LbrackSym))
+          | IF(source_project_active() && depth<64 && (Sym==PointSym || Sym==LbrackSym || Sym==PointPointSym))
             (. *result = source_read(name); .) AbcSelector<result> { AbcSelector<result> }
           | (. *result = source_scalar_read(name); .)
       )

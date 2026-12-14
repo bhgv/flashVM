@@ -1,0 +1,256 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Choose grammar alternatives and scanner goals.
+ * RU: Выбирать ветви грамматики и режимы сканера.
+ */
+/* NoIn applies only to an unparenthesized for initializer. Parentheses and
+ * nested function bodies restore ordinary expression grammar locally. */
+static int allow_in = 1;
+/* A Coco/R repetition resolver replaces FIRST, so include the complete
+ * operator set to guarantee progress on delimiters and invalid input. */
+static int RelationalAhead(int token)
+{
+    return token == LessSym || token == GreaterSym || token == LessEqualSym ||
+           token == GreaterEqualSym || token == instanceofSym || token == isSym ||
+           token == asSym || (token == inSym && allow_in);
+}
+
+/* Skip whitespace/comments without consuming a scanner token. */
+static long Trivia(long pos)
+{
+    for (;;)
+    {
+        int ch = S_CurrentCh(pos), next = S_CurrentCh(pos + 1);
+        int line, width = as3_identifier_space(pos, &line);
+        if (width)
+            pos += width;
+        else if (ch == ' ' || ch == 9 || ch == 10 || ch == 13)
+            ++pos;
+        else if (ch == '/' && next == '/')
+        {
+            while (S_CurrentCh(pos) && !IdentifierLine(pos))
+                ++pos;
+        }
+        else if (ch == '/' && next == '*')
+        {
+            pos += 2;
+            while (S_CurrentCh(pos) &&
+                   !(S_CurrentCh(pos) == '*' && S_CurrentCh(pos + 1) == '/'))
+                ++pos;
+            if (!S_CurrentCh(pos))
+                return pos;
+            pos += 2;
+        }
+        else
+            return pos;
+    }
+}
+/* Whole ASCII contextual keyword; Unicode continuation is never a boundary. */
+static int WordAt(long pos, const char *word)
+{
+    int ch;
+    while (*word)
+        if (S_CurrentCh(pos++) != (unsigned char)*word++)
+            return 0;
+    {
+        int line;
+        if (as3_identifier_space(pos, &line))
+            return 1;
+    }
+    ch = S_CurrentCh(pos);
+    return !((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') ||
+             (ch >= '0' && ch <= '9') || ch == '_' || ch == '$' || ch >= 128);
+}
+/* A custom namespace attribute precedes a member keyword; ordinary expressions
+ * beginning with an identifier remain available to Statement. */
+static int CustomModifierAhead(void)
+{
+    long pos = Trivia(S_NextPos + S_NextLen);
+    return WordAt(pos, "function") || WordAt(pos, "var") || WordAt(pos, "const");
+}
+/* A compile-time namespace guard is distinguishable from a qualified call by
+ * its following brace. The syntax API recognizes both branches, without values. */
+static int ConfigBlockAhead(void)
+{
+    long pos = Trivia(S_NextPos + S_NextLen), start;
+    int ch;
+    if (S_CurrentCh(pos) != ':' || S_CurrentCh(pos + 1) != ':')
+        return 0;
+    pos = start = Trivia(pos + 2);
+    while ((ch = S_CurrentCh(pos)) != 0)
+    {
+        if (ch == 92 && S_CurrentCh(pos + 1) == 'u')
+            pos += 6;
+        else if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+                 (ch >= '0' && ch <= '9') || ch == '_' || ch == '$' || ch >= 128)
+            ++pos;
+        else
+            break;
+    }
+    return pos != start && S_CurrentCh(Trivia(pos)) == '{';
+}
+
+
+/* Recognize only the contextual extension spelling followed by a block or
+ * function. Returns1 for a block,2 for a function,0 for an ordinary identifier.
+ * Scanner positions are borrowed and unchanged; comments/Unicode trivia use
+ * the existing lexical profile. This frontend recognizes syntax, not scheduling. */
+static int AsincAhead(void)
+{
+    long pos;
+    unsigned int index;
+    const char *keyword = "asinc";
+    const char *function_word = "function";
+    int next;
+    if (S_NextLen != 5)
+    {
+        return 0;
+    }
+    for (index = 0; index < 5; ++index)
+    {
+        if (S_CurrentCh(S_NextPos + index) != keyword[index])
+        {
+            return 0;
+        }
+    }
+    pos = Trivia(S_NextPos + S_NextLen);
+    if (S_CurrentCh(pos) == '{')
+    {
+        return 1;
+    }
+    for (index = 0; index < 8; ++index)
+    {
+        if (S_CurrentCh(pos + index) != function_word[index])
+        {
+            return 0;
+        }
+    }
+    next = S_CurrentCh(pos + 8);
+    if ((next >= 'a' && next <= 'z') || (next >= 'A' && next <= 'Z') ||
+        (next >= '0' && next <= '9') || next == '_' || next == '$' || next == 92 || next >= 128)
+    {
+        return 0;
+    }
+    return 2;
+}
+
+/* EN: Match a declaration or modifier after trivia at the supplied position.
+ * RU: Сверить объявление или модификатор в заданной позиции после пробелов. */
+static int DeclarationPrefixAt(long pos)
+{
+    return WordAt(pos, "class") || WordAt(pos, "interface") || WordAt(pos, "function") ||
+           WordAt(pos, "var") || WordAt(pos, "const") || WordAt(pos, "public") ||
+           WordAt(pos, "private") || WordAt(pos, "protected") || WordAt(pos, "internal") ||
+           WordAt(pos, "static") || WordAt(pos, "final") || WordAt(pos, "override") || WordAt(pos, "dynamic");
+}
+
+/* EN: Recognize modifiers before declarations. dynamic also starts ordinary expressions.
+ * RU: Распознать модификаторы объявления. dynamic может начинать обычные выражения. */
+static int ModifierAhead(int token)
+{
+    return token == publicSym || token == privateSym || token == protectedSym ||
+           token == internalSym || token == staticSym || token == overrideSym || token == finalSym ||
+           (token == dynamicSym && DeclarationPrefixAt(Trivia(S_NextPos + S_NextLen))) ||
+           (token == identSym && !AsincAhead() && CustomModifierAhead());
+}
+static int MemberAhead(int token)
+{
+    return AsincAhead() == 2 || ModifierAhead(token) || token == functionSym || token == varSym ||
+           token == constSym || token == namespaceSym || token == useSym ||
+           token == SemicolonSym || token == LbrackSym ||
+           (token == identSym && ConfigBlockAhead());
+}
+/* Explicit declaration resolver factors common modifier prefixes from items. */
+static int DeclarationAhead(int token)
+{
+    return AsincAhead() == 2 || token == classSym || token == interfaceSym || token == functionSym ||
+           token == varSym || token == constSym || token == namespaceSym || ModifierAhead(token);
+}
+/* EN: Match an identifier token, including the contextual class modifier.
+ * RU: Сверить токен имени, включая контекстный модификатор класса. */
+static int IdentifierAhead(int token)
+{
+    return token == identSym || token == dynamicSym;
+}
+
+/* get/set are contextual names, not globally reserved scanner keywords. */
+static int AccessorName(void)
+{
+    return IdentifierEqual(S_Pos, S_Len, "get") || IdentifierEqual(S_Pos, S_Len, "set");
+}
+
+/* Restricted productions inspect original trivia, including line breaks inside
+ * comments. Do not use token line numbers: a skipped pragma must not hide its newline.
+ */
+static int LineBreak(void)
+{
+    long pos;
+    for (pos = S_Pos + S_Len; pos < S_NextPos; ++pos)
+    {
+        int ch = S_CurrentCh(pos);
+        if (ch == 10 || ch == 13 ||
+            (ch == 226 && S_CurrentCh(pos + 1) == 128 &&
+             (S_CurrentCh(pos + 2) == 168 || S_CurrentCh(pos + 2) == 169)))
+            return 1;
+    }
+    return 0;
+}
+
+/* A generic suffix is distinguished from a dotted qualified identifier by raw trivia.
+ */
+static int TypeArgumentsAhead(void)
+{
+    return S_CurrentCh(Trivia(S_NextPos + S_NextLen)) == '<';
+}
+/* Metadata is declaration-only: a bracket expression followed by ordinary code stays an
+ * array. Balance brackets/quotes and comments without consuming scanner state. */
+static int MetadataAhead(void)
+{
+    long pos = S_NextPos;
+    int depth = 0, quote = 0;
+    for (;; ++pos)
+    {
+        int ch = S_CurrentCh(pos);
+        if (!ch)
+            return 0;
+        if (quote)
+        {
+            if (ch == 92 && S_CurrentCh(pos + 1))
+                ++pos;
+            else if (ch == quote)
+                quote = 0;
+        }
+        else if (ch == 34 || ch == 39)
+            quote = ch;
+        else if (ch == '/' &&
+                 (S_CurrentCh(pos + 1) == '/' || S_CurrentCh(pos + 1) == '*'))
+            pos = Trivia(pos) - 1;
+        else if (ch == '[')
+            ++depth;
+        else if (ch == ']' && !--depth)
+        {
+            pos = Trivia(pos + 1);
+            return S_CurrentCh(pos) == '[' || DeclarationPrefixAt(pos);
+        }
+    }
+}
+/* Scanner extensions stay in this language's generated-scanner translation unit. */
+int as3_scan_regexp(long *pattern_end, unsigned *flags);
+void as3_split_greater(void);
+
+/* xml remains a normal identifier except after the contextual default prefix. */
+static int DefaultXmlAhead(void)
+{
+    return WordAt(Trivia(S_NextPos + S_NextLen), "xml");
+}
+
+/* Recursive grammar boundaries call a C99 guard owned by this parser only.
+ * The embedding wrapper turns limit exhaustion into a returned diagnostic. */
+void as3_syntax_enter(void);
+void as3_syntax_leave(void);
+
+/* Byte-preserving UTF-8 lexer; semantic Unicode validation is a later pass. */
+
+static int Sym;
+void as3_syntax_enter(void);
+void as3_syntax_leave(void);
+

@@ -1,0 +1,465 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Parse values, names, declarations and terminators.
+ * RU: Разобрать значения, имена, объявления и разделители.
+ */
+  /* Атомы выражений: литералы, имена, группировка и составные литералы. */
+  Primary =
+                                                                        (. as3_syntax_enter(); .)
+    (
+        IF(AsincAhead()) AsincExpression
+        | Identifier
+        [
+            "::" XmlProperty
+        ]
+        | "@" XmlSelector
+        | "*" "::" XmlSelector
+        | number
+        | hexnum
+        | Regexp
+        | XmlLiteral
+        | text
+        | "true"
+        | "false"
+        | "null"
+        | "undefined"
+        | "this"
+        | "super"
+        | GroupedExpression
+        | ArrayLiteral
+        | ObjectLiteral
+        | "function"
+        [
+            Identifier
+        ]
+        FunctionTail
+    )
+                                                                        (. as3_syntax_leave(); .)
+  .
+
+  /* Subscripts and literal contents use ordinary expressions, even in NoIn. */
+  Subscript =
+                                                                        (. int outer = allow_in; .)
+    "["                                                                 (. allow_in = 1; .)
+    Expression "]"                                                      (. allow_in = outer; .)
+  .
+
+  /* Vector initializers require values; array holes do not denote typed values. */
+  VectorLiteral =
+    "<" TypeName TypeClose "["
+    [
+        Assignment
+        {
+            IF(Sym == CommaSym &&
+        S_CurrentCh(Trivia(S_NextPos + S_NextLen)) != ']')
+            "," Assignment
+        }
+        [
+            ","
+        ]
+    ]
+    "]"
+  .
+
+  /* Array holes remain allowed; commas do not become expression operators. */
+  ArrayLiteral =
+                                                                        (. int outer = allow_in; .)
+    "["                                                                 (. allow_in = 1; .)
+    [
+        Assignment
+    ]
+    {
+        ","
+        [
+            Assignment
+        ]
+    }
+    "]"                                                                 (. allow_in = outer; .)
+  .
+
+  /* Object property initializers restore the surrounding NoIn mode afterwards. */
+  ObjectLiteral =
+                                                                        (. int outer = allow_in; .)
+    "{"                                                                 (. allow_in = 1; .)
+    [
+        Property
+        {
+            "," Property
+        }
+    ]
+    "}"                                                                 (. allow_in = outer; .)
+  .
+
+  /* Parentheses admit in even inside a NoIn initializer. */
+  GroupedExpression =
+                                                                        (. int outer = allow_in; .)
+    "("                                                                 (. allow_in = 1; .)
+    Expression ")"                                                      (. allow_in = outer; .)
+  .
+
+  /* Ключ и значение свойства object literal; разделитель — двоеточие. */
+  Property =
+    (
+        PropertyName
+        | text
+        | number
+        | hexnum
+    )
+    ":" Assignment
+  .
+
+  /* Квалифицированное имя типа AS3; разрешение имени будет отдельным проходом. */
+  TypeName =
+                                                                        (. as3_syntax_enter(); .)
+    (
+        QualifiedName
+        [
+            "." "<" TypeName TypeClose
+        ]
+        | "*"
+    )
+                                                                        (. as3_syntax_leave(); .)
+  .
+
+  /* void is only a return annotation, never a class/variable/parameter type. */
+  ReturnType =
+    TypeName
+    | "void"
+  .
+
+  /* Qualified declaration names cannot be wildcard or void. */
+  QualifiedName =
+    Identifier
+    {
+        IF(Sym == PointSym && !TypeArgumentsAhead()) "." Identifier
+    }
+    [
+        "::" Identifier
+    ]
+  .
+
+  /* Импорт AS3; допускается последняя компонента-звёздочка. */
+  Import =
+    "import"                                                            (.
+                                                                            as3_decl_open(AS3_DECL_IMPORT, S_Pos);
+                                                                            as3_decl_name(S_NextPos);
+                                                                        .)
+    Identifier
+    {
+        "."
+        (
+            Identifier
+            | "*"
+        )
+    }
+                                                                        (. as3_decl_name_end(S_Pos + S_Len); .)
+    Terminator                                                          (. as3_decl_close(S_Pos + S_Len); .)
+  .
+
+  /* Factor modifiers before class/interface to keep the grammar LL(1). */
+  Declaration =
+    {
+        IF(ModifierAhead(Sym)) Modifier
+    }
+    (
+        "class"                                                         (. as3_decl_open(AS3_DECL_CLASS, S_Pos); .)
+        Identifier                                                      (.
+                                                                            as3_decl_name(S_Pos);
+                                                                            as3_decl_name_end(S_Pos + S_Len);
+                                                                        .)
+        [
+            "extends" QualifiedName
+        ]
+        [
+            "implements" QualifiedName
+            {
+                "," QualifiedName
+            }
+        ]
+        "{"
+        {
+            IF(MemberAhead(Sym)) Member
+        }
+        "}"                                                             (. as3_decl_close(S_Pos + S_Len); .)
+        | "interface"                                                   (. as3_decl_open(AS3_DECL_INTERFACE, S_Pos); .)
+        Identifier                                                      (.
+                                                                            as3_decl_name(S_Pos);
+                                                                            as3_decl_name_end(S_Pos + S_Len);
+                                                                        .)
+        [
+            "extends" QualifiedName
+            {
+                "," QualifiedName
+            }
+        ]
+        "{"
+        {
+            Signature
+        }
+        "}"                                                             (. as3_decl_close(S_Pos + S_Len); .)
+        | IF(AsincAhead() == 2) AsincMethod
+        | NamedFunction
+        |
+        (
+            "var"
+            | "const"
+        )
+        Variables Terminator
+        | NamespaceDeclaration
+    )
+  .
+
+  /* Namespace resolution/visibility are not performed by a syntax frontend. */
+  NamespaceDeclaration =
+    "namespace"                                                         (. as3_decl_open(AS3_DECL_NAMESPACE, S_Pos); .)
+    Identifier                                                          (.
+                                                                            as3_decl_name(S_Pos);
+                                                                            as3_decl_name_end(S_Pos + S_Len);
+                                                                        .)
+    [
+        "="
+        (
+            text
+            | QualifiedName
+        )
+    ]
+    Terminator                                                          (. as3_decl_close(S_Pos + S_Len); .)
+  .
+
+  /* Contextual namespace selection does not make arbitrary identifiers modifiers. */
+  UseNamespace =
+    "use" "namespace" QualifiedName Terminator
+  .
+
+  /* Модификаторы AS3; допустимость их сочетаний проверяется семантически. */
+  Modifier =
+    "public"
+    | "private"
+    | "static"
+    | "dynamic"
+    | "protected"
+    | "internal"
+    | "override"
+    | "final"
+    | IF(Sym==identSym && CustomModifierAhead()) Identifier
+  .
+
+  /* Поле или метод класса; дополнительное имя используется для get/set. */
+  Member =
+    IF(Sym == identSym && ConfigBlockAhead()) ConfigMembers
+    |
+    {
+        Metadata
+    }
+    {
+        IF(ModifierAhead(Sym)) Modifier
+    }
+    (
+        (
+            "var"
+            | "const"
+        )
+        Variables Terminator
+        | IF(AsincAhead() == 2) AsincMethod
+        | NamedFunction
+        | NamespaceDeclaration
+        | UseNamespace
+        | ";"
+    )
+  .
+
+  /* Сигнатура метода интерфейса завершается точкой с запятой вместо тела. */
+  Signature =
+    "function"                                                          (. as3_decl_open(AS3_DECL_FUNCTION, S_Pos); .)
+    MethodName Parameters
+    [
+        ":" ReturnType
+    ]
+    Terminator                                                          (. as3_decl_close(S_Pos + S_Len); .)
+  .
+
+  /* EN: Share the declaration range of a named function, method or accessor.
+   * RU: Записать диапазон именованной функции, метода либо аксессора. */
+  NamedFunction =
+    "function"                                                          (. as3_decl_open(AS3_DECL_FUNCTION, S_Pos); .)
+    MethodName FunctionTail                                             (. as3_decl_close(S_Pos + S_Len); .)
+  .
+
+  /* Only get/set admit a second identifier; f g() is rejected. */
+  MethodName =
+                                                                        (. int accessor = 0; .)
+    Identifier                                                          (. accessor = AccessorName(); .)
+    [
+        IF(Sym==identSym && accessor) Identifier
+    ]
+                                                                        (.
+                                                                            as3_decl_name(S_Pos);
+                                                                            as3_decl_name_end(S_Pos + S_Len);
+                                                                        .)
+  .
+
+  /* Metadata attributes precede a declaration, never an arbitrary statement. */
+  MetadataDeclaration =
+    Metadata
+    {
+        Metadata
+    }
+    Declaration
+  .
+
+  /* Attribute arguments are assignment expressions; constness is a later semantic check. */
+  Metadata =
+    "[" QualifiedName
+    [
+        "("
+        [
+            Assignment
+            {
+                "," Assignment
+            }
+        ]
+        ")"
+    ]
+    "]"
+  .
+
+  /* In type context >>, >>> and their assignment forms close nested generics one > at a time. */
+  TypeClose =
+                                                                        (.
+                                                                            if (S_CurrentCh(S_NextPos) == '>')
+                                                                            {
+                                                                                as3_split_greater();
+                                                                                Sym = GreaterSym;
+                                                                            }
+                                                                        .)
+    ">"
+  .
+
+  /* Reserved words are legal property names after a dot and in object literal keys. */
+  PropertyName =
+    ident
+    | "class"
+    | "interface"
+    | "function"
+    | "var"
+    | "const"
+    | "public"
+    | "private"
+    | "protected"
+    | "internal"
+    | "static"
+    | "dynamic"
+    | "override"
+    | "final"
+    | "namespace"
+    | "use"
+    | "import"
+    | "package"
+    | "extends"
+    | "implements"
+    | "if"
+    | "else"
+    | "for"
+    | "while"
+    | "do"
+    | "switch"
+    | "case"
+    | "default"
+    | "try"
+    | "catch"
+    | "finally"
+    | "throw"
+    | "return"
+    | "break"
+    | "continue"
+    | "with"
+    | "new"
+    | "delete"
+    | "typeof"
+    | "void"
+    | "instanceof"
+    | "in"
+    | "is"
+    | "as"
+    | "true"
+    | "false"
+    | "null"
+    | "undefined"
+    | "this"
+    | "super"
+  .
+
+  /* Regexp is scanned only when an operand is expected; division remains an operator. */
+  Regexp =
+                                                                        (.
+                                                                            long pattern_end;
+                                                                            unsigned flags;
+                                                                            if (!as3_scan_regexp(&pattern_end, &flags) ||
+                                                                                !RegexPattern(S_NextPos + 1, pattern_end, flags))
+                                                                                SynError(1103);
+                                                                        .)
+    (
+        "/"
+        | "/="
+    )
+  .
+
+  /* XML literals switch lexical goals only after an expression's opening <. */
+  XmlLiteral =
+                                                                        (. long start = S_NextPos; .)
+    "<"                                                                 (. ReadXml(start); .)
+  .
+
+  /* Attributes, wildcards, namespace selectors and computed E4X properties. */
+  XmlProperty =
+    [
+        "@"
+    ]
+    XmlSelector
+  .
+
+  /* Qualified and computed selector without a second attribute prefix. */
+  XmlSelector =
+    (
+        PropertyName
+        | "*"
+        | "[" Expression "]"
+    )
+    [
+        "::"
+        (
+            PropertyName
+            | "*"
+            | "[" Expression "]"
+        )
+    ]
+  .
+
+  /* Automatic insertion is allowed at a line break, before } or at EOF.
+  An explicit semicolon always wins; for-header separators remain mandatory. */
+  Terminator =
+                                                                        (. int explicit_semi = 0; .)
+    [
+        IF(Sym == SemicolonSym) ";"                                     (. explicit_semi = 1; .)
+    ]
+                                                                        (.
+                                                                            if (!explicit_semi && Sym != RbraceSym && Sym != EOF_Sym && !LineBreak())
+                                                                                SemError(1101);
+                                                                        .)
+  .
+
+  /* EN: Recognize binding and expression names, including contextual dynamic.
+   * True reserved words remain invalid even when spelled through escapes.
+   * RU: Разобрать имена выражений и привязок, включая контекстное dynamic.
+   * Зарезервированные слова запрещены и при записи через экранирование. */
+  Identifier =
+    ident                                                               (.
+                                                                            if (IdentifierReserved(S_Pos, S_Len))
+                                                                                SemError(1106);
+                                                                        .)
+    | "dynamic"
+  .
+
+END
+  As3
+  .
+

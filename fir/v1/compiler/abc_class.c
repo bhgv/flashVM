@@ -203,6 +203,7 @@ static int capture_body(FirAbcProgram *program, FirAbcBody *body, const FirModul
     }
     body->code = program->code;
     body->stack = program->stack;
+    body->flags = program->body_flags;
     body->locals = (unsigned)module->value_count + 1 + program->parameters;
     memset(&program->code, 0, sizeof(program->code));
     return 1;

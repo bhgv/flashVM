@@ -1,0 +1,186 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Define AS3 tokens, comments and whitespace.
+ * RU: Определить токены, комментарии и пробелы AS3.
+ */
+CHARACTERS
+  /* Байты имён: ASCII и старшие байты UTF-8. Это не таблица категорий Unicode. */
+  letter =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$" +
+    CHR(128) .. CHR(255)
+  .
+
+  /* Десятичные цифры. */
+  digit =
+    "0123456789"
+  .
+
+  /* Шестнадцатеричные цифры. */
+  hex =
+    digit + "abcdefABCDEF"
+  .
+
+  /* Содержимое двойных кавычек без переводов строки и обратной косой черты. */
+  dq =
+    ANY - '"' - "\\" - CHR(10) - CHR(13) - CHR(0)
+  .
+
+  /* Содержимое одинарных кавычек без разделителей и переводов строки. */
+  sq =
+    ANY - "'" - "\\" - CHR(10) - CHR(13) - CHR(0)
+  .
+
+  /* Байты однострочного комментария; исключён EOF, поэтому допустим конец без LF. */
+  linechar =
+    ANY - CHR(10) - CHR(13) - CHR(0)
+  .
+
+  /* Байт после обратной косой черты; интерпретация escape — будущий проход. */
+  escaped =
+    ANY - CHR(0) - CHR(10) - CHR(13)
+  .
+
+  /* Части блочного комментария: конечный разделитель не должен исчезать в теле.
+  Завершающий разделитель обязателен в токене, поэтому EOF без него — ошибка. */
+  nonstar =
+    ANY - "*" - CHR(0)
+  .
+
+  nonstarslash =
+    ANY - "*" - "/" - CHR(0)
+  .
+
+  /* Physical line breaks are permitted only in escaped string continuations. */
+  cr =
+    CHR(13)
+  .
+
+  lf =
+    CHR(10)
+  .
+
+TOKENS
+  /* Идентификатор. Ключевые слова выделяются таблицей литералов Coco/R. */
+  /* Identifier escapes remain visible in the source span; scalar/category
+  checks are performed by the C hook declared above, before grammar decisions. */
+  ident =
+    (
+        letter
+        | "\\" "u" hex hex hex hex
+    )
+    {
+        letter
+        | digit
+        | "\\" "u" hex hex hex hex
+    }
+  .
+
+  /* Десятичное число с необязательной дробной частью и экспонентой. */
+  number =
+    (
+        digit
+        {
+            digit
+        }
+        [
+            "."
+            {
+                digit
+            }
+        ]
+        | "." digit
+        {
+            digit
+        }
+    )
+    [
+        (
+            "e"
+            | "E"
+        )
+        [
+            "+"
+            | "-"
+        ]
+        digit
+        {
+            digit
+        }
+    ]
+  .
+
+  /* Целое число AS с префиксом 0x или 0X. */
+  hexnum =
+    "0"
+    (
+        "x"
+        | "X"
+    )
+    hex
+    {
+        hex
+    }
+  .
+
+  /* Строковый литерал; кавычки и обратная косая черта не поглощаются как текст. */
+  text =
+    '"'
+    {
+        dq
+        | "\\"
+        (
+            escaped
+            | cr
+            [
+                lf
+            ]
+            | lf
+        )
+    }
+    '"'
+    | "'"
+    {
+        sq
+        | "\\"
+        (
+            escaped
+            | cr
+            [
+                lf
+            ]
+            | lf
+        )
+    }
+    "'"
+  .
+
+PRAGMAS
+  /* Полный ненестинговый комментарий, включая обязательный закрывающий разделитель. */
+  blockcomment =
+    "/*"
+    {
+        nonstar
+        | "*"
+        {
+            "*"
+        }
+        nonstarslash
+    }
+    "*"
+    {
+        "*"
+    }
+    "/"
+  .
+
+  /* Комментарий пропускается как pragma и не попадает в правила синтаксиса. */
+  linecomment =
+    "//"
+    {
+        linechar
+    }
+  .
+
+IGNORE
+  CHR(9) + lf + cr
+  /* Entry: consume the entire translation unit, including trailing-token checks. */
+

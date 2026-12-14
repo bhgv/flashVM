@@ -11,6 +11,10 @@ if(NOT EXISTS "${COCOR_EXECUTABLE}" OR NOT EXISTS "${COCOR_ROOT}/frames/scan_c.f
 endif()
 set(generated "${CMAKE_CURRENT_BINARY_DIR}/generated")
 file(MAKE_DIRECTORY "${generated}")
+set(grammar_parts)
+foreach(part IN ITEMS identifiers lookahead xml-goal regexp scanner statements expressions declarations)
+  list(APPEND grammar_parts "${CMAKE_CURRENT_SOURCE_DIR}/grammar/${part}.atg")
+endforeach()
 add_custom_command(
   OUTPUT
     "${generated}/as3p.c"
@@ -19,15 +23,17 @@ add_custom_command(
     "${generated}/as3s.h"
     "${generated}/as3c.h"
     "${generated}/as3e.h"
-  COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_CURRENT_SOURCE_DIR}/as3.atg"
-    "${generated}/as3.atg"
+  COMMAND ${CMAKE_COMMAND} "-DOUTPUT=${generated}/as3.atg" "-DPARTS=${grammar_parts}"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/assemble_grammar.cmake"
   COMMAND ${CMAKE_COMMAND} "-DCOCOR_EXECUTABLE=${COCOR_EXECUTABLE}"
     "-DCOCOR_ROOT=${COCOR_ROOT}" -DGRAMMAR=as3
     -P "${CMAKE_CURRENT_SOURCE_DIR}/run_cocor.cmake"
   WORKING_DIRECTORY "${generated}"
   DEPENDS
     run_cocor.cmake
-    as3.atg
+    ${grammar_parts}
+    assemble_grammar.cmake
+    e4x_markup.inc
     "${COCOR_EXECUTABLE}"
     "${COCOR_ROOT}/frames/scan_c.frm"
     "${COCOR_ROOT}/frames/scan_h.frm"
