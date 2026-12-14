@@ -156,6 +156,23 @@ struct TraitKey
 unsigned long hash_key(const TraitKey &key);
 
 
+/* EN: Keep an ABC block's local script declarations separate from exports.
+ * RU: Отделять локальные объявления блока ABC от экспортируемых. */
+struct ScriptTraitKey
+{
+    size_t block;  /* Declaring ABC block. / Блок объявления ABC. */
+    TraitKey name; /* Linked namespace and counted spelling. / Связанное пространство и имя. */
+
+
+    /* EN: Match the block and its exact name. / RU: Сопоставить блок и точное имя. */
+    bool operator==(const ScriptTraitKey &other) const;
+};
+
+
+/* EN: Hash the block and qualified name. / RU: Хешировать блок и полное имя. */
+unsigned long hash_key(const ScriptTraitKey &key);
+
+
 /* EN: One formal argument and its trailing optional default.
  * RU: Формальный параметр и его значение по умолчанию для необязательного аргумента. */
 struct Parameter
@@ -223,6 +240,7 @@ struct Property
     bool runtime_public;   /* The late namespace set admits public properties. */
     size_t names;        /* First candidate QName for instance dispatch. */
     size_t name_count;   /* Number of candidate QNames. */
+    size_t xml_count;    /* XML namespace-set span starting at names, or zero for a QName. */
 };
 
 
@@ -331,6 +349,9 @@ struct FVM_AVM2Movie
     fvm_detail::vector<fvm_avm2::Property> properties;     /* Static name bindings owned by the movie. */
     fvm_detail::vector<fvm_avm2::Method> methods;          /* Method slots grouped by ABC block. */
     fvm_detail::vector<fvm_avm2::Entry> entries;            /* Initializers in frame and script order. */
+    fvm_detail::map<fvm_avm2::ScriptTraitKey, fvm_avm2::Property> script_traits; /* Local script QNames. */
+    fvm_detail::map<fvm_avm2::TraitKey, fvm_avm2::Property> exported_traits; /* Exported script QNames. */
+    fvm_detail::map<uintptr_t, size_t> global_owners;         /* Rooted global object address to its entry. */
     fvm_detail::vector<fvm_avm2::Instruction> instructions;/* Contiguous verified instructions. */
     fvm_detail::vector<fvm_avm2::SourceLocation> source_locations; /* Sparse ABC source positions. */
     fvm_detail::vector<fvm_avm2::DebugLocal> debug_locals; /* Register declarations grouped by method and slot. */

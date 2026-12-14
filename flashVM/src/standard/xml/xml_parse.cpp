@@ -154,9 +154,14 @@ class Parser
     FVM_Result auxiliary(size_t start, size_t end, unsigned int type)
     {
         size_t body = end;
+        size_t target = start;
         if (type == FVM_XML_INSTRUCTION)
         {
-            body = start;
+            while (target < end && whitespace(input_[target]))
+            {
+                ++target;
+            }
+            body = target;
             if (body == end || !name_byte(input_[body++], true))
             {
                 return malformed(FVM_XML_STATUS_ELEMENT);
@@ -171,16 +176,24 @@ class Parser
             }
         }
         FVM_Value label;
-        fvm_value_string_bytes(&label, input_ + start, body - start);
+        fvm_value_string_bytes(&label, input_ + target, body - target);
         FVM_Object *node = 0;
         FVM_Result result = attach(type, label, &node);
         if (result == FVM_OK && node && type == FVM_XML_INSTRUCTION)
         {
+            FVM_Object *data = state(context_, node);
+            if (start != target)
+            {
+                result = store_text(context_, data, FVM_XML_INSTRUCTION_HEAD, input_ + start, target - start);
+            }
             while (body < end && whitespace(input_[body]))
             {
                 ++body;
             }
-            result = store_text(context_, state(context_, node), FVM_XML_INSTRUCTION_DATA, input_ + body, end - body);
+            if (result == FVM_OK)
+            {
+                result = store_text(context_, data, FVM_XML_INSTRUCTION_DATA, input_ + body, end - body);
+            }
         }
         return result;
     }

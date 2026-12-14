@@ -47,6 +47,14 @@ FVM_Result link_control_flow(Linker &linker, const Block &block, const FVM_ABCBo
                              fvm_detail::vector<Record> &records, size_t temporary);
 
 
+/* EN: Track value kinds in height-checked records. Charge memory and lookup work
+ * to linker, keeping reserved bytes for the live decoder tables.
+ * RU: Учитывать виды значений после проверки глубин. Учитывать память и работу
+ * в linker, оставляя reserved байтов таблицам декодера. */
+FVM_Result verify_slot_types(Linker &linker, const Method &method, const FVM_ABCBody &body,
+                             const fvm_detail::vector<Record> &records, size_t reserved);
+
+
 /* EN: Decode one instruction using its lexical script and memory reserve.
  * RU: Прочитать одну инструкцию и разрешить её операнды в пределах limit. */
 FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,

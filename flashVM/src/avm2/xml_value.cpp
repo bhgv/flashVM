@@ -213,6 +213,43 @@ FVM_Result xml_make_list(FVM_Context *context, FVM_Object *&list)
 
 
 /* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
+FVM_Result xml_concat(FVM_Object &left, FVM_Object &right, FVM_ExecutionWorkScope &work, FVM_Value &out)
+{
+    FVM_Object *list = 0;
+    const FVM_Result created = xml_make_list(left.owner, list);
+    if (created != FVM_OK)
+    {
+        return created;
+    }
+    FVM_ObjectRootScope retained(left.owner, list);
+    FVM_Object *const operands[] = {&left, &right};
+    for (size_t side = 0; side < sizeof(operands) / sizeof(operands[0]); ++side)
+    {
+        const FVM_Object &operand = *operands[side];
+        const bool multiple = operand.resource_kind == FVM_RESOURCE_AVM2_XML_LIST;
+        const size_t count = multiple ? operand.indexed.size() : 1;
+        for (size_t i = 0; i < count; ++i)
+        {
+            const FVM_Result budget = work.step();
+            if (budget != FVM_OK)
+            {
+                return budget;
+            }
+            FVM_Object *item = multiple ? operand.indexed.find(i)->second.object : operands[side];
+            const FVM_Result result = xml_list_add(*list, item);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+    }
+    list->resource_result_valid = true;
+    out = object(list);
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
 FVM_Result xml_copy(FVM_Object &value, FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
     if (value.resource_kind == FVM_RESOURCE_AVM2_XML)

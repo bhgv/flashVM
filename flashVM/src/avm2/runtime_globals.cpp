@@ -1,0 +1,142 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Resolve declared globals without publishing unregistered scripts.
+ * RU: Разрешать объявленные глобалы без публикации ещё не видимых скриптов.
+ */
+#include "runtime_globals.hpp"
+#include "runtime_traits.hpp"
+#include "script.hpp"
+#include "host_bindings.hpp"
+#include "../core/value_compare.hpp"
+
+namespace fvm_avm2
+{
+
+
+/* EN/RU: See initializer.hpp. / См. initializer.hpp. */
+bool ScriptTraitKey::operator==(const ScriptTraitKey &other) const
+{
+    return block == other.block && name == other.name;
+}
+
+
+/* EN/RU: See initializer.hpp. / См. initializer.hpp. */
+unsigned long hash_key(const ScriptTraitKey &key)
+{
+    return hash_key(key.name) ^ fvm_detail::hash_key(static_cast<unsigned long>(key.block));
+}
+
+
+/* EN/RU: See runtime_globals.hpp. / См. runtime_globals.hpp. */
+size_t global_entry(const Script &script, const FVM_Value &receiver)
+{
+    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.object->owner != script.context)
+    {
+        return FVM_AVM2_NO_ENTRY;
+    }
+    const fvm_detail::map<uintptr_t, size_t> &owners = script.movie.global_owners;
+    const fvm_detail::map<uintptr_t, size_t>::const_iterator found =
+        owners.find(reinterpret_cast<uintptr_t>(receiver.object));
+    return found == owners.end() ? FVM_AVM2_NO_ENTRY : found->second;
+}
+
+
+namespace
+{
+
+
+/* EN: Look up one exact namespace, preferring the lexical declaration.
+ * RU: Найти одно точное пространство, отдавая приоритет лексическому объявлению. */
+const Property *definition(const Script &script, size_t entry, const TraitKey &key)
+{
+    const FVM_AVM2Movie &movie = script.movie;
+    const ScriptTraitKey local = {movie.entries[script.index].block, key};
+    const fvm_detail::map<ScriptTraitKey, Property>::const_iterator lexical = movie.script_traits.find(local);
+    if (lexical != movie.script_traits.end() && lexical->second.entry < movie.visible &&
+        (entry == FVM_AVM2_NO_ENTRY || lexical->second.entry == entry))
+    {
+        return &lexical->second;
+    }
+    const fvm_detail::map<TraitKey, Property>::const_iterator exported = movie.exported_traits.find(key);
+    if (exported != movie.exported_traits.end() && exported->second.entry < movie.visible &&
+        (entry == FVM_AVM2_NO_ENTRY || exported->second.entry == entry))
+    {
+        return &exported->second;
+    }
+    return 0;
+}
+
+
+/* EN: Keep a unique matching declaration. Charge the exact name probe before lookup.
+ * RU: Сохранить единственное совпадение. Учесть поиск точного имени в бюджете. */
+FVM_Result candidate(Script &script, size_t entry, const TraitKey &key, const Property *&out)
+{
+    const FVM_Result budget = script.work.step();
+    if (budget != FVM_OK)
+    {
+        return budget;
+    }
+    const Property *found = definition(script, entry, key);
+    if (!found)
+    {
+        return FVM_OK;
+    }
+    if (out && out != found)
+    {
+        return raise_error(script.context, NativeReferenceError, "Ambiguous script definition",
+                           FVM_AVM2_AMBIGUOUS_BINDING_ERROR);
+    }
+    out = found;
+    return FVM_OK;
+}
+}
+
+
+/* EN/RU: See runtime_globals.hpp. / См. runtime_globals.hpp. */
+FVM_Result runtime_global_trait(Script &script, size_t entry, const Property *set,
+                                const XmlName &name, const Property *&out)
+{
+    out = 0;
+    if (name.attribute || name.local.type != FVM_VALUE_STRING || name.uri.type == FVM_VALUE_NULL)
+    {
+        return FVM_OK;
+    }
+    const FVM_AVM2Movie &movie = script.movie;
+    TraitKey key = {movie.public_namespace, name.local.string, fvm_value_string_size(&name.local)};
+    if (set)
+    {
+        for (size_t i = 0; i < set->name_count; ++i)
+        {
+            key.space = movie.member_names[set->names + i].space;
+            const FVM_Result result = candidate(script, entry, key, out);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        return FVM_OK;
+    }
+    if (runtime_public_name(name, 0))
+    {
+        return candidate(script, entry, key, out);
+    }
+    const fvm_detail::map<size_t, FVM_Value> &uris = movie.proxy_uris;
+    for (fvm_detail::map<size_t, FVM_Value>::const_iterator i = uris.begin(); i != uris.end(); ++i)
+    {
+        const FVM_Result budget = script.work.step();
+        if (budget != FVM_OK)
+        {
+            return budget;
+        }
+        if (fvm_values_strict_equal(i->second, name.uri))
+        {
+            key.space = i->first;
+            const FVM_Result result = candidate(script, entry, key, out);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+    }
+    return FVM_OK;
+}
+}

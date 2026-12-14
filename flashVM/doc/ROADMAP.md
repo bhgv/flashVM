@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2174 — Qualified globals and E4X / Квалифицированные глобалы и E4X
+
+Runtime-qualified reads, writes and calls resolve published script traits
+across ABC blocks. E4X uses namespace sets for selection and edits. The ABC
+verifier combines possible receiver types before checking fixed slots. The
+FIR backend emits computed public property access.
+[SWF 9 acceptance](SWF9_COMPLETION.md#current-series--v02174)
+
+Чтение, запись и вызов по вычисляемому имени ищут видимые объявления между
+блоками ABC. Выборки E4X учитывают набор пространств при чтении и правке.
+Верификатор ABC объединяет возможные типы на стыках ветвей перед проверкой
+слотов. Генератор FIR выпускает доступ к публичному свойству по ключу.
+[Приёмка SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02174)
+
 ### v0.2173 — ABC namespace sets / Наборы пространств имён ABC
 
 AVM2 keeps the namespace candidates for computed names. Instance and class

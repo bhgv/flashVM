@@ -9,6 +9,7 @@
 #include <string.h>
 
 #define ABC_NAMESPACE_PRIVATE 0x05U /* Distinct lexical namespace. / Отдельное пространство класса. */
+#define ABC_MULTINAME_L_KIND 0x1bU /* Public runtime local name. / Вычисляемое публичное имя. */
 #define ABC_NAMESPACE_INTERFACE 0x08U /* Namespace shared with typed ABC interface calls. */
 #define ABC_NAMESPACE_PACKAGE 0x16U /* Public package namespace. / Пространство пакета. */
 #define ABC_QNAME_KIND 0x07U        /* Statically resolved QName. / Статическое имя. */
@@ -154,6 +155,19 @@ unsigned fir_abc_name_in(FirAbcProgram *program, const char *name, unsigned spac
     fir_abc_uint(&program->names, space);
     fir_abc_uint(&program->names, text);
     return ++program->name_count;
+}
+
+
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+unsigned fir_abc_public_late(FirAbcProgram *program)
+{
+    if (!program->public_late)
+    {
+        fir_abc_byte(&program->names, ABC_MULTINAME_L_KIND);
+        fir_abc_uint(&program->names, 1);
+        program->public_late = ++program->name_count;
+    }
+    return program->public_late;
 }
 
 
@@ -330,7 +344,12 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
         pool(&file, &program->doubles, program->double_count);
         pool(&file, &program->strings, program->string_count);
         pool(&file, &program->spaces, program->space_count);
-        fir_abc_byte(&file, 1); /* No namespace sets. / Без наборов пространств. */
+        fir_abc_byte(&file, program->public_late ? 2 : 1);
+        if (program->public_late)
+        {
+            fir_abc_uint(&file, 1); /* One member in the set. / Один член набора. */
+            fir_abc_uint(&file, 1); /* Namespace of the initial trace QName. / Пространство исходного trace. */
+        }
         pool(&file, &program->names, program->name_count);
         if (program->base)
         {

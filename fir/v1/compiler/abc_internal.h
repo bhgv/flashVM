@@ -95,6 +95,7 @@ typedef struct
     unsigned string_count;/* Entries accepted after index zero. / Число строк. */
     unsigned space_count; /* Number of package namespaces. / Число пространств. */
     unsigned name_count;  /* Number of QNames. / Число имён. */
+    unsigned public_late; /* Shared public MultinameL pool entry. / Общее динамическое имя. */
     unsigned exported;    /* Exported QName or zero for a script. / Имя экспорта. */
     unsigned class_scopes[FIR_ABC_CLASS_SCOPES]; /* Ancestor QNames in scope order. / Имена предков. */
     unsigned class_scope_count;  /* Ancestor prefix for a document. / Число предков документа. */
@@ -156,6 +157,11 @@ unsigned fir_abc_qname(FirAbcProgram *program, const char *qualified);
 /* EN: Append a QName in a pre-existing namespace using borrowed local name.
  * RU: Записать QName в существующем пространстве с заимствованным коротким именем. */
 unsigned fir_abc_name_in(FirAbcProgram *program, const char *name, unsigned space);
+
+
+/* EN: Reserve the name whose local part is supplied at runtime in the public namespace.
+ * RU: Сохранить публичное имя, локальная часть которого вычисляется при исполнении. */
+unsigned fir_abc_public_late(FirAbcProgram *program);
 
 
 /* EN: Add a copied binary64 constant and return its pool index.

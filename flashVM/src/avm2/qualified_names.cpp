@@ -11,6 +11,7 @@
 #include "loader_state.hpp"
 #include "proxy.hpp"
 #include "runtime_traits.hpp"
+#include "runtime_globals.hpp"
 #include "xml_value.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/native_call_guard.hpp"
@@ -136,6 +137,7 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
     const size_t klass = class_index(script_.movie, receiver);
     const bool statics = !super && klass != FVM_AVM2_NO_CLASS;
     const Instance target = statics ? Instance() : instance(script_.movie, receiver);
+    const size_t owner_entry = super || lexical ? FVM_AVM2_NO_ENTRY : global_entry(script_, receiver);
     const FVM_Value *key = binding.runtime_name ? operands + binding.runtime_namespace : 0;
     XmlName selector = binding.xml_name;
     const Property *set = binding.name_count ? &binding : 0;
@@ -148,7 +150,7 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
     else if (key)
     {
         if (set && set->runtime_public && !super && !lexical && !deep && !build && !selector.attribute &&
-            !statics && !target.storage)
+            !statics && !target.storage && owner_entry == FVM_AVM2_NO_ENTRY && (!xml_receiver || call))
         {
             if (call)
             {
@@ -185,13 +187,57 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
     {
         return find_qualified_scope(selector, set, opcode == FindQualifiedStrictLate, out);
     }
+    if (owner_entry != FVM_AVM2_NO_ENTRY && !deep)
+    {
+        const Property *global;
+        const FVM_Result result = runtime_global_trait(script_, owner_entry, set, selector, global);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (global)
+        {
+            if (remove)
+            {
+                fvm_value_boolean(&out, false);
+                return FVM_OK;
+            }
+            if (write)
+            {
+                const Entry &owner = script_.movie.entries[owner_entry];
+                if (global->binding != SlotBinding || script_.movie.slots[owner.slots + global->target].constant)
+                {
+                    return raise_error(context, NativeReferenceError, "Cannot write read-only script property",
+                                       FVM_AVM2_READ_ONLY_ERROR);
+                }
+                Script script(context, script_.movie, owner_entry, script_.root, script_.work);
+                return script.set(global->target, *args, false);
+            }
+            FVM_Value value;
+            const FVM_Result read = read_property(receiver, *global, value);
+            if (read != FVM_OK)
+            {
+                return read;
+            }
+            if (!call && !build)
+            {
+                out = value;
+                return FVM_OK;
+            }
+            FVM_ObjectRootScope root(context, value.type == FVM_VALUE_OBJECT ? value.object : 0);
+            return build ? construct(value, ins.arguments, args, out) :
+                call_value(value, receiver, ins.arguments, args, out);
+        }
+    }
     if (xml_receiver && !call && !build)
     {
-        if (set && !set->runtime_public && set->name_count > 1)
+        XmlName xml;
+        const FVM_Result prepared = xml_resolve_binding(script_, set, selector, default_xml_uri(), xml);
+        if (prepared != FVM_OK)
         {
-            return FVM_UNSUPPORTED;
+            return prepared;
         }
-        const XmlName xml = resolve_xml_name(selector, default_xml_uri());
+        FVM_ObjectRootScope root(context, xml.alternates);
         if (write || remove)
         {
             return XmlOperation(*this).update_selection(*receiver.object, xml, write ? args : 0, out);

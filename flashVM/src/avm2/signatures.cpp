@@ -21,6 +21,8 @@ size_t plan_size(const FVM_AVM2Movie &movie)
         movie.classes.size() * sizeof(Class) + movie.class_bytes + movie.member_names.size() * sizeof(TraitKey) +
         movie.fields.size() * sizeof(ClassField) + movie.activation_slots.size() * sizeof(ActivationSlot) +
         movie.handlers.size() * sizeof(ExceptionHandler) + movie.switch_targets.size() * sizeof(size_t) +
+        movie.script_traits.size() * sizeof(fvm_detail::map<ScriptTraitKey, Property>::entry) +
+        movie.exported_traits.size() * sizeof(fvm_detail::map<TraitKey, Property>::entry) +
         movie.protected_spaces.size() * sizeof(fvm_detail::map<size_t, size_t>::entry) +
         movie.symbols.size() * sizeof(fvm_detail::map<unsigned long, size_t>::entry);
 }

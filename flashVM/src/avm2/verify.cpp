@@ -409,7 +409,11 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
             }
         }
     }
-    const FVM_Result result = verify_depths(movie, method, body, records, constructor, flex_activation);
+    FVM_Result result = verify_depths(movie, method, body, records, constructor, flex_activation);
+    if (result == FVM_OK)
+    {
+        result = verify_slot_types(linker, method, body, records, temporary);
+    }
     if (result != FVM_OK)
     {
         return result;

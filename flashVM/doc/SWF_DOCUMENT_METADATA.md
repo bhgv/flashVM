@@ -118,6 +118,13 @@ SWF с AVM2. Ошибка валидации сохраняет старый ф�
 [Поиск трейтов](../src/avm2/runtime_traits.cpp) ·
 [Тест набора пространств](../tests/fixtures/avm2/demo/ComputedNamespaceMovie.as)
 
+Вычисляемые квалифицированные имена ищут экспортированные объявления ABC
+в видимых скриптах. Чтение и запись учитывают объявленный тип и константы.
+Верификатор объединяет возможные типы на стыках ветвей и в обработчиках.
+Для `getslot` и `setslot` получатель без возможных объектных типов даёт
+ошибку загрузки. [Поиск глобалов](../src/avm2/runtime_globals.cpp) ·
+[Проверка типов](../src/avm2/verify_types.cpp)
+
 У авторских динамических экземпляров фиксированные слоты отделены от
 собственных публичных свойств. Вычисляемые имена подходят для чтения,
 записи, удаления и вызова сохранённой функции. `in` проверяет наличие без
@@ -343,6 +350,13 @@ side. Public dynamic properties are available when the set admits public
 lookup and no declared trait matches.
 [Trait lookup](../src/avm2/runtime_traits.cpp) ·
 [Namespace-set test](../tests/fixtures/avm2/demo/ComputedNamespaceMovie.as)
+
+Computed qualified names resolve exported ABC traits in visible scripts.
+Reads and writes observe declared types and constants. The verifier merges
+possible types at branch joins and handler entries. For `getslot` and
+`setslot`, a receiver without any possible object kind fails at load.
+[Global lookup](../src/avm2/runtime_globals.cpp) ·
+[Type flow](../src/avm2/verify_types.cpp)
 
 Authored dynamic instances store own public names separately from fixed
 slots. Computed names can address reads, writes, deletion and calls of

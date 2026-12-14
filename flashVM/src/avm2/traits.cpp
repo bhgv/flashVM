@@ -317,10 +317,15 @@ FVM_Result link_property(Linker &linker, const Block &block, ScriptLink &script,
     const NamespaceSet &set = name.qualified || name.xml_any_namespace ? qname : names.sets[name.space];
     const size_t count = xml_only ? 0 : set.count;
     link.name_count = count;
+    link.xml_count = name.qualified || name.xml_any_namespace ? 0 : set.count;
     fvm_value_undefined(&link.member);
     if (name.public_member)
     {
         link.member = text;
+        link.xml_name.local = text;
+    }
+    if (link.xml_count)
+    {
         link.xml_name.local = text;
     }
     link.xml_name.attribute = name.xml_attribute;
@@ -385,16 +390,17 @@ FVM_Result link_property(Linker &linker, const Block &block, ScriptLink &script,
             }
         }
     }
+    const size_t total = link.xml_count ? link.xml_count : link.name_count;
     const size_t retained = plan_size(movie);
     const size_t width = sizeof(Property) + sizeof(fvm_detail::map<unsigned long, size_t>::entry);
     if (retained > linker.limit || temporary > linker.limit - retained ||
         width > linker.limit - retained - temporary ||
-        link.name_count > (linker.limit - retained - temporary - width) / sizeof(TraitKey))
+        total > (linker.limit - retained - temporary - width) / sizeof(TraitKey))
     {
         return FVM_OUT_OF_MEMORY;
     }
     index = movie.properties.size();
-    for (size_t i = 0; i < link.name_count; ++i)
+    for (size_t i = 0; i < total; ++i)
     {
         const size_t space = name.qualified ? name.space : names.namespace_members[set.first + i];
         const TraitKey key = {names.spaces[space].id, text.string, length};
@@ -424,7 +430,8 @@ FVM_Result link_packages(Linker &linker, Block &block)
         const size_t length = uri ? fvm_value_string_size(uri) : 0;
         const bool protected_space = space.kind == FVM_ABC_PROTECTED_NS || space.kind == FVM_ABC_STATIC_PROTECTED_NS;
         if (!protected_space && space.kind != FVM_ABC_PACKAGE_NS &&
-            space.kind != FVM_ABC_PACKAGE_INTERNAL && space.kind != FVM_ABC_NAMESPACE)
+            space.kind != FVM_ABC_PACKAGE_INTERNAL && space.kind != FVM_ABC_NAMESPACE &&
+            space.kind != FVM_ABC_EXPLICIT_NS)
         {
             space.id = linker.next_namespace++;
             continue;
@@ -461,7 +468,8 @@ FVM_Result link_packages(Linker &linker, Block &block)
                 linker.movie.proxy_namespace = space.id;
             }
         }
-        if (length && uri && (space.kind == FVM_ABC_NAMESPACE || space.kind == FVM_ABC_PACKAGE_NS) &&
+        if (length && uri && (space.kind == FVM_ABC_NAMESPACE || space.kind == FVM_ABC_PACKAGE_NS ||
+            space.kind == FVM_ABC_EXPLICIT_NS) &&
             linker.movie.proxy_uris.find(space.id) == linker.movie.proxy_uris.end())
         {
             typedef fvm_detail::map<size_t, FVM_Value> NamespaceUris;

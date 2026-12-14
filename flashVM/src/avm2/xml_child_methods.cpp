@@ -193,6 +193,38 @@ FVM_Result anchor_index(FVM_Object &node, const FVM_Value &anchor, bool after,
     }
     return FVM_NOT_FOUND;
 }
+
+
+/* [GC:] EN: Wrap a whitespace-only child directly so parsing settings cannot erase it.
+ * RU: Обернуть ребёнка из одних пробелов напрямую, сохранив его независимо от настроек разбора. */
+FVM_Result whitespace_child(FVM_Context *context, FVM_Value &text)
+{
+    const size_t size = fvm_value_string_size(&text);
+    if (size > FVM_XML_MAX_BYTES)
+    {
+        return FVM_NOT_FOUND;
+    }
+    for (size_t i = 0; i < size; ++i)
+    {
+        const char ch = text.string[i];
+        if (ch != ' ' && ch != '\r' && ch != '\n' && ch != '\t')
+        {
+            return FVM_NOT_FOUND;
+        }
+    }
+    FVM_Object *node = 0;
+    FVM_Result result = fvm_xml::make_node(context, 0, 0, FVM_XML_TEXT, text, &node);
+    if (result == FVM_OK)
+    {
+        FVM_Object *item = 0;
+        result = xml_wrap_node(context, node, item);
+        if (result == FVM_OK)
+        {
+            text = object(item);
+        }
+    }
+    return result;
+}
 }
 
 
@@ -264,7 +296,12 @@ FVM_Result XmlOperation::child_call(FVM_Object &value, const FVM_Value &method, 
     if (!xml_value(context, assigned))
     {
         FVM_Result result = frame_.coerce_operand(assigned, StringType, FVM_AVM2_NO_CLASS, true);
-        if (result == FVM_OK)
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        result = whitespace_child(context, assigned);
+        if (result == FVM_NOT_FOUND)
         {
             FVM_Value parsed;
             result = construct(NativeXml, 1, &assigned, false, parsed);

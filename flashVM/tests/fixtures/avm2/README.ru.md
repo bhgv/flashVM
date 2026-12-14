@@ -677,6 +677,27 @@ done
 [computed-namespaces.txt](demo/computed-namespaces.txt). Оба варианта
 оптимизации Flex запускаются в обоих режимах.
 
+## Наборы имён E4X и вычисляемые глобалы
+
+[E4XNamespaceSetMovie](demo/E4XNamespaceSetMovie.as) проверяет именованные,
+вычисляемые и вложенные выборки, сложение XML, правку, пробельный текст и
+запись инструкций обработки. [RuntimeGlobalMovie](demo/RuntimeGlobalMovie.as)
+проверяет чтение и запись переменной, вызов функции и защиту константы из
+разных скриптов ABC. Отсутствующее объявление даёт ReferenceError 1065.
+Соберите обе версии Flex штатной командой и сравните трассы.
+
+```sh
+flashVM/tests/fixtures/avm2/build-graphics.sh build/flashvm/fixtures
+for optimize in false true; do
+  build/flashvm/flashvm_tests_avm2_timeline --reference \
+    "build/flashvm/fixtures/E4XNamespaceSet-$optimize.swf" \
+    flashVM/tests/fixtures/avm2/demo/e4x-set.txt 1
+  build/flashvm/flashvm_tests_avm2_timeline --reference \
+    "build/flashvm/fixtures/RuntimeGlobal-$optimize.swf" \
+    flashVM/tests/fixtures/avm2/demo/runtime-global.txt 1
+done
+```
+
 ## Нативный проект AS3
 
 [Main.as3](project/Main.as3) импортирует [Quote.as3](project/Quote.as3), а тот

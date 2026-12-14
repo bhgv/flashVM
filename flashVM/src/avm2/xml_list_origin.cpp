@@ -20,6 +20,7 @@ typedef fvm_detail::vector<FVM_Value> Values; /* [GC:] Caller-rooted children pr
 const char Source[] = "selectionSource"; /* [GC:] Original XML value or XMLList. */
 const char Local[] = "selectionLocal"; /* Managed local name. */
 const char Uri[] = "selectionUri"; /* Managed URI or wildcard. */
+const char Uris[] = "selectionUris"; /* [GC:] Additional managed namespace URIs. */
 const char Attribute[] = "selectionAttribute"; /* Whether the selected name addresses an attribute. */
 const unsigned int AmbiguousXmlOrigin = 1089U; /* Creating a named child requires one parent. */
 
@@ -53,6 +54,7 @@ FVM_Object *origin(FVM_Object &list, XmlName &name)
         name = XmlName();
         name.local = list.properties.find(Local)->second;
         name.uri = list.properties.find(Uri)->second;
+        name.alternates = fvm_xml::edge(&list, Uris);
         name.attribute = list.properties.find(Attribute)->second.boolean != 0;
     }
     return source;
@@ -271,6 +273,10 @@ FVM_Result xml_set_list_origin(FVM_Object &list, FVM_Object &source, const XmlNa
     {
         list.properties[Local] = local;
         list.properties[Uri] = uri;
+        if (name.alternates)
+        {
+            list.properties[Uris] = object(name.alternates);
+        }
         fvm_value_boolean(&list.properties[Attribute], name.attribute);
         list.properties[Source] = object(&source);
     }

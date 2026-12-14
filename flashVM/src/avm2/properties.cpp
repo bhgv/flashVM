@@ -98,8 +98,7 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
 {
     if (!super && binding.xml_name.local.type == FVM_VALUE_STRING && xml_value(script_.context, receiver))
     {
-        const XmlName name = resolve_xml_name(binding.xml_name, default_xml_uri());
-        return xml_select(*receiver.object, name, false, script_.work, out);
+        return XmlOperation(*this).linked_selection(*receiver.object, binding, false, false, 0, out);
     }
     if (binding.xml_only && (super || !proxy_receiver(script_.movie, receiver)))
     {
@@ -257,8 +256,8 @@ FVM_Result Activation::property(const Instruction &ins)
         if (binding.xml_name.local.type == FVM_VALUE_STRING && xml_value(script_.context, receiver))
         {
             FVM_Value deleted;
-            const FVM_Result result = XmlOperation(*this).update_selection(*receiver.object,
-                resolve_xml_name(binding.xml_name, default_xml_uri()), 0, deleted);
+            const FVM_Result result = XmlOperation(*this).linked_selection(*receiver.object,
+                binding, true, false, 0, deleted);
             if (result == FVM_OK)
             {
                 stack_.back() = deleted;
@@ -306,7 +305,7 @@ FVM_Result Activation::property(const Instruction &ins)
         const FVM_Value &receiver = stack_.back();
         FVM_Value value;
         const FVM_Result result = xml_value(script_.context, receiver) ?
-            xml_select(*receiver.object, resolve_xml_name(binding.xml_name, default_xml_uri()), true, script_.work, value) :
+            XmlOperation(*this).linked_selection(*receiver.object, binding, false, true, 0, value) :
             proxy_receiver(script_.movie, receiver) ?
                 ProxyOperation(*this).property(receiver, ProxyDescendants, binding, 0, 0, value) : FVM_UNSUPPORTED;
         if (result == FVM_OK)
@@ -334,8 +333,7 @@ FVM_Result Activation::property(const Instruction &ins)
     if (!super && binding.xml_name.local.type == FVM_VALUE_STRING && xml_value(script_.context, receiver))
     {
         FVM_Value ignored;
-        result = XmlOperation(*this).update_selection(*receiver.object,
-            resolve_xml_name(binding.xml_name, default_xml_uri()), &value, ignored);
+        result = XmlOperation(*this).linked_selection(*receiver.object, binding, false, false, &value, ignored);
     }
     else if (binding.xml_only && (super || !proxy_receiver(script_.movie, receiver)))
     {

@@ -7,7 +7,9 @@
 #include "class_layout.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
+#include "runtime_globals.hpp"
 #include "xml_value.hpp"
+#include "../core/object_root_scope.hpp"
 
 namespace fvm_avm2
 {
@@ -166,16 +168,18 @@ FVM_Result Activation::find_qualified_scope(const XmlName &selector, const Prope
         const bool dynamic_scope = with_scope_at(index);
         if (dynamic_scope && xml_value(context, scope))
         {
-            if (set && !set->runtime_public && set->name_count > 1)
-            {
-                return FVM_UNSUPPORTED;
-            }
-            XmlName xml = resolve_xml_name(selector, default_xml_uri());
+            XmlName key = selector;
             if (selector.uri.type == FVM_VALUE_UNDEFINED && fvm_value_string_size(&selector.local) &&
                 selector.local.string[0] == '@')
             {
-                result = XmlOperation(*this).selection_name(selector.local, selector.attribute, xml);
+                result = XmlOperation(*this).selection_name(selector.local, selector.attribute, key);
             }
+            XmlName xml;
+            if (result == FVM_OK)
+            {
+                result = xml_resolve_binding(script_, set, key, default_xml_uri(), xml);
+            }
+            FVM_ObjectRootScope root(context, xml.alternates);
             int present = 0;
             if (result == FVM_OK)
             {
@@ -195,6 +199,17 @@ FVM_Result Activation::find_qualified_scope(const XmlName &selector, const Prope
         if (selector.attribute)
         {
             continue;
+        }
+        const size_t entry = global_entry(script_, scope);
+        if (entry != FVM_AVM2_NO_ENTRY)
+        {
+            const Property *definition;
+            result = runtime_global_trait(script_, entry, set, selector, definition);
+            if (result != FVM_OK || definition)
+            {
+                out = scope;
+                return result;
+            }
         }
         const size_t klass = class_index(script_.movie, scope);
         const bool statics = klass != FVM_AVM2_NO_CLASS;
@@ -217,6 +232,16 @@ FVM_Result Activation::find_qualified_scope(const XmlName &selector, const Prope
                 return result;
             }
         }
+    }
+    const Property *definition;
+    const FVM_Result found = runtime_global_trait(script_, FVM_AVM2_NO_ENTRY, set, selector, definition);
+    if (found != FVM_OK)
+    {
+        return found;
+    }
+    if (definition)
+    {
+        return script_.resolve(definition->entry, available_, depth_ + 1, out);
     }
     if (fallback || !strict)
     {

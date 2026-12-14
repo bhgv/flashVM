@@ -71,6 +71,8 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
     movie->abc_bytes.swap(plan.abc_bytes);
     movie->abc_blocks.swap(plan.abc_blocks);
     movie->entries.swap(plan.entries);
+    movie->script_traits.swap(plan.script_traits);
+    movie->exported_traits.swap(plan.exported_traits);
     movie->parameters.swap(plan.parameters);
     movie->properties.swap(plan.properties);
     movie->slots.swap(plan.slots);

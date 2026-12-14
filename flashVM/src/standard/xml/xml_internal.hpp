@@ -13,6 +13,7 @@
 #define FVM_XML_INSTRUCTION 7U        /* E4X processing-instruction node. */
 #define FVM_XML_COMMENT 8U            /* E4X comment node. */
 #define FVM_XML_INSTRUCTION_DATA "instructionData" /* Private counted PI body, separate from its target. */
+#define FVM_XML_INSTRUCTION_HEAD "instructionHead" /* Optional whitespace before an E4X PI target. */
 #define FVM_XML_DOCUMENT 0U           /* Internal document container, exposed as nodeType 1. */
 #define FVM_XML_MAX_BYTES (1024UL * 1024UL) /* Maximum counted source or output bytes. */
 #define FVM_XML_MAX_DEPTH 128U        /* Maximum document tree depth. */

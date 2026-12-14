@@ -97,7 +97,7 @@ FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, 
                     xml_attribute_scope = &scope;
                 }
                 const FVM_Result result = xml && binding.xml_name.local.type == FVM_VALUE_STRING ?
-                    xml_has_name(*scope.object, resolve_xml_name(binding.xml_name, default_xml_uri()), script_.work, present) :
+                    XmlOperation(*this).linked_has(*scope.object, binding, present) :
                     binding.xml_only || binding.member.type != FVM_VALUE_STRING ? FVM_OK :
                     has_public_member(scope, binding.member, present);
                 if (result != FVM_OK || present)

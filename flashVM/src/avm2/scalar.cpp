@@ -322,6 +322,10 @@ FVM_Result unary(FVM_Context *context, Opcode opcode, FVM_Value &input)
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::scalar_pair(Opcode opcode, const FVM_Value &left, const FVM_Value &right, FVM_Value &out)
 {
+    if (opcode == Add && xml_value(script_.context, left) && xml_value(script_.context, right))
+    {
+        return xml_concat(*left.object, *right.object, script_.work, out);
+    }
     if (opcode == Equals && (xml_value(script_.context, left) || xml_value(script_.context, right)))
     {
         bool matches = false;

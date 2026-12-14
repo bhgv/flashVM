@@ -59,3 +59,14 @@ Number. The Dis compiler checks each import and call, emits separate ABC
 blocks and links the used sources into SWF 9.
 [Project build](../../../ide/COMPILER-SERVICE.md#as3-projects) ·
 [Source API](fir_source_abc_module.md) · [Link checks](fir_abc_check_links.md) · [Emitter](fir_abc_module.md)
+
+Text FIR can look up a public global, construct an object and pass a computed
+key to `getproperty` or `setproperty` through ABC `MultinameL`. In the
+[example](../examples/as3/computed-members.fir), these operations store `42`
+on an Object and read it back for `trace`. Build it from the repository root
+with the same FIR and SWL commands.
+
+```sh
+fir1 abc fir/v1/examples/as3/computed-members.fir computed.abc
+swl abc computed.swf computed.abc
+```

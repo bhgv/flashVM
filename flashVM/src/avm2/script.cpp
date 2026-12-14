@@ -5,6 +5,7 @@
 #include "library_values.hpp"
 #include "activation.hpp"
 #include "instance.hpp"
+#include "../core/value_compare.hpp"
 #include "../avm1/encoding_constants.h"
 #include <new>
 
@@ -70,7 +71,7 @@ FVM_Result Script::initialize(size_t available, unsigned int depth)
 FVM_Result Script::prepare_global(size_t available)
 {
     ScriptState &state = entry_.state;
-    const size_t used = (entry_.slot_count + 1) * sizeof(FVM_Value);
+    const size_t used = (entry_.slot_count + 1) * sizeof(FVM_Value) + sizeof(fvm_detail::map<uintptr_t, size_t>::entry);
     if (movie.state_bytes > available || used > available - movie.state_bytes)
     {
         return FVM_OUT_OF_MEMORY;
@@ -103,6 +104,7 @@ FVM_Result Script::prepare_global(size_t available)
             }
         }
     }
+    movie.global_owners[reinterpret_cast<uintptr_t>(object)] = index;
     return FVM_OK;
 }
 
@@ -174,7 +176,12 @@ FVM_Result Script::set(size_t index, const FVM_Value &value, bool init)
     Slot &slot = movie.slots[entry_.slots + index];
     if (slot.constant && (!init || slot.initialized))
     {
-        return FVM_ERROR;
+        // EN: Flex can repeat a trait's pool default in its script initializer.
+        // RU: Flex может повторить константу пула в инициализаторе скрипта.
+        const FVM_Value &current = entry_.state.values[index + 1];
+        const bool same = current.type == FVM_VALUE_NUMBER && value.type == FVM_VALUE_NUMBER ?
+            !std::memcmp(&current.number, &value.number, sizeof(value.number)) : fvm_values_strict_equal(current, value);
+        return init && entry_.state.initializing && same ? FVM_OK : FVM_ERROR;
     }
     if (slot.klass != FVM_AVM2_NO_CLASS && class_index(movie, value) != slot.klass)
     {

@@ -235,6 +235,51 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
         case O_STRING:
             fir_abc_operand(code, ABC_STRING, fir_abc_string(program, ins->text));
             break;
+        case O_AS_GLOBAL_GET:
+            if (!fir_abc_name(ins->text))
+            {
+                return 0;
+            }
+            fir_abc_operand(code, ABC_GET_LEX, fir_abc_qname(program, ins->text));
+            break;
+        case O_AS_CONSTRUCT:
+        {
+            int arguments[FIR_AS_ARGUMENTS];
+            const unsigned count = fir_abc_arguments(module, ins->b, arguments);
+            local(program, ABC_LOAD, ins->a);
+            for (unsigned i = 0; i < count; ++i)
+            {
+                local(program, ABC_LOAD, arguments[i]);
+            }
+            fir_abc_operand(code, ABC_CONSTRUCT, count);
+            if (program->stack < count + 1U)
+            {
+                program->stack = count + 1U;
+            }
+            break;
+        }
+        case O_AS_MEMBER_GET:
+            local(program, ABC_LOAD, ins->a);
+            local(program, ABC_LOAD, ins->b);
+            fir_abc_operand(code, ABC_GET_PROPERTY, fir_abc_public_late(program));
+            break;
+        case O_AS_MEMBER_PUT:
+        {
+            int arguments[FIR_AS_ARGUMENTS];
+            if (fir_abc_arguments(module, ins->b, arguments) != 2)
+            {
+                return 0;
+            }
+            local(program, ABC_LOAD, ins->a);
+            local(program, ABC_LOAD, arguments[1]);
+            local(program, ABC_LOAD, arguments[0]);
+            fir_abc_operand(code, ABC_SET_PROPERTY, fir_abc_public_late(program));
+            if (program->stack < 3)
+            {
+                program->stack = 3;
+            }
+            break;
+        }
         case O_COPY:
         case O_I32_LOAD:
         case O_F64_LOAD:

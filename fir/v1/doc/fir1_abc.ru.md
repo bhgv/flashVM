@@ -62,3 +62,14 @@ Dis проверяет импорты и вызовы, выпускает отд
 используемые исходники в SWF 9.
 [Сборка](../../../ide/COMPILER-SERVICE.ru.md#проекты-as3) ·
 [Фронтенд](fir_source_abc_module.ru.md) · [Проверка](fir_abc_check_links.ru.md) · [Генерация](fir_abc_module.ru.md)
+
+Текстовый FIR может найти открытый глобал, создать объект и передать
+вычисляемый ключ в `getproperty` и `setproperty` через ABC `MultinameL`.
+В [примере](../examples/as3/computed-members.fir) эти операции записывают
+`42` в объект и считывают значение для вывода. Соберите его из корня
+репозитория теми же командами FIR и SWL.
+
+```sh
+fir1 abc fir/v1/examples/as3/computed-members.fir computed.abc
+swl abc computed.swf computed.abc
+```

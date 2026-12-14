@@ -75,6 +75,14 @@ AS3 literals are accepted by the [Coco/R grammar](../../compiler/as3/frontend/RE
 XML and XMLList calls given a string use the [VM tree parser](../src/standard/xml/xml_parse.cpp).
 The same tree parser serves AVM1 XMLDocument with its own parse options.
 
+A `Multiname` or `MultinameL` selection matches the ABC namespaces and the
+current XML default. An explicit QName selects its exact URI. Live selections
+retain the set for later edits. Addition of two XML or XMLList values produces
+a list with the original items in order. Inserting a whitespace-only string
+preserves the text node. Serialization preserves spaces before the target of
+a processing instruction. [Name sets](../src/avm2/xml_namespace_sets.cpp) ·
+[Regression](../tests/fixtures/avm2/demo/E4XNamespaceSetMovie.as)
+
 ## XML settings
 
 Each AVM2 context owns five static XML properties.

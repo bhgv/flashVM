@@ -16,6 +16,13 @@ struct XmlName
     FVM_Value uri;      /* Counted namespace URI, null for any namespace, undefined for the lexical default. */
     bool attribute;     /* Select attributes independently of the default namespace. */
     bool indexed;       /* The caller admits canonical numeric list indices. */
+    FVM_Object *alternates; /* [GC:] Borrowed, rooted object with additional counted URIs. */
+
+
+    /* EN: Prepare an unqualified selector. / RU: Подготовить неквалифицированное имя. */
+    XmlName() : local(), uri(), attribute(false), indexed(false), alternates(0)
+    {
+    }
 };
 
 

@@ -856,6 +856,27 @@ for optimize in false true; do
 done
 ```
 
+## E4X namespace sets and computed globals
+
+[E4XNamespaceSetMovie](demo/E4XNamespaceSetMovie.as) checks literal, computed
+and descendant queries, XML addition, edits, whitespace and processing
+instructions. [RuntimeGlobalMovie](demo/RuntimeGlobalMovie.as) reads and writes
+a variable, calls a function and verifies a constant in separate ABC scripts.
+An absent declaration raises ReferenceError 1065. Build both Flex variants and
+compare the traces.
+
+```sh
+flashVM/tests/fixtures/avm2/build-graphics.sh build/flashvm/fixtures
+for optimize in false true; do
+  build/flashvm/flashvm_tests_avm2_timeline --reference \
+    "build/flashvm/fixtures/E4XNamespaceSet-$optimize.swf" \
+    flashVM/tests/fixtures/avm2/demo/e4x-set.txt 1
+  build/flashvm/flashvm_tests_avm2_timeline --reference \
+    "build/flashvm/fixtures/RuntimeGlobal-$optimize.swf" \
+    flashVM/tests/fixtures/avm2/demo/runtime-global.txt 1
+done
+```
+
 ## E4X selection origins and attribute names
 
 [E4XOriginMovie](demo/E4XOriginMovie.as) exercises retained attribute renaming,

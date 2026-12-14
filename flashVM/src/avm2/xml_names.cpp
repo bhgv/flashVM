@@ -67,6 +67,7 @@ bool xml_qname(FVM_Context *context, const FVM_Value &value, XmlName &out)
     const FVM_Value flag = load_slot(value.object, LibraryThird);
     out.attribute = flag.type == FVM_VALUE_BOOLEAN && flag.boolean;
     out.indexed = false;
+    out.alternates = 0;
     return true;
 }
 
@@ -178,6 +179,23 @@ FVM_Result match_xml_name(FVM_Object &node, const char *text, size_t size, const
     FVM_Value actual;
     const FVM_Result result = xml_namespace_uri(node, text, prefix, name.attribute, work, actual);
     matches = result == FVM_OK && equals(actual, name.uri.string, fvm_value_string_size(&name.uri));
+    if (result == FVM_OK && !matches && name.alternates)
+    {
+        const fvm_xml::Slots &uris = name.alternates->indexed;
+        for (fvm_xml::Slots::const_iterator i = uris.begin(); i != uris.end(); ++i)
+        {
+            const FVM_Result budget = work.step();
+            if (budget != FVM_OK)
+            {
+                return budget;
+            }
+            if (equals(actual, i->second.string, fvm_value_string_size(&i->second)))
+            {
+                matches = true;
+                break;
+            }
+        }
+    }
     return result;
 }
 }

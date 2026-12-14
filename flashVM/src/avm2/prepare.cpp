@@ -226,6 +226,14 @@ FVM_Result verify_scripts(Linker &linker)
     for (size_t i = 0; i < linker.blocks.size(); ++i)
     {
         const Block &block = *linker.blocks[i];
+        const fvm_detail::map<TraitKey, Property> &traits = block.traits;
+        for (fvm_detail::map<TraitKey, Property>::const_iterator trait = traits.begin(); trait != traits.end(); ++trait)
+        {
+            if (trait->second.binding == MethodBinding)
+            {
+                linker.enqueue(trait->second.target, trait->second.entry);
+            }
+        }
         for (size_t j = 0; j < block.bodies.size(); ++j)
         {
             const size_t index = block.base + j;
@@ -275,6 +283,35 @@ FVM_Result verify_scripts(Linker &linker)
     }
     return FVM_OK;
 }
+
+
+/* EN: Save local QName bindings for late lookup. Transfer exports after
+ * verification, when the linker no longer needs its temporary map.
+ * RU: Сохранить локальные QName для динамического поиска. После верификации
+ * передать таблицу экспорта, когда линкеру больше не нужна её временная копия. */
+FVM_Result retain_script_traits(Linker &linker)
+{
+    FVM_AVM2Movie &movie = linker.movie;
+    typedef fvm_detail::map<ScriptTraitKey, Property> LocalTraits;
+    for (size_t i = 0; i < linker.blocks.size(); ++i)
+    {
+        const Block &block = *linker.blocks[i];
+        const fvm_detail::map<TraitKey, Property> &traits = block.traits;
+        const size_t retained = plan_size(movie);
+        if (retained > linker.limit || traits.size() > (linker.limit - retained) / sizeof(LocalTraits::entry))
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        for (fvm_detail::map<TraitKey, Property>::const_iterator j = traits.begin(); j != traits.end(); ++j)
+        {
+            const size_t space = block.constants.names.spaces[j->first.space].id;
+            const ScriptTraitKey key = {i, {space, j->first.text, j->first.length}};
+            movie.script_traits[key] = j->second;
+        }
+    }
+    movie.exported_traits.swap(linker.exports);
+    return FVM_OK;
+}
 }
 }
 
@@ -322,5 +359,9 @@ FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, const fvm_detail::vector<FVM_A
     {
         result = fvm_avm2::link_symbols(linker, symbols);
     }
-    return result == FVM_OK ? fvm_avm2::verify_scripts(linker) : result;
+    if (result == FVM_OK)
+    {
+        result = fvm_avm2::verify_scripts(linker);
+    }
+    return result == FVM_OK ? fvm_avm2::retain_script_traits(linker) : result;
 }

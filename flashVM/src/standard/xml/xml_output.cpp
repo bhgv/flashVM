@@ -245,6 +245,11 @@ class Writer
     {
         const bool comment = type == FVM_XML_COMMENT;
         FVM_Result result = comment ? append("<!--", 4) : append("<?", 2);
+        const Properties::const_iterator head = data->properties.find(FVM_XML_INSTRUCTION_HEAD);
+        if (result == FVM_OK && !comment && head != data->properties.end())
+        {
+            result = value(head->second, false);
+        }
         if (result == FVM_OK)
         {
             result = value(label(data), false);

@@ -15,4 +15,4 @@ traits|38|40|42|false
 proxy-set|urn:marked:item:false|1
 proxy|urn:marked:item:false|:invoke:false:4|true|urn:other:id:true
 bad-namespace|1034
-default-scope|urn:marked|one|two|one|generated|yes|four
+default-scope|urn:marked|one,four|two,four|one,four|generated|yes|four

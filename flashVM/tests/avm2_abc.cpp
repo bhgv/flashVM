@@ -71,14 +71,15 @@ FVM_Result inspect(unsigned int code, unsigned char attributes, unsigned char fl
 
 /* EN: Build one ABC with scalar constants and a public trace multiname.
  * If dormant is true, add a script before the entry point with no exported traits.
+ * Flags initializes the method flags. With slot, declare script slot 1.
  * RU: Собрать ABC со скалярами и публичным именем trace. При dormant добавить
- * перед точкой входа скрипт без экспортированных членов. */
-Bytes initializer_abc(const unsigned char *code, size_t size, bool dormant, unsigned char flags = 0)
+ * перед точкой входа скрипт без экспорта. Flags задаёт флаги метода, slot объявляет слот 1. */
+Bytes initializer_abc(const unsigned char *code, size_t size, bool dormant, unsigned char flags = 0, bool slot = false)
 {
     const unsigned char pools[] = {
         16, 0, 46, 0, 2, 42, 2, 150, 1, 2, 0, 0, 0, 0, 0, 0, 0xf8, 0x3f,
         5, 5, 't', 'r', 'a', 'c', 'e', 4, 'v', 'o', 'i', 'd', 7, 'i', 'g', 'n', 'o', 'r', 'e', 'd',
-        3, 'a', 0, 'b', 3, 0x16, 0, 0x08, 3, 2, 1, 1, 4, 0x09, 1, 1, 0x07, 1, 2, 0x11
+        3, 'a', 0, 'b', 3, 0x16, 0, 0x08, 3, 2, 1, 1, 5, 0x09, 1, 1, 0x07, 1, 2, 0x11, 0x07, 1, 3
     };
     Bytes abc(pools, pools + sizeof(pools));
     const unsigned char methods = dormant ? 2 : 1;
@@ -88,8 +89,13 @@ Bytes initializer_abc(const unsigned char *code, size_t size, bool dormant, unsi
     {
         abc.insert(abc.end(), signature, signature + sizeof(signature));
     }
-    const unsigned char script[] = {0, 0, methods, 0, 0};
+    const unsigned char script[] = {0, 0, methods, 0, static_cast<unsigned char>(slot)};
     abc.insert(abc.end(), script, script + sizeof(script));
+    if (slot)
+    {
+        const unsigned char trait[] = {4, 0, 1, 0, 0};
+        abc.insert(abc.end(), trait, trait + sizeof(trait));
+    }
     if (dormant)
     {
         abc.push_back(1);
@@ -131,6 +137,12 @@ bool playback()
         0x26, 0x11, 6, 0, 0, 0xd0, 0x30, 0x10, 2, 0, 0,
         0xd0, 0x1c, 0x1d, 0x47
     }; /* Same height at popscope, incompatible dynamic flags. */
+    const unsigned char slot_join[] = {
+        0x26, 0x11, 6, 0, 0, 0x24, 1, 0x10, 2, 0, 0, 0x24, 2, 0x6c, 1, 0x29, 0x47
+    }; /* Equal stack heights, but both paths supply a slotless number. */
+    const unsigned char mixed_slot_join[] = {
+        0x26, 0x11, 6, 0, 0, 0x24, 1, 0x10, 2, 0, 0, 0x55, 0, 0x6c, 1, 0x29, 0x47
+    }; /* One path introduces an object, so the slot stays checked at runtime. */
     const unsigned char bad_local[] = {0xd3, 0x29, 0x47};
     const unsigned char bad_constant[] = {0x2c, 5, 0x29, 0x47};
     const unsigned char bad_class[] = {0xd0, 0x58, 0, 0x29, 0x47}; /* newclass without a class declaration. */
@@ -152,9 +164,11 @@ bool playback()
         movie(initializer_abc(bad_constant, sizeof(bad_constant), false), 0),
         movie(initializer_abc(bad_class, sizeof(bad_class), false), 0),
         movie(initializer_abc(missing_namespace, sizeof(missing_namespace), false), 0),
-        movie(initializer_abc(xml_default, sizeof(xml_default), false), 0)
+        movie(initializer_abc(xml_default, sizeof(xml_default), false), 0),
+        movie(initializer_abc(slot_join, sizeof(slot_join), false, 0, true), 0)
     };
     const Bytes wrong = movie(initializer_abc(unsupported, sizeof(unsupported), false), 0);
+    const Bytes mixed_slot_types = movie(initializer_abc(mixed_slot_join, sizeof(mixed_slot_join), false, 0, true), 0);
     const Bytes empty = movie(initializer_abc(empty_literals, sizeof(empty_literals), false), 0);
     const Bytes default_namespace = movie(initializer_abc(xml_default, sizeof(xml_default), false, 0x40), 0);
     const Bytes namespace_value = movie(initializer_abc(namespace_literal, sizeof(namespace_literal), false), 0);
@@ -173,6 +187,7 @@ bool playback()
     if (fvm_swf_inspect(&wrong[0], wrong.size(), &info) != FVM_UNSUPPORTED ||
         fvm_swf_inspect(&mixed[0], mixed.size(), &info) != FVM_UNSUPPORTED ||
         fvm_swf_inspect(&empty[0], empty.size(), &info) != FVM_OK ||
+        fvm_swf_inspect(&mixed_slot_types[0], mixed_slot_types.size(), &info) != FVM_OK ||
         fvm_swf_inspect(&image[0], image.size(), &info) != FVM_OK ||
         fvm_swf_inspect(&default_namespace[0], default_namespace.size(), &info) != FVM_OK)
     {

@@ -87,6 +87,7 @@ FVM_Result link_late(Linker &linker, const Block &block, ScriptLink &script,
     target = linker.movie.properties.size();
     binding.names = linker.movie.member_names.size();
     binding.name_count = set.count;
+    binding.xml_count = set.count;
     for (size_t i = 0; i < set.count; ++i)
     {
         const Namespace &space = names.spaces[names.namespace_members[set.first + i]];

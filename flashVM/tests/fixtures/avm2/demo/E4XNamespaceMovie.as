@@ -111,13 +111,13 @@ package demo
             var q:QName = new QName("item");
             var captured:Function = function(value:XML):String
             {
-                return value.item.toString();
+                return [value.item[0].toString(), value.item[1].toString()].join(",");
             };
-            var initial:String = x.item.toString();
+            var initial:String = [x.item[0].toString(), x.item[1].toString()].join(",");
             var next:Namespace = new Namespace("urn:other");
             default xml namespace = next;
             var generated:XML = <root><item id="yes">generated</item></root>;
-            return [q.uri, initial, x.item.toString(), captured(x), generated.item.toString(),
+            return [q.uri, initial, [x.item[0].toString(), x.item[1].toString()].join(","), captured(x), generated.item.toString(),
                 generated.item.@id.toString()].join("|");
         }
     }

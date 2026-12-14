@@ -15,11 +15,26 @@ class FVM_ExecutionWorkScope;
 namespace fvm_avm2
 {
 class Activation;
+class Script; /* Owns the linked namespace table and traversal budget. */
+struct Property; /* Verified QName or namespace-set span. */
+
+
+/* [GC:] EN: Resolve an E4X selector against the frame's default URI and the
+ * optional linked name set. Root out.alternates before executing the query.
+ * RU: Разрешить имя E4X с пространством кадра и необязательным набором.
+ * Удерживать out.alternates при исполнении запроса. */
+FVM_Result xml_resolve_binding(Script &script, const Property *binding, const XmlName &selector,
+                               const FVM_Value &default_uri, XmlName &out);
 
 
 /* EN: Match an XML or XMLList value owned by context.
  * RU: Распознать XML или XMLList, принадлежащий context. */
 bool xml_value(FVM_Context *context, const FVM_Value &value);
+
+
+/* [GC:] EN: Concatenate rooted XML operands into a new XMLList of original items.
+ * RU: Объединить удерживаемые операнды XML в XMLList с исходными элементами. */
+FVM_Result xml_concat(FVM_Object &left, FVM_Object &right, FVM_ExecutionWorkScope &work, FVM_Value &out);
 
 
 /* EN: Decode a canonical index or saturate it at the supported XML bound.
@@ -238,6 +253,19 @@ class XmlOperation
     /* [GC:] EN: Convert one E4X key, preserving QName, attribute and numeric identity.
      * RU: Преобразовать ключ E4X, сохраняя QName, признак атрибута и числовой индекс. */
     FVM_Result selection_name(const FVM_Value &key, bool attribute, XmlName &out, bool numeric = false);
+
+
+    /* [GC:] EN: Apply a verified property, with delete and deep selecting the
+     * corresponding query. An assigned value updates the rooted receiver.
+     * RU: Выполнить операцию над свойством, выбирая удаление или потомков.
+     * Переданное значение записать удерживаемому получателю. */
+    FVM_Result linked_selection(FVM_Object &value, const Property &binding, bool remove, bool deep,
+                                 const FVM_Value *assigned, FVM_Value &out);
+
+
+    /* [GC:] EN: Check a linked name on a rooted XML scope. Report membership through present.
+     * RU: Проверить связанное имя в удерживаемой области XML, вернуть наличие через present. */
+    FVM_Result linked_has(FVM_Object &value, const Property &binding, int &present);
 
 
     /* [GC:] EN: Update or delete a named child or attribute of a rooted XML target.

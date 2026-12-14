@@ -328,6 +328,11 @@ FVM_Result clone_node(FVM_Context *context, FVM_Object *node, bool deep, FVM_Obj
     {
         FVM_Object *copy_data = state(context, copy);
         copy_data->properties[FVM_XML_INSTRUCTION_DATA] = data->properties.find(FVM_XML_INSTRUCTION_DATA)->second;
+        const Properties::const_iterator head = data->properties.find(FVM_XML_INSTRUCTION_HEAD);
+        if (head != data->properties.end())
+        {
+            copy_data->properties[FVM_XML_INSTRUCTION_HEAD] = head->second;
+        }
     }
     if (type == FVM_XML_DOCUMENT)
     {
