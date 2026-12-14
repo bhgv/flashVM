@@ -104,9 +104,13 @@ FVM_Result decode_late(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &l
     case GetProperty:
         record.op.opcode = simple ? GetPublicLate : GetQualifiedLate;
         break;
+    case GetSuper:
+        record.op.opcode = GetSuperLate;
+        break;
+    case SetSuper:
     case SetProperty:
     case InitProperty:
-        record.op.opcode = simple ? SetPublicLate : SetQualifiedLate;
+        record.op.opcode = opcode == SetSuper ? SetSuperLate : (simple ? SetPublicLate : SetQualifiedLate);
         record.pops = 2;
         record.pushes = 0;
         break;
@@ -124,6 +128,8 @@ FVM_Result decode_late(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &l
     case ConstructProp:
     case CallProperty:
     case CallPropVoid:
+    case CallSuper:
+    case CallSuperVoid:
     {
         const FVM_Result status = decode_arguments(reader, body, record);
         if (status != FVM_OK)
@@ -137,6 +143,10 @@ FVM_Result decode_late(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &l
         else if (opcode == CallPropVoid)
         {
             record.op.opcode = simple ? CallPublicLateVoid : CallQualifiedLateVoid;
+        }
+        else if (opcode == CallSuper || opcode == CallSuperVoid)
+        {
+            record.op.opcode = opcode == CallSuper ? CallSuperLate : CallSuperLateVoid;
         }
         else
         {

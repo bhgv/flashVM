@@ -638,6 +638,32 @@ AS3 и `--swf9`. FWS без оптимизации и CWS с оптимизац�
 передаются после отладочных фильмов Flex и Coco/R для проверки точки
 останова и шага по строкам предикатов.
 
+## Вычисляемые имена super
+
+[RuntimeSuperMovie.as](demo/RuntimeSuperMovie.as) использует динамическое
+пространство с буквальным именем и с вычисляемым ключом. У наследника свои
+геттер, сеттер и методы. Обращения через `super` используют определения базы,
+а последний обычный вызов использует метод наследника.
+
+Из этого каталога соберите оба варианта Flex с SWC Player 9.
+Укажите путь к тестовой сборке FlashVM в `FVM_TEST_BUILD`.
+
+```sh
+out=$(mktemp -d)
+printf '%s\n' '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>' > "$out/flex.xml"
+for optimize in false true; do
+  "$FLEX_HOME/bin/mxmlc" -load-config="$out/flex.xml" -compiler.source-path=. \
+    -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
+    -target-player=9.0.0 -swf-version=9 -compiler.omit-trace-statements=false \
+    -compiler.optimize="$optimize" -output="$out/runtime-super-$optimize.swf" \
+    demo/RuntimeSuperMovie.as
+  "$FVM_TEST_BUILD/flashvm_tests_avm2_timeline" --reference \
+    "$out/runtime-super-$optimize.swf" demo/runtime-super.txt 1
+done
+```
+
+Тест запускает каждый SWF в обоих режимах и сравнивает [трассу](demo/runtime-super.txt).
+
 ## Нативный проект AS3
 
 [Main.as3](project/Main.as3) импортирует [Quote.as3](project/Quote.as3), а тот

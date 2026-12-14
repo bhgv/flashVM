@@ -61,6 +61,18 @@ FVM_Result read_global(Script &script, const Property &binding, FVM_Value &out)
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::super_base(size_t instance_class, size_t &base) const
+{
+    if (!is_subclass(script_.movie, instance_class, method_.klass))
+    {
+        return FVM_ERROR;
+    }
+    base = script_.movie.classes[method_.klass].base_class;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::lookup_member(size_t klass, const Instance &target, const Property &binding,
                                      MemberAccess access, bool super, const ClassMember *&out)
 {
@@ -71,11 +83,11 @@ FVM_Result Activation::lookup_member(size_t klass, const Instance &target, const
     size_t first = target.storage ? target.index : FVM_AVM2_NO_CLASS;
     if (super)
     {
-        if (!is_subclass(script_.movie, first, method_.klass))
+        const FVM_Result result = super_base(first, first);
+        if (result != FVM_OK)
         {
-            return FVM_ERROR;
+            return result;
         }
-        first = script_.movie.classes[method_.klass].base_class;
     }
     return find_member(script_.movie, first, method_.lexical_class, binding, access, out);
 }

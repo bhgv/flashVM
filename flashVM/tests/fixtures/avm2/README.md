@@ -683,6 +683,32 @@ as the second directory to `flashvm_tests_avm2_input`. The two SWFs can also
 follow the Flex and Coco/R debug movies in `flashvm_tests_avm2_source_debug`
 to check a breakpoint and one step on the predicates.
 
+## Runtime superclass names
+
+[RuntimeSuperMovie.as](demo/RuntimeSuperMovie.as) exercises a runtime
+Namespace with both a literal name and a computed key. The derived instance
+has its own getter, setter and methods. Explicit `super` reads, writes and
+calls use the base definitions, and the final ordinary call uses the child.
+
+From this directory, build both variants with Flex and the Player 9 SWC.
+Set `FVM_TEST_BUILD` to the FlashVM test build directory.
+
+```sh
+out=$(mktemp -d)
+printf '%s\n' '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>' > "$out/flex.xml"
+for optimize in false true; do
+  "$FLEX_HOME/bin/mxmlc" -load-config="$out/flex.xml" -compiler.source-path=. \
+    -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
+    -target-player=9.0.0 -swf-version=9 -compiler.omit-trace-statements=false \
+    -compiler.optimize="$optimize" -output="$out/runtime-super-$optimize.swf" \
+    demo/RuntimeSuperMovie.as
+  "$FVM_TEST_BUILD/flashvm_tests_avm2_timeline" --reference \
+    "$out/runtime-super-$optimize.swf" demo/runtime-super.txt 1
+done
+```
+
+The test runs each SWF in both engines and compares the [trace](demo/runtime-super.txt).
+
 ## Native AS3 project
 
 [Main.as3](project/Main.as3) imports [Quote.as3](project/Quote.as3), which calls

@@ -7,8 +7,8 @@
 #include <string.h>
 
 
-/* EN: Keep the current pen and contour origin in twips.
- * RU: Хранить текущую точку и начало контура в твипах. */
+/* EN: Keep the current pen and contour origin on the integer twip grid.
+ * RU: Хранить текущую точку и начало контура на целочисленной сетке твипов. */
 typedef struct
 {
     SceneBits bits; /* Bit cursor for the current contour. / Курсор текущего контура. */
@@ -23,10 +23,20 @@ typedef struct
 } Pen;
 
 
+/* EN: Round an absolute coordinate so shared knots stay equal on the SWF grid.
+ * RU: Округлить абсолютную координату, сохраняя общие узлы на сетке SWF. */
+static double twip(double value)
+{
+    return floor(value + 0.5);
+}
+
+
 /* EN: Add a straight edge in twips, subdividing spans wider than SWF allows.
  * RU: Добавить прямое ребро в твипах, разбив смещение при нехватке битов. */
 static void line(Pen *pen, double x, double y)
 {
+    x = twip(x);
+    y = twip(y);
     double dx = x - pen->x;
     double dy = y - pen->y;
     unsigned width = swl_scene_width(dx, dy, 0, 0);
@@ -40,8 +50,8 @@ static void line(Pen *pen, double x, double y)
         swl_scene_put(&pen->bits, 3, 2);
         swl_scene_put(&pen->bits, width - 2, 4);
         swl_scene_put(&pen->bits, 1, 1);
-        swl_scene_put(&pen->bits, (int32_t)floor(dx), width);
-        swl_scene_put(&pen->bits, (int32_t)floor(dy), width);
+        swl_scene_put(&pen->bits, (int32_t)dx, width);
+        swl_scene_put(&pen->bits, (int32_t)dy, width);
     }
     pen->x = x;
     pen->y = y;
@@ -52,6 +62,10 @@ static void line(Pen *pen, double x, double y)
  * RU: Добавить квадратичную дугу в твипах. Разбить большие смещения пополам. */
 static void quadratic(Pen *pen, double x, double y, double cx, double cy)
 {
+    x = twip(x);
+    y = twip(y);
+    cx = twip(cx);
+    cy = twip(cy);
     double a = cx - pen->x;
     double b = cy - pen->y;
     double c = x - cx;
@@ -70,10 +84,10 @@ static void quadratic(Pen *pen, double x, double y, double cx, double cy)
     {
         swl_scene_put(&pen->bits, 2, 2);
         swl_scene_put(&pen->bits, width - 2, 4);
-        swl_scene_put(&pen->bits, (int32_t)floor(a), width);
-        swl_scene_put(&pen->bits, (int32_t)floor(b), width);
-        swl_scene_put(&pen->bits, (int32_t)floor(c), width);
-        swl_scene_put(&pen->bits, (int32_t)floor(d), width);
+        swl_scene_put(&pen->bits, (int32_t)a, width);
+        swl_scene_put(&pen->bits, (int32_t)b, width);
+        swl_scene_put(&pen->bits, (int32_t)c, width);
+        swl_scene_put(&pen->bits, (int32_t)d, width);
     }
     pen->x = x;
     pen->y = y;
@@ -121,7 +135,7 @@ static void cubic(Pen *pen, const double points[6])
         double uy = cy + end * (2 * by + 3 * end * ay);
         double qx = (px + ex) / 2 + step * (dx - ux) / 4;
         double qy = (py + ey) / 2 + step * (dy - uy) / 4;
-        quadratic(pen, floor(ex + 0.5), floor(ey + 0.5), floor(qx + 0.5), floor(qy + 0.5));
+        quadratic(pen, ex, ey, qx, qy);
     }
 }
 
@@ -148,13 +162,15 @@ static void close_fill(Pen *pen)
 static void move(Pen *pen, double x, double y)
 {
     close_fill(pen);
+    x = twip(x);
+    y = twip(y);
     int fill = !pen->styled && pen->filled;
     int stroke = pen->stroked && (!pen->styled || pen->stroke_off);
     unsigned width = swl_scene_width(x, y, 0, 0);
     swl_scene_put(&pen->bits, 1 + 4 * fill + 8 * stroke, 6);
     swl_scene_put(&pen->bits, width, 5);
-    swl_scene_put(&pen->bits, (int32_t)floor(x), width);
-    swl_scene_put(&pen->bits, (int32_t)floor(y), width);
+    swl_scene_put(&pen->bits, (int32_t)x, width);
+    swl_scene_put(&pen->bits, (int32_t)y, width);
     if (fill)
     {
         swl_scene_put(&pen->bits, 1, 1);

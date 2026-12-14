@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2172 — Closed SWF contours and computed super names / Замкнутые контуры SWF и вычисляемые имена super
+
+The shared scene linker rounds absolute coordinates before encoding SWF edges.
+A thin curved contour with fractional points keeps its fill through export.
+AVM2 resolves runtime namespace and property operands from the lexical base in
+`getsuper`, `setsuper`, `callsuper` and `callsupervoid`.
+[SWF 9 acceptance](SWF9_COMPLETION.md#current-series--v02172)
+
+Общий линкер сцен округляет абсолютные координаты перед записью рёбер SWF.
+Тонкий криволинейный контур с дробными координатами сохраняет заливку.
+AVM2 ищет свойства и методы по динамическому пространству и имени с базы
+класса, объявившего выполняемый метод.
+[Приёмка SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02172)
+
 ### v0.2171 — Debugger windows and E4X bindings / Окна отладчика и пространства E4X
 
 Debug Start uses the open MovieClip AS2 drafts and opens Source, Watch and

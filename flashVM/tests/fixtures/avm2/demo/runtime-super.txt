@@ -1,0 +1,5 @@
+base
+base:changed
+base method
+base action 9
+child|child method

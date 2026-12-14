@@ -171,7 +171,11 @@ enum Opcode
     CallQualifiedLateVoid = 0x10a, /* Discard the result of a qualified runtime call. */
     ConstructQualifiedLate = 0x10b, /* Construct from a computed property. */
     FindQualifiedLate = 0x10c, /* Locate a computed name in the scope chain. */
-    FindQualifiedStrictLate = 0x10d /* Locate a computed name, requiring a visible match. */
+    FindQualifiedStrictLate = 0x10d, /* Locate a computed name, requiring a visible match. */
+    GetSuperLate = 0x10e, /* Read a computed name from the lexical base. */
+    SetSuperLate = 0x10f, /* Write a computed name on the lexical base. */
+    CallSuperLate = 0x110, /* Call a computed method on the lexical base. */
+    CallSuperLateVoid = 0x111 /* Call the lexical base and discard the result. */
 };
 
 

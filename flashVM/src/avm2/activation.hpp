@@ -239,6 +239,11 @@ class Activation
                              bool super, const ClassMember *&out);
 
 
+    /* EN: Check an instance class and return the lexical superclass through base.
+     * RU: Проверить класс экземпляра и записать его лексическую базу в base. */
+    FVM_Result super_base(size_t instance_class, size_t &base) const;
+
+
     /* [GC:] EN: Read a field, invoke a getter or retain receiver in a bound method.
      * RU: Прочитать поле, вызвать геттер или удержать receiver в связанном методе. */
     FVM_Result read_member(const ClassMember &member, const FVM_Value &receiver, FVM_Object *storage, FVM_Value &out);

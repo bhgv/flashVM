@@ -157,6 +157,10 @@ FVM_Result Activation::stack(const Instruction &ins)
     case ConstructQualifiedLate:
     case FindQualifiedLate:
     case FindQualifiedStrictLate:
+    case GetSuperLate:
+    case SetSuperLate:
+    case CallSuperLate:
+    case CallSuperLateVoid:
         return qualified_property(ins);
     case GetPublicLate:
     case SetPublicLate:

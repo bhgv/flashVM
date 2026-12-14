@@ -268,13 +268,15 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
 {
     FVM_Context *context = script_.context;
     const Opcode opcode = ins.opcode;
-    const bool write = opcode == SetQualifiedLate;
+    const bool super = opcode >= GetSuperLate && opcode <= CallSuperLateVoid;
+    const bool write = opcode == SetQualifiedLate || opcode == SetSuperLate;
     const bool deep = opcode == DescendantsLate;
     const bool remove = opcode == DeleteQualifiedLate;
     const bool build = opcode == ConstructQualifiedLate;
-    const bool call = opcode == CallQualifiedLate || opcode == CallQualifiedLateVoid;
+    const bool call = opcode == CallQualifiedLate || opcode == CallQualifiedLateVoid ||
+        opcode == CallSuperLate || opcode == CallSuperLateVoid;
     const bool lexical = opcode == FindQualifiedLate || opcode == FindQualifiedStrictLate;
-    const bool xml_receiver = xml_value(context, receiver);
+    const bool xml_receiver = !super && xml_value(context, receiver);
     XmlName selector = binding.xml_name;
     size_t space = binding.runtime_space;
     if (binding.runtime_name)
@@ -326,10 +328,10 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
         return xml_select(*receiver.object, xml, deep, script_.work, out);
     }
 
-    const bool proxy = proxy_receiver(script_.movie, receiver);
+    const bool proxy = !super && proxy_receiver(script_.movie, receiver);
     const bool public_name = selector.uri.type == FVM_VALUE_UNDEFINED ||
         (selector.uri.type == FVM_VALUE_STRING && !fvm_value_string_size(&selector.uri));
-    if (!proxy && !deep && !selector.attribute && public_name && !space)
+    if (!super && !proxy && !deep && !selector.attribute && public_name && !space)
     {
         if (call)
         {
@@ -352,13 +354,22 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
         }
     }
     const size_t klass = class_index(script_.movie, receiver);
-    const bool statics = klass != FVM_AVM2_NO_CLASS;
+    const bool statics = !super && klass != FVM_AVM2_NO_CLASS;
     const Instance target = statics ? Instance() : instance(script_.movie, receiver);
+    size_t first = statics ? klass : target.index;
+    if (super)
+    {
+        const FVM_Result result = super_base(first, first);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
     const MemberAccess access = remove ? AnyMember : write ? WriteMember : ReadMember;
     const ClassMember *member = 0;
     if (!selector.attribute && !deep)
     {
-        const FVM_Result result = resolve_trait(script_, statics ? klass : target.index, method_.lexical_class,
+        const FVM_Result result = resolve_trait(script_, first, method_.lexical_class,
             statics, space, resolve_xml_name(selector, empty_xml_uri()), access, member);
         if (result != FVM_OK)
         {
@@ -366,7 +377,7 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
         }
         if (!member && write)
         {
-            const FVM_Result fixed = resolve_trait(script_, statics ? klass : target.index, method_.lexical_class,
+            const FVM_Result fixed = resolve_trait(script_, first, method_.lexical_class,
                 statics, space, resolve_xml_name(selector, empty_xml_uri()), AnyMember, member);
             if (fixed != FVM_OK || member)
             {
@@ -390,6 +401,10 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
         if (!call && !build)
         {
             return read_member(*member, receiver, storage, out);
+        }
+        if (super && call && member->binding == MethodBinding)
+        {
+            return call_script(member->target, receiver, ins.arguments, args, out);
         }
         FVM_Value callable;
         const FVM_Result result = read_member(*member, receiver, storage, callable);
@@ -446,7 +461,7 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
 FVM_Result Activation::qualified_property(const Instruction &ins)
 {
     const Property &binding = script_.movie.properties[ins.index];
-    const bool write = ins.opcode == SetQualifiedLate;
+    const bool write = ins.opcode == SetQualifiedLate || ins.opcode == SetSuperLate;
     const size_t operands = static_cast<size_t>(binding.runtime_namespace) + static_cast<size_t>(binding.runtime_name);
     const size_t trailing = write ? 1 : ins.arguments;
     const bool lexical = ins.opcode == FindQualifiedLate || ins.opcode == FindQualifiedStrictLate;
@@ -459,7 +474,7 @@ FVM_Result Activation::qualified_property(const Instruction &ins)
     if (result == FVM_OK)
     {
         stack_.resize(first);
-        if (!write && ins.opcode != CallQualifiedLateVoid)
+        if (!write && ins.opcode != CallQualifiedLateVoid && ins.opcode != CallSuperLateVoid)
         {
             stack_.push_back(value);
         }

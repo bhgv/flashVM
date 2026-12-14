@@ -18,6 +18,7 @@ that sprite's dictionary and timeline. [Class linker](../src/avm2/class_link.cpp
 | `new Derived(args)` | Creates the receiver and its fixed fields for the whole ancestry. The declared constructor starts with its own scope. `super(args)` invokes the immediate base constructor on the same receiver. Every path returning normally must call its base once. |
 | `base.method(args)` | Dispatches to the instance's most-derived matching method. Its body runs with the declaring class's lexical scope and the original receiver. |
 | `super.method(args)` | Starts lookup at the base of the class declaring the running method. |
+| `super.space::name` and `super.space::[key]` | Resolve a runtime Namespace and optional computed name from the lexical base. Reads, writes and calls keep the original receiver. |
 | `target.level` and `target.level = value` | Read or write a fixed slot or invoke an accessor. A class can override one accessor and inherit the other. The same read and write operations through `super` start at the lexical base. |
 | `var item:Base` and typed arguments and returns | Accept a compatible derived instance or null. A required coercion to an incompatible class fails. |
 | `item is Derived` and `item as Derived` | Test membership in an authored or supported native type. `as` retains compatible values and yields null for incompatible ones. |
