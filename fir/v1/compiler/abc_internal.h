@@ -57,7 +57,9 @@ typedef struct
     unsigned name;         /* Member QName pool index. / Индекс имени члена. */
     unsigned label;        /* Method name string. / Строка имени метода. */
     unsigned index;        /* Method table index or slot id. / Индекс метода или слота. */
-    unsigned default_value;/* Optional double pool index. / Индекс числа для поля. */
+    unsigned type;         /* Slot or result type QName. / QName типа поля или результата. */
+    unsigned default_kind; /* ABC slot literal kind. / Вид литерала поля. */
+    unsigned default_value;/* ABC slot literal index. / Индекс литерала поля. */
     unsigned parameters[FIR_AS_ARGUMENTS]; /* Encoded QName for each method parameter. */
     FirAbcEncodedDefaults defaults; /* Staged method defaults. / Умолчания метода. */
 } FirAbcEncodedMember;
@@ -109,12 +111,13 @@ typedef struct
     unsigned interface_count;   /* Initialized prefix of interface names. */
     unsigned constructor_parameters; /* Formal count of the instance initializer. */
     unsigned root_parameters[FIR_AS_ARGUMENTS]; /* Encoded formals of constructor or function. */
+    unsigned root_result;        /* Encoded package result. / Тип результата функции пакета. */
     FirAbcEncodedDefaults root_defaults; /* Constructor or package function defaults. */
     int explicit_super;          /* Constructor FIR supplies the base dispatch. */
     FirAbcDisplayBase base;       /* Native superclass of this document. / Нативная база документа. */
     int final_class;             /* Final instance flag. / Флаг final. */
     int constructor;             /* Emit the base call for the active body. / Вызвать базу. */
-    int number_result;           /* Active method returns Number. / Метод возвращает Number. */
+    int value_result;            /* Active method returns a value. / Метод возвращает значение. */
     FirAbcBody root;             /* Staged constructor code. / Код конструктора. */
     const FirAbcClassSource *document; /* Borrowed member declarations. / Декларации членов. */
     FirAbcEncodedMember *members; /* Owned member indices and code. / Индексы и код членов. */
@@ -165,6 +168,11 @@ unsigned fir_abc_qname(FirAbcProgram *program, const char *qualified);
 /* EN: Append a QName in a pre-existing namespace using borrowed local name.
  * RU: Записать QName в существующем пространстве с заимствованным коротким именем. */
 unsigned fir_abc_name_in(FirAbcProgram *program, const char *name, unsigned space);
+
+
+/* EN: Encode a public or explicitly namespaced member operand as an exact QName.
+ * RU: Закодировать открытый или квалифицированный операнд члена в точное полное имя. */
+unsigned fir_abc_authored_name(FirAbcProgram *program, const char *operand);
 
 
 /* EN: Reserve the name whose local part is supplied at runtime in the public namespace.

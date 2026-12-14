@@ -9,7 +9,7 @@
 #define ABC_CLASS_SEALED 1U        /* No dynamic instance slots. / Экземпляр без динамических полей. */
 #define ABC_CLASS_FINAL 2U         /* No authored subclasses. / Запрет производных классов. */
 #define ABC_CLASS_INTERFACE 4U     /* Abstract interface. / Абстрактный интерфейс. */
-#define ABC_TRAIT_NUMBER_SLOT 0U   /* Typed mutable field. / Изменяемое типизированное поле. */
+#define ABC_TRAIT_SLOT 0U         /* Typed mutable field. / Изменяемое типизированное поле. */
 #define ABC_TRAIT_METHOD 1U        /* Instance method. / Метод экземпляра. */
 #define ABC_TRAIT_GETTER 2U        /* Read accessor. / Аксессор чтения. */
 #define ABC_TRAIT_SETTER 3U        /* Write accessor. / Аксессор записи. */
@@ -177,7 +177,7 @@ static void method_signatures(FirAbcBuffer *file, const FirAbcProgram *program)
         if (member->body || member->abstract_member)
         {
             fir_abc_uint(file, member->parameters);
-            fir_abc_uint(file, member->type == T_F64 ? program->number : program->void_type);
+            fir_abc_uint(file, program->members[i].type);
             for (unsigned param = 0; param < member->parameters; ++param)
             {
                 fir_abc_uint(file, program->members[i].parameters[param]);
@@ -210,13 +210,13 @@ static void instance_traits(FirAbcBuffer *file, const FirAbcProgram *program)
         }
         else
         {
-            fir_abc_byte(file, ABC_TRAIT_NUMBER_SLOT);
+            fir_abc_byte(file, ABC_TRAIT_SLOT);
             fir_abc_uint(file, encoded->index);
-            fir_abc_uint(file, program->number);
+            fir_abc_uint(file, encoded->type);
             fir_abc_uint(file, encoded->default_value);
             if (encoded->default_value)
             {
-                fir_abc_byte(file, ABC_CONSTANT_DOUBLE);
+                fir_abc_byte(file, encoded->default_kind);
             }
         }
     }

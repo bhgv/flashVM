@@ -29,14 +29,13 @@ typedef struct
  * RU: Декларация исходника и принадлежащий ей поток метода. */
 typedef struct
 {
-    char name[FIR_TEXT];      /* Unqualified member name. / Короткое имя члена. */
+    char name[FIR_TEXT];      /* Local name with optional URI. / Имя с необязательным URI. */
     FILE *body;               /* Owned complete FIR for a method. NULL for a slot. */
     FirType type;             /* Slot type or method result. / Тип поля или результата. */
     unsigned parameters;      /* Number of formals. / Число формальных параметров. */
     FirType parameter_types[FIR_AS_ARGUMENTS]; /* Declared types in parameter order. */
     int private_member;       /* Class-private namespace. / Пространство private. */
-    int has_default;          /* Explicit slot value. / Явное значение поля. */
-    double default_number;    /* Default Number when supplied. / Начальное Number. */
+    FirAbcDefault initial;    /* Optional slot literal. / Необязательное начальное значение поля. */
     int override_member;      /* Explicit override of a public instance method. */
     unsigned line;            /* Physical declaration line for link diagnostics. */
     int abstract_member;      /* Interface method signature with no executable body. */

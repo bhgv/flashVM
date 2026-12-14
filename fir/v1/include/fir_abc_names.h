@@ -7,6 +7,7 @@
 #include "fir.h"
 #include <string.h>
 
+#define FIR_ABC_MEMBER_NAMESPACE '#' /* Separate a trait's local name from its decoded URI. */
 
 /* EN: Validate a terminated dotted AS3 name restricted to ASCII identifiers.
  * RU: Проверить завершённое нулём имя AS3 из идентификаторов ASCII через точку. */
@@ -32,11 +33,33 @@ static inline int fir_abc_name(const char *text)
 }
 
 
-/* EN: Require one unqualified authored member name.
- * RU: Проверить короткое имя члена без имени пакета. */
+/* EN: Borrow the custom namespace URI from a trait operand, or return NULL.
+ * RU: Заимствовать URI пользовательского пространства операнда либо вернуть NULL. */
+static inline const char *fir_abc_member_namespace(const char *text)
+{
+    const char *separator = strchr(text, FIR_ABC_MEMBER_NAMESPACE);
+    return separator ? separator + 1 : NULL;
+}
+
+
+/* EN: Require one local identifier with an optional namespace URI.
+ * RU: Проверить короткий идентификатор с необязательным URI пространства. */
 static inline int fir_abc_member_name(const char *text)
 {
-    return fir_abc_name(text) && !strchr(text, '.');
+    const char *uri = fir_abc_member_namespace(text);
+    if (!uri)
+    {
+        return fir_abc_name(text) && !strchr(text, '.');
+    }
+    const size_t length = (size_t)(uri - text - 1);
+    if (!*uri || length >= FIR_TEXT || memchr(text, '.', length))
+    {
+        return 0;
+    }
+    char name[FIR_TEXT];
+    memcpy(name, text, length);
+    name[length] = 0;
+    return fir_abc_name(name);
 }
 
 

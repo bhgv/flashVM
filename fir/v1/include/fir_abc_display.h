@@ -172,7 +172,7 @@ static inline int fir_abc_accepts(unsigned flags, unsigned position, FirType typ
     }
     if (flags & FIR_ABC_FRAME_ARGS)
     {
-        return type == T_STRING || (position == 0 && type == T_F64);
+        return type == T_ANY || type == T_STRING || (position == 0 && type == T_F64);
     }
     if (fir_abc_callback_arity(flags, position) >= 0)
     {

@@ -79,24 +79,29 @@ void source_class_end(void);
 FirAbcClassMember *source_class_method(void);
 
 
-/* EN: Record a Number slot and return its borrowed declaration for its initializer.
- * RU: Записать поле Number и вернуть его декларацию для начального значения. */
+/* EN: Record an instance slot and return its borrowed declaration for the type and initializer.
+ * RU: Записать поле экземпляра и вернуть декларацию для типа и начального значения. */
 FirAbcClassMember *source_class_slot(const char *name, int private_member, SourceMark at);
 
 
-/* EN: Record an optional numeric literal from the captured source token.
- * RU: Сохранить числовой литерал из захваченного токена. */
-void source_abc_slot_default(FirAbcClassMember *slot, int negative);
+/* EN: Set the slot type and optional literal decoded from the captured token.
+ * RU: Записать тип поля и необязательный литерал из захваченного токена. */
+void source_abc_slot_default(FirAbcClassMember *slot, FirType type, FirAbcDefaultKind kind, int negative);
 
 
-/* EN: Interpret a captured method result type within the document profile.
- * RU: Определить тип результата метода из захваченного токена. */
-void source_abc_method_result(void);
+/* EN: Record the decoded result type for the active instance method.
+ * RU: Сохранить разобранный тип результата текущего метода экземпляра. */
+void source_abc_method_result(FirType type);
 
 
 /* EN: Emit a constructor/method return. A negative value denotes return without expression.
  * RU: Выпустить возврат из конструктора или метода. Отрицательный индекс означает пустой возврат. */
 void source_abc_return(int value);
+
+
+/* EN: Convert a boxed project operand in a numeric context and return its SSA id.
+ * RU: Привести общий операнд проекта в числовом контексте и вернуть индекс SSA. */
+int source_abc_number_value(int value);
 
 
 /* EN: Start a complete header and reset lowering for an owned method stream.
@@ -123,9 +128,9 @@ void fir_source_body_marks(FILE *body);
 unsigned source_project_parameter(FirType type, SourceMark at);
 
 
-/* EN: Check a parsed annotation against the implemented Number method signature.
- * RU: Проверить разобранный тип по поддерживаемой сигнатуре метода Number. */
-void source_project_number(FirType type, SourceMark at);
+/* EN: Set the parsed package function's value result type.
+ * RU: Сохранить разобранный тип результата функции пакета. */
+void source_project_result(FirType type);
 
 
 /* EN: Match a borrowed unqualified name to its explicit import or the current
@@ -185,8 +190,8 @@ int source_abc_function(int name);
 int source_abc_bound(const char *name);
 
 
-/* EN: Invoke a Number method with ordered borrowed SSA operands.
- * RU: Вызвать метод Number с заимствованными упорядоченными операндами. */
+/* EN: Invoke a value-returning instance method with ordered borrowed SSA operands.
+ * RU: Вызвать метод с результатом с заимствованными упорядоченными операндами. */
 int source_abc_method(const char *name, const int *arguments, unsigned count);
 
 
@@ -233,6 +238,11 @@ void source_abc_use_namespace(int name);
 /* EN: Save a declaration's identifier and the captured quoted URI for this source unit.
  * RU: Сохранить идентификатор объявления и захваченный URI в кавычках для единицы исходника. */
 void source_abc_scoped_namespace(const char *name, int in_class);
+
+
+/* EN: Write a canonical member operand using the class or package namespace named by qualifier.
+ * RU: Записать канонический операнд члена по имени пространства класса или пакета. */
+void source_abc_qualify_member(char *member, const char *qualifier);
 
 
 /* EN: Open a namespace named by an ensuing package or class selector.

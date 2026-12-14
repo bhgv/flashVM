@@ -208,7 +208,7 @@
     Unary<result>                                                       (.
                                                                             --depth;
                                                                             source_restore(operation);
-                                                                            *result = negative ? source_negate(*result) : source_numeric_identity(*result);
+                                                                            *result = negative ? source_negate(*result) : source_abc_number_value(*result);
                                                                         .)
     | IF(Sym==identSym && AliasAhead() && depth>=64)
       ident

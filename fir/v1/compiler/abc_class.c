@@ -63,7 +63,7 @@ unsigned fir_abc_member_index(FirAbcProgram *program, const char *name, int writ
     {
         return program->members[member - program->document->members].name;
     }
-    return fir_abc_inherited_member(program->document, name, write) ? fir_abc_qname(program, name) : 0;
+    return fir_abc_inherited_member(program->document, name, write) ? fir_abc_authored_name(program, name) : 0;
 }
 
 
@@ -131,7 +131,8 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
     {
         const FirAbcClassMember *member = &source->members[i];
         FirAbcEncodedMember *encoded = &program->members[i];
-        if (!memchr(member->name, 0, sizeof(member->name)) || !fir_abc_member_name(member->name))
+        if (!memchr(member->name, 0, sizeof(member->name)) || !fir_abc_member_name(member->name) ||
+            ((interface_type || member->private_member) && fir_abc_member_namespace(member->name)))
         {
             return 0;
         }
@@ -140,14 +141,22 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
         const FirAbcClassMember *other = fir_abc_class_member(source, member->name, !write, 0);
         if (fir_abc_class_member(source, member->name, write, 0) != member ||
             (other != member && !fir_abc_accessor_pair(member->accessor, member->private_member, other)) ||
+            (write && other && !other->parameters && member->parameters == 1 &&
+                other->type != member->parameter_types[0]) ||
             !fir_abc_accessor_signature(member) || (!method && member->accessor != FIR_ABC_ACCESSOR_NONE) ||
             (interface_type != !!member->abstract_member) ||
             (interface_type && (member->body || member->private_member || member->override_member)) ||
-            (method ? (member->type != T_F64 && member->type != T_VOID) ||
-                member->parameters > FIR_AS_ARGUMENTS ||
-                    member->has_default :
-                member->type != T_F64 || member->parameters || member->defaults.count ||
-                    (member->has_default && !isfinite(member->default_number))))
+            (method ? member->initial.kind != FIR_ABC_DEFAULT_NONE :
+                member->type == T_VOID || member->parameters || member->defaults.count ||
+                    (member->initial.kind == FIR_ABC_DEFAULT_NUMBER && !isfinite(member->initial.number))))
+        {
+            return 0;
+        }
+        if (member->type == T_VOID)
+        {
+            encoded->type = program->void_type;
+        }
+        else if (!fir_abc_formals(program, &encoded->type, &member->type, 1))
         {
             return 0;
         }
@@ -165,7 +174,7 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
         }
         else
         {
-            encoded->name = fir_abc_qname(program, member->name);
+            encoded->name = fir_abc_authored_name(program, member->name);
         }
         if (method)
         {
@@ -181,9 +190,20 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
         else
         {
             encoded->index = source->parent ? 0 : ++slots;
-            if (member->has_default)
+            if (member->initial.kind != FIR_ABC_DEFAULT_NONE)
             {
-                encoded->default_value = fir_abc_double(program, member->default_number);
+                FirAbcEncodedDefaults initial;
+                if (!fir_abc_defaults(program, &initial, &member->type, 1, 1, &member->initial))
+                {
+                    return 0;
+                }
+                encoded->default_kind = initial.kinds[0];
+                encoded->default_value = initial.values[0];
+                if (!encoded->default_value && member->initial.kind != FIR_ABC_DEFAULT_UNDEFINED)
+                {
+                    /* ABC reserves zero for a trait with an implicit default. */
+                    encoded->default_value = encoded->default_kind;
+                }
             }
         }
     }
@@ -305,7 +325,7 @@ int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const Fir
         }
         program->parameters = member->parameters;
         program->parameter_types = member->parameter_types;
-        program->number_result = member->type == T_F64;
+        program->value_result = member->type != T_VOID;
         if (fseek(member->body, 0, SEEK_SET) || !fir_parse(member->body, workspace, error, capacity) ||
             !fir_verify(workspace, error, capacity) ||
             !fir_abc_check_class_links(workspace, unit, link->source, link->providers, link->count,

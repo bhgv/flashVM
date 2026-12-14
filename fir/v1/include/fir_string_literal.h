@@ -1,9 +1,10 @@
 /* Copyright (c) 2026 bhgv
- * EN: Decode the quoted string spelling shared by the FIR and native AS3 grammars.
- * RU: Декодировать общий для грамматик FIR и AS3 строковый литерал.
+ * EN: Encode and decode the quoted string spelling shared by the FIR and native AS3 grammars.
+ * RU: Кодировать и декодировать общий для грамматик FIR и AS3 строковый литерал.
  */
 #ifndef FIR_STRING_LITERAL_H
 #define FIR_STRING_LITERAL_H
+#include <stdio.h>
 #include <string.h>
 
 
@@ -35,5 +36,38 @@ static inline size_t fir_unquote(const char *text, char *out)
     }
     out[used] = 0;
     return used;
+}
+
+
+/* EN: Write borrowed, decoded text in the FIR scanner's quoted spelling.
+ * RU: Записать заимствованный декодированный текст в кавычках синтаксиса FIR. */
+static inline void fir_quote(FILE *out, const char *text)
+{
+    fputc('"', out);
+    for (; *text; ++text)
+    {
+        switch (*text)
+        {
+        case '\n':
+            fputs("\\n", out);
+            break;
+        case '\r':
+            fputs("\\r", out);
+            break;
+        case '\t':
+            fputs("\\t", out);
+            break;
+        case '"':
+            fputs("\\\"", out);
+            break;
+        case '\\':
+            fputs("\\\\", out);
+            break;
+        default:
+            fputc((unsigned char)*text, out);
+            break;
+        }
+    }
+    fputc('"', out);
 }
 #endif

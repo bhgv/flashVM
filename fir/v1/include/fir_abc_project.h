@@ -104,6 +104,7 @@ typedef struct
 {
     char exported[FIR_TEXT];                 /* Exported class/function QName, or empty for a script. */
     unsigned parameters;                     /* Number of formals of the exported function. */
+    FirType result;                           /* Package result type. Zero preserves legacy Number metadata. */
     FirType parameter_types[FIR_AS_ARGUMENTS]; /* Declared types in parameter order. */
     FirAbcDisplayBase base;                   /* Native base for a document. / База документа. */
     int final_class;                          /* Disallow derived authored classes. / Запрет наследования. */

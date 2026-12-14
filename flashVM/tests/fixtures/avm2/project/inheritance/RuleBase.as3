@@ -6,6 +6,21 @@ package rules
     public class RuleBase
     {
         public var value:Number;
+        private namespace baseMeter = "urn:score";
+
+        // EN: Provide a namespaced method overridden through a different alias.
+        // RU: Объявить метод, переопределяемый через другой псевдоним URI.
+        baseMeter function award(bonus:Number):Number
+        {
+            return bonus + 1;
+        }
+
+        // EN: Call the virtual method through the declaration's original alias.
+        // RU: Вызвать виртуальный метод через исходный псевдоним URI.
+        public function awardedBonus(bonus:Number):Number
+        {
+            return this.baseMeter::award(bonus);
+        }
 
 
         // EN: Store both input values in a calculated Number slot.

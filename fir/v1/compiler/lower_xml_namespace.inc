@@ -112,6 +112,35 @@ void source_abc_scoped_namespace(const char *name, int in_class)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_qualify_member(char *member, const char *qualifier)
+{
+    if (!*qualifier || failed)
+    {
+        return;
+    }
+    const SourceXmlNamespace *declaration = source_xml_visible(qualifier, 1);
+    if (!declaration)
+    {
+        reject("AS3 member qualifier needs a declared namespace");
+        return;
+    }
+    char uri[FIR_TEXT];
+    const size_t size = fir_unquote(declaration->uri, uri);
+    const size_t used = strlen(member);
+    if (size && (used + strlen(declaration->uri) + 1 >= FIR_TEXT))
+    {
+        reject("qualified AS3 member exceeds the FIR name limit");
+        return;
+    }
+    if (size)
+    {
+        member[used] = FIR_ABC_MEMBER_NAMESPACE;
+        memcpy(member + used + 1, uri, size + 1);
+    }
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_open_namespace(const char *name, int in_class)
 {
     const SourceXmlNamespace *declaration = source_xml_visible(name, in_class);

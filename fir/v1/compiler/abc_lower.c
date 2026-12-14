@@ -234,7 +234,7 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             fir_abc_byte(code, ins->op == O_BOOL && ins->integer ? ABC_TRUE : ABC_FALSE);
             break;
         case O_AS_LOCAL:
-            fir_abc_byte(code, ABC_UNDEFINED);
+            local(program, ABC_LOAD, ins->a);
             break;
         case O_STRING:
             fir_abc_operand(code, ABC_STRING, fir_abc_string(program, ins->text));
@@ -328,7 +328,7 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
         case O_AS_ARG:
             return 1; /* Compile-time sequence. / Последовательность компилятора. */
         case O_RETURN:
-            if (program->number_result)
+            if (program->value_result)
             {
                 if (ins->a < 0)
                 {

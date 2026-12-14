@@ -27,6 +27,19 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2179 — Typed AS3 fields, results and namespace traits / Типы полей и результатов AS3 и пространства имён
+
+Build and Debug preserve field, accessor and return types in ABC. Instance
+members can have custom namespace URIs, including inherited overrides and
+bound frame callbacks. Both FlashVM engines played the exports on six ports.
+[SWF 9 acceptance](SWF9_COMPLETION.md#current-series--v02179)
+
+Build и Debug сохраняют в ABC типы полей, аксессоров и результатов.
+Пользовательские пространства имён работают для членов экземпляров,
+переопределений и связанных обработчиков кадра. Сборки прошли в обоих
+режимах FlashVM на шести портах.
+[Приёмка SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02179)
+
 ### v0.2178 — Typed AS3 parameters and XML edits / Типы параметров AS3 и правка XML
 
 Native Build and Debug emit typed `Boolean`, `String` and `*` parameters

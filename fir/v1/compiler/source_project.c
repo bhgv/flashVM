@@ -26,7 +26,7 @@ int source_project_active(void)
 int source_project_function(void)
 {
     FirAbcClassMember *method = source_class_method();
-    return method ? method->type == T_F64 : project && project->exported[0] && project->base == FIR_ABC_NO_BASE;
+    return method ? method->type != T_VOID : project && project->exported[0] && project->base == FIR_ABC_NO_BASE;
 }
 
 
@@ -208,12 +208,9 @@ int source_project_is_constructor(const char *name)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-void source_project_number(FirType type, SourceMark at)
+void source_project_result(FirType type)
 {
-    if (type != T_F64)
-    {
-        reject(at, "project function parameters and result require Number");
-    }
+    project->result = type;
 }
 
 

@@ -6,7 +6,7 @@ package demo
     // EN: Sum the numeric inputs and observe each trailing default or supplied value.
     // RU: Сложить числа и вывести каждое умолчание или переданное значение.
     public function adjust(left:Number = -3, right:Number = 0x10, enabled:Boolean = true,
-                           label:String = "standard\tquote", detail:* = undefined):Number
+                           label:String = "standard\tquote", detail:* = undefined):*
     {
         trace(enabled);
         trace(label);

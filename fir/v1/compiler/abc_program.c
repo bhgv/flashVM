@@ -11,7 +11,7 @@
 
 #define ABC_NAMESPACE_PRIVATE 0x05U /* Distinct lexical namespace. / Отдельное пространство класса. */
 #define ABC_MULTINAME_L_KIND 0x1bU /* Public runtime local name. / Вычисляемое публичное имя. */
-#define ABC_NAMESPACE_INTERFACE 0x08U /* Namespace shared with typed ABC interface calls. */
+#define ABC_NAMESPACE_VALUE 0x08U /* Ordinary namespace including typed ABC interface calls. */
 #define ABC_NAMESPACE_PACKAGE 0x16U /* Public package namespace. / Пространство пакета. */
 #define ABC_QNAME_KIND 0x07U        /* Statically resolved QName. / Статическое имя. */
 
@@ -122,7 +122,7 @@ unsigned fir_abc_interface_space(FirAbcProgram *program, const char *name)
     {
         *separator = ':';
     }
-    return name_space(program, ABC_NAMESPACE_INTERFACE, fir_abc_string(program, uri));
+    return name_space(program, ABC_NAMESPACE_VALUE, fir_abc_string(program, uri));
 }
 
 
@@ -152,6 +152,23 @@ static int interface_names(FirAbcProgram *program, const FirAbcSourceUnit *unit)
 unsigned fir_abc_name_in(FirAbcProgram *program, const char *name, unsigned space)
 {
     const unsigned text = fir_abc_string(program, name);
+    fir_abc_byte(&program->names, ABC_QNAME_KIND);
+    fir_abc_uint(&program->names, space);
+    fir_abc_uint(&program->names, text);
+    return ++program->name_count;
+}
+
+
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+unsigned fir_abc_authored_name(FirAbcProgram *program, const char *operand)
+{
+    const char *uri = fir_abc_member_namespace(operand);
+    if (!uri)
+    {
+        return fir_abc_qname(program, operand);
+    }
+    const unsigned space = name_space(program, ABC_NAMESPACE_VALUE, fir_abc_string(program, uri));
+    const unsigned text = string_bytes(program, operand, (size_t)(uri - operand - 1));
     fir_abc_byte(&program->names, ABC_QNAME_KIND);
     fir_abc_uint(&program->names, space);
     fir_abc_uint(&program->names, text);
@@ -265,7 +282,7 @@ static void script(FirAbcBuffer *file, const FirAbcProgram *program, const FirMo
     if (function)
     {
         fir_abc_uint(file, program->parameters);
-        fir_abc_uint(file, program->number);
+        fir_abc_uint(file, program->root_result);
         for (unsigned i = 0; i < program->parameters; ++i)
         {
             fir_abc_uint(file, program->root_parameters[i]);
@@ -352,8 +369,10 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
             program->number = fir_abc_qname(program, "Number");
             program->parameters = unit->parameters;
             program->parameter_types = unit->parameter_types;
-            program->number_result = 1;
-            options_ready = fir_abc_formals(program, program->root_parameters, unit->parameter_types, unit->parameters) &&
+            program->value_result = 1;
+            const FirType result = unit->result == T_VOID ? T_F64 : unit->result;
+            options_ready = fir_abc_formals(program, &program->root_result, &result, 1) &&
+                fir_abc_formals(program, program->root_parameters, unit->parameter_types, unit->parameters) &&
                 fir_abc_defaults(program, &program->root_defaults, unit->parameter_types, unit->parameters,
                     unit->optional_parameters, unit->parameter_defaults);
         }

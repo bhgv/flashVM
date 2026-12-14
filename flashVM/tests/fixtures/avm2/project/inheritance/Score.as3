@@ -6,6 +6,14 @@ package rules
     public final class Score extends RuleBase implements IScore, IReading
     {
         private var extra:Number;
+        private namespace meter = "urn:score";
+
+        // EN: Preserve the bonus through an override of the same namespace URI.
+        // RU: Сохранить надбавку через переопределение в том же пространстве URI.
+        override meter function award(bonus:Number):Number
+        {
+            return bonus;
+        }
 
 
         // EN: Forward a computed quantity and retain the original one.
@@ -22,7 +30,7 @@ package rules
         // RU: Сложить унаследованное и частное поля с надбавкой вызывающего.
         public function score(bonus:Number):Number
         {
-            return this.amount + bonus;
+            return this.amount + this.awardedBonus(bonus);
         }
 
 

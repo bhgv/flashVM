@@ -93,6 +93,20 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsi
         expected.push_back("3");
         expected.push_back("package");
         expected.push_back("class");
+        expected.push_back("2");
+        expected.push_back("14");
+        expected.push_back("21");
+        expected.push_back("2");
+        expected.push_back("true");
+        expected.push_back("stock!");
+        expected.push_back("null");
+        expected.push_back("null");
+        expected.push_back("false");
+        expected.push_back("undefined");
+        expected.push_back("shelf!?");
+        expected.push_back("false");
+        expected.push_back("17");
+        expected.push_back("second");
     }
     if (frames == 2)
     {

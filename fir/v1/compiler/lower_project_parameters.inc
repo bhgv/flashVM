@@ -62,19 +62,20 @@ FirAbcDefaultKind source_abc_named_default(void)
 }
 
 
-/* EN/RU: See source_project.h. / См. source_project.h. */
-void source_abc_parameter_default(FirType type, FirAbcDefaultKind kind, int negative, SourceMark at)
+/* EN: Decode the consumed default token for a field or formal of type.
+ * RU: Декодировать последний токен значения поля или параметра типа type. */
+static FirAbcDefault source_abc_default_literal(FirType type, FirAbcDefaultKind kind, int negative)
 {
+    FirAbcDefault value = {0};
     if (failed)
     {
-        return;
+        return value;
     }
-    FirAbcDefault value = {0};
     value.kind = kind;
     if (kind != FIR_ABC_DEFAULT_NONE && !fir_abc_default_matches(type, kind))
     {
-        reject("AS3 default literal does not match the parameter type");
-        return;
+        reject("AS3 default literal does not match the declared type");
+        return value;
     }
     if (kind == FIR_ABC_DEFAULT_NUMBER)
     {
@@ -84,8 +85,27 @@ void source_abc_parameter_default(FirType type, FirAbcDefaultKind kind, int nega
     {
         fir_unquote(token, value.text);
     }
+    return value;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_parameter_default(FirType type, FirAbcDefaultKind kind, int negative, SourceMark at)
+{
+    const FirAbcDefault value = source_abc_default_literal(type, kind, negative);
     if (!failed)
     {
         source_project_default(&value, at);
+    }
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_slot_default(FirAbcClassMember *slot, FirType type, FirAbcDefaultKind kind, int negative)
+{
+    if (slot)
+    {
+        slot->type = type;
+        slot->initial = source_abc_default_literal(type, kind, negative);
     }
 }

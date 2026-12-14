@@ -37,6 +37,7 @@ package demo
             trace(this.x);
             trace(this.totalFrames);
             this.checkXml();
+            this.checkTraits();
         }
 
 
@@ -48,6 +49,106 @@ package demo
             trace(entries.item.length());
             trace(entries.stock::item.toString());
             trace(entries.@shelf::flag.toString());
+        }
+
+        private namespace metric = "urn:metric#version";
+        private namespace alias = "urn:metric#version";
+        public var points:Number = 2;
+        metric var points:Number = 14;
+        public var activeFlag:Boolean = true;
+        public var label:String = "stock";
+        metric var valueAt:* = null;
+        public var implicitLabel:String;
+        public var implicitFlag:Boolean;
+        metric var implicitValue:* = undefined;
+
+        // EN: Read the field qualified by the metric URI.
+        // RU: Прочитать поле в пространстве имён metric.
+        metric function get total():Number
+        {
+            return this.metric::points;
+        }
+
+        // EN: Update the same field through its accessor.
+        // RU: Обновить то же поле через аксессор.
+        metric function set total(next:Number):void
+        {
+            this.metric::points = next;
+        }
+
+        // EN: Read the custom namespace field from a method in that namespace.
+        // RU: Прочитать поле из метода в том же пространстве имён.
+        metric function add(delta:Number):Number
+        {
+            return this.metric::points + delta;
+        }
+
+        // EN: Return a typed String from a getter.
+        // RU: Вернуть строку из типизированного аксессора.
+        public function get caption():String
+        {
+            return this.label + "!";
+        }
+
+        // EN: Exercise the String signature of a setter.
+        // RU: Проверить сигнатуру String у аксессора записи.
+        public function set caption(next:String):void
+        {
+            this.label = next;
+        }
+
+        // EN: Exercise URI aliases and traits with the same local name.
+        // RU: Проверить псевдонимы URI и члены с одинаковым локальным именем.
+        private function checkTraits():void
+        {
+            trace(this.points);
+            trace(this.alias::total);
+            this.alias::total = 18;
+            trace(this.alias::add(3));
+            trace(this.points);
+            trace(this.activeFlag);
+            trace(this.caption);
+            trace(this.alias::readValue());
+            trace(this.implicitLabel);
+            trace(this.implicitFlag);
+            trace(this.alias::implicitValue);
+            this.caption = "shelf";
+            this.activeFlag = 0;
+            this.alias::valueAt = this.caption;
+            var value = this.alias::readValue();
+            if (value == "shelf!")
+            {
+                value += "?";
+            }
+            trace(value);
+            trace(this.isEnabled());
+            trace(this.alias::total - 1);
+            trace(this.activeFlag || (this.label == "shelf" ? frameArrival(false) : "wrong"));
+            if (this.totalFrames > 1)
+            {
+                this.addFrameScript(0, this.shelf::frameHook);
+            }
+        }
+
+        // EN: Bind a callback through a class namespace and exercise its lexical receiver.
+        // RU: Связать обработчик через пространство класса и проверить его получатель.
+        shelf function frameHook():void
+        {
+            this.activeFlag = true;
+        }
+
+        // EN: Read the current flag using a forward Boolean method reference.
+        // RU: Прочитать флаг через опережающую ссылку на метод Boolean.
+        private function isEnabled():Boolean
+        {
+            return this.activeFlag;
+        }
+
+        // EN: Return both the original null and the later String as wildcard.
+        // RU: Вернуть исходный null и последующую строку через тип звёздочка.
+        metric function readValue():*
+        {
+            return this.metric::valueAt;
         }
     }
 }

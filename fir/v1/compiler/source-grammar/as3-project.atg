@@ -48,12 +48,13 @@
       | AbcImport }
   .
 
-  /* EN: Compile a package function, enforcing Number formals and a total return.
-   * RU: Скомпилировать функцию пакета с параметрами Number и обязательным возвратом. */
+  /* EN: Compile a typed package function and require a value on every exit.
+   * RU: Скомпилировать типизированную функцию пакета с результатом на каждом выходе. */
   AbcFunction<char *name> =
+    (. FirType type; .)
     "function" AbcExport<name>
-    "(" [ AbcParameter { "," AbcParameter } ] ")" ":" ident
-    (. capture(); source_project_number(source_annotation(), source_mark()); .)
+    "(" [ AbcParameter { "," AbcParameter } ] ")" ":" AbcType<&type>
+    (. source_project_result(type); .)
     "{" { Statement } "}" (. source_flow_finish(); .)
   .
 
@@ -86,8 +87,8 @@
     }
   .
 
-  /* EN: Parse one package interface and retain its Number/void signatures.
-   * RU: Разобрать интерфейс пакета и сохранить сигнатуры Number/void. */
+  /* EN: Parse one package interface and retain its typed signatures.
+   * RU: Разобрать интерфейс пакета и сохранить типизированные сигнатуры. */
   AbcInterface<char *name> =
     ident AbcExport<name> (. source_project_interface(source_mark()); .)
     [ IF(AbcWordAhead("extends")) ident AbcInterfaceNames ]
@@ -99,32 +100,32 @@
   AbcInterfaceMethod =
     (. char name[FIR_TEXT] = ""; FirAbcAccessor accessor = FIR_ABC_ACCESSOR_NONE; .)
     "function" AbcMemberName<name,&accessor> (. source_class_interface_method(name, accessor, source_mark()); .)
-    "(" [ AbcParameter { "," AbcParameter } ] ")" ":" ident
-    (. capture(); source_abc_method_result(); .)
+    "(" [ AbcParameter { "," AbcParameter } ] ")" ":" AbcResult
     ";" (. source_class_end(); .)
   .
 
   /* EN: Route a visibility-qualified declaration to the slot or function parser.
    * RU: Разобрать поле или функцию с указанной видимостью. */
   AbcClassMember =
-    (. int private_member = 0, override_member = 0; .)
+    (. char qualifier[FIR_TEXT] = ""; int private_member = 0, override_member = 0; .)
     [ IF(AbcWordAhead("override")) ident (. override_member = 1; .) ]
-    ( "public" | AbcWord<"private"> (. private_member = 1; .) )
+    ( "public" | IF(AbcWordAhead("private")) ident (. private_member = 1; .) | AbcPart<qualifier> )
     [ IF(!override_member && AbcWordAhead("override")) ident (. override_member = 1; .) ]
-    ( IF(!override_member && AbcWordAhead("namespace")) AbcScopedNamespace<1>
-      | AbcMemberFunction<private_member, override_member>
-      | AbcMemberSlot<private_member, override_member> )
+    ( IF(!override_member && !qualifier[0] && AbcWordAhead("namespace")) AbcScopedNamespace<1>
+      | AbcMemberFunction<qualifier, private_member, override_member>
+      | AbcMemberSlot<qualifier, private_member, override_member> )
   .
 
   /* EN: Stage each member's local bindings and verify its own return paths.
    * A constructor matches the class name and can forward Number expressions.
    * RU: Подготовить локальные привязки и проверить возврат каждого метода.
    * Конструктор одноимёнен классу и может передавать числовые выражения. */
-  AbcMemberFunction<int private_member, int override_member> =
+  AbcMemberFunction<const char *qualifier,int private_member,int override_member> =
     (. char name[FIR_TEXT] = ""; int constructor; FirAbcAccessor accessor = FIR_ABC_ACCESSOR_NONE; .)
     "function" AbcMemberName<name,&accessor>
     (.
-        constructor = accessor == FIR_ABC_ACCESSOR_NONE && source_project_is_constructor(name);
+        constructor = !qualifier[0] && accessor == FIR_ABC_ACCESSOR_NONE && source_project_is_constructor(name);
+        source_abc_qualify_member(name, qualifier);
         source_class_begin(name, constructor, private_member, override_member, accessor, source_mark());
     .)
     (
@@ -132,8 +133,7 @@
         [ IF(AbcWordAhead("super")) AbcSuper ]
         { Statement }
         "}"
-        | "(" [ AbcParameter { "," AbcParameter } ] ")" ":" ident
-          (. capture(); source_abc_method_result(); .)
+        | "(" [ AbcParameter { "," AbcParameter } ] ")" ":" AbcResult
           "{" { Statement } "}"
     )
     (. source_class_end(); .)
@@ -157,10 +157,11 @@
     (. source_restore(at); source_abc_super(values, count); .)
   .
 
-  /* EN: Record a Number trait and its optional signed numeric default.
-   * RU: Сохранить поле Number и необязательное числовое значение со знаком. */
-  AbcMemberSlot<int private_member, int override_member> =
-    (. char name[FIR_TEXT] = ""; FirAbcClassMember *slot; int negative = 0; .)
+  /* EN: Record the type and optional literal of an instance trait.
+   * RU: Сохранить тип и необязательное значение поля экземпляра. */
+  AbcMemberSlot<const char *qualifier,int private_member,int override_member> =
+    (. char name[FIR_TEXT] = ""; FirAbcClassMember *slot; FirType type;
+       int negative = 0; FirAbcDefaultKind kind = FIR_ABC_DEFAULT_NONE; .)
     "var" AbcPart<name>
     (.
         if (override_member)
@@ -168,14 +169,37 @@
             SourceMark at = source_mark();
             source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, "override requires a method");
         }
+        source_abc_qualify_member(name, qualifier);
         slot = source_class_slot(name, private_member, source_mark());
     .)
-    ":" ident (. capture(); source_project_number(source_annotation(), source_mark()); .)
-    [
-        "=" [ "+" | "-" (. negative = 1; .) ]
-        ( numeral | hexnum ) (. capture(); source_abc_slot_default(slot, negative); .)
-    ]
+    ":" AbcType<&type> [ "=" AbcDefault<&kind,&negative> ]
+    (. source_abc_slot_default(slot, type, kind, negative); .)
     ";"
+  .
+
+  /* EN: Record the active method result, including wildcard and void.
+   * RU: Сохранить тип результата метода, включая звёздочку и void. */
+  AbcResult =
+    (. FirType type; .)
+    ( IF(AbcWordAhead("void")) ident (. type = T_VOID; .)
+    | AbcType<&type> )
+    (. source_abc_method_result(type); .)
+  .
+
+  /* EN: Decode the shared scalar or wildcard type annotation.
+   * RU: Разобрать общий скалярный тип или звёздочку. */
+  AbcType<FirType *type> =
+    ( ident (. capture(); *type = source_abc_parameter_annotation(); .)
+    | "*" (. *type = T_ANY; .) )
+  .
+
+  /* EN: Capture one shared literal used as a parameter or instance default.
+   * RU: Сохранить литерал умолчания для поля или параметра. */
+  AbcDefault<FirAbcDefaultKind *kind,int *negative> =
+    ( [ "+" | "-" (. *negative = 1; .) ]
+      ( numeral | hexnum ) (. capture(); *kind = FIR_ABC_DEFAULT_NUMBER; .)
+    | textlit (. capture(); *kind = FIR_ABC_DEFAULT_STRING; .)
+    | ident (. capture(); *kind = source_abc_named_default(); .) )
   .
 
   /* EN: Require one contextual keyword while keeping the shared scanner neutral.
@@ -242,18 +266,12 @@
   AbcParameter =
     (. int name, negative = 0; SourceMark at; FirType type;
        FirAbcDefaultKind kind = FIR_ABC_DEFAULT_NONE; .)
-    Name<&name> (. at = source_mark(); .) ":"
-    ( ident (. capture(); type = source_abc_parameter_annotation(); .)
-    | "*" (. type = T_ANY; .) )
+    Name<&name> (. at = source_mark(); .) ":" AbcType<&type>
     (.
         source_restore(at);
         source_abc_parameter(name, type);
     .)
-    [ "="
-      ( [ "+" | "-" (. negative = 1; .) ]
-        ( numeral | hexnum ) (. capture(); kind = FIR_ABC_DEFAULT_NUMBER; .)
-      | textlit (. capture(); kind = FIR_ABC_DEFAULT_STRING; .)
-      | ident (. capture(); kind = source_abc_named_default(); .) ) ]
+    [ "=" AbcDefault<&kind,&negative> ]
     (. source_abc_parameter_default(type, kind, negative, at); .)
   .
 
@@ -294,14 +312,14 @@
    * RU: Связать кадровый метод с текущим экземпляром документа. */
   AbcBound<int *result> =
     (. char path[FIR_TEXT] = ""; .)
-    AbcWord<"this"> "." AbcPart<path> (. *result = source_abc_bound(path); .)
+    AbcReceiverPath<path> (. *result = source_abc_bound(path); .)
   .
 
-  /* EN: Read a Number slot or invoke an authored Number method on this.
+  /* EN: Read an instance slot or invoke a value-returning method on this.
    * RU: Прочитать поле Number либо вызвать авторский метод Number на this. */
   AbcRead<int *result> =
     (. char path[FIR_TEXT] = ""; SourceMark at; int values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
-    AbcWord<"this"> "." AbcName<path> (. at = source_mark(); .)
+    AbcReceiverPath<path> (. at = source_mark(); .)
     (
         IF(Sym==LparenSym && depth<64) AbcArguments<values,&count,at,0>
         (. source_restore(at); *result = source_abc_method(path, values, count); .)
@@ -313,7 +331,7 @@
    * RU: Сохранить получателя метода в FIR до вычисления его аргументов. */
   AbcDisplayEffect =
     (. char path[FIR_TEXT] = ""; SourceMark at; int value, receiver, values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
-    AbcWord<"this"> "." AbcName<path> (. at = source_mark(); .)
+    AbcReceiverPath<path> (. at = source_mark(); .)
     (
         "=" AbcArgument<&value,0> (. source_restore(at); source_abc_write(path, value); .)
         | (. receiver = source_abc_receiver(path); .)

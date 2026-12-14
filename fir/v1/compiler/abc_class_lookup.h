@@ -65,8 +65,8 @@ static inline int fir_abc_accessor_pair(FirAbcAccessor accessor, int private_mem
 }
 
 
-/* EN: Check the native profile's Number getter or Number-to-void setter.
- * RU: Сверить сигнатуру чтения Number или записи Number с результатом void. */
+/* EN: Check the arity and declared types of both accessor forms.
+ * RU: Сверить число параметров и объявленные типы обеих форм аксессора. */
 static inline int fir_abc_accessor_signature(const FirAbcClassMember *member)
 {
     switch (member->accessor)
@@ -74,9 +74,10 @@ static inline int fir_abc_accessor_signature(const FirAbcClassMember *member)
     case FIR_ABC_ACCESSOR_NONE:
         return 1;
     case FIR_ABC_ACCESSOR_GET:
-        return member->type == T_F64 && !member->parameters;
+        return fir_abc_parameter_type(member->type) && !member->parameters;
     case FIR_ABC_ACCESSOR_SET:
-        return member->type == T_VOID && member->parameters == 1 && member->parameter_types[0] == T_F64 &&
+        return member->type == T_VOID && member->parameters == 1 &&
+            fir_abc_parameter_type(member->parameter_types[0]) &&
             !member->defaults.count;
     }
     return 0;

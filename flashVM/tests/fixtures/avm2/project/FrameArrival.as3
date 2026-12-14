@@ -3,9 +3,14 @@
 // RU: Отметить факт входа во второй кадр с меткой.
 package demo
 {
-    public function frameArrival():Number
+    // EN: Return a named frame from an imported String function and optionally trace its arrival.
+    // RU: Вернуть имя кадра из импортированной функции String и при необходимости вывести отметку.
+    public function frameArrival(announce:Boolean = true):String
     {
-        trace(53);
-        return 0;
+        if (announce)
+        {
+            trace(53);
+        }
+        return "second";
     }
 }

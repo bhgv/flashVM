@@ -92,16 +92,20 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
     }
     if (op == O_ABC_GET || op == O_ABC_SET)
     {
-        return member->body && member->accessor == FIR_ABC_ACCESSOR_NONE ?
-            "AS3 Number property required" : NULL;
+        if (member->body && member->accessor == FIR_ABC_ACCESSOR_NONE)
+        {
+            return "AS3 property required";
+        }
+        return op == O_ABC_GET && ins->type == T_F64 && member->type != T_F64 ?
+            "AS3 Number property required by FIR operand" : NULL;
     }
     if (!member->body || member->accessor != FIR_ABC_ACCESSOR_NONE)
     {
         return "AS3 method required";
     }
-    if (op == O_ABC_METHOD && member->type != T_F64)
+    if (op == O_ABC_METHOD && (member->type == T_VOID || (ins->type == T_F64 && member->type != T_F64)))
     {
-        return "void AS3 method has no Number result";
+        return "AS3 method result does not match FIR operand";
     }
     if (op == O_ABC_BOUND)
     {
@@ -206,11 +210,19 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
             {
                 return problem(diagnostic, error, capacity, line, NULL, "missing AS3 package function", ins->text);
             }
-            if (ins->op == O_ABC_CALL && !accepts_arity(fir_abc_arguments(module, ins->a, NULL),
-                target->parameters, target->optional_parameters, target->variadic))
+            if (ins->op == O_ABC_CALL)
             {
-                return problem(diagnostic, error, capacity, line, NULL,
-                    "no matching Number parameter list for AS3 call", ins->text);
+                if (!accepts_arity(fir_abc_arguments(module, ins->a, NULL),
+                    target->parameters, target->optional_parameters, target->variadic))
+                {
+                    return problem(diagnostic, error, capacity, line, NULL,
+                        "no matching parameter list for AS3 call", ins->text);
+                }
+                if (ins->type == T_F64 && target->result != T_VOID && target->result != T_F64)
+                {
+                    return problem(diagnostic, error, capacity, line, NULL,
+                        "AS3 package result does not match FIR operand", ins->text);
+                }
             }
         }
     }

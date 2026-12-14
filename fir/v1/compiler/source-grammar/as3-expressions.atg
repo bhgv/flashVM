@@ -3,6 +3,15 @@
  * RU: Разобрать выражения конструкторов AS3 и открытые обращения к членам.
  */
 
+  /* EN: Read a path on this, including an explicit namespace qualifier for an authored trait.
+   * RU: Прочитать путь от this, в том числе с квалификатором пространства авторского члена. */
+  AbcReceiverPath<char *path> =
+    (. char member[FIR_TEXT] = ""; .)
+    AbcWord<"this"> "." AbcName<path>
+    [ "::" AbcPart<member>
+      (. source_abc_qualify_member(member, path); strcpy(path, member); .) ]
+  .
+
   /* EN: Switch to the XML lexical goal at an operand's opening angle bracket.
    * RU: Перейти в лексический режим XML на открывающей угловой скобке операнда. */
   AbcXml<int *result> =

@@ -21,14 +21,11 @@ FILE *source_abc_body_begin(FILE *body)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_body_end(FILE *entry, FirType result)
 {
-    if (result == T_F64)
+    if (result != T_VOID && !path_closed)
     {
-        source_flow_finish();
+        reject("method may finish without returning its declared value");
     }
-    else
-    {
-        terminal = path_closed;
-    }
+    terminal = path_closed;
     if (entry)
     {
         source_finish();
@@ -43,27 +40,12 @@ void source_abc_body_end(FILE *entry, FirType result)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-void source_abc_slot_default(FirAbcClassMember *slot, int negative)
-{
-    if (slot)
-    {
-        slot->has_default = 1;
-        slot->default_number = source_real_literal(token, negative);
-    }
-}
-
-
-/* EN/RU: See source_project.h. / См. source_project.h. */
-void source_abc_method_result(void)
+void source_abc_method_result(FirType type)
 {
     FirAbcClassMember *method = source_class_method();
-    if (method && !strcmp(token, "Number"))
+    if (method)
     {
-        method->type = T_F64;
-    }
-    else if (strcmp(token, "void"))
-    {
-        reject("AS3 document methods return Number or void");
+        method->type = type;
     }
 }
 
@@ -71,20 +53,22 @@ void source_abc_method_result(void)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_return(int value)
 {
-    const int numeric = source_project_function();
-    if (numeric != (value >= 0))
+    const int returns_value = source_project_function();
+    if (returns_value != (value >= 0))
     {
-        reject(numeric ? "Number method requires a return value" : "void method cannot return a value");
-        return;
-    }
-    if (numeric)
-    {
-        source_flow_return(value);
+        reject(returns_value ? "AS3 method requires a return value" : "void method cannot return a value");
         return;
     }
     if (!failed)
     {
-        fputs("    return\n", destination);
+        fputs("    return", destination);
+        if (returns_value)
+        {
+            fprintf(destination, " %%v%d", value);
+            source_debug_event(loop_depth ? "loop-return" : "return", value, "",
+                debug_scopes[scope_depth], scope_depth, location);
+        }
+        fputc('\n', destination);
     }
     path_closed = 1;
 }
@@ -99,17 +83,27 @@ void source_abc_return(int value)
  * и вернуть её первый индекс SSA либо -1 для пустого списка. */
 static int source_abc_chain(const int *arguments, unsigned count, unsigned flags)
 {
+    int operands[FIR_AS_ARGUMENTS];
     for (unsigned i = 0; i < count && !failed; ++i)
     {
-        if (!fir_abc_accepts(flags, i, table_values[arguments[i]]))
+        const int argument = arguments[i];
+        operands[i] = argument;
+        if (!fir_abc_accepts(flags, i, table_values[argument]))
         {
-            reject("argument type does not match the AS3 signature");
+            if (table_values[argument] == T_ANY && fir_abc_accepts(flags, i, T_F64))
+            {
+                operands[i] = source_abc_number_value(argument);
+            }
+            else
+            {
+                reject("argument type does not match the AS3 signature");
+            }
         }
     }
     int chain = -1;
     while (count && !failed)
     {
-        const int argument = arguments[--count];
+        const int argument = operands[--count];
         const int item = table_value(T_AS_ARGS);
         if (!failed)
         {
@@ -139,9 +133,27 @@ static const char *source_abc_target(int name)
 }
 
 
-/* EN: Emit an ordered Number call with borrowed IR opcode and target spellings.
- * RU: Выпустить вызов Number с заимствованными именами операции и цели. */
-static int source_abc_numeric_call(const char *operation, const char *target,
+/* EN: Spell one admitted managed scalar type for staged FIR.
+ * RU: Записать имя поддерживаемого скалярного типа для FIR. */
+static const char *source_abc_type_spelling(FirType type)
+{
+    switch (type)
+    {
+    case T_F64:
+        return "f64";
+    case T_BOOL:
+        return "bool";
+    case T_STRING:
+        return "string";
+    default:
+        return "any";
+    }
+}
+
+
+/* EN: Emit a typed call with borrowed target and evaluated operands.
+ * RU: Выпустить типизированный вызов по имени цели и готовым операндам. */
+static int source_abc_emit_call(const char *operation, const char *target,
     const int *arguments, unsigned count)
 {
     if (!target || failed)
@@ -149,10 +161,11 @@ static int source_abc_numeric_call(const char *operation, const char *target,
         return 0;
     }
     const int chain = source_abc_chain(arguments, count, 0);
-    const int value = table_value(T_F64);
+    const int value = table_value(T_ANY);
     if (!failed)
     {
-        fprintf(destination, "    %%v%d: f64 = %s \"%s\"", value, operation, target);
+        fprintf(destination, "    %%v%d: any = %s ", value, operation);
+        fir_quote(destination, target);
         if (chain >= 0)
         {
             fprintf(destination, ", %%v%d", chain);
@@ -166,7 +179,7 @@ static int source_abc_numeric_call(const char *operation, const char *target,
 /* EN/RU: See source_project.h. / См. source_project.h. */
 int source_abc_call(int name, const int *arguments, unsigned count)
 {
-    return source_abc_numeric_call("abc.call", source_abc_target(name), arguments, count);
+    return source_abc_emit_call("abc.call", source_abc_target(name), arguments, count);
 }
 
 
@@ -186,7 +199,7 @@ static int source_abc_authored(const char *name)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 int source_abc_method(const char *name, const int *arguments, unsigned count)
 {
-    return source_abc_authored(name) ? source_abc_numeric_call("abc.method", name, arguments, count) : 0;
+    return source_abc_authored(name) ? source_abc_emit_call("abc.method", name, arguments, count) : 0;
 }
 
 
@@ -200,7 +213,9 @@ int source_abc_bound(const char *name)
     const int value = table_value(T_ANY);
     if (!failed)
     {
-        fprintf(destination, "    %%v%d: any = abc.bound \"%s\"\n", value, name);
+        fprintf(destination, "    %%v%d: any = abc.bound ", value);
+        fir_quote(destination, name);
+        fputc('\n', destination);
     }
     return value;
 }
@@ -249,28 +264,17 @@ static const FirAbcMember *source_abc_member(const char *path, unsigned operatio
 int source_abc_read(const char *path)
 {
     const FirAbcMember *member = source_abc_member(path, FIR_ABC_READ);
-    const FirType type = member ? member->result : T_F64;
-    const char *spelling = "f64";
-    if (type == T_BOOL)
+    const FirType type = member ? member->result : T_ANY;
+    if (!fir_abc_parameter_type(type))
     {
-        spelling = "bool";
-    }
-    else if (type == T_STRING)
-    {
-        spelling = "string";
-    }
-    else if (member && (member->flags & FIR_ABC_BUTTON_STATE))
-    {
-        spelling = "any";
-    }
-    else if (type != T_F64)
-    {
-        reject("scalar expression requires a Number, Boolean or String property");
+        reject("scalar expression requires an AS3 value property");
     }
     const int value = table_value(type);
     if (!failed)
     {
-        fprintf(destination, "    %%v%d: %s = abc.get \"%s\"\n", value, spelling, member ? member->name : path);
+        fprintf(destination, "    %%v%d: %s = abc.get ", value, source_abc_type_spelling(type));
+        fir_quote(destination, member ? member->name : path);
+        fputc('\n', destination);
     }
     return value;
 }
@@ -280,7 +284,15 @@ int source_abc_read(const char *path)
 void source_abc_write(const char *path, int value)
 {
     const FirAbcMember *member = source_abc_member(path, FIR_ABC_WRITE);
-    if (!failed && member && (member->flags & FIR_ABC_BUTTON_STATE))
+    if (failed)
+    {
+        return;
+    }
+    if (member && member->result == T_F64)
+    {
+        value = source_abc_number_value(value);
+    }
+    if (member && (member->flags & FIR_ABC_BUTTON_STATE))
     {
         if (table_values[value] != T_ANY)
         {
@@ -301,13 +313,15 @@ void source_abc_write(const char *path, int value)
             reject("assignment requires a String value");
         }
     }
-    else
+    else if (!member && !fir_abc_accepts(0, 0, table_values[value]))
     {
-        source_numeric_identity(value);
+        reject("authored property assignment requires an AS3 value");
     }
     if (!failed)
     {
-        fprintf(destination, "    abc.set \"%s\", %%v%d\n", member ? member->name : path, value);
+        fputs("    abc.set ", destination);
+        fir_quote(destination, member ? member->name : path);
+        fprintf(destination, ", %%v%d\n", value);
     }
 }
 
@@ -350,7 +364,7 @@ void source_abc_invoke(const char *path, int receiver, const int *arguments, uns
         {
             fprintf(destination, "%%v%d, ", receiver);
         }
-        fprintf(destination, "\"%s\"", path);
+        fir_quote(destination, path);
         if (chain >= 0)
         {
             fprintf(destination, ", %%v%d", chain);
