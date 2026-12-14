@@ -6,6 +6,7 @@
 #define FVM_AVM2_XML_VALUE_HPP
 #include "names.hpp"
 #include "xml_names.hpp"
+#include "../details/string.hpp"
 
 #define FVM_AVM2_XML_SINGLE_ITEM_ERROR 1086U /* XML method requires a singleton XMLList. */
 
@@ -54,8 +55,29 @@ FVM_Result xml_wrap_node(FVM_Context *context, FVM_Object *node, FVM_Object *&ou
 FVM_Result xml_wrap_attribute(FVM_Context *context, const FVM_Value &value, FVM_Object *&out);
 
 
-/* [GC:] EN: Store an attribute snapshot's local name, URI and prefix from its rooted source element.
- * RU: Сохранить локальное имя, URI и префикс снимка атрибута из удерживаемого элемента. */
+/* [GC:] EN: Look up a live attribute by spelling in its rooted element; cache the canonical wrapper.
+ * RU: Найти живой атрибут по написанию в удерживаемом элементе, сохранив единую обёртку. */
+FVM_Result xml_live_attribute(FVM_Object &node, const fvm_detail::string &key, const FVM_Value &text,
+                              FVM_ExecutionWorkScope &work, FVM_Object *&out);
+
+
+/* [GC:] EN: Borrow the attribute's owner until the next mutation, or return null after detachment.
+ * RU: Заимствовать владельца атрибута до следующей правки или вернуть null после отсоединения. */
+FVM_Object *xml_attribute_owner(const FVM_Object &attribute);
+
+
+/* [GC:] EN: Refresh cached values after a committed named edit on node and detach removed attributes.
+ * RU: После записи по имени обновить кеш значений node и отсоединить удалённые атрибуты. */
+void xml_sync_attributes(FVM_Object &node);
+
+
+/* [GC:] EN: Set a rooted attribute's managed text or detach it if text is null.
+ * RU: Записать управляемый текст удерживаемому атрибуту либо отсоединить его при text == null. */
+void xml_publish_attribute(FVM_Object &attribute, const FVM_Value *text);
+
+
+/* [GC:] EN: Store an attribute's local name, URI and prefix from its rooted source element.
+ * RU: Сохранить локальное имя, URI и префикс атрибута из удерживаемого элемента. */
 FVM_Result xml_attribute_label(FVM_Object &attribute, FVM_Object &owner, const char *, size_t,
                                FVM_ExecutionWorkScope &);
 
@@ -81,6 +103,11 @@ FVM_Result xml_make_list(FVM_Context *context, FVM_Object *&list);
 FVM_Result xml_list_add(FVM_Object &list, FVM_Object *entry);
 
 
+/* [GC:] EN: Retain the origin and expanded name for indexed extension of a named child selection.
+ * RU: Сохранить источник и полное имя для расширения именованной выборки детей по индексу. */
+FVM_Result xml_set_list_origin(FVM_Object &list, FVM_Object &source, const XmlName &name);
+
+
 /* [GC:] EN: Deep-copy the XML tree or every item of an XMLList under the frame budget.
  * RU: Глубоко скопировать дерево XML или каждый элемент XMLList в пределах бюджета кадра. */
 FVM_Result xml_copy(FVM_Object &value, FVM_ExecutionWorkScope &work, FVM_Value &out);
@@ -92,8 +119,8 @@ FVM_Result xml_tree_call(FVM_Object &value, const FVM_Value &name, size_t count,
                          FVM_ExecutionWorkScope &work, FVM_Value &out);
 
 
-/* [GC:] EN: Normalize text runs inside XML elements and return the input identity.
- * RU: Нормализовать текст внутри элементов XML и вернуть идентичность входного значения. */
+/* [GC:] EN: Normalize text runs inside XML elements and XMLList entries, returning the input identity.
+ * RU: Нормализовать текст внутри элементов XML и записей XMLList, вернув прежнюю обёртку. */
 FVM_Result xml_normalize(FVM_Object &value, FVM_ExecutionWorkScope &work, FVM_Value &out);
 
 
@@ -153,6 +180,11 @@ class XmlOperation
     FVM_Result edit_index(FVM_Object &value, unsigned long index, const FVM_Value *assigned, FVM_Value &out);
 
 
+    /* [GC:] EN: Append to a directly selected child list and its single target parent.
+     * RU: Добавить запись в прямую выборку детей и к её единственному родителю. */
+    FVM_Result append_selected(FVM_Object &list, const FVM_Value &assigned);
+
+
     /* [GC:] EN: Insert or replace ordered children of an admitted XML receiver.
      * RU: Вставить или заменить детей допустимого узла XML с сохранением порядка. */
     FVM_Result child_call(FVM_Object &value, const FVM_Value &name, size_t count,
@@ -190,6 +222,11 @@ class XmlOperation
      * RU: Записать простому атрибуту assigned либо удалить его с результатом в out. */
     FVM_Result update_attribute(FVM_Object &value, const XmlName &name,
                                 const FVM_Value *assigned, FVM_Value &out);
+
+
+    /* [GC:] EN: Convert assigned to managed attribute text, joining XMLList items with spaces.
+     * RU: Преобразовать assigned в управляемый текст атрибута, разделив записи XMLList пробелом. */
+    FVM_Result attribute_text(const FVM_Value &assigned, FVM_Value &text);
 };
 }
 #endif

@@ -801,6 +801,24 @@ for optimize in false true; do
 done
 ```
 
+## E4X live selections
+
+[E4XSelectionMovie](demo/E4XSelectionMovie.as) compares names, node identity
+and parents before and after modifying qualified attributes. It checks named
+deletion in multiple elements, appending to a direct named child selection,
+and normalization of text held in XMLList order. The expected trace also
+checks ambiguous assignment and whitespace in detached lists.
+[XML API and supported scope](../../../doc/AVM2_XML.md) · [Expected output](demo/e4x-selection.txt)
+
+```sh
+flashVM/tests/fixtures/avm2/build-graphics.sh build/flashvm/fixtures
+for opt in false true; do
+  build/flashvm/flashvm_tests_avm2_timeline --reference \
+    "build/flashvm/fixtures/E4XSelection-$opt.swf" \
+    flashVM/tests/fixtures/avm2/demo/e4x-selection.txt 1
+done
+```
+
 ## E4X tree editing
 
 [E4XTreeEditMovie.as](demo/E4XTreeEditMovie.as) verifies position-based

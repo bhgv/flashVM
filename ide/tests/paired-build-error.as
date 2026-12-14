@@ -3,8 +3,8 @@
 // RU: Проверить Build и F8 через штатную парную IDE.
 
 
-// EN: Run one transition per committed stage and quit only after two valid reveals.
-// RU: Сделать один переход на готовый снимок и выйти после двух успешных переходов к ошибке.
+// EN: Run one transition per committed stage and build after the source pane is shown.
+// RU: Сделать один переход на готовый снимок и запустить сборку после показа исходника.
 function onDesktopRecord() {
     var kind = desktopWire.substr(21, 8);
     if (!kind.indexOf("00010021")) {
@@ -76,19 +76,27 @@ verifyBuildErrorOverlay = function() {
             var typed = _root.dispatchDesktopFocusedKey(4, 0, 0, "x", false);
             if (typed && !overlay._desktopDiagnosticTip) {
                 buildErrorPhase = 4;
-                trace("PASS diagnostic balloon moved, dismissed, and left the source viewport intact");
                 var closed = _root.sendBuildErrorTestInput("fvd1:000000010000000100010003000000000000000000000000");
             }
         }
     }
-    if (buildErrorPhase != 4) {
+    var fixed = desktopFront.getInstanceAtDepth(desktopDialogLayerDepth);
+    var dialog = fixed.item57 || fixed.item151 || _root.desktopLayer(desktopFront, 5).item55;
+    if (phase == 4 && desktopReady && !desktopOpen && !desktopEditorBarrier && dialog) {
+        // EN: The typing check left an unsaved revision. Confirm discard in the ordinary modal.
+        // RU: После проверки ввода осталась несохранённая правка. Подтвердить сброс в штатном диалоге.
+        buildErrorPhase = 5;
+        trace("PASS diagnostic balloon moved, dismissed, and left the source viewport intact");
+        var quit = desktopChromeCommands.push([1, 7, ""]);
+    }
+    if (buildErrorPhase != 5) {
         if (getTimer() > 20000 && desktopReady && !desktopOpen) {
             trace("FAIL build overlay " + phase + " / " + buildErrorObserved + " / " + desktopLocalActive +
                 " / " + buildErrorSlot + " / " + overlay.balloon.message.text);
             trace("Diagnostic geometry " + overlay._desktopDiagnosticTip + " / " + buildErrorPlacement);
             trace("Diagnostic serial " + pane._desktopCompileMark[5] + " / " + pane._desktopEditor.dismissedCompileSerial);
             trace("Diagnostic range " + pane._desktopEditor.frame[9] + " / " + overlay._desktopDiagnosticRange);
-            buildErrorPhase = 4;
+            buildErrorPhase = 5;
             var quit = desktopChromeCommands.push([1, 7, ""]);
         } else {
             var retry = setTimeout(_root.verifyBuildErrorOverlay, 70);

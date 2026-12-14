@@ -108,7 +108,7 @@ FVM_Result XmlOperation::edit_index(FVM_Object &value, unsigned long key, const 
     const size_t index = key < value.indexed.size() ? key : value.indexed.size();
     if (index == value.indexed.size() && (!assigned || !value.resource_result_valid))
     {
-        return assigned ? FVM_UNSUPPORTED : FVM_OK;
+        return assigned ? append_selected(value, *assigned) : FVM_OK;
     }
     FVM_NativeCallGuard guard(context);
     const Slots::const_iterator previous = value.indexed.find(index);
@@ -116,6 +116,17 @@ FVM_Result XmlOperation::edit_index(FVM_Object &value, unsigned long key, const 
     FVM_ObjectRootScope retained(context, item);
     FVM_Object *node = item ? xml_node(*item) : 0;
     FVM_ExecutionWorkScope &work = frame_.script_.work;
+    if (item && !node && assigned)
+    {
+        FVM_Value text;
+        const FVM_Result result = attribute_text(*assigned, text);
+        const Slots::const_iterator current = value.indexed.find(index);
+        if (result == FVM_OK && current != value.indexed.end() && current->second.object == item)
+        {
+            xml_publish_attribute(*item, &text);
+        }
+        return result;
+    }
     FVM_Value source;
     if (assigned)
     {
@@ -198,6 +209,10 @@ FVM_Result XmlOperation::edit_index(FVM_Object &value, unsigned long key, const 
     }
     if (result == FVM_OK)
     {
+        if (item && !node)
+        {
+            xml_publish_attribute(*item, 0);
+        }
         value.indexed.swap(replacement);
     }
     return result;

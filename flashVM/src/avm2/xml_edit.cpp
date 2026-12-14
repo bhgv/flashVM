@@ -85,7 +85,7 @@ FVM_Result xml_copy_edit_item(FVM_Object &item, FVM_Object &receiver, FVM_Execut
 
 /* [GC:] EN: Prepare a named empty element with the requested expanded name.
  * RU: Создать пустой элемент с указанным полным именем. */
-static FVM_Result make_element(FVM_Object &receiver, const XmlName &name, FVM_Value &out)
+FVM_Result xml_make_edit_element(FVM_Object &receiver, const XmlName &name, FVM_Value &out)
 {
     FVM_Object *element = 0;
     const FVM_Result status = fvm_xml::make_node(receiver.owner, 0, 0, FVM_XML_ELEMENT, name.local, &element);
@@ -140,7 +140,7 @@ void xml_publish_children(FVM_Object &node, FVM_Object &data, Slots &replacement
 
 /* EN: Match a child by its expanded name, including text only for the full wildcard.
  * RU: Сопоставить ребёнка по полному имени, включая текст только для полного шаблона. */
-static FVM_Result child_matches(FVM_Object &node, const XmlName &name, FVM_ExecutionWorkScope &work, bool &found)
+FVM_Result xml_child_matches(FVM_Object &node, const XmlName &name, FVM_ExecutionWorkScope &work, bool &found)
 {
     FVM_Object *data = fvm_xml::state(node.owner, &node);
     if (fvm_xml::kind(data) != FVM_XML_ELEMENT)
@@ -227,7 +227,7 @@ FVM_Result xml_replace_named_children(FVM_Object &node, const XmlName &name, con
         bool found = false;
         if (status == FVM_OK)
         {
-            status = child_matches(*i->second.object, name, work, found);
+            status = xml_child_matches(*i->second.object, name, work, found);
         }
         if (status != FVM_OK)
         {
@@ -307,14 +307,19 @@ FVM_Result xml_replace_named_children(FVM_Object &node, const XmlName &name, con
 FVM_Result XmlOperation::update_selection(FVM_Object &value, const XmlName &name,
                                           const FVM_Value *assigned, FVM_Value &out)
 {
+    unsigned long index;
+    if (!name.attribute && name.indexed && xml_index(name.local, index))
+    {
+        return edit_index(value, index, assigned, out);
+    }
+    if (!assigned && value.resource_kind == FVM_RESOURCE_AVM2_XML_LIST && value.indexed.size() != 1)
+    {
+        fvm_value_boolean(&out, true);
+        return xml_delete_named(value, name, frame_.script_.work);
+    }
     if (name.attribute)
     {
         return update_attribute(value, name, assigned, out);
-    }
-    unsigned long index;
-    if (name.indexed && xml_index(name.local, index))
-    {
-        return edit_index(value, index, assigned, out);
     }
     if (!assigned)
     {
@@ -394,7 +399,7 @@ FVM_Result XmlOperation::update_selection(FVM_Object &value, const XmlName &name
         return result;
     }
     FVM_Value element;
-    result = make_element(*node, name, element);
+    result = xml_make_edit_element(*node, name, element);
     if (result != FVM_OK)
     {
         return result;

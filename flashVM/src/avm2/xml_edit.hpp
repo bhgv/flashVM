@@ -22,6 +22,21 @@ FVM_Result xml_retain_bindings(FVM_Object &source, FVM_Object &clone, FVM_Object
 FVM_Result xml_copy_edit_item(FVM_Object &item, FVM_Object &receiver, FVM_ExecutionWorkScope &work, FVM_Value &out);
 
 
+/* [GC:] EN: Make a detached empty element of name, with an explicit default namespace.
+ * RU: Создать отделённый пустой элемент name с явным пространством по умолчанию. */
+FVM_Result xml_make_edit_element(FVM_Object &receiver, const XmlName &name, FVM_Value &out);
+
+
+/* EN: Match an immediate child by expanded name, including non-elements for the full wildcard.
+ * RU: Сопоставить ребёнка по полному имени, включая узлы прочих видов для полного шаблона. */
+FVM_Result xml_child_matches(FVM_Object &node, const XmlName &name, FVM_ExecutionWorkScope &work, bool &found);
+
+
+/* [GC:] EN: Stage and publish named removals across the element entries in value.
+ * RU: Подготовить и опубликовать удаления по имени в элементах value. */
+FVM_Result xml_delete_named(FVM_Object &value, const XmlName &name, FVM_ExecutionWorkScope &work);
+
+
 /* EN: Append a borrowed rooted child to ordered staging slots, within the node limit.
  * RU: Добавить удерживаемого ребёнка в подготовленный список в пределах лимита узлов. */
 FVM_Result xml_push_child(fvm_xml::Slots &slots, const FVM_Value &value);

@@ -27,24 +27,27 @@ lookup shares the node wrapper within the movie's execution context.
 | `namespaceDeclarations()`, `inScopeNamespaces()` | Return an Array of Namespace values. The first reports local declarations differing from inherited bindings. The second includes ancestors with nearest-prefix precedence. |
 | `addNamespace(ns)`, `removeNamespace(ns)` | Add a declaration or remove unused declarations in the subtree while preserving expanded names. |
 | `copy()` | Clone XML or each item of an XMLList. The copied trees and attributes can change independently. |
-| `parent()` | Read a tree node's parent. For an XMLList, return the parent shared by every item. Roots, attribute snapshots and selections without a common parent return `undefined`. |
+| `parent()` | Read a tree node's parent, including the element owning an attached attribute. For an XMLList, return the parent shared by every item. Roots, detached attributes and selections without a common parent return `undefined`. |
 | `nodeKind()`, `childIndex()` | Read the kind or zero-based position of a node. Attributes and roots have position `-1`. A list of any size other than one raises TypeError #1086. |
 | `<node id={s}>{value}</node>` | Escape attribute and text substitutions for their respective positions. An XML value contributes markup in element content. |
 
 Assign an attribute with `x.@tag = value` or `x.@ns::[key] = value`.
-The assigned value is converted to text. A new qualified attribute uses an
-in-scope prefix or adds a local declaration. Deleting a named attribute
-matches its URI and local name. Deleting `x.@*` preserves namespace
-declarations. Read the attribute again to obtain its new value because
-attribute selections are snapshots.
+The assigned value is converted to text. XMLList entries convert individually
+and join with one space between entries. A new qualified attribute uses an
+in-scope prefix or adds a local declaration. Selections share the identity
+and current value of each attached attribute. Deletion matches URI and local
+name and detaches the wrapper, preserving its value. Deleting `x.@*` preserves
+namespace declarations. [Live attribute identities](../src/avm2/xml_attribute_identity.cpp)
 
 Named child assignment with text keeps the first matching node and
 replaces its content. It removes duplicate matches and creates the named
 element when there is no match. Assigning XML or XMLList inserts copies in
 selection order at the first matching position. Inherited namespace
 bindings on those replacements follow the copies. Deletion detaches the
-selected children. These edits accept an XML element or one-item XMLList.
-Other list lengths raise TypeError #1089 for named edits.
+selected children. Named deletion applies to each element in an XMLList,
+including deletion of named attributes. Named assignment accepts an XML element
+or a single-item XMLList. Assignment through a list with several items raises
+TypeError #1089. [Named deletion](../src/avm2/xml_delete.cpp)
 
 `default xml namespace = expr` affects unqualified element names, QName
 construction and parsed XML within the current frame. The runtime captures
@@ -98,8 +101,8 @@ across copies. Both kinds are skipped when the parent converts to simple text.
 | `appendChild`, `prependChild`, `insertChildBefore`, `insertChildAfter` | Insert XML or XMLList entries in order. With a null anchor, before appends and after prepends. A foreign anchor returns undefined. |
 | `replace(indexOrName, value)`, `setChildren(value)` | Replace a child at an index or replace matches at the first matching position. A missing name leaves the tree intact. `setChildren` replaces the entire child sequence. String inputs follow the corresponding SWF 9 markup or text conversion. |
 | `setLocalName`, `setName`, `setNamespace` | Rename an element in place. The first two also change a processing instruction's target. Other expanded names are retained. Invalid names raise TypeError #1117. |
-| `list[index] = value`, `delete list[index]` | Edit existing XMLList items and their live parent tree. Detached lists also accept appends. Deletion compacts the indices. |
-| `normalize()` | Merge adjacent text and CDATA in element content and retain the first node. Drop whitespace-only text runs. Return the original XML or XMLList. |
+| `list[index] = value`, `delete list[index]` | Edit existing XMLList items and their live parent tree. Detached lists and direct named child selections with one source element accept appends. Deletion compacts the indices. |
+| `normalize()` | Merge adjacent text and CDATA in element content and XMLList order, retaining the first node and detaching consumed nodes. Drop whitespace-only runs inside elements and empty runs in XMLList order. Return the original XML or XMLList. |
 | `hasOwnProperty(name)`, `propertyIsEnumerable(index)`, `valueOf()` | Check named membership, check a numeric position for enumeration or return the original identity. |
 
 Insertion preserves an unparented XML wrapper when its name bindings fit the
@@ -109,6 +112,7 @@ raise TypeError #1118 before any child or parent edges are published.
 [Child order](../src/avm2/xml_child_methods.cpp) ·
 [Renaming](../src/avm2/xml_rename.cpp) ·
 [XMLList indices](../src/avm2/xml_list_edit.cpp) ·
+[Selection origin](../src/avm2/xml_list_origin.cpp) ·
 [Normalization](../src/avm2/xml_normalize.cpp)
 
 ## Namespace editing and remaining coverage
@@ -118,10 +122,11 @@ ancestor bindings. `addNamespace` chooses an available prefix for a URI-only
 argument. A conflicting prefix used by existing names keeps its current
 binding. `removeNamespace` matches local declarations by URI and optional
 prefix while retaining bindings used by an element or attribute name in their
-scope. Remaining gaps include live attribute entries, extending selection-backed
-lists by origin name, named edits across multiple items and exact prefix selection
-in conflict cases. Normalization currently covers element contents. Merging
-top-level text entries in XMLList remains open.
+scope. Remaining gaps include attribute renaming and creation through an empty
+indexed attribute selection, creation through empty ancestor selections,
+origins for method results, and exact prefix selection in conflict cases.
+Selections which contain both an element and its text descendants normalize
+the top-level text runs before normalizing the selected element.
 [Namespace methods](../src/avm2/xml_namespace_methods.cpp)
 
 The `pushwith` instruction marks an object scope for dynamic lookup. Flex

@@ -1,0 +1,14 @@
+identity|true|true|-1
+named|one two|old|true
+indexed|next|true|urn:p
+removed|0|0|true|next
+recreated|true|next
+declarations|0|urn:p
+bulk|true|true|0|2|0|true|true
+empty|true|true
+assignment|1089|2
+append|4|true|<r><a/><a xmlns="">&lt;raw&gt;</a><b/><c/><hold/></r>
+origin|1|urn:target|true|fresh
+no-parent|0
+normalized|true|1|true|true|<r>left+right<keep/></r>
+normalized-entries|2|keep|[ ]

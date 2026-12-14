@@ -56,7 +56,7 @@ def main():
             copy2(module, package / module.name)
         copytree(ROOT / "ide/assets/fonts", package / "fonts")
         build_movie(package / "desktop-view.swf", args.as2.resolve(),
-                    args.fir.resolve(), args.swl.resolve(), observers, fps=1)
+                    args.fir.resolve(), args.swl.resolve(), observers, fps=60)
         for mode in ("--no-jit", "--jit"):
             for name, document, inputs in fixtures():
                 workspace = root / (mode[2:] + "-" + name)

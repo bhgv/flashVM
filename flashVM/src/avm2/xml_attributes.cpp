@@ -1,11 +1,12 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Update unqualified E4X attributes on an XML element.
- * RU: Изменять неквалифицированные атрибуты E4X элемента XML.
+ * [GC:] EN: Convert values and update named E4X attributes on an XML element.
+ * RU: Преобразовывать значения и изменять именованные атрибуты E4X элемента XML.
  */
 #include "xml_value.hpp"
 #include "activation.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
+#include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/xml/xml_internal.hpp"
 #include <cstdio>
@@ -94,6 +95,56 @@ FVM_Result attribute_key(FVM_Object &node, const XmlName &name, fvm_xml::Propert
 
 
 /* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
+FVM_Result XmlOperation::attribute_text(const FVM_Value &assigned, FVM_Value &text)
+{
+    FVM_Context *context = frame_.script_.context;
+    FVM_NativeCallGuard guard(context);
+    if (!xml_value(context, assigned) || assigned.object->resource_kind != FVM_RESOURCE_AVM2_XML_LIST)
+    {
+        text = assigned;
+        FVM_Result result = frame_.coerce_operand(text, StringType, FVM_AVM2_NO_CLASS, true);
+        if (result == FVM_OK && fvm_value_string_size(&text) > FVM_XML_MAX_BYTES)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        return fvm_native_result(context, result, &text);
+    }
+    fvm_detail::vector<char> joined;
+    const fvm_xml::Slots &items = assigned.object->indexed;
+    for (size_t i = 0; i < items.size(); ++i)
+    {
+        FVM_Value item = items.find(i)->second;
+        FVM_Result result = frame_.script_.work.step();
+        if (result == FVM_OK)
+        {
+            result = xml_format(*item.object, false, frame_.script_.work, item);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const size_t size = fvm_value_string_size(&item);
+        const size_t start = joined.size() + (i != 0 ? 1 : 0);
+        if (start > FVM_XML_MAX_BYTES || size > FVM_XML_MAX_BYTES - start)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        if (i)
+        {
+            joined.push_back(' ');
+        }
+        joined.resize(start + size);
+        if (size)
+        {
+            std::memcpy(joined.begin() + start, item.string, size);
+        }
+    }
+    const FVM_Result result = fvm_value_string_bytes(&text, joined.empty() ? "" : joined.begin(), joined.size());
+    return fvm_native_result(context, result, &text);
+}
+
+
+/* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
 FVM_Result XmlOperation::update_attribute(FVM_Object &value, const XmlName &name,
                                            const FVM_Value *assigned, FVM_Value &out)
 {
@@ -103,6 +154,7 @@ FVM_Result XmlOperation::update_attribute(FVM_Object &value, const XmlName &name
         return FVM_UNSUPPORTED;
     }
     FVM_Context *context = value.owner;
+    FVM_NativeCallGuard guard(context);
     FVM_Object *item = &value;
     if (value.resource_kind == FVM_RESOURCE_AVM2_XML_LIST)
     {
@@ -127,15 +179,10 @@ FVM_Result XmlOperation::update_attribute(FVM_Object &value, const XmlName &name
     FVM_Value text;
     if (assigned)
     {
-        text = *assigned;
-        const FVM_Result result = frame_.coerce_operand(text, StringType, FVM_AVM2_NO_CLASS, true);
+        const FVM_Result result = attribute_text(*assigned, text);
         if (result != FVM_OK)
         {
             return result;
-        }
-        if (fvm_value_string_size(&text) > FVM_XML_MAX_BYTES)
-        {
-            return FVM_OUT_OF_MEMORY;
         }
     }
     fvm_xml::Properties &live = fvm_xml::edge(node, "attributes")->properties;
@@ -184,6 +231,7 @@ FVM_Result XmlOperation::update_attribute(FVM_Object &value, const XmlName &name
     if (changed)
     {
         live.swap(staged);
+        xml_sync_attributes(*node);
     }
     return FVM_OK;
 }

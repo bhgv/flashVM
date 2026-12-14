@@ -58,15 +58,10 @@ FVM_Result attributes(FVM_Object &list, FVM_Object *node, const XmlName &key, FV
             continue;
         }
         FVM_Object *item = 0;
-        result = xml_wrap_attribute(list.owner, i->second, item);
+        result = xml_live_attribute(*node, i->first, i->second, work, item);
         if (result == FVM_OK)
         {
-            FVM_ObjectRootScope root(list.owner, item);
-            result = xml_attribute_label(*item, *node, name, length, work);
-            if (result == FVM_OK)
-            {
-                result = xml_list_add(list, item);
-            }
+            result = xml_list_add(list, item);
         }
         if (result != FVM_OK)
         {
@@ -354,7 +349,9 @@ FVM_Result xml_select(FVM_Object &value, const XmlName &key, bool deep,
         }
         return FVM_OK;
     }
-    return query(value, key, deep, AnyChild, work, out);
+    const FVM_Result result = query(value, key, deep, AnyChild, work, out);
+    return result == FVM_OK && !deep && !key.attribute && xml_local_name(key.local) ?
+        xml_set_list_origin(*out.object, value, key) : result;
 }
 
 

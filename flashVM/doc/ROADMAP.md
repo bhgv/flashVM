@@ -27,6 +27,19 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2168 — Live E4X selections / Живые выборки E4X
+
+Attribute selections retain identity through value changes. XMLList supports
+named deletion across elements, indexed extension of direct named selections
+and normalization of top-level text entries. The paired Build diagnostic test
+confirms discard after its typing check. [Acceptance](SWF9_COMPLETION.md#current-series--v02168)
+
+Выбранный атрибут сохраняет идентичность при записи нового значения. XMLList
+поддерживает удаление по имени из нескольких элементов, дописывание в прямую
+именованную выборку и нормализацию текстовых записей. Парная проверка Build
+подтверждает выход без сохранения после проверки ввода.
+[Приёмка](SWF9_COMPLETION.ru.md#текущая-серия--v02168)
+
 ### v0.2167 — MovieClip source close and E4X tree edits / Закрытие исходника MovieClip и правка дерева E4X
 
 Source replies retain their syntax language through close confirmation.

@@ -21,6 +21,10 @@ namespace
 FVM_Object *parent(FVM_Object &item)
 {
     FVM_Object *data = fvm_xml::state(item.owner, xml_node(item));
+    if (!data)
+    {
+        return xml_attribute_owner(item);
+    }
     FVM_Object *node = fvm_xml::edge(data, "parent");
     FVM_Object *parent_data = fvm_xml::state(item.owner, node);
     return parent_data && fvm_xml::kind(parent_data) == FVM_XML_ELEMENT ? node : 0;

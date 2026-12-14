@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2167 |
+| Stage | Work | Completion check | v0.2168 |
 | --- | --- | --- | --- |
 | 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 263 of 263 entries resolve. [Catalogue check](#player-9-definition-lookup) |
 | 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | The input and lifecycle fixtures and eight external timeline traces passed in both engines. |
 | 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | BitmapData, filters, text and Loader image fixtures passed on x86-64. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Source-built SWF 9 checks ordered child edits, renaming, XMLList indices and text normalization. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Source-built SWF 9 checks live attributes, named deletion, selection extension and XMLList text normalization. |
 | 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Twelve live-cell and mixed RPC checks passed across DisVM modes and transports. |
-| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Dirty MovieClip source close and missing source fallback through the paired IDE. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Acceptance results](#current-series--v02167) record six architectures, paired playback and CPU measurements. |
+| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | The paired Build test covers Limbo and AS2 compiler errors, include locations, F8 and the discard dialog. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Acceptance results](#current-series--v02168) record six architectures, paired playback and CPU measurements. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -42,7 +42,54 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
-## Current series · v0.2167
+## Current series · v0.2168
+
+| Area | Change and check |
+| --- | --- |
+| Live attributes | Selections share one attached XML attribute. Direct and indexed writes update the retained wrapper. Deletion detaches it, including named removals across several elements. |
+| XMLList extension | An indexed write past the end of a direct named child selection appends to the selection and its source element. The fixture checks order, a qualified empty selection and ambiguous origins. |
+| XMLList normalization | Text and CDATA in selection order merge into the first node, and consumed entries are removed from the list and their parent trees. |
+| Paired IDE diagnostics | Four syntax and semantic cases check the editor viewport, pointer, Escape, F8 and typing. The test waits for the dirty-document exit dialog and confirms discard. |
+
+[XML API and limits](AVM2_XML.md) ·
+[SWF fixture](../tests/fixtures/avm2/README.md#e4x-live-selections) ·
+[Build diagnostic test](../../ide/tests/check_paired_build_error.py)
+
+### Acceptance
+
+The Player 9 SWC catalogue resolved all 263 names. The new E4X selection
+fixture and the XML tree, settings and namespace fixtures passed in optimized
+and unoptimized form in both engines on x86-64, x86, ARMv7, AArch64, RV32 and
+RV64. The external `xml_delete` and `xml_descendants` movies were rebuilt for
+SWF 9 and matched their original traces. Each of the five QEMU targets passed
+15 selected CTest checks, the Socket loopback, the charset fixture and eight
+external timeline traces. [Linux port setup](CROSS_LINUX_ZIG.md#run-avm2-and-background-gc-under-qemu)
+
+On x86-64, 46 selected CTest checks passed and ten optional source fixtures
+were skipped by CTest. Explicit runs exercised the AVM1 player reference,
+XMLDocument, input and events, the linked XML filter project, BitmapData,
+filters, fonts, image Loader and timers. All twelve DisVM pairings passed.
+Coco/R passed ten syntax tests and accepted E4XSelectionMovie. Native Build
+and Debug passed with both DisVM execution modes and both FlashVM playback modes.
+
+The paired IDE tests passed all eight Build diagnostic runs, both dirty source
+close runs, all four maximized SVG Test and all four Debug Start variants. The
+Scene lists passed in both engines on repetition after a startup stall.
+
+Three [timeline benchmark](#timeline-benchmark-and-external-corpus) samples
+measured 31–37 µs CPU per advance in the interpreter and 40–53 µs in JIT on
+x86-64. Collection used 22–29 µs in both modes. Load and first frame used
+0.61–0.68 ms and 0.68–0.85 ms respectively.
+
+The E4X plan still includes attribute renaming, empty ancestor selection
+resolution, method result origins and exact prefix selection in conflicts.
+ABC still needs general runtime lexical and super lookup, multi-namespace
+sets and full verifier conformance. The roadmap tracks the open Player 9
+member, AVM1 extension and host integration work.
+
+<a id="current-series--v02167"></a>
+
+## v0.2167
 
 | Area | Change and check |
 | --- | --- |
@@ -772,7 +819,7 @@ python3 flashVM/scripts/check_swf9_definitions.py \
 
 The harness builds a SWF 9, queries every definition from the SWC and then
 compares the trace in the interpreter and JIT. Each output row records one
-name's lookup result. All 263 names resolve in v0.2167. The API tests below
+name's lookup result. All 263 names resolve in v0.2168. The API tests below
 record behavior of individual members.
 
 ## Timeline, benchmark and external corpus
