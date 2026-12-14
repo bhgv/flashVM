@@ -128,7 +128,15 @@ FVM_Result xml_tree_call(FVM_Object &value, const FVM_Value &name, size_t count,
         const FVM_Result result = xml_complex_content(value, work, content);
         if (result == FVM_OK)
         {
-            fvm_value_boolean(&out, complex == content);
+            bool special = false;
+            if (value.resource_kind == FVM_RESOURCE_AVM2_XML || value.indexed.size() == 1)
+            {
+                FVM_Object &item = value.resource_kind == FVM_RESOURCE_AVM2_XML ?
+                    value : *value.indexed.begin()->second.object;
+                FVM_Object *data = fvm_xml::state(value.owner, xml_node(item));
+                special = data && (fvm_xml::kind(data) == FVM_XML_COMMENT || fvm_xml::kind(data) == FVM_XML_INSTRUCTION);
+            }
+            fvm_value_boolean(&out, !special && complex == content);
         }
         return result;
     }
@@ -147,7 +155,9 @@ FVM_Result xml_tree_call(FVM_Object &value, const FVM_Value &name, size_t count,
         return child_index(*item, work, out);
     }
     FVM_Object *data = fvm_xml::state(value.owner, xml_node(*item));
-    const char *label = !data ? "attribute" : fvm_xml::kind(data) == FVM_XML_ELEMENT ? "element" : "text";
+    const unsigned int type = data ? fvm_xml::kind(data) : FVM_XML_DOCUMENT;
+    const char *label = type == FVM_XML_ELEMENT ? "element" : type == FVM_XML_TEXT ? "text" :
+        type == FVM_XML_COMMENT ? "comment" : type == FVM_XML_INSTRUCTION ? "processing-instruction" : "attribute";
     return fvm_value_string(&out, label);
 }
 }

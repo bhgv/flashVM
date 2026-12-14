@@ -70,6 +70,13 @@ FVM_Result name_value(FVM_Context *context, GlobalNative id, FVM_Value uri, FVM_
 
 
 /* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
+FVM_Result xml_namespace_value(FVM_Context *context, FVM_Value uri, FVM_Value prefix, FVM_Value &out)
+{
+    return name_value(context, NativeNamespace, uri, prefix, out);
+}
+
+
+/* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
 FVM_Result xml_attribute_label(FVM_Object &attribute, FVM_Object &owner, const char *text, size_t size,
                                FVM_ExecutionWorkScope &work)
 {
@@ -144,6 +151,11 @@ FVM_Result xml_inspect_name(FVM_Object &value, const FVM_Value &method, size_t c
         {
             return result;
         }
+    }
+    else if (data && fvm_xml::kind(data) == FVM_XML_INSTRUCTION && !space)
+    {
+        name.local = fvm_xml::label(data);
+        fvm_value_string(&name.uri, "");
     }
     else if (!data)
     {

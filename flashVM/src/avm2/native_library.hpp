@@ -59,6 +59,11 @@ class LibraryOperation
      * RU: Выполнить статический системный метод через существующую службу владельца. */
     FVM_Result host(GlobalNative id, const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out);
 
+
+    /* [GC:] EN: Read a settings snapshot or apply supplied settings through normal property access.
+     * RU: Снять настройки или применить переданные значения обычным доступом к свойствам. */
+    FVM_Result xml_settings(const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out);
+
   public:
 
     /* EN: Borrow frame for one native operation. RU: Заимствовать кадр на один нативный вызов. */

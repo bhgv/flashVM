@@ -27,6 +27,16 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2166 — E4X settings and retained nodes / Настройки E4X и сохраняемые узлы
+
+AVM2 supports the static XML settings, retained comments and processing
+instructions, compact and indented output, and namespace declaration
+inspection and edits. [Acceptance](SWF9_COMPLETION.md#current-series--v02166)
+
+AVM2 поддерживает статические настройки XML, хранение комментариев и
+инструкций обработки, компактную и форматированную запись и изменение
+объявлений пространств имён. [Приёмка](SWF9_COMPLETION.ru.md#текущая-серия--v02166)
+
 ### v0.2165 — AVM2 qualified names and E4X edits / Квалифицированные имена AVM2 и изменения E4X
 
 Runtime Namespace and QName operands select traits and XML nodes. E4X

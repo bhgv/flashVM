@@ -23,8 +23,11 @@ lookup shares the node wrapper within the movie's execution context.
 | `length()`, `toString()`, `toXMLString()` | Return the item count, text for simple content, or serialized XML. |
 | `hasSimpleContent()`, `hasComplexContent()` | An XML value is complex if it has an element child. An empty list is simple, a singleton follows its item, and a longer list is complex if any entry is an element. |
 | `text()` | Return immediate text and CDATA children in an XMLList, in source order. On a list, combine the immediate text children of each item. |
+| `comments()`, `processingInstructions([name])` | Select immediate comments or instructions across XML or XMLList. The optional instruction name matches its target. |
+| `namespaceDeclarations()`, `inScopeNamespaces()` | Return an Array of Namespace values. The first reports local declarations differing from inherited bindings. The second includes ancestors with nearest-prefix precedence. |
+| `addNamespace(ns)`, `removeNamespace(ns)` | Add a declaration or remove unused declarations in the subtree while preserving expanded names. |
 | `copy()` | Clone XML or each item of an XMLList. The copied trees and attributes can change independently. |
-| `parent()` | Read an element or text node's parent. For an XMLList, return the parent shared by every item. Roots, attribute snapshots and selections without a common parent return `undefined`. |
+| `parent()` | Read a tree node's parent. For an XMLList, return the parent shared by every item. Roots, attribute snapshots and selections without a common parent return `undefined`. |
 | `nodeKind()`, `childIndex()` | Read the kind or zero-based position of a node. Attributes and roots have position `-1`. A list of any size other than one raises TypeError #1086. |
 | `<node id={s}>{value}</node>` | Escape attribute and text substitutions for their respective positions. An XML value contributes markup in element content. |
 
@@ -53,14 +56,51 @@ shared 1 MiB XML limit. The ABC instruction `checkfilter` leaves an XML or
 XMLList operand on the stack and raises TypeError #1123 for other values.
 Structural equality compares element and attribute names by local name and
 namespace URI, ignores attribute order and observes child order. Simple XML
-content compares as text against a scalar. Remaining gaps include XML settings,
-namespace editing methods, list-target edits and inherited declarations when
-serializing or copying a detached element outside a child replacement.
+content compares as text against a scalar.
 [Equality](../src/avm2/xml_equal.cpp) · [Attribute edits](../src/avm2/xml_attributes.cpp) ·
 [Child edits](../src/avm2/xml_edit.cpp) · [Namespace resolution](../src/avm2/xml_names.cpp) ·
 [ABC test](../tests/avm2_xml.cpp)
 
 [Runtime values](../src/avm2/xml_value.cpp) · [Selection](../src/avm2/xml_query.cpp) · [Enumeration](../src/avm2/enumeration.cpp) · [Flex fixture and run instructions](../tests/fixtures/avm2/README.md#xml-and-authored-media)
+
+AS3 literals are accepted by the [Coco/R grammar](../../compiler/as3/frontend/README.md).
+XML and XMLList calls given a string use the [VM tree parser](../src/standard/xml/xml_parse.cpp).
+The same tree parser serves AVM1 XMLDocument with its own parse options.
+
+## XML settings
+
+Each AVM2 context owns five static XML properties.
+
+| Property | Default | Effect |
+| --- | --- | --- |
+| `ignoreComments` | `true` | Skip comments when parsing. |
+| `ignoreProcessingInstructions` | `true` | Skip processing instructions when parsing. |
+| `ignoreWhitespace` | `true` | Skip whitespace-only nodes and trim ordinary text when parsing. |
+| `prettyPrinting` | `true` | Insert structural line breaks and indentation when serializing XML. |
+| `prettyIndent` | `2` | Spaces per level. Negative values render as zero spaces. |
+
+`XML.settings()` returns an independent Object of the current values.
+`XML.defaultSettings()` returns the defaults in the same form.
+`XML.setSettings(snapshot)` applies Boolean or numeric fields of the proper
+type. Missing and differently typed fields leave the current value in place.
+Passing null, undefined or no argument resets all five settings. Parser
+settings apply when constructing trees. Formatting changes apply to existing
+trees. Flash separates serialized XMLList entries with line breaks in compact
+mode as well. Comments and processing instructions retain their kind and content
+across copies. Both kinds are skipped when the parent converts to simple text.
+[Static settings](../src/avm2/xml_settings.cpp) ·
+[XML serialization](../src/standard/xml/xml_output.cpp)
+
+## Namespace editing and remaining coverage
+
+Copying an attached element or serializing it separately preserves the nearest
+ancestor bindings. `addNamespace` chooses an available prefix for a URI-only
+argument. A conflicting prefix used by existing names keeps its current
+binding. `removeNamespace` matches local declarations by URI and optional
+prefix while retaining bindings used by an element or attribute name in their
+scope. Remaining gaps include renaming methods, multi-item XMLList mutation
+and exact prefix selection in every conflict case.
+[Namespace methods](../src/avm2/xml_namespace_methods.cpp)
 
 The `pushwith` instruction marks an object scope for dynamic lookup. Flex
 uses it with `hasnext2` and `nextvalue` to visit XML nodes and append matching

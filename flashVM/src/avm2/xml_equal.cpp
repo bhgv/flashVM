@@ -186,6 +186,12 @@ FVM_Result equal_tree(FVM_Object &left, FVM_Object &right, FVM_ExecutionWorkScop
     {
         return FVM_OK;
     }
+    if (kind == FVM_XML_INSTRUCTION &&
+        !fvm_values_strict_equal(a->properties.find(FVM_XML_INSTRUCTION_DATA)->second,
+                                 b->properties.find(FVM_XML_INSTRUCTION_DATA)->second))
+    {
+        return FVM_OK;
+    }
     for (fvm_xml::Slots::const_iterator i = a->indexed.begin(); i != a->indexed.end(); ++i)
     {
         const fvm_xml::Slots::const_iterator j = b->indexed.find(i->first);

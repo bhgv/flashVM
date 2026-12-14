@@ -211,10 +211,39 @@ FVM_Result service_request(FVM_Context *, FVM_Object *, const FVM_AVM1DataReques
 }
 
 
+/* EN: Compare trace callbacks with a reference file as printed lines, including blank lines.
+ * RU: Сравнить сообщения trace с эталоном построчно, включая пустые строки. */
+bool matches_lines(const std::vector<std::string> &messages, const std::vector<std::string> &expected)
+{
+    size_t entry = 0;
+    for (size_t i = 0; i < messages.size(); ++i)
+    {
+        const std::string &message = messages[i];
+        size_t first = 0;
+        for (;;)
+        {
+            const size_t end = message.find('\n', first);
+            const size_t length = end == std::string::npos ? message.size() - first : end - first;
+            if (entry == expected.size() || message.compare(first, length, expected[entry++]) != 0)
+            {
+                return false;
+            }
+            if (end == std::string::npos)
+            {
+                break;
+            }
+            first = end + 1;
+        }
+    }
+    return entry == expected.size();
+}
+
+
 /* EN: Check a movie's trace and native entries. Borrow expected and optional benchmark storage.
  * RU: Проверить трассу и входы в машинный код. Заимствовать expected и необязательные замеры. */
 bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
-            const std::vector<std::string> &expected, unsigned ticks, Timing *timing = 0, bool services = false)
+            const std::vector<std::string> &expected, unsigned ticks, Timing *timing = 0, bool services = false,
+            bool reference_lines = false)
 {
     FVM_Context *context = 0;
     if (image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
@@ -245,7 +274,8 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
-    const bool passed = measured && result == FVM_OK && output.lines == expected && (!services || sent == 1) &&
+    const bool matches = reference_lines ? matches_lines(output.lines, expected) : output.lines == expected;
+    const bool passed = measured && result == FVM_OK && matches && (!services || sent == 1) &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (native ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
                   !stats.native_entries && stats.interpreter_entries);
@@ -297,8 +327,8 @@ bool reference(FVM_Runtime *runtime, const char *movie_path, const char *trace_p
         }
         expect.push_back(line);
     }
-    const bool interpreted = verify(runtime, FVM_EXECUTION_INTERPRETER, movie, expect, ticks, 0, services);
-    const bool compiled = verify(runtime, FVM_EXECUTION_JIT, movie, expect, ticks, 0, services);
+    const bool interpreted = verify(runtime, FVM_EXECUTION_INTERPRETER, movie, expect, ticks, 0, services, true);
+    const bool compiled = verify(runtime, FVM_EXECUTION_JIT, movie, expect, ticks, 0, services, true);
     return interpreted && compiled;
 }
 }

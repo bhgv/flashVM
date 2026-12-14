@@ -117,7 +117,9 @@ FVM_Result item_text(FVM_Object &value, bool markup, FVM_ExecutionWorkScope &wor
     }
     FVM_Object *data = fvm_xml::state(context, node);
     const fvm_xml::Slots &children = data->indexed;
-    if (!markup && fvm_xml::kind(data) == FVM_XML_TEXT)
+    const unsigned int type = fvm_xml::kind(data);
+    markup = markup || type == FVM_XML_COMMENT || type == FVM_XML_INSTRUCTION;
+    if (!markup && type == FVM_XML_TEXT)
     {
         const FVM_Value text = fvm_xml::label(data);
         return append(out, text.string, fvm_value_string_size(&text));
@@ -138,7 +140,12 @@ FVM_Result item_text(FVM_Object &value, bool markup, FVM_ExecutionWorkScope &wor
     }
     for (fvm_xml::Slots::const_iterator i = children.begin(); i != children.end(); ++i)
     {
-        const FVM_Value text = fvm_xml::label(fvm_xml::state(context, i->second.object));
+        FVM_Object *child = fvm_xml::state(context, i->second.object);
+        if (fvm_xml::kind(child) != FVM_XML_TEXT)
+        {
+            continue;
+        }
+        const FVM_Value text = fvm_xml::label(child);
         const FVM_Result result = append(out, text.string, fvm_value_string_size(&text));
         if (result != FVM_OK)
         {
@@ -209,13 +216,22 @@ FVM_Result xml_format(FVM_Object &value, bool markup, FVM_ExecutionWorkScope &wo
         for (fvm_xml::Slots::const_iterator i = items.begin(); result == FVM_OK && i != items.end(); ++i)
         {
             result = work.step();
+            // EN: Flash separates XMLList entries even with compact node formatting.
+            // RU: Flash разделяет элементы XMLList даже при компактной записи узлов.
             if (result == FVM_OK && markup && i->first != 0)
             {
                 result = append(text, "\n", 1);
             }
             if (result == FVM_OK)
             {
-                result = item_text(*i->second.object, markup, work, text);
+                FVM_Object &item = *i->second.object;
+                FVM_Object *data = fvm_xml::state(value.owner, xml_node(item));
+                const bool special = data && (fvm_xml::kind(data) == FVM_XML_COMMENT ||
+                    fvm_xml::kind(data) == FVM_XML_INSTRUCTION);
+                if (markup || !special || items.size() == 1)
+                {
+                    result = item_text(item, markup, work, text);
+                }
             }
         }
     }

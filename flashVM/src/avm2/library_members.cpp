@@ -5,6 +5,7 @@
 #include "player9_services.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
+#include "xml_settings.hpp"
 #include "host_bindings.hpp"
 #include "library_host.hpp"
 #include "library_services.hpp"
@@ -141,6 +142,10 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (klass == NativeXml)
+    {
+        return read_xml_setting(context->xml_settings, name, out);
+    }
     if (player9_class(id) || player9_class(klass))
     {
         return read_player9(context, receiver, id == NoNative ? klass : id, name, out);
@@ -169,6 +174,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (klass == NativeXml)
+    {
+        return write_xml_setting(context, name, value);
+    }
     if (service_class(id) || klass == NativeIME)
     {
         return write_service_member(context, receiver, id == NoNative ? klass : id, name, value);
@@ -252,6 +261,10 @@ size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, con
         return core_name(name, "getDefinition") || core_name(name, "hasDefinition") ? 1 : FVM_AVM2_NO_METHOD;
     }
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (klass == NativeXml)
+    {
+        return xml_settings_arity(name);
+    }
     if (player9_class(id) || player9_class(klass))
     {
         return player9_arity(id == NoNative ? klass : id, id != NoNative, name);

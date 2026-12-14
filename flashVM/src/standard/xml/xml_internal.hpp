@@ -10,6 +10,9 @@
 #define FVM_XML_NAMESPACE_VERSION 0x1000U /* Hide namespace members and idMap before SWF8. */
 #define FVM_XML_ELEMENT 1U            /* AVM1 element nodeType. */
 #define FVM_XML_TEXT 3U               /* AVM1 text nodeType. */
+#define FVM_XML_INSTRUCTION 7U        /* E4X processing-instruction node. */
+#define FVM_XML_COMMENT 8U            /* E4X comment node. */
+#define FVM_XML_INSTRUCTION_DATA "instructionData" /* Private counted PI body, separate from its target. */
 #define FVM_XML_DOCUMENT 0U           /* Internal document container, exposed as nodeType 1. */
 #define FVM_XML_MAX_BYTES (1024UL * 1024UL) /* Maximum counted source or output bytes. */
 #define FVM_XML_MAX_DEPTH 128U        /* Maximum document tree depth. */
@@ -138,7 +141,7 @@ FVM_Result child_array(FVM_Context *context, FVM_Object *data, FVM_Value *out);
 /* [GC:] EN: Read source text into a detached document and report the Flash parse status.
  * RU: Разобрать текст в отдельном документе и вернуть статус в формате Flash. */
 FVM_Result parse_into(FVM_Context *context, FVM_Object *document, FVM_Object *node_prototype,
-    const FVM_Value &input, bool ignore_white, int &status);
+    const FVM_Value &input, bool ignore_white, int &status, const FVM_XmlSettings *e4x = 0);
 
 
 /* [GC:] EN: Parse counted XML bytes and publish document children and parse status.
@@ -169,6 +172,11 @@ FVM_Result stringify(FVM_Context *context, FVM_Object *node, FVM_Value *out);
 /* [GC:] EN: Write a rooted parsed tree, using its labels without AVM1 property access.
  * RU: Записать удерживаемое разобранное дерево по меткам без доступа к свойствам AVM1. */
 FVM_Result stringify_tree(FVM_Context *context, FVM_Object *node, FVM_Value *out);
+
+
+/* [GC:] EN: Collect namespace declarations into target, keeping closer bindings already present.
+ * RU: Добавить объявления пространств в target с приоритетом уже найденных ближайших. */
+FVM_Result namespace_bindings(FVM_Object *node, bool ancestors, Properties &target, FVM_ExecutionWorkScope &work);
 
 
 /* [GC:] EN: Resolve a namespace declaration from the node and its ancestors.

@@ -93,7 +93,8 @@ FVM_Object *state(FVM_Context *context, FVM_Object *node)
     const Properties::const_iterator parent = data->properties.find(parent_key);
     if (type == data->properties.end() || type->second.type != FVM_VALUE_NUMBER ||
         (type->second.number != FVM_XML_ELEMENT && type->second.number != FVM_XML_TEXT &&
-         type->second.number != FVM_XML_DOCUMENT) || parent == data->properties.end())
+         type->second.number != FVM_XML_DOCUMENT && type->second.number != FVM_XML_COMMENT &&
+         type->second.number != FVM_XML_INSTRUCTION) || parent == data->properties.end())
     {
         return 0;
     }
@@ -322,6 +323,11 @@ FVM_Result clone_node(FVM_Context *context, FVM_Object *node, bool deep, FVM_Obj
     if (original_attributes && new_attributes)
     {
         new_attributes->properties = original_attributes->properties;
+    }
+    if (type == FVM_XML_INSTRUCTION)
+    {
+        FVM_Object *copy_data = state(context, copy);
+        copy_data->properties[FVM_XML_INSTRUCTION_DATA] = data->properties.find(FVM_XML_INSTRUCTION_DATA)->second;
     }
     if (type == FVM_XML_DOCUMENT)
     {

@@ -288,6 +288,10 @@ FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &na
     FVM_Context *context = frame_.script_.context;
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (klass == NativeXml)
+    {
+        return xml_settings(name, count, args, out);
+    }
     if (player9_class(id) || player9_class(klass))
     {
         return Player9Operation(frame_).call(receiver, id == NoNative ? klass : id, id != NoNative, name, count, args, out);

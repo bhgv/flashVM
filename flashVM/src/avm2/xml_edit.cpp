@@ -38,31 +38,10 @@ FVM_Result retain_namespaces(FVM_Object &source, FVM_Object &clone, FVM_Object &
 {
     fvm_xml::Properties &target = fvm_xml::edge(&clone, "attributes")->properties;
     FVM_Object *parent = fvm_xml::edge(fvm_xml::state(source.owner, &source), "parent");
-    for (unsigned int depth = 0; parent && depth < FVM_XML_MAX_DEPTH; ++depth)
+    const FVM_Result bindings = fvm_xml::namespace_bindings(parent, true, target, work);
+    if (bindings != FVM_OK)
     {
-        const FVM_Result cost = work.step();
-        if (cost != FVM_OK)
-        {
-            return cost;
-        }
-        if (const FVM_Object *attributes = fvm_xml::edge(parent, "attributes"))
-        {
-            for (fvm_xml::Properties::const_iterator i = attributes->properties.begin();
-                 i != attributes->properties.end(); ++i)
-            {
-                const FVM_Result tested = work.step();
-                if (tested != FVM_OK)
-                {
-                    return tested;
-                }
-                if (xml_namespace_declaration(i->first.c_str(), i->first.size()) &&
-                    target.find(i->first) == target.end())
-                {
-                    target[i->first] = i->second;
-                }
-            }
-        }
-        parent = fvm_xml::edge(fvm_xml::state(source.owner, parent), "parent");
+        return bindings;
     }
     if (target.find("xmlns") == target.end())
     {

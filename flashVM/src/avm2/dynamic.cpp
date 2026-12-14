@@ -118,7 +118,8 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     {
         return ProxyOperation(*this).call(receiver, assigned ? ProxySet : ProxyGet, key, assigned ? 1 : 0, assigned, out);
     }
-    if (library_value_id(context, receiver) != NoNative || library_class(builtin_class_id(context, receiver)))
+    const GlobalNative native_class = builtin_class_id(context, receiver);
+    if (library_value_id(context, receiver) != NoNative || library_class(native_class) || native_class == NativeXml)
     {
         FVM_Value name = key;
         const FVM_Result result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);

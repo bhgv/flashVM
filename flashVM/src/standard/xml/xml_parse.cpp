@@ -39,6 +39,7 @@ class Parser
     size_t at_;                         /* Current byte offset. */
     size_t nodes_;                      /* Number of allocated document children. */
     bool ignore_white_;                 /* Skip whitespace-only text nodes. */
+    const FVM_XmlSettings *e4x_;         /* Borrowed E4X settings, absent for legacy XML. */
     fvm_detail::vector<FVM_Object *> owners_; /* [GC:] Parser stack retained by the native-call barrier. */
     FVM_ExecutionWorkScope work_;        /* Shared AVM1 instruction/work budget. */
 
@@ -132,6 +133,15 @@ class Parser
         {
             return FVM_OK;
         }
+        if (e4x_ && ignore_white_ && !literal)
+        {
+            while (count > first_nonspace && whitespace(bytes[count - 1]))
+            {
+                --count;
+            }
+            bytes += first_nonspace;
+            count -= first_nonspace;
+        }
         FVM_Value value;
         fvm_value_string_bytes(&value, bytes, count);
         FVM_Object *node = 0;
@@ -139,9 +149,46 @@ class Parser
     }
 
 
+    /* [GC:] EN: Retain an E4X comment or processing instruction from a bounded token.
+     * RU: Сохранить комментарий или инструкцию E4X из токена с известными границами. */
+    FVM_Result auxiliary(size_t start, size_t end, unsigned int type)
+    {
+        size_t body = end;
+        if (type == FVM_XML_INSTRUCTION)
+        {
+            body = start;
+            if (body == end || !name_byte(input_[body++], true))
+            {
+                return malformed(FVM_XML_STATUS_ELEMENT);
+            }
+            while (body < end && name_byte(input_[body], false))
+            {
+                ++body;
+            }
+            if (body < end && !whitespace(input_[body]))
+            {
+                return malformed(FVM_XML_STATUS_ELEMENT);
+            }
+        }
+        FVM_Value label;
+        fvm_value_string_bytes(&label, input_ + start, body - start);
+        FVM_Object *node = 0;
+        FVM_Result result = attach(type, label, &node);
+        if (result == FVM_OK && node && type == FVM_XML_INSTRUCTION)
+        {
+            while (body < end && whitespace(input_[body]))
+            {
+                ++body;
+            }
+            result = store_text(context_, state(context_, node), FVM_XML_INSTRUCTION_DATA, input_ + body, end - body);
+        }
+        return result;
+    }
+
+
     /* EN: Consume the first matching terminator for comments, PI or CDATA.
      * RU: Прочитать до первого завершителя комментария, инструкции или CDATA. */
-    FVM_Result delimited(size_t prefix, const char *end_token, int error, const char *save, bool cdata)
+    FVM_Result delimited(size_t prefix, const char *end_token, int error, const char *save, unsigned int type)
     {
         const size_t original = at_;
         at_ += prefix;
@@ -160,7 +207,11 @@ class Parser
         {
             return store_text(context_, owners_.front(), save, input_ + original, at_ - original);
         }
-        return cdata ? text(start, end, true) : FVM_OK;
+        if (type == FVM_XML_TEXT)
+        {
+            return text(start, end, true);
+        }
+        return type != FVM_XML_DOCUMENT ? auxiliary(start, end, type) : FVM_OK;
     }
 
 
@@ -325,11 +376,12 @@ class Parser
     {
         if (starts("<!--"))
         {
-            return delimited(4, "-->", FVM_XML_STATUS_COMMENT, 0, false);
+            return delimited(4, "-->", FVM_XML_STATUS_COMMENT, 0,
+                e4x_ && !e4x_->ignore_comments ? FVM_XML_COMMENT : FVM_XML_DOCUMENT);
         }
         if (starts("<![CDATA["))
         {
-            return delimited(9, "]]>", FVM_XML_STATUS_CDATA, 0, true);
+            return delimited(9, "]]>", FVM_XML_STATUS_CDATA, 0, FVM_XML_TEXT);
         }
         if (starts("<!DOCTYPE"))
         {
@@ -338,7 +390,8 @@ class Parser
         if (starts("<?"))
         {
             const bool declaration = starts("<?xml ") || starts("<?xml\n") || starts("<?xml\t") || starts("<?xml\r");
-            return delimited(2, "?>", FVM_XML_STATUS_PROLOG, declaration ? "xmlDecl" : 0, false);
+            return delimited(2, "?>", FVM_XML_STATUS_PROLOG, declaration ? "xmlDecl" : 0,
+                e4x_ && !e4x_->ignore_instructions ? FVM_XML_INSTRUCTION : FVM_XML_DOCUMENT);
         }
         if (starts("</"))
         {
@@ -362,9 +415,9 @@ class Parser
 
     /* [GC:] EN: Borrow one source string and its retained node prototype during parsing.
      * RU: Заимствовать строку и удерживаемый прототип узлов до конца разбора. */
-    Parser(FVM_Context *context, FVM_Object *prototype, const FVM_Value &input, bool ignore_white)
+    Parser(FVM_Context *context, FVM_Object *prototype, const FVM_Value &input, bool ignore_white, const FVM_XmlSettings *e4x)
         : context_(context), prototype_(prototype), input_(input.string), size_(fvm_string_size(input)), at_(0),
-          nodes_(0), ignore_white_(ignore_white), work_(context), status(0)
+          nodes_(0), ignore_white_(ignore_white), e4x_(e4x), work_(context), status(0)
     {
     }
 
@@ -406,9 +459,9 @@ class Parser
 
 /* [GC:] EN/RU: See xml_internal.hpp. / См. xml_internal.hpp. */
 FVM_Result parse_into(FVM_Context *context, FVM_Object *document, FVM_Object *node_prototype,
-    const FVM_Value &input, bool ignore_white, int &status)
+    const FVM_Value &input, bool ignore_white, int &status, const FVM_XmlSettings *e4x)
 {
-    Parser parser(context, node_prototype, input, ignore_white);
+    Parser parser(context, node_prototype, input, ignore_white, e4x);
     const FVM_Result result = parser.run(document);
     status = parser.status;
     return result;

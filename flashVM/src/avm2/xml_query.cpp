@@ -7,6 +7,7 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../core/value_compare.hpp"
 #include "../standard/xml/xml_internal.hpp"
 #include <cmath>
 #include <cstring>
@@ -21,7 +22,9 @@ enum ChildFilter
 {
     AnyChild,    /* Ordinary wildcard accepts supported child kinds. */
     ElementChild, /* Select elements only. */
-    TextChild     /* Select text and CDATA nodes, represented by native text. */
+    TextChild,    /* Select text and CDATA nodes, represented by native text. */
+    CommentChild, /* Select comments. */
+    InstructionChild /* Select processing instructions by their target. */
 };
 
 
@@ -74,6 +77,21 @@ FVM_Result attributes(FVM_Object &list, FVM_Object *node, const XmlName &key, FV
 }
 
 
+/* EN: Classify a child before matching its expanded name or instruction target.
+ * RU: Сверить вид узла перед проверкой полного имени или цели инструкции. */
+bool child_kind(unsigned int type, ChildFilter filter, const XmlName &key)
+{
+    switch (filter)
+    {
+    case TextChild: return type == FVM_XML_TEXT;
+    case CommentChild: return type == FVM_XML_COMMENT;
+    case InstructionChild: return type == FVM_XML_INSTRUCTION;
+    case ElementChild: return type == FVM_XML_ELEMENT;
+    default: return type == FVM_XML_ELEMENT || (core_name(key.local, "*") && key.uri.type == FVM_VALUE_NULL);
+    }
+}
+
+
 /* [GC:] EN: Collect selected children or their descendants in source order. The caller roots list and data.
  * RU: Собрать выбранных детей или потомков в порядке исходника. Вызывающий удерживает list и data. */
 FVM_Result children(FVM_Object &list, FVM_Object *data, const XmlName &key, bool deep, ChildFilter filter, FVM_ExecutionWorkScope &work)
@@ -87,19 +105,23 @@ FVM_Result children(FVM_Object &list, FVM_Object *data, const XmlName &key, bool
         }
         FVM_Object *node = i->second.object;
         FVM_Object *child = fvm_xml::state(list.owner, node);
-        const bool element = fvm_xml::kind(child) == FVM_XML_ELEMENT;
+        const unsigned int type = fvm_xml::kind(child);
+        const bool element = type == FVM_XML_ELEMENT;
         if (key.attribute && element)
         {
             result = attributes(list, node, key, work);
         }
-        else if (!key.attribute && (filter == TextChild ? fvm_xml::kind(child) == FVM_XML_TEXT :
-                               element || (filter == AnyChild && core_name(key.local, "*") && key.uri.type == FVM_VALUE_NULL)))
+        else if (!key.attribute && child_kind(type, filter, key))
         {
             const FVM_Value name = fvm_xml::label(child);
             bool matches = !element;
             if (element)
             {
                 result = match_xml_name(*node, name.string, fvm_value_string_size(&name), key, work, matches);
+            }
+            if (filter == InstructionChild)
+            {
+                matches = core_name(key.local, "*") || fvm_values_strict_equal(name, key.local);
             }
             if (result == FVM_OK && matches)
             {
@@ -354,6 +376,11 @@ FVM_Result XmlOperation::call(FVM_Object &value, const FVM_Value &name, size_t c
     {
         return contains(value, count, args, out);
     }
+    const FVM_Result namespaces = namespace_call(value, name, count, args, out);
+    if (namespaces != FVM_NOT_FOUND)
+    {
+        return namespaces;
+    }
     const FVM_Result named = xml_inspect_name(value, name, count, args, frame_.script_.work, out);
     if (named != FVM_NOT_FOUND)
     {
@@ -374,8 +401,10 @@ FVM_Result XmlOperation::call(FVM_Object &value, const FVM_Value &name, size_t c
     const bool children = core_name(name, "children");
     const bool elements = core_name(name, "elements");
     const bool text = core_name(name, "text");
-    const bool key_arg = child || attribute || descendants || elements;
-    if (!length && !markup && !plain && !key_arg && !children && !all_attributes && !text)
+    const bool comments = core_name(name, "comments");
+    const bool instructions = core_name(name, "processingInstructions");
+    const bool key_arg = child || attribute || descendants || elements || instructions;
+    if (!length && !markup && !plain && !key_arg && !children && !all_attributes && !text && !comments)
     {
         return FVM_UNSUPPORTED;
     }
@@ -402,7 +431,8 @@ FVM_Result XmlOperation::call(FVM_Object &value, const FVM_Value &name, size_t c
     {
         return selected;
     }
-    const ChildFilter filter = text ? TextChild : elements ? ElementChild : AnyChild;
+    const ChildFilter filter = text ? TextChild : elements ? ElementChild :
+        comments ? CommentChild : instructions ? InstructionChild : AnyChild;
     unsigned long ordinal;
     return query(value, selector, descendants, filter, frame_.script_.work, out,
                  child && selector.indexed && !selector.attribute && index(selector.local, ordinal) ? &ordinal : 0);

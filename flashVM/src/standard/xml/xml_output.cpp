@@ -22,6 +22,14 @@ bool equals(const fvm_detail::string &key, const FVM_Value &text)
 }
 
 
+/* EN: Match XML whitespace for pretty-printed text nodes.
+ * RU: Распознать XML-пробел в форматируемом текстовом узле. */
+bool whitespace(char ch)
+{
+    return ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n';
+}
+
+
 /* [GC:] EN: Write escaped XML while retaining a caller-owned tree through coercions.
  * RU: Записывать XML с экранированием, удерживая дерево при преобразованиях значений. */
 class Writer
@@ -30,6 +38,8 @@ class Writer
     FVM_ExecutionWorkScope work_;        /* Shared work budget across nested writes and coercions. */
     fvm_detail::vector<char> text_;     /* Owned bounded output bytes. */
     bool from_tree_;                    /* Read labels directly for private AVM2 trees. */
+    bool pretty_;                       /* Whether to insert E4X line breaks and indentation. */
+    size_t width_;                      /* Spaces per level, clamped to the output limit. */
 
 
     /* [GC:] EN: Read the parsed label or the public AVM1 property selected by member.
@@ -61,9 +71,27 @@ class Writer
     }
 
 
-    /* EN: Append one escaped value after AVM1 string conversion.
+    /* EN: Start a child or closing tag at the given tree level.
+     * RU: Начать ребёнка или закрывающий тег на заданном уровне. */
+    FVM_Result newline(unsigned int depth)
+    {
+        const size_t count = width_ * depth;
+        if (count >= FVM_XML_MAX_BYTES - text_.size())
+        {
+            return FVM_UNSUPPORTED;
+        }
+        text_.push_back('\n');
+        for (size_t i = 0; i < count; ++i)
+        {
+            text_.push_back(' ');
+        }
+        return FVM_OK;
+    }
+
+
+    /* EN: Append one escaped value after string conversion.
      * RU: Преобразовать значение в строку AVM1 и добавить с экранированием. */
-    FVM_Result value(const FVM_Value &input, bool escape)
+    FVM_Result value(const FVM_Value &input, bool escape, bool attribute = false)
     {
         FVM_Value string;
         FVM_Result result = fvm_exec_to_string(context_, &input, &string);
@@ -71,13 +99,24 @@ class Writer
         {
             return result;
         }
-        const size_t size = fvm_string_size(string);
+        size_t size = fvm_string_size(string);
+        size_t begin = 0;
+        if (pretty_ && escape && !attribute)
+        {
+            while (begin < size && whitespace(string.string[begin]))
+            {
+                ++begin;
+            }
+            while (size > begin && whitespace(string.string[size - 1]))
+            {
+                --size;
+            }
+        }
         if (!escape)
         {
             return append(string.string, size);
         }
-        size_t begin = 0;
-        for (size_t i = 0; result == FVM_OK && i < size; ++i)
+        for (size_t i = begin; result == FVM_OK && i < size; ++i)
         {
             const char *replacement = 0;
             switch (string.string[i])
@@ -89,13 +128,22 @@ class Writer
                 replacement = "&lt;";
                 break;
             case '>':
-                replacement = "&gt;";
+                replacement = from_tree_ && attribute ? 0 : "&gt;";
                 break;
             case '"':
-                replacement = "&quot;";
+                replacement = !from_tree_ || attribute ? "&quot;" : 0;
                 break;
             case '\'':
-                replacement = "&apos;";
+                replacement = from_tree_ ? 0 : "&apos;";
+                break;
+            case '\n':
+                replacement = from_tree_ && attribute ? "&#xA;" : 0;
+                break;
+            case '\r':
+                replacement = from_tree_ && attribute ? "&#xD;" : 0;
+                break;
+            case '\t':
+                replacement = from_tree_ && attribute ? "&#x9;" : 0;
                 break;
             }
             if (replacement)
@@ -114,13 +162,21 @@ class Writer
 
     /* [GC:] EN: Snapshot enumerable attributes before coercion callbacks.
      * RU: Скопировать перечислимые атрибуты до вызовов преобразования. */
-    FVM_Result attributes(FVM_Object *owner)
+    FVM_Result attributes(FVM_Object *owner, FVM_Object *inherited)
     {
         if (!owner || owner->owner != context_)
         {
             return FVM_OK;
         }
-        const Properties snapshot = owner->properties;
+        Properties snapshot = owner->properties;
+        if (inherited)
+        {
+            const FVM_Result result = namespace_bindings(inherited, true, snapshot, work_);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
         for (Properties::const_iterator i = snapshot.begin(); i != snapshot.end(); ++i)
         {
             const fvm_detail::map<fvm_detail::string, unsigned int>::const_iterator flags =
@@ -144,7 +200,7 @@ class Writer
             }
             if (result == FVM_OK)
             {
-                result = value(i->second, true);
+                result = value(i->second, true, true);
             }
             if (result == FVM_OK)
             {
@@ -160,7 +216,7 @@ class Writer
 
 
     /* [GC:] EN: Emit the captured child order. / RU: Записать сохранённый порядок потомков. */
-    FVM_Result children(const Slots &snapshot, unsigned int depth)
+    FVM_Result children(const Slots &snapshot, unsigned int depth, bool indent_children = false)
     {
         for (unsigned long i = 0; i < snapshot.size(); ++i)
         {
@@ -169,13 +225,44 @@ class Writer
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            const FVM_Result result = write(child->second.object, depth + 1);
+            FVM_Result result = indent_children ? newline(depth + 1) : FVM_OK;
+            if (result == FVM_OK)
+            {
+                result = write(child->second.object, depth + 1);
+            }
             if (result != FVM_OK)
             {
                 return result;
             }
         }
         return FVM_OK;
+    }
+
+
+    /* EN: Emit a retained E4X comment or processing instruction verbatim.
+     * RU: Записать сохранённый комментарий или инструкцию E4X без экранирования. */
+    FVM_Result auxiliary(FVM_Object *data, unsigned int type)
+    {
+        const bool comment = type == FVM_XML_COMMENT;
+        FVM_Result result = comment ? append("<!--", 4) : append("<?", 2);
+        if (result == FVM_OK)
+        {
+            result = value(label(data), false);
+        }
+        if (result == FVM_OK && !comment)
+        {
+            const FVM_Value &body = data->properties.find(FVM_XML_INSTRUCTION_DATA)->second;
+            result = append(" ", 1);
+            if (result == FVM_OK)
+            {
+                result = value(body, false);
+            }
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        return comment ? append("-->", 3) : append("?>", 2);
     }
 
 
@@ -199,6 +286,10 @@ class Writer
             FVM_Value text;
             result = read_label(node, data, "nodeValue", text);
             return result == FVM_OK ? value(text, true) : result;
+        }
+        if (type == FVM_XML_COMMENT || type == FVM_XML_INSTRUCTION)
+        {
+            return auxiliary(data, type);
         }
         const Slots snapshot = data->indexed;
         if (type == FVM_XML_DOCUMENT)
@@ -240,16 +331,27 @@ class Writer
         }
         if (result == FVM_OK)
         {
-            result = attributes(edge(node, "attributes"));
+            FVM_Object *parent = from_tree_ && !depth ? edge(data, "parent") : 0;
+            result = attributes(edge(node, "attributes"), parent);
         }
         if (result != FVM_OK || snapshot.empty())
         {
-            return result == FVM_OK ? append(" />", 3) : result;
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            return from_tree_ ? append("/>", 2) : append(" />", 3);
         }
+        const bool nested = pretty_ && (snapshot.size() > 1 ||
+            kind(state(context_, snapshot.begin()->second.object)) != FVM_XML_TEXT);
         result = append(">", 1);
         if (result == FVM_OK)
         {
-            result = children(snapshot, depth);
+            result = children(snapshot, depth, nested);
+        }
+        if (result == FVM_OK && nested)
+        {
+            result = newline(depth);
         }
         if (result == FVM_OK)
         {
@@ -267,8 +369,17 @@ class Writer
 
     /* [GC:] EN: Start a bounded write in context. Select private labels for a parsed tree.
      * RU: Начать запись с лимитом в context. Для разобранного дерева использовать закрытые метки. */
-    Writer(FVM_Context *context, bool from_tree) : context_(context), work_(context), from_tree_(from_tree)
+    Writer(FVM_Context *context, bool from_tree) : context_(context), work_(context), from_tree_(from_tree),
+        pretty_(from_tree && context->xml_settings.pretty_printing), width_(0)
     {
+        if (pretty_ && context->xml_settings.pretty_indent > 0)
+        {
+            width_ = static_cast<size_t>(context->xml_settings.pretty_indent);
+            if (width_ > FVM_XML_MAX_BYTES)
+            {
+                width_ = FVM_XML_MAX_BYTES;
+            }
+        }
     }
 
 

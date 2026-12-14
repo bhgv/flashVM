@@ -144,7 +144,7 @@ static FVM_Result read_event_phase(const FVM_Value &key, FVM_Value &out)
 bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
 {
     const GlobalNative id = builtin_class_id(context, receiver);
-    return id == NativeFont || library_class(id) || library_value_id(context, receiver) != NoNative ||
+    return id == NativeFont || id == NativeXml || library_class(id) || library_value_id(context, receiver) != NoNative ||
         record_value_id(context, receiver) != NoNative || url_variables(context, receiver) ||
         receiver.type == FVM_VALUE_STRING || regex_pattern(context, receiver) ||
         byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||

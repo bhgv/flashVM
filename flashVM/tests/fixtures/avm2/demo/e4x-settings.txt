@@ -1,0 +1,21 @@
+defaults|true|true|true|true|2
+snapshot|2|7
+partial|false|false|true|3
+bound|true|7
+typed|true|false|-1
+null-reset|2|true
+parse|0|0|hi|  hi  |5
+comment|comment|null|false|false|<!--mark-->|1
+pi|processing-instruction|target||<?target one?>|2|0
+copy|true|true|false
+text|  hi  <raw>|<!--mark-->
+list-nodes|2|1|<?target ?>
+retained|1|2
+compact|<root attr="a&#xA;b"><a/><b>&lt;"'</b></root>|<a/>|<b/>
+pretty|<root attr="a&#xA;b">|   <a/>|   <b>&lt;"'</b>|</root>
+pretty-list|<a/>|<b/>
+namespace-lists|2|0|2
+inherited|urn:items|urn:items|urn:unused
+add|urn:added|1
+remove|urn:items|true|true|urn:added
+reset|true|true|true|true|2

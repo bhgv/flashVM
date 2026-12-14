@@ -37,6 +37,7 @@
 #include "../details/hash_table.hpp"
 #include "../details/string.hpp"
 #include "../details/vector.hpp"
+#include "xml_settings.hpp"
 
 struct FVM_AudioStopBinding; /* Native stop-control registrations have no managed values. */
 struct FVM_FontSource;
@@ -377,6 +378,7 @@ struct FVM_Context
     int player9_text_adf; /* TextRenderer ADF level, zero selects the default. */
     unsigned int player9_text_mode; /* TextRenderer context-wide display mode index. */
     unsigned int player9_text_antialias; /* TextRenderer context-wide antialias mode index. */
+    FVM_XmlSettings xml_settings; /* Static XML options owned by this AVM2 context. */
     bool avm2_use_code_page; /* Player 9 System string-encoding preference. */
     bool avm2_trace_active; /* Prevent recursive calls from the owner Trace listener. */
     unsigned int avm2_trace_level; /* Selected listener method tracing level. */

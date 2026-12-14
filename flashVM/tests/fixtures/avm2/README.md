@@ -781,6 +781,26 @@ for optimize in false true; do
 done
 ```
 
+## E4X settings and retained node kinds
+
+[E4XSettingsMovie.as](demo/E4XSettingsMovie.as) compares snapshots with direct
+property writes, checks the default and retained parser modes, and checks
+serialization and namespace editing on the existing tree. Run both Flex
+builds against the [reference trace](demo/e4x-settings.txt).
+
+[E4XSettingsMovie.as](demo/E4XSettingsMovie.as) проверяет снимки настроек,
+присваивания, сохранение комментариев и инструкций, сериализацию и правку
+пространств. Обе сборки Flex сверяются с [трассой](demo/e4x-settings.txt).
+
+```sh
+flashVM/tests/fixtures/avm2/build-graphics.sh build/flashvm/fixtures
+for optimize in false true; do
+  build/flashvm/flashvm_tests_avm2_timeline --reference \
+    "build/flashvm/fixtures/E4XSettings-$optimize.swf" \
+    flashVM/tests/fixtures/avm2/demo/e4x-settings.txt 1
+done
+```
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

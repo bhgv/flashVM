@@ -67,6 +67,11 @@ FVM_Result xml_inspect_name(FVM_Object &, const FVM_Value &, size_t, const FVM_V
                             FVM_ExecutionWorkScope &, FVM_Value &);
 
 
+/* [GC:] EN: Construct a managed Namespace for a root-retained URI and a counted prefix.
+ * RU: Создать управляемый Namespace для удерживаемого URI и префикса заданной длины. */
+FVM_Result xml_namespace_value(FVM_Context *context, FVM_Value uri, FVM_Value prefix, FVM_Value &out);
+
+
 /* [GC:] EN: Create an empty list in context for a caller to fill before publishing.
  * RU: Создать пустой список в context для заполнения до публикации. */
 FVM_Result xml_make_list(FVM_Context *context, FVM_Object *&list);
@@ -131,6 +136,12 @@ class XmlOperation
     /* [GC:] EN: Evaluate contains for a rooted XML or XMLList with one candidate.
      * RU: Проверить contains для удерживаемого XML или XMLList с одним операндом. */
     FVM_Result contains(FVM_Object &value, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Inspect or edit a singleton's namespace declarations under the frame budget.
+     * RU: Прочитать или изменить пространства одиночного узла в пределах бюджета кадра. */
+    FVM_Result namespace_call(FVM_Object &value, const FVM_Value &name, size_t count,
+                              const FVM_Value *args, FVM_Value &out);
 
 
     /* [GC:] EN: Escape a literal's operand for attribute or element content.

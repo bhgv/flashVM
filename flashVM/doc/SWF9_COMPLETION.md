@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2165 |
+| Stage | Work | Completion check | v0.2166 |
 | --- | --- | --- | --- |
 | 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 263 of 263 entries resolve. [Catalogue check](#player-9-definition-lookup) |
 | 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | The input and lifecycle fixtures and eight external timeline traces passed in both engines. |
 | 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | BitmapData, filters, text and Loader image fixtures passed on x86-64. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Source-built SWF 9 checks qualified names, filters and namespace-aware XML edits. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Source-built SWF 9 checks five XML settings, auxiliary nodes, formatting and namespace declarations. |
 | 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Twelve live-cell and mixed RPC checks passed across DisVM modes and transports. |
 | 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Coco/R Build and Debug, Scene lists, Debug Start and maximized SVG Test ran through the paired IDE. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Acceptance results](#current-series--v02165) record six architectures, paired playback and CPU measurements. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Acceptance results](#current-series--v02166) record six architectures, paired playback and CPU measurements. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -42,7 +42,60 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
-## Current series · v0.2165
+## Current series · v0.2166
+
+| Area | Checked behavior |
+| --- | --- |
+| XML static settings | All five properties, independent and default snapshots, partial restore, reset and a bound method call. |
+| E4X nodes | Select, compare and copy comments and processing instructions. A parent's simple content skips both node kinds. |
+| Serialization | Compact and indented output, indentation width, attribute escaping and parser whitespace settings. |
+| Namespaces | Report declared and in-scope bindings, add or remove a declaration while preserving expanded names and retain ancestor declarations in subtree output and copies. |
+
+[XML API and remaining coverage](AVM2_XML.md) ·
+[SWF 9 fixture](../tests/fixtures/avm2/README.md#e4x-settings-and-retained-node-kinds)
+
+### Acceptance
+
+The Player 9 SWC catalogue resolved 263 of 263 names. The new E4X
+settings fixture, E4XNamespaceMovie and XmlMovie passed in optimized
+and unoptimized form, in both engines, on x86-64, x86, ARMv7, AArch64,
+RV32 and RV64. The legacy XMLDocument regression ran on all six ports.
+The five QEMU targets each passed 15 selected CTest checks, the Socket
+loopback and policy test, and eight external SWF 9 timeline traces.
+[Linux port setup](CROSS_LINUX_ZIG.md#run-avm2-and-background-gc-under-qemu)
+
+On x86-64, 47 selected CTest checks passed. CTest skipped ten optional
+source fixtures. The explicit Flex runs also checked the linked XML
+filter project and input and display fixtures. All 12 paired transport
+runs passed. Coco/R Build and Debug passed with both DisVM execution
+modes and both FlashVM playback modes.
+
+Both Scene list checks and all four Debug Start and maximized SVG Test
+variants passed. Debug Start timed out once before a successful repetition.
+One maximized SVG run reported an AVM1 worker failure while waiting for
+the SVG editor to become ready, before the Test command. The repeated
+run finished all four variants.
+
+Three [timeline benchmark](#timeline-benchmark-and-external-corpus) samples
+on x86-64 measured 28–47 µs CPU per advance in the interpreter and
+40–66 µs in JIT. Collection used 20–31 µs and 21–33 µs respectively.
+Load and first frame took 0.58–0.79 ms and 0.77–1.02 ms respectively.
+
+The Coco/R syntax frontend passed its ten CTest checks and accepted
+E4XSettingsMovie. The older E4XNamespaceMovie still encounters a syntax
+diagnostic on its variable named `dynamic`. Flex builds both fixtures.
+The [external descendants movie](https://github.com/ruffle-rs/ruffle/tree/a10a49fed1b75ad1bac00fc56726f44746950eb1/tests/tests/swfs/avm2/xml_descendants)
+was rebuilt for SWF 9 with its expected trace preserved. The reference
+comparison now treats newlines inside a trace call as output line breaks.
+
+E4X still needs node renaming, multi-item XMLList mutation and full parity
+for prefix reassignments. ABC still needs runtime lexical and super lookup,
+multi-namespace sets and full verifier conformance. The roadmap tracks
+remaining Player 9 member, AVM1 extension and host integration parity.
+
+<a id="current-series--v02165"></a>
+
+## v0.2165
 
 The Player 9 SWC catalogue still resolves all 263 definitions. This
 series extends the ABC and E4X behavior behind four groups of operations.
@@ -671,7 +724,7 @@ python3 flashVM/scripts/check_swf9_definitions.py \
 
 The harness builds a SWF 9, queries every definition from the SWC and then
 compares the trace in the interpreter and JIT. Each output row records one
-name's lookup result. All 263 names resolve in v0.2165. The API tests below
+name's lookup result. All 263 names resolve in v0.2166. The API tests below
 record behavior of individual members.
 
 ## Timeline, benchmark and external corpus
@@ -745,6 +798,9 @@ counts to track packages while mapping individual members to tests.
 | `Event.clone` | MouseEvent payload, local coordinates and clean dispatch state | [DoubleClickMovie.as](../tests/fixtures/avm2/demo/DoubleClickMovie.as) |
 | `BitmapData.hitTest` | Point, rectangle, Bitmap and BitmapData, clipping and alpha thresholds | [BitmapsMovie.as](../tests/fixtures/avm2/demo/BitmapsMovie.as) |
 | `XML.text`, `XMLList.text` | Text and CDATA order, parent identity and an empty result | [XmlMovie.as](../tests/fixtures/avm2/demo/XmlMovie.as) |
+| `XML.settings`, `XML.defaultSettings`, `XML.setSettings` and five static properties | Snapshots, partial restore, reset and formatting | [E4XSettingsMovie.as](../tests/fixtures/avm2/demo/E4XSettingsMovie.as) |
+| `XML.comments`, `XML.processingInstructions` and the XMLList methods | Parse flags, instruction targets, ordering, copies and equality | [E4XSettingsMovie.as](../tests/fixtures/avm2/demo/E4XSettingsMovie.as) |
+| `XML.namespaceDeclarations`, `inScopeNamespaces`, `addNamespace`, `removeNamespace` | Local and inherited declarations and safe edits | [E4XSettingsMovie.as](../tests/fixtures/avm2/demo/E4XSettingsMovie.as) |
 | `MovieClip.enabled` | Default value, excluded custom Tab index and mouse event delivery | [TabMovie.as](../tests/fixtures/avm2/demo/TabMovie.as) · [DoubleClickMovie.as](../tests/fixtures/avm2/demo/DoubleClickMovie.as) |
 | `ColorTransform`, `BitmapData.colorTransform` | Typed construction, concatenation, RGB, clipped rectangles and alpha | [BitmapsMovie.as](../tests/fixtures/avm2/demo/BitmapsMovie.as) |
 | `XML.child`, `XMLList.child`, `for...in`, `for each...in` | Indices, attribute names, numeric keys and node identity | [XmlMovie.as](../tests/fixtures/avm2/demo/XmlMovie.as) |

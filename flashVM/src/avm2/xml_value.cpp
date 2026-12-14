@@ -45,7 +45,8 @@ FVM_Result parse(FVM_Context *context, const FVM_Value &source, const FVM_Value 
     int status = 0;
     if (result == FVM_OK)
     {
-        result = fvm_xml::parse_into(context, document, 0, source, true, status);
+        const FVM_XmlSettings settings = context->xml_settings;
+        result = fvm_xml::parse_into(context, document, 0, source, settings.ignore_whitespace, status, &settings);
     }
     if (result != FVM_OK)
     {
@@ -132,6 +133,11 @@ FVM_Result clone(FVM_Object &source, FVM_ExecutionWorkScope &work, FVM_Value &ou
     {
         FVM_Object *copy = 0;
         result = fvm_xml::clone_node(context, node, true, &copy, work, 0);
+        if (result == FVM_OK && fvm_xml::kind(fvm_xml::state(context, node)) == FVM_XML_ELEMENT)
+        {
+            FVM_Object *parent = fvm_xml::edge(fvm_xml::state(context, node), "parent");
+            result = fvm_xml::namespace_bindings(parent, true, fvm_xml::edge(copy, "attributes")->properties, work);
+        }
         if (result == FVM_OK)
         {
             result = xml_wrap_node(context, copy, value);
