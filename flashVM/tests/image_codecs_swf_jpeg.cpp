@@ -1,3 +1,7 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Generate JPEG fixtures and check JPEG resources in authored SWFs.
+ * RU: Собирать тестовые JPEG и проверять ресурсы JPEG в авторских SWF.
+ */
 #define FVM_BITMAP_SWF_FIXTURE_ONLY
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,7 +11,9 @@
 #include "jpeglib.h"
 
 
-static inline Bytes jpeg_fixture(bool grayscale = false, bool progressive = false)
+/* EN: Encode a known 8×8 color image with the selected JPEG scan and entropy options.
+ * RU: Закодировать известное изображение 8×8 с заданными сканами и кодированием JPEG. */
+static inline Bytes jpeg_fixture(bool grayscale = false, bool progressive = false, bool arithmetic = false)
 {
     jpeg_compress_struct encoder;
     jpeg_error_mgr error;
@@ -22,6 +28,7 @@ static inline Bytes jpeg_fixture(bool grayscale = false, bool progressive = fals
     encoder.in_color_space = grayscale ? JCS_GRAYSCALE : JCS_RGB;
     jpeg_set_defaults(&encoder);
     jpeg_set_quality(&encoder, 100, TRUE);
+    encoder.arith_code = arithmetic ? TRUE : FALSE;
     for (int i = 0; i < encoder.num_components; ++i)
     {
         encoder.comp_info[i].h_samp_factor = encoder.comp_info[i].v_samp_factor = 1;

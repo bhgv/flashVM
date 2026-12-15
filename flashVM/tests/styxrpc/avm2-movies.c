@@ -341,7 +341,7 @@ static int loader_playback(FVM_Runtime *runtime, StyxClient *session, const Imag
     FVM_StyxRpcMovies movies = {0};
     LoaderTrace output = {.child = child};
 #ifdef STYXRPC_HAS_VFS_STREAM
-    const int async = styxclientcancellable(session);
+    const int async = 1;
 #else
     const int async = 0;
 #endif
@@ -394,13 +394,13 @@ static unsigned defer_child(void *state, uint64_t id)
 
 /* EN: Mount a fresh held reply for each engine and check its exact retirement.
  * RU: Подключить отдельный задержанный ответ для каждого движка и проверить отмену. */
-static int check_delayed_mount(FVM_Runtime *runtime, Image *images, const Image *main, FVM_ExecutionMode mode)
+static int check_delayed_mount(FVM_Runtime *runtime, Image *images, const Image *main, FVM_ExecutionMode mode, int serial)
 {
     HeldMovieRead read = {0};
     MovieAssets provider = {0};
     const StyxRpcTree tree = {{list, open_image, read_image, NULL, test_avm2_loader_closed}, describe};
     images[Nested].held = &read;
-    const int ok = test_movie_assets_mount_deferred(&provider, &tree, images, LOADER_MSIZE_500, defer_child) &&
+    const int ok = test_movie_assets_mount_deferred(&provider, &tree, images, LOADER_MSIZE_500, defer_child, serial) &&
         test_avm2_loader_cancel_read(runtime, provider.client, main, images + Replacement, &read, mode);
     test_movie_assets_stop(&provider);
     images[Nested].held = NULL;
@@ -415,7 +415,7 @@ static int check_delayed_mount(FVM_Runtime *runtime, Image *images, const Image 
  * RU: Обслужить images по новой сессии Styx с размерами из profile.
  * Выполнить AVM1 и AVM2 в обоих режимах runtime и вернуть 1 при успехе.
  * Заимствовать images и main до остановки потока провайдера. */
-static int check_mount(FVM_Runtime *runtime, Image *images, const Image *main, const LoaderProfile *profile)
+static int check_mount(FVM_Runtime *runtime, Image *images, const Image *main, const LoaderProfile *profile, int serial)
 {
     const Image *original = images + Leaf;
     unsigned char *padded = malloc(profile->child_size);
@@ -434,7 +434,7 @@ static int check_mount(FVM_Runtime *runtime, Image *images, const Image *main, c
     const StyxRpcTree tree = {{list, open_image, read_image, NULL, NULL}, describe};
     MovieAssets provider = {0};
     int ok = setenv("STYX_MSIZE", server_msize, 1) == 0 &&
-        test_movie_assets_mount(&provider, &tree, images, proposal) &&
+        test_movie_assets_mount_deferred(&provider, &tree, images, proposal, NULL, serial) &&
         playback(runtime, provider.client, FVM_EXECUTION_INTERPRETER) &&
         playback(runtime, provider.client, FVM_EXECUTION_JIT) &&
         loader_playback(runtime, provider.client, main, child, profile, FVM_EXECUTION_INTERPRETER) &&
@@ -482,11 +482,17 @@ int main(int argc, char **argv)
     int ok = fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK;
     for (size_t i = 0; ok && i < sizeof(profiles) / sizeof(*profiles); ++i)
     {
-        ok = check_mount(runtime, images, &loader_main, profiles + i);
+        const LoaderProfile *profile = profiles + i;
+        const int check_serial = profile->msize == LOADER_MSIZE_256 || profile->msize == LOADER_MSIZE_8_MIB;
+        ok = check_mount(runtime, images, &loader_main, profile, 0) &&
+            (!check_serial || check_mount(runtime, images, &loader_main, profile, 1));
     }
 #ifdef STYXRPC_HAS_VFS_STREAM
-    ok = ok && check_delayed_mount(runtime, images, &loader_main, FVM_EXECUTION_INTERPRETER) &&
-        check_delayed_mount(runtime, images, &loader_main, FVM_EXECUTION_JIT);
+    for (int serial = 0; ok && serial <= 1; ++serial)
+    {
+        ok = check_delayed_mount(runtime, images, &loader_main, FVM_EXECUTION_INTERPRETER, serial) &&
+            check_delayed_mount(runtime, images, &loader_main, FVM_EXECUTION_JIT, serial);
+    }
 #endif
     fvm_runtime_destroy(runtime);
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

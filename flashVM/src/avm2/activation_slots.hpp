@@ -51,6 +51,6 @@ FVM_Result read_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t sl
 
 /* [GC:] EN: Coerce and write a rooted value to a captured slot. init permits a const's first write.
  * RU: Преобразовать и записать удерживаемое значение в захваченный слот. init разрешает первую запись const. */
-FVM_Result write_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t slot, const FVM_Value &value, bool init);
+FVM_Result write_capture(Script &script, FVM_Object *scope, size_t slot, const FVM_Value &value, bool init);
 }
 #endif

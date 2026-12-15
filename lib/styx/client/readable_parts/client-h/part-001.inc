@@ -327,8 +327,10 @@ StyxFid *styxclientlookupfrom(StyxFid *base, const char *path, StyxCancel *cance
 int styxclientkeepalive(StyxClient *client, unsigned idle, unsigned reply, unsigned misses);
 
 
-/* EN/RU: Retain borrowed live client;1/0 overflow. Drop with clientfree.
- * Удержать borrowed live client;1/0 overflow, release через clientfree. */
+/* EN: Pin a borrowed live client without waiting for protocol I/O. Return 1
+ * on success, 0 for NULL or overflow. Release the pin with styxclientfree.
+ * RU: Удержать заимствованный клиент без ожидания обмена. Результат 1 при
+ * успехе, 0 для NULL или переполнения. Освободить ссылку через styxclientfree. */
 
 
 /* [standalone-contract:styxclientretain]
@@ -414,8 +416,12 @@ void styxcancelrequest(StyxCancel *cancel);
 void styxcancelfree(StyxCancel *cancel);
 
 
-/* EN/RU: Snapshot terminal transport/framing state under connection lock;1/0.
- * Not a heartbeat or a permission check. Снимок terminal state; не heartbeat/права. */
+/* EN: Read the local liveness snapshot. Return 1 for a live transport, 0 for
+ * NULL or terminal failure/closure. A sequential client reads it independently
+ * of any active RPC. Only the reported state is checked.
+ * RU: Прочитать локальное состояние связи. Результат 1 для активной сессии,
+ * 0 для NULL, ошибки или закрытия. Последовательный клиент читает состояние
+ * независимо от текущего запроса. Проверяется только объявленное состояние. */
 
 
 /* [standalone-contract:styxclientalive]

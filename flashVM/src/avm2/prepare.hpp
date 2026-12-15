@@ -100,7 +100,8 @@ FVM_Result read_script_traits(Linker &linker, Block &block, ScriptLink &script, 
 
 /* EN: Link the activation traits of body and record their range in method.
  * RU: Связать члены активации body и сохранить их диапазон в method. */
-FVM_Result read_activation_traits(Linker &linker, const Block &block, const FVM_ABCBody &body, Method &method);
+FVM_Result read_activation_traits(Linker &linker, const Block &block, ScriptLink &script,
+                                  const FVM_ABCBody &body, Method &method);
 
 
 /* EN: Read paired display class records and their instance trait tables.
@@ -115,7 +116,7 @@ FVM_Result link_classes(Linker &linker);
 
 /* EN: Link count traits at offset to the instance or static member layout of owner.
  * RU: Связать count членов по offset с раскладкой экземпляра или статикой owner. */
-FVM_Result link_members(Linker &linker, const Block &block, size_t owner, size_t offset,
+FVM_Result link_members(Linker &linker, const Block &block, ScriptLink &script, size_t owner, size_t offset,
                         unsigned long count, bool statics);
 
 
@@ -147,7 +148,7 @@ FVM_Result resolve_runtime_type(Linker &linker, const Block &block, ScriptLink &
 
 /* EN: Resolve an authored type previously held as a name in a fixed slot.
  * RU: Разрешить авторский тип, сохранённый в слоте как имя. */
-FVM_Result resolve_slot_type(Linker &linker, const Block &block, Slot &slot);
+FVM_Result resolve_slot_type(Linker &linker, const Block &block, ScriptLink &script, Slot &slot, size_t reserved);
 
 
 /* EN: Match SymbolClass records to previously registered classes in this movie.

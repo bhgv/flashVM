@@ -7,6 +7,7 @@
 #include "client.h"
 #include "styxrpc/vfs_client.h"
 #include "styxrpc/vfs_stream.h"
+#include "serial_transport.h"
 #include <pthread.h>
 #include <stdio.h>
 #include <string.h>
@@ -42,10 +43,14 @@ typedef struct Peer
     unsigned controls; /* Confirmed survivor reads on the same connection. */
     ushort held_tag;   /* Saved tag of the request that needs a Tflush. */
     int held;          /* Atomic publication of the held reply. */
+    int serial;        /* Peer expects one ordinary request at a time. */
+    int released;      /* Atomic permission to finish a serial reply. */
     int clunked;       /* Atomic observation of Tclunk for the stream fid. */
     unsigned flushes;  /* Exact provider-observed Tflush count. */
     int clean;         /* Successful provider shutdown at a frame boundary. */
 } Peer;
+
+static int await(const int *flag);
 
 
 /* EN: Encode one ordinary readable file's stat in extra. Return wire length.
@@ -176,12 +181,17 @@ static void *serve(void *opaque)
         {
             break;
         }
-        if (gate(peer, &request))
+        const int held = gate(peer, &request);
+        if (held)
         {
             peer->held_tag = request.tag;
             __atomic_store_n(&peer->held, 1, __ATOMIC_RELEASE);
+            if (peer->serial && !await(&peer->released))
+            {
+                break;
+            }
         }
-        else
+        if (!held || peer->serial)
         {
             length = convS2M(&reply, frame, sizeof(frame));
             if (!length || send(peer->fd, frame, length, MSG_NOSIGNAL) != (ssize_t)length)
@@ -307,7 +317,7 @@ static int playback(StyxRpcVfsStream *stream, Peer *peer)
  * RU: Подключить нового провайдера, проверить scenario и дождаться Tclunk
  * работника до закрытия сессии. При задержке контрольный файл читается до
  * отмены первоначального tag. */
-static int exercise(Case scenario)
+static int exercise(Case scenario, int serial)
 {
     int endpoints[2];
     if (socketpair(AF_UNIX, SOCK_STREAM, 0, endpoints))
@@ -315,21 +325,37 @@ static int exercise(Case scenario)
         return 0;
     }
     pthread_t provider;
-    Peer peer = {.fd = endpoints[1], .scenario = scenario};
+    Peer peer = {.fd = endpoints[1], .scenario = scenario, .serial = serial};
     if (pthread_create(&provider, NULL, serve, &peer))
     {
         close(endpoints[0]);
         close(endpoints[1]);
         return 0;
     }
-    StyxClient *session = styxclientmountfd(endpoints[0], FRAME_BYTES, "fixture", "", 4000, 4);
+    StyxClient *session = serial ? test_serial_mount(endpoints[0], FRAME_BYTES, "fixture") :
+        styxclientmountfd(endpoints[0], FRAME_BYTES, "fixture", "", 4000, 4);
     StyxRpcVfsFile *survivor = NULL;
-    StyxRpcVfsStream *stream = NULL;
+    StyxRpcVfsStream *stream = NULL, *queued = NULL;
     int passed = session && styxrpc_vfs_open(session, "survivor", STYXRPC_FILE_READ, &survivor) == STYXRPC_IO_OK &&
         styxrpc_vfs_stream_open(session, "source", FILE_BYTES, &stream) == STYXRPC_STREAM_OK &&
         playback(stream, &peer);
     const int held = scenario >= HoldOpen && scenario <= HoldEnd;
-    if (passed && held)
+    if (passed && held && serial)
+    {
+        size_t sentinel = 123;
+        passed = styxclientalive(session) && styxrpc_vfs_stream_open(session, "survivor", FILE_BYTES, &queued) ==
+            STYXRPC_STREAM_OK && styxrpc_vfs_stream_poll_size(queued, &sentinel) == STYXRPC_STREAM_PENDING &&
+            sentinel == 123 && !__atomic_load_n(&peer.clunked, __ATOMIC_ACQUIRE);
+        styxrpc_vfs_stream_close(queued);
+        styxrpc_vfs_stream_close(stream);
+        stream = NULL;
+        passed = passed && !__atomic_load_n(&peer.clunked, __ATOMIC_ACQUIRE);
+    }
+    if (serial)
+    {
+        __atomic_store_n(&peer.released, 1, __ATOMIC_RELEASE);
+    }
+    if (passed && held && !serial)
     {
         char byte = 0;
         size_t used = 0;
@@ -341,7 +367,7 @@ static int exercise(Case scenario)
     styxclientshutdown(session);
     styxclientfree(session);
     pthread_join(provider, NULL);
-    passed = passed && peer.clean && peer.flushes == (unsigned)held &&
+    passed = passed && peer.clean && peer.flushes == (unsigned)(held && !serial) &&
         peer.tail == (unsigned)(scenario == Complete || scenario == TrailingData || scenario == HoldEnd);
     if (!passed)
     {
@@ -358,7 +384,7 @@ int main(void)
 {
     for (Case scenario = Complete; scenario <= TrailingData; ++scenario)
     {
-        if (!exercise(scenario))
+        if (!exercise(scenario, 0) || !exercise(scenario, 1))
         {
             return 1;
         }

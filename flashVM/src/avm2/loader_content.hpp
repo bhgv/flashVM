@@ -7,7 +7,7 @@
 #include "flashvm/swf.h"
 
 class FVM_ExecutionWorkScope;
-struct FVM_SWFPngStream;
+class FVM_BitmapStream;
 
 namespace fvm_avm2
 {
@@ -22,12 +22,12 @@ FVM_Result detach_load_content(FVM_Object *info, FVM_ExecutionWorkScope *work);
 
 
 /* [GC:] EN: Attach an independent movie or Bitmap from the borrowed VFS source.
- * An optional png supplies already decoded pixels owned by the active stream.
+ * An optional image supplies already decoded pixels owned by the active stream.
  * ioError delivery remains the responsibility of the caller of this operation.
  * RU: Присоединить отдельный фильм или Bitmap из заимствованного источника VFS.
- * Необязательный png передаёт готовые пиксели, которыми владеет активный поток.
+ * Необязательный image передаёт готовые пиксели, которыми владеет активный поток.
  * Ответственность за доставку ioError остаётся у вызывающей стороны. */
 FVM_Result install_load_content(FVM_Object &job, const FVM_SWFLibrarySource &source, FVM_ExecutionWorkScope &work,
-                                const FVM_SWFPngStream *png = 0);
+                                const FVM_BitmapStream *image = 0);
 }
 #endif

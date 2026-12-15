@@ -8,6 +8,7 @@
 
 namespace fvm_avm2
 {
+class Script; /* Calling script and lookup budget for a typed assignment. */
 
 
 /* [GC:] EN: A view of private per-instance slots and their verified class descriptor.
@@ -104,11 +105,20 @@ FVM_Result read_field(const FVM_AVM2Movie &movie, FVM_Object *storage, size_t sl
 
 /* [GC:] EN: Coerce and publish one field, honoring the first-write const rule.
  * RU: Преобразовать и опубликовать поле с правилом первой записи const. */
-FVM_Result set_field(FVM_AVM2Movie &movie, FVM_Object *storage, size_t slot, const FVM_Value &value, bool init);
+FVM_Result set_field(Script &script, FVM_Object *storage, size_t slot, const FVM_Value &value, bool init);
 
 
 /* [GC:] EN: Coerce a value to a built-in or same-domain authored reference type.
- * RU: Преобразовать значение во встроенный или авторский ссылочный тип того же домена. */
+ * An imported class admits null defaults without any domain lookup.
+ * RU: Преобразовать значение во встроенный или авторский ссылочный тип того же домена.
+ * Для импортированного класса допустить пустое умолчание без поиска в домене. */
 FVM_Result coerce_linked(const FVM_AVM2Movie &movie, FVM_Value &value, Type type, size_t klass);
+
+
+/* [GC:] EN: Coerce a rooted assignment value to a verified slot type before publishing it.
+ * Check external classes against the visible declaring plan using script's budget.
+ * RU: Преобразовать удерживаемое значение к проверенному типу слота до записи.
+ * Внешний класс проверяется по видимому плану объявления с бюджетом script. */
+FVM_Result coerce_slot(Script &script, const Slot &slot, FVM_Value &value);
 }
 #endif

@@ -8,6 +8,12 @@ child
 linked package class true true true true true true false
 linked package signature true true
 linked package type error 1034
+linked package catch true
+linked package catch slot true
+linked package catch falls through true
+linked package slot defaults true true true true
+linked package typed slots true true true true
+linked package slot type error 1034 true
 shared true true true true true
 kept true true 43
 child

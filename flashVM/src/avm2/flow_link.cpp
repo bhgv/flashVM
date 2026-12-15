@@ -75,7 +75,7 @@ FVM_Result catch_slot(Linker &linker, const Block &block, unsigned long name, Ex
 
 /* EN: Resolve ordered handler types and protected byte ranges for one method.
  * RU: Разрешить типы обработчиков и защищённые диапазоны байтов метода. */
-FVM_Result link_handlers(Linker &linker, const Block &block, const FVM_ABCBody &body, Method &method,
+FVM_Result link_handlers(Linker &linker, const Block &block, ScriptLink &script, const FVM_ABCBody &body, Method &method,
                          const fvm_detail::vector<Record> &records, size_t temporary)
 {
     FVM_AVM2Movie &movie = linker.movie;
@@ -107,7 +107,8 @@ FVM_Result link_handlers(Linker &linker, const Block &block, const FVM_ABCBody &
         {
             return FVM_INVALID_ARGUMENT;
         }
-        FVM_Result result = resolve_type(linker, block, type, handler.type, handler.klass);
+        const size_t reserved = temporary + (method.handler_count - i) * width;
+        FVM_Result result = resolve_runtime_type(linker, block, script, type, reserved, handler.type, handler.klass);
         if (result != FVM_OK || handler.type == VoidType)
         {
             return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
@@ -164,10 +165,10 @@ FVM_Result decode_switch(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker 
 
 
 /* EN/RU: See instruction_decode.hpp. / См. instruction_decode.hpp. */
-FVM_Result link_control_flow(Linker &linker, const Block &block, const FVM_ABCBody &body, Method &method,
+FVM_Result link_control_flow(Linker &linker, const Block &block, ScriptLink &script, const FVM_ABCBody &body, Method &method,
                              fvm_detail::vector<Record> &records, size_t temporary)
 {
-    const FVM_Result result = link_handlers(linker, block, body, method, records, temporary);
+    const FVM_Result result = link_handlers(linker, block, script, body, method, records, temporary);
     if (result != FVM_OK)
     {
         return result;

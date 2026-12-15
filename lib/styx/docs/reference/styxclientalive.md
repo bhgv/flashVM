@@ -24,20 +24,18 @@ Styx::client; hosted native build
 
 ## Description
 
-styxclientalive: native client session operations and lifetime.
-
-### Preserved implementation/header contract
-
-EN/RU: Snapshot terminal transport/framing state under connection lock;1/0.
-Not a heartbeat or a permission check. Снимок terminal state; не heartbeat/права.
+Read the current local transport state. A sequential client reads the
+snapshot independently of an active request. A multiplexed client reads its
+connection and native multiplexer state. The snapshot describes the last
+reported liveness at the time of the call.
 
 ## Return value
 
-`int`; direct result constants in this body: 0. Forwarded results preserve the called API's status.
+Return `1` for a live transport or `0` for `NULL` or a failed or closed link.
 
 ## Errors and ownership
 
-Honor the exact contract above, including input/output overlap, capacity, cancellation and disposal rules. A protocol acknowledgement, a native queue result and a completed remote effect are different outcomes. Never infer a permission grant from a notification or automatically replay an uncertain write.
+The caller holds a live client reference throughout the call.
 
 ## Availability
 
@@ -55,7 +53,7 @@ int good = denied && !styxclientopen(denied, 1) && styxclientalive(client);
 
 ## See also
 
-- [Implementation: client/readable_parts/session-c/part-001.inc:332](../../client/readable_parts/session-c/part-001.inc#L332)
+- [Implementation](../../client/readable_parts/session-c/part-001.inc#L366)
 - [Public declaration](../../client/client.h)
 - [API index](../index.md)
 - [Protocol and lifetime](../protocol.md)

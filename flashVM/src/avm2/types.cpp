@@ -132,6 +132,7 @@ void default_value(Type type, FVM_Value &out)
     case IOErrorEventType:
     case ProgressEventType:
     case ClassInstanceType:
+    case ApplicationClassType:
     case SceneType:
     case FrameLabelType:
     case StageType:

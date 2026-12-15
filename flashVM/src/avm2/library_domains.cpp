@@ -300,6 +300,24 @@ struct ReflectiveLookup
 };
 
 
+/* EN: Find a visible external export for which the runtime has a package binding.
+ * RU: Найти видимый внешний экспорт с привязкой к пакету времени исполнения. */
+FVM_Result package_trait(Script &script, const Property &binding, FVM_AVM2Movie *plan, const Property *&target)
+{
+    if (!plan || plan == &script.movie)
+    {
+        return FVM_NOT_FOUND;
+    }
+    const FVM_Result result = public_global_trait(script, *plan, binding.xml_name.uri, binding.xml_name.local, target);
+    if (result == FVM_OK && (!target ||
+        (target->binding != SlotBinding && target->binding != MethodBinding && target->binding != ClassBinding)))
+    {
+        return FVM_NOT_FOUND;
+    }
+    return result;
+}
+
+
 /* EN: Borrow the arguments of one qualified external lexical binding during the domain walk.
  * RU: Заимствовать аргументы поиска внешнего лексического имени при обходе доменов. */
 struct PackageLookup
@@ -316,16 +334,11 @@ struct PackageLookup
      * RU: Инициализировать видимый скрипт с подходящим трейтом и вернуть его глобал. */
     FVM_Result operator()(FVM_AVM2Movie *plan) const
     {
-        if (!plan || plan == &script.movie)
-        {
-            return FVM_NOT_FOUND;
-        }
         const Property *target = 0;
-        FVM_Result result = public_global_trait(script, *plan, binding.xml_name.uri, binding.xml_name.local, target);
-        if (result != FVM_OK || !target ||
-            (target->binding != SlotBinding && target->binding != MethodBinding && target->binding != ClassBinding))
+        FVM_Result result = package_trait(script, binding, plan, target);
+        if (result != FVM_OK)
         {
-            return result == FVM_OK ? FVM_NOT_FOUND : result;
+            return result;
         }
         if (class_type && target->binding != ClassBinding)
         {
@@ -346,6 +359,32 @@ struct PackageLookup
                 return owner.get(target->target, out);
             }
             out = owner.global();
+        }
+        return result;
+    }
+};
+
+
+/* EN: Match an exception against linked class metadata while the throw is pending.
+ * RU: Сопоставить ожидающее исключение с метаданными связанного класса. */
+struct PackageClassMatch
+{
+    Script &script;         /* Caller and execution budget. */
+    const Property &binding; /* Exact external QName. */
+    const FVM_Value &value; /* Borrowed rooted value. */
+    bool &matched;          /* Result for the first visible export. */
+
+
+    /* EN: Check the declaring class in the verified plan without running a script.
+     * RU: Проверить объявленный класс в проверенном плане без запуска скрипта. */
+    FVM_Result operator()(FVM_AVM2Movie *plan) const
+    {
+        const Property *target = 0;
+        const FVM_Result result = package_trait(script, binding, plan, target);
+        if (result == FVM_OK && target->binding == ClassBinding)
+        {
+            const size_t slot = plan->entries[target->entry].slots + target->target;
+            matched = matches_type(*plan, value, ClassInstanceType, plan->slots[slot].klass);
         }
         return result;
     }
@@ -400,6 +439,21 @@ FVM_Result resolve_application_class(Script &script, size_t property, size_t ava
     }
     return result == FVM_NOT_FOUND ?
         raise_error(script.context, NativeVerifyError, "ApplicationDomain class was not found", ClassNotFound) : result;
+}
+
+
+/* [GC:] EN/RU: See library_values.hpp. / См. library_values.hpp. */
+FVM_Result match_application_class(Script &script, size_t property, const FVM_Value &value, bool &matched)
+{
+    matched = false;
+    FVM_Value scope;
+    FVM_Result result = script.movie.resource ? application_domain(*script.movie.resource, scope) : FVM_NOT_FOUND;
+    if (result == FVM_OK)
+    {
+        const PackageClassMatch lookup = {script, script.movie.properties[property], value, matched};
+        result = visit_domains(script, *scope.object, lookup);
+    }
+    return result == FVM_NOT_FOUND ? FVM_OK : result;
 }
 
 

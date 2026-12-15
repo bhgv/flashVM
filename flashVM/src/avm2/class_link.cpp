@@ -172,7 +172,7 @@ FVM_Result link_class(Linker &linker, size_t index, unsigned int distance)
         return klass.hierarchy_depth <= FVM_AVM2_CLASS_DEPTH - distance ? FVM_OK : FVM_UNSUPPORTED;
     }
     klass.linking = true;
-    const Block &block = *linker.blocks[linker.movie.entries[klass.entry].block];
+    Block &block = *linker.blocks[linker.movie.entries[klass.entry].block];
     const FVM_ABCInstance &declared = block.instances[index - block.first_class];
     FVM_Result result = FVM_OK;
     if (!klass.interface_type)
@@ -254,10 +254,11 @@ FVM_Result link_class(Linker &linker, size_t index, unsigned int distance)
         }
     }
     const FVM_ABCClass &statics = block.class_records[index - block.first_class];
-    result = link_members(linker, block, index, declared.traits, declared.trait_count, false);
+    ScriptLink &script = block.scripts[klass.entry - block.first_entry];
+    result = link_members(linker, block, script, index, declared.traits, declared.trait_count, false);
     if (result == FVM_OK)
     {
-        result = link_members(linker, block, index, statics.traits, statics.trait_count, true);
+        result = link_members(linker, block, script, index, statics.traits, statics.trait_count, true);
     }
     if (result == FVM_OK && !klass.interface_type)
     {
@@ -325,10 +326,11 @@ FVM_Result link_classes(Linker &linker)
     for (size_t i = 0; i < linker.movie.entries.size(); ++i)
     {
         const Entry &entry = linker.movie.entries[i];
-        const Block &block = *linker.blocks[entry.block];
+        Block &block = *linker.blocks[entry.block];
+        ScriptLink &script = block.scripts[i - block.first_entry];
         for (size_t slot = 0; slot < entry.slot_count; ++slot)
         {
-            const FVM_Result result = resolve_slot_type(linker, block, linker.movie.slots[entry.slots + slot]);
+            const FVM_Result result = resolve_slot_type(linker, block, script, linker.movie.slots[entry.slots + slot], 0);
             if (result != FVM_OK)
             {
                 return result;

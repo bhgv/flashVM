@@ -46,7 +46,8 @@ bool compatible_side(BindingKind kind, const ClassMember *other)
 
 /* EN: Check one accessor's parameter count and return shape before publication.
  * RU: Проверить число аргументов аксессора и форму результата до публикации. */
-FVM_Result accessor_signature(Linker &linker, const Block &block, unsigned long index, BindingKind kind)
+FVM_Result accessor_signature(Linker &linker, const Block &block, ScriptLink &script, unsigned long index,
+                              BindingKind kind, size_t reserved)
 {
     const FVM_ABCMethod &method = block.signatures[index];
     if (kind == MethodBinding)
@@ -60,7 +61,7 @@ FVM_Result accessor_signature(Linker &linker, const Block &block, unsigned long 
     }
     Type result;
     size_t result_class;
-    const FVM_Result status = resolve_type(linker, block, method.return_type, result, result_class);
+    const FVM_Result status = resolve_runtime_type(linker, block, script, method.return_type, reserved, result, result_class);
     if (status != FVM_OK)
     {
         return status;
@@ -107,8 +108,9 @@ FVM_Result check_override(Linker &linker, size_t owner, const TraitKey &key, con
 
 /* EN: Record a typed field and defer its slot number if the compiler requested automatic layout.
  * RU: Записать типизированное поле и отложить его номер при автоматической раскладке. */
-FVM_Result add_field(Linker &linker, const Block &block, const FVM_ABCTrait &trait, MemberLayout &layout,
-                     unsigned long inherited, ClassMember &member, fvm_detail::vector<size_t> &automatic)
+FVM_Result add_field(Linker &linker, const Block &block, ScriptLink &script, const FVM_ABCTrait &trait,
+                     MemberLayout &layout, unsigned long inherited, ClassMember &member,
+                     fvm_detail::vector<size_t> &automatic, size_t reserved)
 {
     if (trait.id > FVM_AVM2_SLOT_ID_MAX ||
         (trait.id && (trait.id <= inherited || layout.slot_ids.find(trait.id) != layout.slot_ids.end())))
@@ -120,7 +122,7 @@ FVM_Result add_field(Linker &linker, const Block &block, const FVM_ABCTrait &tra
     FVM_Result result = read_slot(block.constants, trait, field.slot);
     if (result == FVM_OK)
     {
-        result = resolve_slot_type(linker, block, field.slot);
+        result = resolve_slot_type(linker, block, script, field.slot, reserved);
     }
     if (result != FVM_OK)
     {
@@ -162,8 +164,9 @@ MemberVisibility member_visibility(const Namespace &space, const Name &name)
 
 /* EN: Install a trait in the selected member layout. inherited bounds instance slots.
  * RU: Установить член в выбранной раскладке. inherited ограничивает слоты экземпляра. */
-FVM_Result add_member(Linker &linker, const Block &block, size_t owner, const FVM_ABCTrait &trait,
-                      bool statics, unsigned long inherited, fvm_detail::vector<size_t> &automatic)
+FVM_Result add_member(Linker &linker, const Block &block, ScriptLink &script, size_t owner,
+                      const FVM_ABCTrait &trait, bool statics, unsigned long inherited,
+                      fvm_detail::vector<size_t> &automatic, size_t reserved)
 {
     const Names &names = block.constants.names;
     if (!trait.name || trait.name >= names.values.size())
@@ -226,7 +229,7 @@ FVM_Result add_member(Linker &linker, const Block &block, size_t owner, const FV
         result = statics ? FVM_OK : check_override(linker, owner, key, member);
         if (result == FVM_OK)
         {
-            result = add_field(linker, block, trait, layout, inherited, member, automatic);
+            result = add_field(linker, block, script, trait, layout, inherited, member, automatic, reserved);
         }
     }
     else
@@ -244,7 +247,7 @@ FVM_Result add_member(Linker &linker, const Block &block, size_t owner, const FV
         method.klass = owner;
         method.entry = klass.entry;
         method.static_member = statics;
-        result = accessor_signature(linker, block, trait.target, kind);
+        result = accessor_signature(linker, block, script, trait.target, kind, reserved);
         if (result == FVM_OK && !statics)
         {
             result = check_override(linker, owner, key, member);
@@ -265,7 +268,7 @@ FVM_Result add_member(Linker &linker, const Block &block, size_t owner, const FV
 
 
 /* EN/RU: See prepare.hpp. / См. prepare.hpp. */
-FVM_Result link_members(Linker &linker, const Block &block, size_t owner, size_t offset,
+FVM_Result link_members(Linker &linker, const Block &block, ScriptLink &script, size_t owner, size_t offset,
                         unsigned long count, bool statics)
 {
     const size_t width = sizeof(ClassField) + sizeof(fvm_detail::map<TraitKey, ClassTraits>::entry) +
@@ -289,7 +292,8 @@ FVM_Result link_members(Linker &linker, const Block &block, size_t owner, size_t
         FVM_Result result = fvm_abc_read_trait(block.source.data, block.source.size, offset, trait);
         if (result == FVM_OK)
         {
-            result = add_member(linker, block, owner, trait, statics, inherited, automatic);
+            const size_t reserved = (count - i) * sizeof(ClassField);
+            result = add_member(linker, block, script, owner, trait, statics, inherited, automatic, reserved);
         }
         if (result != FVM_OK)
         {

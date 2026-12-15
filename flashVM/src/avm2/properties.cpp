@@ -335,7 +335,7 @@ FVM_Result Activation::property(const Instruction &ins)
         result = activation_slot(script_, receiver.object, 0, &binding, slot);
         if (result == FVM_OK)
         {
-            result = write_capture(script_.movie, receiver.object, slot, value, init);
+            result = write_capture(script_, receiver.object, slot, value, init);
         }
     }
     else if (!super && script_.owns_entry(binding.entry, receiver))

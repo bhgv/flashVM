@@ -8,9 +8,10 @@ Include `<styxrpc/vfs_stream.h>` and link to `StyxRpc::launch`.
 void styxrpc_vfs_stream_close(StyxRpcVfsStream *stream);
 ```
 
-Consume the caller's `stream` handle. `NULL` is harmless. The pending
-open or read is cancelled on the worker, which independently retires the
-fid and its session reference. Close returns without waiting for the worker,
-a flush reply or a clunk reply. Do not use the handle again after closing it.
+Consume the caller's `stream` handle. `NULL` is harmless. Close returns
+immediately. A multiplexed worker flushes the pending RPC before clunking
+its fid. A sequential worker lets the active RPC finish under the transport
+deadline, discards the reply and clunks its fid. The worker releases its own
+session reference when cleanup completes. The handle expires on return.
 
 [Header](../include/styxrpc/vfs_stream.h) · [Source](../src/vfs_stream.c)

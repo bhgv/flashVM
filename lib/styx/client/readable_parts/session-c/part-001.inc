@@ -369,8 +369,13 @@ int styxclientalive(StyxClient *client)
     {
         return 0;
     }
+    if (!client->mux)
+    {
+        StyxLinkEvent event;
+        return styxclientlink(client, &event) && event.state == STYX_LINK_READY;
+    }
     pthread_mutex_lock(&client->lock);
-    int alive = !client->failed && (!client->mux || styxmuxalive(client->mux));
+    int alive = !client->failed && styxmuxalive(client->mux);
     pthread_mutex_unlock(&client->lock);
     return alive;
 }
@@ -407,9 +412,9 @@ void styxclientfree(StyxClient *client)
     {
         return;
     }
-    pthread_mutex_lock(&client->lock);
+    pthread_mutex_lock(&client->refs);
     int last = --client->references == 0;
-    pthread_mutex_unlock(&client->lock);
+    pthread_mutex_unlock(&client->refs);
     if (last)
     {
         styxlifequiet(client->life);
@@ -422,6 +427,7 @@ void styxclientfree(StyxClient *client)
             client->transport.close(client->transport.state);
         }
         styxlifedrop(client->life);
+        pthread_mutex_destroy(&client->refs);
         pthread_mutex_destroy(&client->lock);
         free(client->send);
         free(client->recv);

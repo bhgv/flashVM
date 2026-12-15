@@ -108,18 +108,19 @@ FVM_Result resolve_runtime_type(Linker &linker, const Block &block, ScriptLink &
 
 
 /* EN/RU: See prepare.hpp. / См. prepare.hpp. */
-FVM_Result resolve_slot_type(Linker &linker, const Block &block, Slot &slot)
+FVM_Result resolve_slot_type(Linker &linker, const Block &block, ScriptLink &script, Slot &slot, size_t reserved)
 {
     if (slot.type != ClassInstanceType)
     {
         return FVM_OK;
     }
-    const FVM_Result result = resolve_type(linker, block, static_cast<unsigned long>(slot.value_class),
-                                         slot.type, slot.value_class);
+    const FVM_Result result = resolve_runtime_type(linker, block, script, static_cast<unsigned long>(slot.value_class),
+                                                  reserved, slot.type, slot.value_class);
     if (result != FVM_OK)
     {
         return result;
     }
-    return slot.type == ClassInstanceType && slot.initial.type != FVM_VALUE_NULL ? FVM_INVALID_ARGUMENT : FVM_OK;
+    const bool authored = slot.type == ClassInstanceType || slot.type == ApplicationClassType;
+    return authored && slot.initial.type != FVM_VALUE_NULL ? FVM_INVALID_ARGUMENT : FVM_OK;
 }
 }

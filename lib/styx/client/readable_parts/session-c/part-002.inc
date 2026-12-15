@@ -75,9 +75,19 @@ styxclientstart(const StyxTransport *transport, StyxMux *mux, unsigned msize, co
         startfailed(transport, mux);
         return NULL;
     }
+    if (pthread_mutex_init(&client->refs, NULL))
+    {
+        pthread_mutex_destroy(&client->lock);
+        free(client->send);
+        free(client->recv);
+        free(client);
+        startfailed(transport, mux);
+        return NULL;
+    }
     client->life = mux ? styxmuxlife(mux) : styxlifecreate();
     if (!client->life || (mux && !styxliferetain(client->life)))
     {
+        pthread_mutex_destroy(&client->refs);
         pthread_mutex_destroy(&client->lock);
         free(client->send);
         free(client->recv);

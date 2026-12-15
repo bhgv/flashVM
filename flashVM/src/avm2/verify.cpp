@@ -257,7 +257,7 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        const FVM_Result result = read_activation_traits(linker, block, body, method);
+        const FVM_Result result = read_activation_traits(linker, block, script, body, method);
         if (result != FVM_OK)
         {
             return result;
@@ -371,7 +371,7 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
     {
         std::sort(movie.debug_locals.begin() + method.debug_locals, movie.debug_locals.end(), local_before);
     }
-    const FVM_Result flow = link_control_flow(linker, block, body, method, records, temporary);
+    const FVM_Result flow = link_control_flow(linker, block, script, body, method, records, temporary);
     if (flow != FVM_OK)
     {
         return flow;

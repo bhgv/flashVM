@@ -31,7 +31,8 @@ size_t capture_value_key(size_t slot)
 
 
 /* EN/RU: See prepare.hpp. / См. prepare.hpp. */
-FVM_Result read_activation_traits(Linker &linker, const Block &block, const FVM_ABCBody &body, Method &method)
+FVM_Result read_activation_traits(Linker &linker, const Block &block, ScriptLink &script,
+                                  const FVM_ABCBody &body, Method &method)
 {
     typedef fvm_detail::map<TraitKey, bool> NamesSeen;
     typedef fvm_detail::map<unsigned long, bool> IDs;
@@ -42,7 +43,7 @@ FVM_Result read_activation_traits(Linker &linker, const Block &block, const FVM_
         return FVM_OUT_OF_MEMORY;
     }
     const size_t retained = plan_size(movie);
-    if (body.trait_count > (linker.limit - retained) / sizeof(ActivationSlot))
+    if (retained > linker.limit || body.trait_count > (linker.limit - retained) / sizeof(ActivationSlot))
     {
         return FVM_OUT_OF_MEMORY;
     }
@@ -112,9 +113,10 @@ FVM_Result read_activation_traits(Linker &linker, const Block &block, const FVM_
         }
         field.id = trait.id ? trait.id : automatic++;
         FVM_Result result = read_slot(block.constants, trait, field.slot);
-        if (result == FVM_OK && field.slot.type == ClassInstanceType)
+        if (result == FVM_OK)
         {
-            result = resolve_type(linker, block, trait.target, field.slot.type, field.slot.value_class);
+            const size_t reserved = (traits.size() - i) * sizeof(ActivationSlot);
+            result = resolve_slot_type(linker, block, script, field.slot, reserved);
         }
         if (result != FVM_OK)
         {
@@ -302,8 +304,9 @@ FVM_Result read_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t sl
 
 
 /* EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
-FVM_Result write_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t slot, const FVM_Value &value, bool init)
+FVM_Result write_capture(Script &script, FVM_Object *scope, size_t slot, const FVM_Value &value, bool init)
 {
+    const FVM_AVM2Movie &movie = script.movie;
     const Slot &field = movie.activation_slots[slot].slot;
     const size_t key = capture_value_key(slot);
     if (field.constant && (!init || field.initialized || scope->indexed.find(key) != scope->indexed.end()))
@@ -311,7 +314,7 @@ FVM_Result write_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t s
         return FVM_ERROR;
     }
     FVM_Value converted = value;
-    const FVM_Result result = fvm_native_result(movie.owner, coerce_linked(movie, converted, field.type, field.value_class), &converted);
+    const FVM_Result result = coerce_slot(script, field, converted);
     if (result == FVM_OK)
     {
         store_capture(scope, slot, converted);
@@ -356,7 +359,7 @@ FVM_Result Activation::fixed_slot(const Instruction &ins)
         }
         else
         {
-            result = set_field(script_.movie, storage, slot, stack_.back(), false);
+            result = set_field(script_, storage, slot, stack_.back(), false);
         }
     }
     else if (explicit_receiver && activation_scope(script_.movie, stack_[first]))
@@ -372,7 +375,7 @@ FVM_Result Activation::fixed_slot(const Instruction &ins)
             }
             else
             {
-                result = write_capture(script_.movie, scope, slot, stack_.back(), false);
+                result = write_capture(script_, scope, slot, stack_.back(), false);
             }
         }
     }

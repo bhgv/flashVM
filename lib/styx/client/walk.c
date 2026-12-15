@@ -133,7 +133,7 @@ static StyxFid *walk(StyxClient *client,
     int remote = 0;
     pthread_mutex_lock(&client->lock);
     if ((base && (base->opened || base->poisoned)) || (count && !((base ? base->qid : client->root).type & QTDIR)) ||
-        client->failed || client->lastfid == NOFID - 1 || client->references == (size_t)-1)
+        client->failed || client->lastfid == NOFID - 1 || !styxclientretain(client))
     {
         goto failed;
     }
@@ -189,7 +189,6 @@ static StyxFid *walk(StyxClient *client,
         index += request.nwname;
     } while (index < (unsigned)count);
     fid->client = client;
-    client->references++;
     pthread_mutex_unlock(&client->lock);
     styxcancelend(cancel);
     return fid;
@@ -206,6 +205,7 @@ abandoned:
             styxclunknumber(client, fid->number);
         }
     }
+    styxclientfree(client);
 failed:
     pthread_mutex_unlock(&client->lock);
     styxcancelend(cancel);
@@ -340,11 +340,13 @@ int styxclienterrorprofile(StyxClient *client, unsigned profile)
         return 0;
     }
     pthread_mutex_lock(&client->lock);
+    pthread_mutex_lock(&client->refs);
     int valid = !client->failed && client->references == 1 && client->lastfid == 1;
     if (valid)
     {
         client->error_profile = profile;
     }
+    pthread_mutex_unlock(&client->refs);
     pthread_mutex_unlock(&client->lock);
     return valid;
 }

@@ -27,6 +27,16 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2206 · Sequential Styx and streamed GIF/JPEG / Последовательный Styx и потоковые GIF/JPEG
+
+Loader polls reads from sequential Styx and decodes GIF and JPEG as chunks arrive.
+Typed catch clauses and slot writes can match a class exported by another SWF in the shared domain.
+Loader опрашивает чтение последовательного Styx и декодирует GIF и JPEG по мере
+чтения. Обработчики `catch` и запись в типизированные слоты учитывают класс
+из другого SWF в общем домене.
+[SWF 9 status](SWF9_COMPLETION.md#current-series--v02206) ·
+[Статус SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02206)
+
 ### v0.2205 · Pollable mounted Loader and progressive PNG / Опрос Loader через VFS и потоковый PNG
 
 Loader polls native multiplexed Styx requests and decodes PNG as chunks arrive.

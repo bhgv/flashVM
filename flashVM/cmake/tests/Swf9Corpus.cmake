@@ -12,6 +12,9 @@ add_custom_target(flashvm_swf9_corpus DEPENDS
     flashvm_tests_avm2_timeline flashvm_tests_avm2_scenes flashvm_tests_avm2_display_events
     flashvm_tests_avm2_input flashvm_tests_avm2_loader_stream flashvm_tests_avm2_loader_bytes
     flashvm_tests_avm2_tab_image)
+if(FVM_ENABLE_IMAGE_CODECS)
+    add_dependencies(flashvm_swf9_corpus flashvm_tests_image_codecs_avm2_stream)
+endif()
 
 
 # EN: Register both optimization variants of movie with its trace, tick count and playback mode.
@@ -82,6 +85,9 @@ foreach(optimized IN ITEMS false true)
         add_test(NAME "flashvm_swf9_StreamPNG_${optimized}" COMMAND flashvm_tests_avm2_tab_image --stream-png
             "${FVM_SWF9_FIXTURES}/LoaderImage-${optimized}.swf")
         set_tests_properties("flashvm_swf9_StreamPNG_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+        add_test(NAME "flashvm_swf9_StreamGIFJPEG_${optimized}" COMMAND flashvm_tests_image_codecs_avm2_stream
+            "${FVM_SWF9_FIXTURES}/LoaderCodec-${optimized}.swf")
+        set_tests_properties("flashvm_swf9_StreamGIFJPEG_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
     endif()
     add_test(NAME "flashvm_swf9_TabImage_${optimized}" COMMAND flashvm_tests_avm2_tab_image
         "${FVM_SWF9_FIXTURES}/Tab-${optimized}.swf" "${FVM_SWF9_FIXTURES}/LoaderImage-${optimized}.swf")

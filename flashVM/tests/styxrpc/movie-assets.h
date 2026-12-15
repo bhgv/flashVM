@@ -33,7 +33,7 @@ int test_movie_assets_mount(MovieAssets *provider, const StyxRpcTree *tree, void
 /* EN: Set up a fixture mount with optional deferred transfers before serving.
  * RU: Настроить подключение с необязательными отложенными передачами до запуска сервера. */
 int test_movie_assets_mount_deferred(MovieAssets *provider, const StyxRpcTree *tree, void *state,
-    unsigned msize, StyxRpcDeferFile select);
+    unsigned msize, StyxRpcDeferFile select, int serial);
 
 
 /* EN: Copy a plain SWF from source/size into bytes/target and extend its long

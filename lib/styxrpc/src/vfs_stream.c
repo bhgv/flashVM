@@ -286,10 +286,6 @@ StyxRpcStreamResult styxrpc_vfs_stream_open(StyxClient *session, const char *rel
     {
         return STYXRPC_STREAM_INVALID;
     }
-    if (!styxclientcancellable(session))
-    {
-        return STYXRPC_STREAM_UNSUPPORTED;
-    }
     StyxRpcVfsStream *stream = calloc(1, sizeof(*stream));
     if (!stream || pthread_mutex_init(&stream->lock, NULL))
     {

@@ -4,6 +4,7 @@
  */
 #include "handlers.hpp"
 #include "activation_slots.hpp"
+#include "library_values.hpp"
 #include "../core/numeric_words.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "flashvm/exception.h"
@@ -60,7 +61,20 @@ FVM_Result Activation::handle_exception(Invocation &state)
             }
             pending = true;
         }
-        if (matches_type(script_.movie, thrown, handler.type, handler.klass))
+        bool matched;
+        if (handler.type == ApplicationClassType)
+        {
+            const FVM_Result result = match_application_class(script_, handler.klass, thrown, matched);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        else
+        {
+            matched = matches_type(script_.movie, thrown, handler.type, handler.klass);
+        }
+        if (matched)
         {
             stack_.clear();
             scopes_.clear();

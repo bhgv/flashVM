@@ -60,16 +60,15 @@ void styxforgetlocked(StyxClient *client, u32int number)
     pthread_t worker;
     int initialized = job && !pthread_attr_init(&attributes);
     int valid = initialized && !pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED) &&
-                client->references != (size_t)-1;
+                styxclientretain(client);
     if (valid)
     {
         job->client = client;
         job->number = number;
-        client->references++;
         valid = !pthread_create(&worker, &attributes, retire, job);
         if (!valid)
         {
-            client->references--;
+            styxclientfree(client);
         }
     }
     if (initialized)

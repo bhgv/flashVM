@@ -16,7 +16,7 @@
 typedef struct MovieStream
 {
 #ifdef STYXRPC_HAS_VFS_STREAM
-    StyxRpcVfsStream *async;             /* Owned polled native lease, or NULL for a serial client. */
+    StyxRpcVfsStream *async;             /* Owned polled native lease, or NULL with the synchronous fallback. */
 #endif
     StyxRpcVfsFile *file;                /* Owned opened fid. */
     char path[FVM_STYXRPC_MOVIE_PATH];   /* Canonical absolute path, shared with the VM. */
@@ -71,11 +71,13 @@ static void release_movie_stream(void *state)
 /* EN: Read one native Styx chunk at offset into bytes, which holds capacity
  * bytes. The opened fid in state bounds the request to its effective iounit.
  * On success report the confirmed count in used. Probe EOF after the final
- * chunk to confirm the announced length. May block on the VM owner.
+ * chunk to confirm the announced length. Only the synchronous fallback can
+ * wait for I/O on the VM owner.
  * RU: Прочитать одну порцию Styx со смещения offset в bytes ёмкостью capacity.
  * Открытый fid в state ограничивает запрос своим действующим iounit. При успехе
  * записать подтверждённое число байтов в used. После последней порции проверить
- * конец файла на объявленной длине. Владелец VM может ждать ответа. */
+ * конец файла на объявленной длине. У владельца VM ждать ответа может только
+ * синхронный путь совместимости. */
 static FVM_Result read_movie_chunk(void *state, size_t offset, void *bytes, size_t capacity, size_t *used)
 {
     MovieStream *stream = state;

@@ -5,12 +5,12 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2205 |
+| Stage | Work | Completion check | v0.2206 |
 | --- | --- | --- | --- |
 | 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | [The CTest corpus](#source-built-playback-corpus) maps Flex outputs to checked-in traces. |
 | 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Stage can hold focus and receive keyboard input at the target. |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | Native Styx uses polled Loader reads. PNG decodes as chunks arrive. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Ordinary method signatures can name a class from another SWF in a shared domain. |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | Loader polls both Styx transports and decodes PNG, GIF and Huffman JPEG as chunks arrive. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Method signatures, typed catches and slot assignments can use classes exported by other SWFs in the shared domain. |
 | 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Workers run supported bound instance methods with an independent `this`. |
 | 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Debug names scalar parameters, mutable locals and local constants. |
 | 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | The source corpus passed on x86-64 in both hosted and image-codec profiles. |
@@ -25,8 +25,8 @@ Stage 6 checks the combined result.
 The corpus uses both Flex optimization settings and compares checked-in traces
 for timeline reentry, Player 9 APIs, E4X and shared application domains. The
 input, scene and Loader tests also compare display state, event order and
-byte counters. A JIT build runs each movie in the interpreter and JIT, and
-the image-codec profile selects the trace with PNG output.
+byte counters. A JIT build runs each movie in the interpreter and JIT. The
+image-codec profile adds the fragmented PNG, GIF and JPEG cases.
 
 Set `FLEX_HOME` to the Flex SDK and `PLAYERGLOBAL_HOME` to the directory
 containing `9.0/playerglobal.swc`. From the repository root, build the SWFs
@@ -72,6 +72,50 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## Current series · v0.2206
+
+- Sequential Styx runs path lookup, open, stat, reads and fid cleanup on a
+  worker. A held reply leaves playback and input active. Cancellation from root
+  replacement suppresses publication and releases the fid after the sequential
+  RPC finishes. The mounted test checks both wire paths at 256 bytes and 8 MiB.
+  [Loader contract](AVM2_SWF_LOADER.md) · [Mounted test](../tests/styxrpc/avm2-movies.c) ·
+  [Standalone VFS contract](../../lib/styxrpc/VFS_STREAMS.md)
+- Loader decodes a single full-canvas GIF and Huffman JPEG incrementally into
+  private RGBA buffers. The tests split GIF and JPEG byte by byte and exercise
+  `Loader.load` with seven-byte replies, exact pixels and terminal events.
+  Arithmetic-coded JPEG starts its scans after the complete input arrives.
+  [Codec tests](../tests/image_codecs_avm2_stream.cpp)
+- Typed catches, accessor results and slots can use the class identity of
+  a sibling SWF. The shared-domain film checks nonmatching catches, null
+  defaults, identity and TypeError #1034 on a rejected write.
+  [Shared-domain trace](../tests/fixtures/avm2/demo/shared-loader-domain.txt)
+
+### Acceptance
+
+On Linux x86-64, 73 corpus entries passed with StyxRPC and 77 passed with
+image codecs and without StyxRPC. The selection also passed 22 hosted checks
+including AVM1 playback and native DisVM Build/Debug in both engines, seven
+image tests, 21 standalone Styx tests and two StyxRPC VFS tests. The standalone
+source debugger passed on Flex and Coco/R output. Two independent SWF 9
+timeline traces matched in both engines. All 263 Player 9 definitions
+resolved. FIR passed 94 checks. The live-cell pair passed on Unix and TCP in
+both engines. The initial TCP JIT run hit the test deadline and three repeats
+completed. [Corpus commands](#source-built-playback-corpus) ·
+[Build/Debug commands](#native-build-and-debug-acceptance)
+
+Three x86-64 Release timeline samples with image codecs and without StyxRPC
+used 200 opens and 1,400 advances per engine per sample. Times are CPU
+microseconds per operation. [Benchmark procedure](#timeline-benchmark-and-external-corpus)
+
+| Engine | Load and first frame | Advance | Collect |
+| --- | ---: | ---: | ---: |
+| Interpreter | 949–990 | 45–48 | 30–32 |
+| JIT | 1,184–1,576 | 71–85 | 32–39 |
+
+Open work includes cross-SWF base classes and overrides, remaining timeline,
+resource and Player 9 API cases, cross-plan worker transport, full AS3 compiler
+and IDE acceptance, five other architectures and physical device checks.
 
 ## Current series · v0.2205
 
@@ -2707,6 +2751,7 @@ build/swf9/flashvm_tests_avm2_timeline --reference /path/to/test.swf /path/to/ou
 | --- | --- |
 | `exitFrame`, `addedToStage`, `added` | Exact match in the interpreter and JIT. |
 | `enterFrame`, `frameConstructed`, `removedFromStage` | Exact match in both engines, including constructor, event and frame-script order. |
+| `swf_9_goto_in_enter_frame`, `swf_9_goto_in_enter_frame_simple` | Exact match in both engines over three ticks. |
 | `swf_9_queued_goto_scripts`, `movieclip_queued_noop_goto_swf9` | Exact match in both engines using the fixtures' one and two ticks, respectively. |
 | `swf_9_queued_goto_scripts_construct` | Exact match in both engines over two ticks, including depth-zero placement and first-tick constructor navigation. |
 | `swf_9_goto_in_added_handler_order` | Exact match over five ticks. Ordinary constructors precede the seeks issued in `ADDED`, which run in request order. |

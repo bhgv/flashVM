@@ -108,27 +108,35 @@ int test_avm2_loader_cancel_read(FVM_Runtime *runtime, StyxClient *session,
             test_avm2_loader_pause();
         }
         StyxRpcFileInfo file;
+        const int multiplexed = styxclientcancellable(session);
         ok = ok && __atomic_load_n(&read->entered, __ATOMIC_ACQUIRE) &&
             fvm_movieclip_advance(context, movies.root, 1) == FVM_OK &&
             fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 1, 1) == FVM_OK &&
-            styxrpc_vfs_stat(session, "replacement.swf", &file) == STYXRPC_IO_OK &&
+            styxclientalive(session) && (!multiplexed ||
+                styxrpc_vfs_stat(session, "replacement.swf", &file) == STYXRPC_IO_OK) &&
             !__atomic_load_n(&read->finished, __ATOMIC_ACQUIRE) && !published &&
             fvm_load_memory(context, replacement->bytes, replacement->size) == FVM_OK &&
             fvm_swf_root(context, &movies.root) == FVM_OK &&
             fvm_movieclip_advance(context, movies.root, 1) == FVM_OK;
+        if (!multiplexed)
+        {
+            ok = ok && !__atomic_load_n(&read->closed, __ATOMIC_ACQUIRE);
+            __atomic_store_n(&read->leave, 1, __ATOMIC_RELEASE);
+        }
         for (unsigned int attempt = 0; ok && attempt < LOADER_DELAY_POLLS &&
             !__atomic_load_n(&read->closed, __ATOMIC_ACQUIRE); ++attempt)
         {
             test_avm2_loader_pause();
         }
-        ok = ok && __atomic_load_n(&read->cancelled, __ATOMIC_ACQUIRE) &&
+        ok = ok && __atomic_load_n(&read->cancelled, __ATOMIC_ACQUIRE) == multiplexed &&
             __atomic_load_n(&read->closed, __ATOMIC_ACQUIRE) && !published;
         fvm_context_destroy(context);
     }
     __atomic_store_n(&read->leave, 1, __ATOMIC_RELEASE);
     if (!ok)
     {
-        fprintf(stderr, "Held Styx Loader reply in mode %d: entered=%d cancelled=%d closed=%d published=%u\n", mode,
+        fprintf(stderr, "Held Styx Loader reply in mode %d (mux=%d): entered=%d cancelled=%d closed=%d published=%u\n",
+            mode, styxclientcancellable(session),
             __atomic_load_n(&read->entered, __ATOMIC_ACQUIRE), __atomic_load_n(&read->cancelled, __ATOMIC_ACQUIRE),
             __atomic_load_n(&read->closed, __ATOMIC_ACQUIRE), published);
     }

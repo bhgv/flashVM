@@ -715,7 +715,7 @@ after submitting its request.
 
 | Movie from the same build | Expected trace | Ticks |
 | --- | --- | --- |
-| `SharedLoaderDomain-{false,true}.swf` | [shared-loader-domain.txt](demo/shared-loader-domain.txt). Two SWFs, a shared typed slot, imported class identity and construction, method parameter and return types, TypeError #1034, and construction after unload. | 4 |
+| `SharedLoaderDomain-{false,true}.swf` | [shared-loader-domain.txt](demo/shared-loader-domain.txt). Two SWFs share an imported class. The peer checks method and accessor signatures, typed catches and slot assignments in instance, static, script and lexical storage. The root checks retained identity after unload. | 4 |
 | `LoaderMetadata-{false,true}.swf` | [loader-metadata.txt](demo/loader-metadata.txt) with image codecs, or [loader-metadata-no-images.txt](demo/loader-metadata-no-images.txt) for the codec-free profile. | 5 |
 
 `build-graphics.sh` also emits `DispatcherTarget-{false,true}.swf`.

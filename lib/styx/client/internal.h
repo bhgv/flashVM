@@ -23,13 +23,14 @@ struct StyxClient
     int cancelled;       /* Current returned RPC cancelled, under client lock. */
     int bidir;           /* Immutable native carrier bidirectional-session capability; not peer authority/liveness. */
     unsigned error_profile;  /* Host-selected immutable lookup error vocabulary, default opaque. */
-    pthread_mutex_t lock;    /* Protects refs/fids/reply copying; legacy RPC stays serialized. */
+    pthread_mutex_t lock;    /* Protects fids and frame buffers; legacy RPC stays serialized. */
+    pthread_mutex_t refs;    /* Protects lifetime pins independently of network I/O. */
     StyxTransport transport; /* Legacy adopted stream; unused with native fd owner. */
     uchar *send;             /* Owned bounded outgoing frame. */
     uchar *recv;          /* Owned bounded incoming frame, decoded pointers borrow it. */
     unsigned msize;          /* Negotiated complete-message bound. */
     u32int lastfid;          /* Monotonic remote fid allocator; never wraps/reuses. */
-    size_t references;       /* Owner plus separately owned fids. */
+    size_t references;       /* Owner, worker and fid pins under refs. */
     Qid root;                /* Attached root identity/type. */
     int failed;              /* Fatal framing/transport failure; no automatic reconnection. */
     int attempted;           /* Last RPC attempted stream write; errors may have effects. */

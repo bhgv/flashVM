@@ -69,5 +69,12 @@ FVM_Result resolve_package_global(Script &script, const Property &binding, size_
  * до следующей безопасной точки. Отсутствие определения вызывает VerifyError. */
 FVM_Result resolve_application_class(Script &script, size_t property, size_t available, unsigned int depth,
                                      FVM_AVM2Movie *&domain, size_t &klass);
+
+
+/* [GC:] EN: Match a rooted value to a visible class without invoking an initializer.
+ * An absent class or an incompatible value sets matched to false.
+ * RU: Сопоставить удерживаемое значение с видимым классом без вызова инициализатора.
+ * При отсутствии класса либо несовместимости вернуть matched = false. */
+FVM_Result match_application_class(Script &script, size_t property, const FVM_Value &value, bool &matched);
 }
 #endif

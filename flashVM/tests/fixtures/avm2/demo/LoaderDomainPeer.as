@@ -8,9 +8,14 @@ package demo
     import flash.utils.getDefinitionByName;
     import demo.priorExport;
     import demo.priorCount;
+    import demo.peerTyped;
 
     public class LoaderDomainPeer extends Sprite
     {
+        public var accepted:LoaderBytesChild; /* Instance slot referring to the sibling SWF. */
+        private static var retained:LoaderBytesChild = null; /* Static slot with an explicit default. */
+
+
         // EN: Check both reflection paths during first-frame construction.
         // RU: Проверить оба способа поиска при построении первого кадра.
         public function LoaderDomainPeer()
@@ -32,6 +37,44 @@ package demo
             checkClass(sibling);
         }
 
+
+        // EN: Read the imported field through an accessor with an explicit result type.
+        // RU: Прочитать импортированное поле через аксессор с явным типом результата.
+        private function get current():LoaderBytesChild
+        {
+            return accepted;
+        }
+
+
+        // EN: Check defaults, assignments and a rejected dynamic write to imported slot types.
+        // RU: Проверить умолчания, присваивания и отклонённую динамическую запись импортированного типа.
+        private function checkSlots(instance:LoaderBytesChild):void
+        {
+            var captured:LoaderBytesChild;
+            var reader:Function = function ():LoaderBytesChild
+            {
+                return captured;
+            };
+            trace("linked package slot defaults", current === null, retained === null, demo.peerTyped === null, reader() === null);
+            accepted = instance;
+            retained = instance;
+            demo.peerTyped = instance;
+            captured = instance;
+            trace("linked package typed slots", current === instance, retained === instance,
+                demo.peerTyped === instance, reader() === instance);
+            var target:* = this;
+            try
+            {
+                target["accepted"] = new Sprite();
+                trace("unexpected slot write");
+            }
+            catch (error:TypeError)
+            {
+                trace("linked package slot type error", error.errorID, accepted === instance);
+            }
+        }
+
+
         // EN: Exercise lexical class identity, both kinds of type operands and the typed method.
         // RU: Проверить идентичность класса, оба вида типизации и сигнатуру метода.
         private function checkClass(reflected:Class):void
@@ -52,6 +95,34 @@ package demo
             {
                 trace("linked package type error", error.errorID);
             }
+            try
+            {
+                throw instance;
+            }
+            catch (unrelated:Error)
+            {
+                trace("unexpected catch");
+            }
+            catch (external:LoaderBytesChild)
+            {
+                trace("linked package catch", external === instance);
+                external = null;
+                trace("linked package catch slot", external === null);
+            }
+            var other:Sprite = new Sprite();
+            try
+            {
+                throw other;
+            }
+            catch (wrong:LoaderBytesChild)
+            {
+                trace("unexpected typed catch");
+            }
+            catch (fallback:Sprite)
+            {
+                trace("linked package catch falls through", fallback === other);
+            }
+            checkSlots(instance);
         }
 
         // EN: Require an instance of the first SWF's class or null on entry and return.

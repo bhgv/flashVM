@@ -12,11 +12,10 @@
 #include "input_events.hpp"
 #include "loader_scope.hpp"
 #include "loader_state.hpp"
-#include "../capi/swf_image_internal.h"
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
-#include "../standard/bitmap_decode.hpp"
+#include "../standard/bitmap_stream.hpp"
 #include "../standard/bitmap_state.hpp"
 #include "../standard/movieclip_order.hpp"
 #include "../standard/movieclip_provenance_constants.h"
@@ -33,11 +32,11 @@ namespace
 
 
 /* [GC:] EN: Decode the borrowed VFS buffer into a newly attached Bitmap.
- * If png is provided, copy the pixels already decoded by the stream.
+ * If image is provided, copy the pixels already decoded by the stream.
  * RU: Декодировать заимствованные байты VFS в новый прикреплённый Bitmap.
- * Если задан png, скопировать пиксели, уже декодированные потоком. */
+ * Если задан image, скопировать пиксели, уже декодированные потоком. */
 FVM_Result install_image(FVM_Object &job, const FVM_SWFLibrarySource &source, FVM_BitmapImageFormat format,
-                         FVM_ExecutionWorkScope &work, FVM_Object *&content, const FVM_SWFPngStream *png)
+                         FVM_ExecutionWorkScope &work, FVM_Object *&content, const FVM_BitmapStream *image)
 {
     FVM_Context *context = job.owner;
     FVM_AVM2Movie *domain = fvm_avm2_domain_plan(load_object(&job, JobDomain));
@@ -48,10 +47,10 @@ FVM_Result install_image(FVM_Object &job, const FVM_SWFLibrarySource &source, FV
     FVM_NativeCallGuard guard(context);
     FVM_Value args[3], bitmap;
     FVM_Result result;
-    if (png)
+    if (image)
     {
         unsigned width, height;
-        const unsigned char *pixels = fvm_swf_png_stream_pixels(png, &width, &height);
+        const unsigned char *pixels = image->pixels(width, height);
         if (!pixels)
         {
             return FVM_INVALID_ARGUMENT;
@@ -180,7 +179,7 @@ FVM_Result detach_load_content(FVM_Object *info, FVM_ExecutionWorkScope *work)
 
 /* [GC:] EN/RU: See loader_content.hpp. / См. loader_content.hpp. */
 FVM_Result install_load_content(FVM_Object &job, const FVM_SWFLibrarySource &source, FVM_ExecutionWorkScope &work,
-                                const FVM_SWFPngStream *png)
+                                const FVM_BitmapStream *image)
 {
     FVM_Object *info = load_object(&job, JobInfo);
     FVM_Context *context = info->owner;
@@ -198,7 +197,7 @@ FVM_Result install_load_content(FVM_Object &job, const FVM_SWFLibrarySource &sou
         return result;
     }
     result = movie ? fvm_movieclip_load_child_swf(context, loader, source.bytes, source.size, source.location, &content) :
-        install_image(job, source, format, work, content, png);
+        install_image(job, source, format, work, content, image);
     if (result != FVM_OK)
     {
         return result;

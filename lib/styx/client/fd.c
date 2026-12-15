@@ -57,13 +57,13 @@ int styxclientretain(StyxClient *client)
     {
         return 0;
     }
-    pthread_mutex_lock(&client->lock);
+    pthread_mutex_lock(&client->refs);
     int valid = client->references != (size_t)-1;
     if (valid)
     {
         client->references++;
     }
-    pthread_mutex_unlock(&client->lock);
+    pthread_mutex_unlock(&client->refs);
     return valid;
 }
 

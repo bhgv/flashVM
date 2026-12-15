@@ -56,6 +56,6 @@ FVM_Result Activation::write_member(const ClassMember &member, const FVM_Value &
             }
         }
     }
-    return set_field(script_.movie, storage, member.target, value, init);
+    return set_field(script_, storage, member.target, value, init);
 }
 }

@@ -3,6 +3,7 @@
  * RU: Публикация неизменяемых тестовых фильмов как обычных файлов по выданной сессии Styx.
  */
 #include "movie-assets.h"
+#include "../../../lib/styxrpc/tests/serial_transport.h"
 #include "../../src/swf/format_constants.h"
 #include "drivers/posix/fd.h"
 #include <stdio.h>
@@ -140,30 +141,31 @@ int test_movie_assets_start(MovieAssets *provider)
 /* EN/RU: See movie-assets.h. / См. movie-assets.h. */
 int test_movie_assets_mount(MovieAssets *provider, const StyxRpcTree *mounted, void *state, unsigned msize)
 {
-    return test_movie_assets_mount_deferred(provider, mounted, state, msize, NULL);
+    return test_movie_assets_mount_deferred(provider, mounted, state, msize, NULL, 0);
 }
 
 
 /* EN/RU: See movie-assets.h. / См. movie-assets.h. */
 int test_movie_assets_mount_deferred(MovieAssets *provider, const StyxRpcTree *mounted, void *state,
-    unsigned msize, StyxRpcDeferFile select)
+    unsigned msize, StyxRpcDeferFile select, int serial)
 {
     int socket_fd[2];
     if (socketpair(AF_UNIX, SOCK_STREAM, 0, socket_fd))
     {
         return 0;
     }
-    RemotePhy *peer = phyposixfd(socket_fd[0], PHY_STREAM | PHY_ORDERED | PHY_RELIABLE);
     provider->server = styxrpc_server_create(phyposixfd(socket_fd[1], PHY_STREAM | PHY_ORDERED | PHY_RELIABLE), mounted, state);
     if (!provider->server || (select && !styxrpc_server_enable_deferred_io(provider->server, select)) ||
         pthread_create(&provider->thread, NULL, serve, provider->server))
     {
-        phyfree(peer);
+        close(socket_fd[0]);
         styxrpc_server_destroy(provider->server);
         return 0;
     }
     provider->running = 1;
-    provider->client = styxclientmountphy(peer, msize, "movies", "", 3000, 8);
+    provider->client = serial ? test_serial_mount(socket_fd[0], msize, "movies") :
+        styxclientmountphy(phyposixfd(socket_fd[0], PHY_STREAM | PHY_ORDERED | PHY_RELIABLE),
+            msize, "movies", "", 3000, 8);
     return provider->client != NULL;
 }
 

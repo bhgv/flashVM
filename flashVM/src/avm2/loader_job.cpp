@@ -111,7 +111,7 @@ FVM_Result publish_prefix(FVM_Object *job, const FVM_SWFLibrarySource &source, s
     {
         return result;
     }
-    result = install_load_content(*job, source, work, load_stream_png(*job));
+    result = install_load_content(*job, source, work, load_stream_image(*job));
     if (result == FVM_OUT_OF_MEMORY || result == FVM_EXCEPTION)
     {
         return result;

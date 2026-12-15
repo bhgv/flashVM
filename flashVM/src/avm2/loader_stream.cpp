@@ -3,8 +3,7 @@
  * RU: Читать потоки Loader ограниченными порциями и завершать заимствование у поставщика.
  */
 #include "loader_stream.hpp"
-#include "../capi/swf_image_internal.h"
-#include "../standard/bitmap_decode.hpp"
+#include "../standard/bitmap_stream.hpp"
 #include "loader_source.hpp"
 #include "loader_state.hpp"
 #include "../core/native_call_guard.hpp"
@@ -46,14 +45,14 @@ struct LoadStream
     size_t cursor;                         /* Next root tag header to check in canonical bytes. */
     size_t limit;                          /* Configured ceiling for this context's pending buffers. */
     z_stream decoder;                      /* Owner-thread zlib state while CWS is incomplete. */
-    FVM_SWFPngStream *png;                 /* Owner-thread decoder while a PNG is incomplete. */
+    FVM_BitmapStream image;                /* Private incremental bitmap decoder. */
     bool swf;                              /* The input has a supported SWF signature. */
     bool inflating;                        /* inflateInit succeeded and needs inflateEnd. */
 
 
     /* EN: Start an empty lease under owner. RU: Начать пустое заимствование у owner. */
     explicit LoadStream(FVM_Context *owner) : context(owner), loaded(0), cursor(0),
-        limit(owner->runtime->config.memory_limit_bytes), png(0), swf(false), inflating(false)
+        limit(owner->runtime->config.memory_limit_bytes), swf(false), inflating(false)
     {
         std::memset(&source, 0, sizeof(source));
         std::memset(&decoder, 0, sizeof(decoder));
@@ -72,8 +71,7 @@ struct LoadStream
         {
             inflateEnd(&decoder);
         }
-        context->swf_stream_bytes -= data.size() + fws.size() + fvm_swf_png_stream_bytes(png);
-        fvm_swf_png_stream_destroy(png);
+        context->swf_stream_bytes -= data.size() + fws.size() + image.bytes();
         if (source.release)
         {
             source.release(source.state);
@@ -90,9 +88,10 @@ FVM_Result start_decoder(LoadStream &stream)
 {
     const unsigned char *p = stream.data.begin();
 #ifdef FVM_HAS_IMAGE_CODECS
-    if (fvm_bitmap_image_format(p, stream.loaded) == FVM_BITMAP_IMAGE_PNG)
+    const FVM_BitmapImageFormat format = fvm_bitmap_image_format(p, stream.loaded);
+    if (format != FVM_BITMAP_IMAGE_UNKNOWN)
     {
-        return fvm_swf_png_stream_create(stream.data.size(), &stream.png);
+        return stream.image.open(format, stream.data.size());
     }
 #endif
     stream.swf = (p[0] == 'F' || p[0] == 'C') && p[1] == 'W' && p[2] == 'S';
@@ -358,13 +357,13 @@ FVM_Result read_load_stream(FVM_Object &job, size_t &loaded, size_t &encoded, FV
             return result;
         }
     }
-    if (stream.png)
+    if (stream.image.active())
     {
         const size_t remaining = stream.limit - stream.context->swf_stream_bytes;
         const size_t budget = remaining < FVM_BITMAP_DECODE_RGBA_LIMIT ? remaining : FVM_BITMAP_DECODE_RGBA_LIMIT;
-        const size_t before = fvm_swf_png_stream_bytes(stream.png);
-        result = fvm_swf_png_stream_feed(stream.png, stream.data.begin(), stream.loaded, budget);
-        stream.context->swf_stream_bytes += fvm_swf_png_stream_bytes(stream.png) - before;
+        const size_t before = stream.image.bytes();
+        result = stream.image.feed(stream.data.begin(), stream.loaded, budget);
+        stream.context->swf_stream_bytes += stream.image.bytes() - before;
         if (result != FVM_OK)
         {
             return result;
@@ -389,10 +388,10 @@ FVM_Result read_load_stream(FVM_Object &job, size_t &loaded, size_t &encoded, FV
 
 
 /* EN/RU: See loader_stream.hpp. / См. loader_stream.hpp. */
-const FVM_SWFPngStream *load_stream_png(const FVM_Object &job)
+const FVM_BitmapStream *load_stream_image(const FVM_Object &job)
 {
     const LoadStream *stream = static_cast<const LoadStream *>(job.resource);
-    return stream ? stream->png : 0;
+    return stream && stream->image.active() ? &stream->image : 0;
 }
 
 

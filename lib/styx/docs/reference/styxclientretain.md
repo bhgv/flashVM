@@ -24,20 +24,17 @@ Styx::client; hosted native build
 
 ## Description
 
-styxclientretain: native client fd operations and lifetime.
-
-### Preserved implementation/header contract
-
-EN/RU: Retain borrowed live client;1/0 overflow. Drop with clientfree.
-Удержать borrowed live client;1/0 overflow, release через clientfree.
+Acquire one reference to a borrowed live `client`. The reference count has
+its own lock, so the call does not wait for an outstanding sequential RPC.
 
 ## Return value
 
-`int`; direct result constants in this body: 0. Forwarded results preserve the called API's status.
+Return `1` on success or `0` for `NULL` or an exhausted reference count.
 
 ## Errors and ownership
 
-Honor the exact contract above, including input/output overlap, capacity, cancellation and disposal rules. A protocol acknowledgement, a native queue result and a completed remote effect are different outcomes. Never infer a permission grant from a notification or automatically replay an uncertain write.
+The caller holds a reference throughout the call and releases the new
+reference with [styxclientfree](styxclientfree.md).
 
 ## Availability
 
@@ -51,7 +48,7 @@ Actual call-site excerpt; its enclosing source provides variable initialization 
 int styxclientretain(StyxClient *client);
 ```
 
-[Complete calling context](../../client/readable_parts/client-h/part-001.inc#L339)
+[Public declaration](../../client/client.h#L132)
 
 ## See also
 

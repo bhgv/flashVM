@@ -49,7 +49,7 @@ FVM_Result decode_switch(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker 
 
 /* EN: Resolve encoded branch offsets and catch descriptors after decoding the method.
  * RU: Связать смещения переходов и записи перехвата после декодирования метода. */
-FVM_Result link_control_flow(Linker &linker, const Block &block, const FVM_ABCBody &body, Method &method,
+FVM_Result link_control_flow(Linker &linker, const Block &block, ScriptLink &script, const FVM_ABCBody &body, Method &method,
                              fvm_detail::vector<Record> &records, size_t temporary);
 
 

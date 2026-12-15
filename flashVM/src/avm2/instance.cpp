@@ -13,6 +13,7 @@
 #include "host_bindings.hpp"
 #include "loader.hpp"
 #include "scalar_classes.hpp"
+#include "script.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -466,8 +467,9 @@ FVM_Result read_field(const FVM_AVM2Movie &movie, FVM_Object *storage, size_t sl
 
 
 /* EN/RU: See instance.hpp. / См. instance.hpp. */
-FVM_Result set_field(FVM_AVM2Movie &movie, FVM_Object *storage, size_t slot, const FVM_Value &value, bool init)
+FVM_Result set_field(Script &script, FVM_Object *storage, size_t slot, const FVM_Value &value, bool init)
 {
+    FVM_AVM2Movie &movie = script.movie;
     const Slot &field = movie.fields[slot].slot;
     const size_t key = field_key(storage, slot);
     if (field.constant && (!init || storage->indexed.find(key) != storage->indexed.end()))
@@ -475,7 +477,7 @@ FVM_Result set_field(FVM_AVM2Movie &movie, FVM_Object *storage, size_t slot, con
         return FVM_ERROR;
     }
     FVM_Value converted = value;
-    const FVM_Result result = fvm_native_result(movie.owner, coerce_linked(movie, converted, field.type, field.value_class), &converted);
+    const FVM_Result result = coerce_slot(script, field, converted);
     if (result == FVM_OK)
     {
         storage->indexed[key] = converted;
@@ -487,21 +489,5 @@ FVM_Result set_field(FVM_AVM2Movie &movie, FVM_Object *storage, size_t slot, con
         }
     }
     return result;
-}
-
-
-/* EN/RU: See instance.hpp. / См. instance.hpp. */
-FVM_Result coerce_linked(const FVM_AVM2Movie &movie, FVM_Value &value, Type type, size_t klass)
-{
-    if (type != ClassInstanceType)
-    {
-        return coerce(movie.owner, value, type);
-    }
-    if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
-    {
-        default_value(type, value);
-        return FVM_OK;
-    }
-    return matches_instance_type(movie, instance(movie, value).index, klass) ? FVM_OK : FVM_ERROR;
 }
 }

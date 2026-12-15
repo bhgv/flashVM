@@ -7,7 +7,7 @@
 #include "flashvm/swf.h"
 #include "flashvm/value.h"
 
-struct FVM_SWFPngStream;
+class FVM_BitmapStream;
 
 namespace fvm_avm2
 {
@@ -32,9 +32,9 @@ FVM_Result open_load_stream(FVM_Object &job, const FVM_Value &url, const char *&
 FVM_Result read_load_stream(FVM_Object &job, size_t &loaded, size_t &encoded, FVM_SWFLibrarySource &source);
 
 
-/* EN: Borrow the PNG decoder from job until its stream lease ends, or return null.
- * RU: Заимствовать декодер PNG до завершения потока job либо вернуть null. */
-const FVM_SWFPngStream *load_stream_png(const FVM_Object &job);
+/* EN: Borrow the image decoder from job until its stream lease ends, or return null.
+ * RU: Заимствовать декодер изображения до завершения потока job либо вернуть null. */
+const FVM_BitmapStream *load_stream_image(const FVM_Object &job);
 
 
 /* [GC:] EN: Return the buffer budget and end the lease on the VM owner.

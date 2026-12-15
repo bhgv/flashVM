@@ -17,7 +17,7 @@ typedef enum StyxRpcStreamResult
 {
     STYXRPC_STREAM_OK,          /* Admitted open or confirmed output. */
     STYXRPC_STREAM_PENDING,     /* Native work pending; output untouched. */
-    STYXRPC_STREAM_UNSUPPORTED, /* Legacy transport has no multiplexed cancellation. */
+    STYXRPC_STREAM_UNSUPPORTED, /* Reserved result for unavailable stream backends. */
     STYXRPC_STREAM_NOT_FOUND,   /* Path admission or remote open failed. */
     STYXRPC_STREAM_INVALID,     /* Invalid arguments or announced file extent. */
     STYXRPC_STREAM_NO_MEMORY,   /* Buffer or worker admission resources unavailable. */
@@ -27,10 +27,12 @@ typedef enum StyxRpcStreamResult
 
 /* EN: Copy relative and admit an asynchronous open on the retained session.
  * The file must have a positive extent within limit bytes. Publish an owned
- * stream only on OK. Queueing never waits for protocol I/O or a vacant worker.
+ * stream only on OK. Accept native multiplexed and sequential sessions.
+ * Queueing never waits for protocol I/O or a vacant worker.
  * RU: Скопировать relative и запустить асинхронное открытие в удержанной сессии.
  * Размер файла должен быть положительным и не больше limit байтов. Выдать
- * собственный поток только при OK. Постановка не ждёт обмена или работника. */
+ * собственный поток только при OK. Допускаются мультиплексные и последовательные
+ * сессии. Постановка не ждёт обмена или работника. */
 StyxRpcStreamResult styxrpc_vfs_stream_open(struct StyxClient *session, const char *relative,
     size_t limit, StyxRpcVfsStream **out);
 
@@ -56,9 +58,11 @@ StyxRpcStreamResult styxrpc_vfs_stream_read(StyxRpcVfsStream *stream, size_t off
 
 
 /* EN: Consume the caller handle, request cancellation and schedule fid cleanup.
- * NULL is harmless. Never wait for the worker or a network acknowledgement.
+ * NULL is harmless. Return immediately. A sequential worker lets its current
+ * RPC finish under the transport deadline before issuing its clunk.
  * RU: Поглотить поток, запросить отмену и передать освобождение fid работнику.
- * NULL допустим. Не ждать завершения работника либо ответа протокола. */
+ * NULL допустим. Вернуться сразу. Последовательный работник закрывает fid после
+ * завершения текущего запроса в пределах тайм-аута транспорта. */
 void styxrpc_vfs_stream_close(StyxRpcVfsStream *stream);
 
 #ifdef __cplusplus

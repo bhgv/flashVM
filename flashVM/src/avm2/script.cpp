@@ -206,7 +206,7 @@ FVM_Result Script::set(size_t index, const FVM_Value &value, bool init)
         return FVM_ERROR;
     }
     FVM_Value converted = value;
-    const FVM_Result result = fvm_native_result(context, coerce_linked(movie, converted, slot.type, slot.value_class), &converted);
+    const FVM_Result result = coerce_slot(*this, slot, converted);
     if (result == FVM_OK)
     {
         entry_.state.values[index + 1] = converted;
