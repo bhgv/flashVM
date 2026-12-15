@@ -29,6 +29,7 @@ struct ImportSession
 {
     FVM_Context *context;                              /* Borrowed context on the VM owner thread. */
     size_t remaining;                                 /* Budget for SWF bytes, ABC plans and prepared assets. */
+    bool visual_libraries;                             /* AVM2 imports validate libraries without binding script. */
     fvm_detail::vector<fvm_detail::string> active;     /* Canonical dependency stack for cycle detection. */
     fvm_detail::map<fvm_detail::string, FVM_Object *> libraries; /* Borrowed graphs under the import barrier. */
     FVM_SWFSharedFonts shared_fonts;                     /* Original wire for imported static glyph runs. */
@@ -37,7 +38,7 @@ struct ImportSession
     /* EN: Prepare an owner-thread import for context c. / RU: Начать импорт в потоке владельца c. */
     explicit ImportSession(FVM_Context *c) : context(c),
         remaining(c->runtime->config.memory_limit_bytes ? (size_t)c->runtime->config.memory_limit_bytes :
-            (size_t)FVM_SWF_DEFAULT_LIMIT)
+            (size_t)FVM_SWF_DEFAULT_LIMIT), visual_libraries(false)
     {
         context->swf_importing = true;
     }
@@ -221,7 +222,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         FVM_Object *domain = input ? 0 : c->avm2_pending;
         if (input)
         {
-            r = fvm_swf_decode(input, size, limit, decoded, &info, library_only ? 0 : &plan);
+            r = fvm_swf_decode(input, size, limit, decoded, &info, !library_only || session.visual_libraries ? &plan : 0);
             if (r != FVM_OK)
             {
                 return r;
@@ -238,6 +239,10 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         }
         session.remaining -= parsed.size();
         const FVM_AVM2Movie *retained = domain ? fvm_avm2_domain_plan(domain) : &plan;
+        if (!library_only)
+        {
+            session.visual_libraries = retained->enabled;
+        }
         const size_t domain_bytes = fvm_avm2_domain_bytes(*retained);
         if (domain_bytes > session.remaining)
         {
@@ -291,13 +296,13 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
                                  (flags & FVM_SWF_IMPORT_MUTE_ROOT_STREAMS) != 0, 0, detached_audio,
                                  retained->enabled);
         }
-        if (r != FVM_OK)
+        if (r != FVM_OK || (library_only && session.visual_libraries &&
+            !script_free_artwork(main_timeline, sprites, buttons)))
         {
-            return r;
+            return r == FVM_OK ? FVM_UNSUPPORTED : r;
         }
-
-
-        /* [GC:] Hold a native-call barrier until the unpublished clip owns its entire library. */
+        /* [GC:] Hold a native-call barrier until the unpublished clip owns its entire library.
+         * RU: Удерживать барьер, пока строящийся клип не получит всю библиотеку. */
         FVM_NativeCallGuard guard(c);
         fvm_detail::vector<ImportedSymbol> resolved;
         r = resolve_names(session, location, main_timeline.imports, resolved);
@@ -325,9 +330,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         {
             return r;
         }
-        /* [GC:] The root frame controls refer to the same dictionary identities as sprites. */
-        /* [GC:] Store initializer bytecode in the library graph before publication.
-         * Execution waits for first advance, after the host can install standard objects. */
+        /* [GC:] Retain the source library's initializer blocks for later AVM1 playback. */
         FVM_Object *initializers = 0;
         r = fvm_object_create(c, &initializers);
         if (r != FVM_OK)
@@ -336,7 +339,6 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         }
         FVM_Object *library = clip->resource_result.object->properties["library"].object;
         retain_stage_header(*library, bytes, info);
-        /* Context and independently loaded SWFs can reuse the same character numbers. */
         fvm_value_number(&library->properties["context_movie"], !input);
         fvm_swf_keep_shared_fonts(library, exports, text, session.shared_fonts);
         library->properties["initializers"] = managed(initializers);
@@ -363,7 +365,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
             fvm_value_number(&separate, 1);
             frames->properties["detached_sound_source"] = separate;
         }
-        /* [GC:] Replace the initially empty frame table with fully linked managed definitions. */
+        /* [GC:] Publish linked frames in place of the clip's empty table. */
         clip->resource_result.object->properties["frames"] = managed(frames);
         r = fvm_movieclip_record_content(
             c, clip->resource_result.object, FVM_MOVIECLIP_CONTENT_SWF, size, bytes.size(), info.version, 0, 0);
@@ -379,7 +381,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
                 return r;
             }
         }
-        if (plan.enabled)
+        if (plan.enabled && !library_only)
         {
             r = fvm_avm2_make_domain(c, plan, &domain);
             if (r != FVM_OK)

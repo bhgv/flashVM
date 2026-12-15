@@ -31,6 +31,13 @@ precedence. The declared type is checked after folding. The grammar
 recognizes signed numeric literals and the listed native constants.
 For example, `angle:Number = Math.PI / 2` stores the folded Number in ABC.
 [Parameter grammar](../compiler/source-grammar/as3-project.atg)
+
+`typeof expression` evaluates its operand once at unary precedence and
+returns the runtime type name as a String. The ABC instruction classifies
+wildcard values at runtime, including null, undefined, functions and XML.
+[Scalar grammar](../compiler/source-grammar/scalar.atg) ·
+[Playback fixture](../../../flashVM/tests/fixtures/avm2/project/DefaultsDocument.as3)
+
 The FIR retains the arguments to a leading `super(...)`. Each method stream contains a complete FIR module with its
 own local bindings and authored line markers. Public method declarations
 retain their `override` marker. The `accessor` field identifies a Number getter or

@@ -182,6 +182,11 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(movie, receiver) : Instance();
     if (klass == FVM_AVM2_NO_CLASS && !target.storage)
     {
+        const FVM_Result foreign = access_foreign_member(script_, receiver, key, assigned, available_, depth_ + 1, out);
+        if (foreign != FVM_NOT_FOUND)
+        {
+            return foreign;
+        }
         if (loader_instance(context, EventDispatcherType, receiver) || loader_instance(context, EventType, receiver))
         {
             FVM_Value name = key;

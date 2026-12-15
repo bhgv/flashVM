@@ -75,8 +75,11 @@ package bridge
             packet[0].authored = list;
             var record:WorkerRecord = new WorkerRecord(11);
             record.ownerGraph = packet;
+            record.boundUpdate = record.addFromWorker;
             packet[0].record = record;
             packet[0].recordAlias = record;
+            packet[0].update = record.boundUpdate;
+            packet[0].constructionCount = WorkerRecord.constructionCount;
             packet[0].classes = [WorkerArray, ColorTransform, WorkerArray];
             ownerColor = new ColorTransform(2, 1, 1, 1, 9);
             packet[0].color = ownerColor;
@@ -173,6 +176,15 @@ package bridge
             {
                 throw "returned Object subclass lost its class, fields or aliases";
             }
+            var update:Function = packet[0].update as Function;
+            var count:Function = packet[0].constructionCount as Function;
+            if (update == null || update !== resultRecord.boundUpdate || update === sourceRecord.boundUpdate ||
+                count == null || count() !== 1 || update(resultRecord, 2) !== resultRecord ||
+                resultRecord.current() !== 16 || sourceRecord.current() !== 11)
+            {
+                throw "returned method did not bind to the restored receiver";
+            }
+            trace("PASS AVM2 bound method graph");
             trace("PASS AVM2 authored Object snapshot");
             trace("PASS AVM2 authored Array snapshot");
             trace("PASS AVM2 table iterator");

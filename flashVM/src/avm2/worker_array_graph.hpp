@@ -27,6 +27,18 @@ struct WorkerInstanceBinding
 typedef fvm_detail::map<size_t, WorkerScope> WorkerClassBindings; /* Class identities by graph record. */
 
 
+/* EN: Connect one copied class method to its verified ABC method and copied receiver.
+ * RU: Связать скопированный метод класса с проверенным методом ABC и получателем. */
+struct WorkerMethodBinding
+{
+    size_t function; /* Graph record of the bound method. */
+    size_t receiver; /* Graph record of its original receiver. */
+    size_t method;   /* Verified method index within the same ABC plan. */
+};
+
+typedef fvm_detail::vector<WorkerMethodBinding> WorkerMethodBindings; /* Trusted bindings outside the graph bytes. */
+
+
 /* [GC:] EN: Describe a rooted instance or class in the source domain. A probe omits bindings.
  * RU: Описать удерживаемый экземпляр или класс исходного домена. Проверка не сохраняет связи. */
 struct WorkerGraphCapture
@@ -34,6 +46,7 @@ struct WorkerGraphCapture
     const FVM_AVM2Movie &movie; /* Borrowed verified source domain. */
     fvm_detail::vector<WorkerInstanceBinding> *bindings; /* Owned by the caller, null for a probe. */
     WorkerClassBindings *classes; /* Class metadata owned by the caller, null for a probe. */
+    WorkerMethodBindings *methods; /* Method metadata owned by the caller, null for a probe. */
 
 
     /* [GC:] EN: Return the borrowed fields and same-domain class of an authored Object or Array.
@@ -46,6 +59,13 @@ struct WorkerGraphCapture
     /* EN: Recognize an exact class token and optionally record its graph index.
      * RU: Распознать точный токен класса и при записи сохранить его индекс в графе. */
     bool capture_class(FVM_Object &object, size_t index) const;
+
+
+    /* [GC:] EN: Borrow the same-plan portable receiver of function, or return null.
+     * On success method receives its verified index. Does not call the receiver.
+     * RU: Заимствовать переносимого получателя function из того же плана или вернуть null.
+     * При успехе method получает проверенный индекс. Получатель не вызывается. */
+    FVM_Object *method_receiver(FVM_Object &function, size_t &method) const;
 };
 
 
@@ -56,6 +76,7 @@ struct WorkerGraphRestore
     FVM_AVM2Movie &movie; /* Borrowed destination domain, with allocated class objects. */
     const fvm_detail::vector<WorkerInstanceBinding> &bindings; /* Trusted out-of-band launch data. */
     const WorkerClassBindings &classes; /* Trusted class metadata outside the wire graph. */
+    const WorkerMethodBindings &methods; /* Trusted bound method metadata outside the wire graph. */
 
 
     /* [GC:] EN: Prepare classes before the graph decoder starts its allocation transaction.

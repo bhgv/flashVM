@@ -549,6 +549,11 @@ resize, захват и всплытие, изменение дерева в о�
 собирается с оптимизацией и без неё. Оба режима сверяют вывод. Сборки с JIT
 проверяют реальные входы в машинный код и число переходов в интерпретатор.
 [FocusMovie.as](demo/FocusMovie.as) проверяет отмену, смену и перенаправление фокуса мышью.
+Передайте `FocusSameTab-true.swf` и `FocusSameTab-false.swf` тесту
+`flashvm_tests_avm2_focus_same_tab`, чтобы проверить обход единственной
+цели. Предварительное событие всплывает до Stage, когда цель уже имеет фокус.
+Обработчик отменяет прямой Tab и меняет фокус из следующего Shift+Tab.
+[FocusSameTabMovie.as](demo/FocusSameTabMovie.as) · [Проверка хоста Tab](../../avm2_focus_same_tab.cpp)
 
 ## Растры и таймеры
 
@@ -671,7 +676,7 @@ AS3 и `--swf9`. FWS без оптимизации и CWS с оптимизац�
 
 | Фильм из той же сборки | Ожидаемая трасса | Тики |
 | --- | --- | --- |
-| `SharedLoaderDomain-{false,true}.swf` | [shared-loader-domain.txt](demo/shared-loader-domain.txt). Два SWF используют импортированный класс. Проверяются сигнатуры методов и аксессоров, типизированный `catch` и запись в поля экземпляров, статические поля, слоты скриптов и захватов. Корень сверяет идентичность класса после выгрузки. | 4 |
+| `SharedLoaderDomain-{false,true}.swf` | [shared-loader-domain.txt](demo/shared-loader-domain.txt). Два SWF используют импортированный класс. Проверяются типизированные слоты и `catch`, доступ к публичным полям и аксессорам, вычисляемые имена, связанные методы, наследование внутри поставщика, статические члены и отклонение записи константы. Корень создаёт экземпляр сохранённого класса и вызывает его метод после выгрузки. | 4 |
 | `LoaderMetadata-{false,true}.swf` | [loader-metadata.txt](demo/loader-metadata.txt) с кодеками изображений или [loader-metadata-no-images.txt](demo/loader-metadata-no-images.txt) в профиле без кодеков. | 5 |
 
 `build-graphics.sh` также собирает `DispatcherTarget-{false,true}.swf`.

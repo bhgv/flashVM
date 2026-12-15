@@ -14,6 +14,14 @@ static int lower_dynamic(FirAbcProgram *program, const FirModule *module, const 
     FirAbcBuffer *code = &program->code;
     switch (ins->op)
     {
+    case O_VALUE_TYPE:
+        if (module->source_semantics != FIR_ABC_PROJECT)
+        {
+            return 0;
+        }
+        local(program, ABC_LOAD, ins->a);
+        fir_abc_byte(code, ABC_TYPE_OF);
+        break;
     case O_AS_GLOBAL_GET:
         if (!fir_abc_name(ins->text))
         {

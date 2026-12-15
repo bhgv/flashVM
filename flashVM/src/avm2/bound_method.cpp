@@ -218,6 +218,45 @@ FVM_Object *bound_receiver(const FVM_Object *function)
 }
 
 
+/* [GC:] EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
+size_t sample_bound_method(const FVM_AVM2Movie &movie, FVM_Object &function, FVM_Object *&receiver)
+{
+    const size_t index = sampled_method(movie, object(&function));
+    receiver = bound_receiver(&function);
+    if (index == FVM_AVM2_NO_METHOD || !receiver || movie.methods[index].klass == FVM_AVM2_NO_CLASS ||
+        !callable(movie, index, object(receiver)) || function.indexed.size() != MethodScope ||
+        !function.properties.empty() || !function.accessors.empty() ||
+        !function.methods.empty() || !function.method_values.empty() ||
+        !function.metamethods.empty() || !function.watchers.empty() ||
+        !function.attributes.empty() || !function.implemented_interfaces.empty() ||
+        function.prototype || function.metatable || function.resource_result_valid ||
+        function.resource || function.release_resource || function.callable.callback ||
+        function.invocable.callback || function.constructable.callback)
+    {
+        return FVM_AVM2_NO_METHOD;
+    }
+    return index;
+}
+
+
+/* [GC:] EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
+FVM_Result restore_bound_method(const FVM_AVM2Movie &movie, FVM_Object &node, size_t index, FVM_Object &receiver)
+{
+    const FVM_Value value = object(&receiver);
+    if (node.owner != movie.owner || node.resource_kind != FVM_RESOURCE_PLAIN_OBJECT ||
+        !node.indexed.empty() || !callable(movie, index, value) ||
+        movie.methods[index].klass == FVM_AVM2_NO_CLASS)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    node.indexed[MethodDomain] = object(movie.resource);
+    node.indexed[MethodReceiver] = value;
+    node.indexed[MethodIndex] = number(static_cast<double>(index));
+    node.resource_kind = FVM_RESOURCE_AVM2_FUNCTION;
+    return FVM_OK;
+}
+
+
 /* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
 bool same_method(const FVM_Object *first, const FVM_Object *second)
 {

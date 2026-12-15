@@ -5,9 +5,17 @@
 `ImportAssets` in SWF 5–7 and `ImportAssets2` in SWF 8 bind exported
 characters from another movie to IDs in the importing movie. The importer
 copies IDs and retains the exported artwork, timelines and source scope.
-An imported sprite plays independently at each placement. Its library
-initializers run before instance construction. The source root timeline stays
-at its initial position.
+An imported sprite plays independently at each placement. For AVM1 movies,
+its library initializers run before instance construction. The source root
+timeline stays at its initial position.
+
+SWF 9 with AVM2 supports `ImportAssets2` with `ExportAssets` for visual
+symbols, including nested re-exports. Each library keeps its original
+dictionary and source location. An AVM2 library's ABC is checked and stays
+inactive during dictionary import. A dependency containing AVM1 actions in
+its root, sprites, placements or buttons is rejected. Imported IDs can
+appear in native placements. `SymbolClass` binding to an imported ID remains
+outside this profile. [SWF 9 tag coverage](AVM2_SWF9_TAGS.md)
 
 ## Play a movie with shared assets
 
@@ -55,7 +63,8 @@ referenced movie's main timeline.
 
 The fixture [swf_import_assets.cpp](../tests/swf_import_assets.cpp) shows a
 memory-backed reader for two independent placements, nested re-exports,
-release on error, and cycle rejection. The desktop regression
+release on error, and cycle rejection. It compares pixels and original source
+identity in AVM2 and checks that only the importer executes its ABC. The desktop regression
 [import_assets.py](../frontend/tests/import_assets.py) loads a CWS library
 from disk and runs its sprite script in the interpreter and automatic JIT.
 Current support covers visual symbols.

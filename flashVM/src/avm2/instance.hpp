@@ -27,8 +27,18 @@ size_t class_index(const FVM_AVM2Movie &movie, const FVM_Value &value);
 
 /* EN: Borrow the verified private state of a same-domain instance.
  * RU: Заимствовать проверенное закрытое состояние экземпляра данного домена. */
-const FVM_AVM2Movie *instance_domain(FVM_Context *, const FVM_Value &);
+FVM_AVM2Movie *instance_domain(FVM_Context *, const FVM_Value &);
 Instance instance(const FVM_AVM2Movie &movie, const FVM_Value &value);
+
+
+/* [GC:] EN: Access a declared public string name on a foreign class token or instance.
+ * The caller roots receiver, key and assigned, if set. Share its budget and call depth.
+ * Return NOT_FOUND when the receiver or name needs ordinary property dispatch.
+ * RU: Обратиться к объявленному публичному имени чужого класса или экземпляра.
+ * Вызывающий удерживает receiver, key и переданный assigned. Используются его бюджет
+ * и глубина вызова. Вернуть NOT_FOUND для обычного обращения к свойству. */
+FVM_Result access_foreign_member(Script &caller, const FVM_Value &receiver, const FVM_Value &key,
+                                 const FVM_Value *assigned, size_t available, unsigned int depth, FVM_Value &out);
 
 
 /* EN: Walk the native chain above value, charging every link to work.

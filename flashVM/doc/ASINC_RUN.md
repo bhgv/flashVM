@@ -70,6 +70,11 @@ Object or Array subclass. The receiver is part of the argument graph, so
 an explicit argument referencing the original receiver is identical to
 `this` in the worker. The worker's changes to copied fields stay in its heap.
 Bound methods on display objects and other owner-only receivers fail at launch.
+Portable graphs can carry bound authored class methods as values. This covers
+unmodified method wrappers from the same plan, with a portable instance or an
+authored Class as the receiver. The receiving heap restores the verified
+function and its receiver together, so a returned method can update the
+returned copy of its instance. Repeated references to the wrapper remain aliases.
 
 [AS3 worker implementation](../src/avm2/worker.cpp) ·
 [Class snapshot](../src/avm2/worker_classes.cpp) ·

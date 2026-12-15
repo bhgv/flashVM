@@ -124,6 +124,12 @@ package demo
             style.color = "black";
             trace("styles|" + css.styleNames.length + "|" + css.getStyle(".title").color + "|" +
                 css.getStyle("p").fontSize + "|" + (css is EventDispatcher));
+            css.parseCSS(".title, p { font-family: \"A/*B*/C;D\"; } /* rule */ .title { color: #0000ff; }");
+            var title:Object = css.getStyle(".title");
+            var paragraph:Object = css.getStyle("p");
+            trace("style-merge|" + css.styleNames.length + "|" + title.color + "|" + title.fontSize + "|" +
+                paragraph.color + "|" + paragraph.fontSize + "|" +
+                (title.fontFamily.indexOf("/*B*/C;D") >= 0) + "|" + (title.fontFamily === paragraph.fontFamily));
             registerClassAlias("fixture", Player9ServicesMovie);
             var shape:XML = describeType(this);
             trace("reflect|" + (getClassByAlias("fixture") === Player9ServicesMovie) + "|" +

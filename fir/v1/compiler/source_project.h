@@ -137,6 +137,11 @@ void source_abc_void_end(void);
 int source_abc_number_value(int value);
 
 
+/* EN: Classify an evaluated AS3 value by its actual runtime kind and return a string SSA id.
+ * RU: Определить фактический тип вычисленного значения AS3 и вернуть индекс строки SSA. */
+int source_abc_typeof(int value);
+
+
 /* EN: Start a complete header and reset lowering for an owned method stream.
  * Return the old entry stream, which remains owned by the source driver.
  * RU: Записать заголовок и сбросить транслятор для потока метода.

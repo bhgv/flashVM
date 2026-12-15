@@ -28,7 +28,10 @@ typedef enum Case
     HoldRead,    /* Stop while awaiting the first data reply. */
     HoldEnd,     /* Stop while awaiting EOF after the last data reply. */
     EarlyEnd,    /* Reject EOF before the announced size. */
-    TrailingData /* Reject bytes at the announced EOF. */
+    TrailingData, /* Reject bytes at the announced EOF. */
+    WaitWriteTag, /* Wait for the only tag before a write. */
+    CancelWriteTag, /* Cancel before that write is admitted. */
+    WaitStatTag /* Wait for the only tag before a VFS control call. */
 } Case;
 
 typedef struct Peer
@@ -41,16 +44,25 @@ typedef struct Peer
     unsigned reads;    /* Positive stream data requests. */
     unsigned tail;     /* One-byte EOF probes received by the provider. */
     unsigned controls; /* Confirmed survivor reads on the same connection. */
+    unsigned writes;   /* Survivor writes observed on the wire. */
     ushort held_tag;   /* Saved tag of the request that needs a Tflush. */
     int held;          /* Atomic publication of the held reply. */
     int serial;        /* Peer expects one ordinary request at a time. */
-    int released;      /* Atomic permission to finish a serial reply. */
+    int released;      /* Atomic permission to finish a serial or pressure reply. */
     int clunked;       /* Atomic observation of Tclunk for the stream fid. */
     unsigned flushes;  /* Exact provider-observed Tflush count. */
     int clean;         /* Successful provider shutdown at a frame boundary. */
 } Peer;
 
 static int await(const int *flag);
+
+
+/* EN: Select cases with a one-tag mux and a stalled original read.
+ * RU: Выбрать проверки с одним тегом и задержанным исходным чтением. */
+static int pressure(const Peer *peer)
+{
+    return peer->scenario >= WaitWriteTag;
+}
 
 
 /* EN: Encode one ordinary readable file's stat in extra. Return wire length.
@@ -104,7 +116,7 @@ static int answer(Peer *peer, const Fcall *request, Fcall *reply, uchar *extra)
     case Topen:
         reply->qid.path = 1;
         reply->iounit = READ_UNIT;
-        return request->mode == OREAD;
+        return request->mode == (request->fid == peer->survivor && pressure(peer) ? ORDWR : OREAD);
     case Tread:
         if (request->fid == peer->survivor)
         {
@@ -128,6 +140,10 @@ static int answer(Peer *peer, const Fcall *request, Fcall *reply, uchar *extra)
         reply->count = peer->scenario == EarlyEnd ? 0 : 3;
         reply->data = "123";
         return request->count == (request->offset == 6 ? 3 : READ_UNIT);
+    case Twrite:
+        ++peer->writes;
+        reply->count = 1;
+        return request->fid == peer->survivor && !request->offset && request->count == 1 && request->data[0] == 'w';
     case Tclunk:
         if (request->fid == peer->source)
         {
@@ -154,7 +170,7 @@ static int gate(Peer *peer, const Fcall *request)
     }
     return (peer->scenario == HoldOpen && request->type == Topen) ||
         (peer->scenario == HoldStat && request->type == Tstat && peer->stats == 2) ||
-        (peer->scenario == HoldRead && request->type == Tread && !request->offset) ||
+        ((peer->scenario == HoldRead || pressure(peer)) && request->type == Tread && !request->offset) ||
         (peer->scenario == HoldEnd && request->type == Tread && request->offset == FILE_BYTES);
 }
 
@@ -182,16 +198,17 @@ static void *serve(void *opaque)
             break;
         }
         const int held = gate(peer, &request);
+        const int gate_reply = peer->serial || pressure(peer);
         if (held)
         {
             peer->held_tag = request.tag;
             __atomic_store_n(&peer->held, 1, __ATOMIC_RELEASE);
-            if (peer->serial && !await(&peer->released))
+            if (gate_reply && !await(&peer->released))
             {
                 break;
             }
         }
-        if (!held || peer->serial)
+        if (!held || gate_reply)
         {
             length = convS2M(&reply, frame, sizeof(frame));
             if (!length || send(peer->fd, frame, length, MSG_NOSIGNAL) != (ssize_t)length)
@@ -311,6 +328,9 @@ static int playback(StyxRpcVfsStream *stream, Peer *peer)
 }
 
 
+#include "vfs_stream_pressure.inc"
+
+
 /* EN: Mount a fresh provider, exercise scenario, and confirm the worker
  * clunks autonomously before shutting down the session. A held request
  * permits the survivor to read before cancellation flushes the original tag.
@@ -333,12 +353,13 @@ static int exercise(Case scenario, int serial)
         return 0;
     }
     StyxClient *session = serial ? test_serial_mount(endpoints[0], FRAME_BYTES, "fixture") :
-        styxclientmountfd(endpoints[0], FRAME_BYTES, "fixture", "", 4000, 4);
+        styxclientmountfd(endpoints[0], FRAME_BYTES, "fixture", "", 4000, pressure(&peer) ? 1 : 4);
     StyxRpcVfsFile *survivor = NULL;
     StyxRpcVfsStream *stream = NULL, *queued = NULL;
-    int passed = session && styxrpc_vfs_open(session, "survivor", STYXRPC_FILE_READ, &survivor) == STYXRPC_IO_OK &&
+    const StyxRpcFileMode mode = pressure(&peer) ? STYXRPC_FILE_RDWR : STYXRPC_FILE_READ;
+    int passed = session && styxrpc_vfs_open(session, "survivor", mode, &survivor) == STYXRPC_IO_OK &&
         styxrpc_vfs_stream_open(session, "source", FILE_BYTES, &stream) == STYXRPC_STREAM_OK &&
-        playback(stream, &peer);
+        (pressure(&peer) ? check_capacity(session, stream, survivor, &peer) : playback(stream, &peer));
     const int held = scenario >= HoldOpen && scenario <= HoldEnd;
     if (passed && held && serial)
     {
@@ -368,6 +389,7 @@ static int exercise(Case scenario, int serial)
     styxclientfree(session);
     pthread_join(provider, NULL);
     passed = passed && peer.clean && peer.flushes == (unsigned)(held && !serial) &&
+        peer.writes == (unsigned)(scenario == WaitWriteTag || scenario == CancelWriteTag) &&
         peer.tail == (unsigned)(scenario == Complete || scenario == TrailingData || scenario == HoldEnd);
     if (!passed)
     {
@@ -382,9 +404,9 @@ static int exercise(Case scenario, int serial)
  * RU: Проверить успех, отмену задержанных операций и ошибки длины. */
 int main(void)
 {
-    for (Case scenario = Complete; scenario <= TrailingData; ++scenario)
+    for (Case scenario = Complete; scenario <= WaitStatTag; ++scenario)
     {
-        if (!exercise(scenario, 0) || !exercise(scenario, 1))
+        if (!exercise(scenario, 0) || (scenario <= TrailingData && !exercise(scenario, 1)))
         {
             return 1;
         }

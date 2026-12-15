@@ -28,9 +28,9 @@ StyxRpcIoOutcome styxrpc_vfs_control_begin(StyxRpcVfsWait *wait, int multiplexed
     {
         return STYXRPC_IO_CANCELLED;
     }
-    if (wait->stop && multiplexed)
+    if (multiplexed)
     {
-        *token = styxcancelcreatepoll(styxrpc_vfs_control_poll, wait);
+        *token = styxcancelcreatepoll(wait->stop ? styxrpc_vfs_control_poll : NULL, wait);
         if (!*token)
         {
             return STYXRPC_IO_FAILED;

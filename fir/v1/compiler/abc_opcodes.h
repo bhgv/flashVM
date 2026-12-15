@@ -51,6 +51,7 @@ enum
     ABC_TO_INT = 0x73,       /* Normalize to signed32. / Нормализовать до signed32. */
     ABC_NUMBER = 0x75,       /* Convert to Number. / Привести к Number. */
     ABC_BOOL = 0x76,         /* Convert to Boolean. / Привести к Boolean. */
+    ABC_TYPE_OF = 0x95,      /* Report the runtime value kind. / Вернуть фактический тип значения. */
     ABC_NOT = 0x96,          /* Boolean negation. / Логическое отрицание. */
     ABC_ADD = 0xa0,          /* Add or concatenate. / Сложить или соединить строки. */
     ABC_SUB = 0xa1,          /* Subtract. / Вычесть. */

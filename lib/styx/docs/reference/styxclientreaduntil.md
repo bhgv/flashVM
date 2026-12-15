@@ -27,10 +27,11 @@ Link `Styx::client`. The API is available with the hosted native client.
 
 ## Completion and cancellation
 
-Keep the fid, buffer and callback context alive through return. A NULL
-callback gives the behavior of [styxclientread](styxclientread.md).
-With a callback, the function checks it before submission and during
-multiplexed reply waits. A serial session checks on entry only.
+Keep the fid, buffer and callback context alive through return. On a
+multiplexed session one deadline covers waiting for a free tag and the
+original reply, including when the callback is NULL. An optional callback
+runs outside the client and multiplexer locks before submission and during
+both waits. A serial session checks on entry only.
 
 A cancellation before submission sets `cancelled` and leaves
 `count` and `uncertain` zero. In a multiplexed session the client

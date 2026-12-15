@@ -320,6 +320,29 @@ package demo
             ready = true;
             total = 9;
             trace(total);
+            this.checkTypeOf();
+        }
+
+
+        // EN: Exercise runtime type names, grouping and nested unary precedence.
+        // RU: Проверить фактические имена типов, скобки и вложенный унарный приоритет.
+        private function checkTypeOf():void
+        {
+            var kind:String = typeof this.typeOperand();
+            var value:* = null;
+            trace(kind + "|" + typeof value + "|" + typeof undefined);
+            value = Payload.amplify;
+            trace(typeof (1 + 2) + "|" + typeof false + "|" + typeof value + "|" +
+                typeof <item/> + "|" + typeof typeof 1);
+        }
+
+
+        // EN: Emit an observation so a duplicate evaluation of typeof's operand fails playback.
+        // RU: Добавить сообщение, чтобы проверка выявляла повторное вычисление операнда typeof.
+        private function typeOperand():*
+        {
+            trace("typeof operand");
+            return "text";
         }
 
 

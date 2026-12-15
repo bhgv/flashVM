@@ -9,6 +9,12 @@ attachment and use an ordinary tag-specific `Tflush` for an outstanding wait.
 A stop hook reads the caller's flag on the calling thread, including while a
 multiplexed reply is pending.
 
+A multiplexed caller can wait for a free tag while other requests, including
+deferred clunks, are in flight. One deadline covers both tag admission and
+the original reply. The caller samples its stop hook outside the client and
+multiplexer locks. A stop before tag allocation retires only the local wait
+and sends no operation or flush.
+
 | Operation | SDK entry point |
 | --- | --- |
 | Inspect a path or an existing file | [stat](reference/vfs_stat_until.md), [file stat](reference/vfs_file_stat_until.md) |
@@ -42,7 +48,10 @@ The [wire fixture](tests/vfs_control_wire.c) holds a selected original acknowled
 reads through another fid and flushes the targeted tag. Mutation cases exercise
 both possible effects and acknowledgements that win the race. The wire test
 also holds the second fragment of a long walk and checks that a cancelled
-directory cursor cannot be rewound.
+directory cursor cannot be rewound. The
+[stream wire test](tests/vfs_stream_wire.c) fills the sole tag, then checks
+waiting control and data calls, cancellation before submission and reuse of
+the untouched fid.
 
 The main project [AS2 task guide](https://github.com/bhgv/flashVM/blob/master/flashVM/doc/ASINC_VFS.md)
 runs a real FlashVM–DisVM pair using the same wire contract.

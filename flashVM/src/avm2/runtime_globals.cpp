@@ -15,6 +15,25 @@ namespace fvm_avm2
 {
 
 
+/* [GC:] EN/RU: See runtime_globals.hpp. / См. runtime_globals.hpp. */
+FVM_Result read_global(Script &script, const Property &binding, FVM_Value &out)
+{
+    if (binding.binding == SlotBinding || binding.binding == ClassBinding)
+    {
+        return script.get(binding.target, out);
+    }
+    if (binding.binding == NoBinding)
+    {
+        return script.read_class(binding.native, out);
+    }
+    if (binding.binding == MethodBinding)
+    {
+        return bind_method(script, binding.target, script.global(), out);
+    }
+    return FVM_UNSUPPORTED;
+}
+
+
 /* EN/RU: See initializer.hpp. / См. initializer.hpp. */
 bool ScriptTraitKey::operator==(const ScriptTraitKey &other) const
 {

@@ -108,6 +108,7 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_avm2_sprite_drag" OR
               target STREQUAL "flashvm_tests_avm2_xml" OR
               target STREQUAL "flashvm_tests_avm2_tab_image" OR
+              target STREQUAL "flashvm_tests_avm2_focus_same_tab" OR
               target STREQUAL "flashvm_tests_avm2_loader_bytes" OR
               target STREQUAL "flashvm_tests_avm2_loader_stream" OR
               target STREQUAL "flashvm_tests_avm2_native_document" OR

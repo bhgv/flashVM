@@ -150,8 +150,88 @@ FVM_Result declarations(FVM_Object &rule, const char *text, size_t first, size_t
 }
 
 
-/* [GC:] EN: Build CSS rule objects under the script's work budget and publish them as one update.
- * RU: Создать правила CSS в пределах бюджета скрипта и опубликовать одним изменением. */
+/* [GC:] EN: Stage one selector update, preserving properties from an earlier rule.
+ * RU: Подготовить обновление селектора, сохранив свойства из прежнего правила. */
+FVM_Result merge_rule(Script &script, FVM_Object &staged, const fvm_detail::string &key, FVM_Object &rule)
+{
+    const Properties::const_iterator prior = staged.properties.find(key);
+    if (prior == staged.properties.end())
+    {
+        staged.properties[key] = object(&rule);
+        return FVM_OK;
+    }
+    for (size_t remaining = prior->second.object->properties.size(); remaining; --remaining)
+    {
+        const FVM_Result cost = script.work.step();
+        if (cost != FVM_OK)
+        {
+            return cost;
+        }
+    }
+    FVM_Value copied;
+    FVM_Result result = copy_style(script.context, prior->second.object, copied);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope keep(script.context, copied.object);
+    for (Properties::const_iterator i = rule.properties.begin(); i != rule.properties.end(); ++i)
+    {
+        result = script.work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        copied.object->properties[i->first] = i->second;
+    }
+    staged.properties[key] = copied;
+    return FVM_OK;
+}
+
+
+/* EN: Remove comments outside strings while preserving quoted text and escapes.
+ * RU: Удалить комментарии вне строк, сохраняя кавычки и экранированные символы. */
+bool strip_comments(const char *text, size_t length, fvm_detail::vector<char> &cleaned)
+{
+    char quote = 0;
+    for (size_t i = 0; i < length; ++i)
+    {
+        const char ch = text[i];
+        if (!quote && ch == '/' && i + 1 < length && text[i + 1] == '*')
+        {
+            i += 2;
+            while (i + 1 < length && (text[i] != '*' || text[i + 1] != '/'))
+            {
+                ++i;
+            }
+            if (i + 1 >= length)
+            {
+                return false;
+            }
+            ++i;
+            cleaned.push_back(' ');
+            continue;
+        }
+        cleaned.push_back(ch);
+        if (ch == '\\' && i + 1 < length)
+        {
+            cleaned.push_back(text[++i]);
+        }
+        else if (ch == quote)
+        {
+            quote = 0;
+        }
+        else if (!quote && (ch == '"' || ch == '\''))
+        {
+            quote = ch;
+        }
+    }
+    return true;
+}
+
+
+/* [GC:] EN: Parse into a rooted table and publish a complete update to the style sheet.
+ * RU: Разобрать правила в удерживаемую таблицу и опубликовать целое обновление таблицы стилей. */
 FVM_Result parse(Script &script, FVM_Object &sheet, const FVM_Value &text)
 {
     const size_t length = fvm_value_string_size(&text);
@@ -160,26 +240,9 @@ FVM_Result parse(Script &script, FVM_Object &sheet, const FVM_Value &text)
         return FVM_UNSUPPORTED;
     }
     fvm_detail::vector<char> cleaned;
-    for (size_t i = 0; i < length; ++i)
+    if (!strip_comments(text.string, length, cleaned))
     {
-        if (text.string[i] == '/' && i + 1 < length && text.string[i + 1] == '*')
-        {
-            i += 2;
-            while (i + 1 < length && (text.string[i] != '*' || text.string[i + 1] != '/'))
-            {
-                ++i;
-            }
-            if (i + 1 >= length)
-            {
-                return FVM_OK;
-            }
-            ++i;
-            cleaned.push_back(' ');
-        }
-        else
-        {
-            cleaned.push_back(text.string[i]);
-        }
+        return FVM_OK;
     }
     FVM_Object *staged = 0;
     FVM_Result result = fvm_object_create(script.context, &staged);
@@ -215,7 +278,7 @@ FVM_Result parse(Script &script, FVM_Object &sheet, const FVM_Value &text)
             const fvm_detail::string key = normalize(trim(css, at, split), false);
             if (!key.empty() && key[0] != '@')
             {
-                staged->properties[key] = object(rule);
+                result = merge_rule(script, *staged, key, *rule);
             }
             at = split + 1;
         }

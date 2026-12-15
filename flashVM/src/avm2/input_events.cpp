@@ -434,7 +434,7 @@ FVM_Result allow_tab_focus(FVM_Context *context, FVM_Object *previous, FVM_Objec
     allowed = true;
     FVM_Object *stage = 0;
     const FVM_Result status = input_stage(context, stage);
-    if (status != FVM_OK || !stage || previous == next)
+    if (status != FVM_OK || !stage)
     {
         return status;
     }

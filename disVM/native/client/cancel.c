@@ -56,7 +56,7 @@ StyxCancel *styxcancelcreatewait(void)
 /* EN/RU: See mux.h. / См. mux.h. */
 StyxCancel *styxcancelcreatepoll(StyxClientStop stop, void *state)
 {
-    StyxCancel *cancel = styxcancelcreate();
+    StyxCancel *cancel = styxcancelcreatewait();
     if (cancel)
     {
         cancel->stop = stop;

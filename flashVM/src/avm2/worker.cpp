@@ -97,7 +97,7 @@ FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &
             return FVM_OK;
         }
         const FVM_Value value = object(receiver);
-        const WorkerGraphCapture graph = {movie, 0, 0};
+        const WorkerGraphCapture graph = {movie, 0, 0, 0};
         FVM_Object *fields = 0;
         size_t klass = 0;
         if (!class_method_receiver(movie, program.method, value) ||

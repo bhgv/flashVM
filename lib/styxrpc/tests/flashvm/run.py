@@ -3,6 +3,7 @@
 # RU: Запуск двух процессов через выданный сокет для каждого направления моста VM.
 import argparse
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from pathlib import Path
 import selectors
 import socket
@@ -59,10 +60,9 @@ def listener_port(output, timeout=10):
     return port
 
 
-# EN: Collect provider output and require the agreed exit codes and VM markers.
-# RU: Собрать вывод провайдера и проверить коды завершения и маркеры VM.
-def verify_exchange(provider, result, expected, provider_trace):
-    output, _ = provider.communicate(timeout=10)
+# EN: Require both exit codes and all VM markers in the collected peer output.
+# RU: Проверить оба кода завершения и все маркеры в полученном выводе VM.
+def check_exchange(provider, result, output, expected, provider_trace):
     if (result.returncode or provider.returncode or expected not in result.stdout
             or Counter(provider_trace) - Counter(output.splitlines())
             or "local-fallback" in output.splitlines()):
@@ -74,6 +74,50 @@ def verify_exchange(provider, result, expected, provider_trace):
     for line in output.splitlines():
         if line.startswith(("NATIVESTYXRPC_", "NATIVEVM_OPCODE ", "NATIVEVM_FUNCTION")):
             print(line)
+
+
+# EN: Read the provider after an exchange whose requester has already retired.
+# RU: Прочитать вывод провайдера после завершения вызывающей стороны.
+def verify_exchange(provider, result, expected, provider_trace):
+    output, _ = provider.communicate(timeout=10)
+    check_exchange(provider, result, output, expected, provider_trace)
+
+
+# EN: Drain the provider as the requester runs. On a deadline, retire the
+# children and include both partial traces in the failure. Keep the separate
+# provider shutdown budget after the requester exits.
+# RU: Читать вывод провайдера во время работы вызывающей стороны. При
+# превышении срока завершить оба процесса и вывести обе частичные трассы.
+# После завершения вызывающей стороны сохранить отдельный срок для провайдера.
+def wait_exchange(provider, requester, expected, provider_trace, timeout):
+    with ThreadPoolExecutor(max_workers=1) as drain:
+        received = drain.submit(provider.communicate)
+        try:
+            try:
+                client_output, _ = requester.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired as error:
+                requester.kill()
+                client_output, _ = requester.communicate()
+                provider.kill()
+                host_output, _ = received.result()
+                raise RuntimeError(
+                    f"client timed out after {timeout} seconds\nclient:\n{client_output}\n"
+                    f"provider:\n{host_output}"
+                ) from error
+            try:
+                host_output, _ = received.result(timeout=10)
+            except TimeoutError as error:
+                provider.kill()
+                host_output, _ = received.result()
+                raise RuntimeError(
+                    f"provider timed out after client exit\nclient:\n{client_output}\n"
+                    f"provider:\n{host_output}"
+                ) from error
+            result = subprocess.CompletedProcess(requester.args, requester.returncode, client_output)
+            check_exchange(provider, result, host_output, expected, provider_trace)
+        finally:
+            if provider.poll() is None:
+                provider.kill()
 
 
 # EN: Connect the argv builders; bound the client by timeout seconds and check both exit codes.
@@ -93,14 +137,7 @@ def exchange(directory, server_command, client_command, expected, provider_trace
                 ) as requester:
                     # EN/RU: Only the child owns the client socket / клиентским сокетом владеет дочерний процесс.
                     client.close()
-                    try:
-                        output, _ = requester.communicate(timeout=timeout)
-                    except subprocess.TimeoutExpired:
-                        requester.kill()
-                        requester.communicate()
-                        raise
-                    result = subprocess.CompletedProcess(requester.args, requester.returncode, output)
-                verify_exchange(provider, result, expected, provider_trace)
+                    wait_exchange(provider, requester, expected, provider_trace, timeout)
             finally:
                 if provider.poll() is None:
                     provider.kill()
@@ -118,9 +155,11 @@ def paired_exchange(directory, player, desktop, expected, provider_trace=(), *, 
                           stderr=subprocess.STDOUT, text=True) as provider:
         try:
             port = listener_port(provider.stdout)
-            result = subprocess.run(desktop(["--styx-mount-tcp", host, port]), cwd=directory,
-                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout)
-            verify_exchange(provider, result, expected, provider_trace)
+            with subprocess.Popen(
+                desktop(["--styx-mount-tcp", host, port]), cwd=directory,
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+            ) as requester:
+                wait_exchange(provider, requester, expected, provider_trace, timeout)
         finally:
             if provider.poll() is None:
                 provider.kill()

@@ -47,6 +47,7 @@ def main():
                 trace += ("PASS AVM2 built-in classes and owner isolation",)
             if args.worker_arrays:
                 trace += ("PASS AVM2 authored Object snapshot", "PASS AVM2 authored Array snapshot",
+                          "PASS AVM2 bound method graph",
                           "PASS AVM2 bound instance workers", "PASS AVM2 Class task result",
                           "PASS AVM2 Class graph identity", "PASS AVM2 Class capture aliases",
                           "PASS AVM2 owner-only capture isolation")

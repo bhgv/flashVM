@@ -3,6 +3,7 @@
  * RU: Восстанавливать классы и авторские поля в изолированном графе потока.
  */
 #include "worker_array_graph.hpp"
+#include "bound_method.hpp"
 #include "instance.hpp"
 #include "loader.hpp"
 #include "worker_classes.hpp"
@@ -47,6 +48,21 @@ bool WorkerGraphCapture::capture_class(FVM_Object &object, size_t index) const
         (*classes)[index] = scope;
     }
     return true;
+}
+
+
+/* [GC:] EN/RU: See worker_array_graph.hpp. / См. worker_array_graph.hpp. */
+FVM_Object *WorkerGraphCapture::method_receiver(FVM_Object &function, size_t &method) const
+{
+    FVM_Object *receiver = 0;
+    method = sample_bound_method(movie, function, receiver);
+    if (method == FVM_AVM2_NO_METHOD)
+    {
+        return 0;
+    }
+    FVM_Object *fields = 0;
+    size_t klass = 0;
+    return movie.methods[method].static_member || describe(*receiver, fields, klass) == FVM_OK ? receiver : 0;
 }
 
 
@@ -169,6 +185,20 @@ FVM_Result WorkerGraphRestore::apply(const fvm_detail::vector<FVM_Object *> &obj
         else
         {
             receiver.resource_kind = FVM_RESOURCE_AVM2_INSTANCE;
+        }
+    }
+    for (size_t i = 0; i < methods.size(); ++i)
+    {
+        const WorkerMethodBinding &binding = methods[i];
+        if (binding.function >= objects.size() || binding.receiver >= objects.size())
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const FVM_Result result = restore_bound_method(movie, *objects[binding.function], binding.method,
+                                                       *objects[binding.receiver]);
+        if (result != FVM_OK)
+        {
+            return result;
         }
     }
     return FVM_OK;

@@ -592,6 +592,11 @@ entry points, projects placement/move/removal tags and loads a movie from a
 test VFS. Each source is compiled with and without optimization. Both engines
 compare the traces. JIT builds also check native entries and fallback counts.
 [FocusMovie.as](demo/FocusMovie.as) checks pointer focus transfer, veto and redirection.
+Run `flashvm_tests_avm2_focus_same_tab` with `FocusSameTab-true.swf`
+and `FocusSameTab-false.swf` to check a single Tab candidate. The preview
+bubbles through Stage when the candidate already has focus. The fixture
+cancels a forward Tab and changes focus from an ensuing Shift+Tab handler.
+[FocusSameTabMovie.as](demo/FocusSameTabMovie.as) · [Tab host test](../../avm2_focus_same_tab.cpp)
 
 ## Bitmaps and timers
 
@@ -715,7 +720,7 @@ after submitting its request.
 
 | Movie from the same build | Expected trace | Ticks |
 | --- | --- | --- |
-| `SharedLoaderDomain-{false,true}.swf` | [shared-loader-domain.txt](demo/shared-loader-domain.txt). Two SWFs share an imported class. The peer checks method and accessor signatures, typed catches and slot assignments in instance, static, script and lexical storage. The root checks retained identity after unload. | 4 |
+| `SharedLoaderDomain-{false,true}.swf` | [shared-loader-domain.txt](demo/shared-loader-domain.txt). Two SWFs share an imported class. The peer checks typed slots and catches, public field and accessor reads and writes, computed names, bound methods, inheritance within the provider, static members and a rejected write to a constant. The root constructs and calls the retained class after unload. | 4 |
 | `LoaderMetadata-{false,true}.swf` | [loader-metadata.txt](demo/loader-metadata.txt) with image codecs, or [loader-metadata-no-images.txt](demo/loader-metadata-no-images.txt) for the codec-free profile. | 5 |
 
 `build-graphics.sh` also emits `DispatcherTarget-{false,true}.swf`.

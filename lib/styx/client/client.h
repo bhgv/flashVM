@@ -416,10 +416,12 @@ int styxclientcreatecancel(StyxFid *directory, const char *name, unsigned permis
 
 
 /* EN: Own a single-use token borrowing stop/state through the synchronous
- * operation. The caller samples the hook while it waits, outside client locks.
+ * operation. A multiplexed RPC can await a free tag within its deadline and
+ * samples the optional hook outside client and mux locks while waiting.
  * Return NULL on allocation failure. Retire with styxcancelfree.
  * RU: Создать одноразовый токен, заимствующий stop/state на время синхронной
- * операции. Опрос идёт в вызывающем потоке вне замков клиента.
+ * операции. Мультиплексный вызов может ждать свободный tag до своего срока.
+ * Необязательный колбэк опрашивается вне замков клиента и мультиплексора.
  * При нехватке памяти вернуть NULL. Освобождать через styxcancelfree. */
 StyxCancel *styxcancelcreatepoll(StyxClientStop stop, void *state);
 

@@ -27,8 +27,8 @@ Link `Styx::client`. The API is available with the hosted native client.
 
 Keep all arguments valid through return. The callback runs on the caller,
 using the same wait and deadline rules as [styxclientreaduntil](styxclientreaduntil.md).
-A serial session checks only on entry. A NULL callback gives
-[styxclientwrite](styxclientwrite.md) behavior.
+A serial session checks only on entry. On a multiplexed session, the tag
+and reply share one deadline, including with a NULL callback.
 
 A matching `Rwrite` received before `Rflush` gives the acknowledged
 prefix in `result->count`. When a callback stops a write before any

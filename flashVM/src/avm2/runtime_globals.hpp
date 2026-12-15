@@ -11,6 +11,11 @@ namespace fvm_avm2
 class Script; /* Provides the lexical block and work budget. */
 
 
+/* [GC:] EN: Read a linked slot, class or method from its script global.
+ * RU: Прочитать связанный слот, класс или метод из глобального объекта скрипта. */
+FVM_Result read_global(Script &script, const Property &binding, FVM_Value &out);
+
+
 /* EN: Find the public exported declaration of local in package in the given
  * movie. Return null if absent, internal or not yet visible. Charge the caller's work.
  * RU: Найти открытое объявление local пакета package в указанном фильме.

@@ -87,7 +87,7 @@ static void chunk_until(StyxFid *fid, unsigned long long offset, void *bytes, si
         *result = (StyxTransfer){.confirmed = 1, .cancelled = 1};
         return;
     }
-    if (stop && fid && fid->client->mux)
+    if (fid && fid->client->mux)
     {
         cancel = styxcancelcreatepoll(stop, state);
         if (!cancel)

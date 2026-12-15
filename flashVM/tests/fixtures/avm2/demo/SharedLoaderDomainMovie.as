@@ -73,7 +73,7 @@ package demo
             trace("kept", domain.getDefinition("demo.LoaderBytesChild") === initial,
                 domain.hasDefinition("demo.LoaderDomainPeer"), domain.getDefinition("demo.priorCount"));
             var instance:* = new initial();
-            trace("retained class instance", instance instanceof initial);
+            trace("retained class instance", instance instanceof initial, instance.offset(1));
             stop();
         }
 

@@ -27,6 +27,16 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2207 · SWF 9 playback and source compatibility / Воспроизведение SWF 9 и совместимость исходников
+
+This series advances focus events, visual asset import, public members across
+SWFs, worker methods, bounded Styx admission, CSS parsing and native compilation of `typeof`.
+Серия расширяет события фокуса, импорт визуальных ресурсов, доступ к открытым
+членам другого SWF, передачу методов в задачах, ожидание тега Styx в пределах
+срока запроса, разбор CSS и компиляцию `typeof`.
+[SWF 9 status](SWF9_COMPLETION.md#current-series--v02207) ·
+[Статус SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02207)
+
 ### v0.2206 · Sequential Styx and streamed GIF/JPEG / Последовательный Styx и потоковые GIF/JPEG
 
 Loader polls reads from sequential Styx and decodes GIF and JPEG as chunks arrive.

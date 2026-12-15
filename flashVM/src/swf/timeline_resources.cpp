@@ -8,6 +8,57 @@
 namespace fvm_swf
 {
 
+namespace
+{
+
+
+/* EN: Check one parsed timeline for any attached AVM1 bytecode.
+ * RU: Проверить наличие байткода AVM1 в записях одной шкалы. */
+bool has_actions(const Timeline &timeline)
+{
+    if (!timeline.actions.empty() || !timeline.initializers.empty())
+    {
+        return true;
+    }
+    for (size_t i = 0; i < timeline.controls.size(); ++i)
+    {
+        if (!timeline.controls[i].events.empty())
+        {
+            return true;
+        }
+    }
+    return false;
+}
+}
+
+
+/* EN/RU: See timeline.hpp. / См. timeline.hpp. */
+bool script_free_artwork(const Timeline &root, const fvm_detail::vector<Timeline> &sprites,
+    const FVM_SWFButtonResources &buttons)
+{
+    if (has_actions(root))
+    {
+        return false;
+    }
+    for (size_t i = 0; i < sprites.size(); ++i)
+    {
+        if (has_actions(sprites[i]))
+        {
+            return false;
+        }
+    }
+    typedef fvm_detail::map<unsigned long, FVM_SWFButton>::const_iterator Button;
+    for (Button i = buttons.buttons.begin(); i != buttons.buttons.end(); ++i)
+    {
+        if (!i->second.actions.empty())
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
 
 /* EN/RU: See timeline.hpp. / См. timeline.hpp. */
 FVM_Result validate_shape(unsigned version, const FVM_SWFShape &shape,

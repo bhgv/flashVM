@@ -101,4 +101,7 @@ click doubleClick mouseDown mouseUp mouseMove mouseOver mouseOut mouseWheel
 rollOut rollOver focusIn focusOut keyFocusChange mouseFocusChange
 ioError securityError keyDown keyUp timer timerComplete
 9
+typeof operand
+string|object|undefined
+number|boolean|function|xml|string
 explicit resize connect close soundComplete progress socketData

@@ -45,36 +45,6 @@ namespace fvm_avm2
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::call_script(size_t index, const FVM_Value &receiver, size_t count,
-                                   const FVM_Value *args, FVM_Value &out)
-{
-    const Method &method = script_.movie.methods[index];
-    const FVM_Value *outer = 0;
-    if (method.klass != FVM_AVM2_NO_CLASS)
-    {
-        const Class &klass = script_.movie.classes[method.klass];
-        if (!class_method_receiver(script_.movie, index, receiver))
-        {
-            return FVM_ERROR;
-        }
-        outer = klass.scope.begin();
-    }
-    if (method.entry == script_.index)
-    {
-        return invoke(script_, index, receiver, count, args, available_, depth_ + 1, out, outer);
-    }
-    FVM_Value global;
-    const FVM_Result result = script_.resolve(method.entry, available_, depth_ + 1, global);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    Script owner(script_.context, script_.movie, method.entry, script_.root, script_.work);
-    return invoke(owner, index, receiver, count, args, available_, depth_ + 1, out, outer);
-}
-
-
-/* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM_Value *args, FVM_Value &out)
 {
     FVM_AVM2Movie *domain = fvm_avm2_class_domain(script_.context, value);
@@ -394,6 +364,15 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     }
     else if (!native_global)
     {
+        FVM_Value imported;
+        result = super ? FVM_NOT_FOUND : access_foreign_member(script_, receiver, binding.member,
+            0, available_, depth_ + 1, imported);
+        if (result != FVM_NOT_FOUND)
+        {
+            FVM_ObjectRootScope root(script_.context, result == FVM_OK && imported.type == FVM_VALUE_OBJECT ?
+                imported.object : 0);
+            return result == FVM_OK ? call_value(imported, call_receiver, ins.arguments, args, value) : result;
+        }
         const size_t klass = class_index(script_.movie, receiver);
         const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(script_.movie, receiver) : Instance();
         const ClassMember *member;

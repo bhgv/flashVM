@@ -56,6 +56,8 @@ def check_rejections(runtime, directory, mode):
          "ambiguous AS3 member in open namespaces: points", "Document-debug.swf"),
         ("DefaultsDocument.as3", "observe(detail);", "trace(observe(detail));",
          "AS3 package result does not match FIR operand: demo.observe", "Defaults-debug.swf"),
+        ("DefaultsDocument.as3", "typeof this.typeOperand()", "typeof " * 65 + "this.typeOperand()",
+         "block/group/unary nesting limit exceeded", "Defaults-debug.swf"),
         ("Adjust.as3", "right:uint = 0x10", "right:uint = 0x100000000",
          "AS3 default Number is outside the declared integer type", "Defaults-debug.swf"),
         ("DefaultsDocument.as3", "up:Number = Number.POSITIVE_INFINITY", "up:int = Number.POSITIVE_INFINITY",

@@ -7,6 +7,7 @@ package bridge
     {
         public static var constructorRuns:int; // Counts constructor calls in this heap.
         public var ownerGraph:Array;           // Back edge to the argument graph.
+        public var boundUpdate:Function;        // Bound method that points back to this instance.
         private var value:int;                 // The copied datum stays private.
 
 
@@ -24,6 +25,14 @@ package bridge
         public function current():int
         {
             return value;
+        }
+
+
+        // EN: Return the entered static field through the local class's bound method.
+        // RU: Вернуть записанное статическое поле через связанный метод локального класса.
+        public static function constructionCount():int
+        {
+            return constructorRuns;
         }
 
 

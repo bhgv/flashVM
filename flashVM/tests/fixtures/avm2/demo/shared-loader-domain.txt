@@ -14,7 +14,10 @@ linked package catch falls through true
 linked package slot defaults true true true true
 linked package typed slots true true true true
 linked package slot type error 1034 true
+linked instance members 59 8 21 23 26 true 13
+linked constant 1074 9 false
+linked static members 4 12 15 15
 shared true true true true true
 kept true true 43
 child
-retained class instance true
+retained class instance true 60

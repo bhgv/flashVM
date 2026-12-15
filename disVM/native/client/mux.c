@@ -109,13 +109,14 @@ void styxmuxtagcounts(StyxMux *mux, unsigned *occupied, unsigned *capacity)
 }
 
 
-/* EN: Find a free tag under the mux lock. A waiting caller holds the reusable
- * client frame, while the mux engine releases tags independently.
- * RU: Найти свободный тег под замком mux. Ожидающий удерживает буфер клиента.
- * Поток mux освобождает теги независимо. */
-static unsigned admission_slot(StyxMux *mux, StyxCancel *cancel, int wait)
+/* EN: Find a free tag under the mux lock. If wait is set, deadline bounds
+ * the admission. Sample the caller's cancel hook outside the lock and return
+ * mux->limit on refusal. The caller owns the pending frame while waiting.
+ * RU: Найти свободный тег под замком mux. При wait допуск ограничен deadline.
+ * Колбэк отмены cancel опрашивается вне замка. При отказе вернуть mux->limit.
+ * В ожидании кадром владеет вызывающий. */
+static unsigned admission_slot(StyxMux *mux, StyxCancel *cancel, int wait, double deadline)
 {
-    double end = wait ? styxmuxtime() + mux->timeout : 0;
     for (;;)
     {
         unsigned index = 0;
@@ -123,11 +124,11 @@ static unsigned admission_slot(StyxMux *mux, StyxCancel *cancel, int wait)
         {
             index++;
         }
-        if (mux->failed || mux->stopping || (wait && styxcancelled(cancel)))
+        if (mux->failed || mux->stopping || (wait && (styxcancelled(cancel) || styxmuxtime() >= deadline)))
         {
             return mux->limit;
         }
-        if (!wait || index < mux->limit || styxmuxtime() >= end)
+        if (!wait || index < mux->limit)
         {
             return index;
         }
@@ -146,6 +147,12 @@ static unsigned admission_slot(StyxMux *mux, StyxCancel *cancel, int wait)
         mux->admission_waiters++;
         pthread_cond_timedwait(&mux->ended, &mux->lock, &poll);
         mux->admission_waiters--;
+        if (styxcancelpolling(cancel))
+        {
+            pthread_mutex_unlock(&mux->lock);
+            styxcancelpoll(cancel);
+            pthread_mutex_lock(&mux->lock);
+        }
     }
 }
 
@@ -162,7 +169,8 @@ StyxFlight *styxmuxsubmit(StyxMux *mux, const void *bytes, unsigned length, unsi
         return NULL;
     }
     int wait = !watching && (styxcancelwaits(cancel) || ((const uchar *)bytes)[4] == Tclunk);
-    unsigned index = admission_slot(mux, cancel, wait);
+    const double deadline = styxmuxtime() + mux->timeout;
+    unsigned index = admission_slot(mux, cancel, wait, deadline);
     unsigned watches = 0;
     for (unsigned i = 0; i < mux->limit; i++)
     {

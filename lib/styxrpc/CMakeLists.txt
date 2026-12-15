@@ -139,6 +139,12 @@ if(STYXRPC_DISVM_SOURCE OR STYXRPC_DISVM_BUILD OR STYXRPC_FLASHVM_TEST_HOST OR S
 endif()
 if(BUILD_TESTING AND NOT FVM_STYXRPC_BUNDLED)
     if(TARGET styxrpc_serve)
+        find_package(PythonInterp 3 QUIET)
+        if(PYTHONINTERP_FOUND)
+            add_test(NAME styxrpc-paired-output COMMAND "${PYTHON_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/test_paired_output.py")
+            set_tests_properties(styxrpc-paired-output PROPERTIES TIMEOUT 20)
+        endif()
         add_executable(styxrpc-named-diagnostics-test tests/named_diagnostics.c)
         target_link_libraries(styxrpc-named-diagnostics-test PRIVATE StyxRpc::serve)
         add_test(NAME styxrpc-named-diagnostics COMMAND styxrpc-named-diagnostics-test)

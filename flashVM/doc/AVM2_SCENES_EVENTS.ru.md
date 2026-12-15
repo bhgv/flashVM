@@ -147,7 +147,13 @@ Tab и Shift+Tab используют нативный порядок
 для `MovieClip.enabled` равно `true`. Клип с `enabled = false` пропускается
 при обходе Tab и может получать события мыши в скрипте. Обработчик
 `FocusEvent.KEY_FOCUS_CHANGE` может отменить переход. Вложенная смена
-фокуса имеет приоритет над ожидающим Tab. Нажатие мыши выбирает ближайший
+фокуса имеет приоритет над ожидающим Tab. Если обход снова выбирает объект
+с фокусом, `KEY_FOCUS_CHANGE` всё равно сообщает о предложенном выборе.
+`FOCUS_OUT` и `FOCUS_IN` доставляются при фактической смене фокуса.
+[Тест повторного выбора по Tab](../tests/fixtures/avm2/demo/FocusSameTabMovie.as) ·
+[Эталонная трасса](https://github.com/ruffle-rs/ruffle/tree/a10a49fed1b75ad1bac00fc56726f44746950eb1/tests/tests/swfs/avm2/focus_events_key_same_object)
+
+Нажатие мыши выбирает ближайший
 объект на пути ввода, принимающий фокус. Нажатие на пустом месте снимает
 фокус. Перед `mouseDown` прежний получатель фокуса или Stage получает
 отменяемый `FocusEvent.MOUSE_FOCUS_CHANGE` с предложенным `relatedObject`.

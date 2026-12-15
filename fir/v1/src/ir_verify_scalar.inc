@@ -64,8 +64,9 @@
             expected = in->op == O_TO_BIG ? T_I64 : T_STRING;
             break;
         case O_VALUE_TYPE:
-            if (a != T_BOOL && a != T_I32 && a != T_I64 && a != T_STRING && a != T_TABLE_BIG && a != T_KEYS &&
-                a != T_TABLE_KEY)
+            if (abc ? !fir_abc_accepts(0, 0, a) :
+                a != T_BOOL && a != T_I32 && a != T_I64 && a != T_STRING && a != T_TABLE_BIG &&
+                    a != T_KEYS && a != T_TABLE_KEY)
             {
                 goto bad_type;
             }

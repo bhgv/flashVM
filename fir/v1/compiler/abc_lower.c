@@ -257,6 +257,7 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
         case O_AS_MEMBER_CALL:
         case O_AS_MEMBER_ARGS:
         case O_AS_MEMBER_PUT:
+        case O_VALUE_TYPE:
             if (!lower_dynamic(program, module, ins))
             {
                 return 0;

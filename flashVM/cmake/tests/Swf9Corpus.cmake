@@ -11,7 +11,7 @@ set(swf9_traces "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/demo")
 add_custom_target(flashvm_swf9_corpus DEPENDS
     flashvm_tests_avm2_timeline flashvm_tests_avm2_scenes flashvm_tests_avm2_display_events
     flashvm_tests_avm2_input flashvm_tests_avm2_loader_stream flashvm_tests_avm2_loader_bytes
-    flashvm_tests_avm2_tab_image)
+    flashvm_tests_avm2_tab_image flashvm_tests_avm2_focus_same_tab)
 if(FVM_ENABLE_IMAGE_CODECS)
     add_dependencies(flashvm_swf9_corpus flashvm_tests_image_codecs_avm2_stream)
 endif()
@@ -77,6 +77,7 @@ endfunction()
 fvm_add_swf9_pair(Timeline flashvm_tests_avm2_timeline)
 fvm_add_swf9_pair(Scenes flashvm_tests_avm2_scenes)
 fvm_add_swf9_pair(Events flashvm_tests_avm2_display_events)
+fvm_add_swf9_pair(FocusSameTab flashvm_tests_avm2_focus_same_tab)
 fvm_add_swf9_pair(LoaderBytes flashvm_tests_avm2_loader_bytes)
 add_test(NAME flashvm_swf9_Input COMMAND flashvm_tests_avm2_input "${FVM_SWF9_FIXTURES}")
 set_tests_properties(flashvm_swf9_Input PROPERTIES LABELS swf9-corpus TIMEOUT 30)

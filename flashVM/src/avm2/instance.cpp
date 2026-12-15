@@ -113,7 +113,7 @@ static FVM_Object *authored_storage(FVM_Object *receiver)
 
 
 /* EN/RU: See instance.hpp. / См. instance.hpp. */
-const FVM_AVM2Movie *instance_domain(FVM_Context *context, const FVM_Value &value)
+FVM_AVM2Movie *instance_domain(FVM_Context *context, const FVM_Value &value)
 {
     FVM_Object *storage = value.type == FVM_VALUE_OBJECT && value.object && value.object->owner == context ?
         authored_storage(value.object) : 0;

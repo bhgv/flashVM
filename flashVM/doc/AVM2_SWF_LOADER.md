@@ -61,8 +61,19 @@ to its typed catch slot. Handler lookup uses the linked class metadata, so
 looking for a match does not run an exporting script. Missing types fall
 through to the next handler. Instance, static, script and captured slots can
 declare an imported class. They keep the null default and check the visible
-class identity before assignment. Cross-SWF inheritance, authored member
-dispatch, override signatures and name collisions remain open.
+class identity before assignment.
+
+An instance or class token from another SWF exposes its declared public
+fields, accessors and methods. Named access and computed string names use
+the receiver's defining plan. A bound method retains the original receiver.
+Instance lookup follows the verified lineage in that plan, and a class token
+exposes its own static members. The shared-domain test checks reads and writes,
+calls through a bound method, rejected writes to constants and a call after the
+defining SWF is unloaded. Cross-SWF inheritance, override signatures, name
+collisions, custom namespaces, and cross-SWF enumeration and deletion remain
+open.
+[Member access](../src/avm2/instance_access.cpp) · [Shared-domain fixture](../tests/fixtures/avm2/demo/LoaderDomainPeer.as)
+
 The supported context uses `checkPolicyFile = false` and `securityDomain = null`.
 PNG, JPEG, GIF and AVM1 loads leave the supplied domain available for AS3.
 [Domain binding](../src/avm2/library_domains.cpp) · [Independent domains](../tests/fixtures/avm2/demo/LoaderDomainMovie.as) · [Shared domain](../tests/fixtures/avm2/demo/SharedLoaderDomainMovie.as)

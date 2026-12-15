@@ -18,6 +18,7 @@ package bridge
         public static var localDisplay:Object;      // Scene object available in the owner only.
         public static var delta:int = 2;            // Scalar copied at launch, then written in each VM.
         public static var colorClass:Class;         // Built-in class copied by its native identity.
+        public static var retainedUpdate:Function; // Method alias copied from the packet.
 
 
         // EN: Keep one lease in both a package and a class slot.
@@ -36,6 +37,7 @@ package bridge
             snapshot = packet;
             bridgeSnapshot = packet[0];
             hidden = model;
+            retainedUpdate = packet[0].update;
             colorClass = ColorTransform;
             bridgeClass = Ref;
         }
@@ -90,7 +92,13 @@ package bridge
             {
                 throw "worker lost the Object subclass, its fields or graph identity";
             }
-            record.add(int(packet[2]));
+            var updater:Function = packet[0].update as Function;
+            var count:Function = packet[0].constructionCount as Function;
+            if (updater == null || updater !== record.boundUpdate || updater !== retainedUpdate ||
+                count == null || count() !== 1 || updater(record, int(packet[2])) !== record)
+            {
+                throw "worker lost a class method or its receiver";
+            }
             var table:Table = packet[0].table as Table;
             if (getQualifiedClassName(argument) !== "flashvm::Ref" || getQualifiedClassName(other) !== "flashvm::Ref" ||
                 getQualifiedClassName(table) !== "flashvm::Table")

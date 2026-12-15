@@ -36,6 +36,23 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
             graph.objects.push_back(marker);
             continue;
         }
+        size_t method = 0;
+        FVM_Object *receiver = reader && reader->arrays && src->resource_kind == FVM_RESOURCE_AVM2_FUNCTION ?
+            reader->arrays->method_receiver(*src, method) : 0;
+        if (receiver)
+        {
+            const size_t receiver_id = identify(c, receiver, seen);
+            if (reader->arrays->methods)
+            {
+                const fvm_avm2::WorkerMethodBinding binding = {i, receiver_id, method};
+                reader->arrays->methods->push_back(binding);
+            }
+            charge(budget, 40 + sizeof(fvm_avm2::WorkerMethodBinding));
+            Object marker;
+            marker.kind = FVM_RESOURCE_PLAIN_OBJECT;
+            graph.objects.push_back(marker);
+            continue;
+        }
         bool authored_instance = false;
         if (reader && reader->arrays &&
             ((src->resource_kind == FVM_RESOURCE_ARRAY && src->resource) ||

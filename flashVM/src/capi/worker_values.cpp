@@ -22,6 +22,7 @@ struct FVM_WorkerValue
     FVM_WorkerRecord *ref;  /* Explicit live reference with a session enrollment. */
     fvm_detail::vector<fvm_avm2::WorkerInstanceBinding> arrays; /* Origin-domain identities outside the wire graph. */
     fvm_avm2::WorkerClassBindings classes; /* Class identities outside the wire graph. */
+    fvm_avm2::WorkerMethodBindings methods; /* Bound method identities outside the wire graph. */
 
 
     /* EN: Initialize an empty result with no retained cell or graph.
@@ -60,7 +61,7 @@ FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value, 
     }
     else if (source)
     {
-        const fvm_avm2::WorkerGraphCapture capture = {*source, &record->arrays, &record->classes};
+        const fvm_avm2::WorkerGraphCapture capture = {*source, &record->arrays, &record->classes, &record->methods};
         result = fvm_worker_input_write(context, value, &record->bytes, &record->size, 0,
             &record->holds, use_session, &capture);
     }
@@ -90,13 +91,13 @@ FVM_Result fvm_worker_value_read(FVM_Context *context, const FVM_WorkerValue *re
     {
         return fvm_local_ref_import(context, record->cell, out);
     }
-    if (!record->arrays.empty() || !record->classes.empty())
+    if (!record->arrays.empty() || !record->classes.empty() || !record->methods.empty())
     {
         if (!target)
         {
             return FVM_UNSUPPORTED;
         }
-        const fvm_avm2::WorkerGraphRestore restore = {*target, record->arrays, record->classes};
+        const fvm_avm2::WorkerGraphRestore restore = {*target, record->arrays, record->classes, record->methods};
         const FVM_Result ready = restore.prepare_classes(true);
         return ready == FVM_OK ? fvm_worker_input_read(context, record->bytes, record->size, record->holds, out, &restore) : ready;
     }

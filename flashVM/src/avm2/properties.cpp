@@ -36,32 +36,6 @@
 
 namespace fvm_avm2
 {
-namespace
-{
-
-
-/* EN: Read a linked slot, class or method bound to its script global.
- * RU: Прочитать связанный слот, класс или метод, связанный с глобалом скрипта. */
-FVM_Result read_global(Script &script, const Property &binding, FVM_Value &out)
-{
-    if (binding.binding == SlotBinding || binding.binding == ClassBinding)
-    {
-        return script.get(binding.target, out);
-    }
-    if (binding.binding == NoBinding)
-    {
-        return script.read_class(binding.native, out);
-    }
-    if (binding.binding == MethodBinding)
-    {
-        return bind_method(script, binding.target, script.global(), out);
-    }
-    return FVM_UNSUPPORTED;
-}
-
-
-
-} // namespace
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
@@ -145,6 +119,12 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
     if (external)
     {
         return read_package_global(script_, binding, receiver, *external, out);
+    }
+    const FVM_Result foreign = super ? FVM_NOT_FOUND : access_foreign_member(script_, receiver, binding.member,
+        0, available_, depth_ + 1, out);
+    if (foreign != FVM_NOT_FOUND)
+    {
+        return foreign;
     }
     const size_t klass = class_index(script_.movie, receiver);
     const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(script_.movie, receiver) : Instance();
@@ -319,6 +299,7 @@ FVM_Result Activation::property(const Instruction &ins)
     const FVM_Value &value = stack_.back();
     const bool init = ins.opcode == InitProperty;
     FVM_Result result;
+    FVM_Value ignored;
     const bool super = ins.opcode == SetSuper;
     if (!super && binding.xml_name.local.type == FVM_VALUE_STRING && xml_value(script_.context, receiver))
     {
@@ -350,6 +331,11 @@ FVM_Result Activation::property(const Instruction &ins)
     else if (FVM_AVM2Movie *external = super ? 0 : external_global_plan(script_, binding, receiver))
     {
         result = write_package_global(script_, binding, receiver, *external, value, init);
+    }
+    else if (!super && (result = access_foreign_member(script_, receiver, binding.member,
+        &value, available_, depth_ + 1, ignored)) != FVM_NOT_FOUND)
+    {
+        /* The defining plan handled the write. / Запись обработана планом объявления. */
     }
     else
     {

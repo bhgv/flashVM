@@ -46,6 +46,18 @@ bool function_is_bound(const FVM_Object *function);
 FVM_Object *bound_receiver(const FVM_Object *function);
 
 
+/* [GC:] EN: Read the index and borrowed receiver of an unchanged same-plan class method wrapper.
+ * RU: Прочитать индекс и заимствовать получателя неизменённой обёртки метода класса из того же плана. */
+size_t sample_bound_method(const FVM_AVM2Movie &movie, FVM_Object &function, FVM_Object *&receiver);
+
+
+/* [GC:] EN: Restore the verified class method index and receiver on an unpublished graph node.
+ * The destination graph roots the new receiver and caller's movie. No script runs.
+ * RU: Восстановить проверенный индекс и получателя метода класса в неопубликованном узле графа.
+ * Граф удерживает получателя и фильм вызывающего. Сценарий не исполняется. */
+FVM_Result restore_bound_method(const FVM_AVM2Movie &movie, FVM_Object &node, size_t index, FVM_Object &receiver);
+
+
 /* EN: Compare receiver, domain and method identities for listener lookup.
  * RU: Сравнить идентификаторы получателя, домена и метода при поиске слушателя. */
 bool same_method(const FVM_Object *first, const FVM_Object *second);

@@ -146,7 +146,13 @@ order and read `tabEnabled`, `tabIndex` and `tabChildren`. `MovieClip.enabled`
 defaults to `true`. A clip with `enabled` set to `false` is skipped during
 Tab traversal and can still receive scripted mouse events. A
 `FocusEvent.KEY_FOCUS_CHANGE` listener can cancel the transition. A nested
-focus change takes precedence over the pending Tab. A mouse press selects
+focus change takes precedence over the pending Tab. When traversal returns
+the currently focused object, `KEY_FOCUS_CHANGE` still reports the proposed
+selection. `FOCUS_OUT` and `FOCUS_IN` follow an actual change of focus.
+[Same-target Tab fixture](../tests/fixtures/avm2/demo/FocusSameTabMovie.as) ·
+[Reference trace](https://github.com/ruffle-rs/ruffle/tree/a10a49fed1b75ad1bac00fc56726f44746950eb1/tests/tests/swfs/avm2/focus_events_key_same_object)
+
+A mouse press selects
 focus from the nearest eligible object on the hit path. Pressing empty
 space clears focus. Before `mouseDown`, the previous focus object or Stage
 receives a cancellable `FocusEvent.MOUSE_FOCUS_CHANGE` with the proposed

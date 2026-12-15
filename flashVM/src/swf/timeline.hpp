@@ -82,6 +82,14 @@ struct Export
 };
 
 
+/* EN: Check that the library can supply artwork without executing AVM1 actions,
+ * including actions on child timelines, placement and button transitions.
+ * RU: Проверить, что библиотека отдаёт графику без действий AVM1, включая
+ * действия дочерних шкал, размещений и переходов кнопок. */
+bool script_free_artwork(const Timeline &root, const fvm_detail::vector<Timeline> &sprites,
+    const FVM_SWFButtonResources &buttons);
+
+
 /* EN: Validate a canonical stream starting at at and ending before end. A root
  * supplies dictionary outputs. Sprites borrow known and publish only their own
  * controls. Version and bitmap_limit bound decoding. The mute flag applies to root

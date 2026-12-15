@@ -200,7 +200,8 @@ styxmuxsubmit(StyxMux *mux, const void *bytes, unsigned length, unsigned bound, 
         return NULL;
     }
     int wait = !watching && (styxcancelwaits(cancel) || ((const uchar *)bytes)[4] == Tclunk);
-    unsigned index = admission_slot(mux, cancel, wait);
+    const double deadline = styxmuxtime() + mux->timeout;
+    unsigned index = admission_slot(mux, cancel, wait, deadline);
     unsigned watches = 0;
     for (unsigned i = 0; i < mux->limit; i++)
     {
@@ -264,7 +265,7 @@ styxmuxsubmit(StyxMux *mux, const void *bytes, unsigned length, unsigned bound, 
     flight->length = mux->walk_tag ? (unsigned)encoded : length;
     memcpy(flight->request, bytes, length);
     PBIT16(flight->request + 5, flight->tag);
-    flight->deadline = styxmuxtime() + mux->timeout;
+    flight->deadline = deadline;
     mux->slots[index] = flight;
     styxmuxwake(mux);
     pthread_mutex_unlock(&mux->lock);

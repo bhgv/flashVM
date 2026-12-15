@@ -262,7 +262,38 @@
         source_restore(operation);
         *result = source_table_not(*result);
     .)
+    | IF(source_project_active() && Sym==typeofSym) AbcTypeOf<result>
     | Primary<result>
+  .
+
+
+  /* EN: Compile native AS3 typeof at unary precedence, under the shared nesting limit.
+   * RU: Скомпилировать typeof AS3 с унарным приоритетом и общим пределом вложенности. */
+  AbcTypeOf<int *result> =
+    (. SourceMark operation; .)
+    "typeof"
+    (.
+        capture();
+        operation = source_mark();
+        if (depth >= 64)
+        {
+            source_scope_limit();
+            /* EN/RU: Finish scanning the rejected input / дочитать отклонённый исходник. */
+            while (Sym != EOF_Sym)
+            {
+                Get();
+            }
+            *result = 0;
+            return;
+        }
+        ++depth;
+    .)
+    Unary<result>
+    (.
+        --depth;
+        source_restore(operation);
+        *result = source_abc_typeof(*result);
+    .)
   .
 
   /* The shared literal path always captures the complete consumed token. */

@@ -105,6 +105,9 @@ Run with `--worker-arrays` to check copied Object and Array subclasses and Class
 [WorkerRecord](bridge/WorkerRecord.as) keeps its private typed field, methods,
 repeated references and a cycle through the enclosing argument array. The owner
 checks the worker's updated field, its own original value and the constructor count.
+The same graph contains a static method and a bound instance method. The latter
+appears in the argument, on its own receiver, and in an implicit static slot.
+The task and the owner call the restored methods and check the receiver cycle.
 The fixture then launches each bound method directly. The worker checks that
 the explicit receiver argument is identical to `this`. The two returned copies
 contain the updated field and element while the original receivers keep their values.

@@ -47,6 +47,7 @@ class WorkerInput
     void *holds_;          /* Retained local and session capabilities. */
     fvm_detail::vector<WorkerInstanceBinding> arrays_; /* Authored identities alongside the packet. */
     WorkerClassBindings classes_; /* Class identities shared by graph fields and arguments. */
+    WorkerMethodBindings methods_; /* Bound methods sharing receivers with graph fields and arguments. */
 
     WorkerInput(const WorkerInput &);       /* Transit leases have one owner. */
     WorkerInput &operator=(const WorkerInput &);

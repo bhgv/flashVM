@@ -123,6 +123,43 @@ package demo
                 trace("linked package catch falls through", fallback === other);
             }
             checkSlots(instance);
+            checkMembers(instance, token);
+        }
+
+
+        // EN: Read, write and call public declarations through the peer's instance and class.
+        // RU: Прочитать, изменить и вызвать открытые объявления экземпляра и класса другого SWF.
+        private function checkMembers(instance:LoaderBytesChild, token:Class):void
+        {
+            var before:int = instance.product;
+            var dynamicInstance:* = instance;
+            var key:String = "product";
+            dynamicInstance[key] = 8;
+            var written:int = dynamicInstance[key];
+            instance.quantity = 20;
+            var getter:int = instance.quantity;
+            var method:Function = instance.self;
+            key = "offset";
+            var direct:int = instance.offset(2);
+            var computed:int = dynamicInstance[key](3);
+            trace("linked instance members", before, written, getter, direct, computed,
+                method() === instance, instance.inheritedValue());
+            try
+            {
+                dynamicInstance.locked = 50;
+                trace("unexpected constant write");
+            }
+            catch (error:ReferenceError)
+            {
+                trace("linked constant", error.errorID, instance.locked, "secret" in instance);
+            }
+
+            var beforeStatic:int = LoaderBytesChild.sharedCount;
+            key = "sharedCount";
+            token[key] = 10;
+            var offsetShared:Function = LoaderBytesChild.offsetShared;
+            trace("linked static members", beforeStatic, LoaderBytesChild.offsetShared(2),
+                offsetShared(3), token[key]);
         }
 
         // EN: Require an instance of the first SWF's class or null on entry and return.

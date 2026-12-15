@@ -256,6 +256,17 @@ int source_table_typeof(int value)
 }
 
 
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_abc_typeof(int value)
+{
+    if (!failed && !fir_abc_accepts(0, 0, table_values[value]))
+    {
+        reject("typeof requires an AS3 value");
+    }
+    return table_operation(T_STRING, "value.type", value, -1);
+}
+
+
 /* Copy all keys without exporting the mutable table representation. */
 int source_table_keys(int table)
 {
