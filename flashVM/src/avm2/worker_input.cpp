@@ -4,10 +4,13 @@
  */
 #include "worker_input.hpp"
 #include "data_literals.hpp"
+#include "initializer.hpp"
 #include "../capi/variable_refs.hpp"
 #include "../core/transfer_resource.hpp"
-#include "../core/runtime.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../standard/movieclip_storage.hpp"
 #include "flashvm/execution.h"
+#include "flashvm/serialization.h"
 
 namespace fvm_avm2
 {
@@ -28,7 +31,8 @@ FVM_Result WorkerSlots::accepts(const FVM_Value &value, bool &portable)
         portable = match->second;
         return FVM_OK;
     }
-    const FVM_Result result = fvm_worker_value_probe(owner_, value, work_);
+    const WorkerArrayCapture arrays = {movie_, 0};
+    const FVM_Result result = fvm_worker_value_probe(movie_.owner, value, work_, &arrays);
     if (result != FVM_OK && result != FVM_UNSUPPORTED)
     {
         return result;
@@ -40,7 +44,7 @@ FVM_Result WorkerSlots::accepts(const FVM_Value &value, bool &portable)
 
 
 /* EN/RU: See worker_input.hpp. / См. worker_input.hpp. */
-WorkerInput::WorkerInput() : graph_(0)
+WorkerInput::WorkerInput() : bytes_(0), size_(0), holds_(0)
 {
 }
 
@@ -48,12 +52,13 @@ WorkerInput::WorkerInput() : graph_(0)
 /* EN/RU: See worker_input.hpp. / См. worker_input.hpp. */
 WorkerInput::~WorkerInput()
 {
-    fvm_worker_value_free(graph_);
+    fvm_worker_input_free(holds_);
+    fvm_serialized_free(bytes_);
 }
 
 
 /* EN/RU: See worker_input.hpp. / См. worker_input.hpp. */
-FVM_Result WorkerInput::write(FVM_Context *owner, const fvm_detail::vector<FVM_Value> &values,
+FVM_Result WorkerInput::write(const FVM_AVM2Movie &movie, const fvm_detail::vector<FVM_Value> &values,
                               FVM_ExecutionWorkScope &work)
 {
     if (values.size() > FVM_EXEC_MAX_LITERAL_ENTRIES)
@@ -61,16 +66,23 @@ FVM_Result WorkerInput::write(FVM_Context *owner, const fvm_detail::vector<FVM_V
         return FVM_OUT_OF_MEMORY;
     }
     FVM_Value packet;
-    const FVM_Result result = packed_array(owner, work, values.size(), values.begin(), packet);
-    return result == FVM_OK ? fvm_worker_value_write(owner, &packet, &graph_) : result;
+    const FVM_Result result = packed_array(movie.owner, work, values.size(), values.begin(), packet);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const FVM_ObjectRootScope root(movie.owner, packet.object);
+    const WorkerArrayCapture arrays = {movie, &arrays_};
+    return fvm_worker_input_write(movie.owner, &packet, &bytes_, &size_, 0, &holds_, true, &arrays);
 }
 
 
 /* EN/RU: See worker_input.hpp. / См. worker_input.hpp. */
-FVM_Result WorkerInput::read(FVM_Context *worker, FVM_Value &out) const
+FVM_Result WorkerInput::read(FVM_AVM2Movie &worker, FVM_Value &out) const
 {
     FVM_Value packet;
-    FVM_Result result = fvm_worker_value_read(worker, graph_, &packet);
+    const WorkerArrayRestore arrays = {worker, arrays_};
+    FVM_Result result = fvm_worker_input_read(worker.owner, bytes_, size_, holds_, &packet, &arrays);
     if (result != FVM_OK)
     {
         return result;

@@ -11,6 +11,7 @@
 #include "array_traversal_constants.h"
 #include "../core/numeric_constants.h"
 #include "../avm1/coercion.hpp"
+#include "../avm2/array_instance.hpp"
 #include "../core/property_key.hpp"
 #include "../core/property_lookup.hpp"
 #include "../core/object_root_scope.hpp"
@@ -1624,6 +1625,7 @@ FVM_Result run(FVM_Context *c,
             return r;
         }
         fvm_detail::vector<char> bytes;
+        const bool sealed = fvm_avm2::sealed_array(*o);
         for (unsigned long i = 0; i < count; ++i)
         {
             r = work.step();
@@ -1645,7 +1647,11 @@ FVM_Result run(FVM_Context *c,
             }
             FVM_Value value;
             bool present;
-            if (c->swf_loaded)
+            if (sealed)
+            {
+                r = fvm_avm2::read_sealed_array_element(work, *o, i, value);
+            }
+            else if (c->swf_loaded)
             {
                 legacy_data_element(o, i, value);
             }

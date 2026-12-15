@@ -6,6 +6,7 @@
 #include "graph_slot_reader.hpp"
 #include "../avm2/byte_array_snapshot.hpp"
 #include "../avm2/regexp_snapshot.hpp"
+#include "../avm2/worker_array_graph.hpp"
 #include "table_index_binding.hpp"
 #include "../core/property_version_constants.h"
 #include "../core/table_access.hpp"
@@ -1819,7 +1820,7 @@ FVM_NativeEntry restore_callback(FVM_Context *c,
 
 
 /* Restore the current value. */
-void restore(FVM_Context *c, const Graph &g, FVM_Value *out)
+void restore(FVM_Context *c, const Graph &g, FVM_Value *out, const fvm_avm2::WorkerArrayRestore *arrays)
 {
 
     /* Initialization / Инициализация локального состояния. */
@@ -2085,6 +2086,11 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out)
                 require(restored == FVM_OK, restored);
             }
         }
+        if (arrays)
+        {
+            const FVM_Result status = arrays->apply(objects);
+            require(status == FVM_OK, status);
+        }
         FVM_Value result = restore_value(c, g.value, objects);
         if (random)
         {
@@ -2228,13 +2234,8 @@ extern "C" FVM_Result fvm_value_serialize(FVM_Context *c, const FVM_Value *v, un
 }
 /* Deserialize value. */
 /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-extern "C" FVM_Result fvm_value_deserialize(
-    /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    FVM_Context *c,
-    const void *data,
-    size_t size,
-    /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    FVM_Value *out)
+FVM_Result fvm_deserialize_graph_slots(FVM_Context *c, const void *data, size_t size,
+    FVM_Value *out, const fvm_avm2::WorkerArrayRestore *arrays)
 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
 { /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
     if (!out)
@@ -2259,7 +2260,7 @@ extern "C" FVM_Result fvm_value_deserialize(
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         Graph graph = decode(data, size);
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        restore(c, graph, out);
+        restore(c, graph, out, arrays);
         /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
         return FVM_OK;
         /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
@@ -2279,6 +2280,13 @@ extern "C" FVM_Result fvm_value_deserialize(
         /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
     }
     /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
+}
+
+
+/* [GC:] EN/RU: See flashvm/serialization.h. / См. flashvm/serialization.h. */
+extern "C" FVM_Result fvm_value_deserialize(FVM_Context *c, const void *data, size_t size, FVM_Value *out)
+{
+    return fvm_deserialize_graph_slots(c, data, size, out, NULL);
 }
 
 

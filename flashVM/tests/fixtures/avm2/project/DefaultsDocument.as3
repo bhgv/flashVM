@@ -187,7 +187,7 @@ package demo
             trace(indexed[1]);
             indexed[2] = 23;
             trace(indexed[2]);
-            trace(indexed.push(9));
+            trace(sample.appendItem(9));
             trace(indexed[3]);
             trace(sample.read());
         }

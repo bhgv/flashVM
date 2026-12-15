@@ -338,8 +338,9 @@ FVM_Result verify_slot_types(Linker &linker, const Method &method, const FVM_ABC
     }
     const size_t method_id = static_cast<size_t>(&method - movie.methods.begin());
     const Class *klass = method.klass == FVM_AVM2_NO_CLASS ? 0 : &movie.classes[method.klass];
-    const bool known_receiver = klass ? method_id == klass->instance_init || method_id == klass->static_init :
-        method_id == movie.entries[method.entry].method;
+    /* EN: Class entry points receive an instance or the class closure.
+     * RU: Точки входа класса получают экземпляр или объект класса. */
+    const bool known_receiver = klass || method_id == movie.entries[method.entry].method;
     scratch[0] = known_receiver ? static_cast<KindMask>(ReceiverKind) : static_cast<KindMask>(UnknownKind);
     for (size_t i = 0; i < method.parameter_count; ++i)
     {

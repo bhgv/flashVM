@@ -544,6 +544,19 @@ and two ticks. The runner collects between the constructor and the
 `enterFrame` listener, then checks the two authored levels, named and
 indexed fields, element deletion and length truncation.
 
+
+For `Playhead-labelled-false.swf` and its optimized variant, compare six
+ticks against [playhead.txt](demo/playhead.txt). The Adobe projector trace
+records the selected frame and label during `enterFrame` and frame scripts
+after stop, play, wrapping and an explicit seek.
+[Fixture](demo/PlayheadMovie.as)
+
+For `SealedArray-false.swf` and its optimized variant, compare one tick
+against [sealed-array.txt](demo/sealed-array.txt). The Adobe projector trace
+covers public reads during `join`, `toString`, `indexOf` and `forEach` plus
+native `pop` and `push` on both packed and empty subclasses.
+[Fixture](demo/SealedArrayMovie.as)
+
 ## Scenes and events
 
 The same `build-graphics.sh` builds `Scenes-{true,false}.swf` and

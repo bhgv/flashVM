@@ -69,6 +69,18 @@ package bridge
             {
                 throw "worker input graph lost data, leases or identity";
             }
+            var list:WorkerArray = packet[0].authored as WorkerArray;
+            if (list == null || list !== bridgeSnapshot.authored || list.ownerGraph !== packet ||
+                list[0] !== "value" || list[1] !== list || list["alias"] !== packet[0] ||
+                list.length !== 2 || list.label !== "initial")
+            {
+                throw "worker lost the Array subclass, its fields or graph identity";
+            }
+            list.label = "worker";
+            list.push(3);
+            // EN: Return only portable values to the owner.
+            // RU: Вернуть владельцу только переносимые значения.
+            delete packet[0].authored;
             var table:Table = packet[0].table as Table;
             if (getQualifiedClassName(argument) !== "flashvm::Ref" || getQualifiedClassName(other) !== "flashvm::Ref" ||
                 getQualifiedClassName(table) !== "flashvm::Table")

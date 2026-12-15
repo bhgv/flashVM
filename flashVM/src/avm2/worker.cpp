@@ -328,16 +328,10 @@ extern "C" FVM_Result worker_entry(FVM_Context *context, const FVM_Value *, FVM_
         {
             result = bind_root(context, root, plan, domain);
         }
-        FVM_Value packet;
-        if (result == FVM_OK)
-        {
-            result = program.input.read(context, packet);
-        }
         if (result != FVM_OK)
         {
             return result;
         }
-        FVM_ObjectRootScope packet_root(context, packet.object);
         FVM_AVM2Movie &movie = *fvm_avm2_domain_plan(domain);
         movie.visible = program.visible;
         FVM_ExecutionWorkScope work(context);
@@ -348,11 +342,18 @@ extern "C" FVM_Result worker_entry(FVM_Context *context, const FVM_Value *, FVM_
         }
         const size_t available = limit - code_size;
         result = program.classes.allocate(movie, available);
+        FVM_Value packet;
         if (result == FVM_OK)
         {
-            result = program.globals.restore(movie, root, packet.object,
-                program.arguments + program.captures.size(), available, work);
+            result = program.input.read(movie, packet);
         }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_ObjectRootScope packet_root(context, packet.object);
+        result = program.globals.restore(movie, root, packet.object,
+            program.arguments + program.captures.size(), available, work);
         if (result == FVM_OK)
         {
             result = program.classes.restore(movie, root, packet.object, available, work);
@@ -421,7 +422,7 @@ FVM_Result run_worker(FVM_Context *owner, const FVM_Config *config, FVM_Object *
             snapshot_value(movie, *program, values, args[i]);
         }
         FVM_ExecutionWorkScope work(owner);
-        WorkerSlots slots(owner, work);
+        WorkerSlots slots(movie, work);
         FVM_Result result = snapshot_scopes(movie, function, *program, values, work);
         if (result == FVM_OK)
         {
@@ -433,7 +434,7 @@ FVM_Result run_worker(FVM_Context *owner, const FVM_Config *config, FVM_Object *
         }
         if (result == FVM_OK)
         {
-            result = program->input.write(owner, values, work);
+            result = program->input.write(movie, values, work);
         }
         if (result != FVM_OK)
         {

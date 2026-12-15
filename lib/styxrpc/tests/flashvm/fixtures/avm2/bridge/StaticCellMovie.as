@@ -67,6 +67,11 @@ package bridge
             table["tag"] = "leased";
             packet[0].table = table;
             packet[0].cycle = packet;
+            var list:WorkerArray = new WorkerArray();
+            list.ownerGraph = packet;
+            list[1] = list;
+            list["alias"] = packet[0];
+            packet[0].authored = list;
             ownerColor = new ColorTransform(2, 1, 1, 1, 9);
             packet[0].color = ownerColor;
             StaticCellRelay.retainPacket(packet, [other, local, tail, lease, "private", false]);
@@ -114,6 +119,12 @@ package bridge
             {
                 throw "returned graph lost data, leases or identity";
             }
+            var list:WorkerArray = StaticCellRelay.snapshot[0].authored as WorkerArray;
+            if (list.label !== "initial" || list.length !== 2 || list[1] !== list)
+            {
+                throw "worker changed the owner Array subclass";
+            }
+            trace("PASS AVM2 authored Array snapshot");
             trace("PASS AVM2 table iterator");
             packet[1][1].value = 13;
             packet[5].value = 44;

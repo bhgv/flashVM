@@ -1,0 +1,14 @@
+start 2
+join error 1069
+toString error 1069
+indexOf error 1069
+each error 1069
+pop 5 1
+push 2 2
+start 0
+join []
+toString []
+indexOf -1
+each ok
+pop undefined 0
+push 1 1

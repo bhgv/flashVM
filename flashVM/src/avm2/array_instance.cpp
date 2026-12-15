@@ -10,7 +10,9 @@
 #include "host_bindings.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/numeric_constants.h"
+#include "../standard/movieclip_storage.hpp"
 #include "flashvm/property.h"
+#include "flashvm/standard.h"
 #include <cmath>
 
 namespace fvm_avm2
@@ -43,6 +45,36 @@ FVM_Object *array_instance_fields(const FVM_Object *array)
 {
     return array && array->resource_kind == FVM_RESOURCE_ARRAY && !array->release_resource ?
         static_cast<FVM_Object *>(array->resource) : 0;
+}
+
+
+/* EN/RU: See array_instance.hpp. / См. array_instance.hpp. */
+bool sealed_array(FVM_Object &array)
+{
+    if (!array_instance_fields(&array))
+    {
+        return false;
+    }
+    const FVM_Value value = fvm_movieclip_storage::object(&array);
+    const FVM_AVM2Movie *domain = instance_domain(array.owner, value);
+    if (!domain)
+    {
+        return false;
+    }
+    const Instance target = instance(*domain, value);
+    return target.storage && domain->classes[target.index].sealed;
+}
+
+
+/* [GC:] EN/RU: See array_instance.hpp. / См. array_instance.hpp. */
+FVM_Result read_sealed_array_element(FVM_ExecutionWorkScope &work, FVM_Object &array,
+                                     unsigned long index, FVM_Value &out)
+{
+    const FVM_Value value = fvm_movieclip_storage::number(index);
+    FVM_Value name;
+    const FVM_Result status = fvm_value_to_string(array.owner, &value, &name);
+    return status == FVM_OK ?
+        read_array_subclass(work, fvm_movieclip_storage::object(&array), name, true, out) : status;
 }
 
 

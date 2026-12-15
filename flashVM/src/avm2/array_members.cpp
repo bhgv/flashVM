@@ -4,6 +4,7 @@
  */
 #include "activation.hpp"
 #include "abc_ids.h"
+#include "array_instance.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
@@ -125,7 +126,8 @@ FVM_Result Activation::array_scan_element(const FVM_Value &receiver, unsigned lo
 {
     if (array_receiver(script_.context, receiver))
     {
-        return fvm_table_get_index(script_.context, receiver.object, index, &out);
+        return sealed_array(*receiver.object) ? read_sealed_array_element(script_.work, *receiver.object, index, out) :
+            fvm_table_get_index(script_.context, receiver.object, index, &out);
     }
     FVM_Value name;
     fvm_value_number(&name, index);

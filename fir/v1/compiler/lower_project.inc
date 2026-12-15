@@ -465,7 +465,7 @@ void source_abc_invoke(const char *path, int receiver, const int *arguments, uns
         {
             fprintf(destination, "%%v%d, ", receiver);
         }
-        fir_quote(destination, path);
+        fir_quote(destination, member && *path != FIR_ABC_OPEN_REFERENCE ? member->name : path);
         if (chain >= 0)
         {
             fprintf(destination, ", %%v%d", chain);

@@ -20,6 +20,17 @@ class Script; /* Owner-thread movie and work budget. */
 FVM_Object *array_instance_fields(const FVM_Object *array);
 
 
+/* EN: Identify a sealed authored Array across movie domains.
+ * RU: Определить запечатанный авторский Array в любом домене. */
+bool sealed_array(FVM_Object &array);
+
+
+/* [GC:] EN: Read a sealed Array index through its public prototype chain.
+ * RU: Читать индекс запечатанного Array по открытой цепочке прототипов. */
+FVM_Result read_sealed_array_element(FVM_ExecutionWorkScope &work, FVM_Object &array,
+                                     unsigned long index, FVM_Value &out);
+
+
 /* EN: Resolve Array constructor arguments. A single Number sets length.
  * Report a RangeError for a length outside uint32 or with a fractional part.
  * RU: Разобрать аргументы конструктора Array. Один Number задаёт длину.

@@ -112,5 +112,14 @@ package demo
         {
             return members;
         }
+
+        // EN: Use native Array methods and length on the authored receiver.
+        // RU: Использовать методы Array и length на авторском получателе.
+        public function appendItem(item:Number):Number
+        {
+            this.length = this.length;
+            this.push(item);
+            return this.length;
+        }
     }
 }

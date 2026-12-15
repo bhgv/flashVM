@@ -7,8 +7,8 @@
 #include "../details/vector.hpp"
 #include "../details/hash_table.hpp"
 #include "flashvm/value.h"
+#include "worker_array_graph.hpp"
 
-struct FVM_WorkerValue; /* Detached graph or retained session record. */
 class FVM_ExecutionWorkScope;
 
 namespace fvm_avm2
@@ -19,7 +19,7 @@ namespace fvm_avm2
  * RU: Кешировать переносимость удерживаемых слотов только при подготовке запуска. */
 class WorkerSlots
 {
-    FVM_Context *owner_;                      /* Context whose rooted values are inspected. */
+    const FVM_AVM2Movie &movie_;                /* Verified source domain and owner. */
     FVM_ExecutionWorkScope &work_;             /* Shared launch work budget. */
     fvm_detail::map<size_t, bool> seen_; /* Borrowed root identities until the packet is written. */
 
@@ -27,7 +27,7 @@ class WorkerSlots
 
 
     /* EN: Prepare an empty per-launch cache. / RU: Подготовить пустой кеш запуска. */
-    WorkerSlots(FVM_Context *owner, FVM_ExecutionWorkScope &work) : owner_(owner), work_(work)
+    WorkerSlots(const FVM_AVM2Movie &movie, FVM_ExecutionWorkScope &work) : movie_(movie), work_(work)
     {
     }
 
@@ -42,7 +42,10 @@ class WorkerSlots
  * RU: Владеть нативными записями одного запуска от захвата до join. */
 class WorkerInput
 {
-    FVM_WorkerValue *graph_; /* One detached graph with retained leases at any depth. */
+    unsigned char *bytes_; /* Detached packet for the existing graph decoder. */
+    size_t size_;          /* Byte length of the packet. */
+    void *holds_;          /* Retained local and session capabilities. */
+    fvm_detail::vector<WorkerArrayBinding> arrays_; /* Authored identities alongside the packet. */
 
     WorkerInput(const WorkerInput &);       /* Transit leases have one owner. */
     WorkerInput &operator=(const WorkerInput &);
@@ -61,12 +64,12 @@ class WorkerInput
 
     /* [GC:] EN: Snapshot rooted values on owner before starting the worker.
      * RU: Снять снимок удерживаемых values у владельца до запуска потока. */
-    FVM_Result write(FVM_Context *owner, const fvm_detail::vector<FVM_Value> &values, FVM_ExecutionWorkScope &work);
+    FVM_Result write(const FVM_AVM2Movie &movie, const fvm_detail::vector<FVM_Value> &values, FVM_ExecutionWorkScope &work);
 
 
     /* [GC:] EN: Restore the array, retaining repeated identities across the complete graph.
      * RU: Восстановить массив с сохранением повторяющихся объектов во всём графе. */
-    FVM_Result read(FVM_Context *worker, FVM_Value &out) const;
+    FVM_Result read(FVM_AVM2Movie &worker, FVM_Value &out) const;
 };
 }
 #endif

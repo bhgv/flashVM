@@ -343,10 +343,11 @@ FVM_Result fvm_local_ref_import(FVM_Context *context, FVM_LocalCell *cell, FVM_V
 
 /* EN/RU: See local_cells.hpp. / См. local_cells.hpp. */
 FVM_Result fvm_local_snapshot(FVM_Context *context, const FVM_Value *value,
-                             unsigned char **bytes, size_t *size, bool data_only)
+                             unsigned char **bytes, size_t *size, bool data_only,
+                             const fvm_avm2::WorkerArrayCapture *arrays)
 {
     Samples samples;
     FVM_ValueVectorRootScope roots(context, samples.values);
-    const FVM_GraphSlotReader reader = {sample_slot, NULL, &samples, false, data_only};
+    const FVM_GraphSlotReader reader = {sample_slot, NULL, &samples, false, data_only, arrays};
     return fvm_serialize_graph_slots(context, value, bytes, size, &reader);
 }

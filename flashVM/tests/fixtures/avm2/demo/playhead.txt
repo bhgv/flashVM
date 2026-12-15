@@ -1,0 +1,18 @@
+script 1 1
+exit 0 1 first
+tick 1 2 second
+stop 2
+script 2 2
+exit 1 2 second
+tick 2 2 second
+play 2
+exit 2 2 second
+tick 3 3 third
+script 3 3
+exit 3 3 third
+tick 4 1 first
+seek 2
+script 2 2
+exit 4 2 second
+tick 5 2 second
+exit 5 2 second

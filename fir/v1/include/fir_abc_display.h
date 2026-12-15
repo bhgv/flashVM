@@ -19,6 +19,7 @@
 #define FIR_ABC_BUTTON_STATE 256U /* Requires SimpleButton. / Требуется SimpleButton. */
 #define FIR_ABC_CONTAINER 512U /* Requires a display container. / Требуется контейнер сцены. */
 #define FIR_ABC_EVENT_LISTENER 1024U /* Takes a type and callback. / Принимает тип события и обработчик. */
+#define FIR_ABC_ARRAY_MEMBER 2048U /* Requires Array. / Требуется Array. */
 #define FIR_ABC_NATIVE_PREFIX '@' /* Private operand prefix. / Префикс внутреннего операнда. */
 #define FIR_ABC_SUPER_OPERAND "@super" /* Constructor dispatch, outside the AS3 identifier grammar. */
 
@@ -42,6 +43,16 @@ typedef struct
 static inline const FirAbcMember *fir_abc_member(const char *name)
 {
     static const FirAbcMember members[] = {
+        {"@length", FIR_ABC_ARRAY_MEMBER | FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
+        {"@push", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, FIR_AS_ARGUMENTS, T_VOID},
+        {"@pop", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 0, T_VOID},
+        {"@shift", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 0, T_VOID},
+        {"@unshift", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, FIR_AS_ARGUMENTS, T_VOID},
+        {"@reverse", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 0, T_VOID},
+        {"@splice", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, FIR_AS_ARGUMENTS, T_VOID},
+        {"@sort", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 2, T_VOID},
+        {"@sortOn", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 2, T_VOID},
+        {"@forEach", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 2, T_VOID},
         {"x", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
         {"@visible", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_BOOL},
         {"@blendMode", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_STRING},
@@ -119,8 +130,9 @@ static inline int fir_abc_arity(const FirAbcMember *member, unsigned count)
  * RU: Проверить возможность операции для нативной базы документа. */
 static inline int fir_abc_allows(const FirAbcMember *member, FirAbcDisplayBase base, unsigned operation)
 {
-    return member && base && base != FIR_ABC_OBJECT && base != FIR_ABC_INTERFACE && base != FIR_ABC_ARRAY &&
+    return member && base && base != FIR_ABC_OBJECT && base != FIR_ABC_INTERFACE &&
         (member->flags & operation) &&
+        ((base == FIR_ABC_ARRAY) == !!(member->flags & FIR_ABC_ARRAY_MEMBER)) &&
         (base != FIR_ABC_SIMPLEBUTTON || !(member->flags & FIR_ABC_GRAPHICS)) &&
         (!(member->flags & FIR_ABC_CONTAINER) || base == FIR_ABC_SPRITE || base == FIR_ABC_MOVIECLIP) &&
         (!(member->flags & FIR_ABC_BUTTON_STATE) || base == FIR_ABC_SIMPLEBUTTON) &&
@@ -150,7 +162,8 @@ static inline const FirAbcMember *fir_abc_source_member(const char *path, FirAbc
     operand[0] = FIR_ABC_NATIVE_PREFIX;
     memcpy(operand + 1, path, length + 1);
     member = fir_abc_member(operand);
-    return fir_abc_allows(member, base, FIR_ABC_READ) ? member : NULL;
+    const unsigned operations = FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_INVOKE;
+    return fir_abc_allows(member, base, operations) ? member : NULL;
 }
 
 

@@ -4085,7 +4085,8 @@ FVM_Result run_initializers(FVM_Context *c, FVM_Object *data, FVM_ExecutionWorkS
  * Учесть уже выполненные удаления и записать номер кадра AS3 в avm2_frame либо ноль. */
 FVM_Result advance_frame(FVM_Context *c, FVM_Object *o, FVM_Object *data, FVM_Object *frames,
                          FVM_ExecutionWorkScope &work, FVM_NativeCallGuard *root_guard,
-                         const FVM_SceneRemovals &removals, unsigned long &avm2_frame)
+                         const FVM_SceneRemovals &removals, unsigned long &avm2_frame,
+                         const unsigned long *selected = 0)
 {
     unsigned long current = 0, total = 0;
     FVM_Result r = integer_field(data, "frame", FVM_MOVIECLIP_MAX_FRAMES, current);
@@ -4116,7 +4117,8 @@ FVM_Result advance_frame(FVM_Context *c, FVM_Object *o, FVM_Object *data, FVM_Ob
     field(data, "entered", entered);
     field(data, "playing", playing);
     const bool continuing = removals.count && current < total && removals.frame == current + 1;
-    const bool entered_this_tick = !entered.number || (playing.number && total > 1) || continuing;
+    const bool advances = selected ? *selected != 0 : (playing.number && total > 1) || continuing;
+    const bool entered_this_tick = !entered.number || advances;
     if (entered_this_tick)
     {
         fvm_avm2::TimelineEvents events(movie ? o : 0, work);
@@ -4127,7 +4129,7 @@ FVM_Result advance_frame(FVM_Context *c, FVM_Object *o, FVM_Object *data, FVM_Ob
         }
         if (entered.number)
         {
-            current = current == total ? 1 : current + 1;
+            current = selected ? *selected : (current == total ? 1 : current + 1);
             data->properties["frame"] = number(current);
         }
         bool loop = entered.number && current == 1;
@@ -4264,7 +4266,9 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
     if (!current && !phases.frame_held(*o, *data))
     {
         const FVM_SceneRemovals removals = phases.early_removals(*o, *data);
-        r = advance_frame(c, o, data, frames, work, root_guard, removals, current);
+        unsigned long selected = 0;
+        const bool planned = phases.selected_frame(*o, *data, selected);
+        r = advance_frame(c, o, data, frames, work, root_guard, removals, current, planned ? &selected : 0);
         if (r != FVM_OK)
         {
             return r;

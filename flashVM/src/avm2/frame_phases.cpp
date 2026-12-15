@@ -27,7 +27,7 @@ FramePhases::FramePhases(FVM_Context *context, FVM_ExecutionWorkScope &work, FVM
     : context_(context), previous_(context ? context->avm2_frame_phases : 0), work_(work), guard_(guard),
       construction_(context, work),
       recording_seeks_(true), recording_late_children_(false), replay_late_children_(false),
-      dispatching_constructed_(false),
+      dispatching_enter_(false), dispatching_constructed_(false),
       script_clip_(0), script_seek_(0),
       script_play_(false), next_script_(0),
       roots_(context, retained_), seek_roots_(context, seeks_)
@@ -56,6 +56,7 @@ void FramePhases::request_seek(FVM_Context &context, FVM_Object &clip)
     if (phases && phases->recording_seeks_ && attached_to_stage(&clip))
     {
         phases->seeks_.push_back(object(&clip));
+        phases->selected_frames_.erase(reinterpret_cast<size_t>(&clip));
         FVM_Object *data = 0;
         if (phases->dispatching_constructed_ && state(&clip, data) == FVM_OK)
         {
@@ -166,6 +167,14 @@ FVM_Result FramePhases::prepare_removals(const fvm_detail::vector<FVM_Value> &no
         }
         FVM_ObjectRootScope retained(context_, data);
         FVM_SceneRemovals prepared = {0, 0};
+        if (context_->avm2_frame_subscriptions)
+        {
+            result = select_frame(clip, *data);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
         result = fvm_movieclip_scene_prepare_removals(clip, work_, guard_, prepared);
         if (result != FVM_OK)
         {
@@ -236,11 +245,13 @@ FVM_Result FramePhases::event(FVM_Object &root, const fvm_detail::vector<FVM_Obj
     {
         result = append_frame_subscribers(*context_, id, scheduled, receivers, work_);
     }
+    dispatching_enter_ = id == EnterFrame;
     for (size_t i = 0; result == FVM_OK && i < receivers.size(); ++i)
     {
         FVM_NativeCallGuard::RootedRegion rooted(guard_);
         result = dispatch_native_event(*receivers[i].object, id, work_);
     }
+    dispatching_enter_ = false;
     return result;
 }
 

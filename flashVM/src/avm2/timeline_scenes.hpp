@@ -26,13 +26,13 @@ FVM_Result read_timeline_property(FVM_Object &clip, const FVM_Value &name, FVM_E
  * On success out is an absolute one-based native frame; missing names return FVM_NOT_FOUND.
  * RU: Разрешить преобразованный адрес и необязательную сцену по данным клипа.
  * При успехе out содержит абсолютный кадр с единицы, неизвестное имя даёт FVM_NOT_FOUND. */
-FVM_Result resolve_scene_frame(FVM_Object &data, const FVM_Value &address, const FVM_Value &scene,
+FVM_Result resolve_scene_frame(FVM_Object &clip, FVM_Object &data, const FVM_Value &address, const FVM_Value &scene,
                                FVM_ExecutionWorkScope &work, FVM_Value &out);
 
 
 /* EN: Resolve the first frame of the scene in the given direction, or zero without scenes.
  * RU: Найти первый кадр сцены в заданном направлении, иначе ноль при отсутствии сцен. */
-FVM_Result adjacent_scene_frame(FVM_Object &data, bool forward, unsigned long &out);
+FVM_Result adjacent_scene_frame(FVM_Object &clip, FVM_Object &data, bool forward, unsigned long &out);
 
 
 /* [GC:] EN: Construct a Scene retaining the supplied label snapshot.

@@ -23,6 +23,7 @@ enum Variant
     BadSetter,      /* A setter has no formal argument. */
     Constructor,    /* The constructor is also listed as a static method. */
     Override,       /* A static method claims to override a base trait. */
+    AbsentMethodSlot, /* A method reads an absent slot of its own class. */
     WriteConst,     /* An ordinary numeric write targets a static const. */
     ReinitConst,    /* The initializer tries to write a const twice. */
     ForeignInit     /* A script attempts to initialize a class const. */
@@ -87,7 +88,8 @@ Bytes class_movie(Variant variant)
     body(abc, 1, 2, 1, 2, 2, &cinit[0], cinit.size());
     const unsigned char iinit[] = {0xd0, 0x49, 0, 0x47};
     body(abc, 2, 1, 1, 3, 3, iinit, sizeof(iinit));
-    const unsigned char update[] = {0xd0, 0x2a, 0x6c, 1, 0x24, 2, 0xc5, 0x6d, 1, 0xd0, 0x6c, 1, 0x48};
+    const unsigned char slot = variant == AbsentMethodSlot ? 9 : 1;
+    const unsigned char update[] = {0xd0, 0x2a, 0x6c, slot, 0x24, 2, 0xc5, 0x6d, 1, 0xd0, 0x6c, 1, 0x48};
     body(abc, 3, 3, 1, 2, 2, update, sizeof(update));
     return movie(abc, 0);
 }
@@ -130,7 +132,7 @@ bool playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
     }
     if (passed && check_rejected)
     {
-        for (Variant kind = DuplicateSlot; kind <= Override; kind = static_cast<Variant>(kind + 1))
+        for (Variant kind = DuplicateSlot; kind <= AbsentMethodSlot; kind = static_cast<Variant>(kind + 1))
         {
             const Bytes invalid = class_movie(kind);
             FVM_Object *same = 0;

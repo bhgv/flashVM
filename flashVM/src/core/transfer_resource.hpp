@@ -11,6 +11,11 @@
 
 
 struct FVM_GraphSlotReader;
+namespace fvm_avm2
+{
+struct WorkerArrayCapture;
+struct WorkerArrayRestore;
+}
 
 /* EN/RU: Select the in-process capability table / Выбрать таблицу ресурсов процесса. */
 bool fvm_transfer_uses_local_resource(FVM_Context *, FVM_Object *);
@@ -20,10 +25,12 @@ bool fvm_transfer_uses_local_resource(FVM_Context *, FVM_Object *);
  * RU: Снять граф входа потока с таблицей ресурсов процесса. Освободить holds
  * после join или при ошибке запуска. */
 FVM_Result fvm_worker_input_write(FVM_Context *, const FVM_Value *, unsigned char **,
-    size_t *, const FVM_GraphSlotReader *, void **holds, bool use_session = true);
+    size_t *, const FVM_GraphSlotReader *, void **holds, bool use_session = true,
+    const fvm_avm2::WorkerArrayCapture *arrays = 0);
 
 /* EN/RU: Borrow holds while restoring / Заимствовать holds при восстановлении. */
-FVM_Result fvm_worker_input_read(FVM_Context *, const unsigned char *, size_t, void *holds, FVM_Value *);
+FVM_Result fvm_worker_input_read(FVM_Context *, const unsigned char *, size_t, void *holds, FVM_Value *,
+    const fvm_avm2::WorkerArrayRestore *arrays = 0);
 
 /* EN/RU: Release holds, including NULL / Освободить holds, включая NULL. */
 void fvm_worker_input_free(void *holds);
@@ -90,7 +97,8 @@ FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value,
 
 /* [GC:] EN: Check one rooted implicit slot using detached graph rules and no exports.
  * RU: Проверить удерживаемый неявный слот по правилам графа без экспорта. */
-FVM_Result fvm_worker_value_probe(FVM_Context *context, const FVM_Value &value, class FVM_ExecutionWorkScope &work);
+FVM_Result fvm_worker_value_probe(FVM_Context *context, const FVM_Value &value, class FVM_ExecutionWorkScope &work,
+    const fvm_avm2::WorkerArrayCapture *arrays = 0);
 
 
 /* [GC:] EN: Read once in the receiving context, then release the record.

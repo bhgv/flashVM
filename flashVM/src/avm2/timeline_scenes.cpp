@@ -3,6 +3,7 @@
  * RU: Читать диапазоны сцен и снимки меток из нативной шкалы.
  */
 #include "timeline_scenes.hpp"
+#include "frame_phases.hpp"
 #include "loader_state.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
@@ -86,12 +87,16 @@ struct Timeline
 
     /* EN: Borrow checked state without allocating script values.
      * RU: Заимствовать проверенное состояние без создания значений скрипта. */
-    FVM_Result read(FVM_Object &data)
+    FVM_Result read(FVM_Object &clip, FVM_Object &data)
     {
         FVM_Result result = private_object(&data, "frames", frames);
         if (result == FVM_OK)
         {
-            result = integer_field(&data, "frame", FVM_MOVIECLIP_MAX_FRAMES, current);
+            current = FramePhases::visible_frame(clip, data);
+            if (!current)
+            {
+                result = integer_field(&data, "frame", FVM_MOVIECLIP_MAX_FRAMES, current);
+            }
         }
         if (result == FVM_OK)
         {
@@ -294,7 +299,7 @@ FVM_Result read_timeline_property(FVM_Object &clip, const FVM_Value &name, FVM_E
     FVM_Result result = state(&clip, data);
     if (result == FVM_OK)
     {
-        result = timeline.read(*data);
+        result = timeline.read(clip, *data);
     }
     if (result != FVM_OK)
     {
@@ -354,11 +359,11 @@ FVM_Result read_timeline_property(FVM_Object &clip, const FVM_Value &name, FVM_E
 
 
 /* EN/RU: See timeline_scenes.hpp. / См. timeline_scenes.hpp. */
-FVM_Result resolve_scene_frame(FVM_Object &data, const FVM_Value &address, const FVM_Value &name,
+FVM_Result resolve_scene_frame(FVM_Object &clip, FVM_Object &data, const FVM_Value &address, const FVM_Value &name,
                                FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
     Timeline timeline;
-    FVM_Result result = timeline.read(data);
+    FVM_Result result = timeline.read(clip, data);
     if (result != FVM_OK)
     {
         return result;
@@ -425,10 +430,10 @@ FVM_Result resolve_scene_frame(FVM_Object &data, const FVM_Value &address, const
 
 
 /* EN/RU: See timeline_scenes.hpp. / См. timeline_scenes.hpp. */
-FVM_Result adjacent_scene_frame(FVM_Object &data, bool forward, unsigned long &out)
+FVM_Result adjacent_scene_frame(FVM_Object &clip, FVM_Object &data, bool forward, unsigned long &out)
 {
     Timeline timeline;
-    const FVM_Result result = timeline.read(data);
+    const FVM_Result result = timeline.read(clip, data);
     if (result != FVM_OK)
     {
         return result;

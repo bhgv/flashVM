@@ -6,6 +6,11 @@
 #define FVM_LOCAL_CELLS_HPP
 #include "flashvm/value.h"
 
+namespace fvm_avm2
+{
+struct WorkerArrayCapture;
+}
+
 struct FVM_LocalCell; /* Native data and a reference count protected by a port lock. */
 
 
@@ -53,7 +58,7 @@ FVM_Result fvm_local_ref_import(FVM_Context *context, FVM_LocalCell *cell, FVM_V
  * data_only запрещает удержание или экспорт нативных ресурсов из графа.
  * Вызывающий код владеет байтами. */
 FVM_Result fvm_local_snapshot(FVM_Context *context, const FVM_Value *value,
-    unsigned char **bytes, size_t *size, bool data_only);
+    unsigned char **bytes, size_t *size, bool data_only, const fvm_avm2::WorkerArrayCapture *arrays = 0);
 
 
 #endif

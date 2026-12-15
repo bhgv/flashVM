@@ -16,6 +16,7 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
     Graph graph;
     fvm_detail::vector<FVM_Object *> seen;
     fvm_detail::vector<FVM_Object *> detached;
+    fvm_detail::map<size_t, bool> array_fields;
     size_t entries = 0, budget = 32;
     graph.value = capture_data(c, value, reader, seen, budget);
     for (size_t i = 0; i < seen.size(); ++i)
@@ -25,6 +26,23 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
             require(probe->step() == FVM_OK, FVM_ERROR);
         }
         FVM_Object *src = seen[i];
+        bool authored_array = false;
+        if (reader && reader->arrays && src->resource_kind == FVM_RESOURCE_ARRAY && src->resource)
+        {
+            FVM_Object *fields = 0;
+            size_t klass = 0;
+            const FVM_Result result = reader->arrays->describe(*src, fields, klass);
+            require(result == FVM_OK, result == FVM_NOT_FOUND ? FVM_UNSUPPORTED : result);
+            const size_t field_id = identify(c, fields, seen);
+            array_fields[field_id] = true;
+            if (reader->arrays->bindings)
+            {
+                const fvm_avm2::WorkerArrayBinding binding = {i, field_id, klass};
+                reader->arrays->bindings->push_back(binding);
+            }
+            charge(budget, sizeof(fvm_avm2::WorkerArrayBinding));
+            authored_array = true;
+        }
         charge(budget, 40);
         Object dst;
         const bool remote_function = fvm_function_is_proxy(src) ||
@@ -88,7 +106,7 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
             src->resource_kind == FVM_RESOURCE_AVM2_BYTE_ARRAY || src->resource_kind == FVM_RESOURCE_AVM2_REGEXP ||
             fvm_movieclip_has_video_decoder(src);
         require(src->resource_kind >= 0 && known_kind((unsigned long)src->resource_kind) &&
-                    ((!src->resource && !src->release_resource) || transferable_resource) &&
+                    ((!src->resource && !src->release_resource) || transferable_resource || authored_array) &&
                     !src->callable.callback,
                 FVM_UNSUPPORTED);
         dst.kind = (unsigned long)src->resource_kind;
@@ -235,7 +253,7 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
         }
         else
         {
-            require(!src->resource_result_valid, FVM_UNSUPPORTED);
+            require(!src->resource_result_valid || array_fields.find(i) != array_fields.end(), FVM_UNSUPPORTED);
         }
         dst.prototype = identify(c, src->prototype, seen);
         dst.metatable = identify(c, src->metatable, seen);

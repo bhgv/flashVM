@@ -27,6 +27,21 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2192 · SWF 9 playhead and Array subclasses / Кадровая шкала и подклассы Array
+
+`enterFrame` can read the planned frame and its labels before construction.
+Sealed Array element scans follow public lookup. AVM2 checks named class
+receivers at link time and restores authored Array fields inside worker
+snapshots. Coco/R emits inherited Array calls and length access.
+[Acceptance and open SWF 9 work](SWF9_COMPLETION.md#current-series--v02192)
+
+Обработчик `enterFrame` видит выбранный кадр и его метки до построения.
+Обход элементов запечатанных Array использует открытый поиск. AVM2
+проверяет получателей именованных методов и восстанавливает поля
+авторских Array в снимках потоков. Coco/R выпускает вызовы унаследованных
+методов Array и обращения к length.
+[Приёмка и открытые задачи SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02192)
+
 ### v0.2191 · SWF 9 frame reentry and Array inheritance / Повторный вход в кадр и наследование от Array
 
 SWF 9 retains a nested playhead after navigation from `frameConstructed`

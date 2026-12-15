@@ -24,9 +24,13 @@ def main():
     parser.add_argument("--cancel", action="store_true", help="require the paired worker cancellation trace")
     parser.add_argument("--worker-classes", action="store_true",
                         help="require the class alias and owner isolation trace from the static cell fixture")
+    parser.add_argument("--worker-arrays", action="store_true",
+                        help="require the authored Array input graph and owner isolation trace")
     args = parser.parse_args()
     if args.worker_classes and not args.interface_movie:
         parser.error("--worker-classes requires --interface-movie")
+    if args.worker_arrays and not args.interface_movie:
+        parser.error("--worker-arrays requires --interface-movie")
     tests = Path(__file__).resolve().parent
     mode = "--jit" if args.jit else "--no-jit"
 
@@ -41,6 +45,8 @@ def main():
                 trace += ("PASS AVM2 table iterator", "PASS AVM2 paired receive cancelled", "PASS AVM2 channel reopened")
             if args.worker_classes:
                 trace += ("PASS AVM2 built-in classes and owner isolation",)
+            if args.worker_arrays:
+                trace += ("PASS AVM2 authored Array snapshot",)
         elif args.text_movie:
             copyfile(args.text_movie, movie)
             trace = ("PASS AVM2 text updated a native Ref",)

@@ -217,7 +217,7 @@ FVM_Result TimelineOperation::call(FVM_Object &clip, const FVM_Value &name, size
                 FVM_AVM2_ARGUMENT_COUNT_ERROR);
         }
         unsigned long frame = 0;
-        const FVM_Result status = adjacent_scene_frame(*data, next_scene, frame);
+        const FVM_Result status = adjacent_scene_frame(clip, *data, next_scene, frame);
         const FVM_Value address = number(frame);
         return status == FVM_OK && frame ?
             fvm_movieclip_frame_control(context, &clip, FVM_EXEC_GOTO_FRAME, &address, true) : status;
@@ -236,6 +236,12 @@ FVM_Result TimelineOperation::call(FVM_Object &clip, const FVM_Value &name, size
     }
     if (!arity)
     {
+        const unsigned long selected = FramePhases::visible_frame(clip, *data);
+        if (selected && (command == FVM_EXEC_NEXT_FRAME || command == FVM_EXEC_PREVIOUS_FRAME))
+        {
+            const FVM_Value address = number(command == FVM_EXEC_NEXT_FRAME ? selected + 1 : selected - 1);
+            return fvm_movieclip_frame_control(context, &clip, FVM_EXEC_GOTO_FRAME, &address, false);
+        }
         return fvm_movieclip_frame_control(context, &clip, command, 0, 0);
     }
     fvm_detail::vector<FVM_Value> values(2);
@@ -257,7 +263,7 @@ FVM_Result TimelineOperation::call(FVM_Object &clip, const FVM_Value &name, size
         return converted;
     }
     FVM_Value absolute;
-    const FVM_Result status = resolve_scene_frame(*data, address, scene, frame_.script_.work, absolute);
+    const FVM_Result status = resolve_scene_frame(clip, *data, address, scene, frame_.script_.work, absolute);
     if (status != FVM_OK)
     {
         return status == FVM_NOT_FOUND ? bad_frame(context) : status;

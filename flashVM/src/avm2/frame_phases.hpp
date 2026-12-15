@@ -56,11 +56,13 @@ class FramePhases
     bool recording_seeks_; /* Accept explicit navigation during frame events and main construction. */
     bool recording_late_children_; /* Capture authored placements during a late projection. */
     bool replay_late_children_; /* Record nested SWF 9 callback registration during late projection. */
+    bool dispatching_enter_; /* ENTER_FRAME listeners may read the selected playhead. */
     bool dispatching_constructed_; /* FrameConstructed broadcast is in progress. */
     FVM_Object *script_clip_; /* Receiver of the currently running frame script, retained in pending_. */
     unsigned long script_seek_; /* Last deferred self-navigation, or zero. */
     bool script_play_; /* Play flag for the deferred self-navigation. */
     size_t next_script_; /* Index of the first frame script candidate not yet visited. */
+    fvm_detail::map<size_t, Frame> selected_frames_; /* [GC:] Natural playhead selections for this tick. */
     fvm_detail::vector<Frame> pending_; /* Frame scripts in native construction order. */
     fvm_detail::vector<Frame> cleanup_; /* [GC:] Scripts registered during a late SWF 9 placement. */
     fvm_detail::map<size_t, FVM_Object *> held_frames_; /* [GC:] Timeline states held for this tick. */
@@ -80,6 +82,11 @@ class FramePhases
     /* [GC:] EN: Apply explicit removal prefixes on the retained EnterFrame subtree.
      * RU: Выполнить начальные команды удаления в удерживаемом поддереве ENTER_FRAME. */
     FVM_Result prepare_removals(const fvm_detail::vector<FVM_Value> &nodes);
+
+
+    /* [GC:] EN: Select the automatic destination before ENTER_FRAME if this clip already entered.
+     * RU: Выбрать автоматический кадр перед ENTER_FRAME для уже запущенного клипа. */
+    FVM_Result select_frame(FVM_Object &clip, FVM_Object &data);
 
 
     /* [GC:] EN: Snapshot and notify the rooted receivers of id. A canonical tick
@@ -160,6 +167,16 @@ class FramePhases
     /* EN: Check whether this timeline must keep its playhead on the current tick.
      * RU: Проверить, требуется ли сохранить положение шкалы на текущем тике. */
     bool frame_held(const FVM_Object &clip, const FVM_Object &data) const;
+
+
+    /* EN: For this state, return the retained selection. A selected zero stays stopped.
+     * RU: Вернуть запомненный выбор для этого состояния. Выбор нуля оставляет клип остановленным. */
+    bool selected_frame(const FVM_Object &clip, const FVM_Object &data, unsigned long &out) const;
+
+
+    /* EN: During ENTER_FRAME return the selected absolute frame, or zero for the stored playhead.
+     * RU: Во время ENTER_FRAME вернуть выбранный абсолютный кадр или ноль для сохранённого положения. */
+    static unsigned long visible_frame(const FVM_Object &clip, const FVM_Object &data);
 
 
     /* EN: Borrow the owner's construction queue for the current tick, or null outside it.
