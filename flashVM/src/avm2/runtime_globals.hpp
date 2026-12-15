@@ -19,6 +19,17 @@ FVM_Result public_global_trait(Script &script, const FVM_AVM2Movie &movie, const
                                const FVM_Value &local, const Property *&out);
 
 
+/* EN: Return the different movie plan of a script-global receiver of an exact package import.
+ * RU: Вернуть другой план, которому принадлежит глобал для точного имени публичного пакета. */
+FVM_AVM2Movie *external_global_plan(const Script &script, const Property &binding, const FVM_Value &receiver);
+
+
+/* [GC:] EN: Read a slot or bind a method from the exporting script global in plan.
+ * RU: Прочитать слот или связать метод с глобалом экспортирующего скрипта в plan. */
+FVM_Result read_package_global(Script &script, const Property &binding, const FVM_Value &receiver,
+                               FVM_AVM2Movie &plan, FVM_Value &out);
+
+
 /* EN: Return the entry owning receiver, or FVM_AVM2_NO_ENTRY.
  * RU: Найти запись для receiver либо вернуть FVM_AVM2_NO_ENTRY. */
 size_t global_entry(const Script &script, const FVM_Value &receiver);

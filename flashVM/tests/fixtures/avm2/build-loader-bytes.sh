@@ -21,20 +21,29 @@ cd "$(dirname "$0")"
 
 printf '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>\n' > "$output/bytes-flex.xml"
 compile() {
+    optimization=$1 compression=$2 target=$3 document=$4
+    shift 4
     "$sdk/bin/mxmlc" -load-config="$output/bytes-flex.xml" \
         -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
-        -compiler.source-path=. -compiler.source-path+="$output" -compiler.optimize="$1" \
-        -target-player=9.0.0 -swf-version=9 -compiler.debug=true -compiler.compress="$2" \
+        -compiler.source-path=. -compiler.source-path+="$output" -compiler.optimize="$optimization" \
+        -target-player=9.0.0 -swf-version=9 -compiler.debug=true -compiler.compress="$compression" \
         -compiler.omit-trace-statements=false -static-link-runtime-shared-libraries=true \
-        -output="$output/$3" "demo/$4.as"
+        -output="$output/$target" "$@" "demo/$document.as"
 }
 mkdir -p "$output/demo"
+if [ -z "$project" ]; then
+    "$sdk/bin/compc" -load-config="$output/bytes-flex.xml" \
+        -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
+        -compiler.source-path=. -include-classes demo.priorExport \
+        -target-player=9.0.0 -swf-version=9 -output="$output/domain-exports.swc"
+fi
 for optimize in true false; do
     child=$project
     peer=
     if [ -z "$child" ]; then
         compile "$optimize" "$optimize" "BytesChild-$optimize.swf" LoaderBytesChild
-        compile "$optimize" "$optimize" "DomainPeer-$optimize.swf" LoaderDomainPeer
+        compile "$optimize" "$optimize" "DomainPeer-$optimize.swf" LoaderDomainPeer \
+            -compiler.external-library-path+="$output/domain-exports.swc"
         child="$output/BytesChild-$optimize.swf"
         peer="$output/DomainPeer-$optimize.swf"
     fi
@@ -67,5 +76,6 @@ PY
         compile "$optimize" false "LoaderDomain-$optimize.swf" LoaderDomainMovie
         compile "$optimize" false "SharedLoaderDomain-$optimize.swf" SharedLoaderDomainMovie
         compile "$optimize" false "LoaderMetadata-$optimize.swf" LoaderMetadataMovie
+        compile "$optimize" false "LoaderStream-$optimize.swf" LoaderStreamMovie
     fi
 done

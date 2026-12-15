@@ -94,3 +94,10 @@ true
 true
 false
 false
+open complete init unload
+added removed addedToStage removedFromStage
+enterFrame resize connect close soundComplete progress socketData
+click doubleClick mouseDown mouseUp mouseMove mouseOver mouseOut mouseWheel
+rollOut rollOver focusIn focusOut keyFocusChange mouseFocusChange
+ioError securityError keyDown keyUp timer timerComplete
+explicit resize connect close soundComplete progress socketData

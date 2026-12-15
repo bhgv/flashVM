@@ -165,6 +165,7 @@ FVM_Result new_loader(Script &script, FVM_Value &out)
     info->indexed[InfoSequence] = number(0);
     info->indexed[InfoURL] = object(0);
     info->indexed[InfoBytes] = number(0);
+    info->indexed[InfoBytesTotal] = number(0);
     info->indexed[InfoType] = object(0);
     clip->resource_result.object->properties[LoaderInfoKey] = object(info);
     out = object(clip);
@@ -198,7 +199,11 @@ FVM_Result read_event(FVM_Object *event, const FVM_Value &name, FVM_Value &out)
     {
         out = number(0);
     }
-    else if ((id == LoadProgress || id == SocketData) && (load_name(name, "bytesLoaded") || load_name(name, "bytesTotal")))
+    else if (id == LoadProgress && load_name(name, "bytesTotal"))
+    {
+        out = load_slot(event, EventBytesTotal);
+    }
+    else if ((id == LoadProgress || id == SocketData) && load_name(name, "bytesLoaded"))
     {
         out = load_slot(event, EventBytes);
     }
@@ -370,9 +375,13 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
         {
             out = load_slot(value, InfoURL);
         }
-        else if (load_name(name, "bytesLoaded") || load_name(name, "bytesTotal"))
+        else if (load_name(name, "bytesLoaded"))
         {
             out = load_slot(value, InfoBytes);
+        }
+        else if (load_name(name, "bytesTotal"))
+        {
+            out = load_slot(value, InfoBytesTotal);
         }
         else if (load_name(name, "contentType"))
         {

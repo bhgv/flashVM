@@ -1,0 +1,34 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Retain an incremental transfer on one rooted Loader job.
+ * RU: Удерживать поэтапную передачу в одном запросе Loader.
+ */
+#ifndef FVM_AVM2_LOADER_STREAM_HPP
+#define FVM_AVM2_LOADER_STREAM_HPP
+#include "flashvm/swf.h"
+#include "flashvm/value.h"
+
+namespace fvm_avm2
+{
+
+
+/* EN: Open the counted URL on the owner. UNSUPPORTED selects the legacy reader.
+ * On success job owns the host lease and budgeted byte buffer until release.
+ * RU: Открыть URL заданной длины у владельца. UNSUPPORTED выбирает старый
+ * обработчик. При успехе job владеет ресурсом и учтённым буфером до освобождения. */
+FVM_Result open_load_stream(FVM_Object &job, const FVM_Value &url);
+
+
+/* EN: Read one bounded chunk. Publish the exact loaded count and borrowed
+ * source on success. Use source bytes only once the entire stream is loaded.
+ * RU: Прочитать одну порцию. При успехе вернуть точный счётчик loaded и
+ * заимствованный источник. Использовать байты после полного чтения потока. */
+FVM_Result read_load_stream(FVM_Object &job, size_t &loaded, FVM_SWFLibrarySource &source);
+
+
+/* [GC:] EN: Return the buffer budget and end the lease on the VM owner.
+ * Safe to call for a job without an open stream or after a prior close.
+ * RU: Вернуть бюджет буфера и закончить заимствование у владельца VM.
+ * Допустимо для запроса без потока и после его закрытия. */
+void close_load_stream(FVM_Object &job);
+}
+#endif

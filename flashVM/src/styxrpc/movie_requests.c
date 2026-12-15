@@ -230,5 +230,9 @@ FVM_Result fvm_styxrpc_movies_bind(FVM_StyxRpcMovies *movies)
     {
         status = fvm_swf_set_library_reader(context, "/", fvm_styxrpc_movie_source, movies);
     }
+    if (status == FVM_OK)
+    {
+        status = fvm_swf_set_library_stream_reader(context, fvm_styxrpc_movie_stream, movies);
+    }
     return status;
 }

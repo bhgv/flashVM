@@ -4,23 +4,14 @@
  */
 #include "loader.hpp"
 #include "loader_content.hpp"
-#include "loader_source.hpp"
-#include "display_events.hpp"
-#include "input_events.hpp"
-#include "input_target.hpp"
+#include "loader_job.hpp"
 #include "loader_scope.hpp"
 #include "library_values.hpp"
 #include "loader_state.hpp"
 #include "activation.hpp"
 #include "byte_array.hpp"
 #include "host_bindings.hpp"
-#include "domain_resource.hpp"
-#include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
-#include "../standard/movieclip_scene.hpp"
-#include "../swf/import_assets.hpp"
-#include "flashvm/movieclip.h"
-#include "flashvm/swf.h"
 #include <new>
 
 namespace fvm_avm2
@@ -29,50 +20,6 @@ using namespace fvm_movieclip_storage;
 namespace
 {
 typedef fvm_detail::vector<FVM_Object *> LoadQueue; /* Rooted by the context or current batch. */
-
-
-/* EN: Recognize the current operation on a Loader and a live originating movie.
- * RU: Проверить текущую операцию Loader и действующий фильм-источник. */
-bool current(FVM_Object *job)
-{
-    return load_object(load_object(job, JobInfo), InfoJob) == job &&
-        loader_scope_active(load_object(job, JobDomain));
-}
-
-
-/* [GC:] EN: Release a job only if the Loader still points to this operation.
- * RU: Освободить запрос только если Loader по-прежнему указывает на эту операцию. */
-void release_job(FVM_Object *job)
-{
-    FVM_Object *info = load_object(job, JobInfo);
-    if (load_object(info, InfoJob) == job)
-    {
-        info->indexed[InfoJob] = object(0);
-    }
-}
-
-
-/* [GC:] EN: Wipe the current job on exit, preserving a replacement from a listener.
- * RU: Очистить текущий запрос при выходе, сохранив замену от слушателя. */
-class FinishedJob
-{
-    FVM_Object *job_; /* Rooted by the active batch. */
-
-  public:
-
-
-    /* EN: Track this rooted operation until it finishes. RU: Отслеживать удерживаемую операцию до конца. */
-    explicit FinishedJob(FVM_Object *job) : job_(job)
-    {
-    }
-
-
-    /* EN: Clear only the finished operation. RU: Очистить только завершённую операцию. */
-    ~FinishedJob()
-    {
-        release_job(job_);
-    }
-};
 
 
 /* EN: Prevent a nested pump from advancing other Loader jobs during first-frame execution.
@@ -106,7 +53,7 @@ void prune(LoadQueue &queue)
     bool live[FVM_AVM2_LOADER_QUEUE_LIMIT];
     for (size_t i = 0; i < queue.size(); ++i)
     {
-        live[i] = current(queue[i]);
+        live[i] = current_load_job(queue[i]);
     }
     size_t kept = 0;
     for (size_t i = 0; i < queue.size(); ++i)
@@ -117,7 +64,7 @@ void prune(LoadQueue &queue)
         }
         else
         {
-            release_job(queue[i]);
+            release_load_job(queue[i]);
         }
     }
     queue.resize(kept);
@@ -154,6 +101,7 @@ FVM_Result enqueue(Script &script, FVM_Object *info, const FVM_Value &input, FVM
     job->indexed[JobInfo] = object(info);
     job->indexed[JobInput] = input;
     job->indexed[JobTarget] = object(target);
+    fvm_value_boolean(&job->indexed[JobActive], false);
     if (position == queue.size())
     {
         queue.push_back(job);
@@ -198,83 +146,6 @@ FVM_Result enqueue_bytes(Script &script, FVM_Object *info, const FVM_Value &inpu
 }
 
 
-/* [GC:] EN: Apply one current job and deliver only the events that still belong to it.
- * RU: Выполнить один запрос и доставить только события, которые ещё ему принадлежат. */
-FVM_Result run(FVM_Object *job, FVM_ExecutionWorkScope &work)
-{
-    FinishedJob finished(job);
-    if (!current(job))
-    {
-        return FVM_OK;
-    }
-    FVM_Object *info = load_object(job, JobInfo);
-    const FVM_Value input = load_slot(job, JobInput);
-    const bool had_content = load_object(info, InfoContent) != 0;
-    FVM_Result result = detach_load_content(info, &work);
-    if (result == FVM_OK && had_content)
-    {
-        result = loader_dispatch(info, LoadUnload, 0, 0, work);
-    }
-    if (result != FVM_OK || input.type == FVM_VALUE_NULL || !current(job))
-    {
-        return result;
-    }
-    const ByteArray *memory = byte_array(info->owner, input);
-    if (!memory)
-    {
-        info->indexed[InfoURL] = input;
-    }
-    result = loader_dispatch(info, LoadOpen, 0, 0, work);
-    if (result != FVM_OK || !current(job))
-    {
-        return result;
-    }
-    LoadSource source;
-    result = read_source(load_object(job, JobDomain), input, memory, source);
-    if (result != FVM_OK)
-    {
-        if (result == FVM_OUT_OF_MEMORY || result == FVM_EXCEPTION)
-        {
-            return result;
-        }
-        return loader_dispatch(info, LoadError, 0, "Cannot read content from VFS", work);
-    }
-    if (!memory)
-    {
-        FVM_Value canonical;
-        result = fvm_native_result(info->owner, fvm_value_string(&canonical, source.value.location), &canonical);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        info->indexed[InfoURL] = canonical;
-    }
-    info->indexed[InfoBytes] = number(static_cast<double>(source.value.size));
-    result = loader_dispatch(info, LoadProgress, source.value.size, 0, work);
-    if (result != FVM_OK || !current(job))
-    {
-        return result;
-    }
-    result = install_load_content(*job, source.value, work);
-    if (result == FVM_OUT_OF_MEMORY || result == FVM_EXCEPTION)
-    {
-        return result;
-    }
-    if (!current(job))
-    {
-        return FVM_OK;
-    }
-    if (result != FVM_OK)
-    {
-        return loader_dispatch(info, LoadError, 0, "Cannot initialize loaded content", work);
-    }
-    result = loader_dispatch(info, LoadInit, source.value.size, 0, work);
-    if (result == FVM_OK && current(job))
-    {
-        result = loader_dispatch(info, LoadComplete, source.value.size, 0, work);
-    }
-    return result;
-}
 }
 
 
@@ -352,7 +223,7 @@ FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Valu
         FVM_Object *job = load_object(info, InfoJob);
         if (job && load_slot(job, JobInput).type != FVM_VALUE_NULL)
         {
-            release_job(job);
+            release_load_job(job);
             if (!load_object(info, InfoContent))
             {
                 clear_load_content(info);
@@ -384,21 +255,14 @@ FVM_Result pump_loader(FVM_Context *context, FVM_ExecutionWorkScope &work)
     }
     for (size_t i = 0; i < batch.size(); ++i)
     {
-        FVM_Object *job = batch[i].object;
-        for (size_t at = 0; at < queue.size(); ++at)
-        {
-            if (queue[at] == job)
-            {
-                queue.erase(queue.begin() + at);
-                break;
-            }
-        }
-        const FVM_Result result = run(job, work);
+        const FVM_Result result = advance_load_job(batch[i].object, work);
         if (result != FVM_OK)
         {
+            prune(queue);
             return result;
         }
     }
+    prune(queue);
     return FVM_OK;
 }
 
@@ -409,7 +273,7 @@ void reset_loader(FVM_Context *context)
     retire_load_scope(context->swf_root);
     for (size_t i = 0; i < context->avm2_loads.size(); ++i)
     {
-        release_job(context->avm2_loads[i]);
+        release_load_job(context->avm2_loads[i]);
     }
     context->avm2_loads.clear();
 }

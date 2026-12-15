@@ -12,6 +12,7 @@
 #include "loader_state.hpp"
 #include "native_prototypes.hpp"
 #include "reflection.hpp"
+#include "runtime_globals.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../gc/common/weak_object.hpp"
@@ -222,9 +223,16 @@ FVM_Result LibraryOperation::lookup(FVM_Object *scope, const FVM_Value &name, bo
 }
 
 
-/* [GC:] EN/RU: See library_values.hpp. / См. library_values.hpp. */
-FVM_Result lookup_application_definition(Script &script, FVM_Object &scope, const FVM_Value &name,
-                                         bool probe, size_t available, unsigned int depth, FVM_Value &out)
+namespace
+{
+
+
+/* [GC:] EN: Visit live plans in domain order until lookup returns a result other than NOT_FOUND.
+ * Charge the caller for each additional plan and parent edge. Root the current facade.
+ * RU: Обойти живые планы в порядке домена до результата lookup, отличного от NOT_FOUND.
+ * Учесть дополнительные планы и родителей в бюджете. Удерживать текущий домен. */
+template <typename Lookup>
+FVM_Result visit_domains(Script &script, FVM_Object &scope, const Lookup &lookup)
 {
     fvm_detail::vector<FVM_Value> search(1);
     FVM_ValueVectorRootScope roots(script.context, search);
@@ -233,7 +241,7 @@ FVM_Result lookup_application_definition(Script &script, FVM_Object &scope, cons
     {
         FVM_Object *current = search[0].object;
         FVM_AVM2Movie *primary = fvm_avm2_domain_plan(load_object(current, LibraryFirst));
-        FVM_Result result = lookup_definition(script, primary, name, probe, available, depth, out);
+        FVM_Result result = lookup(primary);
         if (result != FVM_NOT_FOUND)
         {
             return result;
@@ -249,7 +257,7 @@ FVM_Result lookup_application_definition(Script &script, FVM_Object &scope, cons
                     return result;
                 }
                 FVM_AVM2Movie *member = fvm_avm2_domain_plan(load_object(plans, i));
-                result = lookup_definition(script, member, name, probe, available, depth, out);
+                result = lookup(member);
                 if (result != FVM_NOT_FOUND)
                 {
                     return result;
@@ -267,6 +275,94 @@ FVM_Result lookup_application_definition(Script &script, FVM_Object &scope, cons
         }
     }
     return FVM_NOT_FOUND;
+}
+
+
+/* EN: Borrow the arguments of one reflective name lookup during the domain walk.
+ * RU: Заимствовать аргументы поиска через рефлексию во время обхода доменов. */
+struct ReflectiveLookup
+{
+    Script &script;       /* Calling script and execution budget. */
+    const FVM_Value &name; /* Counted reflective name. */
+    bool probe;           /* Check presence without initialization. */
+    size_t available;     /* Stack capacity offered to the script initializer. */
+    unsigned int depth;   /* Depth for the script initializer. */
+    FVM_Value &out;       /* Destination for a found value. */
+
+
+    /* [GC:] EN: Look up a reflective name in plan, or leave further plans to the visitor.
+     * RU: Найти имя через рефлексию в plan либо продолжить обход планов. */
+    FVM_Result operator()(FVM_AVM2Movie *plan) const
+    {
+        return lookup_definition(script, plan, name, probe, available, depth, out);
+    }
+};
+
+
+/* EN: Borrow the arguments of one qualified external lexical binding during the domain walk.
+ * RU: Заимствовать аргументы поиска внешнего лексического имени при обходе доменов. */
+struct PackageLookup
+{
+    Script &script;          /* Calling script and execution budget. */
+    const Property &binding; /* Exact external QName. */
+    size_t available;        /* Stack capacity offered to the script initializer. */
+    unsigned int depth;      /* Depth for the script initializer. */
+    FVM_Value &out;          /* Destination for the exporting global. */
+
+
+    /* [GC:] EN: Initialize the visible exporting script for a compatible trait and return its global.
+     * RU: Инициализировать видимый скрипт с подходящим трейтом и вернуть его глобал. */
+    FVM_Result operator()(FVM_AVM2Movie *plan) const
+    {
+        if (!plan || plan == &script.movie)
+        {
+            return FVM_NOT_FOUND;
+        }
+        const Property *target = 0;
+        FVM_Result result = public_global_trait(script, *plan, binding.xml_name.uri, binding.xml_name.local, target);
+        if (result != FVM_OK || !target || (target->binding != SlotBinding && target->binding != MethodBinding))
+        {
+            return result == FVM_OK ? FVM_NOT_FOUND : result;
+        }
+        FVM_Object *root = 0;
+        result = private_object(plan->library, "root", root);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        Script owner(script.context, *plan, target->entry, root, script.work);
+        result = owner.initialize(available, depth);
+        if (result == FVM_OK)
+        {
+            out = owner.global();
+        }
+        return result;
+    }
+};
+}
+
+
+/* [GC:] EN/RU: See library_values.hpp. / См. library_values.hpp. */
+FVM_Result lookup_application_definition(Script &script, FVM_Object &scope, const FVM_Value &name,
+                                         bool probe, size_t available, unsigned int depth, FVM_Value &out)
+{
+    const ReflectiveLookup lookup = {script, name, probe, available, depth, out};
+    return visit_domains(script, scope, lookup);
+}
+
+
+/* [GC:] EN/RU: See library_values.hpp. / См. library_values.hpp. */
+FVM_Result resolve_package_global(Script &script, const Property &binding, size_t available,
+                                  unsigned int depth, FVM_Value &out)
+{
+    if (!script.movie.resource)
+    {
+        return FVM_NOT_FOUND;
+    }
+    FVM_Value scope;
+    const FVM_Result result = application_domain(*script.movie.resource, scope);
+    const PackageLookup lookup = {script, binding, available, depth, out};
+    return result == FVM_OK ? visit_domains(script, *scope.object, lookup) : result;
 }
 
 

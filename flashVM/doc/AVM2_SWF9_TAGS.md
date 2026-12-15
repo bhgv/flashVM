@@ -30,3 +30,8 @@ ABC checks and Player 9 APIs have their own coverage in the
 
 The [ABC debugger](AVM2_SOURCE_DEBUG.md) verifies source records in DoABC in both engines.
 The [Loader memory tests](AVM2_SWF_LOADER.md) cover FWS, CWS and the bitmap codec profile.
+The [Loader stream tests](../tests/avm2_loader_stream.cpp) cover the same SWF
+profile after incremental VFS input in the interpreter and JIT. Shared-domain
+package lookup is checked with a SWF linked against an external compile-time
+SWC and played after a different SWF provides the exported function.
+[Domain fixture and build](../tests/fixtures/avm2/build-loader-bytes.sh)

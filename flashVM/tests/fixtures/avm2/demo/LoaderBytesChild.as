@@ -9,6 +9,8 @@ package demo
 
     public class LoaderBytesChild extends Sprite
     {
+        public var product:int = priorExport(3); // Retain the package export. / Сохранить экспорт пакета.
+
         // EN: Capture the scope used when the first frame constructs the child.
         // RU: Запомнить область, в которой первый кадр создаёт потомка.
         public function LoaderBytesChild()

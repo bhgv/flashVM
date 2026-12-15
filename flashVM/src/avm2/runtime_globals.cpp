@@ -3,10 +3,13 @@
  * RU: Разрешать объявленные глобалы без публикации ещё не видимых скриптов.
  */
 #include "runtime_globals.hpp"
+#include "bound_method.hpp"
+#include "domain_resource.hpp"
 #include "runtime_traits.hpp"
 #include "script.hpp"
 #include "host_bindings.hpp"
 #include "../core/value_compare.hpp"
+#include "../standard/movieclip_storage.hpp"
 
 namespace fvm_avm2
 {
@@ -130,6 +133,50 @@ FVM_Result public_global_trait(Script &script, const FVM_AVM2Movie &movie, const
         }
     }
     return FVM_OK;
+}
+
+
+/* EN/RU: See runtime_globals.hpp. / См. runtime_globals.hpp. */
+FVM_AVM2Movie *external_global_plan(const Script &script, const Property &binding, const FVM_Value &receiver)
+{
+    if (!application_import(binding) || receiver.type != FVM_VALUE_OBJECT || !receiver.object ||
+        receiver.object->owner != script.context || !receiver.object->resource_result_valid ||
+        receiver.object->resource_result.type != FVM_VALUE_OBJECT)
+    {
+        return 0;
+    }
+    FVM_AVM2Movie *plan = fvm_avm2_domain_plan(receiver.object->resource_result.object);
+    const uintptr_t address = reinterpret_cast<uintptr_t>(receiver.object);
+    return plan && plan != &script.movie && plan->global_owners.find(address) != plan->global_owners.end() ? plan : 0;
+}
+
+
+/* [GC:] EN/RU: See runtime_globals.hpp. / См. runtime_globals.hpp. */
+FVM_Result read_package_global(Script &script, const Property &binding, const FVM_Value &receiver,
+                               FVM_AVM2Movie &plan, FVM_Value &out)
+{
+    const Property *target = 0;
+    FVM_Result result = public_global_trait(script, plan, binding.xml_name.uri, binding.xml_name.local, target);
+    if (result != FVM_OK || !target)
+    {
+        return result == FVM_OK ? FVM_NOT_FOUND : result;
+    }
+    FVM_Object *root = 0;
+    result = fvm_movieclip_storage::private_object(plan.library, "root", root);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    Script owner(script.context, plan, target->entry, root, script.work);
+    if (!owner.owns(receiver))
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (target->binding == SlotBinding)
+    {
+        return owner.get(target->target, out);
+    }
+    return target->binding == MethodBinding ? bind_method(owner, target->target, receiver, out) : FVM_NOT_FOUND;
 }
 
 

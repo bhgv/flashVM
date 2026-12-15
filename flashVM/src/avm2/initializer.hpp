@@ -229,6 +229,7 @@ struct Property
     GlobalNative native; /* Explicit native lookup for a script-global receiver. */
     FVM_Value member;    /* Counted public name for a native receiver, or undefined. */
     bool exported;       /* The matched declaration is visible to domain-only lookup. */
+    bool public_package; /* Exact named public package, eligible for application-domain lookup. */
     bool byte_array_member; /* Candidate for native binary I/O interface dispatch. */
     bool dispatcher_member; /* Candidate for native IEventDispatcher interface dispatch. */
     bool as3_member;     /* Native AS3-qualified member candidate. */
@@ -242,6 +243,14 @@ struct Property
     size_t name_count;   /* Number of candidate QNames. */
     size_t xml_count;    /* XML namespace-set span starting at names, or zero for a QName. */
 };
+
+
+/* EN: Accept only unresolved, non-native names from an exact public package.
+ * RU: Допустить только ещё не связанные ненативные имена из точного открытого пакета. */
+inline bool application_import(const Property &binding)
+{
+    return binding.public_package && binding.binding == NoBinding && binding.native == NoNative;
+}
 
 
 enum MemberVisibility

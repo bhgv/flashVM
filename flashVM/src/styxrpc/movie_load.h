@@ -56,6 +56,14 @@ FVM_Result fvm_styxrpc_movie_source(const char *base, const char *reference, FVM
                                     void *state);
 
 
+/* EN: Open reference on one held fid using the player's VFS policy and byte limit.
+ * Project overlay assets use the complete-buffer reader instead.
+ * RU: Открыть reference через один fid по правилам VFS и лимиту плеера.
+ * Ресурсы наложения проекта передаются обработчику полного буфера. */
+FVM_Result fvm_styxrpc_movie_stream(const char *base, const char *reference, FVM_SWFLibraryStream *out,
+                                    void *state);
+
+
 /* EN: Check that the counted absolute path already matches the movie loader's canonical spelling.
  * RU: Проверить, что абсолютный путь указан в канонической форме загрузчика. */
 int fvm_styxrpc_movie_path_canonical(const char *path, size_t length);

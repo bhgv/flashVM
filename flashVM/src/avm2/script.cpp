@@ -7,6 +7,7 @@
 #include "instance.hpp"
 #include "../core/value_compare.hpp"
 #include "../avm1/encoding_constants.h"
+#include "../standard/movieclip_storage.hpp"
 #include <new>
 
 namespace fvm_avm2
@@ -86,6 +87,11 @@ FVM_Result Script::prepare_global(size_t available)
     }
     state.values[0].type = FVM_VALUE_OBJECT;
     state.values[0].object = object;
+    if (movie.resource)
+    {
+        object->resource_result = fvm_movieclip_storage::object(movie.resource);
+        object->resource_result_valid = true;
+    }
     for (size_t i = 0; i < entry_.slot_count; ++i)
     {
         const Slot &slot = movie.slots[entry_.slots + i];

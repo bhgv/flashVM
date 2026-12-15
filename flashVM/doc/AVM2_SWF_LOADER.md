@@ -19,10 +19,10 @@ ABC domain and instance state. [Native display binding](../src/avm2/loader_value
 | `new URLRequest(url)` | Stores a string URL. The optional argument defaults to null. Assign `request.url` before using a request constructed without a URL. |
 | `load(request, context = null)` | Copies the request URL and selected application domain into a queued operation and returns void. A newer operation on the same Loader supersedes a pending one. |
 | `loadBytes(bytes, context = null)` | Queues a private copy of the complete ByteArray and the selected application domain, preserving the buffer's position. An empty buffer raises ArgumentError. |
-| `close()` | Cancels a pending load and returns void. It keeps existing content if the replacement has yet to run. Call it from an `open` listener to cancel before reading. An already complete load needs no cancellation. |
+| `close()` | Cancels a pending load and returns void. It keeps existing content if the replacement has yet to run. Call it from `OPEN` to cancel before reading, or from `PROGRESS` to stop the pending request. |
 | `unload()` | Queues removal and returns void. It supersedes any pending load. The content is detached at the owner's next opportunity to handle the operation. |
 | `content`, `contentLoaderInfo` | Read the loaded display object or null, and the stable LoaderInfo. A loaded root's `loaderInfo` points to the same dispatcher while loaded. |
-| `LoaderInfo.content`, `loader`, `url`, `bytesLoaded`, `bytesTotal` | Read the current display object, the owning Loader, the requested or resolved path, and the two counts. A complete VFS buffer gives both counters its size. |
+| `LoaderInfo.content`, `loader`, `url`, `bytesLoaded`, `bytesTotal` | Read the current display object, its Loader, the requested or resolved path, and the byte counts. A stream publishes received bytes and its announced total. A complete VFS buffer gives both counters its size. |
 | `LoaderInfo.contentType` | Media type of the loaded object, or null until publication and after unload. |
 | `LoaderInfo.applicationDomain` | Domain of the loaded ABC plan, or null when the load has no AS3 content. It returns the supplied domain object for an explicit selection. |
 
@@ -44,7 +44,11 @@ Several SWFs with distinct definitions can share the same application domain.
 `hasDefinition`, `getDefinition` and `getDefinitionByName` search its members
 in load order and then search the parent. The reflective lookup includes
 public script functions and data slots. A retained domain keeps definitions
-after content is unloaded. Static ABC linking still operates within each SWF.
+after content is unloaded. An unresolved exact public package QName can read
+a package slot or call a package function already registered by another SWF
+in the shared domain or a parent. The exporting script initializes on access,
+and the imported function has the same identity as the reflected function.
+Cross-SWF class signatures, slot writes and name collisions remain open.
 The supported context uses `checkPolicyFile = false` and `securityDomain = null`.
 PNG, JPEG, GIF and AVM1 loads leave the supplied domain available for AS3.
 [Domain binding](../src/avm2/library_domains.cpp) · [Independent domains](../tests/fixtures/avm2/demo/LoaderDomainMovie.as) · [Shared domain](../tests/fixtures/avm2/demo/SharedLoaderDomainMovie.as)
@@ -68,7 +72,7 @@ properties raise Error #2098. The fields are available to `INIT` listeners.
 | Type | When it is delivered |
 | --- | --- |
 | `Event.OPEN` | The request is about to consult the VFS or process its memory snapshot. |
-| `ProgressEvent.PROGRESS` | The complete buffer has arrived. Both counts describe this buffer. |
+| `ProgressEvent.PROGRESS` | One stream chunk or the complete buffered source has arrived. The event and its clones hold a snapshot of both counters. |
 | `Event.INIT` | The Bitmap is attached, or the imported SWF child has executed its first frame. |
 | `Event.COMPLETE` | Initialization succeeded and listeners have left the load active. |
 | `IOErrorEvent.IO_ERROR` | The provider rejected the resource or FlashVM rejected its format, decoding or initialization. Read `text` for the diagnostic. An uncaught script exception follows the VM's host exception path. |
@@ -96,22 +100,21 @@ child can still receive frame broadcasts.
 
 ## VFS and execution
 
-On Styx playback, the reader uses the existing mount and exact-path project
-overlay. An embedding supplies the same borrowed reader interface used for
-SWF library imports. It receives the base of the originating movie and a
-relative or absolute VFS path, and returns a canonical location and complete
-bytes. The core invokes the reader synchronously on the context owner at
-the end of a timeline tick. The optional release hook retires that lease
-on the same thread. Requesting, cancelling, dispatching and replacing content
-take place on that owner. Pending requests, ordinary callbacks and fields are strong edges for the
-background collector. A listener registered with `useWeakReference` leaves
-its callback collectible.
-[SWF reader contract](../include/flashvm/swf.h) · [Styx adapter](../src/styxrpc/movie_load.c)
+Styx opens a mounted VFS file once and holds its fid for the active request.
+A project file from the exact-path in-memory overlay uses the complete-buffer
+reader. Host applications can install either reader. A stream supplies its
+canonical path and encoded size on open. The owner reads at most 16 KiB per
+eligible tick for each stream. A synchronous VFS operation can block until
+the corresponding reply arrives. SWF parsing, image decoding and `INIT`
+begin after the last byte. The image decoder uses its shared 4 MiB RGBA budget.
+Memory loading keeps `LoaderInfo.url` null. Nested relative paths use the
+originating movie's base. [Stream reader contract](FVM_SWF_SET_LIBRARY_STREAM_READER.md) · [Styx adapter](../src/styxrpc/movie_load.c)
 
-The source is a complete buffer. The image decoder uses the shared
-4 MiB RGBA budget. Memory loading keeps `LoaderInfo.url` null and resolves
-nested relative requests from the originating movie's base. Combining ABC
-plans in one application domain and incremental network progress remain open.
+Requests, ordinary callbacks and fields are strong edges for the background
+collector. The owner releases the file when the request completes, fails or
+is superseded. Cancellation from an event callback retires the stream when
+the active turn returns. A listener registered with `useWeakReference` leaves
+its callback collectible.
 [Native image import](../src/avm2/loader_content.cpp) · [Image regression](../tests/avm2_tab_image.cpp)
 [AVM2 roadmap](AVM2_ROADMAP.md)
 
@@ -129,6 +132,11 @@ Build `flashvm_tests_avm2_loader` with `FVM_BUILD_TESTS=ON`. Run
 `ctest -R avm2_loader --output-on-failure` in the build directory. The Styx
 case runs within `flashvm_tests_styxrpc_avm2_movies` on Unix with the SDK.
 [Memory provider test](../tests/avm2_loader.cpp) · [Styx VFS test](../tests/styxrpc/avm2-movies.c)
+
+The [stream fixture](../tests/avm2_loader_stream.cpp) covers partial counter
+snapshots, cancellation inside `PROGRESS`, an early EOF, reload and GC of
+pending work when the root movie is replaced. Run it with `LoaderStream-false.swf`
+and `BytesChild-false.swf` from `build-loader-bytes.sh` as its two arguments.
 
 The [memory load test](../tests/avm2_loader_bytes.cpp) submits a ByteArray at
 its final position, modifies it immediately and checks the deferred load.

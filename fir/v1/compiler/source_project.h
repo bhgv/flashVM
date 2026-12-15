@@ -188,9 +188,14 @@ void source_abc_parameter_default(FirType type, const FirAbcDefault *value, Sour
 void source_abc_default_atom(FirAbcDefaultKind kind, int negative, FirAbcDefault *value);
 
 
-/* EN: Lower the captured built-in member of qualifier to an ABC numeric constant in value.
- * RU: Преобразовать захваченный член встроенного qualifier в числовую константу ABC в value. */
+/* EN: Lower the captured built-in member of qualifier to an ABC constant in value.
+ * RU: Преобразовать захваченный член встроенного qualifier в константу ABC в value. */
 void source_abc_qualified_default(const char *qualifier, FirAbcDefault *value);
+
+
+/* EN: Append the captured segment of a class-qualified default to the bounded path.
+ * RU: Дописать захваченную часть имени класса из умолчания в ограниченный путь. */
+void source_abc_default_part(char *path);
 
 
 /* EN: Fold the numeric operands at source operator at, updating left with the result.
@@ -198,9 +203,9 @@ void source_abc_qualified_default(const char *qualifier, FirAbcDefault *value);
 void source_abc_default_binary(FirAbcDefault *left, int op, const FirAbcDefault *right, SourceMark at);
 
 
-/* EN: Report whether the current declaration or an explicit import claims name.
- * RU: Проверить, относится ли name к текущей декларации или явному импорту. */
-int source_project_claims_name(const char *name);
+/* EN: Resolve an explicit import for name, or return NULL for a short name shadowed by the current declaration.
+ * RU: Разрешить явный импорт для name либо вернуть NULL для короткого имени собственного объявления. */
+const char *source_project_default_owner(const char *name);
 
 
 /* EN: Resolve the captured type token for a formal parameter.

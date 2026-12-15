@@ -1,0 +1,224 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Publish Loader lifecycle events for complete buffers and streamed chunks.
+ * RU: Доставлять события Loader для полных буферов и порций потока.
+ */
+#include "loader_job.hpp"
+#include "loader_content.hpp"
+#include "loader_scope.hpp"
+#include "loader_source.hpp"
+#include "loader_state.hpp"
+#include "loader_stream.hpp"
+#include "../core/execution_work_scope.hpp"
+
+namespace fvm_avm2
+{
+using namespace fvm_movieclip_storage;
+
+
+/* EN/RU: See loader_job.hpp. / См. loader_job.hpp. */
+bool current_load_job(FVM_Object *job)
+{
+    return load_object(load_object(job, JobInfo), InfoJob) == job &&
+        loader_scope_active(load_object(job, JobDomain));
+}
+
+
+/* [GC:] EN/RU: See loader_job.hpp. / См. loader_job.hpp. */
+void release_load_job(FVM_Object *job)
+{
+    FVM_Object *info = load_object(job, JobInfo);
+    if (load_object(info, InfoJob) == job)
+    {
+        info->indexed[InfoJob] = object(0);
+    }
+    if (!load_slot(job, JobActive).boolean)
+    {
+        close_load_stream(*job);
+    }
+}
+
+namespace
+{
+
+
+/* [GC:] EN: Protect one active job across script callbacks and retire on exit.
+ * RU: Удерживать активный запрос во время вызовов скрипта и завершить при выходе. */
+class LoadTurn
+{
+    FVM_Object *job_; /* Rooted by the active batch. */
+
+  public:
+    bool pending;    /* Another tick is needed to finish this stream. */
+
+
+    /* EN: Mark the rooted job active. RU: Отметить удерживаемый job активным. */
+    explicit LoadTurn(FVM_Object *job) : job_(job), pending(false)
+    {
+        fvm_value_boolean(&job_->indexed[JobActive], true);
+    }
+
+
+    /* EN: End the guarded step, including during exception unwinding.
+     * RU: Завершить защищённый шаг, в том числе при исключении. */
+    ~LoadTurn()
+    {
+        fvm_value_boolean(&job_->indexed[JobActive], false);
+        if (!pending)
+        {
+            release_load_job(job_);
+        }
+    }
+};
+
+
+/* EN: Publish a canonical location in the receiver's managed string pool.
+ * RU: Сохранить канонический путь в управляемых строках получателя. */
+FVM_Result set_load_location(FVM_Object &info, const char *location)
+{
+    FVM_Value managed;
+    const FVM_Result result = fvm_native_result(info.owner, fvm_value_string(&managed, location), &managed);
+    if (result == FVM_OK)
+    {
+        info.indexed[InfoURL] = managed;
+    }
+    return result;
+}
+
+
+/* EN: Pass VM errors through and translate provider failures to ioError for job.
+ * RU: Передать ошибки VM и преобразовать отказы поставщика в ioError для job. */
+FVM_Result load_read_failure(FVM_Object *job, FVM_Result status, FVM_ExecutionWorkScope &work)
+{
+    if (status == FVM_OUT_OF_MEMORY || status == FVM_EXCEPTION)
+    {
+        return status;
+    }
+    return current_load_job(job) ?
+        loader_dispatch(load_object(job, JobInfo), LoadError, 0, "Cannot read content from VFS", work) : FVM_OK;
+}
+
+
+/* [GC:] EN: Publish the byte counters and import only a complete, current source.
+ * RU: Выдать счётчики и импортировать только полный источник текущего запроса. */
+FVM_Result publish_prefix(FVM_Object *job, const FVM_SWFLibrarySource &source, size_t loaded,
+                          FVM_ExecutionWorkScope &work)
+{
+    FVM_Object &info = *load_object(job, JobInfo);
+    info.indexed[InfoBytes] = number(static_cast<double>(loaded));
+    info.indexed[InfoBytesTotal] = number(static_cast<double>(source.size));
+    FVM_Result result = loader_progress(info, loaded, source.size, work);
+    if (result != FVM_OK || !current_load_job(job) || loaded < source.size)
+    {
+        return result;
+    }
+    result = install_load_content(*job, source, work);
+    if (result == FVM_OUT_OF_MEMORY || result == FVM_EXCEPTION)
+    {
+        return result;
+    }
+    if (!current_load_job(job))
+    {
+        return FVM_OK;
+    }
+    if (result != FVM_OK)
+    {
+        return loader_dispatch(&info, LoadError, 0, "Cannot initialize loaded content", work);
+    }
+    result = loader_dispatch(&info, LoadInit, source.size, 0, work);
+    return result == FVM_OK && current_load_job(job) ?
+        loader_dispatch(&info, LoadComplete, source.size, 0, work) : result;
+}
+
+
+/* [GC:] EN: Read a chunk and keep the provider open if another tick is necessary.
+ * RU: Прочитать порцию и сохранить ресурс открытым, если нужен ещё один тик. */
+FVM_Result advance_stream(FVM_Object *job, FVM_ExecutionWorkScope &work, LoadTurn &turn, bool opened)
+{
+    FVM_Result result = work.step();
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_SWFLibrarySource source;
+    std::memset(&source, 0, sizeof(source));
+    size_t loaded = 0;
+    result = read_load_stream(*job, loaded, source);
+    if (result != FVM_OK)
+    {
+        close_load_stream(*job);
+        return load_read_failure(job, result, work);
+    }
+    if (opened)
+    {
+        result = set_load_location(*load_object(job, JobInfo), source.location);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    result = publish_prefix(job, source, loaded, work);
+    turn.pending = result == FVM_OK && current_load_job(job) && loaded < source.size;
+    return result;
+}
+}
+
+
+/* [GC:] EN/RU: See loader_job.hpp. / См. loader_job.hpp. */
+FVM_Result advance_load_job(FVM_Object *job, FVM_ExecutionWorkScope &work)
+{
+    LoadTurn turn(job);
+    if (!current_load_job(job))
+    {
+        return FVM_OK;
+    }
+    if (job->resource)
+    {
+        return advance_stream(job, work, turn, false);
+    }
+    FVM_Object *info = load_object(job, JobInfo);
+    const FVM_Value input = load_slot(job, JobInput);
+    const bool had_content = load_object(info, InfoContent) != 0;
+    FVM_Result result = detach_load_content(info, &work);
+    if (result == FVM_OK && had_content)
+    {
+        result = loader_dispatch(info, LoadUnload, 0, 0, work);
+    }
+    if (result != FVM_OK || input.type == FVM_VALUE_NULL || !current_load_job(job))
+    {
+        return result;
+    }
+    const ByteArray *memory = byte_array(info->owner, input);
+    if (!memory)
+    {
+        info->indexed[InfoURL] = input;
+    }
+    result = loader_dispatch(info, LoadOpen, 0, 0, work);
+    if (result != FVM_OK || !current_load_job(job))
+    {
+        return result;
+    }
+    if (!memory)
+    {
+        result = open_load_stream(*job, input);
+        if (result == FVM_OK)
+        {
+            return advance_stream(job, work, turn, true);
+        }
+        if (result != FVM_UNSUPPORTED)
+        {
+            return load_read_failure(job, result, work);
+        }
+    }
+    LoadSource source;
+    result = read_source(load_object(job, JobDomain), input, memory, source);
+    if (result != FVM_OK)
+    {
+        return load_read_failure(job, result, work);
+    }
+    if (!memory)
+    {
+        result = set_load_location(*info, source.value.location);
+    }
+    return result == FVM_OK ? publish_prefix(job, source.value, source.value.size, work) : result;
+}
+}

@@ -218,7 +218,8 @@ FVM_Result clone_event(FVM_Object &source, FVM_Object *&event)
     for (Slots::const_iterator i = source.indexed.begin(); i != source.indexed.end(); ++i)
     {
         const bool stage_position = i->first == InputStageX || i->first == InputStageY;
-        if (!stage_position && (i->first == EventBytes || i->first == EventText || i->first >= EventClass))
+        if (!stage_position && (i->first == EventBytes || i->first == EventBytesTotal ||
+            i->first == EventText || i->first >= EventClass))
         {
             event->indexed[i->first] = i->second;
         }

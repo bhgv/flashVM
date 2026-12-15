@@ -27,6 +27,23 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2199 · Streamed Loader sources and package imports / Потоки Loader и импорт из пакетов
+
+- `Loader.load` reads mounted VFS data in chunks and publishes partial byte
+  counts. `close()` from `PROGRESS` cancels the active source.
+  `Loader.load` читает VFS порциями и выдаёт промежуточные счётчики.
+  `close()` из `PROGRESS` отменяет текущий запрос.
+- An exact package import resolves public functions and data slots across
+  loaded plans in a shared application domain or its parent.
+  Точный импорт из пакета разрешает открытые функции и слоты между
+  загруженными планами общего или родительского домена.
+- An async activation keeps transferable captures and isolates owner-only
+  slots. Coco/R records 35 Flash Player 9 event strings in optional defaults.
+  Активация потока сохраняет передаваемые захваты и изолирует слоты
+  владельца. Coco/R записывает 35 строк событий в умолчаниях параметров.
+- [Acceptance and remaining work](SWF9_COMPLETION.md#current-series--v02199) ·
+  [Приёмка и открытые задачи](SWF9_COMPLETION.ru.md#текущая-серия--v02199)
+
 ### v0.2198 · Shared Loader domains and event targets / Общие домены Loader и цели событий
 
 Several loaded SWFs can publish definitions in one application domain.

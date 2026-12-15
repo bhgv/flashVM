@@ -65,7 +65,7 @@ bool event_name_equal(const FVM_Value &a, const FVM_Value &b)
 /* [GC:] EN: Construct and synchronously deliver a nonbubbling native event with optional data.
  * RU: Создать и синхронно доставить нативное невсплывающее событие с необязательными данными. */
 FVM_Result native_event(FVM_Object &target, LoaderEvent id, size_t bytes, const char *text, FVM_ExecutionWorkScope &work,
-                        size_t available = 0, unsigned int depth = 0)
+                        size_t available = 0, unsigned int depth = 0, size_t total = 0)
 {
     FVM_Object *info = 0;
     const FVM_Result found = event_table(target, false, info);
@@ -85,6 +85,10 @@ FVM_Result native_event(FVM_Object &target, LoaderEvent id, size_t bytes, const 
     FVM_ObjectRootScope root(context, event);
     event->indexed[EventTarget] = object(&target);
     event->indexed[EventBytes] = number(static_cast<double>(bytes));
+    if (id == LoadProgress)
+    {
+        event->indexed[EventBytesTotal] = number(static_cast<double>(total ? total : bytes));
+    }
     if (text)
     {
         FVM_Value value;
@@ -416,6 +420,13 @@ FVM_Result loader_dispatch(FVM_Object *info, LoaderEvent id, size_t bytes, const
                            FVM_ExecutionWorkScope &work, size_t available, unsigned int depth)
 {
     return native_event(*info, id, bytes, text, work, available, depth);
+}
+
+
+/* EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
+FVM_Result loader_progress(FVM_Object &info, size_t loaded, size_t total, FVM_ExecutionWorkScope &work)
+{
+    return native_event(info, LoadProgress, loaded, 0, work, 0, 0, total);
 }
 
 

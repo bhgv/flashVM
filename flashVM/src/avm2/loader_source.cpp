@@ -16,7 +16,7 @@ namespace fvm_avm2
 using namespace fvm_movieclip_storage;
 /* EN: Use the originating movie's base for nested relative imports.
  * RU: Использовать базовый адрес исходного фильма для вложенных относительных импортов. */
-FVM_Result load_base(FVM_Object *domain, fvm_detail::string &location)
+static FVM_Result load_base(FVM_Object *domain, fvm_detail::string &location)
 {
     FVM_Context *context = domain->owner;
     FVM_Object *root = 0;
@@ -36,29 +36,11 @@ FVM_Result load_base(FVM_Object *domain, fvm_detail::string &location)
 }
 
 
-/* EN: Obtain bytes from the rooted snapshot or resolve a counted VFS reference.
- * RU: Взять байты из удерживаемого снимка или разрешить адрес VFS с известной длиной. */
-FVM_Result read_source(FVM_Object *domain, const FVM_Value &url, const ByteArray *memory, LoadSource &source,
-                       bool allow_empty)
+/* EN/RU: See loader_source.hpp. / См. loader_source.hpp. */
+FVM_Result load_reference(FVM_Object *domain, const FVM_Value &url, fvm_detail::string &base,
+                          fvm_detail::string &reference)
 {
-    FVM_Context *context = domain->owner;
-    FVM_Result result = load_base(domain, source.location);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    if (memory)
-    {
-        source.value.bytes = memory->data.begin();
-        source.value.size = memory->data.size();
-        source.value.location = source.location.empty() ? "/" : source.location.c_str();
-        return FVM_OK;
-    }
     const size_t size = fvm_value_string_size(&url);
-    if (!context->swf_library_reader)
-    {
-        return FVM_NOT_FOUND;
-    }
     if (!size || size > FVM_SWF_IMPORT_LOCATION_MAX || std::memchr(url.string, 0, size))
     {
         return FVM_INVALID_ARGUMENT;
@@ -70,7 +52,43 @@ FVM_Result read_source(FVM_Object *domain, const FVM_Value &url, const ByteArray
             return FVM_INVALID_ARGUMENT;
         }
     }
-    const fvm_detail::string reference(url.string, size);
+    const FVM_Result result = load_base(domain, base);
+    if (result == FVM_OK)
+    {
+        reference = fvm_detail::string(url.string, size);
+    }
+    return result;
+}
+
+
+/* EN: Obtain bytes from the rooted snapshot or resolve a counted VFS reference.
+ * RU: Взять байты из удерживаемого снимка или разрешить адрес VFS с известной длиной. */
+FVM_Result read_source(FVM_Object *domain, const FVM_Value &url, const ByteArray *memory, LoadSource &source,
+                       bool allow_empty)
+{
+    FVM_Context *context = domain->owner;
+    if (memory)
+    {
+        const FVM_Result result = load_base(domain, source.location);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        source.value.bytes = memory->data.begin();
+        source.value.size = memory->data.size();
+        source.value.location = source.location.empty() ? "/" : source.location.c_str();
+        return FVM_OK;
+    }
+    if (!context->swf_library_reader)
+    {
+        return FVM_NOT_FOUND;
+    }
+    fvm_detail::string reference;
+    FVM_Result result = load_reference(domain, url, source.location, reference);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
     FVM_NativeCallGuard guard(context);
     result = context->swf_library_reader(source.location.c_str(), reference.c_str(), &source.value,
                                          context->swf_library_userdata);

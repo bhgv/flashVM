@@ -140,9 +140,17 @@ static const char *imported_name(const char *name)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-int source_project_claims_name(const char *name)
+const char *source_project_default_owner(const char *name)
 {
-    return project && (imported_name(name) != name || !strcmp(local_name(project->exported), name));
+    if (!project)
+    {
+        return name;
+    }
+    if (!strcmp(local_name(project->exported), name))
+    {
+        return NULL;
+    }
+    return imported_name(name);
 }
 
 

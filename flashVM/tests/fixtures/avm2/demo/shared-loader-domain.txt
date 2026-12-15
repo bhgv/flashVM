@@ -2,5 +2,6 @@ child
 before peer true false
 peer sees sibling true true true
 public function true true true 10
+linked package function 42 63 true
 shared true true true true true
 kept true true

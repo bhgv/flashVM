@@ -28,6 +28,7 @@
 #include "instance.hpp"
 #include "loader.hpp"
 #include "object_properties.hpp"
+#include "runtime_globals.hpp"
 #include "timer.hpp"
 #include "xml_value.hpp"
 #include "../core/value_compare.hpp"
@@ -127,7 +128,7 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
         const FVM_Result result = activation_slot(script_, receiver.object, 0, &binding, slot);
         if (result == FVM_OK)
         {
-            out = read_capture(script_.movie, receiver.object, slot);
+            return read_capture(script_.movie, receiver.object, slot, out);
         }
         return result;
     }
@@ -139,6 +140,11 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
     if (!super && binding.entry == FVM_AVM2_NO_ENTRY && script_.owns(receiver))
     {
         return read_global(script_, binding, out);
+    }
+    FVM_AVM2Movie *external = super ? 0 : external_global_plan(script_, binding, receiver);
+    if (external)
+    {
+        return read_package_global(script_, binding, receiver, *external, out);
     }
     const size_t klass = class_index(script_.movie, receiver);
     const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(script_.movie, receiver) : Instance();

@@ -77,7 +77,7 @@ static inline int fir_abc_platform_class(const char *name)
         "flash.display.Graphics", "flash.display.Shape", "flash.display.Bitmap", "flash.display.BitmapData",
         "flash.events.Event", "flash.events.EventDispatcher", "flash.events.IEventDispatcher",
         "flash.events.MouseEvent", "flash.events.KeyboardEvent", "flash.events.ProgressEvent",
-        "flash.events.TimerEvent", "flash.events.IOErrorEvent",
+        "flash.events.TimerEvent", "flash.events.IOErrorEvent", "flash.events.FocusEvent", "flash.events.SecurityErrorEvent",
         "flash.geom.Point", "flash.geom.Rectangle", "flash.geom.Matrix", "flash.geom.ColorTransform",
         "flash.net.URLRequest", "flash.net.URLLoader", "flash.net.URLVariables", "flash.net.Socket",
         "flash.system.ApplicationDomain", "flash.text.TextField", "flash.text.TextFormat",

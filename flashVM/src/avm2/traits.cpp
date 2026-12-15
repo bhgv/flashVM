@@ -338,6 +338,8 @@ FVM_Result link_property(Linker &linker, const Block &block, ScriptLink &script,
     {
         const size_t space = name.qualified ? name.space : names.namespace_members[set.first];
         const Namespace &selected = names.spaces[space];
+        link.public_package = !xml_only && name.qualified && selected.kind == FVM_ABC_PACKAGE_NS &&
+            selected.uri && fvm_value_string_size(&block.constants.strings[selected.uri]);
         if (selected.kind == FVM_ABC_NAMESPACE || selected.kind == FVM_ABC_EXPLICIT_NS ||
             selected.kind == FVM_ABC_PACKAGE_NS)
         {

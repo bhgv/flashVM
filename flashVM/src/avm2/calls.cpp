@@ -25,6 +25,7 @@
 #include "font.hpp"
 #include "loader.hpp"
 #include "object_properties.hpp"
+#include "runtime_globals.hpp"
 #include "regexp.hpp"
 #include "scene.hpp"
 #include "simple_button.hpp"
@@ -379,7 +380,8 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
         result = cast_native_reference(binding.native, ins.arguments, args, value);
     }
     else if (!super && (((binding.binding == SlotBinding || binding.binding == ClassBinding) &&
-                         script_.owns_entry(binding.entry, receiver)) || activation_scope(script_.movie, receiver)))
+                         script_.owns_entry(binding.entry, receiver)) || activation_scope(script_.movie, receiver) ||
+                        external_global_plan(script_, binding, receiver)))
     {
         FVM_Value function;
         result = read_property(receiver, binding, function);

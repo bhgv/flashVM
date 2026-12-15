@@ -321,7 +321,7 @@ int main(int argc, char **argv)
     if (argc == 4 && (instance || initializer || statics || inherited || members || document ||
         !std::strcmp(argv[1], "--project")))
     {
-        const unsigned entry_line = instance || initializer || statics ? 143 : inherited ? 18 : members ? 16 : document ? 23 : 6;
+        const unsigned entry_line = instance || initializer || statics ? 151 : inherited ? 18 : members ? 16 : document ? 23 : 6;
         const ProjectKind kind = instance ? InstanceInitializer : initializer ? StaticInitializer :
             statics ? StaticProject : inherited ? InheritedProject : swc ? SwcProject : SourceProject;
         const unsigned member_line = members ? 51 : 0;

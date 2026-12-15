@@ -11,6 +11,7 @@
 #include "graphics.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
+#include "library_values.hpp"
 #include "xml_value.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include <algorithm>
@@ -158,9 +159,23 @@ FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, 
             out = *xml_attribute_scope;
             return FVM_OK;
         }
-        if (opcode != FindProperty && binding.binding == NoBinding && binding.native == NoNative)
+        if (opcode != FindProperty && binding.binding == NoBinding && binding.native == NoNative &&
+            !application_import(binding))
         {
             return raise_error(script_.context, NativeReferenceError, "Definition is not in scope",
+                FVM_AVM2_DEFINITION_MISSING_ERROR);
+        }
+    }
+    if (application_import(binding))
+    {
+        const FVM_Result result = resolve_package_global(script_, binding, available_, depth_ + 1, out);
+        if (result != FVM_NOT_FOUND)
+        {
+            return result;
+        }
+        if (opcode != FindProperty)
+        {
+            return raise_error(script_.context, NativeReferenceError, "Definition is not in this ApplicationDomain",
                 FVM_AVM2_DEFINITION_MISSING_ERROR);
         }
     }

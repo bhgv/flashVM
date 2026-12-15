@@ -20,7 +20,8 @@ enum InfoSlot
     InfoListeners, /* Listener registrations ordered by their sequence. */
     InfoSequence,  /* Last assigned registration number. */
     InfoURL,       /* Counted URL of the current content, or null. */
-    InfoBytes,     /* Length of the complete input buffer, or zero. */
+    InfoBytes,     /* Encoded byte prefix received so far. */
+    InfoBytesTotal,/* Known encoded length, or zero before opening. */
     InfoType,      /* Media type of the published content, or null. */
     InfoWidth,     /* Intrinsic content width in pixels. */
     InfoHeight,    /* Intrinsic content height in pixels. */
@@ -34,7 +35,8 @@ enum JobSlot
     JobInfo,   /* LoaderInfo that owns the request. */
     JobDomain, /* Originating movie domain and path base. */
     JobInput,  /* VFS URL, privately copied ByteArray, or null for unload. */
-    JobTarget  /* Explicit application domain facade, or null for the default child. */
+    JobTarget, /* Explicit application domain facade, or null for the default child. */
+    JobActive  /* Current tick owns this job and any stream used by its handlers. */
 };
 
 enum EventSlot
@@ -47,6 +49,7 @@ enum EventSlot
     EventCurrent, /* Current receiver, set when invoking a phase. */
     EventPhase,  /* Current event phase. */
     EventFlags,  /* Flags for bubbles, cancellation and propagation. */
+    EventBytesTotal, /* Encoded length captured by a native Loader progress event. */
     EventClass,  /* Concrete class of an input event independent of its public type string. */
     EventInput   /* First slot of the subclass-specific event data. */
 };
@@ -54,7 +57,7 @@ enum EventSlot
 enum LoaderEvent
 {
     LoadOpen,     /* A request starts before asking the VFS reader. */
-    LoadProgress, /* The complete buffer has become available. */
+    LoadProgress, /* Another encoded byte prefix has become available. */
     LoadInit,     /* The imported SWF executed its first frame. */
     LoadComplete, /* A successful load has finished. */
     LoadError,    /* Source or SWF could not be opened and initialized. */
@@ -111,6 +114,7 @@ void discard_pointer_click(FVM_Object &stage, bool detached_only);
 #define FVM_AVM2_EVENT_STOPPED 8U          /* Skip further targets in the propagation path. */
 #define FVM_AVM2_EVENT_STOPPED_NOW 16U     /* Also skip later callbacks at this target. */
 #define FVM_AVM2_LOADER_QUEUE_LIMIT 32U     /* Pending operations per owner and drain batch. */
+#define FVM_AVM2_LOADER_CHUNK_BYTES 16384U  /* Upper bound of one streamed read per Loader turn. */
 #define FVM_AVM2_LOADER_LISTENER_LIMIT 64U  /* Registrations per LoaderInfo. */
 #define FVM_AVM2_LISTENER_SEQUENCE_MAX 4294967295.0 /* Exact and portable registration order. */
 #define FVM_AVM2_LOADER_NEST_LIMIT 64U      /* Maximum chain of Loader-owned movie domains. */
@@ -220,6 +224,11 @@ inline unsigned int event_flags(const FVM_Object &event)
  * RU: Доставить снимок события слушателям LoaderInfo с текущим бюджетом работы. */
 FVM_Result loader_dispatch(FVM_Object *info, LoaderEvent event, size_t bytes, const char *text,
                             FVM_ExecutionWorkScope &work, size_t available = 0, unsigned int depth = 0);
+
+
+/* [GC:] EN: Deliver a native progress event with independent loaded and total counts.
+ * RU: Доставить событие прогресса с отдельными счётчиками загруженных и ожидаемых байтов. */
+FVM_Result loader_progress(FVM_Object &info, size_t loaded, size_t total, FVM_ExecutionWorkScope &work);
 
 
 /* [GC:] EN: Deliver a target-phase frame event using the shared listener table.

@@ -44,13 +44,10 @@
       ( numeral | hexnum ) (. capture(); source_abc_default_atom(FIR_ABC_DEFAULT_NUMBER, negative, value); .)
     | "int" "." ident (. capture(); source_abc_qualified_default("int", value); .)
     | ident (. capture(); .)
-      ( (.
-            if (S_Len < FIR_TEXT)
-            {
-                S_GetString(S_Pos, S_Len, qualifier, FIR_TEXT - 1);
-            }
-        .)
-        "." ident (. capture(); source_abc_qualified_default(qualifier, value); .)
+      ( (. source_abc_default_part(qualifier); .)
+        "." ident (. capture(); .)
+        { "." (. source_abc_default_part(qualifier); .) ident (. capture(); .) }
+        (. source_abc_qualified_default(qualifier, value); .)
       | (. source_abc_default_atom(source_abc_named_default(), 0, value); .) )
     | "(" (.
             if (depth >= 64)

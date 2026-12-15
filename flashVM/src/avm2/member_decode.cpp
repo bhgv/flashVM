@@ -238,13 +238,13 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
         if (opcode == FindDefinition)
         {
             if ((binding.binding != NoBinding && !binding.exported) ||
-                (binding.binding == NoBinding && binding.native == NoNative))
+                (binding.binding == NoBinding && binding.native == NoNative && !application_import(binding)))
             {
                 return FVM_UNSUPPORTED;
             }
         }
         else if (opcode != FindProperty && binding.binding == NoBinding && binding.native == NoNative &&
-                 !body.trait_count && !body.exception_count && method.enclosing == FVM_AVM2_NO_METHOD)
+                 !application_import(binding) && !body.trait_count && !body.exception_count && method.enclosing == FVM_AVM2_NO_METHOD)
         {
             if (klass == FVM_AVM2_NO_CLASS)
             {

@@ -8,6 +8,14 @@ package demo
     import demo.observe;
     import demo.transfer;
     import demo.payload.IValue;
+    import flash.events.Event;
+    import flash.events.FocusEvent;
+    import flash.events.IOErrorEvent;
+    import flash.events.KeyboardEvent;
+    import flash.events.MouseEvent;
+    import flash.events.ProgressEvent;
+    import flash.events.SecurityErrorEvent;
+    import flash.events.TimerEvent;
 
 
     public final class DefaultsDocument extends OptionalBase
@@ -195,6 +203,12 @@ package demo
             this.checkFoldedDefaults();
             this.checkMathDefaults();
             this.checkMathDefaults(11, 12, 13, 14, 15, 16, 17, 18);
+            this.checkLifecycleDefaults();
+            this.checkWindowDefaults();
+            this.checkMouseDefaults();
+            this.checkFocusDefaults();
+            this.checkServiceDefaults();
+            this.checkWindowDefaults("explicit");
         }
 
 
@@ -240,6 +254,58 @@ package demo
             trace(pi == Math.PI + Math.E && e == Math.E && ln2 == Math.LN2 && ln10 == Math.LN10);
             trace(log2 == Math.LOG2E && log10 == Math.LOG10E && half == Math.SQRT1_2 && twice == Math.SQRT2);
         }
+
+        // EN: Verify load and display lifecycle defaults on the declaring Event class.
+        // RU: Проверить умолчания загрузки и жизненного цикла сцены из класса Event.
+        private function checkLifecycleDefaults(opened:String = Event.OPEN, done:String = Event.COMPLETE,
+            initialized:String = Event.INIT, unloaded:String = Event.UNLOAD, added:String = Event.ADDED,
+            removed:String = Event.REMOVED, onStage:String = Event.ADDED_TO_STAGE,
+            offStage:String = Event.REMOVED_FROM_STAGE):void
+        {
+            trace(opened + " " + done + " " + initialized + " " + unloaded);
+            trace(added + " " + removed + " " + onStage + " " + offStage);
+        }
+
+
+        // EN: Mix a full class name with imported short names and override only the first default.
+        // RU: Использовать полное имя с короткими импортами и переопределить только первое умолчание.
+        private function checkWindowDefaults(frame:String = flash.events.Event.ENTER_FRAME, resize:String = Event.RESIZE,
+            connect:String = Event.CONNECT, close:String = Event.CLOSE, sound:String = Event.SOUND_COMPLETE,
+            progress:String = ProgressEvent.PROGRESS, data:String = ProgressEvent.SOCKET_DATA):void
+        {
+            trace(frame + " " + resize + " " + connect + " " + close + " " + sound + " " + progress + " " + data);
+        }
+
+
+        // EN: Verify the mouse action spellings retained in the string pool.
+        // RU: Проверить строки действий мыши, записанные в пул строк.
+        private function checkMouseDefaults(click:String = MouseEvent.CLICK, twice:String = MouseEvent.DOUBLE_CLICK,
+            down:String = MouseEvent.MOUSE_DOWN, up:String = MouseEvent.MOUSE_UP, move:String = MouseEvent.MOUSE_MOVE,
+            over:String = MouseEvent.MOUSE_OVER, out:String = MouseEvent.MOUSE_OUT, wheel:String = MouseEvent.MOUSE_WHEEL):void
+        {
+            trace(click + " " + twice + " " + down + " " + up + " " + move + " " + over + " " + out + " " + wheel);
+        }
+
+
+        // EN: Keep roll and focus event names distinct.
+        // RU: Сохранить разные имена событий наведения и фокуса.
+        private function checkFocusDefaults(out:String = MouseEvent.ROLL_OUT, over:String = MouseEvent.ROLL_OVER,
+            inside:String = FocusEvent.FOCUS_IN, outside:String = FocusEvent.FOCUS_OUT,
+            key:String = FocusEvent.KEY_FOCUS_CHANGE, mouse:String = FocusEvent.MOUSE_FOCUS_CHANGE):void
+        {
+            trace(out + " " + over + " " + inside + " " + outside + " " + key + " " + mouse);
+        }
+
+
+        // EN: Check error, key and timer strings from their concrete event classes.
+        // RU: Проверить строки ошибок, клавиш и таймеров из конкретных классов событий.
+        private function checkServiceDefaults(io:String = IOErrorEvent.IO_ERROR,
+            security:String = SecurityErrorEvent.SECURITY_ERROR, down:String = KeyboardEvent.KEY_DOWN,
+            up:String = KeyboardEvent.KEY_UP, tick:String = TimerEvent.TIMER, done:String = TimerEvent.TIMER_COMPLETE):void
+        {
+            trace(io + " " + security + " " + down + " " + up + " " + tick + " " + done);
+        }
+
 
         // EN: Override a variadic method and use the count and first extra value.
         // RU: Переопределить метод с rest и использовать число и первое значение аргументов.

@@ -4,6 +4,7 @@
  */
 #include "movie-assets.h"
 #include "../../src/styxrpc/movie_load.h"
+#include "../../src/swf/format_constants.h"
 #include "flashvm/avm1.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/movieclip.h"
@@ -13,7 +14,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define MOVIE_LIMIT 4096U /* Per-file bound shared by the test reader and playback client. */
+#define MOVIE_LIMIT 32768U /* Per-file bound shared by the test reader and playback client. */
+#define LOADER_METADATA_PADDING 20000U /* Make the first child span multiple Loader turns. */
+#define LOADER_TICKS 48U /* Leaves time for all child prefixes and one nested load. */
 
 typedef struct Image
 {
@@ -128,6 +131,65 @@ static int read_fixture(Image *image, const char *path)
 }
 
 
+/* EN: Replace a little-endian 32-bit extent in the mutable fixture copy.
+ * RU: Заменить 32-битную длину little-endian в изменяемой копии фильма. */
+static void put_extent(unsigned char *bytes, size_t extent)
+{
+    for (unsigned int i = 0; i < 4; ++i)
+    {
+        bytes[i] = (unsigned char)(extent >> (i * 8));
+    }
+}
+
+
+/* EN: Add trailing XML whitespace to the existing long Metadata tag. The
+ * uncompressed image grew only in the test mount and retains its SWF code.
+ * RU: Дописать пробелы в существующий длинный тег Metadata. Растёт только
+ * несжатый образ внутри тестовой VFS, код SWF остаётся прежним. */
+static int extend_metadata(Image *image)
+{
+    unsigned char *bytes = image->bytes;
+    if (image->size < 9 || memcmp(bytes, "FWS", 3) || image->size > MOVIE_LIMIT - LOADER_METADATA_PADDING)
+    {
+        return 0;
+    }
+    size_t at = 8U + (5U + 4U * (bytes[8] >> 3) + 7U) / 8U + 4U;
+    while (at + 2U <= image->size)
+    {
+        unsigned int header = bytes[at] | ((unsigned int)bytes[at + 1U] << 8);
+        size_t length = header & 63U;
+        const int extended = length == 63U;
+        at += 2U;
+        if (extended)
+        {
+            if (at + 4U > image->size)
+            {
+                return 0;
+            }
+            length = bytes[at] | ((size_t)bytes[at + 1U] << 8) | ((size_t)bytes[at + 2U] << 16) |
+                ((size_t)bytes[at + 3U] << 24);
+            at += 4U;
+        }
+        if (length > image->size - at)
+        {
+            return 0;
+        }
+        if ((header >> 6) == FVM_SWF_TAG_METADATA && extended && length && !bytes[at + length - 1U])
+        {
+            const size_t end = at + length - 1U;
+            memmove(bytes + end + LOADER_METADATA_PADDING, bytes + end, image->size - end);
+            memset(bytes + end, ' ', LOADER_METADATA_PADDING);
+            image->size += LOADER_METADATA_PADDING;
+            put_extent(bytes + at - 4U, length + LOADER_METADATA_PADDING);
+            put_extent(bytes + 4U, image->size);
+            return 1;
+        }
+        at += length;
+    }
+    return 0;
+}
+
+
 /* EN: Count a fresh counter value from each successful AVM2 constructor.
  * RU: Подсчитать вывод начального значения каждым успешным конструктором AVM2. */
 static FVM_Result trace(FVM_Context *context, FVM_Object *receiver, unsigned int argc,
@@ -233,7 +295,7 @@ static FVM_Result loader_trace(FVM_Context *context, FVM_Object *receiver, unsig
     (void)context;
     (void)receiver;
     (void)result;
-    static const char *const prefixes[] = {"complete ", "nested ready /sub/leaf.swf", "ioError ", "unload null 0", "cancel open"};
+    static const char *const prefixes[] = {"complete ", "nested ready /sub/leaf.swf", "ioError ", "unload null 0", "cancel open", "progress "};
     unsigned int *events = state;
     if (argc != 1 || args[0].type != FVM_VALUE_STRING)
     {
@@ -256,7 +318,7 @@ static FVM_Result loader_trace(FVM_Context *context, FVM_Object *receiver, unsig
 static int loader_playback(FVM_Runtime *runtime, StyxClient *session, const Image *main, FVM_ExecutionMode mode)
 {
     FVM_StyxRpcMovies movies = {0};
-    unsigned int events[5] = {0};
+    unsigned int events[6] = {0};
     const unsigned int expected[] = {2, 1, 1, 2, 1};
     movies.session = session;
     movies.limit = MOVIE_LIMIT;
@@ -268,13 +330,17 @@ static int loader_playback(FVM_Runtime *runtime, StyxClient *session, const Imag
             fvm_load_memory(context, main->bytes, main->size) == FVM_OK && fvm_standard_install(context) == FVM_OK &&
             fvm_swf_root(context, &movies.root) == FVM_OK && fvm_styxrpc_movies_bind(&movies) == FVM_OK &&
             fvm_avm1_set_trace_rooted(context, loader_trace, events, NULL) == FVM_OK;
-        ok = ok && fvm_advance(context, 1000.0) == FVM_OK && !movies.pending;
+        for (size_t i = 0; ok && i < LOADER_TICKS; ++i)
+        {
+            ok = fvm_movieclip_advance(context, movies.root, 1) == FVM_OK;
+        }
+        ok = ok && !movies.pending;
         fvm_context_destroy(context);
     }
-    if (!ok || memcmp(events, expected, sizeof(expected)))
+    if (!ok || memcmp(events, expected, sizeof(expected)) || events[5] <= 3)
     {
-        fprintf(stderr, "Styx Loader mode %d: complete=%u nested=%u error=%u unload=%u cancel=%u\n",
-            mode, events[0], events[1], events[2], events[3], events[4]);
+        fprintf(stderr, "Styx Loader mode %d: complete=%u nested=%u error=%u unload=%u cancel=%u progress=%u\n",
+            mode, events[0], events[1], events[2], events[3], events[4], events[5]);
         return 0;
     }
     return 1;
@@ -296,6 +362,10 @@ int main(int argc, char **argv)
     images[Invalid] = images[DomainTwo];
     --images[Invalid].size;
     images[Leaf] = images[Nested];
+    if (!extend_metadata(images + Nested))
+    {
+        return EXIT_FAILURE;
+    }
     const StyxRpcTree tree = {{list, open_image, read_image, NULL, NULL}, describe};
     MovieAssets provider = {0};
     FVM_Config config;

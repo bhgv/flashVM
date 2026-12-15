@@ -38,6 +38,13 @@ class LoadSource
 };
 
 
+/* EN: Resolve the movie base and validate a counted VFS reference. On success
+ * both output strings belong to the caller. RU: Найти базовый путь фильма и
+ * проверить путь VFS с заданной длиной. При успехе обе строки принадлежат вызывающему. */
+FVM_Result load_reference(FVM_Object *domain, const FVM_Value &url, fvm_detail::string &base,
+                          fvm_detail::string &reference);
+
+
 /* [GC:] EN: Open url relative to domain or borrow memory; source owns the VFS lease.
  * RU: Открыть url относительно domain либо заимствовать memory; source завершит аренду VFS. */
 FVM_Result read_source(FVM_Object *domain, const FVM_Value &url, const ByteArray *memory, LoadSource &source,

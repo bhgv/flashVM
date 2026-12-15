@@ -215,32 +215,80 @@ package bridge
             }
             restoring = null;
             trace("PASS AVM2 Class graph identity");
-            checkCapturedClass();
+            checkCapturedClass(result);
         }
 
 
-        // EN: Launch a closure whose activation contains only transferable values.
-        // RU: Запустить замыкание, чья активация содержит передаваемые значения.
-        private static function checkCapturedClass():void
+        // EN: Test the Class aliases alongside an activation field owned by this heap.
+        // RU: Проверить ссылки Class рядом с полем активации, принадлежащим этой куче.
+        private static function checkCapturedClass(ownerOnly:*):void
         {
             var captured:Class = WorkerArray;
             var nested:Array = [captured];
-            Async.run(function(supplied:Class):Boolean
+            var probe:Function = function(supplied:Class, operation:int):*
             {
+                if (operation === 1)
+                {
+                    return ownerOnly;
+                }
+                if (operation === 2)
+                {
+                    ownerOnly = 37;
+                    return ownerOnly === 37;
+                }
                 return supplied === captured && nested[0] === supplied && supplied === WorkerArray;
-            }, captured).onDone(capturedClassReturned);
+            };
+            captureProbe = probe;
+            Async.run(probe, captured, 0).onDone(captureClassChecked);
         }
 
 
-        // EN: Check that the argument, activation slot and nested graph shared one Class.
-        // RU: Проверить один Class в аргументе, слоте активации и вложенном графе.
-        private static function capturedClassReturned(result:TaskResult):void
+        private static var captureProbe:Function; // Shared owner closure for the three operations. / Замыкание для трёх операций.
+
+
+        // EN: Check aliases, then attempt to read only the isolated field in a separate worker.
+        // RU: Проверить ссылки, затем прочитать изолированное поле в отдельном потоке.
+        private static function captureClassChecked(result:TaskResult):void
         {
             if (!result.done || result.status !== 0 || result.value !== true)
             {
                 throw "a captured class diverged from the worker argument";
             }
             trace("PASS AVM2 Class capture aliases");
+            Async.run(StaticCellMovie.captureProbe, WorkerArray, 1).onDone(captureReadChecked);
+        }
+
+
+        // EN: Verify the read error before replacing the slot in a new worker's copy.
+        // RU: Проверить ошибку чтения перед записью в копию слота в новом потоке.
+        private static function captureReadChecked(result:TaskResult):void
+        {
+            if (!result.done || result.status !== -4)
+            {
+                trace("capture read", result.done, result.status, result.value);
+                throw "an owner-only capture was readable in the worker";
+            }
+            Async.run(StaticCellMovie.captureProbe, WorkerArray, 2).onDone(captureWriteChecked);
+        }
+
+
+        // EN: Compare the worker's replacement and the original owner-side object.
+        // RU: Сверить замену в потоке и исходный объект у владельца.
+        private static function captureWriteChecked(result:TaskResult):void
+        {
+            if (!result.done || result.status !== 0 || result.value !== true)
+            {
+                trace("capture write", result.done, result.status, result.value);
+                throw "an isolated capture could not be rebound";
+            }
+            var original:Function = StaticCellMovie.captureProbe;
+            var value:* = original(WorkerArray, 1);
+            if (getQualifiedClassName(value) !== "flashvm::TaskResult")
+            {
+                throw "rebinding an isolated capture changed the owner slot";
+            }
+            trace("PASS AVM2 owner-only capture isolation");
+            captureProbe = null;
             Async.run(StaticCellRelay.readOwnerDisplay).onDone(isolationChecked);
         }
 

@@ -6,6 +6,7 @@ package demo
     import flash.display.Sprite;
     import flash.system.ApplicationDomain;
     import flash.utils.getDefinitionByName;
+    import demo.priorExport;
 
     public class LoaderDomainPeer extends Sprite
     {
@@ -20,6 +21,9 @@ package demo
             var shared:Function = domain.getDefinition("demo.peerExport") as Function;
             trace("public function", domain.hasDefinition("demo.peerExport"), shared === peerExport,
                 getDefinitionByName("demo::peerExport") === shared, shared(6));
+            var earlier:Function = demo.priorExport;
+            trace("linked package function", demo.priorExport(6), earlier(9),
+                earlier === domain.getDefinition("demo.priorExport"));
         }
     }
 }

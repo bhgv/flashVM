@@ -19,6 +19,14 @@ enum CaptureSlot
     CaptureLayout, /* Method or catch scope layout in the retained movie. */
     CaptureFirst  /* First value slot following private metadata. */
 };
+
+
+/* EN: Locate the stored value. The following index holds its optional isolation flag.
+ * RU: Найти сохранённое значение. Следующий индекс хранит необязательный признак изоляции. */
+size_t capture_value_key(size_t slot)
+{
+    return CaptureFirst + slot * 2U;
+}
 }
 
 
@@ -154,15 +162,31 @@ void capture_slots(const FVM_AVM2Movie &movie, size_t layout, size_t &first, siz
 /* EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
 const FVM_Value *stored_capture(const FVM_Object *scope, size_t slot)
 {
-    const Slots::const_iterator stored = scope->indexed.find(CaptureFirst + slot);
+    const Slots::const_iterator stored = scope->indexed.find(capture_value_key(slot));
     return stored == scope->indexed.end() ? 0 : &stored->second;
 }
 
 
 /* EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
-void store_capture(FVM_Object *scope, size_t slot, const FVM_Value &value)
+bool isolated_capture(const FVM_Object *scope, size_t slot)
 {
-    scope->indexed[CaptureFirst + slot] = value;
+    return scope->indexed.find(capture_value_key(slot) + 1U) != scope->indexed.end();
+}
+
+
+/* [GC:] EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
+void store_capture(FVM_Object *scope, size_t slot, const FVM_Value &value, bool isolated)
+{
+    const size_t key = capture_value_key(slot);
+    scope->indexed[key] = value;
+    if (isolated)
+    {
+        fvm_value_boolean(&scope->indexed[key + 1U], true);
+    }
+    else
+    {
+        scope->indexed.erase(key + 1U);
+    }
 }
 
 
@@ -265,10 +289,15 @@ FVM_Result activation_slot(Script &script, FVM_Object *scope, size_t id, const P
 
 
 /* EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
-FVM_Value read_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t slot)
+FVM_Result read_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t slot, FVM_Value &out)
 {
+    if (isolated_capture(scope, slot))
+    {
+        return FVM_UNSUPPORTED;
+    }
     const FVM_Value *stored = stored_capture(scope, slot);
-    return stored ? *stored : movie.activation_slots[slot].slot.initial;
+    out = stored ? *stored : movie.activation_slots[slot].slot.initial;
+    return FVM_OK;
 }
 
 
@@ -276,7 +305,7 @@ FVM_Value read_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t slo
 FVM_Result write_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t slot, const FVM_Value &value, bool init)
 {
     const Slot &field = movie.activation_slots[slot].slot;
-    const size_t key = CaptureFirst + slot;
+    const size_t key = capture_value_key(slot);
     if (field.constant && (!init || field.initialized || scope->indexed.find(key) != scope->indexed.end()))
     {
         return FVM_ERROR;
@@ -339,7 +368,7 @@ FVM_Result Activation::fixed_slot(const Instruction &ins)
         {
             if (read)
             {
-                value = read_capture(script_.movie, scope, slot);
+                result = read_capture(script_.movie, scope, slot, value);
             }
             else
             {

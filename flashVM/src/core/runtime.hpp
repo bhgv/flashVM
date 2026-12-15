@@ -502,6 +502,9 @@ struct FVM_Context
     bool swf_advancing;                          /* Prevents nested clock advances and reloads from frame callbacks. */
     FVM_SWFLibraryReader swf_library_reader;       /* Borrowed host policy for resolving ImportAssets. */
     void *swf_library_userdata;                  /* Borrowed until reader replacement or destruction. */
+    FVM_SWFLibraryOpenStream swf_stream_reader;    /* Optional owner-thread Loader.load opener. */
+    void *swf_stream_userdata;                    /* Borrowed for subsequent streamed opens. */
+    size_t swf_stream_bytes;                      /* Encoded byte buffers held by queued Loader jobs. */
     fvm_detail::string swf_library_base;          /* Owned default importer location. */
     bool swf_importing;                           /* Guards canonical movie storage against reader reentry. */
     const struct FVM_SWFSoundSource *swf_sound_source; /* Borrowed only during owner sound operations. */

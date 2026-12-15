@@ -26,6 +26,17 @@ using namespace fvm_movieclip_storage;
 
 namespace
 {
+
+
+/* EN: Preserve the layout of a captured field independently of its value.
+ * RU: Сохранять раскладку захваченного поля независимо от значения. */
+struct CapturedField
+{
+    size_t slot;   /* Verified activation slot, or NO_SLOT for a with receiver. */
+    bool isolated; /* The owner-only value remains unavailable in the worker. */
+};
+
+
 /* EN: Owned native state with no pointers into either VM heap.
  * RU: Собственное нативное состояние без указателей на кучи обеих VM. */
 struct Program
@@ -33,7 +44,7 @@ struct Program
     fvm_detail::vector<unsigned char> bytes;       /* Copy of the domain's ABC. */
     fvm_detail::vector<FVM_AVM2BlockImage> blocks;  /* Boundaries and frame registration. */
     fvm_detail::vector<WorkerScope> scopes;        /* Outer scope stack of the entry. */
-    fvm_detail::vector<size_t> captures;           /* Domain field indices parallel to captured values. */
+    fvm_detail::vector<CapturedField> captures;    /* Activation fields parallel to captured values. */
     WorkerGlobals globals;                        /* Ready packages and their fixed slots. */
     WorkerClasses classes;                        /* Ready classes and their entered fields. */
     WorkerInput input;                            /* Serialized arguments, captures, globals and statics. */
@@ -65,7 +76,7 @@ void release_program(void *state)
 /* [GC:] EN: Copy the closure's scope chain and gather entered activation slots.
  * RU: Скопировать цепочку областей замыкания и собрать записанные слоты активаций. */
 FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &program,
-                           fvm_detail::vector<FVM_Value> &values, FVM_ExecutionWorkScope &work)
+                           fvm_detail::vector<FVM_Value> &values, WorkerSlots &slots, FVM_ExecutionWorkScope &work)
 {
     const Method &method = movie.methods[program.method];
     if (method.enclosing == FVM_AVM2_NO_METHOD)
@@ -85,7 +96,8 @@ FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &
                 return step == FVM_OK ? FVM_OUT_OF_MEMORY : step;
             }
             image.kind = WithScope;
-            program.captures.push_back(FVM_AVM2_NO_SLOT);
+            const CapturedField receiver = {FVM_AVM2_NO_SLOT, false};
+            program.captures.push_back(receiver);
             values.push_back(scope_receiver_value(scope));
         }
         else if (activation_scope(movie, scope))
@@ -115,8 +127,23 @@ FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &
                     const FVM_Value *stored = stored_capture(scope.object, j);
                     if (stored)
                     {
-                        program.captures.push_back(j);
-                        values.push_back(*stored);
+                        bool portable = false;
+                        if (!isolated_capture(scope.object, j))
+                        {
+                            const FVM_Result tested = slots.accepts(*stored, portable);
+                            if (tested != FVM_OK)
+                            {
+                                return tested;
+                            }
+                        }
+                        FVM_Value value = *stored;
+                        if (!portable)
+                        {
+                            fvm_value_undefined(&value);
+                        }
+                        const CapturedField field = {j, !portable};
+                        program.captures.push_back(field);
+                        values.push_back(value);
                         ++image.fields;
                     }
                 }
@@ -213,7 +240,8 @@ FVM_Result invoke(FVM_AVM2Movie &movie, FVM_Object *root, const Program &program
                 {
                     return result;
                 }
-                store_capture(scope, program.captures[captured], value);
+                const CapturedField &field = program.captures[captured];
+                store_capture(scope, field.slot, value, field.isolated);
             }
         }
         else
@@ -392,7 +420,7 @@ FVM_Result run_worker(FVM_Context *owner, const FVM_Config *config, FVM_Object *
         }
         FVM_ExecutionWorkScope work(owner);
         WorkerSlots slots(movie, work);
-        FVM_Result result = snapshot_scopes(movie, function, *program, values, work);
+        FVM_Result result = snapshot_scopes(movie, function, *program, values, slots, work);
         if (result == FVM_OK)
         {
             result = program->globals.capture(movie, values, slots, work);

@@ -81,6 +81,46 @@ FVM_API FVM_Result fvm_swf_set_library_reader(FVM_Context *context, const char *
     void *userdata);
 
 
+/* EN: Fill up to capacity consecutive bytes at offset from a held stream.
+ * Return the positive count in used on success. Called on the VM owner.
+ * RU: Прочитать до capacity последовательных байтов с offset из удерживаемого потока.
+ * При успехе записать положительное число в used. Вызов у владельца VM. */
+typedef FVM_Result (*FVM_SWFLibraryReadChunk)(void *state, size_t offset, void *bytes, size_t capacity,
+    size_t *used);
+
+
+/* EN: Transfer one counted Loader stream with a canonical source location.
+ * RU: Передать один поток Loader известной длины с каноническим путём источника. */
+typedef struct FVM_SWFLibraryStream
+{
+    const char *location;              /* Canonical NUL-terminated location through release. */
+    size_t size;                       /* Exact nonzero encoded length, in bytes. */
+    FVM_SWFLibraryReadChunk read;       /* Fill the VM's caller-owned buffer. */
+    void (*release)(void *);            /* Optional cleanup called once on the VM owner. */
+    void *state;                       /* Opaque argument for read and release. */
+} FVM_SWFLibraryStream;
+
+
+/* EN: Open reference relative to base into zeroed out. Return UNSUPPORTED to
+ * delegate this request to the complete-buffer reader. The VM releases any
+ * supplied lease even if opening fails. The arguments last through this call.
+ * RU: Открыть reference относительно base в обнулённый out. Возврат UNSUPPORTED
+ * передаёт запрос обработчику полного буфера. VM освобождает выданный ресурс
+ * даже при ошибке открытия. Аргументы действуют до конца вызова. */
+typedef FVM_Result (*FVM_SWFLibraryOpenStream)(const char *base, const char *reference,
+    FVM_SWFLibraryStream *out, void *userdata);
+
+
+/* EN: Install an optional stream opener for AVM2 Loader.load on context.
+ * Borrow userdata for future opens. A null callback detaches the opener.
+ * Opened leases keep their own callbacks and remain active on replacement.
+ * RU: Установить необязательный обработчик потоков AVM2 Loader.load в context.
+ * Заимствовать userdata для будущих открытий. Нулевой обработчик отключает
+ * новые открытия. Открытые потоки сохраняют собственные обработчики. */
+FVM_API FVM_Result fvm_swf_set_library_stream_reader(FVM_Context *context, FVM_SWFLibraryOpenStream reader,
+    void *userdata);
+
+
 /* [GC:] EN: Import and borrow the loaded SWF's root in out, owned by context.
  * Call between operations on the owner thread. Preserve identity until the next
  * successful load. Loading the root invokes no script and does not tick it.

@@ -137,6 +137,73 @@ void source_abc_parameter_default(FirType type, const FirAbcDefault *value, Sour
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_default_part(char *path)
+{
+    if (!failed)
+    {
+        source_project_part(path, token, strlen(token), location);
+    }
+}
+
+
+/* EN: Resolve the spelling of a supported Player 9 event constant in its declaring class.
+ * RU: Найти строку поддерживаемой константы события Player 9 в классе, где она объявлена. */
+static const char *event_default(const char *owner, const char *member)
+{
+    static const struct
+    {
+        const char *owner;  /* Exact platform class name. */
+        const char *member; /* Public static const name. */
+        const char *value;  /* String stored in the ABC pool. */
+    } constants[] = {
+        {"flash.events.Event", "OPEN", "open"},
+        {"flash.events.Event", "COMPLETE", "complete"},
+        {"flash.events.Event", "INIT", "init"},
+        {"flash.events.Event", "UNLOAD", "unload"},
+        {"flash.events.Event", "ENTER_FRAME", "enterFrame"},
+        {"flash.events.Event", "ADDED", "added"},
+        {"flash.events.Event", "REMOVED", "removed"},
+        {"flash.events.Event", "ADDED_TO_STAGE", "addedToStage"},
+        {"flash.events.Event", "REMOVED_FROM_STAGE", "removedFromStage"},
+        {"flash.events.Event", "RESIZE", "resize"},
+        {"flash.events.Event", "CONNECT", "connect"},
+        {"flash.events.Event", "CLOSE", "close"},
+        {"flash.events.Event", "SOUND_COMPLETE", "soundComplete"},
+        {"flash.events.ProgressEvent", "PROGRESS", "progress"},
+        {"flash.events.ProgressEvent", "SOCKET_DATA", "socketData"},
+        {"flash.events.IOErrorEvent", "IO_ERROR", "ioError"},
+        {"flash.events.SecurityErrorEvent", "SECURITY_ERROR", "securityError"},
+        {"flash.events.MouseEvent", "CLICK", "click"},
+        {"flash.events.MouseEvent", "DOUBLE_CLICK", "doubleClick"},
+        {"flash.events.MouseEvent", "MOUSE_DOWN", "mouseDown"},
+        {"flash.events.MouseEvent", "MOUSE_UP", "mouseUp"},
+        {"flash.events.MouseEvent", "MOUSE_MOVE", "mouseMove"},
+        {"flash.events.MouseEvent", "MOUSE_OVER", "mouseOver"},
+        {"flash.events.MouseEvent", "MOUSE_OUT", "mouseOut"},
+        {"flash.events.MouseEvent", "MOUSE_WHEEL", "mouseWheel"},
+        {"flash.events.MouseEvent", "ROLL_OUT", "rollOut"},
+        {"flash.events.MouseEvent", "ROLL_OVER", "rollOver"},
+        {"flash.events.KeyboardEvent", "KEY_DOWN", "keyDown"},
+        {"flash.events.KeyboardEvent", "KEY_UP", "keyUp"},
+        {"flash.events.FocusEvent", "FOCUS_IN", "focusIn"},
+        {"flash.events.FocusEvent", "FOCUS_OUT", "focusOut"},
+        {"flash.events.FocusEvent", "KEY_FOCUS_CHANGE", "keyFocusChange"},
+        {"flash.events.FocusEvent", "MOUSE_FOCUS_CHANGE", "mouseFocusChange"},
+        {"flash.events.TimerEvent", "TIMER", "timer"},
+        {"flash.events.TimerEvent", "TIMER_COMPLETE", "timerComplete"}
+    }; /* Keep event spellings in step with FlashVM's Player 9 event dispatch. */
+    for (size_t i = 0; i < sizeof(constants) / sizeof(*constants); ++i)
+    {
+        if (!strcmp(owner, constants[i].owner) && !strcmp(member, constants[i].member))
+        {
+            return constants[i].value;
+        }
+    }
+    return NULL;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_qualified_default(const char *qualifier, FirAbcDefault *value)
 {
     static const struct
@@ -155,12 +222,17 @@ void source_abc_qualified_default(const char *qualifier, FirAbcDefault *value)
         {"Math", "LOG10E", 0.4342944819032518}, {"Math", "PI", 3.141592653589793},
         {"Math", "SQRT1_2", 0.7071067811865476}, {"Math", "SQRT2", 1.4142135623730951}
     }; /* Flash Player 9 numeric constants accepted by the source grammar. */
-    if (source_project_claims_name(qualifier))
+    if (failed)
     {
-        reject("AS3 default parameter requires a built-in numeric constant");
         return;
     }
-    for (size_t i = 0; !failed && i < sizeof(constants) / sizeof(*constants); ++i)
+    qualifier = source_project_default_owner(qualifier);
+    if (!qualifier)
+    {
+        reject("AS3 default parameter requires a literal constant");
+        return;
+    }
+    for (size_t i = 0; i < sizeof(constants) / sizeof(*constants); ++i)
     {
         if (!strcmp(qualifier, constants[i].owner) && !strcmp(token, constants[i].name))
         {
@@ -168,6 +240,13 @@ void source_abc_qualified_default(const char *qualifier, FirAbcDefault *value)
             value->number = constants[i].number;
             return;
         }
+    }
+    const char *event = event_default(qualifier, token);
+    if (event)
+    {
+        value->kind = FIR_ABC_DEFAULT_STRING;
+        strcpy(value->text, event);
+        return;
     }
     reject("AS3 default parameter requires a literal constant");
 }

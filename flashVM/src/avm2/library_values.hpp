@@ -8,6 +8,9 @@
 
 namespace fvm_avm2
 {
+struct Property; /* Verified static access. */
+
+
 enum LibrarySlot
 {
     LibraryId,     /* Exact GlobalNative tag. */
@@ -50,5 +53,13 @@ FVM_Result bind_application_domain(FVM_Object &domain, FVM_Object &target);
  * Область и строка с длиной удерживаются до возврата. */
 FVM_Result lookup_application_definition(Script &script, FVM_Object &scope, const FVM_Value &name,
                                          bool probe, size_t available, unsigned int depth, FVM_Value &out);
+
+
+/* [GC:] EN: Resolve an exact package name's exporting global in the current or a parent domain.
+ * Initialize its script within available/depth. Missing or unsupported exports return NOT_FOUND.
+ * RU: Найти глобал точного имени пакета в текущем или родительском домене и
+ * инициализировать его скрипт в пределах available/depth. При отсутствии вернуть NOT_FOUND. */
+FVM_Result resolve_package_global(Script &script, const Property &binding, size_t available,
+                                  unsigned int depth, FVM_Value &out);
 }
 #endif

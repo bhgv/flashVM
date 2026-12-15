@@ -310,6 +310,94 @@ FVM_Result fvm_styxrpc_movie_source(const char *base, const char *reference, FVM
 }
 
 
+/* EN: Hold the source's open fid and its announced encoded length through completion.
+ * RU: Удерживать открытый fid и объявленную длину источника до завершения. */
+typedef struct MovieStream
+{
+    StyxRpcVfsFile *file;                /* Owned opened fid. */
+    char path[FVM_STYXRPC_MOVIE_PATH];   /* Canonical absolute path, shared with the VM. */
+    size_t size;                        /* Encoded length established by stat on file. */
+} MovieStream;
+
+
+/* EN: Queue cleanup of the held fid and release provider state on the VM owner.
+ * RU: Поставить закрытие fid в очередь и освободить состояние у владельца VM. */
+static void release_movie_stream(void *state)
+{
+    MovieStream *stream = state;
+    if (stream->file)
+    {
+        styxrpc_vfs_close(stream->file, 1);
+    }
+    free(stream);
+}
+
+
+/* EN: Read a confirmed prefix from the held fid and confirm EOF at its announced length.
+ * RU: Прочитать подтверждённый префикс через удерживаемый fid и проверить конец файла. */
+static FVM_Result read_movie_chunk(void *state, size_t offset, void *bytes, size_t capacity, size_t *used)
+{
+    MovieStream *stream = state;
+    if (styxrpc_vfs_file_read(stream->file, offset, bytes, capacity, used) != STYXRPC_IO_OK)
+    {
+        return FVM_ERROR;
+    }
+    if (*used == stream->size - offset)
+    {
+        unsigned char extra;
+        size_t tail;
+        if (styxrpc_vfs_file_read(stream->file, stream->size, &extra, sizeof(extra), &tail) != STYXRPC_IO_OK || tail)
+        {
+            return FVM_ERROR;
+        }
+    }
+    return FVM_OK;
+}
+
+
+/* EN/RU: See movie_load.h. / См. movie_load.h. */
+FVM_Result fvm_styxrpc_movie_stream(const char *base, const char *reference, FVM_SWFLibraryStream *out,
+                                    void *state)
+{
+    FVM_StyxRpcMovies *movies = state;
+    FVM_Value origin;
+    char path[FVM_STYXRPC_MOVIE_PATH];
+    StyxRpcFileInfo info;
+    MovieStream *stream;
+    FVM_Result result = fvm_value_string(&origin, base);
+    if (result != FVM_OK || !resolve(&origin, reference, strlen(reference), path))
+    {
+        return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
+    }
+    if (fvm_playback_project_asset(movies->project, path))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    stream = calloc(1, sizeof(*stream));
+    if (!stream)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    out->state = stream;
+    out->release = release_movie_stream;
+    strcpy(stream->path, path);
+    if (styxrpc_vfs_open(movies->session, path + 1, STYXRPC_FILE_READ, &stream->file) != STYXRPC_IO_OK)
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (styxrpc_vfs_file_stat(stream->file, &info) != STYXRPC_IO_OK || info.directory ||
+        !info.length || info.length > movies->limit)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    stream->size = (size_t)info.length;
+    out->location = stream->path;
+    out->size = stream->size;
+    out->read = read_movie_chunk;
+    return FVM_OK;
+}
+
+
 /* EN: Stage one bounded SWF and publish only after complete validation.
  * RU: Получить SWF ограниченного размера и опубликовать после полной проверки. */
 static FVM_Result replace_movie(FVM_StyxRpcMovies *movies, const FVM_StyxRpcMovieRequest *request)

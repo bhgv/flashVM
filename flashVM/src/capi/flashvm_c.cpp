@@ -226,6 +226,9 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->swf_levels = 0;
     context->swf_library_reader = 0;
     context->swf_library_userdata = 0;
+    context->swf_stream_reader = 0;
+    context->swf_stream_userdata = 0;
+    context->swf_stream_bytes = 0;
     context->swf_importing = false;
     context->swf_frame_fraction = 0;
     context->swf_advancing = false;

@@ -78,3 +78,18 @@ extern "C" FVM_Result fvm_swf_set_library_reader(FVM_Context *context, const cha
         return FVM_OUT_OF_MEMORY;
     }
 }
+
+
+/* EN/RU: See flashvm/swf.h. / См. flashvm/swf.h. */
+extern "C" FVM_Result fvm_swf_set_library_stream_reader(FVM_Context *context, FVM_SWFLibraryOpenStream reader,
+    void *userdata)
+{
+    if (!context || context->destroying || context->gc_collecting || context->gc_releasing ||
+        context->swf_importing || context->avm2_loading || context->gc_native_depth)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    context->swf_stream_reader = reader;
+    context->swf_stream_userdata = reader ? userdata : 0;
+    return FVM_OK;
+}

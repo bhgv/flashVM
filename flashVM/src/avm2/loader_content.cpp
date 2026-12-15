@@ -113,6 +113,7 @@ void clear_load_content(FVM_Object *info)
     info->indexed[InfoContent] = object(0);
     info->indexed[InfoURL] = object(0);
     info->indexed[InfoBytes] = number(0);
+    info->indexed[InfoBytesTotal] = number(0);
     info->indexed[InfoType] = object(0);
     info->indexed[InfoWidth] = number(0);
     info->indexed[InfoHeight] = number(0);
