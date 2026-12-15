@@ -81,10 +81,10 @@ FVM_API FVM_Result fvm_swf_set_library_reader(FVM_Context *context, const char *
     void *userdata);
 
 
-/* EN: Fill up to capacity consecutive bytes at offset from a held stream.
- * Return the positive count in used on success. Called on the VM owner.
- * RU: Прочитать до capacity последовательных байтов с offset из удерживаемого потока.
- * При успехе записать положительное число в used. Вызов у владельца VM. */
+/* EN: Read from offset into up to capacity remaining bytes. Apply any smaller
+ * source limit and report the positive count in used. Called on the VM owner.
+ * RU: Прочитать с offset до capacity оставшихся байтов, учитывая предел источника.
+ * При успехе записать в used положительное число. Вызов у владельца VM. */
 typedef FVM_Result (*FVM_SWFLibraryReadChunk)(void *state, size_t offset, void *bytes, size_t capacity,
     size_t *used);
 

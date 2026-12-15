@@ -3,6 +3,7 @@
  * RU: Разрешение путей и замена клипов в безопасной точке владельца через сессию Styx.
  */
 #include "movie_load.h"
+#include "client.h"
 #include "flashvm/gc.h"
 #include "flashvm/movieclip.h"
 #include <stdlib.h>
@@ -333,24 +334,34 @@ static void release_movie_stream(void *state)
 }
 
 
-/* EN: Read a confirmed prefix from the held fid and confirm EOF at its announced length.
- * RU: Прочитать подтверждённый префикс через удерживаемый fid и проверить конец файла. */
+/* EN: Read one native Styx chunk at offset into bytes, which holds capacity
+ * bytes. The opened fid in state bounds the request to its effective iounit.
+ * On success report the confirmed count in used. Probe EOF after the final
+ * chunk to confirm the announced length. May block on the VM owner.
+ * RU: Прочитать одну порцию Styx со смещения offset в bytes ёмкостью capacity.
+ * Открытый fid в state ограничивает запрос своим действующим iounit. При успехе
+ * записать подтверждённое число байтов в used. После последней порции проверить
+ * конец файла на объявленной длине. Владелец VM может ждать ответа. */
 static FVM_Result read_movie_chunk(void *state, size_t offset, void *bytes, size_t capacity, size_t *used)
 {
     MovieStream *stream = state;
-    if (styxrpc_vfs_file_read(stream->file, offset, bytes, capacity, used) != STYXRPC_IO_OK)
+    StyxTransfer chunk;
+    styxclientread(stream->file, offset, bytes, capacity, &chunk);
+    if (!chunk.success)
     {
         return FVM_ERROR;
     }
-    if (*used == stream->size - offset)
+    if (chunk.count == stream->size - offset)
     {
         unsigned char extra;
-        size_t tail;
-        if (styxrpc_vfs_file_read(stream->file, stream->size, &extra, sizeof(extra), &tail) != STYXRPC_IO_OK || tail)
+        StyxTransfer tail;
+        styxclientread(stream->file, stream->size, &extra, sizeof(extra), &tail);
+        if (!tail.success || tail.count)
         {
             return FVM_ERROR;
         }
     }
+    *used = chunk.count;
     return FVM_OK;
 }
 

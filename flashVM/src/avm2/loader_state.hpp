@@ -114,7 +114,6 @@ void discard_pointer_click(FVM_Object &stage, bool detached_only);
 #define FVM_AVM2_EVENT_STOPPED 8U          /* Skip further targets in the propagation path. */
 #define FVM_AVM2_EVENT_STOPPED_NOW 16U     /* Also skip later callbacks at this target. */
 #define FVM_AVM2_LOADER_QUEUE_LIMIT 32U     /* Pending operations per owner and drain batch. */
-#define FVM_AVM2_LOADER_CHUNK_BYTES 16384U  /* Upper bound of one streamed read per Loader turn. */
 #define FVM_AVM2_LOADER_LISTENER_LIMIT 64U  /* Registrations per LoaderInfo. */
 #define FVM_AVM2_LISTENER_SEQUENCE_MAX 4294967295.0 /* Exact and portable registration order. */
 #define FVM_AVM2_LOADER_NEST_LIMIT 64U      /* Maximum chain of Loader-owned movie domains. */

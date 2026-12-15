@@ -2,6 +2,7 @@
  * EN: Exercise AVM1 loadMovie and AS3 Loader with independent domains in a memory Styx filesystem.
  * RU: Проверить AVM1 loadMovie и AS3 Loader с отдельными доменами в VFS Styx в памяти.
  */
+#define _POSIX_C_SOURCE 200809L /* Expose setenv for the fixture server's negotiated ceiling. */
 #include "movie-assets.h"
 #include "../../src/styxrpc/movie_load.h"
 #include "../../src/swf/format_constants.h"
@@ -14,14 +15,19 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define MOVIE_LIMIT 32768U /* Per-file bound shared by the test reader and playback client. */
-#define LOADER_METADATA_PADDING 20000U /* Make the first child span multiple Loader turns. */
-#define LOADER_TICKS 48U /* Leaves time for all child prefixes and one nested load. */
+#define MOVIE_LIMIT 150000U              /* Per-file bound shared by the test reader and playback client. */
+#define LOADER_METADATA_PADDING 140000U  /* Make the first child span multiple turns on both mounts. */
+#define LOADER_TICKS 360U                /* Allows the small mount to finish all files. */
+#define LOADER_SMALL_MSIZE 500U          /* Complete message size offered by the small client. */
+#define LOADER_LARGE_MSIZE (128U * 1024U) /* Complete message size offered by the large client and server. */
+#define LOADER_SHORT_READ 57U            /* Bytes returned for the first read on the small mount. */
+#define LOADER_STYX_HEADER_RESERVE 24U   /* Expected libstyx reserve within the whole message size. */
 
 typedef struct Image
 {
     unsigned char bytes[MOVIE_LIMIT]; /* Immutable SWF content borrowed by open fids. */
     size_t size;                      /* Exact VFS extent, or zero for the mount root. */
+    size_t first_read_limit;          /* Optional shorter reply to the first data request. */
 } Image;
 
 enum MovieNode
@@ -108,6 +114,10 @@ static int read_image(void *cookie, uint64_t offset, void *buffer, size_t count,
     if (offset < image->size)
     {
         size_t available = image->size - (size_t)offset;
+        if (!offset && image->first_read_limit && count > image->first_read_limit)
+        {
+            count = image->first_read_limit;
+        }
         *used = count < available ? count : available;
         memcpy(buffer, image->bytes + (size_t)offset, *used);
     }
@@ -287,8 +297,21 @@ static int playback(FVM_Runtime *runtime, StyxClient *session, FVM_ExecutionMode
 }
 
 
-/* EN: Count complete, nested, I/O error, unload and cancel events from AS3.
- * RU: Подсчитать complete, вложенную загрузку, ошибку, выгрузку и отмену из AS3. */
+/* EN: Track event counts and the first two confirmed Loader prefixes.
+ * RU: Хранить счётчики событий и первые два подтверждённых префикса Loader. */
+typedef struct LoaderTrace
+{
+    unsigned int events[6]; /* Counts in the same order as the trace prefixes. */
+    size_t progress[2];     /* Received byte totals from the first two progress events. */
+} LoaderTrace;
+
+
+/* EN: Capture Loader event counts and initial received byte totals in state
+ * from the string in args. Return FVM_ERROR if the trace cannot be decoded.
+ * The owner supplies context and receiver. This callback leaves result unused.
+ * RU: Сохранить число событий Loader и первые счётчики байтов из args в state.
+ * Вернуть FVM_ERROR при ошибке разбора. Владелец передаёт context и receiver.
+ * Обработчик не записывает result. */
 static FVM_Result loader_trace(FVM_Context *context, FVM_Object *receiver, unsigned int argc,
     const FVM_Value *args, FVM_Value *result, void *state)
 {
@@ -296,7 +319,7 @@ static FVM_Result loader_trace(FVM_Context *context, FVM_Object *receiver, unsig
     (void)receiver;
     (void)result;
     static const char *const prefixes[] = {"complete ", "nested ready /sub/leaf.swf", "ioError ", "unload null 0", "cancel open", "progress "};
-    unsigned int *events = state;
+    LoaderTrace *output = state;
     if (argc != 1 || args[0].type != FVM_VALUE_STRING)
     {
         return FVM_ERROR;
@@ -306,20 +329,37 @@ static FVM_Result loader_trace(FVM_Context *context, FVM_Object *receiver, unsig
         size_t length = strlen(prefixes[i]);
         if (fvm_value_string_size(args) >= length && !memcmp(args[0].string, prefixes[i], length))
         {
-            ++events[i];
+            unsigned int seen = output->events[i]++;
+            if (i == 5 && seen < sizeof(output->progress) / sizeof(*output->progress) &&
+                sscanf(args[0].string + length, "%zu", output->progress + seen) != 1)
+            {
+                return FVM_ERROR;
+            }
         }
     }
     return FVM_OK;
 }
 
 
-/* EN: Run the compiled Loader document on the attached Styx session.
- * RU: Запустить скомпилированный документ Loader в подключённой сессии Styx. */
-static int loader_playback(FVM_Runtime *runtime, StyxClient *session, const Image *main, FVM_ExecutionMode mode)
+/* EN: Run main in runtime and mode, using session for the padded child.
+ * Return 1 if playback delivered the expected events and separate prefixes
+ * for the first two reads allowed by msize. Borrow all inputs during playback.
+ * RU: Выполнить main в runtime и mode, читая дополненный файл child по session.
+ * Вернуть 1 при ожидаемых событиях и отдельных префиксах двух первых чтений
+ * с учётом msize. Заимствовать входные данные на время воспроизведения. */
+static int loader_playback(FVM_Runtime *runtime, StyxClient *session, const Image *main,
+    const Image *child, unsigned msize, FVM_ExecutionMode mode)
 {
     FVM_StyxRpcMovies movies = {0};
-    unsigned int events[6] = {0};
-    const unsigned int expected[] = {2, 1, 1, 2, 1};
+    LoaderTrace output = {0};
+    /* EN: The parent can replace the child before its nested load completes on
+     * the small mount. RU: На малой сессии родитель заменяет потомка, пока
+     * вложенная загрузка ещё продолжается. */
+    const unsigned int nested_completed = msize == LOADER_SMALL_MSIZE ? 0U : 1U;
+    const unsigned int expected[] = {2, nested_completed, 1, 2, 1};
+    const size_t unit = msize - LOADER_STYX_HEADER_RESERVE;
+    const size_t first = child->first_read_limit ? child->first_read_limit : unit;
+    const size_t second = child->size - first < unit ? child->size : first + unit;
     movies.session = session;
     movies.limit = MOVIE_LIMIT;
     int ok = fvm_context_create(runtime, &movies.context) == FVM_OK;
@@ -329,7 +369,7 @@ static int loader_playback(FVM_Runtime *runtime, StyxClient *session, const Imag
         ok = fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
             fvm_load_memory(context, main->bytes, main->size) == FVM_OK && fvm_standard_install(context) == FVM_OK &&
             fvm_swf_root(context, &movies.root) == FVM_OK && fvm_styxrpc_movies_bind(&movies) == FVM_OK &&
-            fvm_avm1_set_trace_rooted(context, loader_trace, events, NULL) == FVM_OK;
+            fvm_avm1_set_trace_rooted(context, loader_trace, &output, NULL) == FVM_OK;
         for (size_t i = 0; ok && i < LOADER_TICKS; ++i)
         {
             ok = fvm_movieclip_advance(context, movies.root, 1) == FVM_OK;
@@ -337,21 +377,45 @@ static int loader_playback(FVM_Runtime *runtime, StyxClient *session, const Imag
         ok = ok && !movies.pending;
         fvm_context_destroy(context);
     }
-    if (!ok || memcmp(events, expected, sizeof(expected)) || events[5] <= 3)
+    if (!ok || memcmp(output.events, expected, sizeof(expected)) || output.events[5] <= 3 ||
+        output.progress[0] != first || output.progress[1] != second)
     {
-        fprintf(stderr, "Styx Loader mode %d: complete=%u nested=%u error=%u unload=%u cancel=%u progress=%u\n",
-            mode, events[0], events[1], events[2], events[3], events[4], events[5]);
+        fprintf(stderr, "Styx Loader mode %d msize %u: events %u/%u/%u/%u/%u/%u, first prefixes %zu/%zu, expected %zu/%zu\n",
+            mode, msize, output.events[0], output.events[1], output.events[2], output.events[3],
+            output.events[4], output.events[5], output.progress[0], output.progress[1], first, second);
         return 0;
     }
     return 1;
 }
 
 
-/* EN: Mount one in-memory Styx provider and reuse it in both execution modes.
- * RU: Смонтировать VFS Styx в памяти и использовать её в обоих режимах исполнения. */
+/* EN: Serve images over a fresh Styx connection with msize bytes offered.
+ * Run AVM1 and AVM2 in both modes of runtime and return 1 if all checks pass.
+ * Borrow images and main until the provider thread stops.
+ * RU: Обслужить images по новой сессии Styx с предложением msize байтов.
+ * Выполнить AVM1 и AVM2 в обоих режимах runtime и вернуть 1 при успехе.
+ * Заимствовать images и main до остановки потока провайдера. */
+static int check_mount(FVM_Runtime *runtime, Image *images, const Image *main, unsigned msize)
+{
+    const StyxRpcTree tree = {{list, open_image, read_image, NULL, NULL}, describe};
+    MovieAssets provider = {0};
+    const int ok = test_movie_assets_mount(&provider, &tree, images, msize) &&
+        playback(runtime, provider.client, FVM_EXECUTION_INTERPRETER) &&
+        playback(runtime, provider.client, FVM_EXECUTION_JIT) &&
+        loader_playback(runtime, provider.client, main, images + Nested, msize, FVM_EXECUTION_INTERPRETER) &&
+        loader_playback(runtime, provider.client, main, images + Nested, msize, FVM_EXECUTION_JIT);
+    test_movie_assets_stop(&provider);
+    return ok;
+}
+
+
+/* EN: Load the five fixture paths in argv and test small and large Styx
+ * sessions. Return EXIT_FAILURE for an invalid argc, fixture or playback.
+ * RU: Прочитать пять файлов из argv и проверить малую и большую сессии Styx.
+ * Вернуть EXIT_FAILURE при неверном argc, ошибке файлов или воспроизведения. */
 int main(int argc, char **argv)
 {
-    Image images[sizeof(entries) / sizeof(*entries)] = {0};
+    static Image images[sizeof(entries) / sizeof(*entries)]; /* Provider storage shared across sequential sessions. */
     Image loader_main = {0};
     if (argc != 6 || !read_fixture(images + DomainOne, argv[1]) || !read_fixture(images + DomainTwo, argv[2]) ||
         !read_fixture(&loader_main, argv[3]) || !read_fixture(images + Nested, argv[4]) ||
@@ -366,16 +430,15 @@ int main(int argc, char **argv)
     {
         return EXIT_FAILURE;
     }
-    const StyxRpcTree tree = {{list, open_image, read_image, NULL, NULL}, describe};
-    MovieAssets provider = {0};
+    char server_msize[16];
+    snprintf(server_msize, sizeof(server_msize), "%u", LOADER_LARGE_MSIZE);
     FVM_Config config;
     FVM_Runtime *runtime = NULL;
-    const int ok = test_movie_assets_mount(&provider, &tree, images) && fvm_config_init(&config) == FVM_OK &&
-        fvm_runtime_create(&config, &runtime) == FVM_OK && playback(runtime, provider.client, FVM_EXECUTION_INTERPRETER) &&
-        playback(runtime, provider.client, FVM_EXECUTION_JIT) &&
-        loader_playback(runtime, provider.client, &loader_main, FVM_EXECUTION_INTERPRETER) &&
-        loader_playback(runtime, provider.client, &loader_main, FVM_EXECUTION_JIT);
+    images[Nested].first_read_limit = LOADER_SHORT_READ;
+    int ok = setenv("STYX_MSIZE", server_msize, 1) == 0 && fvm_config_init(&config) == FVM_OK &&
+        fvm_runtime_create(&config, &runtime) == FVM_OK && check_mount(runtime, images, &loader_main, LOADER_SMALL_MSIZE);
+    images[Nested].first_read_limit = 0;
+    ok = ok && check_mount(runtime, images, &loader_main, LOADER_LARGE_MSIZE);
     fvm_runtime_destroy(runtime);
-    test_movie_assets_stop(&provider);
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

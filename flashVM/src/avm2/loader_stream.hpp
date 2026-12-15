@@ -18,10 +18,12 @@ namespace fvm_avm2
 FVM_Result open_load_stream(FVM_Object &job, const FVM_Value &url);
 
 
-/* EN: Read one bounded chunk. Publish the exact loaded count and borrowed
- * source on success. Use source bytes only once the entire stream is loaded.
- * RU: Прочитать одну порцию. При успехе вернуть точный счётчик loaded и
- * заимствованный источник. Использовать байты после полного чтения потока. */
+/* EN: Let the provider fill one prefix of the remaining buffer on the owner.
+ * Publish the exact loaded count and borrowed source on success. Use source
+ * bytes only once the entire stream is loaded.
+ * RU: Дать провайдеру заполнить один префикс оставшегося буфера у владельца.
+ * При успехе вернуть точный счётчик loaded и заимствованный источник.
+ * Использовать байты после полного чтения потока. */
 FVM_Result read_load_stream(FVM_Object &job, size_t &loaded, FVM_SWFLibrarySource &source);
 
 

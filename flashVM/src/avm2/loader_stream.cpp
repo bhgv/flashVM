@@ -112,8 +112,7 @@ FVM_Result open_load_stream(FVM_Object &job, const FVM_Value &url)
 FVM_Result read_load_stream(FVM_Object &job, size_t &loaded, FVM_SWFLibrarySource &source)
 {
     LoadStream &stream = *static_cast<LoadStream *>(job.resource);
-    const size_t remaining = stream.data.size() - stream.loaded;
-    const size_t capacity = remaining > FVM_AVM2_LOADER_CHUNK_BYTES ? FVM_AVM2_LOADER_CHUNK_BYTES : remaining;
+    const size_t capacity = stream.data.size() - stream.loaded;
     size_t used = 0;
     FVM_Result result;
     {

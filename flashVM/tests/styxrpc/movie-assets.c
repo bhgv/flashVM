@@ -131,12 +131,12 @@ static void *serve(void *state)
 /* EN/RU: See movie-assets.h. / См. movie-assets.h. */
 int test_movie_assets_start(MovieAssets *provider)
 {
-    return test_movie_assets_mount(provider, &tree, NULL);
+    return test_movie_assets_mount(provider, &tree, NULL, 4096);
 }
 
 
 /* EN/RU: See movie-assets.h. / См. movie-assets.h. */
-int test_movie_assets_mount(MovieAssets *provider, const StyxRpcTree *mounted, void *state)
+int test_movie_assets_mount(MovieAssets *provider, const StyxRpcTree *mounted, void *state, unsigned msize)
 {
     int socket_fd[2];
     if (socketpair(AF_UNIX, SOCK_STREAM, 0, socket_fd))
@@ -152,7 +152,7 @@ int test_movie_assets_mount(MovieAssets *provider, const StyxRpcTree *mounted, v
         return 0;
     }
     provider->running = 1;
-    provider->client = styxclientmountphy(peer, 4096, "movies", "", 3000, 8);
+    provider->client = styxclientmountphy(peer, msize, "movies", "", 3000, 8);
     return provider->client != NULL;
 }
 

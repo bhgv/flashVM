@@ -103,10 +103,15 @@ child can still receive frame broadcasts.
 Styx opens a mounted VFS file once and holds its fid for the active request.
 A project file from the exact-path in-memory overlay uses the complete-buffer
 reader. Host applications can install either reader. A stream supplies its
-canonical path and encoded size on open. The owner reads at most 16 KiB per
-eligible tick for each stream. A synchronous VFS operation can block until
-the corresponding reply arrives. SWF parsing, image decoding and `INIT`
-begin after the last byte. The image decoder uses its shared 4 MiB RGBA budget.
+canonical path and encoded size on open. Each eligible owner tick reads one
+Styx data reply. The request fits both the remaining input buffer and the
+opened fid's effective I/O unit. Libstyx derives that unit from the negotiated
+`msize` minus its header reserve and any smaller nonzero `iounit` returned
+by the server. On hosted builds each endpoint can set its local `STYX_MSIZE`
+ceiling in bytes. Short replies advance by their confirmed byte count. A
+synchronous VFS operation can block until the reply arrives. The adapter
+checks EOF after the final data reply. SWF parsing, image decoding and `INIT`
+begin after that check. The image decoder uses its shared 4 MiB RGBA budget.
 Memory loading keeps `LoaderInfo.url` null. Nested relative paths use the
 originating movie's base. [Stream reader contract](FVM_SWF_SET_LIBRARY_STREAM_READER.md) · [Styx adapter](../src/styxrpc/movie_load.c)
 
@@ -129,8 +134,9 @@ entire main document with pending work in the old one.
 [AS3 sources and build commands](../tests/fixtures/avm2/README.md#build-loader-fixtures)
 
 Build `flashvm_tests_avm2_loader` with `FVM_BUILD_TESTS=ON`. Run
-`ctest -R avm2_loader --output-on-failure` in the build directory. The Styx
-case runs within `flashvm_tests_styxrpc_avm2_movies` on Unix with the SDK.
+`ctest -R avm2_loader --output-on-failure` in the build directory. On Unix with
+the Styx SDK, `flashvm_tests_styxrpc_avm2_movies` checks the reported byte counts
+with 500-byte and 128 KiB sessions, including a short reply.
 [Memory provider test](../tests/avm2_loader.cpp) · [Styx VFS test](../tests/styxrpc/avm2-movies.c)
 
 The [stream fixture](../tests/avm2_loader_stream.cpp) covers partial counter
