@@ -143,7 +143,8 @@ int dvm_abc_library_providers(DvmAbcLibraries *set, const FirAbcSourceUnit *unit
         FirAbcSourceUnit *provider = &set->providers[(*used)++];
         memset(provider, 0, sizeof(*provider));
         strcpy(provider->exported, item->name);
-        provider->base = definition->class_definition ? FIR_ABC_OBJECT : FIR_ABC_NO_BASE;
+        provider->base = dvm_abc_is_binary_contract(set, item->name) ? FIR_ABC_INTERFACE :
+            definition->class_definition ? FIR_ABC_OBJECT : FIR_ABC_NO_BASE;
         provider->parameters = definition->parameters;
         provider->optional_parameters = definition->optional_parameters;
         provider->variadic = definition->variadic;

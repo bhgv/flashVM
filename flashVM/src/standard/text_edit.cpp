@@ -168,7 +168,7 @@ FVM_Result changed(FVM_Context *context, FVM_Object *field)
 /* [GC:] EN: Replace one UTF-16 interval and move the caret after the inserted scalars.
  * RU: Заменить диапазон UTF-16 и поставить курсор после вставленных символов. */
 FVM_Result replace(FVM_Context *context, FVM_Object *field, size_t first, size_t last,
-    const FVM_Value &text, bool notify)
+    const FVM_Value &text, bool notify, bool show = true)
 {
     size_t count = 0;
     size_t offset = 0;
@@ -192,7 +192,7 @@ FVM_Result replace(FVM_Context *context, FVM_Object *field, size_t first, size_t
     if (result == FVM_OK)
     {
         const size_t next = first + count;
-        result = fvm_textfield_select(context, field, next, next);
+        result = fvm_textfield_select(context, field, next, next, show);
     }
     return result == FVM_OK && notify ? changed(context, field) : result;
 }
@@ -300,16 +300,6 @@ FVM_Result insert(FVM_Context *context, FVM_Object *field, const char *bytes, si
 }
 
 
-/* [GC:] EN/RU: See text_edit.hpp. / См. text_edit.hpp. */
-FVM_Object *fvm_movieclip_text_field(FVM_Object *clip)
-{
-    FVM_Object *data = 0;
-    FVM_Object *field = 0;
-    return state(clip, data) == FVM_OK && private_object(data, "text_field", field) == FVM_OK &&
-        field && field->resource_kind == FVM_RESOURCE_TEXT_FIELD ? field : 0;
-}
-
-
 /* EN/RU: See text_edit.hpp. / См. text_edit.hpp. */
 bool fvm_textfield_is_input(const FVM_Object *field)
 {
@@ -381,18 +371,24 @@ FVM_Result fvm_textfield_selection(FVM_Context *context, FVM_Object *field, size
 
 
 /* [GC:] EN/RU: See text_edit.hpp. / См. text_edit.hpp. */
-FVM_Result fvm_textfield_replace_selection(FVM_Context *context, FVM_Object *field, unsigned count,
-    const FVM_Value *args, FVM_Value *out, void *)
+FVM_Result fvm_textfield_replace_selected(FVM_Context *context, FVM_Object *field, const FVM_Value &value, bool show)
 {
-    if (count != 1 || args[0].type != FVM_VALUE_STRING)
+    if (value.type != FVM_VALUE_STRING)
     {
         return FVM_INVALID_ARGUMENT;
     }
     size_t anchor = 0, caret = 0;
     const FVM_Result result = fvm_textfield_selection(context, field, anchor, caret);
-    fvm_value_undefined(out);
     return result == FVM_OK ?
-        replace(context, field, anchor < caret ? anchor : caret, anchor < caret ? caret : anchor, args[0], false) : result;
+        replace(context, field, anchor < caret ? anchor : caret, anchor < caret ? caret : anchor, value, false, show) : result;
+}
+
+/* [GC:] EN/RU: See text_edit.hpp. / См. text_edit.hpp. */
+FVM_Result fvm_textfield_replace_selection(FVM_Context *context, FVM_Object *field, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *)
+{
+    fvm_value_undefined(out);
+    return count == 1 ? fvm_textfield_replace_selected(context, field, args[0], true) : FVM_INVALID_ARGUMENT;
 }
 
 

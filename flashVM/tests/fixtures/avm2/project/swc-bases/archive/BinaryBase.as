@@ -17,5 +17,16 @@ package archive
         {
             return this.balance * factor;
         }
+
+
+        // EN: Call both interface levels on the source subclass.
+        // RU: Вызвать оба уровня интерфейса на подклассе из исходника.
+        public final function checkContract():void
+        {
+            var score:IBinaryScore = this as IBinaryScore;
+            var reading:IBinaryReading = score;
+            trace(score.rate(3));
+            trace(reading.balance);
+        }
     }
 }

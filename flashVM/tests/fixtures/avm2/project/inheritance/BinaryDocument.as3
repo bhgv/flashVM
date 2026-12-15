@@ -4,8 +4,9 @@
 package demo
 {
     import archive.BinaryBase;
+    import archive.IBinaryScore;
 
-    public final class BinaryDocument extends BinaryBase
+    public final class BinaryDocument extends BinaryBase implements IBinaryScore
     {
         // EN: Invoke a binary constructor, both accessor sides and an inherited method.
         // RU: Вызвать конструктор SWC, обе стороны аксессора и унаследованный метод.
@@ -17,6 +18,7 @@ package demo
             this.balance = 10;
             trace(this.rate());
             trace(this.stable());
+            this.checkContract();
         }
 
 

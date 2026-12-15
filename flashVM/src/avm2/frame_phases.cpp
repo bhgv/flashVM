@@ -25,7 +25,8 @@ using namespace fvm_movieclip_storage;
 /* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
 FramePhases::FramePhases(FVM_Context *context, FVM_ExecutionWorkScope &work, FVM_NativeCallGuard &guard)
     : context_(context), previous_(context ? context->avm2_frame_phases : 0), work_(work), guard_(guard),
-      recording_seeks_(true), recording_late_children_(false), script_clip_(0), script_seek_(0),
+      recording_seeks_(true), recording_late_children_(false), dispatching_constructed_(false),
+      script_clip_(0), script_seek_(0),
       script_play_(false), next_script_(0),
       roots_(context, retained_), seek_roots_(context, seeks_)
 {
@@ -54,6 +55,13 @@ void FramePhases::request_seek(FVM_Context &context, FVM_Object &clip)
     {
         phases->seeks_.push_back(object(&clip));
     }
+}
+
+
+/* EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
+bool FramePhases::dispatching_constructed(const FVM_Context &context)
+{
+    return context.avm2_frame_phases && context.avm2_frame_phases->dispatching_constructed_;
 }
 
 
@@ -268,6 +276,69 @@ FVM_Result FramePhases::apply_seeks(bool early)
 
 
 /* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
+FVM_Result FramePhases::construct_pending(FVM_Object &root, const fvm_detail::vector<FVM_Object *> &levels)
+{
+    if (seeks_.empty())
+    {
+        return FVM_OK;
+    }
+    const size_t first = pending_.size();
+    FVM_Result result = apply_seeks(false);
+    if (result != FVM_OK || pending_.size() == first)
+    {
+        return result;
+    }
+    fvm_detail::vector<FVM_Value> nodes;
+    FVM_ValueVectorRootScope nodes_root(context_, nodes);
+    result = capture_display_subtree(root, nodes, work_);
+    for (size_t i = 0; result == FVM_OK && i < levels.size(); ++i)
+    {
+        result = capture_display_subtree(*levels[i], nodes, work_);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    typedef fvm_detail::vector<Frame> Frames;
+    fvm_detail::map<size_t, Frames> by_clip;
+    for (size_t i = 0; i < pending_.size(); ++i)
+    {
+        result = work_.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        by_clip[reinterpret_cast<size_t>(pending_[i].clip)].push_back(pending_[i]);
+    }
+    Frames ordered;
+    ordered.reserve(pending_.size());
+    for (size_t i = 0; i < nodes.size(); ++i)
+    {
+        const size_t key = reinterpret_cast<size_t>(nodes[i].object);
+        fvm_detail::map<size_t, Frames>::iterator found = by_clip.find(key);
+        if (found != by_clip.end())
+        {
+            for (size_t j = 0; j < found->second.size(); ++j)
+            {
+                ordered.push_back(found->second[j]);
+            }
+            by_clip.erase(key);
+        }
+    }
+    for (size_t i = 0; i < pending_.size(); ++i)
+    {
+        const size_t key = reinterpret_cast<size_t>(pending_[i].clip);
+        if (by_clip.find(key) != by_clip.end())
+        {
+            ordered.push_back(pending_[i]);
+        }
+    }
+    pending_.swap(ordered);
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
 FVM_Result FramePhases::enter_late_children()
 {
     const FVM_SceneRemovals none = {0, 0};
@@ -369,7 +440,13 @@ FVM_Result FramePhases::run_scripts()
 FVM_Result FramePhases::finish(FVM_Object &root, const fvm_detail::vector<FVM_Object *> &levels)
 {
     recording_seeks_ = true;
-    FVM_Result result = event(root, levels, FrameConstructed);
+    FVM_Result result = construct_pending(root, levels);
+    dispatching_constructed_ = true;
+    if (result == FVM_OK)
+    {
+        result = event(root, levels, FrameConstructed);
+    }
+    dispatching_constructed_ = false;
     recording_seeks_ = false;
     while (result == FVM_OK)
     {

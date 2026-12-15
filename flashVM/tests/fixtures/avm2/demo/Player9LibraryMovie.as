@@ -153,6 +153,9 @@ package demo
             trace("multibyte|" + escapeMultiByte("é +") + "|" + unescapeMultiByte("%C3%A9%20%2B"));
             trace("xml-name|" + isXMLName("éclair") + "|" + isXMLName("_a2-b.c") + "|" +
                 isXMLName("a:b") + "|" + isXMLName(null));
+            trace("xml-qname|" + isXMLName(new QName("urn:library", "chapter")) + "|" +
+                isXMLName(new QName(null, "chapter")) + "|" +
+                isXMLName(new QName("urn:library", "*")) + "|" + isXMLName(new QName("urn:library", "x:y")));
 
             var parse:Function = getDefinitionByName("parseInt") as Function;
             var encode:Function = getDefinitionByName("flash.utils::escapeMultiByte") as Function;

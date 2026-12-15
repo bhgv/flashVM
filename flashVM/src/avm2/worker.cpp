@@ -105,7 +105,7 @@ FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &
             }
             image.kind = WithScope;
             program.captures.push_back(FVM_AVM2_NO_SLOT);
-            values.push_back(scope_receiver_value(scope));
+            snapshot_value(movie, program, values, scope_receiver_value(scope));
         }
         else if (activation_scope(movie, scope))
         {
@@ -216,7 +216,7 @@ FVM_Result invoke(FVM_AVM2Movie &movie, FVM_Object *root, const Program &program
         else if (image.kind == WithScope)
         {
             FVM_Value receiver, value;
-            FVM_Result result = fvm_table_get_index(movie.owner, packet, program.arguments + captured++, &receiver);
+            FVM_Result result = restore_value(script, program, packet, program.arguments + captured++, receiver);
             if (result == FVM_OK)
             {
                 result = retain_with_scope(movie.owner, receiver, value);

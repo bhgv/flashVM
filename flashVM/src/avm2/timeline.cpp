@@ -6,6 +6,7 @@
 #include "abc_ids.h"
 #include "bound_method.hpp"
 #include "events.hpp"
+#include "frame_phases.hpp"
 #include "graphics.hpp"
 #include "host_bindings.hpp"
 #include "loader_state.hpp"
@@ -253,6 +254,16 @@ FVM_Result TimelineOperation::call(FVM_Object &clip, const FVM_Value &name, size
     if (status != FVM_OK)
     {
         return status == FVM_NOT_FOUND ? bad_frame(context) : status;
+    }
+    if (FramePhases::dispatching_constructed(*context))
+    {
+        FVM_Value current, entered;
+        if (field(data, "frame", current) == FVM_OK && current.type == FVM_VALUE_NUMBER &&
+            current.number == absolute.number && field(data, "entered", entered) == FVM_OK &&
+            entered.type == FVM_VALUE_NUMBER && entered.number)
+        {
+            return fvm_movieclip_frame_control(context, &clip, play ? FVM_EXEC_PLAY : FVM_EXEC_STOP, 0, 0);
+        }
     }
     return fvm_movieclip_frame_control(context, &clip, command, &absolute, play);
 }

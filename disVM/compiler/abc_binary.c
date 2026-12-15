@@ -6,16 +6,31 @@
 #include "fir_abc_names.h"
 #include <stdlib.h>
 
-#define DVM_BINARY_ANCESTORS 24U /* Binary class cache and traversal limit. / Предел предков SWC. */
 #define DVM_BINARY_TRAITS 256U /* Maximum copied public members per class. / Предел открытых членов. */
 
 typedef struct DvmAbcBinary
 {
     struct DvmAbcBinary *next;      /* Next owned cached signature. / Следующая сигнатура. */
     FirAbcClassSource declaration;  /* Owned metadata with no FIR streams. / Метаданные без тел FIR. */
+    DvmAbcContract contract;        /* Resolved edges of a binary interface. / Базы интерфейса. */
     FirAbcDisplayBase base;          /* Resolved player base. / Разрешённый класс плеера. */
     char name[FIR_TEXT];             /* Stable name borrowed by declaration. / Стабильное полное имя. */
 } DvmAbcBinary;
+
+
+/* EN: Borrow an exact already-resolved declaration, independent of its kind.
+ * RU: Заимствовать точное разрешённое объявление независимо от его вида. */
+static const DvmAbcBinary *cached(const DvmAbcLibraries *set, const char *name)
+{
+    for (const DvmAbcBinary *node = set->binary; node; node = node->next)
+    {
+        if (!strcmp(node->name, name))
+        {
+            return node;
+        }
+    }
+    return NULL;
+}
 
 
 /* EN: Copy counted ABC QName parts as a canonical FIR name.
@@ -164,19 +179,21 @@ static int append_member(void *user, const SwlSwcMember *input)
 
 /* EN: Borrow an existing superclass view, or resolve and publish it once its chain is complete.
  * RU: Заимствовать готовые сведения о предке либо сохранить их после разрешения всей цепочки. */
-static const char *resolve(DvmAbcLibraries *set, const char *name, const char **chain, unsigned depth,
+static const char *resolve_base(DvmAbcLibraries *set, const char *name, const char **chain, unsigned depth,
     FirAbcDisplayBase *base, const FirAbcClassSource **parent)
 {
-    for (const DvmAbcBinary *node = set->binary; node; node = node->next)
+    const DvmAbcBinary *existing = cached(set, name);
+    if (existing)
     {
-        if (!strcmp(node->name, name))
+        if (existing->contract.source)
         {
-            *base = node->base;
-            *parent = &node->declaration;
-            return NULL;
+            return "AS3 superclass must be a class";
         }
+        *base = existing->base;
+        *parent = &existing->declaration;
+        return NULL;
     }
-    if (depth == DVM_BINARY_ANCESTORS || set->binary_count == DVM_BINARY_ANCESTORS)
+    if (depth == DVM_ABC_BINARY_LIMIT || set->binary_count == DVM_ABC_BINARY_LIMIT)
     {
         return "cyclic or excessive AS3 SWC superclass chain";
     }
@@ -217,13 +234,13 @@ static const char *resolve(DvmAbcLibraries *set, const char *name, const char **
     const FirAbcClassSource *linked = NULL;
     if (!root)
     {
-        const char *failure = resolve(set, ancestor, chain, depth + 1U, &root, &linked);
+        const char *failure = resolve_base(set, ancestor, chain, depth + 1U, &root, &linked);
         if (failure)
         {
             return failure;
         }
     }
-    if (set->binary_count == DVM_BINARY_ANCESTORS)
+    if (set->binary_count == DVM_ABC_BINARY_LIMIT)
     {
         return "cyclic or excessive AS3 SWC superclass chain";
     }
@@ -255,12 +272,111 @@ static const char *resolve(DvmAbcLibraries *set, const char *name, const char **
 }
 
 
+/* EN: Visit binary interface parents before publishing a complete contract.
+ * RU: Обойти базы двоичного интерфейса перед публикацией полного контракта. */
+static const char *resolve_contract(DvmAbcLibraries *set, const char *name, const char **chain, unsigned depth,
+    const DvmAbcContract **contract)
+{
+    const DvmAbcBinary *existing = cached(set, name);
+    if (existing)
+    {
+        if (!existing->contract.source)
+        {
+            return "AS3 interface expected";
+        }
+        *contract = &existing->contract;
+        return NULL;
+    }
+    if (depth == DVM_ABC_BINARY_LIMIT || set->binary_count == DVM_ABC_BINARY_LIMIT)
+    {
+        return "excessive AS3 SWC interface graph";
+    }
+    for (unsigned i = 0; i < depth; ++i)
+    {
+        if (!strcmp(chain[i], name))
+        {
+            return "cyclic AS3 SWC interface inheritance";
+        }
+    }
+    chain[depth] = name;
+    const SwlSwcDefinition *definition = NULL;
+    const SwlSwc *library = NULL;
+    const size_t matches = dvm_abc_find_library(set, name, &definition, &library);
+    if (matches != 1)
+    {
+        return matches ? "duplicate AS3 SWC interface" : (depth ?
+            "missing ancestor of AS3 SWC interface" : "missing AS3 interface source or SWC definition");
+    }
+    SwlSwcClass metadata;
+    if (!definition->class_definition || !swl_swc_class(library, definition, &metadata, NULL, NULL) ||
+        !metadata.interface_type)
+    {
+        return "AS3 interface expected";
+    }
+    DvmAbcContract resolved = {0};
+    for (unsigned i = 0; i < metadata.interface_count; ++i)
+    {
+        char ancestor[FIR_TEXT];
+        if (!qualified_name(&metadata.interfaces[i], ancestor))
+        {
+            return "invalid AS3 SWC interface name";
+        }
+        const char *error = resolve_contract(set, ancestor, chain, depth + 1U, &resolved.parents[i]);
+        if (error)
+        {
+            return error;
+        }
+    }
+    if (set->binary_count == DVM_ABC_BINARY_LIMIT)
+    {
+        return "excessive AS3 SWC interface graph";
+    }
+    DvmAbcBinary *node = calloc(1, sizeof(*node));
+    if (!node)
+    {
+        return "cannot allocate AS3 SWC interface metadata";
+    }
+    if (!swl_swc_class(library, definition, &metadata, append_member, &node->declaration))
+    {
+        fir_abc_class_dispose(&node->declaration);
+        free(node);
+        return "unsupported public trait on AS3 SWC interface";
+    }
+    strcpy(node->name, name);
+    node->declaration.qualified_name = node->name;
+    resolved.source = &node->declaration;
+    resolved.count = metadata.interface_count;
+    node->contract = resolved;
+    node->next = set->binary;
+    set->binary = node;
+    ++set->binary_count;
+    *contract = &node->contract;
+    return NULL;
+}
+
+
 /* EN/RU: See abc_libraries.h. / См. abc_libraries.h. */
 const char *dvm_abc_binary_parent(DvmAbcLibraries *set, const char *name,
     FirAbcDisplayBase *base, const FirAbcClassSource **parent)
 {
-    const char *chain[DVM_BINARY_ANCESTORS];
-    return resolve(set, name, chain, 0, base, parent);
+    const char *chain[DVM_ABC_BINARY_LIMIT];
+    return resolve_base(set, name, chain, 0, base, parent);
+}
+
+
+/* EN/RU: See abc_libraries.h. / См. abc_libraries.h. */
+const char *dvm_abc_binary_contract(DvmAbcLibraries *set, const char *name, const DvmAbcContract **contract)
+{
+    const char *chain[DVM_ABC_BINARY_LIMIT];
+    return resolve_contract(set, name, chain, 0, contract);
+}
+
+
+/* EN/RU: See abc_libraries.h. / См. abc_libraries.h. */
+int dvm_abc_is_binary_contract(const DvmAbcLibraries *set, const char *name)
+{
+    const DvmAbcBinary *existing = cached(set, name);
+    return existing && existing->contract.source;
 }
 
 

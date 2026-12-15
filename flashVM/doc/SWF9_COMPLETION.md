@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2186 |
+| Stage | Work | Completion check | v0.2187 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | All 263 catalogue definitions resolved. [Catalogue check](#player-9-definition-lookup) |
-| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Two additional `enterFrame` traces match. The frame-construction and added-order films now complete with remaining event-order differences. |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | `TextField` exposes selection and caret state. Build and Debug checks still cover authored display and linked SWC playback. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Authored class coercion and free function arity use Player 9 semantics. All 23 external XML cases matched in both Flex optimization modes. [Corpus workflow](#build-the-external-xml-corpus) |
-| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | `Async.run` restores direct authored and built-in class aliases from arguments and lexical captures. |
-| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug extend public binary SWC bases through multiple archives and carry inherited signatures into source analysis. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [v0.2186 acceptance](#current-series--v02186) lists the checked profiles and fixtures. |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | All 263 catalogue definitions resolve. The qualified XML name check compares namespace and wildcard cases. |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Constructor seeks finish before `frameConstructed`, and their scripts run in display order. A same-frame seek during the broadcast avoids requeuing an entered frame. |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | `TextField.replaceSelectedText` replaces or deletes the selected UTF-16 range and collapses the caret. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | `isXMLName` validates the local name of a QName. The 23 external XML inputs still match both compiler variants. |
+| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | `Async.run` restores Class aliases captured by `with` scopes as well as arguments and activation slots. |
+| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug check source `implements` against interfaces and their ancestors from multiple SWCs. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [v0.2187 acceptance](#current-series--v02187) records both engines across the six port profiles. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -42,7 +42,67 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
-## Current series · v0.2186
+## Current series · v0.2187
+
+- Seeks requested during construction are finalized before
+  `frameConstructed`. When they add frame scripts, the queue follows display
+  traversal order. A same-frame `gotoAndStop` or `gotoAndPlay` during that
+  event changes playback without scheduling an already entered frame again.
+- `TextField.replaceSelectedText` shares the native editing path, treats
+  replacement text literally and collapses the selection. The fixture edits
+  a range that spans a surrogate pair and checks insertion and deletion
+  during focus changes. [Text and focus](AVM2_TEXT_REFLECTION.md)
+- `isXMLName` uses the local part of a supplied QName, including QNames in
+  a specific or wildcard namespace. The name still has to be a valid
+  non-wildcard local name. [E4X behavior](AVM2_XML.md)
+- A worker reconstructs a class object captured as a `with` target in its
+  own domain. The regression checks that both the scope and ordinary
+  captures refer to the same worker-local Array class.
+- Native Build and Debug verify public binary interface signatures, including
+  inherited accessors and optional parameters, from two linked archives.
+  The debug source index stays attached to the authored class. The fixture
+  calls both interface levels and verifies early source diagnostics for
+  missing ancestors and unimplemented members.
+
+[Late seek fixture](../tests/fixtures/avm2/demo/LateSeekMovie.as) ·
+[Worker fixture](../tests/avm2_worker_fixture.hpp) ·
+[SWC metadata](../../linker/swl_swc_class.md) ·
+[Native inheritance example](../../ide/dis/examples/as3-inheritance/README.md)
+
+### Acceptance
+
+On x86-64, 128 scenarios passed in both FlashVM engines. Linux x86, ARMv7,
+AArch64, RV32 and RV64 under QEMU each passed 97 scenarios and 20 CTests.
+The matrix covers 12 exact external timeline traces, 23 external XML inputs
+in both Flex optimization modes and native Build and Debug with binary
+interface dispatch. All 263 Player 9 catalogue definitions resolved.
+
+On the host, the AVM2 and StyxRPC CTest selection passed 42 checks and listed
+11 entries requiring explicit fixture arguments as skipped. Twelve paired
+runs with DisVM passed through Unix and TCP in both DisVM modes. The x86-64
+font-enabled build passed the replacement and caret traces in both engines
+and both Flex variants. With SDL2 dummy video, the four maximized SVG Test
+runs and two shelf Debug Start runs passed. Seven standalone SWL tests passed.
+
+The x86-64 font-enabled [timeline sample](#timeline-benchmark-and-external-corpus)
+used 200 opens and 1,400 advances per engine. Average CPU times in µs for
+load/first frame, advance and collection were 911, 44 and 28 in the interpreter
+and 1,065, 61 and 27 in JIT.
+
+### Remaining work in v0.2187
+
+In `swf_9_goto_in_added_handler_order`, the frame-script and
+`frameConstructed` order now matches. The relative order of new constructors
+still differs. In `swf_9_goto_in_construct_frame`, the spurious second parent
+script is gone. Reentry and the descendant's next frame still differ from the
+reference. SWC inheritance still needs protected traits and binary chains
+through authored source bases. Other open compiler work includes dependency
+source discovery, declaration forms and generic signatures. Wider Player 9
+member behavior and device and independent movie coverage remain open.
+
+<a id="current-series--v02186"></a>
+
+## v0.2186
 
 - SWF 9 closures with wildcard parameter and result types and no defaults
   accept missing and surplus arguments. Zero-parameter closures accept

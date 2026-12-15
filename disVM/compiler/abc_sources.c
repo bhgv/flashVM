@@ -18,6 +18,7 @@ typedef struct
     size_t parents[DVM_AS3_MAX_UNITS]; /* Resolved subclass edges. / Ссылки на базы. */
     unsigned char binding[DVM_AS3_MAX_UNITS]; /* Active inheritance chain. / Активная цепочка. */
     size_t interfaces[DVM_AS3_MAX_UNITS][FIR_ABC_INTERFACE_LIMIT]; /* Resolved interface edges. */
+    const DvmAbcContract *binary[DVM_AS3_MAX_UNITS][FIR_ABC_INTERFACE_LIMIT]; /* Linked interface edges. */
     unsigned contracts[DVM_AS3_MAX_UNITS]; /* Interface closure as a bit set of project unit indexes. */
     unsigned char contract_state[DVM_AS3_MAX_UNITS]; /* Unseen, visiting or complete abstract declarations. */
 } Selection;
@@ -145,6 +146,10 @@ static int bind_contracts(Selection *selection, size_t index)
     for (unsigned i = 0; i < unit->interface_count; ++i)
     {
         const size_t parent = selection->interfaces[index][i];
+        if (parent == NO_SOURCE)
+        {
+            continue;
+        }
         if (selection->contract_state[parent] == 1)
         {
             return report(selection, index, &unit->interfaces[i], "cyclic AS3 interface inheritance");
@@ -181,8 +186,65 @@ static const FirAbcClassMember *implementation(const FirAbcClassSource *source, 
 }
 
 
-/* EN: Check all declared obligations and report a failing implements token before emission.
- * RU: Проверить все заявленные контракты и сообщить ошибку на токене implements. */
+/* EN: Check inherited and local public implementations against one interface.
+ * RU: Сверить локальные и унаследованные открытые реализации с одним интерфейсом. */
+static int check_members(Selection *selection, size_t index, const FirAbcImport *edge,
+    const FirAbcClassSource *contract)
+{
+    const FirAbcClassSource *source = &selection->project->classes[index];
+    for (size_t j = 0; j < contract->count; ++j)
+    {
+        const FirAbcClassMember *required = &contract->members[j];
+        const FirAbcClassMember *provided = implementation(source, required);
+        if (!fir_abc_member_callable(provided) || provided->binary_variadic != required->binary_variadic ||
+            provided->parameters != required->parameters ||
+            !fir_abc_same_formals(provided->parameter_types, required->parameter_types, required->parameters) ||
+            provided->defaults.count < required->defaults.count ||
+            !fir_abc_same_type(&provided->type, &required->type))
+        {
+            char message[FIR_TEXT + 70];
+            snprintf(message, sizeof(message), "incompatible AS3 interface method %s", required->name);
+            return report(selection, index, edge, message);
+        }
+    }
+    return 1;
+}
+
+
+/* EN: Visit each resolved binary contract once for the consumer being checked.
+ * RU: Проверить каждый разрешённый контракт SWC один раз для данной единицы. */
+static int check_binary(Selection *selection, size_t index, const FirAbcImport *edge,
+    const DvmAbcContract *contract, const DvmAbcContract **visited, size_t *count)
+{
+    for (size_t i = 0; i < *count; ++i)
+    {
+        if (visited[i] == contract)
+        {
+            return 1;
+        }
+    }
+    if (*count == DVM_ABC_BINARY_LIMIT)
+    {
+        return report(selection, index, edge, "excessive AS3 SWC interface graph");
+    }
+    visited[(*count)++] = contract;
+    if (!check_members(selection, index, edge, contract->source))
+    {
+        return 0;
+    }
+    for (unsigned i = 0; i < contract->count; ++i)
+    {
+        if (!check_binary(selection, index, edge, contract->parents[i], visited, count))
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
+/* EN: Check obligations from source and binary graphs, reporting the initial implements edge.
+ * RU: Проверить контракты исходников и SWC, указывая исходную связь implements. */
 static int check_contracts(Selection *selection, size_t index)
 {
     const DvmAbcSources *project = selection->project;
@@ -192,9 +254,20 @@ static int check_contracts(Selection *selection, size_t index)
         return 1;
     }
     unsigned checked = 0;
+    const DvmAbcContract *visited[DVM_ABC_BINARY_LIMIT];
+    size_t visited_count = 0;
     for (unsigned edge = 0; edge < unit->interface_count; ++edge)
     {
+        const FirAbcImport *item = &unit->interfaces[edge];
         const size_t parent = selection->interfaces[index][edge];
+        if (parent == NO_SOURCE)
+        {
+            if (!check_binary(selection, index, item, selection->binary[index][edge], visited, &visited_count))
+            {
+                return 0;
+            }
+            continue;
+        }
         const unsigned closure = (1U << parent) | selection->contracts[parent];
         for (size_t i = 0; i < selection->count; ++i)
         {
@@ -202,20 +275,16 @@ static int check_contracts(Selection *selection, size_t index)
             {
                 continue;
             }
-            const FirAbcClassSource *contract = &project->classes[i];
-            for (size_t j = 0; j < contract->count; ++j)
+            if (!check_members(selection, index, item, &project->classes[i]))
             {
-                const FirAbcClassMember *required = &contract->members[j];
-                const FirAbcClassMember *provided = implementation(&project->classes[index], required);
-                if (!fir_abc_member_callable(provided) || provided->binary_variadic ||
-                    provided->parameters != required->parameters ||
-                    !fir_abc_same_formals(provided->parameter_types, required->parameter_types, required->parameters) ||
-                    provided->defaults.count < required->defaults.count ||
-                    !fir_abc_same_type(&provided->type, &required->type))
+                return 0;
+            }
+            for (unsigned j = 0; j < project->units[i].interface_count; ++j)
+            {
+                const DvmAbcContract *binary = selection->binary[i][j];
+                if (binary && !check_binary(selection, index, item, binary, visited, &visited_count))
                 {
-                    char message[FIR_TEXT + 70];
-                    snprintf(message, sizeof(message), "incompatible AS3 interface method %s", required->name);
-                    return report(selection, index, &unit->interfaces[edge], message);
+                    return 0;
                 }
             }
         }
@@ -257,10 +326,17 @@ int dvm_abc_select_sources(DvmAbcSources *project, DvmAbcLibraries *libraries, c
             {
                 return 0;
             }
-            if (*target == NO_SOURCE || project->units[*target].base != FIR_ABC_INTERFACE)
+            if (*target == NO_SOURCE)
             {
-                return report(&selection, consumer, item, *target == NO_SOURCE ?
-                    "missing AS3 interface source" : "AS3 interface expected");
+                const char *error = dvm_abc_binary_contract(libraries, item->name, &selection.binary[consumer][i]);
+                if (error)
+                {
+                    return report(&selection, consumer, item, error);
+                }
+            }
+            else if (project->units[*target].base != FIR_ABC_INTERFACE)
+            {
+                return report(&selection, consumer, item, "AS3 interface expected");
             }
         }
         for (size_t i = 0; i < unit->count; ++i)

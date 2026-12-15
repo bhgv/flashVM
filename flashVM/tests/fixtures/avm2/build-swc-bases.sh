@@ -20,12 +20,13 @@ printf '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>\n' > "$outp
 
 "$sdk/bin/compc" -load-config="$output/bases-flex.xml" \
     -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
-    -compiler.source-path="$source" -include-classes archive.BinaryRoot \
+    -compiler.source-path="$source" -include-classes archive.BinaryRoot archive.IBinaryReading \
     -target-player=9.0.0 -swf-version=9 -compiler.debug=true \
     -output="$output/BinaryRoot.swc"
 "$sdk/bin/compc" -load-config="$output/bases-flex.xml" \
     -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
     -compiler.external-library-path+="$output/BinaryRoot.swc" \
-    -compiler.source-path="$source" -include-classes archive.BinaryBase \
+    -compiler.source-path="$source" -include-classes archive.BinaryBase archive.IBinaryScore \
     -target-player=9.0.0 -swf-version=9 -compiler.debug=true \
+    -compiler.omit-trace-statements=false \
     -output="$output/BinaryBase.swc"

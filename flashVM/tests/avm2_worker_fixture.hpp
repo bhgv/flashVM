@@ -106,8 +106,9 @@ inline Bytes initializer(Variant variant, Bytes &exceptions)
         {
             const unsigned char scope[] = {
                 0x57, 0x2a, 0x30, 0xd2, 0x61, Alias,
-                0x65, 1, 0x60, Array, 0x61, ClassCapture
-            }; /* Store the same Array class in the activation and the worker arguments. */
+                0x65, 1, 0x60, Array, 0x61, ClassCapture,
+                0x60, Array, 0x1c
+            }; /* Capture the same Array class in the activation and the with scope. */
             append(code, scope);
         }
         const unsigned char capture[] = {
@@ -115,10 +116,7 @@ inline Bytes initializer(Variant variant, Bytes &exceptions)
             0x60, Async, 0x40, 1
         };
         append(code, capture);
-        if (variant == Caught || variant == Dynamic)
-        {
-            code.push_back(0x1d); /* Only the closure now owns the scope. */
-        }
+        code.push_back(0x1d); /* Only the closure now owns the captured scope. */
         const unsigned char arguments[] = {0xd2, 0xd3};
         append(code, arguments);
         if (variant == Dynamic)
@@ -217,8 +215,9 @@ inline Bytes worker_body(Variant variant)
             const unsigned char verify[] = {
                 0xd3, 0x60, ClassCapture, 0xac, 0x11, 3, 0, 0, 0x24, 13, 0x03,
                 0xd3, 0x60, Array, 0xac, 0x11, 3, 0, 0, 0x24, 14, 0x03,
+                0xd3, 0x67, 2, 0xac, 0x11, 3, 0, 0, 0x24, 16, 0x03,
                 0xd3, 0x42, 0, 0xb2, Array, 0x11, 3, 0, 0, 0x24, 15, 0x03
-            }; /* Both references are the receiving Array class and can construct its instances. */
+            }; /* Every captured reference is the receiving Array class and can construct its instances. */
             append(code, verify);
         }
         else if (variant == Dynamic)
@@ -416,7 +415,7 @@ inline Bytes script(Variant variant)
         append(abc, gate);
     }
     abc.push_back(4);
-    const unsigned char scope_depth = closure ? 2 : 1;
+    const unsigned char scope_depth = variant == Shared ? 3 : closure ? 2 : 1;
     Bytes exceptions;
     const Bytes entry = initializer(variant, exceptions);
     body(abc, 0, variant == Graph ? 7 : 6, variant == Dynamic ? 6 : 5, 0, scope_depth, &entry[0], entry.size());

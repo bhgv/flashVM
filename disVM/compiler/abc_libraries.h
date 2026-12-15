@@ -8,6 +8,19 @@
 #include "fir_abc_class.h"
 #include "swl_swc.h"
 
+#define DVM_ABC_BINARY_LIMIT 24U /* Max cached binary declarations. / Предел деклараций SWC. */
+
+
+/* EN: Borrow the declared members and direct parents of a binary interface.
+ * RU: Заимствовать члены и прямые базы двоичного интерфейса. */
+typedef struct DvmAbcContract
+{
+    const FirAbcClassSource *source; /* Owned by the library cache. / Члены из кеша SWC. */
+    const struct DvmAbcContract *parents[SWL_SWC_INTERFACE_LIMIT]; /* Borrowed direct parents. */
+    unsigned count; /* Initialized parents. / Число прямых баз. */
+} DvmAbcContract;
+
+
 typedef struct
 {
     SwlSwc items[DVM_AS3_MAX_UNITS - 1U]; /* Owned libraries in snapshot order. */
@@ -39,6 +52,14 @@ size_t dvm_abc_find_library(const DvmAbcLibraries *set, const char *name,
  * RU: Разрешить предка из SWC и сохранить его цепочку. При ошибке вернуть диагностику. */
 const char *dvm_abc_binary_parent(DvmAbcLibraries *set, const char *name,
     FirAbcDisplayBase *base, const FirAbcClassSource **parent);
+
+/* EN: Resolve an exact binary interface and its SWC contract parents.
+ * RU: Разрешить точный двоичный интерфейс и его базы из SWC. */
+const char *dvm_abc_binary_contract(DvmAbcLibraries *set, const char *name, const DvmAbcContract **contract);
+
+/* EN: Classify an interface already resolved in the binary cache.
+ * RU: Определить вид уже разрешённого интерфейса в кеше SWC. */
+int dvm_abc_is_binary_contract(const DvmAbcLibraries *set, const char *name);
 
 /* EN: Release owned binary ancestor signatures. / RU: Освободить метаданные предков SWC. */
 void dvm_abc_dispose_binary(DvmAbcLibraries *set);

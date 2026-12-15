@@ -24,8 +24,9 @@ const char *const Expected[] = {
 }; /* Width and height checks use a caller-supplied font. Colors are exact. */
 
 const char *const SelectionExpected[] = {
-    "5 0 0 0", "5 1 4 1", "5 1 4 1", "6 2 2 2", "5 1 4 1", "5 3 3 3", "5 5 5 5", "1063", "5 5 5 5"
-}; /* UTF-16 length, normalized endpoints, caret and the bound-method arity error. */
+    "5 0 0 0", "5 1 4 1", "5 1 4 1", "6 2 2 2", "5 1 4 1", "5 3 3 3", "5 5 5 5", "1063", "5 5 5 5",
+    "A<>C", "4 3 3 3", "A<>!C", "5 4 4 4", "AC", "2 1 1 1"
+}; /* UTF-16 positions and literal replacement including a surrogate pair. */
 
 const char *const FontExpected[] = {
     "before|0", "font|zSeries|regular|embedded|ASeries|bold",

@@ -306,7 +306,7 @@ size_t text_arity(FVM_Object *clip, const FVM_Value &name)
     {
         return FVM_AVM2_NO_METHOD;
     }
-    if (core_name(name, "appendText"))
+    if (core_name(name, "appendText") || core_name(name, "replaceSelectedText"))
     {
         return 1;
     }
@@ -339,11 +339,12 @@ FVM_Result TextOperation::call(FVM_Object &clip, const FVM_Value &name, size_t c
     fvm_detail::vector<FVM_Value> values(3);
     FVM_ValueVectorRootScope roots(context, values);
     const bool append = core_name(name, "appendText");
+    const bool replace_selected = core_name(name, "replaceSelectedText");
     const size_t prefix = append ? 2 : 0;
     for (size_t i = 0; i < count; ++i)
     {
         const Type type = set_format && i == 0 ? TextFormatType :
-            (append || (!get_format && !set_format && i == 2)) ? StringType : IntType;
+            (append || replace_selected || (!get_format && !set_format && i == 2)) ? StringType : IntType;
         values[prefix + i] = args[i];
         const FVM_Result result = frame_.coerce_operand(values[prefix + i], type, FVM_AVM2_NO_CLASS);
         if (result != FVM_OK)
@@ -352,13 +353,21 @@ FVM_Result TextOperation::call(FVM_Object &clip, const FVM_Value &name, size_t c
         }
     }
     FVM_Result result = FVM_OK;
-    if (core_name(name, "setSelection"))
+    if (replace_selected || core_name(name, "setSelection"))
     {
         FVM_Object *focused = 0;
         result = fvm_input_get_keyboard_focus(context, &focused);
         fvm_value_undefined(&out);
-        return result == FVM_OK ? fvm_textfield_select(context, field, values[0].number,
-            values[1].number, focused == &clip) : result;
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (replace_selected)
+        {
+            result = fvm_textfield_replace_selected(context, field, values[0], focused == &clip);
+            return result == FVM_OK ? fvm_stage_request_update(context) : result;
+        }
+        return fvm_textfield_select(context, field, values[0].number, values[1].number, focused == &clip);
     }
     if (append)
     {

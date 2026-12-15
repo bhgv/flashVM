@@ -168,6 +168,10 @@ static int read_names(Reader *reader)
             {
                 reader->names[i].scope = reader->packages[scope];
                 reader->names[i].local = local;
+                if (reader->contract_names)
+                {
+                    reader->names[i].contract = reader->contract_names[scope];
+                }
             }
             package_reference(reader, scope, local);
             break;
@@ -179,6 +183,22 @@ static int read_names(Reader *reader)
             if (!set_references(reader, set, local))
             {
                 return 0;
+            }
+            if (kind == 0x09 && reader->class_scan && set && set < reader->set_count && local < reader->string_count)
+            {
+                const Slice names = reader->namespace_sets[set];
+                if (names.size)
+                {
+                    Reader cursor = {0};
+                    cursor.at = names.data;
+                    cursor.end = names.data + names.size;
+                    const uint32_t scope = swl_abc_u30(&cursor);
+                    if (!cursor.failed && cursor.at == cursor.end && scope && scope < reader->package_count)
+                    {
+                        reader->names[i].type_scope = reader->packages[scope];
+                        reader->names[i].local = local;
+                    }
+                }
             }
             break;
         }
@@ -263,6 +283,14 @@ int swl_abc_read_pools(Reader *reader)
             return 0;
         }
     }
+    if (reader->member)
+    {
+        reader->contract_names = calloc(reader->package_count, sizeof(*reader->contract_names));
+        if (!reader->contract_names)
+        {
+            return 0;
+        }
+    }
     for (size_t i = 1; i < reader->package_count && !reader->failed; ++i)
     {
         const unsigned kind = swl_abc_byte(reader);
@@ -275,13 +303,17 @@ int swl_abc_read_pools(Reader *reader)
         {
             reader->packages[i] = uri + 1U;
         }
+        if (reader->contract_names && kind == 0x08) /* Namespace */
+        {
+            reader->contract_names[i] = uri + 1U;
+        }
         if (reader->reference && (kind == 0x16 || kind == 0x17)) /* PackageInternalNs */
         {
             reader->reference_packages[i] = uri + 1U;
         }
     }
     reader->set_count = swl_abc_records(reader, 1, 1) + 1U;
-    if (reader->reference)
+    if (reader->reference || reader->class_scan)
     {
         reader->namespace_sets = calloc(reader->set_count, sizeof(*reader->namespace_sets));
         if (!reader->namespace_sets)
@@ -294,7 +326,7 @@ int swl_abc_read_pools(Reader *reader)
         const size_t count = swl_abc_records(reader, 1, 0);
         const unsigned char *start = reader->at;
         swl_abc_skip_indices(reader, count);
-        if (reader->reference)
+        if (reader->namespace_sets)
         {
             const Slice indices = {start, (size_t)(reader->at - start)};
             reader->namespace_sets[i] = indices;
@@ -307,10 +339,63 @@ int swl_abc_read_pools(Reader *reader)
 void swl_abc_dispose_pools(Reader *reader)
 {
     free(reader->names);
+    free(reader->contract_names);
     free(reader->namespace_sets);
     free(reader->reference_packages);
     free(reader->packages);
     free(reader->strings);
+}
+
+
+/* EN/RU: See swc_pool.h. / См. swc_pool.h. */
+int swl_abc_qname(const Reader *reader, uint32_t index, SwlSwcQName *result)
+{
+    if (!index)
+    {
+        memset(result, 0, sizeof(*result));
+        return 1;
+    }
+    if (index >= reader->name_count)
+    {
+        return 0;
+    }
+    const Name *name = &reader->names[index];
+    const uint32_t scope = name->scope ? name->scope : name->type_scope;
+    if (!scope)
+    {
+        return 0;
+    }
+    const Slice package = reader->strings[scope - 1U];
+    const Slice local = reader->strings[name->local];
+    const SwlSwcQName qualified = {package.data, local.data, package.size, local.size};
+    *result = qualified;
+    return local.size != 0;
+}
+
+
+/* EN/RU: See swc_pool.h. / См. swc_pool.h. */
+int swl_abc_interfaces(Reader *reader, SwlSwcClass *output)
+{
+    const size_t count = swl_abc_records(reader, 1, 0);
+    if (!output)
+    {
+        swl_abc_skip_indices(reader, count);
+        return !reader->failed;
+    }
+    if (count > SWL_SWC_INTERFACE_LIMIT)
+    {
+        return 0;
+    }
+    for (size_t i = 0; i < count && !reader->failed; ++i)
+    {
+        const uint32_t name = swl_abc_u30(reader);
+        if (!name || !swl_abc_qname(reader, name, &output->interfaces[i]))
+        {
+            return 0;
+        }
+    }
+    output->interface_count = (unsigned)count;
+    return !reader->failed;
 }
 
 

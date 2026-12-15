@@ -102,7 +102,12 @@ binarybases(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idec
     inputs := array[] of {root, base};
     path := "/project/BinaryDocument.as3";
     source := string read(sys, "BinaryDocument.as3");
-    reject(owner, worker, path, source, array[] of {base}, "missing ancestor of AS3 SWC superclass");
+    reject(owner, worker, "/project/BadBinaryAncestry.as3",
+        "package demo { import archive.BinaryBase; public class BadBinaryAncestry extends BinaryBase {} }",
+        array[] of {base}, "missing ancestor of AS3 SWC superclass");
+    reject(owner, worker, "/project/BadBinaryInterface.as3",
+        "package demo { import archive.IBinaryScore; public class BadBinaryInterface implements IBinaryScore {} }",
+        array[] of {base}, "missing ancestor of AS3 SWC interface");
     reject(owner, worker, "/project/BadBinaryArity.as3",
         "package demo { import archive.BinaryBase; public class BadBinaryArity extends BinaryBase {\n"
             + "public function BadBinaryArity() { super(0, 1); } } }",
@@ -111,6 +116,10 @@ binarybases(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idec
         "package demo { import archive.BinaryBase; public class BadBinaryOverride extends BinaryBase {\n"
             + "public override function stable():Number { return 0; } } }",
         inputs, "invalid AS3 override");
+    reject(owner, worker, "/project/BadBinaryContract.as3",
+        "package demo { import archive.IBinaryScore; public class BadBinaryContract implements IBinaryScore {\n"
+            + "public function rate(factor:Number = 2):Number { return factor; } } }",
+        inputs, "incompatible AS3 interface method balance");
     (result, image) := build(owner, worker, path, source, inputs, 0);
     if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
         raise "fail: binary superclass build " + result.diagnostic;

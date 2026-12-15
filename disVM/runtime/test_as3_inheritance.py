@@ -73,7 +73,8 @@ def check_playback(player, directory):
         ("Inherited-eager", "2\n"),
     ]
     if (directory / "BinaryDocument.swf").is_file():
-        films.extend((("BinaryDocument", "8\n41\n21\n11\n"), ("BinaryDocument-debug", "8\n41\n21\n11\n")))
+        expected = "8\n41\n21\n11\n31\n10\n"
+        films.extend((("BinaryDocument", expected), ("BinaryDocument-debug", expected)))
     arguments = [player]
     for name, trace in films:
         expected = directory / (name + ".trace")

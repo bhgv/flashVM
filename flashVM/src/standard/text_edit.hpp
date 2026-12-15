@@ -43,6 +43,13 @@ FVM_Result fvm_textfield_selection(FVM_Context *context, FVM_Object *field, size
 FVM_Result fvm_textfield_input_key(FVM_Context *context, unsigned key);
 
 
+/* [GC:] EN: Replace the selected UTF-16 range and collapse it after the inserted value.
+ * Borrow a String in the current context. Show the collapsed caret when requested.
+ * RU: Заменить диапазон UTF-16 и свернуть его после вставки заимствованной строки.
+ * Показать новый курсор, если это запросил вызывающий. */
+FVM_Result fvm_textfield_replace_selected(FVM_Context *context, FVM_Object *field, const FVM_Value &value, bool show);
+
+
 /* [GC:] EN: Implement TextField.replaceSel with the same edit path as host input.
  * RU: Реализовать TextField.replaceSel на общем пути редактирования. */
 FVM_Result fvm_textfield_replace_selection(FVM_Context *, FVM_Object *, unsigned,

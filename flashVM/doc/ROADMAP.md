@@ -27,6 +27,18 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2187 — Binary interfaces and frame callbacks / Двоичные интерфейсы и обработчики кадров
+
+Build and Debug check binary interface chains from SWC archives. AVM2
+orders deferred frame projections, edits TextField selections and restores
+worker class scopes.
+[Acceptance and open SWF 9 work](SWF9_COMPLETION.md#current-series--v02187)
+
+Build и Debug проверяют двоичные интерфейсы из нескольких SWC. AVM2
+упорядочивает отложенные переходы кадров, редактирует выделение TextField
+и восстанавливает классы в областях рабочих потоков.
+[Приёмка и открытые задачи SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02187)
+
 ### v0.2186 — Binary inheritance and SWF 9 execution / Двоичное наследование и исполнение SWF 9
 
 Build and Debug link source subclasses of binary SWC classes. AVM2 supports

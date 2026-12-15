@@ -73,7 +73,10 @@ typedef struct
     SwlSwcMemberKind kind;            /* Member shape. / Вид члена. */
 } SwlSwcMember;
 
-/* EN: Constructor and base facts from the matching ABC instance.
+#define SWL_SWC_INTERFACE_LIMIT 32U /* Maximum reported direct edges. / Предел прямых интерфейсов. */
+
+
+/* EN: Constructor, base and interface facts from the matching ABC instance.
  * RU: Параметры конструктора и сведения о базе из записи ABC. */
 typedef struct
 {
@@ -83,6 +86,8 @@ typedef struct
     int variadic;                     /* Constructor has a rest array. / У конструктора есть rest. */
     int final_class;                  /* Class disallows subclasses. / Класс final. */
     int interface_type;               /* Interface definition. / Объявление интерфейса. */
+    unsigned interface_count;         /* Direct interfaces. / Число прямых интерфейсов. */
+    SwlSwcQName interfaces[SWL_SWC_INTERFACE_LIMIT]; /* Borrowed direct names. / Имена интерфейсов. */
 } SwlSwcClass;
 
 /* EN: Observe a borrowed public instance trait. Zero aborts the scan.

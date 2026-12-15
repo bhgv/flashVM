@@ -70,11 +70,13 @@ with the same Flex and Player 9 setup and the `out/test` directory. Add
 against two binary archives. The source constructor forwards an argument
 through both bases. Its calls exercise a public getter, setter, inherited
 final method and override with an optional argument. With `--playback`,
-both builds print `8`, `41`, `21` and `11` in both engines.
+both builds print `8`, `41`, `21` and `11` in both engines. The source
+class implements `IBinaryScore`, which extends `IBinaryReading` across
+the two archives. The binary base calls the override and getter through
+those types and prints `31` and `10`.
 
-The worker reports a missing ancestor, wrong constructor arity and
-an attempt to override the final method before publishing SWF. The debug
-index contains the source document. The compiler reads public signatures
-from SWC chains rooted in an admitted player class. Protected traits,
-directly implementing binary interfaces and SWC chains with an authored
-source base remain open.
+The worker reports missing class and interface ancestors, wrong constructor
+arity, invalid final overrides and an incomplete interface implementation
+before publishing SWF. The debug index contains the source document. The
+compiler reads public signatures from SWC chains rooted in a supported
+player class. Protected traits and SWC chains through a source base remain open.

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 bhgv
 // EN: Check programmatic TextField selection, UTF-16 indices and focus retention.
 // RU: Проверить программное выделение TextField, индексы UTF-16 и сохранение при смене фокуса.
-package
+package demo
 {
     import flash.display.Sprite;
     import flash.text.TextField;
@@ -44,6 +44,20 @@ package
             {
                 trace(error.errorID);
             }
+            snapshot(first);
+            select(4, 1);
+            stage.focus = second;
+            var replace:Function = first.replaceSelectedText;
+            replace("<>");
+            trace(first.text);
+            snapshot(first);
+            first.replaceSelectedText("!");
+            trace(first.text);
+            snapshot(first);
+            stage.focus = first;
+            first.setSelection(1, 4);
+            first.replaceSelectedText("");
+            trace(first.text);
             snapshot(first);
         }
 

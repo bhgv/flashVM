@@ -16,6 +16,7 @@
 | Форматирование | `new TextFormat(...)`, `defaultTextFormat`, `getTextFormat(beginIndex, endIndex)` и `setTextFormat(format, beginIndex, endIndex)` используют управляемые объекты стиля. Если оба индекса опущены, диапазон покрывает весь текст. |
 | Ввод | `TextFieldType.INPUT`, `displayAsPassword`, `maxChars`, `restrict` и `selectable` используют существующие средства TextField. Таблицы стилей и дополнительные события текста остаются в плане. |
 | Выделение | `setSelection(beginIndex:int, endIndex:int):void` задаёт диапазон в пределах текста по смещениям UTF-16. Смещение внутри суррогатной пары округляется к предыдущей границе символа. `selectionBeginIndex` и `selectionEndIndex` возвращают упорядоченные границы. `caretIndex` возвращает вторую переданную границу. Все три свойства доступны для чтения. Смена фокуса сохраняет диапазон и скрывает или восстанавливает его отображение. |
+| Правка выделения | `replaceSelectedText(value:String):void` заменяет выделенный диапазон буквальным текстом и сворачивает выделение после вставки. Пустая строка удаляет диапазон. При пустом диапазоне текст вставляется в позицию курсора. Поле без фокуса обновляет диапазон без отрисовки курсора. |
 
 `TextFormatAlign` задаёт `LEFT`, `CENTER`, `RIGHT` и `JUSTIFY` для
 `TextFormat.align`. У `FontStyle` доступны `REGULAR`, `BOLD`, `ITALIC` и

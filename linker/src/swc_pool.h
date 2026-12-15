@@ -19,6 +19,8 @@ typedef struct
 {
     uint32_t scope; /* Package URI string index plus one, or zero. */
     uint32_t local; /* Constant-pool local name index. / Индекс имени. */
+    uint32_t contract; /* Ordinary namespace URI index plus one, or zero. */
+    uint32_t type_scope; /* Singleton package set for a type reference. */
 } Name;
 
 typedef struct
@@ -36,6 +38,7 @@ typedef struct
     int failed;
     Slice *strings;
     uint32_t *packages; /* Package URI string index plus one, or zero. */
+    uint32_t *contract_names; /* Ordinary namespace URI indices in a class scan. */
     uint32_t *reference_packages; /* Public and internal candidates. / Открытые и внутренние имена. */
     Slice *namespace_sets; /* Bounded encoded indices per set. / Срезы индексов наборов. */
     Name *names;
@@ -51,6 +54,7 @@ typedef struct
     size_t reference_budget; /* Remaining lookups across namespace sets. / Остаток попыток поиска. */
     int opaque; /* Computed names can require other scripts. / Вычисляемые имена. */
     int keep_block; /* Script owns nonpublic definitions. / В скрипте есть закрытые объявления. */
+    int class_scan; /* Resolve singleton type names while scanning a requested instance. */
     size_t block_index; /* Compacted index of the scanned lazy block. / Индекс блока ABC. */
     SwlSwcMemberVisitor member; /* Optional current instance visitor. / Обход членов. */
     void *member_user; /* Borrowed instance visitor state. / Состояние обхода членов. */
@@ -75,6 +79,16 @@ void swl_abc_skip_indices(Reader *reader, size_t count);
 /* EN: Read the pools and retain table slices until disposal.
  * RU: Прочитать пулы и сохранить срезы таблиц до освобождения. */
 int swl_abc_read_pools(Reader *reader);
+
+
+/* EN: Borrow the exact public QName or the wildcard at index zero.
+ * RU: Заимствовать открытое QName либо звёздочку по нулевому индексу. */
+int swl_abc_qname(const Reader *reader, uint32_t index, SwlSwcQName *result);
+
+
+/* EN: Read the direct interface names of the selected instance into output.
+ * RU: Прочитать имена прямых интерфейсов выбранного экземпляра в output. */
+int swl_abc_interfaces(Reader *reader, SwlSwcClass *output);
 
 /* EN: Release temporary constant-pool tables. / RU: Освободить таблицы пула. */
 void swl_abc_dispose_pools(Reader *reader);

@@ -53,6 +53,7 @@ class FramePhases
     FVM_NativeCallGuard &guard_; /* Native barrier of the tick. */
     bool recording_seeks_; /* Accept explicit navigation during frame events and main construction. */
     bool recording_late_children_; /* Capture authored placements during a late projection. */
+    bool dispatching_constructed_; /* FrameConstructed broadcast is in progress. */
     FVM_Object *script_clip_; /* Receiver of the currently running frame script, retained in pending_. */
     unsigned long script_seek_; /* Last deferred self-navigation, or zero. */
     bool script_play_; /* Play flag for the deferred self-navigation. */
@@ -89,6 +90,13 @@ class FramePhases
     FVM_Result apply_seeks(bool early);
 
 
+    /* [GC:] EN: Finish navigation requested before the constructed broadcast.
+     * Restore display traversal order when such navigation adds scripts.
+     * RU: Завершить переходы до рассылки FrameConstructed и восстановить
+     * порядок обхода сцены, если они добавили скрипты. */
+    FVM_Result construct_pending(FVM_Object &root, const fvm_detail::vector<FVM_Object *> &levels);
+
+
     /* [GC:] EN: Enter each still-staged authored child captured during a late seek.
      * Reuse the tick budget; children created while entering are appended to the queue.
      * RU: Войти в кадры новых авторских потомков, оставшихся на сцене после перехода.
@@ -116,6 +124,11 @@ class FramePhases
     /* [GC:] EN: Retain clip if an owner-thread frame listener is selecting its frame.
      * RU: Удержать clip, если слушатель кадра в потоке владельца выбирает его кадр. */
     static void request_seek(FVM_Context &context, FVM_Object &clip);
+
+
+    /* EN: Check whether this owner's current tick is broadcasting FrameConstructed.
+     * RU: Проверить, рассылает ли текущий тик владельца событие FrameConstructed. */
+    static bool dispatching_constructed(const FVM_Context &context);
 
 
     /* [GC:] EN: Retain a freshly projected authored clip and its data during late navigation.

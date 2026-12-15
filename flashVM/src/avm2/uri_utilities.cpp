@@ -8,6 +8,7 @@
 #include "builtin_names.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
+#include "xml_names.hpp"
 #include "../core/string_internal.hpp"
 #include "../standard/url_constants.h"
 #include "../core/value_vector_root_scope.hpp"
@@ -442,6 +443,11 @@ FVM_Result Activation::call_uri_utility(GlobalNative id, size_t count, const FVM
     {
         fvm_value_boolean(&out, 0);
         return FVM_OK;
+    }
+    XmlName qname;
+    if (id == NativeIsXMLName && xml_qname(script_.context, args[0], qname))
+    {
+        return check_xml_name(qname.local, script_.work, out);
     }
     fvm_detail::vector<FVM_Value> values(1);
     FVM_ValueVectorRootScope roots(script_.context, values);

@@ -27,6 +27,7 @@ uri-error|true|true
 escape|%E9%uD83D%uDE00+|4|%qq
 multibyte|%C3%A9%20%2B|é +
 xml-name|true|true|false|false
+xml-qname|true|true|false|false
 global-functions|15|space%20here|true|flash.net::URLRequestHeader|true
 globals|true|true|true
 form|2|A B|C D|Я|0|one=two

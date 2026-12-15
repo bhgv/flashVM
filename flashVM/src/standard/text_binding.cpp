@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Read and update simple and target-qualified AVM1 text variables.
- * RU: Чтение и запись простых и уточнённых путём переменных текста AVM1.
+ * EN: Locate the native field and synchronize AVM1 text variables.
+ * RU: Находить нативное поле и синхронизировать текстовые переменные AVM1.
  */
 #include "text_binding.hpp"
 #include "text_edit.hpp"
@@ -174,4 +174,14 @@ FVM_Result fvm_textfield_pull(FVM_Context *context, FVM_Object *field)
 FVM_Result fvm_textfield_push(FVM_Context *context, FVM_Object *field)
 {
     return sync(context, field, true);
+}
+
+
+/* [GC:] EN/RU: See text_edit.hpp. / См. text_edit.hpp. */
+FVM_Object *fvm_movieclip_text_field(FVM_Object *clip)
+{
+    FVM_Object *data = 0;
+    FVM_Object *field = 0;
+    return state(clip, data) == FVM_OK && private_object(data, "text_field", field) == FVM_OK &&
+        field && field->resource_kind == FVM_RESOURCE_TEXT_FIELD ? field : 0;
 }

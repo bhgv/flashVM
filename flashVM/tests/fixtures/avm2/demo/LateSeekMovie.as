@@ -19,15 +19,15 @@ package demo
         }
 
 
-        // EN: Navigate once from frameConstructed, after the normal traversal.
-        // RU: Один раз перейти из frameConstructed после обычного обхода.
+        // EN: Enter frame two, then repeat its address inside the next broadcast.
+        // RU: Войти во второй кадр, затем повторить его адрес в следующей рассылке.
         private function constructed(event:Event):void
         {
             if (currentFrame == 1)
             {
                 trace("seek");
-                gotoAndStop(2);
             }
+            gotoAndStop(2);
         }
 
 
