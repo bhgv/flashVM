@@ -3,6 +3,8 @@
  * RU: Сохранять признак динамической области после выхода из локального кадра.
  */
 #include "proxy.hpp"
+#include "array_instance.hpp"
+#include "core_members.hpp"
 #include "with_scope.hpp"
 #include "activation.hpp"
 #include "activation_slots.hpp"
@@ -135,13 +137,15 @@ FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, 
                 return result;
             }
             FVM_Value dynamic;
+            const bool array = target.storage && array_instance_fields(scope.object);
             const FVM_Result own = target.storage && binding.member.type == FVM_VALUE_STRING ?
-                read_dynamic(target.storage, binding.member, dynamic) : FVM_NOT_FOUND;
+                read_dynamic(array ? scope.object : target.storage, binding.member, dynamic) : FVM_NOT_FOUND;
             if (own != FVM_OK && own != FVM_NOT_FOUND)
             {
                 return own;
             }
             if (member || own == FVM_OK || (proxy_receiver(script_.movie, scope) && proxy_trait(script_.movie, binding)) ||
+                (array && array_native_member(core_member_key(script_.movie, binding))) ||
                 (display && (has_display_property(scope.object, binding.member,
                 display_matches(scope.object, MovieClipType)) || has_display_method(scope.object, binding.member))))
             {

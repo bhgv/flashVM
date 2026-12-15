@@ -108,7 +108,7 @@ package demo
             var saved:demo.Payload = transfer(first);
             trace(view.read());
             trace(view is Payload);
-            trace((view as Array) == null);
+            trace((view as Array) == first);
             trace(view.keep(saved) == first);
             trace(this.retained == saved);
             trace(transfer() == null);
@@ -182,6 +182,14 @@ package demo
             trace(group.length);
             trace(group[0]);
             trace(group == contract.collect(6, 9));
+            var indexed:Array = sample;
+            trace(indexed.length);
+            trace(indexed[1]);
+            indexed[2] = 23;
+            trace(indexed[2]);
+            trace(indexed.push(9));
+            trace(indexed[3]);
+            trace(sample.read());
         }
 
         // EN: Override a variadic method and use the count and first extra value.

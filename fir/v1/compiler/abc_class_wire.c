@@ -289,7 +289,7 @@ static void declarations(FirAbcBuffer *file, const FirAbcProgram *program)
     fir_abc_uint(file, program->exported);
     const int interface_type = program->base == FIR_ABC_INTERFACE;
     fir_abc_uint(file, interface_type ? 0 : program->class_scopes[program->class_scope_count - 1]);
-    fir_abc_byte(file, ABC_CLASS_SEALED | (interface_type ? ABC_CLASS_INTERFACE :
+    fir_abc_byte(file, (program->dynamic_class ? 0 : ABC_CLASS_SEALED) | (interface_type ? ABC_CLASS_INTERFACE :
         program->final_class ? ABC_CLASS_FINAL : 0) | (program->protected_space ? ABC_CLASS_PROTECTED : 0));
     if (program->protected_space)
     {

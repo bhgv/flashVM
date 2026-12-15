@@ -495,6 +495,13 @@ XML, слабые ключи Dictionary, CSS, рефлексию, общие с�
 Обработчик `ADDED` потомка переводит родителя на третий кадр.
 Скрипт этого кадра выполняется до первого `exitFrame`.
 
+Графическая сборка также выпускает `ArrayInheritance-false.swf` и
+`ArrayInheritance-true.swf` из [ArrayInheritanceMovie.as](demo/ArrayInheritanceMovie.as).
+Передайте любой вариант с [array-inheritance.txt](demo/array-inheritance.txt)
+и двумя тиками. Тест собирает мусор между конструктором и слушателем
+`enterFrame`, затем проверяет два уровня наследования, именованные
+и индексные свойства, удаление элемента и сокращение длины.
+
 ## Сцены и события
 
 Тот же `build-graphics.sh` собирает `Scenes-{true,false}.swf` и

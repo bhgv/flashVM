@@ -190,35 +190,7 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         return builtin != NoNative ? construct_loader(script_, builtin, count, args, out) :
             construct_native(script_.context, value, static_cast<unsigned int>(count), args, out);
     }
-    const Class &klass = script_.movie.classes[index];
-    if (klass.interface_type)
-    {
-        return FVM_ERROR;
-    }
-    const unsigned long symbol = symbol_visible(script_.movie, klass) ? klass.symbol : 0;
-    FVM_Object *instance = 0;
-    const bool display = !ordinary_base(klass.base) && klass.base != NativeFont;
-    FVM_Result result = klass.base == NativeFont ? make_font(script_.context, font_symbol(script_.movie, symbol), instance) :
-        display ? fvm_movieclip_create_symbol(script_.context, script_.movie.library, symbol, &instance) :
-        fvm_object_create(script_.context, &instance);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    FVM_ObjectRootScope retained(script_.context, instance);
-    if (display)
-    {
-        result = prepare_scene(script_.context, instance);
-    }
-    if (result == FVM_OK)
-    {
-        result = construct_instance(script_, instance, index, count, args, available_, depth_ + 1, &value);
-    }
-    if (result == FVM_OK)
-    {
-        out = fvm_movieclip_storage::object(instance);
-    }
-    return result;
+    return construct_class_value(script_, index, value, count, args, available_, depth_ + 1, out);
 }
 
 
@@ -433,6 +405,16 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
         else if (klass != FVM_AVM2_NO_CLASS)
         {
             result = FVM_NOT_FOUND;
+        }
+        else if (!super && array_receiver(script_.context, receiver))
+        {
+            return call_data(receiver, call_receiver, binding.member, ins.arguments, args, value);
+        }
+        else if (super && array_receiver(script_.context, receiver))
+        {
+            const FVM_Value key = core_member_key(script_.movie, binding);
+            return array_member_arity(key) != FVM_AVM2_NO_METHOD ? visit_array(receiver, key, ins.arguments, args, value) :
+                call_array_builtin(script_.context, receiver.object, key, ins.arguments, args, value);
         }
         else
         {

@@ -13,6 +13,7 @@
 #include "payload_events.hpp"
 #include "display_options.hpp"
 #include "activation.hpp"
+#include "array_instance.hpp"
 #include "bitmap.hpp"
 #include "byte_array.hpp"
 #include "date.hpp"
@@ -203,7 +204,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
             return ByteArrayOperation(*this).write_default_encoding(*receiver.object, *assigned);
         }
     }
-    if (!assigned && array_receiver(context, receiver))
+    if (!assigned && array_receiver(context, receiver) && !array_instance_fields(receiver.object))
     {
         FVM_Value name = key;
         const FVM_Result converted = coerce(context, name, StringType, true);
@@ -306,9 +307,21 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     {
         return ProxyOperation(*this).call(receiver, assigned ? ProxySet : ProxyGet, key, assigned ? 1 : 0, assigned, out);
     }
-    if (movie.classes[target.index].sealed)
+    const bool array = array_instance_fields(receiver.object) != 0;
+    const bool sealed = movie.classes[target.index].sealed;
+    if (array && !assigned)
     {
-        return assigned ? raise_error(context, NativeReferenceError, "Cannot create property on sealed instance", FVM_AVM2_SEALED_WRITE_ERROR) :
+        status = read_core_property(receiver, name, out);
+        return status == FVM_NOT_FOUND ? read_array_subclass(script_.work, receiver, name, sealed, out) : status;
+    }
+    if (array && (!sealed || core_name(name, "length")))
+    {
+        return late_native(script_, receiver, name, assigned, out);
+    }
+    if (sealed)
+    {
+        const int error = array && array_index_name(name) ? FVM_AVM2_SEALED_READ_ERROR : FVM_AVM2_SEALED_WRITE_ERROR;
+        return assigned ? raise_error(context, NativeReferenceError, "Cannot create property on sealed instance", error) :
             raise_error(context, NativeReferenceError, "Property not found", FVM_AVM2_SEALED_READ_ERROR);
     }
     if (assigned)
@@ -348,7 +361,7 @@ FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Valu
     if (!fixed && name.type == FVM_VALUE_STRING)
     {
         const Instance target = instance(script_.movie, receiver);
-        if (target.storage && !script_.movie.classes[target.index].sealed)
+        if (target.storage && !array_instance_fields(receiver.object) && !script_.movie.classes[target.index].sealed)
         {
             const bool clip = display_matches(receiver.object, MovieClipType);
             if (loader_instance(script_.context, DisplayObjectType, receiver) &&
@@ -402,6 +415,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         const bool clip = display_matches(receiver.object, MovieClipType);
         const bool display = loader_instance(context, DisplayObjectType, receiver);
         present = named_member(movie, target.index, method_.lexical_class, public_key, AnyMember) ||
+            (array_receiver(context, receiver) && array_member_arity(name) != FVM_AVM2_NO_METHOD) ||
             (display && (has_display_property(receiver.object, name, clip) || display_arity(receiver.object, name) != FVM_AVM2_NO_METHOD));
         if (!present)
         {
@@ -462,9 +476,11 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         present = has_display_property(receiver.object, name, display_matches(receiver.object, MovieClipType)) ||
             display_arity(receiver.object, name) != FVM_AVM2_NO_METHOD;
     }
-    else if (public_data(*receiver.object) || extension_table_instance(context, receiver.object))
+    if (result == FVM_OK && !present && (public_data(*receiver.object) || extension_table_instance(context, receiver.object)))
     {
-        for (FVM_Object *item = receiver.object; item && !present; item = item->prototype)
+        const bool sealed_index = target.storage && movie.classes[target.index].sealed &&
+            array_instance_fields(receiver.object) && array_index_name(name);
+        for (FVM_Object *item = sealed_index ? receiver.object->prototype : receiver.object; item && !present; item = item->prototype)
         {
             result = script_.work.step();
             if (result == FVM_OK)

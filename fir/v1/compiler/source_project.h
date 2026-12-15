@@ -52,7 +52,7 @@ void source_project_export(char *name, const char *function, size_t size, Source
 
 /* EN: Resolve the declared native base through the authored imports, borrowing name.
  * RU: Разрешить объявленную нативную базу через импорты, заимствуя name. */
-void source_project_base(const char *name, int final_class, SourceMark at);
+void source_project_base(const char *name, int final_class, int dynamic_class, SourceMark at);
 
 
 /* EN: Retain the checked constructor arity for users of the authored class.

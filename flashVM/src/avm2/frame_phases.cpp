@@ -26,7 +26,8 @@ using namespace fvm_movieclip_storage;
 FramePhases::FramePhases(FVM_Context *context, FVM_ExecutionWorkScope &work, FVM_NativeCallGuard &guard)
     : context_(context), previous_(context ? context->avm2_frame_phases : 0), work_(work), guard_(guard),
       construction_(context, work),
-      recording_seeks_(true), recording_late_children_(false), dispatching_constructed_(false),
+      recording_seeks_(true), recording_late_children_(false), replay_late_children_(false),
+      dispatching_constructed_(false),
       script_clip_(0), script_seek_(0),
       script_play_(false), next_script_(0),
       roots_(context, retained_), seek_roots_(context, seeks_)
@@ -55,6 +56,11 @@ void FramePhases::request_seek(FVM_Context &context, FVM_Object &clip)
     if (phases && phases->recording_seeks_ && attached_to_stage(&clip))
     {
         phases->seeks_.push_back(object(&clip));
+        FVM_Object *data = 0;
+        if (phases->dispatching_constructed_ && state(&clip, data) == FVM_OK)
+        {
+            hold_constructed_seek(context, clip, *data);
+        }
     }
 }
 
@@ -83,6 +89,10 @@ void FramePhases::record_late_child(FVM_Context &context, FVM_Object &clip, FVM_
         phases->retained_.push_back(object(&clip));
         phases->retained_.push_back(object(&data));
         phases->late_children_.push_back(child);
+        if (phases->replay_late_children_)
+        {
+            phases->late_script_states_[reinterpret_cast<size_t>(&clip)] = &data;
+        }
     }
 }
 
@@ -149,7 +159,8 @@ FVM_Result FramePhases::prepare_removals(const fvm_detail::vector<FVM_Value> &no
         }
         FVM_Object &clip = *nodes[i].object;
         FVM_Object *data = 0;
-        if (state(&clip, data) != FVM_OK || !fvm_avm2_timeline_domain(data) || !attached_to_stage(&clip))
+        if (state(&clip, data) != FVM_OK || !fvm_avm2_timeline_domain(data) || !attached_to_stage(&clip) ||
+            consume_frame_hold(clip, *data))
         {
             continue;
         }
@@ -259,6 +270,7 @@ FVM_Result FramePhases::apply_seeks(bool early)
         unsigned long frame = 0;
         const FVM_SceneRemovals removals = early_removals(clip, *data);
         recording_late_children_ = !early;
+        replay_late_children_ = !early && parent(&clip) && pending_frame_hold(*data);
         result = fvm_movieclip_scene_apply_seek(clip, work_, guard_, removals, frame);
         if (result == FVM_OK && frame && early)
         {
@@ -272,7 +284,7 @@ FVM_Result FramePhases::apply_seeks(bool early)
             schedule(clip, *data, frame);
             result = enter_late_children();
         }
-        recording_late_children_ = false;
+        recording_late_children_ = replay_late_children_ = false;
         if (result != FVM_OK)
         {
             return result;
@@ -342,39 +354,6 @@ FVM_Result FramePhases::construct_pending(FVM_Object &root, const fvm_detail::ve
         }
     }
     pending_.swap(ordered);
-    return FVM_OK;
-}
-
-
-/* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
-FVM_Result FramePhases::enter_late_children()
-{
-    const FVM_SceneRemovals none = {0, 0};
-    for (size_t i = 0; i < late_children_.size(); ++i)
-    {
-        FVM_Result result = work_.step();
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        const NewChild child = late_children_[i];
-        FVM_Object *data = 0;
-        if (!attached_to_stage(child.clip) || state(child.clip, data) != FVM_OK || data != child.data)
-        {
-            continue;
-        }
-        unsigned long frame = 0;
-        result = fvm_movieclip_scene_apply_seek(*child.clip, work_, guard_, none, frame);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        if (frame)
-        {
-            schedule(*child.clip, *data, frame);
-        }
-    }
-    late_children_.clear();
     return FVM_OK;
 }
 
@@ -471,9 +450,20 @@ FVM_Result FramePhases::finish(FVM_Object &root, const fvm_detail::vector<FVM_Ob
     while (result == FVM_OK)
     {
         result = run_scripts();
-        if (result != FVM_OK || seeks_.empty())
+        if (result != FVM_OK)
         {
             break;
+        }
+        if (seeks_.empty())
+        {
+            if (cleanup_.empty())
+            {
+                break;
+            }
+            pending_.swap(cleanup_);
+            cleanup_.clear();
+            next_script_ = 0;
+            continue;
         }
         /* EN: Lifecycle callbacks during a late projection can request another seek.
          * RU: События при позднем построении могут запросить следующий переход. */

@@ -4,6 +4,7 @@
  */
 #include "library_values.hpp"
 #include "proxy.hpp"
+#include "array_instance.hpp"
 #include "amf_contracts.hpp"
 #include "instance.hpp"
 #include "../core/property_key.hpp"
@@ -97,6 +98,10 @@ bool class_method_receiver(const FVM_AVM2Movie &movie, size_t index, const FVM_V
  * RU: Получить хранилище авторского экземпляра или объекта сцены. */
 static FVM_Object *authored_storage(FVM_Object *receiver)
 {
+    if (receiver->resource_kind == FVM_RESOURCE_ARRAY)
+    {
+        return array_instance_fields(receiver);
+    }
     if (receiver->resource_kind == FVM_RESOURCE_AVM2_INSTANCE || receiver->resource_kind == FVM_RESOURCE_AVM2_FONT)
     {
         return receiver;
@@ -291,7 +296,19 @@ FVM_Result init_instance(FVM_AVM2Movie &movie, FVM_Object *receiver, size_t inde
     {
         return FVM_ERROR;
     }
-    if (ordinary)
+    if (klass.base == NativeArray)
+    {
+        if (receiver->resource_kind != FVM_RESOURCE_ARRAY || receiver->resource || receiver->release_resource)
+        {
+            return FVM_ERROR;
+        }
+        const FVM_Result result = fvm_object_create(movie.owner, &storage);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    else if (ordinary)
     {
         if (receiver->resource_kind != FVM_RESOURCE_PLAIN_OBJECT)
         {
@@ -335,7 +352,11 @@ FVM_Result init_instance(FVM_AVM2Movie &movie, FVM_Object *receiver, size_t inde
             return result;
         }
     }
-    if (data)
+    if (klass.base == NativeArray)
+    {
+        receiver->resource = storage;
+    }
+    else if (data)
     {
         data->properties[InstanceKey] = object(storage);
     }

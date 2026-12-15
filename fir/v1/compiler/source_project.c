@@ -202,7 +202,7 @@ void source_project_class_type(const char *name, FirAbcType *type, SourceMark at
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-void source_project_base(const char *name, int final_class, SourceMark at)
+void source_project_base(const char *name, int final_class, int dynamic_class, SourceMark at)
 {
     const char *resolved = imported_name(name);
     project->base = !name[0] ? FIR_ABC_OBJECT : fir_abc_display_base(resolved);
@@ -212,6 +212,7 @@ void source_project_base(const char *name, int final_class, SourceMark at)
         project->base = FIR_ABC_AUTHORED_BASE;
     }
     project->final_class = final_class;
+    project->dynamic_class = dynamic_class;
     project->constructor_known = 1;
 }
 

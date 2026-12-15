@@ -1,0 +1,5 @@
+constructed 5 first second
+identity true demo::ArrayDerivedList demo::ArrayBaseList
+retained field last named false
+push 6 tail true false
+trimmed 2 first undefined

@@ -7,6 +7,7 @@
 #include "../../core/resource_kinds.h"
 #include "../../standard/text_state.hpp"
 #include "../../avm2/domain_resource.hpp"
+#include "../../avm2/array_instance.hpp"
 
 
 /* [GC:] EN: Report only actual object edges, avoiding calls for empty slots.
@@ -151,7 +152,7 @@ void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor
 size_t fvm_gc_edge_entries(const FVM_Object *object)
 {
     const size_t domain = object->resource_kind == FVM_RESOURCE_AVM2_DOMAIN ? fvm_avm2_domain_edges(object) : 0;
-    return domain + object->method_values.size() + object->watchers.size() + object->accessors.size() +
+    return domain + (fvm_avm2::array_instance_fields(object) != 0) + object->method_values.size() + object->watchers.size() + object->accessors.size() +
         object->implemented_interfaces.size() + object->methods.size() + object->metamethods.size() +
         object->properties.size() + object->indexed.size();
 }
@@ -176,6 +177,7 @@ void fvm_gc_visit_edges(const FVM_Object *object, const FVM_GCVisitor &visitor)
     object_edge(visitor, object->invocable.root);
     object_edge(visitor, object->script_body.capture);
     object_edge(visitor, object->constructable.root);
+    object_edge(visitor, fvm_avm2::array_instance_fields(object));
     typedef fvm_detail::map<fvm_detail::string, FVM_Object *>::const_iterator Method;
     for (Method entry = object->method_values.begin(); entry != object->method_values.end(); ++entry)
     {

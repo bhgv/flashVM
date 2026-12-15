@@ -120,6 +120,7 @@ typedef struct
     int explicit_super;          /* Constructor FIR supplies the base dispatch. */
     FirAbcDisplayBase base;       /* Native superclass of this document. / Нативная база документа. */
     int final_class;             /* Final instance flag. / Флаг final. */
+    int dynamic_class;           /* Omit the sealed bit for dynamic classes. / Без флага sealed. */
     int constructor;             /* Emit the base call for the active body. / Вызвать базу. */
     int value_result;            /* Active method returns a value. / Метод возвращает значение. */
     unsigned initializing_slot; /* QName receiving the current initializer. / Имя поля для записи. */

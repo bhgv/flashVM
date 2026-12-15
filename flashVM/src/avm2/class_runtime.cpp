@@ -5,6 +5,7 @@
 #include "native_library.hpp"
 #include "global_functions.hpp"
 #include "activation.hpp"
+#include "array_instance.hpp"
 #include "scalar_classes.hpp"
 #include "activation_slots.hpp"
 #include "loader.hpp"
@@ -41,7 +42,7 @@ bool Script::scope_receiver(const FVM_Value &receiver) const
     }
     const GlobalNative id = builtin_class_id(context, receiver);
     return (id >= NativeEventDispatcher && id <= NativeMovieClip) || id == NativeSimpleButton ||
-        id == NativeFont || id == NativeProxy;
+        id == NativeFont || id == NativeProxy || id == NativeArray;
 }
 
 
@@ -193,6 +194,11 @@ FVM_Result Activation::class_operation(const Instruction &ins)
             const FVM_Value *args = ins.arguments ? stack_.begin() + first + 1 : 0;
             result = invoke(owner, base.instance_init, receiver, ins.arguments, args, available_, depth_ + 1,
                             ignored, base.scope.begin());
+        }
+        else if (movie.classes[method_.klass].base == NativeArray)
+        {
+            result = initialize_array_base(script_, *receiver.object, ins.arguments,
+                ins.arguments ? stack_.begin() + first + 1 : 0);
         }
         else if (movie.classes[method_.klass].base == NativeSimpleButton)
         {

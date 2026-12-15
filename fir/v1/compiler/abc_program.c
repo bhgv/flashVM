@@ -334,7 +334,7 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
         (link && (!unit || !unit->base || !link->source || !link->diagnostic)) ||
         (unit && (module->source_semantics != FIR_ABC_PROJECT || unit->parameters > FIR_AS_ARGUMENTS ||
             !memchr(unit->exported, 0, sizeof(unit->exported)) ||
-            ((unsigned)unit->base > FIR_ABC_INTERFACE && unit->base != FIR_ABC_SIMPLEBUTTON) ||
+            ((unsigned)unit->base > FIR_ABC_ARRAY || unit->base == FIR_ABC_AUTHORED_BASE) ||
             (!link && (unit->interface_count || unit->base == FIR_ABC_INTERFACE)) ||
             (unit->base && (unit->parameters || !unit->exported[0])) ||
             (unit->exported[0] ? !fir_abc_name(unit->exported) : unit->parameters != 0))))
@@ -375,6 +375,7 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
         if (program->base)
         {
             program->final_class = unit->final_class;
+            program->dynamic_class = unit->dynamic_class;
             options_ready = interface_names(program, unit) &&
                 fir_abc_class_names(program, link ? link->source : NULL);
         }

@@ -4261,7 +4261,7 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
     FVM_ObjectRootScope clip_root(root_context, o), data_root(root_context, data);
     FVM_ObjectRootScope frames_root(root_context, frames), children_root(root_context, children);
     unsigned long current = phases.early_frame(*o, *data);
-    if (!current)
+    if (!current && !phases.frame_held(*o, *data))
     {
         const FVM_SceneRemovals removals = phases.early_removals(*o, *data);
         r = advance_frame(c, o, data, frames, work, root_guard, removals, current);

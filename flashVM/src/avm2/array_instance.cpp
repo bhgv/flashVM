@@ -1,0 +1,133 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Initialize the native Array base and identify the authored slots.
+ * RU: Инициализировать нативную базу Array и определять авторские поля.
+ */
+#include "array_instance.hpp"
+#include "activation.hpp"
+#include "abc_ids.h"
+#include "core_members.hpp"
+#include "data_literals.hpp"
+#include "host_bindings.hpp"
+#include "../core/execution_work_scope.hpp"
+#include "../core/numeric_constants.h"
+#include "flashvm/property.h"
+#include <cmath>
+
+namespace fvm_avm2
+{
+
+/* EN/RU: See array_instance.hpp. / См. array_instance.hpp. */
+bool array_index_name(const FVM_Value &name)
+{
+    const size_t size = fvm_value_string_size(&name);
+    if (name.type != FVM_VALUE_STRING || !size || (size > 1 && name.string[0] == '0'))
+    {
+        return false;
+    }
+    unsigned long index = 0;
+    for (size_t i = 0; i < size; ++i)
+    {
+        const char ch = name.string[i];
+        if (ch < '0' || ch > '9' || index > (FVM_UINT32_MASK - (ch - '0')) / 10UL)
+        {
+            return false;
+        }
+        index = index * 10UL + static_cast<unsigned long>(ch - '0');
+    }
+    return index < FVM_UINT32_MASK;
+}
+
+
+/* [GC:] EN/RU: See array_instance.hpp. / См. array_instance.hpp. */
+FVM_Object *array_instance_fields(const FVM_Object *array)
+{
+    return array && array->resource_kind == FVM_RESOURCE_ARRAY && !array->release_resource ?
+        static_cast<FVM_Object *>(array->resource) : 0;
+}
+
+
+/* EN/RU: See array_instance.hpp. / См. array_instance.hpp. */
+FVM_Result array_arguments(FVM_Context *context, size_t count, const FVM_Value *args,
+                           unsigned long &length, bool &length_only)
+{
+    length_only = count == 1 && args[0].type == FVM_VALUE_NUMBER;
+    const double bound = length_only ? args[0].number : static_cast<double>(count);
+    if (!(bound >= 0 && bound <= FVM_UINT32_MAX_NUMBER && bound == std::floor(bound)))
+    {
+        return raise_error(context, NativeRangeError, "Array index is not a positive integer", FVM_AVM2_ARRAY_LENGTH_ERROR);
+    }
+    length = static_cast<unsigned long>(bound);
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See array_instance.hpp. / См. array_instance.hpp. */
+FVM_Result initialize_array_base(Script &script, FVM_Object &array, size_t count, const FVM_Value *args)
+{
+    unsigned long length = 0;
+    bool length_only = false;
+    FVM_Result result = array_arguments(script.context, count, args, length, length_only);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (length_only || !count)
+    {
+        if (array.indexed.empty())
+        {
+            fvm_value_number(&array.resource_result, length);
+            return FVM_OK;
+        }
+        FVM_Value bound;
+        fvm_value_number(&bound, length);
+        return fvm_object_set(script.context, &array, "length", &bound);
+    }
+    FVM_Value staged;
+    result = packed_array(script.context, script.work, count, args, staged);
+    if (result == FVM_OK)
+    {
+        array.indexed.swap(staged.object->indexed);
+        fvm_value_number(&array.resource_result, length);
+    }
+    return result;
+}
+
+
+/* EN/RU: See array_instance.hpp. / См. array_instance.hpp. */
+bool array_native_member(const FVM_Value &name)
+{
+    return core_name(name, "length") || native_array_method(name) || array_member_arity(name) != FVM_AVM2_NO_METHOD;
+}
+
+
+/* [GC:] EN/RU: See array_instance.hpp. / См. array_instance.hpp. */
+FVM_Result read_array_subclass(FVM_ExecutionWorkScope &work, const FVM_Value &receiver, const FVM_Value &name,
+                               bool sealed, FVM_Value &out)
+{
+    FVM_Context *context = receiver.object->owner;
+    if (!sealed || array_native_member(name))
+    {
+        return get_native(context, receiver, name, out);
+    }
+    const size_t size = fvm_value_string_size(&name);
+    for (FVM_Object *prototype = receiver.object->prototype; prototype; prototype = prototype->prototype)
+    {
+        FVM_Result status = work.step();
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        int present = 0;
+        status = fvm_object_has_own_bytes(context, prototype, name.string, size, &present);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        if (present)
+        {
+            return fvm_object_get_bytes(context, prototype, name.string, size, &out);
+        }
+    }
+    return raise_error(context, NativeReferenceError, "Property not found", FVM_AVM2_SEALED_READ_ERROR);
+}
+}

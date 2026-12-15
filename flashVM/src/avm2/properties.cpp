@@ -9,6 +9,7 @@
 #include "native_library.hpp"
 #include "events.hpp"
 #include "activation.hpp"
+#include "array_instance.hpp"
 #include "bitmap.hpp"
 #include "stage.hpp"
 #include "byte_array.hpp"
@@ -96,6 +97,7 @@ FVM_Result Activation::lookup_member(size_t klass, const Instance &target, const
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &binding, FVM_Value &out, bool super)
 {
+    const bool array = receiver.type == FVM_VALUE_OBJECT && array_instance_fields(receiver.object);
     if (!super && binding.xml_name.local.type == FVM_VALUE_STRING && xml_value(script_.context, receiver))
     {
         return XmlOperation(*this).linked_selection(*receiver.object, binding, false, false, 0, out);
@@ -104,7 +106,7 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
     {
         return FVM_UNSUPPORTED;
     }
-    if (!super)
+    if (!super && !array)
     {
         const bool as3_namespace = binding.as3_member && binding.member.type != FVM_VALUE_STRING;
         const FVM_Result core = read_core_property(receiver, amf_member_key(script_.movie, binding, receiver), out, as3_namespace);
@@ -173,10 +175,21 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
         {
             return raise_error(script_.context, NativeReferenceError, "Cannot read write-only property", FVM_AVM2_WRITE_ONLY_ERROR);
         }
-        const FVM_Result own = read_dynamic(target.storage, binding.member, out);
+        const FVM_Result own = array ? FVM_NOT_FOUND : read_dynamic(target.storage, binding.member, out);
         if (own != FVM_NOT_FOUND)
         {
             return own;
+        }
+    }
+    if (array)
+    {
+        const FVM_Value key = core_member_key(script_.movie, binding);
+        if (key.type == FVM_VALUE_STRING)
+        {
+            const bool as3_namespace = binding.as3_member && binding.member.type != FVM_VALUE_STRING;
+            const FVM_Result result = read_core_property(receiver, key, out, as3_namespace);
+            const bool sealed = target.storage && script_.movie.classes[target.index].sealed;
+            return result == FVM_NOT_FOUND ? read_array_subclass(script_.work, receiver, key, sealed, out) : result;
         }
     }
     const FVM_Value builtin_key = super ? binding.member : event_property_key(script_.movie, receiver, binding);
@@ -195,54 +208,6 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
         return raise_error(script_.context, NativeReferenceError, "Property not found", FVM_AVM2_SEALED_READ_ERROR);
     }
     return get_native(script_.context, receiver, binding.member, out);
-}
-
-
-/* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::read_member(const ClassMember &member, const FVM_Value &receiver,
-                                   FVM_Object *storage, FVM_Value &out)
-{
-    if (member.binding == MethodBinding)
-    {
-        return bind_method(script_, member.target, receiver, out);
-    }
-    if (member.binding == GetterBinding)
-    {
-        return call_script(member.target, receiver, 0, 0, out);
-    }
-    return read_field(script_.movie, storage, member.target, out);
-}
-
-
-/* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::write_member(const ClassMember &member, const FVM_Value &receiver, FVM_Object *storage,
-                                    const FVM_Value &value, bool init)
-{
-    if (member.binding == SetterBinding)
-    {
-        FVM_Value ignored;
-        return call_script(member.target, receiver, 1, &value, ignored);
-    }
-    if (init && storage->resource_kind == FVM_RESOURCE_AVM2_CLASS)
-    {
-        const size_t klass = class_index(script_.movie, receiver);
-        init = klass != FVM_AVM2_NO_CLASS && &method_ == &script_.movie.methods[script_.movie.classes[klass].static_init];
-        const Slot &field = script_.movie.fields[member.target].slot;
-        if (init && field.constant && field.initialized)
-        {
-            // EN: Flex debug builds can also emit initproperty for a trait literal.
-            // RU: Отладочная сборка Flex может повторить литерал поля через initproperty.
-            const FVM_Value *current = stored_field(storage, member.target);
-            if (current && current->type == value.type &&
-                (value.type == FVM_VALUE_NUMBER ?
-                    !std::memcmp(&current->number, &value.number, sizeof(value.number)) :
-                    fvm_values_strict_equal(*current, value)))
-            {
-                return FVM_OK;
-            }
-        }
-    }
-    return set_field(script_.movie, storage, member.target, value, init);
 }
 
 
@@ -456,9 +421,16 @@ FVM_Result Activation::property(const Instruction &ins)
                 {
                     result = raise_error(script_.context, NativeReferenceError, "Cannot write read-only property", FVM_AVM2_READ_ONLY_ERROR);
                 }
+                else if (array_instance_fields(receiver.object) &&
+                    (!script_.movie.classes[target.index].sealed || core_name(binding.member, "length")))
+                {
+                    result = set_native(script_.context, receiver, binding.member, value);
+                }
                 else if (script_.movie.classes[target.index].sealed)
                 {
-                    result = raise_error(script_.context, NativeReferenceError, "Cannot create property on sealed instance", FVM_AVM2_SEALED_WRITE_ERROR);
+                    const bool indexed = array_instance_fields(receiver.object) && array_index_name(binding.member);
+                    result = raise_error(script_.context, NativeReferenceError, "Cannot create property on sealed instance",
+                        indexed ? FVM_AVM2_SEALED_READ_ERROR : FVM_AVM2_SEALED_WRITE_ERROR);
                 }
                 else
                 {

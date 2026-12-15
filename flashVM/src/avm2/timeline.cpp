@@ -177,6 +177,13 @@ FVM_Result TimelineOperation::register_scripts(FVM_Object &clip, size_t count, c
         }
     }
     table->indexed.swap(next);
+    for (size_t i = 0; i < count; i += 2)
+    {
+        if (values[i + 1].type != FVM_VALUE_NULL)
+        {
+            FramePhases::record_late_script(*context, clip, *data, static_cast<unsigned long>(values[i].number) + 1);
+        }
+    }
     return FVM_OK;
 }
 
@@ -262,7 +269,12 @@ FVM_Result TimelineOperation::call(FVM_Object &clip, const FVM_Value &name, size
             current.number == absolute.number && field(data, "entered", entered) == FVM_OK &&
             entered.type == FVM_VALUE_NUMBER && entered.number)
         {
-            return fvm_movieclip_frame_control(context, &clip, play ? FVM_EXEC_PLAY : FVM_EXEC_STOP, 0, 0);
+            const FVM_Result result = fvm_movieclip_frame_control(context, &clip, play ? FVM_EXEC_PLAY : FVM_EXEC_STOP, 0, 0);
+            if (result == FVM_OK)
+            {
+                FramePhases::hold_constructed_seek(*context, clip, *data);
+            }
+            return result;
         }
     }
     return fvm_movieclip_frame_control(context, &clip, command, &absolute, play);

@@ -22,7 +22,8 @@ typedef enum
     FIR_ABC_OBJECT,     /* Core Object with ordinary instance traits. */
     FIR_ABC_INTERFACE, /* Abstract instance signatures without a superclass. */
     FIR_ABC_AUTHORED_BASE, /* Superclass awaits project binding. / База из исходников. */
-    FIR_ABC_SIMPLEBUTTON  /* flash.display.SimpleButton, with an authored symbol. */
+    FIR_ABC_SIMPLEBUTTON, /* flash.display.SimpleButton, with an authored symbol. */
+    FIR_ABC_ARRAY      /* Core Array with native indices and ordinary traits. */
 } FirAbcDisplayBase;
 
 
@@ -216,6 +217,7 @@ typedef struct
     unsigned interface_count;                 /* Initialized direct interface references. */
     const struct FirAbcClassSource *class_source; /* Borrowed authored traits, NULL for an opaque provider. */
     FirAbcDefault parameter_defaults[FIR_AS_ARGUMENTS]; /* Trailing authored default literals. */
+    int dynamic_class;                         /* Allow dynamic instance properties. / Динамические свойства. */
 } FirAbcSourceUnit;
 
 
@@ -226,6 +228,10 @@ static inline FirAbcDisplayBase fir_abc_display_base(const char *name)
     if (!strcmp(name, "Object"))
     {
         return FIR_ABC_OBJECT;
+    }
+    if (!strcmp(name, "Array"))
+    {
+        return FIR_ABC_ARRAY;
     }
     if (!strcmp(name, "flash.display.Sprite"))
     {

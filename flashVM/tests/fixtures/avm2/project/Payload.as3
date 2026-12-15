@@ -6,7 +6,7 @@ package demo
     import demo.payload.IValue;
     import flash.events.Event;
 
-    public final class Payload implements IValue
+    public final dynamic class Payload extends Array implements IValue
     {
         public static const Floor:int = 7, Offset:Number = 1;
         public static var reading:Number = 5, revision:uint = 3;
@@ -63,10 +63,11 @@ package demo
         {
         }
 
-        // EN: Retain the constructor's numeric state.
-        // RU: Сохранить число, переданное конструктору.
+        // EN: Construct a sparse Array alongside the class's own numeric state.
+        // RU: Создать разреженный Array вместе с собственным числовым полем класса.
         public function Payload(value:Number = 37, ...extra)
         {
+            super(3);
             this.value = value + extra.length;
         }
 

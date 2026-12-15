@@ -55,16 +55,20 @@ class FramePhases
     FrameConstruction construction_; /* Ordinary native projections awaiting ActionScript construction. */
     bool recording_seeks_; /* Accept explicit navigation during frame events and main construction. */
     bool recording_late_children_; /* Capture authored placements during a late projection. */
+    bool replay_late_children_; /* Record nested SWF 9 callback registration during late projection. */
     bool dispatching_constructed_; /* FrameConstructed broadcast is in progress. */
     FVM_Object *script_clip_; /* Receiver of the currently running frame script, retained in pending_. */
     unsigned long script_seek_; /* Last deferred self-navigation, or zero. */
     bool script_play_; /* Play flag for the deferred self-navigation. */
     size_t next_script_; /* Index of the first frame script candidate not yet visited. */
     fvm_detail::vector<Frame> pending_; /* Frame scripts in native construction order. */
+    fvm_detail::vector<Frame> cleanup_; /* [GC:] Scripts registered during a late SWF 9 placement. */
+    fvm_detail::map<size_t, FVM_Object *> held_frames_; /* [GC:] Timeline states held for this tick. */
     fvm_detail::map<size_t, Frame> early_frames_; /* Seek projections deferred to traversal order for scripting. */
     fvm_detail::map<size_t, Removals> early_removals_; /* Explicit removals already applied before ENTER_FRAME. */
     fvm_detail::vector<FVM_Value> seeks_; /* [GC:] Requested navigation in listener order. */
     fvm_detail::vector<NewChild> late_children_; /* [GC:] New authored clips, rooted in retained_. */
+    fvm_detail::map<size_t, FVM_Object *> late_script_states_; /* [GC:] States whose constructors can queue cleanup. */
     fvm_detail::vector<FVM_Value> retained_; /* [GC:] Receivers and states from pending_. */
     FVM_ValueVectorRootScope roots_; /* [GC:] Retain the queue across callbacks. */
     FVM_ValueVectorRootScope seek_roots_; /* [GC:] Retain receivers until their navigation is processed. */
@@ -99,6 +103,16 @@ class FramePhases
     FVM_Result construct_pending(FVM_Object &root, const fvm_detail::vector<FVM_Object *> &levels);
 
 
+    /* [GC:] EN: Consume the pending hold after inheriting the parent's hold for this tick.
+     * RU: Снять ожидающее удержание после наследования удержания родителя на этот тик. */
+    bool consume_frame_hold(FVM_Object &clip, FVM_Object &data);
+
+
+    /* EN: Check for a still-pending constructed-phase hold.
+     * RU: Проверить ожидающее удержание после frameConstructed. */
+    bool pending_frame_hold(FVM_Object &data) const;
+
+
     /* [GC:] EN: Enter each still-staged authored child captured during a late seek.
      * Reuse the tick budget; children created while entering are appended to the queue.
      * RU: Войти в кадры новых авторских потомков, оставшихся на сцене после перехода.
@@ -131,6 +145,21 @@ class FramePhases
     /* EN: Check whether this owner's current tick is broadcasting FrameConstructed.
      * RU: Проверить, рассылает ли текущий тик владельца событие FrameConstructed. */
     static bool dispatching_constructed(const FVM_Context &context);
+
+
+    /* [GC:] EN: Mark one tick of playhead hold after a SWF 9 constructed-phase seek.
+     * RU: Удержать шкалу на один тик после перехода SWF 9 из frameConstructed. */
+    static void hold_constructed_seek(FVM_Context &context, FVM_Object &clip, FVM_Object &data);
+
+
+    /* [GC:] EN: Queue a current-frame callback registered by a late authored child.
+     * RU: Добавить скрипт текущего кадра, зарегистрированный поздним авторским потомком. */
+    static void record_late_script(FVM_Context &context, FVM_Object &clip, FVM_Object &data, unsigned long frame);
+
+
+    /* EN: Check whether this timeline must keep its playhead on the current tick.
+     * RU: Проверить, требуется ли сохранить положение шкалы на текущем тике. */
+    bool frame_held(const FVM_Object &clip, const FVM_Object &data) const;
 
 
     /* EN: Borrow the owner's construction queue for the current tick, or null outside it.

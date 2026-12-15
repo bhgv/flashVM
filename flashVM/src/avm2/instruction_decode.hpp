@@ -35,6 +35,12 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
                             ScriptLink &script, Record &record, size_t temporary);
 
 
+/* EN: Validate a class definition or a superclass constructor call.
+ * RU: Проверить определение класса или вызов конструктора базового класса. */
+FVM_Result decode_class_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &linker,
+                                    const Block &block, ScriptLink &script, const Method &method, Record &record);
+
+
 /* EN: Decode the S24 targets of lookupswitch relative to the opcode.
  * RU: Прочитать цели S24 инструкции lookupswitch относительно её начала. */
 FVM_Result decode_switch(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &linker,

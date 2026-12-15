@@ -537,6 +537,13 @@ For `LateSeek-chained-false.swf` and its optimized variant, use
 The child's `ADDED` handler redirects the parent to frame three and the
 target script runs before the first `exitFrame`.
 
+The graphics build also produces `ArrayInheritance-false.swf` and
+`ArrayInheritance-true.swf` from [ArrayInheritanceMovie.as](demo/ArrayInheritanceMovie.as).
+Pass either movie with [array-inheritance.txt](demo/array-inheritance.txt)
+and two ticks. The runner collects between the constructor and the
+`enterFrame` listener, then checks the two authored levels, named and
+indexed fields, element deletion and length truncation.
+
 ## Scenes and events
 
 The same `build-graphics.sh` builds `Scenes-{true,false}.swf` and

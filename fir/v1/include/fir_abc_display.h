@@ -119,7 +119,7 @@ static inline int fir_abc_arity(const FirAbcMember *member, unsigned count)
  * RU: Проверить возможность операции для нативной базы документа. */
 static inline int fir_abc_allows(const FirAbcMember *member, FirAbcDisplayBase base, unsigned operation)
 {
-    return member && base && base != FIR_ABC_OBJECT && base != FIR_ABC_INTERFACE &&
+    return member && base && base != FIR_ABC_OBJECT && base != FIR_ABC_INTERFACE && base != FIR_ABC_ARRAY &&
         (member->flags & operation) &&
         (base != FIR_ABC_SIMPLEBUTTON || !(member->flags & FIR_ABC_GRAPHICS)) &&
         (!(member->flags & FIR_ABC_CONTAINER) || base == FIR_ABC_SPRITE || base == FIR_ABC_MOVIECLIP) &&

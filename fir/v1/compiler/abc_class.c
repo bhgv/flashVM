@@ -31,6 +31,11 @@ int fir_abc_class_names(FirAbcProgram *program, const FirAbcClassSource *source)
         names[4] = "flash.display.SimpleButton";
         program->class_scope_count = 5;
     }
+    if (program->base == FIR_ABC_ARRAY)
+    {
+        names[1] = "Array";
+        program->class_scope_count = 2;
+    }
     for (unsigned i = 0; i < program->class_scope_count; ++i)
     {
         program->class_scopes[i] = fir_abc_qname(program, names[i]);
@@ -289,6 +294,7 @@ static int constructor_signature(FirAbcProgram *program, const FirModule *module
     const FirAbcClassSource *parent = source ? source->parent : NULL;
     const unsigned total = parent ? parent->constructor_parameters : 0;
     const unsigned optional = parent ? parent->constructor_defaults.count : 0;
+    const int variadic = parent ? parent->constructor_variadic : program->base == FIR_ABC_ARRAY;
     program->constructor_parameters = source ? source->constructor_parameters : 0;
     program->explicit_super = calls != 0;
     if (program->constructor_parameters && !program->number)
@@ -296,7 +302,7 @@ static int constructor_signature(FirAbcProgram *program, const FirModule *module
         program->number = fir_abc_qname(program, "Number");
     }
     if (calls <= 1 && optional <= total && arity >= total - optional &&
-        (arity <= total || (parent && parent->constructor_variadic)) &&
+        (arity <= total || variadic) &&
         (!source || (fir_abc_formals(program, program->root_parameters, source->constructor_types,
             source->constructor_parameters) && fir_abc_defaults(program, &program->root_defaults,
                 source->constructor_types, source->constructor_parameters, source->constructor_defaults.count,

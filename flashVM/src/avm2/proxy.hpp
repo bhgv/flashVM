@@ -17,8 +17,8 @@ struct Linker;
 struct Property;
 struct TraitKey;
 
-/* EN: Identify Object-like authored storage and the Proxy native base.
- * RU: Определить обычное хранилище авторских объектов и нативную базу Proxy. */
+/* EN: Identify an authored base with data storage independent of display state.
+ * RU: Распознать авторскую базу с данными, независимыми от состояния сцены. */
 bool ordinary_base(GlobalNative);
 bool proxy_instance(FVM_Context *, const FVM_Value &);
 bool proxy_receiver(const FVM_AVM2Movie &, const FVM_Value &);

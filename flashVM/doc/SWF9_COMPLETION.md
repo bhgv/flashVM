@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2190 |
+| Stage | Work | Completion check | v0.2191 |
 | --- | --- | --- | --- |
 | 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | The catalogue resolves all 263 definitions in both engines. |
-| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | 13 external traces match, including ordered seeks from `ADDED`. One frame-construction reentry trace remains open. |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | `BitmapData.paletteMap` passes the external index and opacity traces. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Primitive number formatting and indexed reads through `Array.prototype` pass. The 23 XML inputs still run in both Flex variants. |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | 14 external movies match, including two complete intervals of the constructed-phase reentry case. |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | `BitmapData.paletteMap` passes the external index, opacity and full coercion traces. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Dynamic Array subclasses retain authored fields, Array methods and exact class identity across collection. The 23 external XML inputs still pass. |
 | 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Rechecked live cells and ordinary class captures in paired interpreter and JIT runs. |
-| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug emit `...rest` and check its signature in calls, overrides and interface implementations. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [v0.2190 acceptance](#current-series--v02190) records the six port profiles and editor checks. |
+| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug emit dynamic class traits and inherit from Array, including constructor arguments and interface dispatch. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [v0.2191 acceptance](#current-series--v02191) records the six port profiles and editor checks. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -42,7 +42,65 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
-## Current series · v0.2190
+## Current series · v0.2191
+
+- A nested SWF 9 seek from `frameConstructed` keeps the selected subtree
+  on its constructed frame for one tick. A newly placed clip can run its
+  first-frame script in the normal queue and again in the late registration
+  queue. An address repeated by the handler holds the subtree again.
+  [Frame reentry](../src/avm2/frame_reentry.cpp)
+- Authored Array subclasses retain native elements and a separately traced
+  table of declared fields. Dynamic subclasses preserve holes, inherited
+  indices, named properties and class identity. The full 58-line
+  `BitmapData.paletteMap` coercion case agrees with the Adobe projector at
+  both Flex optimization settings. The Array inheritance fixture covers
+  a two-level constructor chain and collection between ticks.
+  [Array implementation](../src/avm2/array_instance.cpp) ·
+  [Palette fixture](https://github.com/ruffle-rs/ruffle/tree/02ba23c/tests/tests/swfs/avm2/bitmapdata_palettemap_coercion) ·
+  [Array fixture](../tests/fixtures/avm2/demo/ArrayInheritanceMovie.as)
+- Coco/R emits dynamic class traits and native Array superclass calls.
+  The native Build and Debug fixture uses a dynamic Array subclass through
+  its interface and Array types. It checks indexed access, inherited methods
+  and source stops in the same project.
+  [Source grammar](../../fir/v1/compiler/source-grammar/as3-project.atg) ·
+  [Project fixture](../tests/fixtures/avm2/project/Payload.as3)
+
+### Acceptance
+
+The x86-64 profile passed 149 scenarios. The x86, ARMv7, AArch64, RV32
+and RV64 profiles each passed 118 scenarios under QEMU and 20 CTest
+entries. The scenario matrix includes 14 external timeline movies,
+23 external XML inputs and three external palette tests in both Flex
+variants. All 263 Player 9 catalogue definitions resolved. The host
+passed 44 CTest entries, with 11 additional entries requiring fixture
+arguments. FIR passed 90 CTest entries, the AS3 frontend 10 and SWL 7.
+
+Twelve paired runs exercised live cells, shared ordinary class graphs and
+mixed RPC through Unix sockets and TCP in the interpreter and JIT.
+Native Build and Debug passed with source stepping in both DisVM modes.
+The SDL2 dummy profile passed Stage and MovieClip debugging, shelf Debug
+Start and the maximized SVG Test for both a frame and a placed symbol.
+One parallel GUI run reached its deadline before it sent the maximize
+command. The four isolated maximized cases passed on the repeat.
+
+The text-enabled x86-64 profile measured 200 opens and 1,400 advances per
+engine. Mean CPU times for opening with the first frame, advancing and
+collecting were 1,507, 90 and 51 µs in the interpreter and 1,958, 147 and
+53 µs in JIT.
+[Desktop coverage](#native-build-and-debug-acceptance) ·
+[Benchmark and corpus](#timeline-benchmark-and-external-corpus)
+
+### Remaining work in v0.2191
+
+Other timeline orderings still need reference coverage, including when
+`currentFrame` changes relative to `enterFrame`. The roadmap also tracks
+sealed Array method behavior, complete ABC type tracking, uncovered Player 9
+members, transfer of Array subclasses, additional AS3 declaration forms,
+independent movies and physical device checks.
+
+<a id="current-series--v02190"></a>
+
+## v0.2190
 
 - During ordinary SWF 9 timeline playback, the VM retains native projections
   for construction in display order. A handler can request a seek during
@@ -1956,9 +2014,20 @@ build/swf9/flashvm_tests_avm2_timeline --reference /path/to/test.swf /path/to/ou
 | `swf_9_queued_goto_scripts`, `movieclip_queued_noop_goto_swf9` | Exact match in both engines using the fixtures' one and two ticks, respectively. |
 | `swf_9_queued_goto_scripts_construct` | Exact match in both engines over two ticks, including depth-zero placement and first-tick constructor navigation. |
 | `swf_9_goto_in_added_handler_order` | Exact match over five ticks. Ordinary constructors precede the seeks issued in `ADDED`, which run in request order. |
+| `swf_9_goto_in_construct_frame` | Exact match over three and four complete ticks, including two invocations of the late child's first script. |
 
-Outstanding cases include removal order during loops and reconstruction,
-and scripts of new descendants after late seeks.
+The upstream trace for `swf_9_goto_in_construct_frame` ends during the next
+`enterFrame` broadcast. Compare its first 19 lines for the three complete
+ticks. The Flash Player 32 projector trace covers the fourth full tick with
+25 lines. Download the unchanged movie and trace from the
+[pinned fixture](https://github.com/ruffle-rs/ruffle/tree/a10a49fed1b75ad1bac00fc56726f44746950eb1/tests/tests/swfs/avm2/swf_9_goto_in_construct_frame).
+
+```sh
+head -n 19 output.txt > frame-constructed-3ticks.txt
+build/swf9/flashvm_tests_avm2_timeline --reference test.swf frame-constructed-3ticks.txt 3
+```
+
+Other loop removal and timeline reconstruction orderings still need coverage.
 
 ## Player 9 API inventory
 

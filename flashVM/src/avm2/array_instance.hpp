@@ -1,0 +1,53 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Keep native Array elements and authored instance fields separate.
+ * RU: Разделять нативные элементы Array и поля авторского экземпляра.
+ */
+#ifndef FVM_AVM2_ARRAY_INSTANCE_HPP
+#define FVM_AVM2_ARRAY_INSTANCE_HPP
+#include "flashvm/value.h"
+
+class FVM_ExecutionWorkScope; /* Shared budget for prototype lookup. */
+
+namespace fvm_avm2
+{
+class Script; /* Owner-thread movie and work budget. */
+
+
+/* [GC:] EN: Borrow the authored slot table of array, or null for a plain Array
+ * or another receiver. The collector traces the table through array's resource.
+ * RU: Заимствовать таблицу полей array либо вернуть null для простого Array
+ * или другого получателя. Сборщик удерживает таблицу через ресурс array. */
+FVM_Object *array_instance_fields(const FVM_Object *array);
+
+
+/* EN: Resolve Array constructor arguments. A single Number sets length.
+ * Report a RangeError for a length outside uint32 or with a fractional part.
+ * RU: Разобрать аргументы конструктора Array. Один Number задаёт длину.
+ * Выдать RangeError при выходе за uint32 или дробной части длины. */
+FVM_Result array_arguments(FVM_Context *context, size_t count, const FVM_Value *args,
+                           unsigned long &length, bool &length_only);
+
+
+/* [GC:] EN: Initialize the native Array part of a rooted instance. The caller
+ * roots args. Populate new elements before publishing them on the owner thread.
+ * RU: Инициализировать нативную часть удерживаемого экземпляра. Вызывающий
+ * удерживает args. Подготовить новые элементы перед публикацией у владельца. */
+FVM_Result initialize_array_base(Script &script, FVM_Object &array, size_t count, const FVM_Value *args);
+
+
+/* EN: Check whether a counted public name is a native Array index.
+ * RU: Проверить, обозначает ли открытое имя нативный индекс Array. */
+bool array_index_name(const FVM_Value &name);
+
+
+/* EN: Resolve an inherited Array member from a verified public or AS3 name.
+ * RU: Найти унаследованный член Array по проверенному открытому имени или имени AS3. */
+bool array_native_member(const FVM_Value &name);
+
+
+/* [GC:] EN: Read an inherited data property of an authored Array.
+ * RU: Прочитать наследуемое свойство данных авторского Array. */
+FVM_Result read_array_subclass(FVM_ExecutionWorkScope &work, const FVM_Value &receiver, const FVM_Value &name,
+                               bool sealed, FVM_Value &out);
+}
+#endif

@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2191 · SWF 9 frame reentry and Array inheritance / Повторный вход в кадр и наследование от Array
+
+SWF 9 retains a nested playhead after navigation from `frameConstructed`
+and replays eligible first-frame scripts. AS3 dynamic Array subclasses use
+native elements and traced authored fields. Coco/R emits the subclass and
+its Array superclass constructor in Build and Debug.
+[Acceptance and open SWF 9 work](SWF9_COMPLETION.md#current-series--v02191)
+
+SWF 9 удерживает вложенную шкалу после перехода из `frameConstructed`
+и повторно выполняет скрипты первого кадра поздно размещённых клипов.
+Динамические подклассы Array используют нативные элементы и отслеживаемые
+поля. Coco/R выпускает подкласс и вызов конструктора Array в Build и Debug.
+[Приёмка и открытые задачи SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02191)
+
 ### v0.2190 · SWF 9 construction order, palette mapping and rest parameters / Порядок построения кадров, палитры и параметры rest
 
 Ordinary SWF 9 placements finish in display order before navigation

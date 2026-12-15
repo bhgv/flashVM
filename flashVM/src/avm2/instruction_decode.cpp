@@ -461,38 +461,8 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     case Construct:
         return decode_arguments(reader, body, record);
     case ConstructSuper:
-    {
-        if (method.klass == FVM_AVM2_NO_CLASS || block.base + body.method != linker.movie.classes[method.klass].instance_init)
-        {
-            return FVM_UNSUPPORTED;
-        }
-        if (decode_arguments(reader, body, record) != FVM_OK)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        const size_t parent = linker.movie.classes[method.klass].base_class;
-        if (parent == FVM_AVM2_NO_CLASS)
-        {
-            return record.op.arguments ? FVM_UNSUPPORTED : FVM_OK;
-        }
-        const Class &base = linker.movie.classes[parent];
-        const Block &declaring = *linker.blocks[linker.movie.entries[base.entry].block];
-        const FVM_ABCMethod &constructor = declaring.signatures[base.instance_init - declaring.base];
-        return fvm_abc_accepts_arguments(constructor, record.op.arguments) ? FVM_OK : FVM_INVALID_ARGUMENT;
-    }
     case NewClass:
-        if (!reader.number(value))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        if (value >= block.class_names.size() || linker.movie.classes[block.first_class + value].entry != script.entry ||
-            block.base + body.method != linker.movie.entries[script.entry].method)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        record.op.index = block.first_class + value;
-        record.pops = record.pushes = 1;
-        return FVM_OK;
+        return decode_class_instruction(reader, body, linker, block, script, method, record);
     case GetDescendants:
     case DeleteProperty:
     case FindProperty:

@@ -5,13 +5,16 @@
 #include "proxy.hpp"
 #include "scene.hpp"
 #include "instance.hpp"
+#include "font.hpp"
 #include "graphics.hpp"
 #include "frame_phases.hpp"
 #include "timeline_fields.hpp"
 #include "../avm1/encoding_constants.h"
 #include "../core/depth_order.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../standard/base_state.hpp"
 #include "../standard/movieclip_button_states.hpp"
+#include "../standard/movieclip_construction.hpp"
 #include "../standard/movieclip_scene.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "../standard/scene_constants.h"
@@ -89,6 +92,56 @@ bool symbol_visible(const FVM_AVM2Movie &movie, const Class &klass)
     const Entry &registered = movie.entries[movie.visible - 1];
     return registered.frame == klass.symbol_frame && registered.block + 1U > klass.symbol_blocks;
 }
+
+
+/* [GC:] EN/RU: See scene.hpp. / См. scene.hpp. */
+FVM_Result construct_class_value(Script &script, size_t index, const FVM_Value &token,
+                                 size_t count, const FVM_Value *args, size_t available, unsigned int depth,
+                                 FVM_Value &out)
+{
+    const Class &klass = script.movie.classes[index];
+    if (klass.interface_type)
+    {
+        return FVM_ERROR;
+    }
+    const unsigned long symbol = symbol_visible(script.movie, klass) ? klass.symbol : 0;
+    FVM_Context *context = script.context;
+    FVM_Object *receiver = 0;
+    const bool display = !ordinary_base(klass.base) && klass.base != NativeFont;
+    FVM_Result result;
+    if (klass.base == NativeFont)
+    {
+        result = make_font(context, font_symbol(script.movie, symbol), receiver);
+    }
+    else if (klass.base == NativeArray)
+    {
+        result = fvm_array_create_like(context, 0, 0, &receiver, true);
+    }
+    else
+    {
+        result = display ? fvm_movieclip_create_symbol(context, script.movie.library, symbol, &receiver) :
+            fvm_object_create(context, &receiver);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained(context, receiver);
+    if (display)
+    {
+        result = prepare_scene(context, receiver);
+    }
+    if (result == FVM_OK)
+    {
+        result = construct_instance(script, receiver, index, count, args, available, depth, &token);
+    }
+    if (result == FVM_OK)
+    {
+        out = object(receiver);
+    }
+    return result;
+}
+
 
 /* EN/RU: See scene.hpp. / См. scene.hpp. */
 FVM_Result prepare_scene(FVM_Context *context, FVM_Object *clip)

@@ -123,7 +123,7 @@ bool project_points(FVM_Context *context, FVM_Object *guest, unsigned entry_line
     if (statics)
     {
         const unsigned unit = kind == StaticInitializer ? 6 : 1;
-        const unsigned line = kind == StaticInitializer ? 87 : 73;
+        const unsigned line = kind == StaticInitializer ? 88 : 73;
         return project_step(context, guest, unit, line) &&
             await(context, guest, "debugUnit", 6) && await(context, guest, "debugLine", 35) &&
             fvm_object_get(context, guest, "debugText", &snapshot) == FVM_OK &&

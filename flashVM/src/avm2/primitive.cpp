@@ -7,6 +7,7 @@
 #include "url_variables.hpp"
 #include "xml_value.hpp"
 #include "abc_ids.h"
+#include "array_instance.hpp"
 #include "byte_array.hpp"
 #include "core_members.hpp"
 #include "date.hpp"
@@ -103,7 +104,7 @@ FVM_Result Activation::primitive_member(const FVM_Value &receiver, const Instanc
     }
     else if (target.storage)
     {
-        status = read_dynamic(target.storage, name, callable);
+        status = read_dynamic(array_instance_fields(receiver.object) ? receiver.object : target.storage, name, callable);
     }
     else if (url_variables(script_.context, receiver) && core_name(name, "toString"))
     {

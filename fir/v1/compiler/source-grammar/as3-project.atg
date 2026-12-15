@@ -75,14 +75,20 @@
   /* EN: Record the optional superclass before parsing the class body.
    * RU: Записать необязательную базу до разбора тела класса. */
   AbcClass<char *name> =
-    (. char base[FIR_TEXT] = ""; SourceMark at; int final_class = 0; .)
-    [ IF(AbcWordAhead("final")) ident (. final_class = 1; .) ]
+    (. char base[FIR_TEXT] = ""; SourceMark at; int final_class = 0, dynamic_class = 0; int *modifier; .)
+    { IF(AbcWordAhead("final") || AbcWordAhead("dynamic"))
+      (. modifier = AbcWordAhead("final") ? &final_class : &dynamic_class; .)
+      ident
+      (. if (*modifier) { at = source_mark();
+             source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, "duplicate AS3 class modifier"); }
+         *modifier = 1; .)
+    }
     AbcWord<"class"> AbcExport<name>
     (. at.line = S_NextLine; at.offset = S_NextPos; at.length = (size_t)S_NextLen; .)
     [ IF(AbcWordAhead("extends")) ident
       (. at.line = S_NextLine; at.offset = S_NextPos; at.length = (size_t)S_NextLen; .)
       AbcName<base> ]
-    (. source_project_base(base, final_class, at); .)
+    (. source_project_base(base, final_class, dynamic_class, at); .)
     [ IF(AbcWordAhead("implements")) ident AbcInterfaceNames ]
     "{" { IF(AbcWordAhead("namespace") || AbcWordAhead("use")) AbcScopedNamespace<1>
           | AbcClassMember } "}"

@@ -13,6 +13,15 @@ namespace fvm_avm2
  * RU: Проверить, достигла ли регистрация кадров тега привязки символа. */
 bool symbol_visible(const FVM_AVM2Movie &movie, const Class &klass);
 
+
+/* [GC:] EN: Allocate and initialize a script-created authored instance of index.
+ * The caller roots token and args. Publish out on success after the constructor returns.
+ * RU: Выделить и инициализировать создаваемый скриптом экземпляр класса index.
+ * Вызывающий удерживает token и args. Опубликовать out после успешного конструктора. */
+FVM_Result construct_class_value(Script &script, size_t index, const FVM_Value &token,
+                                 size_t count, const FVM_Value *args, size_t available, unsigned int depth,
+                                 FVM_Value &out);
+
 /* [GC:] EN: Materialize and construct this parent frame's current authored children.
  * RU: Подготовить и вызвать конструкторы авторских потомков текущего кадра parent. */
 FVM_Result construct_children(Script &script, FVM_Object *parent, size_t available, unsigned int depth);

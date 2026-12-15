@@ -3,6 +3,7 @@
  * RU: Создавать литералы данных AVM2 и разрешать ключи нативных данных.
  */
 #include "activation.hpp"
+#include "array_instance.hpp"
 #include "xml_value.hpp"
 #include "library_dictionary.hpp"
 #include "data_literals.hpp"
@@ -86,18 +87,19 @@ FVM_Result literal_member(FVM_Context *context, FVM_Object *object, const FVM_Va
 FVM_Result Activation::construct_array(size_t count, const FVM_Value *args, FVM_Value &out)
 {
     FVM_Context *context = script_.context;
-    const bool length_only = count == 1 && args[0].type == FVM_VALUE_NUMBER;
-    const double length = length_only ? args[0].number : static_cast<double>(count);
-    if (!(length >= 0 && length <= FVM_UINT32_MAX_NUMBER && length == std::floor(length)))
+    unsigned long length = 0;
+    bool length_only = false;
+    const FVM_Result checked = array_arguments(context, count, args, length, length_only);
+    if (checked != FVM_OK)
     {
-        return raise_error(context, NativeRangeError, "Array index is not a positive integer", FVM_AVM2_ARRAY_LENGTH_ERROR);
+        return checked;
     }
     if (!length_only)
     {
         return copy_arguments(count, args, out);
     }
     FVM_Object *array = 0;
-    const FVM_Result status = fvm_array_create_like(context, 0, static_cast<unsigned long>(length), &array, true);
+    const FVM_Result status = fvm_array_create_like(context, 0, length, &array, true);
     if (status == FVM_OK)
     {
         out = fvm_movieclip_storage::object(array);
