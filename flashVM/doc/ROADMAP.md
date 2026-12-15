@@ -27,12 +27,19 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2202 · Hosted Styx message-size negotiation / Согласование размера сообщений Styx
+
+The peers negotiate ordinary hosted Styx sizes within their local and host I/O limits.
+Стороны согласуют размер обычного сообщения Styx в пределах своих настроек и возможностей ввода-вывода хоста.
+[SWF 9 status](SWF9_COMPLETION.md#current-series--v02202) ·
+[Статус SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02202)
+
 ### v0.2201 · Styx VFS Loader regression / Штатная проверка Loader через VFS Styx
 
 The mounted Loader test checks request sizes, progress and EOF at 256 bytes and 8 MiB.
 Штатный тест Loader проверяет размеры запросов, прогресс и EOF при 256 байтах и 8 МиБ.
-[SWF 9 status](SWF9_COMPLETION.md#current-series--v02201) ·
-[Статус SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02201)
+[SWF 9 status](SWF9_COMPLETION.md#v02201) ·
+[Статус SWF 9](SWF9_COMPLETION.ru.md#v02201)
 
 ### v0.2200 · Negotiated Loader reads / Согласованный размер чтения Loader
 

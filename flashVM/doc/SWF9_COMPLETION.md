@@ -5,7 +5,7 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2201 |
+| Stage | Work | Completion check | v0.2202 |
 | --- | --- | --- | --- |
 | 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | [Container coverage](AVM2_SWF9_TAGS.md) records stream input and shared-domain imports. |
 | 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | `PROGRESS` retains both counts and permits cancellation before the next read. |
@@ -42,7 +42,18 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
-## Current series · v0.2201
+## Current series · v0.2202
+
+The two hosted Styx peers select a complete message size from their proposals
+and host I/O limits. The Loader regression covers a 32 MiB client proposal
+and a 16 MiB server proposal. The expected full data reply is 16,777,192 bytes.
+The Loader regression passed in both engines on Linux x86-64. The native
+and standalone C implementations exchanged the full data chunk in both
+roles over TCP and P9MX/TCP. The standalone SDK and real DisVM also negotiated
+16 MiB in both provider roles in the interpreter and JIT over Unix sockets and TCP.
+[Negotiation](../../disVM/runtime/STYX-MSIZE.md) · [Loader VFS test](../tests/styxrpc/avm2-movies.c)
+
+## v0.2201
 
 The mounted `Loader.load` regression checks `msize` values of 256 bytes and
 8 MiB alongside the 500-byte and 128 KiB cases. It compares each Styx read with

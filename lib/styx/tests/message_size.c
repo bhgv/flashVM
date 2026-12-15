@@ -10,16 +10,22 @@
 #include "drivers/posix/fd.h"
 #include "drivers/posix/tcp.h"
 #include "mux/bidir.h"
+#include <limits.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
-#define DATA_NODE 1U       /* Qid for the fixture's single byte stream. */
-#define SMALL_SIZE 500U    /* Complete message ceiling for the constrained peer. */
-#define TAIL_SIZE 31U      /* Short final transfer after the maximum-length request. */
-#define WAIT_MS 10000U     /* One request deadline in this loopback fixture. */
+#define DATA_NODE 1U                            /* Qid for the fixture's single byte stream. */
+#define MINIMUM_SIZE 256U                       /* Smallest message size exercised by the fixture. */
+#define SMALL_SIZE 500U                         /* Complete message ceiling for the constrained peer. */
+#define SIZE_128_KIB (128U * 1024U)             /* Complete message size for the 128 KiB profile. */
+#define SIZE_8_MIB (8U * 1024U * 1024U)         /* Complete message size for the 8 MiB profile. */
+#define SIZE_16_MIB (16U * 1024U * 1024U)       /* Complete message size for the 16 MiB profile. */
+#define SIZE_32_MIB (32U * 1024U * 1024U)       /* Client offer greater than the 16 MiB server limit. */
+#define TAIL_SIZE 31U                           /* Short final transfer after a full request. */
+#define WAIT_MS 10000U                          /* One request deadline in this loopback fixture. */
 #define CARRIER_CAPS (PHY_STREAM | PHY_ORDERED | PHY_RELIABLE) /* Ordered TCP stream. */
 
 typedef struct Fixture
@@ -194,10 +200,16 @@ static int run(unsigned ceiling, unsigned proposal, int bidir)
 }
 
 
-/* EN: Verify either side can lower the ceiling, then send a full high-capacity frame.
- * RU: Проверить уменьшение предела обеими сторонами и полную крупную передачу. */
+/* EN: Verify both orders of asymmetric negotiation and the full negotiated
+ * transfers up to the 16 MiB case. The largest client offer meets a 500-byte
+ * server so the buffers allocated by both peers stay small.
+ * RU: Проверить оба порядка согласования разных размеров и полные передачи
+ * по согласованному пределу с примером на 16 МиБ. Наибольшее предложение
+ * клиента встречает 500-байтовый предел сервера, поэтому буферы малы. */
 int main(void)
 {
-    return run(SMALL_SIZE, STYX_MAX_MSIZE, 0) && run(STYX_MAX_MSIZE, SMALL_SIZE, 0) &&
-        run(STYX_MAX_MSIZE, STYX_MAX_MSIZE, 0) && run(STYX_MAX_MSIZE, STYX_MAX_MSIZE, 1) ? 0 : 1;
+    return run(MINIMUM_SIZE, MINIMUM_SIZE, 0) && run(SMALL_SIZE, (unsigned)INT_MAX, 0) &&
+        run(SIZE_16_MIB, SMALL_SIZE, 0) && run(SIZE_128_KIB, SIZE_128_KIB, 0) &&
+        run(SIZE_8_MIB, SIZE_8_MIB, 0) && run(SIZE_8_MIB, SIZE_8_MIB, 1) &&
+        run(SIZE_16_MIB, SIZE_16_MIB, 0) && run(SIZE_16_MIB, SIZE_32_MIB, 1) ? 0 : 1;
 }

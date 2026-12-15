@@ -46,7 +46,7 @@ struct StyxPhyWake
     char walk_target[WALK_PATH_LIMIT]; /* Immutable active endpoint remainder through dispatch. */
     unsigned capacity;                 /* Bounded incoming encoded-frame storage. */
     unsigned msize;                    /* Local complete Styx message ceiling, excluding traversal framing. */
-    unsigned stride;                   /* Fixed outgoing slot extent, reply history is always empty. */
+    size_t stride;                     /* Capacity in bytes of each slot in the output ring. */
     RemotePhy *phy;                    /* Owned until the final owner/wake pin retires. */
     size_t references;                 /* Atomic server owner plus independent native wake pins. */
     uchar *recv;                    /* Owned one-frame receive buffer of capacity bytes. */

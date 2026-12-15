@@ -33,10 +33,10 @@ typedef struct StyxTransport
     int (*begin)(void *); /* Establish one total RPC I/O deadline;0 refuses before wire effects. */
 } StyxTransport;
 
-/* EN/RU: Consume a valid transport on every outcome; negotiate 256 through 8,388,608 bytes and
- * attach NOFID with copied host-supplied identity hints. Invalid callback struct
- * is not adopted. Caller serializes creation; returned connection is owned/NULL.
- * Принять valid transport всегда; negotiate+attach, свой client/NULL. */
+/* EN: Consume the valid transport and negotiate msize from 256 bytes through INT_MAX
+ * within host allocation limits. Attach with NOFID. Serialize creation. Own the result or get NULL.
+ * RU: Принять корректный транспорт, согласовать msize от 256 байт до INT_MAX с учётом
+ * памяти и выполнить attach с NOFID. Вызов последовательный. Результат во владение или NULL. */
 
 
 /* [standalone-contract:styxclientmount]

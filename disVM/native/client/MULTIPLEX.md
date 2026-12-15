@@ -19,12 +19,18 @@ single-flight because its shared blocking deadline contract is different.
 
 ## Bounded admission and replies / Ограниченный admission и ответы
 
-`msize` is 256 through 8,388,608 bytes for ordinary 9P, `timeout_ms` is 1 through 120,000,
-and `limit` is 1 through 128 outstanding
-requests. Quota/OOM/token-binding rejection occurs before wire effects; it does
-not break a healthy connection. There is no unbounded admission queue. Each
-admitted transaction owns its encoded frame, reply buffer and native condition.
-The table, per-request buffers and two engine frame buffers have bounded sizes.
+For ordinary 9P, `msize` proposes a message ceiling of at least 256 bytes,
+subject to the signed I/O limit `INT_MAX` and host allocation limits.
+The smaller ceiling offered by the two peers determines the session size.
+`timeout_ms` ranges from 1 to 120,000 and `limit` admits 1 to 128 outstanding
+requests. Quota, allocation and token-binding rejections occur before wire
+effects. Each admitted transaction owns its encoded frame, reply buffer
+and native condition. The table, per-request buffers and two engine frame
+buffers have bounded sizes.
+
+В обычной сессии 9P параметр `msize` предлагает предел от 256 байт с учётом
+`INT_MAX` и доступного выделения памяти. Стороны используют меньшее из
+предложенных значений.
 
 The constructor's version transaction uses NOTAG. Ordinary requests lease unique
 tags in1..limit, with distinct reserved flush tags in limit+1..2*limit. Flush needs

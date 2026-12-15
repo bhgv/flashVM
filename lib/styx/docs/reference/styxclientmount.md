@@ -21,7 +21,7 @@ Styx::client; hosted native build
 | Parameter | Declaration | Meaning and constraints |
 | --- | --- | --- |
 | `transport` | `const StyxTransport *transport` | Referenced value of the declared type; lifetime and input/output effects remain those of the implementation. |
-| `msize` | `unsigned msize` | Scalar operand of this operation; protocol/algorithm ranges are described below. |
+| `msize` | `unsigned msize` | Proposed ceiling for a complete message, in bytes. At least 256 and within the host's signed I/O and allocation limits. |
 | `user` | `const char *user` | Referenced value of the declared type; lifetime and input/output effects remain those of the implementation. |
 | `name` | `const char *name` | Component or schema name in this operation; the function validates its own encoding/length limits. |
 
@@ -31,10 +31,12 @@ styxclientmount: native client session operations and lifetime.
 
 ### Preserved implementation/header contract
 
-EN/RU: Consume a valid transport on every outcome; negotiate 256 through 8,388,608 bytes and
-attach NOFID with copied host-supplied identity hints. Invalid callback struct
-is not adopted. Caller serializes creation; returned connection is owned/NULL.
-Принять valid transport всегда; negotiate+attach, свой client/NULL.
+The host provides a connected transport. The server chooses the smaller of the
+client's proposal and its local ceiling. Hosted peers use `INT_MAX` as the
+signed I/O limit and require memory for their buffers. The client attaches
+with NOFID and the supplied identity hints. Caller serializes creation and
+owns the returned connection on success. A valid transport is consumed on
+every outcome. The caller retains an invalid callback struct.
 
 ## Return value
 

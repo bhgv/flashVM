@@ -32,9 +32,14 @@ and server consumers use their supplied native headers through their targets.
 Ordinary hosted sessions negotiate the complete 9P message size in
 `Tversion`/`Rversion`. The client starts with 256-byte buffers and grows
 them to the agreed size before attach. The hosted PHY server reads its
-local ceiling in decimal bytes from `STYX_MSIZE`, from 256 through
-8,388,608 bytes. A C client proposes its own ceiling with `msize`. The
-original POSIX server also exposes a per-listener configuration API.
+local ceiling in decimal bytes from `STYX_MSIZE`. A C client proposes its
+own ceiling with `msize`. The original POSIX server has a per-listener
+configuration API. Both endpoints negotiate the smaller ceiling, starting at
+256 bytes. A hosted ceiling must fit the signed I/O size `INT_MAX` and
+the required buffers must fit the host's allocation limits and available
+memory. Two endpoints configured for 16 MiB can exchange up to 16,777,192
+data bytes in one read or write, subject to the opened file's `iounit`.
+The opt-in traversal profile has its own framing bounds.
 [Build-time limits](vendor/inferno/include/styxmsize.h) · [C server API](vendor/inferno/tools/libstyx/MSIZE.md) · [Test over TCP](tests/message_size.c)
 
 ## Build a small codec-only project

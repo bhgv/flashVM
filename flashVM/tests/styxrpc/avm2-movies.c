@@ -20,6 +20,8 @@
 #define LOADER_MSIZE_500 500U                    /* Whole-message size for the short-reply profile. */
 #define LOADER_MSIZE_128_KIB (128U * 1024U)       /* Whole-message size for the 128 KiB profile. */
 #define LOADER_MSIZE_8_MIB (8U * 1024U * 1024U) /* Whole-message size for the 8 MiB profile. */
+#define LOADER_MSIZE_16_MIB (16U * 1024U * 1024U) /* Whole-message size for the 16 MiB profile. */
+#define LOADER_MSIZE_32_MIB (32U * 1024U * 1024U) /* Client offer for the 16 MiB profile. */
 #define LOADER_SMALL_CHILD_SIZE 2048U           /* Encoded child size for the 256-byte profile. */
 #define LOADER_MEDIUM_CHILD_SIZE 142000U        /* Encoded child size for the 500-byte and 128 KiB profiles. */
 #define LOADER_SHORT_READ 57U                    /* Confirmed bytes in the deliberately short first reply. */
@@ -40,17 +42,19 @@ typedef struct Image
  * RU: Входные данные и ожидаемый результат одного сценария Loader по Styx. */
 typedef struct LoaderProfile
 {
-    unsigned int msize;            /* Whole-message proposal on both endpoints. */
+    unsigned int msize;            /* Server's whole-message ceiling and expected negotiated size. */
     size_t child_size;             /* Exact encoded size of the first loaded child. */
     size_t first_read_limit;       /* Short first reply size, or zero for an ordinary read. */
     unsigned int nested_completed; /* Number of nested loads expected to finish before replacement. */
+    unsigned int client_offer;     /* Client's whole-message proposal, or zero to use msize. */
 } LoaderProfile;
 
 static const LoaderProfile profiles[] = {
-    {LOADER_MSIZE_256, LOADER_SMALL_CHILD_SIZE, 0, 0},
-    {LOADER_MSIZE_500, LOADER_MEDIUM_CHILD_SIZE, LOADER_SHORT_READ, 0},
-    {LOADER_MSIZE_128_KIB, LOADER_MEDIUM_CHILD_SIZE, 0, 1},
-    {LOADER_MSIZE_8_MIB, LOADER_MSIZE_8_MIB, 0, 1},
+    {LOADER_MSIZE_256, LOADER_SMALL_CHILD_SIZE, 0, 0, 0},
+    {LOADER_MSIZE_500, LOADER_MEDIUM_CHILD_SIZE, LOADER_SHORT_READ, 0, 0},
+    {LOADER_MSIZE_128_KIB, LOADER_MEDIUM_CHILD_SIZE, 0, 1, 0},
+    {LOADER_MSIZE_8_MIB, LOADER_MSIZE_8_MIB, 0, 1, 0},
+    {LOADER_MSIZE_16_MIB, LOADER_MSIZE_16_MIB, 0, 1, LOADER_MSIZE_32_MIB},
 }; /* Each child spans at least two data replies at its negotiated size. */
 
 enum MovieNode
@@ -429,10 +433,11 @@ static int check_mount(FVM_Runtime *runtime, Image *images, const Image *main, c
         .unit = profile->msize - LOADER_STYX_HEADER_RESERVE, .first_read_limit = profile->first_read_limit};
     char server_msize[16];
     snprintf(server_msize, sizeof(server_msize), "%u", profile->msize);
+    const unsigned int proposal = profile->client_offer ? profile->client_offer : profile->msize;
     const StyxRpcTree tree = {{list, open_image, read_image, NULL, NULL}, describe};
     MovieAssets provider = {0};
     int ok = setenv("STYX_MSIZE", server_msize, 1) == 0 &&
-        test_movie_assets_mount(&provider, &tree, images, profile->msize) &&
+        test_movie_assets_mount(&provider, &tree, images, proposal) &&
         playback(runtime, provider.client, FVM_EXECUTION_INTERPRETER) &&
         playback(runtime, provider.client, FVM_EXECUTION_JIT) &&
         loader_playback(runtime, provider.client, main, child, profile, FVM_EXECUTION_INTERPRETER) &&

@@ -16,11 +16,18 @@ call this API on an authorized native I/O worker. The host chooses transport,
 authentication and endpoint access; a wire uname/aname is not a credential.
 
 `styxclientmount` consumes a valid callback transport on every outcome, including
-bad options/OOM/negotiation/attach failure. An invalid callback struct remains
-caller-owned. It negotiates base 9P2000 at 256 through 8,388,608 message bytes, attaches with
-NOFID, and returns one owned connection reference. There is no implicit dial,
-Tauth exchange, reconnect or retry. `styxmountprovider` subsequently consumes that
-reference. Live independent fids retain the connection after its owner drops it.
+bad options, allocation, negotiation or attach failure. The caller retains an
+invalid callback struct. The server selects the smaller of the two proposed
+9P2000 ceilings. Hosted proposals start at 256 bytes and are bounded by the
+signed I/O limit `INT_MAX` and the memory needed for the connection's buffers.
+The host handles dialing, authentication and any reconnect or retry. The client
+attaches with NOFID and returns one owned connection reference.
+`styxmountprovider` subsequently consumes that reference. Live independent fids
+retain the connection after its owner drops it.
+
+Сервер выбирает меньший предел сообщения 9P2000 из двух предложений. Для хостового
+клиента минимум составляет 256 байт. При согласовании учитываются знаковый предел
+ввода-вывода `INT_MAX` и возможность выделить буферы соединения.
 
 The connection mutex serializes one complete RPC. Tags are NOTAG for version
 and1 for ordinary single-flight RPCs, reused only after their response. No VM,

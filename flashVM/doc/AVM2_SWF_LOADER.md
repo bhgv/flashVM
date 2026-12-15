@@ -136,11 +136,13 @@ entire main document with pending work in the old one.
 Build `flashvm_tests_avm2_loader` with `FVM_BUILD_TESTS=ON`. Run
 `ctest -R avm2_loader --output-on-failure` in the build directory. On Unix with
 the Styx SDK, `flashvm_tests_styxrpc_avm2_movies` checks the request sizes and
-byte progress with `msize` values of 256 bytes, 500 bytes, 128 KiB and 8 MiB.
+byte progress with `msize` values of 256 bytes, 500 bytes, 128 KiB, 8 MiB and 16 MiB.
 The 256-byte profile reads a 2,048-byte movie in eight 232-byte replies and a
 192-byte reply. The 8 MiB profile reads an 8 MiB movie in one 8,388,584-byte
 reply and a 24-byte reply. Both profiles check the final EOF probe. The
-500-byte profile also exercises a positive short reply.
+500-byte profile also exercises a positive short reply. When the client
+proposes 32 MiB and the server offers 16 MiB, the 16 MiB movie arrives in
+one 16,777,192-byte reply and one 24-byte reply before EOF.
 [Memory provider test](../tests/avm2_loader.cpp) · [Styx VFS test](../tests/styxrpc/avm2-movies.c)
 
 The [stream fixture](../tests/avm2_loader_stream.cpp) covers partial counter

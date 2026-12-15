@@ -181,9 +181,14 @@ char *styxphyinitprofile(Styxserver *server,
     context->phy = phy;
     context->wanted = 4;
     context->slots = queued_frames;
+    if (context->stride > SIZE_MAX / queued_frames)
+    {
+        styxphywakefree(context);
+        return Enomem;
+    }
     context->walk_decode = root ? malloc(context->msize) : NULL;
     context->recv = malloc(context->capacity);
-    context->output = malloc((size_t)queued_frames * context->stride);
+    context->output = malloc(queued_frames * context->stride);
     context->lengths = calloc(queued_frames, sizeof(*context->lengths));
     if (!context->recv || !context->output || !context->lengths || (root && !context->walk_decode))
     {

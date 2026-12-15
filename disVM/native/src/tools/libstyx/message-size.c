@@ -3,6 +3,8 @@
  * RU: Сохранять обычные буферы Styx и увеличивать их при согласовании крупных сообщений.
  */
 
+#define STYX_MESSAGE_BUFFERS 3U /* Input, file data and encoded reply for one client. */
+
 
 /* EN/RU: See styxserver.h. / См. styxserver.h. */
 int styxsetmsize(Styxserver *server, uint ceiling)
@@ -57,12 +59,17 @@ static char *styxmessagedata(Client *client)
  * после разбора строки версии. */
 static int styxmessagegrow(Client *client, uint size)
 {
+    const size_t frame_size = size;
     char *large;
     if (size <= styxmessagecapacity(client))
     {
         return 1;
     }
-    large = malloc(3U * size);
+    if (frame_size > (size_t)-1 / STYX_MESSAGE_BUFFERS)
+    {
+        return 0;
+    }
+    large = malloc(STYX_MESSAGE_BUFFERS * frame_size);
     if (large == nil)
     {
         return 0;
