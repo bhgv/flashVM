@@ -15,7 +15,7 @@ namespace worker_values
 enum Variant
 {
     Graph,      /* Return a modified copy with aliases, a cycle and a local queue. */
-    Shared,     /* Use the same Ref in a worker argument and an activation capture. */
+    Shared,     /* Preserve Ref and Class identities in arguments and activation captures. */
     Caught,     /* Capture the same Ref in a catch scope which the owner has left. */
     Created,    /* Return a live reference created entirely in the worker. */
     Queued,     /* Pass a Ref through a native queue and exercise a shared mutex. */
@@ -31,7 +31,7 @@ enum Name
     Gate, Set, Touch, Array, NativeBytes, Binary, BinaryAlias, Position, Endian, Codec,
     WriteShort, ReadShort, Sample, NativeRegex, Regex, RegexAlias, LastIndex, Test,
     PatternSource, IgnoreCase, Global, RegexOffset, RegexMatched, NativeMatrix, MatrixValue, MatrixAlias,
-    Translate, Tx, Ty, MatrixA, Late, Count
+    Translate, Tx, Ty, MatrixA, ClassType, ClassCapture, Late, Count
 };
 
 enum Text
@@ -104,7 +104,10 @@ inline Bytes initializer(Variant variant, Bytes &exceptions)
         }
         else
         {
-            const unsigned char scope[] = {0x57, 0x2a, 0x30, 0xd2, 0x61, Alias};
+            const unsigned char scope[] = {
+                0x57, 0x2a, 0x30, 0xd2, 0x61, Alias,
+                0x65, 1, 0x60, Array, 0x61, ClassCapture
+            }; /* Store the same Array class in the activation and the worker arguments. */
             append(code, scope);
         }
         const unsigned char capture[] = {
@@ -123,7 +126,12 @@ inline Bytes initializer(Variant variant, Bytes &exceptions)
             const unsigned char second[] = {0x62, 5};
             append(code, second);
         }
-        const unsigned char count = variant == Dynamic ? 4 : 3;
+        else if (variant == Shared)
+        {
+            const unsigned char klass[] = {0x60, Array};
+            append(code, klass);
+        }
+        const unsigned char count = variant == Caught ? 3 : 4;
         const unsigned char start[] = {
             0x46, Run, count, 0x80, Task, 0x63, 4,
             0xd1, 0x24, 41, 0x61, Amount,
@@ -204,7 +212,16 @@ inline Bytes worker_body(Variant variant)
     }
     else if (variant == Shared || variant == Caught || variant == Dynamic)
     {
-        if (variant == Dynamic)
+        if (variant == Shared)
+        {
+            const unsigned char verify[] = {
+                0xd3, 0x60, ClassCapture, 0xac, 0x11, 3, 0, 0, 0x24, 13, 0x03,
+                0xd3, 0x60, Array, 0xac, 0x11, 3, 0, 0, 0x24, 14, 0x03,
+                0xd3, 0x42, 0, 0xb2, Array, 0x11, 3, 0, 0, 0x24, 15, 0x03
+            }; /* Both references are the receiving Array class and can construct its instances. */
+            append(code, verify);
+        }
+        else if (variant == Dynamic)
         {
             const unsigned char verify[] = {
                 0xd3, 0x60, Link, 0xac, 0x11, 3, 0, 0, 0x24, 12, 0x03,
@@ -330,7 +347,7 @@ inline Bytes script(Variant variant)
         "gate", "set", "touch", "Array", "ByteArray", "binary", "binaryAlias", "position", "endian",
         "objectEncoding", "writeShort", "readUnsignedShort", "sample", "RegExp", "pattern", "patternAlias",
         "lastIndex", "test", "source", "ignoreCase", "global", "regexOffset", "regexMatched",
-        "Matrix", "matrix", "matrixAlias", "translate", "tx", "ty", "a", "late", "flashvm",
+        "Matrix", "matrix", "matrixAlias", "translate", "tx", "ty", "a", "Class", "capturedClass", "late", "flashvm",
         "local", "worker", "payload", "/avm2-cells", "flash.utils", "littleEndian", "a", "gi", "xxA", "flash.geom"};
     u30(abc, sizeof(names) / sizeof(*names) + 1);
     for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
@@ -360,6 +377,11 @@ inline Bytes script(Variant variant)
     {
         const unsigned char dynamic[] = {3, Ref, Ref, Channel, Ref, 0, 0};
         append(abc, dynamic);
+    }
+    else if (variant == Shared)
+    {
+        const unsigned char shared[] = {3, Ref, Ref, Channel, ClassType, 0, 0};
+        append(abc, shared);
     }
     else if (closure)
     {
@@ -405,8 +427,8 @@ inline Bytes script(Variant variant)
     }
     if (variant == Shared)
     {
-        abc.back() = 1;
-        const unsigned char captured[] = {Alias, 0, 1, Ref, 0};
+        abc.back() = 2;
+        const unsigned char captured[] = {Alias, 0, 1, Ref, 0, ClassCapture, 0, 2, ClassType, 0};
         append(abc, captured);
     }
     const Bytes worker = worker_body(variant);

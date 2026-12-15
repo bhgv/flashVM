@@ -40,6 +40,7 @@ typedef struct
     Slice *namespace_sets; /* Bounded encoded indices per set. / Срезы индексов наборов. */
     Name *names;
     Signature *methods;
+    const unsigned char **method_types; /* Optional borrowed type sequences. / Последовательности типов. */
     unsigned char *excluded; /* ExcludeClass metadata markers. */
     size_t string_count, package_count, name_count, method_count, metadata_count; /* Table lengths. */
     const char *root;        /* Optional exact qualified SWF root name. */
@@ -51,6 +52,8 @@ typedef struct
     int opaque; /* Computed names can require other scripts. / Вычисляемые имена. */
     int keep_block; /* Script owns nonpublic definitions. / В скрипте есть закрытые объявления. */
     size_t block_index; /* Compacted index of the scanned lazy block. / Индекс блока ABC. */
+    SwlSwcMemberVisitor member; /* Optional current instance visitor. / Обход членов. */
+    void *member_user; /* Borrowed instance visitor state. / Состояние обхода членов. */
 } Reader;
 
 /* EN: Return count borrowed bytes or latch exhaustion. / RU: Прочитать count байтов либо отметить конец. */

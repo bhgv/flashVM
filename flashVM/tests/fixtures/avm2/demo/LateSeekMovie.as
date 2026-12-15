@@ -1,0 +1,49 @@
+// Copyright (c) 2026 bhgv
+// EN: Seek to a frame with an authored child after the normal construction pass.
+// RU: Перейти к кадру с авторским потомком после обычного построения сцены.
+package demo
+{
+    import flash.display.MovieClip;
+    import flash.events.Event;
+
+    public final class LateSeekMovie extends MovieClip
+    {
+        // EN: Stop the first frame and observe the late construction and exit phases.
+        // RU: Остановить первый кадр и наблюдать позднее построение и завершение кадра.
+        public function LateSeekMovie()
+        {
+            stop();
+            addEventListener("frameConstructed", constructed);
+            addEventListener("exitFrame", exited);
+            addFrameScript(1, frameTwo);
+        }
+
+
+        // EN: Navigate once from frameConstructed, after the normal traversal.
+        // RU: Один раз перейти из frameConstructed после обычного обхода.
+        private function constructed(event:Event):void
+        {
+            if (currentFrame == 1)
+            {
+                trace("seek");
+                gotoAndStop(2);
+            }
+        }
+
+
+        // EN: Verify that the authored child is constructed before its parent's script.
+        // RU: Проверить, что авторский потомок создан до скрипта родительского кадра.
+        private function frameTwo():void
+        {
+            trace("parent frame", currentFrame, getChildByName("lateChild") is LateSeekChild);
+        }
+
+
+        // EN: Print the end of each owner's tick to delimit the child's first script.
+        // RU: Отметить конец каждого тика владельца, чтобы отличить первый скрипт потомка.
+        private function exited(event:Event):void
+        {
+            trace("exit", currentFrame);
+        }
+    }
+}

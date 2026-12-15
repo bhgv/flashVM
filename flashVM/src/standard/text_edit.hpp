@@ -17,9 +17,15 @@ FVM_Object *fvm_movieclip_text_field(FVM_Object *clip);
 bool fvm_textfield_is_input(const FVM_Object *field);
 
 
-/* [GC:] EN: Select UTF-16 boundaries and update the native caret preview.
- * RU: Установить границы UTF-16 и обновить нативное отображение курсора. */
-FVM_Result fvm_textfield_select(FVM_Context *context, FVM_Object *field, double anchor, double caret);
+/* [GC:] EN: Select UTF-16 boundaries. Update the native caret preview when show is set.
+ * RU: Установить границы UTF-16. При show обновить отображение курсора. */
+FVM_Result fvm_textfield_select(FVM_Context *context, FVM_Object *field, double anchor, double caret,
+    bool show = true);
+
+
+/* [GC:] EN: Hide the previous field's preview and restore the next field's stored selection.
+ * RU: Скрыть выделение прежнего поля и восстановить сохранённое выделение нового. */
+FVM_Result fvm_textfield_focus_preview(FVM_Context *context, FVM_Object *previous, FVM_Object *next);
 
 
 /* [GC:] EN: Set the caret from a Unicode scalar picked in the shaped field.

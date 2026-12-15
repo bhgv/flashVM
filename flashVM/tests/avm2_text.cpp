@@ -23,6 +23,10 @@ const char *const Expected[] = {
     "lookup|true|true|true|true", "format|15|2245734|16|center", "scene|true|true|true|52|24"
 }; /* Width and height checks use a caller-supplied font. Colors are exact. */
 
+const char *const SelectionExpected[] = {
+    "5 0 0 0", "5 1 4 1", "5 1 4 1", "6 2 2 2", "5 1 4 1", "5 3 3 3", "5 5 5 5", "1063", "5 5 5 5"
+}; /* UTF-16 length, normalized endpoints, caret and the bound-method arity error. */
+
 const char *const FontExpected[] = {
     "before|0", "font|zSeries|regular|embedded|ASeries|bold",
     "glyphs|true|false|true|false|false", "base|true|true|true|true|true|false",
@@ -74,7 +78,7 @@ bool inspect_pixels(FVM_Context *context, FVM_Object *root)
 
 /* EN: Set the same registered font in each context and verify trace, collection and execution.
  * RU: Зарегистрировать один шрифт в каждом контексте и проверить трассу, GC и исполнение. */
-bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &font, const Bytes &image)
+bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &font, const Bytes &image, bool selection)
 {
     FVM_Context *context = 0;
     if (font.empty() || image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
@@ -98,8 +102,11 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &font, con
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
-    const bool passed = status == FVM_OK && inspect_pixels(context, output.root) &&
-        output.lines == std::vector<std::string>(Expected, Expected + sizeof(Expected) / sizeof(*Expected)) &&
+    const std::vector<std::string> expected = selection ?
+        std::vector<std::string>(SelectionExpected, SelectionExpected + sizeof(SelectionExpected) / sizeof(*SelectionExpected)) :
+        std::vector<std::string>(Expected, Expected + sizeof(Expected) / sizeof(*Expected));
+    const bool passed = status == FVM_OK && (selection || inspect_pixels(context, output.root)) &&
+        output.lines == expected &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (native ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
                   !stats.native_entries && stats.interpreter_entries);
@@ -202,21 +209,28 @@ int main(int argc, char **argv)
     {
         return 77;
     }
+    const bool registered = !std::strcmp(argv[1], "--registered-fonts");
+    const bool selection = !std::strcmp(argv[1], "--selection");
+    if (registered && (argc < 5 || argc % 2 == 0))
+    {
+        std::fprintf(stderr, "Usage: --registered-fonts HOST_FONT MOVIE LIBRARY [MOVIE LIBRARY ...]\n");
+        return EXIT_FAILURE;
+    }
+    if (selection && argc < 4)
+    {
+        std::fprintf(stderr, "Usage: --selection HOST_FONT MOVIE [MOVIE ...]\n");
+        return EXIT_FAILURE;
+    }
     FVM_Config config;
     FVM_Runtime *runtime = 0;
     if (fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return EXIT_FAILURE;
     }
-    const bool registered = !std::strcmp(argv[1], "--registered-fonts");
-    const Bytes font = read_file(argv[registered ? 2 : 1]);
+    const int font_path = registered || selection ? 2 : 1;
+    const Bytes font = read_file(argv[font_path]);
     bool passed = true;
-    if (registered && (argc < 5 || argc % 2 == 0))
-    {
-        std::fprintf(stderr, "Usage: --registered-fonts HOST_FONT MOVIE LIBRARY [MOVIE LIBRARY ...]\n");
-        passed = false;
-    }
-    for (int i = registered ? 3 : 2; i < argc && (!registered || i + 1 < argc); i += registered ? 2 : 1)
+    for (int i = font_path + 1; i < argc; i += registered ? 2 : 1)
     {
         const Bytes movie = read_file(argv[i]);
         if (registered)
@@ -227,8 +241,8 @@ int main(int argc, char **argv)
         }
         else
         {
-            passed = verify(runtime, FVM_EXECUTION_INTERPRETER, font, movie) && passed;
-            passed = verify(runtime, FVM_EXECUTION_JIT, font, movie) && passed;
+            passed = verify(runtime, FVM_EXECUTION_INTERPRETER, font, movie, selection) && passed;
+            passed = verify(runtime, FVM_EXECUTION_JIT, font, movie, selection) && passed;
         }
     }
     fvm_runtime_destroy(runtime);

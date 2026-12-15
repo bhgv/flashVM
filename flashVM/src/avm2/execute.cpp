@@ -308,6 +308,42 @@ FVM_Result Activation::control(const Instruction &ins, Invocation &state)
 }
 
 
+namespace
+{
+
+
+/* EN: Read a newfunction signature's argument policy from the borrowed movie.
+ * Zero-parameter closures ignore surplus arguments. Untyped closures without
+ * defaults also accept missing arguments, which start as undefined.
+ * RU: Прочитать правила передачи аргументов newfunction из заимствованного фильма.
+ * Замыкания без параметров пропускают лишние аргументы. Нетипизированные
+ * замыкания без умолчаний также принимают пропуски со значением undefined. */
+bool unchecked_function_arity(const FVM_AVM2Movie &movie, const Method &method)
+{
+    if (method.enclosing == FVM_AVM2_NO_METHOD)
+    {
+        return false;
+    }
+    if (!method.parameter_count)
+    {
+        return true;
+    }
+    if (method.result != AnyType || method.required != method.parameter_count)
+    {
+        return false;
+    }
+    for (size_t i = 0; i < method.parameter_count; ++i)
+    {
+        if (movie.parameters[method.parameters + i].type != AnyType)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+}
+
+
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &receiver, size_t count,
                              const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out,
@@ -330,7 +366,9 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
             outer_count = captured;
         }
     }
-    if (count < method.required || (!method.rest && !method.arguments_object && count > method.parameter_count))
+    const bool wrong_count = count < method.required ||
+        (!method.rest && !method.arguments_object && count > method.parameter_count);
+    if (wrong_count && !unchecked_function_arity(script.movie, method))
     {
         return raise_error(script.context, NativeArgumentError, "Argument count mismatch", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }

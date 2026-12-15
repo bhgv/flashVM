@@ -25,7 +25,8 @@ using namespace fvm_movieclip_storage;
 /* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
 FramePhases::FramePhases(FVM_Context *context, FVM_ExecutionWorkScope &work, FVM_NativeCallGuard &guard)
     : context_(context), previous_(context ? context->avm2_frame_phases : 0), work_(work), guard_(guard),
-      recording_seeks_(true), script_clip_(0), script_seek_(0), script_play_(false), next_script_(0),
+      recording_seeks_(true), recording_late_children_(false), script_clip_(0), script_seek_(0),
+      script_play_(false), next_script_(0),
       roots_(context, retained_), seek_roots_(context, seeks_)
 {
     if (context_)
@@ -52,6 +53,20 @@ void FramePhases::request_seek(FVM_Context &context, FVM_Object &clip)
     if (phases && phases->recording_seeks_ && attached_to_stage(&clip))
     {
         phases->seeks_.push_back(object(&clip));
+    }
+}
+
+
+/* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
+void FramePhases::record_late_child(FVM_Context &context, FVM_Object &clip, FVM_Object &data)
+{
+    FramePhases *phases = context.avm2_frame_phases;
+    if (phases && phases->recording_late_children_)
+    {
+        const NewChild child = {&clip, &data};
+        phases->retained_.push_back(object(&clip));
+        phases->retained_.push_back(object(&data));
+        phases->late_children_.push_back(child);
     }
 }
 
@@ -227,24 +242,60 @@ FVM_Result FramePhases::apply_seeks(bool early)
         FVM_ObjectRootScope retained(context_, data);
         unsigned long frame = 0;
         const FVM_SceneRemovals removals = early_removals(clip, *data);
+        recording_late_children_ = !early;
         result = fvm_movieclip_scene_apply_seek(clip, work_, guard_, removals, frame);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        if (frame && early)
+        if (result == FVM_OK && frame && early)
         {
             const Frame item = {&clip, data, frame};
             early_frames_[reinterpret_cast<size_t>(&clip)] = item;
             retained_.push_back(object(&clip));
             retained_.push_back(object(data));
         }
-        else if (frame)
+        else if (result == FVM_OK && frame)
         {
             schedule(clip, *data, frame);
+            result = enter_late_children();
+        }
+        recording_late_children_ = false;
+        if (result != FVM_OK)
+        {
+            return result;
         }
     }
     seeks_.clear();
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
+FVM_Result FramePhases::enter_late_children()
+{
+    const FVM_SceneRemovals none = {0, 0};
+    for (size_t i = 0; i < late_children_.size(); ++i)
+    {
+        FVM_Result result = work_.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const NewChild child = late_children_[i];
+        FVM_Object *data = 0;
+        if (!attached_to_stage(child.clip) || state(child.clip, data) != FVM_OK || data != child.data)
+        {
+            continue;
+        }
+        unsigned long frame = 0;
+        result = fvm_movieclip_scene_apply_seek(*child.clip, work_, guard_, none, frame);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (frame)
+        {
+            schedule(*child.clip, *data, frame);
+        }
+    }
+    late_children_.clear();
     return FVM_OK;
 }
 

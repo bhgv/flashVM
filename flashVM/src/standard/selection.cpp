@@ -123,19 +123,10 @@ FVM_Result change_focus(FVM_Context *context, FVM_Object *clip, FVM_ExecutionWor
     FVM_Object *new_field = fvm_movieclip_text_field(clip);
     FVM_Object *old_target = old_field ? old_field : previous;
     FVM_Object *target = new_field ? new_field : clip;
-    if (old_field)
+    result = fvm_textfield_focus_preview(context, old_field, new_field);
+    if (result != FVM_OK)
     {
-        FVM_Value preview[4], ignored;
-        fvm_value_number(preview, -1);
-        fvm_value_number(preview + 1, -1);
-        fvm_value_number(preview + 2, 0);
-        fvm_value_number(preview + 3, 0);
-        result = fvm_object_call(context, old_field, "setSelectionPreview", 4, preview, &ignored);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        context->stage_update_pending = true;
+        return result;
     }
     result = fvm_avm2::focus_stage_event(context, previous, clip, work);
     if (result != FVM_OK)

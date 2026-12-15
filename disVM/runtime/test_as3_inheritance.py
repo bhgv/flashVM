@@ -64,14 +64,16 @@ def check_symbols(movie):
 # EN: Play the exact built movies and check the trace from their embedded resources.
 # RU: Воспроизвести результаты сборки и проверить трассу встроенных ресурсов.
 def check_playback(player, directory):
-    films = (
+    films = [
         ("Constructors", "71\n"),
         ("Constructors-debug", "71\n"),
         ("Inherited", "22\n1\n"),
         ("Inherited-debug", "22\n1\n"),
         ("Inherited-labeled", "22\n2\n53\n"),
         ("Inherited-eager", "2\n"),
-    )
+    ]
+    if (directory / "BinaryDocument.swf").is_file():
+        films.extend((("BinaryDocument", "8\n41\n21\n11\n"), ("BinaryDocument-debug", "8\n41\n21\n11\n")))
     arguments = [player]
     for name, trace in films:
         expected = directory / (name + ".trace")
@@ -88,6 +90,7 @@ def main():
         parser.add_argument(name, type=lambda path: Path(path).resolve())
     parser.add_argument("--no-jit", action="store_true")
     parser.add_argument("--rules", type=lambda path: Path(path).resolve(), help="RuleScore.swc beside Tile.swc by default")
+    parser.add_argument("--binary-bases", type=lambda path: Path(path).resolve(), help="Directory with the two Flex bases")
     parser.add_argument("--playback", type=lambda path: Path(path).resolve())
     parser.add_argument("--debugger", type=lambda path: Path(path).resolve())
     args = parser.parse_args()
@@ -108,12 +111,21 @@ def main():
     shutil.copyfile(args.art, args.output / "Tile.swc")
     shutil.copyfile(args.rules or args.art.with_name("RuleScore.swc"), args.output / "RuleScore.swc")
     shutil.copyfile(args.cells, args.output / "StaticCell.swc")
+    if args.binary_bases:
+        for name in ("BinaryRoot.swc", "BinaryBase.swc"):
+            shutil.copyfile(args.binary_bases / name, args.output / name)
+        shutil.copyfile(args.sources / "inheritance/BinaryDocument.as3", args.output / "BinaryDocument.as3")
     command = [str(args.runtime), "--native-spawn", "--no-jit" if args.no_jit else "--jit",
                str(args.runtime.parent / "as3-inheritance.dis")]
     result = subprocess.run(command, cwd=args.output, text=True, capture_output=True, timeout=60,
                             env=dict(os.environ, TMPDIR=str(args.output / "unavailable")))
     if result.returncode or "PASS native AS3 inheritance and SWC resources" not in result.stdout:
         raise RuntimeError(result.stdout + result.stderr)
+    if args.binary_bases:
+        index = (args.output / "BinaryDocument-debug.sources").read_text(encoding="ascii").splitlines()
+        source = (args.output / "BinaryDocument.as3").read_bytes()
+        if index != ["ABC1", b"/project/BinaryDocument.as3".hex() + " " + source.hex()]:
+            raise RuntimeError("binary superclass changed the authored source index")
     expected = ["ABC1"] + [path.encode().hex() + " " + source.read_bytes().hex() for path, source in paths.items()]
     if (args.output / "Inherited-debug.sources").read_text(encoding="ascii").splitlines() != expected:
         raise RuntimeError("source index lost an authored class or included binary library bytes")

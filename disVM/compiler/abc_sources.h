@@ -6,6 +6,7 @@
 #define DVM_ABC_SOURCES_H
 #include "compiler_engine.h"
 #include "fir_abc_class.h"
+#include "abc_libraries.h"
 
 typedef struct
 {
@@ -21,6 +22,6 @@ void dvm_abc_location(DvmCompileOutput *output, const FirSourceDiagnostic *point
 
 /* EN: Select imports and superclasses, then bind the selected class hierarchy.
  * RU: Выбрать импорты и базовые классы, затем связать выбранную иерархию. */
-int dvm_abc_select_sources(DvmAbcSources *project, const DvmAs3Input *sources, size_t count,
+int dvm_abc_select_sources(DvmAbcSources *project, DvmAbcLibraries *libraries, const DvmAs3Input *sources, size_t count,
     DvmCompileOutput *output);
 #endif

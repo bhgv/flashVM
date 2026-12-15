@@ -430,38 +430,6 @@ FVM_Result fvm_swf::import_from(FVM_Context *context, const void *bytes, size_t 
 }
 
 
-/* EN/RU: See decode.hpp. / См. decode.hpp. */
-FVM_Result fvm_movieclip_import_loaded(FVM_Context *c, unsigned long flags, FVM_Object **out)
-{
-    return import_from(c, 0, c->swf_source_size, "_root", flags, 0, out);
-}
-
-
-/* EN: Import a separate movie from borrowed input, with optional import flags.
- * RU: Импортировать отдельный фильм из заимствованного input с флагами импорта. */
-extern "C" FVM_Result fvm_movieclip_load_swf_ex(
-    FVM_Context *c, const void *input, size_t size, const char *name, unsigned long flags, FVM_Object **out)
-{
-    if (!input)
-    {
-        if (out)
-        {
-            *out = 0;
-        }
-        return FVM_INVALID_ARGUMENT;
-    }
-    return import_from(c, input, size, name, flags, 0, out);
-}
-
-
-/* Preserve the strict default import contract for every existing embedding client. */
-extern "C" FVM_Result
-fvm_movieclip_load_swf(FVM_Context *c, const void *input, size_t size, const char *name, FVM_Object **out)
-{
-    return fvm_movieclip_load_swf_ex(c, input, size, name, 0, out);
-}
-
-
 /* Read neutral document records from private frame storage, without invoking script getters. */
 extern "C" FVM_Result fvm_movieclip_swf_document_info(FVM_Context *c, FVM_Object *clip, FVM_SWFDocumentInfo *out)
 {

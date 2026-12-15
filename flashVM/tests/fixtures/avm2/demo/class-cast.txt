@@ -1,0 +1,7 @@
+root root1
+direct true
+dynamic true
+undefined true
+null true
+type 1034
+arity 1112

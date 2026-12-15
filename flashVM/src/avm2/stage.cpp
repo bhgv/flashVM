@@ -11,6 +11,7 @@
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../standard/text_edit.hpp"
 #include "../swf/frame_rate.h"
 #include "flashvm/input.h"
 
@@ -229,6 +230,11 @@ FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value
         FVM_Object *next = focus.type == FVM_VALUE_OBJECT ? focus.object : 0;
         FVM_ObjectRootScope old_root(context, previous), new_root(context, next);
         result = fvm_input_set_keyboard_focus(context, next);
+        if (result == FVM_OK && previous != next)
+        {
+            result = fvm_textfield_focus_preview(context, fvm_movieclip_text_field(previous),
+                                                 fvm_movieclip_text_field(next));
+        }
         return result == FVM_OK ? focus_stage_event(context, previous, next, work, available, depth) : result;
     }
     if (current_stage(stage) && (load_name(name, "scaleMode") || load_name(name, "align") ||

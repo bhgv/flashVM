@@ -584,6 +584,15 @@ position on Stage and real glyph and background pixels in both engines.
 The [input movie](demo/InputMovie.as) verifies focus transitions and the
 class lookup functions. [Text and class lookup](../../../doc/AVM2_TEXT_REFLECTION.md)
 
+[TextSelectionMovie.as](demo/TextSelectionMovie.as) checks ranges on both
+sides of a surrogate pair, a bound `setSelection` call and range retention
+when focus moves between fields. Run both Flex optimization variants with
+the same font-enabled executable.
+
+```sh
+flashvm_tests_avm2_text --selection /path/to/DejaVuSans.ttf /tmp/flashvm-graphics/TextSelection-*.swf
+```
+
 [RollMovie.as](demo/RollMovie.as) is built by the same graphics script.
 Pass its output directory to `flashvm_tests_avm2_input`. The trace checks
 parent and sibling transitions, non-bubbling events and `relatedObject`.

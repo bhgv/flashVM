@@ -6,6 +6,24 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define SWL_ABC_TRAIT_KIND 0x0fU      /* Trait kind bits. / Биты вида члена. */
+#define SWL_ABC_TRAIT_FINAL 0x10U     /* Trait attribute Final. / Атрибут final. */
+#define SWL_ABC_TRAIT_METADATA 0x40U  /* Trait has metadata indices. / Есть метаданные. */
+#define SWL_ABC_CLASS_FINAL 0x02U     /* Class disallows subclasses. / Наследование запрещено. */
+#define SWL_ABC_CLASS_INTERFACE 0x04U /* Instance entry is an interface. / Запись интерфейса. */
+#define SWL_ABC_CLASS_PROTECTED 0x08U /* Class declares protected namespace. / Пространство protected. */
+
+enum SwlTraitKind
+{
+    WireSlotTrait = 0,     /* Instance storage. / Поле экземпляра. */
+    WireMethodTrait = 1,   /* Instance method. / Метод экземпляра. */
+    WireGetterTrait = 2,   /* Getter. / Геттер. */
+    WireSetterTrait = 3,   /* Setter. / Сеттер. */
+    WireClassTrait = 4,    /* Class definition. / Объявление класса. */
+    WireFunctionTrait = 5, /* Function definition. / Объявление функции. */
+    WireConstTrait = 6     /* Constant storage. / Константа. */
+};
+
 /* EN: Recognize the built-in Number QName at the next type index.
  * RU: Узнать встроенный Number по очередному индексу типа. */
 static int number_type(Reader *reader)
@@ -27,6 +45,18 @@ static int number_type(Reader *reader)
 static int read_methods(Reader *reader)
 {
     reader->method_count = swl_abc_records(reader, 4, 0);
+    if (reader->member && reader->method_count)
+    {
+        if (reader->method_count > SWL_LIMIT / sizeof(*reader->method_types))
+        {
+            return 0;
+        }
+        reader->method_types = calloc(reader->method_count, sizeof(*reader->method_types));
+        if (!reader->method_types)
+        {
+            return 0;
+        }
+    }
     reader->methods = calloc(reader->method_count ? reader->method_count : 1, sizeof(*reader->methods));
     if (!reader->methods)
     {
@@ -35,6 +65,10 @@ static int read_methods(Reader *reader)
     for (size_t i = 0; i < reader->method_count && !reader->failed; ++i)
     {
         const size_t parameters = swl_abc_records(reader, 1, 0);
+        if (reader->method_types)
+        {
+            reader->method_types[i] = reader->at;
+        }
         int numeric = number_type(reader);
         for (size_t j = 0; j < parameters && !reader->failed; ++j)
         {
@@ -66,6 +100,82 @@ static int read_methods(Reader *reader)
         reader->methods[i].number_function = numeric;
     }
     return !reader->failed;
+}
+
+
+/* EN: Borrow the exact public QName or the wildcard at index zero.
+ * RU: Заимствовать открытое QName либо звёздочку по нулевому индексу. */
+static int qname(const Reader *reader, uint32_t index, SwlSwcQName *result)
+{
+    if (!index)
+    {
+        memset(result, 0, sizeof(*result));
+        return 1;
+    }
+    if (index >= reader->name_count || !reader->names[index].scope)
+    {
+        return 0;
+    }
+    const Name *name = &reader->names[index];
+    const Slice package = reader->strings[name->scope - 1U];
+    const Slice local = reader->strings[name->local];
+    const SwlSwcQName qualified = {package.data, local.data, package.size, local.size};
+    *result = qualified;
+    return local.size != 0;
+}
+
+
+/* EN: Lend one public trait and its parsed signature to the active visitor.
+ * RU: Передать текущему обходу открытый член и его сигнатуру. */
+static int instance_member(Reader *reader, unsigned tag, uint32_t name, uint32_t value)
+{
+    const unsigned kind = tag & SWL_ABC_TRAIT_KIND;
+    if (reader->strings[reader->names[name].scope - 1U].size)
+    {
+        return 1; /* A nonempty package scope is outside public instance lookup. */
+    }
+    SwlSwcMember member = {0};
+    if (!qname(reader, name, &member.name))
+    {
+        return 0;
+    }
+    if (kind == WireSlotTrait || kind == WireConstTrait)
+    {
+        member.kind = kind == WireSlotTrait ? SWL_SWC_SLOT : SWL_SWC_CONST;
+        return qname(reader, value, &member.type) && reader->member(reader->member_user, &member);
+    }
+    if ((kind != WireMethodTrait && kind != WireGetterTrait && kind != WireSetterTrait) ||
+        value >= reader->method_count)
+    {
+        return 0;
+    }
+    const Signature *method = &reader->methods[value];
+    member.kind = kind == WireMethodTrait ? SWL_SWC_METHOD : kind == WireGetterTrait ? SWL_SWC_GET : SWL_SWC_SET;
+    member.parameters = method->parameters;
+    member.optional_parameters = method->optional;
+    member.variadic = method->variadic;
+    member.final_member = (tag & SWL_ABC_TRAIT_FINAL) != 0;
+    if (member.parameters > SWL_LIMIT / sizeof(SwlSwcQName))
+    {
+        return 0;
+    }
+    SwlSwcQName *formals = malloc((member.parameters ? member.parameters : 1U) * sizeof(*formals));
+    if (!formals)
+    {
+        return 0;
+    }
+    member.formals = formals;
+    Reader types = {0};
+    types.at = reader->method_types[value];
+    types.end = reader->end;
+    int ok = qname(reader, swl_abc_u30(&types), &member.type);
+    for (unsigned i = 0; ok && i < member.parameters; ++i)
+    {
+        ok = qname(reader, swl_abc_u30(&types), &formals[i]);
+    }
+    ok = ok && !types.failed && reader->member(reader->member_user, &member);
+    free(formals);
+    return ok;
 }
 
 /* EN: Append one public name with its call signature when available.
@@ -121,7 +231,7 @@ static int root_name(const Reader *reader, const Name *name)
 
 /* EN: Skip all traits while collecting only public script definitions.
  * RU: Прочитать формы свойств и собрать только публичные объявления скриптов. */
-static int traits(Reader *reader, SwlSwc *library, size_t *capacity)
+static int traits(Reader *reader, SwlSwc *library, size_t *capacity, int instance)
 {
     const size_t count = swl_abc_records(reader, 4, 0);
     for (size_t i = 0; i < count && !reader->failed; ++i)
@@ -132,33 +242,33 @@ static int traits(Reader *reader, SwlSwc *library, size_t *capacity)
             return 0;
         }
         const unsigned tag = swl_abc_byte(reader);
-        const unsigned kind = tag & 15U;
+        const unsigned kind = tag & SWL_ABC_TRAIT_KIND;
         const Signature *signature = NULL;
         swl_abc_u30(reader); /* Slot or dispatch index. */
         const uint32_t value = swl_abc_u30(reader);
         switch (kind)
         {
-        case 0: case 6: /* Slot or Const: value holds the type index. */
+        case WireSlotTrait: case WireConstTrait: /* value holds the type index. */
             if (swl_abc_u30(reader))
             {
                 swl_abc_byte(reader); /* Explicit default value kind. */
             }
             break;
-        case 1: case 2: case 3: case 5: /* Method, Get, Set or Function. */
+        case WireMethodTrait: case WireGetterTrait: case WireSetterTrait: case WireFunctionTrait:
             if (value >= reader->method_count)
             {
                 return 0;
             }
-            if (kind == 1 || kind == 5)
+            if (kind == WireMethodTrait || kind == WireFunctionTrait)
             {
                 signature = &reader->methods[value];
             }
             break;
-        case 4: break; /* Class trait. */
+        case WireClassTrait: break;
         default: return 0;
         }
         int excluded = 0;
-        if (tag & 0x40U)
+        if (tag & SWL_ABC_TRAIT_METADATA)
         {
             const size_t metadata = swl_abc_records(reader, 1, 0);
             for (size_t j = 0; j < metadata; ++j)
@@ -172,12 +282,12 @@ static int traits(Reader *reader, SwlSwc *library, size_t *capacity)
             }
         }
         const Name *name = &reader->names[index];
-        if (library && count == 1 && kind == 4 && excluded && name->scope &&
+        if (library && count == 1 && kind == WireClassTrait && excluded && name->scope &&
             reader->root && root_name(reader, name))
         {
             reader->wrapper = 1;
         }
-        if (library && name->scope && !definition(library, capacity, reader, name, signature, kind == 4))
+        if (library && name->scope && !definition(library, capacity, reader, name, signature, kind == WireClassTrait))
         {
             return 0;
         }
@@ -185,13 +295,18 @@ static int traits(Reader *reader, SwlSwc *library, size_t *capacity)
         {
             reader->keep_block = 1;
         }
+        if (instance && reader->member && name->scope && !instance_member(reader, tag, index, value))
+        {
+            return 0;
+        }
     }
     return !reader->failed;
 }
 
 /* EN: Read declarations and walk method bodies to the end of the ABC record.
  * RU: Прочитать объявления и пройти тела методов до конца записи ABC. */
-static int read_tables(Reader *reader, SwlSwc *library, size_t *capacity)
+static int read_tables(Reader *reader, SwlSwc *library, size_t *capacity,
+    const SwlSwcDefinition *target, SwlSwcClass *class_info)
 {
     reader->metadata_count = swl_abc_records(reader, 2, 0);
     if (reader->metadata_count)
@@ -215,22 +330,45 @@ static int read_tables(Reader *reader, SwlSwc *library, size_t *capacity)
         swl_abc_skip_indices(reader, swl_abc_records(reader, 2, 0) * 2U);
     }
     const size_t classes = swl_abc_records(reader, 8, 0);
+    int found = 0;
     for (size_t i = 0; i < classes && !reader->failed; ++i)
     {
-        swl_abc_skip_indices(reader, 2); /* Name and super. */
-        if (swl_abc_byte(reader) & 8U)
+        const uint32_t name = swl_abc_u30(reader);
+        const uint32_t parent = swl_abc_u30(reader);
+        const unsigned flags = swl_abc_byte(reader);
+        if (flags & SWL_ABC_CLASS_PROTECTED)
         {
             swl_abc_u30(reader); /* Protected namespace. */
         }
         swl_abc_skip_indices(reader, swl_abc_records(reader, 1, 0)); /* Interfaces. */
-        if (swl_abc_u30(reader) >= reader->method_count || !traits(reader, NULL, NULL))
+        const uint32_t constructor = swl_abc_u30(reader);
+        SwlSwcQName defined;
+        const int chosen = target && name && qname(reader, name, &defined) &&
+            defined.name_size == target->name_size && defined.package_size == target->package_size &&
+            !memcmp(defined.name, target->name, defined.name_size) &&
+            !memcmp(defined.package, target->package, defined.package_size);
+        if (constructor >= reader->method_count || !traits(reader, NULL, NULL, chosen))
         {
             return 0;
+        }
+        if (chosen)
+        {
+            if (found || !qname(reader, parent, &class_info->base))
+            {
+                return 0;
+            }
+            found = 1;
+            const Signature *signature = &reader->methods[constructor];
+            class_info->parameters = signature->parameters;
+            class_info->optional_parameters = signature->optional;
+            class_info->variadic = signature->variadic;
+            class_info->final_class = (flags & SWL_ABC_CLASS_FINAL) != 0;
+            class_info->interface_type = (flags & SWL_ABC_CLASS_INTERFACE) != 0;
         }
     }
     for (size_t i = 0; i < classes; ++i)
     {
-        if (swl_abc_u30(reader) >= reader->method_count || !traits(reader, NULL, NULL))
+        if (swl_abc_u30(reader) >= reader->method_count || !traits(reader, NULL, NULL, 0))
         {
             return 0;
         }
@@ -242,7 +380,7 @@ static int read_tables(Reader *reader, SwlSwc *library, size_t *capacity)
     }
     for (size_t i = 0; i < scripts; ++i)
     {
-        if (swl_abc_u30(reader) >= reader->method_count || !traits(reader, library, capacity))
+        if (swl_abc_u30(reader) >= reader->method_count || !traits(reader, library, capacity, 0))
         {
             return 0;
         }
@@ -257,12 +395,12 @@ static int read_tables(Reader *reader, SwlSwc *library, size_t *capacity)
         swl_abc_skip_indices(reader, 4); /* Stack/register and scope bounds. */
         swl_abc_take(reader, swl_abc_u30(reader));
         swl_abc_skip_indices(reader, swl_abc_records(reader, 5, 0) * 5U); /* Exception table. */
-        if (!traits(reader, NULL, NULL))
+        if (!traits(reader, NULL, NULL, 0))
         {
             return 0;
         }
     }
-    return !reader->failed && reader->at == reader->end;
+    return !reader->failed && reader->at == reader->end && (!target || found);
 }
 
 /* EN/RU: See swc_internal.h. / См. swc_internal.h. */
@@ -279,11 +417,49 @@ int swl_swc_index(SwlSwc *library, size_t *capacity, const SwlAbcBlock *block,
     reader.end = block->data + block->size;
     reader.root = root;
     reader.block_index = block_index;
-    const int ok = swl_abc_read_pools(&reader) && read_methods(&reader) && read_tables(&reader, library, capacity);
+    const int ok = swl_abc_read_pools(&reader) && read_methods(&reader) &&
+        read_tables(&reader, library, capacity, NULL, NULL);
     *wrapper = reader.wrapper;
     library->retained[block_index] = reader.keep_block != 0;
     free(reader.excluded);
+    free(reader.method_types);
     free(reader.methods);
     swl_abc_dispose_pools(&reader);
+    return ok;
+}
+
+
+/* EN/RU: See swl_swc.h. / См. swl_swc.h. */
+int swl_swc_class(const SwlSwc *library, const SwlSwcDefinition *definition, SwlSwcClass *output,
+    SwlSwcMemberVisitor visitor, void *user)
+{
+    if (!library || !definition || !output || !definition->class_definition ||
+        !definition->name || !definition->package || !library->blocks || definition->block_index >= library->block_count)
+    {
+        return 0;
+    }
+    const SwlAbcBlock *block = &library->blocks[definition->block_index];
+    static const unsigned char version[] = {16, 0, 46, 0}; /* ABC 46.16. */
+    if (!block->data || block->size < sizeof(version) || block->size > SWL_LIMIT ||
+        memcmp(block->data, version, sizeof(version)))
+    {
+        return 0;
+    }
+    Reader reader = {0};
+    reader.at = block->data + sizeof(version);
+    reader.end = block->data + block->size;
+    reader.member = visitor;
+    reader.member_user = user;
+    SwlSwcClass parsed = {0};
+    const int ok = swl_abc_read_pools(&reader) && read_methods(&reader) &&
+        read_tables(&reader, NULL, NULL, definition, &parsed);
+    free(reader.excluded);
+    free(reader.method_types);
+    free(reader.methods);
+    swl_abc_dispose_pools(&reader);
+    if (ok)
+    {
+        *output = parsed;
+    }
     return ok;
 }

@@ -47,9 +47,9 @@ int dvm_abc_read_libraries(DvmAbcLibraries *set, const DvmAs3Input *units, size_
     return 1;
 }
 
-/* EN: Resolve one fully qualified import across the supplied archive set.
- * RU: Найти полное имя импорта во всех переданных архивах. */
-static size_t lookup(const DvmAbcLibraries *set, const char *name, const SwlSwcDefinition **found)
+/* EN/RU: See abc_libraries.h. / См. abc_libraries.h. */
+size_t dvm_abc_find_library(const DvmAbcLibraries *set, const char *name,
+    const SwlSwcDefinition **found, const SwlSwc **owner)
 {
     const char *dot = strrchr(name, '.');
     const size_t package_size = dot ? (size_t)(dot - name) : 0;
@@ -66,6 +66,10 @@ static size_t lookup(const DvmAbcLibraries *set, const char *name, const SwlSwcD
                 !memcmp(item->package, name, package_size) && !memcmp(item->name, local, local_size))
             {
                 *found = item;
+                if (owner)
+                {
+                    *owner = library;
+                }
                 ++matches;
             }
         }
@@ -99,7 +103,7 @@ int dvm_abc_library_providers(DvmAbcLibraries *set, const FirAbcSourceUnit *unit
     memcpy(set->providers, units, count * sizeof(*units));
     const FirAbcSourceUnit *unit = &units[consumer];
     const SwlSwcDefinition *definition = NULL;
-    if (unit->exported[0] && lookup(set, unit->exported, &definition))
+    if (unit->exported[0] && dvm_abc_find_library(set, unit->exported, &definition, NULL))
     {
         return report(point, NULL, unit->exported, "AS3 declaration conflicts with SWC", error, capacity);
     }
@@ -112,7 +116,7 @@ int dvm_abc_library_providers(DvmAbcLibraries *set, const FirAbcSourceUnit *unit
         {
             continue;
         }
-        const size_t matches = lookup(set, item->name, &definition);
+        const size_t matches = dvm_abc_find_library(set, item->name, &definition, NULL);
         if (!matches)
         {
             continue; /* Existing source import validation reports missing names. */
@@ -150,6 +154,7 @@ int dvm_abc_library_providers(DvmAbcLibraries *set, const FirAbcSourceUnit *unit
 /* EN/RU: See abc_libraries.h. / См. abc_libraries.h. */
 void dvm_abc_dispose_libraries(DvmAbcLibraries *set)
 {
+    dvm_abc_dispose_binary(set);
     for (size_t i = 0; i < set->count; ++i)
     {
         swl_dispose_swc(&set->items[i]);

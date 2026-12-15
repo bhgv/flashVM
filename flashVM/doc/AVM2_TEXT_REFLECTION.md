@@ -13,7 +13,8 @@ font to reproduce glyphs. [Text implementation](../src/avm2/text_field.cpp) ·
 | Text content and edit indices | `text`, `htmlText`, `appendText`, `replaceText` and `length` use the shared text engine. Script offsets are UTF-16 code units. |
 | Appearance and layout | `textColor`, background and border flags/colors, `wordWrap`, `multiline`, `autoSize`, `textWidth`, `textHeight` and scroll positions map to native fields. HTML and font selection have the limits of the native text engine. |
 | Formatting | `new TextFormat(...)`, `defaultTextFormat`, `getTextFormat(beginIndex, endIndex)` and `setTextFormat(format, beginIndex, endIndex)` use managed style objects. With both indices omitted, the range covers the text. |
-| Input | `TextFieldType.INPUT`, `displayAsPassword`, `maxChars`, `restrict` and `selectable` use the existing TextField controls. Full selection and caret APIs, styling classes and advanced text events remain open. |
+| Input | `TextFieldType.INPUT`, `displayAsPassword`, `maxChars`, `restrict` and `selectable` use the existing TextField controls. Styling classes and advanced text events remain open. |
+| Selection | `setSelection(beginIndex:int, endIndex:int):void` sets a range using UTF-16 offsets clamped to the field's text. An offset inside a surrogate pair uses the preceding character boundary. `selectionBeginIndex` and `selectionEndIndex` return the ordered endpoints. `caretIndex` returns the second endpoint. The three properties are read-only. Focus changes preserve the range and hide or restore its preview. |
 
 `TextFormatAlign` supplies `LEFT`, `CENTER`, `RIGHT` and `JUSTIFY` for
 `TextFormat.align`. `FontStyle` supplies `REGULAR`, `BOLD`, `ITALIC` and

@@ -9,6 +9,7 @@
 typedef struct
 {
     DvmAbcSources *project;    /* Mutable project declarations. / Декларации проекта. */
+    DvmAbcLibraries *libraries; /* Owned SWCs and ancestry cache. / Архивы и предки. */
     const DvmAs3Input *input;  /* Borrowed snapshot names. / Имена снимков. */
     DvmCompileOutput *output;  /* Caller-owned first diagnostic. / Первая ошибка. */
     size_t count;              /* Number of snapshots. / Число снимков. */
@@ -106,6 +107,12 @@ static int bind_class(Selection *selection, size_t index)
         return report(selection, index, &unit->superclass, "cyclic AS3 inheritance");
     }
     const size_t parent = selection->parents[index];
+    if (parent == NO_SOURCE)
+    {
+        const char *error = dvm_abc_binary_parent(selection->libraries, unit->superclass.name,
+            &unit->base, &project->classes[index].parent);
+        return error ? report(selection, index, &unit->superclass, error) : 1;
+    }
     const FirAbcSourceUnit *base = &project->units[parent];
     if (!base->base || base->base == FIR_ABC_INTERFACE || base->final_class)
     {
@@ -200,7 +207,8 @@ static int check_contracts(Selection *selection, size_t index)
             {
                 const FirAbcClassMember *required = &contract->members[j];
                 const FirAbcClassMember *provided = implementation(&project->classes[index], required);
-                if (!provided || !provided->body || provided->parameters != required->parameters ||
+                if (!fir_abc_member_callable(provided) || provided->binary_variadic ||
+                    provided->parameters != required->parameters ||
                     !fir_abc_same_formals(provided->parameter_types, required->parameter_types, required->parameters) ||
                     provided->defaults.count < required->defaults.count ||
                     !fir_abc_same_type(&provided->type, &required->type))
@@ -218,11 +226,12 @@ static int check_contracts(Selection *selection, size_t index)
 
 
 /* EN/RU: See abc_sources.h. / См. abc_sources.h. */
-int dvm_abc_select_sources(DvmAbcSources *project, const DvmAs3Input *sources, size_t count,
+int dvm_abc_select_sources(DvmAbcSources *project, DvmAbcLibraries *libraries, const DvmAs3Input *sources, size_t count,
     DvmCompileOutput *output)
 {
     Selection selection = {0};
     selection.project = project;
+    selection.libraries = libraries;
     selection.input = sources;
     selection.output = output;
     selection.count = count;
@@ -238,10 +247,6 @@ int dvm_abc_select_sources(DvmAbcSources *project, const DvmAs3Input *sources, s
             if (!admit(&selection, consumer, &unit->superclass, parent))
             {
                 return 0;
-            }
-            if (*parent == NO_SOURCE)
-            {
-                return report(&selection, consumer, &unit->superclass, "missing AS3 superclass source");
             }
         }
         for (unsigned i = 0; i < unit->interface_count; ++i)

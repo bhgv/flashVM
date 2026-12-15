@@ -6,6 +6,7 @@
 #include "scene.hpp"
 #include "instance.hpp"
 #include "graphics.hpp"
+#include "frame_phases.hpp"
 #include "timeline_fields.hpp"
 #include "../avm1/encoding_constants.h"
 #include "../core/depth_order.hpp"
@@ -52,6 +53,7 @@ FVM_Result construct_child(Script &script, FVM_Object *clip, unsigned long symbo
     {
         return staged;
     }
+    FramePhases::record_late_child(*script.context, *clip, *data);
     const fvm_detail::map<unsigned long, size_t>::const_iterator match = script.movie.symbols.find(symbol);
     if (match != script.movie.symbols.end() && symbol_visible(script.movie, script.movie.classes[match->second]))
     {

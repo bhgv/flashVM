@@ -93,6 +93,38 @@ reject(owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Reques
 }
 
 
+# EN: Build authored code over binary base archives and require early diagnostics about their signatures.
+# RU: Собрать исходник поверх баз SWC и проверить раннюю диагностику их сигнатур.
+binarybases(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Request)
+{
+    root := ("/project/BinaryRoot.swc", read(sys, "BinaryRoot.swc"));
+    base := ("/project/BinaryBase.swc", read(sys, "BinaryBase.swc"));
+    inputs := array[] of {root, base};
+    path := "/project/BinaryDocument.as3";
+    source := string read(sys, "BinaryDocument.as3");
+    reject(owner, worker, path, source, array[] of {base}, "missing ancestor of AS3 SWC superclass");
+    reject(owner, worker, "/project/BadBinaryArity.as3",
+        "package demo { import archive.BinaryBase; public class BadBinaryArity extends BinaryBase {\n"
+            + "public function BadBinaryArity() { super(0, 1); } } }",
+        inputs, "wrong argument count for AS3 superclass constructor");
+    reject(owner, worker, "/project/BadBinaryOverride.as3",
+        "package demo { import archive.BinaryBase; public class BadBinaryOverride extends BinaryBase {\n"
+            + "public override function stable():Number { return 0; } } }",
+        inputs, "invalid AS3 override");
+    (result, image) := build(owner, worker, path, source, inputs, 0);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+        raise "fail: binary superclass build " + result.diagnostic;
+    }
+    write(sys, "BinaryDocument.swf", image);
+    (result, image) = build(owner, worker, path, source, inputs, 1);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok || len result.debug == 0) {
+        raise "fail: binary superclass debug build " + result.diagnostic;
+    }
+    write(sys, "BinaryDocument-debug.swf", image);
+    write(sys, "BinaryDocument-debug.sources", result.debug);
+}
+
+
 # EN: Check error paths, then build debug, optimized and authored-timeline films.
 # RU: Проверить отказы и собрать отладочный, оптимизированный и авторский фильмы.
 init()
@@ -232,6 +264,10 @@ init()
         raise "fail: inherited AS3 StyxRPC build " + result.diagnostic;
     }
     write(sys, "InheritedCells.swf", image);
+    (withbinary, nil) := sys->stat("BinaryBase.swc");
+    if (withbinary >= 0) {
+        binarybases(sys, owner, worker);
+    }
 
     builds := chan of Idecompiler->Reply;
     worker <-= Idecompiler->Request(2, Idecompiler->Shutdown, 0, 0, 0, 0, 0, "", nil, builds);

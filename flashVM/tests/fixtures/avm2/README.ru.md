@@ -542,6 +542,15 @@ flashvm_tests_avm2_text /path/to/DejaVuSans.ttf /tmp/flashvm-graphics/Text-*.swf
 проверяет переходы фокуса и поиск класса.
 [Текст и поиск классов](../../../doc/AVM2_TEXT_REFLECTION.ru.md)
 
+[TextSelectionMovie.as](demo/TextSelectionMovie.as) проверяет границы
+диапазона по обе стороны суррогатной пары, связанный вызов `setSelection` и
+сохранение выделения при смене фокуса. Передайте оба варианта Flex той же
+сборке с поддержкой шрифтов.
+
+```sh
+flashvm_tests_avm2_text --selection /path/to/DejaVuSans.ttf /tmp/flashvm-graphics/TextSelection-*.swf
+```
+
 [RollMovie.as](demo/RollMovie.as) собирается тем же сценарием. Передайте
 каталог сборки в `flashvm_tests_avm2_input`. Трасса проверяет переходы указателя
 между родителем и детьми, отсутствие всплытия и поле `relatedObject`.

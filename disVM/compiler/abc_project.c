@@ -318,8 +318,8 @@ static void compile_project(const DvmAs3Input *sources, size_t count, int optimi
         }
     }
     DvmAbcLibraries *libraries = &project->libraries;
-    ok = ok && dvm_abc_select_sources(&project->declarations, sources, count, output) &&
-        dvm_abc_read_libraries(libraries, sources, count, output);
+    ok = ok && dvm_abc_read_libraries(libraries, sources, count, output) &&
+        dvm_abc_select_sources(&project->declarations, libraries, sources, count, output);
     SwlAbcBlock order[DVM_AS3_MAX_UNITS];
     size_t used = 0;
     /* Libraries are lazy. Put the entry last for eager first-frame execution.

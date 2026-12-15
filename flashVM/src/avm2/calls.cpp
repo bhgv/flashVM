@@ -394,8 +394,8 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     {
         result = cast_native_reference(binding.native, ins.arguments, args, value);
     }
-    else if (!super && ((binding.binding == SlotBinding && script_.owns_entry(binding.entry, receiver)) ||
-                        activation_scope(script_.movie, receiver)))
+    else if (!super && (((binding.binding == SlotBinding || binding.binding == ClassBinding) &&
+                         script_.owns_entry(binding.entry, receiver)) || activation_scope(script_.movie, receiver)))
     {
         FVM_Value function;
         result = read_property(receiver, binding, function);

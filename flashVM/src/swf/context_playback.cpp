@@ -1,12 +1,45 @@
 /* Copyright (c) 2026 bhgv
- * EN: Own the loaded movie's root and advance its timeline with elapsed host time.
- * RU: Удерживать корень загруженного фильма и продвигать его шкалу по времени хоста.
+ * EN: Expose SWF import and advance the context-owned movie with elapsed host time.
+ * RU: Предоставлять импорт SWF и продвигать фильм контекста по времени хоста.
  */
 #include "../core/runtime.hpp"
 #include "../standard/movieclip_constants.h"
 #include "decode.hpp"
 #include "frame_rate.h"
+#include "import_assets.hpp"
+#include "flashvm/movieclip.h"
 #include <cfloat>
+
+
+/* EN/RU: See decode.hpp. / См. decode.hpp. */
+FVM_Result fvm_movieclip_import_loaded(FVM_Context *c, unsigned long flags, FVM_Object **out)
+{
+    return fvm_swf::import_from(c, 0, c->swf_source_size, c->swf_is_avm2 ? "root1" : "_root", flags, 0, out);
+}
+
+
+/* EN/RU: See flashvm/movieclip.h. / См. flashvm/movieclip.h. */
+extern "C" FVM_Result fvm_movieclip_load_swf_ex(
+    FVM_Context *c, const void *input, size_t size, const char *name, unsigned long flags, FVM_Object **out)
+{
+    if (!input)
+    {
+        if (out)
+        {
+            *out = 0;
+        }
+        return FVM_INVALID_ARGUMENT;
+    }
+    return fvm_swf::import_from(c, input, size, name, flags, 0, out);
+}
+
+
+/* EN/RU: See flashvm/movieclip.h. / См. flashvm/movieclip.h. */
+extern "C" FVM_Result
+fvm_movieclip_load_swf(FVM_Context *c, const void *input, size_t size, const char *name, FVM_Object **out)
+{
+    return fvm_movieclip_load_swf_ex(c, input, size, name, 0, out);
+}
 
 
 /* [GC:] EN/RU: See flashvm/swf.h. / См. flashvm/swf.h. */

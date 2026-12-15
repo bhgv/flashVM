@@ -19,6 +19,7 @@
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
+#include "domain_resource.hpp"
 #include "host_bindings.hpp"
 #include "filters.hpp"
 #include "font.hpp"
@@ -38,6 +39,47 @@
 
 namespace fvm_avm2
 {
+
+static const int CLASS_COERCION_ARITY_ERROR = 1112; /* A class coercion requires one argument. */
+
+
+/* EN: Borrow the declaring domain from a rooted same-context class value.
+ * RU: Заимствовать домен объявления из удерживаемого класса текущего контекста. */
+static const FVM_AVM2Movie *class_domain(FVM_Context *context, const FVM_Value &value)
+{
+    FVM_Object *object = value.type == FVM_VALUE_OBJECT ? value.object : 0;
+    return object && object->owner == context && object->resource_kind == FVM_RESOURCE_AVM2_CLASS &&
+        object->resource_result_valid && object->resource_result.type == FVM_VALUE_OBJECT ?
+        fvm_avm2_domain_plan(object->resource_result.object) : 0;
+}
+
+
+/* EN: Coerce the borrowed argument to a linked class or interface in its declaring domain.
+ * Do not allocate an instance. Return an AS3 exception for wrong arity or incompatible input.
+ * RU: Привести заимствованный аргумент к классу или интерфейсу в домене объявления.
+ * Экземпляр не создаётся. При неверной арности или типе вернуть исключение AS3. */
+static FVM_Result cast_class(const FVM_AVM2Movie &domain, const FVM_Value &klass,
+    size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    if (count != 1)
+    {
+        return raise_error(domain.owner, NativeArgumentError, "Class cast expects one value", CLASS_COERCION_ARITY_ERROR);
+    }
+    const size_t index = class_index(domain, klass);
+    if (index == FVM_AVM2_NO_CLASS)
+    {
+        return FVM_ERROR;
+    }
+    FVM_Value result = args[0];
+    const FVM_Result status = coerce_linked(domain, result, ClassInstanceType, index);
+    if (status == FVM_OK)
+    {
+        out = result;
+    }
+    return status == FVM_ERROR ?
+        raise_error(domain.owner, NativeTypeError, "Incompatible value for linked class", FVM_AVM2_COERCION_ERROR) : status;
+}
+
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &receiver, size_t count,
@@ -84,6 +126,10 @@ FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &re
     if (is_error_type(error_type(builtin)))
     {
         return construct_error(script_.context, builtin, count, args, out);
+    }
+    if (const FVM_AVM2Movie *domain = class_domain(script_.context, function))
+    {
+        return cast_class(*domain, function, count, args, out);
     }
     return function.type == FVM_VALUE_OBJECT ?
         invoke_function(script_.context, function.object, receiver, count, args, available_, depth_ + 1, script_.work, out) :

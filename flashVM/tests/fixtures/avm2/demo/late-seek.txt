@@ -1,0 +1,6 @@
+seek
+child constructed
+parent frame 2 true
+child frame 1
+exit 2
+exit 2

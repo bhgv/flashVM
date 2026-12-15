@@ -40,6 +40,60 @@ typedef struct
     unsigned char *retained;         /* Owned flags for blocks with nonpublic traits. / Флаги закрытых ABC. */
 } SwlSwc;
 
+/* EN: Borrow one public QName from the archive. A null name denotes the wildcard type.
+ * RU: Заимствовать открытое QName из архива. Пустое имя обозначает тип *. */
+typedef struct
+{
+    const unsigned char *package; /* Counted namespace. / Пространство имён. */
+    const unsigned char *name;    /* Counted name. / Имя. */
+    size_t package_size;         /* Bytes in package. / Длина пространства. */
+    size_t name_size;            /* Bytes in name. / Длина имени. */
+} SwlSwcQName;
+
+typedef enum
+{
+    SWL_SWC_SLOT,   /* Writable field. / Поле. */
+    SWL_SWC_CONST,  /* Read-only field. / Константа. */
+    SWL_SWC_METHOD, /* Instance method. / Метод. */
+    SWL_SWC_GET,    /* Getter. / Геттер. */
+    SWL_SWC_SET     /* Setter. / Сеттер. */
+} SwlSwcMemberKind;
+
+/* EN: View one instance member during the visitor. QName bytes belong to the archive.
+ * RU: Представление члена на время обхода. Байты QName принадлежат архиву. */
+typedef struct
+{
+    SwlSwcQName name;                 /* Public instance name. / Имя члена. */
+    SwlSwcQName type;                 /* Field type or method result. / Тип поля или результата. */
+    const SwlSwcQName *formals;       /* Callback-scoped parameter types. / Типы параметров. */
+    unsigned parameters;             /* Positional parameter count. / Число параметров. */
+    unsigned optional_parameters;    /* Count of defaulted parameters. / Число умолчаний. */
+    int variadic;                     /* Accepts a rest array. / Есть rest. */
+    int final_member;                 /* Method cannot be overridden. / Метод final. */
+    SwlSwcMemberKind kind;            /* Member shape. / Вид члена. */
+} SwlSwcMember;
+
+/* EN: Constructor and base facts from the matching ABC instance.
+ * RU: Параметры конструктора и сведения о базе из записи ABC. */
+typedef struct
+{
+    SwlSwcQName base;                 /* Borrowed superclass name. / Имя базового класса. */
+    unsigned parameters;             /* Constructor parameter count. / Число параметров конструктора. */
+    unsigned optional_parameters;    /* Trailing constructor defaults. / Умолчания конструктора. */
+    int variadic;                     /* Constructor has a rest array. / У конструктора есть rest. */
+    int final_class;                  /* Class disallows subclasses. / Класс final. */
+    int interface_type;               /* Interface definition. / Объявление интерфейса. */
+} SwlSwcClass;
+
+/* EN: Observe a borrowed public instance trait. Zero aborts the scan.
+ * RU: Принять заимствованный открытый член. Ноль останавливает обход. */
+typedef int (*SwlSwcMemberVisitor)(void *user, const SwlSwcMember *member);
+
+/* EN: Inspect an indexed class without retaining scanner memory. The visitor is optional.
+ * RU: Прочитать класс из индекса. Временная память не сохраняется. Обход необязателен. */
+int swl_swc_class(const SwlSwc *library, const SwlSwcDefinition *definition, SwlSwcClass *output,
+    SwlSwcMemberVisitor visitor, void *user);
+
 /* EN: Read a borrowed ZIP with one Player 9 library.swf. Initialize
  * an empty output; on failure it stays empty and error may receive a message.
  * No disk I/O. See ../swl_read_swc.md.

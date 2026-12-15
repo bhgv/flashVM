@@ -143,7 +143,8 @@ int main(int argc, char **argv)
     const char *const flex[] = {
         "direct 12/0/undefined 14/1/17 15/2/6", "bound 1 13/1/5 18/2/2 12/0/undefined",
         "sparse 14/2/undefined", "separate 1 9 11 true",
-        "bad apply 1116", "bad arity 1063", "super 2|3"
+        "bad apply 1116", "bad arity 1063", "super 2|3",
+        "zero listener", "unchecked undefined 4", "typed closure arity 1063", "bound method arity 1063"
     };
     const std::vector<std::string> expected(flex, flex + sizeof(flex) / sizeof(*flex));
     const char *const abc[] = {"1 11", "27 45"};

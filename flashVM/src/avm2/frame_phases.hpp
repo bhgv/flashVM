@@ -30,6 +30,15 @@ class FramePhases
     };
 
 
+    /* [GC:] EN: Track the clip and state of one freshly constructed authored symbol.
+     * RU: Сохранить клип и состояние только что созданного авторского символа. */
+    struct NewChild
+    {
+        FVM_Object *clip; /* Captured receiver, rooted in retained_. */
+        FVM_Object *data; /* State supplying its initial frame, rooted in retained_. */
+    };
+
+
     /* [GC:] EN: Tie an already-applied prefix to the state it changed.
      * RU: Связать обработанные удаления с изменённым состоянием. */
     struct Removals
@@ -43,6 +52,7 @@ class FramePhases
     FVM_ExecutionWorkScope &work_; /* Shared budget for traversal and calls. */
     FVM_NativeCallGuard &guard_; /* Native barrier of the tick. */
     bool recording_seeks_; /* Accept explicit navigation during frame events and main construction. */
+    bool recording_late_children_; /* Capture authored placements during a late projection. */
     FVM_Object *script_clip_; /* Receiver of the currently running frame script, retained in pending_. */
     unsigned long script_seek_; /* Last deferred self-navigation, or zero. */
     bool script_play_; /* Play flag for the deferred self-navigation. */
@@ -51,6 +61,7 @@ class FramePhases
     fvm_detail::map<size_t, Frame> early_frames_; /* Seek projections deferred to traversal order for scripting. */
     fvm_detail::map<size_t, Removals> early_removals_; /* Explicit removals already applied before ENTER_FRAME. */
     fvm_detail::vector<FVM_Value> seeks_; /* [GC:] Requested navigation in listener order. */
+    fvm_detail::vector<NewChild> late_children_; /* [GC:] New authored clips, rooted in retained_. */
     fvm_detail::vector<FVM_Value> retained_; /* [GC:] Receivers and states from pending_. */
     FVM_ValueVectorRootScope roots_; /* [GC:] Retain the queue across callbacks. */
     FVM_ValueVectorRootScope seek_roots_; /* [GC:] Retain receivers until their navigation is processed. */
@@ -78,6 +89,13 @@ class FramePhases
     FVM_Result apply_seeks(bool early);
 
 
+    /* [GC:] EN: Enter each still-staged authored child captured during a late seek.
+     * Reuse the tick budget; children created while entering are appended to the queue.
+     * RU: Войти в кадры новых авторских потомков, оставшихся на сцене после перехода.
+     * Использовать бюджет тика, добавляя новых потомков в очередь по мере их появления. */
+    FVM_Result enter_late_children();
+
+
     /* [GC:] EN: Run the queued scripts for clips still on the constructed frame.
      * RU: Выполнить скрипты клипов, оставшихся на построенном кадре. */
     FVM_Result run_scripts();
@@ -98,6 +116,13 @@ class FramePhases
     /* [GC:] EN: Retain clip if an owner-thread frame listener is selecting its frame.
      * RU: Удержать clip, если слушатель кадра в потоке владельца выбирает его кадр. */
     static void request_seek(FVM_Context &context, FVM_Object &clip);
+
+
+    /* [GC:] EN: Retain a freshly projected authored clip and its data during late navigation.
+     * The owner thread calls this before running the constructor of clip.
+     * RU: Удержать новый авторский клип и его состояние data при позднем переходе.
+     * Поток владельца вызывает этот метод до конструктора clip. */
+    static void record_late_child(FVM_Context &context, FVM_Object &clip, FVM_Object &data);
 
 
     /* [GC:] EN: Defer a frame script's self-navigation. A zero frame cancels

@@ -14,7 +14,8 @@
 | Содержимое и индексы | `text`, `htmlText`, `appendText`, `replaceText` и `length` используют общий движок текста. Смещения в скрипте заданы в единицах UTF-16. |
 | Стиль и раскладка | `textColor`, флаги и цвета фона и рамки, `wordWrap`, `multiline`, `autoSize`, `textWidth`, `textHeight` и прокрутка используют нативные поля. HTML и выбор шрифта имеют ограничения общего движка. |
 | Форматирование | `new TextFormat(...)`, `defaultTextFormat`, `getTextFormat(beginIndex, endIndex)` и `setTextFormat(format, beginIndex, endIndex)` используют управляемые объекты стиля. Если оба индекса опущены, диапазон покрывает весь текст. |
-| Ввод | `TextFieldType.INPUT`, `displayAsPassword`, `maxChars`, `restrict` и `selectable` используют существующие средства TextField. Полный API выделения и курсора, таблицы стилей и дополнительные события текста остаются в плане. |
+| Ввод | `TextFieldType.INPUT`, `displayAsPassword`, `maxChars`, `restrict` и `selectable` используют существующие средства TextField. Таблицы стилей и дополнительные события текста остаются в плане. |
+| Выделение | `setSelection(beginIndex:int, endIndex:int):void` задаёт диапазон в пределах текста по смещениям UTF-16. Смещение внутри суррогатной пары округляется к предыдущей границе символа. `selectionBeginIndex` и `selectionEndIndex` возвращают упорядоченные границы. `caretIndex` возвращает вторую переданную границу. Все три свойства доступны для чтения. Смена фокуса сохраняет диапазон и скрывает или восстанавливает его отображение. |
 
 `TextFormatAlign` задаёт `LEFT`, `CENTER`, `RIGHT` и `JUSTIFY` для
 `TextFormat.align`. У `FontStyle` доступны `REGULAR`, `BOLD`, `ITALIC` и

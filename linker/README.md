@@ -1,4 +1,4 @@
-# SWL linker 0.3.29
+# SWL linker 0.3.30
 
 [Package one ABC as a SWF 9 movie](swl_abc.md).
 
@@ -7,6 +7,7 @@
 [Read a SWC library](swl_read_swc.md) and [link its code and assets into SWF 9](swl_link_swc_project.md).
 [Select reachable SWC blocks](swl_link_swc_reachable.md) by fixed package
 names and resource bindings.
+[Read a binary class signature](swl_swc_class.md) when linking a source subclass.
 
 Working independent C99 component. FIR compiles into `.swo`; SWL combines objects
 and `.swa` libraries into SWF8. SWL writes CWS with zlib compression by default.

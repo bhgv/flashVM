@@ -203,26 +203,26 @@ static int publish(FVM_Context *context, Script *script)
     args[2].type = FVM_VALUE_OBJECT;
     fvm_value_string(args, "/menu/data");
     fvm_value_string(args + 1, "rw");
-    if (fvm_object_call(context, vfs.object, "newnode", 3, args, &out) != FVM_OK ||
+    if (fvm_object_call(context, vfs.object, "newNode", 3, args, &out) != FVM_OK ||
         out.type != FVM_VALUE_BOOLEAN || !out.boolean ||
-        fvm_object_call(context, vfs.object, "newnode", 3, args, &out) != FVM_INVALID_ARGUMENT)
+        fvm_object_call(context, vfs.object, "newNode", 3, args, &out) != FVM_INVALID_ARGUMENT)
     {
         return 0;
     }
     fvm_value_string(args, "/rollback/deep/.prog/blocked");
-    if (fvm_object_call(context, vfs.object, "newnode", 3, args, &out) != FVM_INVALID_ARGUMENT)
+    if (fvm_object_call(context, vfs.object, "newNode", 3, args, &out) != FVM_INVALID_ARGUMENT)
     {
         return 0;
     }
     fvm_value_string(args, "/menu/input");
     fvm_value_string(args + 1, "r");
-    if (fvm_object_call(context, vfs.object, "newnode", 3, args, &out) != FVM_OK)
+    if (fvm_object_call(context, vfs.object, "newNode", 3, args, &out) != FVM_OK)
     {
         return 0;
     }
     fvm_value_string(args, "/menu/invoke");
     fvm_value_string(args + 1, "x");
-    if (fvm_object_call(context, vfs.object, "newnode", 3, args, &out) != FVM_OK)
+    if (fvm_object_call(context, vfs.object, "newNode", 3, args, &out) != FVM_OK)
     {
         return 0;
     }
@@ -231,11 +231,11 @@ static int publish(FVM_Context *context, Script *script)
     {
         return 0;
     }
-    fvm_value_string(args, "tcp!1234");
-    return fvm_object_call(context, vfs.object, "publishchan", 2, (FVM_Value[]){args[0], args[2]}, &out) == FVM_OK &&
-        out.type == FVM_VALUE_UNDEFINED &&
-        fvm_object_call(context, vfs.object, "newchan", 1, args, &out) == FVM_OK &&
-        out.type == FVM_VALUE_UNDEFINED && fvm_gc_collect(context, NULL) == FVM_OK;
+    /* EN: The attached asset provider does not offer a named channel service.
+     * RU: У подключённого поставщика ресурсов нет службы именованных каналов. */
+    fvm_value_string(args, "/menu/channel");
+    return fvm_object_call(context, vfs.object, "chan", 1, args, &out) == FVM_EXCEPTION &&
+        fvm_exception_clear(context) == FVM_OK && fvm_gc_collect(context, NULL) == FVM_OK;
 }
 
 

@@ -92,7 +92,8 @@ static int overrides(const FirAbcClassSource *source, FirSourceDiagnostic *diagn
             fir_abc_inherited_member(source, member->name, !write);
         if ((parent != other && !fir_abc_accessor_pair(member->accessor, 0, other)) ||
             (member->override_member ?
-            (!parent || !parent->body || !member->body || !fir_abc_same_type(&member->type, &parent->type) ||
+            (!fir_abc_member_callable(parent) || parent->binary_final || parent->binary_variadic ||
+                !member->body || !fir_abc_same_type(&member->type, &parent->type) ||
                 member->parameters != parent->parameters || member->defaults.count < parent->defaults.count ||
                 !fir_abc_same_formals(member->parameter_types, parent->parameter_types, member->parameters) ||
                 member->accessor != parent->accessor) : parent != NULL))
@@ -275,7 +276,8 @@ static int constructor_signature(FirAbcProgram *program, const FirModule *module
     {
         program->number = fir_abc_qname(program, "Number");
     }
-    if (calls <= 1 && optional <= total && arity >= total - optional && arity <= total &&
+    if (calls <= 1 && optional <= total && arity >= total - optional &&
+        (arity <= total || (parent && parent->constructor_variadic)) &&
         (!source || (fir_abc_formals(program, program->root_parameters, source->constructor_types,
             source->constructor_parameters) && fir_abc_defaults(program, &program->root_defaults,
                 source->constructor_types, source->constructor_parameters, source->constructor_defaults.count,

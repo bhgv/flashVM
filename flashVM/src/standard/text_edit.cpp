@@ -91,22 +91,31 @@ size_t stored(FVM_Object *field, const char *key, const fvm_detail::vector<size_
 }
 
 
-/* [GC:] EN: Publish both logical endpoints and reuse the shaped preview's scalar indices.
- * RU: Опубликовать обе позиции и использовать индексы символов общего предпросмотра. */
-FVM_Result select(FVM_Context *context, FVM_Object *field, const fvm_detail::vector<size_t> &positions,
-    size_t anchor, size_t caret)
+/* [GC:] EN: Draw borrowed scalar endpoints, or hide the preview for negative indices.
+ * RU: Показать выделение по переданным индексам символов либо скрыть его при отрицательных индексах. */
+FVM_Result preview(FVM_Context *context, FVM_Object *field, double anchor, double caret)
 {
-    FVM_Value args[4], ignored;
-    fvm_value_number(args, anchor);
-    fvm_value_number(args + 1, caret);
-    fvm_value_number(args + 2, FVM_TEXT_INPUT_SELECTION_RGB);
-    fvm_value_number(args + 3, FVM_TEXT_INPUT_CARET_RGB);
+    const FVM_Value args[] = {number(anchor), number(caret), number(FVM_TEXT_INPUT_SELECTION_RGB), number(FVM_TEXT_INPUT_CARET_RGB)};
+    FVM_Value ignored;
     const FVM_Result result = fvm_object_call(context, field, "setSelectionPreview", 4, args, &ignored);
+    if (result == FVM_OK)
+    {
+        context->stage_update_pending = true;
+    }
+    return result;
+}
+
+
+/* [GC:] EN: Publish the logical endpoints and, for a focused field, its scalar preview.
+ * RU: Опубликовать границы выделения и показать их в поле с фокусом. */
+FVM_Result select(FVM_Context *context, FVM_Object *field, const fvm_detail::vector<size_t> &positions,
+    size_t anchor, size_t caret, bool show = true)
+{
+    const FVM_Result result = show ? preview(context, field, anchor, caret) : FVM_OK;
     if (result == FVM_OK)
     {
         field->properties["_selection_anchor"] = number(positions[anchor]);
         field->properties["_selection_caret"] = number(positions[caret]);
-        context->stage_update_pending = true;
     }
     return result;
 }
@@ -315,12 +324,28 @@ bool fvm_textfield_is_input(const FVM_Object *field)
 
 
 /* [GC:] EN/RU: See text_edit.hpp. / См. text_edit.hpp. */
-FVM_Result fvm_textfield_select(FVM_Context *context, FVM_Object *field, double anchor, double caret)
+FVM_Result fvm_textfield_select(FVM_Context *context, FVM_Object *field, double anchor, double caret, bool show)
 {
     fvm_detail::vector<size_t> positions;
     const FVM_Result result = boundaries(context, field, positions);
     return result == FVM_OK ?
-        select(context, field, positions, scalar_at(positions, anchor), scalar_at(positions, caret)) : result;
+        select(context, field, positions, scalar_at(positions, anchor), scalar_at(positions, caret), show) : result;
+}
+
+
+/* [GC:] EN/RU: See text_edit.hpp. / См. text_edit.hpp. */
+FVM_Result fvm_textfield_focus_preview(FVM_Context *context, FVM_Object *previous, FVM_Object *next)
+{
+    const FVM_Result hidden = previous ? preview(context, previous, -1, -1) : FVM_OK;
+    if (hidden != FVM_OK || !next || next->properties.find("_selection_anchor") == next->properties.end())
+    {
+        return hidden;
+    }
+    fvm_detail::vector<size_t> positions;
+    const FVM_Result result = boundaries(context, next, positions);
+    return result == FVM_OK ?
+        preview(context, next, stored(next, "_selection_anchor", positions),
+            stored(next, "_selection_caret", positions)) : result;
 }
 
 

@@ -17,6 +17,7 @@
 #include "../standard/text_embedded_font.hpp"
 #include "../standard/text_constants.h"
 #include "flashvm/property.h"
+#include "flashvm/keyboard.h"
 #include "flashvm/stage.h"
 #include "flashvm/standard_text.h"
 #include <cstring>
@@ -65,7 +66,8 @@ const PropertyName Properties[] = {
     {"backgroundColor", "backgroundColor", UIntType}, {"border", "border", BooleanType},
     {"borderColor", "borderColor", UIntType}, {"scrollV", "scroll", IntType}, {"scrollH", "hscroll", IntType},
     {"maxScrollV", "maxscroll", VoidType}, {"maxScrollH", "maxhscroll", VoidType},
-    {"bottomScrollV", "bottomScroll", VoidType}, {"defaultTextFormat", 0, TextFormatType}
+    {"bottomScrollV", "bottomScroll", VoidType}, {"defaultTextFormat", 0, TextFormatType},
+    {"caretIndex", 0, VoidType}, {"selectionBeginIndex", 0, VoidType}, {"selectionEndIndex", 0, VoidType}
 }; /* Shared native state without duplicated metrics or pixel buffers. */
 
 
@@ -197,8 +199,24 @@ FVM_Result read_text_property(FVM_Object &clip, const FVM_Value &name, FVM_Value
     {
         return FVM_NOT_FOUND;
     }
-    return member->native ? fvm_object_get(clip.owner, field, member->native, &out) :
-        fvm_object_call(clip.owner, field, "getNewTextFormat", 0, 0, &out);
+    if (member->native)
+    {
+        return fvm_object_get(clip.owner, field, member->native, &out);
+    }
+    if (member->type == TextFormatType)
+    {
+        return fvm_object_call(clip.owner, field, "getNewTextFormat", 0, 0, &out);
+    }
+    size_t anchor = 0, caret = 0;
+    const FVM_Result result = fvm_textfield_selection(clip.owner, field, anchor, caret);
+    if (result == FVM_OK)
+    {
+        const size_t first = anchor < caret ? anchor : caret;
+        const size_t last = anchor < caret ? caret : anchor;
+        fvm_value_number(&out, core_name(name, "selectionBeginIndex") ? first :
+            core_name(name, "selectionEndIndex") ? last : caret);
+    }
+    return result;
 }
 
 
@@ -296,7 +314,7 @@ size_t text_arity(FVM_Object *clip, const FVM_Value &name)
     {
         return 3;
     }
-    return core_name(name, "getTextFormat") ? 2 : FVM_AVM2_NO_METHOD;
+    return core_name(name, "getTextFormat") || core_name(name, "setSelection") ? 2 : FVM_AVM2_NO_METHOD;
 }
 
 
@@ -334,6 +352,14 @@ FVM_Result TextOperation::call(FVM_Object &clip, const FVM_Value &name, size_t c
         }
     }
     FVM_Result result = FVM_OK;
+    if (core_name(name, "setSelection"))
+    {
+        FVM_Object *focused = 0;
+        result = fvm_input_get_keyboard_focus(context, &focused);
+        fvm_value_undefined(&out);
+        return result == FVM_OK ? fvm_textfield_select(context, field, values[0].number,
+            values[1].number, focused == &clip) : result;
+    }
     if (append)
     {
         result = fvm_object_get(context, field, "length", &values[0]);

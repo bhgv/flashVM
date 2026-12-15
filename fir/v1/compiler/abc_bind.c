@@ -90,14 +90,14 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
         {
             return "cannot assign AS3 const field";
         }
-        if (member->body && member->accessor == FIR_ABC_ACCESSOR_NONE)
+        if (fir_abc_member_callable(member) && member->accessor == FIR_ABC_ACCESSOR_NONE)
         {
             return "AS3 property required";
         }
         return op == O_ABC_GET && ins->type == T_F64 && member->type.kind != T_F64 ?
             "AS3 Number property required by FIR operand" : NULL;
     }
-    if (!member->body || member->accessor != FIR_ABC_ACCESSOR_NONE)
+    if (!fir_abc_member_callable(member) || member->accessor != FIR_ABC_ACCESSOR_NONE)
     {
         return "AS3 method required";
     }
@@ -110,7 +110,7 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
         return NULL;
     }
     const unsigned arity = fir_abc_arguments(module, op == O_ABC_INVOKE ? ins->b : ins->a, NULL);
-    return accepts_arity(arity, member->parameters, member->defaults.count, 0) ?
+    return accepts_arity(arity, member->parameters, member->defaults.count, member->binary_variadic) ?
         NULL : "wrong argument count for AS3 document method";
 }
 
@@ -199,8 +199,8 @@ static int callback_accepts(const FirModule *module, const FirInstruction *callb
         const char *error = NULL;
         const FirAbcClassMember *method = fir_abc_resolve_member(declarations, callback->text, 0,
             fir_abc_member(callback->text), &error);
-        return method && method->body && method->accessor == FIR_ABC_ACCESSOR_NONE &&
-            accepts_arity(arity, method->parameters, method->defaults.count, 0);
+        return fir_abc_member_callable(method) && method->accessor == FIR_ABC_ACCESSOR_NONE &&
+            accepts_arity(arity, method->parameters, method->defaults.count, method->binary_variadic);
     }
     if (callback->op == O_ABC_FUNCTION)
     {

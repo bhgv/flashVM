@@ -1,0 +1,30 @@
+// Copyright (c) 2026 bhgv
+// EN: Exercise binary ancestors from a natively compiled AS3 document.
+// RU: Проверить базы SWC из нативно скомпилированного документа AS3.
+package demo
+{
+    import archive.BinaryBase;
+
+    public final class BinaryDocument extends BinaryBase
+    {
+        // EN: Invoke a binary constructor, both accessor sides and an inherited method.
+        // RU: Вызвать конструктор SWC, обе стороны аксессора и унаследованный метод.
+        public function BinaryDocument()
+        {
+            super(6);
+            trace(this.balance);
+            trace(this.rate(5));
+            this.balance = 10;
+            trace(this.rate());
+            trace(this.stable());
+        }
+
+
+        // EN: Override the binary method with the same optional Number argument.
+        // RU: Переопределить метод SWC с тем же необязательным параметром Number.
+        public override function rate(factor:Number = 2):Number
+        {
+            return this.balance * factor + 1;
+        }
+    }
+}

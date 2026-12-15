@@ -27,6 +27,18 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2186 — Binary inheritance and SWF 9 execution / Двоичное наследование и исполнение SWF 9
+
+Build and Debug link source subclasses of binary SWC classes. AVM2 supports
+class coercion, restores class aliases inside workers and matches two more
+external timeline traces.
+[Acceptance and open SWF 9 work](SWF9_COMPLETION.md#current-series--v02186)
+
+Build и Debug связывают авторские подклассы с двоичными классами из SWC.
+AVM2 приводит значения к авторским классам, восстанавливает ссылки на классы
+в рабочих потоках и совпадает с эталоном ещё в двух внешних трассах таймлайна.
+[Приёмка и открытые задачи SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02186)
+
 ### v0.2185 — Instance initialization, SWC dependencies and E4X / Инициализация экземпляров, зависимости SWC и E4X
 
 Build and Debug run computed instance fields before the base constructor

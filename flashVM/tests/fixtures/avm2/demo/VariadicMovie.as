@@ -4,6 +4,7 @@
  */
 package demo {
     import flash.display.MovieClip;
+    import flash.events.Event;
 
     public class VariadicMovie extends MovieClip {
         private var base:int = 10;
@@ -35,6 +36,32 @@ package demo {
             }
             var child:VariadicChild = new VariadicChild(1, 2, 3);
             trace("super", child.items.join("|"));
+            checkClosures();
+        }
+
+        // EN: Distinguish unchecked closures from typed closures and bound methods.
+        // RU: Различить замыкания без проверки арности, типизированные замыкания и связанные методы.
+        private function checkClosures():void {
+            var zero:Function = function():void { trace("zero listener"); };
+            addEventListener("customArity", zero);
+            dispatchEvent(new Event("customArity"));
+            removeEventListener("customArity", zero);
+
+            var untyped:Function = function(value:*):* { return value; };
+            trace("unchecked", untyped(), untyped(4, 17));
+
+            var typed:Function = function(value:int):int { return value; };
+            try {
+                typed(4, 17);
+            } catch (wrong:ArgumentError) {
+                trace("typed closure arity", wrong.errorID);
+            }
+            try {
+                var required:Function = requireOne;
+                required(4, 17);
+            } catch (surplus:ArgumentError) {
+                trace("bound method arity", surplus.errorID);
+            }
         }
 
         // EN: Require one argument so an empty apply list produces an ArgumentError.
