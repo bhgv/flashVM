@@ -99,9 +99,9 @@ FVM_Result main_stage(FVM_Context *context, bool create, FVM_Object *&out)
 
 
 /* [GC:] EN/RU: See stage.hpp. / См. stage.hpp. */
-FVM_Result display_parent(FVM_Object &display, FVM_Object *&out)
+FVM_Result display_parent(FVM_Object &display, FVM_Object *&out, bool script)
 {
-    out = parent(&display);
+    out = script ? observable_display_parent(&display) : parent(&display);
     return !out && display.owner->swf_root == &display ? main_stage(display.owner, true, out) : FVM_OK;
 }
 
@@ -134,7 +134,7 @@ FVM_Result display_stage_link(FVM_Object &display, bool stage, FVM_Value &out)
             out = object(node);
             return result;
         }
-        node = parent(node);
+        node = observable_display_parent(node);
     }
     return node ? FVM_INVALID_ARGUMENT : FVM_OK;
 }

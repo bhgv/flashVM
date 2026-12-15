@@ -190,6 +190,26 @@ package demo
             trace(sample.appendItem(9));
             trace(indexed[3]);
             trace(sample.read());
+            this.checkNumericDefaults();
+            this.checkNumericDefaults(1, 2, 3, 4, 5, 6, 7, 8);
+        }
+
+
+        // EN: Check built-in numeric constants and explicit replacements in a single signature.
+        // RU: Проверить встроенные числовые константы и явные замены в одной сигнатуре.
+        private function checkNumericDefaults(low:int = int.MIN_VALUE, high:int = int.MAX_VALUE,
+            cap:uint = uint.MAX_VALUE, up:Number = Number.POSITIVE_INFINITY,
+            down:Number = Number.NEGATIVE_INFINITY, unordered:Number = Number.NaN,
+            smallest:Number = Number.MIN_VALUE, largest:Number = Number.MAX_VALUE):void
+        {
+            trace(low);
+            trace(high);
+            trace(cap);
+            trace(up);
+            trace(down);
+            trace(unordered != unordered);
+            trace(smallest > 0);
+            trace(largest > 1e100);
         }
 
         // EN: Override a variadic method and use the count and first extra value.

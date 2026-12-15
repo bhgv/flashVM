@@ -62,6 +62,10 @@ KindMask slot_value(const Slot *slot, InstanceKinds &instances)
     {
         return 0;
     }
+    if (slot->klass != FVM_AVM2_NO_CLASS)
+    {
+        return instances.encode(slot->klass, true) | UndefinedKind;
+    }
     if (slot->value_class != FVM_AVM2_NO_CLASS)
     {
         return declared(slot->type, slot->value_class, instances);

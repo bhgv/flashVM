@@ -31,6 +31,7 @@ struct FrameLayout
     size_t locals; /* Number of local registers. */
     size_t stack;  /* First operand cell, after the local scope area. */
     size_t width;  /* Entire frame in mask bytes. */
+    bool linked_scope; /* Runtime resolves lexical names directly through linked entries. */
 };
 
 
@@ -140,6 +141,12 @@ FVM_Result transfer(Linker &linker, const Method &method, const Record &record,
         case GetScopeObject:
             cells[first] = cells[layout.locals + op.index];
             break;
+        case GetLex:
+            if (layout.linked_scope)
+            {
+                cells[first] = lexical_value(linker.movie, op, instances);
+            }
+            break;
         case GetSlot:
         case GetGlobalSlot:
             return slot_read(linker, method, op, saved, cells[first], instances);
@@ -190,7 +197,9 @@ FVM_Result check_slot(Linker &linker, const Method &method, const Instruction &o
     while (instances.next(kinds, cursor, klass, token))
     {
         const Slot *slot = typed_slot(linker, method, klass, token, op);
-        if (slot && (op.opcode == GetSlot || !slot->constant))
+        /* EN: A class read through a script slot still checks const writes at runtime.
+         * RU: Для класса из слота скрипта запись константы проверяется при исполнении. */
+        if (slot && (op.opcode == GetSlot || !slot->constant || (token && (kinds & UndefinedKind))))
         {
             return FVM_OK;
         }
@@ -205,16 +214,19 @@ FVM_Result verify_slot_types(Linker &linker, const Method &method, const FVM_ABC
                              const fvm_detail::vector<Record> &records, size_t reserved)
 {
     bool fixed = false;
+    bool linked_scope = method.lexical_class == FVM_AVM2_NO_CLASS && method.enclosing == FVM_AVM2_NO_METHOD &&
+        !method.activation_count && !method.handler_count;
     for (size_t i = 0; i < records.size(); ++i)
     {
         fixed = fixed || records[i].op.opcode == GetSlot || records[i].op.opcode == SetSlot;
+        linked_scope = linked_scope && records[i].op.opcode != PushWith;
     }
     if (!fixed)
     {
         return FVM_OK;
     }
     const size_t stack = body.local_count + body.max_scope - body.initial_scope;
-    const FrameLayout layout = {body.local_count, stack, stack + body.max_stack};
+    const FrameLayout layout = {body.local_count, stack, stack + body.max_stack, linked_scope};
     const FVM_AVM2Movie &movie = linker.movie;
     const size_t retained = plan_size(movie);
     const size_t width_bytes = layout.width * sizeof(KindMask);

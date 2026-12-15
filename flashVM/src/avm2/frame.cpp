@@ -124,7 +124,7 @@ FVM_Result fvm_avm2::finalize_frame_placement(FVM_Object &container, FVM_Object 
     {
         Script script(context, *movie, 0, root, work);
         result = child ? construct_frame_child(script, container, *child, limit) : FVM_OK;
-        if (result == FVM_OK)
+        if (result == FVM_OK && !child)
         {
             result = sync_timeline_fields(script, container);
         }

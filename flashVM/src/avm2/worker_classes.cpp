@@ -6,8 +6,14 @@
 #include "activation.hpp"
 #include "instance.hpp"
 #include "loader.hpp"
+#include "loader_scope.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../core/runtime.hpp"
+#include "../standard/movieclip_storage.hpp"
 #include "flashvm/execution.h"
+#include "flashvm/swf.h"
 #include "flashvm/table.h"
+#include <new>
 
 namespace fvm_avm2
 {
@@ -83,6 +89,65 @@ FVM_Result restore_worker_scope(Script &script, const WorkerScope &scope, FVM_Va
         return script.read_class(static_cast<GlobalNative>(scope.index), out);
     }
     return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See worker_classes.hpp. / См. worker_classes.hpp. */
+FVM_Result read_worker_result_class(FVM_AVM2Movie &movie, const WorkerScope &scope,
+                                    FVM_ExecutionWorkScope &work, FVM_Value &out)
+{
+    using namespace fvm_movieclip_storage;
+    const FVM_Result charged = work.step();
+    if (charged != FVM_OK)
+    {
+        return charged;
+    }
+    if (scope.kind == BuiltinScope)
+    {
+        return builtin_class(movie, static_cast<GlobalNative>(scope.index), out);
+    }
+    if (scope.kind != ClassScope || scope.index >= movie.classes.size())
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const Class &klass = movie.classes[scope.index];
+    if (klass.scope.empty())
+    {
+        FVM_Context *context = movie.owner;
+        if (klass.entry >= movie.visible || !loader_scope_active(movie.resource) ||
+            context->exception_pending || context->fault_pending)
+        {
+            return FVM_NOT_FOUND;
+        }
+        FVM_Object *root = 0;
+        const FVM_Result found = private_object(movie.library, "root", root);
+        if (found != FVM_OK)
+        {
+            return found;
+        }
+        FVM_ObjectRootScope retained(context, root);
+        const unsigned long configured = context->runtime->config.memory_limit_bytes;
+        const size_t limit = configured ? configured : FVM_SWF_DEFAULT_LIMIT;
+        Script owner(context, movie, klass.entry, root, work);
+        const bool running = context->avm2_running;
+        context->avm2_running = true;
+        FVM_Result result;
+        try
+        {
+            result = owner.initialize(limit, 0);
+        }
+        catch (const std::bad_alloc &)
+        {
+            result = FVM_OUT_OF_MEMORY;
+        }
+        context->avm2_running = running;
+        if (result != FVM_OK || klass.scope.empty())
+        {
+            return result == FVM_OK ? FVM_NOT_FOUND : result;
+        }
+    }
+    out = klass.scope.back();
+    return class_index(movie, out) == scope.index ? FVM_OK : FVM_INVALID_ARGUMENT;
 }
 
 

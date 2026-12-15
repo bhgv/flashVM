@@ -162,6 +162,34 @@ package bridge
             {
                 throw "returned local lease no longer points at the original cell";
             }
+            restoring = Async.run(StaticCellRelay.returnClass, false);
+            restoring.onDone(authoredClassReturned);
+        }
+
+
+        // EN: Resolve the returned token before publishing the TaskResult.
+        // RU: Разрешить возвращённый токен до публикации TaskResult.
+        private static function authoredClassReturned(result:TaskResult):void
+        {
+            if (!result.done || result.status !== 0 || result.value !== WorkerResultType ||
+                !WorkerResultType.observedPending)
+            {
+                throw "returned class lost its owner identity or initialization order";
+            }
+            restoring = null;
+            Async.run(StaticCellRelay.returnClass, true).onDone(builtinClassReturned);
+        }
+
+
+        // EN: The built-in token also resolves to the same owner-side Class.
+        // RU: Нативный токен тоже разрешается в тот же Class владельца.
+        private static function builtinClassReturned(result:TaskResult):void
+        {
+            if (!result.done || result.status !== 0 || result.value !== Array)
+            {
+                throw "returned native Class has the wrong identity";
+            }
+            trace("PASS AVM2 Class task result");
             Async.run(StaticCellRelay.readOwnerDisplay).onDone(isolationChecked);
         }
 

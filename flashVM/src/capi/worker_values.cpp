@@ -3,7 +3,8 @@
  * RU: Переносить отделённый результат потока либо явную ссылку на общую ячейку.
  */
 #include "../core/transfer_resource.hpp"
-#include "../avm2/worker_array_graph.hpp"
+#include "../avm2/worker_classes.hpp"
+#include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
 #include "local_cells.hpp"
 #include "variable_refs.hpp"
@@ -20,6 +21,7 @@ struct FVM_WorkerValue
     void *holds;            /* Local handles, retained while the graph is in transit. */
     FVM_LocalCell *cell;    /* Explicit process-local live reference. */
     FVM_WorkerRecord *ref;  /* Explicit live reference with a session enrollment. */
+    fvm_avm2::WorkerScope returned_class; /* Detached class identity in the launch domain. */
     fvm_detail::vector<fvm_avm2::WorkerArrayBinding> arrays; /* Origin-domain identities outside the wire graph. */
 
 
@@ -27,6 +29,9 @@ struct FVM_WorkerValue
      * RU: Инициализировать пустой результат без удерживаемой ячейки или графа. */
     FVM_WorkerValue() : bytes(0), size(0), holds(0), cell(0), ref(0)
     {
+        returned_class.kind = fvm_avm2::GlobalScope;
+        returned_class.index = 0;
+        returned_class.fields = 0;
     }
 };
 
@@ -56,6 +61,10 @@ FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value, 
     else if (ref)
     {
         result = fvm_local_ref_export(context, value->object, &record->cell);
+    }
+    else if (source && fvm_avm2::describe_worker_class(*source, *value, record->returned_class))
+    {
+        result = FVM_OK;
     }
     else if (source)
     {
@@ -88,6 +97,11 @@ FVM_Result fvm_worker_value_read(FVM_Context *context, const FVM_WorkerValue *re
     if (record->cell)
     {
         return fvm_local_ref_import(context, record->cell, out);
+    }
+    if (record->returned_class.kind != fvm_avm2::GlobalScope)
+    {
+        FVM_ExecutionWorkScope work(context);
+        return target ? fvm_avm2::read_worker_result_class(*target, record->returned_class, work, *out) : FVM_UNSUPPORTED;
     }
     if (!record->arrays.empty())
     {

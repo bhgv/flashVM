@@ -3,15 +3,93 @@
  * RU: Выдавать события списка отображения при фактической смене объектов на шкале.
  */
 #include "timeline_events.hpp"
+#include "domain_resource.hpp"
 #include "frame_phases.hpp"
 #include "input_events.hpp"
 #include "input_target.hpp"
+#include "stage.hpp"
+#include "timeline_fields.hpp"
 #include "../core/execution_work_scope.hpp"
+#include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_scene.hpp"
 
 namespace fvm_avm2
 {
 using namespace fvm_movieclip_storage;
+namespace
+{
+const fvm_detail::string DepartingParent("__avm2_departing_parent"); /* Script-visible ancestor during removal. */
+
+
+/* [GC:] EN: Preserve the parent seen by AS3 properties after native detachment.
+ * RU: Сохранить родителя для свойств AS3 после нативного отсоединения. */
+class DepartingLink
+{
+    FVM_Object &data_; /* Child state, rooted by the caller. */
+    FVM_Value previous_; /* Prior observable parent, or undefined outside nested delivery. */
+    FVM_ObjectRootScope retained_; /* Keep the prior parent live after replacing the marker. */
+
+    DepartingLink(const DepartingLink &);
+    DepartingLink &operator=(const DepartingLink &);
+
+  public:
+
+
+    /* [GC:] EN: Publish clip on the rooted child state, keeping any older marker live.
+     * RU: Записать clip в удерживаемое состояние потомка и удержать предыдущую связь. */
+    DepartingLink(FVM_Object &data, FVM_Object &clip)
+        : data_(data), previous_(load(data)), retained_(data.owner, previous_.type == FVM_VALUE_OBJECT ? previous_.object : 0)
+    {
+        data_.properties[DepartingParent] = object(&clip);
+    }
+
+
+    /* EN: Restore the older marker or erase this scope's temporary link without allocation.
+     * RU: Восстановить прежнюю связь или удалить временную без выделения памяти. */
+    ~DepartingLink()
+    {
+        const Properties::iterator current = data_.properties.find(DepartingParent);
+        if (current != data_.properties.end() && previous_.type == FVM_VALUE_OBJECT)
+        {
+            current->second = previous_;
+        }
+        else if (current != data_.properties.end())
+        {
+            data_.properties.erase(DepartingParent);
+        }
+    }
+
+
+    /* EN: Read the current marker value. RU: Прочитать текущую временную связь. */
+    static FVM_Value load(FVM_Object &data)
+    {
+        const Properties::const_iterator current = data.properties.find(DepartingParent);
+        if (current != data.properties.end())
+        {
+            return current->second;
+        }
+        FVM_Value previous;
+        fvm_value_undefined(&previous);
+        return previous;
+    }
+};
+}
+
+
+/* EN/RU: See stage.hpp. / См. stage.hpp. */
+FVM_Object *observable_display_parent(FVM_Object *child)
+{
+    FVM_Object *attached = parent(child), *data = 0;
+    if (!attached && state(child, data) == FVM_OK)
+    {
+        const FVM_Value link = DepartingLink::load(*data);
+        if (link.type == FVM_VALUE_OBJECT)
+        {
+            attached = link.object;
+        }
+    }
+    return attached;
+}
 
 
 /* [GC:] EN/RU: See timeline_events.hpp. / См. timeline_events.hpp. */
@@ -119,6 +197,56 @@ FVM_Result deliver_timeline_addition(FVM_Object &clip, FVM_Object &child, FVM_Ex
     }
     DisplayEvents events(work);
     return events.after_add(child, attached_to_stage(&child), false);
+}
+
+
+/* [GC:] EN/RU: See timeline_events.hpp. / См. timeline_events.hpp. */
+FVM_Result remove_timeline_child(FVM_Object &clip, FVM_Object &child, FVM_ExecutionWorkScope &work,
+                                size_t available, unsigned int depth)
+{
+    if (parent(&child) != &clip)
+    {
+        return FVM_OK;
+    }
+    FVM_Object *data = 0, *child_data = 0;
+    FVM_Result result = state(&clip, data);
+    if (result == FVM_OK)
+    {
+        result = state(&child, child_data);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_Object *domain = fvm_avm2_timeline_domain(data);
+    FVM_ObjectRootScope retained(child.owner, &child), retained_domain(child.owner, domain),
+        retained_data(child.owner, child_data);
+    fvm_detail::vector<FVM_Value> path;
+    FVM_ValueVectorRootScope retained_path(child.owner, path);
+    result = capture_event_path(child, path, work);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const bool staged = attached_to_stage(&child);
+    DepartingLink visible_parent(*child_data, clip);
+    result = fvm_movieclip_scene_remove(child.owner, &child);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (staged)
+    {
+        discard_detached_pointer(child.owner);
+    }
+    DisplayEvents events(work, available, depth);
+    result = events.projected_remove(child, path, staged);
+    FVM_AVM2Movie *movie = fvm_avm2_domain_plan(domain);
+    if (parent(&child) != &clip && movie)
+    {
+        clear_timeline_field(clip, child, *movie);
+    }
+    return result;
 }
 
 

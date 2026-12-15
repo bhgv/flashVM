@@ -18,8 +18,14 @@ With NULL declarations, the single-body profile applies.
 
 For a class with an explicit constructor, use the owned constructor stream
 in `declarations`. Otherwise the entry stream supplies the implicit
-constructor. `constructor_parameters` counts all Number formals and
-`constructor_defaults` holds the trailing numeric literals in source order.
+constructor. `constructor_parameters` counts all formals and `constructor_defaults`
+holds the trailing typed values in source order. Optional parameters in
+constructors and methods accept built-in `int.MIN_VALUE`, `int.MAX_VALUE`,
+`uint.MIN_VALUE`, `uint.MAX_VALUE`, `Number.MIN_VALUE`, `Number.MAX_VALUE`,
+`Number.NaN`, `Number.NEGATIVE_INFINITY` and `Number.POSITIVE_INFINITY`.
+Integer defaults must fit the declared type. The compiler folds each of
+these constants into the ABC option value.
+[Parameter grammar](../compiler/source-grammar/as3-project.atg)
 The FIR retains the arguments to a leading `super(...)`. Each method stream contains a complete FIR module with its
 own local bindings and authored line markers. Public method declarations
 retain their `override` marker. The `accessor` field identifies a Number getter or

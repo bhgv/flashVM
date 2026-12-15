@@ -78,7 +78,7 @@ class FrameConstruction
      * RU: Спроецировать нативный кадр подходящего клипа SWF 9 и удержать события его размещений.
      * consumed учитывает ранние удаления. Конструкторы остаются в очереди. */
     FVM_Result preview(FVM_Object &clip, FVM_Object &data, FVM_Object &domain, unsigned long frame,
-                       size_t consumed, bool seek = false);
+                       size_t consumed, bool seek = false, size_t available = 0, unsigned int depth = 0);
 
 
     /* EN: Check whether this exact native frame is already projected for clip.

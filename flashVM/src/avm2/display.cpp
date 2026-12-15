@@ -187,7 +187,7 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
     if (load_name(name, "parent"))
     {
         FVM_Object *parent = 0;
-        const FVM_Result result = display_parent(*clip, parent);
+        const FVM_Result result = display_parent(*clip, parent, true);
         out = fvm_movieclip_storage::object(parent);
         return result;
     }

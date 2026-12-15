@@ -24,6 +24,14 @@ FVM_Result deliver_timeline_removals(FVM_Object &clip, bool staged, const fvm_de
 FVM_Result deliver_timeline_addition(FVM_Object &clip, FVM_Object &child, FVM_ExecutionWorkScope &work);
 
 
+/* [GC:] EN: Unlink the authored child and dispatch through its old AS3 ancestry before clearing its field.
+ * available and depth identify a nested AS3 caller. Zero depth is an owner frame tick.
+ * RU: Удалить авторского потомка из списка и доставить события по прежней цепочке AS3 до очистки поля.
+ * available и depth задают вложенный вызов AS3. Нулевая глубина соответствует тику владельца. */
+FVM_Result remove_timeline_child(FVM_Object &clip, FVM_Object &child, FVM_ExecutionWorkScope &work,
+                                size_t available = 0, unsigned int depth = 0);
+
+
 /* [GC:] EN: Compare physical slots before and after projection. Retain the
  * affected objects until lifecycle delivery. A null clip skips all work.
  * RU: Сравнить физические позиции до и после проекции. Удерживать изменившиеся

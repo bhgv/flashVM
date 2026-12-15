@@ -24,7 +24,7 @@ using namespace fvm_movieclip_storage;
 /* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
 FramePhases::FramePhases(FVM_Context *context, FVM_ExecutionWorkScope &work, FVM_NativeCallGuard &guard)
     : context_(context), previous_(context ? context->avm2_frame_phases : 0), work_(work), guard_(guard),
-      construction_(context, work),
+      construction_(context, work), seek_caller_(0),
       recording_seeks_(true), recording_late_children_(false), replay_late_children_(false),
       dispatching_enter_(false), dispatching_constructed_(false),
       script_clip_(0), script_seek_(0),

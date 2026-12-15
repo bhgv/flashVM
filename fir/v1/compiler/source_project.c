@@ -139,6 +139,13 @@ static const char *imported_name(const char *name)
 }
 
 
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_project_claims_name(const char *name)
+{
+    return project && (imported_name(name) != name || !strcmp(local_name(project->exported), name));
+}
+
+
 /* EN: Write a qualified dependency and its token span to a zeroed record.
  * RU: Записать полное имя зависимости и координаты токена в пустую запись. */
 static void qualified_edge(FirAbcImport *edge, const char *name, const char *resolved, SourceMark at)

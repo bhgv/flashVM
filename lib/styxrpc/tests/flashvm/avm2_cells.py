@@ -46,7 +46,7 @@ def main():
             if args.worker_classes:
                 trace += ("PASS AVM2 built-in classes and owner isolation",)
             if args.worker_arrays:
-                trace += ("PASS AVM2 authored Array snapshot",)
+                trace += ("PASS AVM2 authored Array snapshot", "PASS AVM2 Class task result")
         elif args.text_movie:
             copyfile(args.text_movie, movie)
             trace = ("PASS AVM2 text updated a native Ref",)

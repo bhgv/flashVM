@@ -3,6 +3,7 @@
  * RU: Завершать последний кадр авторских клипов, исчезающих при возврате шкалы к первому кадру.
  */
 #include "frame_phases.hpp"
+#include "timeline_events.hpp"
 #include "display_events.hpp"
 #include "domain_resource.hpp"
 #include "input_events.hpp"
@@ -31,7 +32,7 @@ FVM_Result FramePhases::prepare_wrap(FVM_Object &clip)
 {
     fvm_detail::vector<FVM_Value> children;
     FVM_ValueVectorRootScope child_roots(context_, children);
-    FVM_Result result = fvm_movieclip_scene_wrap_children(clip, work_, children);
+    FVM_Result result = fvm_movieclip_scene_departing(clip, 1, work_, children);
     if (result != FVM_OK || children.empty())
     {
         return result;
@@ -72,18 +73,13 @@ FVM_Result FramePhases::prepare_wrap(FVM_Object &clip)
         }
     }
 
-    DisplayEvents events(work_);
     for (size_t i = 0; result == FVM_OK && i < children.size(); ++i)
     {
         FVM_Object *child = children[i].object;
         if (parent(child) == &clip)
         {
             FVM_NativeCallGuard::RootedRegion rooted(guard_);
-            result = events.before_remove(*child, 0);
-            if (result == FVM_OK && parent(child) == &clip)
-            {
-                result = fvm_movieclip_scene_remove(context_, child);
-            }
+            result = remove_timeline_child(clip, *child, work_);
         }
     }
     discard_detached_pointer(context_);

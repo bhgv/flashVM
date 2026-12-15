@@ -27,6 +27,18 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2196 · Named placements and class results / Именованные размещения и возврат класса
+
+SWF 9 publishes the named child after `added` and clears its field after
+`removed`. AVM2 verifies slots reached through a linked class token.
+Workers can return class tokens. Coco/R emits built-in numeric constants
+as optional defaults. [Acceptance and remaining work](SWF9_COMPLETION.md#current-series--v02196)
+
+SWF 9 записывает именованного потомка после `added` и очищает поле после
+`removed`. AVM2 проверяет слоты объекта связанного класса. Потоки возвращают
+токены классов. Coco/R записывает встроенные числовые константы в значения
+параметров по умолчанию. [Приёмка и открытые задачи](SWF9_COMPLETION.ru.md#текущая-серия--v02196)
+
 ### v0.2195 · Seeks and computed members / Переходы и вычисляемые имена
 
 SWF 9 updates native placements during an explicit `enterFrame` seek

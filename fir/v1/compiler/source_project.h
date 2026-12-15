@@ -183,6 +183,16 @@ void source_abc_parameter(int name, const FirAbcType *type, int rest);
 void source_abc_parameter_default(FirType type, FirAbcDefaultKind kind, int negative, SourceMark at);
 
 
+/* EN: Lower a qualified built-in numeric constant to a typed optional value at at.
+ * RU: Преобразовать встроенную числовую константу в типизированное умолчание в at. */
+void source_abc_qualified_default(FirType type, const char *qualifier, SourceMark at);
+
+
+/* EN: Report whether the current declaration or an explicit import claims name.
+ * RU: Проверить, относится ли name к текущей декларации или явному импорту. */
+int source_project_claims_name(const char *name);
+
+
 /* EN: Resolve the captured type token for a formal parameter.
  * RU: Разрешить захваченный токен типа формального параметра. */
 void source_abc_annotation(const char *name, FirAbcType *type, SourceMark at);

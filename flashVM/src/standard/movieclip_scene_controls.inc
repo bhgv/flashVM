@@ -166,7 +166,8 @@ FVM_Result background(FVM_Context *context, const Properties &control)
 
 /* EN: Apply a live control to parent's children. avm2 admits raw depth zero.
  * RU: Применить команду к потомкам parent. avm2 допускает нулевую глубину. */
-FVM_Result apply(FVM_Context *c, FVM_Object *parent, FVM_Object *children, const Properties &control, bool avm2)
+FVM_Result apply(FVM_Context *c, FVM_Object *parent, FVM_Object *children, const Properties &control, bool avm2,
+                 FVM_ExecutionWorkScope *early_removal = 0)
 {
     unsigned long op = 0, depth = 0, flags = 0;
     FVM_Result r = integer(control, "op", FVM_SWF_TAG_SET_TAB_INDEX, op);
@@ -226,7 +227,8 @@ FVM_Result apply(FVM_Context *c, FVM_Object *parent, FVM_Object *children, const
                 return FVM_OK;
             }
         }
-        return fvm_movieclip_scene_remove(c, old);
+        return early_removal ? fvm_avm2::remove_timeline_child(*parent, *old, *early_removal) :
+            fvm_movieclip_scene_remove(c, old);
     }
     if (op != FVM_SWF_TAG_PLACE_OBJECT && op != FVM_SWF_TAG_PLACE_OBJECT2)
     {

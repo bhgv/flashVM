@@ -20,6 +20,28 @@ const char HoldPlayhead[] = "__avm2_hold_playhead"; /* Owner-thread hold on the 
 }
 
 
+/* EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
+FramePhases::SeekCaller::SeekCaller(FVM_Context &context, size_t allowance, unsigned int next_depth)
+    : phases_(context.avm2_frame_phases), previous_(phases_ ? phases_->seek_caller_ : 0),
+      available(allowance), depth(next_depth)
+{
+    if (phases_)
+    {
+        phases_->seek_caller_ = this;
+    }
+}
+
+
+/* EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
+FramePhases::SeekCaller::~SeekCaller()
+{
+    if (phases_)
+    {
+        phases_->seek_caller_ = previous_;
+    }
+}
+
+
 /* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
 FVM_Result FramePhases::project_enter_seek(FVM_Context &context, FVM_Object &clip, FVM_Object &data,
     unsigned long frame, bool play)
@@ -31,8 +53,10 @@ FVM_Result FramePhases::project_enter_seek(FVM_Context &context, FVM_Object &cli
         return FVM_OK;
     }
     const FVM_SceneRemovals removals = phases->early_removals(clip, data);
+    const SeekCaller *caller = phases->seek_caller_;
     const FVM_Result result = phases->construction_.preview(clip, data, *domain, frame,
-        removals.frame == frame ? removals.count : 0, true);
+        removals.frame == frame ? removals.count : 0, true,
+        caller ? caller->available : 0, caller ? caller->depth : 0);
     unsigned long selected;
     if (result == FVM_OK && play && phases->construction_.prepared(clip, frame) &&
         phases->selected_frame(clip, data, selected) && !selected)

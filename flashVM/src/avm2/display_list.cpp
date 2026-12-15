@@ -167,12 +167,12 @@ FVM_Result named(const FVM_Object &table, const Order &order, const FVM_Value &n
 
 /* EN: Follow the bounded parent chain for membership and insertion checks.
  * RU: Проверить принадлежность или цикл вставки в ограниченной цепочке родителей. */
-FVM_Result contains(FVM_Object &ancestor, FVM_Object *node, FVM_ExecutionWorkScope &work, bool &found)
+FVM_Result contains(FVM_Object &ancestor, FVM_Object *node, FVM_ExecutionWorkScope &work, bool &found, bool script = false)
 {
     const bool stage = is_stage(ancestor.owner, fvm_movieclip_storage::object(&ancestor));
     FVM_Object *document = stage ? stage_document(ancestor) : 0;
     unsigned int distance = 0;
-    for (; node && node != &ancestor; node = parent(node))
+    for (; node && node != &ancestor; node = script ? observable_display_parent(node) : parent(node))
     {
         const FVM_Result status = work.step();
         if (status != FVM_OK || distance++ >= FVM_MOVIECLIP_QUERY_MAX_DEPTH)
@@ -411,7 +411,7 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
     if (op == Contains)
     {
         bool found;
-        const FVM_Result status = contains(clip, child, work, found);
+        const FVM_Result status = contains(clip, child, work, found, true);
         if (status == FVM_OK)
         {
             fvm_value_boolean(&out, found);

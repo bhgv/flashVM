@@ -208,6 +208,7 @@ FVM_Result TimelineOperation::call(FVM_Object &clip, const FVM_Value &name, size
     {
         return register_scripts(clip, count, args);
     }
+    const FramePhases::SeekCaller caller(*context, frame_.available_, frame_.depth_ + 1);
     const bool next_scene = load_name(name, "nextScene");
     if (next_scene || load_name(name, "prevScene"))
     {

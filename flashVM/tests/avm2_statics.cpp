@@ -103,7 +103,8 @@ enum ReceiverSource
     StaticResult,   /* Authored return type of callstatic, through convert_o. */
     NewInstance,   /* Construct applied to the class token produced by newclass. */
     NamedCall,     /* A qualified call on a saved exact class token. */
-    NamedGetter    /* A qualified getter on a saved exact class token. */
+    NamedGetter,   /* A qualified getter on a saved exact class token. */
+    LexicalClass   /* A linked getlex class followed by construct and getslot. */
 };
 
 
@@ -182,6 +183,11 @@ Bytes typed_slots_movie(ReceiverSource source, bool missing)
     else if (source == NamedGetter)
     {
         const unsigned char call[] = {0xd1, 0x66, 4, 0x6c, index}; /* getproperty named getter. */
+        script.insert(script.end(), call, call + sizeof(call));
+    }
+    else if (source == LexicalClass)
+    {
+        const unsigned char call[] = {0x60, 2, 0x42, 0, 0x6c, index}; /* getlex Counter, then construct. */
         script.insert(script.end(), call, call + sizeof(call));
     }
     else
@@ -272,7 +278,7 @@ bool playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
     }
     if (passed && check_rejected)
     {
-        for (int kind = TypedParameter; passed && kind <= NamedGetter; ++kind)
+        for (int kind = TypedParameter; passed && kind <= LexicalClass; ++kind)
         {
             const Bytes invalid = typed_slots_movie(static_cast<ReceiverSource>(kind), true);
             const FVM_Result result = fvm_load_memory(context, &invalid[0], invalid.size());
@@ -325,7 +331,7 @@ int main(int argc, char **argv)
     {
         const char *const typed[] = {"23"};
         passed = playback(runtime, modes[i], synthetic, trace, sizeof(trace) / sizeof(*trace), true);
-        for (int kind = TypedParameter; passed && kind <= NamedGetter; ++kind)
+        for (int kind = TypedParameter; passed && kind <= LexicalClass; ++kind)
         {
             passed = playback(runtime, modes[i], typed_slots_movie(static_cast<ReceiverSource>(kind), false),
                 typed, sizeof(typed) / sizeof(*typed), false);

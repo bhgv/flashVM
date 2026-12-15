@@ -19,6 +19,35 @@ namespace fvm_avm2
  * RU: Отложить кадровые скрипты до окончания проекции всех корней тика. */
 class FramePhases
 {
+  public:
+
+
+    /* EN: Pass the active AS3 call allowance to native frame control.
+     * RU: Передать бюджет вызова AS3 нативной навигации. */
+    class SeekCaller
+    {
+        FramePhases *phases_; /* Borrowed coordinator for this tick. */
+        const SeekCaller *previous_; /* Restored after synchronous reentry. */
+
+        SeekCaller(const SeekCaller &);
+        SeekCaller &operator=(const SeekCaller &);
+
+      public:
+        const size_t available; /* Allocation allowance of the active AS3 frame. */
+        const unsigned int depth; /* Depth of the nested lifecycle delivery. */
+
+
+        /* EN: Borrow the context and capture the remaining allowance and next depth.
+         * RU: Заимствовать контекст и запомнить остаток бюджета и глубину следующего вызова. */
+        SeekCaller(FVM_Context &context, size_t allowance, unsigned int next_depth);
+
+
+        /* EN: Restore the previous navigation caller on every exit.
+         * RU: Восстановить предыдущего вызывающего при любом выходе. */
+        ~SeekCaller();
+    };
+
+  private:
 
 
     /* [GC:] EN: One callback candidate captured when its timeline is projected.
@@ -54,6 +83,7 @@ class FramePhases
     FVM_ExecutionWorkScope &work_; /* Shared budget for traversal and calls. */
     FVM_NativeCallGuard &guard_; /* Native barrier of the tick. */
     FrameConstruction construction_; /* Ordinary native projections awaiting ActionScript construction. */
+    const SeekCaller *seek_caller_; /* Active nested AS3 navigation parameters, or null from the host. */
     bool recording_seeks_; /* Accept explicit navigation during frame events and main construction. */
     bool recording_late_children_; /* Capture authored placements during a late projection. */
     bool replay_late_children_; /* Record nested SWF 9 callback registration during late projection. */

@@ -67,12 +67,12 @@ FVM_Result fvm_movieclip_scene_prepare_removals(FVM_Object &clip, FVM_ExecutionW
                                                FVM_NativeCallGuard &guard, FVM_SceneRemovals &removals);
 
 
-/* [GC:] EN: Snapshot authored children missing from the first frame after a wrap.
+/* [GC:] EN: Snapshot authored children absent from the specified frame.
  * Caller roots children. Preserve programmatically placed clips and matching placements.
- * RU: Снять снимок авторских потомков, исчезающих при возврате на первый кадр.
+ * RU: Снять снимок авторских потомков, отсутствующих в указанном кадре.
  * Вызывающий удерживает children. Программные клипы и совпавшие размещения сохраняются. */
-FVM_Result fvm_movieclip_scene_wrap_children(FVM_Object &clip, FVM_ExecutionWorkScope &work,
-                                             fvm_detail::vector<FVM_Value> &children);
+FVM_Result fvm_movieclip_scene_departing(FVM_Object &clip, unsigned long frame, FVM_ExecutionWorkScope &work,
+                                         fvm_detail::vector<FVM_Value> &children);
 
 
 /* [GC:] EN: Advance an entered clip to its selected natural destination before detachment.

@@ -5,6 +5,7 @@
 #include "timeline_fields.hpp"
 #include "activation.hpp"
 #include "class_layout.hpp"
+#include "frame_phases.hpp"
 #include "instance.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_order.hpp"
@@ -53,6 +54,7 @@ FVM_Result collect(Script &script, FVM_Object &clip, size_t index, Slots &desire
     {
         result = fvm_scene_order::read(*children, order, script.work);
     }
+    const FrameConstruction *construction = FramePhases::construction(*script.context);
     for (size_t i = 0; result == FVM_OK && i < order.size(); ++i)
     {
         result = script.work.step();
@@ -61,6 +63,10 @@ FVM_Result collect(Script &script, FVM_Object &clip, size_t index, Slots &desire
             break;
         }
         const FVM_Value &child = children->indexed.find(order[i])->second;
+        if (construction && child.type == FVM_VALUE_OBJECT && construction->pending(*child.object))
+        {
+            continue;
+        }
         const size_t slot = destination(script.movie, index, child);
         if (slot != FVM_AVM2_NO_SLOT)
         {
@@ -76,6 +82,38 @@ FVM_Result collect(Script &script, FVM_Object &clip, size_t index, Slots &desire
 void note_timeline_name(FVM_Object &data, const FVM_Value &name)
 {
     data.properties[NameKey] = name;
+}
+
+
+/* EN/RU: See timeline_fields.hpp. / См. timeline_fields.hpp. */
+bool has_timeline_name(FVM_Object &child)
+{
+    FVM_Object *data = 0;
+    return state(&child, data) == FVM_OK && data->properties.find(NameKey) != data->properties.end();
+}
+
+
+/* [GC:] EN/RU: See timeline_fields.hpp. / См. timeline_fields.hpp. */
+void clear_timeline_field(FVM_Object &container, FVM_Object &child, FVM_AVM2Movie &movie)
+{
+    const Instance owner = instance(movie, object(&container));
+    FVM_Object *previous = 0;
+    if (!owner.storage || private_object(owner.storage, FieldsKey, previous) != FVM_OK)
+    {
+        return;
+    }
+    const size_t slot = destination(movie, owner.index, object(&child));
+    const Slots::iterator bound = previous->indexed.find(slot);
+    if (bound != previous->indexed.end() && bound->second.object == &child)
+    {
+        const Slots::iterator current = owner.storage->indexed.find(slot);
+        if (current != owner.storage->indexed.end() && current->second.type == FVM_VALUE_OBJECT &&
+            current->second.object == &child)
+        {
+            current->second = object(0);
+        }
+        previous->indexed.erase(slot);
+    }
 }
 
 

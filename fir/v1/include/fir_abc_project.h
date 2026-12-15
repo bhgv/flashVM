@@ -176,10 +176,6 @@ static inline int fir_abc_default_matches(FirType type, FirAbcDefaultKind kind)
  * RU: Проверить числовое умолчание до приведения к разрядности пула. */
 static inline int fir_abc_default_number_fits(FirType type, double number)
 {
-    if (!isfinite(number))
-    {
-        return 0;
-    }
     if (type == T_I32)
     {
         return number >= INT32_MIN && number <= INT32_MAX && number == (int32_t)number;

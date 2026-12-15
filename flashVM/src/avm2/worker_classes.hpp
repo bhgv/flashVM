@@ -52,6 +52,14 @@ FVM_Result describe_worker_scope(const FVM_AVM2Movie &movie, const FVM_Value &va
 FVM_Result restore_worker_scope(class Script &script, const WorkerScope &scope, FVM_Value &out);
 
 
+/* [GC:] EN: Resolve a detached class result in movie with the owner's budget.
+ * Initialize its script if needed, then publish the exact local class token.
+ * RU: Разрешить отделённый класс результата в movie с бюджетом владельца.
+ * При необходимости запустить скрипт класса и вернуть его локальный объект. */
+FVM_Result read_worker_result_class(FVM_AVM2Movie &movie, const WorkerScope &scope,
+                                    FVM_ExecutionWorkScope &work, FVM_Value &out);
+
+
 /* EN: Own native class metadata and indices into the worker's separate argument packet.
  * RU: Владеть метаданными классов и индексами в отдельном пакете аргументов потока. */
 class WorkerClasses

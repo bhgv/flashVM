@@ -233,13 +233,17 @@
       AbcName<name> (. source_abc_annotation(name, type, at); .) )
   .
 
-  /* EN: Capture one shared literal used as a parameter or instance default.
-   * RU: Сохранить литерал умолчания для поля или параметра. */
-  AbcDefault<FirAbcDefaultKind *kind,int *negative> =
+  /* EN: Capture a literal or the qualifier and member of a numeric parameter default.
+   * RU: Сохранить литерал либо квалификатор и член числового значения параметра. */
+  AbcDefault<FirAbcDefaultKind *kind,int *negative,char *qualifier> =
     ( [ "+" | "-" (. *negative = 1; .) ]
       ( numeral | hexnum ) (. capture(); *kind = FIR_ABC_DEFAULT_NUMBER; .)
     | textlit (. capture(); *kind = FIR_ABC_DEFAULT_STRING; .)
-    | ident (. capture(); *kind = source_abc_named_default(); .) )
+    | "int" "." ident (. strcpy(qualifier, "int"); capture(); .)
+    | ident (. capture(); .)
+      ( (. if (S_Len < FIR_TEXT) { S_GetString(S_Pos, S_Len, qualifier, FIR_TEXT - 1); } .)
+        "." ident (. capture(); .)
+      | (. *kind = source_abc_named_default(); .) ) )
   .
 
   /* EN: Require one contextual keyword while keeping the shared scanner neutral.
@@ -306,12 +310,14 @@
   AbcParameter =
     (. int name, negative = 0; SourceMark at; FirAbcType type = {T_ANY, ""};
        const FirAbcType rest = {T_ABC_CLASS, "Array"};
-       FirAbcDefaultKind kind = FIR_ABC_DEFAULT_NONE; .)
+       FirAbcDefaultKind kind = FIR_ABC_DEFAULT_NONE;
+       char qualifier[FIR_TEXT] = ""; .)
     ( "..." Name<&name> (. source_abc_parameter(name, &rest, 1); .)
     | Name<&name> (. at = source_mark(); .) [ ":" AbcType<&type> ]
       (. source_restore(at); source_abc_parameter(name, &type, 0); .)
-      [ "=" AbcDefault<&kind,&negative> ]
-      (. source_abc_parameter_default(type.kind, kind, negative, at); .)
+      [ "=" AbcDefault<&kind,&negative,qualifier> ]
+      (. if (qualifier[0]) { source_abc_qualified_default(type.kind, qualifier, at); }
+         else { source_abc_parameter_default(type.kind, kind, negative, at); } .)
     )
   .
 

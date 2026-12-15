@@ -1,6 +1,8 @@
-/* FlashVM: incremental and seek reconstruction of managed SWF display lists. */
+/* EN: Advance and reconstruct SWF display lists.
+ * RU: Продвигать и восстанавливать списки отображения SWF. */
 #include "movieclip_scene.hpp"
 #include "movieclip_button.hpp"
+#include "movieclip_state.hpp"
 #include "../avm2/domain_resource.hpp"
 #include "../avm2/timeline_events.hpp"
 #include "movieclip_tab_focus.hpp"
@@ -12,6 +14,7 @@
 #include "../core/execution_work_scope.hpp"
 #include "../swf/clip_action_constants.h"
 #include "../core/native_call_guard.hpp"
+#include "../core/object_root_scope.hpp"
 #include "flashvm/movieclip.h"
 #include "flashvm/standard.h"
 #include "flashvm/stage.h"
@@ -86,14 +89,35 @@ FVM_Result fvm_movieclip_scene_prepare_removals(FVM_Object &clip, FVM_ExecutionW
     }
     FVM_Object *children = 0;
     result = fvm_movieclip_scene_children(&clip, &children);
-    fvm_avm2::TimelineEvents events(&clip, work);
+    unsigned int version = 0;
+    const bool notify_first = fvm_movieclip_movie_version(context, &clip, &version) == FVM_OK &&
+        version == FVM_SWF_VERSION_9;
+    FVM_ObjectRootScope child_slots(context, children);
+    FVM_ObjectRootScope clip_state(context, data);
+    FVM_Value navigation;
+    fvm_value_undefined(&navigation);
+    field(data, FVM_MOVIECLIP_NAVIGATION_KEY, navigation);
+    fvm_avm2::TimelineEvents events(notify_first ? 0 : &clip, work);
     if (result == FVM_OK)
     {
         result = events.before_frame(true);
     }
     for (size_t i = 0; result == FVM_OK && i < count; ++i)
     {
-        result = apply(context, &clip, children, snapshot[i], true);
+        FVM_NativeCallGuard::RootedRegion rooted(guard);
+        result = apply(context, &clip, children, snapshot[i], true, notify_first ? &work : 0);
+        if (notify_first)
+        {
+            FVM_Object *current = 0;
+            FVM_Value updated;
+            fvm_value_undefined(&updated);
+            field(data, FVM_MOVIECLIP_NAVIGATION_KEY, updated);
+            if (fvm_movieclip_scene_state(&clip, &current) != FVM_OK || current != data ||
+                updated.type != navigation.type || (updated.type == FVM_VALUE_NUMBER && updated.number != navigation.number))
+            {
+                return result;
+            }
+        }
     }
     if (result == FVM_OK)
     {
@@ -111,8 +135,8 @@ FVM_Result fvm_movieclip_scene_prepare_removals(FVM_Object &clip, FVM_ExecutionW
 
 
 /* [GC:] EN/RU: See movieclip_scene.hpp. / См. movieclip_scene.hpp. */
-FVM_Result fvm_movieclip_scene_wrap_children(FVM_Object &clip, FVM_ExecutionWorkScope &work,
-                                             fvm_detail::vector<FVM_Value> &departing)
+FVM_Result fvm_movieclip_scene_departing(FVM_Object &clip, unsigned long frame, FVM_ExecutionWorkScope &work,
+                                         fvm_detail::vector<FVM_Value> &departing)
 {
     FVM_Context *context = clip.owner;
     FVM_Object *data = 0, *frames = 0, *children = 0, *list = 0;
@@ -129,19 +153,26 @@ FVM_Result fvm_movieclip_scene_wrap_children(FVM_Object &clip, FVM_ExecutionWork
     {
         return result;
     }
-    result = controls(context, frames, 1, list);
-    fvm_detail::vector<Properties> first;
-    if (result == FVM_OK)
-    {
-        result = snapshot_controls(context, list, first, work);
-    }
     Display desired;
-    for (size_t i = 0; result == FVM_OK && i < first.size(); ++i)
+    for (unsigned long current = 1; result == FVM_OK && current <= frame; ++current)
     {
         result = work.step();
         if (result == FVM_OK)
         {
-            result = accumulate(context, first[i], desired, true);
+            result = controls(context, frames, current, list);
+        }
+        fvm_detail::vector<Properties> snapshot;
+        if (result == FVM_OK)
+        {
+            result = snapshot_controls(context, list, snapshot, work);
+        }
+        for (size_t i = 0; result == FVM_OK && i < snapshot.size(); ++i)
+        {
+            result = work.step();
+            if (result == FVM_OK)
+            {
+                result = accumulate(context, snapshot[i], desired, true);
+            }
         }
     }
     for (Slots::const_iterator i = children->indexed.begin();

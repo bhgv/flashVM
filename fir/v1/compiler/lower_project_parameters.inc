@@ -128,6 +128,46 @@ void source_abc_parameter_default(FirType type, FirAbcDefaultKind kind, int nega
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_qualified_default(FirType type, const char *qualifier, SourceMark at)
+{
+    static const struct
+    {
+        const char *owner; /* Built-in class used as the qualifier. */
+        const char *name;  /* Exact static constant name. */
+        double number;   /* Value written to the ABC constant pool. */
+    } constants[] = {
+        {"int", "MIN_VALUE", INT32_MIN}, {"int", "MAX_VALUE", INT32_MAX},
+        {"uint", "MIN_VALUE", 0}, {"uint", "MAX_VALUE", UINT32_MAX},
+        {"Number", "MIN_VALUE", DBL_MIN * DBL_EPSILON}, {"Number", "MAX_VALUE", DBL_MAX},
+        {"Number", "NEGATIVE_INFINITY", -INFINITY}, {"Number", "POSITIVE_INFINITY", INFINITY},
+        {"Number", "NaN", NAN}
+    }; /* Flash Player 9 numeric constants accepted by the source grammar. */
+    if (source_project_claims_name(qualifier))
+    {
+        reject("AS3 default parameter requires a built-in numeric constant");
+        return;
+    }
+    for (size_t i = 0; !failed && i < sizeof(constants) / sizeof(*constants); ++i)
+    {
+        if (!strcmp(qualifier, constants[i].owner) && !strcmp(token, constants[i].name))
+        {
+            FirAbcDefault value = {0};
+            value.kind = FIR_ABC_DEFAULT_NUMBER;
+            value.number = constants[i].number;
+            if (!fir_abc_default_matches(type, value.kind) || !fir_abc_default_number_fits(type, value.number))
+            {
+                reject("AS3 default Number does not fit the declared type");
+                return;
+            }
+            source_project_default(&value, at);
+            return;
+        }
+    }
+    reject("AS3 default parameter requires a literal constant");
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_slot_default(FirAbcClassMember *slot, const FirAbcType *type, FirAbcDefaultKind kind, int negative)
 {
     if (slot)

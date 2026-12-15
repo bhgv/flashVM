@@ -8,12 +8,12 @@ from pathlib import Path
 from insert_player9_text import tag
 
 
-def with_child(swf, seek=False):
+def with_child(swf, seek=False, child="demo.WrapPlaybackChild"):
     """Expand a one-frame SWF 9 with the authored child on its second frame.
 
-    Add a third frame that removes the placement for the seek fixture.
+    Bind the child symbol by class name. Add an optional third frame for seeks.
     Расширить однокадровый SWF 9 потомком во втором кадре и, для теста
-    переходов, третьим кадром, который удаляет потомка.
+    переходов, третьим кадром, который удаляет потомка. Связать символ с классом child.
     """
     if swf[:4] != b"FWS\x09":
         raise ValueError("Expected uncompressed SWF 9")
@@ -22,7 +22,7 @@ def with_child(swf, seek=False):
         raise ValueError("Expected a single frame")
     character = 8103
     sprite = struct.pack("<HH", character, 2) + tag(1, b"") + tag(1, b"") + tag(0, b"")
-    symbol = struct.pack("<HH", 1, character) + b"demo.WrapPlaybackChild\x00"
+    symbol = struct.pack("<HH", 1, character) + child.encode("ascii") + b"\x00"
     place = struct.pack("<BHH", 0x26, 1, character) + b"\x00arrival\x00"
     frames = tag(39, sprite) + tag(76, symbol) + tag(1, b"") + tag(26, place) + tag(1, b"")
     count = 2
@@ -38,5 +38,6 @@ if __name__ == "__main__":
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--seek", action="store_true")
+    parser.add_argument("--child", default="demo.WrapPlaybackChild")
     args = parser.parse_args()
-    args.output.write_bytes(with_child(args.input.read_bytes(), args.seek))
+    args.output.write_bytes(with_child(args.input.read_bytes(), args.seek, args.child))

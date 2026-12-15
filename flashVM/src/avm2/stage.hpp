@@ -27,9 +27,14 @@ FVM_Object *stage_document(FVM_Object &stage);
 FVM_Result main_stage(FVM_Context *context, bool create, FVM_Object *&out);
 
 
-/* [GC:] EN: Return the physical parent or the document's logical Stage parent.
- * RU: Вернуть физического родителя или логический Stage документа. */
-FVM_Result display_parent(FVM_Object &display, FVM_Object *&out);
+/* EN: Return the physical parent or the borrowed parent during a timeline removal callback.
+ * RU: Вернуть фактического родителя либо заимствованного родителя во время события удаления. */
+FVM_Object *observable_display_parent(FVM_Object *child);
+
+
+/* [GC:] EN: Return the parent or the document's Stage. Script reads use the observable removal link.
+ * RU: Вернуть родителя либо Stage документа. Скриптовое чтение учитывает связь при удалении. */
+FVM_Result display_parent(FVM_Object &display, FVM_Object *&out, bool script = false);
 
 
 /* [GC:] EN: Read a display object's Stage or logical movie root.

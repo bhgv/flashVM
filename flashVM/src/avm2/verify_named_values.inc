@@ -4,6 +4,24 @@
  */
 
 
+/* EN: Read a linked entry slot once lexical shadowing has been ruled out.
+ * RU: Прочитать связанный слот скрипта после исключения лексического перекрытия. */
+KindMask lexical_value(const FVM_AVM2Movie &movie, const Instruction &op, InstanceKinds &instances)
+{
+    const Property &name = movie.properties[op.index];
+    if (name.entry >= movie.entries.size() || name.binding != ClassBinding)
+    {
+        return UnknownKind;
+    }
+    const Entry &owner = movie.entries[name.entry];
+    if (name.target >= owner.slot_count)
+    {
+        return UnknownKind;
+    }
+    return slot_value(&movie.slots[owner.slots + name.target], instances);
+}
+
+
 /* EN: Attach the type promised by a linked field, getter or method return.
  * Leave calls through a stored value and other deferred dispatch to runtime.
  * RU: Учесть тип связанного поля или возвращаемого значения геттера и метода.

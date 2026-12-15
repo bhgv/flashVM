@@ -8,7 +8,9 @@
 #include "frame_phases.hpp"
 #include "scene.hpp"
 #include "timeline_events.hpp"
+#include "timeline_fields.hpp"
 #include "../core/execution_work_scope.hpp"
+#include "../standard/movieclip_constants.h"
 #include "../standard/movieclip_scene.hpp"
 #include "../standard/movieclip_state.hpp"
 #include "../swf/format_constants.h"
@@ -41,7 +43,8 @@ void FrameConstruction::pause()
 
 /* [GC:] EN/RU: See frame_construction.hpp. / См. frame_construction.hpp. */
 FVM_Result FrameConstruction::preview(FVM_Object &clip, FVM_Object &data, FVM_Object &domain,
-                                      unsigned long frame, size_t consumed, bool seek)
+                                      unsigned long frame, size_t consumed, bool seek, size_t available,
+                                      unsigned int depth)
 {
     if (prepared(clip, frame))
     {
@@ -55,7 +58,37 @@ FVM_Result FrameConstruction::preview(FVM_Object &clip, FVM_Object &data, FVM_Ob
         return FVM_OK;
     }
     TimelineEvents events(&clip, work_);
-    FVM_Result result = events.before_frame(true);
+    FVM_Result result = FVM_OK;
+    if (seek)
+    {
+        FVM_Value navigation;
+        result = field(&data, FVM_MOVIECLIP_NAVIGATION_KEY, navigation);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        fvm_detail::vector<FVM_Value> departing;
+        FVM_ValueVectorRootScope retained(context_, departing);
+        result = fvm_movieclip_scene_departing(clip, frame, work_, departing);
+        for (size_t i = 0; result == FVM_OK && i < departing.size(); ++i)
+        {
+            FVM_Object &child = *departing[i].object;
+            if (!pending(child))
+            {
+                result = remove_timeline_child(clip, child, work_, available, depth);
+                FVM_Value current;
+                if (!find(clip) || field(&data, FVM_MOVIECLIP_NAVIGATION_KEY, current) != FVM_OK ||
+                    current.number != navigation.number)
+                {
+                    return result;
+                }
+            }
+        }
+    }
+    if (result == FVM_OK)
+    {
+        result = events.before_frame(true);
+    }
     if (result == FVM_OK)
     {
         result = fvm_movieclip_scene_run(context_, &clip, frame, frame == 1, consumed);
@@ -201,6 +234,12 @@ FVM_Result FrameConstruction::visit(FVM_Object &clip)
                     FramePhases::hold_seek_placement(clip);
                 }
                 result = deliver_timeline_addition(container, clip, work_);
+                additions_.erase(reinterpret_cast<size_t>(&clip));
+                projection = result == FVM_OK ? find(container) : 0;
+                if (projection && has_timeline_name(clip))
+                {
+                    result = finalize_frame_placement(container, 0, *projection->domain, work_);
+                }
             }
         }
     }

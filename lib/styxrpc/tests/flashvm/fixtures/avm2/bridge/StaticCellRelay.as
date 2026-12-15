@@ -122,6 +122,14 @@ package bridge
         }
 
 
+        // EN: Return a class token to the owner, with no instance in the result.
+        // RU: Вернуть токен класса владельцу без экземпляра в результате.
+        public static function returnClass(builtin:Boolean):Class
+        {
+            return builtin ? Array : WorkerResultType;
+        }
+
+
         // EN: Snapshot keys while reading current entries through a bound native cursor.
         // RU: Снять снимок ключей, читая текущие записи через связанный нативный курсор.
         private static function checkTable(table:Table):void
