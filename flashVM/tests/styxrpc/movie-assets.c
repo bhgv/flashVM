@@ -3,8 +3,10 @@
  * RU: Публикация неизменяемых тестовых фильмов как обычных файлов по выданной сессии Styx.
  */
 #include "movie-assets.h"
+#include "../../src/swf/format_constants.h"
 #include "drivers/posix/fd.h"
 #include <stdio.h>
+#include <string.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 
@@ -154,6 +156,62 @@ int test_movie_assets_mount(MovieAssets *provider, const StyxRpcTree *mounted, v
     provider->running = 1;
     provider->client = styxclientmountphy(peer, msize, "movies", "", 3000, 8);
     return provider->client != NULL;
+}
+
+
+/* EN: Write extent as a four-byte little-endian SWF length into bytes.
+ * RU: Записать extent в bytes четырьмя байтами длины SWF в порядке little-endian. */
+static void put_extent(unsigned char *bytes, size_t extent)
+{
+    for (unsigned int i = 0; i < 4; ++i)
+    {
+        bytes[i] = (unsigned char)(extent >> (i * 8));
+    }
+}
+
+
+/* EN/RU: See movie-assets.h. / См. movie-assets.h. */
+int test_movie_assets_pad_metadata(const unsigned char *source, size_t size, unsigned char *bytes, size_t target)
+{
+    if (size < 9 || memcmp(source, "FWS", 3) || target < size || target > UINT32_MAX)
+    {
+        return 0;
+    }
+    const size_t padding = target - size;
+    size_t at = 8U + (5U + 4U * (source[8] >> 3) + 7U) / 8U + 4U;
+    while (at <= size && size - at >= 2U)
+    {
+        const unsigned int header = source[at] | ((unsigned int)source[at + 1U] << 8);
+        size_t length = header & 63U;
+        const int extended = length == 63U;
+        at += 2U;
+        if (extended)
+        {
+            if (size - at < 4U)
+            {
+                return 0;
+            }
+            length = source[at] | ((size_t)source[at + 1U] << 8) | ((size_t)source[at + 2U] << 16) |
+                ((size_t)source[at + 3U] << 24);
+            at += 4U;
+        }
+        if (length > size - at)
+        {
+            return 0;
+        }
+        if ((header >> 6) == FVM_SWF_TAG_METADATA && extended && length && !source[at + length - 1U])
+        {
+            const size_t end = at + length - 1U;
+            memcpy(bytes, source, end);
+            memset(bytes + end, ' ', padding);
+            memcpy(bytes + end + padding, source + end, size - end);
+            put_extent(bytes + at - 4U, length + padding);
+            put_extent(bytes + 4U, target);
+            return 1;
+        }
+        at += length;
+    }
+    return 0;
 }
 
 

@@ -5,7 +5,7 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2200 |
+| Stage | Work | Completion check | v0.2201 |
 | --- | --- | --- | --- |
 | 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | [Container coverage](AVM2_SWF9_TAGS.md) records stream input and shared-domain imports. |
 | 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | `PROGRESS` retains both counts and permits cancellation before the next read. |
@@ -42,7 +42,15 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
-## Current series · v0.2200
+## Current series · v0.2201
+
+The mounted `Loader.load` regression checks `msize` values of 256 bytes and
+8 MiB alongside the 500-byte and 128 KiB cases. It compares each Styx read with
+the ActionScript progress counter and checks EOF on the opened file. The
+Linux x86-64 interpreter and JIT runs passed.
+[Loader VFS test](../tests/styxrpc/avm2-movies.c) · [Test and byte counts](AVM2_SWF_LOADER.md#reproduce-the-playback-test)
+
+## v0.2200
 
 `Loader.load` reads one data reply per eligible tick on a Styx VFS stream.
 The request uses the negotiated limit for the open file and the remaining

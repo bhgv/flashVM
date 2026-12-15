@@ -30,6 +30,15 @@ int test_movie_assets_start(MovieAssets *provider);
 int test_movie_assets_mount(MovieAssets *provider, const StyxRpcTree *tree, void *state, unsigned msize);
 
 
+/* EN: Copy a plain SWF from source/size into bytes/target and extend its long
+ * Metadata tag with XML whitespace. Buffers must be distinct. Return 1 on
+ * success or 0 if the fixture cannot be extended to target bytes.
+ * RU: Скопировать несжатый SWF из source/size в bytes/target и дополнить
+ * длинный тег Metadata пробелами XML. Буферы должны различаться.
+ * Вернуть 1 при успехе или 0, если образ нельзя увеличить до target байтов. */
+int test_movie_assets_pad_metadata(const unsigned char *source, size_t size, unsigned char *bytes, size_t target);
+
+
 /* EN: Close the client and join the asset server after playback teardown.
  * RU: Закрыть клиента и дождаться сервера после остановки плеера. */
 void test_movie_assets_stop(MovieAssets *provider);
