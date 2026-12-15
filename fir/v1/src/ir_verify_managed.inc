@@ -186,6 +186,7 @@
         case O_ABC_CALL_VOID:
         case O_ABC_METHOD:
             if (!abc || !(in->op == O_ABC_METHOD ? fir_abc_member_reference(in->text) ||
+                fir_abc_array_result(fir_abc_member(in->text)) ||
                 (*in->text == FIR_ABC_OPEN_REFERENCE && fir_abc_member(in->text)) : fir_abc_name(in->text)) ||
                 (in->a >= 0 && (a != T_AS_ARGS || argument_count(m, in->a) < 1 ||
                     !abc_argument_types(m, in->a, 0))))

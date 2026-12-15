@@ -67,6 +67,23 @@ FVM_Result fvm_movieclip_scene_prepare_removals(FVM_Object &clip, FVM_ExecutionW
                                                FVM_NativeCallGuard &guard, FVM_SceneRemovals &removals);
 
 
+/* [GC:] EN: Snapshot authored children missing from the first frame after a wrap.
+ * Caller roots children. Preserve programmatically placed clips and matching placements.
+ * RU: Снять снимок авторских потомков, исчезающих при возврате на первый кадр.
+ * Вызывающий удерживает children. Программные клипы и совпавшие размещения сохраняются. */
+FVM_Result fvm_movieclip_scene_wrap_children(FVM_Object &clip, FVM_ExecutionWorkScope &work,
+                                             fvm_detail::vector<FVM_Value> &children);
+
+
+/* [GC:] EN: Advance an entered clip to its selected natural destination before detachment.
+ * Return the constructed frame under the shared work and native barrier.
+ * RU: Продвинуть запущенный клип до выбранного обычного кадра до отсоединения.
+ * Вернуть построенный кадр с общим бюджетом и нативным барьером. */
+FVM_Result fvm_movieclip_scene_advance_departing(FVM_Object &clip, FVM_Object &data, unsigned long selected,
+                                                 FVM_ExecutionWorkScope &work, FVM_NativeCallGuard &guard,
+                                                 unsigned long &frame);
+
+
 /* EN: Apply frame to the retained clip in its owning context. A forward step
  * skips consumed control records. Jumps and loops reconstruct authored state.
  * RU: Применить frame к удерживаемому клипу его контекста. При шаге вперёд

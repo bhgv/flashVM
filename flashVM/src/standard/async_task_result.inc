@@ -18,7 +18,11 @@ static void restore_task_result(FVM_Context *context, FVM_AsyncTask *task)
     const bool pending = context->exception_pending || context->fault_pending;
     if (status == FVM_OK)
     {
-        status = fvm_worker_value_read(context, task->object_result, &value);
+        /* [GC:] The task wrapper retains the exact domain of its callable.
+         * RU: Обёртка удерживает точный домен функции запуска. */
+        const FVM_Value &domain = task->handle->resource_result;
+        FVM_AVM2Movie *movie = domain.type == FVM_VALUE_OBJECT ? fvm_avm2_domain_plan(domain.object) : 0;
+        status = fvm_worker_value_read(context, task->object_result, &value, movie);
     }
     if (status == FVM_OK)
     {

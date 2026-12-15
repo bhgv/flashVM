@@ -22,17 +22,12 @@ FVM_Result register_frame_subscription(FVM_Object &target, FVM_Object &table, Lo
 void unregister_frame_subscription(FVM_Object &table, LoaderEvent id);
 
 
-/* EN: Report whether target's current table is registered for id.
- * RU: Проверить, зарегистрирована ли текущая таблица target для id. */
-bool frame_subscribed(FVM_Object &target, LoaderEvent id);
-
-
-/* [GC:] EN: Append the registered receivers for id outside the scheduled set,
- * in registration order. Caller roots out. This runs on the owner thread.
- * RU: Добавить зарегистрированных получателей id вне scheduled в порядке
- * подписки. Вызывающий удерживает out. Выполняется в потоке владельца. */
-FVM_Result append_frame_subscribers(FVM_Context &context, LoaderEvent id,
-                                    const fvm_detail::map<size_t, bool> &scheduled,
-                                    fvm_detail::vector<FVM_Value> &out, FVM_ExecutionWorkScope &work);
+/* [GC:] EN: Append the live receivers for id, newest first. A supplied set
+ * limits the snapshot to the advanced display subtree. Caller roots out.
+ * RU: Добавить живые цели id от новых подписок к старым. Переданное множество
+ * ограничивает снимок продвигаемым поддеревом. Вызывающий удерживает out. */
+FVM_Result collect_frame_subscribers(FVM_Context &context, LoaderEvent id,
+                                     const fvm_detail::map<size_t, bool> *within,
+                                     fvm_detail::vector<FVM_Value> &out, FVM_ExecutionWorkScope &work);
 }
 #endif

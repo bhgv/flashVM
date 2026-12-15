@@ -127,11 +127,15 @@
   /* EN: Route a visibility-qualified declaration to the slot or function parser.
    * RU: Разобрать поле или функцию с указанной видимостью. */
   AbcClassMember =
-    (. char qualifier[FIR_TEXT] = ""; FirAbcVisibility visibility = FIR_ABC_VISIBLE;
+    (. char qualifier[FIR_TEXT] = ""; FirAbcVisibility visibility = FIR_ABC_INTERNAL;
        int static_member = 0, override_member = 0, final_member = 0; .)
     AbcClassModifiers<&static_member,&override_member,&final_member>
-    ( "public" | IF(AbcWordAhead("private")) ident (. visibility = FIR_ABC_PRIVATE; .)
-      | IF(AbcWordAhead("protected")) ident (. visibility = FIR_ABC_PROTECTED; .) | AbcPart<qualifier> )
+    [ "public" (. visibility = FIR_ABC_VISIBLE; .)
+      | IF(AbcWordAhead("private")) ident (. visibility = FIR_ABC_PRIVATE; .)
+      | IF(AbcWordAhead("protected")) ident (. visibility = FIR_ABC_PROTECTED; .)
+      | IF(AbcWordAhead("internal")) ident
+      | IF(Sym == identSym && !AbcWordAhead("namespace")) AbcPart<qualifier>
+        (. visibility = FIR_ABC_VISIBLE; .) ]
     AbcClassModifiers<&static_member,&override_member,&final_member>
     ( IF(visibility != FIR_ABC_PROTECTED && !override_member && !static_member && !final_member &&
           !qualifier[0] && AbcWordAhead("namespace")) AbcScopedNamespace<1>

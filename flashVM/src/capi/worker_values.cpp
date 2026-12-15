@@ -3,6 +3,7 @@
  * RU: Переносить отделённый результат потока либо явную ссылку на общую ячейку.
  */
 #include "../core/transfer_resource.hpp"
+#include "../avm2/worker_array_graph.hpp"
 #include "../core/object_root_scope.hpp"
 #include "local_cells.hpp"
 #include "variable_refs.hpp"
@@ -19,12 +20,20 @@ struct FVM_WorkerValue
     void *holds;            /* Local handles, retained while the graph is in transit. */
     FVM_LocalCell *cell;    /* Explicit process-local live reference. */
     FVM_WorkerRecord *ref;  /* Explicit live reference with a session enrollment. */
+    fvm_detail::vector<fvm_avm2::WorkerArrayBinding> arrays; /* Origin-domain identities outside the wire graph. */
+
+
+    /* EN: Initialize an empty result with no retained cell or graph.
+     * RU: Инициализировать пустой результат без удерживаемой ячейки или графа. */
+    FVM_WorkerValue() : bytes(0), size(0), holds(0), cell(0), ref(0)
+    {
+    }
 };
 
 
 /* EN/RU: See transfer_resource.hpp. / См. transfer_resource.hpp. */
 FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value, FVM_WorkerValue **out,
-                                bool use_session)
+                                bool use_session, const FVM_AVM2Movie *source)
 {
     if (!context || !out || fvm_validate_value(context, value) != FVM_OK)
     {
@@ -48,6 +57,12 @@ FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value, 
     {
         result = fvm_local_ref_export(context, value->object, &record->cell);
     }
+    else if (source)
+    {
+        const fvm_avm2::WorkerArrayCapture capture = {*source, &record->arrays};
+        result = fvm_worker_input_write(context, value, &record->bytes, &record->size, 0,
+            &record->holds, use_session, &capture);
+    }
     else
     {
         result = fvm_worker_input_write(context, value, &record->bytes, &record->size, 0, &record->holds, use_session);
@@ -63,7 +78,8 @@ FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value, 
 
 
 /* EN/RU: See transfer_resource.hpp. / См. transfer_resource.hpp. */
-FVM_Result fvm_worker_value_read(FVM_Context *context, const FVM_WorkerValue *record, FVM_Value *out)
+FVM_Result fvm_worker_value_read(FVM_Context *context, const FVM_WorkerValue *record, FVM_Value *out,
+                                 FVM_AVM2Movie *target)
 {
     if (!context || !record || !out)
     {
@@ -72,6 +88,15 @@ FVM_Result fvm_worker_value_read(FVM_Context *context, const FVM_WorkerValue *re
     if (record->cell)
     {
         return fvm_local_ref_import(context, record->cell, out);
+    }
+    if (!record->arrays.empty())
+    {
+        if (!target)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        const fvm_avm2::WorkerArrayRestore restore = {*target, record->arrays};
+        return fvm_worker_input_read(context, record->bytes, record->size, record->holds, out, &restore);
     }
     return record->ref ? fvm_worker_record_read(context, record->ref, out) :
         fvm_worker_input_read(context, record->bytes, record->size, record->holds, out);

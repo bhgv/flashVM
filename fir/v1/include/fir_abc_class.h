@@ -22,7 +22,8 @@ typedef enum
 {
     FIR_ABC_VISIBLE = 0,       /* Public or explicit namespace. / Открытое или явное пространство. */
     FIR_ABC_PRIVATE = 1,       /* Lexical class only. / Только текущий класс. */
-    FIR_ABC_PROTECTED = 2       /* Instance trait usable by subclasses. / Член экземпляра для подклассов. */
+    FIR_ABC_PROTECTED = 2,     /* Instance trait usable by subclasses. / Член экземпляра для подклассов. */
+    FIR_ABC_INTERNAL = 3       /* Package member. / Член пакета. */
 } FirAbcVisibility;
 
 

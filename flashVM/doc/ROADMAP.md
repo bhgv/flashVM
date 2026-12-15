@@ -27,6 +27,23 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2193 · SWF 9 frame broadcasts and typed results / Кадровая рассылка и типизированные результаты
+
+Each frame event follows its own registration order. A clip removed during
+a natural wrap can run its last selected script. The ABC verifier tracks
+named instance layouts in typed values. Array subclasses survive an
+`Async.run` round trip. Coco/R emits package-internal instance members and
+the results of inherited Array calls.
+[Acceptance and open SWF 9 work](SWF9_COMPLETION.md#current-series--v02193)
+
+Каждое кадровое событие следует своему порядку регистрации. Клип,
+который уходит со сцены при переходе по кругу, может выполнить последний
+выбранный скрипт. Верификатор ABC учитывает схемы типизированных
+экземпляров. Подклассы Array сохраняются при возврате из `Async.run`.
+Coco/R выпускает члены экземпляра с доступом внутри пакета и результаты
+унаследованных вызовов Array.
+[Приёмка и открытые задачи SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02193)
+
 ### v0.2192 · SWF 9 playhead and Array subclasses / Кадровая шкала и подклассы Array
 
 `enterFrame` can read the planned frame and its labels before construction.

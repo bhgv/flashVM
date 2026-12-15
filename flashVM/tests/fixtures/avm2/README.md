@@ -557,6 +557,16 @@ covers public reads during `join`, `toString`, `indexOf` and `forEach` plus
 native `pop` and `push` on both packed and empty subclasses.
 [Fixture](demo/SealedArrayMovie.as)
 
+Run the following outputs of `build-graphics.sh` with
+`flashvm_tests_avm2_timeline --reference SWF TRACE TICKS`. Use both
+`false` and `true` for the Flex optimization setting.
+
+| SWF | Trace | Ticks | What it checks |
+| --- | --- | ---: | --- |
+| `BroadcastOrder-{false,true}.swf` | [broadcast-order.txt](demo/broadcast-order.txt) | 4 | Independent registration order for each broadcast, including Stage, reparenting and offstage objects. |
+| `WrapPlayback-authored-{false,true}.swf` | [wrap-playback.txt](demo/wrap-playback.txt) | 4 | The departing child sees its last frame during removal and executes its script after detaching. A retained instance keeps receiving broadcasts when a new instance is placed. |
+| `ArrayMutation-{false,true}.swf` | [array-mutations.txt](demo/array-mutations.txt) | 1 | Length-only construction, index and name writes, `slice`, `splice` and own property queries on sealed and dynamic subclasses. |
+
 ## Scenes and events
 
 The same `build-graphics.sh` builds `Scenes-{true,false}.swf` and

@@ -4586,6 +4586,24 @@ FVM_Result fvm_movieclip_scene_apply_seek(FVM_Object &clip, FVM_ExecutionWorkSco
 
 
 /* [GC:] EN/RU: See movieclip_scene.hpp. / См. movieclip_scene.hpp. */
+FVM_Result fvm_movieclip_scene_advance_departing(FVM_Object &clip, FVM_Object &data, unsigned long selected,
+                                                 FVM_ExecutionWorkScope &work, FVM_NativeCallGuard &guard,
+                                                 unsigned long &frame)
+{
+    using namespace fvm_movieclip_storage;
+    FVM_Object *frames = 0;
+    const FVM_Result result = private_object(&data, "frames", frames);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope data_root(clip.owner, &data), frames_root(clip.owner, frames);
+    const FVM_SceneRemovals none = {0, 0};
+    return advance_frame(clip.owner, &clip, &data, frames, work, &guard, none, frame, &selected);
+}
+
+
+/* [GC:] EN/RU: See movieclip_scene.hpp. / См. movieclip_scene.hpp. */
 FVM_Result fvm_movieclip_scene_enter_loaded(FVM_Context *context, FVM_Object *clip, FVM_ExecutionWorkScope &work)
 {
     FVM_NativeCallGuard guard(context);

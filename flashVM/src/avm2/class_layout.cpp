@@ -237,4 +237,20 @@ size_t instance_slot(const FVM_AVM2Movie &movie, size_t lexical, unsigned long i
     }
     return FVM_AVM2_NO_SLOT;
 }
+
+/* EN/RU: See class_layout.hpp. / См. class_layout.hpp. */
+size_t typed_instance_slot(const FVM_AVM2Movie &movie, size_t actual, size_t lexical, unsigned long id)
+{
+    if (is_subclass(movie, actual, lexical))
+    {
+        const size_t declared = instance_slot(movie, lexical, id);
+        if (declared != FVM_AVM2_NO_SLOT)
+        {
+            return declared;
+        }
+    }
+    const size_t field = instance_slot(movie, actual, id);
+    return field != FVM_AVM2_NO_SLOT && movie.fields[field].visibility == PublicMember ? field : FVM_AVM2_NO_SLOT;
+}
+
 }

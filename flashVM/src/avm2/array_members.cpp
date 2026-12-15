@@ -318,7 +318,8 @@ FVM_Result Activation::visit_array(const FVM_Value &receiver, const FVM_Value &k
 bool native_array_method(const FVM_Value &name)
 {
     const char *const methods[] = {"push", "pop", "shift", "unshift", "slice", "splice", "concat",
-                                   "join", "reverse", "toString"};
+                                   "join", "reverse", "toString", "toLocaleString", "hasOwnProperty",
+                                   "propertyIsEnumerable", "isPrototypeOf"};
     for (size_t i = 0; i < sizeof(methods) / sizeof(*methods); ++i)
     {
         if (core_name(name, methods[i]))

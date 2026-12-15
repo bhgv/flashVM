@@ -502,6 +502,28 @@ XML, слабые ключи Dictionary, CSS, рефлексию, общие с�
 `enterFrame`, затем проверяет два уровня наследования, именованные
 и индексные свойства, удаление элемента и сокращение длины.
 
+Для `Playhead-labelled-false.swf` и варианта с оптимизацией сравните
+шесть тиков с [playhead.txt](demo/playhead.txt). Трасса Adobe фиксирует
+выбранный кадр и метку в `enterFrame`, а также скрипты кадров при остановке,
+возобновлении, переходе по кругу и явном переходе.
+[Исходник](demo/PlayheadMovie.as)
+
+Для `SealedArray-false.swf` и варианта с оптимизацией сравните один тик
+с [sealed-array.txt](demo/sealed-array.txt). Трасса проверяет открытое
+чтение в `join`, `toString`, `indexOf` и `forEach`, а также нативные `pop`
+и `push` на заполненном и пустом подклассах.
+[Исходник](demo/SealedArrayMovie.as)
+
+Передайте следующие результаты `build-graphics.sh` в
+`flashvm_tests_avm2_timeline --reference SWF TRACE TICKS`.
+Повторите каждый прогон с настройками оптимизации Flex `false` и `true`.
+
+| SWF | Трасса | Тики | Что проверяет |
+| --- | --- | ---: | --- |
+| `BroadcastOrder-{false,true}.swf` | [broadcast-order.txt](demo/broadcast-order.txt) | 4 | Свой порядок регистрации для каждого события, включая Stage, смену родителя и объекты вне сцены. |
+| `WrapPlayback-authored-{false,true}.swf` | [wrap-playback.txt](demo/wrap-playback.txt) | 4 | Уходящий клип видит последний кадр во время удаления и выполняет скрипт после отсоединения. Сохранённый экземпляр получает рассылку при появлении нового. |
+| `ArrayMutation-{false,true}.swf` | [array-mutations.txt](demo/array-mutations.txt) | 1 | Конструктор с длиной, запись по индексу и имени, `slice`, `splice` и проверка собственных свойств закрытых и динамических подклассов. |
+
 ## Сцены и события
 
 Тот же `build-graphics.sh` собирает `Scenes-{true,false}.swf` и

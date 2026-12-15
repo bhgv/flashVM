@@ -95,6 +95,44 @@ Bytes class_movie(Variant variant)
 }
 
 
+/* EN: Read a public slot through a typed parameter outside the declaring class.
+ * missing selects a slot ID the parameter type cannot supply.
+ * RU: Прочитать открытый слот типизированного параметра вне класса-владельца.
+ * missing выбирает номер слота, которого нет у типа параметра. */
+Bytes typed_slots_movie(bool missing)
+{
+    const unsigned char version[] = {16, 0, 46, 0, 0, 0, 0};
+    Bytes abc(version, version + sizeof(version));
+    const char *names[] = {"Object", "Counter", "value", "read", "trace", "int"};
+    u30(abc, sizeof(names) / sizeof(*names) + 1);
+    for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
+    {
+        string(abc, names[i]);
+    }
+    const unsigned char pools[] = {
+        2, 0x16, 0, 0, 7, 0x07, 1, 1, 0x07, 1, 2, 0x07, 1, 3,
+        0x07, 1, 4, 0x07, 1, 5, 0x07, 1, 6,
+        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 6, 2, 0, 0,
+        0, 1, 2, 1, 1, 0, 2, 1, 3, 0, 1, 6, 0, 1, 0,
+        1, 0, 2, 2, 4, 1, 0, 4, 1, 0, 3, 4
+    };
+    abc.insert(abc.end(), pools, pools + sizeof(pools));
+    const unsigned char create[] = {
+        0xd0, 0x30, 0xd0, 0x60, 1, 0x2a, 0x30, 0x58, 0, 0x1d, 0x68, 2,
+        0x5d, 5, 0x5d, 4, 0x60, 2, 0x42, 0, 0x46, 4, 1, 0x4f, 5, 1, 0x47
+    };
+    const unsigned char cinit[] = {0x47};
+    const unsigned char iinit[] = {0xd0, 0x49, 0, 0xd0, 0x24, 23, 0x6d, 1, 0x47};
+    const unsigned char index = missing ? 9 : 1;
+    const unsigned char read[] = {0xd1, 0x6c, index, 0x48};
+    body(abc, 0, 3, 1, 0, 2, create, sizeof(create));
+    body(abc, 1, 1, 1, 2, 2, cinit, sizeof(cinit));
+    body(abc, 2, 2, 1, 3, 3, iinit, sizeof(iinit));
+    body(abc, 3, 1, 2, 1, 1, read, sizeof(read));
+    return movie(abc, 0);
+}
+
+
 /* EN: Use a new context for this mode, with an explicit collector between reloads.
  * RU: Создать контекст режима и запустить сборщик между перезагрузками. */
 bool playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
@@ -155,6 +193,16 @@ bool playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
             }
         }
     }
+    if (passed && check_rejected)
+    {
+        const Bytes invalid = typed_slots_movie(true);
+        const FVM_Result result = fvm_load_memory(context, &invalid[0], invalid.size());
+        passed = result == FVM_INVALID_ARGUMENT;
+        if (!passed)
+        {
+            std::fprintf(stderr, "Typed receiver with an absent slot returned %d\n", result);
+        }
+    }
     if (passed)
     {
         std::printf("Static playback mode %d on %s, %lu native entries\n", mode, fvm_jit_backend_name(),
@@ -195,7 +243,9 @@ int main(int argc, char **argv)
     bool passed = true;
     for (size_t i = 0; passed && i < sizeof(modes) / sizeof(*modes); ++i)
     {
-        passed = playback(runtime, modes[i], synthetic, trace, sizeof(trace) / sizeof(*trace), true);
+        const char *const typed[] = {"23"};
+        passed = playback(runtime, modes[i], synthetic, trace, sizeof(trace) / sizeof(*trace), true) &&
+            playback(runtime, modes[i], typed_slots_movie(false), typed, sizeof(typed) / sizeof(*typed), false);
         for (int file = 1; passed && file < argc; ++file)
         {
             passed = playback(runtime, modes[i], read_swf(argv[file]), flex, sizeof(flex) / sizeof(*flex), false);

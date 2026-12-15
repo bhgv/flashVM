@@ -286,6 +286,18 @@ static int source_abc_authored(const char *name)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 int source_abc_method(const char *name, const int *arguments, unsigned count)
 {
+    const FirAbcDisplayBase base = source_project_document();
+    const FirAbcMember *native = fir_abc_source_member(name, base);
+    if (fir_abc_array_result(native) && fir_abc_allows(native, base, FIR_ABC_INVOKE))
+    {
+        const FirAbcClassMember *method = source_class_method();
+        if ((method && method->static_member) || !fir_abc_arity(native, count))
+        {
+            reject("invalid receiver or argument count for inherited Array method");
+            return 0;
+        }
+        return source_abc_emit_call("abc.method", native->name, arguments, count, 0);
+    }
     return source_abc_authored(name) ? source_abc_emit_call("abc.method", name, arguments, count, 0) : 0;
 }
 

@@ -87,7 +87,7 @@ void FramePhases::record_late_script(FVM_Context &context, FVM_Object &clip, FVM
     {
         phases->retained_.push_back(object(&clip));
         phases->retained_.push_back(object(&data));
-        const Frame item = {&clip, &data, frame};
+        const Frame item = {&clip, &data, frame, false};
         phases->cleanup_.push_back(item);
     }
 }

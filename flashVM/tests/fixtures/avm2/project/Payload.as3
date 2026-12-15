@@ -118,8 +118,17 @@ package demo
         public function appendItem(item:Number):Number
         {
             this.length = this.length;
-            this.push(item);
-            return this.length;
+            return this.recordItem(item);
+        }
+
+        internal var recordLength:Number;
+
+        // EN: Use a package-local method and field with a native Array result.
+        // RU: Использовать метод и поле пакета с результатом нативного Array.
+        function recordItem(item:Number):Number
+        {
+            this.recordLength = this.push(item);
+            return this.recordLength;
         }
     }
 }

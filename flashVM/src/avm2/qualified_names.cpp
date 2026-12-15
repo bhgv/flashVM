@@ -4,6 +4,7 @@
  */
 #include "activation.hpp"
 #include "class_layout.hpp"
+#include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
 #include "library_values.hpp"
@@ -337,8 +338,10 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
             FVM_ObjectRootScope root(context, value.type == FVM_VALUE_OBJECT ? value.object : 0);
             return construct(value, ins.arguments, args, out);
         }
-        return remove ? delete_late_property(receiver, selector.local, out) :
-            access_late(receiver, selector.local, write ? args : 0, out);
+        const FVM_Value &name = write && key && key->type == FVM_VALUE_NUMBER &&
+            array_receiver(context, receiver) ? *key : selector.local;
+        return remove ? delete_late_property(receiver, name, out) :
+            access_late(receiver, name, write ? args : 0, out);
     }
     if (deep)
     {

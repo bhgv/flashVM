@@ -2,6 +2,7 @@
  * File: src/standard/base.cpp.
  */
 
+#include "../avm2/array_instance.hpp"
 #include "stop_all_sounds.hpp"
 #include "string_state.hpp"
 #include "array_generic.hpp"
@@ -379,6 +380,10 @@ FVM_Result object_own(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
     {
         return r;
     }
+    if (fvm_avm2::array_index_name(key) && fvm_avm2::sealed_array(*o))
+    {
+        return FVM_OK;
+    }
     int has = 0;
     r = fvm_object_has_own_bytes(c, o, key.string, fvm_string_size(key), &has);
     if (r != FVM_OK)
@@ -404,6 +409,10 @@ FVM_Result enumerable(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
     if (r != FVM_OK)
     {
         return r;
+    }
+    if (fvm_avm2::array_index_name(key) && fvm_avm2::sealed_array(*o))
+    {
+        return FVM_OK;
     }
     int own = 0;
     r = fvm_object_has_own_bytes(c, o, key.string, fvm_string_size(key), &own);

@@ -32,7 +32,7 @@ typedef struct
     unsigned flags;    /* Supported operations and receiver. / Операции и получатель. */
     unsigned minimum;  /* Minimum accepted argument count. / Минимум аргументов. */
     unsigned maximum;  /* Maximum accepted argument count. / Максимум аргументов. */
-    FirType result;    /* Property type, or T_VOID for methods. / Тип свойства или T_VOID. */
+    FirType result;    /* Property or method result kind. / Тип свойства или результата метода. */
 } FirAbcMember;
 
 
@@ -44,15 +44,29 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
 {
     static const FirAbcMember members[] = {
         {"@length", FIR_ABC_ARRAY_MEMBER | FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
-        {"@push", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, FIR_AS_ARGUMENTS, T_VOID},
-        {"@pop", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 0, T_VOID},
-        {"@shift", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 0, T_VOID},
-        {"@unshift", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, FIR_AS_ARGUMENTS, T_VOID},
-        {"@reverse", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 0, T_VOID},
-        {"@splice", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, FIR_AS_ARGUMENTS, T_VOID},
-        {"@sort", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 2, T_VOID},
-        {"@sortOn", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 2, T_VOID},
+        {"@push", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, FIR_AS_ARGUMENTS, T_ANY},
+        {"@pop", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 0, T_ANY},
+        {"@shift", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 0, T_ANY},
+        {"@unshift", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, FIR_AS_ARGUMENTS, T_ANY},
+        {"@reverse", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 0, T_ANY},
+        {"@splice", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, FIR_AS_ARGUMENTS, T_ANY},
+        {"@sort", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 2, T_ANY},
+        {"@sortOn", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 2, T_ANY},
         {"@forEach", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 2, T_VOID},
+        {"@slice", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 2, T_ANY},
+        {"@concat", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, FIR_AS_ARGUMENTS, T_ANY},
+        {"@join", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 1, T_ANY},
+        {"@toString", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 0, T_ANY},
+        {"@toLocaleString", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 0, T_ANY},
+        {"@indexOf", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 2, T_ANY},
+        {"@lastIndexOf", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 2, T_ANY},
+        {"@every", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 2, T_ANY},
+        {"@some", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 2, T_ANY},
+        {"@filter", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 2, T_ANY},
+        {"@map", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 2, T_ANY},
+        {"@hasOwnProperty", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 1, T_ANY},
+        {"@propertyIsEnumerable", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 1, T_ANY},
+        {"@isPrototypeOf", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 1, T_ANY},
         {"x", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
         {"@visible", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_BOOL},
         {"@blendMode", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_STRING},
@@ -114,6 +128,15 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
         }
     }
     return NULL;
+}
+
+
+/* EN: Identify an inherited Array method that can produce a value.
+ * RU: Определить унаследованный метод Array с результатом. */
+static inline int fir_abc_array_result(const FirAbcMember *member)
+{
+    const unsigned flags = FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE;
+    return member && (member->flags & flags) == flags && member->result != T_VOID;
 }
 
 

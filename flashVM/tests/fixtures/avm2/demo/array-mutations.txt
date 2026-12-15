@@ -1,0 +1,100 @@
+packed
+length 2 length 2
+own false length 2
+set length 8 2 length 2
+set length 0 5 length 1
+set length uint max 2 length 2
+read 0 error 1069 length 2
+write named 0 error 1056 length 2
+write numeric 3 9
+delete 0 false length 2
+push 4 length 4
+pop 5 length 1
+pop push 2 length 2
+shift 3 length 1
+unshift 4 length 4
+reverse true length 2
+slice error 1069 length 2
+splice delete error 1069 length 2
+splice insert [] length 3
+splice replace error 1069 length 2
+concat [3,5,7] length 2
+concat other [4,3,5] length 2
+sort error 1069 length 2
+sortOn error 1069 length 2
+locale error 1069 length 2
+capacity
+length 0 length 0
+own false length 0
+set length 8 0 length 0
+set length 0 undefined length 0
+set length uint max 0 length 0
+read 0 error 1069 length 0
+write named 0 error 1056 length 0
+write numeric 3 9
+delete 0 false length 0
+push 2 length 2
+pop undefined length 0
+pop push 1 length 1
+shift undefined length 0
+unshift 2 length 2
+reverse true length 0
+slice [] length 0
+splice delete [] length 0
+splice insert [] length 1
+splice replace [] length 1
+concat [7] length 0
+concat other [4] length 0
+sort true length 0
+sortOn true length 0
+locale [] length 0
+empty
+length 0 length 0
+own false length 0
+set length 8 0 length 0
+set length 0 undefined length 0
+set length uint max 0 length 0
+read 0 error 1069 length 0
+write named 0 error 1056 length 0
+write numeric 3 9
+delete 0 false length 0
+push 2 length 2
+pop undefined length 0
+pop push 1 length 1
+shift undefined length 0
+unshift 2 length 2
+reverse true length 0
+slice [] length 0
+splice delete [] length 0
+splice insert [] length 1
+splice replace [] length 1
+concat [7] length 0
+concat other [4] length 0
+sort true length 0
+sortOn true length 0
+locale [] length 0
+dynamic
+length 3 length 3
+own false length 3
+set length 8 8 length 8
+set length 0 undefined length 0
+set length uint max 4294967295 length 4294967295
+read 0 undefined length 3
+write named 0 ok length 3
+write numeric 3 9
+delete 0 true length 3
+push 5 length 5
+pop undefined length 2
+pop push 3 length 3
+shift undefined length 2
+unshift 5 length 5
+reverse true length 3
+slice [,,] length 3
+splice delete [] length 2
+splice insert [] length 4
+splice replace [] length 3
+concat [,,,7] length 3
+concat other [4,,,] length 3
+sort true length 3
+sortOn true length 3
+locale [,,] length 3

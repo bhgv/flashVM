@@ -110,6 +110,70 @@ FVM_Result fvm_movieclip_scene_prepare_removals(FVM_Object &clip, FVM_ExecutionW
 }
 
 
+/* [GC:] EN/RU: See movieclip_scene.hpp. / См. movieclip_scene.hpp. */
+FVM_Result fvm_movieclip_scene_wrap_children(FVM_Object &clip, FVM_ExecutionWorkScope &work,
+                                             fvm_detail::vector<FVM_Value> &departing)
+{
+    FVM_Context *context = clip.owner;
+    FVM_Object *data = 0, *frames = 0, *children = 0, *list = 0;
+    FVM_Result result = fvm_movieclip_scene_state(&clip, &data);
+    if (result == FVM_OK)
+    {
+        result = object(context, data, "frames", frames);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_movieclip_scene_children(&clip, &children);
+    }
+    if (result != FVM_OK || children->indexed.empty())
+    {
+        return result;
+    }
+    result = controls(context, frames, 1, list);
+    fvm_detail::vector<Properties> first;
+    if (result == FVM_OK)
+    {
+        result = snapshot_controls(context, list, first, work);
+    }
+    Display desired;
+    for (size_t i = 0; result == FVM_OK && i < first.size(); ++i)
+    {
+        result = work.step();
+        if (result == FVM_OK)
+        {
+            result = accumulate(context, first[i], desired, true);
+        }
+    }
+    for (Slots::const_iterator i = children->indexed.begin();
+         result == FVM_OK && i != children->indexed.end(); ++i)
+    {
+        result = work.step();
+        if (result != FVM_OK)
+        {
+            break;
+        }
+        FVM_Object *state = 0;
+        if (i->second.type != FVM_VALUE_OBJECT || fvm_movieclip_scene_state(i->second.object, &state) != FVM_OK)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const Properties::const_iterator token = state->properties.find("scene_token");
+        if (token == state->properties.end() || token->second.number == 0)
+        {
+            continue;
+        }
+        Display::iterator next = desired.find(i->first);
+        const Properties::const_iterator symbol = state->properties.find("scene_symbol");
+        if (next == desired.end() || next->second["token"].number != token->second.number ||
+            symbol == state->properties.end() || next->second["symbol"].object != symbol->second.object)
+        {
+            departing.push_back(i->second);
+        }
+    }
+    return result;
+}
+
+
 /* EN/RU: See movieclip_scene.hpp. / См. movieclip_scene.hpp. */
 FVM_Result fvm_movieclip_scene_run(FVM_Context *c, FVM_Object *parent, unsigned long frame, bool loop, size_t consumed)
 {

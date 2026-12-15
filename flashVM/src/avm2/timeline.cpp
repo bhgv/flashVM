@@ -289,7 +289,7 @@ FVM_Result TimelineOperation::call(FVM_Object &clip, const FVM_Value &name, size
 
 /* [GC:] EN/RU: See timeline.hpp. / См. timeline.hpp. */
 FVM_Result dispatch_frame_script(FVM_Object &clip, FVM_Object &data, unsigned long frame,
-                                 FVM_ExecutionWorkScope &work)
+                                 bool departing, FVM_ExecutionWorkScope &work)
 {
     FVM_Object *table = frame_scripts(data);
     FVM_Object *callback = table ? load_object(table, frame) : 0;
@@ -299,7 +299,7 @@ FVM_Result dispatch_frame_script(FVM_Object &clip, FVM_Object &data, unsigned lo
     }
     bool removed = false;
     FVM_Result status = fvm_movieclip_scene_removed(clip.owner, &clip, &removed);
-    if (status != FVM_OK || removed)
+    if (status != FVM_OK || (removed && !departing))
     {
         return status;
     }

@@ -209,6 +209,11 @@ class Activation
      * RU: Прочитать index из удерживаемого Array либо поле с десятичным именем из объекта. */
     FVM_Result array_scan_element(const FVM_Value &receiver, unsigned long index, FVM_Value &out);
 
+    /* EN: Assign a native Array element or its length after authored trait lookup.
+     * RU: Записать нативный элемент Array или его длину после поиска объявленных свойств. */
+    FVM_Result write_array_subclass(const FVM_Value &receiver, const FVM_Value &key,
+                                    const FVM_Value &name, const FVM_Value &value, bool sealed);
+
 
     /* [GC:] EN: Coerce each fromCharCode argument to a UTF-16 code unit.
      * RU: Привести каждый аргумент fromCharCode к единице UTF-16. */
@@ -393,24 +398,7 @@ class Activation
     FVM_Result active_function(FVM_Object *active, FVM_Value &out);
 
 
-    /* EN: Borrow one live scope across the enclosing and local segments.
-     * RU: Заимствовать одну область по индексу во внешнем и локальном сегментах. */
-    const FVM_Value &scope_at(size_t index) const;
-
-
-    /* EN: Recognize the marked entry at index. / RU: Распознать область with по индексу. */
-    bool with_scope_at(size_t index) const;
-
-
-    /* [GC:] EN: Retain a possibly dynamic scope for the lifetime of a closure.
-     * RU: Удержать область, в том числе динамическую, на время жизни замыкания. */
-    FVM_Result capture_scope(size_t index, FVM_Value &out);
-
-
-    /* [GC:] EN: Retain count entries of this scope chain in a new closure for index.
-     * RU: Сохранить count элементов цепочки областей в новом замыкании для index. */
-    FVM_Result capture_function(size_t index, size_t count, FVM_Value &out);
-
+#include "activation_scope.inc"
 
     /* [GC:] EN: Invoke function's native call/apply member with count rooted args.
      * RU: Вызвать встроенное свойство call/apply объекта function с count удерживаемыми args. */

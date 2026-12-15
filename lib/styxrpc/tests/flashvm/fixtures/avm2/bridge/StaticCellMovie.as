@@ -124,6 +124,13 @@ package bridge
             {
                 throw "worker changed the owner Array subclass";
             }
+            var returned:WorkerArray = packet[0].authored as WorkerArray;
+            if (returned == null || returned === list || returned.ownerGraph !== packet ||
+                returned[1] !== returned || returned["alias"] !== packet[0] ||
+                returned.label !== "worker" || returned.length !== 3 || returned[2] !== 3)
+            {
+                throw "returned Array lost its class, fields or aliases";
+            }
             trace("PASS AVM2 authored Array snapshot");
             trace("PASS AVM2 table iterator");
             packet[1][1].value = 13;

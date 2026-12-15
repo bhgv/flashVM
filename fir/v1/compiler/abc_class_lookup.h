@@ -38,6 +38,21 @@ static inline const FirAbcClassMember *fir_abc_class_member(const FirAbcClassSou
 }
 
 
+/* EN: Check whether both qualified class names belong to the same package.
+ * RU: Проверить принадлежность обоих полных имён классов одному пакету. */
+static inline int fir_abc_same_package(const char *left, const char *right)
+{
+    if (!left || !right)
+    {
+        return 0;
+    }
+    const char *a = strrchr(left, '.');
+    const char *b = strrchr(right, '.');
+    const size_t length = a ? (size_t)(a - left) : 0;
+    return length == (b ? (size_t)(b - right) : 0) && !memcmp(left, right, length);
+}
+
+
 /* EN: Borrow an inherited trait visible from source. When visibility is supplied,
  * check exactly that namespace kind. Optionally publish the declaring class.
  * RU: Заимствовать унаследованный член, видимый из source. При переданной видимости
@@ -49,7 +64,9 @@ static inline const FirAbcClassMember *fir_abc_inherited_member(const FirAbcClas
     for (unsigned depth = 0; ancestor && depth < 32U && fir_abc_class_table(ancestor); ++depth)
     {
         const FirAbcClassMember *member = fir_abc_class_member(ancestor, name, write, 0, 0);
-        if (member && member->visibility != FIR_ABC_PRIVATE && (!visibility || member->visibility == *visibility))
+        if (member && member->visibility != FIR_ABC_PRIVATE &&
+            (member->visibility != FIR_ABC_INTERNAL || fir_abc_same_package(source->qualified_name, ancestor->qualified_name)) &&
+            (!visibility || member->visibility == *visibility))
         {
             if (declaring)
             {

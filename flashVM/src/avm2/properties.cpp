@@ -421,16 +421,15 @@ FVM_Result Activation::property(const Instruction &ins)
                 {
                     result = raise_error(script_.context, NativeReferenceError, "Cannot write read-only property", FVM_AVM2_READ_ONLY_ERROR);
                 }
-                else if (array_instance_fields(receiver.object) &&
-                    (!script_.movie.classes[target.index].sealed || core_name(binding.member, "length")))
+                else if (array_instance_fields(receiver.object))
                 {
-                    result = set_native(script_.context, receiver, binding.member, value);
+                    result = write_array_subclass(receiver, binding.member, binding.member, value,
+                                                  script_.movie.classes[target.index].sealed);
                 }
                 else if (script_.movie.classes[target.index].sealed)
                 {
-                    const bool indexed = array_instance_fields(receiver.object) && array_index_name(binding.member);
                     result = raise_error(script_.context, NativeReferenceError, "Cannot create property on sealed instance",
-                        indexed ? FVM_AVM2_SEALED_READ_ERROR : FVM_AVM2_SEALED_WRITE_ERROR);
+                        FVM_AVM2_SEALED_WRITE_ERROR);
                 }
                 else
                 {

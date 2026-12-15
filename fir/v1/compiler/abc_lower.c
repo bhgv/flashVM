@@ -140,7 +140,7 @@ static int display(FirAbcProgram *program, const FirModule *module, const FirIns
         return 1;
     }
     const FirAbcMember *member = fir_abc_member(ins->text);
-    const unsigned operation = ins->op == O_ABC_INVOKE ? FIR_ABC_INVOKE :
+    const unsigned operation = (ins->op == O_ABC_INVOKE || ins->op == O_ABC_METHOD) ? FIR_ABC_INVOKE :
         ins->op == O_ABC_SET ? FIR_ABC_WRITE : FIR_ABC_READ;
     const char *operand = fir_abc_reference_name(ins->text, NULL);
     if (!operand)
@@ -177,6 +177,10 @@ static int display(FirAbcProgram *program, const FirModule *module, const FirIns
     else if (ins->op == O_ABC_INVOKE)
     {
         call_arguments(program, module, ins->b, ABC_CALL_VOID, name);
+    }
+    else if (ins->op == O_ABC_METHOD)
+    {
+        call_arguments(program, module, ins->a, ABC_CALL_PROPERTY, name);
     }
     else
     {
@@ -352,7 +356,8 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             break;
         case O_ABC_METHOD:
         case O_ABC_BOUND:
-            if (!authored_method(program, module, ins))
+            if (!(ins->op == O_ABC_METHOD && fir_abc_array_result(fir_abc_member(ins->text)) ?
+                display(program, module, ins) : authored_method(program, module, ins)))
             {
                 return 0;
             }

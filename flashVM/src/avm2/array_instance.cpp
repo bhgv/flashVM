@@ -10,6 +10,7 @@
 #include "host_bindings.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/numeric_constants.h"
+#include "../standard/base_state.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "flashvm/property.h"
 #include "flashvm/standard.h"
@@ -105,6 +106,10 @@ FVM_Result initialize_array_base(Script &script, FVM_Object &array, size_t count
     }
     if (length_only || !count)
     {
+        if (sealed_array(array))
+        {
+            return FVM_OK;
+        }
         if (array.indexed.empty())
         {
             fvm_value_number(&array.resource_result, length);
@@ -122,6 +127,40 @@ FVM_Result initialize_array_base(Script &script, FVM_Object &array, size_t count
         fvm_value_number(&array.resource_result, length);
     }
     return result;
+}
+
+
+/* [GC:] EN: Assign an authored Array member. A sealed instance accepts native integer
+ * writes without exposing those elements as public properties.
+ * RU: Присвоить член авторского Array. Целочисленная запись меняет нативные
+ * элементы запечатанного экземпляра без публикации открытых свойств. */
+FVM_Result Activation::write_array_subclass(const FVM_Value &receiver, const FVM_Value &key,
+                                             const FVM_Value &name, const FVM_Value &value, bool sealed)
+{
+    if (core_name(name, "length"))
+    {
+        FVM_Value length = value;
+        const FVM_Result result = coerce_operand(length, UIntType, FVM_AVM2_NO_CLASS);
+        return result == FVM_OK && !sealed ? set_native(script_.context, receiver, name, length) : result;
+    }
+    if (!sealed)
+    {
+        return set_native(script_.context, receiver, name, value);
+    }
+    if (key.type == FVM_VALUE_NUMBER && key.number >= 0 && key.number <= FVM_INT32_MAX_NUMBER &&
+        key.number == std::floor(key.number))
+    {
+        FVM_Object &array = *receiver.object;
+        const unsigned long index = static_cast<unsigned long>(key.number);
+        const FVM_Result result = fvm_array_store_own(script_.context, &array, index, value);
+        if (result == FVM_OK && array.resource_result.number < index + 1)
+        {
+            fvm_value_number(&array.resource_result, index + 1);
+        }
+        return result;
+    }
+    return raise_error(script_.context, NativeReferenceError, "Cannot create property on sealed Array",
+        FVM_AVM2_SEALED_WRITE_ERROR);
 }
 
 

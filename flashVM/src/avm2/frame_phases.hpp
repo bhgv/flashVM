@@ -28,6 +28,7 @@ class FramePhases
         FVM_Object *clip; /* Captured receiver, rooted in retained_. */
         FVM_Object *data; /* State supplying this script, rooted in retained_. */
         unsigned long frame; /* Absolute frame constructed for this invocation. */
+        bool departing;      /* A natural wrap allowed one script after detachment. */
     };
 
 
@@ -79,9 +80,19 @@ class FramePhases
     FramePhases &operator=(const FramePhases &);
 
 
-    /* [GC:] EN: Apply explicit removal prefixes on the retained EnterFrame subtree.
-     * RU: Выполнить начальные команды удаления в удерживаемом поддереве ENTER_FRAME. */
+    /* [GC:] EN: Select clip playheads and apply early removals on the retained subtree.
+     * RU: Выбрать кадры клипов и выполнить ранние удаления в удерживаемом поддереве. */
     FVM_Result prepare_removals(const fvm_detail::vector<FVM_Value> &nodes);
+
+
+    /* [GC:] EN: Finish the selected ticks of authored children dropped by a natural wrap.
+     * RU: Завершить выбранные тики авторских потомков, исчезающих при возврате на первый кадр. */
+    FVM_Result prepare_wrap(FVM_Object &clip);
+
+
+    /* [GC:] EN: Remember a projection already performed before ordinary traversal.
+     * RU: Запомнить построение, уже выполненное до обычного обхода. */
+    void remember_early_frame(FVM_Object &clip, FVM_Object &data, unsigned long frame);
 
 
     /* [GC:] EN: Select the automatic destination before ENTER_FRAME if this clip already entered.
@@ -210,7 +221,7 @@ class FramePhases
 
     /* [GC:] EN: Retain the constructed frame's receiver and state for later delivery.
      * RU: Удержать получателя и состояние построенного кадра до исполнения. */
-    void schedule(FVM_Object &clip, FVM_Object &data, unsigned long frame);
+    void schedule(FVM_Object &clip, FVM_Object &data, unsigned long frame, bool departing = false);
 
 
     /* [GC:] EN: Deliver ENTER_FRAME, then construct its seeks before normal projection.

@@ -250,6 +250,11 @@ void fir_abc_method_options(FirAbcBuffer *file, const FirAbcEncodedDefaults *opt
 unsigned fir_abc_private_space(FirAbcProgram *program, const char *name);
 
 
+/* EN: Encode the internal namespace of the package owning qualified.
+ * RU: Записать внутреннее пространство пакета имени qualified. */
+unsigned fir_abc_internal_space(FirAbcProgram *program, const char *qualified);
+
+
 /* EN: Encode a protected namespace from an exact SWC URI or a source class name.
  * RU: Записать защищённое пространство из URI SWC либо имени класса исходника. */
 unsigned fir_abc_protected_space(FirAbcProgram *program, const char *name, int exact);

@@ -13,6 +13,7 @@
 #define ABC_MULTINAME_L_KIND 0x1bU /* Public runtime local name. / Вычисляемое публичное имя. */
 #define ABC_NAMESPACE_VALUE 0x08U /* Ordinary namespace including typed ABC interface calls. */
 #define ABC_NAMESPACE_PACKAGE 0x16U /* Public package namespace. / Пространство пакета. */
+#define ABC_NAMESPACE_INTERNAL 0x17U /* Package access. / Доступ в пределах пакета. */
 #define ABC_NAMESPACE_PROTECTED 0x18U /* Instance protected namespace. / Пространство protected. */
 #define ABC_QNAME_KIND 0x07U        /* Statically resolved QName. / Статическое имя. */
 
@@ -110,6 +111,15 @@ static unsigned name_space(FirAbcProgram *program, unsigned kind, unsigned text)
 unsigned fir_abc_private_space(FirAbcProgram *program, const char *name)
 {
     return name_space(program, ABC_NAMESPACE_PRIVATE, fir_abc_string(program, name));
+}
+
+
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+unsigned fir_abc_internal_space(FirAbcProgram *program, const char *qualified)
+{
+    const char *separator = strrchr(qualified, '.');
+    const unsigned uri = separator ? string_bytes(program, qualified, (size_t)(separator - qualified)) : 0;
+    return name_space(program, ABC_NAMESPACE_INTERNAL, uri);
 }
 
 

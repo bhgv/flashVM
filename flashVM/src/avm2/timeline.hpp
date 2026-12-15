@@ -19,9 +19,11 @@ size_t timeline_arity(const FVM_Value &name, bool movieclip);
 
 
 /* [GC:] EN: Run frame's callback on retained clip and data with the shared work budget.
- * RU: Выполнить обработчик frame у удерживаемого clip с данными data и общим бюджетом. */
+ * Departing clips retain this callback after their enclosing timeline removes them.
+ * RU: Выполнить обработчик frame у удерживаемого clip с данными data и общим бюджетом.
+ * Уходящие клипы сохраняют этот вызов после удаления родительским таймлайном. */
 FVM_Result dispatch_frame_script(FVM_Object &clip, FVM_Object &data, unsigned long frame,
-                                 FVM_ExecutionWorkScope &work);
+                                 bool departing, FVM_ExecutionWorkScope &work);
 
 
 /* EN: Convert and execute native timeline operations in an active AVM2 frame.

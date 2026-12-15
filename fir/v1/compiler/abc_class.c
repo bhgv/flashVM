@@ -85,6 +85,11 @@ unsigned fir_abc_member_index(FirAbcProgram *program, const char *name, int writ
         return fir_abc_name_in(program, member->name, fir_abc_protected_space(program, name,
             owner->binary_protected_uri != NULL));
     }
+    if (member->visibility == FIR_ABC_INTERNAL)
+    {
+        return fir_abc_name_in(program, member->name,
+            fir_abc_internal_space(program, program->document->qualified_name));
+    }
     return fir_abc_authored_name(program, member->name);
 }
 
@@ -152,7 +157,7 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
     program->void_type = fir_abc_qname(program, "void");
     const int interface_type = program->base == FIR_ABC_INTERFACE;
     const unsigned interface_space = interface_type ? fir_abc_interface_space(program, class_name) : 0;
-    unsigned private_space = 0, slots = 0, static_slots = 0;
+    unsigned private_space = 0, internal_space = 0, slots = 0, static_slots = 0;
     for (size_t i = 0; i < source->count; ++i)
     {
         const FirAbcClassMember *member = &source->members[i];
@@ -201,6 +206,14 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
                 private_space = fir_abc_private_space(program, class_name);
             }
             encoded->name = fir_abc_name_in(program, member->name, private_space);
+        }
+        else if (member->visibility == FIR_ABC_INTERNAL)
+        {
+            if (!internal_space)
+            {
+                internal_space = fir_abc_internal_space(program, class_name);
+            }
+            encoded->name = fir_abc_name_in(program, member->name, internal_space);
         }
         else if (member->visibility == FIR_ABC_PROTECTED)
         {

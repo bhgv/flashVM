@@ -309,20 +309,20 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     }
     const bool array = array_instance_fields(receiver.object) != 0;
     const bool sealed = movie.classes[target.index].sealed;
-    if (array && !assigned)
+    if (array)
     {
+        if (assigned)
+        {
+            return write_array_subclass(receiver, key, name, *assigned, sealed);
+        }
         status = read_core_property(receiver, name, out);
         return status == FVM_NOT_FOUND ? read_array_subclass(script_.work, receiver, name, sealed, out) : status;
     }
-    if (array && (!sealed || core_name(name, "length")))
-    {
-        return late_native(script_, receiver, name, assigned, out);
-    }
     if (sealed)
     {
-        const int error = array && array_index_name(name) ? FVM_AVM2_SEALED_READ_ERROR : FVM_AVM2_SEALED_WRITE_ERROR;
-        return assigned ? raise_error(context, NativeReferenceError, "Cannot create property on sealed instance", error) :
-            raise_error(context, NativeReferenceError, "Property not found", FVM_AVM2_SEALED_READ_ERROR);
+        return assigned ? raise_error(context, NativeReferenceError, "Cannot create property on sealed instance",
+            FVM_AVM2_SEALED_WRITE_ERROR) : raise_error(context, NativeReferenceError, "Property not found",
+            FVM_AVM2_SEALED_READ_ERROR);
     }
     if (assigned)
     {
@@ -373,7 +373,7 @@ FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Valu
             result = delete_dynamic(target.storage, name);
             deleted = result == FVM_OK;
         }
-        else if (native_data_object(script_.context, receiver.object))
+        else if (native_data_object(script_.context, receiver.object) && !sealed_array(*receiver.object))
         {
             result = fvm_object_delete_bytes(script_.context, receiver.object, name.string,
                                               fvm_value_string_size(&name), &deleted);

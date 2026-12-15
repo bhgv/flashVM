@@ -38,7 +38,7 @@ FVM_Result FramePhases::select_frame(FVM_Object &clip, FVM_Object &data)
     const unsigned long frame = playing.number ? (current == total ? 1 : current + 1) : 0;
     retained_.push_back(object(&clip));
     retained_.push_back(object(&data));
-    const Frame selection = {&clip, &data, frame};
+    const Frame selection = {&clip, &data, frame, false};
     selected_frames_[reinterpret_cast<size_t>(&clip)] = selection;
     return FVM_OK;
 }

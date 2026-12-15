@@ -312,9 +312,9 @@ FVM_Result Activation::fixed_slot(const Instruction &ins)
         {
             slot = static_slot(script_.movie, klass, method_.lexical_class, id);
         }
-        else if (is_subclass(script_.movie, target.index, method_.lexical_class))
+        else
         {
-            slot = instance_slot(script_.movie, method_.lexical_class, id);
+            slot = typed_instance_slot(script_.movie, target.index, method_.lexical_class, id);
         }
         if (slot == FVM_AVM2_NO_SLOT)
         {

@@ -42,15 +42,29 @@ FVM_Result activation_slot(Linker &linker, const Method &method, size_t id, cons
 }
 
 
+/* EN: Read a linked field descriptor from a verifier-proven instance class.
+ * RU: Прочитать дескриптор поля класса, доказанного верификатором. */
+const Slot *typed_slot(Linker &linker, const Method &method, size_t klass, const Instruction &op)
+{
+    const FVM_AVM2Movie &movie = linker.movie;
+    const size_t field = typed_instance_slot(movie, klass, method.lexical_class, static_cast<unsigned long>(op.index));
+    return field == FVM_AVM2_NO_SLOT ? 0 : &movie.fields[field].slot;
+}
+
+
 /* EN: Bound the read of a scalar slot, including stored defaults before the first assignment.
  * RU: Ограничить результат чтения скалярного слота с учётом значения до первого присваивания. */
-KindMask slot_value(const Slot *slot)
+KindMask slot_value(const Slot *slot, InstanceKinds &instances)
 {
     if (!slot)
     {
         return 0;
     }
-    const KindMask written = declared(slot->type);
+    if (slot->value_class != FVM_AVM2_NO_CLASS)
+    {
+        return declared(slot->type, slot->value_class, instances);
+    }
+    const KindMask written = declared(slot->type, FVM_AVM2_NO_CLASS, instances);
     if ((written & ObjectKind) || slot->namespace_initial || slot->initial.type == FVM_VALUE_OBJECT)
     {
         return UnknownKind;
@@ -61,12 +75,12 @@ KindMask slot_value(const Slot *slot)
 
 /* EN: Infer a fixed-slot read from every possible known receiver. Preserve unresolved layouts.
  * RU: Вывести тип чтения по всем возможным известным объектам, сохранив неизвестные схемы. */
-FVM_Result slot_read(Linker &linker, const Method &method, const Instruction &op, KindMask receiver, KindMask &out)
+FVM_Result slot_read(Linker &linker, const Method &method, const Instruction &op, KindMask receiver, KindMask &out, InstanceKinds &instances)
 {
     const FVM_AVM2Movie &movie = linker.movie;
     if (op.opcode == GetGlobalSlot)
     {
-        out = slot_value(&movie.slots[movie.entries[method.entry].slots + op.index]);
+        out = slot_value(&movie.slots[movie.entries[method.entry].slots + op.index], instances);
         return FVM_OK;
     }
     if ((receiver & ObjectKind) || ((receiver & CatchKind) && op.index == 1))
@@ -74,7 +88,7 @@ FVM_Result slot_read(Linker &linker, const Method &method, const Instruction &op
         out = UnknownKind;
         return FVM_OK;
     }
-    out = receiver & ReceiverKind ? slot_value(receiver_slot(movie, method, op)) : 0;
+    out = receiver & ReceiverKind ? slot_value(receiver_slot(movie, method, op), instances) : 0;
     if (receiver & ActivationKind)
     {
         const Slot *slot;
@@ -83,7 +97,12 @@ FVM_Result slot_read(Linker &linker, const Method &method, const Instruction &op
         {
             return result;
         }
-        out |= slot_value(slot);
+        out |= slot_value(slot, instances);
+    }
+    size_t cursor = 0, klass;
+    while (instances.next(receiver, cursor, klass))
+    {
+        out |= slot_value(typed_slot(linker, method, klass, op), instances);
     }
     return FVM_OK;
 }

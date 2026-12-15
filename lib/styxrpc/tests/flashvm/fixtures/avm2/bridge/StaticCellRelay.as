@@ -78,9 +78,6 @@ package bridge
             }
             list.label = "worker";
             list.push(3);
-            // EN: Return only portable values to the owner.
-            // RU: Вернуть владельцу только переносимые значения.
-            delete packet[0].authored;
             var table:Table = packet[0].table as Table;
             if (getQualifiedClassName(argument) !== "flashvm::Ref" || getQualifiedClassName(other) !== "flashvm::Ref" ||
                 getQualifiedClassName(table) !== "flashvm::Table")

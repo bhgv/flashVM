@@ -1,0 +1,204 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Define the verifier's scalar, scope and typed instance lattice.
+ * RU: Определить решётку скаляров, областей и типизированных экземпляров верификатора.
+ */
+
+
+/* EN: One conservative union of possible value kinds.
+ * RU: Консервативное объединение возможных видов значения. */
+typedef uint64_t KindMask; /* Possible kinds in an abstract verifier register. */
+
+
+/* EN: Track which values may support a fixed slot.
+ * RU: Учитывать, у каких значений возможен фиксированный слот. */
+enum Kind
+{
+    UndefinedKind = 1U, /* Uninitialized or explicit undefined. */
+    NullKind = 2U,      /* Null reference. */
+    BooleanKind = 4U,   /* Boolean primitive. */
+    NumberKind = 8U,    /* Int, UInt or Number primitive. */
+    StringKind = 16U,   /* Counted string primitive. */
+    ObjectKind = 32U,   /* Object, function or class value. */
+    ReceiverKind = 64U, /* Entry receiver whose class or script layout is known. */
+    ActivationKind = 128U, /* Activation with the current method's exact trait table. */
+    CatchKind = 256U, /* Named catch scope containing its single slot. */
+    SlotlessKind = 512U, /* Native value without ABC fixed slots. */
+    ScalarKinds = UndefinedKind | NullKind | BooleanKind | NumberKind | StringKind, /* No fixed slots. */
+    UnknownKind = ScalarKinds | ObjectKind /* Value whose layout needs a runtime check. */
+};
+
+
+/* EN: Assign available upper mask bits to verified instance layouts within this method.
+ * When those bits fill, preserve soundness with the unknown-object kind.
+ * RU: Назначить старшие биты маски проверенным схемам экземпляров метода.
+ * При исчерпании битов сохранить неизвестный вид объекта. */
+class InstanceKinds
+{
+    static const unsigned first_ = 10U; /* Low bits are the fixed kinds above. */
+    static const size_t capacity_ = sizeof(KindMask) * 8U - first_; /* Remaining layout bits. */
+    const FVM_AVM2Movie &movie_;       /* Verified class definitions of this method. */
+    size_t classes_[capacity_];        /* Populated class IDs parallel to allocated bits. */
+    size_t count_;                     /* Number of allocated layout bits. */
+
+  public:
+
+
+    /* EN: Prepare empty per-method layout bindings. RU: Подготовить пустые связи метода. */
+    explicit InstanceKinds(const FVM_AVM2Movie &movie) : movie_(movie), count_(0)
+    {
+    }
+
+
+    /* EN: Return one class bit or preserve a conservative object kind for interfaces and overflow.
+     * RU: Вернуть бит класса либо общий вид объекта для интерфейса и переполнения. */
+    KindMask encode(size_t klass)
+    {
+        if (klass >= movie_.classes.size() || movie_.classes[klass].interface_type)
+        {
+            return ObjectKind;
+        }
+        size_t at = 0;
+        while (at < count_ && classes_[at] != klass)
+        {
+            ++at;
+        }
+        if (at == count_)
+        {
+            if (count_ == capacity_)
+            {
+                return ObjectKind;
+            }
+            classes_[count_++] = klass;
+        }
+        return KindMask(1) << (at + first_);
+    }
+
+
+    /* EN: Extract the next present class from mask, consuming its bit and advancing the cursor.
+     * RU: Получить следующий класс из mask, сняв бит и продвинув курсор. */
+    bool next(KindMask &mask, size_t &cursor, size_t &klass) const
+    {
+        if (!(mask >> first_))
+        {
+            return false;
+        }
+        for (; cursor < count_; ++cursor)
+        {
+            const KindMask bit = KindMask(1) << (cursor + first_);
+            if (mask & bit)
+            {
+                mask &= ~bit;
+                klass = classes_[cursor++];
+                return true;
+            }
+        }
+        return false;
+    }
+};
+
+
+/* EN: Map a verified declared parameter, coercion or catch type to its possible kinds.
+ * RU: Отобразить проверенный тип параметра, приведения или обработчика в набор видов. */
+KindMask declared(Type type, size_t klass, InstanceKinds &instances)
+{
+    if (klass != FVM_AVM2_NO_CLASS)
+    {
+        return instances.encode(klass) | NullKind;
+    }
+    switch (type)
+    {
+    case IntType:
+    case UIntType:
+    case NumberType:
+        return NumberKind;
+    case BooleanType:
+        return BooleanKind;
+    case StringType:
+        return StringKind | NullKind;
+    case ObjectType:
+    case AnyType:
+        return UnknownKind;
+    case VoidType:
+        return UndefinedKind;
+    default:
+        return ObjectKind | NullKind;
+    }
+}
+
+
+/* EN: Return the kinds guaranteed by op. Unknown operations keep a conservative mask.
+ * RU: Вернуть виды, гарантированные op. Неизвестные операции сохраняют общий набор. */
+KindMask produced(const FVM_AVM2Movie &movie, const Instruction &op, InstanceKinds &instances)
+{
+    switch (op.opcode)
+    {
+    case PushNull: return NullKind;
+    case PushUndefined: return UndefinedKind;
+    case PushTrue:
+    case PushFalse:
+    case ConvertBoolean:
+    case CoerceBoolean:
+    case Equals:
+    case StrictEquals:
+    case LessThan:
+    case LessEqual:
+    case GreaterThan:
+    case GreaterEqual:
+    case Not:
+    case In:
+    case HasNext2:
+    case InstanceOf:
+    case IsType:
+    case IsTypeLate: return BooleanKind;
+    case PushByte:
+    case PushShort:
+    case PushInt:
+    case PushUInt:
+    case PushDouble:
+    case PushNaN:
+    case ConvertInt:
+    case ConvertUInt:
+    case ConvertNumber:
+    case CoerceInt:
+    case CoerceUInt:
+    case CoerceNumber:
+    case Negate:
+    case NegateInt:
+    case Increment:
+    case Decrement:
+    case IncrementInt:
+    case DecrementInt:
+    case BitNot:
+    case Subtract:
+    case Multiply:
+    case Divide:
+    case Modulo:
+    case AddInt:
+    case SubtractInt:
+    case MultiplyInt:
+    case ShiftLeft:
+    case ShiftRight:
+    case ShiftUnsigned:
+    case BitAnd:
+    case BitOr:
+    case BitXor: return NumberKind;
+    case Add: return NumberKind | StringKind | ObjectKind;
+    case PushString:
+    case TypeOf:
+    case ConvertString:
+    case EscapeXmlElement:
+    case EscapeXmlAttribute: return StringKind;
+    case CoerceString: return StringKind | NullKind;
+    case NewObject:
+    case NewArray:
+    case NewFunction:
+    case PushNamespace: return SlotlessKind;
+    case NewCatch: return movie.handlers[op.index].slot == FVM_AVM2_NO_SLOT ? SlotlessKind : CatchKind;
+    case NewClass:
+    case GetGlobalScope: return ObjectKind;
+    case NewActivation: return ActivationKind;
+    case Coerce:
+    case AsType: return declared(static_cast<Type>(op.index), op.arguments, instances);
+    default: return UnknownKind;
+    }
+}

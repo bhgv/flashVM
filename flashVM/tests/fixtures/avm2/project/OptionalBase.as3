@@ -22,9 +22,9 @@ package demo
         }
 
 
-        // EN: Use the optional numeric increment when the Boolean argument enables it.
-        // RU: Использовать необязательную прибавку, если её разрешает логический параметр.
-        public function total(increment:int = -2, enabled:Boolean = true):int
+        // EN: Give the same-package subclass a total with an optional, conditional increment.
+        // RU: Дать подклассу из того же пакета сумму с необязательной прибавкой по условию.
+        internal function total(increment:int = -2, enabled:Boolean = true):int
         {
             if (enabled)
             {

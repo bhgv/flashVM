@@ -12,6 +12,8 @@
 #include "../core/numeric_constants.h"
 #include "../avm1/coercion.hpp"
 #include "../avm2/array_instance.hpp"
+#include "../avm2/abc_ids.h"
+#include "../avm2/host_bindings.hpp"
 #include "../core/property_key.hpp"
 #include "../core/property_lookup.hpp"
 #include "../core/object_root_scope.hpp"
@@ -950,6 +952,7 @@ FVM_Result run(FVM_Context *c,
                const FVM_ArraySpliceBounds *prepared,
                void *fast_data)
 {
+    const bool sealed = fvm_avm2::sealed_array(*o);
     FVM_ArraySpliceBounds local_bounds;
     if (!std::strcmp(method, "splice"))
     {
@@ -1486,7 +1489,8 @@ FVM_Result run(FVM_Context *c,
 
         /* [GC:] Keep the removed/copy result alive through source mutation callbacks. */
         FVM_ObjectRootScope result_roots(c, result);
-        if (!splice && !c->swf_loaded && (deleted > 65536 || o->resource_kind == FVM_RESOURCE_ARRAY) && r == FVM_OK)
+        if (!splice && !sealed && !c->swf_loaded &&
+            (deleted > 65536 || o->resource_kind == FVM_RESOURCE_ARRAY) && r == FVM_OK)
         {
             r = sparse_slice(c, o, result, start, end, work);
         }
@@ -1502,7 +1506,12 @@ FVM_Result run(FVM_Context *c,
                 bool present = false;
                 if (r == FVM_OK)
                 {
-                    if (c->swf_loaded)
+                    if (sealed)
+                    {
+                        r = fvm_avm2::read_sealed_array_element(work, *o, start + i, value);
+                        present = r == FVM_OK;
+                    }
+                    else if (c->swf_loaded)
                     {
                         legacy_data_element(o, start + i, value);
                         present = true;
@@ -1616,16 +1625,16 @@ FVM_Result run(FVM_Context *c,
         } pop;
 
         pop.c = c;
+        const bool legacy_join = c->swf_loaded && !c->avm2_running;
         FVM_Value separator;
-        r = n && (c->swf_loaded || a[0].type != FVM_VALUE_UNDEFINED)
-                ? (c->swf_loaded ? fvm_avm1_string(c, a[0], &separator) : fvm_value_to_string(c, a, &separator))
+        r = n && (legacy_join || a[0].type != FVM_VALUE_UNDEFINED)
+                ? (legacy_join ? fvm_avm1_string(c, a[0], &separator) : fvm_value_to_string(c, a, &separator))
                 : fvm_value_string(&separator, ",");
         if (r != FVM_OK)
         {
             return r;
         }
         fvm_detail::vector<char> bytes;
-        const bool sealed = fvm_avm2::sealed_array(*o);
         for (unsigned long i = 0; i < count; ++i)
         {
             r = work.step();
@@ -1663,10 +1672,10 @@ FVM_Result run(FVM_Context *c,
             {
                 return r;
             }
-            if (c->swf_loaded || (value.type != FVM_VALUE_UNDEFINED && value.type != FVM_VALUE_NULL))
+            if (legacy_join || (value.type != FVM_VALUE_UNDEFINED && value.type != FVM_VALUE_NULL))
             {
                 FVM_Value text;
-                r = c->swf_loaded ? fvm_avm1_string(c, value, &text) : fvm_value_to_string(c, &value, &text);
+                r = legacy_join ? fvm_avm1_string(c, value, &text) : fvm_value_to_string(c, &value, &text);
                 if (r != FVM_OK)
                 {
                     return r;
@@ -1938,6 +1947,11 @@ fvm_array_splice_prepare(FVM_Context *c, FVM_Object *o, unsigned int n, const FV
         return FVM_OK;
     }
     out.deleted = last >= out.length - out.start ? out.length - out.start : (unsigned long)last;
+    if (out.deleted && fvm_avm2::sealed_array(*o))
+    {
+        return fvm_avm2::raise_error(c, fvm_avm2::NativeReferenceError, "Cannot read a sealed Array element",
+            FVM_AVM2_SEALED_READ_ERROR);
+    }
     out.added = n > 2 ? n - 2 : 0;
     if ((double)out.length - out.deleted + out.added > 4294967295.0)
     {

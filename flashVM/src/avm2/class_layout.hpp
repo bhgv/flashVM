@@ -60,5 +60,11 @@ size_t static_slot(const FVM_AVM2Movie &movie, size_t owner, size_t lexical, uns
 /* EN: Map a verified numeric slot to a field reachable from the lexical class.
  * RU: Сопоставить числовой слот с полем, доступным лексическому классу. */
 size_t instance_slot(const FVM_AVM2Movie &movie, size_t lexical, unsigned long id);
+
+/* EN: Resolve an explicitly typed receiver's slot from the current lexical class.
+ * A foreign layout exposes only public numeric slots.
+ * RU: Найти слот типизированного объекта из текущего лексического класса.
+ * В чужой схеме доступны только открытые числовые слоты. */
+size_t typed_instance_slot(const FVM_AVM2Movie &movie, size_t actual, size_t lexical, unsigned long id);
 }
 #endif

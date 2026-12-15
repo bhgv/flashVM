@@ -11,29 +11,7 @@ namespace
 {
 
 
-/* EN: One conservative union of possible value kinds.
- * RU: Консервативное объединение возможных видов значения. */
-typedef uint16_t KindMask; /* Possible kinds in an abstract verifier register. */
-
-
-/* EN: Track which values may support a fixed slot.
- * RU: Учитывать, у каких значений возможен фиксированный слот. */
-enum Kind
-{
-    UndefinedKind = 1U, /* Uninitialized or explicit undefined. */
-    NullKind = 2U,      /* Null reference. */
-    BooleanKind = 4U,   /* Boolean primitive. */
-    NumberKind = 8U,    /* Int, UInt or Number primitive. */
-    StringKind = 16U,   /* Counted string primitive. */
-    ObjectKind = 32U,   /* Object, function or class value. */
-    ReceiverKind = 64U, /* Entry receiver whose class or script layout is known. */
-    ActivationKind = 128U, /* Activation with the current method's exact trait table. */
-    CatchKind = 256U, /* Named catch scope containing its single slot. */
-    SlotlessKind = 512U, /* Native value without ABC fixed slots. */
-    ScalarKinds = UndefinedKind | NullKind | BooleanKind | NumberKind | StringKind, /* No fixed slots. */
-    UnknownKind = ScalarKinds | ObjectKind /* Value whose layout needs a runtime check. */
-};
-
+#include "verify_kinds.inc"
 
 /* EN: Bound active slots at one instruction and whether its state needs processing.
  * RU: Ограничить активные ячейки инструкции и отметить необходимость её обработки. */
@@ -54,109 +32,6 @@ struct FrameLayout
     size_t stack;  /* First operand cell, after the local scope area. */
     size_t width;  /* Entire frame in mask bytes. */
 };
-
-
-/* EN: Map a verified declared parameter, coercion or catch type to its possible kinds.
- * RU: Отобразить проверенный тип параметра, приведения или обработчика в набор видов. */
-KindMask declared(Type type)
-{
-    switch (type)
-    {
-    case IntType:
-    case UIntType:
-    case NumberType:
-        return NumberKind;
-    case BooleanType:
-        return BooleanKind;
-    case StringType:
-        return StringKind | NullKind;
-    case ObjectType:
-    case AnyType:
-        return UnknownKind;
-    case VoidType:
-        return UndefinedKind;
-    default:
-        return ObjectKind | NullKind;
-    }
-}
-
-
-/* EN: Return the kinds guaranteed by op. Unknown operations keep a conservative mask.
- * RU: Вернуть виды, гарантированные op. Неизвестные операции сохраняют общий набор. */
-KindMask produced(const FVM_AVM2Movie &movie, const Instruction &op)
-{
-    switch (op.opcode)
-    {
-    case PushNull: return NullKind;
-    case PushUndefined: return UndefinedKind;
-    case PushTrue:
-    case PushFalse:
-    case ConvertBoolean:
-    case CoerceBoolean:
-    case Equals:
-    case StrictEquals:
-    case LessThan:
-    case LessEqual:
-    case GreaterThan:
-    case GreaterEqual:
-    case Not:
-    case In:
-    case HasNext2:
-    case InstanceOf:
-    case IsType:
-    case IsTypeLate: return BooleanKind;
-    case PushByte:
-    case PushShort:
-    case PushInt:
-    case PushUInt:
-    case PushDouble:
-    case PushNaN:
-    case ConvertInt:
-    case ConvertUInt:
-    case ConvertNumber:
-    case CoerceInt:
-    case CoerceUInt:
-    case CoerceNumber:
-    case Negate:
-    case NegateInt:
-    case Increment:
-    case Decrement:
-    case IncrementInt:
-    case DecrementInt:
-    case BitNot:
-    case Subtract:
-    case Multiply:
-    case Divide:
-    case Modulo:
-    case AddInt:
-    case SubtractInt:
-    case MultiplyInt:
-    case ShiftLeft:
-    case ShiftRight:
-    case ShiftUnsigned:
-    case BitAnd:
-    case BitOr:
-    case BitXor: return NumberKind;
-    case Add: return NumberKind | StringKind | ObjectKind;
-    case PushString:
-    case TypeOf:
-    case ConvertString:
-    case EscapeXmlElement:
-    case EscapeXmlAttribute: return StringKind;
-    case CoerceString: return StringKind | NullKind;
-    case NewObject:
-    case NewArray:
-    case NewFunction:
-    case PushNamespace: return SlotlessKind;
-    case NewCatch: return movie.handlers[op.index].slot == FVM_AVM2_NO_SLOT ? SlotlessKind : CatchKind;
-    case NewClass:
-    case GetGlobalScope: return ObjectKind;
-    case NewActivation: return ActivationKind;
-    case Coerce:
-    case AsType: return declared(static_cast<Type>(op.index));
-    default: return UnknownKind;
-    }
-}
 
 
 /* EN: Accumulate types inside one live span and report additions to the lattice.
@@ -204,7 +79,7 @@ void join(size_t target, const KindMask *cells, const FrameLayout &layout, const
 /* EN: Apply an instruction to the active spans of the abstract frame.
  * RU: Применить инструкцию к активным диапазонам абстрактного кадра. */
 FVM_Result transfer(Linker &linker, const Method &method, const Record &record,
-                    const FrameLayout &layout, FrameShape &shape, KindMask *cells)
+                    const FrameLayout &layout, FrameShape &shape, KindMask *cells, InstanceKinds &instances)
 {
     const Instruction &op = record.op;
     const size_t first = layout.stack + shape.stack - record.pops;
@@ -234,7 +109,7 @@ FVM_Result transfer(Linker &linker, const Method &method, const Record &record,
     shape.stack = shape.stack - record.pops + record.pushes;
     if (record.pushes)
     {
-        cells[first] = produced(linker.movie, op);
+        cells[first] = produced(linker.movie, op, instances);
         switch (op.opcode)
         {
         case Dup:
@@ -257,7 +132,7 @@ FVM_Result transfer(Linker &linker, const Method &method, const Record &record,
             break;
         case GetSlot:
         case GetGlobalSlot:
-            return slot_read(linker, method, op, saved, cells[first]);
+            return slot_read(linker, method, op, saved, cells[first], instances);
         default:
             break;
         }
@@ -269,7 +144,7 @@ FVM_Result transfer(Linker &linker, const Method &method, const Record &record,
 /* EN: Admit access only when a possible receiver has this slot. Unknown object layouts stay dynamic.
  * RU: Допустить доступ, если хотя бы один возможный получатель имеет слот.
  * Неизвестную схему объекта проверить при выполнении. */
-FVM_Result check_slot(Linker &linker, const Method &method, const Instruction &op, KindMask kinds)
+FVM_Result check_slot(Linker &linker, const Method &method, const Instruction &op, KindMask kinds, const InstanceKinds &instances)
 {
     const FVM_AVM2Movie &movie = linker.movie;
     if ((kinds & ObjectKind) || ((kinds & CatchKind) && op.index == 1))
@@ -292,6 +167,15 @@ FVM_Result check_slot(Linker &linker, const Method &method, const Instruction &o
         {
             return result;
         }
+        if (slot && (op.opcode == GetSlot || !slot->constant))
+        {
+            return FVM_OK;
+        }
+    }
+    size_t cursor = 0, klass;
+    while (instances.next(kinds, cursor, klass))
+    {
+        const Slot *slot = typed_slot(linker, method, klass, op);
         if (slot && (op.opcode == GetSlot || !slot->constant))
         {
             return FVM_OK;
@@ -336,6 +220,7 @@ FVM_Result verify_slot_types(Linker &linker, const Method &method, const FVM_ABC
     {
         scratch[i] = UndefinedKind;
     }
+    InstanceKinds instances(movie);
     const size_t method_id = static_cast<size_t>(&method - movie.methods.begin());
     const Class *klass = method.klass == FVM_AVM2_NO_CLASS ? 0 : &movie.classes[method.klass];
     /* EN: Class entry points receive an instance or the class closure.
@@ -344,7 +229,8 @@ FVM_Result verify_slot_types(Linker &linker, const Method &method, const FVM_ABC
     scratch[0] = known_receiver ? static_cast<KindMask>(ReceiverKind) : static_cast<KindMask>(UnknownKind);
     for (size_t i = 0; i < method.parameter_count; ++i)
     {
-        scratch[i + 1] = declared(movie.parameters[method.parameters + i].type);
+        const Parameter &parameter = movie.parameters[method.parameters + i];
+        scratch[i + 1] = declared(parameter.type, parameter.klass, instances);
     }
     if (method.arguments_object || method.rest)
     {
@@ -374,13 +260,13 @@ FVM_Result verify_slot_types(Linker &linker, const Method &method, const FVM_ABC
             if (index >= handler.first && index < handler.end)
             {
                 const KindMask saved = scratch[layout.stack];
-                scratch[layout.stack] = declared(handler.type);
+                scratch[layout.stack] = declared(handler.type, handler.klass, instances);
                 const FrameShape caught = {1, 0, false, false};
                 join(handler.target, scratch.begin(), layout, caught, shapes, frames, pending);
                 scratch[layout.stack] = saved;
             }
         }
-        const FVM_Result result = transfer(linker, method, record, layout, current, scratch.begin());
+        const FVM_Result result = transfer(linker, method, record, layout, current, scratch.begin(), instances);
         if (result != FVM_OK)
         {
             return result;
@@ -412,7 +298,7 @@ FVM_Result verify_slot_types(Linker &linker, const Method &method, const FVM_ABC
         if (shapes[i].seen && (record.op.opcode == GetSlot || record.op.opcode == SetSlot))
         {
             const size_t receiver = i * layout.width + layout.stack + shapes[i].stack - record.pops;
-            const FVM_Result result = check_slot(linker, method, record.op, frames[receiver]);
+            const FVM_Result result = check_slot(linker, method, record.op, frames[receiver], instances);
             if (result != FVM_OK)
             {
                 return result;

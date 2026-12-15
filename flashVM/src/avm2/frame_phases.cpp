@@ -6,7 +6,6 @@
 #include "display_events.hpp"
 #include "events.hpp"
 #include "frame_subscriptions.hpp"
-#include "stage.hpp"
 #include "timeline.hpp"
 #include "input_target.hpp"
 #include "domain_resource.hpp"
@@ -139,56 +138,12 @@ FVM_SceneRemovals FramePhases::early_removals(FVM_Object &clip, FVM_Object &data
 
 
 /* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
-void FramePhases::schedule(FVM_Object &clip, FVM_Object &data, unsigned long frame)
+void FramePhases::schedule(FVM_Object &clip, FVM_Object &data, unsigned long frame, bool departing)
 {
     retained_.push_back(object(&clip));
     retained_.push_back(object(&data));
-    const Frame item = {&clip, &data, frame};
+    const Frame item = {&clip, &data, frame, departing};
     pending_.push_back(item);
-}
-
-
-/* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
-FVM_Result FramePhases::prepare_removals(const fvm_detail::vector<FVM_Value> &nodes)
-{
-    for (size_t i = 0; i < nodes.size(); ++i)
-    {
-        FVM_Result result = work_.step();
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        FVM_Object &clip = *nodes[i].object;
-        FVM_Object *data = 0;
-        if (state(&clip, data) != FVM_OK || !fvm_avm2_timeline_domain(data) || !attached_to_stage(&clip) ||
-            consume_frame_hold(clip, *data))
-        {
-            continue;
-        }
-        FVM_ObjectRootScope retained(context_, data);
-        FVM_SceneRemovals prepared = {0, 0};
-        if (context_->avm2_frame_subscriptions)
-        {
-            result = select_frame(clip, *data);
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-        }
-        result = fvm_movieclip_scene_prepare_removals(clip, work_, guard_, prepared);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        if (prepared.count)
-        {
-            const Removals item = {data, prepared};
-            early_removals_[reinterpret_cast<size_t>(&clip)] = item;
-            retained_.push_back(object(&clip));
-            retained_.push_back(object(data));
-        }
-    }
-    return FVM_OK;
 }
 
 
@@ -202,10 +157,14 @@ FVM_Result FramePhases::event(FVM_Object &root, const fvm_detail::vector<FVM_Obj
     const bool canonical = &root == context_->swf_root;
     fvm_detail::vector<FVM_Value> nodes;
     FVM_ValueVectorRootScope retained_nodes(context_, nodes);
-    FVM_Result result = capture_display_subtree(root, nodes, work_);
-    for (size_t i = 0; result == FVM_OK && i < levels.size(); ++i)
+    FVM_Result result = FVM_OK;
+    if (!canonical || id == EnterFrame)
     {
-        result = capture_display_subtree(*levels[i], nodes, work_);
+        result = capture_display_subtree(root, nodes, work_);
+        for (size_t i = 0; result == FVM_OK && i < levels.size(); ++i)
+        {
+            result = capture_display_subtree(*levels[i], nodes, work_);
+        }
     }
     if (result == FVM_OK && id == EnterFrame)
     {
@@ -215,41 +174,22 @@ FVM_Result FramePhases::event(FVM_Object &root, const fvm_detail::vector<FVM_Obj
     {
         return result;
     }
-    if (canonical)
+    fvm_detail::map<size_t, bool> within;
+    if (!canonical)
     {
-        FVM_Object *stage = 0;
-        result = main_stage(context_, false, stage);
-        if (result != FVM_OK)
+        for (size_t i = 0; i < nodes.size(); ++i)
         {
-            return result;
-        }
-        if (stage)
-        {
-            nodes.push_back(object(stage));
+            within[reinterpret_cast<size_t>(nodes[i].object)] = true;
         }
     }
     fvm_detail::vector<FVM_Value> receivers;
     FVM_ValueVectorRootScope retained_receivers(context_, receivers);
-    fvm_detail::map<size_t, bool> scheduled;
-    for (size_t i = 0; i < nodes.size(); ++i)
-    {
-        FVM_Object &target = *nodes[i].object;
-        const size_t key = reinterpret_cast<size_t>(&target);
-        if (scheduled.find(key) == scheduled.end() && frame_subscribed(target, id))
-        {
-            receivers.push_back(nodes[i]);
-            scheduled[key] = true;
-        }
-    }
-    if (canonical)
-    {
-        result = append_frame_subscribers(*context_, id, scheduled, receivers, work_);
-    }
+    result = collect_frame_subscribers(*context_, id, canonical ? 0 : &within, receivers, work_);
     dispatching_enter_ = id == EnterFrame;
-    for (size_t i = 0; result == FVM_OK && i < receivers.size(); ++i)
+    for (size_t i = receivers.size(); result == FVM_OK && i > 0; --i)
     {
         FVM_NativeCallGuard::RootedRegion rooted(guard_);
-        result = dispatch_native_event(*receivers[i].object, id, work_);
+        result = dispatch_native_event(*receivers[i - 1].object, id, work_);
     }
     dispatching_enter_ = false;
     return result;
@@ -285,10 +225,7 @@ FVM_Result FramePhases::apply_seeks(bool early)
         result = fvm_movieclip_scene_apply_seek(clip, work_, guard_, removals, frame);
         if (result == FVM_OK && frame && early)
         {
-            const Frame item = {&clip, data, frame};
-            early_frames_[reinterpret_cast<size_t>(&clip)] = item;
-            retained_.push_back(object(&clip));
-            retained_.push_back(object(data));
+            remember_early_frame(clip, *data, frame);
         }
         else if (result == FVM_OK && frame)
         {
@@ -332,6 +269,8 @@ FVM_Result FramePhases::construct_pending(FVM_Object &root, const fvm_detail::ve
     }
     typedef fvm_detail::vector<Frame> Frames;
     fvm_detail::map<size_t, Frames> by_clip;
+    Frames ordered;
+    ordered.reserve(pending_.size());
     for (size_t i = 0; i < pending_.size(); ++i)
     {
         result = work_.step();
@@ -339,10 +278,15 @@ FVM_Result FramePhases::construct_pending(FVM_Object &root, const fvm_detail::ve
         {
             return result;
         }
-        by_clip[reinterpret_cast<size_t>(pending_[i].clip)].push_back(pending_[i]);
+        if (pending_[i].departing)
+        {
+            ordered.push_back(pending_[i]);
+        }
+        else
+        {
+            by_clip[reinterpret_cast<size_t>(pending_[i].clip)].push_back(pending_[i]);
+        }
     }
-    Frames ordered;
-    ordered.reserve(pending_.size());
     for (size_t i = 0; i < nodes.size(); ++i)
     {
         const size_t key = reinterpret_cast<size_t>(nodes[i].object);
@@ -359,7 +303,7 @@ FVM_Result FramePhases::construct_pending(FVM_Object &root, const fvm_detail::ve
     for (size_t i = 0; i < pending_.size(); ++i)
     {
         const size_t key = reinterpret_cast<size_t>(pending_[i].clip);
-        if (by_clip.find(key) != by_clip.end())
+        if (!pending_[i].departing && by_clip.find(key) != by_clip.end())
         {
             ordered.push_back(pending_[i]);
         }
@@ -418,7 +362,7 @@ FVM_Result FramePhases::run_scripts()
             script_seek_ = 0;
             {
                 FVM_NativeCallGuard::RootedRegion rooted(guard_);
-                result = dispatch_frame_script(*item.clip, *item.data, item.frame, work_);
+                result = dispatch_frame_script(*item.clip, *item.data, item.frame, item.departing, work_);
             }
             script_clip_ = 0;
             if (result == FVM_OK && script_seek_ && state(item.clip, state_now) == FVM_OK && state_now == item.data)

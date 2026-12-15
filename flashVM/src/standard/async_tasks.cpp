@@ -5,6 +5,7 @@
 #include "async_tasks.hpp"
 #include "async_capture.hpp"
 #include "../avm2/bound_method.hpp"
+#include "../avm2/domain_resource.hpp"
 #include "../avm2/loader_scope.hpp"
 #include "../avm2/worker.hpp"
 #include "../capi/variable_refs.hpp"

@@ -368,7 +368,7 @@ extern "C" FVM_Result worker_entry(FVM_Context *context, const FVM_Value *, FVM_
         {
             /* A session lease can travel back only through the inherited route. */
             const bool inherited = context->async_setup.record_codec == setup->record_codec;
-            result = fvm_worker_value_write(context, out, setup->object_result, inherited);
+            result = fvm_worker_value_write(context, out, setup->object_result, inherited, &movie);
             fvm_value_undefined(out);
         }
         return result;

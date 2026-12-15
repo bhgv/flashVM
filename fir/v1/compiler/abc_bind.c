@@ -74,6 +74,12 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
     {
         return error;
     }
+    if (op == O_ABC_METHOD && fir_abc_array_result(native))
+    {
+        const unsigned arity = fir_abc_arguments(module, ins->a, NULL);
+        return fir_abc_allows(native, base, FIR_ABC_INVOKE) && fir_abc_arity(native, arity) ?
+            NULL : "invalid receiver or argument count for inherited Array method";
+    }
     if (native && op != O_ABC_METHOD && op != O_ABC_BOUND)
     {
         const unsigned operation = op == O_ABC_GET ? FIR_ABC_READ : write ? FIR_ABC_WRITE : FIR_ABC_INVOKE;

@@ -82,17 +82,20 @@ FVM_Result fvm_worker_record_read(FVM_Context *, const FVM_WorkerRecord *, FVM_V
 void fvm_worker_record_free(FVM_WorkerRecord *);
 
 
+struct FVM_AVM2Movie; /* Verified origin domain for local authored Array results. */
 struct FVM_WorkerValue; /* Detached graph, local cell lease or session-backed reference. */
 
 
 /* [GC:] EN: Copy value in the sending context. Output belongs to its caller.
  * An explicit Ref retains a local cell or uses the named-cell codec when
- * use_session permits the installed route to outlive the sender.
+ * use_session permits the installed route to outlive the sender. A supplied
+ * source preserves class identities in a private local result packet.
  * RU: Скопировать value в контексте отправителя. Результат принадлежит вызывающему.
  * Явная Ref удерживает локальную ячейку или использует кодек именованных
- * ячеек, если use_session разрешает маршрут с достаточным сроком жизни. */
+ * ячеек, если use_session разрешает маршрут с достаточным сроком жизни.
+ * При source пакет сохраняет идентичности классов в локальном результате. */
 FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value,
-    FVM_WorkerValue **out, bool use_session = true);
+    FVM_WorkerValue **out, bool use_session = true, const FVM_AVM2Movie *source = 0);
 
 
 /* [GC:] EN: Check one rooted implicit slot using detached graph rules and no exports.
@@ -102,10 +105,13 @@ FVM_Result fvm_worker_value_probe(FVM_Context *context, const FVM_Value &value, 
 
 
 /* [GC:] EN: Read once in the receiving context, then release the record.
- * Session failures can raise an exception in the receiver.
+ * Session failures can raise an exception in the receiver. target is the
+ * rooted launch domain when the result contains authored Arrays.
  * RU: Прочитать один раз в контексте получателя, затем освободить запись.
- * Ошибка сессии может вызвать исключение у получателя. */
-FVM_Result fvm_worker_value_read(FVM_Context *context, const FVM_WorkerValue *record, FVM_Value *out);
+ * Ошибка сессии может вызвать исключение у получателя. target — удерживаемый
+ * домен запуска, когда результат содержит авторские Array. */
+FVM_Result fvm_worker_value_read(FVM_Context *context, const FVM_WorkerValue *record, FVM_Value *out,
+                                 FVM_AVM2Movie *target = 0);
 
 
 /* EN: Free the graph or release its cell lease. Null is accepted.
