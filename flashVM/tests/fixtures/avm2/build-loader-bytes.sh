@@ -31,11 +31,14 @@ compile() {
 mkdir -p "$output/demo"
 for optimize in true false; do
     child=$project
+    peer=
     if [ -z "$child" ]; then
         compile "$optimize" "$optimize" "BytesChild-$optimize.swf" LoaderBytesChild
+        compile "$optimize" "$optimize" "DomainPeer-$optimize.swf" LoaderDomainPeer
         child="$output/BytesChild-$optimize.swf"
+        peer="$output/DomainPeer-$optimize.swf"
     fi
-    python3 - "$output" "$child" <<'PY'
+    python3 - "$output" "$child" "$peer" <<'PY'
 from pathlib import Path
 import struct
 import sys
@@ -43,6 +46,7 @@ import zlib
 
 output = Path(sys.argv[1])
 swf = Path(sys.argv[2]).read_bytes()
+peer_hex = Path(sys.argv[3]).read_bytes().hex() if sys.argv[3] else ""
 
 def chunk(name, data):
     return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
@@ -52,6 +56,7 @@ png += chunk(b"IDAT", zlib.compress(bytes((0, 255, 0, 0, 255, 0, 0, 255, 128))))
 source = (
     "package demo { public class LoaderBytesData {\n"
     f'public static const swf:String = "{swf.hex()}";\n'
+    f'public static const peer:String = "{peer_hex}";\n'
     f'public static const png:String = "{png.hex()}";\n'
     "} }\n"
 )
@@ -60,5 +65,7 @@ PY
     compile "$optimize" false "LoaderBytes-$optimize.swf" LoaderBytesMovie
     if [ -z "$project" ]; then
         compile "$optimize" false "LoaderDomain-$optimize.swf" LoaderDomainMovie
+        compile "$optimize" false "SharedLoaderDomain-$optimize.swf" SharedLoaderDomainMovie
+        compile "$optimize" false "LoaderMetadata-$optimize.swf" LoaderMetadataMovie
     fi
 done

@@ -90,3 +90,7 @@ true
 Infinity
 3
 4294967294
+true
+true
+false
+false

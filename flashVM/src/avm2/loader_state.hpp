@@ -21,7 +21,12 @@ enum InfoSlot
     InfoSequence,  /* Last assigned registration number. */
     InfoURL,       /* Counted URL of the current content, or null. */
     InfoBytes,     /* Length of the complete input buffer, or zero. */
-    InfoType       /* Media type of the published content, or null. */
+    InfoType,      /* Media type of the published content, or null. */
+    InfoWidth,     /* Intrinsic content width in pixels. */
+    InfoHeight,    /* Intrinsic content height in pixels. */
+    InfoRate,      /* Intrinsic SWF frames per second. */
+    InfoVersion,   /* SWF header version, or zero for an image. */
+    InfoVMVersion  /* ActionScript generation of the SWF. */
 };
 
 enum JobSlot
@@ -109,6 +114,10 @@ void discard_pointer_click(FVM_Object &stage, bool detached_only);
 #define FVM_AVM2_LOADER_LISTENER_LIMIT 64U  /* Registrations per LoaderInfo. */
 #define FVM_AVM2_LISTENER_SEQUENCE_MAX 4294967295.0 /* Exact and portable registration order. */
 #define FVM_AVM2_LOADER_NEST_LIMIT 64U      /* Maximum chain of Loader-owned movie domains. */
+#define FVM_AVM2_LOADER_INFO_IMAGE_ERROR 2098 /* SWF-only property on an image. */
+#define FVM_AVM2_LOADER_INFO_PENDING_ERROR 2099 /* Metadata is still unavailable. */
+#define FVM_AVM2_LOADER_AVM1_VERSION 2U   /* ActionScript version reported for AVM1. */
+#define FVM_AVM2_LOADER_AVM2_VERSION 3U   /* ActionScript version reported for AVM2. */
 
 extern const char LoaderInfoKey[];  /* Private native shell to LoaderInfo edge. */
 extern const char ContentInfoKey[]; /* Private loaded root to LoaderInfo edge. */

@@ -9,7 +9,7 @@
 KindMask lexical_value(const FVM_AVM2Movie &movie, const Instruction &op, InstanceKinds &instances)
 {
     const Property &name = movie.properties[op.index];
-    if (name.entry >= movie.entries.size() || name.binding != ClassBinding)
+    if (name.entry >= movie.entries.size() || (name.binding != ClassBinding && name.binding != SlotBinding))
     {
         return UnknownKind;
     }

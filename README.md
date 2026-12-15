@@ -10,7 +10,7 @@
 
 Development version **0.2197**. [Русская версия](README.ru.md).
 
-[SWF 9 progress in v0.2197 and remaining milestones](flashVM/doc/SWF9_COMPLETION.md#current-series--v02197)
+[SWF 9 progress in v0.2198 and remaining milestones](flashVM/doc/SWF9_COMPLETION.md#current-series--v02198)
 
 [Build with SDL, Clutter3D or framebuffer](docs/VM-FRONTENDS.md)
 

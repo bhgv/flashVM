@@ -11,6 +11,14 @@ namespace fvm_avm2
 class Script; /* Provides the lexical block and work budget. */
 
 
+/* EN: Find the public exported declaration of local in package in the given
+ * movie. Return null if absent, internal or not yet visible. Charge the caller's work.
+ * RU: Найти открытое объявление local пакета package в указанном фильме.
+ * Вернуть null, если оно отсутствует, закрыто или ещё не видно. Учесть бюджет. */
+FVM_Result public_global_trait(Script &script, const FVM_AVM2Movie &movie, const FVM_Value &package,
+                               const FVM_Value &local, const Property *&out);
+
+
 /* EN: Return the entry owning receiver, or FVM_AVM2_NO_ENTRY.
  * RU: Найти запись для receiver либо вернуть FVM_AVM2_NO_ENTRY. */
 size_t global_entry(const Script &script, const FVM_Value &receiver);

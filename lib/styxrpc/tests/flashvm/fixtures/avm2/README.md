@@ -113,6 +113,9 @@ argument graph and the returned graph both carry repeated built-in and
 authored Class tokens. A [lazy class nested in a cyclic result](bridge/WorkerGraphResultType.as)
 resolves once in the launch domain. The test checks class identity, the
 cycle, and pending status during initialization.
+Another worker receives the same authored Class as an explicit argument,
+an activation capture and an array element captured with it. All three
+references resolve to one token in the worker heap.
 
 ## Text cell fixture
 

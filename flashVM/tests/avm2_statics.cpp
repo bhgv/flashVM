@@ -104,7 +104,8 @@ enum ReceiverSource
     NewInstance,   /* Construct applied to the class token produced by newclass. */
     NamedCall,     /* A qualified call on a saved exact class token. */
     NamedGetter,   /* A qualified getter on a saved exact class token. */
-    LexicalClass   /* A linked getlex class followed by construct and getslot. */
+    LexicalClass,  /* A linked getlex class followed by construct and getslot. */
+    TypedGlobal    /* A linked getlex for a typed non-class script slot. */
 };
 
 
@@ -114,15 +115,15 @@ Bytes typed_slots_movie(ReceiverSource source, bool missing)
 {
     const unsigned char version[] = {16, 0, 46, 0, 0, 0, 0};
     Bytes abc(version, version + sizeof(version));
-    const char *names[] = {"Object", "Counter", "value", "read", "trace", "int"};
+    const char *names[] = {"Object", "Counter", "value", "read", "trace", "int", "item"};
     u30(abc, sizeof(names) / sizeof(*names) + 1);
     for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
     {
         string(abc, names[i]);
     }
     const unsigned char pools[] = {
-        2, 0x16, 0, 0, 7, 0x07, 1, 1, 0x07, 1, 2, 0x07, 1, 3,
-        0x07, 1, 4, 0x07, 1, 5, 0x07, 1, 6,
+        2, 0x16, 0, 0, 8, 0x07, 1, 1, 0x07, 1, 2, 0x07, 1, 3,
+        0x07, 1, 4, 0x07, 1, 5, 0x07, 1, 6, 0x07, 1, 7,
         4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
     };
     abc.insert(abc.end(), pools, pools + sizeof(pools));
@@ -146,13 +147,18 @@ Bytes typed_slots_movie(ReceiverSource source, bool missing)
         const unsigned char member[] = {4, kind, 0, 3};
         abc.insert(abc.end(), member, member + sizeof(member));
     }
-    const unsigned char global_count = named ? 1 : 2;
+    const unsigned char global_count = named ? 1 : (source == TypedGlobal ? 3 : 2);
     const unsigned char globals[] = {1, 0, global_count, 2, 4, 1, 0};
     abc.insert(abc.end(), globals, globals + sizeof(globals));
     if (!named)
     {
         const unsigned char global_function[] = {4, 1, 0, 3};
         abc.insert(abc.end(), global_function, global_function + sizeof(global_function));
+    }
+    if (source == TypedGlobal)
+    {
+        const unsigned char item[] = {7, 0, 2, 2, 0}; /* item:Counter in script slot 2. */
+        abc.insert(abc.end(), item, item + sizeof(item));
     }
     abc.push_back(4);
     const unsigned char create[] = {0xd0, 0x30, 0xd0, 0x60, 1, 0x2a, 0x30, 0x58, 0, 0x1d};
@@ -189,6 +195,13 @@ Bytes typed_slots_movie(ReceiverSource source, bool missing)
     {
         const unsigned char call[] = {0x60, 2, 0x42, 0, 0x6c, index}; /* getlex Counter, then construct. */
         script.insert(script.end(), call, call + sizeof(call));
+    }
+    else if (source == TypedGlobal)
+    {
+        const unsigned char initialize[] = {0xd0, 0x60, 2, 0x42, 0, 0x68, 7};
+        const unsigned char read_item[] = {0x60, 7, 0x6c, index}; /* getlex item, then getslot. */
+        script.insert(script.end(), initialize, initialize + sizeof(initialize));
+        script.insert(script.end(), read_item, read_item + sizeof(read_item));
     }
     else
     {
@@ -278,7 +291,7 @@ bool playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
     }
     if (passed && check_rejected)
     {
-        for (int kind = TypedParameter; passed && kind <= LexicalClass; ++kind)
+        for (int kind = TypedParameter; passed && kind <= TypedGlobal; ++kind)
         {
             const Bytes invalid = typed_slots_movie(static_cast<ReceiverSource>(kind), true);
             const FVM_Result result = fvm_load_memory(context, &invalid[0], invalid.size());
@@ -331,7 +344,7 @@ int main(int argc, char **argv)
     {
         const char *const typed[] = {"23"};
         passed = playback(runtime, modes[i], synthetic, trace, sizeof(trace) / sizeof(*trace), true);
-        for (int kind = TypedParameter; passed && kind <= LexicalClass; ++kind)
+        for (int kind = TypedParameter; passed && kind <= TypedGlobal; ++kind)
         {
             passed = playback(runtime, modes[i], typed_slots_movie(static_cast<ReceiverSource>(kind), false),
                 typed, sizeof(typed) / sizeof(*typed), false);

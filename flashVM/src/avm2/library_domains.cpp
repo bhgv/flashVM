@@ -26,6 +26,7 @@ const char ApplicationKey[] = "__avm2_application_domain"; /* Managed facade on 
 const char SecurityKey[] = "__avm2_security_domain"; /* Owner-local security token. */
 const char NamespaceUri[] = "http://adobe.com/AS3/2006/builtin"; /* AS3 builtin namespace URI. */
 const char ProxyUri[] = "http://www.adobe.com/2006/actionscript/flash/proxy"; /* Player 9 proxy namespace. */
+const unsigned long AdditionalPlans = LibraryFourth; /* Dense managed list of plans after the primary plan. */
 const unsigned int DomainLimit = 64U; /* Work bound for following inherited definition scopes. */
 const int DefinitionMissing = 1065;  /* Lookup could not find a visible definition. */
 
@@ -62,7 +63,7 @@ FVM_Result cached_value(FVM_Object &owner, const char *key, GlobalNative id, FVM
 FVM_Result application_domain(FVM_Object &domain, FVM_Value &out)
 {
     const FVM_Result result = cached_value(domain, ApplicationKey, NativeApplicationDomain, out);
-    if (result == FVM_OK)
+    if (result == FVM_OK && !load_object(out.object, LibraryFirst))
     {
         out.object->indexed[LibraryFirst] = object(&domain);
     }
@@ -74,19 +75,37 @@ FVM_Result application_domain(FVM_Object &domain, FVM_Value &out)
 FVM_Result bind_application_domain(FVM_Object &domain, FVM_Object &target)
 {
     FVM_Context *context = domain.owner;
-    if (target.owner != context || library_value_id(context, object(&target)) != NativeApplicationDomain ||
-        load_object(&target, LibraryFirst))
+    if (target.owner != context || library_value_id(context, object(&target)) != NativeApplicationDomain)
     {
         return FVM_UNSUPPORTED;
     }
-    target.indexed[LibraryFirst] = object(&domain);
+    FVM_Object *first = load_object(&target, LibraryFirst);
+    FVM_Object *plans = load_object(&target, AdditionalPlans);
+    if (first && !plans)
+    {
+        const FVM_Result created = fvm_object_create(context, &plans);
+        if (created != FVM_OK)
+        {
+            return created;
+        }
+    }
+    FVM_ObjectRootScope rooted(context, plans);
     try
     {
         domain.properties[ApplicationKey] = object(&target);
+        if (!first)
+        {
+            target.indexed[LibraryFirst] = object(&domain);
+        }
+        else
+        {
+            plans->indexed[plans->indexed.size()] = object(&domain);
+            target.indexed[AdditionalPlans] = object(plans);
+        }
     }
     catch (const std::bad_alloc &)
     {
-        target.indexed[LibraryFirst] = object(0);
+        domain.properties.erase(ApplicationKey);
         return FVM_OUT_OF_MEMORY;
     }
     return FVM_OK;
@@ -181,26 +200,16 @@ FVM_Result LibraryOperation::contextual(const FVM_Value &receiver, const FVM_Val
 FVM_Result LibraryOperation::lookup(FVM_Object *scope, const FVM_Value &name, bool exists, FVM_Value &out)
 {
     Script &script = frame_.script_;
-    fvm_detail::vector<FVM_Value> values(2);
+    fvm_detail::vector<FVM_Value> values(1);
     FVM_ValueVectorRootScope roots(script.context, values);
     values[0] = name;
     FVM_Result result = frame_.coerce_operand(values[0], StringType, FVM_AVM2_NO_CLASS, true);
-    for (unsigned int depth = 0; result == FVM_OK && scope && depth < DomainLimit; ++depth)
-    {
-        FVM_AVM2Movie *domain = fvm_avm2_domain_plan(load_object(scope, LibraryFirst));
-        result = lookup_definition(script, domain, values[0], exists, frame_.available_, frame_.depth_ + 1, out);
-        if (result != FVM_NOT_FOUND)
-        {
-            return result;
-        }
-        result = read_parent_domain(*scope, values[1]);
-        if (result == FVM_OK)
-        {
-            scope = values[1].object;
-            result = script.work.step();
-        }
-    }
     if (result != FVM_OK)
+    {
+        return result;
+    }
+    result = lookup_application_definition(script, *scope, values[0], exists, frame_.available_, frame_.depth_ + 1, out);
+    if (result != FVM_NOT_FOUND)
     {
         return result;
     }
@@ -210,6 +219,54 @@ FVM_Result LibraryOperation::lookup(FVM_Object *scope, const FVM_Value &name, bo
         return FVM_OK;
     }
     return raise_error(script.context, NativeReferenceError, "Definition is not in this ApplicationDomain", DefinitionMissing);
+}
+
+
+/* [GC:] EN/RU: See library_values.hpp. / См. library_values.hpp. */
+FVM_Result lookup_application_definition(Script &script, FVM_Object &scope, const FVM_Value &name,
+                                         bool probe, size_t available, unsigned int depth, FVM_Value &out)
+{
+    fvm_detail::vector<FVM_Value> search(1);
+    FVM_ValueVectorRootScope roots(script.context, search);
+    search[0] = object(&scope);
+    for (unsigned int level = 0; search[0].object && level < DomainLimit; ++level)
+    {
+        FVM_Object *current = search[0].object;
+        FVM_AVM2Movie *primary = fvm_avm2_domain_plan(load_object(current, LibraryFirst));
+        FVM_Result result = lookup_definition(script, primary, name, probe, available, depth, out);
+        if (result != FVM_NOT_FOUND)
+        {
+            return result;
+        }
+        FVM_Object *plans = load_object(current, AdditionalPlans);
+        if (plans)
+        {
+            for (size_t i = 0; i < plans->indexed.size(); ++i)
+            {
+                result = script.work.step();
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+                FVM_AVM2Movie *member = fvm_avm2_domain_plan(load_object(plans, i));
+                result = lookup_definition(script, member, name, probe, available, depth, out);
+                if (result != FVM_NOT_FOUND)
+                {
+                    return result;
+                }
+            }
+        }
+        result = read_parent_domain(*current, search[0]);
+        if (result == FVM_OK)
+        {
+            result = script.work.step();
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    return FVM_NOT_FOUND;
 }
 
 

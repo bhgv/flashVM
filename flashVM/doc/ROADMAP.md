@@ -27,6 +27,22 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2198 · Shared Loader domains and event targets / Общие домены Loader и цели событий
+
+Several loaded SWFs can publish definitions in one application domain.
+LoaderInfo reports intrinsic dimensions and SWF header fields. A delegated
+EventDispatcher uses the target's display path while retaining its own
+listener table. Workers share graph restoration for captured classes and
+arguments. Coco/R folds the eight Math constants in optional defaults.
+[Acceptance and remaining work](SWF9_COMPLETION.md#current-series--v02198)
+
+Несколько SWF могут публиковать определения в одном домене. LoaderInfo
+возвращает исходные размеры и поля заголовка SWF. EventDispatcher с переданной
+целью использует её путь на сцене и сохраняет собственных слушателей.
+Потоки одинаково восстанавливают классы в захватах и аргументах. Coco/R
+вычисляет восемь констант Math в умолчаниях параметров.
+[Приёмка и открытые задачи](SWF9_COMPLETION.ru.md#текущая-серия--v02198)
+
 ### v0.2197 · Loader domains and prototype chains / Домены Loader и цепочки прототипов
 
 Loader binds a selected application domain before the first frame.

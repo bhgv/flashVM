@@ -16,7 +16,9 @@
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/bitmap_decode.hpp"
+#include "../standard/bitmap_state.hpp"
 #include "../standard/movieclip_order.hpp"
+#include "../standard/movieclip_provenance_constants.h"
 #include "../standard/movieclip_scene.hpp"
 #include "flashvm/movieclip.h"
 #include "../swf/format_constants.h"
@@ -49,6 +51,11 @@ FVM_Result install_image(FVM_Object &job, const FVM_SWFLibrarySource &source, FV
         return result;
     }
     FVM_ObjectRootScope data_root(context, args[0].object);
+    const FVM_BitmapState *pixels = fvm_bitmap_pixels(args[0].object);
+    if (!pixels)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     fvm_value_string(&args[1], "auto");
     fvm_value_boolean(&args[2], 0);
     result = new_bitmap_display(context, domain->library, args, bitmap);
@@ -57,7 +64,8 @@ FVM_Result install_image(FVM_Object &job, const FVM_SWFLibrarySource &source, FV
         return result;
     }
     FVM_ObjectRootScope display_root(context, bitmap.object);
-    FVM_Object *loader = load_object(load_object(&job, JobInfo), InfoLoader);
+    FVM_Object *info = load_object(&job, JobInfo);
+    FVM_Object *loader = load_object(info, InfoLoader);
     FVM_Object *children = 0;
     result = fvm_movieclip_scene_children(loader, &children);
     fvm_scene_order::Order order;
@@ -72,6 +80,8 @@ FVM_Result install_image(FVM_Object &job, const FVM_SWFLibrarySource &source, FV
     if (result == FVM_OK)
     {
         content = bitmap.object;
+        info->indexed[InfoWidth] = number(pixels->width);
+        info->indexed[InfoHeight] = number(pixels->height);
     }
     return result;
 }
@@ -104,6 +114,11 @@ void clear_load_content(FVM_Object *info)
     info->indexed[InfoURL] = object(0);
     info->indexed[InfoBytes] = number(0);
     info->indexed[InfoType] = object(0);
+    info->indexed[InfoWidth] = number(0);
+    info->indexed[InfoHeight] = number(0);
+    info->indexed[InfoRate] = number(0);
+    info->indexed[InfoVersion] = number(0);
+    info->indexed[InfoVMVersion] = number(0);
 }
 
 
@@ -172,12 +187,26 @@ FVM_Result install_load_content(FVM_Object &job, const FVM_SWFLibrarySource &sou
     {
         info->indexed[InfoContent] = object(content);
         info->indexed[InfoType] = type;
-        FVM_SWFDocumentInfo document;
-        document.struct_size = sizeof(document);
-        if (movie && fvm_movieclip_swf_document_info(context, content, &document) == FVM_OK &&
-            !(document.file_attributes & FVM_SWF_FILE_ATTRIBUTES_AS3))
+        if (movie)
         {
-            mark_display(content, NativeAVM1Movie);
+            FVM_Object *data = content->resource_result.object;
+            FVM_Object *library = 0;
+            if (private_object(data, "library", library) == FVM_OK)
+            {
+                field(library, FVM_MOVIECLIP_LIBRARY_WIDTH_NAME, info->indexed[InfoWidth]);
+                field(library, FVM_MOVIECLIP_LIBRARY_HEIGHT_NAME, info->indexed[InfoHeight]);
+                field(library, FVM_MOVIECLIP_LIBRARY_RATE_NAME, info->indexed[InfoRate]);
+                field(library, FVM_MOVIECLIP_LIBRARY_VERSION_NAME, info->indexed[InfoVersion]);
+            }
+            FVM_SWFDocumentInfo document;
+            document.struct_size = sizeof(document);
+            const bool avm1 = fvm_movieclip_swf_document_info(context, content, &document) == FVM_OK &&
+                !(document.file_attributes & FVM_SWF_FILE_ATTRIBUTES_AS3);
+            info->indexed[InfoVMVersion] = number(avm1 ? FVM_AVM2_LOADER_AVM1_VERSION : FVM_AVM2_LOADER_AVM2_VERSION);
+            if (avm1)
+            {
+                mark_display(content, NativeAVM1Movie);
+            }
         }
         result = movie ? link_load_scope(content, load_object(&job, JobDomain), load_object(&job, JobTarget)) : FVM_OK;
         if (result == FVM_OK)

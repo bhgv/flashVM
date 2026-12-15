@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2197 |
+| Stage | Work | Completion check | v0.2198 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | Both Player 9 definition movies cover the catalogue across the port matrix. |
-| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | A seek inside a removal event runs at once. The outer SWF 9 seek then finishes. |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | A fresh application domain can receive the SWF chosen by LoaderContext. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | `isPrototypeOf` follows Object, Array and verified authored prototype chains. |
-| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Class tokens retain their identity in worker arguments and cyclic results. |
-| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Coco/R folds numeric default expressions before producing Build and Debug. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [v0.2197 acceptance](#current-series--v02197) records the tested profiles. |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | The Player 9 catalogue runs in both engines on every port in the matrix. |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | A delegated EventDispatcher delivers target callbacks and follows the delegate’s display ancestors. |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | A Loader domain can hold several SWFs. LoaderInfo exposes intrinsic dimensions and SWF header fields. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Reflection resolves public script functions and data. Typed global values inform fixed-slot checks. |
+| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Worker arguments and captures use the same graph as nested values, including Class tokens. |
+| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Coco/R folds all eight Math constants into optional parameter defaults. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [v0.2198 acceptance](#current-series--v02198) records the verified profiles. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -42,7 +42,72 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
-## Current series · v0.2197
+## Current series · v0.2198
+
+- Several SWFs can publish distinct definitions in one explicit
+  `ApplicationDomain`. Both reflection APIs see the shared plans, and the
+  domain keeps the definitions after the first Loader unloads.
+  [Domain binding](../src/avm2/library_domains.cpp) · [Shared domain fixture](../tests/fixtures/avm2/demo/SharedLoaderDomainMovie.as)
+- `LoaderInfo` exposes original width and height as well as SWF frame rate,
+  file version and ActionScript version. The SWF-specific fields raise #2098
+  for an image and metadata that is still unavailable raises #2099.
+  [Metadata contract](AVM2_SWF_LOADER.md#intrinsic-content-metadata)
+- `new EventDispatcher(target)` retains a native `IEventDispatcher` and uses
+  its ancestors for propagation. Local listeners see the supplied target.
+  Redispatch clones the event and keeps the original cancellation state.
+  [Dispatch contract](AVM2_SCENES_EVENTS.md#stage-and-delivery) · [Adobe trace](../tests/fixtures/avm2/demo/dispatcher-target.txt)
+- The verifier takes a declared type from a linked script variable for
+  `getlex`, including a valid read and rejection of an absent fixed slot.
+  [Verifier](../src/avm2/verify_named_values.inc) · [ABC fixture](../tests/avm2_statics.cpp)
+- Explicit worker arguments, activation captures and values inside an Array
+  now share the same graph codec for Class identity.
+  [Worker packet](../src/avm2/worker.cpp) · [Paired fixture](../../lib/styxrpc/tests/flashvm/fixtures/avm2/bridge/StaticCellMovie.as)
+- Build and Debug encode all eight built-in `Math` constants, including a
+  folded `Math.PI + Math.E`, in optional signatures.
+  [Source lowering](../../fir/v1/compiler/lower_project_parameters.inc) · [Project fixture](../tests/fixtures/avm2/project/DefaultsDocument.as3)
+
+### Acceptance
+
+The x86-64 profile passes 182 playback scenarios, including both Player 9
+catalogue movies. The x86, ARMv7, AArch64, RV32 and RV64 profiles without
+StyxRPC each pass 151 playback scenarios and 20 CTest entries under QEMU.
+The codec-free profiles use the trace that includes the expected PNG load
+failure. The first run used the image-codec trace. Both variants of the
+fixture pass when rerun with the reference for their build profile. The
+x86-64 image-codec profile matches the complete Adobe PNG trace and passes
+the memory Loader lifecycle checks in both engines.
+
+Build and Debug produce matching exports, diagnostics and source stops in
+both DisVM engines. The FIR suite passes 90 checks, with one timing-sensitive
+case passing on retry, and the AS3 frontend suite passes all 10 checks.
+
+All 12 paired cases pass over Unix sockets and TCP in both engines,
+including the compiled project, the Flex worker and mixed RPC. The x86-64
+SDL2 dummy profile passes Debug Start from the right shelf in both engines.
+It also passes both AS2 shelf Test scenarios with a maximized SVG editor,
+for a scene frame and a MovieClip, in both engines. The Test observer uses
+the 65-second limit. Adobe reproduces the shared domain, LoaderInfo metadata
+and event-delegation traces at both Flex optimization settings. The
+font-enabled profile passes the authored text and text selection checks.
+
+Three x86-64 samples with fonts cover 200 opens and 1,400 advances per engine
+per sample. Mean CPU times for the interpreter range from 1,358–5,719 µs to
+open, 75–407 µs to advance and 39–190 µs to collect. The JIT ranges are
+1,500–4,977 µs, 79–363 µs and 39–147 µs. Build and port checks ran in parallel
+with the samples.
+[Benchmark command and corpus](#timeline-benchmark-and-external-corpus)
+
+### Remaining work in v0.2198
+
+The stages still track additional timeline reentry and input, incremental
+loading, static linking and colliding classes between SWFs in a shared domain,
+remaining Player 9 semantics and ABC checks, worker transfer between separate
+ABC plans, additional AS3 declarations, and physical graphics, audio and video
+acceptance.
+
+<a id="current-series--v02197"></a>
+
+## v0.2197
 
 - A removal listener can seek to another frame before an outer SWF 9
   `enterFrame` seek returns. The listener observes its own destination.

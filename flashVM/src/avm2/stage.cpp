@@ -5,18 +5,45 @@
 #include "stage.hpp"
 #include "abc_ids.h"
 #include "domain_resource.hpp"
+#include "events.hpp"
 #include "host_bindings.hpp"
 #include "input_events.hpp"
 #include "input_target.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
+#include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/text_edit.hpp"
 #include "../swf/frame_rate.h"
 #include "flashvm/input.h"
+#include <new>
 
 namespace fvm_avm2
 {
+
+
+/* [GC:] EN/RU: See events.hpp. / См. events.hpp. */
+FVM_Result stage_resize_event(FVM_Context *context)
+{
+    try
+    {
+        FVM_Object *stage = 0;
+        const FVM_Result found = main_stage(context, false, stage);
+        if (found != FVM_OK || !stage)
+        {
+            return found;
+        }
+        FVM_ObjectRootScope root(context, stage);
+        FVM_ExecutionWorkScope work(context);
+        return dispatch_native_event(*stage, Resize, work);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
 namespace
 {
 using namespace fvm_movieclip_storage;

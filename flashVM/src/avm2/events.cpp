@@ -21,6 +21,7 @@ namespace fvm_avm2
 namespace
 {
 using namespace fvm_movieclip_storage;
+const unsigned long DelegateTarget = 0; /* Retained IEventDispatcher supplied to a standalone dispatcher. */
 
 enum EventMethod
 {
@@ -83,6 +84,7 @@ FVM_Result listener_query(FVM_Object &receiver, const FVM_Value &type, bool ance
                           FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
     FVM_Object *node = &receiver;
+    FVM_Object &delegate = event_dispatch_target(receiver);
     for (unsigned int depth = 0; node && depth <= FVM_MOVIECLIP_ADVANCE_MAX_DEPTH; ++depth)
     {
         FVM_Result result = work.step();
@@ -101,7 +103,14 @@ FVM_Result listener_query(FVM_Object &receiver, const FVM_Value &type, bool ance
         {
             break;
         }
-        result = display_parent(*node, node);
+        if (node == &receiver && &delegate != node)
+        {
+            node = &delegate;
+        }
+        else
+        {
+            result = display_parent(*node, node);
+        }
         if (result != FVM_OK)
         {
             return result;
@@ -113,6 +122,15 @@ FVM_Result listener_query(FVM_Object &receiver, const FVM_Value &type, bool ance
 
 
 } // namespace
+
+
+/* [GC:] EN/RU: See events.hpp. / См. events.hpp. */
+FVM_Object &event_dispatch_target(FVM_Object &receiver)
+{
+    FVM_Object *delegate = receiver.resource_kind == FVM_RESOURCE_AVM2_EVENT_DISPATCHER ?
+        load_object(&receiver, DelegateTarget) : 0;
+    return delegate ? *delegate : receiver;
+}
 
 
 /* [GC:] EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
@@ -161,7 +179,7 @@ bool event_path_listens(FVM_Object &target, const FVM_Value &name, const fvm_det
 FVM_Result deliver_event_path(FVM_Object &target, FVM_Object &event, const fvm_detail::vector<FVM_Value> &path,
                               FVM_ExecutionWorkScope &work, size_t available, unsigned int depth, size_t first_parent)
 {
-    event.indexed[EventTarget] = object(&target);
+    event.indexed[EventTarget] = object(&event_dispatch_target(target));
     FVM_Result result = FVM_OK;
     for (size_t i = path.size(); result == FVM_OK && i > first_parent && !(event_flags(event) & FVM_AVM2_EVENT_STOPPED); --i)
     {
@@ -218,7 +236,7 @@ FVM_Result dispatch(FVM_Object &target, FVM_Object &source, FVM_ExecutionWorkSco
     FVM_Context *context = target.owner;
     fvm_detail::vector<FVM_Value> path;
     FVM_ValueVectorRootScope roots(context, path);
-    FVM_Result result = capture_event_path(target, path, work);
+    FVM_Result result = capture_event_path(event_dispatch_target(target), path, work);
     if (result != FVM_OK)
     {
         return result;
@@ -310,42 +328,33 @@ bool dispatcher_method_name(const FVM_Value &name)
 
 
 /* [GC:] EN/RU: See events.hpp. / См. events.hpp. */
-FVM_Result stage_resize_event(FVM_Context *context)
-{
-    try
-    {
-        FVM_Object *stage = 0;
-        const FVM_Result found = main_stage(context, false, stage);
-        if (found != FVM_OK || !stage)
-        {
-            return found;
-        }
-        FVM_ObjectRootScope root(context, stage);
-        FVM_ExecutionWorkScope work(context);
-        return dispatch_native_event(*stage, Resize, work);
-    }
-    catch (const std::bad_alloc &)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-}
-
-
-/* [GC:] EN/RU: See events.hpp. / См. events.hpp. */
 FVM_Result EventOperation::construct(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
 {
     FVM_Context *context = frame_.script_.context;
     if (id == NativeEventDispatcher)
     {
-        if (count > 1 || (count && args[0].type != FVM_VALUE_NULL && args[0].type != FVM_VALUE_UNDEFINED))
+        if (count > 1)
         {
-            return FVM_UNSUPPORTED;
+            return raise_error(context, NativeArgumentError, "Wrong number of EventDispatcher arguments",
+                               FVM_AVM2_ARGUMENT_COUNT_ERROR);
+        }
+        FVM_Value delegate = count ? args[0] : object(0);
+        if (delegate.type != FVM_VALUE_NULL && delegate.type != FVM_VALUE_UNDEFINED &&
+            !loader_instance(context, EventDispatcherInterfaceType, delegate))
+        {
+            return raise_error(context, NativeTypeError, "EventDispatcher target must implement IEventDispatcher",
+                               FVM_AVM2_COERCION_ERROR);
         }
         FVM_Object *dispatcher = 0;
         const FVM_Result result = fvm_object_create(context, &dispatcher);
         if (result == FVM_OK)
         {
+            FVM_ObjectRootScope root(context, dispatcher);
             dispatcher->resource_kind = FVM_RESOURCE_AVM2_EVENT_DISPATCHER;
+            if (delegate.type == FVM_VALUE_OBJECT)
+            {
+                dispatcher->indexed[DelegateTarget] = delegate;
+            }
             out = object(dispatcher);
         }
         return result;

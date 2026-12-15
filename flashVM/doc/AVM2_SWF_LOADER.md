@@ -40,13 +40,28 @@ queued. Later writes to the context affect later requests. FlashVM binds the
 loaded ABC plan to the selected domain before running the first frame.
 Definition lookup follows the parent passed to `ApplicationDomain`.
 
-A domain accepts one ABC plan in this profile. A subsequent SWF
-request into a domain that already owns a plan ends with `ioError`. Use a
-fresh domain for each independently loaded copy. A retained application
-domain keeps the definitions from its imported plan available after unload.
+Several SWFs with distinct definitions can share the same application domain.
+`hasDefinition`, `getDefinition` and `getDefinitionByName` search its members
+in load order and then search the parent. The reflective lookup includes
+public script functions and data slots. A retained domain keeps definitions
+after content is unloaded. Static ABC linking still operates within each SWF.
 The supported context uses `checkPolicyFile = false` and `securityDomain = null`.
 PNG, JPEG, GIF and AVM1 loads leave the supplied domain available for AS3.
-[Domain binding](../src/avm2/library_domains.cpp) · [Reference fixture](../tests/fixtures/avm2/demo/LoaderDomainMovie.as)
+[Domain binding](../src/avm2/library_domains.cpp) · [Independent domains](../tests/fixtures/avm2/demo/LoaderDomainMovie.as) · [Shared domain](../tests/fixtures/avm2/demo/SharedLoaderDomainMovie.as)
+
+## Intrinsic content metadata
+
+| `LoaderInfo` property | Value after initialization |
+| --- | --- |
+| `width`, `height` | Original SWF stage size or decoded image size, in pixels. Display transforms leave these measurements unchanged. |
+| `frameRate` | Frames per second from the SWF header, including the fractional part. |
+| `swfVersion` | Integer version from the SWF header. |
+| `actionScriptVersion` | `2` for AVM1 and `3` for AVM2 content. |
+
+Reading these properties before publishing content raises Error #2099.
+PNG, JPEG and GIF expose their dimensions. Their three SWF-specific
+properties raise Error #2098. The fields are available to `INIT` listeners.
+[Metadata dispatch](../src/avm2/loader_values.cpp) · [SWF header storage](../src/swf/stage_header.hpp) · [Reference fixture](../tests/fixtures/avm2/demo/LoaderMetadataMovie.as)
 
 ## Events
 

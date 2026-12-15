@@ -1,0 +1,12 @@
+initial error 2099
+child
+swf 500 375
+frameRate 24
+swfVersion 9
+actionScriptVersion 3
+intrinsic 500 375
+png 2 1
+frameRate 2098
+swfVersion 2098
+actionScriptVersion 2098
+intrinsic 2 1

@@ -8,6 +8,7 @@
 #include "sound_source.hpp"
 #include "decode.hpp"
 #include "font.hpp"
+#include "stage_header.hpp"
 #include "../avm2/domain_resource.hpp"
 #include "../standard/movieclip_content.hpp"
 #include "../core/native_call_guard.hpp"
@@ -334,6 +335,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
             return r;
         }
         FVM_Object *library = clip->resource_result.object->properties["library"].object;
+        retain_stage_header(*library, bytes, info);
         /* Context and independently loaded SWFs can reuse the same character numbers. */
         fvm_value_number(&library->properties["context_movie"], !input);
         fvm_swf_keep_shared_fonts(library, exports, text, session.shared_fonts);

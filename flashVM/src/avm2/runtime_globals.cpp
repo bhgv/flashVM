@@ -44,6 +44,15 @@ namespace
 {
 
 
+/* EN: Borrow one exported trait from the verified movie while its plan remains live.
+ * RU: Получить экспортированный трейт, пока удерживается план проверенного фильма. */
+const Property *visible_export(const FVM_AVM2Movie &movie, const TraitKey &key)
+{
+    const fvm_detail::map<TraitKey, Property>::const_iterator exported = movie.exported_traits.find(key);
+    return exported != movie.exported_traits.end() && exported->second.entry < movie.visible ? &exported->second : 0;
+}
+
+
 /* EN: Look up one exact namespace, preferring the lexical declaration.
  * RU: Найти одно точное пространство, отдавая приоритет лексическому объявлению. */
 const Property *definition(const Script &script, size_t entry, const TraitKey &key)
@@ -56,13 +65,8 @@ const Property *definition(const Script &script, size_t entry, const TraitKey &k
     {
         return &lexical->second;
     }
-    const fvm_detail::map<TraitKey, Property>::const_iterator exported = movie.exported_traits.find(key);
-    if (exported != movie.exported_traits.end() && exported->second.entry < movie.visible &&
-        (entry == FVM_AVM2_NO_ENTRY || exported->second.entry == entry))
-    {
-        return &exported->second;
-    }
-    return 0;
+    const Property *exported = visible_export(movie, key);
+    return exported && (entry == FVM_AVM2_NO_ENTRY || exported->entry == entry) ? exported : 0;
 }
 
 
@@ -88,6 +92,44 @@ FVM_Result candidate(Script &script, size_t entry, const TraitKey &key, const Pr
     out = found;
     return FVM_OK;
 }
+}
+
+
+/* EN/RU: See runtime_globals.hpp. / См. runtime_globals.hpp. */
+FVM_Result public_global_trait(Script &script, const FVM_AVM2Movie &movie, const FVM_Value &package,
+                               const FVM_Value &local, const Property *&out)
+{
+    const FVM_Result step = script.work.step();
+    out = 0;
+    if (step != FVM_OK)
+    {
+        return step;
+    }
+    TraitKey key = {movie.public_namespace, local.string, fvm_value_string_size(&local)};
+    if (!fvm_value_string_size(&package))
+    {
+        out = visible_export(movie, key);
+        return FVM_OK;
+    }
+    const fvm_detail::map<size_t, FVM_Value> &uris = movie.proxy_uris;
+    for (fvm_detail::map<size_t, FVM_Value>::const_iterator i = uris.begin(); i != uris.end(); ++i)
+    {
+        const FVM_Result budget = script.work.step();
+        if (budget != FVM_OK)
+        {
+            return budget;
+        }
+        if (fvm_values_strict_equal(i->second, package))
+        {
+            key.space = i->first;
+            out = visible_export(movie, key);
+            if (out)
+            {
+                break;
+            }
+        }
+    }
+    return FVM_OK;
 }
 
 

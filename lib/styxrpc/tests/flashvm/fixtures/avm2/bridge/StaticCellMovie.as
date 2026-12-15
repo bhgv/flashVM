@@ -215,6 +215,32 @@ package bridge
             }
             restoring = null;
             trace("PASS AVM2 Class graph identity");
+            checkCapturedClass();
+        }
+
+
+        // EN: Launch a closure whose activation contains only transferable values.
+        // RU: Запустить замыкание, чья активация содержит передаваемые значения.
+        private static function checkCapturedClass():void
+        {
+            var captured:Class = WorkerArray;
+            var nested:Array = [captured];
+            Async.run(function(supplied:Class):Boolean
+            {
+                return supplied === captured && nested[0] === supplied && supplied === WorkerArray;
+            }, captured).onDone(capturedClassReturned);
+        }
+
+
+        // EN: Check that the argument, activation slot and nested graph shared one Class.
+        // RU: Проверить один Class в аргументе, слоте активации и вложенном графе.
+        private static function capturedClassReturned(result:TaskResult):void
+        {
+            if (!result.done || result.status !== 0 || result.value !== true)
+            {
+                throw "a captured class diverged from the worker argument";
+            }
+            trace("PASS AVM2 Class capture aliases");
             Async.run(StaticCellRelay.readOwnerDisplay).onDone(isolationChecked);
         }
 

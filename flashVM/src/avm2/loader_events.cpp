@@ -389,7 +389,7 @@ FVM_Result event_phase(FVM_Object &target, FVM_Object &event, unsigned int phase
             callbacks.push_back(callback);
         }
     }
-    event.indexed[EventCurrent] = object(&target);
+    event.indexed[EventCurrent] = object(&event_dispatch_target(target));
     event.indexed[EventPhase] = number(phase);
     const FVM_Value argument = object(&event);
     for (size_t i = 0; i < callbacks.size(); ++i)

@@ -30,6 +30,13 @@ size_t event_arity(FVM_Context *context, const FVM_Value &receiver, const FVM_Va
 bool dispatcher_method_name(const FVM_Value &name);
 
 
+/* [GC:] EN: Borrow the public event target of a rooted dispatcher. It defaults
+ * to the receiver and does not change listener ownership.
+ * RU: Получить открытое значение цели удерживаемого диспетчера. По умолчанию
+ * это сам получатель. Владение слушателями сохраняется за диспетчером. */
+FVM_Object &event_dispatch_target(FVM_Object &receiver);
+
+
 /* [GC:] EN: Deliver a native viewport resize to the current Stage.
  * RU: Доставить изменение размера области в текущий Stage. */
 FVM_Result stage_resize_event(FVM_Context *context);

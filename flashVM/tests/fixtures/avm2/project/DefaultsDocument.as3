@@ -193,6 +193,8 @@ package demo
             this.checkNumericDefaults();
             this.checkNumericDefaults(1, 2, 3, 4, 5, 6, 7, 8);
             this.checkFoldedDefaults();
+            this.checkMathDefaults();
+            this.checkMathDefaults(11, 12, 13, 14, 15, 16, 17, 18);
         }
 
 
@@ -226,6 +228,17 @@ package demo
             trace(unbounded);
             trace(grouped);
             trace(edge);
+        }
+
+
+        // EN: Compare all eight folded Math constants with their runtime values.
+        // RU: Сравнить все восемь вычисленных констант Math со значениями при исполнении.
+        private function checkMathDefaults(pi:Number = Math.PI + Math.E, e:Number = Math.E,
+            ln2:Number = Math.LN2, ln10:Number = Math.LN10, log2:Number = Math.LOG2E,
+            log10:Number = Math.LOG10E, half:Number = Math.SQRT1_2, twice:Number = Math.SQRT2):void
+        {
+            trace(pi == Math.PI + Math.E && e == Math.E && ln2 == Math.LN2 && ln10 == Math.LN10);
+            trace(log2 == Math.LOG2E && log10 == Math.LOG10E && half == Math.SQRT1_2 && twice == Math.SQRT2);
         }
 
         // EN: Override a variadic method and use the count and first extra value.

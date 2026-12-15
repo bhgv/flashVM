@@ -37,7 +37,7 @@ the document child. The host owns the Stage child list. [Stage binding](../src/a
 | API | Behaviour |
 | --- | --- |
 | `new Event(type:String, bubbles:Boolean = false, cancelable:Boolean = false)` | Create an event with a public name. A new event has null `target` and `currentTarget`. |
-| `new EventDispatcher()` | Create an independent dispatcher. The listener table is allocated on first registration. Display objects, Stage and LoaderInfo use the same table. |
+| `new EventDispatcher(target = null)` | Create an independent dispatcher. An optional supported `IEventDispatcher` supplies the public target and display ancestors. Allocate the listener table on first registration. |
 | `addEventListener`, `removeEventListener` | Capture and target registrations are distinct. Strong subscriptions retain their functions. Weak subscriptions allow collection. Higher priorities run first, then registration order. |
 | `EventPhase` | `CAPTURING_PHASE`, `AT_TARGET` and `BUBBLING_PHASE` give the three unsigned phase values used by `eventPhase`. [Phase values](../src/avm2/abc_ids.h#L97) |
 | `hasEventListener(type)`, `willTrigger(type)` | Query the recipient, or query the recipient and its ancestors. |
@@ -52,6 +52,14 @@ events with the active movie and `RESIZE` when the host viewport changes
 in `noScale`.
 Dispatch uses the owner's existing GC and execution budget.
 [Dispatch and phases](../src/avm2/events.cpp) · [Listener table](../src/avm2/loader_events.cpp)
+
+A delegated dispatcher retains its supplied target. Its own listeners run
+at the target phase and see that object as `target` and `currentTarget`.
+The target's ancestors receive capture and bubble callbacks and retain
+their own `currentTarget`. `hasEventListener` checks the dispatcher's
+registrations. `willTrigger` also checks the delegated target and ancestors.
+An incompatible target raises TypeError #1034.
+[Delegation fixture](../tests/fixtures/avm2/demo/DispatcherTargetMovie.as)
 
 On the canonical movie tick, a frame broadcast takes a snapshot of its
 receivers. It visits the active display tree, Stage and then live subscribers

@@ -8,6 +8,8 @@
 #include "payload_events.hpp"
 #include "display_options.hpp"
 #include "reflection.hpp"
+#include "library_values.hpp"
+#include "runtime_globals.hpp"
 #include "activation.hpp"
 #include "bound_method.hpp"
 #include "builtin_names.hpp"
@@ -401,7 +403,7 @@ FVM_Result ReflectionOperation::call(GlobalNative id, size_t count, const FVM_Va
         }
         return native_name(native_type(context, args[0]), super, out);
     }
-    fvm_detail::vector<FVM_Value> values(1);
+    fvm_detail::vector<FVM_Value> values(2);
     FVM_ValueVectorRootScope roots(context, values);
     values[0] = args[0];
     FVM_Result result = frame_.coerce_operand(values[0], StringType, FVM_AVM2_NO_CLASS, true);
@@ -409,72 +411,16 @@ FVM_Result ReflectionOperation::call(GlobalNative id, size_t count, const FVM_Va
     {
         return result;
     }
-    result = lookup_definition(script, &script.movie, values[0], false, frame_.available_, frame_.depth_ + 1, out);
+    result = application_domain(*script.movie.resource, values[1]);
+    if (result == FVM_OK)
+    {
+        result = lookup_application_definition(script, *values[1].object, values[0], false, frame_.available_, frame_.depth_ + 1, out);
+    }
     return result == FVM_NOT_FOUND ?
         raise_error(context, NativeReferenceError, "Definition is not in this ApplicationDomain", DefinitionMissing) : result;
 }
 
 
-/* [GC:] EN/RU: See reflection.hpp. / См. reflection.hpp. */
-FVM_Result lookup_definition(Script &script, FVM_AVM2Movie *domain, const FVM_Value &text, bool probe,
-                             size_t available, unsigned int depth, FVM_Value &out)
-{
-    FVM_Value package, local;
-    split(text, package, local);
-    if (domain)
-    {
-        for (size_t i = 0; i < domain->classes.size(); ++i)
-        {
-            FVM_Result result = script.work.step();
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-            const Class &klass = domain->classes[i];
-            if (!klass.public_name || klass.entry >= domain->visible || !same(package, klass.package) || !same(local, klass.name))
-            {
-                continue;
-            }
-            if (probe)
-            {
-                fvm_value_boolean(&out, 1);
-                return FVM_OK;
-            }
-            FVM_Object *root = script.root;
-            if (domain != &script.movie && private_object(domain->library, "root", root) != FVM_OK)
-            {
-                return FVM_NOT_FOUND;
-            }
-            Script owner(script.context, *domain, klass.entry, root, script.work);
-            // EN: A reflected class can belong to a lazy script with no global object yet.
-            // RU: Класс из рефлексии может принадлежать ленивому скрипту без глобального объекта.
-            result = owner.initialize(available, depth);
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-            if (!klass.scope.empty())
-            {
-                out = klass.scope.back();
-                return FVM_OK;
-            }
-            break;
-        }
-    }
-    Name name = Name();
-    name.public_member = fvm_value_string_size(&package) == 0;
-    builtins(local, package_flags(FVM_ABC_PACKAGE_NS, package), name);
-    if (name.native == NoNative || !(name.builtin_type || builtin_class_defined(name.native) ||
-        global_function(name.native) || name.native == NativeInfinity || name.native == NativeNaN ||
-        name.native == NativeUndefined || library_namespace(name.native)))
-    {
-        return FVM_NOT_FOUND;
-    }
-    if (probe)
-    {
-        fvm_value_boolean(&out, 1);
-        return FVM_OK;
-    }
-    return script.read_class(name.native, out);
-}
+#include "reflection_definitions.inc"
+
 }

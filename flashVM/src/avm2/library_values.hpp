@@ -35,10 +35,20 @@ FVM_Result parent_application_domain(FVM_Object &child, FVM_Object &origin);
 FVM_Result read_parent_domain(FVM_Object &scope, FVM_Value &out);
 
 
-/* [GC:] EN: Bind the fresh facade target to this imported movie before its first frame.
- * An already populated facade cannot accept a second plan in this profile.
- * RU: Связать свободный объект домена target с загруженным фильмом до первого кадра.
- * Текущий профиль поддерживает один план на объект домена. */
+/* [GC:] EN: Publish this movie in target before its first frame. The rooted
+ * facade retains each imported plan and is reused for every member.
+ * RU: Опубликовать фильм в target до его первого кадра. Удерживаемый
+ * фасад хранит все планы загрузки и используется каждым участником домена. */
 FVM_Result bind_application_domain(FVM_Object &domain, FVM_Object &target);
+
+
+/* [GC:] EN: Search scope and its parents for name using the caller's budget.
+ * Probe mode returns true without initializing a script. Missing names return
+ * NOT_FOUND. Scope and the counted name remain rooted for the call.
+ * RU: Найти name в scope и его родителях с бюджетом вызывающего. Проверка
+ * возвращает true без инициализации скрипта. Отсутствие имени даёт NOT_FOUND.
+ * Область и строка с длиной удерживаются до возврата. */
+FVM_Result lookup_application_definition(Script &script, FVM_Object &scope, const FVM_Value &name,
+                                         bool probe, size_t available, unsigned int depth, FVM_Value &out);
 }
 #endif

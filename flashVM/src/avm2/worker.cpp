@@ -34,7 +34,6 @@ struct Program
     fvm_detail::vector<FVM_AVM2BlockImage> blocks;  /* Boundaries and frame registration. */
     fvm_detail::vector<WorkerScope> scopes;        /* Outer scope stack of the entry. */
     fvm_detail::vector<size_t> captures;           /* Domain field indices parallel to captured values. */
-    fvm_detail::map<size_t, WorkerScope> aliases;   /* Direct class identities keyed by packet position. */
     WorkerGlobals globals;                        /* Ready packages and their fixed slots. */
     WorkerClasses classes;                        /* Ready classes and their entered fields. */
     WorkerInput input;                            /* Serialized arguments, captures, globals and statics. */
@@ -63,24 +62,6 @@ void release_program(void *state)
 }
 
 
-/* [GC:] EN: Append a borrowed argument or capture. Preserve a direct class by
- * domain identity and reserve its position in the ordinary graph. The caller roots values.
- * RU: Добавить заимствованный аргумент или захват. Сохранить идентичность класса
- * в домене и оставить его позицию в графе. Вызывающий удерживает values корнем. */
-void snapshot_value(const FVM_AVM2Movie &movie, Program &program, fvm_detail::vector<FVM_Value> &values,
-                    const FVM_Value &source)
-{
-    FVM_Value value = source;
-    WorkerScope alias;
-    if (describe_worker_class(movie, source, alias))
-    {
-        program.aliases[values.size()] = alias;
-        fvm_value_undefined(&value);
-    }
-    values.push_back(value);
-}
-
-
 /* [GC:] EN: Copy the closure's scope chain and gather entered activation slots.
  * RU: Скопировать цепочку областей замыкания и собрать записанные слоты активаций. */
 FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &program,
@@ -105,7 +86,7 @@ FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &
             }
             image.kind = WithScope;
             program.captures.push_back(FVM_AVM2_NO_SLOT);
-            snapshot_value(movie, program, values, scope_receiver_value(scope));
+            values.push_back(scope_receiver_value(scope));
         }
         else if (activation_scope(movie, scope))
         {
@@ -135,7 +116,7 @@ FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &
                     if (stored)
                     {
                         program.captures.push_back(j);
-                        snapshot_value(movie, program, values, *stored);
+                        values.push_back(*stored);
                         ++image.fields;
                     }
                 }
@@ -152,18 +133,6 @@ FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &
         program.scopes.push_back(image);
     }
     return FVM_OK;
-}
-
-
-/* [GC:] EN: Read one packet position or rebuild its class in script's worker
- * domain. The caller roots the packet and publishes the receiving value on success.
- * RU: Прочитать позицию packet или восстановить её класс в домене потока script.
- * Вызывающий удерживает packet и сохраняет полученное значение при успехе. */
-FVM_Result restore_value(Script &script, const Program &program, FVM_Object *packet, size_t index, FVM_Value &out)
-{
-    const fvm_detail::map<size_t, WorkerScope>::const_iterator alias = program.aliases.find(index);
-    return alias == program.aliases.end() ? fvm_table_get_index(script.context, packet, index, &out) :
-        restore_worker_scope(script, alias->second, out);
 }
 
 
@@ -216,7 +185,7 @@ FVM_Result invoke(FVM_AVM2Movie &movie, FVM_Object *root, const Program &program
         else if (image.kind == WithScope)
         {
             FVM_Value receiver, value;
-            FVM_Result result = restore_value(script, program, packet, program.arguments + captured++, receiver);
+            FVM_Result result = fvm_table_get_index(movie.owner, packet, program.arguments + captured++, &receiver);
             if (result == FVM_OK)
             {
                 result = retain_with_scope(movie.owner, receiver, value);
@@ -239,7 +208,7 @@ FVM_Result invoke(FVM_AVM2Movie &movie, FVM_Object *root, const Program &program
             for (size_t j = 0; j < image.fields; ++j, ++captured)
             {
                 FVM_Value value;
-                result = restore_value(script, program, packet, program.arguments + captured, value);
+                result = fvm_table_get_index(movie.owner, packet, program.arguments + captured, &value);
                 if (result != FVM_OK)
                 {
                     return result;
@@ -262,7 +231,7 @@ FVM_Result invoke(FVM_AVM2Movie &movie, FVM_Object *root, const Program &program
     FVM_ValueVectorRootScope arguments_root(movie.owner, args);
     for (unsigned int i = 0; i < program.arguments; ++i)
     {
-        const FVM_Result result = restore_value(script, program, packet, i, args[i]);
+        const FVM_Result result = fvm_table_get_index(movie.owner, packet, i, &args[i]);
         if (result != FVM_OK)
         {
             return result;
@@ -419,7 +388,7 @@ FVM_Result run_worker(FVM_Context *owner, const FVM_Config *config, FVM_Object *
         values.reserve(count);
         for (unsigned int i = 0; i < count; ++i)
         {
-            snapshot_value(movie, *program, values, args[i]);
+            values.push_back(args[i]);
         }
         FVM_ExecutionWorkScope work(owner);
         WorkerSlots slots(movie, work);

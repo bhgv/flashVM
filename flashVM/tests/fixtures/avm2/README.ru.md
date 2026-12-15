@@ -668,6 +668,16 @@ AS3 и `--swf9`. FWS без оптимизации и CWS с оптимизац�
 своё определение через `currentDomain`. Два Loader сохраняют разные домены
 даже после изменения одного `LoaderContext` вслед за отправкой запроса.
 
+| Фильм из той же сборки | Ожидаемая трасса | Тики |
+| --- | --- | --- |
+| `SharedLoaderDomain-{false,true}.swf` | [shared-loader-domain.txt](demo/shared-loader-domain.txt). Два SWF, поиск открытой функции и определение после выгрузки. | 4 |
+| `LoaderMetadata-{false,true}.swf` | [loader-metadata.txt](demo/loader-metadata.txt) с кодеками изображений или [loader-metadata-no-images.txt](demo/loader-metadata-no-images.txt) в профиле без кодеков. | 5 |
+
+`build-graphics.sh` также собирает `DispatcherTarget-{false,true}.swf`.
+Передайте тому же тесту [dispatcher-target.txt](demo/dispatcher-target.txt)
+и один тик. Проверка охватывает переданную цель, всплытие, поиск подписок
+и отмену действия при повторной отправке.
+
 Соберите [DebugMovie.as](demo/DebugMovie.as) в Flex с отладочной информацией.
 Соберите [compile-debug.b](scalar/compile-debug.b) компилятором Limbo DisVM
 и запустите в каталоге с [control.as](scalar/control.as). Программа выводит

@@ -104,6 +104,34 @@ FVM_Result set_url(FVM_Context *context, FVM_Object *request, const FVM_Value &v
 }
 
 
+/* EN: Read intrinsic LoaderInfo fields, checking media and publication first.
+ * RU: Прочитать исходные поля LoaderInfo после проверки публикации и формата. */
+FVM_Result read_loader_metadata(FVM_Object &info, const FVM_Value &name, FVM_Value &out)
+{
+    static const char *const names[] = {"width", "height", "frameRate", "swfVersion", "actionScriptVersion"};
+    for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
+    {
+        if (!load_name(name, names[i]))
+        {
+            continue;
+        }
+        if (!load_object(&info, InfoContent))
+        {
+            return raise_error(info.owner, NativeError, "LoaderInfo metadata is unavailable",
+                               FVM_AVM2_LOADER_INFO_PENDING_ERROR);
+        }
+        if (InfoWidth + i >= InfoRate && load_slot(&info, InfoVersion).number == 0)
+        {
+            return raise_error(info.owner, NativeError, "LoaderInfo property requires a SWF",
+                               FVM_AVM2_LOADER_INFO_IMAGE_ERROR);
+        }
+        out = load_slot(&info, InfoWidth + i);
+        return FVM_OK;
+    }
+    return FVM_NOT_FOUND;
+}
+
+
 /* [GC:] EN: Make a native shell and its stable LoaderInfo with initialized managed slots.
  * RU: Создать нативный контейнер и постоянный LoaderInfo с начальными слотами. */
 FVM_Result new_loader(Script &script, FVM_Value &out)
@@ -352,7 +380,7 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
         }
         else
         {
-            return FVM_NOT_FOUND;
+            return read_loader_metadata(*value, name, out);
         }
         return FVM_OK;
     }

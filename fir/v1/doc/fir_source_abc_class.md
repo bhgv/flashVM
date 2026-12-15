@@ -22,12 +22,14 @@ constructor. `constructor_parameters` counts all formals and `constructor_defaul
 holds the trailing typed values in source order. Optional parameters in
 constructors and methods accept built-in `int.MIN_VALUE`, `int.MAX_VALUE`,
 `uint.MIN_VALUE`, `uint.MAX_VALUE`, `Number.MIN_VALUE`, `Number.MAX_VALUE`,
-`Number.NaN`, `Number.NEGATIVE_INFINITY` and `Number.POSITIVE_INFINITY`.
+`Number.NaN`, `Number.NEGATIVE_INFINITY`, `Number.POSITIVE_INFINITY` and
+the eight numeric constants of `Math`.
 Integer defaults must fit the declared type. The compiler folds each of
 these constants into the ABC option value. Numeric defaults also accept
 parentheses and the operators `+`, `-`, `*`, `/` and `%` with ordinary
 precedence. The declared type is checked after folding. The grammar
 recognizes signed numeric literals and the listed native constants.
+For example, `angle:Number = Math.PI / 2` stores the folded Number in ABC.
 [Parameter grammar](../compiler/source-grammar/as3-project.atg)
 The FIR retains the arguments to a leading `super(...)`. Each method stream contains a complete FIR module with its
 own local bindings and authored line markers. Public method declarations

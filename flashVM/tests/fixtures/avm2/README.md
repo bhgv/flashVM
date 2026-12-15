@@ -712,6 +712,16 @@ its definition through `currentDomain`. The two loaders select and retain
 distinct application domains even if the caller changes one LoaderContext
 after submitting its request.
 
+| Movie from the same build | Expected trace | Ticks |
+| --- | --- | --- |
+| `SharedLoaderDomain-{false,true}.swf` | [shared-loader-domain.txt](demo/shared-loader-domain.txt). Two SWFs, public function reflection, and a definition retained after unload. | 4 |
+| `LoaderMetadata-{false,true}.swf` | [loader-metadata.txt](demo/loader-metadata.txt) with image codecs, or [loader-metadata-no-images.txt](demo/loader-metadata-no-images.txt) for the codec-free profile. | 5 |
+
+`build-graphics.sh` also emits `DispatcherTarget-{false,true}.swf`.
+Run the same trace checker for one tick using
+[dispatcher-target.txt](demo/dispatcher-target.txt). It records delegated
+target and bubble delivery, listener queries and cancellation on redispatch.
+
 Build [DebugMovie.as](demo/DebugMovie.as) with Flex debug information.
 Compile [compile-debug.b](scalar/compile-debug.b) with the DisVM Limbo
 compiler and run it alongside [control.as](scalar/control.as).
