@@ -105,6 +105,9 @@ Run with `--worker-arrays` to check copied Object and Array subclasses and Class
 [WorkerRecord](bridge/WorkerRecord.as) keeps its private typed field, methods,
 repeated references and a cycle through the enclosing argument array. The owner
 checks the worker's updated field, its own original value and the constructor count.
+The fixture then launches each bound method directly. The worker checks that
+the explicit receiver argument is identical to `this`. The two returned copies
+contain the updated field and element while the original receivers keep their values.
 The worker creates [LazyWorkerArray](bridge/LazyWorkerArray.as) before the
 class has been initialized by the owner. Its return restores a declared
 field, indexed aliases and a cycle. The owner's class initializer polls

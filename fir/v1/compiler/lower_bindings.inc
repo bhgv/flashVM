@@ -281,7 +281,7 @@ static void source_abc_declare_box(int name, int value, int constant, const FirA
     table_bindings[name] = T_ANY;
     abc_local_types[name] = *type;
     immutable[name] = constant;
-    if (!constant)
+    if (!constant || fir_source_debug_locals())
     {
         table_cells[name] = table_operation(T_AS_SLOT, "as.local", value, -1);
         source_abc_debug_cell(name);
@@ -344,10 +344,17 @@ void source_bind(int name, int value, int declaration)
     if (!failed && !source_table_profile())
     {
         table_bindings[name] = boxed_local ? T_ANY : table_values[value];
+        const int debug_scalar = declaration && source_project_active() && fir_source_debug_locals() &&
+            (table_bindings[name] == T_BOOL || table_bindings[name] == T_F64);
         if (boxed_local && declaration)
         {
             table_cells[name] = table_operation(T_AS_SLOT, "as.local", value, -1);
             source_abc_debug_cell(name);
+        }
+        else if (debug_scalar)
+        {
+            table_cells[name] = boolean_local ? table_operation(T_BOOL_SLOT, "bool.local", -1, -1) :
+                table_operation(T_F64_SLOT, "f64.local", -1, -1);
         }
         if (!failed && table_cells[name] >= 0 && !(boxed_local && declaration))
         {
@@ -356,6 +363,10 @@ void source_bind(int name, int value, int declaration)
                     boxed_local ? "as" : table_bindings[name] == T_BOOL ? "bool" : table_bindings[name] == T_F64 ? "f64" : "i32",
                     table_cells[name],
                     value);
+        }
+        if (debug_scalar)
+        {
+            source_abc_debug_cell(name);
         }
     }
     if (!failed)

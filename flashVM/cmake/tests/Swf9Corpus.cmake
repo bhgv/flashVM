@@ -78,6 +78,11 @@ fvm_add_swf9_pair(LoaderBytes flashvm_tests_avm2_loader_bytes)
 add_test(NAME flashvm_swf9_Input COMMAND flashvm_tests_avm2_input "${FVM_SWF9_FIXTURES}")
 set_tests_properties(flashvm_swf9_Input PROPERTIES LABELS swf9-corpus TIMEOUT 30)
 foreach(optimized IN ITEMS false true)
+    if(FVM_ENABLE_IMAGE_CODECS)
+        add_test(NAME "flashvm_swf9_StreamPNG_${optimized}" COMMAND flashvm_tests_avm2_tab_image --stream-png
+            "${FVM_SWF9_FIXTURES}/LoaderImage-${optimized}.swf")
+        set_tests_properties("flashvm_swf9_StreamPNG_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    endif()
     add_test(NAME "flashvm_swf9_TabImage_${optimized}" COMMAND flashvm_tests_avm2_tab_image
         "${FVM_SWF9_FIXTURES}/Tab-${optimized}.swf" "${FVM_SWF9_FIXTURES}/LoaderImage-${optimized}.swf")
     add_test(NAME "flashvm_swf9_LoaderStream_${optimized}" COMMAND flashvm_tests_avm2_loader_stream

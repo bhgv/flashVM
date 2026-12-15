@@ -32,7 +32,7 @@ if(FVM_ENABLE_STYXRPC)
         src/styxrpc/playback.c src/styxrpc/playback_debug.c src/styxrpc/playback_reload.c
         src/styxrpc/playback_project.c src/styxrpc/playback_sources.c
         src/styxrpc/playback_debug_tasks.c src/styxrpc/playback_snapshot.c
-        src/styxrpc/player_services.c src/styxrpc/movie_load.c src/styxrpc/movie_requests.c
+        src/styxrpc/player_services.c src/styxrpc/movie_load.c src/styxrpc/movie_stream.c src/styxrpc/movie_requests.c
         src/styxrpc/os.c src/styxrpc/os_file_data.c src/styxrpc/os_open.c src/styxrpc/worker_vfs.c
         src/styxrpc/worker_record.cpp src/styxrpc/local_channels.cpp
         ports/styxrpc_stats_port.c)
@@ -85,7 +85,8 @@ if(FVM_ENABLE_STYXRPC)
             set_property(TARGET flashvm_tests_styxrpc_node_files PROPERTY C_STANDARD 99)
             add_test(NAME flashvm_tests_styxrpc_node_files COMMAND flashvm_tests_styxrpc_node_files)
             set_tests_properties(flashvm_tests_styxrpc_node_files PROPERTIES TIMEOUT 10)
-            add_executable(flashvm_tests_styxrpc_avm2_movies tests/styxrpc/avm2-movies.c tests/styxrpc/movie-assets.c)
+            add_executable(flashvm_tests_styxrpc_avm2_movies tests/styxrpc/avm2-movies.c
+                tests/styxrpc/avm2-loader-delay.c tests/styxrpc/movie-assets.c)
             target_link_libraries(flashvm_tests_styxrpc_avm2_movies PRIVATE flashvm_styxrpc Styx::bidir)
             set_property(TARGET flashvm_tests_styxrpc_avm2_movies PROPERTY C_STANDARD 99)
             add_test(NAME flashvm_tests_styxrpc_avm2_movies COMMAND flashvm_tests_styxrpc_avm2_movies
@@ -94,7 +95,7 @@ if(FVM_ENABLE_STYXRPC)
                 ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/LoadMain.swf
                 ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/LoadChild.swf
                 ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Main.swf)
-            set_tests_properties(flashvm_tests_styxrpc_avm2_movies PROPERTIES TIMEOUT 10)
+            set_tests_properties(flashvm_tests_styxrpc_avm2_movies PROPERTIES TIMEOUT 30)
             add_executable(flashvm_tests_styxrpc_variable_ref tests/styxrpc/variable-ref.c tests/styxrpc/named-ref.cpp)
             target_link_libraries(flashvm_tests_styxrpc_variable_ref PRIVATE flashvm_styxrpc Styx::bidir)
             set_property(TARGET flashvm_tests_styxrpc_variable_ref PROPERTY C_STANDARD 99)

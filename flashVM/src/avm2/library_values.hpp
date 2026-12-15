@@ -61,5 +61,13 @@ FVM_Result lookup_application_definition(Script &script, FVM_Object &scope, cons
  * инициализировать его скрипт в пределах available/depth. При отсутствии вернуть NOT_FOUND. */
 FVM_Result resolve_package_global(Script &script, const Property &binding, size_t available,
                                   unsigned int depth, FVM_Value &out);
+
+
+/* [GC:] EN: Resolve a verified package type's declaring plan and class index.
+ * The caller may borrow the plan until the next safe point. Missing definitions raise VerifyError.
+ * RU: Найти план и номер класса проверенного типа пакета. План заимствуется
+ * до следующей безопасной точки. Отсутствие определения вызывает VerifyError. */
+FVM_Result resolve_application_class(Script &script, size_t property, size_t available, unsigned int depth,
+                                     FVM_AVM2Movie *&domain, size_t &klass);
 }
 #endif

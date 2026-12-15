@@ -81,23 +81,37 @@ FVM_API FVM_Result fvm_swf_set_library_reader(FVM_Context *context, const char *
     void *userdata);
 
 
+#define FVM_SWF_STREAM_PENDING ((FVM_Result)1) /* Poll again on a later tick for this asynchronous stream. */
+
 /* EN: Read from offset into up to capacity remaining bytes. Apply any smaller
- * source limit and report the positive count in used. Called on the VM owner.
+ * source limit and report the positive count in used. An asynchronous provider
+ * may return FVM_SWF_STREAM_PENDING without keeping the borrowed bytes or used.
+ * The owner will retry the same offset. Called on the VM owner.
  * RU: Прочитать с offset до capacity оставшихся байтов, учитывая предел источника.
- * При успехе записать в used положительное число. Вызов у владельца VM. */
+ * При успехе записать в used положительное число. Асинхронный поставщик может
+ * вернуть FVM_SWF_STREAM_PENDING без сохранения bytes и used. Владелец повторит
+ * вызов с тем же offset. Вызов у владельца VM. */
 typedef FVM_Result (*FVM_SWFLibraryReadChunk)(void *state, size_t offset, void *bytes, size_t capacity,
     size_t *used);
 
 
-/* EN: Transfer one counted Loader stream with a canonical source location.
- * RU: Передать один поток Loader известной длины с каноническим путём источника. */
+/* EN: Poll metadata for an asynchronous stream on the VM owner. Return OK
+ * with the nonzero encoded size, PENDING while unresolved, or a terminal error.
+ * RU: Опросить метаданные асинхронного потока у владельца VM. Вернуть OK
+ * с ненулевой длиной файла, PENDING во время ожидания или ошибку. */
+typedef FVM_Result (*FVM_SWFLibraryPollSize)(void *state, size_t *size);
+
+
+/* EN: Transfer one Loader stream with a canonical source location.
+ * RU: Передать поток Loader с каноническим путём источника. */
 typedef struct FVM_SWFLibraryStream
 {
     const char *location;              /* Canonical NUL-terminated location through release. */
-    size_t size;                       /* Exact nonzero encoded length, in bytes. */
+    size_t size;                       /* Exact encoded length, or zero when poll_size will supply it. */
     FVM_SWFLibraryReadChunk read;       /* Fill the VM's caller-owned buffer. */
     void (*release)(void *);            /* Optional cleanup called once on the VM owner. */
     void *state;                       /* Opaque argument for read and release. */
+    FVM_SWFLibraryPollSize poll_size;   /* Optional provider poll and opt-in to asynchronous reads. */
 } FVM_SWFLibraryStream;
 
 

@@ -377,7 +377,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         {
             return FVM_INVALID_ARGUMENT;
         }
-        const FVM_Result result = resolve_type(linker, block, value, type, record.op.arguments);
+        const FVM_Result result = resolve_runtime_type(linker, block, script, value, temporary, type, record.op.arguments);
         if (result != FVM_OK || type == VoidType)
         {
             return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;

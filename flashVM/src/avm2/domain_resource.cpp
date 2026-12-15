@@ -142,6 +142,16 @@ FVM_AVM2Movie *fvm_avm2_domain_plan(const FVM_Object *domain)
 }
 
 
+/* [GC:] EN/RU: See domain_resource.hpp. / См. domain_resource.hpp. */
+FVM_AVM2Movie *fvm_avm2_class_domain(FVM_Context *context, const FVM_Value &value)
+{
+    const FVM_Object *token = value.type == FVM_VALUE_OBJECT ? value.object : 0;
+    return token && token->owner == context && token->resource_kind == FVM_RESOURCE_AVM2_CLASS &&
+        token->resource_result_valid && token->resource_result.type == FVM_VALUE_OBJECT ?
+        fvm_avm2_domain_plan(token->resource_result.object) : 0;
+}
+
+
 /* EN/RU: See domain_resource.hpp. / См. domain_resource.hpp. */
 size_t fvm_avm2_domain_bytes(const FVM_AVM2Movie &movie)
 {

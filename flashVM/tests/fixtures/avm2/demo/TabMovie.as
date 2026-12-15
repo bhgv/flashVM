@@ -37,6 +37,7 @@ package demo
             trace("tab|properties|" + first.tabEnabled + "|" + second.tabIndex + "|" + group.tabChildren);
             stage.addEventListener(FocusEvent.KEY_FOCUS_CHANGE, preview);
             stage.addEventListener(FocusEvent.FOCUS_IN, entered);
+            stage.addEventListener(FocusEvent.FOCUS_OUT, leaving);
             stage.addEventListener(KeyboardEvent.KEY_DOWN, enableDocumentTabs);
             stage.tabChildren = false;
             trace("tab|stage|" + stage.tabEnabled + "|" + stage.tabIndex + "|" + stage.tabChildren + "|" + tabChildren);
@@ -68,6 +69,13 @@ package demo
                 trace("tab|blocked document|" + (stage.focus === null));
                 stage.tabChildren = true;
                 trace("tab|restored document|" + tabChildren);
+                stage.focus = stage;
+                stage.focus = stage;
+                trace("tab|stage selected|" + (stage.focus === stage));
+            }
+            if (event.keyCode == Keyboard.TAB && stage.focus === stage)
+            {
+                trace("tab|stage keyboard|" + (event.target === stage) + "|" + event.eventPhase);
             }
         }
 
@@ -98,7 +106,26 @@ package demo
          * RU: Записать нового владельца клавиатурного фокуса после публикации. */
         private function entered(e:FocusEvent):void
         {
-            trace("tab|enter|" + stage.focus.name);
+            if (e.target === stage)
+            {
+                trace("tab|stage focus in|" + (e.currentTarget === stage) + "|" +
+                    (e.relatedObject === null) + "|" + e.eventPhase);
+            }
+            else
+            {
+                trace("tab|enter|" + stage.focus.name);
+            }
+        }
+
+
+        /* EN: Confirm leaving Stage when the keyboard selects the first document child.
+         * RU: Проверить уход фокуса со Stage при выборе первого потомка документа клавиатурой. */
+        private function leaving(e:FocusEvent):void
+        {
+            if (e.target === stage)
+            {
+                trace("tab|stage focus out|" + e.relatedObject.name + "|" + e.eventPhase);
+            }
         }
     }
 }

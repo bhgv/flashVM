@@ -280,7 +280,7 @@ fvm_selection_get_focus(FVM_Context *context, FVM_Object *, unsigned int, const 
     }
     FVM_Object *clip = 0;
     FVM_Result result = fvm_input_get_keyboard_focus(context, &clip);
-    if (result != FVM_OK || !clip)
+    if (result != FVM_OK || !clip || clip->resource_kind == FVM_RESOURCE_AVM2_STAGE)
     {
         return result;
     }

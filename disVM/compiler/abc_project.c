@@ -22,6 +22,7 @@ typedef struct
     DvmAbcLibraries libraries;                    /* Owned SWC blocks and link declarations. */
     SwlAbcBlock blocks[DVM_AS3_MAX_UNITS];          /* Owned object bytes in link order. */
     FirModule *module;                            /* One reused verified FIR table. */
+    int debug;                                   /* Generate stable named source registers. */
 } Project;
 
 
@@ -39,7 +40,8 @@ static int translate(Project *project, size_t index, const DvmAs3Input *source, 
         FirSourceDiagnostic point;
         output->stage = DVM_COMPILE_SOURCE;
         FirAbcSourceUnit *unit = &project->declarations.units[index];
-        passed = fir_source_abc_class(input, fir, unit, &project->declarations.classes[index],
+        passed = (project->debug ? fir_source_abc_class_debug : fir_source_abc_class)(
+            input, fir, unit, &project->declarations.classes[index],
             output->message, sizeof(output->message), &point);
         const int function = unit->exported[0] && !unit->base;
         if (passed && (index ? !unit->exported[0] : function))
@@ -366,6 +368,7 @@ static void compile_project(const DvmAs3Input *inputs, size_t count, int optimiz
         return;
     }
     project->module = malloc(sizeof(*project->module));
+    project->debug = debug;
     FirTemporaryFactory previous = fir_temporary_factory(dvm_build_memory_stream);
     int ok = project->module && translate(project, 0, &sources[0], output);
     for (size_t i = 1; ok && i < count; ++i)

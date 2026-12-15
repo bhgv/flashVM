@@ -13,11 +13,13 @@ ClipActions. SDL-плеер сам не выбирает клип. Хост мо
 
 ## fvm_input_set_keyboard_focus
 
-`fvm_input_set_keyboard_focus(context, clip)` выбирает один нативный MovieClip.
+`fvm_input_set_keyboard_focus(context, clip)` выбирает нативный MovieClip или
+текущий Stage AS3.
 `context` — заимствованный ненулевой живой контекст. `clip` — null для сброса либо
 заимствованный живой объект именно этого контекста. Отдельно созданный корневой
 клип допустим. Прототип класса, обычный объект и клип, удалённый сам или вместе с
-нативным физическим предком, отклоняются. Проверяется закрытое состояние сцены,
+нативным физическим предком, отклоняются, как и Stage прежнего корневого фильма.
+Проверяется закрытое состояние сцены,
 а не заменяемые скриптом свойства `_parent`.
 
 Успех — [`FVM_OK`](../include/flashvm/flashvm.h#L44): прежний выбор атомарно заменяется новым. Контекст удерживает
@@ -39,11 +41,12 @@ userdata не передаётся, обращения к устройствам
 
 `fvm_input_get_keyboard_focus(context, out)` принимает живой заимствованный
 контекст и ненулевой принадлежащий вызывающему `FVM_Object **out`. При [`FVM_OK`](../include/flashvm/flashvm.h#L44)
-записывает заимствованный указатель на клип либо null. Новый pin не создаётся:
+записывает заимствованный указатель на объект либо null. Новый pin не создаётся:
 для хранения указателя после сброса/смены фокуса нужен обычный корень GC.
 
-Если клип или его нативный предок удалены, запрос либо следующая доставка
-клавиатуры лениво снимают выбор и возвращают null. До такой проверки, явного
+Если клип или его нативный предок удалены либо заменён корень выбранного Stage,
+запрос или следующая доставка клавиатуры снимают выбор и возвращают null.
+До такой проверки, явного
 сброса, замены или уничтожения контекст может удерживать удалённый граф. Простое
 скрытие или смена родителя живого клипа не сбрасывают выбор. Скриптовые getters
 и уведомления не вызываются.
@@ -57,9 +60,10 @@ userdata не передаётся, обращения к устройствам
 
 [`fvm_input_dispatch_keyboard`](../include/flashvm/keyboard.h#L108) проверяет снимок и удалённость выбранного клипа,
 затем подготавливает защищённый корнями список: выбранный клип первым, далее
-слушатели Key в порядке регистрации. Только после успешной подготовки публикует
+слушатели Key в порядке регистрации. Только после успешной подготовки публикуется
 новое состояние клавиатуры. Каждый получает ноль аргументов и собственный объект
-в `this`; коды доступны через Key или [`fvm_input_get_keyboard`](../include/flashvm/keyboard.h#L77). Если выбранный
+в `this`; коды доступны через Key или [`fvm_input_get_keyboard`](../include/flashvm/keyboard.h#L77).
+После публикации выбранный Stage AS3 получает нативное событие `KeyboardEvent` AS3. Если выбранный
 клип также явно зарегистрирован слушателем Key, он получает оба вызова: каналы
 независимы, устранения повторов между ними нет. Выбор сам по себе не добавляет
 клип в Key._listeners и не расходует лимит регистраций.
@@ -121,7 +125,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../include/flashvm/flashvm.h#L90) |
 | `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:121](../include/flashvm/movieclip.h#L121) |
 | `FVM_MOVIECLIP_REMOVE_MAX_ANCESTORS` | macro / define | [src/standard/movieclip_constants.h:92](../src/standard/movieclip_constants.h#L92) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:217](../src/core/runtime.hpp#L217) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:226](../src/core/runtime.hpp#L226) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |

@@ -139,6 +139,12 @@ FVM_Result class_definition(Linker &linker, const Block &block, unsigned long na
 FVM_Result resolve_type(Linker &linker, const Block &block, unsigned long name, Type &type, size_t &klass);
 
 
+/* EN: Link a method or operand type, retaining unresolved exact public names for runtime lookup.
+ * RU: Связать тип метода или операнда, оставив неразрешённые точные публичные имена для выполнения. */
+FVM_Result resolve_runtime_type(Linker &linker, const Block &block, ScriptLink &script,
+                                unsigned long name, size_t temporary, Type &type, size_t &klass);
+
+
 /* EN: Resolve an authored type previously held as a name in a fixed slot.
  * RU: Разрешить авторский тип, сохранённый в слоте как имя. */
 FVM_Result resolve_slot_type(Linker &linker, const Block &block, Slot &slot);
@@ -162,7 +168,7 @@ FVM_Result link_property(Linker &linker, const Block &block, ScriptLink &script,
 
 /* EN: Decode the typed signature of one reachable method into the movie plan.
  * RU: Перенести типизированную сигнатуру достижимого метода в план фильма. */
-FVM_Result prepare_signature(const Block &block, Linker &linker, size_t method);
+FVM_Result prepare_signature(Block &block, Linker &linker, size_t method);
 
 
 /* EN: Check both declaring blocks for compatible override signatures.

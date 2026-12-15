@@ -50,7 +50,7 @@ static int add_component(char *path, size_t *used, const char *name, size_t size
 
 /* EN: Build a canonical absolute VFS filename from counted data and an inherited file source.
  * RU: Собрать канонический абсолютный путь VFS из строки с длиной и источника клипа. */
-static int resolve(const FVM_Value *base, const char *reference, size_t size, char *path)
+int fvm_styxrpc_movie_resolve(const FVM_Value *base, const char *reference, size_t size, char *path)
 {
     size_t used = 1;
     size_t first, i;
@@ -103,7 +103,7 @@ static int resolve(const FVM_Value *base, const char *reference, size_t size, ch
 int fvm_styxrpc_movie_path_canonical(const char *path, size_t length)
 {
     char canonical[FVM_STYXRPC_MOVIE_PATH];
-    return length && path[0] == '/' && resolve(NULL, path, length, canonical) &&
+    return length && path[0] == '/' && fvm_styxrpc_movie_resolve(NULL, path, length, canonical) &&
         strlen(canonical) == length && !memcmp(canonical, path, length);
 }
 
@@ -136,7 +136,7 @@ FVM_Result fvm_styxrpc_movie_queue(FVM_StyxRpcMovies *movies, FVM_Object *origin
     }
     request = movies->queue + movies->pending;
     status = fvm_movieclip_get_source(movies->context, origin, &source);
-    if (status != FVM_OK || !resolve(&source, reference, length, request->path))
+    if (status != FVM_OK || !fvm_styxrpc_movie_resolve(&source, reference, length, request->path))
     {
         return fvm_styxrpc_movie_reject(movies, status == FVM_OK ? FVM_INVALID_ARGUMENT : status);
     }
@@ -303,109 +303,11 @@ FVM_Result fvm_styxrpc_movie_source(const char *base, const char *reference, FVM
     }
     out->release = release_source;
     out->release_userdata = source;
-    if (!resolve(&origin, reference, strlen(reference), source->path))
+    if (!fvm_styxrpc_movie_resolve(&origin, reference, strlen(reference), source->path))
     {
         return FVM_INVALID_ARGUMENT;
     }
     return read_movie_source(movies, source->path, &source->owned, out);
-}
-
-
-/* EN: Hold the source's open fid and its announced encoded length through completion.
- * RU: Удерживать открытый fid и объявленную длину источника до завершения. */
-typedef struct MovieStream
-{
-    StyxRpcVfsFile *file;                /* Owned opened fid. */
-    char path[FVM_STYXRPC_MOVIE_PATH];   /* Canonical absolute path, shared with the VM. */
-    size_t size;                        /* Encoded length established by stat on file. */
-} MovieStream;
-
-
-/* EN: Queue cleanup of the held fid and release provider state on the VM owner.
- * RU: Поставить закрытие fid в очередь и освободить состояние у владельца VM. */
-static void release_movie_stream(void *state)
-{
-    MovieStream *stream = state;
-    if (stream->file)
-    {
-        styxrpc_vfs_close(stream->file, 1);
-    }
-    free(stream);
-}
-
-
-/* EN: Read one native Styx chunk at offset into bytes, which holds capacity
- * bytes. The opened fid in state bounds the request to its effective iounit.
- * On success report the confirmed count in used. Probe EOF after the final
- * chunk to confirm the announced length. May block on the VM owner.
- * RU: Прочитать одну порцию Styx со смещения offset в bytes ёмкостью capacity.
- * Открытый fid в state ограничивает запрос своим действующим iounit. При успехе
- * записать подтверждённое число байтов в used. После последней порции проверить
- * конец файла на объявленной длине. Владелец VM может ждать ответа. */
-static FVM_Result read_movie_chunk(void *state, size_t offset, void *bytes, size_t capacity, size_t *used)
-{
-    MovieStream *stream = state;
-    StyxTransfer chunk;
-    styxclientread(stream->file, offset, bytes, capacity, &chunk);
-    if (!chunk.success)
-    {
-        return FVM_ERROR;
-    }
-    if (chunk.count == stream->size - offset)
-    {
-        unsigned char extra;
-        StyxTransfer tail;
-        styxclientread(stream->file, stream->size, &extra, sizeof(extra), &tail);
-        if (!tail.success || tail.count)
-        {
-            return FVM_ERROR;
-        }
-    }
-    *used = chunk.count;
-    return FVM_OK;
-}
-
-
-/* EN/RU: See movie_load.h. / См. movie_load.h. */
-FVM_Result fvm_styxrpc_movie_stream(const char *base, const char *reference, FVM_SWFLibraryStream *out,
-                                    void *state)
-{
-    FVM_StyxRpcMovies *movies = state;
-    FVM_Value origin;
-    char path[FVM_STYXRPC_MOVIE_PATH];
-    StyxRpcFileInfo info;
-    MovieStream *stream;
-    FVM_Result result = fvm_value_string(&origin, base);
-    if (result != FVM_OK || !resolve(&origin, reference, strlen(reference), path))
-    {
-        return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
-    }
-    if (fvm_playback_project_asset(movies->project, path))
-    {
-        return FVM_UNSUPPORTED;
-    }
-    stream = calloc(1, sizeof(*stream));
-    if (!stream)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    out->state = stream;
-    out->release = release_movie_stream;
-    strcpy(stream->path, path);
-    if (styxrpc_vfs_open(movies->session, path + 1, STYXRPC_FILE_READ, &stream->file) != STYXRPC_IO_OK)
-    {
-        return FVM_NOT_FOUND;
-    }
-    if (styxrpc_vfs_file_stat(stream->file, &info) != STYXRPC_IO_OK || info.directory ||
-        !info.length || info.length > movies->limit)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    stream->size = (size_t)info.length;
-    out->location = stream->path;
-    out->size = stream->size;
-    out->read = read_movie_chunk;
-    return FVM_OK;
 }
 
 

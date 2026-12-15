@@ -92,12 +92,12 @@ FVM_API FVM_Result fvm_input_add_key_listener(FVM_Context *, FVM_Object *);
 FVM_API FVM_Result fvm_input_remove_key_listener(FVM_Context *, FVM_Object *, int *removed);
 
 
-/* [GC:] Select a same-context native MovieClip or null; no script eligibility policy/events.
-     * Removed clips/prototypes are rejected. Success roots the selection until clear/replacement. */
+/* [GC:] Select a same-context native MovieClip, the active AS3 Stage, or null; no script policy/events.
+     * Reject removed clips, prototypes and stale Stages. Root the selection until clear/replacement. */
 FVM_API FVM_Result fvm_input_set_keyboard_focus(FVM_Context *, FVM_Object *clip);
 
 
-/* Return a borrowed selection; clear and return null if it or its native ancestor was removed.
+/* Return a borrowed selection; clear it if the clip was removed or the Stage changed.
      * Errors preserve output. Query may validate native storage but executes no script. */
 FVM_API FVM_Result fvm_input_get_keyboard_focus(FVM_Context *, FVM_Object **out);
 

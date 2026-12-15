@@ -213,9 +213,9 @@ references that cannot be resolved during linking keep the complete library.
 Debug uses the same sources and embeds `debugfile` and `debugline`. The
 preview holds their exact text for the session, with source breakpoints and
 stepping from the constructor into instance methods and imported functions.
-Debug also records names for mutable locals in boxed AS3 frame cells, including
-`*`, `String`, integer and class-typed bindings. The debugger reads the same
-cell after an assignment. Names are emitted for cells in the register range
+Debug also records names for local constants and mutable locals, including
+`Number`, `Boolean`, `*`, `String`, integer and class-typed bindings. The debugger
+reads the same frame cell after an assignment. Names are emitted in the register range
 of the ABC `debug` instruction. [Source regression](../flashVM/tests/avm2_project_locals.inc)
 SWC methods retain their original ABC debug positions when the library includes
 them. The source index includes the selected superclass and interface buffers.

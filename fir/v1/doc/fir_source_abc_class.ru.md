@@ -2,6 +2,9 @@
 
 [English](fir_source_abc_class.md) · [Объявление](../include/fir_abc_class.h) · [Реализация](../compiler/source_abc_module.inc)
 
+Для показа локальных привязок при остановке по исходнику используйте
+[fir_source_abc_class_debug](fir_source_abc_class_debug.ru.md).
+
 Вызовите `fir_source_abc_class(input, entry, unit, declarations, error,
 capacity, diagnostic)` с библиотеками `fir1_source_api` и `fir1_io`.
 Функция читает UTF-8 из заимствованного `input` и записывает FIR с

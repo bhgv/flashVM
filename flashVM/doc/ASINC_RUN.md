@@ -21,7 +21,8 @@ its completion fails. The paired player provides [ordinary VFS](ASINC_VFS.md) wi
 ## AS3 in SWF 9
 
 Use `flashvm.Async.run(entry, ...args)` with a package function, a static
-method, or a closure over lexical activation slots. The return type is `flashvm.Task`, and
+method, a bound method on a portable instance, or a closure over lexical
+activation slots. The return type is `flashvm.Task`, and
 its `poll()` and `onDone(callback)` use `flashvm.TaskResult`.
 The result contains `done`, `status` and `value`. A successful task can
 return a primitive, a live [`Ref`](AS_VARIABLE_REFS.md#as3-in-swf-9), or a
@@ -64,8 +65,11 @@ are outside this transfer profile.
 Display objects and other owner-only values remain isolated. Pass channel and
 mutex capabilities explicitly. Reading an isolated slot reports
 [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) until the worker assigns its own value.
-Bound instance methods require the owner's object and are unsupported as
-worker entry points.
+For a bound method, the worker uses a copied receiver from a same-plan
+Object or Array subclass. The receiver is part of the argument graph, so
+an explicit argument referencing the original receiver is identical to
+`this` in the worker. The worker's changes to copied fields stay in its heap.
+Bound methods on display objects and other owner-only receivers fail at launch.
 
 [AS3 worker implementation](../src/avm2/worker.cpp) ·
 [Class snapshot](../src/avm2/worker_classes.cpp) ·

@@ -4,5 +4,11 @@ peer sees sibling true true true
 public function true true true 10
 linked package function 42 63 true
 linked package slot 5 43 43 80
+child
+linked package class true true true true true true false
+linked package signature true true
+linked package type error 1034
 shared true true true true true
 kept true true 43
+child
+retained class instance true

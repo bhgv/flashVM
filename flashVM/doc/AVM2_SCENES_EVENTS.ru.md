@@ -136,7 +136,13 @@ Stage принимает значения `StageAlign` и `StageScaleMode`. Дл
   Обработчики вызываются в потоке владельца через общие точки SDL и встраивания.
 
 Запись `Stage.focus` доставляет `FocusEvent.FOCUS_OUT` и `FOCUS_IN`
-с прежним и новым получателем. Tab и Shift+Tab используют нативный порядок
+с прежним и новым получателем. Текущий Stage сам может получить фокус
+и события клавиатуры. Повторное присваивание уже выбранного Stage
+сохраняет фокус. Tab может перенести фокус на доступного потомка документа.
+[Фокус Stage](../src/avm2/stage.cpp) ·
+[Эталонная трасса](https://github.com/ruffle-rs/ruffle/tree/a10a49fed1b75ad1bac00fc56726f44746950eb1/tests/tests/swfs/avm2/focus_stage)
+
+Tab и Shift+Tab используют нативный порядок
 и учитывают `tabEnabled`, `tabIndex` и `tabChildren`. Значение по умолчанию
 для `MovieClip.enabled` равно `true`. Клип с `enabled = false` пропускается
 при обходе Tab и может получать события мыши в скрипте. Обработчик

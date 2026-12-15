@@ -323,7 +323,7 @@ FVM_Result input_focus(FVM_Object &stage, FVM_Object *&out)
     if (stage_document(stage))
     {
         status = fvm_input_get_keyboard_focus(stage.owner, &out);
-        if (status == FVM_OK && out && !attached_to_stage(out))
+        if (status == FVM_OK && out && out != &stage && !attached_to_stage(out))
         {
             out = 0;
         }

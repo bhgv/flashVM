@@ -140,6 +140,14 @@ int test_movie_assets_start(MovieAssets *provider)
 /* EN/RU: See movie-assets.h. / См. movie-assets.h. */
 int test_movie_assets_mount(MovieAssets *provider, const StyxRpcTree *mounted, void *state, unsigned msize)
 {
+    return test_movie_assets_mount_deferred(provider, mounted, state, msize, NULL);
+}
+
+
+/* EN/RU: See movie-assets.h. / См. movie-assets.h. */
+int test_movie_assets_mount_deferred(MovieAssets *provider, const StyxRpcTree *mounted, void *state,
+    unsigned msize, StyxRpcDeferFile select)
+{
     int socket_fd[2];
     if (socketpair(AF_UNIX, SOCK_STREAM, 0, socket_fd))
     {
@@ -147,7 +155,8 @@ int test_movie_assets_mount(MovieAssets *provider, const StyxRpcTree *mounted, v
     }
     RemotePhy *peer = phyposixfd(socket_fd[0], PHY_STREAM | PHY_ORDERED | PHY_RELIABLE);
     provider->server = styxrpc_server_create(phyposixfd(socket_fd[1], PHY_STREAM | PHY_ORDERED | PHY_RELIABLE), mounted, state);
-    if (!provider->server || pthread_create(&provider->thread, NULL, serve, provider->server))
+    if (!provider->server || (select && !styxrpc_server_enable_deferred_io(provider->server, select)) ||
+        pthread_create(&provider->thread, NULL, serve, provider->server))
     {
         phyfree(peer);
         styxrpc_server_destroy(provider->server);

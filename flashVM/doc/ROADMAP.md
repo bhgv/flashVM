@@ -27,6 +27,13 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2205 · Pollable mounted Loader and progressive PNG / Опрос Loader через VFS и потоковый PNG
+
+Loader polls native multiplexed Styx requests and decodes PNG as chunks arrive.
+Loader опрашивает запросы нативного мультиплексируемого Styx и декодирует PNG по мере чтения.
+[SWF 9 status](SWF9_COMPLETION.md#current-series--v02205) ·
+[Статус SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02205)
+
 ### v0.2204 · SWF 9 playback and source corpus / Воспроизведение SWF 9 и корпус фильмов
 
 CTest registers source-built movies alongside changes to Stage, ABC and worker instances.

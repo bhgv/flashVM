@@ -29,6 +29,36 @@ package demo
             demo.priorCount = before + 38;
             trace("linked package slot", before, demo.priorCount,
                 domain.getDefinition("demo.priorCount"), earlier(6));
+            checkClass(sibling);
+        }
+
+        // EN: Exercise lexical class identity, both kinds of type operands and the typed method.
+        // RU: Проверить идентичность класса, оба вида типизации и сигнатуру метода.
+        private function checkClass(reflected:Class):void
+        {
+            var token:Class = LoaderBytesChild;
+            var instance:* = new LoaderBytesChild();
+            var checked:Function = identity;
+            trace("linked package class", token === reflected, instance instanceof reflected,
+                instance is LoaderBytesChild, (instance as LoaderBytesChild) === instance,
+                instance is token, (instance as token) === instance, new Sprite() is token);
+            trace("linked package signature", checked(instance) === instance, checked() === null);
+            try
+            {
+                checked(new Sprite());
+                trace("wrong type accepted");
+            }
+            catch (error:TypeError)
+            {
+                trace("linked package type error", error.errorID);
+            }
+        }
+
+        // EN: Require an instance of the first SWF's class or null on entry and return.
+        // RU: Требовать экземпляр класса первого SWF либо null на входе и выходе.
+        private function identity(value:LoaderBytesChild = null):LoaderBytesChild
+        {
+            return value;
         }
     }
 }

@@ -3,6 +3,8 @@
  * RU: Читать потоки Loader ограниченными порциями и завершать заимствование у поставщика.
  */
 #include "loader_stream.hpp"
+#include "../capi/swf_image_internal.h"
+#include "../standard/bitmap_decode.hpp"
 #include "loader_source.hpp"
 #include "loader_state.hpp"
 #include "../core/native_call_guard.hpp"
@@ -44,13 +46,14 @@ struct LoadStream
     size_t cursor;                         /* Next root tag header to check in canonical bytes. */
     size_t limit;                          /* Configured ceiling for this context's pending buffers. */
     z_stream decoder;                      /* Owner-thread zlib state while CWS is incomplete. */
+    FVM_SWFPngStream *png;                 /* Owner-thread decoder while a PNG is incomplete. */
     bool swf;                              /* The input has a supported SWF signature. */
     bool inflating;                        /* inflateInit succeeded and needs inflateEnd. */
 
 
     /* EN: Start an empty lease under owner. RU: Начать пустое заимствование у owner. */
     explicit LoadStream(FVM_Context *owner) : context(owner), loaded(0), cursor(0),
-        limit(owner->runtime->config.memory_limit_bytes), swf(false), inflating(false)
+        limit(owner->runtime->config.memory_limit_bytes), png(0), swf(false), inflating(false)
     {
         std::memset(&source, 0, sizeof(source));
         std::memset(&decoder, 0, sizeof(decoder));
@@ -69,7 +72,8 @@ struct LoadStream
         {
             inflateEnd(&decoder);
         }
-        context->swf_stream_bytes -= data.size() + fws.size();
+        context->swf_stream_bytes -= data.size() + fws.size() + fvm_swf_png_stream_bytes(png);
+        fvm_swf_png_stream_destroy(png);
         if (source.release)
         {
             source.release(source.state);
@@ -82,9 +86,15 @@ struct LoadStream
  * output under the same budget as the encoded bytes in stream.
  * RU: Определить формат по полному заголовку. Для CWS учесть и подготовить
  * канонический буфер в общем бюджете с закодированными байтами stream. */
-FVM_Result start_swf(LoadStream &stream)
+FVM_Result start_decoder(LoadStream &stream)
 {
     const unsigned char *p = stream.data.begin();
+#ifdef FVM_HAS_IMAGE_CODECS
+    if (fvm_bitmap_image_format(p, stream.loaded) == FVM_BITMAP_IMAGE_PNG)
+    {
+        return fvm_swf_png_stream_create(stream.data.size(), &stream.png);
+    }
+#endif
     stream.swf = (p[0] == 'F' || p[0] == 'C') && p[1] == 'W' && p[2] == 'S';
     if (!stream.swf)
     {
@@ -217,6 +227,24 @@ FVM_Result check_tags(LoadStream &stream, const unsigned char *bytes, size_t ava
 }
 
 
+/* EN: Account the stream's announced wire extent and allocate its input buffer.
+ * RU: Учесть объявленную длину потока и выделить буфер входных байтов. */
+FVM_Result reserve_source(LoadStream &stream, size_t size)
+{
+    if (!size || size > stream.limit)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (size > stream.limit - stream.context->swf_stream_bytes)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    stream.data.resize(size);
+    stream.context->swf_stream_bytes += stream.data.size();
+    return FVM_OK;
+}
+
+
 /* EN: Delete state when the job ends or the owner disposes its context.
  * RU: Удалить state после завершения запроса или уничтожения контекста. */
 void release_stream(void *state)
@@ -227,7 +255,7 @@ void release_stream(void *state)
 
 
 /* [GC:] EN/RU: See loader_stream.hpp. / См. loader_stream.hpp. */
-FVM_Result open_load_stream(FVM_Object &job, const FVM_Value &url)
+FVM_Result open_load_stream(FVM_Object &job, const FVM_Value &url, const char *&location)
 {
     FVM_Context *context = job.owner;
     if (!context->swf_stream_reader)
@@ -252,27 +280,23 @@ FVM_Result open_load_stream(FVM_Object &job, const FVM_Value &url)
         result = context->swf_stream_reader(base.c_str(), reference.c_str(), &stream->source,
                                             context->swf_stream_userdata);
     }
-    if (result == FVM_OK && (!stream->source.size || !stream->source.read || !stream->source.location ||
+    if (result == FVM_OK && ((!stream->source.size && !stream->source.poll_size) ||
+        !stream->source.read || !stream->source.location ||
         !*stream->source.location || std::strlen(stream->source.location) > FVM_SWF_IMPORT_LOCATION_MAX))
     {
         result = FVM_INVALID_ARGUMENT;
     }
-    if (result == FVM_OK && stream->source.size > stream->limit)
+    if (result == FVM_OK && stream->source.size)
     {
-        result = FVM_INVALID_ARGUMENT;
+        result = reserve_source(*stream, stream->source.size);
     }
-    if (result == FVM_OK && stream->source.size > stream->limit - context->swf_stream_bytes)
+    if (result != FVM_OK)
     {
-        result = FVM_OUT_OF_MEMORY;
-    }
-    if (result == FVM_OK)
-    {
-        stream->data.resize(stream->source.size);
-        context->swf_stream_bytes += stream->data.size();
+        close_load_stream(job);
     }
     else
     {
-        close_load_stream(job);
+        location = stream->source.location;
     }
     return result;
 }
@@ -283,9 +307,26 @@ FVM_Result read_load_stream(FVM_Object &job, size_t &loaded, size_t &encoded, FV
 {
     LoadStream &stream = *static_cast<LoadStream *>(job.resource);
     source.location = stream.source.location;
+    FVM_Result result;
+    if (stream.data.empty())
+    {
+        size_t size = 0;
+        {
+            FVM_NativeCallGuard guard(job.owner);
+            result = stream.source.poll_size(stream.source.state, &size);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        result = reserve_source(stream, size);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
     const size_t capacity = stream.data.size() - stream.loaded;
     size_t used = 0;
-    FVM_Result result;
     {
         FVM_NativeCallGuard guard(job.owner);
         result = stream.source.read(stream.source.state, stream.loaded, stream.data.begin() + stream.loaded,
@@ -293,7 +334,7 @@ FVM_Result read_load_stream(FVM_Object &job, size_t &loaded, size_t &encoded, FV
     }
     if (result != FVM_OK)
     {
-        return result;
+        return result == FVM_SWF_STREAM_PENDING && !stream.source.poll_size ? FVM_ERROR : result;
     }
     if (!used || used > capacity)
     {
@@ -303,7 +344,7 @@ FVM_Result read_load_stream(FVM_Object &job, size_t &loaded, size_t &encoded, FV
     stream.loaded += used;
     if (offset < FileHeaderBytes && stream.loaded >= FileHeaderBytes)
     {
-        result = start_swf(stream);
+        result = start_decoder(stream);
         if (result != FVM_OK)
         {
             return result;
@@ -312,6 +353,18 @@ FVM_Result read_load_stream(FVM_Object &job, size_t &loaded, size_t &encoded, FV
     if (stream.inflating)
     {
         result = decode_prefix(stream, offset < FileHeaderBytes ? FileHeaderBytes : offset);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    if (stream.png)
+    {
+        const size_t remaining = stream.limit - stream.context->swf_stream_bytes;
+        const size_t budget = remaining < FVM_BITMAP_DECODE_RGBA_LIMIT ? remaining : FVM_BITMAP_DECODE_RGBA_LIMIT;
+        const size_t before = fvm_swf_png_stream_bytes(stream.png);
+        result = fvm_swf_png_stream_feed(stream.png, stream.data.begin(), stream.loaded, budget);
+        stream.context->swf_stream_bytes += fvm_swf_png_stream_bytes(stream.png) - before;
         if (result != FVM_OK)
         {
             return result;
@@ -332,6 +385,14 @@ FVM_Result read_load_stream(FVM_Object &job, size_t &loaded, size_t &encoded, FV
     source.size = canonical.size();
     source.bytes = canonical.begin();
     return FVM_OK;
+}
+
+
+/* EN/RU: See loader_stream.hpp. / См. loader_stream.hpp. */
+const FVM_SWFPngStream *load_stream_png(const FVM_Object &job)
+{
+    const LoadStream *stream = static_cast<const LoadStream *>(job.resource);
+    return stream ? stream->png : 0;
 }
 
 

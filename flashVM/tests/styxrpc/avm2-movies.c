@@ -3,7 +3,7 @@
  * RU: Проверить AVM1 loadMovie и AS3 Loader с отдельными доменами в VFS Styx в памяти.
  */
 #define _POSIX_C_SOURCE 200809L /* Expose setenv for the fixture server's negotiated ceiling. */
-#include "movie-assets.h"
+#include "avm2-movies.h"
 #include "../../src/styxrpc/movie_load.h"
 #include "flashvm/avm1.h"
 #include "flashvm/execution_mode.h"
@@ -14,41 +14,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define MOVIE_FIXTURE_LIMIT 32768U              /* Capacity for each checked-in movie. */
-#define LOADER_TICKS 360U                        /* Allows the short-reply profile to finish all files. */
-#define LOADER_MSIZE_256 256U                    /* Whole-message size for the 256-byte profile. */
-#define LOADER_MSIZE_500 500U                    /* Whole-message size for the short-reply profile. */
-#define LOADER_MSIZE_128_KIB (128U * 1024U)       /* Whole-message size for the 128 KiB profile. */
-#define LOADER_MSIZE_8_MIB (8U * 1024U * 1024U) /* Whole-message size for the 8 MiB profile. */
-#define LOADER_MSIZE_16_MIB (16U * 1024U * 1024U) /* Whole-message size for the 16 MiB profile. */
-#define LOADER_MSIZE_32_MIB (32U * 1024U * 1024U) /* Client offer for the 16 MiB profile. */
-#define LOADER_SMALL_CHILD_SIZE 2048U           /* Encoded child size for the 256-byte profile. */
-#define LOADER_MEDIUM_CHILD_SIZE 142000U        /* Encoded child size for the 500-byte and 128 KiB profiles. */
-#define LOADER_SHORT_READ 57U                    /* Confirmed bytes in the deliberately short first reply. */
-#define LOADER_STYX_HEADER_RESERVE 24U           /* Expected libstyx reserve within the whole message size. */
-
-/* EN: View one fixture and optionally verify the request sizes on its server.
- * RU: Ссылка на тестовый фильм и необязательная проверка размеров запросов на сервере. */
-typedef struct Image
-{
-    const unsigned char *bytes; /* Borrowed immutable SWF content. */
-    size_t size;                /* Exact VFS extent, or zero for the mount root. */
-    size_t unit;                /* Expected data limit for this fid, or zero for an unobserved file. */
-    size_t first_read_limit;    /* Optional shorter reply to the first data request. */
-    unsigned int eof_reads;     /* Server's probe count, observed after the server thread joins. */
-} Image;
-
-/* EN: Expected inputs and outcome for one mounted Loader scenario.
- * RU: Входные данные и ожидаемый результат одного сценария Loader по Styx. */
-typedef struct LoaderProfile
-{
-    unsigned int msize;            /* Server's whole-message ceiling and expected negotiated size. */
-    size_t child_size;             /* Exact encoded size of the first loaded child. */
-    size_t first_read_limit;       /* Short first reply size, or zero for an ordinary read. */
-    unsigned int nested_completed; /* Number of nested loads expected to finish before replacement. */
-    unsigned int client_offer;     /* Client's whole-message proposal, or zero to use msize. */
-} LoaderProfile;
-
 static const LoaderProfile profiles[] = {
     {LOADER_MSIZE_256, LOADER_SMALL_CHILD_SIZE, 0, 0, 0},
     {LOADER_MSIZE_500, LOADER_MEDIUM_CHILD_SIZE, LOADER_SHORT_READ, 0, 0},
@@ -56,18 +21,6 @@ static const LoaderProfile profiles[] = {
     {LOADER_MSIZE_8_MIB, LOADER_MSIZE_8_MIB, 0, 1, 0},
     {LOADER_MSIZE_16_MIB, LOADER_MSIZE_16_MIB, 0, 1, LOADER_MSIZE_32_MIB},
 }; /* Each child spans at least two data replies at its negotiated size. */
-
-enum MovieNode
-{
-    MountRoot,   /* Root directory. */
-    DomainOne,   /* First AVM1-to-AVM2 fixture. */
-    DomainTwo,   /* Alternate ABC layout. */
-    Invalid,     /* Truncated data shared by both tests. */
-    Subfolder,   /* Relative load directory for AS3. */
-    Nested,      /* Initial child of the AS3 Loader. */
-    Leaf,        /* Second instance of the same child in a new domain. */
-    Replacement  /* Successful recovery from invalid.swf. */
-};
 
 static const StyxRpcEntry entries[] = {
     {MountRoot, "/", 0555, 1}, {DomainOne, "one.swf", 0444, 0}, {DomainTwo, "two.swf", 0444, 0},
@@ -141,6 +94,10 @@ static int open_image(void *state, uint64_t id, unsigned mode, void **cookie)
 static int read_image(void *cookie, uint64_t offset, void *buffer, size_t count, size_t *used)
 {
     Image *image = cookie;
+    if (image->held && !offset)
+    {
+        test_avm2_loader_hold(image->held);
+    }
     const size_t available = offset < image->size ? image->size - (size_t)offset : 0;
     if (image->unit)
     {
@@ -383,7 +340,12 @@ static int loader_playback(FVM_Runtime *runtime, StyxClient *session, const Imag
 {
     FVM_StyxRpcMovies movies = {0};
     LoaderTrace output = {.child = child};
-    const unsigned int expected[] = {2, profile->nested_completed, 1, 2, 1};
+#ifdef STYXRPC_HAS_VFS_STREAM
+    const int async = styxclientcancellable(session);
+#else
+    const int async = 0;
+#endif
+    const unsigned int expected[] = {2, async ? 0 : profile->nested_completed, 1, 2, 1};
     movies.session = session;
     movies.limit = FVM_SWF_DEFAULT_LIMIT;
     int ok = fvm_context_create(runtime, &movies.context) == FVM_OK;
@@ -397,6 +359,14 @@ static int loader_playback(FVM_Runtime *runtime, StyxClient *session, const Imag
         for (output.tick = 1; ok && output.tick <= LOADER_TICKS; ++output.tick)
         {
             ok = fvm_movieclip_advance(context, movies.root, 1) == FVM_OK;
+            if (output.events[LoaderUnload] == expected[LoaderUnload])
+            {
+                break;
+            }
+            if (async)
+            {
+                test_avm2_loader_pause();
+            }
         }
         ok = ok && !movies.pending;
         fvm_context_destroy(context);
@@ -410,6 +380,33 @@ static int loader_playback(FVM_Runtime *runtime, StyxClient *session, const Imag
     }
     return 1;
 }
+
+
+#ifdef STYXRPC_HAS_VFS_STREAM
+/* EN: Keep the mounted dispatcher responsive while its first child read is held.
+ * RU: Оставить диспетчер смонтированной VFS доступным при задержке чтения потомка. */
+static unsigned defer_child(void *state, uint64_t id)
+{
+    (void)state;
+    return id == Nested ? STYXRPC_READ : 0;
+}
+
+
+/* EN: Mount a fresh held reply for each engine and check its exact retirement.
+ * RU: Подключить отдельный задержанный ответ для каждого движка и проверить отмену. */
+static int check_delayed_mount(FVM_Runtime *runtime, Image *images, const Image *main, FVM_ExecutionMode mode)
+{
+    HeldMovieRead read = {0};
+    MovieAssets provider = {0};
+    const StyxRpcTree tree = {{list, open_image, read_image, NULL, test_avm2_loader_closed}, describe};
+    images[Nested].held = &read;
+    const int ok = test_movie_assets_mount_deferred(&provider, &tree, images, LOADER_MSIZE_500, defer_child) &&
+        test_avm2_loader_cancel_read(runtime, provider.client, main, images + Replacement, &read, mode);
+    test_movie_assets_stop(&provider);
+    images[Nested].held = NULL;
+    return ok;
+}
+#endif
 
 
 /* EN: Serve images over a fresh Styx connection using profile's sizes.
@@ -487,6 +484,10 @@ int main(int argc, char **argv)
     {
         ok = check_mount(runtime, images, &loader_main, profiles + i);
     }
+#ifdef STYXRPC_HAS_VFS_STREAM
+    ok = ok && check_delayed_mount(runtime, images, &loader_main, FVM_EXECUTION_INTERPRETER) &&
+        check_delayed_mount(runtime, images, &loader_main, FVM_EXECUTION_JIT);
+#endif
     fvm_runtime_destroy(runtime);
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

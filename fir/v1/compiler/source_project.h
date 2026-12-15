@@ -154,6 +154,11 @@ void source_abc_body_end(FILE *entry, FirType result);
 void fir_source_body_marks(FILE *body);
 
 
+/* EN: Test whether this source request reserves cells for all named Debug locals.
+ * RU: Проверить, выделяет ли запрос ячейки для всех именованных переменных Debug. */
+int fir_source_debug_locals(void);
+
+
 /* EN: Admit a formal of type or the final rest Array. Return its one-based incoming register,
  * or zero with a diagnostic at at for an invalid annotation, order or arity.
  * RU: Принять параметр type или завершающий массив rest. Вернуть входной регистр

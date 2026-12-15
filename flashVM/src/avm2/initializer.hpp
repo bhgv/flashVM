@@ -81,7 +81,7 @@ struct Method
     size_t parameter_count;/* Total formal argument count. */
     size_t required;       /* Arguments without a default. */
     Type result;           /* Resolved return type. */
-    size_t result_class;   /* Authored class for a reference return type. */
+    size_t result_class;   /* Authored class index or external type's Property index. */
     FVM_JitCode *native;   /* Owned code, built on first JIT entry. */
     bool arguments_object; /* Materialize actual arguments and arguments.callee. */
     bool sets_dxns;        /* The method may change its default XML namespace. */
@@ -178,7 +178,7 @@ unsigned long hash_key(const ScriptTraitKey &key);
 struct Parameter
 {
     Type type;         /* Parameter conversion applied on entry. */
-    size_t klass;      /* Authored class for a reference argument. */
+    size_t klass;      /* Authored class index or external type's Property index. */
     bool namespace_initial; /* The default carries a URI to materialize as a Namespace. */
     FVM_Value initial; /* Default value from the constant pool. */
 };

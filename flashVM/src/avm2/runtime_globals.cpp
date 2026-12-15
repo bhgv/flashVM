@@ -183,7 +183,7 @@ FVM_Result read_package_global(Script &script, const Property &binding, const FV
         return result;
     }
     Script owner(script.context, plan, target->entry, root, script.work);
-    if (target->binding == SlotBinding)
+    if (target->binding == SlotBinding || target->binding == ClassBinding)
     {
         return owner.get(target->target, out);
     }

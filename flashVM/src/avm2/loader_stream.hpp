@@ -7,24 +7,34 @@
 #include "flashvm/swf.h"
 #include "flashvm/value.h"
 
+struct FVM_SWFPngStream;
+
 namespace fvm_avm2
 {
 
 
 /* EN: Open the counted URL on the owner. UNSUPPORTED selects the legacy reader.
- * On success job owns the host lease and budgeted byte buffer until release.
+ * On success job owns the lease through release and location borrows its path.
  * RU: Открыть URL заданной длины у владельца. UNSUPPORTED выбирает старый
- * обработчик. При успехе job владеет ресурсом и учтённым буфером до освобождения. */
-FVM_Result open_load_stream(FVM_Object &job, const FVM_Value &url);
+ * обработчик. При успехе job владеет ресурсом до освобождения, location
+ * заимствует его путь. */
+FVM_Result open_load_stream(FVM_Object &job, const FVM_Value &url, const char *&location);
 
 
 /* EN: Let the provider fill one prefix of the remaining buffer on the owner.
  * Publish the encoded loaded and total counts and borrowed canonical source.
+ * Return PENDING for asynchronous metadata or reads without a confirmed prefix.
  * Use source bytes only once loaded equals the encoded total.
  * RU: Дать провайдеру заполнить один префикс оставшегося буфера у владельца.
  * При успехе вернуть счётчики закодированных байтов loaded и total и
- * заимствованный канонический источник. Использовать байты при loaded == total. */
+ * заимствованный канонический источник. При ожидании метаданных или порции
+ * вернуть PENDING. Использовать байты при loaded == total. */
 FVM_Result read_load_stream(FVM_Object &job, size_t &loaded, size_t &encoded, FVM_SWFLibrarySource &source);
+
+
+/* EN: Borrow the PNG decoder from job until its stream lease ends, or return null.
+ * RU: Заимствовать декодер PNG до завершения потока job либо вернуть null. */
+const FVM_SWFPngStream *load_stream_png(const FVM_Object &job);
 
 
 /* [GC:] EN: Return the buffer budget and end the lease on the VM owner.

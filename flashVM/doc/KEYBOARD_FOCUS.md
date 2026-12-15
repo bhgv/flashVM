@@ -14,11 +14,12 @@ must not be presented as original-player `Selection.setFocus` compatibility.
 
 ## fvm_input_set_keyboard_focus
 
-`fvm_input_set_keyboard_focus(context, clip)` selects one native MovieClip in a
-live context. `context` is a borrowed non-null VM owner. `clip` is either null
+`fvm_input_set_keyboard_focus(context, clip)` selects one native MovieClip or
+the active AS3 Stage. `context` is a borrowed non-null VM owner. `clip` is either null
 (clear the selection) or a borrowed live object owned by exactly that context.
 A standalone native root is valid; class prototypes, ordinary objects and clips
-whose native state or physical ancestry is detached are rejected. Validation
+whose native state or physical ancestry is detached are rejected, as is a
+Stage from a previous root movie. Validation
 uses private scene storage, ignoring replaceable script `_parent` properties.
 
 Success returns [`FVM_OK`](../include/flashvm/flashvm.h#L44) and replaces the previous selection atomically. The
@@ -40,11 +41,12 @@ There is no transfer of native userdata ownership and no OS device interaction.
 
 `fvm_input_get_keyboard_focus(context, out)` requires a live borrowed context and
 a non-null caller-owned `FVM_Object **out`. Success returns [`FVM_OK`](../include/flashvm/flashvm.h#L44), storing the
-borrowed clip pointer, or null when no clip is selected. It does not create a pin:
+borrowed object pointer, or null when the selection is empty. It does not create a pin:
 retain an ordinary GC root if keeping this pointer after replacing/clearing focus.
 
 A selection removed from the native scene, including through a removed ancestor,
-is cleared lazily by this query or the next keyboard dispatch. Success then
+is cleared lazily by this query or the next keyboard dispatch. The same applies
+to a stale Stage after root replacement. Success then
 stores null. Until that check, clear/replacement or destruction, the context may
 still retain the detached graph. Merely hiding/reparenting a live clip does not
 clear focus. The query invokes no script getters and sends no callbacks.
@@ -61,6 +63,7 @@ selection for detachment, and prepares a strongly rooted recipient snapshot:
 selected clip first, then Key listeners in registration order. Only after this
 preparation succeeds is the keyboard state published. Each receives zero arguments
 and its own object as `this`; use Key polling or [`fvm_input_get_keyboard`](../include/flashvm/keyboard.h#L77) for codes.
+A selected AS3 Stage receives the native AS3 `KeyboardEvent` after publication.
 A clip also explicitly registered as a Key listener receives both deliveries;
 the two channels are independent and are not deduplicated. A selected clip is
 not implicitly added to Key._listeners or its registration limit.
@@ -122,7 +125,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../include/flashvm/flashvm.h#L90) |
 | `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:121](../include/flashvm/movieclip.h#L121) |
 | `FVM_MOVIECLIP_REMOVE_MAX_ANCESTORS` | macro / define | [src/standard/movieclip_constants.h:92](../src/standard/movieclip_constants.h#L92) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:217](../src/core/runtime.hpp#L217) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:226](../src/core/runtime.hpp#L226) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |

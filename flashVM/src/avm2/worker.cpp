@@ -47,14 +47,16 @@ struct Program
     fvm_detail::vector<CapturedField> captures;    /* Activation fields parallel to captured values. */
     WorkerGlobals globals;                        /* Ready packages and their fixed slots. */
     WorkerClasses classes;                        /* Ready classes and their entered fields. */
-    WorkerInput input;                            /* Serialized arguments, captures, globals and statics. */
+    WorkerInput input;                            /* Serialized arguments, receiver, captures, globals and statics. */
     size_t visible;                               /* First unavailable script entry. */
     size_t method;                                /* Worker entry point. */
     unsigned int arguments;                       /* Argument count preceding snapshot values. */
+    size_t receiver;                              /* Packet slot of a bound instance, or NO_SLOT. */
+    size_t globals_offset;                        /* First global slot in the packet. */
 
 
     /* EN: Prepare empty owned buffers. RU: Подготовить пустые собственные буферы. */
-    Program() : visible(0), method(0), arguments(0)
+    Program() : visible(0), method(0), arguments(0), receiver(FVM_AVM2_NO_SLOT), globals_offset(0)
     {
     }
 
@@ -73,16 +75,43 @@ void release_program(void *state)
 }
 
 
-/* [GC:] EN: Copy the closure's scope chain and gather entered activation slots.
- * RU: Скопировать цепочку областей замыкания и собрать записанные слоты активаций. */
+/* [GC:] EN: Append the bound receiver or closure scopes to the rooted arguments.
+ * RU: Добавить связанного получателя или области замыкания к удерживаемым аргументам. */
 FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &program,
                            fvm_detail::vector<FVM_Value> &values, WorkerSlots &slots, FVM_ExecutionWorkScope &work)
 {
     const Method &method = movie.methods[program.method];
     if (method.enclosing == FVM_AVM2_NO_METHOD)
     {
-        return method.klass == FVM_AVM2_NO_CLASS || (method.static_member && function_is_bound(function)) ?
-            FVM_OK : FVM_UNSUPPORTED;
+        if (method.klass == FVM_AVM2_NO_CLASS)
+        {
+            return FVM_OK;
+        }
+        FVM_Object *receiver = bound_receiver(function);
+        if (!receiver)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        if (method.static_member)
+        {
+            return FVM_OK;
+        }
+        const FVM_Value value = object(receiver);
+        const WorkerGraphCapture graph = {movie, 0, 0};
+        FVM_Object *fields = 0;
+        size_t klass = 0;
+        if (!class_method_receiver(movie, program.method, value) ||
+            graph.describe(*receiver, fields, klass) != FVM_OK)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        if (values.size() == FVM_EXEC_MAX_LITERAL_ENTRIES)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        program.receiver = values.size();
+        values.push_back(value);
+        return FVM_OK;
     }
     for (size_t i = 0; i < method.outer; ++i)
     {
@@ -265,9 +294,21 @@ FVM_Result invoke(FVM_AVM2Movie &movie, FVM_Object *root, const Program &program
             return result;
         }
     }
-    const bool direct_static = method.enclosing == FVM_AVM2_NO_METHOD && method.klass != FVM_AVM2_NO_CLASS;
-    const fvm_detail::vector<FVM_Value> &scope = direct_static ? movie.classes[method.klass].scope : outer;
-    const FVM_Value &receiver = direct_static ? scope.back() : script.global();
+    const bool direct_class = method.enclosing == FVM_AVM2_NO_METHOD && method.klass != FVM_AVM2_NO_CLASS;
+    const fvm_detail::vector<FVM_Value> &scope = direct_class ? movie.classes[method.klass].scope : outer;
+    FVM_Value receiver = script.global();
+    if (program.receiver != FVM_AVM2_NO_SLOT)
+    {
+        const FVM_Result result = fvm_table_get_index(movie.owner, packet, program.receiver, &receiver);
+        if (result != FVM_OK || !class_method_receiver(movie, program.method, receiver))
+        {
+            return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
+        }
+    }
+    else if (direct_class)
+    {
+        receiver = scope.back();
+    }
     return fvm_native_result(movie.owner, Activation::invoke(script, program.method, receiver,
         program.arguments, args.empty() ? 0 : args.begin(), limit, 0, out, scope.empty() ? 0 : scope.begin()), &out);
 }
@@ -349,8 +390,7 @@ extern "C" FVM_Result worker_entry(FVM_Context *context, const FVM_Value *, FVM_
             return result;
         }
         FVM_ObjectRootScope packet_root(context, packet.object);
-        result = program.globals.restore(movie, root, packet.object,
-            program.arguments + program.captures.size(), available, work);
+        result = program.globals.restore(movie, root, packet.object, program.globals_offset, available, work);
         if (result == FVM_OK)
         {
             result = program.classes.restore(movie, root, packet.object, available, work);
@@ -423,6 +463,7 @@ FVM_Result run_worker(FVM_Context *owner, const FVM_Config *config, FVM_Object *
         FVM_Result result = snapshot_scopes(movie, function, *program, values, slots, work);
         if (result == FVM_OK)
         {
+            program->globals_offset = values.size();
             result = program->globals.capture(movie, values, slots, work);
         }
         if (result == FVM_OK)

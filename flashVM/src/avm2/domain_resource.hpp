@@ -34,6 +34,11 @@ FVM_Object *fvm_avm2_timeline_domain(const FVM_Object *content);
 FVM_AVM2Movie *fvm_avm2_domain_plan(const FVM_Object *domain);
 
 
+/* [GC:] EN: Borrow the declaring plan while the same-context class value is rooted.
+ * RU: Заимствовать план объявления, пока удерживается класс этого контекста. */
+FVM_AVM2Movie *fvm_avm2_class_domain(FVM_Context *context, const FVM_Value &value);
+
+
 /* EN: Report retained ABC and plan bytes for the import session's budget.
  * RU: Вернуть объём байтов ABC и плана для лимита импорта. */
 size_t fvm_avm2_domain_bytes(const FVM_AVM2Movie &movie);

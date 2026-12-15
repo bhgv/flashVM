@@ -25,5 +25,18 @@ package bridge
         {
             title = value;
         }
+
+
+        // EN: Extend the bound array copy only when its explicit alias and self-edge agree.
+        // RU: Расширить связанную копию массива, сверив явную ссылку и цикл.
+        public function pushFromWorker(alias:WorkerArray, value:int):WorkerArray
+        {
+            if (alias !== this || this[1] !== this)
+            {
+                throw "the bound Array receiver lost its alias";
+            }
+            push(value);
+            return this;
+        }
     }
 }

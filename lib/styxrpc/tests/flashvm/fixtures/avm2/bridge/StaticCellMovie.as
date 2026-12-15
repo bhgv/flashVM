@@ -182,6 +182,39 @@ package bridge
             {
                 throw "returned local lease no longer points at the original cell";
             }
+            Async.run(sourceRecord.addFromWorker, sourceRecord, 8).onDone(boundObjectChecked);
+        }
+
+
+        // EN: Verify the bound Object receiver snapshot, then try the Array receiver profile.
+        // RU: Сверить снимок связанного Object, затем проверить получателя Array.
+        private static function boundObjectChecked(result:TaskResult):void
+        {
+            var source:WorkerRecord = StaticCellRelay.snapshot[0].record as WorkerRecord;
+            var copy:WorkerRecord = result.value as WorkerRecord;
+            if (!result.done || result.status !== 0 || copy == null || copy === source ||
+                copy.ownerGraph[0].record !== copy || copy.current() !== 19 ||
+                source.current() !== 11 || WorkerRecord.constructorRuns !== 1)
+            {
+                throw "bound Object method did not return an independent receiver";
+            }
+            var list:WorkerArray = StaticCellRelay.snapshot[0].authored as WorkerArray;
+            Async.run(list.pushFromWorker, list, 27).onDone(boundArrayChecked);
+        }
+
+
+        // EN: Verify the bound Array receiver snapshot and continue the live cell exchange.
+        // RU: Сверить снимок связанного Array и продолжить обмен живыми ячейками.
+        private static function boundArrayChecked(result:TaskResult):void
+        {
+            var source:WorkerArray = StaticCellRelay.snapshot[0].authored as WorkerArray;
+            var copy:WorkerArray = result.value as WorkerArray;
+            if (!result.done || result.status !== 0 || copy == null || copy === source ||
+                copy[1] !== copy || copy.length !== 3 || copy[2] !== 27 || source.length !== 2)
+            {
+                throw "bound Array method did not return an independent receiver";
+            }
+            trace("PASS AVM2 bound instance workers");
             restoring = Async.run(StaticCellRelay.returnClass, false);
             restoring.onDone(authoredClassReturned);
         }

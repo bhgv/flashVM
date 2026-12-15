@@ -135,7 +135,13 @@ previously queued scripts and before `EXIT_FRAME`. A seek from
   through the same entry points that SDL and embedded hosts use.
 
 Writing `Stage.focus` delivers `FocusEvent.FOCUS_OUT` and `FOCUS_IN`
-with the old and new endpoints. Tab and Shift+Tab use the native traversal
+with the old and new endpoints. The active Stage can itself receive focus
+and keyboard events. Reassigning the already focused Stage has no extra
+effect. Tab can transfer that focus to an eligible document descendant.
+[Stage focus binding](../src/avm2/stage.cpp) ·
+[Reference trace](https://github.com/ruffle-rs/ruffle/tree/a10a49fed1b75ad1bac00fc56726f44746950eb1/tests/tests/swfs/avm2/focus_stage)
+
+Tab and Shift+Tab use the native traversal
 order and read `tabEnabled`, `tabIndex` and `tabChildren`. `MovieClip.enabled`
 defaults to `true`. A clip with `enabled` set to `false` is skipped during
 Tab traversal and can still receive scripted mouse events. A

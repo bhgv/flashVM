@@ -25,7 +25,7 @@ def main():
     parser.add_argument("--worker-classes", action="store_true",
                         help="require the class alias and owner isolation trace from the static cell fixture")
     parser.add_argument("--worker-arrays", action="store_true",
-                        help="require the authored Object and Array graphs and owner isolation traces")
+                        help="require the authored Object and Array graphs, bound workers and owner isolation traces")
     args = parser.parse_args()
     if args.worker_classes and not args.interface_movie:
         parser.error("--worker-classes requires --interface-movie")
@@ -46,7 +46,8 @@ def main():
             if args.worker_classes:
                 trace += ("PASS AVM2 built-in classes and owner isolation",)
             if args.worker_arrays:
-                trace += ("PASS AVM2 authored Object snapshot", "PASS AVM2 authored Array snapshot", "PASS AVM2 Class task result",
+                trace += ("PASS AVM2 authored Object snapshot", "PASS AVM2 authored Array snapshot",
+                          "PASS AVM2 bound instance workers", "PASS AVM2 Class task result",
                           "PASS AVM2 Class graph identity", "PASS AVM2 Class capture aliases",
                           "PASS AVM2 owner-only capture isolation")
         elif args.text_movie:

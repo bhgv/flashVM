@@ -12,6 +12,7 @@
 #include "core_members.hpp"
 #include "date.hpp"
 #include "host_bindings.hpp"
+#include "library_values.hpp"
 #include "regexp.hpp"
 #include "scalar_classes.hpp"
 #include "../core/object_root_scope.hpp"
@@ -174,6 +175,19 @@ FVM_Result Activation::primitive(const FVM_Value &receiver, bool string_first, F
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::coerce_operand(FVM_Value &operand, Type type, size_t klass, bool explicit_string)
 {
+    if (type == ApplicationClassType)
+    {
+        FVM_AVM2Movie *domain = 0;
+        const FVM_Result resolved = resolve_application_class(script_, klass, available_, depth_ + 1, domain, klass);
+        if (resolved != FVM_OK)
+        {
+            return resolved;
+        }
+        const FVM_Result status = coerce_linked(*domain, operand, ClassInstanceType, klass);
+        return status == FVM_ERROR ?
+            raise_error(script_.context, NativeTypeError, "Incompatible value for linked class", FVM_AVM2_COERCION_ERROR) :
+            status;
+    }
     if (operand.type == FVM_VALUE_OBJECT && type >= NumberType && type <= StringType)
     {
         fvm_detail::vector<FVM_Value> value(1);

@@ -54,3 +54,14 @@ int fir_source_abc_class(FILE *input, FILE *output, FirAbcSourceUnit *unit, FirA
     }
     return ok;
 }
+
+
+/* EN/RU: See fir_abc_class.h. / См. fir_abc_class.h. */
+int fir_source_abc_class_debug(FILE *input, FILE *output, FirAbcSourceUnit *unit, FirAbcClassSource *declarations,
+    char *error, size_t capacity, FirSourceDiagnostic *diagnostic)
+{
+    marked_locals = 1;
+    const int ok = fir_source_abc_class(input, output, unit, declarations, error, capacity, diagnostic);
+    marked_locals = 0;
+    return ok;
+}

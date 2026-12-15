@@ -8,6 +8,7 @@
 #include "handlers.hpp"
 #include "with_scope.hpp"
 #include "abc_ids.h"
+#include "domain_resource.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
 #include "scalar_classes.hpp"
@@ -242,10 +243,21 @@ FVM_Result Activation::convert(const Instruction &ins)
     }
     size_t klass = ins.arguments;
     Type type = static_cast<Type>(ins.index);
+    FVM_AVM2Movie *domain = &script_.movie;
+    if (type == ApplicationClassType)
+    {
+        const FVM_Result result = resolve_application_class(script_, klass, available_, depth_ + 1, domain, klass);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        type = ClassInstanceType;
+    }
     if (ins.opcode == IsTypeLate || ins.opcode == AsTypeLate)
     {
         const FVM_Value &target = stack_.back();
-        klass = class_index(script_.movie, target);
+        FVM_AVM2Movie *declaring = fvm_avm2_class_domain(script_.context, target);
+        klass = declaring ? class_index(*declaring, target) : FVM_AVM2_NO_CLASS;
         type = ClassInstanceType;
         if (klass == FVM_AVM2_NO_CLASS)
         {
@@ -260,10 +272,11 @@ FVM_Result Activation::convert(const Instruction &ins)
                 return FVM_UNSUPPORTED;
             }
         }
+        domain = declaring ? declaring : domain;
         stack_.pop_back();
     }
     FVM_Value &value = stack_.back();
-    const bool compatible = matches_type(script_.movie, value, type, klass);
+    const bool compatible = matches_type(*domain, value, type, klass);
     if (ins.opcode == IsType || ins.opcode == IsTypeLate)
     {
         fvm_value_boolean(&value, compatible);

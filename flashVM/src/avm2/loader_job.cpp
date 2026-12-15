@@ -111,7 +111,7 @@ FVM_Result publish_prefix(FVM_Object *job, const FVM_SWFLibrarySource &source, s
     {
         return result;
     }
-    result = install_load_content(*job, source, work);
+    result = install_load_content(*job, source, work, load_stream_png(*job));
     if (result == FVM_OUT_OF_MEMORY || result == FVM_EXCEPTION)
     {
         return result;
@@ -132,7 +132,7 @@ FVM_Result publish_prefix(FVM_Object *job, const FVM_SWFLibrarySource &source, s
 
 /* [GC:] EN: Read a chunk and keep the provider open if another tick is necessary.
  * RU: Прочитать порцию и сохранить ресурс открытым, если нужен ещё один тик. */
-FVM_Result advance_stream(FVM_Object *job, FVM_ExecutionWorkScope &work, LoadTurn &turn, bool opened)
+FVM_Result advance_stream(FVM_Object *job, FVM_ExecutionWorkScope &work, LoadTurn &turn)
 {
     FVM_Result result = work.step();
     if (result != FVM_OK)
@@ -144,13 +144,10 @@ FVM_Result advance_stream(FVM_Object *job, FVM_ExecutionWorkScope &work, LoadTur
     size_t loaded = 0;
     size_t encoded = 0;
     result = read_load_stream(*job, loaded, encoded, source);
-    if (opened)
+    if (result == FVM_SWF_STREAM_PENDING)
     {
-        const FVM_Result location_status = set_load_location(*load_object(job, JobInfo), source.location);
-        if (location_status != FVM_OK)
-        {
-            return location_status;
-        }
+        turn.pending = current_load_job(job);
+        return FVM_OK;
     }
     if (result != FVM_OK)
     {
@@ -174,7 +171,7 @@ FVM_Result advance_load_job(FVM_Object *job, FVM_ExecutionWorkScope &work)
     }
     if (job->resource)
     {
-        return advance_stream(job, work, turn, false);
+        return advance_stream(job, work, turn);
     }
     FVM_Object *info = load_object(job, JobInfo);
     const FVM_Value input = load_slot(job, JobInput);
@@ -200,10 +197,12 @@ FVM_Result advance_load_job(FVM_Object *job, FVM_ExecutionWorkScope &work)
     }
     if (!memory)
     {
-        result = open_load_stream(*job, input);
+        const char *location = 0;
+        result = open_load_stream(*job, input, location);
         if (result == FVM_OK)
         {
-            return advance_stream(job, work, turn, true);
+            result = set_load_location(*info, location);
+            return result == FVM_OK ? advance_stream(job, work, turn) : result;
         }
         if (result != FVM_UNSUPPORTED)
         {

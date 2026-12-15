@@ -95,23 +95,32 @@ bool symbol_visible(const FVM_AVM2Movie &movie, const Class &klass)
 
 
 /* [GC:] EN/RU: See scene.hpp. / См. scene.hpp. */
-FVM_Result construct_class_value(Script &script, size_t index, const FVM_Value &token,
+FVM_Result construct_class_value(Script &script, FVM_AVM2Movie &domain, size_t index, const FVM_Value &token,
                                  size_t count, const FVM_Value *args, size_t available, unsigned int depth,
                                  FVM_Value &out)
 {
-    const Class &klass = script.movie.classes[index];
+    const Class &klass = domain.classes[index];
     if (klass.interface_type)
     {
         return FVM_ERROR;
     }
-    const unsigned long symbol = symbol_visible(script.movie, klass) ? klass.symbol : 0;
+    FVM_Object *root = script.root;
+    if (&domain != &script.movie)
+    {
+        const FVM_Result result = private_object(domain.library, "root", root);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    const unsigned long symbol = symbol_visible(domain, klass) ? klass.symbol : 0;
     FVM_Context *context = script.context;
     FVM_Object *receiver = 0;
     const bool display = !ordinary_base(klass.base) && klass.base != NativeFont;
     FVM_Result result;
     if (klass.base == NativeFont)
     {
-        result = make_font(context, font_symbol(script.movie, symbol), receiver);
+        result = make_font(context, font_symbol(domain, symbol), receiver);
     }
     else if (klass.base == NativeArray)
     {
@@ -119,7 +128,7 @@ FVM_Result construct_class_value(Script &script, size_t index, const FVM_Value &
     }
     else
     {
-        result = display ? fvm_movieclip_create_symbol(context, script.movie.library, symbol, &receiver) :
+        result = display ? fvm_movieclip_create_symbol(context, domain.library, symbol, &receiver) :
             fvm_object_create(context, &receiver);
     }
     if (result != FVM_OK)
@@ -133,7 +142,8 @@ FVM_Result construct_class_value(Script &script, size_t index, const FVM_Value &
     }
     if (result == FVM_OK)
     {
-        result = construct_instance(script, receiver, index, count, args, available, depth, &token);
+        Script declaring(context, domain, klass.entry, root, script.work);
+        result = construct_instance(declaring, receiver, index, count, args, available, depth, &token);
     }
     if (result == FVM_OK)
     {

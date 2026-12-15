@@ -6,6 +6,7 @@
 #include "../../../common/debug/avm1_source.h"
 
 static int marked_source; /* Set only during the explicitly marked compiler entry. */
+static int marked_locals; /* Reserve stable cells during the AS3 Debug entry. */
 static FILE *mark_output; /* Borrowed parser staging stream, cleared before it is closed. */
 static unsigned marker_id; /* Unique per compiled module. */
 
@@ -24,6 +25,13 @@ void fir_source_statement_line(int line)
 void fir_source_body_marks(FILE *body)
 {
     mark_output = marked_source ? body : NULL;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int fir_source_debug_locals(void)
+{
+    return marked_locals;
 }
 
 

@@ -24,7 +24,8 @@ const char *const TabTrace[] = {
     "tab|stage|false|-1|true|false",
     "tab|stage tabEnabled|2071", "tab|stage tabIndex|2071",
     "tab|blocked document|true", "tab|restored document|true",
-    "tab|preview|first|false|9|true", "tab|enter|first",
+    "tab|stage focus in|true|true|2", "tab|stage selected|true", "tab|stage keyboard|true|2",
+    "tab|preview|first|false|9|true", "tab|stage focus out|first|2", "tab|enter|first",
     "tab|preview|second|false|9|true",
     "tab|preview|second|false|9|true", "tab|enter|second",
     "tab|preview|first|true|9|true", "tab|enter|first",
@@ -40,7 +41,10 @@ struct Image
 {
     Bytes png;               /* Encoded VFS fixture owned until teardown. */
     unsigned int released;   /* Count of completed host borrows. */
+    bool truncated;          /* Whether the active stream serves only the signature. */
 };
+
+const size_t ImageChunk = 7; /* Split PNG signatures, chunk headers and the final CRC. */
 
 
 /* EN: Append a 32-bit network-order PNG field.
@@ -118,6 +122,66 @@ FVM_Result read_image(const char *base, const char *name, FVM_SWFLibrarySource *
 }
 
 
+/* EN: Deliver an encoded chunk without retaining the caller's buffer.
+ * RU: Доставить порцию файла без удержания буфера вызывающей стороны. */
+FVM_Result read_image_chunk(void *state, size_t offset, void *out, size_t capacity, size_t *used)
+{
+    const Image &image = *static_cast<Image *>(state);
+    const size_t size = image.truncated ? 8 : image.png.size();
+    if (offset >= size || capacity != size - offset)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *used = capacity < ImageChunk ? capacity : ImageChunk;
+    std::memcpy(out, &image.png[offset], *used);
+    return FVM_OK;
+}
+
+
+/* EN: Open one incrementally delivered PNG and retain Image until release.
+ * RU: Открыть PNG с порционной доставкой и удерживать Image до release. */
+FVM_Result open_image(const char *base, const char *name, FVM_SWFLibraryStream *out, void *state)
+{
+    FVM_SWFLibrarySource source = {};
+    const FVM_Result result = read_image(base, name, &source, state);
+    if (result == FVM_OK)
+    {
+        Image &image = *static_cast<Image *>(state);
+        image.truncated = source.size == 8;
+        out->size = source.size;
+        out->location = source.location;
+        out->read = read_image_chunk;
+        out->release = release;
+        out->state = state;
+    }
+    return result;
+}
+
+
+/* EN: Check that the decoder allocates private pixels before IEND and keeps
+ * their budget charged when it rejects a subsequent CRC.
+ * RU: Проверить выделение скрытых пикселей до IEND и учёт памяти после
+ * поздней ошибки CRC. */
+bool incremental_image(const Image &image)
+{
+    FVM_SWFPngStream *stream = 0;
+    if (fvm_swf_png_stream_create(image.png.size(), &stream) != FVM_OK)
+    {
+        return false;
+    }
+    const size_t before_end = image.png.size() - 12;
+    unsigned width, height;
+    bool valid = fvm_swf_png_stream_feed(stream, &image.png[0], before_end, 8) == FVM_OK &&
+        fvm_swf_png_stream_bytes(stream) == 8 && !fvm_swf_png_stream_pixels(stream, &width, &height);
+    Bytes corrupt = image.png;
+    corrupt[corrupt.size() - 1] ^= 1;
+    valid = valid && fvm_swf_png_stream_feed(stream, &corrupt[0], corrupt.size(), 0) == FVM_INVALID_ARGUMENT &&
+        fvm_swf_png_stream_bytes(stream) == 8 && !fvm_swf_png_stream_pixels(stream, &width, &height);
+    fvm_swf_png_stream_destroy(stream);
+    return valid;
+}
+
+
 /* EN: Dispatch Tab or Shift+Tab with the platform's virtual-key snapshot.
  * RU: Доставить Tab или Shift+Tab со снимком виртуальных клавиш платформы. */
 FVM_Result tabs(FVM_Context *context, FVM_Object *root)
@@ -142,7 +206,7 @@ FVM_Result tabs(FVM_Context *context, FVM_Object *root)
     for (unsigned int i = 0; i < 5; ++i)
     {
         state.down[FVM_KEY_SHIFT] = i >= 3;
-        result = fvm_input_dispatch_key_listeners(context, &state, 1);
+        result = fvm_input_dispatch_keyboard(context, &state, 1);
         if (result == FVM_OK)
         {
             result = fvm_movieclip_dispatch_key_press(context, root, FVM_CLIP_KEY_TAB);
@@ -158,7 +222,7 @@ FVM_Result tabs(FVM_Context *context, FVM_Object *root)
 
 /* EN: Verify one fixture in one VM and require the selected executor.
  * RU: Проверить один фильм в отдельной VM с заданным исполнителем. */
-bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &swf, bool loader)
+bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &swf, bool loader, bool streaming)
 {
     FVM_Context *context = 0;
     Image image;
@@ -175,6 +239,10 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &swf, bool lo
     if (loader && result == FVM_OK)
     {
         result = fvm_swf_set_library_reader(context, "/fixture/root.swf", read_image, &image);
+        if (result == FVM_OK && streaming)
+        {
+            result = fvm_swf_set_library_stream_reader(context, open_image, &image);
+        }
     }
     if (result == FVM_OK)
     {
@@ -182,7 +250,8 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &swf, bool lo
     }
     if (loader)
     {
-        for (unsigned int tick = 0; result == FVM_OK && tick < 3; ++tick)
+        const size_t turns = streaming ? image.png.size() / ImageChunk + 5 : 3;
+        for (size_t tick = 0; result == FVM_OK && tick < turns; ++tick)
         {
             result = fvm_movieclip_advance(context, output.root, 1);
         }
@@ -194,11 +263,17 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &swf, bool lo
     const char *const unavailable[] = {"image|open|true", "image|progress|true", "image|error|true"};
     const char *const *expected = loader ? (codec ? ImageTrace : unavailable) : TabTrace;
     const size_t count = loader ? (codec ? sizeof(ImageTrace) : sizeof(unavailable)) : sizeof(TabTrace);
+    std::vector<std::string> transcript(expected, expected + count / sizeof(*expected));
+    if (streaming && codec)
+    {
+        transcript.insert(transcript.begin() + 1, (image.png.size() - 1) / ImageChunk, "image|progress|false");
+        transcript[transcript.size() - 2] = "image|progress|false";
+    }
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
     const bool passed = result == FVM_OK &&
-        output.lines == std::vector<std::string>(expected, expected + count / sizeof(*expected)) &&
+        (!streaming || (codec && incremental_image(image))) && output.lines == transcript &&
         (!loader || image.released == (codec ? 2 : 1)) && fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (native ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
                   !stats.native_entries && stats.interpreter_entries);
@@ -217,8 +292,8 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &swf, bool lo
 }
 
 
-/* EN: Take a compiled Tab movie and image Loader movie as arguments.
- * RU: Принять собранные фильмы Tab и Loader изображений. */
+/* EN: Take Tab and Loader movies, or --stream-png with the Loader movie.
+ * RU: Принять фильмы Tab и Loader либо --stream-png и фильм Loader. */
 int main(int argc, char **argv)
 {
     if (argc != 3)
@@ -231,13 +306,14 @@ int main(int argc, char **argv)
     {
         return EXIT_FAILURE;
     }
+    const bool streaming = !std::strcmp(argv[1], "--stream-png");
     bool passed = true;
-    for (int i = 1; i < argc; ++i)
+    for (int i = streaming ? 2 : 1; i < argc; ++i)
     {
         std::ifstream input(argv[i], std::ios::binary);
         const Bytes swf((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
-        passed = run(runtime, FVM_EXECUTION_INTERPRETER, swf, i == 2) &&
-            run(runtime, FVM_EXECUTION_JIT, swf, i == 2) && passed;
+        passed = run(runtime, FVM_EXECUTION_INTERPRETER, swf, i == 2, streaming) &&
+            run(runtime, FVM_EXECUTION_JIT, swf, i == 2, streaming) && passed;
     }
     fvm_runtime_destroy(runtime);
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;

@@ -225,7 +225,7 @@ FVM_Result verify_scripts(Linker &linker)
     }
     for (size_t i = 0; i < linker.blocks.size(); ++i)
     {
-        const Block &block = *linker.blocks[i];
+        Block &block = *linker.blocks[i];
         const fvm_detail::map<TraitKey, Property> &traits = block.traits;
         for (fvm_detail::map<TraitKey, Property>::const_iterator trait = traits.begin(); trait != traits.end(); ++trait)
         {

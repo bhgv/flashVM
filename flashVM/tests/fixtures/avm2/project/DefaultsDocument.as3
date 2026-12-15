@@ -304,6 +304,22 @@ package demo
             up:String = KeyboardEvent.KEY_UP, tick:String = TimerEvent.TIMER, done:String = TimerEvent.TIMER_COMPLETE):void
         {
             trace(io + " " + security + " " + down + " " + up + " " + tick + " " + done);
+            this.checkDebugLocals();
+        }
+
+
+        // EN: Keep same-block writes and unused constants observable at source stops.
+        // RU: Сохранить записи одного блока и неиспользованные константы для просмотра при остановке.
+        private function checkDebugLocals():void
+        {
+            const label:String = "fixed";
+            const step:Number = 2;
+            var ready:Boolean = false;
+            var total:Number = step;
+            total = 7;
+            ready = true;
+            total = 9;
+            trace(total);
         }
 
 

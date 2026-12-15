@@ -104,6 +104,38 @@ failed:
     return -1;
 }
 
+/* EN: Submit the encoded request under the borrowed client's lock, except
+ * when this command can wait for tag capacity. In that case preserve its
+ * bytes across the unlock and return with the lock restored. The client
+ * remains pinned and the returned flight is owned by the caller.
+ * RU: Поставить закодированный запрос под замком заимствованного клиента.
+ * Если он может ждать tag, скопировать байты и на время ожидания снять
+ * замок. Восстановить замок перед возвратом. Клиент удерживается, flight
+ * принадлежит вызывающему. */
+static StyxFlight *submit(StyxClient *client, unsigned length, unsigned type, StyxCancel *cancel, int watching)
+{
+    if (watching || (type != Tclunk && !styxcancelwaits(cancel)))
+    {
+        return styxmuxsubmit(client->mux, client->send, length, client->msize, cancel, watching);
+    }
+    uchar small[IOHDRSZ];
+    uchar *copy = length <= sizeof(small) ? small : malloc(length);
+    if (!copy)
+    {
+        return NULL;
+    }
+    memcpy(copy, client->send, length);
+    pthread_mutex_unlock(&client->lock);
+    StyxFlight *flight = styxmuxsubmit(client->mux, copy, length, client->msize, cancel, watching);
+    pthread_mutex_lock(&client->lock);
+    if (copy != small)
+    {
+        free(copy);
+    }
+    return flight;
+}
+
+
 /* EN/RU: Borrow client/request/reply/cancel under client lock; watching disables ordinary
  * deadline only. Return1 reply,0 Rerror,-1 failure; reply borrows client receive storage.
  * Под client lock заимствовать inputs; watching снимает обычный deadline, но не flush grace.
@@ -152,10 +184,11 @@ static int exchange(StyxClient *client, Fcall *request, Fcall *reply, StyxCancel
         return -1;
     }
     unsigned length = convS2M(request, client->send, client->msize);
-    StyxFlight *flight =
-        length ? styxmuxsubmit(client->mux, client->send, length, client->msize, cancel, watching) : NULL;
+    StyxFlight *flight = length ? submit(client, length, request->type, cancel, watching) : NULL;
     if (!flight)
     {
+        client->attempted = 0;
+        client->cycle = 0;
         client->cancelled = styxcancelled(cancel);
         if (!styxmuxalive(client->mux))
         {

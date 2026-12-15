@@ -183,7 +183,8 @@
             expected = in->type == T_ANY ? T_ANY : T_F64;
             break;
         case O_ABC_DEBUG_LOCAL:
-            if (!abc || a != T_AS_SLOT || !fir_abc_name(in->text) || strchr(in->text, '.'))
+            if (!abc || (a != T_AS_SLOT && a != T_F64_SLOT && a != T_BOOL_SLOT) ||
+                !fir_abc_name(in->text) || strchr(in->text, '.'))
             {
                 goto bad_type;
             }

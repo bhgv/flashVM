@@ -57,11 +57,22 @@ FVM_Result fvm_styxrpc_movie_source(const char *base, const char *reference, FVM
 
 
 /* EN: Open reference on one held fid using the player's VFS policy and byte limit.
+ * Native mux-backed sessions use owner-side polling for metadata and reads.
  * Project overlay assets use the complete-buffer reader instead.
  * RU: Открыть reference через один fid по правилам VFS и лимиту плеера.
+ * Сеансы с нативным мультиплексором опрашивают готовность метаданных и чтений.
  * Ресурсы наложения проекта передаются обработчику полного буфера. */
 FVM_Result fvm_styxrpc_movie_stream(const char *base, const char *reference, FVM_SWFLibraryStream *out,
                                     void *state);
+
+
+/* EN: Resolve counted reference against the inherited base within the mounted tree.
+ * The caller supplies a path buffer of FVM_STYXRPC_MOVIE_PATH bytes. Return 1
+ * with the absolute path or 0 for an invalid reference.
+ * RU: Разрешить ссылку reference заданной длины относительно base в подключённом
+ * дереве. Вызывающий выделяет FVM_STYXRPC_MOVIE_PATH байтов в path.
+ * Вернуть 1 с абсолютным путём или 0 при недопустимой ссылке. */
+int fvm_styxrpc_movie_resolve(const FVM_Value *base, const char *reference, size_t size, char *path);
 
 
 /* EN: Check that the counted absolute path already matches the movie loader's canonical spelling.

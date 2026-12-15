@@ -100,4 +100,5 @@ enterFrame resize connect close soundComplete progress socketData
 click doubleClick mouseDown mouseUp mouseMove mouseOver mouseOut mouseWheel
 rollOut rollOver focusIn focusOut keyFocusChange mouseFocusChange
 ioError securityError keyDown keyUp timer timerComplete
+9
 explicit resize connect close soundComplete progress socketData

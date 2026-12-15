@@ -2,7 +2,7 @@
 
 [Русский](FVM_SWF_SET_LIBRARY_STREAM_READER.ru.md) · [Load SWF and images from AS3](AVM2_SWF_LOADER.md)
 
-Install a provider for AVM2 `Loader.load` sources with a known encoded size.
+Install a provider for AVM2 `Loader.load` sources with a reported encoded size.
 It participates in the existing Loader queue and serves one chunk per
 eligible owner tick. Use `<flashvm/swf.h>` and link `flashvm`.
 
@@ -42,6 +42,17 @@ The buffer is borrowed through the call. The VM calls `release(state)` once
 for a descriptor with a release callback, including on an unsuccessful open.
 Callbacks execute on the VM owner and may wait for a synchronous VFS reply.
 
+For an asynchronous provider, set the trailing `poll_size` callback. You can
+leave `out->size` at zero and return [`FVM_OK`](../include/flashvm/flashvm.h#L44) from the opener after admitting
+the request. The VM calls `poll_size(state, &size)` until it reports the exact
+nonzero encoded size. `poll_size` and `read` may return [`FVM_SWF_STREAM_PENDING`](../include/flashvm/swf.h#L84)
+while work is in flight. They leave the output parameters unchanged in that
+case. The VM retries on another owner tick and publishes no progress until
+`read` confirms bytes. Pending callbacks may keep their own native state.
+The supplied buffers and output parameter addresses are borrowed only during
+each call. The provider should cancel and clean up its native operation when
+`release(state)` runs.
+
 Return [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) from the opener to delegate an individual request
 to the complete-buffer provider. Other provider failures report `IO_ERROR`.
 The VM propagates its out-of-memory and pending exception results. The
@@ -57,8 +68,8 @@ providers. It is available on all FlashVM ports with AVM2 Loader support.
 The [memory provider example](../tests/avm2_loader_stream.cpp) registers an
 opener, checks that offsets advance, stops the first request from
 `PROGRESS` and deliberately ends another after the first chunk. A final
-request completes and releases the lease. The [Styx provider](../src/styxrpc/movie_load.c)
-uses a stable VFS fid for the same contract.
+request completes and releases the lease. The [Styx provider](../src/styxrpc/movie_stream.c)
+uses a stable VFS fid and asynchronous polling on native multiplexed mounts.
 
 [Public header](../include/flashvm/swf.h) · [Registration](../src/swf/import_assets.cpp) · [Stream lifetime](../src/avm2/loader_stream.cpp)
 
@@ -76,7 +87,8 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `fvm_swf_set_library_reader` | function | [include/flashvm/swf.h:80](../include/flashvm/swf.h#L80) |
-| `fvm_swf_set_library_stream_reader` | function | [include/flashvm/swf.h:120](../include/flashvm/swf.h#L120) |
-| `FVM_SWFLibraryOpenStream` | callback typedef | [include/flashvm/swf.h:110](../include/flashvm/swf.h#L110) |
+| `fvm_swf_set_library_stream_reader` | function | [include/flashvm/swf.h:134](../include/flashvm/swf.h#L134) |
+| `FVM_SWF_STREAM_PENDING` | macro / define | [include/flashvm/swf.h:84](../include/flashvm/swf.h#L84) |
+| `FVM_SWFLibraryOpenStream` | callback typedef | [include/flashvm/swf.h:124](../include/flashvm/swf.h#L124) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

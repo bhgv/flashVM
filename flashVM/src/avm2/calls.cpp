@@ -13,6 +13,7 @@
 #include "byte_array.hpp"
 #include "date.hpp"
 #include "display_list.hpp"
+#include "domain_resource.hpp"
 #include "events.hpp"
 #include "graphics.hpp"
 #include "matrix.hpp"
@@ -76,7 +77,8 @@ FVM_Result Activation::call_script(size_t index, const FVM_Value &receiver, size
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM_Value *args, FVM_Value &out)
 {
-    const size_t index = class_index(script_.movie, value);
+    FVM_AVM2Movie *domain = fvm_avm2_class_domain(script_.context, value);
+    const size_t index = domain ? class_index(*domain, value) : FVM_AVM2_NO_CLASS;
     if (index == FVM_AVM2_NO_CLASS)
     {
         const GlobalNative builtin = builtin_class_id(script_.context, value);
@@ -192,7 +194,7 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         return builtin != NoNative ? construct_loader(script_, builtin, count, args, out) :
             construct_native(script_.context, value, static_cast<unsigned int>(count), args, out);
     }
-    return construct_class_value(script_, index, value, count, args, available_, depth_ + 1, out);
+    return construct_class_value(script_, *domain, index, value, count, args, available_, depth_ + 1, out);
 }
 
 

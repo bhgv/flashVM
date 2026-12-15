@@ -14,11 +14,11 @@ namespace fvm_avm2
 bool symbol_visible(const FVM_AVM2Movie &movie, const Class &klass);
 
 
-/* [GC:] EN: Allocate and initialize a script-created authored instance of index.
+/* [GC:] EN: Allocate and initialize an authored instance of index from domain's dictionary.
  * The caller roots token and args. Publish out on success after the constructor returns.
- * RU: Выделить и инициализировать создаваемый скриптом экземпляр класса index.
+ * RU: Выделить и инициализировать экземпляр класса index из словаря domain.
  * Вызывающий удерживает token и args. Опубликовать out после успешного конструктора. */
-FVM_Result construct_class_value(Script &script, size_t index, const FVM_Value &token,
+FVM_Result construct_class_value(Script &script, FVM_AVM2Movie &domain, size_t index, const FVM_Value &token,
                                  size_t count, const FVM_Value *args, size_t available, unsigned int depth,
                                  FVM_Value &out);
 

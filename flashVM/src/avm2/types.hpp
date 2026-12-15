@@ -177,7 +177,8 @@ enum Type
     WeakFunctionClosureType, /* Internal weak function listener reference or null. */
     WeakMethodClosureType, /* Internal weak receiver listener reference or null. */
     PrintJobType, /* Native PrintJob reference or null. */
-    ProductManagerType /* Native ProductManager reference or null. */
+    ProductManagerType, /* Native ProductManager reference or null. */
+    ApplicationClassType /* Class type named by a Property index in an application domain. */
 };
 
 

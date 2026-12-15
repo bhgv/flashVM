@@ -30,6 +30,7 @@ const char ProxyUri[] = "http://www.adobe.com/2006/actionscript/flash/proxy"; /*
 const unsigned long AdditionalPlans = LibraryFourth; /* Dense managed list of plans after the primary plan. */
 const unsigned int DomainLimit = 64U; /* Work bound for following inherited definition scopes. */
 const int DefinitionMissing = 1065;  /* Lookup could not find a visible definition. */
+const int ClassNotFound = 1014;       /* The named type has no visible class definition. */
 
 
 /* [GC:] EN: Release the non-owning parent edge of an imported domain.
@@ -307,7 +308,8 @@ struct PackageLookup
     const Property &binding; /* Exact external QName. */
     size_t available;        /* Stack capacity offered to the script initializer. */
     unsigned int depth;      /* Depth for the script initializer. */
-    FVM_Value &out;          /* Destination for the exporting global. */
+    FVM_Value &out;           /* Destination for the exporting global or its class token. */
+    bool class_type;          /* Resolve only a class trait when used as a type. */
 
 
     /* [GC:] EN: Initialize the visible exporting script for a compatible trait and return its global.
@@ -320,9 +322,14 @@ struct PackageLookup
         }
         const Property *target = 0;
         FVM_Result result = public_global_trait(script, *plan, binding.xml_name.uri, binding.xml_name.local, target);
-        if (result != FVM_OK || !target || (target->binding != SlotBinding && target->binding != MethodBinding))
+        if (result != FVM_OK || !target ||
+            (target->binding != SlotBinding && target->binding != MethodBinding && target->binding != ClassBinding))
         {
             return result == FVM_OK ? FVM_NOT_FOUND : result;
+        }
+        if (class_type && target->binding != ClassBinding)
+        {
+            return raise_error(script.context, NativeVerifyError, "ApplicationDomain type is not a class", ClassNotFound);
         }
         FVM_Object *root = 0;
         result = private_object(plan->library, "root", root);
@@ -334,6 +341,10 @@ struct PackageLookup
         result = owner.initialize(available, depth);
         if (result == FVM_OK)
         {
+            if (class_type)
+            {
+                return owner.get(target->target, out);
+            }
             out = owner.global();
         }
         return result;
@@ -361,8 +372,34 @@ FVM_Result resolve_package_global(Script &script, const Property &binding, size_
     }
     FVM_Value scope;
     const FVM_Result result = application_domain(*script.movie.resource, scope);
-    const PackageLookup lookup = {script, binding, available, depth, out};
+    const PackageLookup lookup = {script, binding, available, depth, out, false};
     return result == FVM_OK ? visit_domains(script, *scope.object, lookup) : result;
+}
+
+
+/* [GC:] EN/RU: See library_values.hpp. / См. library_values.hpp. */
+FVM_Result resolve_application_class(Script &script, size_t property, size_t available, unsigned int depth,
+                                     FVM_AVM2Movie *&domain, size_t &klass)
+{
+    FVM_Value scope, token;
+    FVM_Result result = script.movie.resource ? application_domain(*script.movie.resource, scope) : FVM_NOT_FOUND;
+    if (result == FVM_OK)
+    {
+        const PackageLookup lookup = {script, script.movie.properties[property], available, depth, token, true};
+        result = visit_domains(script, *scope.object, lookup);
+    }
+    if (result == FVM_OK)
+    {
+        domain = fvm_avm2_class_domain(script.context, token);
+        klass = domain ? class_index(*domain, token) : FVM_AVM2_NO_CLASS;
+        if (klass != FVM_AVM2_NO_CLASS)
+        {
+            return FVM_OK;
+        }
+        result = FVM_NOT_FOUND;
+    }
+    return result == FVM_NOT_FOUND ?
+        raise_error(script.context, NativeVerifyError, "ApplicationDomain class was not found", ClassNotFound) : result;
 }
 
 

@@ -29,7 +29,7 @@ size_t plan_size(const FVM_AVM2Movie &movie)
 
 
 /* EN/RU: See prepare.hpp. / См. prepare.hpp. */
-FVM_Result prepare_signature(const Block &block, Linker &linker, size_t index)
+FVM_Result prepare_signature(Block &block, Linker &linker, size_t index)
 {
     FVM_AVM2Movie &movie = linker.movie;
     const size_t limit = linker.limit;
@@ -49,12 +49,15 @@ FVM_Result prepare_signature(const Block &block, Linker &linker, size_t index)
         return FVM_OUT_OF_MEMORY;
     }
     Method &method = movie.methods[block.base + index];
+    ScriptLink &script = block.scripts[method.entry - block.first_entry];
     fvm_value_undefined(&method.name);
     if (encoded.name)
     {
         method.name = block.constants.strings[encoded.name];
     }
-    FVM_Result result = resolve_type(linker, block, encoded.return_type, method.result, method.result_class);
+    size_t pending_bytes = encoded.parameters * sizeof(Parameter);
+    FVM_Result result = resolve_runtime_type(linker, block, script, encoded.return_type, pending_bytes,
+                                             method.result, method.result_class);
     if (result != FVM_OK)
     {
         return result;
@@ -75,7 +78,7 @@ FVM_Result prepare_signature(const Block &block, Linker &linker, size_t index)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        result = resolve_type(linker, block, name, param.type, param.klass);
+        result = resolve_runtime_type(linker, block, script, name, pending_bytes, param.type, param.klass);
         if (result != FVM_OK || param.type == VoidType)
         {
             return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
@@ -97,6 +100,7 @@ FVM_Result prepare_signature(const Block &block, Linker &linker, size_t index)
             }
         }
         movie.parameters.push_back(param);
+        pending_bytes -= sizeof(Parameter);
     }
     return FVM_OK;
 }

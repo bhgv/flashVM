@@ -45,11 +45,19 @@ Several SWFs with distinct definitions can share the same application domain.
 in load order and then search the parent. The reflective lookup includes
 public script functions and data slots. A retained domain keeps definitions
 after content is unloaded. An unresolved exact public package QName can read
-a package slot or call a package function already registered by another SWF
-in the shared domain or a parent. The exporting script initializes on access,
-and the imported function has the same identity as the reflected function.
-Assignments to a mutable exported slot use its declaring script's type.
-Cross-SWF class signatures and name collisions remain open.
+a package slot, call a package function or use a class already registered by
+another SWF in the shared domain or a parent. The exporting script initializes
+on access. Imported functions and classes have the same identity as the
+reflected values. Assignments to a mutable exported slot use its declaring
+script's type. Construction with an imported class uses its own SWF dictionary.
+
+Non-overriding method parameters and return types can use these exact imported
+class names. The same lookup applies to named class checks and conversions
+performed by `is`, `as` and ABC `coerce`. Type checks with a class value use
+its declaring plan. Applying a named type that is missing raises VerifyError
+#1014. Passing an incompatible object to a typed parameter raises TypeError
+#1034. Cross-SWF inheritance, authored member dispatch, class types in fields
+and catch clauses, override signatures and name collisions remain open.
 The supported context uses `checkPolicyFile = false` and `securityDomain = null`.
 PNG, JPEG, GIF and AVM1 loads leave the supplied domain available for AS3.
 [Domain binding](../src/avm2/library_domains.cpp) · [Independent domains](../tests/fixtures/avm2/demo/LoaderDomainMovie.as) · [Shared domain](../tests/fixtures/avm2/demo/SharedLoaderDomainMovie.as)
@@ -103,28 +111,34 @@ child can still receive frame broadcasts.
 
 Styx opens a mounted VFS file once and holds its fid for the active request.
 A project file from the exact-path in-memory overlay uses the complete-buffer
-reader. Host applications can install either reader. A stream supplies its
-canonical path and encoded size on open. Each eligible owner tick reads one
-Styx data reply. The request fits both the remaining input buffer and the
-opened fid's effective I/O unit. Libstyx derives that unit from the negotiated
+reader. Host applications can install either reader. The mounted reader
+supplies the canonical path on open. On native multiplexed Styx, a worker
+walks, opens and stats the file and performs the reads. The owner polls
+for pending metadata and data on successive ticks. Each eligible tick can
+publish one confirmed chunk. The request fits both the remaining input buffer
+and the opened fid's effective I/O unit. Libstyx derives that unit from the negotiated
 `msize` minus its header reserve and any smaller nonzero `iounit` returned
 by the server. On hosted builds each endpoint can set its local `STYX_MSIZE`
-ceiling in bytes. Short replies advance by their confirmed byte count. A
-synchronous VFS operation can block until the reply arrives. The adapter
-checks EOF after the final data reply. The SWF stream validates its header and
+ceiling in bytes. Short replies advance by their confirmed byte count. The adapter
+checks EOF after the final data reply. Legacy serial mounts and SDKs without the
+polled stream API still use synchronous reads. The SWF stream validates its header and
 root tag extents as bytes become available. CWS inflates into canonical FWS
 on each received chunk, including when a chunk splits the header or zlib
-trailer. The context memory limit covers the combined encoded and inflated
-buffers. Progress continues to report encoded bytes. Final import, image
-decoding and `INIT` begin after the complete reply and EOF check. The image
-decoder uses its shared 4 MiB RGBA budget.
+trailer. With image codecs enabled, PNG rows decode into a private RGBA buffer
+as encoded data arrives. The PNG decoder validates chunk boundaries and CRCs.
+The context memory limit covers the encoded, inflated and PNG pixel buffers
+held by pending streams. PNG pixels also count against the shared 4 MiB RGBA
+limit for one image. Progress reports encoded bytes. SWF import, GIF and JPEG
+decoding, bitmap attachment and `INIT` wait for the full input and EOF.
 Memory loading keeps `LoaderInfo.url` null. Nested relative paths use the
-originating movie's base. [Stream reader contract](FVM_SWF_SET_LIBRARY_STREAM_READER.md) · [Styx adapter](../src/styxrpc/movie_load.c)
+originating movie's base. [Stream reader contract](FVM_SWF_SET_LIBRARY_STREAM_READER.md) · [Styx adapter](../src/styxrpc/movie_stream.c)
 
 Requests, ordinary callbacks and fields are strong edges for the background
 collector. The owner releases the file when the request completes, fails or
 is superseded. Cancellation from an event callback retires the stream when
-the active turn returns. A listener registered with `useWeakReference` leaves
+the active turn returns. On native multiplexed Styx the worker cancels an
+outstanding request and releases the fid after the Loader retires the lease.
+A listener registered with `useWeakReference` leaves
 its callback collectible.
 [Native image import](../src/avm2/loader_content.cpp) · [Image regression](../tests/avm2_tab_image.cpp)
 [AVM2 roadmap](AVM2_ROADMAP.md)
@@ -148,7 +162,11 @@ The 256-byte profile reads a 2,048-byte movie in eight 232-byte replies and a
 reply and a 24-byte reply. Both profiles check the final EOF probe. The
 500-byte profile also exercises a positive short reply. When the client
 proposes 32 MiB and the server offers 16 MiB, the 16 MiB movie arrives in
-one 16,777,192-byte reply and one 24-byte reply before EOF.
+one 16,777,192-byte reply and one 24-byte reply before EOF. A second
+test holds a live Tread while advancing playback, dispatching mouse input and
+querying metadata for another file on the same session. Root replacement
+cancels the outstanding read and the server observes clunk. The scenario runs
+in the interpreter and JIT.
 [Memory provider test](../tests/avm2_loader.cpp) · [Styx VFS test](../tests/styxrpc/avm2-movies.c)
 
 The [stream fixture](../tests/avm2_loader_stream.cpp) checks encoded counters,
@@ -157,6 +175,13 @@ trailers and trailing data. It also checks cancellation inside `PROGRESS` and re
 mid-stream. Run `flashvm_tests_avm2_loader_stream` with `LoaderStream-false.swf`
 and `BytesChild-false.swf` from `build-loader-bytes.sh`. Repeat with the `true`
 variants for CWS.
+
+The image-codec corpus runs `flashvm_tests_avm2_tab_image --stream-png` with
+both builds of `LoaderImageMovie`. The provider splits the PNG into seven-byte
+replies. The test checks private pixel allocation before IEND, a bad CRC,
+encoded progress, exact RGBA values and an error on a truncated replacement.
+[Corpus setup](SWF9_COMPLETION.md#source-built-playback-corpus) ·
+[PNG regression](../tests/avm2_tab_image.cpp)
 
 The [memory load test](../tests/avm2_loader_bytes.cpp) submits a ByteArray at
 its final position, modifies it immediately and checks the deferred load.

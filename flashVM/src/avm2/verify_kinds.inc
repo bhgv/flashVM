@@ -126,6 +126,10 @@ KindMask constructed(KindMask receiver, InstanceKinds &instances)
  * RU: Отобразить проверенный тип параметра, приведения или обработчика в набор видов. */
 KindMask declared(Type type, size_t klass, InstanceKinds &instances)
 {
+    if (type == ApplicationClassType)
+    {
+        return ObjectKind | NullKind;
+    }
     if (klass != FVM_AVM2_NO_CLASS)
     {
         return instances.encode(klass) | NullKind;

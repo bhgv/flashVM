@@ -47,3 +47,6 @@ optional `error` buffer holds `capacity` bytes. An optional `diagnostic`
 receives the first source coordinates. A final I/O error can leave a
 prefix in the caller stream. Serialize calls with the other source parser
 entries. Link a successful result with [fir_abc_document](fir_abc_document.md).
+
+Use [fir_source_abc_class_debug](fir_source_abc_class_debug.md) to retain stable
+registers for named local bindings at source breakpoints.

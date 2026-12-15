@@ -33,5 +33,18 @@ package bridge
         {
             value += delta;
         }
+
+
+        // EN: Update the bound copy, checking its identity against an explicit worker argument.
+        // RU: Обновить связанную копию и сверить её идентичность с явным аргументом потока.
+        public function addFromWorker(alias:WorkerRecord, delta:int):WorkerRecord
+        {
+            if (alias !== this || ownerGraph[0].record !== this)
+            {
+                throw "the bound receiver is separate from the argument graph";
+            }
+            add(delta);
+            return this;
+        }
     }
 }

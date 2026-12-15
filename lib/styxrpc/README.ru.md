@@ -189,6 +189,8 @@ DisVM обрабатывает обе отложенные операции че
 [Отмена операций VFS](VFS_CONTROL.ru.md) описывает остановку при обходе пути,
 открытии, чтении каталога и изменении пространства имён.
 
+[Потоки VFS с опросом](VFS_STREAMS.ru.md) открывают, читают и закрывают файл без ожидания в вызывающем потоке.
+
 Используйте [open](reference/vfs_open.ru.md) для удерживаемого дескриптора с [stat](reference/vfs_file_stat.ru.md), [чтением](reference/vfs_file_read.ru.md), [записью](reference/vfs_file_write.ru.md) и [закрытием](reference/vfs_close.ru.md). [List](reference/vfs_list.ru.md) читает каталог. Внешние переменные int используют [чтение целого значения](reference/vfs_int_read.ru.md) и [запись](reference/vfs_int_write.ru.md). Для исключительного создания файла на запись используйте [create](reference/vfs_create.ru.md).
 Создание каталогов и удаление выполняют [mkdir](reference/vfs_mkdir.ru.md) и [remove](reference/vfs_remove.ru.md).
 

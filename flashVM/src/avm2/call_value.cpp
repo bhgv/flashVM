@@ -44,17 +44,6 @@ namespace fvm_avm2
 static const int CLASS_COERCION_ARITY_ERROR = 1112; /* A class coercion requires one argument. */
 
 
-/* EN: Borrow the declaring domain from a rooted same-context class value.
- * RU: Заимствовать домен объявления из удерживаемого класса текущего контекста. */
-static const FVM_AVM2Movie *class_domain(FVM_Context *context, const FVM_Value &value)
-{
-    FVM_Object *object = value.type == FVM_VALUE_OBJECT ? value.object : 0;
-    return object && object->owner == context && object->resource_kind == FVM_RESOURCE_AVM2_CLASS &&
-        object->resource_result_valid && object->resource_result.type == FVM_VALUE_OBJECT ?
-        fvm_avm2_domain_plan(object->resource_result.object) : 0;
-}
-
-
 /* EN: Coerce the borrowed argument to a linked class or interface in its declaring domain.
  * Do not allocate an instance. Return an AS3 exception for wrong arity or incompatible input.
  * RU: Привести заимствованный аргумент к классу или интерфейсу в домене объявления.
@@ -128,7 +117,7 @@ FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &re
     {
         return construct_error(script_.context, builtin, count, args, out);
     }
-    if (const FVM_AVM2Movie *domain = class_domain(script_.context, function))
+    if (const FVM_AVM2Movie *domain = fvm_avm2_class_domain(script_.context, function))
     {
         return cast_class(*domain, function, count, args, out);
     }

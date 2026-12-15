@@ -267,7 +267,7 @@ FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value
         {
             return result;
         }
-        if (focus.type == FVM_VALUE_OBJECT && !attached_to_stage(focus.object))
+        if (focus.type == FVM_VALUE_OBJECT && focus.object != &stage && !attached_to_stage(focus.object))
         {
             return raise_error(context, NativeArgumentError, "Focus target must be on Stage", FVM_AVM2_DISPLAY_NOT_CHILD);
         }

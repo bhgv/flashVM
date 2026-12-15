@@ -44,6 +44,17 @@ FVM_Result fvm_swf_set_library_stream_reader(FVM_Context *context,
 `release(state)`, если обработчик выдан, в том числе при ошибке открытия.
 Обработчики выполняются у владельца VM. Синхронный запрос VFS может ждать ответа.
 
+Асинхронный провайдер заполняет поле `poll_size`. Если длина ещё
+неизвестна, обработчик открытия оставляет `out->size` равным нулю и
+возвращает [`FVM_OK`](../include/flashvm/flashvm.h#L44) после принятия запроса. VM вызывает
+`poll_size(state, &size)` до получения точного ненулевого размера.
+`poll_size` и `read` могут вернуть [`FVM_SWF_STREAM_PENDING`](../include/flashvm/swf.h#L84) во время
+ожидания и сохраняют выходные параметры прежними. VM повторяет вызов на
+следующем такте и сообщает прогресс после получения подтверждённых байтов.
+Провайдер может удерживать собственное состояние операции. Буферы VM и
+адреса выходных параметров заимствуются только на время вызова. При
+`release(state)` провайдер отменяет и освобождает свою операцию.
+
 Возврат [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) из обработчика открытия передаёт конкретный
 запрос провайдеру полного буфера. Другие ошибки провайдера вызывают
 `IO_ERROR`. VM передаёт ошибки нехватки памяти и ожидающие исключения.
@@ -59,8 +70,8 @@ API действует для `Loader.load` из VFS. `Loader.loadBytes` исп�
 [Провайдер в памяти](../tests/avm2_loader_stream.cpp) регистрирует
 обработчик, проверяет рост позиции чтения, отменяет первый запрос из
 `PROGRESS` и прерывает следующий после первой порции. Последний запрос
-завершается и освобождает ресурс. [Провайдер Styx](../src/styxrpc/movie_load.c)
-выполняет тот же контракт с постоянным fid VFS.
+завершается и освобождает ресурс. [Провайдер Styx](../src/styxrpc/movie_stream.c)
+удерживает один fid и опрашивает готовность в нативных мультиплексируемых сессиях.
 
 [Открытый заголовок](../include/flashvm/swf.h) · [Регистрация](../src/swf/import_assets.cpp) · [Жизнь потока](../src/avm2/loader_stream.cpp)
 
@@ -78,7 +89,8 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `fvm_swf_set_library_reader` | function | [include/flashvm/swf.h:80](../include/flashvm/swf.h#L80) |
-| `fvm_swf_set_library_stream_reader` | function | [include/flashvm/swf.h:120](../include/flashvm/swf.h#L120) |
-| `FVM_SWFLibraryOpenStream` | callback typedef | [include/flashvm/swf.h:110](../include/flashvm/swf.h#L110) |
+| `fvm_swf_set_library_stream_reader` | function | [include/flashvm/swf.h:134](../include/flashvm/swf.h#L134) |
+| `FVM_SWF_STREAM_PENDING` | macro / define | [include/flashvm/swf.h:84](../include/flashvm/swf.h#L84) |
+| `FVM_SWFLibraryOpenStream` | callback typedef | [include/flashvm/swf.h:124](../include/flashvm/swf.h#L124) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

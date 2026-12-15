@@ -124,6 +124,12 @@ int fir_source_abc_class(FILE *input, FILE *entry, FirAbcSourceUnit *unit, FirAb
     char *error, size_t capacity, FirSourceDiagnostic *diagnostic);
 
 
+/* EN: Lower a project as above, reserving stable homes for named Debug locals.
+ * RU: Понизить проект как выше, выделив неизменные регистры именованных переменных Debug. */
+int fir_source_abc_class_debug(FILE *input, FILE *entry, FirAbcSourceUnit *unit, FirAbcClassSource *declarations,
+    char *error, size_t capacity, FirSourceDiagnostic *diagnostic);
+
+
 /* EN: Close owned streams and clear source. Accept a zero-initialized table.
  * RU: Закрыть собственные потоки и очистить source. Допускается нулевая таблица. */
 void fir_abc_class_dispose(FirAbcClassSource *source);

@@ -80,6 +80,34 @@ FVM_Result resolve_type(Linker &linker, const Block &block, unsigned long name, 
 
 
 /* EN/RU: See prepare.hpp. / См. prepare.hpp. */
+FVM_Result resolve_runtime_type(Linker &linker, const Block &block, ScriptLink &script,
+                                unsigned long name, size_t temporary, Type &type, size_t &klass)
+{
+    const FVM_Result resolved = resolve_type(linker, block, name, type, klass);
+    if (resolved != FVM_UNSUPPORTED)
+    {
+        return resolved;
+    }
+    const Name &encoded = block.constants.names.values[name];
+    if (!encoded.text || encoded.late_member || encoded.late_namespace || encoded.xml_any_namespace)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    const FVM_Result linked = link_property(linker, block, script, name, klass, temporary);
+    if (linked != FVM_OK)
+    {
+        return linked;
+    }
+    if (!application_import(linker.movie.properties[klass]))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    type = ApplicationClassType;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See prepare.hpp. / См. prepare.hpp. */
 FVM_Result resolve_slot_type(Linker &linker, const Block &block, Slot &slot)
 {
     if (slot.type != ClassInstanceType)
