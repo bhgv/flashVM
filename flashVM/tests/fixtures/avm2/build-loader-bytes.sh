@@ -58,4 +58,7 @@ source = (
 (output / "demo" / "LoaderBytesData.as").write_text(source, encoding="utf-8")
 PY
     compile "$optimize" false "LoaderBytes-$optimize.swf" LoaderBytesMovie
+    if [ -z "$project" ]; then
+        compile "$optimize" false "LoaderDomain-$optimize.swf" LoaderDomainMovie
+    fi
 done

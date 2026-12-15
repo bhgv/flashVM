@@ -65,10 +65,16 @@ package bridge
                 packet[2] !== 3 || packet[3] !== true || extras.length !== 12 ||
                 extras[0] !== 7 || extras[1] !== "word" || extras[2] !== true || extras[3] !== null ||
                 extras[4] !== argument || extras[5] !== packet[1][1] ||
-                extras[6] !== 0 || extras[7] !== 27 || extras[8] !== false || extras[10] !== "tail")
+                extras[6] !== 0 || extras[7] !== 27 || extras[8] !== false || extras[10] !== WorkerArray)
             {
                 throw "worker input graph lost data, leases or identity";
             }
+            var classes:Array = packet[0].classes;
+            if (classes[0] !== WorkerArray || classes[1] !== ColorTransform || classes[2] !== extras[10])
+            {
+                throw "worker input graph lost the class token or its aliases";
+            }
+            classes.push(Ref);
             var list:WorkerArray = packet[0].authored as WorkerArray;
             if (list == null || list !== bridgeSnapshot.authored || list.ownerGraph !== packet ||
                 list[0] !== "value" || list[1] !== list || list["alias"] !== packet[0] ||
@@ -127,6 +133,16 @@ package bridge
         public static function returnClass(builtin:Boolean):Class
         {
             return builtin ? Array : WorkerResultType;
+        }
+
+
+        // EN: Return a cyclic graph that refers to one new class from two records.
+        // RU: Вернуть циклический граф со ссылками на новый класс из двух записей.
+        public static function returnClassGraph():Array
+        {
+            var graph:Array = [WorkerGraphResultType, Boolean];
+            graph.push({klass: graph[0], cycle: graph});
+            return graph;
         }
 
 

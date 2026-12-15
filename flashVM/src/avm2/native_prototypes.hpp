@@ -18,6 +18,11 @@ class Script;
 FVM_Result read_native_prototype(Script &script, const FVM_Value &klass, const FVM_Value &name, FVM_Value &out);
 
 
+/* EN: Check both native prototype links and the authored class chain for a borrowed candidate.
+ * RU: Проверить нативные связи прототипа и цепочку авторских классов заимствованного значения. */
+FVM_Result object_is_prototype(Script &script, const FVM_Value &receiver, const FVM_Value &candidate, FVM_Value &out);
+
+
 /* EN: Report the length of an implemented XML method, or NO_METHOD for an unknown name.
  * RU: Вернуть длину сигнатуры реализованного метода XML либо NO_METHOD для неизвестного имени. */
 size_t xml_method_arity(const FVM_Value &name);

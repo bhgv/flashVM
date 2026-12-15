@@ -233,19 +233,6 @@
       AbcName<name> (. source_abc_annotation(name, type, at); .) )
   .
 
-  /* EN: Capture a literal or the qualifier and member of a numeric parameter default.
-   * RU: Сохранить литерал либо квалификатор и член числового значения параметра. */
-  AbcDefault<FirAbcDefaultKind *kind,int *negative,char *qualifier> =
-    ( [ "+" | "-" (. *negative = 1; .) ]
-      ( numeral | hexnum ) (. capture(); *kind = FIR_ABC_DEFAULT_NUMBER; .)
-    | textlit (. capture(); *kind = FIR_ABC_DEFAULT_STRING; .)
-    | "int" "." ident (. strcpy(qualifier, "int"); capture(); .)
-    | ident (. capture(); .)
-      ( (. if (S_Len < FIR_TEXT) { S_GetString(S_Pos, S_Len, qualifier, FIR_TEXT - 1); } .)
-        "." ident (. capture(); .)
-      | (. *kind = source_abc_named_default(); .) ) )
-  .
-
   /* EN: Require one contextual keyword while keeping the shared scanner neutral.
    * RU: Потребовать контекстное ключевое слово без изменения общего сканера. */
   AbcWord<const char *word> =
@@ -308,16 +295,14 @@
   /* EN: Declare the next parameter with its source name and optional type.
    * RU: Объявить очередной параметр с исходным именем и необязательным типом. */
   AbcParameter =
-    (. int name, negative = 0; SourceMark at; FirAbcType type = {T_ANY, ""};
+    (. int name; SourceMark at; FirAbcType type = {T_ANY, ""};
        const FirAbcType rest = {T_ABC_CLASS, "Array"};
-       FirAbcDefaultKind kind = FIR_ABC_DEFAULT_NONE;
-       char qualifier[FIR_TEXT] = ""; .)
+       FirAbcDefault value = {0}; .)
     ( "..." Name<&name> (. source_abc_parameter(name, &rest, 1); .)
     | Name<&name> (. at = source_mark(); .) [ ":" AbcType<&type> ]
       (. source_restore(at); source_abc_parameter(name, &type, 0); .)
-      [ "=" AbcDefault<&kind,&negative,qualifier> ]
-      (. if (qualifier[0]) { source_abc_qualified_default(type.kind, qualifier, at); }
-         else { source_abc_parameter_default(type.kind, kind, negative, at); } .)
+      [ "=" AbcDefault<&value> ]
+      (. source_abc_parameter_default(type.kind, &value, at); .)
     )
   .
 

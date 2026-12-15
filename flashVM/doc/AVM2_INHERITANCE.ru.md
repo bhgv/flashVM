@@ -46,8 +46,9 @@ FlashVM v0.2067 связывает авторские классы AS3 в дом
 вызывают TypeError #1040. Слева null даёт false, а undefined вызывает
 TypeError #1010. Числа используют прототип Number, включая целые значения.
 Авторские классы и интерфейсы при обычном строковом преобразовании дают
-`[class LocalName]`. Доступ скрипта к явным объектам прототипов остаётся
-в работе.
+`[class LocalName]`. AS3 может читать объекты прототипов авторских классов
+и проверять их место в цепочке наследования.
+[Object.prototype.isPrototypeOf](AVM2_IS_PROTOTYPE_OF.ru.md)
 [Тест прототипов](../tests/fixtures/avm2/demo/PrototypeMovie.as) · [Проверки типов](../src/avm2/instance.cpp)
 
 ## Интерфейсы

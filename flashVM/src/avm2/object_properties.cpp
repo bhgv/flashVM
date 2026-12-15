@@ -9,6 +9,7 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
+#include "native_prototypes.hpp"
 #include "flashvm/property.h"
 
 namespace fvm_avm2
@@ -22,7 +23,8 @@ size_t object_property_arity(const FVM_Value &name)
     {
         return 2U;
     }
-    return core_name(name, "hasOwnProperty") || core_name(name, "propertyIsEnumerable") ? 1U : FVM_AVM2_NO_METHOD;
+    return core_name(name, "hasOwnProperty") || core_name(name, "propertyIsEnumerable") ||
+        core_name(name, "isPrototypeOf") ? 1U : FVM_AVM2_NO_METHOD;
 }
 
 
@@ -57,6 +59,12 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
 {
     FVM_Context *context = frame_.script_.context;
     const size_t arity = object_property_arity(name);
+    if (core_name(name, "isPrototypeOf") && count <= arity)
+    {
+        FVM_Value candidate;
+        fvm_value_undefined(&candidate);
+        return object_is_prototype(frame_.script_, receiver, count ? args[0] : candidate, out);
+    }
     if (count != arity)
     {
         return raise_error(context, NativeArgumentError, "Wrong number of Object property arguments",

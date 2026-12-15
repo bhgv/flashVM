@@ -1786,16 +1786,13 @@ FVM_Result seek(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Value *
     }
     if (c->avm2_frame_phases)
     {
-        const double navigation = data->properties.find(FVM_MOVIECLIP_NAVIGATION_KEY)->second.number;
         r = fvm_avm2::FramePhases::project_enter_seek(*c, *o, *data, static_cast<unsigned long>(desired), play);
         if (r != FVM_OK)
         {
             return r;
         }
         FVM_Object *current = 0;
-        FVM_Value updated;
-        if (state(o, current) != FVM_OK || current != data ||
-            field(data, FVM_MOVIECLIP_NAVIGATION_KEY, updated) != FVM_OK || updated.number != navigation)
+        if (state(o, current) != FVM_OK || current != data)
         {
             fvm_value_undefined(out);
             return FVM_OK;

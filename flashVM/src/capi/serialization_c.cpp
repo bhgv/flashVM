@@ -1820,7 +1820,7 @@ FVM_NativeEntry restore_callback(FVM_Context *c,
 
 
 /* Restore the current value. */
-void restore(FVM_Context *c, const Graph &g, FVM_Value *out, const fvm_avm2::WorkerArrayRestore *arrays)
+void restore(FVM_Context *c, const Graph &g, FVM_Value *out, const fvm_avm2::WorkerGraphRestore *arrays)
 {
 
     /* Initialization / Инициализация локального состояния. */
@@ -1836,6 +1836,18 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out, const fvm_avm2::Wor
         {
             FVM_Object *o = 0;
             const Object &src = g.objects[i];
+            const FVM_Result klass = arrays ? arrays->read_class(i, o) : FVM_NOT_FOUND;
+            if (klass != FVM_NOT_FOUND)
+            {
+                require(klass == FVM_OK, klass);
+                require(src.kind == FVM_RESOURCE_OBJECT && src.properties.empty() && src.indexed.empty() &&
+                        src.methods.empty() && src.metamethods.empty() && src.accessors.empty() &&
+                        src.method_values.empty() && src.watchers.empty() && src.attributes.empty() &&
+                        src.implemented_interfaces.empty() && src.prototype == none && src.metatable == none &&
+                        !src.invocable.builtin && !src.constructable.builtin);
+                objects.push_back(o);
+                continue;
+            }
             FVM_Result r;
             if (src.kind == FVM_GRAPH_LOCAL_CHANNEL || src.kind == FVM_GRAPH_LOCAL_MUTEX || src.kind == FVM_GRAPH_WORKER_REF ||
                 src.kind == FVM_GRAPH_REMOTE_FUNCTION || src.kind == FVM_GRAPH_REMOTE_CHANNEL ||
@@ -1880,6 +1892,10 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out, const fvm_avm2::Wor
             const Object &src = g.objects[i];
             /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
             FVM_Object *dst = objects[i];
+            if (arrays && arrays->classes.find(i) != arrays->classes.end())
+            {
+                continue;
+            }
             /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
             if (src.kind == FVM_GRAPH_LOCAL_CHANNEL || src.kind == FVM_GRAPH_LOCAL_MUTEX || src.kind == FVM_GRAPH_WORKER_REF ||
                 src.kind == FVM_GRAPH_REMOTE_FUNCTION || src.kind == FVM_GRAPH_REMOTE_CHANNEL ||
@@ -2235,7 +2251,7 @@ extern "C" FVM_Result fvm_value_serialize(FVM_Context *c, const FVM_Value *v, un
 /* Deserialize value. */
 /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
 FVM_Result fvm_deserialize_graph_slots(FVM_Context *c, const void *data, size_t size,
-    FVM_Value *out, const fvm_avm2::WorkerArrayRestore *arrays)
+    FVM_Value *out, const fvm_avm2::WorkerGraphRestore *arrays)
 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
 { /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
     if (!out)

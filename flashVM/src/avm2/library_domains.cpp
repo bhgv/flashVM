@@ -71,6 +71,29 @@ FVM_Result application_domain(FVM_Object &domain, FVM_Value &out)
 
 
 /* [GC:] EN/RU: See library_values.hpp. / См. library_values.hpp. */
+FVM_Result bind_application_domain(FVM_Object &domain, FVM_Object &target)
+{
+    FVM_Context *context = domain.owner;
+    if (target.owner != context || library_value_id(context, object(&target)) != NativeApplicationDomain ||
+        load_object(&target, LibraryFirst))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    target.indexed[LibraryFirst] = object(&domain);
+    try
+    {
+        domain.properties[ApplicationKey] = object(&target);
+    }
+    catch (const std::bad_alloc &)
+    {
+        target.indexed[LibraryFirst] = object(0);
+        return FVM_OUT_OF_MEMORY;
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See library_values.hpp. / См. library_values.hpp. */
 FVM_Result security_domain(FVM_Context *context, FVM_Value &out)
 {
     return cached_value(*context->global, SecurityKey, NativeSecurityDomain, out);

@@ -10,7 +10,6 @@
 #include "timeline_events.hpp"
 #include "timeline_fields.hpp"
 #include "../core/execution_work_scope.hpp"
-#include "../standard/movieclip_constants.h"
 #include "../standard/movieclip_scene.hpp"
 #include "../standard/movieclip_state.hpp"
 #include "../swf/format_constants.h"
@@ -61,12 +60,6 @@ FVM_Result FrameConstruction::preview(FVM_Object &clip, FVM_Object &data, FVM_Ob
     FVM_Result result = FVM_OK;
     if (seek)
     {
-        FVM_Value navigation;
-        result = field(&data, FVM_MOVIECLIP_NAVIGATION_KEY, navigation);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
         fvm_detail::vector<FVM_Value> departing;
         FVM_ValueVectorRootScope retained(context_, departing);
         result = fvm_movieclip_scene_departing(clip, frame, work_, departing);
@@ -76,9 +69,9 @@ FVM_Result FrameConstruction::preview(FVM_Object &clip, FVM_Object &data, FVM_Ob
             if (!pending(child))
             {
                 result = remove_timeline_child(clip, child, work_, available, depth);
-                FVM_Value current;
-                if (!find(clip) || field(&data, FVM_MOVIECLIP_NAVIGATION_KEY, current) != FVM_OK ||
-                    current.number != navigation.number)
+                /* EN: A nested seek may project immediately. Resume this seek if the clip kept its timeline.
+                 * RU: Вложенный переход может сразу построить кадр. Продолжить внешний переход при той же шкале. */
+                if (!find(clip))
                 {
                     return result;
                 }

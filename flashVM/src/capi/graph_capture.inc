@@ -26,6 +26,16 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
             require(probe->step() == FVM_OK, FVM_ERROR);
         }
         FVM_Object *src = seen[i];
+        if (reader && reader->arrays && reader->arrays->capture_class(*src, i))
+        {
+            /* [GC:] EN: Keep the Class only in private launch metadata. The graph still owns one record.
+             * RU: Хранить Class только в закрытых данных запуска. В графе остаётся одна запись. */
+            charge(budget, 40 + sizeof(fvm_avm2::WorkerScope));
+            Object marker;
+            marker.kind = FVM_RESOURCE_OBJECT;
+            graph.objects.push_back(marker);
+            continue;
+        }
         bool authored_array = false;
         if (reader && reader->arrays && src->resource_kind == FVM_RESOURCE_ARRAY && src->resource)
         {

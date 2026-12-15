@@ -26,6 +26,12 @@ package demo
         private function observe(event:Event):void
         {
             var owner:NamedPlacementMovie = event.currentTarget.parent as NamedPlacementMovie;
+            if (event.type == Event.REMOVED && owner != null && owner.redirectRemoval)
+            {
+                owner.redirectRemoval = false;
+                owner.gotoAndStop(1);
+                trace("inner", owner.currentFrame, owner.numChildren, owner.arrival === this);
+            }
             trace(event.type, owner != null, owner != null && owner.arrival === this, root != null, stage != null,
                 owner ? owner.numChildren : -1, owner ? owner.contains(this) : false,
                 owner ? owner.getChildByName("arrival") === this : false);

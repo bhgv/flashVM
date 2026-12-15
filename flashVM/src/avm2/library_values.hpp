@@ -33,5 +33,12 @@ FVM_Result application_domain(FVM_Object &domain, FVM_Value &out);
 FVM_Result security_domain(FVM_Context *context, FVM_Value &out);
 FVM_Result parent_application_domain(FVM_Object &child, FVM_Object &origin);
 FVM_Result read_parent_domain(FVM_Object &scope, FVM_Value &out);
+
+
+/* [GC:] EN: Bind the fresh facade target to this imported movie before its first frame.
+ * An already populated facade cannot accept a second plan in this profile.
+ * RU: Связать свободный объект домена target с загруженным фильмом до первого кадра.
+ * Текущий профиль поддерживает один план на объект домена. */
+FVM_Result bind_application_domain(FVM_Object &domain, FVM_Object &target);
 }
 #endif

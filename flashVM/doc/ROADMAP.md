@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2197 · Loader domains and prototype chains / Домены Loader и цепочки прототипов
+
+Loader binds a selected application domain before the first frame.
+An outer SWF 9 seek finishes after a removal listener's nested seek.
+AVM2 follows authored prototypes and preserves Class tokens in worker
+graphs. Coco/R folds numeric defaults.
+[Acceptance and remaining work](SWF9_COMPLETION.md#current-series--v02197)
+
+Loader привязывает выбранный домен приложения до первого кадра.
+Внешний переход SWF 9 завершается после вложенного перехода из обработчика
+удаления. AVM2 учитывает авторские прототипы и сохраняет токены Class в
+графах потоков. Coco/R вычисляет числовые умолчания.
+[Приёмка и открытые задачи](SWF9_COMPLETION.ru.md#текущая-серия--v02197)
+
 ### v0.2196 · Named placements and class results / Именованные размещения и возврат класса
 
 SWF 9 publishes the named child after `added` and clears its field after

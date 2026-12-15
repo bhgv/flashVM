@@ -126,7 +126,7 @@ void prune(LoadQueue &queue)
 
 /* [GC:] EN: Stage the next operation without altering the earlier job on allocation failure.
  * RU: Подготовить следующую операцию, сохранив прежний запрос при ошибке выделения. */
-FVM_Result enqueue(Script &script, FVM_Object *info, const FVM_Value &input)
+FVM_Result enqueue(Script &script, FVM_Object *info, const FVM_Value &input, FVM_Object *target = 0)
 {
     LoadQueue &queue = script.context->avm2_loads;
     prune(queue);
@@ -153,6 +153,7 @@ FVM_Result enqueue(Script &script, FVM_Object *info, const FVM_Value &input)
     job->indexed[JobDomain] = object(script.movie.resource);
     job->indexed[JobInfo] = object(info);
     job->indexed[JobInput] = input;
+    job->indexed[JobTarget] = object(target);
     if (position == queue.size())
     {
         queue.push_back(job);
@@ -172,7 +173,7 @@ FVM_Result enqueue(Script &script, FVM_Object *info, const FVM_Value &input)
 
 /* [GC:] EN: Queue a snapshot of the entire ByteArray with the caller's work limit.
  * RU: Поставить в очередь снимок всего ByteArray с учётом бюджета работы. */
-FVM_Result enqueue_bytes(Script &script, FVM_Object *info, const FVM_Value &input)
+FVM_Result enqueue_bytes(Script &script, FVM_Object *info, const FVM_Value &input, FVM_Object *target)
 {
     const ByteArray *bytes = byte_array(script.context, input);
     if (!bytes || bytes->data.empty())
@@ -193,7 +194,7 @@ FVM_Result enqueue_bytes(Script &script, FVM_Object *info, const FVM_Value &inpu
         return result;
     }
     std::memcpy(data.begin(), bytes->data.begin(), data.size());
-    return enqueue(script, info, snapshot);
+    return enqueue(script, info, snapshot, target);
 }
 
 
@@ -277,17 +278,28 @@ FVM_Result run(FVM_Object *job, FVM_ExecutionWorkScope &work)
 }
 
 
-/* EN: Check whether the context selects the host's default local Loader domain.
- * RU: Проверить, выбирает ли контекст стандартный локальный домен Loader. */
-static bool default_load_context(FVM_Context *context, const FVM_Value &value)
+/* EN: Borrow the selected application domain from an optional local LoaderContext.
+ * Reject unsupported policy-file and security-domain options before queueing work.
+ * RU: Прочитать домен из необязательного локального LoaderContext.
+ * Отклонить неподдерживаемые параметры policy-файла и домена безопасности до постановки в очередь. */
+static bool load_context(FVM_Context *context, size_t count, const FVM_Value *args, FVM_Object *&target)
 {
-    if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
+    target = 0;
+    if (count < 2 || args[1].type == FVM_VALUE_NULL || args[1].type == FVM_VALUE_UNDEFINED)
     {
         return true;
     }
-    return library_value_id(context, value) == NativeLoaderContext &&
-        !load_slot(value.object, LibraryFirst).boolean && !load_object(value.object, LibrarySecond) &&
-        !load_object(value.object, LibraryThird);
+    if (library_value_id(context, args[1]) != NativeLoaderContext)
+    {
+        return false;
+    }
+    FVM_Object *scope = args[1].object;
+    if (load_slot(scope, LibraryFirst).boolean || load_object(scope, LibraryThird))
+    {
+        return false;
+    }
+    target = load_object(scope, LibrarySecond);
+    return true;
 }
 
 
@@ -307,8 +319,9 @@ FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Valu
     fvm_value_undefined(&out);
     if (load_name(name, "load"))
     {
+        FVM_Object *target = 0;
         if (!count || count > 2 || !loader_instance(script.context, URLRequestType, args[0]) ||
-            (count == 2 && !default_load_context(script.context, args[1])))
+            !load_context(script.context, count, args, target))
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -318,7 +331,7 @@ FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Valu
         {
             result = FVM_INVALID_ARGUMENT;
         }
-        return result == FVM_OK ? enqueue(script, info, url) : result;
+        return result == FVM_OK ? enqueue(script, info, url, target) : result;
     }
     if (load_name(name, "unload"))
     {
@@ -326,8 +339,9 @@ FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Valu
     }
     if (load_name(name, "loadBytes"))
     {
-        return count && count <= 2 && (count == 1 || default_load_context(script.context, args[1])) ?
-            enqueue_bytes(script, info, args[0]) : FVM_INVALID_ARGUMENT;
+        FVM_Object *target = 0;
+        return count && count <= 2 && load_context(script.context, count, args, target) ?
+            enqueue_bytes(script, info, args[0], target) : FVM_INVALID_ARGUMENT;
     }
     if (load_name(name, "close"))
     {

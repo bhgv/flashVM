@@ -47,8 +47,9 @@ base-typed reference keeps the derived instance reachable across collection.
 there raise TypeError #1040. On the left, null yields false and undefined
 raises TypeError #1010. Number values use Number's prototype, including
 integer-valued numbers. Authored class and interface values use the text
-form `[class LocalName]` during default string conversion. Script access
-to the explicit prototype objects remains open.
+form `[class LocalName]` during default string conversion. AS3 can read
+prototype objects for authored classes and test their ancestry.
+[Object.prototype.isPrototypeOf](AVM2_IS_PROTOTYPE_OF.md)
 [Prototype test](../tests/fixtures/avm2/demo/PrototypeMovie.as) · [Runtime checks](../src/avm2/instance.cpp)
 
 ## Interfaces

@@ -567,8 +567,10 @@ Run the following outputs of `build-graphics.sh` with
 | `WrapPlayback-authored-{false,true}.swf` | [wrap-playback.txt](demo/wrap-playback.txt) | 4 | `numChildren` sees the pending position. Lookup and removal at that position return `null`. The constructed object binds to `arrival`. A departing child finishes its selected script and receives further offstage broadcasts. |
 | `SeekPlacement-authored-{false,true}.swf` | [seek-placement.txt](demo/seek-placement.txt) | 5 | An explicit `enterFrame` seek replaces a native slot, resumes a stopped timeline and preserves the new child through the next broadcast. |
 | `NamedPlacement-authored-{false,true}.swf` | [named-placement-trace.txt](demo/named-placement-trace.txt) | 4 | Addition and removal listeners read the named slot, parent, root, Stage, child count, ancestry and name lookup during natural playback and an explicit seek. |
+| `RemovalReentry-authored-{false,true}.swf` | [removal-reentry.txt](demo/removal-reentry.txt) | 4 | A removal listener seeks to frame one. The outer seek then publishes frame three and runs its frame script. |
 | `ArrayMutation-{false,true}.swf` | [array-mutations.txt](demo/array-mutations.txt) | 1 | Length-only construction, index and name writes, `slice`, `splice` and own property queries on sealed and dynamic subclasses. |
 | `PropertyEnumeration-{false,true}.swf` | [property-enumeration.txt](demo/property-enumeration.txt) | 1 | Public property flags, declared fields, named Array properties and the enumeration of indexed elements. The fixture checks the arity and the detached prototype method, direct calls and computed keys. |
+| `PrototypeMembership-{false,true}.swf` | [prototype-membership.txt](demo/prototype-membership.txt) | 1 | `isPrototypeOf` over Object, Array and authored classes, including omitted arguments, primitive candidates and calls with a supplied receiver. |
 
 ## Scenes and events
 
@@ -703,6 +705,12 @@ Run [build-loader-bytes.sh](build-loader-bytes.sh) with an output directory
 and the Flex environment used above. Pass the resulting
 `LoaderBytes-true.swf` and `LoaderBytes-false.swf` to
 [`flashvm_tests_avm2_loader_bytes`](../../avm2_loader_bytes.cpp).
+The same build with its default child movie emits `LoaderDomain-{false,true}.swf`.
+Pass each to `flashvm_tests_avm2_timeline --reference SWF TRACE 4` with
+[loader-domain.txt](demo/loader-domain.txt). The child constructor observes
+its definition through `currentDomain`. The two loaders select and retain
+distinct application domains even if the caller changes one LoaderContext
+after submitting its request.
 
 Build [DebugMovie.as](demo/DebugMovie.as) with Flex debug information.
 Compile [compile-debug.b](scalar/compile-debug.b) with the DisVM Limbo

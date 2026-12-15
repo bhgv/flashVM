@@ -192,6 +192,7 @@ package demo
             trace(sample.read());
             this.checkNumericDefaults();
             this.checkNumericDefaults(1, 2, 3, 4, 5, 6, 7, 8);
+            this.checkFoldedDefaults();
         }
 
 
@@ -210,6 +211,21 @@ package demo
             trace(unordered != unordered);
             trace(smallest > 0);
             trace(largest > 1e100);
+        }
+
+
+        // EN: Verify precedence, rounding, numeric edge cases and built-in constants in defaults.
+        // RU: Проверить приоритет, округление, особые числа и встроенные константы в умолчаниях.
+        private function checkFoldedDefaults(total:int = 7 * 3 + 2, real:Number = 7 % 4 - 9 / 2,
+            invalid:Number = 0 / 0, unbounded:Number = 1 / 0, grouped:int = 0 - (1 - 4),
+            edge:uint = uint.MAX_VALUE - 1):void
+        {
+            trace(total);
+            trace(real);
+            trace(invalid != invalid);
+            trace(unbounded);
+            trace(grouped);
+            trace(edge);
         }
 
         // EN: Override a variadic method and use the count and first extra value.

@@ -1,11 +1,14 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Allocate and retain native AVM2 prototype objects and their functions.
- * RU: Выделять и удерживать нативные прототипы AVM2 и их функции.
+ * [GC:] EN: Retain native and authored AVM2 prototypes and evaluate their ancestry.
+ * RU: Удерживать нативные и авторские прототипы AVM2 и проверять их цепочки.
  */
 #include "native_prototypes.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
+#include "class_layout.hpp"
+#include "domain_resource.hpp"
 #include "host_bindings.hpp"
+#include "instance.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "object_properties.hpp"
@@ -23,7 +26,7 @@ namespace fvm_avm2
 namespace
 {
 using fvm_movieclip_storage::object;
-const char PrototypeKey[] = "prototype"; /* Managed prototype value on the built-in class token. */
+const char PrototypeKey[] = "prototype"; /* Managed prototype value on the class token. */
 
 
 /* EN: Describe one exposed method and its declared Function.length.
@@ -36,7 +39,7 @@ struct MethodSpec
 
 const MethodSpec ObjectMethods[] = {
     {"toString", 0}, {"toLocaleString", 0}, {"valueOf", 0},
-    {"hasOwnProperty", 1}, {"propertyIsEnumerable", 1}, {"setPropertyIsEnumerable", 2}
+    {"hasOwnProperty", 1}, {"propertyIsEnumerable", 1}, {"isPrototypeOf", 1}, {"setPropertyIsEnumerable", 2}
 }; /* Implemented intrinsic methods of Object.prototype. */
 
 const MethodSpec XmlMethods[] = {
@@ -80,6 +83,8 @@ FVM_Result install(Script &script, FVM_Object &klass, GlobalNative id, FVM_Value
     }
     FVM_ObjectRootScope root(context, prototype);
     prototype->resource_kind = FVM_RESOURCE_OBJECT;
+    prototype->resource_result = object(&klass);
+    prototype->resource_result_valid = true;
     if (id != NativeObject)
     {
         FVM_Value object_klass, base, key;
@@ -122,6 +127,68 @@ FVM_Result install(Script &script, FVM_Object &klass, GlobalNative id, FVM_Value
     klass.properties[PrototypeKey] = out;
     return FVM_OK;
 }
+
+
+/* EN: Read the verified authored class domain represented by token.
+ * RU: Прочитать проверенный домен авторского класса, представленный token. */
+FVM_AVM2Movie *authored_domain(FVM_Object &token)
+{
+    return token.resource_kind == FVM_RESOURCE_AVM2_CLASS && token.resource_result_valid &&
+        token.resource_result.type == FVM_VALUE_OBJECT ? fvm_avm2_domain_plan(token.resource_result.object) : 0;
+}
+
+
+/* [GC:] EN: Materialize or reuse the verified authored prototype, retaining its base chain.
+ * RU: Создать или повторно использовать прототип авторского класса, удерживая цепочку базы. */
+FVM_Result authored_prototype(Script &script, FVM_AVM2Movie &domain, size_t index, FVM_Object &token, FVM_Value &out)
+{
+    if (FVM_Object *existing = installed_prototype(&token))
+    {
+        out = object(existing);
+        return FVM_OK;
+    }
+    FVM_Result result = script.work.step();
+    const Class &klass = domain.classes[index];
+    FVM_Value base;
+    if (result == FVM_OK && klass.base_class != FVM_AVM2_NO_CLASS)
+    {
+        const Class &parent = domain.classes[klass.base_class];
+        if (parent.scope.empty())
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        result = authored_prototype(script, domain, klass.base_class, *parent.scope.back().object, base);
+    }
+    else if (result == FVM_OK)
+    {
+        const GlobalNative builtin = klass.base == NativeArray && script.context->array_builtin_prototype ?
+            NativeArray : NativeObject;
+        FVM_Value parent, key;
+        result = builtin_class(domain, builtin, parent);
+        fvm_value_string(&key, PrototypeKey);
+        if (result == FVM_OK)
+        {
+            result = read_native_prototype(script, parent, key, base);
+        }
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope base_root(script.context, base.object);
+    FVM_Object *prototype = 0;
+    result = fvm_object_create(script.context, &prototype);
+    if (result == FVM_OK)
+    {
+        prototype->resource_kind = FVM_RESOURCE_OBJECT;
+        prototype->prototype = base.object;
+        prototype->resource_result = object(&token);
+        prototype->resource_result_valid = true;
+        out = object(prototype);
+        token.properties[PrototypeKey] = out;
+    }
+    return result;
+}
 }
 
 
@@ -138,6 +205,15 @@ FVM_Result read_native_prototype(Script &script, const FVM_Value &klass, const F
         out = object(script.context->array_builtin_prototype);
         return FVM_OK;
     }
+    if (id == NoNative && klass.type == FVM_VALUE_OBJECT && klass.object && klass.object->owner == script.context)
+    {
+        FVM_AVM2Movie *domain = authored_domain(*klass.object);
+        const size_t index = domain ? class_index(*domain, klass) : FVM_AVM2_NO_CLASS;
+        if (index != FVM_AVM2_NO_CLASS)
+        {
+            return authored_prototype(script, *domain, index, *klass.object, out);
+        }
+    }
     if (id != NativeObject && id != NativeXml && id != NativeXmlList)
     {
         return FVM_NOT_FOUND;
@@ -148,6 +224,54 @@ FVM_Result read_native_prototype(Script &script, const FVM_Value &klass, const F
         return FVM_OK;
     }
     return install(script, *klass.object, id, out);
+}
+
+
+/* EN/RU: See native_prototypes.hpp. / См. native_prototypes.hpp. */
+FVM_Result object_is_prototype(Script &script, const FVM_Value &receiver, const FVM_Value &candidate, FVM_Value &out)
+{
+    fvm_value_boolean(&out, false);
+    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || candidate.type == FVM_VALUE_NULL ||
+        candidate.type == FVM_VALUE_UNDEFINED || (candidate.type == FVM_VALUE_OBJECT && !candidate.object))
+    {
+        return FVM_OK;
+    }
+    FVM_Object &prototype = *receiver.object;
+    if (candidate.type == FVM_VALUE_OBJECT && candidate.object == &prototype)
+    {
+        return FVM_OK;
+    }
+    const FVM_Value token = prototype.resource_result_valid ? prototype.resource_result : object(0);
+    const bool class_prototype = token.type == FVM_VALUE_OBJECT && installed_prototype(token.object) == &prototype;
+    if (class_prototype && builtin_class_id(script.context, token) == NativeObject)
+    {
+        fvm_value_boolean(&out, true);
+        return FVM_OK;
+    }
+    if (candidate.type != FVM_VALUE_OBJECT)
+    {
+        return FVM_OK;
+    }
+    bool matches = false;
+    FVM_Result result = has_native_prototype(*candidate.object, &prototype, script.work, matches);
+    if (result == FVM_OK && !matches && class_prototype)
+    {
+        if (FVM_AVM2Movie *domain = authored_domain(*token.object))
+        {
+            const size_t index = class_index(*domain, token);
+            matches = index != FVM_AVM2_NO_CLASS && !domain->classes[index].interface_type &&
+                is_subclass(*domain, instance(*domain, candidate).index, index);
+        }
+        else
+        {
+            const GlobalNative id = builtin_class_id(script.context, token);
+            matches = (id == NativeXml && candidate.object->resource_kind == FVM_RESOURCE_AVM2_XML) ||
+                (id == NativeXmlList && candidate.object->resource_kind == FVM_RESOURCE_AVM2_XML_LIST);
+        }
+    }
+    fvm_value_boolean(&out, matches || (script.context->array_builtin_prototype == &prototype &&
+        candidate.object->resource_kind == FVM_RESOURCE_ARRAY));
+    return result;
 }
 
 

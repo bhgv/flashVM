@@ -77,7 +77,7 @@ bool loader_scope_active(FVM_Object *domain)
 
 
 /* EN/RU: See loader_scope.hpp. / См. loader_scope.hpp. */
-FVM_Result link_load_scope(FVM_Object *clip, FVM_Object *origin)
+FVM_Result link_load_scope(FVM_Object *clip, FVM_Object *origin, FVM_Object *target)
 {
     FVM_Object *data = 0;
     const FVM_Result valid = state(clip, data);
@@ -100,7 +100,11 @@ FVM_Result link_load_scope(FVM_Object *clip, FVM_Object *origin)
     {
         return FVM_UNSUPPORTED;
     }
-    return result == FVM_OK ? parent_application_domain(*domain, *origin) : result;
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    return target ? bind_application_domain(*domain, *target) : parent_application_domain(*domain, *origin);
 }
 
 

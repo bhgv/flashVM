@@ -29,7 +29,7 @@ bool fvm_transfer_uses_local_resource(FVM_Context *context, FVM_Object *object)
 
 /* [GC:] EN/RU: See transfer_resource.hpp. / См. transfer_resource.hpp. */
 FVM_Result fvm_worker_input_write(FVM_Context *context, const FVM_Value *value, unsigned char **bytes,
-    size_t *size, const FVM_GraphSlotReader *reader, void **holds, bool use_session, const fvm_avm2::WorkerArrayCapture *arrays)
+    size_t *size, const FVM_GraphSlotReader *reader, void **holds, bool use_session, const fvm_avm2::WorkerGraphCapture *arrays)
 {
     Packet *packet = new (std::nothrow) Packet;
     if (!packet)
@@ -56,7 +56,7 @@ FVM_Result fvm_worker_input_write(FVM_Context *context, const FVM_Value *value, 
 
 /* [GC:] EN/RU: See transfer_resource.hpp. / См. transfer_resource.hpp. */
 FVM_Result fvm_worker_input_read(FVM_Context *context, const unsigned char *bytes,
-    size_t size, void *holds, FVM_Value *out, const fvm_avm2::WorkerArrayRestore *arrays)
+    size_t size, void *holds, FVM_Value *out, const fvm_avm2::WorkerGraphRestore *arrays)
 {
     ResourceScope scope(context, static_cast<Packet *>(holds));
     return arrays ? fvm_deserialize_graph_slots(context, bytes, size, out, arrays) :

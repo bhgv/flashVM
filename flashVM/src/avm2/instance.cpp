@@ -207,10 +207,19 @@ FVM_Result prototype_membership(const FVM_AVM2Movie &movie, const FVM_Value &val
     {
         return FVM_OK;
     }
-    FVM_Object *node = value.object->prototype;
+    return has_native_prototype(*value.object, prototype->second.object, work, matches);
+}
+
+
+/* EN/RU: See instance.hpp. / См. instance.hpp. */
+FVM_Result has_native_prototype(FVM_Object &value, const FVM_Object *prototype,
+                                FVM_ExecutionWorkScope &work, bool &matches)
+{
+    matches = false;
+    FVM_Object *node = value.prototype;
     for (unsigned int depth = 0; node && depth < FVM_PROTOTYPE_MAX_DEPTH; ++depth, node = node->prototype)
     {
-        if (node == prototype->second.object)
+        if (node == prototype)
         {
             matches = true;
             return FVM_OK;

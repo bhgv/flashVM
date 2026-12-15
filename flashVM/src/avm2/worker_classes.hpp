@@ -6,32 +6,10 @@
 #define FVM_AVM2_WORKER_CLASSES_HPP
 #include "initializer.hpp"
 #include "worker_input.hpp"
+#include "worker_scope.hpp"
 
 namespace fvm_avm2
 {
-
-
-/* EN: Select the heap-independent identity of a saved scope.
- * RU: Выбрать независимый от кучи идентификатор сохранённой области. */
-enum WorkerScopeKind
-{
-    GlobalScope,   /* Ready script entry. */
-    ClassScope,    /* Authored class in the same ABC domain. */
-    BuiltinScope,  /* Native class identifier. */
-    CapturedScope, /* Activation with serializable fields. */
-    RepeatedScope, /* An earlier scope in this closure. */
-    WithScope      /* One serialized dynamic receiver. */
-};
-
-
-/* EN: One scope reference and the number of serialized activation fields it owns.
- * RU: Ссылка на область и число её сериализованных полей активации. */
-struct WorkerScope
-{
-    WorkerScopeKind kind; /* Interpretation of index. */
-    size_t index;         /* Script, class, native id, method or prior scope index. */
-    size_t fields;        /* Nonzero for saved activation fields only. */
-};
 
 
 /* EN: Describe a direct authored or built-in class value in movie by its local ID.

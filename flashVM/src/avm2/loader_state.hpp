@@ -28,7 +28,8 @@ enum JobSlot
 {
     JobInfo,   /* LoaderInfo that owns the request. */
     JobDomain, /* Originating movie domain and path base. */
-    JobInput   /* VFS URL, privately copied ByteArray, or null for unload. */
+    JobInput,  /* VFS URL, privately copied ByteArray, or null for unload. */
+    JobTarget  /* Explicit application domain facade, or null for the default child. */
 };
 
 enum EventSlot

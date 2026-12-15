@@ -6,7 +6,7 @@
 
 /* EN/RU: See transfer_resource.hpp. / См. transfer_resource.hpp. */
 FVM_Result fvm_worker_value_probe(FVM_Context *context, const FVM_Value &value, FVM_ExecutionWorkScope &work,
-                                  const fvm_avm2::WorkerArrayCapture *arrays)
+                                  const fvm_avm2::WorkerGraphCapture *arrays)
 {
     try
     {

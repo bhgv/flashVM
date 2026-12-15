@@ -30,6 +30,12 @@ const FVM_AVM2Movie *instance_domain(FVM_Context *, const FVM_Value &);
 Instance instance(const FVM_AVM2Movie &movie, const FVM_Value &value);
 
 
+/* EN: Walk the native chain above value, charging every link to work.
+ * RU: Пройти нативную цепочку над value, учитывая каждую ссылку в бюджете work. */
+FVM_Result has_native_prototype(FVM_Object &value, const FVM_Object *prototype,
+                                FVM_ExecutionWorkScope &work, bool &matches);
+
+
 /* [GC:] EN: Test whether value reaches constructor's prototype through its
  * class or delegate chain. The caller roots both operands and bounds work.
  * Invalid constructors raise TypeError. Set matches only on success.

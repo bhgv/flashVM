@@ -7,6 +7,7 @@
 #include "amf_contracts.hpp"
 #include "library_scene_values.hpp"
 #include "native_library.hpp"
+#include "native_prototypes.hpp"
 #include "events.hpp"
 #include "activation.hpp"
 #include "array_instance.hpp"
@@ -183,6 +184,14 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
         }
     }
     const FVM_Value property_key = core_member_key(script_.movie, binding);
+    if (!super && core_name(property_key, "prototype"))
+    {
+        const FVM_Result prototype = read_native_prototype(script_, receiver, property_key, out);
+        if (prototype != FVM_NOT_FOUND)
+        {
+            return prototype;
+        }
+    }
     if (!super)
     {
         const FVM_Result method = read_object_property(script_, receiver, property_key, out);

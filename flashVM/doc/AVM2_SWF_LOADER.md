@@ -17,18 +17,36 @@ ABC domain and instance state. [Native display binding](../src/avm2/loader_value
 | --- | --- |
 | `new Loader()` | Creates an empty display container and one stable `LoaderInfo`. Loading can start while the container is off stage. |
 | `new URLRequest(url)` | Stores a string URL. The optional argument defaults to null. Assign `request.url` before using a request constructed without a URL. |
-| `load(request, context = null)` | Copies the request URL into a queued operation and returns void. The optional context accepts null. A newer operation on the same Loader supersedes a pending one. |
-| `loadBytes(bytes, context = null)` | Queues a private copy of the complete ByteArray, preserving its position. An empty buffer raises ArgumentError. The current profile accepts the default or null context. |
+| `load(request, context = null)` | Copies the request URL and selected application domain into a queued operation and returns void. A newer operation on the same Loader supersedes a pending one. |
+| `loadBytes(bytes, context = null)` | Queues a private copy of the complete ByteArray and the selected application domain, preserving the buffer's position. An empty buffer raises ArgumentError. |
 | `close()` | Cancels a pending load and returns void. It keeps existing content if the replacement has yet to run. Call it from an `open` listener to cancel before reading. An already complete load needs no cancellation. |
 | `unload()` | Queues removal and returns void. It supersedes any pending load. The content is detached at the owner's next opportunity to handle the operation. |
 | `content`, `contentLoaderInfo` | Read the loaded display object or null, and the stable LoaderInfo. A loaded root's `loaderInfo` points to the same dispatcher while loaded. |
 | `LoaderInfo.content`, `loader`, `url`, `bytesLoaded`, `bytesTotal` | Read the current display object, the owning Loader, the requested or resolved path, and the two counts. A complete VFS buffer gives both counters its size. |
 | `LoaderInfo.contentType` | Media type of the loaded object, or null until publication and after unload. |
+| `LoaderInfo.applicationDomain` | Domain of the loaded ABC plan, or null when the load has no AS3 content. It returns the supplied domain object for an explicit selection. |
 
 Property and call dispatch runs through the same AVM2 handlers in the
 interpreter and JIT. `addChild` accepts a detached native clip. Loaded
 content uses the Loader's own load and unload operations.
 [Request handling](../src/avm2/loader.cpp) · [Display bindings](../src/avm2/display.cpp)
+
+## Explicit application domain
+
+Pass `new LoaderContext(false, new ApplicationDomain(ApplicationDomain.currentDomain))`
+as the second argument to `load` or `loadBytes` when the caller needs the
+domain object before loading. The operation retains that domain object when
+queued. Later writes to the context affect later requests. FlashVM binds the
+loaded ABC plan to the selected domain before running the first frame.
+Definition lookup follows the parent passed to `ApplicationDomain`.
+
+A domain accepts one ABC plan in this profile. A subsequent SWF
+request into a domain that already owns a plan ends with `ioError`. Use a
+fresh domain for each independently loaded copy. A retained application
+domain keeps the definitions from its imported plan available after unload.
+The supported context uses `checkPolicyFile = false` and `securityDomain = null`.
+PNG, JPEG, GIF and AVM1 loads leave the supplied domain available for AS3.
+[Domain binding](../src/avm2/library_domains.cpp) · [Reference fixture](../tests/fixtures/avm2/demo/LoaderDomainMovie.as)
 
 ## Events
 
@@ -77,8 +95,8 @@ its callback collectible.
 
 The source is a complete buffer. The image decoder uses the shared
 4 MiB RGBA budget. Memory loading keeps `LoaderInfo.url` null and resolves
-nested relative requests from the originating movie's base. Application
-domain options and network progress remain open.
+nested relative requests from the originating movie's base. Combining ABC
+plans in one application domain and incremental network progress remain open.
 [Native image import](../src/avm2/loader_content.cpp) · [Image regression](../tests/avm2_tab_image.cpp)
 [AVM2 roadmap](AVM2_ROADMAP.md)
 

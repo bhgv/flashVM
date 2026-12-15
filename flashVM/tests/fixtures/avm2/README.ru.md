@@ -524,8 +524,10 @@ XML, слабые ключи Dictionary, CSS, рефлексию, общие с�
 | `WrapPlayback-authored-{false,true}.swf` | [wrap-playback.txt](demo/wrap-playback.txt) | 4 | `numChildren` видит ожидающую позицию. Поиск и удаление в ней возвращают `null`. После конструктора объект связывается с `arrival`. Уходящий клип выполняет скрипт выбранного кадра и получает рассылку вне сцены. |
 | `SeekPlacement-authored-{false,true}.swf` | [seek-placement.txt](demo/seek-placement.txt) | 5 | Явный переход из `enterFrame` заменяет нативную позицию, возобновляет остановленную шкалу и сохраняет нового потомка до следующей рассылки. |
 | `NamedPlacement-authored-{false,true}.swf` | [named-placement-trace.txt](demo/named-placement-trace.txt) | 4 | При обычном воспроизведении и явном переходе обработчики добавления и удаления читают именованный слот, родителя, корень, Stage, число потомков, принадлежность к дереву и поиск по имени. |
+| `RemovalReentry-authored-{false,true}.swf` | [removal-reentry.txt](demo/removal-reentry.txt) | 4 | Обработчик удаления переходит на первый кадр. Затем внешний переход публикует третий кадр и выполняет его скрипт. |
 | `ArrayMutation-{false,true}.swf` | [array-mutations.txt](demo/array-mutations.txt) | 1 | Конструктор с длиной, запись по индексу и имени, `slice`, `splice` и проверка собственных свойств закрытых и динамических подклассов. |
 | `PropertyEnumeration-{false,true}.swf` | [property-enumeration.txt](demo/property-enumeration.txt) | 1 | Перечислимость открытых свойств, объявленные поля, имена Array и обход индексных элементов. Проверяется арность и прямой и заимствованный вызовы по вычисляемым ключам. |
+| `PrototypeMembership-{false,true}.swf` | [prototype-membership.txt](demo/prototype-membership.txt) | 1 | `isPrototypeOf` для Object, Array и авторских классов. Проверяются пропущенный аргумент, примитивы и вызов с переданным получателем. |
 
 ## Сцены и события
 
@@ -660,6 +662,11 @@ AS3 и `--swf9`. FWS без оптимизации и CWS с оптимизац�
 и тем же окружением Flex. Передайте полученные `LoaderBytes-true.swf` и
 `LoaderBytes-false.swf` в
 [`flashvm_tests_avm2_loader_bytes`](../../avm2_loader_bytes.cpp).
+С потомком по умолчанию тот же сценарий собирает `LoaderDomain-{false,true}.swf`.
+Передайте обе сборки в `flashvm_tests_avm2_timeline --reference SWF TRACE 4`
+с [loader-domain.txt](demo/loader-domain.txt). Конструктор потомка находит
+своё определение через `currentDomain`. Два Loader сохраняют разные домены
+даже после изменения одного `LoaderContext` вслед за отправкой запроса.
 
 Соберите [DebugMovie.as](demo/DebugMovie.as) в Flex с отладочной информацией.
 Соберите [compile-debug.b](scalar/compile-debug.b) компилятором Limbo DisVM

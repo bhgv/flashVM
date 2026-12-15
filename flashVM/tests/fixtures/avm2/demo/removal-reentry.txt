@@ -1,0 +1,24 @@
+constructed 1 0 null false
+script 1
+enter 1 2 1 null false
+constructor false true
+added true false true true 1 true true
+addedToStage true false true true 1 true true
+constructed 2 1 [object NamedPlacementChild] false
+script 2
+removed true true true true 0 true false
+removedFromStage true true true true 0 true false
+enter 2 3 0 null false
+redirect 2 1 null false
+constructor false true
+added true false true true 1 true true
+addedToStage true false true true 1 true true
+constructed 2 1 [object NamedPlacementChild] false
+script 2
+enter 3 2 1 [object NamedPlacementChild] false
+inner 1 0 true
+removed true true true true 0 true false
+removedFromStage true true true true 0 true false
+clear 3 0 null false
+constructed 3 0 null false
+script 3

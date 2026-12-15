@@ -31,7 +31,7 @@ FVM_Result WorkerSlots::accepts(const FVM_Value &value, bool &portable)
         portable = match->second;
         return FVM_OK;
     }
-    const WorkerArrayCapture arrays = {movie_, 0};
+    const WorkerGraphCapture arrays = {movie_, 0, 0};
     const FVM_Result result = fvm_worker_value_probe(movie_.owner, value, work_, &arrays);
     if (result != FVM_OK && result != FVM_UNSUPPORTED)
     {
@@ -72,7 +72,7 @@ FVM_Result WorkerInput::write(const FVM_AVM2Movie &movie, const fvm_detail::vect
         return result;
     }
     const FVM_ObjectRootScope root(movie.owner, packet.object);
-    const WorkerArrayCapture arrays = {movie, &arrays_};
+    const WorkerGraphCapture arrays = {movie, &arrays_, &classes_};
     return fvm_worker_input_write(movie.owner, &packet, &bytes_, &size_, 0, &holds_, true, &arrays);
 }
 
@@ -81,8 +81,12 @@ FVM_Result WorkerInput::write(const FVM_AVM2Movie &movie, const fvm_detail::vect
 FVM_Result WorkerInput::read(FVM_AVM2Movie &worker, FVM_Value &out) const
 {
     FVM_Value packet;
-    const WorkerArrayRestore arrays = {worker, arrays_};
-    FVM_Result result = fvm_worker_input_read(worker.owner, bytes_, size_, holds_, &packet, &arrays);
+    const WorkerGraphRestore arrays = {worker, arrays_, classes_};
+    FVM_Result result = arrays.prepare_classes(false);
+    if (result == FVM_OK)
+    {
+        result = fvm_worker_input_read(worker.owner, bytes_, size_, holds_, &packet, &arrays);
+    }
     if (result != FVM_OK)
     {
         return result;

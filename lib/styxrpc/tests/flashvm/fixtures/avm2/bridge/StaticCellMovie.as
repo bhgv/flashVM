@@ -73,6 +73,7 @@ package bridge
             list[1] = list;
             list["alias"] = packet[0];
             packet[0].authored = list;
+            packet[0].classes = [WorkerArray, ColorTransform, WorkerArray];
             ownerColor = new ColorTransform(2, 1, 1, 1, 9);
             packet[0].color = ownerColor;
             StaticCellRelay.retainPacket(packet, [other, local, tail, lease, "private", false]);
@@ -83,7 +84,7 @@ package bridge
                 throw "Async or Table method is invisible to in";
             }
             var task:Task = run(StaticCellRelay.updateCell, lease, other, packet,
-                7, "word", true, null, lease, local, 0, 27, false, tail, "tail", ownerColor);
+                7, "word", true, null, lease, local, 0, 27, false, tail, WorkerArray, ownerColor);
             restoring = task;
             packet[2] = 100;
             StaticCellRelay.delta = 80;
@@ -146,6 +147,12 @@ package bridge
             {
                 throw "returned Array lost its class, fields or aliases";
             }
+            var classes:Array = packet[0].classes;
+            if (classes[0] !== WorkerArray || classes[1] !== ColorTransform || classes[0] !== classes[2] ||
+                classes[3] !== Ref || StaticCellRelay.snapshot[0].classes.length !== 3)
+            {
+                throw "returned graph lost the identity of a class or mutated the owner graph";
+            }
             var fresh:LazyWorkerArray = packet[7] as LazyWorkerArray;
             if (fresh == null || fresh[0] !== packet || fresh[1] !== fresh ||
                 fresh.label() !== "worker-only construction" || LazyWorkerArray.constructorRuns !== 0 ||
@@ -190,6 +197,24 @@ package bridge
                 throw "returned native Class has the wrong identity";
             }
             trace("PASS AVM2 Class task result");
+            restoring = Async.run(StaticCellRelay.returnClassGraph);
+            restoring.onDone(classGraphReturned);
+        }
+
+
+        // EN: Check a lazy class repeated in a cyclic result and initialized by the owner.
+        // RU: Проверить ленивый класс в нескольких местах циклического результата владельца.
+        private static function classGraphReturned(result:TaskResult):void
+        {
+            var graph:Array = result.value as Array;
+            if (!result.done || result.status !== 0 || graph == null || graph[0] !== graph[2].klass ||
+                graph[0] !== WorkerGraphResultType || graph[1] !== Boolean || graph[2].cycle !== graph ||
+                !WorkerGraphResultType.observedPending)
+            {
+                throw "a cyclic result lost its lazy class or nested aliases";
+            }
+            restoring = null;
+            trace("PASS AVM2 Class graph identity");
             Async.run(StaticCellRelay.readOwnerDisplay).onDone(isolationChecked);
         }
 

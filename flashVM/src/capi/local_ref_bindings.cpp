@@ -344,7 +344,7 @@ FVM_Result fvm_local_ref_import(FVM_Context *context, FVM_LocalCell *cell, FVM_V
 /* EN/RU: See local_cells.hpp. / См. local_cells.hpp. */
 FVM_Result fvm_local_snapshot(FVM_Context *context, const FVM_Value *value,
                              unsigned char **bytes, size_t *size, bool data_only,
-                             const fvm_avm2::WorkerArrayCapture *arrays)
+                             const fvm_avm2::WorkerGraphCapture *arrays)
 {
     Samples samples;
     FVM_ValueVectorRootScope roots(context, samples.values);

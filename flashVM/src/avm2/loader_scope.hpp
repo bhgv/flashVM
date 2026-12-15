@@ -10,9 +10,11 @@ namespace fvm_avm2
 {
 
 
-/* [GC:] EN: Link a loaded clip's lifetime token below the origin. AVM1 children need no token.
- * RU: Связать срок жизни загруженного клипа с источником. Потомкам AVM1 токен не нужен. */
-FVM_Result link_load_scope(FVM_Object *clip, FVM_Object *origin);
+/* [GC:] EN: Link the loaded clip's lifetime below origin. Bind an explicit target when supplied.
+ * AVM1 children do not use an ABC domain or a lifetime token.
+ * RU: Связать срок жизни загруженного клипа с источником. При наличии связать target.
+ * Потомки AVM1 не используют домен ABC и токен. */
+FVM_Result link_load_scope(FVM_Object *clip, FVM_Object *origin, FVM_Object *target);
 
 
 /* [GC:] EN: Invalidate pending work owned by clip's domain or its loaded descendants.

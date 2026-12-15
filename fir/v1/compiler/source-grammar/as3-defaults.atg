@@ -1,0 +1,64 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Fold AS3 optional parameter expressions into ABC constants without emitting runtime code.
+ * RU: Вычислять значения параметров AS3 как константы ABC без генерации исполняемого кода.
+ */
+
+
+  /* EN: Fill value with one optional parameter initializer, borrowing the scanner's stored token.
+   * RU: Записать в value значение необязательного параметра из токенов сканера. */
+  AbcDefault<FirAbcDefault *value> =
+    ( textlit (. capture(); source_abc_default_atom(FIR_ABC_DEFAULT_STRING, 0, value); .)
+    | AbcDefaultSum<value> )
+  .
+
+
+  /* EN: Fold addition and subtraction from left to right, preserving product precedence.
+   * RU: Вычислить сложение и вычитание слева направо, сохраняя приоритет произведения. */
+  AbcDefaultSum<FirAbcDefault *value> =
+    (. FirAbcDefault right = {0}; int op = 0; SourceMark at; .)
+    AbcDefaultProduct<value>
+    { ( "+" (. op = '+'; .) | "-" (. op = '-'; .) )
+      (. capture(); at = source_mark(); .)
+      AbcDefaultProduct<&right>
+      (. source_abc_default_binary(value, op, &right, at); .) }
+  .
+
+
+  /* EN: Fold multiplication, division and remainder before their enclosing sum.
+   * RU: Вычислить умножение, деление и остаток перед вычислением суммы. */
+  AbcDefaultProduct<FirAbcDefault *value> =
+    (. FirAbcDefault right = {0}; int op = 0; SourceMark at; .)
+    AbcDefaultAtom<value>
+    { ( "*" (. op = '*'; .) | "/" (. op = '/'; .) | "%" (. op = '%'; .) )
+      (. capture(); at = source_mark(); .)
+      AbcDefaultAtom<&right>
+      (. source_abc_default_binary(value, op, &right, at); .) }
+  .
+
+
+  /* EN: Read a literal, built-in constant or parenthesized expression, within the parser nesting bound.
+   * RU: Прочитать литерал, встроенную константу или выражение в скобках в пределах глубины парсера. */
+  AbcDefaultAtom<FirAbcDefault *value> =
+    (. int negative = 0; char qualifier[FIR_TEXT] = ""; .)
+    ( [ "+" | "-" (. negative = 1; .) ]
+      ( numeral | hexnum ) (. capture(); source_abc_default_atom(FIR_ABC_DEFAULT_NUMBER, negative, value); .)
+    | "int" "." ident (. capture(); source_abc_qualified_default("int", value); .)
+    | ident (. capture(); .)
+      ( (.
+            if (S_Len < FIR_TEXT)
+            {
+                S_GetString(S_Pos, S_Len, qualifier, FIR_TEXT - 1);
+            }
+        .)
+        "." ident (. capture(); source_abc_qualified_default(qualifier, value); .)
+      | (. source_abc_default_atom(source_abc_named_default(), 0, value); .) )
+    | "(" (.
+            if (depth >= 64)
+            {
+                source_scope_limit();
+                return;
+            }
+            ++depth;
+        .)
+      AbcDefaultSum<value> ")" (. --depth; .) )
+  .

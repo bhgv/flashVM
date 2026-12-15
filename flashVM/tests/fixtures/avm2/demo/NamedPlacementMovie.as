@@ -9,6 +9,7 @@ package demo
     public class NamedPlacementMovie extends MovieClip
     {
         public var arrival:NamedPlacementChild; // Public slot linked to the authored name.
+        public var redirectRemoval:Boolean; // Whether the explicit removal listener should redirect.
         private var remembered:NamedPlacementChild; // First published clip identity.
         private var ticks:int; // Number of enterFrame broadcasts received.
 
@@ -35,9 +36,18 @@ package demo
             }
             else if (ticks == 3)
             {
+                redirectRemoval = seekDuringRemoval();
                 gotoAndStop(3);
                 trace("clear", currentFrame, numChildren, arrival, arrival != null && arrival === remembered);
             }
+        }
+
+
+        // EN: Allow the reentry fixture to seek again during explicit removal.
+        // RU: Разрешить отдельной проверке перейти повторно во время явного удаления.
+        protected function seekDuringRemoval():Boolean
+        {
+            return false;
         }
 
 

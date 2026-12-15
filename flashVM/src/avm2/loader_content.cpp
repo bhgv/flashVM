@@ -179,7 +179,7 @@ FVM_Result install_load_content(FVM_Object &job, const FVM_SWFLibrarySource &sou
         {
             mark_display(content, NativeAVM1Movie);
         }
-        result = movie ? link_load_scope(content, load_object(&job, JobDomain)) : FVM_OK;
+        result = movie ? link_load_scope(content, load_object(&job, JobDomain), load_object(&job, JobTarget)) : FVM_OK;
         if (result == FVM_OK)
         {
             content->resource_result.object->properties[ContentInfoKey] = object(info);

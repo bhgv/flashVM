@@ -84,3 +84,9 @@ true
 false
 true
 false
+23
+-1.5
+true
+Infinity
+3
+4294967294

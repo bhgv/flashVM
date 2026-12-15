@@ -9,8 +9,8 @@
 struct FVM_AccessorEntry;
 namespace fvm_avm2
 {
-struct WorkerArrayCapture;
-struct WorkerArrayRestore;
+struct WorkerGraphCapture;
+struct WorkerGraphRestore;
 }
 
 
@@ -38,7 +38,7 @@ struct FVM_GraphSlotReader
     void *state;           /* Borrowed reader state valid until serialization finishes. */
     bool detached_code;    /* Permit compiler-marked stateless functions without a timeline. */
     bool data_only;        /* Disallow retained or exported capabilities. */
-    const fvm_avm2::WorkerArrayCapture *arrays; /* Optional private in-process Array bindings. */
+    const fvm_avm2::WorkerGraphCapture *arrays; /* Optional private in-process Array bindings. */
 };
 
 
@@ -55,5 +55,5 @@ FVM_Result fvm_serialize_graph_slots(FVM_Context *context, const FVM_Value *valu
 /* [GC:] EN: Decode the graph atomically and reconnect optional private worker Array bindings.
  * RU: Атомарно прочитать граф и восстановить необязательные закрытые связи Array потока. */
 FVM_Result fvm_deserialize_graph_slots(FVM_Context *context, const void *data, size_t size,
-    FVM_Value *out, const fvm_avm2::WorkerArrayRestore *arrays);
+    FVM_Value *out, const fvm_avm2::WorkerGraphRestore *arrays);
 #endif

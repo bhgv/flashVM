@@ -108,7 +108,11 @@ field, indexed aliases and a cycle. The owner's class initializer polls
 the task and observes a pending result. The constructor count stays zero
 on the owner. The next worker returns the [lazy authored class](bridge/WorkerResultType.as)
 directly and then a separate worker returns the built-in `Array` token. Both resolve to the
-owner's class identity. The lazy initializer still sees a pending task.
+owner's class identity. The lazy initializer still sees a pending task. The
+argument graph and the returned graph both carry repeated built-in and
+authored Class tokens. A [lazy class nested in a cyclic result](bridge/WorkerGraphResultType.as)
+resolves once in the launch domain. The test checks class identity, the
+cycle, and pending status during initialization.
 
 ## Text cell fixture
 

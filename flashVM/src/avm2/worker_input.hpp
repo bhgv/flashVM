@@ -46,6 +46,7 @@ class WorkerInput
     size_t size_;          /* Byte length of the packet. */
     void *holds_;          /* Retained local and session capabilities. */
     fvm_detail::vector<WorkerArrayBinding> arrays_; /* Authored identities alongside the packet. */
+    WorkerClassBindings classes_; /* Class identities shared by graph fields and arguments. */
 
     WorkerInput(const WorkerInput &);       /* Transit leases have one owner. */
     WorkerInput &operator=(const WorkerInput &);

@@ -180,12 +180,22 @@ void source_abc_parameter(int name, const FirAbcType *type, int rest);
 
 /* EN: Commit a typed default or check the order of required parameters at at.
  * RU: Сохранить типизированное умолчание или проверить порядок обязательных параметров в at. */
-void source_abc_parameter_default(FirType type, FirAbcDefaultKind kind, int negative, SourceMark at);
+void source_abc_parameter_default(FirType type, const FirAbcDefault *value, SourceMark at);
 
 
-/* EN: Lower a qualified built-in numeric constant to a typed optional value at at.
- * RU: Преобразовать встроенную числовую константу в типизированное умолчание в at. */
-void source_abc_qualified_default(FirType type, const char *qualifier, SourceMark at);
+/* EN: Decode the captured default literal of kind and sign into caller-owned value.
+ * RU: Декодировать захваченный литерал с видом kind и знаком в значение вызывающего. */
+void source_abc_default_atom(FirAbcDefaultKind kind, int negative, FirAbcDefault *value);
+
+
+/* EN: Lower the captured built-in member of qualifier to an ABC numeric constant in value.
+ * RU: Преобразовать захваченный член встроенного qualifier в числовую константу ABC в value. */
+void source_abc_qualified_default(const char *qualifier, FirAbcDefault *value);
+
+
+/* EN: Fold the numeric operands at source operator at, updating left with the result.
+ * RU: Вычислить числовые операнды операции at, записав результат в left. */
+void source_abc_default_binary(FirAbcDefault *left, int op, const FirAbcDefault *right, SourceMark at);
 
 
 /* EN: Report whether the current declaration or an explicit import claims name.

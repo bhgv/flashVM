@@ -85,50 +85,59 @@ FirAbcDefaultKind source_abc_named_default(void)
 }
 
 
-/* EN: Decode the consumed default token for a field or formal of type.
- * RU: Декодировать последний токен значения поля или параметра типа type. */
-static FirAbcDefault source_abc_default_literal(FirType type, FirAbcDefaultKind kind, int negative)
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_default_atom(FirAbcDefaultKind kind, int negative, FirAbcDefault *value)
 {
-    FirAbcDefault value = {0};
     if (failed)
     {
-        return value;
+        return;
     }
-    value.kind = kind;
-    if (kind != FIR_ABC_DEFAULT_NONE && !fir_abc_default_matches(type, kind))
-    {
-        reject("AS3 default literal does not match the declared type");
-        return value;
-    }
+    value->kind = kind;
     if (kind == FIR_ABC_DEFAULT_NUMBER)
     {
-        value.number = source_real_literal(token, negative);
-        if (!failed && !fir_abc_default_number_fits(type, value.number))
-        {
-            reject("AS3 default Number is outside the declared integer type");
-        }
+        value->number = source_real_literal(token, negative);
     }
     else if (kind == FIR_ABC_DEFAULT_STRING)
     {
-        fir_unquote(token, value.text);
+        fir_unquote(token, value->text);
     }
-    return value;
 }
 
 
-/* EN/RU: See source_project.h. / См. source_project.h. */
-void source_abc_parameter_default(FirType type, FirAbcDefaultKind kind, int negative, SourceMark at)
+/* EN: Check the completed default against the declared type and report its source position.
+ * RU: Проверить готовое значение по объявленному типу с привязкой ошибки к исходнику. */
+static int default_fits(FirType type, const FirAbcDefault *value)
 {
-    const FirAbcDefault value = source_abc_default_literal(type, kind, negative);
-    if (!failed)
+    if (failed)
     {
-        source_project_default(&value, at);
+        return 0;
+    }
+    if (value->kind != FIR_ABC_DEFAULT_NONE && !fir_abc_default_matches(type, value->kind))
+    {
+        reject("AS3 default literal does not match the declared type");
+        return 0;
+    }
+    if (value->kind == FIR_ABC_DEFAULT_NUMBER && !fir_abc_default_number_fits(type, value->number))
+    {
+        reject("AS3 default Number is outside the declared integer type");
+        return 0;
+    }
+    return 1;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_parameter_default(FirType type, const FirAbcDefault *value, SourceMark at)
+{
+    if (default_fits(type, value))
+    {
+        source_project_default(value, at);
     }
 }
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-void source_abc_qualified_default(FirType type, const char *qualifier, SourceMark at)
+void source_abc_qualified_default(const char *qualifier, FirAbcDefault *value)
 {
     static const struct
     {
@@ -151,19 +160,54 @@ void source_abc_qualified_default(FirType type, const char *qualifier, SourceMar
     {
         if (!strcmp(qualifier, constants[i].owner) && !strcmp(token, constants[i].name))
         {
-            FirAbcDefault value = {0};
-            value.kind = FIR_ABC_DEFAULT_NUMBER;
-            value.number = constants[i].number;
-            if (!fir_abc_default_matches(type, value.kind) || !fir_abc_default_number_fits(type, value.number))
-            {
-                reject("AS3 default Number does not fit the declared type");
-                return;
-            }
-            source_project_default(&value, at);
+            value->kind = FIR_ABC_DEFAULT_NUMBER;
+            value->number = constants[i].number;
             return;
         }
     }
     reject("AS3 default parameter requires a literal constant");
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_abc_default_binary(FirAbcDefault *left, int op, const FirAbcDefault *right, SourceMark at)
+{
+    if (failed)
+    {
+        return;
+    }
+    if (left->kind != FIR_ABC_DEFAULT_NUMBER || right->kind != FIR_ABC_DEFAULT_NUMBER)
+    {
+        source_restore(at);
+        reject("AS3 default arithmetic requires numeric constants");
+        return;
+    }
+    const double a = left->number, b = right->number;
+    switch (op)
+    {
+    case '+':
+        left->number = a + b;
+        break;
+    case '-':
+        left->number = a - b;
+        break;
+    case '*':
+        left->number = a * b;
+        break;
+    case '/':
+        if (b == 0)
+        {
+            left->number = a == 0 || isnan(a) ? NAN : (signbit(a) != signbit(b) ? -INFINITY : INFINITY);
+        }
+        else
+        {
+            left->number = a / b;
+        }
+        break;
+    case '%':
+        left->number = b == 0 || isinf(a) ? NAN : fmod(a, b);
+        break;
+    }
 }
 
 
@@ -178,8 +222,8 @@ void source_abc_slot_default(FirAbcClassMember *slot, const FirAbcType *type, Fi
             return;
         }
         slot->type = *type;
-        slot->initial = source_abc_default_literal(type->kind, kind, negative);
-        if (!failed && slot->initializer)
+        source_abc_default_atom(kind, negative, &slot->initial);
+        if (default_fits(type->kind, &slot->initial) && slot->initializer)
         {
             fclose(slot->initializer);
             slot->initializer = NULL;
