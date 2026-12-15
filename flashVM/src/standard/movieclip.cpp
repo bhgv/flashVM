@@ -1784,6 +1784,14 @@ FVM_Result seek(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Value *
     {
         return r;
     }
+    if (c->avm2_frame_phases)
+    {
+        r = fvm_avm2::FramePhases::project_enter_seek(*c, *o, *data, static_cast<unsigned long>(desired), play);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
+    }
     /* Computation / Вычисление и обновление состояния. */
     data->properties["frame"] = number(desired);
     data->properties["playing"] = number(play ? 1 : 0);

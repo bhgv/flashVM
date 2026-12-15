@@ -24,7 +24,14 @@ static void restore_task_result(FVM_Context *context, FVM_AsyncTask *task)
          * RU: Обёртка удерживает точный домен функции запуска. */
         const FVM_Value &domain = task->handle->resource_result;
         FVM_AVM2Movie *movie = domain.type == FVM_VALUE_OBJECT ? fvm_avm2_domain_plan(domain.object) : 0;
-        status = fvm_worker_value_read(context, task->object_result, &value, movie);
+        try
+        {
+            status = fvm_worker_value_read(context, task->object_result, &value, movie);
+        }
+        catch (const std::bad_alloc &)
+        {
+            status = FVM_OUT_OF_MEMORY;
+        }
     }
     if (status == FVM_OK)
     {

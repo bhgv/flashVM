@@ -565,8 +565,9 @@ Run the following outputs of `build-graphics.sh` with
 | --- | --- | ---: | --- |
 | `BroadcastOrder-{false,true}.swf` | [broadcast-order.txt](demo/broadcast-order.txt) | 4 | Independent registration order for each broadcast, including Stage, reparenting and offstage objects. |
 | `WrapPlayback-authored-{false,true}.swf` | [wrap-playback.txt](demo/wrap-playback.txt) | 4 | `numChildren` sees the pending position. Lookup and removal at that position return `null`. The constructed object binds to `arrival`. A departing child finishes its selected script and receives further offstage broadcasts. |
+| `SeekPlacement-authored-{false,true}.swf` | [seek-placement.txt](demo/seek-placement.txt) | 5 | An explicit `enterFrame` seek replaces a native slot, resumes a stopped timeline and preserves the new child through the next broadcast. |
 | `ArrayMutation-{false,true}.swf` | [array-mutations.txt](demo/array-mutations.txt) | 1 | Length-only construction, index and name writes, `slice`, `splice` and own property queries on sealed and dynamic subclasses. |
-| `PropertyEnumeration-{false,true}.swf` | [property-enumeration.txt](demo/property-enumeration.txt) | 1 | Public property flags, declared fields, named Array properties and the enumeration of indexed elements. The fixture checks the arity and the detached prototype method. |
+| `PropertyEnumeration-{false,true}.swf` | [property-enumeration.txt](demo/property-enumeration.txt) | 1 | Public property flags, declared fields, named Array properties and the enumeration of indexed elements. The fixture checks the arity and the detached prototype method, direct calls and computed keys. |
 
 ## Scenes and events
 

@@ -1,0 +1,23 @@
+constructed 1 0 null
+script 1
+enter 1 2 1 null
+seek 1 3 0 null
+constructed 3 0 null
+script 3
+enter 2 3 0 null
+seek 2 1 0 null
+constructed 1 0 null
+script 1
+enter 3 1 0 null
+seek 3 2 1 null
+child constructed
+added 1 true true
+addedToStage 1 true true
+constructed 2 1 [object WrapPlaybackChild]
+frameConstructed 1 true true
+script 2
+child script 1 1 true true
+enter 4 2 1 [object WrapPlaybackChild]
+enterFrame 1 true true
+constructed 2 1 [object WrapPlaybackChild]
+frameConstructed 1 true true

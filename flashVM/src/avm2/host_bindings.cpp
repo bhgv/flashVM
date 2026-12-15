@@ -9,6 +9,7 @@
 #include "text_field.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
+#include "object_properties.hpp"
 #include "filters.hpp"
 #include "scalar_classes.hpp"
 #include "channel_bindings.hpp"
@@ -428,7 +429,11 @@ FVM_Result late_native(Script &script, const FVM_Value &receiver, const FVM_Valu
     {
         return set_native(context, receiver, name, *assigned);
     }
-    const FVM_Result read = read_extension_method(script, receiver, name, out);
+    FVM_Result read = read_extension_method(script, receiver, name, out);
+    if (read == FVM_NOT_FOUND)
+    {
+        read = read_object_property(script, receiver, name, out);
+    }
     return read == FVM_NOT_FOUND ? get_native(context, receiver, name, out) : read;
 }
 

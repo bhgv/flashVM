@@ -25,3 +25,11 @@ sealed index false false
 sealed 1056
 sealed keys [0,1]
 missing argument 1063
+computed shown true false [hidden]
+restored shown true
+computed extra true false []
+restored extra true
+computed note true false [0,1]
+restored note true
+computed note true false [0,1]
+restored note true

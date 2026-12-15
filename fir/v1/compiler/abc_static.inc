@@ -23,7 +23,7 @@ static void class_operation(FirAbcProgram *program, const FirModule *module, con
     if (!name && program->link)
     {
         const char *error = NULL;
-        const FirAbcClassMember *member = fir_abc_static_trait(module, ins, source, program->link->providers,
+        const FirAbcClassMember *member = fir_abc_static_trait(module, ins, program->scope_name, program->link->providers,
             program->link->count, &error);
         if (member && member->visibility == FIR_ABC_INTERNAL)
         {

@@ -101,7 +101,9 @@ enum ReceiverSource
 {
     TypedParameter, /* Authored class formal at a package function entry. */
     StaticResult,   /* Authored return type of callstatic, through convert_o. */
-    NewInstance    /* Construct applied to the class token produced by newclass. */
+    NewInstance,   /* Construct applied to the class token produced by newclass. */
+    NamedCall,     /* A qualified call on a saved exact class token. */
+    NamedGetter    /* A qualified getter on a saved exact class token. */
 };
 
 
@@ -125,7 +127,8 @@ Bytes typed_slots_movie(ReceiverSource source, bool missing)
     abc.insert(abc.end(), pools, pools + sizeof(pools));
     const unsigned char accept_instance[] = {1, 6, 2, 0, 0};
     const unsigned char produce_instance[] = {0, 2, 0, 0};
-    if (source == StaticResult)
+    const bool named = source == NamedCall || source == NamedGetter;
+    if (source == StaticResult || named)
     {
         abc.insert(abc.end(), produce_instance, produce_instance + sizeof(produce_instance));
     }
@@ -133,14 +136,27 @@ Bytes typed_slots_movie(ReceiverSource source, bool missing)
     {
         abc.insert(abc.end(), accept_instance, accept_instance + sizeof(accept_instance));
     }
-    const unsigned char traits[] = {
-        0, 1, 2, 1, 1, 0, 2, 1, 3, 0, 1, 6, 0, 1, 0,
-        1, 0, 2, 2, 4, 1, 0, 4, 1, 0, 3, 4
-    };
+    const unsigned char traits[] = {0, 1, 2, 1, 1, 0, 2, 1, 3, 0, 1, 6, 0, 1};
     abc.insert(abc.end(), traits, traits + sizeof(traits));
+    abc.push_back(named ? 1 : 0);
+    if (named)
+    {
+        const unsigned char kind = source == NamedGetter ? 2 : 1;
+        const unsigned char member[] = {4, kind, 0, 3};
+        abc.insert(abc.end(), member, member + sizeof(member));
+    }
+    const unsigned char global_count = named ? 1 : 2;
+    const unsigned char globals[] = {1, 0, global_count, 2, 4, 1, 0};
+    abc.insert(abc.end(), globals, globals + sizeof(globals));
+    if (!named)
+    {
+        const unsigned char global_function[] = {4, 1, 0, 3};
+        abc.insert(abc.end(), global_function, global_function + sizeof(global_function));
+    }
+    abc.push_back(4);
     const unsigned char create[] = {0xd0, 0x30, 0xd0, 0x60, 1, 0x2a, 0x30, 0x58, 0, 0x1d};
     Bytes script(create, create + sizeof(create));
-    if (source == NewInstance)
+    if (source == NewInstance || named)
     {
         const unsigned char keep_class[] = {0x2a, 0xd5}; /* dup, setlocal_1 */
         script.insert(script.end(), keep_class, keep_class + sizeof(keep_class));
@@ -158,6 +174,16 @@ Bytes typed_slots_movie(ReceiverSource source, bool missing)
         const unsigned char call[] = {0xd0, 0x44, 3, 0, 0x77, 0x6c, index}; /* callstatic then convert_o. */
         script.insert(script.end(), call, call + sizeof(call));
     }
+    else if (source == NamedCall)
+    {
+        const unsigned char call[] = {0xd1, 0x46, 4, 0, 0x6c, index}; /* callproperty named method. */
+        script.insert(script.end(), call, call + sizeof(call));
+    }
+    else if (source == NamedGetter)
+    {
+        const unsigned char call[] = {0xd1, 0x66, 4, 0x6c, index}; /* getproperty named getter. */
+        script.insert(script.end(), call, call + sizeof(call));
+    }
     else
     {
         const unsigned char call[] = {0xd1, 0x42, 0, 0x6c, index}; /* construct from the saved class. */
@@ -169,12 +195,12 @@ Bytes typed_slots_movie(ReceiverSource source, bool missing)
     const unsigned char iinit[] = {0xd0, 0x49, 0, 0xd0, 0x24, 23, 0x6d, 1, 0x47};
     const unsigned char read[] = {0xd1, 0x6c, source == TypedParameter ? index : static_cast<unsigned char>(1), 0x48};
     const unsigned char construct[] = {0x60, 2, 0x42, 0, 0x48};
-    body(abc, 0, 3, source == NewInstance ? 2 : 1, 0, 2, &script[0], script.size());
+    body(abc, 0, 3, source == NewInstance || named ? 2 : 1, 0, 2, &script[0], script.size());
     body(abc, 1, 1, 1, 2, 2, cinit, sizeof(cinit));
     body(abc, 2, 2, 1, 3, 3, iinit, sizeof(iinit));
-    if (source == StaticResult)
+    if (source == StaticResult || named)
     {
-        body(abc, 3, 1, 1, 1, 1, construct, sizeof(construct));
+        body(abc, 3, 1, 1, named ? 2 : 1, named ? 2 : 1, construct, sizeof(construct));
     }
     else
     {
@@ -246,7 +272,7 @@ bool playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
     }
     if (passed && check_rejected)
     {
-        for (int kind = TypedParameter; passed && kind <= NewInstance; ++kind)
+        for (int kind = TypedParameter; passed && kind <= NamedGetter; ++kind)
         {
             const Bytes invalid = typed_slots_movie(static_cast<ReceiverSource>(kind), true);
             const FVM_Result result = fvm_load_memory(context, &invalid[0], invalid.size());
@@ -299,7 +325,7 @@ int main(int argc, char **argv)
     {
         const char *const typed[] = {"23"};
         passed = playback(runtime, modes[i], synthetic, trace, sizeof(trace) / sizeof(*trace), true);
-        for (int kind = TypedParameter; passed && kind <= NewInstance; ++kind)
+        for (int kind = TypedParameter; passed && kind <= NamedGetter; ++kind)
         {
             passed = playback(runtime, modes[i], typed_slots_movie(static_cast<ReceiverSource>(kind), false),
                 typed, sizeof(typed) / sizeof(*typed), false);

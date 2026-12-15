@@ -5,6 +5,7 @@
 #include "frame_construction.hpp"
 #include "display_events.hpp"
 #include "domain_resource.hpp"
+#include "frame_phases.hpp"
 #include "scene.hpp"
 #include "timeline_events.hpp"
 #include "../core/execution_work_scope.hpp"
@@ -40,8 +41,12 @@ void FrameConstruction::pause()
 
 /* [GC:] EN/RU: See frame_construction.hpp. / См. frame_construction.hpp. */
 FVM_Result FrameConstruction::preview(FVM_Object &clip, FVM_Object &data, FVM_Object &domain,
-                                      unsigned long frame, size_t consumed)
+                                      unsigned long frame, size_t consumed, bool seek)
 {
+    if (prepared(clip, frame))
+    {
+        return FVM_OK;
+    }
     FVM_AVM2Movie *movie = fvm_avm2_domain_plan(&domain);
     if (!movie || !movie->registered_frame || data.properties.find("button_actions") != data.properties.end() ||
         data.properties.find("button_state_art") != data.properties.end() ||
@@ -61,7 +66,9 @@ FVM_Result FrameConstruction::preview(FVM_Object &clip, FVM_Object &data, FVM_Ob
     }
     if (result == FVM_OK)
     {
-        projections_.find(reinterpret_cast<size_t>(&clip))->second.preview_frame = frame;
+        Projection &projection = projections_.find(reinterpret_cast<size_t>(&clip))->second;
+        projection.preview_frame = frame;
+        projection.seek = seek;
         result = events.deliver();
     }
     return result;
@@ -92,12 +99,19 @@ bool FrameConstruction::project(FVM_Object &clip, FVM_Object &domain, FVM_Object
 {
     unsigned int version = 0;
     FVM_Object *data = 0;
-    if (!collecting_ || fvm_movieclip_library_version(context_, &library, &version) != FVM_OK ||
+    if (fvm_movieclip_library_version(context_, &library, &version) != FVM_OK ||
         version != FVM_SWF_VERSION_9 || state(&clip, data) != FVM_OK)
     {
         return false;
     }
-    if (find(clip))
+    const Projection *prior = find(clip);
+    if (!collecting_)
+    {
+        unsigned long frame;
+        return prior && integer_field(data, "frame", FVM_MOVIECLIP_MAX_FRAMES, frame) == FVM_OK &&
+            prepared(clip, frame);
+    }
+    if (prior)
     {
         return true;
     }
@@ -126,12 +140,19 @@ bool FrameConstruction::defer(FVM_Object &clip, bool staged, const fvm_detail::v
         return false;
     }
     Projection &projection = found->second;
-    projection.staged = staged;
-    projection.removed = removed;
-    projection.ancestors = ancestors;
+    if (projection.removed.empty())
+    {
+        projection.staged = staged;
+        projection.ancestors = ancestors;
+    }
     for (size_t i = 0; i < removed.size(); ++i)
     {
-        retained_.push_back(removed[i]);
+        const size_t key = reinterpret_cast<size_t>(removed[i].object);
+        if (additions_.erase(key) == 0)
+        {
+            projection.removed.push_back(removed[i]);
+            retained_.push_back(removed[i]);
+        }
     }
     for (size_t i = 0; i < ancestors.size(); ++i)
     {
@@ -175,6 +196,10 @@ FVM_Result FrameConstruction::visit(FVM_Object &clip)
             result = finalize_frame_placement(container, &clip, *projection->domain, work_);
             if (result == FVM_OK)
             {
+                if (projection->seek)
+                {
+                    FramePhases::hold_seek_placement(clip);
+                }
                 result = deliver_timeline_addition(container, clip, work_);
             }
         }

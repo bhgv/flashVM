@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2195 · Seeks and computed members / Переходы и вычисляемые имена
+
+SWF 9 updates native placements during an explicit `enterFrame` seek
+and constructs the surviving placement after the broadcast. The verifier
+tracks qualified results on known class layouts. Computed keys expose
+Object reflection methods. Coco/R links static `internal` from package
+functions. [Acceptance and remaining work](SWF9_COMPLETION.md#current-series--v02195)
+
+SWF 9 меняет нативные размещения при явном переходе из `enterFrame`
+и строит оставшегося потомка после рассылки. Верификатор учитывает
+квалифицированные результаты известных классов. Вычисляемые ключи
+открывают методы рефлексии Object. Coco/R связывает статические
+`internal` из функций пакета. [Приёмка и открытые задачи](SWF9_COMPLETION.ru.md#текущая-серия--v02195)
+
 ### v0.2194 · Native placements and package visibility / Нативные размещения и видимость в пакете
 
 SWF 9 projects selected native placements before `enterFrame`, then

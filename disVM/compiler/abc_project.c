@@ -98,10 +98,6 @@ static int compile_module(Project *project, size_t index, size_t count, const Dv
         dvm_abc_location(output, &point, index ? source->path : NULL);
         return 0;
     }
-    if (!unit->base && optimize && !fir_optimise(module, message, capacity))
-    {
-        return 0;
-    }
     output->stage = DVM_COMPILE_RESOURCE;
     FILE *object = fir_temporary();
     if (!object)
@@ -112,10 +108,8 @@ static int compile_module(Project *project, size_t index, size_t count, const Dv
     /* The library path identifies the imported source. IDE unit one keeps its
      * historical key. / Путь библиотеки определяет импортированный исходник. */
     const char *location = debug ? (index ? source->path : FVM_ABC_IDE_SOURCE) : NULL;
-    const int emitted = unit->base ?
-        fir_abc_document(object, module, unit, class_source, providers, declarations, optimize,
-            location, &point, message, capacity) :
-        fir_abc_module(object, module, unit, location, message, capacity);
+    const int emitted = fir_abc_document(object, module, unit, unit->base ? class_source : NULL,
+        providers, declarations, optimize, location, &point, message, capacity);
     if (emitted)
     {
         unsigned char *data = NULL;

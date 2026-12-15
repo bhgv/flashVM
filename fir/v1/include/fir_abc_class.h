@@ -138,14 +138,14 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
     FirSourceDiagnostic *diagnostic, char *error, size_t capacity);
 
 
-/* EN: Emit a document with separately parsed and verified traits. The entry
- * module contains the prepared constructor. Borrow declarations and provider
- * signatures. Scratch may be reused by the caller after return. Output is
- * untouched on compiler failure. Diagnostic records source errors in methods.
- * RU: Выпустить документ с отдельно разобранными и проверенными членами.
- * В entry передаётся готовый конструктор. Декларации и сигнатуры заимствуются.
- * Scratch можно использовать после возврата. Ошибка компиляции сохраняет вывод.
- * Diagnostic получает координаты ошибок в методах. */
+/* EN: Emit a linked class, package function or script. For a class, entry
+ * contains the constructor and declarations supply its separately parsed traits.
+ * Pass null declarations for a package function or script. Borrow provider
+ * signatures and report source errors through diagnostic before writing output.
+ * RU: Выпустить связанный класс, функцию пакета или скрипт. Для класса entry
+ * содержит конструктор, а declarations задаёт разобранные члены. Для функции
+ * или скрипта передать нулевой declarations. Сигнатуры заимствуются, сведения
+ * об ошибках передаются через diagnostic до записи результата. */
 int fir_abc_document(FILE *output, FirModule *entry, const FirAbcSourceUnit *unit,
     const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count,
     int optimize, const char *source, FirSourceDiagnostic *diagnostic, char *error, size_t capacity);

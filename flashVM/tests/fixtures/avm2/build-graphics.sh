@@ -18,7 +18,7 @@ output=$(cd "$1" && pwd)
 cd "$(dirname "$0")"
 
 printf '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>\n' > "$output/graphics-flex.xml"
-for movie in Graphics ArrayInheritance SealedArray ArrayMutation PropertyEnumeration DisplayOptions Player9Definitions Player9Library Player9Host Player9Services Player9MediaAMF Player9Proxy Player9Weak Player9Optional Order Timeline Playhead BroadcastOrder WrapPlayback LateSeek Scenes Events Input SpriteDrag Focus Roll DoubleClick HitArea Lifecycle AuthoredEvents LoaderEvents Timers Bitmaps Palette Filters Number Prototype ClassCast Text TextSelection Xml E4XNamespace E4XSettings E4XTreeEdit E4XSelection E4XOrigin E4XBinding E4XPrototype E4XNamespaceSet RuntimeGlobal Tab LoaderImage; do
+for movie in Graphics ArrayInheritance SealedArray ArrayMutation PropertyEnumeration DisplayOptions Player9Definitions Player9Library Player9Host Player9Services Player9MediaAMF Player9Proxy Player9Weak Player9Optional Order Timeline Playhead BroadcastOrder WrapPlayback SeekPlacement LateSeek Scenes Events Input SpriteDrag Focus Roll DoubleClick HitArea Lifecycle AuthoredEvents LoaderEvents Timers Bitmaps Palette Filters Number Prototype ClassCast Text TextSelection Xml E4XNamespace E4XSettings E4XTreeEdit E4XSelection E4XOrigin E4XBinding E4XPrototype E4XNamespaceSet RuntimeGlobal Tab LoaderImage; do
     for optimize in true false; do
         "$sdk/bin/mxmlc" -load-config="$output/graphics-flex.xml" \
             -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
@@ -50,6 +50,8 @@ done
 for optimize in true false; do
     python3 demo/insert_wrap_child.py "$output/WrapPlayback-$optimize.swf" \
         "$output/WrapPlayback-authored-$optimize.swf"
+    python3 demo/insert_wrap_child.py "$output/SeekPlacement-$optimize.swf" \
+        "$output/SeekPlacement-authored-$optimize.swf" --seek
 done
 
 # EN: Add the static label to the two Player 9 media fixtures.

@@ -175,6 +175,11 @@ class FramePhases
     static void hold_constructed_seek(FVM_Context &context, FVM_Object &clip, FVM_Object &data);
 
 
+    /* [GC:] EN: Hold a newly constructed explicit placement on its first frame for the next tick.
+     * RU: Удержать построенное явным переходом размещение на первом кадре в следующем тике. */
+    static void hold_seek_placement(FVM_Object &clip);
+
+
     /* [GC:] EN: Queue a current-frame callback registered by a late authored child.
      * RU: Добавить скрипт текущего кадра, зарегистрированный поздним авторским потомком. */
     static void record_late_script(FVM_Context &context, FVM_Object &clip, FVM_Object &data, unsigned long frame);
@@ -198,6 +203,12 @@ class FramePhases
     /* EN: Resolve an AS3 child reference while ENTER_FRAME can see native placeholders.
      * RU: Разрешить ссылку AS3, пока ENTER_FRAME видит позиции будущих потомков. */
     static FVM_Object *visible_child(FVM_Object *child);
+
+
+    /* [GC:] EN: Publish native slots of an explicit seek during ENTER_FRAME. Keep constructors queued.
+     * RU: Показать нативные позиции явного перехода из ENTER_FRAME. Конструкторы оставить в очереди. */
+    static FVM_Result project_enter_seek(FVM_Context &context, FVM_Object &clip, FVM_Object &data,
+                                         unsigned long frame, bool play);
 
 
     /* EN: Borrow the owner's construction queue for the current tick, or null outside it.

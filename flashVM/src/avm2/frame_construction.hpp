@@ -21,13 +21,14 @@ class FrameConstruction
         FVM_Object *data; /* State still supplying the projected frame. */
         FVM_Object *domain; /* Dictionary and AVM2 class plan of the receiver. */
         unsigned long preview_frame; /* Native frame already made visible to ENTER_FRAME. */
+        bool seek; /* An explicit seek selected this projection during ENTER_FRAME. */
         fvm_detail::vector<FVM_Value> removed; /* Former direct children in removal order. */
         fvm_detail::vector<FVM_Value> ancestors; /* Old bubbling path above the children. */
         bool staged; /* Stage membership before unlinking the children. */
 
 
         /* EN: Prepare an unfilled projection record. RU: Подготовить пустую запись проекции. */
-        Projection() : data(0), domain(0), preview_frame(0), staged(false)
+        Projection() : data(0), domain(0), preview_frame(0), seek(false), staged(false)
         {
         }
     };
@@ -76,7 +77,8 @@ class FrameConstruction
      * consumed counts previously applied leading removals. Constructors stay queued.
      * RU: Спроецировать нативный кадр подходящего клипа SWF 9 и удержать события его размещений.
      * consumed учитывает ранние удаления. Конструкторы остаются в очереди. */
-    FVM_Result preview(FVM_Object &clip, FVM_Object &data, FVM_Object &domain, unsigned long frame, size_t consumed);
+    FVM_Result preview(FVM_Object &clip, FVM_Object &data, FVM_Object &domain, unsigned long frame,
+                       size_t consumed, bool seek = false);
 
 
     /* EN: Check whether this exact native frame is already projected for clip.

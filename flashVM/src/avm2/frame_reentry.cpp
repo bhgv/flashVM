@@ -3,6 +3,7 @@
  * RU: Удерживать состояние вложенных переходов SWF 9 при поздних кадровых скриптах.
  */
 #include "frame_phases.hpp"
+#include "domain_resource.hpp"
 #include "input_target.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../standard/movieclip_state.hpp"
@@ -16,6 +17,40 @@ using namespace fvm_movieclip_storage;
 namespace
 {
 const char HoldPlayhead[] = "__avm2_hold_playhead"; /* Owner-thread hold on the current timeline state. */
+}
+
+
+/* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
+FVM_Result FramePhases::project_enter_seek(FVM_Context &context, FVM_Object &clip, FVM_Object &data,
+    unsigned long frame, bool play)
+{
+    FramePhases *phases = context.avm2_frame_phases;
+    FVM_Object *domain = fvm_avm2_timeline_domain(&data);
+    if (!phases || !phases->dispatching_enter_ || !domain || !attached_to_stage(&clip))
+    {
+        return FVM_OK;
+    }
+    const FVM_SceneRemovals removals = phases->early_removals(clip, data);
+    const FVM_Result result = phases->construction_.preview(clip, data, *domain, frame,
+        removals.frame == frame ? removals.count : 0, true);
+    unsigned long selected;
+    if (result == FVM_OK && play && phases->construction_.prepared(clip, frame) &&
+        phases->selected_frame(clip, data, selected) && !selected)
+    {
+        data.properties[HoldPlayhead] = number(1);
+    }
+    return result;
+}
+
+
+/* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
+void FramePhases::hold_seek_placement(FVM_Object &clip)
+{
+    FVM_Object *data = 0;
+    if (state(&clip, data) == FVM_OK && fvm_avm2_timeline_domain(data) && attached_to_stage(&clip))
+    {
+        data->properties[HoldPlayhead] = number(1);
+    }
 }
 
 

@@ -80,6 +80,8 @@ def check_rejections(runtime, directory, mode):
          "missing or inaccessible AS3 static member: stored", "Defaults-debug.swf"),
         ("DefaultsDocument.as3", None, unrelated_document,
          "missing or inaccessible AS3 static member: reading", "Defaults-debug.swf"),
+        ("Transfer.as3", "Payload.reading = Payload.reading;", "Payload.stored = Payload.stored;",
+         "missing or inaccessible AS3 static member: stored", "Defaults-debug.swf"),
         ("DefaultsDocument.as3", "trace(Payload.amplify(3));", "trace(Payload.amplify(3, 5));",
          "wrong argument count for AS3 static method: amplify", "Defaults-debug.swf"),
         ("DefaultsDocument.as3", "Payload.reset();", "trace(Payload.reset());",

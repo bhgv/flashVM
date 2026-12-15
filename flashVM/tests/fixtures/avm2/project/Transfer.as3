@@ -3,10 +3,12 @@
 // RU: Проверить классовые типы в сигнатуре функции пакета.
 package demo
 {
-    // EN: Preserve the instance identity and the null default.
-    // RU: Сохранить идентичность экземпляра и умолчание null.
+    // EN: Preserve the instance identity and write back the package's current static values.
+    // RU: Сохранить идентичность экземпляра и записать текущие статические значения пакета.
     public function transfer(item:Payload = null):Payload
     {
+        Payload.reading = Payload.reading;
+        Payload.rate = Payload.amplify(1);
         return item;
     }
 }

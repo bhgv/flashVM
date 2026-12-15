@@ -522,8 +522,9 @@ XML, слабые ключи Dictionary, CSS, рефлексию, общие с�
 | --- | --- | ---: | --- |
 | `BroadcastOrder-{false,true}.swf` | [broadcast-order.txt](demo/broadcast-order.txt) | 4 | Свой порядок регистрации для каждого события, включая Stage, смену родителя и объекты вне сцены. |
 | `WrapPlayback-authored-{false,true}.swf` | [wrap-playback.txt](demo/wrap-playback.txt) | 4 | `numChildren` видит ожидающую позицию. Поиск и удаление в ней возвращают `null`. После конструктора объект связывается с `arrival`. Уходящий клип выполняет скрипт выбранного кадра и получает рассылку вне сцены. |
+| `SeekPlacement-authored-{false,true}.swf` | [seek-placement.txt](demo/seek-placement.txt) | 5 | Явный переход из `enterFrame` заменяет нативную позицию, возобновляет остановленную шкалу и сохраняет нового потомка до следующей рассылки. |
 | `ArrayMutation-{false,true}.swf` | [array-mutations.txt](demo/array-mutations.txt) | 1 | Конструктор с длиной, запись по индексу и имени, `slice`, `splice` и проверка собственных свойств закрытых и динамических подклассов. |
-| `PropertyEnumeration-{false,true}.swf` | [property-enumeration.txt](demo/property-enumeration.txt) | 1 | Перечислимость открытых свойств, объявленные поля, имена Array и обход индексных элементов. Проверяется арность и вызов извлечённого метода прототипа. |
+| `PropertyEnumeration-{false,true}.swf` | [property-enumeration.txt](demo/property-enumeration.txt) | 1 | Перечислимость открытых свойств, объявленные поля, имена Array и обход индексных элементов. Проверяется арность и прямой и заимствованный вызовы по вычисляемым ключам. |
 
 ## Сцены и события
 

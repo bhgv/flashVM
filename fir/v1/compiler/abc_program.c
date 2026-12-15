@@ -341,7 +341,7 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
     const FirAbcDocumentLink *link, const char *source, char *error, size_t capacity)
 {
     if (!output || !module || module->avm1_frame || module->avm1_asinc || module->avm1_worker_count ||
-        (link && (!unit || !unit->base || !link->source || !link->diagnostic)) ||
+        (link && (!unit || (unit->base != FIR_ABC_NO_BASE) != (link->source != NULL) || !link->diagnostic)) ||
         (unit && (module->source_semantics != FIR_ABC_PROJECT || unit->parameters > FIR_AS_ARGUMENTS ||
             !memchr(unit->exported, 0, sizeof(unit->exported)) ||
             ((unsigned)unit->base > FIR_ABC_ARRAY || unit->base == FIR_ABC_AUTHORED_BASE) ||
@@ -376,6 +376,7 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
     }
     FirAbcBuffer file = {0};
     program->link = link;
+    program->scope_name = unit ? unit->exported : NULL;
     fir_abc_qname(program, "trace");
     program->stack = 2;
     int options_ready = 1; /* Class metadata or package function defaults validated. */

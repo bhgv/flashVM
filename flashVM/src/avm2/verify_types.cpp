@@ -74,6 +74,7 @@ void join(size_t target, const KindMask *cells, const FrameLayout &layout, const
 
 
 #include "verify_slot_values.inc"
+#include "verify_named_values.inc"
 
 
 /* EN: Apply an instruction to the active spans of the abstract frame.
@@ -142,6 +143,9 @@ FVM_Result transfer(Linker &linker, const Method &method, const Record &record,
         case GetSlot:
         case GetGlobalSlot:
             return slot_read(linker, method, op, saved, cells[first], instances);
+        case GetProperty:
+        case CallProperty:
+            return named_value(linker, method, op, saved, cells[first], instances);
         default:
             break;
         }

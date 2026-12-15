@@ -78,7 +78,15 @@ FVM_Result WorkerArrayRestore::prepare_result_classes() const
         Script owner(context, movie, klass.entry, root, work);
         const bool running = context->avm2_running;
         context->avm2_running = true;
-        const FVM_Result initialized = owner.initialize(limit, 0);
+        FVM_Result initialized;
+        try
+        {
+            initialized = owner.initialize(limit, 0);
+        }
+        catch (const std::bad_alloc &)
+        {
+            initialized = FVM_OUT_OF_MEMORY;
+        }
         context->avm2_running = running;
         if (initialized != FVM_OK || klass.scope.empty())
         {

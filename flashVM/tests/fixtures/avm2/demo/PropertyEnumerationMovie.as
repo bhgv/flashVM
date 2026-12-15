@@ -43,6 +43,23 @@ package demo
             {
                 trace("missing argument", error.errorID);
             }
+            computed(plain, "shown");
+            computed(user, "extra");
+            computed(array, "note");
+            computed(authored, "note");
+        }
+
+
+        // EN: Invoke and borrow public reflection methods through keys assembled at runtime.
+        // RU: Вызвать и заимствовать открытые методы рефлексии по вычисляемым ключам.
+        private function computed(owner:*, name:String):void
+        {
+            var methods:Array = ["hasOwnProperty", "setPropertyIsEnumerable", "propertyIsEnumerable"];
+            var borrowed:Function = owner[methods[1]];
+            borrowed.call(owner, name, false);
+            trace("computed", name, owner[methods[0]](name), owner[methods[2]](name), keys(owner));
+            owner[methods[1]](name, true);
+            trace("restored", name, owner[methods[2]](name));
         }
 
 

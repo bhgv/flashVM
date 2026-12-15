@@ -124,7 +124,7 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
 
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
 const FirAbcClassMember *fir_abc_static_trait(const FirModule *module, const FirInstruction *ins,
-    const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count, const char **error)
+    const char *scope_name, const FirAbcSourceUnit *providers, size_t count, const char **error)
 {
     const char *name = module->instructions[module->values[ins->a].definition].text;
     const FirAbcSourceUnit *target = provider(providers, count, name);
@@ -152,8 +152,8 @@ const FirAbcClassMember *fir_abc_static_trait(const FirModule *module, const Fir
         return NULL;
     }
     const int write = ins->op == O_ABC_STATIC_SET;
-    const int own = source == declarations;
-    const int same_package = declarations && fir_abc_same_package(source->qualified_name, declarations->qualified_name);
+    const int own = scope_name && !strcmp(source->qualified_name, scope_name);
+    const int same_package = scope_name && fir_abc_same_package(source->qualified_name, scope_name);
     const FirAbcClassMember *member = fir_abc_class_member(source, ins->text, write, !own && !same_package, 1);
     if (member && !own && member->visibility != FIR_ABC_VISIBLE && member->visibility != FIR_ABC_INTERNAL)
     {
@@ -170,10 +170,10 @@ const FirAbcClassMember *fir_abc_static_trait(const FirModule *module, const Fir
 /* EN: Check authored static assignment, argument count and value use.
  * RU: Сверить запись, число аргументов и использование результата статического члена. */
 static const char *check_static(const FirModule *module, const FirInstruction *ins,
-    const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count)
+    const char *scope_name, const FirAbcSourceUnit *providers, size_t count)
 {
     const char *error = NULL;
-    const FirAbcClassMember *member = fir_abc_static_trait(module, ins, declarations, providers, count, &error);
+    const FirAbcClassMember *member = fir_abc_static_trait(module, ins, scope_name, providers, count, &error);
     if (!member || ins->op == O_ABC_STATIC_GET)
     {
         return error;
@@ -203,7 +203,7 @@ static const char *check_static(const FirModule *module, const FirInstruction *i
 /* EN: Check a callback definition at the point where a native method uses it.
  * RU: Проверить объявление обработчика в месте передачи нативному методу. */
 static int callback_accepts(const FirModule *module, const FirInstruction *callback, unsigned arity,
-    const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count)
+    const FirAbcClassSource *declarations, const char *scope_name, const FirAbcSourceUnit *providers, size_t count)
 {
     if (callback->op == O_ABC_BOUND)
     {
@@ -222,7 +222,7 @@ static int callback_accepts(const FirModule *module, const FirInstruction *callb
     if (callback->op == O_ABC_STATIC_GET)
     {
         const char *error = NULL;
-        const FirAbcClassMember *method = fir_abc_static_trait(module, callback, declarations, providers, count, &error);
+        const FirAbcClassMember *method = fir_abc_static_trait(module, callback, scope_name, providers, count, &error);
         return method && method->body && method->accessor == FIR_ABC_ACCESSOR_NONE &&
             accepts_arity(arity, method->parameters, method->defaults.count, fir_abc_member_variadic(method));
     }
@@ -233,7 +233,7 @@ static int callback_accepts(const FirModule *module, const FirInstruction *callb
 /* EN: Validate all callback operands in a native invocation's verified argument chain.
  * RU: Проверить все обработчики в проверенной цепочке аргументов нативного вызова. */
 static const char *check_callbacks(const FirModule *module, const FirInstruction *ins,
-    const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count)
+    const FirAbcClassSource *declarations, const char *scope_name, const FirAbcSourceUnit *providers, size_t count)
 {
     const FirAbcMember *native = ins->op == O_ABC_INVOKE ? fir_abc_member(ins->text) : NULL;
     if (!native || !(native->flags & (FIR_ABC_FRAME_SCRIPTS | FIR_ABC_EVENT_LISTENER)))
@@ -247,7 +247,7 @@ static const char *check_callbacks(const FirModule *module, const FirInstruction
         const int arity = fir_abc_callback_arity(native->flags, i);
         const int definition = module->values[arguments[i]].definition;
         if (arity >= 0 && !callback_accepts(module, &module->instructions[definition], (unsigned)arity,
-            declarations, providers, count))
+            declarations, scope_name, providers, count))
         {
             return arity ? "event listener needs a function callable with one argument" :
                 "frame script needs a function callable without arguments";
@@ -264,7 +264,7 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
     char *error, size_t capacity)
 {
     memset(diagnostic, 0, sizeof(*diagnostic));
-    if (!fir_abc_class_table(declarations) || unit->count > FIR_ABC_IMPORT_LIMIT ||
+    if ((unit->base && !fir_abc_class_table(declarations)) || unit->count > FIR_ABC_IMPORT_LIMIT ||
         unit->type_count > FIR_ABC_IMPORT_LIMIT)
     {
         return problem(diagnostic, error, capacity, 0, NULL,
@@ -302,10 +302,10 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
         }
         fir_source_line(module, ins, &line);
         const char *reason = ins->op >= O_ABC_STATIC_GET ?
-            check_static(module, ins, declarations, providers, count) : check_member(module, ins, declarations, unit->base);
+            check_static(module, ins, unit->exported, providers, count) : check_member(module, ins, declarations, unit->base);
         if (!reason)
         {
-            reason = check_callbacks(module, ins, declarations, providers, count);
+            reason = check_callbacks(module, ins, declarations, unit->exported, providers, count);
         }
         if (reason)
         {
