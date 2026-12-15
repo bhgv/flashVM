@@ -115,7 +115,7 @@ documents(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecom
 
     job.id++;
     entry.path = "/project/BadConstructor.as3";
-    body = "package demo { public class Incorrect extends flash.display.MovieClip {\npublic function WrongName() {} } }\n";
+    body = "package demo { public class Incorrect extends flash.display.MovieClip {\npublic function WrongName() { super(); } } }\n";
     (result, image) = documentjob(owner, worker, job, entry, body);
     if (result.compiler != Fircompiler->Source || result.location == nil ||
         result.location.line != 2 || len image.artifact != 0) {

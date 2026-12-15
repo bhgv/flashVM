@@ -277,6 +277,69 @@
     ")" (. --depth; .)
   .
 
+  /* EN: Declare a typed slot and stage its optional initializer expression.
+   * RU: Объявить типизированное поле и подготовить необязательное выражение. */
+  AbcSlotBinding<const char *qualifier,int private_member,int static_member,int override_member,int constant> =
+    (. char name[FIR_TEXT] = ""; FirAbcClassMember *slot; FirAbcType type = {0}; SourceMark at; .)
+    AbcPart<name>
+    (.
+        at = source_mark();
+        if (override_member)
+        {
+            source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, "override requires a method");
+        }
+        source_abc_qualify_member(name, qualifier);
+        slot = source_class_slot(name, private_member, static_member, constant, at);
+    .)
+    ":" AbcType<&type>
+    ( "=" AbcSlotInitial<slot,&type,static_member,at>
+      | (. source_abc_slot_default(slot, &type, FIR_ABC_DEFAULT_NONE, 0); .) )
+  .
+
+  /* EN: Keep a lone instance literal as a trait default. Use Coco/R token positions
+   * to distinguish it from an expression with the same first token.
+   * RU: Сохранить литерал поля экземпляра в таблице членов. Позиции лексем
+   * Coco/R отличают литерал от выражения, начинающегося с той же лексемы. */
+  AbcSlotInitial<FirAbcClassMember *slot,const FirAbcType *type,int statics,SourceMark at> =
+    (.
+        int value = -1, negative = 0, named = 0;
+        long start = S_NextPos;
+        FirAbcDefaultKind kind = FIR_ABC_DEFAULT_NONE;
+        if (!statics)
+        {
+            if ((Sym == PlusSym || Sym == MinusSym) && LiteralAhead())
+            {
+                negative = Sym == MinusSym;
+                start = AfterToken();
+                kind = FIR_ABC_DEFAULT_NUMBER;
+            }
+            else if (Sym == numeralSym || Sym == hexnumSym)
+            {
+                kind = FIR_ABC_DEFAULT_NUMBER;
+            }
+            else if (Sym == textlitSym)
+            {
+                kind = FIR_ABC_DEFAULT_STRING;
+            }
+            else
+            {
+                named = AbcWordAhead("true") || AbcWordAhead("false") || AbcWordAhead("null") ||
+                    (slot && !slot->constant_member && AbcWordAhead("undefined"));
+            }
+        }
+        source_class_initializer_begin(slot, type, at);
+    .)
+    AbcArgument<&value,0>
+    (.
+        source_class_initializer_end(value, at);
+        if (start == S_Pos && (named || kind != FIR_ABC_DEFAULT_NONE))
+        {
+            capture();
+            source_abc_slot_default(slot, type, named ? source_abc_named_default() : kind, negative);
+        }
+    .)
+  .
+
   /* EN: Read a callback in the Function slot, or a scalar or literal frame name.
    * RU: Прочитать функцию в позиции Function либо скаляр или литерал имени кадра. */
   AbcArgument<int *result, int callback> =

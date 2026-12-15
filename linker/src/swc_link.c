@@ -2,7 +2,7 @@
  * EN: Merge SWC dictionaries and ABC into one authored SWF 9 project.
  * RU: Связывать словари и ABC библиотек SWC с авторским проектом SWF 9.
  */
-#include "swl_swc.h"
+#include "swc_internal.h"
 #include "swc_tags.h"
 #include <stdlib.h>
 #include <string.h>
@@ -58,6 +58,10 @@ static int inspect_movie(const Buffer *movie, Dictionary *dictionary, size_t lib
             if (!blocks)
             {
                 *assets = 8U + record.start;
+                if (!library_blocks)
+                {
+                    *classes = *assets;
+                }
             }
             if (++blocks == library_blocks)
             {
@@ -403,9 +407,10 @@ static int assemble(const SwlOptions *options, const SwlAbcProject *project, con
 }
 
 
-/* EN/RU: See swl_swc.h. / См. swl_swc.h. */
-int swl_link_swc_project(const SwlOptions *options, const SwlAbcProject *project, int compressed,
-    SwlWriter writer, void *user, char *error, size_t capacity)
+/* EN: Link the project with either whole archives or a conservative block selection.
+ * RU: Связать проект со всеми архивами или с безопасным отбором блоков. */
+static int link_project(const SwlOptions *options, const SwlAbcProject *project, int compressed,
+    SwlWriter writer, void *user, char *error, size_t capacity, int reachable)
 {
     if (!project || !writer || !project->blocks || !project->block_count ||
         project->block_count > SWL_OBJECT_LIMIT || project->library_count > SWL_OBJECT_LIMIT ||
@@ -437,14 +442,22 @@ int swl_link_swc_project(const SwlOptions *options, const SwlAbcProject *project
     {
         return swl_fail(error, capacity, "cannot allocate SWC project blocks");
     }
-    size_t used = 0;
+    unsigned char selected[SWL_OBJECT_LIMIT] = {0};
+    const int filtered = reachable && swl_swc_select(project, count - project->block_count, selected);
+    size_t used = 0, input = 0;
     for (size_t i = 0; i < project->library_count; ++i)
     {
         const SwlSwc *library = &project->libraries[i];
-        memcpy(blocks + used, library->blocks, library->block_count * sizeof(*blocks));
-        used += library->block_count;
+        for (size_t j = 0; j < library->block_count; ++j, ++input)
+        {
+            if (!filtered || selected[input])
+            {
+                blocks[used++] = library->blocks[j];
+            }
+        }
     }
     memcpy(blocks + used, project->blocks, project->block_count * sizeof(*blocks));
+    count = used + project->block_count;
     Buffer movie = {0};
     int ok = has_resources ?
         assemble(options, project, blocks, count, 0, capture, &movie, error, capacity) :
@@ -465,4 +478,20 @@ int swl_link_swc_project(const SwlOptions *options, const SwlAbcProject *project
     }
     free(movie.data);
     return ok;
+}
+
+
+/* EN/RU: See swl_swc.h. / См. swl_swc.h. */
+int swl_link_swc_project(const SwlOptions *options, const SwlAbcProject *project, int compressed,
+    SwlWriter writer, void *user, char *error, size_t capacity)
+{
+    return link_project(options, project, compressed, writer, user, error, capacity, 0);
+}
+
+
+/* EN/RU: See swl_swc.h. / См. swl_swc.h. */
+int swl_link_swc_reachable(const SwlOptions *options, const SwlAbcProject *project, int compressed,
+    SwlWriter writer, void *user, char *error, size_t capacity)
+{
+    return link_project(options, project, compressed, writer, user, error, capacity, 1);
 }

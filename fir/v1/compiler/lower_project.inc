@@ -26,7 +26,11 @@ FILE *source_abc_body_begin(FILE *body)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_body_end(FILE *entry, FirType result)
 {
-    if (result != T_VOID && !path_closed)
+    if (result == T_ANY && !path_closed)
+    {
+        source_abc_return(-1);
+    }
+    else if (result != T_VOID && !path_closed)
     {
         reject("method may finish without returning its declared value");
     }
@@ -59,7 +63,12 @@ void source_abc_method_result(const FirAbcType *type)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_return(int value)
 {
-    const int returns_value = source_project_value_result();
+    const FirType result = source_project_result_kind();
+    const int returns_value = result != T_VOID;
+    if (result == T_ANY && value < 0)
+    {
+        value = table_operation(T_ANY, "abc.nullish \"undefined\"", -1, -1);
+    }
     if (returns_value != (value >= 0))
     {
         reject(returns_value ? "AS3 method requires a return value" : "void method cannot return a value");

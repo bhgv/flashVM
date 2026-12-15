@@ -65,9 +65,9 @@ package demo
             trace(this.currentFrameLabel);
         }
 
-        // EN: Add delta to the private slot and exercise a void branch return.
-        // RU: Добавить delta к частному полю и проверить пустой возврат в ветке.
-        private function adjust(delta:Number):void
+        // EN: Add delta to the private slot and exercise a wildcard branch return.
+        // RU: Добавить delta к частному полю и проверить пустой возврат в ветке с типом *.
+        private function adjust(delta)
         {
             this.counter = this.counter + delta;
             if (this.counter > 0)

@@ -189,6 +189,22 @@ size_t core_function_arity(const FVM_Object *function)
 
 
 /* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
+bool is_core_prototype_method(const FVM_AVM2Movie &movie, const FVM_Value &value,
+                              GlobalNative prototype, const FVM_Value &key)
+{
+    if (value.type != FVM_VALUE_OBJECT || !value.object || value.object->resource_kind != FVM_RESOURCE_AVM2_FUNCTION ||
+        function_domain(value.object) != movie.resource || function_index(value.object) != FVM_AVM2_NO_METHOD ||
+        function_is_bound(value.object))
+    {
+        return false;
+    }
+    const FVM_Value owner = load_slot(value.object, IntrinsicPrototype);
+    return owner.type == FVM_VALUE_NUMBER && owner.number == prototype &&
+        fvm_values_strict_equal(load_slot(value.object, IntrinsicKey), key);
+}
+
+
+/* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
 bool function_is_bound(const FVM_Object *function)
 {
     return load_slot(function, MethodReceiver).type != FVM_VALUE_UNDEFINED;

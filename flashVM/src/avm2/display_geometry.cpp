@@ -5,11 +5,14 @@
 #include "display_geometry.hpp"
 #include "activation.hpp"
 #include "host_bindings.hpp"
+#include "graphics.hpp"
 #include "loader_state.hpp"
 #include "stage.hpp"
 #include "../core/native_call_guard.hpp"
+#include "../standard/geometry_support.hpp"
 #include "../standard/movieclip_state.hpp"
 #include "flashvm/affine.h"
+#include "flashvm/execution.h"
 #include <limits>
 
 namespace fvm_avm2
@@ -32,10 +35,13 @@ enum Query
     Rect,     /* Compute a geometry rectangle without stroke width. */
     HitPoint, /* Test a point against bounds or painted geometry. */
     HitObject,/* Compare two world-space bounding rectangles. */
+    StartDrag,/* Begin dragging a Sprite with optional parent-space bounds. */
+    StopDrag, /* End the active drag. */
     NoQuery   /* Unknown public name. */
 };
 
-const char *const Methods[] = {"localToGlobal", "globalToLocal", "getBounds", "getRect", "hitTestPoint", "hitTestObject"};
+const char *const Methods[] = {"localToGlobal", "globalToLocal", "getBounds", "getRect", "hitTestPoint", "hitTestObject",
+    "startDrag", "stopDrag"};
     /* Indexed by Query. */
 
 
@@ -182,10 +188,76 @@ FVM_Result hit(FVM_Object &clip, FVM_Object *target, double x, double y, bool sh
 }
 
 
+/* [GC:] EN: Read the rooted Sprite and its rooted arguments before updating the context drag.
+ * The optional Rectangle is in the parent's coordinate system. Invalid inputs retain the active drag.
+ * RU: Прочитать удерживаемый Sprite и его аргументы до смены перетаскивания в контексте.
+ * Необязательный Rectangle задан в координатах родителя. Ошибка сохраняет текущую цель. */
+FVM_Result DisplayGeometry::drag(FVM_Object &clip, bool start, size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    FVM_Context *context = clip.owner;
+    if (!display_matches(&clip, SpriteType))
+    {
+        return FVM_NOT_FOUND;
+    }
+    fvm_value_undefined(&out);
+    if (count > (start ? 2U : 0U))
+    {
+        return raise_error(context, NativeArgumentError, "Wrong number of Sprite drag arguments",
+            FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    if (!start)
+    {
+        return fvm_exec_drag_end(context);
+    }
+    FVM_Value lock;
+    fvm_value_boolean(&lock, 0);
+    if (count)
+    {
+        lock = args[0];
+    }
+    FVM_Result result = frame_.coerce_operand(lock, BooleanType, FVM_AVM2_NO_CLASS);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (count < 2)
+    {
+        return fvm_exec_drag_begin(context, &clip, lock.boolean, 0);
+    }
+    FVM_Value bounds = args[1];
+    result = frame_.coerce_operand(bounds, RectangleType, FVM_AVM2_NO_CLASS);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (bounds.type == FVM_VALUE_NULL)
+    {
+        return fvm_exec_drag_begin(context, &clip, lock.boolean, 0);
+    }
+    const char *const fields[] = {"x", "y", "width", "height"};
+    double numbers[sizeof(fields) / sizeof(*fields)];
+    result = fvm_geometry_detail::numbers(context, bounds.object, fields, sizeof(fields) / sizeof(*fields), numbers);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const FVM_ExecutionDragBounds limits = {numbers[0], numbers[1], numbers[0] + numbers[2], numbers[1] + numbers[3]};
+    return fvm_exec_drag_begin(context, &clip, lock.boolean, &limits);
+}
+
+
 /* EN/RU: See display_geometry.hpp. / См. display_geometry.hpp. */
-size_t display_geometry_arity(const FVM_Value &name)
+size_t display_geometry_arity(const FVM_Value &name, FVM_Object *clip)
 {
     const Query query = find(name);
+    if (query == StartDrag || query == StopDrag)
+    {
+        if (clip && !display_matches(clip, SpriteType))
+        {
+            return FVM_AVM2_NO_METHOD;
+        }
+        return query == StartDrag ? 2 : 0;
+    }
     return query == NoQuery ? FVM_AVM2_NO_METHOD : query == HitPoint ? 3 : 1;
 }
 
@@ -197,6 +269,10 @@ FVM_Result DisplayGeometry::call(FVM_Object &clip, const FVM_Value &name, size_t
     if (query == NoQuery)
     {
         return FVM_NOT_FOUND;
+    }
+    if (query == StartDrag || query == StopDrag)
+    {
+        return drag(clip, query == StartDrag, count, args, out);
     }
     if (query == HitPoint ? count < 2 || count > 3 : count != 1)
     {

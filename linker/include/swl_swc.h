@@ -23,6 +23,7 @@ typedef struct
     int variadic;                 /* Accept additional values in a rest array. */
     int number_function;          /* Number result and all parameters Number. */
     int class_definition;         /* Script class trait, including interfaces. / Член класса либо интерфейса. */
+    size_t block_index;           /* Owning lazy ABC block. / Блок ABC этого скрипта. */
 } SwlSwcDefinition;
 
 /* EN: Owned library whose blocks and definition names borrow storage.
@@ -36,6 +37,7 @@ typedef struct
     SwlSwcDefinition *definitions;  /* Public definitions in script order. */
     size_t definition_count;
     int has_resources;               /* Retained dictionary tags or symbol bindings. */
+    unsigned char *retained;         /* Owned flags for blocks with nonpublic traits. / Флаги закрытых ABC. */
 } SwlSwc;
 
 /* EN: Read a borrowed ZIP with one Player 9 library.swf. Initialize
@@ -66,6 +68,13 @@ typedef struct
 /* EN: Link library ABC and relocate shared dictionary IDs. Borrow all sources.
  * RU: Связать ABC библиотек и перенумеровать символы. Входы заимствуются. */
 int swl_link_swc_project(const SwlOptions *options, const SwlAbcProject *project, int compressed,
+    SwlWriter writer, void *user, char *error, size_t capacity);
+
+/* EN: Link reachable lazy blocks using fixed ABC names and resource roots.
+ * Reflective or computed lookups preserve all blocks. Borrow all sources.
+ * RU: Связать достижимые блоки ABC по фиксированным именам и ресурсам.
+ * При рефлексии или вычисляемом поиске сохранить все блоки. Входы заимствуются. */
+int swl_link_swc_reachable(const SwlOptions *options, const SwlAbcProject *project, int compressed,
     SwlWriter writer, void *user, char *error, size_t capacity);
 
 #ifdef __cplusplus

@@ -1,4 +1,7 @@
+instance fields
+super argument
 source!
+10
 4
 false
 6
@@ -35,6 +38,8 @@ true
 true
 true
 37
+1
+2
 7
 50
 30

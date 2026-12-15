@@ -23,9 +23,11 @@ int source_project_active(void);
 int source_project_function(void);
 
 
-/* EN: Test whether the active package or instance function returns a value.
- * RU: Проверить, возвращает ли значение текущая функция пакета или экземпляра. */
-int source_project_value_result(void);
+/* EN: Report the result of the active package function or method. A constructor
+ * or a script has no result. The wildcard is reported separately from void.
+ * RU: Вернуть тип результата функции пакета или метода. У конструктора
+ * и скрипта результата нет. Звёздочка отличается от void. */
+FirType source_project_result_kind(void);
 
 
 /* EN: Report the current document's native base, or no base for a script or function.
@@ -100,9 +102,14 @@ FirAbcClassMember *source_class_slot(const char *name, int private_member, int s
 void source_abc_slot_default(FirAbcClassMember *slot, const FirAbcType *type, FirAbcDefaultKind kind, int negative);
 
 
-/* EN: Stage an initializer for the borrowed static slot using its declared type.
- * RU: Подготовить инициализатор заимствованного поля класса с указанным типом. */
+/* EN: Stage an initializer for the borrowed slot using its declared type.
+ * RU: Подготовить инициализатор заимствованного поля с указанным типом. */
 void source_class_initializer_begin(FirAbcClassMember *slot, const FirAbcType *type, SourceMark at);
+
+
+/* EN: Test whether unqualified names can refer to fields of the current instance.
+ * RU: Проверить, могут ли имена без квалификации обозначать поля экземпляра. */
+int source_class_instance_initializer(void);
 
 
 /* EN: Return the staged expression's value and restore the class parser's stream.

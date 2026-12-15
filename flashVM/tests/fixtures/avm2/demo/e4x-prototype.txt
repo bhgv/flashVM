@@ -1,0 +1,8 @@
+node|override:root|root
+child|child|root:call
+list|7|2|solo:list
+noncallable|1006
+deleted|1006|false
+restored|root
+namespace|1
+fallback|p

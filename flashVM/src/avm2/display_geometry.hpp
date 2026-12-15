@@ -11,9 +11,11 @@ namespace fvm_avm2
 class Activation; /* Coercion and rooted arguments for the active invocation. */
 
 
-/* EN: Match a counted DisplayObject geometry method and return its arity.
- * RU: Распознать метод геометрии DisplayObject и вернуть число его параметров. */
-size_t display_geometry_arity(const FVM_Value &name);
+/* EN: Match a counted geometry method and return its arity. With a receiver,
+ * restrict Sprite drag methods to Sprite or MovieClip.
+ * RU: Распознать метод геометрии и вернуть число параметров. С получателем
+ * ограничить методы перетаскивания классами Sprite и MovieClip. */
+size_t display_geometry_arity(const FVM_Value &name, FVM_Object *clip);
 
 
 /* [GC:] EN: Adapt typed point and bounds queries to the shared display geometry.
@@ -21,6 +23,11 @@ size_t display_geometry_arity(const FVM_Value &name);
 class DisplayGeometry
 {
     Activation &frame_; /* Live AS3 stack with the borrowed operands. */
+
+
+    /* [GC:] EN: Adapt borrowed Sprite drag arguments to the context's drag engine.
+     * RU: Преобразовать заимствованные параметры Sprite для перетаскивания в контексте. */
+    FVM_Result drag(FVM_Object &clip, bool start, size_t count, const FVM_Value *args, FVM_Value &out);
 
   public:
 

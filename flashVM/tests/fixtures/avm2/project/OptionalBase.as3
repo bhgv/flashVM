@@ -18,6 +18,7 @@ package demo
             this.value = first + second;
             origin += "!";
             trace(origin);
+            trace(this.initialState());
         }
 
 
@@ -30,6 +31,14 @@ package demo
                 return this.value + increment;
             }
             return this.value;
+        }
+
+
+        // EN: Let the derived document expose its fields from the base constructor.
+        // RU: Дать производному документу показать свои поля из конструктора базы.
+        public function initialState():int
+        {
+            return 0;
         }
     }
 }

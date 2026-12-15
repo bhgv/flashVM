@@ -71,6 +71,10 @@ def check_rejections(runtime, directory, mode):
          "Payload.later + this.value", "this requires an AS3 instance method", "Defaults-debug.swf"),
         ("Payload.as3", "Payload.later + Payload.reading + Payload.amplify()",
          "Payload.amplify(1, 2)", "wrong argument count for AS3 static method: amplify", "Defaults-debug.swf"),
+        ("DefaultsDocument.as3", "fromCall + weight + forward",
+         "unknownField + weight + forward", "missing AS3 document member: unknownField", "Defaults-debug.swf"),
+        ("DefaultsDocument.as3", "fromCall + weight + forward",
+         "this.fromCall + weight + forward", "use an unqualified instance member", "Defaults-debug.swf"),
         ("DefaultsDocument.as3", "trace(Payload.Floor);", "trace(IValue.read());",
          "AS3 static receiver must be a class: read", "Defaults-debug.swf"),
     )

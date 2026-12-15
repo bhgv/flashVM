@@ -38,7 +38,8 @@ enum ProjectKind
     SwcProject,       /* Native entry and Flex package function. */
     InheritedProject, /* Authored virtual method from another source. */
     StaticProject,    /* Class-qualified method in another source. */
-    StaticInitializer /* A source breakpoint before the class becomes available. */
+    StaticInitializer, /* A source breakpoint before the class becomes available. */
+    InstanceInitializer /* The derived field runs before the base constructor. */
 };
 
 
@@ -107,10 +108,17 @@ bool project_points(FVM_Context *context, FVM_Object *guest, unsigned entry_line
 {
     FVM_Value snapshot;
     const bool statics = kind == StaticProject || kind == StaticInitializer;
-    const unsigned start_unit = kind == InheritedProject ? 3 : statics ? 2 : 1;
+    const unsigned start_unit = kind == InheritedProject ? 3 : 1;
     if (!await(context, guest, "debugUnit", start_unit) || !await(context, guest, "debugLine", entry_line))
     {
         return false;
+    }
+    if (kind == InstanceInitializer)
+    {
+        return resume(context, guest, MovieSourceStep) &&
+            await(context, guest, "debugLine", 152) && await(context, guest, "debugUnit", 1) &&
+            fvm_object_get(context, guest, "debugText", &snapshot) == FVM_OK &&
+            snapshot.type == FVM_VALUE_STRING && std::strstr(snapshot.string, "initializeFields");
     }
     if (statics)
     {

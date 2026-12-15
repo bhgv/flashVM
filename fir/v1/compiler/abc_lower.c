@@ -432,9 +432,12 @@ int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, 
     program->body_flags = 0;
     if (!program->initializing_slot && (!program->exported || program->class_scope_count))
     {
-        fir_abc_byte(&program->code, ABC_THIS);
-        fir_abc_byte(&program->code, ABC_PUSH_SCOPE);
-        if (program->constructor && !program->explicit_super)
+        if (!program->constructor)
+        {
+            fir_abc_byte(&program->code, ABC_THIS);
+            fir_abc_byte(&program->code, ABC_PUSH_SCOPE);
+        }
+        else if (!program->explicit_super)
         {
             fir_abc_byte(&program->code, ABC_THIS);
             fir_abc_operand(&program->code, ABC_CONSTRUCT_SUPER, 0);

@@ -39,6 +39,5 @@ limits and callback failure return 0. The uncompressed output follows the 64 MiB
 limit. The call borrows inputs and does no filesystem I/O. Independent projects
 can link concurrently with independent output callbacks.
 
-The [Dis compiler example](../ide/dis/examples/as3-inheritance/README.md)
-builds the libraries from source and calls the API through the compiler service.
-See the [C caller](../disVM/compiler/abc_project.c) for the setup and writer.
+[swl_link_swc_reachable](swl_link_swc_reachable.md) provides the block selection
+used by the native Dis compiler.

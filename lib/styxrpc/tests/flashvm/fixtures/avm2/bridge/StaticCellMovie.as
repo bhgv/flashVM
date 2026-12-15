@@ -121,6 +121,21 @@ package bridge
             {
                 throw "returned local lease no longer points at the original cell";
             }
+            Async.run(StaticCellRelay.readOwnerDisplay).onDone(isolationChecked);
+        }
+
+
+        // EN: Require display isolation and worker-local changes to both class aliases.
+        // RU: Проверить изоляцию сцены и локальные для потока изменения обеих ссылок на классы.
+        private static function isolationChecked(result:TaskResult):void
+        {
+            const Unsupported:int = -4;
+            if (!result.done || result.status !== Unsupported || !(StaticCellRelay.localDisplay is MovieClip) ||
+                StaticCellRelay.colorClass !== ColorTransform || bridgeClass !== Ref)
+            {
+                throw "worker changed an owner alias or read an isolated display object";
+            }
+            trace("PASS AVM2 built-in classes and owner isolation");
             ready = new Ref(false);
             waiting = Async.run(StaticCellRelay.awaitPacket, ready);
             waiting.onDone(workerCancelled);

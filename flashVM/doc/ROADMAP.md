@@ -27,6 +27,21 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2185 — Instance initialization, SWC dependencies and E4X / Инициализация экземпляров, зависимости SWC и E4X
+
+Build and Debug run computed instance fields before the base constructor
+arguments, accept implicit wildcard signatures and select reachable SWC
+blocks. AVM2 honors XML and XMLList prototype edits and supports Sprite
+dragging. Workers restore built-in class aliases in package and static slots.
+[Acceptance and open SWF 9 work](SWF9_COMPLETION.md#current-series--v02185)
+
+Build и Debug вычисляют поля экземпляра до аргументов конструктора базы,
+поддерживают неявный тип `*` и отбирают используемые блоки SWC. Публичные
+вызовы XML и XMLList учитывают изменения прототипов. AVM2 поддерживает
+перетаскивание Sprite, а рабочие потоки восстанавливают ссылки на встроенные
+классы из полей класса и пакета.
+[Приёмка и открытые задачи SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02185)
+
 ### v0.2184 — Class initialization and linked SWC playback / Инициализация класса и воспроизведение связанных SWC
 
 Build and Debug emit static initialization expressions in declaration

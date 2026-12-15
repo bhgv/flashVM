@@ -264,7 +264,7 @@ static int link_movie(const SwlAbcBlock *blocks, size_t count, const char *docum
     const void *layout = scene ? (scene->data ? scene->data : (const void *)"") : NULL;
     const SwlAbcProject project = {blocks, count, libraries->items, libraries->count,
         document_class, layout, scene ? scene->size : 0};
-    const int ok = swl_link_swc_project(&options, &project, 1, publish, output,
+    const int ok = swl_link_swc_reachable(&options, &project, 1, publish, output,
         output->message, sizeof(output->message));
     if (!ok && scene && output->stage == DVM_COMPILE_BACKEND && strstr(output->message, "scene"))
     {

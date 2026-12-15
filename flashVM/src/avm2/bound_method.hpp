@@ -30,6 +30,12 @@ FVM_Result bind_core_method(Script &script, const FVM_Value &receiver, const FVM
 size_t core_function_arity(const FVM_Object *function);
 
 
+/* EN: Match an unbound intrinsic to its original domain, prototype and counted key.
+ * RU: Сверить домен, прототип и ключ по длине у непривязанной встроенной функции. */
+bool is_core_prototype_method(const FVM_AVM2Movie &movie, const FVM_Value &value,
+                             GlobalNative prototype, const FVM_Value &key);
+
+
 /* EN: Report whether the AVM2 function carries its original receiver.
  * RU: Определить, хранит ли функция AVM2 своего исходного получателя. */
 bool function_is_bound(const FVM_Object *function);

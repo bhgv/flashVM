@@ -95,6 +95,13 @@ int source_read(int name)
     int value;
     if (bindings[name] < 0)
     {
+        if (table_cells[name] < 0 && source_class_instance_initializer())
+        {
+            char member[FIR_TEXT];
+            source_abc_path_start(name, member);
+            source_abc_open_member(member);
+            return source_abc_read(member);
+        }
         if (for_step_context >= 0 && name < for_contexts[for_step_context].names && table_cells[name] >= 0)
         {
             SourceForContext *context = &for_contexts[for_step_context];

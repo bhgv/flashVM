@@ -4,7 +4,7 @@
  */
 #include "worker_globals.hpp"
 #include "activation.hpp"
-#include "instance.hpp"
+#include "worker_classes.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "flashvm/execution.h"
 #include "flashvm/table.h"
@@ -17,7 +17,8 @@ enum SlotFlag
 {
     Initialized = 1, /* Source had written the fixed slot. */
     Unshared = 2,    /* Owner-only reference. Reading it in the worker is an error. */
-    ClassAlias = 4   /* Numeric packet entry naming a worker-local class. */
+    ClassAlias = 4,  /* Numeric packet entry naming a worker-local authored class. */
+    BuiltinAlias = 8 /* Numeric packet entry naming a built-in class. */
 };
 
 
@@ -50,11 +51,11 @@ FVM_Result WorkerGlobals::capture(const FVM_AVM2Movie &movie, fvm_detail::vector
         {
             unsigned char flags = movie.slots[entry.slots + slot].initialized ? Initialized : 0;
             FVM_Value value = entry.state.values[slot + 1];
-            const size_t alias = class_index(movie, value);
-            if (alias != FVM_AVM2_NO_CLASS)
+            WorkerScope alias;
+            if (describe_worker_class(movie, value, alias))
             {
-                flags |= ClassAlias;
-                value = number(alias);
+                flags |= alias.kind == ClassScope ? ClassAlias : BuiltinAlias;
+                value = number(alias.index);
             }
             else
             {
@@ -105,15 +106,17 @@ FVM_Result WorkerGlobals::restore(FVM_AVM2Movie &movie, FVM_Object *root, FVM_Ob
         for (size_t slot = 0; slot < entry.slot_count; ++slot)
         {
             const unsigned char flags = flags_[flag++];
-            FVM_Result result = fvm_table_get_index(movie.owner, packet, cursor++, &entry.state.values[slot + 1]);
+            FVM_Value &value = entry.state.values[slot + 1];
+            FVM_Result result = fvm_table_get_index(movie.owner, packet, cursor++, &value);
+            if (result == FVM_OK && (flags & (ClassAlias | BuiltinAlias)))
+            {
+                const WorkerScope alias = {flags & ClassAlias ? ClassScope : BuiltinScope,
+                    static_cast<size_t>(value.number), 0};
+                result = restore_worker_scope(script, alias, value);
+            }
             if (result != FVM_OK)
             {
                 return result;
-            }
-            if (flags & ClassAlias)
-            {
-                FVM_Value &value = entry.state.values[slot + 1];
-                value = movie.classes[static_cast<size_t>(value.number)].scope.back();
             }
             entry.state.isolated[slot] = (flags & Unshared) != 0;
             movie.slots[entry.slots + slot].initialized = (flags & Initialized) != 0;

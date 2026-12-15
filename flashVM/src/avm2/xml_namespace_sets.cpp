@@ -5,6 +5,8 @@
 #include "activation.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
+#include "host_bindings.hpp"
+#include "loader.hpp"
 #include "native_prototypes.hpp"
 #include "xml_value.hpp"
 #include "../core/native_call_guard.hpp"
@@ -144,5 +146,50 @@ FVM_Result XmlOperation::linked_has(FVM_Object &value, const Property &binding, 
     }
     FVM_ObjectRootScope root(script.context, selector.alternates);
     return xml_has_name(value, selector, script.work, present);
+}
+
+
+/* [GC:] EN/RU: See xml_value.hpp. / См. xml_value.hpp. */
+FVM_Result XmlOperation::call_member(FVM_Object &value, const FVM_Value &name, size_t count,
+                                     const FVM_Value *args, FVM_Value &out)
+{
+    Script &script = frame_.script_;
+    FVM_Value method;
+    bool intrinsic = false;
+    FVM_Result result = read_xml_prototype_method(script, value, name, method, intrinsic);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (intrinsic)
+    {
+        return call(value, name, count, args, out);
+    }
+    if (method.type == FVM_VALUE_UNDEFINED)
+    {
+        if (value.resource_kind == FVM_RESOURCE_AVM2_XML_LIST && value.indexed.size() == 1)
+        {
+            XmlName key = XmlName();
+            key.local = name;
+            int present = 0;
+            result = xml_has_name(value, resolve_xml_name(key, frame_.default_xml_uri()), script.work, present);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            if (!present)
+            {
+                return call_member(*value.indexed.begin()->second.object, name, count, args, out);
+            }
+        }
+        return call_simple_string(value, name, count, args, out);
+    }
+    if (method.type == FVM_VALUE_OBJECT && method.object &&
+        (method.object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION || builtin_class_id(script.context, method) != NoNative))
+    {
+        FVM_ObjectRootScope roots(script.context, method.object);
+        return frame_.call_value(method, fvm_movieclip_storage::object(&value), count, args, out);
+    }
+    return raise_error(script.context, NativeTypeError, "XML property is not callable", FVM_AVM2_NONCALLABLE_ERROR);
 }
 }

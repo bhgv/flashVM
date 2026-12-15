@@ -190,6 +190,11 @@ class XmlOperation
     FVM_Result call(FVM_Object &value, const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
+    /* [GC:] EN: Call a public member through the XML prototype, with fallback for a missing method.
+     * RU: Вызвать открытый член через прототип XML с подстановкой при отсутствии метода. */
+    FVM_Result call_member(FVM_Object &value, const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
     /* [GC:] EN: Call a String method for simple XML when no child shadows its name.
      * RU: Вызвать метод String для простого XML, если ребёнок не перекрывает имя. */
     FVM_Result call_simple_string(FVM_Object &value, const FVM_Value &name, size_t count,

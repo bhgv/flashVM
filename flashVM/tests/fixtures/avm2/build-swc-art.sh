@@ -4,8 +4,8 @@
 # RU: Собрать отдельные библиотеки Player 9 для спрайта и типизированной функции оценки.
 set -eu
 
-if [ "$#" -ne 1 ]; then
-    echo "Usage: build-swc-art.sh OUTPUT_DIR" >&2
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ] || { [ "$#" -eq 2 ] && [ "$2" != "--combined" ]; }; then
+    echo "Usage: build-swc-art.sh OUTPUT_DIR [--combined]" >&2
     exit 2
 fi
 : "${FLEX_HOME:?Set FLEX_HOME to the Apache Flex SDK directory}"
@@ -42,3 +42,11 @@ done
     -compiler.source-path="$source" -include-classes art.ruleScore \
     -target-player=9.0.0 -swf-version=9 -compiler.debug=true \
     -output="$output/RuleScore.swc"
+if [ "$#" -eq 2 ]; then
+    "$sdk/bin/compc" -load-config="$output/art-flex.xml" \
+        -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
+        -compiler.external-library-path+="$output/Interfaces.swc" \
+        -compiler.source-path="$source" -include-classes art.assetScore art.Panel art.ruleScore \
+        -target-player=9.0.0 -swf-version=9 -compiler.debug=true \
+        -output="$output/CombinedArt.swc"
+fi

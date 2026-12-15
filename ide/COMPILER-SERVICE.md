@@ -163,11 +163,15 @@ The source profile treats that binding as read-only.
 [Native member signatures](../fir/v1/include/fir_abc_display.h) ·
 [Build and Debug regression](../flashVM/tests/fixtures/avm2/project/StatefulDocument.as3)
 
-The class can declare public and private `Number` fields and public and private
-methods. A field defaults to `NaN` or to its signed numeric literal. Methods
-return `Number` or `void` and accept `Number` formals alongside the untyped
-formals described above. Use `this` for member
-access and calls. The compiler resolves references after it reads the class,
+Classes can declare typed public and private fields, constants and methods.
+An instance field initializer can use an unqualified instance field name or
+call a method by its class name. Build and Debug evaluate computed instance
+fields in declaration order before evaluating arguments to the base
+constructor. Literal slot defaults are available when the instance is
+allocated. Omit a function or method formal or result annotation to use `*`.
+Bare return and fallthrough from a wildcard result return `undefined`.
+Use `this` for instance access and calls in method bodies. The compiler resolves
+references after it reads the class,
 so a field or method can appear after its first use. A subclass sees its
 inherited public fields and methods. A matching `override` replaces a public
 method on the original receiver, including calls made inside a base method.
@@ -198,6 +202,9 @@ can supply embedded sprite symbols, shapes, morphs, bitmaps, text and fonts.
 SWL keeps them distinct from the authored timeline's assets by remapping
 their character IDs, including bitmap references in morph fills and character references in authored button states.
 Archive errors name the SWC. Import and arity errors retain the authored source position.
+[SWC selection](../linker/swl_link_swc_reachable.md) follows reachable DoABC
+blocks and includes bindings for embedded resources. Reflective or computed
+references that cannot be resolved during linking keep the complete library.
 [SWC profile and fixture](../flashVM/tests/fixtures/avm2/README.md#flex-library-with-a-native-as3-project)
 
 Debug uses the same sources and embeds `debugfile` and `debugline`. The

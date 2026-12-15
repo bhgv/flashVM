@@ -12,6 +12,8 @@
 #include "xml_value.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../core/property_key.hpp"
+#include "../standard/super.hpp"
 #include "flashvm/property.h"
 #include <cstring>
 
@@ -156,6 +158,39 @@ size_t xml_method_arity(const FVM_Value &name)
 }
 
 
+/* [GC:] EN/RU: See native_prototypes.hpp. / См. native_prototypes.hpp. */
+FVM_Result read_xml_prototype_method(Script &script, FVM_Object &value, const FVM_Value &name,
+                                     FVM_Value &out, bool &intrinsic)
+{
+    const GlobalNative id = value.resource_kind == FVM_RESOURCE_AVM2_XML ? NativeXml : NativeXmlList;
+    FVM_Object *prototype = installed_prototype(load_object(script.movie.resource, id));
+    fvm_value_undefined(&out);
+    intrinsic = !prototype && xml_method_arity(name) != FVM_AVM2_NO_METHOD;
+    if (intrinsic)
+    {
+        return FVM_OK;
+    }
+    if (!prototype)
+    {
+        prototype = installed_prototype(load_object(script.movie.resource, NativeObject));
+    }
+    if (!prototype)
+    {
+        return FVM_OK;
+    }
+    FVM_ObjectRootScope root(script.context, prototype);
+    fvm_detail::string key;
+    const FVM_Result normalized = fvm_property_key(name.string, fvm_value_string_size(&name), key);
+    if (normalized != FVM_OK)
+    {
+        return normalized;
+    }
+    const FVM_Result result = fvm_object_get_from(script.context, prototype, prototype, key, &out, false, false);
+    intrinsic = result == FVM_OK && is_core_prototype_method(script.movie, out, id, name);
+    return result;
+}
+
+
 /* EN/RU: See native_prototypes.hpp. / См. native_prototypes.hpp. */
 FVM_Result xml_prototype_has(Script &script, const FVM_Value &receiver, const FVM_Value &name, int &present)
 {
@@ -164,7 +199,11 @@ FVM_Result xml_prototype_has(Script &script, const FVM_Value &receiver, const FV
     if (!prototype)
     {
         present = xml_method_arity(name) != FVM_AVM2_NO_METHOD || core_name(name, "toLocaleString");
-        return FVM_OK;
+        prototype = installed_prototype(load_object(script.movie.resource, NativeObject));
+        if (present || !prototype)
+        {
+            return FVM_OK;
+        }
     }
     const size_t width = fvm_value_string_size(&name);
     FVM_Result result = fvm_object_has_own_bytes(script.context, prototype, name.string, width, &present);

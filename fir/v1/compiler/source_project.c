@@ -31,10 +31,10 @@ int source_project_function(void)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-int source_project_value_result(void)
+FirType source_project_result_kind(void)
 {
     const FirAbcClassMember *method = source_class_method();
-    return method ? method->type.kind != T_VOID : source_project_function() && !project->result_is_void;
+    return method ? method->type.kind : source_project_function() ? project->result.kind : T_VOID;
 }
 
 

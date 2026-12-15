@@ -14,21 +14,34 @@ namespace fvm_avm2
 
 
 /* EN/RU: See worker_classes.hpp. / См. worker_classes.hpp. */
-FVM_Result describe_worker_scope(const FVM_AVM2Movie &movie, const FVM_Value &value,
-                                 FVM_ExecutionWorkScope &work, WorkerScope &out)
+bool describe_worker_class(const FVM_AVM2Movie &movie, const FVM_Value &value, WorkerScope &out)
 {
     const size_t index = class_index(movie, value);
     if (index != FVM_AVM2_NO_CLASS)
     {
         out.kind = ClassScope;
         out.index = index;
-        return FVM_OK;
+        out.fields = 0;
+        return true;
     }
     const GlobalNative builtin = builtin_class_id(movie.owner, value);
     if (builtin != NoNative)
     {
         out.kind = BuiltinScope;
         out.index = builtin;
+        out.fields = 0;
+        return true;
+    }
+    return false;
+}
+
+
+/* EN/RU: See worker_classes.hpp. / См. worker_classes.hpp. */
+FVM_Result describe_worker_scope(const FVM_AVM2Movie &movie, const FVM_Value &value,
+                                 FVM_ExecutionWorkScope &work, WorkerScope &out)
+{
+    if (describe_worker_class(movie, value, out))
+    {
         return FVM_OK;
     }
     if (value.type != FVM_VALUE_OBJECT)
@@ -117,12 +130,12 @@ FVM_Result WorkerClasses::capture(const FVM_AVM2Movie &movie, fvm_detail::vector
             {
                 continue;
             }
-            const size_t alias = class_index(movie, *value);
+            WorkerScope alias;
             Field field = {slot, OmittedSlot, 0};
-            if (alias != FVM_AVM2_NO_CLASS)
+            if (describe_worker_class(movie, *value, alias))
             {
-                field.kind = ClassSlot;
-                field.source = alias;
+                field.kind = alias.kind == ClassScope ? ClassSlot : BuiltinSlot;
+                field.source = alias.index;
             }
             else if (klass.unshared_statics.empty() || !klass.unshared_statics[slot])
             {
@@ -208,9 +221,14 @@ FVM_Result WorkerClasses::restore(FVM_AVM2Movie &movie, FVM_Object *root, FVM_Ob
                     return result;
                 }
             }
-            else if (field.kind == ClassSlot)
+            else if (field.kind == ClassSlot || field.kind == BuiltinSlot)
             {
-                value = movie.classes[field.source].scope.back();
+                const WorkerScope alias = {field.kind == ClassSlot ? ClassScope : BuiltinScope, field.source, 0};
+                const FVM_Result result = restore_worker_scope(script, alias, value);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
             }
             else
             {

@@ -24,7 +24,7 @@ package demo
         // RU: Проверить типизированные умолчания и явные аргументы в обоих классах.
         public function DefaultsDocument(increment:Number = 4, enabled:Boolean = false)
         {
-            super(3, 5, "source");
+            super(DefaultsDocument.prepareFirst(), 5, "source");
             trace(increment);
             trace(enabled);
             trace(this.total());
@@ -114,6 +114,8 @@ package demo
             trace(transfer() == null);
             saved = new demo.Payload();
             trace(saved.read());
+            trace(first.capturedOnCreate);
+            trace(saved.capturedOnCreate);
         }
 
         // EN: Get the stored instance through a class-typed result.
@@ -136,6 +138,34 @@ package demo
         {
             value -= 1;
             return value;
+        }
+
+        private const fromCall:uint = DefaultsDocument.initializeFields();
+        private var combined:uint = fromCall + weight + forward;
+        private var weight:int = -2;
+        private var forward:uint = Math.max(fromCall, 5);
+
+        // EN: Observe eager evaluation of a derived field during construction.
+        // RU: Отметить вычисление поля производного класса при создании экземпляра.
+        private static function initializeFields():uint
+        {
+            trace("instance fields");
+            return 6;
+        }
+
+        // EN: Observe the explicit base arguments after the derived fields.
+        // RU: Отметить вычисление явных аргументов базы после полей экземпляра.
+        private static function prepareFirst():int
+        {
+            trace("super argument");
+            return 3;
+        }
+
+        // EN: Read both the computed slot and the slot initialized after it.
+        // RU: Прочитать вычисленное поле и поле, инициализированное после него.
+        public override function initialState():int
+        {
+            return this.combined + this.forward;
         }
     }
 }

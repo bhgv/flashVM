@@ -175,13 +175,18 @@ static int decode_movie(SwlSwc *library, const unsigned char *bytes, size_t size
  * RU: Удалить отдельный корневой класс упаковки с меткой ExcludeClass. */
 static int index_blocks(SwlSwc *library, const char *root, char *error, size_t capacity)
 {
+    library->retained = calloc(library->block_count, 1);
+    if (!library->retained)
+    {
+        return swl_fail(error, capacity, "cannot allocate SWC block information");
+    }
     size_t kept = 0, definitions = 0;
     for (size_t i = 0; i < library->block_count; ++i)
     {
         const SwlAbcBlock block = library->blocks[i];
         const size_t first = library->definition_count;
         int wrapper = 0;
-        if (!swl_swc_index(library, &definitions, &block, root, &wrapper))
+        if (!swl_swc_index(library, &definitions, &block, kept, root, &wrapper))
         {
             return swl_fail(error, capacity, "invalid or unsupported SWC ABC metadata");
         }
@@ -191,6 +196,10 @@ static int index_blocks(SwlSwc *library, const char *root, char *error, size_t c
         }
         else
         {
+            if (library->definition_count == first)
+            {
+                library->retained[kept] = 1;
+            }
             library->blocks[kept++] = block;
         }
     }
@@ -364,6 +373,7 @@ int swl_read_swc(const unsigned char *data, size_t size, SwlSwc *output, char *e
 /* EN/RU: See swl_swc.h. / См. swl_swc.h. */
 void swl_dispose_swc(SwlSwc *library)
 {
+    free(library->retained);
     free(library->definitions);
     free(library->blocks);
     free(library->storage);

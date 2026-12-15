@@ -23,6 +23,14 @@ FVM_Result read_native_prototype(Script &script, const FVM_Value &klass, const F
 size_t xml_method_arity(const FVM_Value &name);
 
 
+/* [GC:] EN: Resolve a counted public method against the XML receiver's prototype.
+ * The caller dispatches an original intrinsic in its current XML namespace.
+ * RU: Найти открытый метод по ключу с длиной в прототипе получателя XML.
+ * Вызывающий исполняет исходный встроенный метод в текущем пространстве XML. */
+FVM_Result read_xml_prototype_method(Script &script, FVM_Object &value, const FVM_Value &name,
+                                     FVM_Value &out, bool &intrinsic);
+
+
 /* EN: Check whether an unqualified key is a member of the XML or XMLList prototype.
  * XML child queries are handled by the caller before this lookup.
  * RU: Проверить неквалифицированный ключ в прототипе XML или XMLList.

@@ -241,7 +241,7 @@ FVM_Result Activation::call_late_property(const FVM_Value &receiver, const FVM_V
     if (xml_value(script_.context, receiver))
     {
         result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
-        return result == FVM_OK ? XmlOperation(*this).call(*receiver.object, name, count, args, out) : result;
+        return result == FVM_OK ? XmlOperation(*this).call_member(*receiver.object, name, count, args, out) : result;
     }
     if (intrinsic_receiver(script_.context, receiver))
     {
@@ -300,7 +300,9 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     if (!super && ins.opcode != ConstructProp && xml_value(script_.context, receiver))
     {
         const FVM_Value name = core_member_key(script_.movie, binding);
-        return XmlOperation(*this).call(*receiver.object, name, ins.arguments, args, value);
+        XmlOperation xml(*this);
+        return binding.member.type == FVM_VALUE_STRING ? xml.call_member(*receiver.object, name, ins.arguments, args, value) :
+            xml.call(*receiver.object, name, ins.arguments, args, value);
     }
     const bool native_global = !super && binding.entry == FVM_AVM2_NO_ENTRY && script_.owns(receiver);
     const FunctionMember native_function = super ? NoFunctionMember :

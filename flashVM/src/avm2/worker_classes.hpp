@@ -34,6 +34,13 @@ struct WorkerScope
 };
 
 
+/* EN: Describe a direct authored or built-in class value in movie by its local ID.
+ * The borrowed value stays in the source heap. Return false for all other values.
+ * RU: Описать прямое значение авторского или встроенного класса movie по его ID.
+ * Заимствованное значение остаётся в исходной куче. Для остальных значений вернуть false. */
+bool describe_worker_class(const FVM_AVM2Movie &movie, const FVM_Value &value, WorkerScope &out);
+
+
 /* EN: Resolve an initialized script or class scope while charging the caller's work.
  * RU: Разрешить готовую область скрипта или класса с учётом бюджета вызывающего. */
 FVM_Result describe_worker_scope(const FVM_AVM2Movie &movie, const FVM_Value &value,
@@ -53,6 +60,7 @@ class WorkerClasses
     {
         PacketSlot,  /* Captured value at a packet index. */
         ClassSlot,   /* Alias of another class reconstructed in the worker. */
+        BuiltinSlot, /* Built-in class alias by native identifier. */
         OmittedSlot  /* Owner-local value with no transferable representation. */
     };
 
@@ -60,7 +68,7 @@ class WorkerClasses
     {
         size_t ordinal; /* Slot relative to the owning class layout. */
         Storage kind;   /* Interpretation of the source index. */
-        size_t source;  /* Packet offset or class index. */
+        size_t source;  /* Packet offset, authored class index or built-in identifier. */
     };
 
     struct Image

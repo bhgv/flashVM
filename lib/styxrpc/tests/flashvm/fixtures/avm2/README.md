@@ -93,6 +93,14 @@ session with an extracted `Channel.open`. It returns both original leases
 through the new enrollment. The fixture also calls extracted `send`, `recv`,
 `Async.run` and `Task.onDone` functions.
 
+Add `--worker-classes` to require the class alias and isolation check.
+The worker reads `ColorTransform` from a static `Class` slot and `Ref` from
+[a package slot](bridge/bridgeClass.as). It checks class identity, constructs
+objects through the aliases and replaces its own aliases. The owner checks
+its values and verifies that a worker reading an owner display object
+returns the unsupported status. The same check works on the movie linked
+from `StaticCell.swc`.
+
 ## Text cell fixture
 
 [TextCellMovie.as](bridge/TextCellMovie.as) reads a Limbo-owned string through

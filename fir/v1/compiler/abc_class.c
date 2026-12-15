@@ -157,7 +157,7 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
             (interface_type != !!member->abstract_member) ||
             (interface_type && (member->body || member->private_member || member->override_member || member->static_member)) ||
             (member->static_member && member->override_member) ||
-            (member->initializer && (!member->static_member || method || member->initial.kind != FIR_ABC_DEFAULT_NONE)) ||
+            (member->initializer && (method || member->initial.kind != FIR_ABC_DEFAULT_NONE)) ||
             (member->constant_member && (method || (!member->initializer && member->initial.kind == FIR_ABC_DEFAULT_NONE))) ||
             (method ? member->initial.kind != FIR_ABC_DEFAULT_NONE :
                 member->type.kind == T_VOID || member->parameters || member->defaults.count ||
@@ -310,49 +310,83 @@ static int prepare_body(FILE *body, FirModule *workspace, const FirAbcSourceUnit
 }
 
 
-/* EN: Emit each owned slot expression into one class initializer in source order.
- * RU: Записать выражения полей в один инициализатор класса в порядке исходника. */
-static int class_initializer(FirAbcProgram *program, FirModule *workspace, const FirAbcSourceUnit *unit,
-    const FirAbcDocumentLink *link, char *error, size_t capacity)
+/* EN: Append staged slot expressions in source order. The caller retains the
+ * body bounds and the code buffer. Temporaries follow the constructor formals.
+ * RU: Дописать выражения полей в порядке исходника. Границы и буфер принадлежат
+ * вызывающему. Временные регистры следуют за параметрами конструктора. */
+static int slot_initializers(FirAbcProgram *program, FirAbcBody *body, FirModule *workspace,
+    const FirAbcSourceUnit *unit, const FirAbcDocumentLink *link, int statics, char *error, size_t capacity)
 {
-    FirAbcBody *body = &program->class_init;
-    program->parameters = 0;
-    program->parameter_types = NULL;
-    program->stack = 2;
-    body->locals = 1;
+    program->stack = body->stack < 2U ? 2U : body->stack;
     for (size_t i = 0; link && i < link->source->count; ++i)
     {
-        FILE *initializer = link->source->members[i].initializer;
-        if (!initializer)
+        const FirAbcClassMember *member = &link->source->members[i];
+        if (!member->initializer || member->static_member != statics)
         {
             continue;
         }
         program->branch_count = 0;
         program->initializing_slot = program->members[i].name;
-        if (!prepare_body(initializer, workspace, unit, link, error, capacity) ||
+        if (!prepare_body(member->initializer, workspace, unit, link, error, capacity) ||
             !fir_abc_lower(program, workspace, error, capacity))
         {
             return 0;
         }
-        const unsigned locals = (unsigned)workspace->value_count + 1U;
+        const unsigned locals = (unsigned)workspace->value_count + program->parameters + 1U;
         if (body->locals < locals)
         {
             body->locals = locals;
         }
         body->flags |= program->body_flags;
     }
+    body->stack = program->stack;
+    program->initializing_slot = 0;
+    return 1;
+}
+
+
+/* EN: Finish executable initializer bodies. Instance expressions run inside the
+ * constructor's scope before its evaluation of the explicit or implicit super call.
+ * RU: Завершить тела инициализаторов. Выражения экземпляра выполняются в области
+ * конструктора до вычисления явного или неявного вызова базы. */
+static int finish_initializers(FirAbcProgram *program, FirModule *workspace, const FirAbcSourceUnit *unit,
+    const FirAbcDocumentLink *link, char *error, size_t capacity)
+{
+    fir_abc_byte(&program->code, ABC_THIS);
+    fir_abc_byte(&program->code, ABC_PUSH_SCOPE);
+    if (!slot_initializers(program, &program->root, workspace, unit, link, 0, error, capacity))
+    {
+        return 0;
+    }
+    fir_abc_bytes(&program->code, program->root.code.data, program->root.code.size);
+    free(program->root.code.data);
+    program->root.code = program->code;
+    memset(&program->code, 0, sizeof(program->code));
+    program->parameters = 0;
+    program->parameter_types = NULL;
+    program->class_init.locals = 1;
+    if (!slot_initializers(program, &program->class_init, workspace, unit, link, 1, error, capacity))
+    {
+        return 0;
+    }
     if (program->code.size)
     {
         fir_abc_byte(&program->code, ABC_RETURN);
-        if (program->code.failed)
-        {
-            return 0;
-        }
-        body->code = program->code;
-        body->stack = program->stack;
+        program->class_init.code = program->code;
         memset(&program->code, 0, sizeof(program->code));
     }
-    program->initializing_slot = 0;
+    else
+    {
+        program->class_init.stack = 0;
+    }
+    if (program->root.code.failed || program->class_init.code.failed)
+    {
+        if (error && capacity)
+        {
+            snprintf(error, capacity, "ABC initializer code exceeds available storage");
+        }
+        return 0;
+    }
     return 1;
 }
 
@@ -389,7 +423,7 @@ int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const Fir
         return 0;
     }
     program->constructor = 0;
-    if (!class_initializer(program, workspace, unit, link, error, capacity))
+    if (!finish_initializers(program, workspace, unit, link, error, capacity))
     {
         return 0;
     }

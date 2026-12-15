@@ -177,12 +177,19 @@ void source_class_initializer_begin(FirAbcClassMember *slot, const FirAbcType *t
     slot->initializer = fir_temporary();
     if (!slot->initializer)
     {
-        source_error(FIR_DIAG_RESOURCE, 0, at.offset, at.length, "cannot stage AS3 static initializer");
+        source_error(FIR_DIAG_RESOURCE, 0, at.offset, at.length, "cannot stage AS3 field initializer");
         return;
     }
     method = slot;
     entry = source_abc_body_begin(slot->initializer);
     fir_source_statement_line(at.line);
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_class_instance_initializer(void)
+{
+    return method && method->initializer && !method->static_member;
 }
 
 

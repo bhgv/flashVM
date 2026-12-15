@@ -39,6 +39,9 @@ sprite with bitmap fills, a glyph and two morphs. [Panel](project/swc-art/art/Pa
 embeds it with Flex. The same script builds `RuleScore.swc` for the
 constructor and interface film. An intermediate `Interfaces.swc` supplies
 types to Flex. The native project compiles the interface sources.
+Add `--combined` to build `CombinedArt.swc` with both the sprite and scoring
+scripts. Use it as the art argument in the inheritance runner to check that
+the linker drops the unused scoring script and keeps the embedded sprite.
 The [native project](../../../../ide/dis/examples/as3-inheritance/README.md)
 links that archive beside the code SWC and an authored timeline with
 overlapping IDs. It checks virtual dispatch, inherited fields and frame
@@ -841,6 +844,22 @@ for optimize in false true; do
   build/flashvm/flashvm_tests_avm2_timeline --reference \
     "build/flashvm/fixtures/E4XSettings-$optimize.swf" \
     flashVM/tests/fixtures/avm2/demo/e4x-settings.txt 1
+done
+```
+
+## E4X prototype overrides
+
+[E4XPrototypeMovie.as](demo/E4XPrototypeMovie.as) replaces, deletes and
+restores methods of the XML and XMLList prototypes. The trace checks the
+receiver of public calls, selection of an explicit AS3 intrinsic, direct
+child reads and the error for a noncallable prototype property.
+
+```sh
+flashVM/tests/fixtures/avm2/build-graphics.sh build/flashvm/fixtures
+for optimize in false true; do
+  build/flashvm/flashvm_tests_avm2_timeline --reference \
+    "build/flashvm/fixtures/E4XPrototype-$optimize.swf" \
+    flashVM/tests/fixtures/avm2/demo/e4x-prototype.txt 1
 done
 ```
 

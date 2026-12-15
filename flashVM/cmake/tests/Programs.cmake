@@ -105,6 +105,7 @@ function(fvm_add_program source)
         if(target STREQUAL "flashvm_tests_avm2_bitmaps" OR
               target STREQUAL "flashvm_tests_avm2_timers" OR
               target STREQUAL "flashvm_tests_avm2_text" OR
+              target STREQUAL "flashvm_tests_avm2_sprite_drag" OR
               target STREQUAL "flashvm_tests_avm2_xml" OR
               target STREQUAL "flashvm_tests_avm2_tab_image" OR
               target STREQUAL "flashvm_tests_avm2_loader_bytes" OR

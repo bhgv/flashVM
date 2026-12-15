@@ -41,6 +41,10 @@ FVM_Result default_text(Script &script, const FVM_Value &receiver, const Instanc
     {
         return error_to_string(script.context, object, out);
     }
+    if (object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION)
+    {
+        return fvm_value_string(&out, "function Function() {}");
+    }
     const size_t index = target.storage ? target.index : class_index(script.movie, receiver);
     if (index == FVM_AVM2_NO_CLASS)
     {

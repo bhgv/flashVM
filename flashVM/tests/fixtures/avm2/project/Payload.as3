@@ -87,5 +87,15 @@ package demo
         public static const Boot:uint = Payload.later + Payload.reading + Payload.amplify();
         public static var later:uint = Math.max(Payload.Boot, 9);
         public static var captured:Boolean = Payload.later == Payload.Boot && Payload.advance() == 2;
+        public var capturedOnCreate:uint = Payload.captureCreation();
+        private static var objects:uint;
+
+        // EN: Record initialization separately for each new instance.
+        // RU: Отметить инициализацию отдельно для каждого нового экземпляра.
+        private static function captureCreation():uint
+        {
+            Payload.objects += 1;
+            return Payload.objects;
+        }
     }
 }

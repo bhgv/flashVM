@@ -10,5 +10,9 @@
 /* EN: Index declarations and identify a stand-alone excluded packaging root.
  * RU: Индексировать объявления и опознать отдельный служебный корневой класс. */
 int swl_swc_index(SwlSwc *library, size_t *capacity, const SwlAbcBlock *block,
-    const char *root, int *wrapper);
+    size_t block_index, const char *root, int *wrapper);
+
+/* EN: Mark reachable borrowed blocks in original order. Return zero for whole-archive fallback.
+ * RU: Отметить достижимые блоки в исходном порядке. Ноль означает связывание всего архива. */
+int swl_swc_select(const SwlAbcProject *project, size_t block_count, unsigned char *selected);
 #endif

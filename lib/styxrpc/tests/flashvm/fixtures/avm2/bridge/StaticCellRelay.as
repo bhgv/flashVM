@@ -17,6 +17,7 @@ package bridge
         public static var hidden:Array;             // Independent graph with implicit live references.
         public static var localDisplay:Object;      // Scene object available in the owner only.
         public static var delta:int = 2;            // Scalar copied at launch, then written in each VM.
+        public static var colorClass:Class;         // Built-in class copied by its native identity.
 
 
         // EN: Keep one lease in both a package and a class slot.
@@ -35,6 +36,8 @@ package bridge
             snapshot = packet;
             bridgeSnapshot = packet[0];
             hidden = model;
+            colorClass = ColorTransform;
+            bridgeClass = Ref;
         }
 
 
@@ -42,6 +45,18 @@ package bridge
         // RU: Проверить циклический граф и изменить четыре отдельные ячейки через живые ссылки.
         public static function updateCell(argument:Ref, other:Ref, packet:Array, ...extras):Array
         {
+            if (colorClass !== ColorTransform || bridgeClass !== Ref)
+            {
+                throw "worker lost the native class identities in its entered slots";
+            }
+            var sample:ColorTransform = new colorClass(2, 1, 1, 1, 9);
+            var cell:Ref = new bridgeClass(123);
+            if (sample.redOffset !== 9 || cell.value !== 123)
+            {
+                throw "worker class aliases could not construct native values";
+            }
+            colorClass = Boolean;
+            bridgeClass = Number;
             if (pending !== argument || bridgeLease !== argument || packet[0].alias !== argument ||
                 packet[0].cycle !== packet || packet[1][0] !== other || packet[0].label !== "ordinary" ||
                 snapshot !== packet || bridgeSnapshot !== packet[0] || hidden[0] !== other ||
@@ -84,6 +99,14 @@ package bridge
             packet.push(color);
             delta = -1;
             return packet;
+        }
+
+
+        // EN: Try to read the owner display object in a distinct worker.
+        // RU: Попытаться прочитать объект сцены владельца в отдельном потоке.
+        public static function readOwnerDisplay():*
+        {
+            return localDisplay;
         }
 
 

@@ -39,6 +39,10 @@
 встраивает его через Flex. Тот же скрипт собирает `RuleScore.swc` для
 фильма с конструкторами и интерфейсами. Промежуточный `Interfaces.swc`
 передаёт типы Flex. Исходники интерфейсов собирает нативный проект.
+С ключом `--combined` скрипт собирает `CombinedArt.swc` со спрайтом
+и функцией оценки. Передайте этот архив как графический SWC в проверку
+наследования. Линкер сохранит встроенный спрайт и исключит неиспользуемую
+функцию оценки.
 [Нативный проект](../../../../ide/dis/examples/as3-inheritance/README.ru.md)
 связывает архив с библиотекой кода и авторским планом, в котором встречаются
 те же ID. Проверяются переопределение, унаследованные поля и кадровые методы,
@@ -681,6 +685,22 @@ done
 Подставьте исходник `demo/ComputedNamespaceMovie.as` и ожидаемую трассу
 [computed-namespaces.txt](demo/computed-namespaces.txt). Оба варианта
 оптимизации Flex запускаются в обоих режимах.
+
+## Переопределения прототипов E4X
+
+[E4XPrototypeMovie.as](demo/E4XPrototypeMovie.as) заменяет, удаляет и
+восстанавливает методы прототипов XML и XMLList. Трасса проверяет получателя
+публичного вызова, выбор встроенного метода через пространство AS3,
+прямое чтение дочерних узлов и ошибку при вызове свойства без функции.
+
+```sh
+flashVM/tests/fixtures/avm2/build-graphics.sh build/flashvm/fixtures
+for optimize in false true; do
+  build/flashvm/flashvm_tests_avm2_timeline --reference \
+    "build/flashvm/fixtures/E4XPrototype-$optimize.swf" \
+    flashVM/tests/fixtures/avm2/demo/e4x-prototype.txt 1
+done
+```
 
 ## Наборы имён E4X и вычисляемые глобалы
 

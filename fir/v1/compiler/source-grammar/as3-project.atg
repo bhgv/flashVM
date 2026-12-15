@@ -48,15 +48,28 @@
       | AbcImport }
   .
 
-  /* EN: Compile a typed package function and require a value on every exit.
-   * RU: Скомпилировать типизированную функцию пакета с результатом на каждом выходе. */
+  /* EN: Compile a package function, using the wildcard for an omitted result.
+   * RU: Скомпилировать функцию пакета. Пропущенный тип результата означает звёздочку. */
   AbcFunction<char *name> =
-    (. FirAbcType type = {0}; .)
+    (. FirAbcType type = {T_ANY, ""}; .)
     "function" AbcExport<name>
-    "(" [ AbcParameter { "," AbcParameter } ] ")" ":" AbcReturnType<&type>
+    "(" [ AbcParameter { "," AbcParameter } ] ")" [ ":" AbcReturnType<&type> ]
     (. source_project_result(&type); .)
     "{" { Statement } "}"
-    (. if (type.kind != T_VOID) { source_flow_finish(); } else { source_abc_void_end(); } .)
+    (.
+        if (type.kind == T_ANY)
+        {
+            source_abc_body_end(NULL, T_ANY);
+        }
+        else if (type.kind == T_VOID)
+        {
+            source_abc_void_end();
+        }
+        else
+        {
+            source_flow_finish();
+        }
+    .)
   .
 
   /* EN: Record the optional superclass before parsing the class body.
@@ -101,7 +114,7 @@
   AbcInterfaceMethod =
     (. char name[FIR_TEXT] = ""; FirAbcAccessor accessor = FIR_ABC_ACCESSOR_NONE; .)
     "function" AbcMemberName<name,&accessor> (. source_class_interface_method(name, accessor, source_mark()); .)
-    "(" [ AbcParameter { "," AbcParameter } ] ")" ":" AbcResult
+    "(" [ AbcParameter { "," AbcParameter } ] ")" AbcResult<accessor>
     ";" (. source_class_end(); .)
   .
 
@@ -136,7 +149,7 @@
         [ IF(AbcWordAhead("super")) AbcSuper ]
         { Statement }
         "}"
-        | "(" [ AbcParameter { "," AbcParameter } ] ")" ":" AbcResult
+        | "(" [ AbcParameter { "," AbcParameter } ] ")" AbcResult<accessor>
           "{" { Statement } "}"
     )
     (. source_class_end(); .)
@@ -170,37 +183,11 @@
     ";"
   .
 
-  /* EN: Parse a class-side expression or an instance-side literal default.
-   * RU: Разобрать выражение поля класса или литерал поля экземпляра. */
-  AbcSlotBinding<const char *qualifier,int private_member,int static_member,int override_member,int constant> =
-    (. char name[FIR_TEXT] = ""; FirAbcClassMember *slot; FirAbcType type = {0}; SourceMark at;
-       int negative = 0, value = -1; FirAbcDefaultKind kind = FIR_ABC_DEFAULT_NONE; .)
-    AbcPart<name>
-    (.
-        if (override_member)
-        {
-            SourceMark at = source_mark();
-            source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, "override requires a method");
-        }
-        source_abc_qualify_member(name, qualifier);
-        at = source_mark();
-        slot = source_class_slot(name, private_member, static_member, constant, at);
-    .)
-    ":" AbcType<&type>
-    [
-        "="
-        ( IF(static_member) (. source_class_initializer_begin(slot, &type, at); .)
-          AbcArgument<&value,0> (. source_class_initializer_end(value, at); .)
-          | AbcDefault<&kind,&negative> )
-    ]
-    (. if (!slot || !slot->initializer) { source_abc_slot_default(slot, &type, kind, negative); } .)
-  .
-
-  /* EN: Record the active method result, including wildcard and void.
-   * RU: Сохранить тип результата метода, включая звёздочку и void. */
-  AbcResult =
-    (. FirAbcType type = {0}; .)
-    AbcReturnType<&type> (. source_abc_method_result(&type); .)
+  /* EN: Record the active method result. Use void for an unannotated setter.
+   * RU: Сохранить тип результата метода. Для сеттера без аннотации использовать void. */
+  AbcResult<FirAbcAccessor accessor> =
+    (. FirAbcType type = {accessor == FIR_ABC_ACCESSOR_SET ? T_VOID : T_ANY, ""}; .)
+    [ ":" AbcReturnType<&type> ] (. source_abc_method_result(&type); .)
   .
 
   /* EN: Recognize void or a shared value annotation for a declared result.
@@ -288,12 +275,12 @@
     .)
   .
 
-  /* EN: Declare the next parameter with its original lexical binding.
-   * RU: Объявить очередной параметр с исходной привязкой. */
+  /* EN: Declare the next parameter with its source name and optional type.
+   * RU: Объявить очередной параметр с исходным именем и необязательным типом. */
   AbcParameter =
-    (. int name, negative = 0; SourceMark at; FirAbcType type = {0};
+    (. int name, negative = 0; SourceMark at; FirAbcType type = {T_ANY, ""};
        FirAbcDefaultKind kind = FIR_ABC_DEFAULT_NONE; .)
-    Name<&name> (. at = source_mark(); .) ":" AbcType<&type>
+    Name<&name> (. at = source_mark(); .) [ ":" AbcType<&type> ]
     (.
         source_restore(at);
         source_abc_parameter(name, &type);
@@ -307,6 +294,13 @@
   AbcRead<int *result> =
     (. char path[FIR_TEXT] = ""; SourceMark at; int values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
     AbcReceiverPath<path> (. at = source_mark(); .)
+    (.
+        if (source_class_instance_initializer())
+        {
+            source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length,
+                "use an unqualified instance member in an AS3 field initializer");
+        }
+    .)
     (
         IF(Sym==LparenSym && depth<64) AbcArguments<values,&count,at,0>
         (. source_restore(at); *result = source_abc_method(path, values, count); .)

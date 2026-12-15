@@ -139,5 +139,10 @@ void source_abc_slot_default(FirAbcClassMember *slot, const FirAbcType *type, Fi
         }
         slot->type = *type;
         slot->initial = source_abc_default_literal(type->kind, kind, negative);
+        if (!failed && slot->initializer)
+        {
+            fclose(slot->initializer);
+            slot->initializer = NULL;
+        }
     }
 }
