@@ -37,7 +37,7 @@ int dvm_abc_read_libraries(DvmAbcLibraries *set, const DvmAs3Input *units, size_
     }
     if (set->count)
     {
-        set->providers = calloc(count + FIR_ABC_IMPORT_LIMIT, sizeof(*set->providers));
+        set->providers = calloc(count + 2U * FIR_ABC_IMPORT_LIMIT, sizeof(*set->providers));
         if (!set->providers)
         {
             output->stage = DVM_COMPILE_RESOURCE;
@@ -103,10 +103,12 @@ int dvm_abc_library_providers(DvmAbcLibraries *set, const FirAbcSourceUnit *unit
     {
         return report(point, NULL, unit->exported, "AS3 declaration conflicts with SWC", error, capacity);
     }
-    for (size_t i = 0; i < unit->count; ++i)
+    const unsigned references = unit->count + unit->type_count;
+    for (unsigned i = 0; i < references; ++i)
     {
-        const FirAbcImport *item = &unit->imports[i];
-        if (fir_abc_display_base(item->name))
+        const int typed = i >= unit->count;
+        const FirAbcImport *item = typed ? &unit->type_references[i - unit->count] : &unit->imports[i];
+        if (fir_abc_display_base(item->name) || fir_abc_platform_class(item->name))
         {
             continue;
         }
@@ -119,12 +121,25 @@ int dvm_abc_library_providers(DvmAbcLibraries *set, const FirAbcSourceUnit *unit
         {
             return report(point, item, item->name, "duplicate AS3 SWC import", error, capacity);
         }
-        if (!definition->number_function)
+        if (!definition->class_definition && (!definition->number_function || typed))
         {
-            return report(point, item, item->name, "SWC import needs a Number signature", error, capacity);
+            return report(point, item, item->name,
+                typed ? "SWC definition is not an AS3 class type" : "SWC import needs a Number signature",
+                error, capacity);
+        }
+        size_t index = count;
+        while (index < *used && strcmp(set->providers[index].exported, item->name))
+        {
+            ++index;
+        }
+        if (index != *used)
+        {
+            continue;
         }
         FirAbcSourceUnit *provider = &set->providers[(*used)++];
+        memset(provider, 0, sizeof(*provider));
         strcpy(provider->exported, item->name);
+        provider->base = definition->class_definition ? FIR_ABC_OBJECT : FIR_ABC_NO_BASE;
         provider->parameters = definition->parameters;
         provider->optional_parameters = definition->optional_parameters;
         provider->variadic = definition->variadic;

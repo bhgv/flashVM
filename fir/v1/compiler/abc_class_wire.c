@@ -4,6 +4,7 @@
  */
 #include "abc_internal.h"
 #include "abc_opcodes.h"
+#include "fir_abc_names.h"
 #include <stdlib.h>
 #include <math.h>
 
@@ -60,7 +61,7 @@ static void class_activation(FirAbcBuffer *code, const FirAbcProgram *program)
 
 
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
-int fir_abc_formals(FirAbcProgram *program, unsigned *names, const FirType *types, unsigned total)
+int fir_abc_formals(FirAbcProgram *program, unsigned *names, const FirAbcType *types, unsigned total)
 {
     if (total > FIR_AS_ARGUMENTS)
     {
@@ -68,7 +69,7 @@ int fir_abc_formals(FirAbcProgram *program, unsigned *names, const FirType *type
     }
     for (unsigned i = 0; i < total; ++i)
     {
-        switch (types[i])
+        switch (types[i].kind)
         {
         case T_F64:
             names[i] = program->number;
@@ -85,6 +86,13 @@ int fir_abc_formals(FirAbcProgram *program, unsigned *names, const FirType *type
         case T_ABC_UINT:
             names[i] = fir_abc_qname(program, "uint");
             break;
+        case T_ABC_CLASS:
+            if (!memchr(types[i].name, 0, FIR_TEXT) || !fir_abc_name(types[i].name))
+            {
+                return 0;
+            }
+            names[i] = fir_abc_qname(program, types[i].name);
+            break;
         case T_ANY:
             names[i] = 0;
             break;
@@ -98,7 +106,7 @@ int fir_abc_formals(FirAbcProgram *program, unsigned *names, const FirType *type
 
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
 int fir_abc_defaults(FirAbcProgram *program, FirAbcEncodedDefaults *options,
-    const FirType *types, unsigned total, unsigned count, const FirAbcDefault *values)
+    const FirAbcType *types, unsigned total, unsigned count, const FirAbcDefault *values)
 {
     if (count > total || total > FIR_AS_ARGUMENTS)
     {
@@ -108,7 +116,7 @@ int fir_abc_defaults(FirAbcProgram *program, FirAbcEncodedDefaults *options,
     for (unsigned i = 0; i < count; ++i)
     {
         const FirAbcDefault *value = &values[i];
-        const FirType type = types[total - count + i];
+        const FirType type = types[total - count + i].kind;
         if (!fir_abc_default_matches(type, value->kind) ||
             (value->kind == FIR_ABC_DEFAULT_NUMBER && !fir_abc_default_number_fits(type, value->number)))
         {

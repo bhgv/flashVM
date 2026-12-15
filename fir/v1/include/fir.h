@@ -90,7 +90,8 @@ typedef enum
     T_F64_SLOT,     /* Private mutable binary64 frame cell; no GC pointer or escape. */
     T_AS_ARGS,      /* Compile-time AVM1 argument list. Never a VM value. */
     T_AS_SLOT,      /* Private mutable AS frame cell; no copy or escape. */
-    T_ABC_UINT      /* ABC signature only. Values use T_ANY in FIR. */
+    T_ABC_UINT,     /* ABC unsigned integer signature. Values use T_ANY in FIR. */
+    T_ABC_CLASS     /* Named ABC reference signature. Values use T_ANY in FIR. */
 } FirType;
 
 
@@ -231,8 +232,10 @@ typedef enum
     O_ABC_METHOD,       /* Call a Number-returning member on the current document. */
     O_ABC_BOUND,        /* Produce a bound document method for a frame callback. */
     O_ABC_CALL_VOID,    /* Call a package function and discard the result. */
-    O_ABC_COERCE,      /* Coerce a value to an exact primitive ABC type. */
-    O_ABC_NULLISH      /* Load a null or undefined literal. */
+    O_ABC_COERCE,      /* Coerce a value to an exact ABC type. */
+    O_ABC_NULLISH,     /* Load a null or undefined literal. */
+    O_ABC_AS_TYPE,     /* Return a compatible reference or null. */
+    O_ABC_IS_TYPE      /* Test membership in an exact ABC type. */
 } FirOp;
 
 /* Conservative operation effects. Unknown opcodes have every flag set. */

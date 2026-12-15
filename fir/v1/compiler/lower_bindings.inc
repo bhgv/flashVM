@@ -208,19 +208,21 @@ static int local_declaration(int name)
  * RU: Проверить, хранится ли объявленный тип в управляемой ячейке AS3. */
 static int fir_abc_boxed_local(FirType type)
 {
-    return type == T_STRING || type == T_ANY || type == T_I32 || type == T_ABC_UINT;
+    return type == T_STRING || type == T_ANY || type == T_I32 || type == T_ABC_UINT || type == T_ABC_CLASS;
 }
 
 
 /* EN: Emit exact coercion for a boxed local's declared type. Borrow an SSA ID.
  * RU: Привести значение к объявленному типу управляемой переменной по индексу SSA. */
-static int source_abc_local_value(int value, FirType type)
+static int source_abc_local_value(int value, const FirAbcType *annotation)
 {
+    const FirType type = annotation->kind;
     if (failed || type == T_ANY || type == T_VOID || (type == T_STRING && table_values[value] == T_STRING))
     {
         return value;
     }
-    const char *name = type == T_STRING ? "String" : type == T_I32 ? "int" : "uint";
+    const char *name = type == T_ABC_CLASS ? annotation->name :
+        type == T_STRING ? "String" : type == T_I32 ? "int" : "uint";
     const int converted = table_value(type == T_STRING ? T_STRING : T_ANY);
     if (!failed)
     {
@@ -235,7 +237,7 @@ static int source_abc_local_value(int value, FirType type)
  * already_typed indicates a formal value coerced by the ABC activation.
  * RU: Объявить управляемую переменную с доминирующей ячейкой.
  * already_typed означает значение параметра, уже приведённое при входе ABC. */
-static void source_abc_declare_box(int name, int value, int constant, FirType type, int already_typed)
+static void source_abc_declare_box(int name, int value, int constant, const FirAbcType *type, int already_typed)
 {
     if (failed)
     {
@@ -258,7 +260,7 @@ static void source_abc_declare_box(int name, int value, int constant, FirType ty
     }
     bindings[name] = value;
     table_bindings[name] = T_ANY;
-    abc_local_types[name] = type;
+    abc_local_types[name] = *type;
     immutable[name] = constant;
     if (!constant)
     {
@@ -296,7 +298,7 @@ void source_bind(int name, int value, int declaration)
     }
     if (boxed_local && !declaration)
     {
-        value = source_abc_local_value(value, abc_local_types[name]);
+        value = source_abc_local_value(value, &abc_local_types[name]);
     }
     if (!boolean_local && !boxed_local && !source_table_profile())
     {

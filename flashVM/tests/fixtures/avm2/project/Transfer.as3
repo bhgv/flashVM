@@ -1,0 +1,12 @@
+// Copyright (c) 2026 bhgv
+// EN: Observe class types in a package function signature.
+// RU: Проверить классовые типы в сигнатуре функции пакета.
+package demo
+{
+    // EN: Preserve the instance identity and the null default.
+    // RU: Сохранить идентичность экземпляра и умолчание null.
+    public function transfer(item:Payload = null):Payload
+    {
+        return item;
+    }
+}

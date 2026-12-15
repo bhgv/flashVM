@@ -6,6 +6,8 @@ package demo
     import demo.OptionalBase;
     import demo.adjust;
     import demo.observe;
+    import demo.transfer;
+    import demo.payload.IValue;
 
 
     public final class DefaultsDocument extends OptionalBase
@@ -15,6 +17,7 @@ package demo
         private var low:int = -2147483648;
         private var high:uint = 0xffffffff;
         private var zero:uint;
+        private var payload:IValue = null;
 
         // EN: Exercise typed defaults and explicit arguments in both classes.
         // RU: Проверить типизированные умолчания и явные аргументы в обоих классах.
@@ -53,6 +56,40 @@ package demo
             trace(this.inheritedCounter);
             detail = undefined;
             observe(detail);
+            this.checkClasses();
+        }
+
+        // EN: Check dependent classes, typed accessors and coercions of initialized locals.
+        // RU: Проверить классы-зависимости, типизированные аксессоры и приведение локальных переменных.
+        private function checkClasses():void
+        {
+            trace(this.retained == null);
+            var first:Payload = new Payload(17);
+            var view:IValue = first;
+            this.retained = view as Payload;
+            var saved:demo.Payload = transfer(first);
+            trace(view.read());
+            trace(view is Payload);
+            trace((view as Array) == null);
+            trace(view.keep(saved) == first);
+            trace(this.retained == saved);
+            trace(transfer() == null);
+            saved = new demo.Payload();
+            trace(saved.read());
+        }
+
+        // EN: Get the stored instance through a class-typed result.
+        // RU: Получить сохранённый экземпляр через результат классового типа.
+        public function get retained():Payload
+        {
+            return this.payload as Payload;
+        }
+
+        // EN: Store an instance through the typed accessor and convert it to the interface.
+        // RU: Записать экземпляр через типизированный аксессор и привести к интерфейсу.
+        public function set retained(item:demo.Payload):void
+        {
+            this.payload = item;
         }
 
         // EN: Increment a signed formal and coerce its result through a uint signature.

@@ -202,12 +202,14 @@
             expected = T_ANY;
             break;
         case O_ABC_COERCE:
-            if (!abc || !fir_abc_accepts(0, 0, a) ||
-                (strcmp(in->text, "int") && strcmp(in->text, "uint") && strcmp(in->text, "String")))
+        case O_ABC_AS_TYPE:
+        case O_ABC_IS_TYPE:
+            if (!abc || !fir_abc_accepts(0, 0, a) || !fir_abc_name(in->text))
             {
                 goto bad_type;
             }
-            expected = !strcmp(in->text, "String") ? T_STRING : T_ANY;
+            expected = in->op == O_ABC_IS_TYPE ? T_BOOL :
+                in->op == O_ABC_COERCE && !strcmp(in->text, "String") ? T_STRING : T_ANY;
             break;
         case O_ABC_GET:
         case O_ABC_SET:

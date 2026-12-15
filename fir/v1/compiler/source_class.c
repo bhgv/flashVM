@@ -150,7 +150,7 @@ FirAbcClassMember *source_class_slot(const char *name, int private_member, Sourc
     FirAbcClassMember *slot = declare(name, private_member, FIR_ABC_ACCESSOR_NONE, at);
     if (slot)
     {
-        slot->type = T_F64;
+        slot->type.kind = T_F64;
     }
     return slot;
 }
@@ -212,9 +212,13 @@ void source_class_end(void)
     {
         reject(member_mark, "invalid AS3 accessor signature");
     }
+    if (!method && entry && document)
+    {
+        source_project_constructor_arity(document->constructor_parameters, document->constructor_defaults.count);
+    }
     if (!method || !method->abstract_member)
     {
-        source_abc_body_end(entry, method ? method->type : T_VOID);
+        source_abc_body_end(entry, method ? method->type.kind : T_VOID);
     }
     entry = NULL;
     method = NULL;

@@ -282,7 +282,7 @@ static int read_methods(Reader *reader)
 /* EN: Append one public name with its call signature when available.
  * RU: Добавить публичное имя с сигнатурой вызова, если она есть. */
 static int definition(SwlSwc *library, size_t *capacity, const Reader *reader,
-    const Name *name, const Signature *signature)
+    const Name *name, const Signature *signature, int class_definition)
 {
     const Slice package = reader->strings[name->scope - 1U];
     const Slice local = reader->strings[name->local];
@@ -305,7 +305,7 @@ static int definition(SwlSwc *library, size_t *capacity, const Reader *reader,
         library->definitions = items;
         *capacity = next;
     }
-    SwlSwcDefinition item = {package.data, local.data, package.size, local.size, 0, 0, 0, 0};
+    SwlSwcDefinition item = {package.data, local.data, package.size, local.size, 0, 0, 0, 0, class_definition};
     if (signature)
     {
         item.parameters = signature->parameters;
@@ -387,7 +387,7 @@ static int traits(Reader *reader, SwlSwc *library, size_t *capacity)
         {
             reader->wrapper = 1;
         }
-        if (library && name->scope && !definition(library, capacity, reader, name, signature))
+        if (library && name->scope && !definition(library, capacity, reader, name, signature, kind == 4))
         {
             return 0;
         }

@@ -80,7 +80,7 @@ package demo
 
         // EN: Receive the Event argument and remove the same bound handler.
         // RU: Получить аргумент Event и снять тот же связанный обработчик.
-        private function exitFrame(event:*):void
+        private function exitFrame(event:flash.events.Event):void
         {
             this.removeEventListener("exitFrame", this.exitFrame, false);
             if (event)

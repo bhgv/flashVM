@@ -370,7 +370,11 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
             program->parameters = unit->parameters;
             program->parameter_types = unit->parameter_types;
             program->value_result = !unit->result_is_void;
-            const FirType result = unit->result == T_VOID && program->value_result ? T_F64 : unit->result;
+            FirAbcType result = unit->result;
+            if (result.kind == T_VOID && program->value_result)
+            {
+                result.kind = T_F64;
+            }
             if (!program->value_result)
             {
                 program->root_result = fir_abc_qname(program, "void");

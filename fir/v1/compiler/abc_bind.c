@@ -90,14 +90,14 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
         {
             return "AS3 property required";
         }
-        return op == O_ABC_GET && ins->type == T_F64 && member->type != T_F64 ?
+        return op == O_ABC_GET && ins->type == T_F64 && member->type.kind != T_F64 ?
             "AS3 Number property required by FIR operand" : NULL;
     }
     if (!member->body || member->accessor != FIR_ABC_ACCESSOR_NONE)
     {
         return "AS3 method required";
     }
-    if (op == O_ABC_METHOD && (member->type == T_VOID || (ins->type == T_F64 && member->type != T_F64)))
+    if (op == O_ABC_METHOD && (member->type.kind == T_VOID || (ins->type == T_F64 && member->type.kind != T_F64)))
     {
         return "AS3 method result does not match FIR operand";
     }
@@ -168,7 +168,8 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
     char *error, size_t capacity)
 {
     memset(diagnostic, 0, sizeof(*diagnostic));
-    if (!fir_abc_class_table(declarations))
+    if (!fir_abc_class_table(declarations) || unit->count > FIR_ABC_IMPORT_LIMIT ||
+        unit->type_count > FIR_ABC_IMPORT_LIMIT)
     {
         return problem(diagnostic, error, capacity, 0, NULL,
             "invalid AS3 class member metadata", unit->exported);
@@ -176,9 +177,23 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
     for (unsigned i = 0; i < unit->count; ++i)
     {
         const FirAbcImport *item = &unit->imports[i];
-        if (!fir_abc_display_base(item->name) && !provider(providers, count, item->name))
+        if (!fir_abc_display_base(item->name) && !fir_abc_platform_class(item->name) &&
+            !provider(providers, count, item->name))
         {
             return problem(diagnostic, error, capacity, 0, item, "missing AS3 import", item->name);
+        }
+    }
+    for (unsigned i = 0; i < unit->type_count; ++i)
+    {
+        const FirAbcImport *item = &unit->type_references[i];
+        const FirAbcSourceUnit *target = provider(providers, count, item->name);
+        if (!target || target->base == FIR_ABC_NO_BASE)
+        {
+            return problem(diagnostic, error, capacity, 0, item, "missing AS3 class type", item->name);
+        }
+        if (item->constructed && target->base == FIR_ABC_INTERFACE)
+        {
+            return problem(diagnostic, error, capacity, 0, item, "cannot construct AS3 interface", item->name);
         }
     }
     unsigned line = 0;
@@ -200,6 +215,19 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
             const char *name = fir_abc_reference_name(ins->text, NULL);
             return problem(diagnostic, error, capacity, line, NULL, reason, name ? name : ins->text);
         }
+        if (ins->op == O_AS_CONSTRUCT)
+        {
+            const FirInstruction *callee = &module->instructions[module->values[ins->a].definition];
+            const FirAbcSourceUnit *target = callee->op == O_AS_GLOBAL_GET ?
+                provider(providers, count, callee->text) : NULL;
+            if (target && target->constructor_known &&
+                !accepts_arity(fir_abc_arguments(module, ins->b, NULL), target->constructor_parameters,
+                    target->constructor_optional, 0))
+            {
+                return problem(diagnostic, error, capacity, line, NULL,
+                    "wrong argument count for AS3 constructor", callee->text);
+            }
+        }
         if (ins->op == O_ABC_CALL || ins->op == O_ABC_CALL_VOID || ins->op == O_ABC_FUNCTION)
         {
             const FirAbcSourceUnit *target = provider(providers, count, ins->text);
@@ -216,7 +244,7 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
                         "no matching parameter list for AS3 call", ins->text);
                 }
                 if (ins->op == O_ABC_CALL && (target->result_is_void ||
-                    (ins->type == T_F64 && target->result != T_VOID && target->result != T_F64)))
+                    (ins->type == T_F64 && target->result.kind != T_VOID && target->result.kind != T_F64)))
                 {
                     return problem(diagnostic, error, capacity, line, NULL,
                         "AS3 package result does not match FIR operand", ins->text);

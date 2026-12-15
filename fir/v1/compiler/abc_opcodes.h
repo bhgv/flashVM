@@ -43,7 +43,10 @@ enum
     ABC_INIT_PROPERTY = 0x68, /* Initialize a property. / Инициализировать свойство. */
     ABC_ESCAPE_XML_TEXT = 0x71, /* Escape an E4X text interpolation. / Экранировать содержимое E4X. */
     ABC_ESCAPE_XML_ATTRIBUTE = 0x72, /* Escape an E4X attribute value. / Экранировать атрибут E4X. */
+    ABC_COERCE = 0x80,      /* Coerce to a QName type. / Проверить тип QName. */
     ABC_TO_UINT = 0x74,      /* Normalize to unsigned32. / Нормализовать до unsigned32. */
+    ABC_AS_TYPE = 0x86,     /* Test and retain a reference or null. / Сохранить ссылку или null. */
+    ABC_IS_TYPE = 0xb2,     /* Test type membership. / Проверить принадлежность типу. */
     ABC_COERCE_STRING = 0x85, /* Coerce to String or null. / Привести к String либо null. */
     ABC_TO_INT = 0x73,       /* Normalize to signed32. / Нормализовать до signed32. */
     ABC_NUMBER = 0x75,       /* Convert to Number. / Привести к Number. */

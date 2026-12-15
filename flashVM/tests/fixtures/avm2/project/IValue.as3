@@ -1,0 +1,16 @@
+// Copyright (c) 2026 bhgv
+// EN: Declare a named result and a nullable authored parameter.
+// RU: Объявить именованный результат и авторский параметр с null.
+package demo.payload
+{
+    public interface IValue
+    {
+        // EN: Observe a value in the concrete instance.
+        // RU: Прочитать значение конкретного экземпляра.
+        function read():Number;
+
+        // EN: Resolve both names across the mutually typed declarations.
+        // RU: Разрешить оба имени между объявлениями со взаимными ссылками.
+        function keep(item:demo.Payload = null):demo.Payload;
+    }
+}

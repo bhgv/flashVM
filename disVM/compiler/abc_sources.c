@@ -201,8 +201,9 @@ static int check_contracts(Selection *selection, size_t index)
                 const FirAbcClassMember *required = &contract->members[j];
                 const FirAbcClassMember *provided = implementation(&project->classes[index], required);
                 if (!provided || !provided->body || provided->parameters != required->parameters ||
-                    memcmp(provided->parameter_types, required->parameter_types, sizeof(required->parameter_types)) ||
-                    provided->defaults.count < required->defaults.count || provided->type != required->type)
+                    !fir_abc_same_formals(provided->parameter_types, required->parameter_types, required->parameters) ||
+                    provided->defaults.count < required->defaults.count ||
+                    !fir_abc_same_type(&provided->type, &required->type))
                 {
                     char message[FIR_TEXT + 70];
                     snprintf(message, sizeof(message), "incompatible AS3 interface method %s", required->name);
@@ -261,7 +262,17 @@ int dvm_abc_select_sources(DvmAbcSources *project, const DvmAs3Input *sources, s
         {
             const FirAbcImport *item = &unit->imports[i];
             size_t ignored;
-            if (!fir_abc_display_base(item->name) && !admit(&selection, consumer, item, &ignored))
+            if (!fir_abc_display_base(item->name) && !fir_abc_platform_class(item->name) &&
+                !admit(&selection, consumer, item, &ignored))
+            {
+                return 0;
+            }
+        }
+        for (unsigned i = 0; i < unit->type_count; ++i)
+        {
+            const FirAbcImport *item = &unit->type_references[i];
+            size_t ignored;
+            if (!admit(&selection, consumer, item, &ignored))
             {
                 return 0;
             }

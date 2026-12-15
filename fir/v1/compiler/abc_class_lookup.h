@@ -148,10 +148,10 @@ static inline int fir_abc_accessor_signature(const FirAbcClassMember *member)
     case FIR_ABC_ACCESSOR_NONE:
         return 1;
     case FIR_ABC_ACCESSOR_GET:
-        return fir_abc_parameter_type(member->type) && !member->parameters;
+        return fir_abc_parameter_type(member->type.kind) && !member->parameters;
     case FIR_ABC_ACCESSOR_SET:
-        return member->type == T_VOID && member->parameters == 1 &&
-            fir_abc_parameter_type(member->parameter_types[0]) &&
+        return member->type.kind == T_VOID && member->parameters == 1 &&
+            fir_abc_parameter_type(member->parameter_types[0].kind) &&
             !member->defaults.count;
     }
     return 0;

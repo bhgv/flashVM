@@ -27,6 +27,19 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2181 — AS3 class types / Классовые типы AS3
+
+Build and Debug preserve qualified class and interface types in ABC.
+The compiler binds named source and SWC types and emits `as` and `is`.
+The matching Flex project ran in both engines on all six Linux targets.
+[Acceptance and open SWF 9 work](SWF9_COMPLETION.md#current-series--v02181)
+
+Build и Debug сохраняют в ABC полные имена классов и интерфейсов.
+Компилятор связывает ссылочные типы из исходников и SWC и выпускает
+`as` и `is`. Эталонный проект Flex прошёл в обоих режимах на всех шести
+целевых архитектурах Linux.
+[Приёмка и открытые задачи SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02181)
+
 ### v0.2180 — Integer AS3 signatures and open namespaces / Целочисленные сигнатуры AS3 и поиск в открытых пространствах
 
 Build and Debug preserve `int` and `uint` signatures, typed assignment

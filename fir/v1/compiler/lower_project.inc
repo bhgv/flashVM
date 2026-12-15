@@ -4,6 +4,7 @@
  */
 #include "fir_abc_display.h"
 #include "fir_abc_names.h"
+#include "fir_string_literal.h"
 
 
 static unsigned method_namespace_extent; /* Open namespace count outside the active method. */
@@ -45,12 +46,12 @@ void source_abc_body_end(FILE *entry, FirType result)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-void source_abc_method_result(FirType type)
+void source_abc_method_result(const FirAbcType *type)
 {
     FirAbcClassMember *method = source_class_method();
     if (method)
     {
-        method->type = type;
+        method->type = *type;
     }
 }
 
@@ -86,6 +87,49 @@ void source_abc_void_end(void)
 }
 
 
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_abc_type_operation(int value, const FirAbcType *type, int test)
+{
+    const char *name = NULL;
+    switch (type->kind)
+    {
+    case T_ABC_CLASS:
+        name = type->name;
+        break;
+    case T_STRING:
+        name = "String";
+        break;
+    case T_BOOL:
+        name = test ? "Boolean" : NULL;
+        break;
+    case T_F64:
+        name = test ? "Number" : NULL;
+        break;
+    case T_I32:
+        name = test ? "int" : NULL;
+        break;
+    case T_ABC_UINT:
+        name = test ? "uint" : NULL;
+        break;
+    default:
+        break;
+    }
+    if (!name)
+    {
+        reject(test ? "AS3 is requires a declared type" : "AS3 as requires a declared reference type");
+        return 0;
+    }
+    const int result = table_value(test ? T_BOOL : T_ANY);
+    if (!failed)
+    {
+        fprintf(destination, "    %%v%d: %s = abc.%s ", result, test ? "bool" : "any", test ? "is_type" : "as_type");
+        fir_quote(destination, name);
+        fprintf(destination, ", %%v%d\n", value);
+    }
+    return result;
+}
+
+
 #include "lower_project_parameters.inc"
 
 
@@ -108,7 +152,7 @@ static int source_abc_chain(const int *arguments, unsigned count, unsigned flags
             }
             else if (table_values[argument] == T_ANY && fir_abc_accepts(flags, i, T_STRING))
             {
-                operands[i] = source_abc_local_value(argument, T_STRING);
+                operands[i] = source_abc_local_value(argument, &(const FirAbcType){T_STRING, ""});
             }
             else if (table_values[argument] == T_ANY && fir_abc_accepts(flags, i, T_BOOL))
             {
@@ -342,7 +386,7 @@ void source_abc_write(const char *path, int value)
     {
         if (table_values[value] == T_ANY)
         {
-            value = source_abc_local_value(value, T_STRING);
+            value = source_abc_local_value(value, &(const FirAbcType){T_STRING, ""});
         }
         if (table_values[value] != T_STRING)
         {

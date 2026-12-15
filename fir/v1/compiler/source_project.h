@@ -53,6 +53,11 @@ void source_project_export(char *name, const char *function, size_t size, Source
 void source_project_base(const char *name, int final_class, SourceMark at);
 
 
+/* EN: Retain the checked constructor arity for users of the authored class.
+ * RU: Сохранить арность проверенного конструктора для вызовов класса. */
+void source_project_constructor_arity(unsigned parameters, unsigned optional);
+
+
 /* EN: Tell whether a borrowed class member name names its constructor.
  * RU: Проверить, обозначает ли имя члена конструктор класса. */
 int source_project_is_constructor(const char *name);
@@ -91,12 +96,12 @@ FirAbcClassMember *source_class_slot(const char *name, int private_member, Sourc
 
 /* EN: Set the slot type and optional literal decoded from the captured token.
  * RU: Записать тип поля и необязательный литерал из захваченного токена. */
-void source_abc_slot_default(FirAbcClassMember *slot, FirType type, FirAbcDefaultKind kind, int negative);
+void source_abc_slot_default(FirAbcClassMember *slot, const FirAbcType *type, FirAbcDefaultKind kind, int negative);
 
 
 /* EN: Record the decoded result type for the active instance method.
  * RU: Сохранить разобранный тип результата текущего метода экземпляра. */
-void source_abc_method_result(FirType type);
+void source_abc_method_result(const FirAbcType *type);
 
 
 /* EN: Emit a constructor/method return. A negative value denotes return without expression.
@@ -135,12 +140,12 @@ void fir_source_body_marks(FILE *body);
  * Return zero with a diagnostic when arity or annotation is invalid.
  * RU: Принять Number и вернуть его входной регистр от единицы.
  * При неверном числе или типе вернуть ноль с диагностикой. */
-unsigned source_project_parameter(FirType type, SourceMark at);
+unsigned source_project_parameter(const FirAbcType *type, SourceMark at);
 
 
 /* EN: Set the parsed package function's value result type.
  * RU: Сохранить разобранный тип результата функции пакета. */
-void source_project_result(FirType type);
+void source_project_result(const FirAbcType *type);
 
 
 /* EN: Match a borrowed unqualified name to its explicit import or the current
@@ -152,7 +157,7 @@ const char *source_project_target(const char *name, SourceMark at);
 
 /* EN: Bind the next formal to the current AS3 frame and its ordinary local cell.
  * RU: Связать очередной параметр с кадром AS3 и обычной локальной ячейкой. */
-void source_abc_parameter(int name, FirType type);
+void source_abc_parameter(int name, const FirAbcType *type);
 
 
 /* EN: Commit a typed default or check the order of required parameters at at.
@@ -162,7 +167,17 @@ void source_abc_parameter_default(FirType type, FirAbcDefaultKind kind, int nega
 
 /* EN: Resolve the captured type token for a formal parameter.
  * RU: Разрешить захваченный токен типа формального параметра. */
-FirType source_abc_parameter_annotation(void);
+void source_abc_annotation(const char *name, FirAbcType *type, SourceMark at);
+
+
+/* EN: Emit a typed AS3 membership test or nullable reference cast for a borrowed SSA operand.
+ * RU: Выпустить проверку типа AS3 или мягкое приведение ссылки для заимствованного операнда SSA. */
+int source_abc_type_operation(int value, const FirAbcType *type, int test);
+
+
+/* EN: Resolve and record one named type or constructor dependency.
+ * RU: Разрешить и сохранить зависимость ссылочного типа либо конструктора. */
+void source_project_class_type(const char *name, FirAbcType *type, SourceMark at, int construct);
 
 
 /* EN: Recognize true, false, null or undefined in a captured default token.
@@ -208,6 +223,11 @@ int source_abc_method(const char *name, const int *arguments, unsigned count);
 /* EN: Resolve one supported builtin constructor before parsing its operands.
  * RU: Разрешить поддерживаемый нативный конструктор до разбора аргументов. */
 int source_abc_constructor(const char *name);
+
+
+/* EN: Emit an intrinsic constructor reference used by XML markup and namespace expressions.
+ * RU: Выпустить ссылку на встроенный конструктор, используемый разметкой XML и пространствами имён. */
+int source_abc_builtin_constructor(const char *name);
 
 
 /* EN: Emit construction using the captured constructor and evaluated arguments.
@@ -312,7 +332,7 @@ int source_abc_xml_escape(int constructor, int value, int attribute);
 
 /* EN: Resolve the captured annotation of a native local and reuse the shared scalar types.
  * RU: Разрешить захваченный тип локальной привязки и переиспользовать общие скалярные типы. */
-FirType source_abc_binding_type(void);
+void source_abc_typed_binding(int name, int value, int constant, const FirAbcType *type);
 
 
 /* EN: Declare a scalar or an immutable object or string in the native project.

@@ -165,6 +165,9 @@
     .)
     IntegerShift<result>
     {
+        IF(source_project_active() && (AbcWordAhead("as") || AbcWordAhead("is")))
+        AbcTypeOperation<result>
+        |
         (
             "<" (. relation = SOURCE_LESS; .)
             | ">" (. relation = SOURCE_GREATER; .)

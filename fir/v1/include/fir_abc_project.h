@@ -34,6 +34,7 @@ typedef struct
     long offset;        /* First token's zero-based byte position. */
     size_t length;      /* Byte width of the first token. */
     int line;           /* Physical source line, starting at one. */
+    int constructed;    /* Named dependency used with new. / Тип используется с new. */
 } FirAbcImport;
 
 
@@ -61,12 +62,81 @@ typedef struct
 } FirAbcDefault;
 
 
+/* EN: Recognize built-in reference types available to the native source profile.
+ * RU: Определить встроенные ссылочные типы, доступные в нативном профиле исходников. */
+static inline int fir_abc_platform_class(const char *name)
+{
+    static const char *const classes[] = {
+        "Object", "Array", "Function", "Class", "Date", "RegExp", "Error", "TypeError",
+        "RangeError", "ArgumentError", "ReferenceError", "SecurityError",
+        "XML", "XMLList", "Namespace", "QName",
+        "flash.display.DisplayObject", "flash.display.DisplayObjectContainer",
+        "flash.display.InteractiveObject", "flash.display.Loader", "flash.display.LoaderInfo",
+        "flash.display.MovieClip", "flash.display.SimpleButton", "flash.display.Sprite", "flash.display.Stage",
+        "flash.display.Graphics", "flash.display.Shape", "flash.display.Bitmap", "flash.display.BitmapData",
+        "flash.events.Event", "flash.events.EventDispatcher", "flash.events.IEventDispatcher",
+        "flash.events.MouseEvent", "flash.events.KeyboardEvent", "flash.events.ProgressEvent",
+        "flash.events.TimerEvent", "flash.events.IOErrorEvent",
+        "flash.geom.Point", "flash.geom.Rectangle", "flash.geom.Matrix", "flash.geom.ColorTransform",
+        "flash.net.URLRequest", "flash.net.URLLoader", "flash.net.URLVariables", "flash.net.Socket",
+        "flash.system.ApplicationDomain", "flash.text.TextField", "flash.text.TextFormat",
+        "flash.utils.ByteArray", "flash.utils.Dictionary", "flash.utils.Timer",
+        "flashvm.Channel", "flashvm.Mutex", "flashvm.Ref", "flashvm.Table", "flashvm.Task", "flashvm.TaskResult"
+    };
+    for (size_t i = 0; i < sizeof(classes) / sizeof(classes[0]); ++i)
+    {
+        if (!strcmp(classes[i], name))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Carry a primitive annotation or the exact QName of a reference type.
+ * RU: Хранить примитивный тип либо точное QName ссылочного типа. */
+typedef struct
+{
+    FirType kind;         /* Declared primitive or named class. / Вид типа. */
+    char name[FIR_TEXT];  /* Canonical QName for named reference types. / QName ссылочного типа. */
+} FirAbcType;
+
+
+/* EN: Compare declared types, including qualified reference names.
+ * RU: Сравнить объявленные типы, включая полные имена ссылочных типов. */
+static inline int fir_abc_same_type(const FirAbcType *left, const FirAbcType *right)
+{
+    return left->kind == right->kind &&
+        (left->kind != T_ABC_CLASS || !strncmp(left->name, right->name, FIR_TEXT));
+}
+
+
+/* EN: Compare initialized prefixes of two callable signatures.
+ * RU: Сравнить инициализированные части двух сигнатур. */
+static inline int fir_abc_same_formals(const FirAbcType *left, const FirAbcType *right, unsigned count)
+{
+    if (count > FIR_AS_ARGUMENTS)
+    {
+        return 0;
+    }
+    for (unsigned i = 0; i < count; ++i)
+    {
+        if (!fir_abc_same_type(left + i, right + i))
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
 /* EN: Admit the currently supported parameter annotations, including wildcard.
  * RU: Допустить поддерживаемые типы параметров, включая звёздочку. */
 static inline int fir_abc_parameter_type(FirType type)
 {
     return type == T_F64 || type == T_BOOL || type == T_STRING || type == T_ANY ||
-        type == T_I32 || type == T_ABC_UINT;
+        type == T_I32 || type == T_ABC_UINT || type == T_ABC_CLASS;
 }
 
 
@@ -90,8 +160,9 @@ static inline int fir_abc_default_matches(FirType type, FirAbcDefaultKind kind)
     case FIR_ABC_DEFAULT_FALSE:
         return type == T_BOOL || type == T_ANY;
     case FIR_ABC_DEFAULT_STRING:
-    case FIR_ABC_DEFAULT_NULL:
         return type == T_STRING || type == T_ANY;
+    case FIR_ABC_DEFAULT_NULL:
+        return type == T_STRING || type == T_ANY || type == T_ABC_CLASS;
     case FIR_ABC_DEFAULT_UNDEFINED:
         return type == T_ANY;
     default:
@@ -126,11 +197,16 @@ typedef struct
 {
     char exported[FIR_TEXT];                 /* Exported class/function QName, or empty for a script. */
     unsigned parameters;                     /* Number of formals of the exported function. */
-    FirType result;                           /* Package result type. Zero preserves legacy Number metadata. */
+    FirAbcType result;                           /* Package result type. Zero preserves legacy Number metadata. */
     int result_is_void;                       /* Explicit void in a package function. / Явный результат void. */
-    FirType parameter_types[FIR_AS_ARGUMENTS]; /* Declared types in parameter order. */
+    FirAbcType parameter_types[FIR_AS_ARGUMENTS]; /* Declared types in parameter order. */
     FirAbcDisplayBase base;                   /* Native base for a document. / База документа. */
+    int constructor_known;                   /* Authored constructor arity is known. / Известна арность. */
+    unsigned constructor_parameters;         /* Total authored constructor formals. / Число параметров конструктора. */
+    unsigned constructor_optional;           /* Trailing constructor defaults. / Параметры конструктора с умолчаниями. */
     int final_class;                          /* Disallow derived authored classes. / Запрет наследования. */
+    unsigned type_count;                      /* Number of exact referenced types. / Число ссылок на типы. */
+    FirAbcImport type_references[FIR_ABC_IMPORT_LIMIT]; /* Types with source coordinates. / Типы с позициями. */
     FirAbcImport imports[FIR_ABC_IMPORT_LIMIT];/* Imports in authored order. */
     unsigned count;                          /* Initialized prefix of imports. */
     unsigned optional_parameters;             /* Count of trailing default literals. */

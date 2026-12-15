@@ -3,6 +3,7 @@
  * RU: Хранить копии заголовков пакетов AS3 для проверки при связывании.
  */
 #include "source_project.h"
+#include "fir_abc_names.h"
 #include <string.h>
 
 static FirAbcSourceUnit *project; /* Borrowed between serial entry and retirement. */
@@ -33,7 +34,7 @@ int source_project_function(void)
 int source_project_value_result(void)
 {
     const FirAbcClassMember *method = source_class_method();
-    return method ? method->type != T_VOID : source_project_function() && !project->result_is_void;
+    return method ? method->type.kind != T_VOID : source_project_function() && !project->result_is_void;
 }
 
 
@@ -160,6 +161,47 @@ static void qualified_edge(FirAbcImport *edge, const char *name, const char *res
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
+void source_project_class_type(const char *name, FirAbcType *type, SourceMark at, int construct)
+{
+    type->kind = T_ABC_CLASS;
+    if (!project || !fir_abc_name(name))
+    {
+        reject(at, "invalid AS3 class type");
+        return;
+    }
+    const char *resolved = imported_name(name);
+    if (fir_abc_platform_class(resolved))
+    {
+        strcpy(type->name, resolved);
+        return;
+    }
+    FirAbcImport edge = {0};
+    qualified_edge(&edge, name, resolved, at);
+    strcpy(type->name, edge.name);
+    for (unsigned i = 0; i < project->type_count; ++i)
+    {
+        FirAbcImport *old = &project->type_references[i];
+        if (!strcmp(old->name, edge.name))
+        {
+            if (construct && !old->constructed)
+            {
+                edge.constructed = 1;
+                *old = edge;
+            }
+            return;
+        }
+    }
+    if (project->type_count == FIR_ABC_IMPORT_LIMIT)
+    {
+        reject(at, "AS3 class type count exceeds the project compiler limit");
+        return;
+    }
+    edge.constructed = construct;
+    project->type_references[project->type_count++] = edge;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
 void source_project_base(const char *name, int final_class, SourceMark at)
 {
     const char *resolved = imported_name(name);
@@ -170,6 +212,15 @@ void source_project_base(const char *name, int final_class, SourceMark at)
         project->base = FIR_ABC_AUTHORED_BASE;
     }
     project->final_class = final_class;
+    project->constructor_known = 1;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_project_constructor_arity(unsigned parameters, unsigned optional)
+{
+    project->constructor_parameters = parameters;
+    project->constructor_optional = optional;
 }
 
 
@@ -215,22 +266,22 @@ int source_project_is_constructor(const char *name)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-void source_project_result(FirType type)
+void source_project_result(const FirAbcType *type)
 {
-    project->result = type;
-    project->result_is_void = type == T_VOID;
+    project->result = *type;
+    project->result_is_void = type->kind == T_VOID;
 }
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-unsigned source_project_parameter(FirType type, SourceMark at)
+unsigned source_project_parameter(const FirAbcType *type, SourceMark at)
 {
     if (!project)
     {
         return 0;
     }
     FirAbcClassMember *method = source_class_method();
-    if (!fir_abc_parameter_type(type))
+    if (!fir_abc_parameter_type(type->kind))
     {
         reject(at, "unsupported AS3 parameter type");
         return 0;
@@ -243,9 +294,9 @@ unsigned source_project_parameter(FirType type, SourceMark at)
         reject(at, "too many parameters in the scalar AS3 function");
         return 0;
     }
-    FirType *types = method ? method->parameter_types : constructor ?
+    FirAbcType *types = method ? method->parameter_types : constructor ?
         constructor->constructor_types : project->parameter_types;
-    types[*count] = type;
+    types[*count] = *type;
     return ++*count;
 }
 

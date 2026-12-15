@@ -128,7 +128,7 @@ typedef struct
     unsigned label;       /* String used for the function name. / Строка имени. */
     unsigned number;      /* QName for Number. / Полное имя Number. */
     unsigned parameters;  /* Formal registers preceding SSA. / Регистры параметров. */
-    const FirType *parameter_types; /* Borrowed declared types of the active body. */
+    const FirAbcType *parameter_types; /* Borrowed declared types of the active body. */
     unsigned stack;       /* Maximum operand stack used by this body. / Ёмкость стека. */
     unsigned body_flags;  /* Method flags for the body being emitted. / Флаги текущего тела. */
     unsigned source_file; /* Optional debugfile pool entry. / Запись имени исходника. */
@@ -196,12 +196,12 @@ unsigned fir_abc_double(FirAbcProgram *program, double value);
 /* EN: Validate types and encode the trailing optional literals before pool emission.
  * RU: Сверить типы и закодировать последние необязательные аргументы до записи пула. */
 int fir_abc_defaults(FirAbcProgram *program, FirAbcEncodedDefaults *options,
-    const FirType *types, unsigned total, unsigned count, const FirAbcDefault *values);
+    const FirAbcType *types, unsigned total, unsigned count, const FirAbcDefault *values);
 
 
 /* EN: Fill the caller's QName indices for the declared formal types before pool emission.
  * RU: Записать индексы полных имён объявленных типов параметров до записи пула. */
-int fir_abc_formals(FirAbcProgram *program, unsigned *names, const FirType *types, unsigned total);
+int fir_abc_formals(FirAbcProgram *program, unsigned *names, const FirAbcType *types, unsigned total);
 
 
 /* EN: Append method flags and the optional parameter table if present.

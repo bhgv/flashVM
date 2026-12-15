@@ -1,0 +1,33 @@
+// Copyright (c) 2026 bhgv
+// EN: Link an authored class with a self-typed method and an interface.
+// RU: Связать авторский класс с методом собственного типа и интерфейсом.
+package demo
+{
+    import demo.payload.IValue;
+
+    public final class Payload implements IValue
+    {
+        private var value:Number;
+
+        // EN: Retain the constructor's numeric state.
+        // RU: Сохранить число, переданное конструктору.
+        public function Payload(value:Number = 37)
+        {
+            this.value = value;
+        }
+
+        // EN: Read the state through a concrete class or the interface.
+        // RU: Прочитать состояние через класс или интерфейс.
+        public function read():Number
+        {
+            return this.value;
+        }
+
+        // EN: Return the same nullable instance after signature coercion.
+        // RU: Вернуть тот же экземпляр либо null после приведения по сигнатуре.
+        public function keep(item:Payload = null):Payload
+        {
+            return item;
+        }
+    }
+}

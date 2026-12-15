@@ -295,7 +295,7 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             {
                 return 0;
             }
-            if (ins->type != fir_abc_parameter_value(program->parameter_types[ins->integer - 1]))
+            if (ins->type != fir_abc_parameter_value(program->parameter_types[ins->integer - 1].kind))
             {
                 return 0;
             }
@@ -304,10 +304,26 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
         case O_ABC_NULLISH:
             fir_abc_byte(code, !strcmp(ins->text, "null") ? ABC_PUSH_NULL : ABC_UNDEFINED);
             break;
+        case O_ABC_AS_TYPE:
+        case O_ABC_IS_TYPE:
+            local(program, ABC_LOAD, ins->a);
+            fir_abc_operand(code, ins->op == O_ABC_IS_TYPE ? ABC_IS_TYPE : ABC_AS_TYPE,
+                fir_abc_qname(program, ins->text));
+            break;
         case O_ABC_COERCE:
             local(program, ABC_LOAD, ins->a);
-            fir_abc_byte(code, !strcmp(ins->text, "int") ? ABC_TO_INT :
-                !strcmp(ins->text, "uint") ? ABC_TO_UINT : ABC_COERCE_STRING);
+            if (!strcmp(ins->text, "String"))
+            {
+                fir_abc_byte(code, ABC_COERCE_STRING);
+            }
+            else if (!strcmp(ins->text, "int") || !strcmp(ins->text, "uint"))
+            {
+                fir_abc_byte(code, *ins->text == 'i' ? ABC_TO_INT : ABC_TO_UINT);
+            }
+            else
+            {
+                fir_abc_operand(code, ABC_COERCE, fir_abc_qname(program, ins->text));
+            }
             break;
         case O_ABC_CALL:
         case O_ABC_CALL_VOID:

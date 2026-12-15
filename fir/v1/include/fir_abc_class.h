@@ -31,9 +31,9 @@ typedef struct
 {
     char name[FIR_TEXT];      /* Local name with optional URI. / Имя с необязательным URI. */
     FILE *body;               /* Owned complete FIR for a method. NULL for a slot. */
-    FirType type;             /* Slot type or method result. / Тип поля или результата. */
+    FirAbcType type;             /* Slot type or method result. / Тип поля или результата. */
     unsigned parameters;      /* Number of formals. / Число формальных параметров. */
-    FirType parameter_types[FIR_AS_ARGUMENTS]; /* Declared types in parameter order. */
+    FirAbcType parameter_types[FIR_AS_ARGUMENTS]; /* Declared types in parameter order. */
     int private_member;       /* Class-private namespace. / Пространство private. */
     FirAbcDefault initial;    /* Optional slot literal. / Необязательное начальное значение поля. */
     int override_member;      /* Explicit override of a public instance method. */
@@ -67,7 +67,7 @@ typedef struct FirAbcClassSource
     const char *qualified_name; /* Borrowed QName from this source unit's metadata. */
     const struct FirAbcClassSource *parent; /* Borrowed, linked authored superclass. */
     unsigned constructor_parameters;       /* Total constructor parameters. */
-    FirType constructor_types[FIR_AS_ARGUMENTS]; /* Declared types of constructor parameters. */
+    FirAbcType constructor_types[FIR_AS_ARGUMENTS]; /* Declared types of constructor parameters. */
     FirAbcDefaults constructor_defaults;   /* Optional tail of the constructor signature. */
 } FirAbcClassSource;
 

@@ -14,8 +14,7 @@ ProjectExample: module
 };
 
 
-# EN: Read one bounded source in the caller's fixture directory.
-# RU: Прочитать один ограниченный исходник из каталога примера.
+# EN/RU: Read a bounded fixture source. / Прочитать ограниченный исходник примера.
 readsource(sys: Sys, name: string): array of byte
 {
     file := sys->open(name, Sys->OREAD);
@@ -55,8 +54,7 @@ build(worker: chan of Idecompiler->Request, job: Idecompiler->Request): Idecompi
 }
 
 
-# EN: Send a revision-bound command to the borrowed workspace owner.
-# RU: Отправить заимствованному владельцу команду по ревизии.
+# EN/RU: Send a revision-bound command. / Отправить команду по ревизии.
 work(owner: chan of Ideworkspace->Request, job: Ideworkspace->Request): Ideworkspace->Reply
 {
     job.reply = chan of Ideworkspace->Reply;
@@ -117,8 +115,7 @@ documents(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecom
 
     job.id++;
     entry.path = "/project/BadConstructor.as3";
-    body = "package demo { public class Incorrect extends flash.display.MovieClip {\n"
-           + "public function WrongName() {} } }\n";
+    body = "package demo { public class Incorrect extends flash.display.MovieClip {\npublic function WrongName() {} } }\n";
     (result, image) = documentjob(owner, worker, job, entry, body);
     if (result.compiler != Fircompiler->Source || result.location == nil ||
         result.location.line != 2 || len image.artifact != 0) {
@@ -363,9 +360,9 @@ defaults(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecomp
 {
     job.target = Fircompiler->DebugSwf;
     job.optimize = 0;
-    job.id++;
     job.includes = nil;
     entry.path = "/project/BadDefaults.as3";
+    job.id++;
     bad := "package demo { public function invalid(first:Number = 1, second:Number):Number { return second; } }";
     (result, image) := documentjob(owner, worker, job, entry, bad);
     if (result.compiler != Fircompiler->Source || result.status != Ideworkspace->BuildFailed ||
@@ -377,7 +374,10 @@ defaults(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecomp
     body := string readsource(sys, "DefaultsDocument.as3");
     job.includes = array[] of {("/project/demo/OptionalBase.as3", readsource(sys, "OptionalBase.as3")),
         ("/project/demo/Adjust.as3", readsource(sys, "Adjust.as3")),
-        ("/project/demo/Observe.as3", readsource(sys, "Observe.as3"))};
+        ("/project/demo/Observe.as3", readsource(sys, "Observe.as3")),
+        ("/project/demo/Transfer.as3", readsource(sys, "Transfer.as3")),
+        ("/project/demo/Payload.as3", readsource(sys, "Payload.as3")),
+        ("/project/demo/payload/IValue.as3", readsource(sys, "IValue.as3"))};
     job.id++;
     (result, image) = documentjob(owner, worker, job, entry, body);
     if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {

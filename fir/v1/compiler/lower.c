@@ -67,7 +67,7 @@ static int blocks_used;             /* Entry plus all terminal/logical CFG block
 static int result_real;             /* Interface return type, checked against the definition before expressions. */
 static FirType table_values[1001];  /* Per-SSA types for bounded numeric and table profiles. */
 static FirType table_bindings[256]; /* Declared/inferred local types, reset for each translation. */
-static FirType abc_local_types[256]; /* Coercion type for each managed binding. */
+static FirAbcType abc_local_types[256]; /* Coercion type for each managed binding. */
 static int table_cells[256];        /* Per-binding typed cell identities, -1 until loop promotion. */
 static int loop_serial;             /* Unique loop labels in the translation. */
 static int loop_depth;              /* Active loop count, bounded with parser nesting. */

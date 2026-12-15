@@ -45,6 +45,14 @@ def check_rejections(runtime, directory, mode):
          "AS3 package result does not match FIR operand: demo.observe", "Defaults-debug.swf"),
         ("Adjust.as3", "right:uint = 0x10", "right:uint = 0x100000000",
          "AS3 default Number is outside the declared integer type", "Defaults-debug.swf"),
+        ("DefaultsDocument.as3", "var first:Payload", "var first:MissingPayload",
+         "missing AS3 class type: demo.MissingPayload", "Defaults-debug.swf"),
+        ("DefaultsDocument.as3", "new Payload(17)", "new IValue(17)",
+         "cannot construct AS3 interface: demo.payload.IValue", "Defaults-debug.swf"),
+        ("DefaultsDocument.as3", "new Payload(17)", "new Payload(17, 18)",
+         "wrong argument count for AS3 constructor: demo.Payload", "Defaults-debug.swf"),
+        ("Payload.as3", "keep(item:Payload = null):Payload", "keep(item:Object = null):Object",
+         "incompatible AS3 interface method keep", "Defaults-debug.swf"),
     )
     for filename, original, replacement, diagnostic, artifact in cases:
         with tempfile.TemporaryDirectory(prefix="native-as3-rejected-", dir=directory) as work:
@@ -69,7 +77,8 @@ def check_rejections(runtime, directory, mode):
 def check(runtime, sources, mode, directory, swc=None, cell_library=None):
     names = ("Main.as3", "Quote.as3", "UnitPrice.as3")
     paths = ("/project/Main.as3", "/project/shop/Quote.as3", "/project/measures/UnitPrice.as3")
-    defaults = ("DefaultsDocument.as3", "OptionalBase.as3", "Adjust.as3", "Observe.as3")
+    defaults = ("DefaultsDocument.as3", "OptionalBase.as3", "Adjust.as3", "Observe.as3",
+                "Transfer.as3", "Payload.as3", "IValue.as3")
     for name in (*names, *defaults, "Document.as3", "FrameArrival.as3", "StatefulDocument.as3", "StatefulDocument.swlp", "BoundButton.as3"):
         shutil.copyfile(sources / name, directory / name)
     if swc is not None:
@@ -86,7 +95,8 @@ def check(runtime, sources, mode, directory, swc=None, cell_library=None):
             (manifest, names, paths),
             (directory / "Defaults-debug.sources", defaults,
              ("/project/DefaultsDocument.as3", "/project/demo/OptionalBase.as3", "/project/demo/Adjust.as3",
-              "/project/demo/Observe.as3")),
+              "/project/demo/Observe.as3", "/project/demo/Transfer.as3", "/project/demo/Payload.as3",
+              "/project/demo/payload/IValue.as3")),
             (directory / "Document-debug.sources", ("Document.as3", *names[1:], "FrameArrival.as3"),
              ("/project/Document.as3", *paths[1:], "/project/demo/FrameArrival.as3")),
             (directory / "StatefulDocument-debug.sources", ("StatefulDocument.as3", *names[1:]),

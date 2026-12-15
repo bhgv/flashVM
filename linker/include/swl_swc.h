@@ -22,6 +22,7 @@ typedef struct
     unsigned optional_parameters;/* Trailing formals with default values. */
     int variadic;                 /* Accept additional values in a rest array. */
     int number_function;          /* Number result and all parameters Number. */
+    int class_definition;         /* Script class trait, including interfaces. / Член класса либо интерфейса. */
 } SwlSwcDefinition;
 
 /* EN: Owned library whose blocks and definition names borrow storage.

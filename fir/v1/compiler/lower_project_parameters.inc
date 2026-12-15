@@ -6,42 +6,57 @@
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-FirType source_abc_parameter_annotation(void)
+void source_abc_annotation(const char *name, FirAbcType *type, SourceMark at)
 {
-    if (!strcmp(token, "int"))
+    if (!strcmp(name, "int"))
     {
-        return T_I32;
+        type->kind = T_I32;
     }
-    if (!strcmp(token, "uint"))
+    else if (!strcmp(name, "uint"))
     {
-        return T_ABC_UINT;
+        type->kind = T_ABC_UINT;
     }
-    return !strcmp(token, "String") ? T_STRING : source_annotation();
+    else if (!strcmp(name, "String"))
+    {
+        type->kind = T_STRING;
+    }
+    else if (!strcmp(name, "Number"))
+    {
+        type->kind = T_F64;
+    }
+    else if (!strcmp(name, "Boolean"))
+    {
+        type->kind = T_BOOL;
+    }
+    else
+    {
+        source_project_class_type(name, type, at, 0);
+    }
 }
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-void source_abc_parameter(int name, FirType type)
+void source_abc_parameter(int name, const FirAbcType *type)
 {
     const unsigned slot = source_project_parameter(type, location);
     if (!slot || failed || source_class_interface_parameter(name, slot, location))
     {
         return;
     }
-    const FirType operand = fir_abc_parameter_value(type);
+    const FirType operand = fir_abc_parameter_value(type->kind);
     const int value = table_value(operand);
     if (failed)
     {
         return;
     }
     fprintf(destination, "    %%v%d: %s = abc.param %u\n", value, operand == T_F64 ? "f64" : "any", slot);
-    if (fir_abc_boxed_local(type))
+    if (fir_abc_boxed_local(type->kind))
     {
         source_abc_declare_box(name, value, 0, type, 1);
     }
     else
     {
-        source_declare(name, value, 0, type);
+        source_declare(name, value, 0, type->kind);
     }
 }
 
@@ -113,11 +128,11 @@ void source_abc_parameter_default(FirType type, FirAbcDefaultKind kind, int nega
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-void source_abc_slot_default(FirAbcClassMember *slot, FirType type, FirAbcDefaultKind kind, int negative)
+void source_abc_slot_default(FirAbcClassMember *slot, const FirAbcType *type, FirAbcDefaultKind kind, int negative)
 {
     if (slot)
     {
-        slot->type = type;
-        slot->initial = source_abc_default_literal(type, kind, negative);
+        slot->type = *type;
+        slot->initial = source_abc_default_literal(type->kind, kind, negative);
     }
 }

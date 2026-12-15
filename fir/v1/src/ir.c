@@ -197,7 +197,9 @@ static const char *const ops[] = {"const.i32",
                                   "abc.bound",
                                   "abc.call_void",
                                   "abc.coerce",
-                                  "abc.nullish"};
+                                  "abc.nullish",
+                                  "abc.as_type",
+                                  "abc.is_type"};
 
 
 /* Map a private retained-cell type to its exact source payload type.

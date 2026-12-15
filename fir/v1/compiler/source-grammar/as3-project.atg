@@ -51,12 +51,12 @@
   /* EN: Compile a typed package function and require a value on every exit.
    * RU: Скомпилировать типизированную функцию пакета с результатом на каждом выходе. */
   AbcFunction<char *name> =
-    (. FirType type; .)
+    (. FirAbcType type = {0}; .)
     "function" AbcExport<name>
     "(" [ AbcParameter { "," AbcParameter } ] ")" ":" AbcReturnType<&type>
-    (. source_project_result(type); .)
+    (. source_project_result(&type); .)
     "{" { Statement } "}"
-    (. if (type != T_VOID) { source_flow_finish(); } else { source_abc_void_end(); } .)
+    (. if (type.kind != T_VOID) { source_flow_finish(); } else { source_abc_void_end(); } .)
   .
 
   /* EN: Record the optional superclass before parsing the class body.
@@ -161,7 +161,7 @@
   /* EN: Record the type and optional literal of an instance trait.
    * RU: Сохранить тип и необязательное значение поля экземпляра. */
   AbcMemberSlot<const char *qualifier,int private_member,int override_member> =
-    (. char name[FIR_TEXT] = ""; FirAbcClassMember *slot; FirType type;
+    (. char name[FIR_TEXT] = ""; FirAbcClassMember *slot; FirAbcType type = {0};
        int negative = 0; FirAbcDefaultKind kind = FIR_ABC_DEFAULT_NONE; .)
     "var" AbcPart<name>
     (.
@@ -174,29 +174,32 @@
         slot = source_class_slot(name, private_member, source_mark());
     .)
     ":" AbcType<&type> [ "=" AbcDefault<&kind,&negative> ]
-    (. source_abc_slot_default(slot, type, kind, negative); .)
+    (. source_abc_slot_default(slot, &type, kind, negative); .)
     ";"
   .
 
   /* EN: Record the active method result, including wildcard and void.
    * RU: Сохранить тип результата метода, включая звёздочку и void. */
   AbcResult =
-    (. FirType type; .)
-    AbcReturnType<&type> (. source_abc_method_result(type); .)
+    (. FirAbcType type = {0}; .)
+    AbcReturnType<&type> (. source_abc_method_result(&type); .)
   .
 
   /* EN: Recognize void or a shared value annotation for a declared result.
    * RU: Разобрать void либо общий тип значения для результата. */
-  AbcReturnType<FirType *type> =
-    ( IF(AbcWordAhead("void")) ident (. *type = T_VOID; .)
+  AbcReturnType<FirAbcType *type> =
+    ( IF(AbcWordAhead("void")) ident (. type->kind = T_VOID; .)
     | AbcType<type> )
   .
 
   /* EN: Decode the shared scalar or wildcard type annotation.
    * RU: Разобрать общий скалярный тип или звёздочку. */
-  AbcType<FirType *type> =
-    ( ( ident | "int" ) (. capture(); *type = source_abc_parameter_annotation(); .)
-    | "*" (. *type = T_ANY; .) )
+  AbcType<FirAbcType *type> =
+    (. char name[FIR_TEXT] = ""; SourceMark at; .)
+    ( "int" (. type->kind = T_I32; .)
+    | "*" (. type->kind = T_ANY; .)
+    | (. at.line = S_NextLine; at.offset = S_NextPos; at.length = (size_t)S_NextLen; .)
+      AbcName<name> (. source_abc_annotation(name, type, at); .) )
   .
 
   /* EN: Capture one shared literal used as a parameter or instance default.
@@ -270,15 +273,15 @@
   /* EN: Declare the next parameter with its original lexical binding.
    * RU: Объявить очередной параметр с исходной привязкой. */
   AbcParameter =
-    (. int name, negative = 0; SourceMark at; FirType type;
+    (. int name, negative = 0; SourceMark at; FirAbcType type = {0};
        FirAbcDefaultKind kind = FIR_ABC_DEFAULT_NONE; .)
     Name<&name> (. at = source_mark(); .) ":" AbcType<&type>
     (.
         source_restore(at);
-        source_abc_parameter(name, type);
+        source_abc_parameter(name, &type);
     .)
     [ "=" AbcDefault<&kind,&negative> ]
-    (. source_abc_parameter_default(type, kind, negative, at); .)
+    (. source_abc_parameter_default(type.kind, kind, negative, at); .)
   .
 
   /* EN: Read an instance slot or invoke a value-returning method on this.
@@ -397,17 +400,17 @@
   Binding<int constant> =
                                                                         (.
                                                                             int name = 0, value = 0;
-                                                                            FirType annotation = T_VOID;
+                                                                            FirAbcType annotation = {0};
                                                                             SourceMark target;
                                                                         .)
     Name<&name>                                                         (. target = source_mark(); .)
     [
-        ":" ( ( ident | IF(source_project_active()) "int" ) (. capture(); annotation = source_abc_binding_type(); .)
-            | IF(source_project_active()) "*" (. annotation = T_ANY; .) )
+        ":" ( IF(source_project_active()) AbcType<&annotation>
+            | ident (. capture(); annotation.kind = source_annotation(); .) )
     ]
     "=" Expression<&value>                                              (.
                                                                             source_restore(target);
-                                                                            source_abc_binding(name, value, constant, annotation);
+                                                                            source_abc_typed_binding(name, value, constant, &annotation);
                                                                         .)
   .
 

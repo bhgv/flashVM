@@ -88,9 +88,9 @@ static int overrides(const FirAbcClassSource *source, FirSourceDiagnostic *diagn
             fir_abc_inherited_member(source, member->name, !write);
         if ((parent != other && !fir_abc_accessor_pair(member->accessor, 0, other)) ||
             (member->override_member ?
-            (!parent || !parent->body || !member->body || member->type != parent->type ||
+            (!parent || !parent->body || !member->body || !fir_abc_same_type(&member->type, &parent->type) ||
                 member->parameters != parent->parameters || member->defaults.count < parent->defaults.count ||
-                memcmp(member->parameter_types, parent->parameter_types, sizeof(member->parameter_types)) ||
+                !fir_abc_same_formals(member->parameter_types, parent->parameter_types, member->parameters) ||
                 member->accessor != parent->accessor) : parent != NULL))
         {
             diagnostic->kind = FIR_DIAG_SEMANTIC;
@@ -148,17 +148,17 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
         if (fir_abc_class_member(source, member->name, write, 0) != member ||
             (other != member && !fir_abc_accessor_pair(member->accessor, member->private_member, other)) ||
             (write && other && !other->parameters && member->parameters == 1 &&
-                other->type != member->parameter_types[0]) ||
+                !fir_abc_same_type(&other->type, &member->parameter_types[0])) ||
             !fir_abc_accessor_signature(member) || (!method && member->accessor != FIR_ABC_ACCESSOR_NONE) ||
             (interface_type != !!member->abstract_member) ||
             (interface_type && (member->body || member->private_member || member->override_member)) ||
             (method ? member->initial.kind != FIR_ABC_DEFAULT_NONE :
-                member->type == T_VOID || member->parameters || member->defaults.count ||
+                member->type.kind == T_VOID || member->parameters || member->defaults.count ||
                     (member->initial.kind == FIR_ABC_DEFAULT_NUMBER && !isfinite(member->initial.number))))
         {
             return 0;
         }
-        if (member->type == T_VOID)
+        if (member->type.kind == T_VOID)
         {
             encoded->type = program->void_type;
         }
@@ -331,7 +331,7 @@ int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const Fir
         }
         program->parameters = member->parameters;
         program->parameter_types = member->parameter_types;
-        program->value_result = member->type != T_VOID;
+        program->value_result = member->type.kind != T_VOID;
         if (fseek(member->body, 0, SEEK_SET) || !fir_parse(member->body, workspace, error, capacity) ||
             !fir_verify(workspace, error, capacity) ||
             !fir_abc_check_class_links(workspace, unit, link->source, link->providers, link->count,

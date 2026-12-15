@@ -7,15 +7,21 @@
 /* EN/RU: See source_project.h. / См. source_project.h. */
 int source_abc_constructor(const char *name)
 {
+    FirAbcType annotation = {0};
+    source_project_class_type(name, &annotation, location, 1);
+    return source_abc_builtin_constructor(annotation.name);
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_abc_builtin_constructor(const char *name)
+{
     const int value = table_value(T_ANY);
-    if (strcmp(name, "XML") && strcmp(name, "XMLList") && strcmp(name, "QName") &&
-        strcmp(name, "Namespace") && strcmp(name, "Object"))
-    {
-        reject("AS3 constructor is outside the native source profile");
-    }
     if (!failed)
     {
-        fprintf(destination, "    %%v%d: any = as.global_get \"%s\"\n", value, name);
+        fprintf(destination, "    %%v%d: any = as.global_get ", value);
+        fir_quote(destination, name);
+        fputc('\n', destination);
     }
     return value;
 }
@@ -91,28 +97,29 @@ int source_abc_public_call(int receiver, const char *name, const int *arguments,
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-FirType source_abc_binding_type(void)
+void source_abc_typed_binding(int name, int value, int constant, const FirAbcType *annotation)
 {
-    return source_project_active() ? source_abc_parameter_annotation() : source_annotation();
+    if (source_project_active() && fir_abc_boxed_local(annotation->kind))
+    {
+        source_abc_declare_box(name, value, constant, annotation, 0);
+        return;
+    }
+    if (source_project_active() && annotation->kind == T_VOID && table_values[value] == T_STRING)
+    {
+        const FirAbcType any = {T_ANY, ""};
+        source_abc_declare_box(name, value, constant, &any, 1);
+        return;
+    }
+    source_declare(name, value, constant, annotation->kind);
 }
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_binding(int name, int value, int constant, FirType annotation)
 {
-    if (source_project_active() && fir_abc_boxed_local(annotation))
-    {
-        source_abc_declare_box(name, value, constant, annotation, 0);
-        return;
-    }
-    if (source_project_active() && annotation == T_VOID && table_values[value] == T_STRING)
-    {
-        source_abc_declare_box(name, value, constant, T_ANY, 1);
-        return;
-    }
-    source_declare(name, value, constant, annotation);
+    const FirAbcType type = {annotation, ""};
+    source_abc_typed_binding(name, value, constant, &type);
 }
-
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_computed_write(int receiver, int key, int value)
@@ -185,7 +192,7 @@ int source_abc_xml_escape(int constructor, int value, int attribute)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_default_xml(int value)
 {
-    const int constructor = source_abc_constructor("XML");
+    const int constructor = source_abc_builtin_constructor("XML");
     const int discarded = table_value(T_ANY);
     if (!failed)
     {

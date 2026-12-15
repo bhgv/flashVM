@@ -224,6 +224,10 @@ PRODUCTIONS
     textlit (. capture(B_LITERAL); .)
     | "abc.coerce" (. fir_build_op(O_ABC_COERCE); .)
     textlit (. capture(B_LITERAL); .) "," A
+    | "abc.as_type" (. fir_build_op(O_ABC_AS_TYPE); .)
+    textlit (. capture(B_LITERAL); .) "," A
+    | "abc.is_type" (. fir_build_op(O_ABC_IS_TYPE); .)
+    textlit (. capture(B_LITERAL); .) "," A
     | "as.global_get" (. fir_build_op(O_AS_GLOBAL_GET); .)
     textlit (. capture(B_LITERAL); .)
     | "as.member_get" (. fir_build_op(O_AS_MEMBER_GET); .)
