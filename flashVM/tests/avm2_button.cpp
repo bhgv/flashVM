@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Play actionless DefineButton2 with native SWF 9 targeting and rendering.
- * RU: Проверить DefineButton2 без действий через ввод и отрисовку SWF 9.
+ * EN: Play actionless DefineButton and DefineButton2 with SWF 9 input and rendering.
+ * RU: Проверить DefineButton и DefineButton2 без действий через ввод и отрисовку SWF 9.
  */
 #include "swf_button_fixture.hpp"
 #include "avm2_fixture.hpp"
@@ -88,31 +88,67 @@ Bytes create_button()
 }
 
 
+/* EN: Replace red with another primary color in a legacy RGB transform.
+ * RU: Заменить красный другим основным цветом в старом преобразовании RGB. */
+void legacy_color(Bytes &colors, long green, long blue)
+{
+    Bits transform;
+    transform.put(1, 1);
+    transform.put(0, 1);
+    transform.put(9, 4);
+    transform.put(-255, 9);
+    transform.put(green, 9);
+    transform.put(blue, 9);
+    append(colors, transform.b);
+}
+
+
 /* EN: Build one AS3 frame with a mask and distinct drawing and hit geometry.
  * RU: Собрать кадр AS3 с маской и отдельной геометрией отрисовки и попадания. */
-Bytes button_movie(bool actions, const char *base = 0, unsigned int id = 4, const Bytes *compiled = 0)
+Bytes button_movie(bool actions, const char *base = 0, unsigned int id = 4, const Bytes *compiled = 0,
+    bool extended = true)
 {
     Bytes tags, records, button, empty;
     button_as3_header(tags);
     tag(tags, 32, tile(1, 0));
     tag(tags, 32, tile(2, 1));
     tag(tags, 32, tile(3, 2));
-    child(records, FVM_SWF_BUTTON_UP, 1, 0, true);
-    child(records, FVM_SWF_BUTTON_OVER, 2, 0, true);
-    child(records, FVM_SWF_BUTTON_DOWN, 3, 0, true);
-    child(records, FVM_SWF_BUTTON_HIT, 1, 80, true);
+    child(records, FVM_SWF_BUTTON_UP, 1, 0, extended);
+    child(records, FVM_SWF_BUTTON_OVER, extended ? 2 : 1, 0, extended);
+    child(records, FVM_SWF_BUTTON_DOWN, extended ? 3 : 1, 0, extended);
+    child(records, FVM_SWF_BUTTON_HIT, 1, 80, extended);
     records.push_back(0);
     u16(button, 4);
-    button.push_back(0);
-    u16(button, actions ? (unsigned)records.size() + 2U : 0U);
-    append(button, records);
-    if (actions)
+    if (extended)
     {
-        u16(button, 0);
-        u16(button, FVM_SWF_BUTTON_RELEASE);
         button.push_back(0);
+        u16(button, actions ? (unsigned)records.size() + 2U : 0U);
+        append(button, records);
+        if (actions)
+        {
+            u16(button, 0);
+            u16(button, FVM_SWF_BUTTON_RELEASE);
+            button.push_back(0);
+        }
+        tag(tags, FVM_SWF_DEFINE_BUTTON2, button);
     }
-    tag(tags, FVM_SWF_DEFINE_BUTTON2, button);
+    else
+    {
+        append(button, records);
+        if (actions)
+        {
+            button.push_back(0x06); /* AVM1 ActionPlay. */
+        }
+        button.push_back(FVM_SWF_BUTTON_ACTION_END);
+        tag(tags, FVM_SWF_DEFINE_BUTTON, button);
+        Bytes transforms;
+        u16(transforms, 4);
+        transforms.push_back(0);
+        legacy_color(transforms, 255, 0);
+        legacy_color(transforms, 0, 255);
+        transforms.push_back(0);
+        tag(tags, FVM_SWF_DEFINE_BUTTON_CXFORM, transforms);
+    }
     if (base)
     {
         tag(tags, 82, compiled ? *compiled : button_class(base));
@@ -254,13 +290,13 @@ void pointer_benchmark(FVM_Context *context, FVM_ExecutionMode mode)
 
 /* EN: Exercise regular mouse dispatch, including drag, mask and disabled paths.
  * RU: Проверить обычный ввод мыши, перетаскивание, маску и отключённую кнопку. */
-void verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes *compiled, bool benchmark)
+void verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes *compiled, bool benchmark, bool extended)
 {
     FVM_Context *context = 0;
     expect(fvm_context_create(runtime, &context) == FVM_OK &&
         fvm_execution_set_mode(context, mode, 0) == FVM_OK, "create the selected engine");
     FVM_Object *root = 0;
-    const Bytes linked = button_movie(false, "SimpleButton", 4, compiled);
+    const Bytes linked = button_movie(false, "SimpleButton", 4, compiled, extended);
     const Bytes wrong_base = button_movie(false, "MovieClip");
     const Bytes wrong_root = button_movie(false, "SimpleButton", 0);
     FVM_SWFInfo info;
@@ -320,9 +356,9 @@ void verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes *compiled,
          stats.interpreter_entries && !stats.native_entries), "execute the selected engine");
     std::printf("SWF 9 authored Button mode %d, %s, %lu native entries\n",
         mode, fvm_jit_backend_name(), stats.native_entries);
-    const Bytes legacy = button_movie(true);
-    expect(fvm_load_memory(context, &legacy[0], legacy.size()) == FVM_UNSUPPORTED,
-        "reject conditional AVM1 code in AS3 buttons");
+    const Bytes with_actions = button_movie(true, 0, 4, 0, extended);
+    expect(fvm_load_memory(context, &with_actions[0], with_actions.size()) == FVM_UNSUPPORTED,
+        "reject AVM1 actions in both authored button layouts");
     const Bytes unbound = unbound_movie(compiled);
     const avm2_test::Bytes standalone(unbound.begin(), unbound.end());
     avm2_test::Trace constructed;
@@ -354,7 +390,9 @@ int main(int argc, char **argv)
     expect(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK,
         "create a FlashVM runtime");
     const Bytes *payload = external ? &compiled : 0;
-    verify(runtime, FVM_EXECUTION_INTERPRETER, payload, benchmark);
-    verify(runtime, FVM_EXECUTION_JIT, payload, benchmark);
+    verify(runtime, FVM_EXECUTION_INTERPRETER, payload, benchmark, true);
+    verify(runtime, FVM_EXECUTION_JIT, payload, benchmark, true);
+    verify(runtime, FVM_EXECUTION_INTERPRETER, payload, false, false);
+    verify(runtime, FVM_EXECUTION_JIT, payload, false, false);
     fvm_runtime_destroy(runtime);
 }

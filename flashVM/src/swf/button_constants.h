@@ -32,6 +32,7 @@
 #define FVM_SWF_BUTTON_KEY_MAX 127U     /* Highest representable keyboard selector. */
 #define FVM_SWF_BUTTON_MAX_RECORDS 4096U /* Bound per-definition visual or action entries. */
 #define FVM_SWF_BUTTON_ACTION_BYTES 65536U /* Bound author-controlled bytes per action block. */
+#define FVM_SWF_BUTTON_ACTION_END 0U    /* Empty legacy ActionRecord list terminator. */
 #define FVM_SWF_BUTTON_SOUND_SLOTS 4U  /* Four wire slots in DefineButtonSound. */
 
 #define FVM_BUTTON_UP_FRAME 1U        /* Independent native scene used at idle or outside. */

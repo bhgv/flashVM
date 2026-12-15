@@ -48,7 +48,8 @@ after content is unloaded. An unresolved exact public package QName can read
 a package slot or call a package function already registered by another SWF
 in the shared domain or a parent. The exporting script initializes on access,
 and the imported function has the same identity as the reflected function.
-Cross-SWF class signatures, slot writes and name collisions remain open.
+Assignments to a mutable exported slot use its declaring script's type.
+Cross-SWF class signatures and name collisions remain open.
 The supported context uses `checkPolicyFile = false` and `securityDomain = null`.
 PNG, JPEG, GIF and AVM1 loads leave the supplied domain available for AS3.
 [Domain binding](../src/avm2/library_domains.cpp) · [Independent domains](../tests/fixtures/avm2/demo/LoaderDomainMovie.as) · [Shared domain](../tests/fixtures/avm2/demo/SharedLoaderDomainMovie.as)

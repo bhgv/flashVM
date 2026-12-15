@@ -71,7 +71,7 @@ package demo
         private function unloaded(event:Event):void
         {
             trace("kept", domain.getDefinition("demo.LoaderBytesChild") === initial,
-                domain.hasDefinition("demo.LoaderDomainPeer"));
+                domain.hasDefinition("demo.LoaderDomainPeer"), domain.getDefinition("demo.priorCount"));
             stop();
         }
 

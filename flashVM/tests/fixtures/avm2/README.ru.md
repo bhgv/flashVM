@@ -670,7 +670,7 @@ AS3 и `--swf9`. FWS без оптимизации и CWS с оптимизац�
 
 | Фильм из той же сборки | Ожидаемая трасса | Тики |
 | --- | --- | --- |
-| `SharedLoaderDomain-{false,true}.swf` | [shared-loader-domain.txt](demo/shared-loader-domain.txt). Два SWF, поиск открытой функции и определение после выгрузки. | 4 |
+| `SharedLoaderDomain-{false,true}.swf` | [shared-loader-domain.txt](demo/shared-loader-domain.txt). Два SWF, идентичность функции при рефлексии и запись в типизированный слот с проверкой после выгрузки. | 4 |
 | `LoaderMetadata-{false,true}.swf` | [loader-metadata.txt](demo/loader-metadata.txt) с кодеками изображений или [loader-metadata-no-images.txt](demo/loader-metadata-no-images.txt) в профиле без кодеков. | 5 |
 
 `build-graphics.sh` также собирает `DispatcherTarget-{false,true}.swf`.

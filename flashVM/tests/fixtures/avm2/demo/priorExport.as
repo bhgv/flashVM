@@ -7,6 +7,6 @@ package demo
     // RU: Вернуть фиксированное вычисление, отличающее экспорт от функции соседнего SWF.
     public function priorExport(value:int):int
     {
-        return value * 7;
+        return value * 7 + priorCount - 5;
     }
 }

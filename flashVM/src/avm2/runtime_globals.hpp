@@ -30,6 +30,12 @@ FVM_Result read_package_global(Script &script, const Property &binding, const FV
                                FVM_AVM2Movie &plan, FVM_Value &out);
 
 
+/* [GC:] EN: Write to a mutable exported slot using the declaring script's type.
+ * RU: Записать в изменяемый экспортированный слот с учётом типа объявившего скрипта. */
+FVM_Result write_package_global(Script &script, const Property &binding, const FVM_Value &receiver,
+                                 FVM_AVM2Movie &plan, const FVM_Value &value, bool init);
+
+
 /* EN: Return the entry owning receiver, or FVM_AVM2_NO_ENTRY.
  * RU: Найти запись для receiver либо вернуть FVM_AVM2_NO_ENTRY. */
 size_t global_entry(const Script &script, const FVM_Value &receiver);

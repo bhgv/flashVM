@@ -714,7 +714,7 @@ after submitting its request.
 
 | Movie from the same build | Expected trace | Ticks |
 | --- | --- | --- |
-| `SharedLoaderDomain-{false,true}.swf` | [shared-loader-domain.txt](demo/shared-loader-domain.txt). Two SWFs, public function reflection, and a definition retained after unload. | 4 |
+| `SharedLoaderDomain-{false,true}.swf` | [shared-loader-domain.txt](demo/shared-loader-domain.txt). Two SWFs, reflected function identity and a typed package slot updated by the peer and retained after unload. | 4 |
 | `LoaderMetadata-{false,true}.swf` | [loader-metadata.txt](demo/loader-metadata.txt) with image codecs, or [loader-metadata-no-images.txt](demo/loader-metadata-no-images.txt) for the codec-free profile. | 5 |
 
 `build-graphics.sh` also emits `DispatcherTarget-{false,true}.swf`.

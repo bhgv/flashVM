@@ -27,6 +27,13 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2203 · Legacy buttons and shared-domain slots / Старые кнопки и слоты общего домена
+
+AVM2 plays actionless DefineButton with its RGB transforms and can assign to mutable slots exported by another SWF.
+AVM2 воспроизводит DefineButton без действий с преобразованиями RGB и записывает в изменяемые слоты другого SWF.
+[SWF 9 status](SWF9_COMPLETION.md#current-series--v02203) ·
+[Статус SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02203)
+
 ### v0.2202 · Hosted Styx message-size negotiation / Согласование размера сообщений Styx
 
 The peers negotiate ordinary hosted Styx sizes within their local and host I/O limits.

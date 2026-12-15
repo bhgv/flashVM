@@ -196,12 +196,58 @@ FVM_Result legacy_color(FVM_SWFButtonResources &resources, unsigned id, unsigned
     }
     return FVM_OK;
 }
+
+
+/* EN: Require an empty action list after the final visual record.
+ * RU: Потребовать пустой список действий после последней записи состояния. */
+FVM_Result action_end(FVM_SWFReader &reader, size_t size)
+{
+    if (reader.finished())
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return size - reader.position() == 1 && reader.integer(1) == FVM_SWF_BUTTON_ACTION_END ?
+        FVM_OK : FVM_UNSUPPORTED;
+}
+}
+
+
+/* EN/RU: See button.hpp. / См. button.hpp. */
+FVM_Result fvm_swf_check_legacy_button(const unsigned char *data, size_t size)
+{
+    FVM_SWFReader reader(data, size);
+    if (!reader.integer(2))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    for (size_t count = 0; ; ++count)
+    {
+        const unsigned flags = (unsigned)reader.integer(1);
+        if (!reader.good())
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (!flags)
+        {
+            return count ? action_end(reader, size) : FVM_INVALID_ARGUMENT;
+        }
+        if (count == FVM_SWF_BUTTON_MAX_RECORDS)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        FVM_SWFPlacement placement;
+        const FVM_Result result = record(reader, data, flags, false, FVM_SWF_VERSION_9, placement);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
 }
 
 
 /* EN/RU: See button.hpp. / См. button.hpp. */
 FVM_Result fvm_swf_button_tag(FVM_SWFButtonResources &resources, fvm_detail::map<unsigned long, bool> &known,
-    const unsigned char *source, size_t offset, size_t size, unsigned tag, unsigned version)
+    const unsigned char *source, size_t offset, size_t size, unsigned tag, unsigned version, bool avm2)
 {
     FVM_SWFReader reader(source + offset, size);
     const unsigned id = (unsigned)reader.integer(2);
@@ -254,8 +300,16 @@ FVM_Result fvm_swf_button_tag(FVM_SWFButtonResources &resources, fvm_detail::map
     }
     if (extended && action_offset)
     {
+        if (avm2)
+        {
+            return FVM_UNSUPPORTED;
+        }
         result = reader.position() == action_offset ? actions(reader, source, offset, size, version, button) :
             FVM_INVALID_ARGUMENT;
+    }
+    else if (!extended && avm2)
+    {
+        result = action_end(reader, size);
     }
     else if (!extended && reader.position() < size)
     {

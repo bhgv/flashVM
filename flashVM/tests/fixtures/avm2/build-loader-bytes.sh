@@ -34,7 +34,7 @@ mkdir -p "$output/demo"
 if [ -z "$project" ]; then
     "$sdk/bin/compc" -load-config="$output/bytes-flex.xml" \
         -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
-        -compiler.source-path=. -include-classes demo.priorExport \
+        -compiler.source-path=. -include-classes demo.priorExport demo.priorCount \
         -target-player=9.0.0 -swf-version=9 -output="$output/domain-exports.swc"
 fi
 for optimize in true false; do

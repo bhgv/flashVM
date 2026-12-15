@@ -5,12 +5,12 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2202 |
+| Stage | Work | Completion check | v0.2203 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | [Container coverage](AVM2_SWF9_TAGS.md) records stream input and shared-domain imports. |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | [Container coverage](AVM2_SWF9_TAGS.md) records the actionless legacy button tags. |
 | 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | `PROGRESS` retains both counts and permits cancellation before the next read. |
 | 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | `Loader.load` reads mounted VFS content in chunks and retires the stream when the job ends. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Exact public package names can resolve a function or data slot in another loaded plan. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Exact public package names can resolve functions and read or update mutable slots in another loaded plan. |
 | 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Worker activation fields isolate owner-only values and allow worker-local rebinding. |
 | 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Coco/R emits 35 Player 9 event constants as optional string defaults. |
 | 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Acceptance for v0.2199](#v02199) records the verified profiles. |
@@ -41,6 +41,27 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## Current series · v0.2203
+
+- AVM2 plays `DefineButton` with an empty action list and applies legacy RGB
+  transforms from `DefineButtonCxform`. The interpreter and JIT check state
+  pixels, masked input, SymbolClass, state replacement and collection.
+  [Tag matrix](AVM2_SWF9_TAGS.md) · [Button regression](../tests/avm2_button.cpp)
+- An SWF in a shared `ApplicationDomain` can assign to a mutable slot exported
+  by another SWF. Both Flex builds check direct reads, reflection, a call to
+  the owner's function and the retained value after unload.
+  [Loader contract](AVM2_SWF_LOADER.md) · [Expected trace](../tests/fixtures/avm2/demo/shared-loader-domain.txt)
+
+On Linux x86-64, the AGG/JIT profile with StyxRPC passed 17 selected CTest
+entries, including the mounted Loader and native Build/Debug in both modes.
+Both Flex variants passed the shared-domain and Loader stream checks. The
+Player 9 lookup harness resolved all 263 catalogue definitions. The static
+cell exchange with DisVM passed in both engines over Unix sockets and TCP,
+including lease identity, task cancellation and captured class tokens.
+[Build/Debug commands](#native-build-and-debug-acceptance) ·
+[Player 9 lookup](#player-9-definition-lookup) ·
+[Paired transport](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
 
 ## Current series · v0.2202
 

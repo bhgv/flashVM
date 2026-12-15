@@ -166,7 +166,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
         else if (extended_resource_tag(tag))
         {
             const size_t previous_imports = timeline.imports.size();
-            const FVM_Result r = read_extended_resource(p, at, count, tag, version, sprites != 0,
+            const FVM_Result r = read_extended_resource(p, at, count, tag, version, sprites != 0, avm2,
                 bitmaps, known, videos, morphs, buttons, timeline.imports);
             if (r != FVM_OK)
             {

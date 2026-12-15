@@ -3,7 +3,7 @@
  * RU: Допускать действия сцены SWF 9, исключая вложенный код AVM1.
  */
 #include "avm2_profile.hpp"
-#include "button_constants.h"
+#include "button.hpp"
 #include "document.hpp"
 #include "clip_action_constants.h"
 #include "morph.hpp"
@@ -177,6 +177,7 @@ FVM_Result bindings(FVM_SWFAVM2Profile &profile, const unsigned char *bytes, siz
             }
             switch (match->second)
             {
+            case FVM_SWF_DEFINE_BUTTON:
             case FVM_SWF_DEFINE_BUTTON2:
                 kind = FVM_AVM2_BUTTON_SYMBOL;
                 break;
@@ -222,6 +223,8 @@ FVM_Result FVM_SWFAVM2Profile::accept(unsigned int tag, const unsigned char *dat
         return FVM_OK; /* The root document reader checked the complete tag. */
     case FVM_SWF_DEFINE_BUTTON_SOUND:
         return FVM_OK; /* The root sound importer validates the association and its events. */
+    case FVM_SWF_DEFINE_BUTTON_CXFORM:
+        return FVM_OK; /* The button importer checks the RGB transforms against the definition. */
     case FVM_SWF_TAG_JPEG_TABLES:
     case FVM_SWF_TAG_DEFINE_FONT_INFO:
     case FVM_SWF_TAG_DEFINE_FONT_INFO2:
@@ -240,6 +243,11 @@ FVM_Result FVM_SWFAVM2Profile::accept(unsigned int tag, const unsigned char *dat
             return FVM_UNSUPPORTED; /* AS3 buttons have no conditional AVM1 actions. */
         }
         return define(*this, tag, data, size, limit);
+    case FVM_SWF_DEFINE_BUTTON:
+    {
+        const FVM_Result status = fvm_swf_check_legacy_button(data, size);
+        return status == FVM_OK ? define(*this, tag, data, size, limit) : status;
+    }
     case FVM_SWF_TAG_DEFINE_SPRITE:
     case FVM_SWF_TAG_DEFINE_SHAPE:
     case FVM_SWF_TAG_DEFINE_SHAPE2:

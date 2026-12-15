@@ -60,10 +60,19 @@ struct FVM_SWFButtonResources
 };
 
 
-/* EN: Parse one bounded button or grid tag against already known dictionary entries.
- * RU: Прочитать ограниченный тег кнопки или сетки по добавленным элементам словаря. */
+/* EN: Check a legacy button layout for AVM2 admission without allocating a dictionary.
+ * RU: Проверить формат старой кнопки для допуска в AVM2 без создания словаря. */
+FVM_Result fvm_swf_check_legacy_button(const unsigned char *data, size_t size);
+
+
+/* EN: Parse one button or grid tag in source at offset/size against known
+ * dictionary entries. Update resources on success and reject AVM1 actions
+ * when avm2 is true. tag and version select the wire layout.
+ * RU: Прочитать тег кнопки или сетки в source по offset/size относительно
+ * добавленных элементов known. При успехе обновить resources. При avm2
+ * отклонить действия AVM1. tag и version задают формат тега. */
 FVM_Result fvm_swf_button_tag(FVM_SWFButtonResources &resources, fvm_detail::map<unsigned long, bool> &known,
-    const unsigned char *source, size_t offset, size_t size, unsigned tag, unsigned version);
+    const unsigned char *source, size_t offset, size_t size, unsigned tag, unsigned version, bool avm2);
 
 
 /* [GC:] EN: Populate definitions with state frames, actions and grids from

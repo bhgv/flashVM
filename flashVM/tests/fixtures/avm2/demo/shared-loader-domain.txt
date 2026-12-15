@@ -3,5 +3,6 @@ before peer true false
 peer sees sibling true true true
 public function true true true 10
 linked package function 42 63 true
+linked package slot 5 43 43 80
 shared true true true true true
-kept true true
+kept true true 43

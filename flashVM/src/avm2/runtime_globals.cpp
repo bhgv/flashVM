@@ -151,32 +151,63 @@ FVM_AVM2Movie *external_global_plan(const Script &script, const Property &bindin
 }
 
 
-/* [GC:] EN/RU: See runtime_globals.hpp. / См. runtime_globals.hpp. */
-FVM_Result read_package_global(Script &script, const Property &binding, const FVM_Value &receiver,
-                               FVM_AVM2Movie &plan, FVM_Value &out)
+/* [GC:] EN: Resolve an exact export owned by receiver and its declaring movie root.
+ * RU: Найти точный экспорт получателя и корень объявившего его фильма. */
+static FVM_Result package_receiver(Script &script, const Property &binding, const FVM_Value &receiver,
+                                    FVM_AVM2Movie &plan, const Property *&target, FVM_Object *&root)
 {
-    const Property *target = 0;
     FVM_Result result = public_global_trait(script, plan, binding.xml_name.uri, binding.xml_name.local, target);
     if (result != FVM_OK || !target)
     {
         return result == FVM_OK ? FVM_NOT_FOUND : result;
     }
+    const fvm_detail::map<uintptr_t, size_t>::const_iterator owner =
+        plan.global_owners.find(reinterpret_cast<uintptr_t>(receiver.object));
+    if (owner == plan.global_owners.end() || owner->second != target->entry)
+    {
+        return FVM_NOT_FOUND;
+    }
+    return fvm_movieclip_storage::private_object(plan.library, "root", root);
+}
+
+
+/* [GC:] EN/RU: See runtime_globals.hpp. / См. runtime_globals.hpp. */
+FVM_Result read_package_global(Script &script, const Property &binding, const FVM_Value &receiver,
+                               FVM_AVM2Movie &plan, FVM_Value &out)
+{
+    const Property *target = 0;
     FVM_Object *root = 0;
-    result = fvm_movieclip_storage::private_object(plan.library, "root", root);
+    const FVM_Result result = package_receiver(script, binding, receiver, plan, target, root);
     if (result != FVM_OK)
     {
         return result;
     }
     Script owner(script.context, plan, target->entry, root, script.work);
-    if (!owner.owns(receiver))
-    {
-        return FVM_NOT_FOUND;
-    }
     if (target->binding == SlotBinding)
     {
         return owner.get(target->target, out);
     }
     return target->binding == MethodBinding ? bind_method(owner, target->target, receiver, out) : FVM_NOT_FOUND;
+}
+
+
+/* [GC:] EN/RU: See runtime_globals.hpp. / См. runtime_globals.hpp. */
+FVM_Result write_package_global(Script &script, const Property &binding, const FVM_Value &receiver,
+                                 FVM_AVM2Movie &plan, const FVM_Value &value, bool init)
+{
+    const Property *target = 0;
+    FVM_Object *root = 0;
+    const FVM_Result result = package_receiver(script, binding, receiver, plan, target, root);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (init || target->binding != SlotBinding || plan.slots[plan.entries[target->entry].slots + target->target].constant)
+    {
+        return raise_error(script.context, NativeReferenceError, "Cannot write read-only property", FVM_AVM2_READ_ONLY_ERROR);
+    }
+    Script owner(script.context, plan, target->entry, root, script.work);
+    return owner.set(target->target, value, false);
 }
 
 

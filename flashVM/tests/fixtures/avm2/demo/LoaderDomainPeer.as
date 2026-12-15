@@ -7,6 +7,7 @@ package demo
     import flash.system.ApplicationDomain;
     import flash.utils.getDefinitionByName;
     import demo.priorExport;
+    import demo.priorCount;
 
     public class LoaderDomainPeer extends Sprite
     {
@@ -24,6 +25,10 @@ package demo
             var earlier:Function = demo.priorExport;
             trace("linked package function", demo.priorExport(6), earlier(9),
                 earlier === domain.getDefinition("demo.priorExport"));
+            var before:int = demo.priorCount;
+            demo.priorCount = before + 38;
+            trace("linked package slot", before, demo.priorCount,
+                domain.getDefinition("demo.priorCount"), earlier(6));
         }
     }
 }

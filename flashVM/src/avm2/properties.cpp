@@ -347,6 +347,10 @@ FVM_Result Activation::property(const Instruction &ins)
         Script owner(script_.context, script_.movie, binding.entry, script_.root, script_.work);
         result = owner.set(binding.target, value, init);
     }
+    else if (FVM_AVM2Movie *external = super ? 0 : external_global_plan(script_, binding, receiver))
+    {
+        result = write_package_global(script_, binding, receiver, *external, value, init);
+    }
     else
     {
         const size_t klass = class_index(script_.movie, receiver);

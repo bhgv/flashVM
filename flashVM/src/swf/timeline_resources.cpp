@@ -56,7 +56,7 @@ bool extended_resource_tag(unsigned tag)
 
 /* EN/RU: See timeline.hpp. / См. timeline.hpp. */
 FVM_Result read_extended_resource(const unsigned char *source, size_t offset, size_t size,
-    unsigned tag, unsigned version, bool root, const fvm_detail::vector<FVM_SWFBitmap> *bitmaps,
+    unsigned tag, unsigned version, bool root, bool avm2, const fvm_detail::vector<FVM_SWFBitmap> *bitmaps,
     fvm_detail::map<unsigned long, bool> &known, FVM_SWFVideos &videos, FVM_SWFMorphs &morphs,
     FVM_SWFButtonResources &buttons, fvm_detail::vector<ImportBatch> &imports)
 {
@@ -92,6 +92,6 @@ FVM_Result read_extended_resource(const unsigned char *source, size_t offset, si
         }
         return result;
     }
-    return fvm_swf_button_tag(buttons, known, source, offset, size, tag, version);
+    return fvm_swf_button_tag(buttons, known, source, offset, size, tag, version, avm2);
 }
 }
