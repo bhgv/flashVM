@@ -13,6 +13,7 @@
 #define ABC_MULTINAME_L_KIND 0x1bU /* Public runtime local name. / Вычисляемое публичное имя. */
 #define ABC_NAMESPACE_VALUE 0x08U /* Ordinary namespace including typed ABC interface calls. */
 #define ABC_NAMESPACE_PACKAGE 0x16U /* Public package namespace. / Пространство пакета. */
+#define ABC_NAMESPACE_PROTECTED 0x18U /* Instance protected namespace. / Пространство protected. */
 #define ABC_QNAME_KIND 0x07U        /* Statically resolved QName. / Статическое имя. */
 
 
@@ -112,8 +113,9 @@ unsigned fir_abc_private_space(FirAbcProgram *program, const char *name)
 }
 
 
-/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
-unsigned fir_abc_interface_space(FirAbcProgram *program, const char *name)
+/* EN: Encode the namespace URI formed from a qualified class name.
+ * RU: Записать URI пространства по полному имени класса. */
+static unsigned class_space(FirAbcProgram *program, const char *name, unsigned kind)
 {
     char uri[FIR_TEXT];
     strcpy(uri, name);
@@ -122,9 +124,22 @@ unsigned fir_abc_interface_space(FirAbcProgram *program, const char *name)
     {
         *separator = ':';
     }
-    return name_space(program, ABC_NAMESPACE_VALUE, fir_abc_string(program, uri));
+    return name_space(program, kind, fir_abc_string(program, uri));
 }
 
+
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+unsigned fir_abc_interface_space(FirAbcProgram *program, const char *name)
+{
+    return class_space(program, name, ABC_NAMESPACE_VALUE);
+}
+
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+unsigned fir_abc_protected_space(FirAbcProgram *program, const char *name, int exact)
+{
+    return exact ? name_space(program, ABC_NAMESPACE_PROTECTED, fir_abc_string(program, name)) :
+        class_space(program, name, ABC_NAMESPACE_PROTECTED);
+}
 
 /* EN: Copy the checked direct interface names into the constant pool before writing ABC.
  * RU: Записать проверенные имена прямых интерфейсов в пул до выпуска ABC. */

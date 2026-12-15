@@ -103,6 +103,7 @@ typedef struct
     unsigned double_count;/* Entries accepted after index zero. / Число binary64. */
     unsigned string_count;/* Entries accepted after index zero. / Число строк. */
     unsigned space_count; /* Number of package namespaces. / Число пространств. */
+    unsigned protected_space; /* Instance's own protected namespace, or zero. */
     unsigned space_set_count; /* Number of namespace sets. / Число наборов пространств. */
     unsigned name_count;  /* Number of QNames. / Число имён. */
     unsigned public_late; /* Shared public MultinameL pool entry. / Общее динамическое имя. */
@@ -214,6 +215,11 @@ void fir_abc_method_options(FirAbcBuffer *file, const FirAbcEncodedDefaults *opt
 /* EN: Declare one class-unique namespace using a borrowed display name.
  * RU: Создать уникальное пространство класса с заимствованным именем. */
 unsigned fir_abc_private_space(FirAbcProgram *program, const char *name);
+
+
+/* EN: Encode a protected namespace from an exact SWC URI or a source class name.
+ * RU: Записать защищённое пространство из URI SWC либо имени класса исходника. */
+unsigned fir_abc_protected_space(FirAbcProgram *program, const char *name, int exact);
 
 /* EN: Intern the method namespace for an exported interface.
  * RU: Сохранить пространство имён методов экспортируемого интерфейса. */

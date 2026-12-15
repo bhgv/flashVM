@@ -13,9 +13,35 @@ package demo
         public function LateSeekMovie()
         {
             stop();
+            if (totalFrames == 3)
+            {
+                addEventListener(Event.ADDED, childAdded);
+                addFrameScript(2, frameThree);
+            }
             addEventListener("frameConstructed", constructed);
             addEventListener("exitFrame", exited);
             addFrameScript(1, frameTwo);
+        }
+
+
+        // EN: Redirect the parent during the late child's ADDED event.
+        // RU: Выполнить новый переход родителя в событии ADDED позднего потомка.
+        private function childAdded(event:Event):void
+        {
+            if (event.target is LateSeekChild)
+            {
+                removeEventListener(Event.ADDED, childAdded);
+                trace("added seek");
+                gotoAndStop(3);
+            }
+        }
+
+
+        // EN: Verify that the second seek completes before the same exit phase.
+        // RU: Проверить второй переход до окончания того же тика.
+        private function frameThree():void
+        {
+            trace("parent frame", currentFrame, getChildByName("lateChild") is LateSeekChild);
         }
 
 
@@ -23,6 +49,10 @@ package demo
         // RU: Войти во второй кадр, затем повторить его адрес в следующей рассылке.
         private function constructed(event:Event):void
         {
+            if (currentFrame == 3)
+            {
+                return;
+            }
             if (currentFrame == 1)
             {
                 trace("seek");

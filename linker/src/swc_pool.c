@@ -168,6 +168,7 @@ static int read_names(Reader *reader)
             {
                 reader->names[i].scope = reader->packages[scope];
                 reader->names[i].local = local;
+                reader->names[i].namespace_index = scope;
                 if (reader->contract_names)
                 {
                     reader->names[i].contract = reader->contract_names[scope];
@@ -291,6 +292,14 @@ int swl_abc_read_pools(Reader *reader)
             return 0;
         }
     }
+    if (reader->class_scan)
+    {
+        reader->protected_names = calloc(reader->package_count, sizeof(*reader->protected_names));
+        if (!reader->protected_names)
+        {
+            return 0;
+        }
+    }
     for (size_t i = 1; i < reader->package_count && !reader->failed; ++i)
     {
         const unsigned kind = swl_abc_byte(reader);
@@ -306,6 +315,10 @@ int swl_abc_read_pools(Reader *reader)
         if (reader->contract_names && kind == 0x08) /* Namespace */
         {
             reader->contract_names[i] = uri + 1U;
+        }
+        if (reader->protected_names && kind == 0x18) /* ProtectedNamespace */
+        {
+            reader->protected_names[i] = uri + 1U;
         }
         if (reader->reference && (kind == 0x16 || kind == 0x17)) /* PackageInternalNs */
         {
@@ -340,6 +353,7 @@ void swl_abc_dispose_pools(Reader *reader)
 {
     free(reader->names);
     free(reader->contract_names);
+    free(reader->protected_names);
     free(reader->namespace_sets);
     free(reader->reference_packages);
     free(reader->packages);

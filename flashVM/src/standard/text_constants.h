@@ -70,7 +70,9 @@
 #define FVM_TEXT_CALLBACK_VIEW_LINE_CAPACITY 212UL /* Stable graph identity for getViewLineCapacity. */
 #define FVM_TEXT_CALLBACK_CARET_X 213UL            /* Stable graph identity for getCaretX. */
 #define FVM_TEXT_INPUT_SELECTION_RGB 0x80aaffUL     /* Owner-local input selection background. */
+#define FVM_TEXT_INACTIVE_SELECTION_RGB 0xc0c0c0UL  /* Selection retained outside keyboard focus. */
 #define FVM_TEXT_INPUT_CARET_RGB 0x000000UL         /* Owner-local cursor ink. */
+#define FVM_TEXT_KEEP_SELECTION "_always_show_selection" /* AS3 selection display policy. / Политика показа выделения AS3. */
 #define FVM_TEXT_STATE_MULTILINE 1UL                /* Legacy low bit of the first field policy byte. */
 #define FVM_TEXT_STATE_AUTO_SIZE_LEFT 2UL           /* Automatic fitting without adding payload bytes. */
 #define FVM_TEXT_STATE_HAS_POSITION 4UL             /* Optional x/y numbers follow policy bytes. */

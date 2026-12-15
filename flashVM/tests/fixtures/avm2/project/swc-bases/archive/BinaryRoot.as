@@ -8,6 +8,7 @@ package archive
     public class BinaryRoot extends Sprite
     {
         private var stored:Number; // Constructor and accessor storage. / Данные аксессоров.
+        protected var offset:Number = 2; // Shared subclass state. / Поле подклассов.
 
 
         // EN: Initialize Sprite and store the supplied seed. / RU: Инициализировать Sprite и сохранить seed.
@@ -36,6 +37,22 @@ package archive
         public final function stable():Number
         {
             return this.stored + 1;
+        }
+
+
+        // EN: Calculate a value through the protected field and supplied amount.
+        // RU: Вычислить значение с защищённым полем и переданной суммой.
+        protected function tune(amount:Number = 5):Number
+        {
+            return this.offset + amount;
+        }
+
+
+        // EN: Check virtual dispatch from inside the binary ancestor.
+        // RU: Проверить виртуальный вызов из двоичной базы.
+        public final function runTune():Number
+        {
+            return this.tune(4);
         }
     }
 }

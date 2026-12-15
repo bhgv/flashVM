@@ -15,6 +15,7 @@ typedef struct DvmAbcBinary
     DvmAbcContract contract;        /* Resolved edges of a binary interface. / Базы интерфейса. */
     FirAbcDisplayBase base;          /* Resolved player base. / Разрешённый класс плеера. */
     char name[FIR_TEXT];             /* Stable name borrowed by declaration. / Стабильное полное имя. */
+    char protected_uri[FIR_TEXT];    /* Stable protected namespace spelling. / Имя пространства protected. */
 } DvmAbcBinary;
 
 
@@ -155,6 +156,7 @@ static int append_member(void *user, const SwlSwcMember *input)
         member->accessor = input->kind == SWL_SWC_GET ? FIR_ABC_ACCESSOR_GET : FIR_ABC_ACCESSOR_SET;
     }
     member->parameters = input->parameters;
+    member->visibility = input->protected_member ? FIR_ABC_PROTECTED : FIR_ABC_VISIBLE;
     member->defaults.count = input->optional_parameters;
     member->constant_member = input->kind == SWL_SWC_CONST;
     member->binary_method = input->kind != SWL_SWC_SLOT && input->kind != SWL_SWC_CONST;
@@ -254,7 +256,19 @@ static const char *resolve_base(DvmAbcLibraries *set, const char *name, const ch
     {
         fir_abc_class_dispose(source);
         free(node);
-        return "unsupported public trait on AS3 SWC superclass";
+        return "unsupported accessible trait on AS3 SWC superclass";
+    }
+    if (metadata.protected_uri)
+    {
+        if (metadata.protected_size >= sizeof(node->protected_uri) ||
+            memchr(metadata.protected_uri, 0, metadata.protected_size))
+        {
+            fir_abc_class_dispose(source);
+            free(node);
+            return "unsupported AS3 SWC protected namespace";
+        }
+        memcpy(node->protected_uri, metadata.protected_uri, metadata.protected_size);
+        source->binary_protected_uri = node->protected_uri;
     }
     strcpy(node->name, name);
     node->base = root;

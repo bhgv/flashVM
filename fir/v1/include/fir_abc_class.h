@@ -16,6 +16,16 @@ typedef enum
 } FirAbcAccessor;
 
 
+/* EN: Select the trait visibility used by the source linker and ABC writer.
+ * RU: Указать видимость члена для компоновщика и записи ABC. */
+typedef enum
+{
+    FIR_ABC_VISIBLE = 0,       /* Public or explicit namespace. / Открытое или явное пространство. */
+    FIR_ABC_PRIVATE = 1,       /* Lexical class only. / Только текущий класс. */
+    FIR_ABC_PROTECTED = 2       /* Instance trait usable by subclasses. / Член экземпляра для подклассов. */
+} FirAbcVisibility;
+
+
 /* EN: Store trailing authored defaults in parameter order.
  * RU: Хранить авторские значения в порядке последних параметров. */
 typedef struct
@@ -35,7 +45,7 @@ typedef struct
     FirAbcType type;             /* Slot type or method result. / Тип поля или результата. */
     unsigned parameters;      /* Number of formals. / Число формальных параметров. */
     FirAbcType parameter_types[FIR_AS_ARGUMENTS]; /* Declared types in parameter order. */
-    int private_member;       /* Class-private namespace. / Пространство private. */
+    FirAbcVisibility visibility; /* Declared member visibility. / Видимость члена. */
     int static_member;        /* Class trait rather than instance storage. / Член класса. */
     int constant_member;      /* Read-only slot. / Поле константы. */
     FirAbcDefault initial;    /* Optional slot literal. / Необязательное начальное значение поля. */
@@ -78,6 +88,7 @@ typedef struct FirAbcClassSource
     FirAbcOpenSet *open_sets;   /* Owned snapshots referenced by staged bodies. / Снимки для тел. */
     unsigned open_count;       /* Initialized snapshots. / Число снимков. */
     unsigned open_capacity;    /* Allocated snapshots. / Ёмкость массива снимков. */
+    const char *binary_protected_uri; /* Borrowed binary namespace URI. / URI пространства двоичной базы. */
     const char *qualified_name; /* Borrowed QName from this source unit's metadata. */
     const struct FirAbcClassSource *parent; /* Borrowed, linked authored superclass. */
     unsigned constructor_parameters;       /* Total constructor parameters. */

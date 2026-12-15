@@ -21,6 +21,7 @@ typedef struct
     uint32_t local; /* Constant-pool local name index. / Индекс имени. */
     uint32_t contract; /* Ordinary namespace URI index plus one, or zero. */
     uint32_t type_scope; /* Singleton package set for a type reference. */
+    uint32_t namespace_index; /* Exact pool index of a QName namespace. */
 } Name;
 
 typedef struct
@@ -39,6 +40,7 @@ typedef struct
     Slice *strings;
     uint32_t *packages; /* Package URI string index plus one, or zero. */
     uint32_t *contract_names; /* Ordinary namespace URI indices in a class scan. */
+    uint32_t *protected_names; /* Protected namespace URI indices in a class scan. */
     uint32_t *reference_packages; /* Public and internal candidates. / Открытые и внутренние имена. */
     Slice *namespace_sets; /* Bounded encoded indices per set. / Срезы индексов наборов. */
     Name *names;

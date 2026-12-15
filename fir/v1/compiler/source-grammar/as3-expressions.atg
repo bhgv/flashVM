@@ -279,7 +279,7 @@
 
   /* EN: Declare a typed slot and stage its optional initializer expression.
    * RU: Объявить типизированное поле и подготовить необязательное выражение. */
-  AbcSlotBinding<const char *qualifier,int private_member,int static_member,int override_member,int constant> =
+  AbcSlotBinding<const char *qualifier,FirAbcVisibility visibility,int static_member,int override_member,int constant> =
     (. char name[FIR_TEXT] = ""; FirAbcClassMember *slot; FirAbcType type = {0}; SourceMark at; .)
     AbcPart<name>
     (.
@@ -289,7 +289,7 @@
             source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, "override requires a method");
         }
         source_abc_qualify_member(name, qualifier);
-        slot = source_class_slot(name, private_member, static_member, constant, at);
+        slot = source_class_slot(name, visibility, static_member, constant, at);
     .)
     ":" AbcType<&type>
     ( "=" AbcSlotInitial<slot,&type,static_member,at>

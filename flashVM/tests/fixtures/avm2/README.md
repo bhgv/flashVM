@@ -529,6 +529,14 @@ weak callback and receiver lifetime across collection.
 [Reference SWFs](../../../doc/SWF9_COMPLETION.md#timeline-benchmark-and-external-corpus) ·
 [Timeline contract](../../../doc/avm2-display/README.md#timeline)
 
+The graphics build also places an authored child into frame two of
+[LateSeekMovie.as](demo/LateSeekMovie.as). Pass `LateSeek-authored-false.swf`
+or its optimized variant with [late-seek.txt](demo/late-seek.txt) and two ticks.
+For `LateSeek-chained-false.swf` and its optimized variant, use
+[late-seek-chained.txt](demo/late-seek-chained.txt) and two ticks.
+The child's `ADDED` handler redirects the parent to frame three and the
+target script runs before the first `exitFrame`.
+
 ## Scenes and events
 
 The same `build-graphics.sh` builds `Scenes-{true,false}.swf` and

@@ -11,9 +11,9 @@ from pathlib import Path
 from insert_player9_text import tag
 
 
-def add_child(swf):
-    """Append a timeline frame to a one-frame uncompressed SWF 9 file.
-    Добавить второй кадр к несжатому однокадровому файлу SWF 9.
+def add_child(swf, chained):
+    """Append one frame with a child and an optional third seek target.
+    Добавить кадр с потомком и при chained третий кадр для перехода.
     """
     if swf[:4] != b"FWS\x09":
         raise ValueError("Expected uncompressed SWF 9")
@@ -26,8 +26,11 @@ def add_child(swf):
     symbol = struct.pack("<HH", 1, character) + b"demo.LateSeekChild\x00"
     placement = struct.pack("<BHH", 0x26, 1, character) + b"\x00lateChild\x00"
     timeline = tag(39, sprite) + tag(76, symbol) + tag(1, b"")
-    timeline += tag(26, placement) + tag(1, b"") + tag(0, b"")
-    body = swf[8:first - 2] + b"\x02\x00" + swf[first:-4] + timeline
+    timeline += tag(26, placement) + tag(1, b"")
+    if chained:
+        timeline += tag(1, b"")
+    frame_count = struct.pack("<H", 3 if chained else 2)
+    body = swf[8:first - 2] + frame_count + swf[first:-4] + timeline + tag(0, b"")
     return swf[:4] + struct.pack("<I", 8 + len(body)) + body
 
 
@@ -35,5 +38,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--chained", action="store_true")
     args = parser.parse_args()
-    args.output.write_bytes(add_child(args.input.read_bytes()))
+    args.output.write_bytes(add_child(args.input.read_bytes(), args.chained))

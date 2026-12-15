@@ -77,7 +77,7 @@ int source_class_active(void);
 
 /* EN: Begin a separate authored body with borrowed name and authored span.
  * RU: Начать отдельное тело с заимствованным именем и координатами. */
-void source_class_begin(const char *name, int constructor, int private_member, int static_member, int override_member,
+void source_class_begin(const char *name, int constructor, FirAbcVisibility visibility, int static_member, int override_member,
     FirAbcAccessor accessor, SourceMark at);
 
 
@@ -93,7 +93,7 @@ FirAbcClassMember *source_class_method(void);
 
 /* EN: Reserve a class or instance slot and return its borrowed declaration for the initializer.
  * RU: Зарезервировать поле класса или экземпляра и вернуть декларацию для начального значения. */
-FirAbcClassMember *source_class_slot(const char *name, int private_member, int static_member,
+FirAbcClassMember *source_class_slot(const char *name, FirAbcVisibility visibility, int static_member,
     int constant_member, SourceMark at);
 
 

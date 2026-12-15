@@ -67,7 +67,8 @@ const PropertyName Properties[] = {
     {"borderColor", "borderColor", UIntType}, {"scrollV", "scroll", IntType}, {"scrollH", "hscroll", IntType},
     {"maxScrollV", "maxscroll", VoidType}, {"maxScrollH", "maxhscroll", VoidType},
     {"bottomScrollV", "bottomScroll", VoidType}, {"defaultTextFormat", 0, TextFormatType},
-    {"caretIndex", 0, VoidType}, {"selectionBeginIndex", 0, VoidType}, {"selectionEndIndex", 0, VoidType}
+    {"caretIndex", 0, VoidType}, {"selectionBeginIndex", 0, VoidType}, {"selectionEndIndex", 0, VoidType},
+    {"alwaysShowSelection", 0, BooleanType}
 }; /* Shared native state without duplicated metrics or pixel buffers. */
 
 
@@ -207,6 +208,13 @@ FVM_Result read_text_property(FVM_Object &clip, const FVM_Value &name, FVM_Value
     {
         return fvm_object_call(clip.owner, field, "getNewTextFormat", 0, 0, &out);
     }
+    if (member->type == BooleanType)
+    {
+        const fvm_movieclip_storage::Properties::const_iterator stored = field->properties.find(FVM_TEXT_KEEP_SELECTION);
+        fvm_value_boolean(&out, stored != field->properties.end() && stored->second.type == FVM_VALUE_BOOLEAN &&
+            stored->second.boolean);
+        return FVM_OK;
+    }
     size_t anchor = 0, caret = 0;
     const FVM_Result result = fvm_textfield_selection(clip.owner, field, anchor, caret);
     if (result == FVM_OK)
@@ -248,6 +256,10 @@ FVM_Result write_text_property(FVM_Object &clip, const FVM_Value &name, const FV
     if (member->native)
     {
         result = fvm_object_set(context, field, member->native, &converted);
+    }
+    else if (member->type == BooleanType)
+    {
+        field->properties[FVM_TEXT_KEEP_SELECTION] = converted;
     }
     else
     {

@@ -25,7 +25,7 @@ const char *const Expected[] = {
 
 const char *const SelectionExpected[] = {
     "5 0 0 0", "5 1 4 1", "5 1 4 1", "6 2 2 2", "5 1 4 1", "5 3 3 3", "5 5 5 5", "1063", "5 5 5 5",
-    "A<>C", "4 3 3 3", "A<>!C", "5 4 4 4", "AC", "2 1 1 1"
+    "A<>C", "4 3 3 3", "A<>!C", "5 4 4 4", "AC", "2 1 1 1", "preserve false", "preserve true true"
 }; /* UTF-16 positions and literal replacement including a surrogate pair. */
 
 const char *const FontExpected[] = {
@@ -41,6 +41,28 @@ Bytes read_file(const char *path)
 {
     std::ifstream input(path, std::ios::binary);
     return Bytes((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+}
+
+
+/* EN: Render an unfocused field and require opaque pixels from its retained highlight.
+ * RU: Отрисовать поле вне фокуса и проверить непрозрачные пиксели сохранённой подсветки. */
+bool inspect_highlight(FVM_Context *context, FVM_Object *root)
+{
+    const unsigned int width = 60, height = 32;
+    unsigned char pixels[4 * width * height] = {};
+    FVM_RasterSurface surface = {pixels, width, height, 4 * width};
+    if (fvm_movieclip_render(context, root, &surface) != FVM_OK)
+    {
+        return false;
+    }
+    for (unsigned int i = 0; i < width * height * 4U; i += 4U)
+    {
+        if (pixels[i] == 192 && pixels[i + 1U] == 192 && pixels[i + 2U] == 192 && pixels[i + 3U] == 255)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 
@@ -106,7 +128,8 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &font, con
     const std::vector<std::string> expected = selection ?
         std::vector<std::string>(SelectionExpected, SelectionExpected + sizeof(SelectionExpected) / sizeof(*SelectionExpected)) :
         std::vector<std::string>(Expected, Expected + sizeof(Expected) / sizeof(*Expected));
-    const bool passed = status == FVM_OK && (selection || inspect_pixels(context, output.root)) &&
+    const bool passed = status == FVM_OK && (selection ? inspect_highlight(context, output.root) :
+        inspect_pixels(context, output.root)) &&
         output.lines == expected &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (native ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :

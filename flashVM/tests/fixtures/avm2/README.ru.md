@@ -486,6 +486,15 @@ XML, слабые ключи Dictionary, CSS, рефлексию, общие с�
 [Эталонные SWF](../../../doc/SWF9_COMPLETION.ru.md#таймлайн-замеры-и-внешний-корпус) ·
 [Контракт таймлайна](../../../doc/avm2-display/README.ru.md#таймлайн)
 
+Сборка графических примеров также размещает авторский объект на втором
+кадре [LateSeekMovie.as](demo/LateSeekMovie.as). Для
+`LateSeek-authored-false.swf` и варианта с оптимизацией укажите
+[late-seek.txt](demo/late-seek.txt) и два тика.
+Для `LateSeek-chained-false.swf` и варианта с оптимизацией укажите
+[late-seek-chained.txt](demo/late-seek-chained.txt) и два тика.
+Обработчик `ADDED` потомка переводит родителя на третий кадр.
+Скрипт этого кадра выполняется до первого `exitFrame`.
+
 ## Сцены и события
 
 Тот же `build-graphics.sh` собирает `Scenes-{true,false}.swf` и

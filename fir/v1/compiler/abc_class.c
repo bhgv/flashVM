@@ -69,12 +69,23 @@ unsigned fir_abc_member_index(FirAbcProgram *program, const char *name, int writ
     {
         return program->members[member - program->document->members].name;
     }
+    if (member->visibility == FIR_ABC_PROTECTED)
+    {
+        const FirAbcClassSource *owner = NULL;
+        if (fir_abc_inherited_member(program->document, member->name, write, &member->visibility, &owner) != member)
+        {
+            return 0;
+        }
+        const char *name = owner->binary_protected_uri ? owner->binary_protected_uri : owner->qualified_name;
+        return fir_abc_name_in(program, member->name, fir_abc_protected_space(program, name,
+            owner->binary_protected_uri != NULL));
+    }
     return fir_abc_authored_name(program, member->name);
 }
 
 
-/* EN: Check each override against the linked public declaration once per class.
- * RU: Проверить переопределения по публичным объявлениям баз один раз на класс. */
+/* EN: Check each override against a linked declaration with the same visibility.
+ * RU: Проверить переопределения по объявлениям баз с той же видимостью. */
 static int overrides(const FirAbcClassSource *source, FirSourceDiagnostic *diagnostic,
     char *error, size_t capacity)
 {
@@ -86,11 +97,9 @@ static int overrides(const FirAbcClassSource *source, FirSourceDiagnostic *diagn
             continue;
         }
         const int write = member->accessor == FIR_ABC_ACCESSOR_SET;
-        const FirAbcClassMember *parent = member->private_member ? NULL :
-            fir_abc_inherited_member(source, member->name, write);
-        const FirAbcClassMember *other = member->private_member ? NULL :
-            fir_abc_inherited_member(source, member->name, !write);
-        if ((parent != other && !fir_abc_accessor_pair(member->accessor, 0, other)) ||
+        const FirAbcClassMember *parent = fir_abc_inherited_member(source, member->name, write, &member->visibility, NULL);
+        const FirAbcClassMember *other = fir_abc_inherited_member(source, member->name, !write, &member->visibility, NULL);
+        if ((parent != other && !fir_abc_accessor_pair(member->accessor, member->visibility, other)) ||
             (member->override_member ?
             (!fir_abc_member_callable(parent) || parent->binary_final || parent->binary_variadic ||
                 !member->body || !fir_abc_same_type(&member->type, &parent->type) ||
@@ -143,7 +152,7 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
         const FirAbcClassMember *member = &source->members[i];
         FirAbcEncodedMember *encoded = &program->members[i];
         if (!memchr(member->name, 0, sizeof(member->name)) || !fir_abc_member_name(member->name) ||
-            ((interface_type || member->private_member) && fir_abc_member_namespace(member->name)))
+            ((interface_type || member->visibility != FIR_ABC_VISIBLE) && fir_abc_member_namespace(member->name)))
         {
             return 0;
         }
@@ -151,13 +160,14 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
         const int method = member->body != NULL || member->abstract_member;
         const FirAbcClassMember *other = fir_abc_class_member(source, member->name, !write, 0, member->static_member);
         if (fir_abc_class_member(source, member->name, write, 0, member->static_member) != member ||
-            (other != member && !fir_abc_accessor_pair(member->accessor, member->private_member, other)) ||
+            (other != member && !fir_abc_accessor_pair(member->accessor, member->visibility, other)) ||
             (write && other && !other->parameters && member->parameters == 1 &&
                 !fir_abc_same_type(&other->type, &member->parameter_types[0])) ||
             !fir_abc_accessor_signature(member) || (!method && member->accessor != FIR_ABC_ACCESSOR_NONE) ||
             (interface_type != !!member->abstract_member) ||
-            (interface_type && (member->body || member->private_member || member->override_member || member->static_member)) ||
-            (member->static_member && member->override_member) ||
+            (interface_type && (member->body || member->visibility != FIR_ABC_VISIBLE || member->override_member ||
+                member->static_member)) ||
+            (member->static_member && (member->override_member || member->visibility == FIR_ABC_PROTECTED)) ||
             (member->initializer && (method || member->initial.kind != FIR_ABC_DEFAULT_NONE)) ||
             (member->constant_member && (method || (!member->initializer && member->initial.kind == FIR_ABC_DEFAULT_NONE))) ||
             (method ? member->initial.kind != FIR_ABC_DEFAULT_NONE :
@@ -178,13 +188,21 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
         {
             encoded->name = fir_abc_name_in(program, member->name, interface_space);
         }
-        else if (member->private_member)
+        else if (member->visibility == FIR_ABC_PRIVATE)
         {
             if (!private_space)
             {
                 private_space = fir_abc_private_space(program, class_name);
             }
             encoded->name = fir_abc_name_in(program, member->name, private_space);
+        }
+        else if (member->visibility == FIR_ABC_PROTECTED)
+        {
+            if (!program->protected_space)
+            {
+                program->protected_space = fir_abc_protected_space(program, class_name, 0);
+            }
+            encoded->name = fir_abc_name_in(program, member->name, program->protected_space);
         }
         else
         {

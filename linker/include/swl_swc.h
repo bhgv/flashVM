@@ -63,13 +63,14 @@ typedef enum
  * RU: Представление члена на время обхода. Байты QName принадлежат архиву. */
 typedef struct
 {
-    SwlSwcQName name;                 /* Public instance name. / Имя члена. */
+    SwlSwcQName name;                 /* Local instance name. / Имя члена. */
     SwlSwcQName type;                 /* Field type or method result. / Тип поля или результата. */
     const SwlSwcQName *formals;       /* Callback-scoped parameter types. / Типы параметров. */
     unsigned parameters;             /* Positional parameter count. / Число параметров. */
     unsigned optional_parameters;    /* Count of defaulted parameters. / Число умолчаний. */
     int variadic;                     /* Accepts a rest array. / Есть rest. */
     int final_member;                 /* Method cannot be overridden. / Метод final. */
+    int protected_member;             /* Uses the class protected namespace. / Член protected. */
     SwlSwcMemberKind kind;            /* Member shape. / Вид члена. */
 } SwlSwcMember;
 
@@ -81,6 +82,8 @@ typedef struct
 typedef struct
 {
     SwlSwcQName base;                 /* Borrowed superclass name. / Имя базового класса. */
+    const unsigned char *protected_uri; /* Borrowed protected URI or NULL. / URI protected или NULL. */
+    size_t protected_size;            /* Protected URI length in bytes. / Длина URI в байтах. */
     unsigned parameters;             /* Constructor parameter count. / Число параметров конструктора. */
     unsigned optional_parameters;    /* Trailing constructor defaults. / Умолчания конструктора. */
     int variadic;                     /* Constructor has a rest array. / У конструктора есть rest. */
@@ -90,8 +93,8 @@ typedef struct
     SwlSwcQName interfaces[SWL_SWC_INTERFACE_LIMIT]; /* Borrowed direct names. / Имена интерфейсов. */
 } SwlSwcClass;
 
-/* EN: Observe a borrowed public instance trait. Zero aborts the scan.
- * RU: Принять заимствованный открытый член. Ноль останавливает обход. */
+/* EN: Observe a borrowed public or protected instance trait. Zero aborts the scan.
+ * RU: Принять заимствованный открытый или защищённый член. Ноль останавливает обход. */
 typedef int (*SwlSwcMemberVisitor)(void *user, const SwlSwcMember *member);
 
 /* EN: Inspect an indexed class without retaining scanner memory. The visitor is optional.

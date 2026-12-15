@@ -111,7 +111,7 @@ unsigned source_class_open_set(const FirAbcOpenSet *set, SourceMark at)
 
 /* EN: Add a copied checked declaration. Return a borrowed item or NULL.
  * RU: Добавить копию проверенной декларации. Вернуть её либо NULL. */
-static FirAbcClassMember *declare(const char *name, int private_member, int static_member,
+static FirAbcClassMember *declare(const char *name, FirAbcVisibility visibility, int static_member,
     FirAbcAccessor accessor, SourceMark at)
 {
     if (!document)
@@ -120,9 +120,14 @@ static FirAbcClassMember *declare(const char *name, int private_member, int stat
         return NULL;
     }
     const int write = accessor == FIR_ABC_ACCESSOR_SET;
+    if (static_member && visibility == FIR_ABC_PROTECTED)
+    {
+        reject(at, "static protected AS3 members are unavailable");
+        return NULL;
+    }
     if (!fir_abc_member_name(name) || (!static_member && fir_abc_source_member(name, source_project_document())) ||
         fir_abc_class_member(document, name, write, 0, static_member) ||
-        !fir_abc_accessor_pair(accessor, private_member,
+        !fir_abc_accessor_pair(accessor, visibility,
             fir_abc_class_member(document, name, !write, 0, static_member)))
     {
         reject(at, "invalid, inherited or duplicate AS3 class member");
@@ -143,7 +148,7 @@ static FirAbcClassMember *declare(const char *name, int private_member, int stat
     FirAbcClassMember *member = &document->members[document->count++];
     memset(member, 0, sizeof(*member));
     strcpy(member->name, name);
-    member->private_member = private_member;
+    member->visibility = visibility;
     member->static_member = static_member;
     member->accessor = accessor;
     member->line = (unsigned)at.line;
@@ -153,10 +158,10 @@ static FirAbcClassMember *declare(const char *name, int private_member, int stat
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-FirAbcClassMember *source_class_slot(const char *name, int private_member, int static_member,
+FirAbcClassMember *source_class_slot(const char *name, FirAbcVisibility visibility, int static_member,
     int constant_member, SourceMark at)
 {
-    FirAbcClassMember *slot = declare(name, private_member, static_member, FIR_ABC_ACCESSOR_NONE, at);
+    FirAbcClassMember *slot = declare(name, visibility, static_member, FIR_ABC_ACCESSOR_NONE, at);
     if (slot)
     {
         slot->type.kind = T_F64;
@@ -208,17 +213,17 @@ void source_class_initializer_end(int value, SourceMark at)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-void source_class_begin(const char *name, int constructor, int private_member, int static_member, int override_member,
+void source_class_begin(const char *name, int constructor, FirAbcVisibility visibility, int static_member, int override_member,
     FirAbcAccessor accessor, SourceMark at)
 {
-    if (override_member && (constructor || private_member || static_member))
+    if (override_member && (constructor || visibility == FIR_ABC_PRIVATE || static_member))
     {
-        reject(at, "override requires a public AS3 instance method");
+        reject(at, "override requires an accessible AS3 instance method");
         return;
     }
     if (constructor)
     {
-        if (constructor_seen || private_member || static_member)
+        if (constructor_seen || visibility != FIR_ABC_VISIBLE || static_member)
         {
             reject(at, "AS3 document needs one public constructor");
             return;
@@ -231,7 +236,7 @@ void source_class_begin(const char *name, int constructor, int private_member, i
     }
     else
     {
-        method = declare(name, private_member, static_member, accessor, at);
+        method = declare(name, visibility, static_member, accessor, at);
         if (!method)
         {
             return;
@@ -279,7 +284,7 @@ void source_class_end(void)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_class_interface_method(const char *name, FirAbcAccessor accessor, SourceMark at)
 {
-    method = declare(name, 0, 0, accessor, at);
+    method = declare(name, FIR_ABC_VISIBLE, 0, accessor, at);
     if (method)
     {
         method->abstract_member = 1;

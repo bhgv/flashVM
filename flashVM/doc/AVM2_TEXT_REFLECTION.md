@@ -16,6 +16,7 @@ font to reproduce glyphs. [Text implementation](../src/avm2/text_field.cpp) ·
 | Input | `TextFieldType.INPUT`, `displayAsPassword`, `maxChars`, `restrict` and `selectable` use the existing TextField controls. Styling classes and advanced text events remain open. |
 | Selection | `setSelection(beginIndex:int, endIndex:int):void` sets a range using UTF-16 offsets clamped to the field's text. An offset inside a surrogate pair uses the preceding character boundary. `selectionBeginIndex` and `selectionEndIndex` return the ordered endpoints. `caretIndex` returns the second endpoint. The three properties are read-only. Focus changes preserve the range and hide or restore its preview. |
 | Selection editing | `replaceSelectedText(value:String):void` replaces the selected range with literal text and collapses the range at its end. An empty string deletes the range. A collapsed selection inserts at the caret. In an unfocused field the edit updates the range without drawing a caret. |
+| Selection without focus | `alwaysShowSelection:Boolean` defaults to `false`. Set it to `true` to keep a nonempty selection visible in gray when the field loses focus. The inactive field draws no caret. |
 
 `TextFormatAlign` supplies `LEFT`, `CENTER`, `RIGHT` and `JUSTIFY` for
 `TextFormat.align`. `FontStyle` supplies `REGULAR`, `BOLD`, `ITALIC` and

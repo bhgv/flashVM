@@ -114,20 +114,22 @@ static int contract_name(Slice uri, const SwlSwcQName *contract)
 }
 
 
-/* EN: Lend one public trait and its parsed signature to the active visitor.
- * RU: Передать текущему обходу открытый член и его сигнатуру. */
+/* EN: Lend one visible instance trait and its parsed signature to the visitor.
+ * RU: Передать обходчику доступный член экземпляра и его сигнатуру. */
 static int instance_member(Reader *reader, unsigned tag, uint32_t name, uint32_t value,
-    const SwlSwcQName *contract)
+    const SwlSwcQName *contract, uint32_t protection)
 {
     const unsigned kind = tag & SWL_ABC_TRAIT_KIND;
     const Name *entry = &reader->names[name];
     SwlSwcMember member = {0};
-    if (contract && entry->contract && contract_name(reader->strings[entry->contract - 1U], contract))
+    member.protected_member = protection && entry->namespace_index == protection;
+    if (member.protected_member ||
+        (contract && entry->contract && contract_name(reader->strings[entry->contract - 1U], contract)))
     {
         const Slice local = reader->strings[entry->local];
         member.name.name = local.data;
         member.name.name_size = local.size;
-        if (!local.size || kind == WireSlotTrait || kind == WireConstTrait)
+        if (!local.size || (contract && (kind == WireSlotTrait || kind == WireConstTrait)))
         {
             return 0;
         }
@@ -233,7 +235,7 @@ static int root_name(const Reader *reader, const Name *name)
 /* EN: Skip all traits while collecting only public script definitions.
  * RU: Прочитать формы свойств и собрать только публичные объявления скриптов. */
 static int traits(Reader *reader, SwlSwc *library, size_t *capacity, int instance,
-    const SwlSwcQName *contract)
+    const SwlSwcQName *contract, uint32_t protection)
 {
     const size_t count = swl_abc_records(reader, 4, 0);
     for (size_t i = 0; i < count && !reader->failed; ++i)
@@ -297,7 +299,7 @@ static int traits(Reader *reader, SwlSwc *library, size_t *capacity, int instanc
         {
             reader->keep_block = 1;
         }
-        if (instance && reader->member && !instance_member(reader, tag, index, value, contract))
+        if (instance && reader->member && !instance_member(reader, tag, index, value, contract, protection))
         {
             return 0;
         }
@@ -338,22 +340,29 @@ static int read_tables(Reader *reader, SwlSwc *library, size_t *capacity,
         const uint32_t name = swl_abc_u30(reader);
         const uint32_t parent = swl_abc_u30(reader);
         const unsigned flags = swl_abc_byte(reader);
-        if (flags & SWL_ABC_CLASS_PROTECTED)
-        {
-            swl_abc_u30(reader); /* Protected namespace. */
-        }
+        const uint32_t protection = flags & SWL_ABC_CLASS_PROTECTED ? swl_abc_u30(reader) : 0;
         SwlSwcQName defined;
         const int chosen = target && name && swl_abc_qname(reader, name, &defined) &&
             defined.name_size == target->name_size && defined.package_size == target->package_size &&
             !memcmp(defined.name, target->name, defined.name_size) &&
             !memcmp(defined.package, target->package, defined.package_size);
+        if (chosen && (flags & SWL_ABC_CLASS_PROTECTED))
+        {
+            if (!protection || protection >= reader->package_count || !reader->protected_names[protection])
+            {
+                return 0;
+            }
+            const Slice uri = reader->strings[reader->protected_names[protection] - 1U];
+            class_info->protected_uri = uri.data;
+            class_info->protected_size = uri.size;
+        }
         if (!swl_abc_interfaces(reader, chosen ? class_info : NULL))
         {
             return 0;
         }
         const uint32_t constructor = swl_abc_u30(reader);
         const SwlSwcQName *contract = chosen && (flags & SWL_ABC_CLASS_INTERFACE) ? &defined : NULL;
-        if (constructor >= reader->method_count || !traits(reader, NULL, NULL, chosen, contract))
+        if (constructor >= reader->method_count || !traits(reader, NULL, NULL, chosen, contract, protection))
         {
             return 0;
         }
@@ -374,7 +383,7 @@ static int read_tables(Reader *reader, SwlSwc *library, size_t *capacity,
     }
     for (size_t i = 0; i < classes; ++i)
     {
-        if (swl_abc_u30(reader) >= reader->method_count || !traits(reader, NULL, NULL, 0, NULL))
+        if (swl_abc_u30(reader) >= reader->method_count || !traits(reader, NULL, NULL, 0, NULL, 0))
         {
             return 0;
         }
@@ -386,7 +395,7 @@ static int read_tables(Reader *reader, SwlSwc *library, size_t *capacity,
     }
     for (size_t i = 0; i < scripts; ++i)
     {
-        if (swl_abc_u30(reader) >= reader->method_count || !traits(reader, library, capacity, 0, NULL))
+        if (swl_abc_u30(reader) >= reader->method_count || !traits(reader, library, capacity, 0, NULL, 0))
         {
             return 0;
         }
@@ -401,7 +410,7 @@ static int read_tables(Reader *reader, SwlSwc *library, size_t *capacity,
         swl_abc_skip_indices(reader, 4); /* Stack/register and scope bounds. */
         swl_abc_take(reader, swl_abc_u30(reader));
         swl_abc_skip_indices(reader, swl_abc_records(reader, 5, 0) * 5U); /* Exception table. */
-        if (!traits(reader, NULL, NULL, 0, NULL))
+        if (!traits(reader, NULL, NULL, 0, NULL, 0))
         {
             return 0;
         }

@@ -34,6 +34,8 @@ done
 for optimize in true false; do
     python3 demo/insert_late_seek_child.py "$output/LateSeek-$optimize.swf" \
         "$output/LateSeek-authored-$optimize.swf"
+    python3 demo/insert_late_seek_child.py "$output/LateSeek-$optimize.swf" \
+        "$output/LateSeek-chained-$optimize.swf" --chained
 done
 
 # EN: Add the static label to the two Player 9 media fixtures.

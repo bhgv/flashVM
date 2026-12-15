@@ -455,7 +455,11 @@ FVM_Result FramePhases::finish(FVM_Object &root, const fvm_detail::vector<FVM_Ob
         {
             break;
         }
+        /* EN: Lifecycle callbacks during a late projection can request another seek.
+         * RU: События при позднем построении могут запросить следующий переход. */
+        recording_seeks_ = true;
         result = apply_seeks(false);
+        recording_seeks_ = false;
     }
     return result == FVM_OK ? event(root, levels, ExitFrame) : result;
 }

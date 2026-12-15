@@ -75,8 +75,13 @@ class implements `IBinaryScore`, which extends `IBinaryReading` across
 the two archives. The binary base calls the override and getter through
 those types and prints `31` and `10`.
 
+The derived class then updates an inherited protected field and invokes a
+protected override. The binary base invokes that override through its own
+namespace. The calls print `15` and `14`, respectively.
+
 The worker reports missing class and interface ancestors, wrong constructor
 arity, invalid final overrides and an incomplete interface implementation
 before publishing SWF. The debug index contains the source document. The
-compiler reads public signatures from SWC chains rooted in a supported
-player class. Protected traits and SWC chains through a source base remain open.
+compiler reads public and protected instance signatures from SWC chains
+rooted in a supported player class. Protected names cannot fulfil public
+interface contracts. SWC chains through a source base remain open.

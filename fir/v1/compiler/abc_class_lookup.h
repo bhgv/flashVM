@@ -27,7 +27,7 @@ static inline const FirAbcClassMember *fir_abc_class_member(const FirAbcClassSou
     for (size_t i = 0; source && i < source->count; ++i)
     {
         const FirAbcClassMember *member = &source->members[i];
-        if (member->static_member == static_member && (!public_only || !member->private_member) &&
+        if (member->static_member == static_member && (!public_only || member->visibility == FIR_ABC_VISIBLE) &&
             member->accessor != (write ? FIR_ABC_ACCESSOR_GET : FIR_ABC_ACCESSOR_SET) &&
             memchr(member->name, 0, sizeof(member->name)) && !strcmp(member->name, name))
         {
@@ -38,17 +38,23 @@ static inline const FirAbcClassMember *fir_abc_class_member(const FirAbcClassSou
 }
 
 
-/* EN: Find a public inherited trait using the linked source hierarchy.
- * RU: Найти публичный унаследованный член в связанной цепочке исходников. */
+/* EN: Borrow an inherited trait visible from source. When visibility is supplied,
+ * check exactly that namespace kind. Optionally publish the declaring class.
+ * RU: Заимствовать унаследованный член, видимый из source. При переданной видимости
+ * сверить тип пространства. При необходимости вернуть владеющий класс. */
 static inline const FirAbcClassMember *fir_abc_inherited_member(const FirAbcClassSource *source,
-    const char *name, int write)
+    const char *name, int write, const FirAbcVisibility *visibility, const FirAbcClassSource **declaring)
 {
     const FirAbcClassSource *ancestor = source ? source->parent : NULL;
     for (unsigned depth = 0; ancestor && depth < 32U && fir_abc_class_table(ancestor); ++depth)
     {
-        const FirAbcClassMember *member = fir_abc_class_member(ancestor, name, write, 1, 0);
-        if (member)
+        const FirAbcClassMember *member = fir_abc_class_member(ancestor, name, write, 0, 0);
+        if (member && member->visibility != FIR_ABC_PRIVATE && (!visibility || member->visibility == *visibility))
         {
+            if (declaring)
+            {
+                *declaring = ancestor;
+            }
             return member;
         }
         ancestor = ancestor->parent;
@@ -57,13 +63,13 @@ static inline const FirAbcClassMember *fir_abc_inherited_member(const FirAbcClas
 }
 
 
-/* EN: Resolve an exact name in the local class, then its public ancestor chain.
- * RU: Найти точное имя в текущем классе, затем в публичных членах предков. */
+/* EN: Resolve an exact name in the local class, then its accessible ancestor chain.
+ * RU: Найти точное имя в текущем классе, затем в доступных членах предков. */
 static inline const FirAbcClassMember *fir_abc_exact_member(const FirAbcClassSource *source,
     const char *name, int write)
 {
     const FirAbcClassMember *member = fir_abc_class_member(source, name, write, 0, 0);
-    return member ? member : fir_abc_inherited_member(source, name, write);
+    return member ? member : fir_abc_inherited_member(source, name, write, NULL, NULL);
 }
 
 
@@ -131,11 +137,11 @@ static inline const FirAbcClassMember *fir_abc_resolve_member(const FirAbcClassS
 
 /* EN: Accept an absent counterpart or the complementary accessor in the indicated namespace.
  * RU: Допустить отсутствующую сторону или дополнительный аксессор в указанном пространстве имён. */
-static inline int fir_abc_accessor_pair(FirAbcAccessor accessor, int private_member,
+static inline int fir_abc_accessor_pair(FirAbcAccessor accessor, FirAbcVisibility visibility,
     const FirAbcClassMember *other)
 {
     return !other || (accessor != FIR_ABC_ACCESSOR_NONE && other->accessor != FIR_ABC_ACCESSOR_NONE &&
-        accessor != other->accessor && private_member == other->private_member);
+        accessor != other->accessor && visibility == other->visibility);
 }
 
 

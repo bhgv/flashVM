@@ -11,6 +11,7 @@
 #define ABC_CLASS_SEALED 1U        /* No dynamic instance slots. / Экземпляр без динамических полей. */
 #define ABC_CLASS_FINAL 2U         /* No authored subclasses. / Запрет производных классов. */
 #define ABC_CLASS_INTERFACE 4U     /* Abstract interface. / Абстрактный интерфейс. */
+#define ABC_CLASS_PROTECTED 8U     /* Instance has protected namespace. / Есть пространство protected. */
 #define ABC_TRAIT_SLOT 0U         /* Typed mutable field. / Изменяемое типизированное поле. */
 #define ABC_TRAIT_METHOD 1U        /* Instance method. / Метод экземпляра. */
 #define ABC_TRAIT_GETTER 2U        /* Read accessor. / Аксессор чтения. */
@@ -285,7 +286,11 @@ static void declarations(FirAbcBuffer *file, const FirAbcProgram *program)
     const int interface_type = program->base == FIR_ABC_INTERFACE;
     fir_abc_uint(file, interface_type ? 0 : program->class_scopes[program->class_scope_count - 1]);
     fir_abc_byte(file, ABC_CLASS_SEALED | (interface_type ? ABC_CLASS_INTERFACE :
-        program->final_class ? ABC_CLASS_FINAL : 0));
+        program->final_class ? ABC_CLASS_FINAL : 0) | (program->protected_space ? ABC_CLASS_PROTECTED : 0));
+    if (program->protected_space)
+    {
+        fir_abc_uint(file, program->protected_space);
+    }
     fir_abc_uint(file, program->interface_count);
     for (unsigned i = 0; i < program->interface_count; ++i)
     {

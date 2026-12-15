@@ -8,6 +8,9 @@ package demo
 
     public final class BinaryDocument extends BinaryBase implements IBinaryScore
     {
+        protected var stepSize:Number = 3; // Subclass offset. / Смещение подкласса.
+
+
         // EN: Invoke a binary constructor, both accessor sides and an inherited method.
         // RU: Вызвать конструктор SWC, обе стороны аксессора и унаследованный метод.
         public function BinaryDocument()
@@ -19,6 +22,9 @@ package demo
             trace(this.rate());
             trace(this.stable());
             this.checkContract();
+            this.offset = 7;
+            trace(this.tune());
+            trace(this.runTune());
         }
 
 
@@ -27,6 +33,14 @@ package demo
         public override function rate(factor:Number = 2):Number
         {
             return this.balance * factor + 1;
+        }
+
+
+        // EN: Override a method in the protected namespace of the binary base.
+        // RU: Переопределить метод из защищённого пространства двоичной базы.
+        protected override function tune(amount:Number = 5):Number
+        {
+            return this.offset + this.stepSize + amount;
         }
     }
 }

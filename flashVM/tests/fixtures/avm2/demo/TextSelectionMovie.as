@@ -20,6 +20,7 @@ package demo
             var second:TextField = new TextField();
             second.type = TextFieldType.INPUT;
             second.text = "second";
+            second.x = 120;
             addChild(second);
             snapshot(first);
             var select:Function = first.setSelection;
@@ -59,6 +60,11 @@ package demo
             first.replaceSelectedText("");
             trace(first.text);
             snapshot(first);
+            trace("preserve", first.alwaysShowSelection);
+            stage.focus = second;
+            first.alwaysShowSelection = true;
+            first.setSelection(0, 2);
+            trace("preserve", first.alwaysShowSelection, stage.focus === second);
         }
 
 

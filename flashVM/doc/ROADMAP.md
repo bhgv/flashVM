@@ -27,6 +27,18 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2188 — Protected SWC traits and late seeks / Члены protected из SWC и поздние переходы
+
+Build and Debug link protected fields and methods from SWC archives.
+AVM2 follows navigation requested during a late placement callback and
+draws persistent TextField selection after focus moves.
+[Acceptance and open SWF 9 work](SWF9_COMPLETION.md#current-series--v02188)
+
+Build и Debug связывают поля и методы protected из SWC. AVM2 применяет
+переходы из обработчиков позднего размещения объекта и показывает
+выделение TextField после смены фокуса.
+[Приёмка и открытые задачи SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02188)
+
 ### v0.2187 — Binary interfaces and frame callbacks / Двоичные интерфейсы и обработчики кадров
 
 Build and Debug check binary interface chains from SWC archives. AVM2

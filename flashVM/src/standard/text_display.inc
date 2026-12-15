@@ -98,7 +98,7 @@ static FVM_Result preview_line(const Field *field, const FVM_TextFieldScrollInfo
             result = preview_box(selection, x + glyph_left(glyph), y, glyph.shaped.x_advance, view.line_height);
         }
     }
-    if (result == FVM_OK && current >= line.byte_start &&
+    if (result == FVM_OK && caret && current >= line.byte_start &&
         (current < line.byte_next || i + 1 == view.line_count))
     {
         double cursor = 0;
@@ -206,48 +206,7 @@ FVM_Result fvm_textfield_scalar_at(FVM_Context *c, FVM_Object *object, double x,
 }
 
 
-/* EN/RU: See text_display.hpp. / См. text_display.hpp. */
-FVM_Result fvm_textfield_preview_paths(FVM_Context *c, FVM_Object *object, FVM_Path **selection,
-    FVM_Path **caret, double &selection_rgb, double &caret_rgb)
-{
-    Field *field = (Field *)object->resource;
-    *selection = *caret = 0;
-    if (!field->preview)
-    {
-        return FVM_OK;
-    }
-    size_t anchor, current;
-    if (fvm_utf8_offset(field->text, field->text_size, field->preview_anchor, &anchor) != FVM_UTF8_OK ||
-        fvm_utf8_offset(field->text, field->text_size, field->preview_caret, &current) != FVM_UTF8_OK)
-    {
-        return FVM_OK; /* The application replaced the text since publishing the preview. */
-    }
-    FVM_TextFieldScrollInfo view;
-    FVM_Result result = scroll_geometry(c, field, view);
-    if (result == FVM_OK)
-    {
-        result = fvm_path_create(selection);
-    }
-    if (result == FVM_OK)
-    {
-        result = fvm_path_create(caret);
-    }
-    const size_t first = anchor < current ? anchor : current;
-    const size_t last = anchor < current ? current : anchor;
-    if (result == FVM_OK)
-    {
-        const double visible_rows = std::ceil(view.clip_height / view.line_height);
-        const size_t start = view.scroll - 1;
-        const size_t end = visible_rows < view.line_count - start ? start + (size_t)visible_rows : view.line_count;
-        for (size_t i = start; i < end && result == FVM_OK; ++i)
-        {
-            result = preview_line(field, view, i, first, last, current, *selection, *caret);
-        }
-    }
-    selection_rgb = field->preview_fill;
-    caret_rgb = field->preview_ink;
-    return result;
-}
+#include "text_selection_display.inc"
 
 
 /* EN: Locate the span containing cluster in count ordered UTF-8 ranges.

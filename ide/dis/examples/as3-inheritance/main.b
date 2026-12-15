@@ -118,8 +118,13 @@ binarybases(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idec
         inputs, "invalid AS3 override");
     reject(owner, worker, "/project/BadBinaryContract.as3",
         "package demo { import archive.IBinaryScore; public class BadBinaryContract implements IBinaryScore {\n"
-            + "public function rate(factor:Number = 2):Number { return factor; } } }",
+            + "public function rate(factor:Number = 2):Number { return factor; }\n"
+            + "protected function get balance():Number { return 0; } } }",
         inputs, "incompatible AS3 interface method balance");
+    reject(owner, worker, "/project/BadProtectedOverride.as3",
+        "package demo { import archive.BinaryBase; public class BadProtectedOverride extends BinaryBase {\n"
+            + "public override function tune(amount:Number = 5):Number { return amount; } } }",
+        inputs, "invalid AS3 override");
     (result, image) := build(owner, worker, path, source, inputs, 0);
     if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
         raise "fail: binary superclass build " + result.diagnostic;
