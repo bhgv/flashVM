@@ -104,4 +104,9 @@ ioError securityError keyDown keyUp timer timerComplete
 typeof operand
 string|object|undefined
 number|boolean|function|xml|string
+membership name
+membership target
+true
+true
+false
 explicit resize connect close soundComplete progress socketData

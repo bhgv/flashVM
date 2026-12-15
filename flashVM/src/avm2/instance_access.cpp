@@ -3,10 +3,13 @@
  * RU: Выполнять обращения к связанным методам, свойствам и слотам AS3.
  */
 #include "activation.hpp"
+#include "array_instance.hpp"
 #include "bound_method.hpp"
 #include "domain_resource.hpp"
+#include "graphics.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
+#include "loader.hpp"
 #include "../core/value_compare.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include <cstring>
@@ -97,8 +100,24 @@ FVM_Result access_foreign_member(Script &caller, const FVM_Value &receiver, cons
         const ClassMember *fixed = statics ?
             static_member(*domain, klass, FVM_AVM2_NO_CLASS, public_key, AnyMember) :
             named_member(*domain, klass, FVM_AVM2_NO_CLASS, public_key, AnyMember);
-        return fixed ? raise_error(caller.context, NativeReferenceError, "Property access is prohibited",
-            assigned ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_WRITE_ONLY_ERROR) : FVM_NOT_FOUND;
+        if (fixed)
+        {
+            return raise_error(caller.context, NativeReferenceError, "Property access is prohibited",
+                assigned ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_WRITE_ONLY_ERROR);
+        }
+        const Class &definition = domain->classes[klass];
+        if (!target.storage || definition.sealed || definition.base == NativeProxy || array_instance_fields(receiver.object))
+        {
+            return FVM_NOT_FOUND;
+        }
+        if (loader_instance(caller.context, DisplayObjectType, receiver) &&
+            (has_display_property(receiver.object, key, display_matches(receiver.object, MovieClipType)) ||
+             (!assigned && has_display_method(receiver.object, key))))
+        {
+            return FVM_NOT_FOUND;
+        }
+        return assigned ? write_dynamic(caller.context, target.storage, key, *assigned) :
+            read_dynamic(target.storage, key, out);
     }
     FVM_Object *storage = statics ? receiver.object : target.storage;
     if (!assigned && member->binding == SlotBinding)

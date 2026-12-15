@@ -5,6 +5,7 @@
 #include "timeline.hpp"
 #include "shape_graph.hpp"
 #include "font.hpp"
+#include "../avm2/initializer.hpp"
 #include "../standard/base_state.hpp"
 #include "../standard/bitmap_state.hpp"
 #include "../standard/movieclip_provenance_constants.h"
@@ -12,6 +13,37 @@
 
 namespace fvm_swf
 {
+
+namespace
+{
+const char SpriteDefinition[] = "sprite_definition"; /* Distinguish authored sprite timelines from static art. */
+}
+
+
+/* EN/RU: See timeline.hpp. / См. timeline.hpp. */
+FVM_Result validate_import_symbols(const FVM_AVM2Movie &movie, const fvm_detail::vector<ImportedSymbol> &imports)
+{
+    for (size_t i = 0; i < imports.size(); ++i)
+    {
+        const ImportedSymbol &symbol = imports[i];
+        const fvm_detail::map<unsigned long, size_t>::const_iterator match = movie.symbols.find(symbol.local.id);
+        if (match == movie.symbols.end())
+        {
+            continue;
+        }
+        const fvm_avm2::GlobalNative base = movie.classes[match->second].base;
+        const fvm_detail::map<fvm_detail::string, FVM_Value> &properties = symbol.definition->properties;
+        const bool compatible = symbol.font ? base == fvm_avm2::NativeFont :
+            (base == fvm_avm2::NativeSimpleButton && properties.find("button_actions") != properties.end()) ||
+            ((base == fvm_avm2::NativeMovieClip || base == fvm_avm2::NativeSprite) &&
+             properties.find(SpriteDefinition) != properties.end());
+        if (!compatible)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    return FVM_OK;
+}
 
 
 /* [GC:] EN: Bind an embedded face by linkage in the library's font table.
@@ -115,6 +147,7 @@ FVM_Result build_library(FVM_Context *c,
         fvm_value_number(&id, sprites[i].id);
         definition->properties["total"] = total;
         definition->properties["id"] = id;
+        fvm_value_boolean(&definition->properties[SpriteDefinition], 1);
         definitions->indexed[sprites[i].id] = managed(definition);
     }
     for (size_t i = 0; i < bitmaps.size(); ++i)

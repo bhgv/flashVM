@@ -69,9 +69,11 @@ the receiver's defining plan. A bound method retains the original receiver.
 Instance lookup follows the verified lineage in that plan, and a class token
 exposes its own static members. The shared-domain test checks reads and writes,
 calls through a bound method, rejected writes to constants and a call after the
-defining SWF is unloaded. Cross-SWF inheritance, override signatures, name
-collisions, custom namespaces, and cross-SWF enumeration and deletion remain
-open.
+defining SWF is unloaded. Dynamic Object and display subclasses use the same
+storage for public string access, `in`, `for..in`, `for each..in` and `delete`
+when a different SWF holds the instance. Fixed traits stay out of dynamic
+enumeration and cannot be deleted. Cross-SWF inheritance, override signatures,
+name collisions and custom namespaces remain open.
 [Member access](../src/avm2/instance_access.cpp) · [Shared-domain fixture](../tests/fixtures/avm2/demo/LoaderDomainPeer.as)
 
 The supported context uses `checkPolicyFile = false` and `securityDomain = null`.

@@ -11,9 +11,9 @@
 нужны собственные NDK/toolchain/SDK; см. руководство по приёмке платформ.
 
 Установите полный дистрибутив Zig для **машины сборки**, CMake, Make либо Ninja
-и Python 3 для дополнительной проверки. Укажите абсолютный путь к Zig; сохраните
-его стандартную библиотеку рядом с установленным компилятором. В этой ревизии
-используются Zig 0.13.0 и CMake 4.4. Другие версии требуют отдельных проверок.
+и Python 3 для дополнительной проверки. Укажите абсолютный путь к Zig и сохраните
+его стандартную библиотеку рядом с компилятором. Набор SWF 9 ниже проверен с
+Zig 0.15.2 и CMake 3.31.10.
 При первой сборке компилируются целевые C/C++ runtime-библиотеки Zig: она может
 занять больше времени. Каталоги кеша должны быть доступны для записи.
 Все команды ниже выполняются **внутри компонента `flashVM/`**. Соседние проекты
@@ -164,6 +164,42 @@ cmake --build build-avm2-rv32 -- flashvm_tests_avm2_abc flashvm_tests_avm2_scala
   flashvm_tests_local_ref_cells
 (cd build-avm2-rv32 && ctest -V -R '^flashvm_tests_(avm2_|local_ref_cells$)')
 ```
+
+### Проверки SWF 9 в v0.2208
+
+Для каждой эмулируемой цели Linux/musl используйте приведённую сборку
+`minimal-jit.defs`. Соберите фильмы Flex из исходников и передайте CMake
+`-DFVM_SWF9_FIXTURES=/абсолютный/путь/к/фильмам`. Соберите цели из предыдущей
+команды и четыре дополнительных исполняемых файла. На нативном x86-64 тот
+же набор запускается в профиле AGG/JIT со StyxRPC.
+[Сборка тестовых фильмов](SWF9_COMPLETION.ru.md#корпус-фильмов-из-исходников)
+
+```sh
+cmake --build build-avm2-rv32 --target flashvm_tests_avm2_button \
+  flashvm_tests_swf_import_assets flashvm_tests_avm2_loader_stream \
+  flashvm_tests_avm2_timeline
+ctest --test-dir build-avm2-rv32 --output-on-failure -R \
+  '^(flashvm_tests_(avm2_(abc|scalar|document_class|background_gc|movie_domains|script_traits|linked_symbols|loader|inheritance|interfaces|exceptions|statics|closures|async|worker_values|button)|local_ref_cells|swf_import_assets)|flashvm_swf9_(LoaderStream|SharedLoaderDomain)_(true|false))$'
+```
+
+Сценарии LoaderStream и SharedLoaderDomain передают исполняемым тестам пути
+к фильмам. SharedLoaderDomain декодирует два вложенных SWF в AS3. CTest отводит
+каждой сборке этого фильма до 120 секунд.
+[Проверка Loader](../tests/avm2_loader_stream.cpp) · [Трасса общего домена](../tests/fixtures/avm2/demo/shared-loader-domain.txt)
+
+На каждой цели проверены воспроизведение в интерпретаторе и исполнение
+машинного кода JIT. Все шесть сборок прошли выбранный набор.
+
+| ABI Linux | Выполнение | Бэкенд JIT | CTest |
+| --- | --- | --- | ---: |
+| x86 | QEMU 7.2.0 | `x86` | 22/22 |
+| x86-64 | Нативно | `x86-64` | 22/22 |
+| ARMv7 hard-float | QEMU 7.2.0 | `armv7-a32` | 22/22 |
+| ARM64 | QEMU 7.2.0 | `arm64` | 22/22 |
+| RV32 | QEMU 7.2.0 | `riscv32` | 22/22 |
+| RV64 | QEMU 7.2.0 | `riscv64` | 22/22 |
+
+### Предыдущие проверки портов
 
 В v0.2067 эти тесты прошли с Zig 0.15.2 и QEMU 10.0.13 для пяти
 гостевых ABI, а также на нативном Linux x86-64. Тестовые программы FlashVM

@@ -6,7 +6,7 @@ package demo
 {
     import flash.system.ApplicationDomain;
 
-    public class LoaderBytesChild extends LoaderBytesBase
+    public dynamic class LoaderBytesChild extends LoaderBytesBase
     {
         public var product:int = priorExport(3); // Retain the package export. / Сохранить экспорт пакета.
         public static var sharedCount:int = 4; /* Mutable class-side slot. */

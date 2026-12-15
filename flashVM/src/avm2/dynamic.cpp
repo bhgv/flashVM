@@ -25,6 +25,7 @@
 #include "matrix.hpp"
 #include "display_transform.hpp"
 #include "core_members.hpp"
+#include "domain_resource.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
 #include "loader.hpp"
@@ -87,8 +88,17 @@ FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Valu
     }
     if (!fixed && name.type == FVM_VALUE_STRING)
     {
-        const Instance target = instance(script_.movie, receiver);
-        if (target.storage && !array_instance_fields(receiver.object) && !script_.movie.classes[target.index].sealed)
+        const FVM_AVM2Movie *domain = instance_domain(script_.context, receiver);
+        const Instance target = domain ? instance(*domain, receiver) : Instance();
+        const TraitKey trait = {domain ? domain->public_namespace : 0, name.string, fvm_value_string_size(&name)};
+        const bool linked = target.storage && domain != &script_.movie &&
+            named_member(*domain, target.index, FVM_AVM2_NO_CLASS, trait, AnyMember);
+        if (linked)
+        {
+            fvm_value_boolean(&out, false);
+            return FVM_OK;
+        }
+        if (target.storage && !array_instance_fields(receiver.object) && !domain->classes[target.index].sealed)
         {
             const bool clip = display_matches(receiver.object, MovieClipType);
             if (loader_instance(script_.context, DisplayObjectType, receiver) &&
@@ -118,7 +128,6 @@ FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Valu
 FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Value &name, int &present)
 {
     FVM_Context *context = script_.context;
-    const FVM_AVM2Movie &movie = script_.movie;
     if (receiver.type != FVM_VALUE_OBJECT || !receiver.object)
     {
         present = receiver.type == FVM_VALUE_STRING &&
@@ -132,6 +141,13 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         present = 1;
         return FVM_OK;
     }
+    const FVM_AVM2Movie *domain = fvm_avm2_class_domain(context, receiver);
+    if (!domain)
+    {
+        domain = instance_domain(context, receiver);
+    }
+    const FVM_AVM2Movie &movie = domain ? *domain : script_.movie;
+    const size_t lexical = &movie == &script_.movie ? method_.lexical_class : FVM_AVM2_NO_CLASS;
     const size_t klass = class_index(movie, receiver);
     const Instance target = instance(movie, receiver);
     const TraitKey public_key = {movie.public_namespace, name.string, fvm_value_string_size(&name)};
@@ -141,7 +157,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     {
         const bool clip = display_matches(receiver.object, MovieClipType);
         const bool display = loader_instance(context, DisplayObjectType, receiver);
-        present = named_member(movie, target.index, method_.lexical_class, public_key, AnyMember) ||
+        present = named_member(movie, target.index, lexical, public_key, AnyMember) ||
             (array_receiver(context, receiver) && array_member_arity(name) != FVM_AVM2_NO_METHOD) ||
             (display && (has_display_property(receiver.object, name, clip) || display_arity(receiver.object, name) != FVM_AVM2_NO_METHOD));
         if (!present)
@@ -154,7 +170,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     }
     else if (klass != FVM_AVM2_NO_CLASS)
     {
-        present = static_member(movie, klass, method_.lexical_class, public_key, AnyMember) != 0;
+        present = static_member(movie, klass, lexical, public_key, AnyMember) != 0;
     }
     else if (has_extension_field(context, receiver, name) || has_extension_method(context, receiver.object, name))
     {

@@ -108,6 +108,21 @@ class FVM_SWFReader
     /* Copy a terminated SWF string; a missing terminator invalidates the record. */
     bool string(fvm_detail::string &out)
     {
+        const char *data = 0;
+        size_t length = 0;
+        if (!string_range(data, length))
+        {
+            return false;
+        }
+        out = fvm_detail::string(data, length);
+        return true;
+    }
+
+
+    /* EN: Borrow the terminated field and its byte length without allocating a copy.
+     * RU: Получить строку и её длину в байтах без выделения памяти для копии. */
+    bool string_range(const char *&data, size_t &length)
+    {
         align();
         if (!valid_)
         {
@@ -123,7 +138,8 @@ class FVM_SWFReader
             valid_ = false;
             return false;
         }
-        out = fvm_detail::string((const char *)bytes_ + first, position_ - first);
+        data = (const char *)bytes_ + first;
+        length = position_ - first;
         ++position_;
         return true;
     }

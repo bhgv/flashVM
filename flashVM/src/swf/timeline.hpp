@@ -18,6 +18,7 @@
 
 
 struct FVM_SWFTextResources; /* Native-only font and text validation during import. */
+struct FVM_AVM2Movie;       /* Script plan retained separately from the native dictionary. */
 
 namespace fvm_swf
 {
@@ -145,6 +146,11 @@ FVM_Value managed(FVM_Object *object);
 FVM_Result build_frames(FVM_Context *c, const fvm_detail::vector<unsigned char> &bytes,
     const Timeline &timeline, FVM_Object *definitions, FVM_Object **out, size_t *remaining = 0,
     unsigned long debug_image = 0);
+
+
+/* EN: Check the native kind of resolved imports against the movie's linked classes before publication.
+ * RU: Сверить типы ресурсов импорта со связанными классами фильма до публикации. */
+FVM_Result validate_import_symbols(const FVM_AVM2Movie &movie, const fvm_detail::vector<ImportedSymbol> &imports);
 
 
 /* [GC:] EN: Build and attach resource definitions and linkage to clip using the owning context.

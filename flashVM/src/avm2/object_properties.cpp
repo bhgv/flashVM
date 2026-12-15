@@ -36,7 +36,8 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     {
         return FVM_NOT_FOUND;
     }
-    const Instance target = instance(script.movie, receiver);
+    const FVM_AVM2Movie *domain = instance_domain(script.context, receiver);
+    const Instance target = domain ? instance(*domain, receiver) : Instance();
     const bool array = receiver.object->resource_kind == FVM_RESOURCE_ARRAY;
     if (!target.storage && !array && !native_data_object(script.context, receiver.object))
     {

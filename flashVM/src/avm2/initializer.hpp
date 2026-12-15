@@ -431,9 +431,10 @@ struct FVM_AVM2BlockSource
 
 enum FVM_AVM2SymbolKind
 {
-    FVM_AVM2_SPRITE_SYMBOL,
-    FVM_AVM2_BUTTON_SYMBOL,
-    FVM_AVM2_FONT_SYMBOL
+    FVM_AVM2_SPRITE_SYMBOL,   /* Local DefineSprite. */
+    FVM_AVM2_BUTTON_SYMBOL,   /* Local DefineButton or DefineButton2. */
+    FVM_AVM2_FONT_SYMBOL,     /* Local DefineFont2 or DefineFont3. */
+    FVM_AVM2_IMPORTED_SYMBOL  /* Kind becomes known when resolving ImportAssets2. */
 };
 
 

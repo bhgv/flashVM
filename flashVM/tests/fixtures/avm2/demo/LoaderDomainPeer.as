@@ -124,6 +124,7 @@ package demo
             }
             checkSlots(instance);
             checkMembers(instance, token);
+            checkDynamic(instance, token);
         }
 
 
@@ -161,6 +162,38 @@ package demo
             trace("linked static members", beforeStatic, LoaderBytesChild.offsetShared(2),
                 offsetShared(3), token[key]);
         }
+
+
+        // EN: Check both public name forms against the loaded instance's dynamic storage.
+        // RU: Проверить обе формы открытого имени в динамическом хранилище загруженного экземпляра.
+        private function checkDynamic(instance:LoaderBytesChild, token:Class):void
+        {
+            var target:* = instance;
+            var hidden:String = "hiddenMarker";
+            target.liveMarker = 4;
+            target[hidden] = 9;
+            trace("linked public names", "product" in target, "sharedCount" in token, "secret" in target,
+                target.hasOwnProperty(hidden), target[hidden]);
+            target.setPropertyIsEnumerable(hidden, false);
+            var keys:int = 0;
+            for (var key:String in target)
+            {
+                if (key == "liveMarker")
+                {
+                    ++keys;
+                }
+            }
+            var total:int = 0;
+            for each (var item:* in target)
+            {
+                total += int(item);
+            }
+            trace("linked enumeration", keys, total, target.propertyIsEnumerable(hidden));
+            var field:String = "product";
+            trace("linked deletion", delete target[field], delete target.liveMarker, delete target[hidden],
+                "liveMarker" in target, hidden in target, instance.product);
+        }
+
 
         // EN: Require an instance of the first SWF's class or null on entry and return.
         // RU: Требовать экземпляр класса первого SWF либо null на входе и выходе.

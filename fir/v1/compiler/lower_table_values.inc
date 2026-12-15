@@ -267,6 +267,17 @@ int source_abc_typeof(int value)
 }
 
 
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_abc_in(int key, int receiver)
+{
+    if (!failed && (!fir_abc_accepts(0, 0, table_values[key]) || !fir_abc_accepts(0, 0, table_values[receiver])))
+    {
+        reject("AS3 in requires two AS3 values");
+    }
+    return table_operation(T_BOOL, "abc.in", key, receiver);
+}
+
+
 /* Copy all keys without exporting the mutable table representation. */
 int source_table_keys(int table)
 {

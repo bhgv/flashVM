@@ -155,8 +155,8 @@
     }
   .
 
-  /* Ordered comparisons retain exact numeric types and source operand order.
-   * Chained comparisons parse normally; an ordered bool operand rejects later. */
+  /* EN: Parse relational operators at one precedence, evaluating operands left to right.
+   * RU: Разбирать операции отношения с одним приоритетом, вычисляя операнды слева направо. */
   NumericOrdering<int *result> =
     (.
         int right = 0;
@@ -167,6 +167,10 @@
     {
         IF(source_project_active() && (AbcWordAhead("as") || AbcWordAhead("is")))
         AbcTypeOperation<result>
+        | IF(source_project_active() && Sym==inSym)
+        "in" (. capture(); operation = source_mark(); .)
+        IntegerShift<&right>
+        (. source_restore(operation); *result = source_abc_in(*result, right); .)
         |
         (
             "<" (. relation = SOURCE_LESS; .)

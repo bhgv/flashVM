@@ -354,9 +354,11 @@ FVM_Result link_symbols(Linker &linker, const fvm_detail::vector<FVM_AVM2SymbolS
             return FVM_INVALID_ARGUMENT;
         }
         Class &klass = movie.classes[match->second];
-        const bool compatible = symbol.kind == FVM_AVM2_BUTTON_SYMBOL ? klass.base == NativeSimpleButton :
-            symbol.kind == FVM_AVM2_FONT_SYMBOL ? klass.base == NativeFont :
-            klass.base == NativeSprite || klass.base == NativeMovieClip;
+        const bool imported = symbol.kind == FVM_AVM2_IMPORTED_SYMBOL;
+        const bool compatible = ((imported || symbol.kind == FVM_AVM2_BUTTON_SYMBOL) && klass.base == NativeSimpleButton) ||
+            ((imported || symbol.kind == FVM_AVM2_FONT_SYMBOL) && klass.base == NativeFont) ||
+            ((imported || symbol.kind == FVM_AVM2_SPRITE_SYMBOL) &&
+             (klass.base == NativeSprite || klass.base == NativeMovieClip));
         if (klass.symbol_frame || movie.symbols.find(symbol.id) != movie.symbols.end() || !compatible)
         {
             return FVM_INVALID_ARGUMENT;

@@ -334,6 +334,36 @@ package demo
             value = Payload.amplify;
             trace(typeof (1 + 2) + "|" + typeof false + "|" + typeof value + "|" +
                 typeof <item/> + "|" + typeof typeof 1);
+            this.checkMembership();
+        }
+
+
+        // EN: Check membership rather than the stored value, including operand order and precedence.
+        // RU: Проверить наличие свойства, порядок операндов и приоритет операций.
+        private function checkMembership():void
+        {
+            var data:* = new Object();
+            data["entry"] = false;
+            trace(this.membershipName() in this.membershipTarget(data));
+            trace("absent" in data || "entry" in data && !("missing" in data));
+            trace("absent" in data);
+        }
+
+
+        // EN: Make the left operand observable once. / RU: Отметить однократное вычисление левого операнда.
+        private function membershipName():String
+        {
+            trace("membership name");
+            return "entry";
+        }
+
+
+        // EN: Return the current receiver after recording right-operand evaluation.
+        // RU: Вернуть получателя после отметки вычисления правого операнда.
+        private function membershipTarget(data:*):*
+        {
+            trace("membership target");
+            return data;
         }
 
 

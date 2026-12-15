@@ -9,6 +9,8 @@
 #include "../details/string.hpp"
 #include "flashvm/swf.h"
 
+class FVM_SWFReader;
+
 namespace fvm_swf
 {
 #define FVM_SWF_IMPORT_LOCATION_MAX 4096U /* Bound a NUL-terminated source reference. */
@@ -44,6 +46,17 @@ struct ImportedSymbol
     FVM_Object *library;    /* Borrowed source library with its own scripts and provenance. */
     bool font;              /* Definition is a nonvisual embedded face. */
 };
+
+
+/* EN: Read the import reference and count from reader, borrowing the reference until its bytes expire.
+ * RU: Прочитать ссылку и число записей из reader, заимствуя ссылку до освобождения исходных байтов. */
+bool read_import_header(FVM_SWFReader &reader, bool extended, const char *&reference,
+                        size_t &length, unsigned int &count);
+
+
+/* EN: Read a nonzero local ID and borrow the nonempty export name from reader.
+ * RU: Прочитать ненулевой локальный ID и заимствовать непустое имя экспорта из reader. */
+bool read_import_name(FVM_SWFReader &reader, unsigned int &id, const char *&name, size_t &length);
 
 
 /* EN: Parse one exact ImportAssets tag and register its IDs for later controls.

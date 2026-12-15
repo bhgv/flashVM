@@ -142,6 +142,11 @@ int source_abc_number_value(int value);
 int source_abc_typeof(int value);
 
 
+/* EN: Test whether receiver exposes the evaluated key and return the Boolean SSA value.
+ * RU: Проверить наличие вычисленного key у receiver и вернуть логическое значение SSA. */
+int source_abc_in(int key, int receiver);
+
+
 /* EN: Start a complete header and reset lowering for an owned method stream.
  * Return the old entry stream, which remains owned by the source driver.
  * RU: Записать заголовок и сбросить транслятор для потока метода.

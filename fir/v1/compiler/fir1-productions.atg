@@ -228,6 +228,8 @@ PRODUCTIONS
     textlit (. capture(B_LITERAL); .) "," A
     | "abc.is_type" (. fir_build_op(O_ABC_IS_TYPE); .)
     textlit (. capture(B_LITERAL); .) "," A
+    | "abc.in" (. fir_build_op(O_ABC_IN); .)
+    A "," B
     | "abc.static_get" (. fir_build_op(O_ABC_STATIC_GET); .)
     A "," textlit (. capture(B_LITERAL); .)
     | "abc.static_call" (. fir_build_op(O_ABC_STATIC_CALL); .)

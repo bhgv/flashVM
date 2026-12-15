@@ -27,6 +27,17 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2208 · Imported symbols and shared domains / Импортированные символы и общие домены
+
+`SymbolClass` links imported sprites, buttons and embedded fonts to the importing
+SWF. Dynamic public properties can be enumerated and deleted from another SWF.
+Native AS3 Build and Debug compile the `in` operator.
+`SymbolClass` связывает импортированные спрайты, кнопки и встроенные шрифты
+с классами принимающего SWF. Другой SWF может перечислять и удалять динамические
+публичные свойства. Нативные Build и Debug компилируют оператор `in`.
+[SWF 9 status](SWF9_COMPLETION.md#current-series--v02208) ·
+[Статус SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02208)
+
 ### v0.2207 · SWF 9 playback and source compatibility / Воспроизведение SWF 9 и совместимость исходников
 
 This series advances focus events, visual asset import, public members across

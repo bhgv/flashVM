@@ -10,12 +10,18 @@ its library initializers run before instance construction. The source root
 timeline stays at its initial position.
 
 SWF 9 with AVM2 supports `ImportAssets2` with `ExportAssets` for visual
-symbols, including nested re-exports. Each library keeps its original
-dictionary and source location. An AVM2 library's ABC is checked and stays
+symbols and embedded faces, including nested re-exports. Each library keeps
+its original dictionary and source location. An AVM2 library's ABC is checked and stays
 inactive during dictionary import. A dependency containing AVM1 actions in
-its root, sprites, placements or buttons is rejected. Imported IDs can
-appear in native placements. `SymbolClass` binding to an imported ID remains
-outside this profile. [SWF 9 tag coverage](AVM2_SWF9_TAGS.md)
+its root, sprites, placements or buttons is rejected.
+
+`SymbolClass` binds an importer-local sprite, button or embedded font ID
+to a class from the importing movie. Timeline placement and `new` use the
+class's constructor and the source library's artwork. Imported placements use
+positive depths and a sprite placed from an import needs at least one frame.
+The import fails before publishing the root when the resolved symbol kind
+conflicts with the class.
+[SWF 9 tag coverage](AVM2_SWF9_TAGS.md) · [Native fixture](../tests/swf_import_assets.cpp)
 
 ## Play a movie with shared assets
 
@@ -67,7 +73,6 @@ release on error, and cycle rejection. It compares pixels and original source
 identity in AVM2 and checks that only the importer executes its ABC. The desktop regression
 [import_assets.py](../frontend/tests/import_assets.py) loads a CWS library
 from disk and runs its sprite script in the interpreter and automatic JIT.
-Current support covers visual symbols.
 External sound namespaces and complete Flash Player sandbox parity remain open.
 
 <!-- source-links:start -->

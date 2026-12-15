@@ -12,9 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2207**. [English](README.md).
+Версия разработки **0.2208**. [English](README.md).
 
-[Серия SWF 9 v0.2207 и статус этапов](flashVM/doc/SWF9_COMPLETION.ru.md#текущая-серия--v02207)
+[Серия SWF 9 v0.2208 и статус этапов](flashVM/doc/SWF9_COMPLETION.ru.md#текущая-серия--v02208)
 
 [Сборка с SDL, Clutter3D или framebuffer](docs/VM-FRONTENDS.ru.md)
 

@@ -62,6 +62,23 @@ FVM_Result fvm_movieclip_create_symbol(FVM_Context *context, FVM_Object *library
         }
     }
     FVM_NativeCallGuard guard(context);
+    FVM_Object *artwork = library;
+    FVM_Value origin;
+    fvm_value_undefined(&origin);
+    if (symbol && symbol->properties.find("import_library") != symbol->properties.end())
+    {
+        FVM_Object *provider = 0;
+        if (private_object(symbol, "import_library", artwork) != FVM_OK ||
+            private_object(artwork, "root", provider) != FVM_OK)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const FVM_Result source = fvm_movieclip_get_source(context, provider, &origin);
+        if (source != FVM_OK && source != FVM_NOT_FOUND)
+        {
+            return source;
+        }
+    }
     FVM_Object *clip = 0;
     FVM_Result result = fvm_movieclip_make_intrinsic(context, "", count ? static_cast<unsigned int>(count) : 1, prototype, &clip);
     if (result == FVM_OK && frames)
@@ -71,10 +88,18 @@ FVM_Result fvm_movieclip_create_symbol(FVM_Context *context, FVM_Object *library
     if (result == FVM_OK)
     {
         FVM_Object *data = clip->resource_result.object;
-        data->properties["library"] = object(library);
-        if (symbol && symbol->properties.find("button_actions") != symbol->properties.end())
+        data->properties["library"] = object(artwork);
+        if (origin.type == FVM_VALUE_STRING)
+        {
+            data->properties["source_base"] = origin;
+        }
+        const bool button = symbol && symbol->properties.find("button_actions") != symbol->properties.end();
+        if (artwork != library || button)
         {
             data->properties["scene_symbol"] = object(symbol);
+        }
+        if (button)
+        {
             fvm_movieclip_init_button(clip, data, symbol);
         }
         *out = clip;

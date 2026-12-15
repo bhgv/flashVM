@@ -6,7 +6,9 @@
 #include "button.hpp"
 #include "document.hpp"
 #include "clip_action_constants.h"
+#include "import_assets.hpp"
 #include "morph.hpp"
+#include "reader.hpp"
 #include "sound_event_constants.h"
 #include "sound_stream_constants.h"
 #include "text_tags.h"
@@ -125,13 +127,8 @@ FVM_Result sprite(const unsigned char *data, size_t size)
 
 /* EN: Record a supported definition ID for subsequent SymbolClass resolution.
  * RU: Сохранить ID поддерживаемого определения для последующего SymbolClass. */
-FVM_Result define(FVM_SWFAVM2Profile &profile, unsigned int tag, const unsigned char *bytes, size_t size, size_t &limit)
+FVM_Result record_character(FVM_SWFAVM2Profile &profile, unsigned int tag, unsigned long id, size_t &limit)
 {
-    if (size < 2)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    const unsigned long id = little(bytes, 2);
     if ((!id && tag != FVM_SWF_DEFINE_VIDEO) || profile.characters.find(id) != profile.characters.end())
     {
         return FVM_INVALID_ARGUMENT;
@@ -143,7 +140,49 @@ FVM_Result define(FVM_SWFAVM2Profile &profile, unsigned int tag, const unsigned 
     }
     limit -= cost;
     profile.characters[id] = tag;
-    return tag == FVM_SWF_TAG_DEFINE_SPRITE ? sprite(bytes, size) : FVM_OK;
+    return FVM_OK;
+}
+
+
+/* EN: Register the ID of a native definition and verify sprite controls before using it.
+ * RU: Зарегистрировать ID определения и проверить команды спрайта перед использованием. */
+FVM_Result define(FVM_SWFAVM2Profile &profile, unsigned int tag, const unsigned char *bytes, size_t size, size_t &limit)
+{
+    if (size < 2)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const FVM_Result result = record_character(profile, tag, little(bytes, 2), limit);
+    return result == FVM_OK && tag == FVM_SWF_TAG_DEFINE_SPRITE ? sprite(bytes, size) : result;
+}
+
+
+/* EN: Reserve imported IDs within the plan budget. Their resolved kinds are checked by the importer.
+ * RU: Зарезервировать ID импорта в бюджете плана. Фактические типы проверяет импортёр. */
+FVM_Result import_ids(FVM_SWFAVM2Profile &profile, const unsigned char *bytes, size_t size, size_t &limit)
+{
+    FVM_SWFReader reader(bytes, size);
+    const char *text = 0;
+    size_t length = 0;
+    unsigned int count = 0;
+    if (!fvm_swf::read_import_header(reader, true, text, length, count))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    for (unsigned int i = 0; i < count; ++i)
+    {
+        unsigned int id = 0;
+        if (!fvm_swf::read_import_name(reader, id, text, length))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const FVM_Result result = record_character(profile, FVM_SWF_TAG_IMPORT_ASSETS2, id, limit);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    return reader.finished() ? FVM_OK : FVM_INVALID_ARGUMENT;
 }
 
 
@@ -187,6 +226,9 @@ FVM_Result bindings(FVM_SWFAVM2Profile &profile, const unsigned char *bytes, siz
                 break;
             case FVM_SWF_TAG_DEFINE_SPRITE:
                 break;
+            case FVM_SWF_TAG_IMPORT_ASSETS2:
+                kind = FVM_AVM2_IMPORTED_SYMBOL;
+                break;
             default:
                 return FVM_UNSUPPORTED;
             }
@@ -222,8 +264,9 @@ FVM_Result FVM_SWFAVM2Profile::accept(unsigned int tag, const unsigned char *dat
     case FVM_SWF_TAG_DEFINE_SCENE_AND_FRAME_LABEL_DATA:
         return FVM_OK; /* The root document reader checked the complete tag. */
     case FVM_SWF_TAG_EXPORT_ASSETS:
-    case FVM_SWF_TAG_IMPORT_ASSETS2:
         return FVM_OK; /* The native importer checks linkage and resolves AVM2 imports as artwork. */
+    case FVM_SWF_TAG_IMPORT_ASSETS2:
+        return import_ids(*this, data, size, limit);
     case FVM_SWF_DEFINE_BUTTON_SOUND:
         return FVM_OK; /* The root sound importer validates the association and its events. */
     case FVM_SWF_DEFINE_BUTTON_CXFORM:

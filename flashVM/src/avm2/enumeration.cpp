@@ -42,7 +42,7 @@ size_t cursor_index(const FVM_Value &value)
  * Live views use the key snapshot and resolve their current values when read.
  * RU: Проверить, осталось ли собственное имя из снимка, без вызова геттера.
  * Живое представление использует снимок имён, а значения получает при чтении. */
-FVM_Result still_enumerable(FVM_AVM2Movie &movie, const FVM_Value &receiver, const FVM_Value &name, int &present)
+FVM_Result still_enumerable(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name, int &present)
 {
     present = 1;
     FVM_Object *object = receiver.object;
@@ -50,7 +50,8 @@ FVM_Result still_enumerable(FVM_AVM2Movie &movie, const FVM_Value &receiver, con
     {
         return FVM_OK;
     }
-    const Instance target = instance(movie, receiver);
+    const FVM_AVM2Movie *domain = instance_domain(context, receiver);
+    const Instance target = domain ? instance(*domain, receiver) : Instance();
     const fvm_detail::string key(name.string, fvm_value_string_size(&name));
     const bool authored_map = target.storage && !array_instance_fields(object);
     FVM_Object *storage = authored_map ? target.storage : object;
@@ -71,7 +72,7 @@ FVM_Result still_enumerable(FVM_AVM2Movie &movie, const FVM_Value &receiver, con
     {
         return FVM_OK;
     }
-    return fvm_object_has_own_bytes(movie.owner, object, name.string, key.size(), &present);
+    return fvm_object_has_own_bytes(context, object, name.string, key.size(), &present);
 }
 }
 
@@ -94,10 +95,11 @@ FVM_Result Activation::snapshot_keys(size_t slot, const FVM_Value &receiver)
     {
         return FVM_OK;
     }
-    const Instance target = instance(script_.movie, receiver);
+    const FVM_AVM2Movie *domain = instance_domain(script_.context, receiver);
+    const Instance target = domain ? instance(*domain, receiver) : Instance();
     const bool authored_map = target.storage && !array_instance_fields(receiver.object);
     FVM_Object *source = authored_map ? target.storage : receiver.object;
-    if (authored_map ? script_.movie.classes[target.index].sealed : !native_data_object(script_.context, source))
+    if (authored_map ? domain->classes[target.index].sealed : !native_data_object(script_.context, source))
     {
         return FVM_OK;
     }
@@ -179,7 +181,7 @@ FVM_Result Activation::advance_enumeration(const Instruction &ins, FVM_Value &re
             int present = 0;
             if (result == FVM_OK && key.type == FVM_VALUE_STRING)
             {
-                result = still_enumerable(script_.movie, receiver, key, present);
+                result = still_enumerable(script_.context, receiver, key, present);
             }
             if (result == FVM_OK && present)
             {

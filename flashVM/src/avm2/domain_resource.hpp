@@ -14,9 +14,14 @@
 FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_Object **out);
 
 
-/* [GC:] EN: Retain the same-context domain in private clip content.
- * RU: Удержать ресурс домена того же контекста в закрытом содержимом клипа. */
+/* [GC:] EN: Bind same-context clip content and its dictionary to domain's movie plan.
+ * RU: Связать содержимое клипа и его словарь с планом домена того же контекста. */
 void fvm_avm2_bind_domain(FVM_Object *content, FVM_Object *library, FVM_Object *domain);
+
+
+/* [GC:] EN: Give private clip content the same-context domain while retaining its artwork dictionary.
+ * RU: Связать содержимое клипа с доменом того же контекста, сохранив словарь графики. */
+void fvm_avm2_bind_timeline(FVM_Object *content, FVM_Object *domain);
 
 
 /* EN: Read private clip content's domain without invoking script.

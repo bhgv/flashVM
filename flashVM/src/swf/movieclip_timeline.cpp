@@ -306,6 +306,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         FVM_NativeCallGuard guard(c);
         fvm_detail::vector<ImportedSymbol> resolved;
         r = resolve_names(session, location, main_timeline.imports, resolved);
+        r = r == FVM_OK ? validate_import_symbols(*retained, resolved) : r;
         if (r != FVM_OK)
         {
             return r;

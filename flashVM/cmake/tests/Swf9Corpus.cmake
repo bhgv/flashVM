@@ -59,6 +59,10 @@ fvm_add_swf9_trace(E4XNamespaceSet e4x-set 1 --reference)
 fvm_add_swf9_trace(RuntimeGlobal runtime-global 1 --reference)
 fvm_add_swf9_trace(LoaderDomain loader-domain 4 --reference)
 fvm_add_swf9_trace(SharedLoaderDomain shared-loader-domain 4 --reference)
+# EN: Each shared-domain fixture decodes both embedded SWFs in ActionScript in each engine.
+# RU: Каждый тест общего домена декодирует оба вложенных SWF в ActionScript в каждом движке.
+set_tests_properties(flashvm_swf9_SharedLoaderDomain_false flashvm_swf9_SharedLoaderDomain_true
+    PROPERTIES TIMEOUT 120)
 if(FVM_ENABLE_IMAGE_CODECS)
     fvm_add_swf9_trace(LoaderMetadata loader-metadata 5 --reference)
 else()

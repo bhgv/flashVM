@@ -70,6 +70,7 @@ enum
     ABC_LESS_EQUAL = 0xae,   /* Ordered <=. / Упорядоченное <=. */
     ABC_GREATER = 0xaf,      /* Ordered >. / Упорядоченное >. */
     ABC_GREATER_EQUAL = 0xb0,/* Ordered >=. / Упорядоченное >=. */
+    ABC_IN = 0xb4,          /* Test for a key on a receiver. / Проверить наличие ключа у получателя. */
     ABC_INT_ADD = 0xc5,      /* Signed32 wrapping add. / Сложение signed32. */
     ABC_INT_SUB = 0xc6,      /* Signed32 wrapping subtract. / Вычитание signed32. */
     ABC_INT_MUL = 0xc7,      /* Signed32 wrapping multiply. / Умножение signed32. */

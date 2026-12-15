@@ -293,7 +293,7 @@ bool display_node(const FVM_AVM2Movie &movie, const FVM_Value &value)
     FVM_Object *data = 0, *library = 0;
     return value.type == FVM_VALUE_OBJECT && value.object && value.object->owner == movie.owner &&
         state(value.object, data) == FVM_OK && private_object(data, "library", library) == FVM_OK &&
-        library == movie.library;
+        (library == movie.library || (movie.resource && fvm_avm2_bound_domain(data) == movie.resource));
 }
 
 

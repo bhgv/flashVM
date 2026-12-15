@@ -89,6 +89,7 @@ static unsigned binary(FirOp op)
     case O_F64_EQ:
     case O_STRING_EQ:
     case O_AS_STRICT_EQ: return ABC_EQUAL;
+    case O_ABC_IN: return ABC_IN;
     default: return 0;
     }
 }

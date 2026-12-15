@@ -101,10 +101,16 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
 void fvm_avm2_bind_domain(FVM_Object *content, FVM_Object *library, FVM_Object *domain)
 {
     FVM_AVM2Movie &movie = *fvm_avm2_domain_plan(domain);
-    const FVM_Value value = fvm_movieclip_storage::object(domain);
-    content->indexed[DomainSlot] = value;
-    library->indexed[DomainSlot] = value;
+    fvm_avm2_bind_timeline(content, domain);
+    library->indexed[DomainSlot] = fvm_movieclip_storage::object(domain);
     movie.library = library;
+}
+
+
+/* EN/RU: See domain_resource.hpp. / См. domain_resource.hpp. */
+void fvm_avm2_bind_timeline(FVM_Object *content, FVM_Object *domain)
+{
+    content->indexed[DomainSlot] = fvm_movieclip_storage::object(domain);
 }
 
 

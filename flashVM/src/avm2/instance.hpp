@@ -72,8 +72,8 @@ FVM_Result write_dynamic(FVM_Context *context, FVM_Object *storage, const FVM_Va
 FVM_Result delete_dynamic(FVM_Object *storage, const FVM_Value &name);
 
 
-/* EN: Check whether value is an intrinsic display node from this movie's dictionary.
- * RU: Проверить, принадлежит ли нативный клип value словарю данного фильма. */
+/* EN: Check whether value is an intrinsic display node of this movie's dictionary or bound timeline.
+ * RU: Проверить, принадлежит ли нативный клип value словарю или связанной шкале данного фильма. */
 bool display_node(const FVM_AVM2Movie &movie, const FVM_Value &value);
 
 

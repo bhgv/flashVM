@@ -17,6 +17,9 @@ linked package slot type error 1034 true
 linked instance members 59 8 21 23 26 true 13
 linked constant 1074 9 false
 linked static members 4 12 15 15
+linked public names true true false true 9
+linked enumeration 1 4 false
+linked deletion false true true false false 26
 shared true true true true true
 kept true true 43
 child

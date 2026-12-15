@@ -4,6 +4,7 @@
  */
 #include "proxy.hpp"
 #include "scene.hpp"
+#include "domain_resource.hpp"
 #include "instance.hpp"
 #include "font.hpp"
 #include "graphics.hpp"
@@ -27,12 +28,12 @@ using namespace fvm_movieclip_storage;
 const char Primed[] = "__avm2_first_scene"; /* A newly placed clip's first frame was prepared. */
 
 
-/* EN: Identify a fresh authored sprite in the same dictionary and copy its character ID.
- * RU: Найти новый авторский клип того же словаря и получить ID его символа. */
+/* EN: Identify a fresh authored clip or the exact imported alias in this movie's dictionary.
+ * RU: Найти новый авторский клип или точный псевдоним импорта в словаре этого фильма. */
 unsigned long pending_symbol(const FVM_AVM2Movie &movie, FVM_Object *clip)
 {
     FVM_Object *data = 0, *definition = 0;
-    if (!display_node(movie, object(clip)) || state(clip, data) != FVM_OK ||
+    if (!movie.library || state(clip, data) != FVM_OK ||
         data->properties.find(Primed) != data->properties.end() ||
         data->properties.find("static_art") != data->properties.end() ||
         data->properties.find("button_probe") != data->properties.end() ||
@@ -41,7 +42,36 @@ unsigned long pending_symbol(const FVM_AVM2Movie &movie, FVM_Object *clip)
         return 0;
     }
     unsigned long id = 0;
-    return integer_field(definition, "id", FVM_SCENE_MAX_CHARACTER_ID, id) == FVM_OK ? id : 0;
+    if (integer_field(definition, "id", FVM_SCENE_MAX_CHARACTER_ID, id) != FVM_OK || !id)
+    {
+        return 0;
+    }
+    if (display_node(movie, object(clip)))
+    {
+        return id;
+    }
+    FVM_Object *definitions = 0;
+    if (definition->properties.find("import_library") == definition->properties.end() ||
+        movie.symbols.find(id) == movie.symbols.end() ||
+        private_object(movie.library, "sprites", definitions) != FVM_OK)
+    {
+        return 0;
+    }
+    const Slots::const_iterator alias = definitions->indexed.find(id);
+    return alias != definitions->indexed.end() && alias->second.type == FVM_VALUE_OBJECT &&
+        alias->second.object == definition ? id : 0;
+}
+
+
+/* [GC:] EN: Prepare clip's first frame and use movie's script domain for a freshly bound imported clip.
+ * RU: Подготовить первый кадр clip и назначить домен movie импортированному клипу с привязкой. */
+FVM_Result prepare_linked_scene(FVM_AVM2Movie &movie, FVM_Object *clip, bool linked)
+{
+    if (linked && !display_node(movie, object(clip)))
+    {
+        fvm_avm2_bind_timeline(clip->resource_result.object, movie.resource);
+    }
+    return prepare_scene(movie.owner, clip);
 }
 
 
@@ -51,14 +81,15 @@ FVM_Result construct_child(Script &script, FVM_Object *clip, unsigned long symbo
 {
     FVM_Object *data = clip->resource_result.object;
     FVM_ObjectRootScope retained(script.context, data);
-    const FVM_Result staged = prepare_scene(script.context, clip);
+    const fvm_detail::map<unsigned long, size_t>::const_iterator match = script.movie.symbols.find(symbol);
+    const bool linked = match != script.movie.symbols.end() && symbol_visible(script.movie, script.movie.classes[match->second]);
+    const FVM_Result staged = prepare_linked_scene(script.movie, clip, linked);
     if (staged != FVM_OK)
     {
         return staged;
     }
     FramePhases::record_late_child(*script.context, *clip, *data);
-    const fvm_detail::map<unsigned long, size_t>::const_iterator match = script.movie.symbols.find(symbol);
-    if (match != script.movie.symbols.end() && symbol_visible(script.movie, script.movie.classes[match->second]))
+    if (linked)
     {
         return construct_instance(script, clip, match->second, 0, 0, available, depth);
     }
@@ -138,7 +169,7 @@ FVM_Result construct_class_value(Script &script, FVM_AVM2Movie &domain, size_t i
     FVM_ObjectRootScope retained(context, receiver);
     if (display)
     {
-        result = prepare_scene(context, receiver);
+        result = prepare_linked_scene(domain, receiver, symbol != 0);
     }
     if (result == FVM_OK)
     {

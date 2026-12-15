@@ -219,6 +219,14 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
                     set_display_property(context, receiver.object, name, timeline, *assigned);
             }
         }
+        if (!assigned && key.type == FVM_VALUE_STRING && instance_domain(context, receiver))
+        {
+            const FVM_Result object_method = read_object_property(script_, receiver, key, out);
+            if (object_method != FVM_NOT_FOUND)
+            {
+                return object_method;
+            }
+        }
         return late_native(script_, receiver, key, assigned, out);
     }
     FVM_Value name = key;
