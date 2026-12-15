@@ -101,7 +101,7 @@ static int overrides(const FirAbcClassSource *source, FirSourceDiagnostic *diagn
         const FirAbcClassMember *other = fir_abc_inherited_member(source, member->name, !write, &member->visibility, NULL);
         if ((parent != other && !fir_abc_accessor_pair(member->accessor, member->visibility, other)) ||
             (member->override_member ?
-            (!fir_abc_member_callable(parent) || parent->binary_final || parent->binary_variadic ||
+            (!fir_abc_member_callable(parent) || parent->final_member || parent->binary_variadic ||
                 !member->body || !fir_abc_same_type(&member->type, &parent->type) ||
                 member->parameters != parent->parameters || member->defaults.count < parent->defaults.count ||
                 !fir_abc_same_formals(member->parameter_types, parent->parameter_types, member->parameters) ||

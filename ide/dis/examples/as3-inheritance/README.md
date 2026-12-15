@@ -83,5 +83,14 @@ The worker reports missing class and interface ancestors, wrong constructor
 arity, invalid final overrides and an incomplete interface implementation
 before publishing SWF. The debug index contains the source document. The
 compiler reads public and protected instance signatures from SWC chains
-rooted in a supported player class. Protected names cannot fulfil public
-interface contracts. SWC chains through a source base remain open.
+ending in a supported player class. Protected names cannot fulfil public
+interface contracts.
+
+The same build script emits `SourceBacked.swc` with its base class external.
+The test mounts a source tree containing the base and builds a new source
+subclass across the binary class. Its trace is `10` in Build and Debug.
+The index contains the discovered base. A cycle through the binary class is
+diagnosed before publication. The test also resolves a transitive package
+function by its `.as` extension, verifies editor snapshot precedence and
+rejects an override of a source method declared `final`.
+[Workspace source lookup](../../../compileproject.md)

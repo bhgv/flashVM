@@ -12,6 +12,15 @@ Use absolute distinct paths for the library candidates. `optimize`
 and `debug` are 0 or 1. Debug currently expects unoptimized input.
 File counts and byte budgets follow [the C service](../disVM/compiler/dvm_compile_as3_project.md).
 
+With an absolute entry path, the compiler resolves missing `pkg.Item`
+through the current Dis namespace as `pkg/Item.as3`, then `pkg/Item.as`.
+The search starts in the entry's directory. It removes the trailing package
+components when the directory already matches the entry package. Given
+`/project/app/Main.as3` in package `app`, it looks for `/project/pkg/Item.as3`.
+Explicit snapshots and SWCs take priority. Dependencies discovered through
+later imports use the same source root. Debug preserves each discovered path
+and snapshot. [Source provider API](../disVM/compiler/dvm_compile_as3_project_sources.md)
+
 A `.swlp` snapshot with the same logical directory and stem as the `.as3`
 entry supplies the SWF 9 timeline. The debug index contains the executable
 source snapshots. A malformed scene plan reports that plan's logical path.

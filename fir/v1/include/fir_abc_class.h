@@ -53,7 +53,7 @@ typedef struct
     unsigned line;            /* Physical declaration line for link diagnostics. */
     int abstract_member;      /* Interface method signature with no executable body. */
     int binary_method;        /* Method body belongs to a linked SWC. / Тело находится в SWC. */
-    int binary_final;         /* Binary member disallows an override. / Член SWC final. */
+    int final_member;         /* Member disallows an override. / Член final. */
     int binary_variadic;      /* Binary method accepts a rest array. / Метод SWC с rest. */
     FirAbcAccessor accessor;  /* Getter, setter or an ordinary member. / Вид члена. */
     FirAbcDefaults defaults;  /* Optional trailing parameters. / Последние параметры с умолчаниями. */

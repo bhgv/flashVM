@@ -134,12 +134,13 @@ guardDesktopClipRetirement = function(target, wire) {
         }
         slot = slot + 1;
     }
-    if (drafts.length * !desktopClipRetirement) {
+    var held = !!drafts.length;
+    if (held && !desktopClipRetirement) {
         var batch = [];
         batch.wire = wire;
         batch.drafts = drafts;
         desktopClipRetirement = batch;
         var next = _root.continueDesktopClipRetirement(batch);
     }
-    return !!drafts.length;
+    return held;
 };

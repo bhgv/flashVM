@@ -12,6 +12,8 @@ typedef struct
     DvmAbcLibraries *libraries; /* Owned SWCs and ancestry cache. / Архивы и предки. */
     const DvmAs3Input *input;  /* Borrowed snapshot names. / Имена снимков. */
     DvmCompileOutput *output;  /* Caller-owned first diagnostic. / Первая ошибка. */
+    DvmAbcDiscover discover;   /* Optional source discovery. / Поиск исходников. */
+    void *user;                /* Borrowed discovery state. / Состояние поиска. */
     size_t count;              /* Number of snapshots. / Число снимков. */
     size_t pending[DVM_AS3_MAX_UNITS]; /* Breadth-first work list. / Очередь обхода. */
     size_t length;             /* Occupied queue entries. / Длина очереди. */
@@ -78,6 +80,27 @@ static int admit(Selection *selection, size_t consumer, const FirAbcImport *item
         }
         *found = i;
     }
+    if (*found == NO_SOURCE && selection->discover && !fir_abc_platform_class(item->name))
+    {
+        const SwlSwcDefinition *binary = NULL;
+        if (!dvm_abc_find_library(selection->libraries, item->name, &binary, NULL))
+        {
+            const int discovered = selection->discover(selection->user, item->name, selection->count, selection->output);
+            if (discovered < 0)
+            {
+                if (!selection->output->kind)
+                {
+                    return report(selection, consumer, item, selection->output->stage == DVM_COMPILE_LIMIT ?
+                        "AS3 discovered source limit exceeded" : "cannot read AS3 source dependency");
+                }
+                return 0;
+            }
+            if (discovered)
+            {
+                *found = selection->count++;
+            }
+        }
+    }
     if (*found == NO_SOURCE || project->selected[*found])
     {
         return 1;
@@ -91,6 +114,39 @@ static int admit(Selection *selection, size_t consumer, const FirAbcImport *item
     selection->pending[selection->length++] = *found;
     return 1;
 }
+
+
+/* EN: Queue a source found behind any binary-only prefix of a superclass chain.
+ * RU: Добавить в очередь исходник за двоичным началом цепочки предков. */
+static int admit_binary_ancestor(Selection *selection, size_t consumer, const FirAbcImport *item)
+{
+    FirAbcImport edge = *item;
+    for (unsigned depth = 0; depth < DVM_ABC_BINARY_LIMIT; ++depth)
+    {
+        char name[FIR_TEXT];
+        if (!dvm_abc_binary_base_name(selection->libraries, edge.name, name) || fir_abc_display_base(name))
+        {
+            break;
+        }
+        strcpy(edge.name, name);
+        size_t source;
+        if (!admit(selection, consumer, &edge, &source))
+        {
+            return 0;
+        }
+        if (source != NO_SOURCE)
+        {
+            break;
+        }
+    }
+    return 1;
+}
+
+
+/* EN: Return a bound authored class when a binary ancestor reaches source.
+ * RU: Вернуть связанный исходный класс при переходе из двоичной цепочки. */
+static const char *bind_authored(void *user, const char *name, FirAbcDisplayBase *base,
+    const FirAbcClassSource **parent);
 
 
 /* EN: Resolve one selected superclass chain before bytecode emission.
@@ -108,11 +164,14 @@ static int bind_class(Selection *selection, size_t index)
         return report(selection, index, &unit->superclass, "cyclic AS3 inheritance");
     }
     const size_t parent = selection->parents[index];
+    selection->binding[index] = 1;
     if (parent == NO_SOURCE)
     {
         const char *error = dvm_abc_binary_parent(selection->libraries, unit->superclass.name,
+            bind_authored, selection,
             &unit->base, &project->classes[index].parent);
-        return error ? report(selection, index, &unit->superclass, error) : 1;
+        selection->binding[index] = 0;
+        return error ? (!selection->output->kind && report(selection, index, &unit->superclass, error)) : 1;
     }
     const FirAbcSourceUnit *base = &project->units[parent];
     if (!base->base || base->base == FIR_ABC_INTERFACE || base->final_class)
@@ -120,7 +179,6 @@ static int bind_class(Selection *selection, size_t index)
         return report(selection, index, &unit->superclass, base->final_class ?
             "cannot extend final AS3 class" : "AS3 superclass must be a class");
     }
-    selection->binding[index] = 1;
     if (!bind_class(selection, parent))
     {
         return 0;
@@ -129,6 +187,34 @@ static int bind_class(Selection *selection, size_t index)
     project->classes[index].parent = &project->classes[parent];
     selection->binding[index] = 0;
     return 1;
+}
+
+
+/* EN/RU: See declaration above. / См. объявление выше. */
+static const char *bind_authored(void *user, const char *name, FirAbcDisplayBase *base,
+    const FirAbcClassSource **parent)
+{
+    Selection *selection = user;
+    for (size_t i = 0; i < selection->count; ++i)
+    {
+        FirAbcSourceUnit *unit = &selection->project->units[i];
+        if (!selection->project->selected[i] || strcmp(unit->exported, name))
+        {
+            continue;
+        }
+        if (!unit->base || unit->base == FIR_ABC_INTERFACE || unit->final_class)
+        {
+            return unit->final_class ? "cannot extend final AS3 class" : "AS3 superclass must be a class";
+        }
+        if (!bind_class(selection, i))
+        {
+            return "invalid AS3 superclass source";
+        }
+        *base = unit->base;
+        *parent = &selection->project->classes[i];
+        break;
+    }
+    return NULL;
 }
 
 
@@ -295,15 +381,17 @@ static int check_contracts(Selection *selection, size_t index)
 
 
 /* EN/RU: See abc_sources.h. / См. abc_sources.h. */
-int dvm_abc_select_sources(DvmAbcSources *project, DvmAbcLibraries *libraries, const DvmAs3Input *sources, size_t count,
-    DvmCompileOutput *output)
+int dvm_abc_select_sources(DvmAbcSources *project, DvmAbcLibraries *libraries, const DvmAs3Input *sources,
+    size_t *count, DvmAbcDiscover discover, void *user, DvmCompileOutput *output)
 {
     Selection selection = {0};
     selection.project = project;
     selection.libraries = libraries;
     selection.input = sources;
     selection.output = output;
-    selection.count = count;
+    selection.count = *count;
+    selection.discover = discover;
+    selection.user = user;
     selection.length = 1;
     project->selected[0] = 1;
     for (size_t visit = 0; visit < selection.length; ++visit)
@@ -313,7 +401,8 @@ int dvm_abc_select_sources(DvmAbcSources *project, DvmAbcLibraries *libraries, c
         if (unit->base == FIR_ABC_AUTHORED_BASE)
         {
             size_t *parent = &selection.parents[consumer];
-            if (!admit(&selection, consumer, &unit->superclass, parent))
+            if (!admit(&selection, consumer, &unit->superclass, parent) ||
+                (*parent == NO_SOURCE && !admit_binary_ancestor(&selection, consumer, &unit->superclass)))
             {
                 return 0;
             }
@@ -359,6 +448,7 @@ int dvm_abc_select_sources(DvmAbcSources *project, DvmAbcLibraries *libraries, c
             }
         }
     }
+    *count = selection.count;
     for (size_t visit = 0; visit < selection.length; ++visit)
     {
         const size_t index = selection.pending[visit];

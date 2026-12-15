@@ -1,0 +1,18 @@
+// Copyright (c) 2026 bhgv
+// EN: Instantiate a project class relying on unopened source dependencies.
+// RU: Создать экземпляр класса с зависимостями из закрытых исходников.
+package demo
+{
+    import origin.DiscoveredBase;
+
+    public class Discovered extends DiscoveredBase
+    {
+        // EN: Trace the authored default and dispatch through the discovered base.
+        // RU: Проверить авторское умолчание и вызов в найденной базе.
+        public function Discovered()
+        {
+            super();
+            trace(this.amount());
+        }
+    }
+}

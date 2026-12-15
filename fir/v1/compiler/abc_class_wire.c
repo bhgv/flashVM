@@ -16,6 +16,7 @@
 #define ABC_TRAIT_METHOD 1U        /* Instance method. / Метод экземпляра. */
 #define ABC_TRAIT_GETTER 2U        /* Read accessor. / Аксессор чтения. */
 #define ABC_TRAIT_SETTER 3U        /* Write accessor. / Аксессор записи. */
+#define ABC_TRAIT_FINAL 0x10U      /* Method disallows derived overrides. / Запрет переопределения. */
 #define ABC_TRAIT_OVERRIDE 0x20U   /* Method replaces a base trait. / Переопределение. */
 #define ABC_TRAIT_CLASS 4U         /* Script class declaration. / Декларация класса. */
 #define ABC_TRAIT_CONST 6U         /* Read-only slot. / Поле только для чтения. */
@@ -256,7 +257,8 @@ static void member_traits(FirAbcBuffer *file, const FirAbcProgram *program, int 
         {
             const unsigned trait = member->accessor == FIR_ABC_ACCESSOR_GET ? ABC_TRAIT_GETTER :
                 member->accessor == FIR_ABC_ACCESSOR_SET ? ABC_TRAIT_SETTER : ABC_TRAIT_METHOD;
-            fir_abc_byte(file, trait | (member->override_member ? ABC_TRAIT_OVERRIDE : 0U));
+            fir_abc_byte(file, trait | (member->override_member ? ABC_TRAIT_OVERRIDE : 0U) |
+                (member->final_member ? ABC_TRAIT_FINAL : 0U));
             fir_abc_uint(file, 0); /* Automatic dispatch id. / Автоматический идентификатор. */
             fir_abc_uint(file, encoded->index);
         }

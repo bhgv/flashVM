@@ -78,7 +78,7 @@ int source_class_active(void);
 /* EN: Begin a separate authored body with borrowed name and authored span.
  * RU: Начать отдельное тело с заимствованным именем и координатами. */
 void source_class_begin(const char *name, int constructor, FirAbcVisibility visibility, int static_member, int override_member,
-    FirAbcAccessor accessor, SourceMark at);
+    int final_member, FirAbcAccessor accessor, SourceMark at);
 
 
 /* EN: Finish the staged body and return the lowerer to its original stream.

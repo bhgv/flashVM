@@ -171,6 +171,12 @@ pollPairedMovieDebugSession = function() {
                 " ack=" + sessionGuest.debugPointAck + " pending=" + !!editor.moviePointPending);
         }
         var stopped = _root.stopDesktopSVGTest(editor);
+        // EN: Discard the private test draft before asking the desktop to quit.
+        // RU: Сбросить тестовый черновик перед запросом завершения рабочего стола.
+        var draft = editor.clipDrafts[1];
+        if (draft && !draft.closed) {
+            var discarded = _root.closeDesktopClipWindow(draft);
+        }
         desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
     }
 };

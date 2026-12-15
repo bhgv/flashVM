@@ -160,7 +160,7 @@ static int append_member(void *user, const SwlSwcMember *input)
     member->defaults.count = input->optional_parameters;
     member->constant_member = input->kind == SWL_SWC_CONST;
     member->binary_method = input->kind != SWL_SWC_SLOT && input->kind != SWL_SWC_CONST;
-    member->binary_final = input->final_member;
+    member->final_member = input->final_member;
     member->binary_variadic = input->variadic;
     for (unsigned i = 0; i < input->parameters; ++i)
     {
@@ -179,10 +179,22 @@ static int append_member(void *user, const SwlSwcMember *input)
 }
 
 
+/* EN/RU: See abc_libraries.h. / См. abc_libraries.h. */
+int dvm_abc_binary_base_name(const DvmAbcLibraries *set, const char *name, char *base)
+{
+    const SwlSwcDefinition *definition = NULL;
+    const SwlSwc *library = NULL;
+    SwlSwcClass metadata;
+    return dvm_abc_find_library(set, name, &definition, &library) == 1 && definition->class_definition &&
+        swl_swc_class(library, definition, &metadata, NULL, NULL) && !metadata.interface_type &&
+        !metadata.final_class && qualified_name(&metadata.base, base);
+}
+
+
 /* EN: Borrow an existing superclass view, or resolve and publish it once its chain is complete.
  * RU: Заимствовать готовые сведения о предке либо сохранить их после разрешения всей цепочки. */
 static const char *resolve_base(DvmAbcLibraries *set, const char *name, const char **chain, unsigned depth,
-    FirAbcDisplayBase *base, const FirAbcClassSource **parent)
+    DvmAbcAuthoredBase authored, void *user, FirAbcDisplayBase *base, const FirAbcClassSource **parent)
 {
     const DvmAbcBinary *existing = cached(set, name);
     if (existing)
@@ -236,7 +248,11 @@ static const char *resolve_base(DvmAbcLibraries *set, const char *name, const ch
     const FirAbcClassSource *linked = NULL;
     if (!root)
     {
-        const char *failure = resolve_base(set, ancestor, chain, depth + 1U, &root, &linked);
+        const char *failure = authored(user, ancestor, &root, &linked);
+        if (!failure && !linked)
+        {
+            failure = resolve_base(set, ancestor, chain, depth + 1U, authored, user, &root, &linked);
+        }
         if (failure)
         {
             return failure;
@@ -370,11 +386,11 @@ static const char *resolve_contract(DvmAbcLibraries *set, const char *name, cons
 
 
 /* EN/RU: See abc_libraries.h. / См. abc_libraries.h. */
-const char *dvm_abc_binary_parent(DvmAbcLibraries *set, const char *name,
+const char *dvm_abc_binary_parent(DvmAbcLibraries *set, const char *name, DvmAbcAuthoredBase authored, void *user,
     FirAbcDisplayBase *base, const FirAbcClassSource **parent)
 {
     const char *chain[DVM_ABC_BINARY_LIMIT];
-    return resolve_base(set, name, chain, 0, base, parent);
+    return resolve_base(set, name, chain, 0, authored, user, base, parent);
 }
 
 

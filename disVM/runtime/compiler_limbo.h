@@ -49,6 +49,11 @@ int dvm_limbo_script_path(const char *path);
  * -1 при I/O, отмене или превышении лимита. */
 int dvm_limbo_source(DVM_Namespace *group, const char *path, int module, unsigned char **bytes, size_t *size);
 
+/* EN: Take the same VFS snapshot with a caller-specific byte limit.
+ * RU: Снять тот же снимок VFS с лимитом размера от вызывающей стороны. */
+int dvm_compiler_source_read(DVM_Namespace *group, const char *path, int module, uint32_t limit,
+    unsigned char **bytes, size_t *size);
+
 
 /* EN: Compile a borrowed source snapshot at absolute logical path, with
  * optimize=0/1. Borrow the caller's pinned namespace for includes. Initialises

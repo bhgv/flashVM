@@ -279,12 +279,72 @@ static int link_movie(const SwlAbcBlock *blocks, size_t count, const char *docum
 }
 
 
+/* EN: Borrow the resolver and its staged inputs for selection and parsing.
+ * RU: Заимствовать resolver и его снимки на время выбора и разбора. */
+typedef struct
+{
+    Project *project;       /* Owns parsed declarations. / Владелец деклараций. */
+    DvmAs3Input *units;      /* Mutable borrowed snapshot table. / Таблица снимков. */
+    DvmAs3Resolve resolve;   /* Caller source provider. / Поставщик исходников. */
+    void *user;             /* Borrowed resolver state. / Состояние поставщика. */
+} Discovery;
+
+
+/* EN: Read one candidate, parse it and verify its exact declaration before selection.
+ * RU: Прочитать и разобрать кандидат, сверив точное объявление до выбора. */
+static int discover_source(void *user, const char *name, size_t index, DvmCompileOutput *output)
+{
+    Discovery *discovery = user;
+    DvmAs3Input input = {0};
+    int found = discovery->resolve(discovery->user, discovery->project->declarations.units[0].exported,
+        name, &input);
+    if (found <= 0)
+    {
+        return found;
+    }
+    if (index >= DVM_AS3_MAX_UNITS || input.size > DVM_COMPILER_MAX_SOURCE)
+    {
+        output->stage = DVM_COMPILE_LIMIT;
+        return -1;
+    }
+    if (!input.path || !input.path[0] || strlen(input.path) >= DVM_COMPILER_MAX_PATH ||
+        strpbrk(input.path, "\r\n") || (!input.data && input.size))
+    {
+        return -1;
+    }
+    for (size_t i = 0; i < index; ++i)
+    {
+        if (!strcmp(discovery->units[i].path, input.path))
+        {
+            return 0;
+        }
+    }
+    discovery->units[index] = input;
+    if (!translate(discovery->project, index, &input, output))
+    {
+        return -1;
+    }
+    if (strcmp(discovery->project->declarations.units[index].exported, name))
+    {
+        FirSourceDiagnostic point = {0};
+        point.kind = FIR_DIAG_SEMANTIC;
+        point.has_location = 1;
+        point.line = 1;
+        output->stage = DVM_COMPILE_SOURCE;
+        snprintf(output->message, sizeof(output->message), "AS3 discovered source must declare %s", name);
+        dvm_abc_location(output, &point, input.path);
+        return -1;
+    }
+    return 1;
+}
+
+
 /* EN: Link borrowed project sources, optionally copying the selected sources
  * into a separate index for the caller's editor. The result owns all bytes.
  * RU: Связать заимствованные исходники и при необходимости скопировать
  * выбранные файлы в индекс редактора. Результат владеет всеми массивами. */
-static void compile_project(const DvmAs3Input *sources, size_t count, int optimize,
-    int debug, int source_map, DvmCompileOutput *output)
+static void compile_project(const DvmAs3Input *inputs, size_t count, int optimize,
+    int debug, int source_map, DvmAs3Resolve resolve, void *user, DvmCompileOutput *output)
 {
     if (!output)
     {
@@ -293,8 +353,13 @@ static void compile_project(const DvmAs3Input *sources, size_t count, int optimi
     memset(output, 0, sizeof(*output));
     output->stage = DVM_COMPILE_INVALID;
     output->offset = -1;
+    DvmAs3Input sources[DVM_AS3_MAX_UNITS];
     const DvmAs3Input *scene = NULL;
-    if (!admit(sources, count, optimize, debug, &scene, output))
+    if (inputs && count <= DVM_AS3_MAX_UNITS)
+    {
+        memcpy(sources, inputs, count * sizeof(*sources));
+    }
+    if (!inputs || !admit(sources, count, optimize, debug, &scene, output))
     {
         snprintf(output->message, sizeof(output->message), "invalid or oversized AS3 source set");
         return;
@@ -318,8 +383,10 @@ static void compile_project(const DvmAs3Input *sources, size_t count, int optimi
         }
     }
     DvmAbcLibraries *libraries = &project->libraries;
+    Discovery discovery = {project, sources, resolve, user};
     ok = ok && dvm_abc_read_libraries(libraries, sources, count, output) &&
-        dvm_abc_select_sources(&project->declarations, libraries, sources, count, output);
+        dvm_abc_select_sources(&project->declarations, libraries, sources, &count,
+            resolve ? discover_source : NULL, &discovery, output);
     SwlAbcBlock order[DVM_AS3_MAX_UNITS];
     size_t used = 0;
     /* Libraries are lazy. Put the entry last for eager first-frame execution.
@@ -371,7 +438,7 @@ static void compile_project(const DvmAs3Input *sources, size_t count, int optimi
             snprintf(output->message, sizeof(output->message), "AS3 project failed at stage %d", output->stage);
         }
     }
-    for (size_t i = 0; i < count; ++i)
+    for (size_t i = 0; i < DVM_AS3_MAX_UNITS; ++i)
     {
         if (project->fir[i])
         {
@@ -391,7 +458,15 @@ static void compile_project(const DvmAs3Input *sources, size_t count, int optimi
 void dvm_compile_as3_project(const DvmAs3Input *sources, size_t count, int optimize,
     int debug, DvmCompileOutput *output)
 {
-    compile_project(sources, count, optimize, debug, debug, output);
+    compile_project(sources, count, optimize, debug, debug, NULL, NULL, output);
+}
+
+
+/* EN/RU: See compiler_engine.h. / См. compiler_engine.h. */
+void dvm_compile_as3_project_sources(const DvmAs3Input *sources, size_t count, int optimize,
+    int debug, DvmAs3Resolve resolve, void *user, DvmCompileOutput *output)
+{
+    compile_project(sources, count, optimize, debug, debug, resolve, user, output);
 }
 
 
@@ -400,5 +475,5 @@ void dvm_compile_as3_single(const unsigned char *source, size_t size, int optimi
     int debug, DvmCompileOutput *output)
 {
     const DvmAs3Input unit = {FVM_ABC_IDE_SOURCE, source, size};
-    compile_project(&unit, 1, optimize, debug, 0, output);
+    compile_project(&unit, 1, optimize, debug, 0, NULL, NULL, output);
 }

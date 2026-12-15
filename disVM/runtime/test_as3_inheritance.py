@@ -8,6 +8,7 @@ import shutil
 import struct
 import subprocess
 import zlib
+from zipfile import ZipFile
 
 
 # EN: Read the root SWF records from the counted, compressed project image.
@@ -65,6 +66,9 @@ def check_symbols(movie):
 # RU: Воспроизвести результаты сборки и проверить трассу встроенных ресурсов.
 def check_playback(player, directory):
     films = [
+        ("Discovered", "6\n"),
+        ("Discovered-debug", "6\n"),
+        ("Discovered-edited", "10\n"),
         ("Constructors", "71\n"),
         ("Constructors-debug", "71\n"),
         ("Inherited", "22\n1\n"),
@@ -75,6 +79,8 @@ def check_playback(player, directory):
     if (directory / "BinaryDocument.swf").is_file():
         expected = "8\n41\n21\n11\n31\n10\n15\n14\n"
         films.extend((("BinaryDocument", expected), ("BinaryDocument-debug", expected)))
+    if (directory / "MixedBase.swf").is_file():
+        films.extend((("MixedBase", "10\n"), ("MixedBase-debug", "10\n")))
     arguments = [player]
     for name, trace in films:
         expected = directory / (name + ".trace")
@@ -96,6 +102,21 @@ def main():
     parser.add_argument("--debugger", type=lambda path: Path(path).resolve())
     args = parser.parse_args()
     args.output.mkdir()
+    discovered = {
+        "/source-tree/demo/Discovered.as3": args.sources / "discovery/Discovered.as3",
+        "/source-tree/origin/DiscoveredBase.as3": args.sources / "discovery/DiscoveredBase.as3",
+        "/source-tree/related/measure.as": args.sources / "discovery/measure.as",
+    }
+    mount = args.output / "source-tree.zip"
+    mixed_source = args.sources / "swc-bases/mixed/AuthorBase.as"
+    mixed_library = args.binary_bases / "SourceBacked.swc" if args.binary_bases else None
+    with ZipFile(mount, "w") as archive:
+        for path, source in discovered.items():
+            archive.write(source, Path(path).relative_to("/source-tree").as_posix())
+        if mixed_library and mixed_library.is_file():
+            archive.write(mixed_source, "mixed/AuthorBase.as")
+            shutil.copyfile(mixed_library, args.output / mixed_library.name)
+    shutil.copyfile(args.sources / "discovery/Discovered.as3", args.output / "Discovered.as3")
     paths = {
         "/project/InheritedDocument.as3": args.sources / "inheritance/InheritedDocument.as3",
         "/project/scene/ScenePrices.as3": args.sources / "inheritance/ScenePrices.as3",
@@ -116,17 +137,27 @@ def main():
         for name in ("BinaryRoot.swc", "BinaryBase.swc"):
             shutil.copyfile(args.binary_bases / name, args.output / name)
         shutil.copyfile(args.sources / "inheritance/BinaryDocument.as3", args.output / "BinaryDocument.as3")
-    command = [str(args.runtime), "--native-spawn", "--no-jit" if args.no_jit else "--jit",
+    command = [str(args.runtime), "--mount-archive", str(mount), "/source-tree",
+               "--native-spawn", "--no-jit" if args.no_jit else "--jit",
                str(args.runtime.parent / "as3-inheritance.dis")]
     result = subprocess.run(command, cwd=args.output, text=True, capture_output=True, timeout=60,
                             env=dict(os.environ, TMPDIR=str(args.output / "unavailable")))
     if result.returncode or "PASS native AS3 inheritance and SWC resources" not in result.stdout:
         raise RuntimeError(result.stdout + result.stderr)
+    discovery_index = (args.output / "Discovered-debug.sources").read_text(encoding="ascii").splitlines()
+    if discovery_index != ["ABC1"] + [
+            path.encode().hex() + " " + source.read_bytes().hex() for path, source in discovered.items()]:
+        raise RuntimeError("unopened AS3 dependency lost its exact source path or bytes")
     if args.binary_bases:
         index = (args.output / "BinaryDocument-debug.sources").read_text(encoding="ascii").splitlines()
         source = (args.output / "BinaryDocument.as3").read_bytes()
         if index != ["ABC1", b"/project/BinaryDocument.as3".hex() + " " + source.hex()]:
             raise RuntimeError("binary superclass changed the authored source index")
+    if mixed_library and mixed_library.is_file():
+        index = (args.output / "MixedBase-debug.sources").read_text(encoding="ascii").splitlines()
+        root = b"/source-tree/mixed/AuthorBase.as".hex() + " " + mixed_source.read_bytes().hex()
+        if len(index) != 3 or index[0] != "ABC1" or index[2] != root:
+            raise RuntimeError("SWC chain lost the source at its root")
     expected = ["ABC1"] + [path.encode().hex() + " " + source.read_bytes().hex() for path, source in paths.items()]
     if (args.output / "Inherited-debug.sources").read_text(encoding="ascii").splitlines() != expected:
         raise RuntimeError("source index lost an authored class or included binary library bytes")

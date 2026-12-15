@@ -214,8 +214,13 @@ void source_class_initializer_end(int value, SourceMark at)
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_class_begin(const char *name, int constructor, FirAbcVisibility visibility, int static_member, int override_member,
-    FirAbcAccessor accessor, SourceMark at)
+    int final_member, FirAbcAccessor accessor, SourceMark at)
 {
+    if (final_member && constructor)
+    {
+        reject(at, "AS3 constructor cannot be final");
+        return;
+    }
     if (override_member && (constructor || visibility == FIR_ABC_PRIVATE || static_member))
     {
         reject(at, "override requires an accessible AS3 instance method");
@@ -242,6 +247,7 @@ void source_class_begin(const char *name, int constructor, FirAbcVisibility visi
             return;
         }
         method->override_member = override_member;
+        method->final_member = final_member;
     }
     FILE *body = fir_temporary();
     if (!body)

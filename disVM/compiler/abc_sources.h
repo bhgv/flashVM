@@ -20,8 +20,14 @@ typedef struct
  * RU: Перенести координаты и необязательный путь зависимости в output. */
 void dvm_abc_location(DvmCompileOutput *output, const FirSourceDiagnostic *point, const char *path);
 
-/* EN: Select imports and superclasses, then bind the selected class hierarchy.
- * RU: Выбрать импорты и базовые классы, затем связать выбранную иерархию. */
-int dvm_abc_select_sources(DvmAbcSources *project, DvmAbcLibraries *libraries, const DvmAs3Input *sources, size_t count,
-    DvmCompileOutput *output);
+/* EN: Stage an exact name into the next index. Return 0 for absence, 1 for
+ * a staged declaration, or -1 with a populated diagnostic.
+ * RU: Подготовить объявление по точному имени в следующей ячейке. Вернуть 0
+ * при отсутствии, 1 при успехе или -1 с заполненной диагностикой. */
+typedef int (*DvmAbcDiscover)(void *user, const char *name, size_t index, DvmCompileOutput *output);
+
+/* EN: Select dependencies, update the source count and bind the selected hierarchy.
+ * RU: Выбрать зависимости, обновить число исходников и связать выбранную иерархию. */
+int dvm_abc_select_sources(DvmAbcSources *project, DvmAbcLibraries *libraries, const DvmAs3Input *sources,
+    size_t *count, DvmAbcDiscover discover, void *user, DvmCompileOutput *output);
 #endif

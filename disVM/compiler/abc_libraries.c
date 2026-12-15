@@ -37,7 +37,7 @@ int dvm_abc_read_libraries(DvmAbcLibraries *set, const DvmAs3Input *units, size_
     }
     if (set->count)
     {
-        set->providers = calloc(count + 2U * FIR_ABC_IMPORT_LIMIT, sizeof(*set->providers));
+        set->providers = calloc(DVM_AS3_MAX_UNITS + 2U * FIR_ABC_IMPORT_LIMIT, sizeof(*set->providers));
         if (!set->providers)
         {
             output->stage = DVM_COMPILE_RESOURCE;

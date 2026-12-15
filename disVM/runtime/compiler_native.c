@@ -25,6 +25,7 @@
 extern char *dvm_runtime_file_path(String *name); /* Borrow validated UTF-8 while the frame is rooted. */
 static pthread_mutex_t engine = PTHREAD_MUTEX_INITIALIZER; /* The bounded frontend has process-global state. */
 
+#include "compiler_as3_namespace.inc"
 #include "compiler_workspace.inc"
 
 /* EN: Exact generated result tuple, copied for packed slots.
@@ -152,7 +153,7 @@ static void compile_snapshot(const F_Fircompiler_compile *call, DVM_Namespace *g
     int released = group ? dvm_vfs_path_enter(&wait) : dvm_runtime_gc_native_try_leave();
     if (released >= 0)
     {
-        if (group)
+        if (call->language == 4 && group)
         {
             dvm_compile_limbo(group, path, source, size, call->optimize, overrides, output);
         }
@@ -165,7 +166,7 @@ static void compile_snapshot(const F_Fircompiler_compile *call, DVM_Namespace *g
             }
             else if (path)
             {
-                compile_as3(call, path, source, size, overrides, output);
+                compile_as3(call, group, path, source, size, overrides, output);
             }
             else if (call->target == DVM_COMPILER_TARGET_DEBUG_SWF)
             {
@@ -290,7 +291,7 @@ static void capture_source(const F_Fircompiler_compile *call, Array *files, int 
         strcpy(output->message, "could not capture compiler source");
         return;
     }
-    if (named)
+    if (named || (project && path[0] == '/'))
     {
         DVM_Namespace *active = dvm_namespace_current_group();
         group = active ? dvm_namespace_copy(active) : NULL;
@@ -306,12 +307,12 @@ static void capture_source(const F_Fircompiler_compile *call, Array *files, int 
             dvm_namespace_release(group);
             free(source);
             output->stage = DVM_COMPILE_INVALID;
-            strcpy(output->message, "invalid logical Limbo source path");
+            strcpy(output->message, "invalid logical project source path");
             return;
         }
     }
     DvmCompilerSources overrides = {0};
-    if (!copy_overrides(files, group, &overrides))
+    if (!copy_overrides(files, named ? group : NULL, &overrides))
     {
         dispose_overrides(&overrides);
         free(source);
@@ -319,7 +320,7 @@ static void capture_source(const F_Fircompiler_compile *call, Array *files, int 
         strcpy(output->message, "could not capture the editor include buffers");
         return;
     }
-    compile_snapshot(call, group, named ? plan.path : path, source, size, unit, &overrides, output);
+    compile_snapshot(call, group, group ? plan.path : path, source, size, unit, &overrides, output);
     dispose_overrides(&overrides);
 }
 

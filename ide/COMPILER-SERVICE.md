@@ -163,7 +163,8 @@ The source profile treats that binding as read-only.
 [Native member signatures](../fir/v1/include/fir_abc_display.h) ·
 [Build and Debug regression](../flashVM/tests/fixtures/avm2/project/StatefulDocument.as3)
 
-Classes can declare typed public and private fields, constants and methods.
+Classes can declare typed public, protected and private fields, constants and
+methods. A method or accessor can be declared `final`.
 An instance field initializer can use an unqualified instance field name or
 call a method by its class name. Build and Debug evaluate computed instance
 fields in declaration order before evaluating arguments to the base
@@ -179,9 +180,11 @@ Each class keeps its own private names. A class without `extends` uses
 `Object` and can be created by linked ABC, including a Flex library.
 The compiler emits its class without a document binding.
 
-Open the source of each interface used in `implements`, including inherited
-interfaces named in their `extends` clauses. The compiler resolves explicit
-imports, qualified names and names from the same package. It checks each
+A project with an absolute entry path can resolve unopened package sources
+through [compileproject](compileproject.md). The compiler resolves explicit
+imports, qualified names and names from the same package. That includes
+interfaces named in `implements`, their ancestors and class ancestors needed
+by linked SWC code. It checks each
 required public method against the class and its superclasses before emitting
 ABC. Native interface signatures take `Number` parameters and return
 `Number` or `void`. The resulting ABC supports typed calls from Flex. Number getters and
@@ -214,8 +217,8 @@ SWC methods retain their original ABC debug positions when the library includes
 them. The source index includes the selected superclass and interface buffers.
 Build and Debug accept trailing Number defaults in native package functions,
 methods and constructors. A document constructor can use defaults for all
-its parameters. Additional parameter and field types and discovery of unopened
-source dependencies remain open.
+its parameters. The debug index includes the selected source ancestors behind
+binary classes. Generic signatures remain open.
 
 [Inheritance example](dis/examples/as3-inheritance/README.md) · [Timeline](../flashVM/tests/fixtures/avm2/project/StatefulDocument.swlp) · [Native call](compileproject.md) · [C99 service](../disVM/compiler/dvm_compile_as3_project.md)
 

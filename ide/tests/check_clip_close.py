@@ -11,6 +11,7 @@ from check_paired_desktop import build_movie
 from check_scene_timeline import run_grid
 
 TRACES = (
+    "PASS workspace close waited for a single dirty MovieClip",
     "PASS dirty MovieClip close painted the worker viewport",
     "PASS Keep Editing preserved the MovieClip draft",
     "PASS Discard retired the exact MovieClip source window",

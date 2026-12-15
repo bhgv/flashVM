@@ -30,3 +30,17 @@ printf '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>\n' > "$outp
     -target-player=9.0.0 -swf-version=9 -compiler.debug=true \
     -compiler.omit-trace-statements=false \
     -output="$output/BinaryBase.swc"
+
+# EN: Keep the ABI archive external so the linker must use the authored source.
+# RU: Оставить архив ABI внешним, чтобы линкер взял класс из исходника.
+"$sdk/bin/compc" -load-config="$output/bases-flex.xml" \
+    -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
+    -compiler.source-path="$source" -include-classes mixed.AuthorBase \
+    -target-player=9.0.0 -swf-version=9 -compiler.debug=true \
+    -output="$output/AuthorBase.swc"
+"$sdk/bin/compc" -load-config="$output/bases-flex.xml" \
+    -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
+    -compiler.external-library-path+="$output/AuthorBase.swc" \
+    -compiler.source-path="$source" -include-classes mixed.SourceBacked \
+    -target-player=9.0.0 -swf-version=9 -compiler.debug=true \
+    -output="$output/SourceBacked.swc"

@@ -25,7 +25,10 @@ pollPairedClipClose = function() {
     }
     if (clipCloseStep == 2 && draft.frame[6] > draft.synced && !draft.pending) {
         clipCloseStep = 3;
-        var requested = _root.requestDesktopClipClose(draft, false, false);
+        var held = _root.guardDesktopClipRetirement(1, "");
+        if (held) {
+            trace("PASS workspace close waited for a single dirty MovieClip");
+        }
     }
     if (clipCloseStep == 3 && draft.confirmClose && !draft.pending &&
         draft.frame.language == "as2" && draft.pane.body.text.indexOf(clipCloseMarker) == 0 &&

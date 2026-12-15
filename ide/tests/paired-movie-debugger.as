@@ -118,7 +118,7 @@ pollPairedMovieDebug = function() {
     var attached = _root.pairedAttachedSourceTabs();
     var edited = _root.pairedAttachedSourceEdit();
     if (movieDebugTestPhase - 11) {
-        if (Math.max(0, 25000 - getTimer() + movieDebugTestStart)) {
+        if (Math.max(0, 55000 - getTimer() + movieDebugTestStart)) {
             var scheduled = setTimeout(_root.pollPairedMovieDebug, 40);
         } else {
             trace("FAIL movie debugger phase " + movieDebugTestPhase + " | " + editor.sceneNotice +

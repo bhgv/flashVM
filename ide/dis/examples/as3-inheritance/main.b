@@ -93,6 +93,71 @@ reject(owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Reques
 }
 
 
+# EN: Build unopened dependencies, preserve editor precedence and reject a final override.
+# RU: Собрать закрытые зависимости, сохранить приоритет редактора и отвергнуть override final.
+discovery(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Request)
+{
+    path := "/source-tree/demo/Discovered.as3";
+    source := string read(sys, "Discovered.as3");
+    for (debug := 0; debug <= 1; ++debug) {
+        (result, image) := build(owner, worker, path, source, nil, debug);
+        if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+            raise "fail: unopened AS3 dependencies " + result.diagnostic;
+        }
+        name := "Discovered.swf";
+        if (debug) {
+            name = "Discovered-debug.swf";
+            write(sys, "Discovered-debug.sources", result.debug);
+        }
+        write(sys, name, image);
+    }
+    reject(owner, worker, "/source-tree/demo/BadFinal.as3",
+        "package demo { import origin.DiscoveredBase; public class BadFinal extends DiscoveredBase {\n"
+            + "public override function amount(value:Number = 2):Number { return value; } } }",
+        nil, "invalid AS3 override");
+    reject(owner, worker, "/source-tree/demo/BadFinalField.as3",
+        "package demo { public class BadFinalField extends flash.display.Sprite { public final var field:Number; } }",
+        nil, "final requires an AS3 method");
+    reject(owner, worker, "/source-tree/demo/BadModifier.as3",
+        "package demo { public class BadModifier extends flash.display.Sprite {\n"
+            + "public final final function twice():void {} } }",
+        nil, "duplicate AS3 member modifier");
+    edited := array[] of {("/source-tree/related/measure.as", array of byte
+        "package related { public function measure(value:Number):Number { return value * 5; } }")};
+    (result, image) := build(owner, worker, path, source, edited, 0);
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+        raise "fail: AS3 editor precedence " + result.diagnostic;
+    }
+    write(sys, "Discovered-edited.swf", image);
+}
+
+
+# EN: Link a binary middle class against a discovered source base.
+# RU: Связать промежуточный двоичный класс с найденной базой из исходника.
+mixedbase(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Request)
+{
+    binary := ("/source-tree/SourceBacked.swc", read(sys, "SourceBacked.swc"));
+    entry := "/source-tree/demo/MixedBase.as3";
+    source := "package demo { import mixed.SourceBacked; public class MixedBase extends SourceBacked {\n"
+            + "public function MixedBase() { super(); this.bias = 5; trace(this.doubled()); } } }";
+    for (debug := 0; debug <= 1; ++debug) {
+        (result, image) := build(owner, worker, entry, source, array[] of {binary}, debug);
+        if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+            raise "fail: SWC chain through source base " + result.diagnostic;
+        }
+        name := "MixedBase.swf";
+        if (debug) {
+            name = "MixedBase-debug.swf";
+            write(sys, "MixedBase-debug.sources", result.debug);
+        }
+        write(sys, name, image);
+    }
+    cycle := ("/source-tree/mixed/AuthorBase.as", array of byte
+        "package mixed { public class AuthorBase extends SourceBacked {} }");
+    reject(owner, worker, entry, source, array[] of {binary, cycle}, "cyclic AS3 inheritance");
+}
+
+
 # EN: Build authored code over binary base archives and require early diagnostics about their signatures.
 # RU: Собрать исходник поверх баз SWC и проверить раннюю диагностику их сигнатур.
 binarybases(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Request)
@@ -155,6 +220,7 @@ init()
     if (worker == nil) {
         raise "fail: Fircompiler unavailable";
     }
+    discovery(sys, owner, worker);
 
     reject(owner, worker, "/project/MissingBase.as3",
         "package scene {\n public class MissingBase extends Missing {} }", nil, "missing AS3 superclass source");
@@ -281,6 +347,10 @@ init()
     (withbinary, nil) := sys->stat("BinaryBase.swc");
     if (withbinary >= 0) {
         binarybases(sys, owner, worker);
+    }
+    (withmixed, nil) := sys->stat("SourceBacked.swc");
+    if (withmixed >= 0) {
+        mixedbase(sys, owner, worker);
     }
 
     builds := chan of Idecompiler->Reply;

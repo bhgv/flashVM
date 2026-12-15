@@ -48,10 +48,21 @@ int dvm_abc_library_providers(DvmAbcLibraries *, const FirAbcSourceUnit *, size_
 size_t dvm_abc_find_library(const DvmAbcLibraries *set, const char *name,
     const SwlSwcDefinition **found, const SwlSwc **owner);
 
+/* EN: Borrow the name of a binary definition's parent into the caller's FIR_TEXT buffer.
+ * RU: Записать имя базы двоичного объявления в буфер FIR_TEXT вызывающей стороны. */
+int dvm_abc_binary_base_name(const DvmAbcLibraries *set, const char *name, char *base);
+
+/* EN: Resolve a reachable source ancestor. Leave parent empty on absence and
+ * return a diagnostic for a found class that cannot serve as a base.
+ * RU: Разрешить достижимую базу из исходника. При отсутствии оставить parent
+ * пустым, при недопустимой базе вернуть диагностику. */
+typedef const char *(*DvmAbcAuthoredBase)(void *user, const char *name,
+    FirAbcDisplayBase *base, const FirAbcClassSource **parent);
+
 /* EN: Resolve one binary parent and cache its ancestry. Return a diagnostic on failure.
  * RU: Разрешить предка из SWC и сохранить его цепочку. При ошибке вернуть диагностику. */
-const char *dvm_abc_binary_parent(DvmAbcLibraries *set, const char *name,
-    FirAbcDisplayBase *base, const FirAbcClassSource **parent);
+const char *dvm_abc_binary_parent(DvmAbcLibraries *set, const char *name, DvmAbcAuthoredBase authored,
+    void *user, FirAbcDisplayBase *base, const FirAbcClassSource **parent);
 
 /* EN: Resolve an exact binary interface and its SWC contract parents.
  * RU: Разрешить точный двоичный интерфейс и его базы из SWC. */

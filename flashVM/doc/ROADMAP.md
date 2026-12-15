@@ -27,6 +27,19 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2189 — Workspace AS3 sources and mixed inheritance / Исходники AS3 и смешанное наследование
+
+Build and Debug discover unopened package sources, preserve their debug
+locations and link source classes through intermediate SWC classes. The
+desktop waits for confirmation before closing a dirty MovieClip source.
+[Acceptance and open SWF 9 work](SWF9_COMPLETION.md#current-series--v02189)
+
+Build и Debug находят неоткрытые файлы пакетов, сохраняют их отладочные
+координаты и связывают исходные классы через промежуточный класс SWC.
+Рабочий стол ждёт подтверждения перед закрытием изменённого исходника
+MovieClip.
+[Приёмка и открытые задачи SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02189)
+
 ### v0.2188 — Protected SWC traits and late seeks / Члены protected из SWC и поздние переходы
 
 Build and Debug link protected fields and methods from SWC archives.

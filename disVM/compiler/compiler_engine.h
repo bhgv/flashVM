@@ -89,6 +89,20 @@ typedef struct
 void dvm_compile_as3_project(const DvmAs3Input *sources, size_t count, int optimize,
     int debug, DvmCompileOutput *output);
 
+/* EN: Resolve an exact dependency name from the entry's source root. Return 1
+ * with a snapshot borrowed through the build, 0 for absent or -1 on I/O failure.
+ * RU: Найти полное имя зависимости от корня исходников. Вернуть 1 со снимком,
+ * заимствуемым до конца сборки, 0 при отсутствии или -1 при ошибке чтения. */
+typedef int (*DvmAs3Resolve)(void *user, const char *entry, const char *name, DvmAs3Input *source);
+
+
+/* EN: Compile as above and resolve otherwise missing declarations through
+ * resolve. The callback runs between parser invocations and owns its snapshots.
+ * RU: Выполнить ту же сборку и найти недостающие объявления через resolve.
+ * Вызов происходит между разборами. Снимки принадлежат вызывающей стороне. */
+void dvm_compile_as3_project_sources(const DvmAs3Input *sources, size_t count, int optimize,
+    int debug, DvmAs3Resolve resolve, void *user, DvmCompileOutput *output);
+
 
 /* EN: Compile one ActionScript source with SWD for AVM1 or embedded positions for AVM2.
  * RU: Скомпилировать файл ActionScript с SWD для AVM1 или позициями в ABC для AVM2. */

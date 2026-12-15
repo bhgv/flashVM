@@ -1,0 +1,18 @@
+// Copyright (c) 2026 bhgv
+// EN: Supply a closed method through a source package discovered on disk.
+// RU: Предоставить метод final через пакет исходников, найденный на диске.
+package origin
+{
+    import flash.display.Sprite;
+    import related.measure;
+
+    public class DiscoveredBase extends Sprite
+    {
+        // EN: Return the value computed in a second, transitive source package.
+        // RU: Вернуть значение из второго транзитивно подключённого пакета.
+        final public function amount(value:Number = 2):Number
+        {
+            return measure(value);
+        }
+    }
+}

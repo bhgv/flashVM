@@ -121,29 +121,42 @@
   /* EN: Route a visibility-qualified declaration to the slot or function parser.
    * RU: Разобрать поле или функцию с указанной видимостью. */
   AbcClassMember =
-    (. char qualifier[FIR_TEXT] = ""; FirAbcVisibility visibility = FIR_ABC_VISIBLE; int static_member = 0, override_member = 0; .)
-    [ IF(AbcWordAhead("override")) ident (. override_member = 1; .) ]
-    [ IF(AbcWordAhead("static")) ident (. static_member = 1; .) ]
+    (. char qualifier[FIR_TEXT] = ""; FirAbcVisibility visibility = FIR_ABC_VISIBLE;
+       int static_member = 0, override_member = 0, final_member = 0; .)
+    AbcClassModifiers<&static_member,&override_member,&final_member>
     ( "public" | IF(AbcWordAhead("private")) ident (. visibility = FIR_ABC_PRIVATE; .)
       | IF(AbcWordAhead("protected")) ident (. visibility = FIR_ABC_PROTECTED; .) | AbcPart<qualifier> )
-    [ IF(!override_member && AbcWordAhead("override")) ident (. override_member = 1; .) ]
-    [ IF(!static_member && AbcWordAhead("static")) ident (. static_member = 1; .) ]
-    ( IF(visibility != FIR_ABC_PROTECTED && !override_member && !static_member && !qualifier[0] && AbcWordAhead("namespace")) AbcScopedNamespace<1>
-      | AbcMemberFunction<qualifier, visibility, static_member, override_member>
-      | AbcMemberSlot<qualifier, visibility, static_member, override_member> )
+    AbcClassModifiers<&static_member,&override_member,&final_member>
+    ( IF(visibility != FIR_ABC_PROTECTED && !override_member && !static_member && !final_member &&
+          !qualifier[0] && AbcWordAhead("namespace")) AbcScopedNamespace<1>
+      | AbcMemberFunction<qualifier,visibility,static_member,override_member,final_member>
+      | AbcMemberSlot<qualifier,visibility,static_member,override_member,final_member> )
+  .
+
+  /* EN: Collect contextual class modifiers on either side of the visibility.
+   * RU: Собрать контекстные модификаторы до и после указания видимости. */
+  AbcClassModifiers<int *statics,int *overriding,int *sealed> =
+    (. int *flag; .)
+    { IF(AbcWordAhead("static") || AbcWordAhead("override") || AbcWordAhead("final"))
+      (. flag = AbcWordAhead("static") ? statics : AbcWordAhead("override") ? overriding : sealed; .)
+      ident
+      (. if (*flag) { SourceMark at = source_mark();
+             source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, "duplicate AS3 member modifier"); }
+         *flag = 1; .)
+    }
   .
 
   /* EN: Stage each member's local bindings and verify its own return paths.
    * A constructor matches the class name and can forward Number expressions.
    * RU: Подготовить локальные привязки и проверить возврат каждого метода.
    * Конструктор одноимёнен классу и может передавать числовые выражения. */
-  AbcMemberFunction<const char *qualifier,FirAbcVisibility visibility,int static_member,int override_member> =
+  AbcMemberFunction<const char *qualifier,FirAbcVisibility visibility,int static_member,int override_member,int final_member> =
     (. char name[FIR_TEXT] = ""; int constructor; FirAbcAccessor accessor = FIR_ABC_ACCESSOR_NONE; .)
     "function" AbcMemberName<name,&accessor>
     (.
         constructor = !qualifier[0] && accessor == FIR_ABC_ACCESSOR_NONE && source_project_is_constructor(name);
         source_abc_qualify_member(name, qualifier);
-        source_class_begin(name, constructor, visibility, static_member, override_member, accessor, source_mark());
+        source_class_begin(name, constructor, visibility, static_member, override_member, final_member, accessor, source_mark());
     .)
     (
         IF(constructor) "(" [ AbcParameter { "," AbcParameter } ] ")" "{"
@@ -176,9 +189,11 @@
 
   /* EN: Record typed slots and their optional initializers in declaration order.
    * RU: Сохранить типизированные поля и инициализаторы в порядке объявления. */
-  AbcMemberSlot<const char *qualifier,FirAbcVisibility visibility,int static_member,int override_member> =
+  AbcMemberSlot<const char *qualifier,FirAbcVisibility visibility,int static_member,int override_member,int final_member> =
     (. int constant = 0; .)
     ( "var" | "const" (. constant = 1; .) )
+    (. if (final_member) { SourceMark at = source_mark();
+             source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, "final requires an AS3 method"); } .)
     AbcSlotBinding<qualifier,visibility,static_member,override_member,constant>
     { "," AbcSlotBinding<qualifier,visibility,static_member,override_member,constant> }
     ";"

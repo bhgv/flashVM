@@ -88,7 +88,9 @@ pairedAttachedSourceEdit = function() {
             var reset = _root.acceptDesktopRunAsset(5, ["", "", "", ""]);
             var closed = _root.hideDesktopDebugTabs(group, false);
             movieDebugTestPhase = 11;
-            desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
+            // EN: The private test buffer is still dirty. End by explicitly discarding it.
+            // RU: Тестовый буфер ещё изменён. Завершить тест явным сбросом.
+            desktopOutgoing = "fvd1:000000010000000100010003000000010000000000000000";
         }
     }
 };
