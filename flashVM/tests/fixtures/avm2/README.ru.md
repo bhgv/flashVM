@@ -9,8 +9,9 @@
 [unitPrice](project/swc/measures/unitPrice.as), отдельного статического
 [класса](project/swc/measures/ForeignRate.as) и
 [deliveryFee](project/swc/measures/deliveryFee.as).
-[SwcQuote](project/swc/SwcQuote.as3) вызывает библиотеку из нативного AS3
-с явными аргументами, значениями по умолчанию и массивом rest.
+[SwcQuote](project/swc/SwcQuote.as3) сначала вызывает статический метод,
+затем вызывает функции библиотеки с явными аргументами, значениями по
+умолчанию и массивом rest.
 
 [Тест Dis](../../../../disVM/runtime/test_as3_project.py) принимает runtime,
 каталог `project` рядом с этим README, ключ режима, новый каталог вывода
@@ -20,7 +21,10 @@
 `Library.swf`, `Library-debug.swf` и `Library-labeled.swf` в обоих режимах.
 [Отладчик](../../avm2_source_debug.cpp) принимает `--swc` с отладочным фильмом
 и индексом. Проверяются именованные сцены, пиксели после сборки мусора,
-инициализатор Flex и шаг внутрь его функции пакета.
+инициализатор класса Flex и шаг внутрь `ForeignRate.rate`.
+Ключ `--static` с файлами `Defaults-debug.swf` и
+`Defaults-debug.sources` останавливает отладчик на вызове по имени
+класса и проверяет шаг внутрь авторского метода [Payload.amplify](project/Payload.as3).
 
 Необязательный последний аргумент передаёт `StaticCell.swc` для
 [парной проверки живых ячеек](../../../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.ru.md).

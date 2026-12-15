@@ -132,6 +132,11 @@ void source_abc_slot_default(FirAbcClassMember *slot, const FirAbcType *type, Fi
 {
     if (slot)
     {
+        if (slot->constant_member && kind == FIR_ABC_DEFAULT_NONE)
+        {
+            reject("AS3 const field requires a literal initializer");
+            return;
+        }
         slot->type = *type;
         slot->initial = source_abc_default_literal(type->kind, kind, negative);
     }

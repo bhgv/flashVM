@@ -46,6 +46,10 @@ int fir_source_abc_class(FILE *input, FILE *output, FirAbcSourceUnit *unit, FirA
     else if (declarations)
     {
         declarations->qualified_name = unit->exported;
+        if (unit->base)
+        {
+            unit->class_source = declarations;
+        }
     }
     return ok;
 }

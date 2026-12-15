@@ -73,7 +73,7 @@ void source_abc_namespace(int name, int uri)
         reject("namespace declaration requires the outer native AS3 entry script");
         return;
     }
-    const int constructor = source_abc_builtin_constructor("Namespace");
+    const int constructor = source_abc_class_value("Namespace");
     const int value = source_abc_construct(constructor, &uri, 1);
     source_abc_binding(name, value, 1, T_VOID);
     xml_namespace_uri[name] = uri + 1;
@@ -271,7 +271,7 @@ int source_abc_xml_namespace(const char *name)
     {
         return source_read(binding);
     }
-    const int constructor = source_abc_builtin_constructor("Namespace");
+    const int constructor = source_abc_class_value("Namespace");
     const int uri = source_xml_uri(declaration);
     return source_abc_construct(constructor, &uri, 1);
 }

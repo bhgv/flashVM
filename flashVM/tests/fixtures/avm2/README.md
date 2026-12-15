@@ -9,8 +9,8 @@ With the Player 9 SDK configured as below, run
 [unitPrice](project/swc/measures/unitPrice.as), its separate static
 [class](project/swc/measures/ForeignRate.as) and
 [deliveryFee](project/swc/measures/deliveryFee.as) into a code SWC.
-[SwcQuote](project/swc/SwcQuote.as3) calls the library from native AS3, using
-explicit, defaulted and rest arguments.
+[SwcQuote](project/swc/SwcQuote.as3) calls the static class method first,
+then exercises library functions with explicit, defaulted and rest arguments.
 
 The [Dis test runner](../../../../disVM/runtime/test_as3_project.py)
 takes the runtime, this directory's `project` folder, the engine switch,
@@ -21,7 +21,10 @@ The [playback test](../../avm2_native_document.cpp) checks `Library.swf`,
 `Library-debug.swf` and `Library-labeled.swf` in both engines. The
 [source debugger](../../avm2_source_debug.cpp) accepts `--swc` with the debug
 movie and index. These checks cover named scenes, pixels after collection,
-the Flex initializer and the step into its package function.
+the Flex class initializer and the step into `ForeignRate.rate`.
+Use `--static` with `Defaults-debug.swf` and `Defaults-debug.sources`
+to stop at the class-qualified call site and step into the authored
+static method [Payload.amplify](project/Payload.as3).
 
 An optional final argument supplies `StaticCell.swc` built for the
 [paired live-cell test](../../../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md).

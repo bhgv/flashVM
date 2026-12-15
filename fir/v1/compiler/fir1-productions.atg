@@ -228,6 +228,10 @@ PRODUCTIONS
     textlit (. capture(B_LITERAL); .) "," A
     | "abc.is_type" (. fir_build_op(O_ABC_IS_TYPE); .)
     textlit (. capture(B_LITERAL); .) "," A
+    | "abc.static_get" (. fir_build_op(O_ABC_STATIC_GET); .)
+    A "," textlit (. capture(B_LITERAL); .)
+    | "abc.static_call" (. fir_build_op(O_ABC_STATIC_CALL); .)
+    A "," textlit (. capture(B_LITERAL); .) [ "," B ]
     | "as.global_get" (. fir_build_op(O_AS_GLOBAL_GET); .)
     textlit (. capture(B_LITERAL); .)
     | "as.member_get" (. fir_build_op(O_AS_MEMBER_GET); .)
@@ -314,6 +318,10 @@ PRODUCTIONS
     textlit (. capture(B_LITERAL); .) "," A
     | "abc.invoke" (. fir_build_op(O_ABC_INVOKE); .)
     [ A "," ] textlit (. capture(B_LITERAL); .) [ "," B ]
+    | "abc.static_set" (. fir_build_op(O_ABC_STATIC_SET); .)
+    A "," textlit (. capture(B_LITERAL); .) "," B
+    | "abc.static_void" (. fir_build_op(O_ABC_STATIC_VOID); .)
+    A "," textlit (. capture(B_LITERAL); .) [ "," B ]
     | "ref.store" (. fir_build_op(O_REF_STORE); .) A "," B
     | "big.store" (. fir_build_op(O_BIG_STORE); .) A "," B
     | "table.lock" (. fir_build_op(O_TABLE_LOCK); .) A

@@ -75,7 +75,7 @@ int source_class_active(void);
 
 /* EN: Begin a separate authored body with borrowed name and authored span.
  * RU: Начать отдельное тело с заимствованным именем и координатами. */
-void source_class_begin(const char *name, int constructor, int private_member, int override_member,
+void source_class_begin(const char *name, int constructor, int private_member, int static_member, int override_member,
     FirAbcAccessor accessor, SourceMark at);
 
 
@@ -89,9 +89,10 @@ void source_class_end(void);
 FirAbcClassMember *source_class_method(void);
 
 
-/* EN: Record an instance slot and return its borrowed declaration for the type and initializer.
- * RU: Записать поле экземпляра и вернуть декларацию для типа и начального значения. */
-FirAbcClassMember *source_class_slot(const char *name, int private_member, SourceMark at);
+/* EN: Reserve a class or instance slot and return its borrowed declaration for the initializer.
+ * RU: Зарезервировать поле класса или экземпляра и вернуть декларацию для начального значения. */
+FirAbcClassMember *source_class_slot(const char *name, int private_member, int static_member,
+    int constant_member, SourceMark at);
 
 
 /* EN: Set the slot type and optional literal decoded from the captured token.
@@ -220,6 +221,26 @@ int source_abc_bound(const char *name);
 int source_abc_method(const char *name, const int *arguments, unsigned count);
 
 
+/* EN: Return whether the interned name can start a class qualifier.
+ * RU: Проверить, может ли имя начинать квалификатор класса. */
+int source_abc_static_candidate(int name);
+
+
+/* EN: Initialize path from the lexer-owned identifier, then resolve the class
+ * prefix of a dotted path and emit its lexical lookup. Keep only the member in path.
+ * RU: Заполнить path именем сканера. Разрешить префикс класса и выпустить
+ * лексический поиск. Оставить в path только имя члена. */
+void source_abc_path_start(int name, char *path);
+int source_abc_static_receiver(char *path, SourceMark at);
+
+
+/* EN: Stage the read, write or call on an already evaluated class value.
+ * RU: Подготовить чтение, запись или вызов на уже вычисленном объекте класса. */
+int source_abc_static_read(int receiver, const char *member);
+void source_abc_static_write(int receiver, const char *member, int value);
+int source_abc_static_call(int receiver, const char *member, const int *arguments, unsigned count, int discard);
+
+
 /* EN: Resolve one supported builtin constructor before parsing its operands.
  * RU: Разрешить поддерживаемый нативный конструктор до разбора аргументов. */
 int source_abc_constructor(const char *name);
@@ -227,7 +248,7 @@ int source_abc_constructor(const char *name);
 
 /* EN: Emit an intrinsic constructor reference used by XML markup and namespace expressions.
  * RU: Выпустить ссылку на встроенный конструктор, используемый разметкой XML и пространствами имён. */
-int source_abc_builtin_constructor(const char *name);
+int source_abc_class_value(const char *name);
 
 
 /* EN: Emit construction using the captured constructor and evaluated arguments.

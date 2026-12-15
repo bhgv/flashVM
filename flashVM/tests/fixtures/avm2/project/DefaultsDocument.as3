@@ -13,6 +13,7 @@ package demo
     public final class DefaultsDocument extends OptionalBase
     {
         private namespace reportAlias = "urn:optional-base";
+        private namespace measure = "urn:payload:metric";
         use namespace reportAlias;
         private var low:int = -2147483648;
         private var high:uint = 0xffffffff;
@@ -57,6 +58,40 @@ package demo
             detail = undefined;
             observe(detail);
             this.checkClasses();
+            this.checkStatics();
+            this.checkShadow();
+        }
+
+        // EN: Cross a source unit boundary for static reads, writes, calls and a callback.
+        // RU: Прочитать и записать статические члены другого исходника, вызвать метод и получить обработчик.
+        private function checkStatics():void
+        {
+            trace(Payload.Floor);
+            trace(demo.Payload.rate);
+            Payload.rate = 11;
+            demo.Payload.rate += 4;
+            trace(Payload.amplify());
+            trace(Payload.amplify(3));
+            trace(Payload.reading);
+            Payload.reading *= 3;
+            trace(Payload.reading);
+            trace(Payload.measure::adjusted());
+            trace(Payload.amplify is Function);
+            Payload.reset();
+            trace(Payload.rate);
+            Payload.rate += Payload.advance();
+            trace(Payload.rate);
+            trace(Payload.revision);
+            trace(Math.max(4, 8));
+            this.addEventListener("source-static", Payload.listen);
+        }
+
+        // EN: A local of the same name still uses ordinary XML selection.
+        // RU: Одноимённая локальная переменная по-прежнему использует выборку XML.
+        private function checkShadow():void
+        {
+            var Payload:XML = <r><rate>shadow</rate></r>;
+            trace(Payload.rate);
         }
 
         // EN: Check dependent classes, typed accessors and coercions of initialized locals.

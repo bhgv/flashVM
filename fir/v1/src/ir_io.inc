@@ -217,13 +217,14 @@ int fir_print(FILE *out, const FirModule *m)
         }
         else if (in->op == O_STRING || in->op >= O_ABC_CALL)
         {
+            const int receiver = (in->op == O_ABC_INVOKE || in->op >= O_ABC_STATIC_GET) && in->a >= 0;
             fputc(' ', out);
-            if (in->op == O_ABC_INVOKE && in->a >= 0)
+            if (receiver)
             {
                 fprintf(out, "%s, ", m->values[in->a].name);
             }
             quoted(out, in->text);
-            const int value = in->op == O_ABC_INVOKE ? in->b : in->a;
+            const int value = receiver || in->op == O_ABC_INVOKE ? in->b : in->a;
             if (value >= 0)
             {
                 fprintf(out, ", %s", m->values[value].name);

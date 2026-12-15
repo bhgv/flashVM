@@ -11,8 +11,9 @@ package shop
     // RU: Рассчитать цену до создания типизированного объекта из того же SWC.
     public function quote(amount:Number, discount:Number):Number
     {
+        const base:Number = ForeignRate.rate(1);
         const price:Number = amount * unitPrice(4, 0.5) - discount
-            + deliveryFee() + deliveryFee(2, 7, 11) - 22;
+            + deliveryFee() + deliveryFee(2, 7, 11) - 22 + base - 3;
         var rate:ForeignRate = new ForeignRate();
         return rate ? price : 0;
     }

@@ -22,12 +22,12 @@ static inline int fir_abc_class_table(const FirAbcClassSource *source)
  * RU: Заимствовать объявленный член из допустимой таблицы по короткому имени.
  * Вернуть NULL при отсутствии таблицы или члена. */
 static inline const FirAbcClassMember *fir_abc_class_member(const FirAbcClassSource *source,
-    const char *name, int write, int public_only)
+    const char *name, int write, int public_only, int static_member)
 {
     for (size_t i = 0; source && i < source->count; ++i)
     {
         const FirAbcClassMember *member = &source->members[i];
-        if ((!public_only || !member->private_member) &&
+        if (member->static_member == static_member && (!public_only || !member->private_member) &&
             member->accessor != (write ? FIR_ABC_ACCESSOR_GET : FIR_ABC_ACCESSOR_SET) &&
             memchr(member->name, 0, sizeof(member->name)) && !strcmp(member->name, name))
         {
@@ -46,7 +46,7 @@ static inline const FirAbcClassMember *fir_abc_inherited_member(const FirAbcClas
     const FirAbcClassSource *ancestor = source ? source->parent : NULL;
     for (unsigned depth = 0; ancestor && depth < 32U && fir_abc_class_table(ancestor); ++depth)
     {
-        const FirAbcClassMember *member = fir_abc_class_member(ancestor, name, write, 1);
+        const FirAbcClassMember *member = fir_abc_class_member(ancestor, name, write, 1, 0);
         if (member)
         {
             return member;
@@ -62,7 +62,7 @@ static inline const FirAbcClassMember *fir_abc_inherited_member(const FirAbcClas
 static inline const FirAbcClassMember *fir_abc_exact_member(const FirAbcClassSource *source,
     const char *name, int write)
 {
-    const FirAbcClassMember *member = fir_abc_class_member(source, name, write, 0);
+    const FirAbcClassMember *member = fir_abc_class_member(source, name, write, 0, 0);
     return member ? member : fir_abc_inherited_member(source, name, write);
 }
 

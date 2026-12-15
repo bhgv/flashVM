@@ -65,7 +65,7 @@ unsigned fir_abc_member_index(FirAbcProgram *program, const char *name, int writ
     {
         return 0;
     }
-    if (fir_abc_class_member(program->document, member->name, write, 0) == member)
+    if (fir_abc_class_member(program->document, member->name, write, 0, 0) == member)
     {
         return program->members[member - program->document->members].name;
     }
@@ -81,6 +81,10 @@ static int overrides(const FirAbcClassSource *source, FirSourceDiagnostic *diagn
     for (size_t i = 0; i < source->count; ++i)
     {
         const FirAbcClassMember *member = &source->members[i];
+        if (member->static_member)
+        {
+            continue;
+        }
         const int write = member->accessor == FIR_ABC_ACCESSOR_SET;
         const FirAbcClassMember *parent = member->private_member ? NULL :
             fir_abc_inherited_member(source, member->name, write);
@@ -132,7 +136,7 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
     program->void_type = fir_abc_qname(program, "void");
     const int interface_type = program->base == FIR_ABC_INTERFACE;
     const unsigned interface_space = interface_type ? fir_abc_interface_space(program, class_name) : 0;
-    unsigned private_space = 0, slots = 0;
+    unsigned private_space = 0, slots = 0, static_slots = 0;
     for (size_t i = 0; i < source->count; ++i)
     {
         const FirAbcClassMember *member = &source->members[i];
@@ -144,14 +148,16 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
         }
         const int write = member->accessor == FIR_ABC_ACCESSOR_SET;
         const int method = member->body != NULL || member->abstract_member;
-        const FirAbcClassMember *other = fir_abc_class_member(source, member->name, !write, 0);
-        if (fir_abc_class_member(source, member->name, write, 0) != member ||
+        const FirAbcClassMember *other = fir_abc_class_member(source, member->name, !write, 0, member->static_member);
+        if (fir_abc_class_member(source, member->name, write, 0, member->static_member) != member ||
             (other != member && !fir_abc_accessor_pair(member->accessor, member->private_member, other)) ||
             (write && other && !other->parameters && member->parameters == 1 &&
                 !fir_abc_same_type(&other->type, &member->parameter_types[0])) ||
             !fir_abc_accessor_signature(member) || (!method && member->accessor != FIR_ABC_ACCESSOR_NONE) ||
             (interface_type != !!member->abstract_member) ||
-            (interface_type && (member->body || member->private_member || member->override_member)) ||
+            (interface_type && (member->body || member->private_member || member->override_member || member->static_member)) ||
+            (member->static_member && member->override_member) ||
+            (member->constant_member && (method || member->initial.kind == FIR_ABC_DEFAULT_NONE)) ||
             (method ? member->initial.kind != FIR_ABC_DEFAULT_NONE :
                 member->type.kind == T_VOID || member->parameters || member->defaults.count ||
                     (member->initial.kind == FIR_ABC_DEFAULT_NUMBER && !isfinite(member->initial.number))))
@@ -195,7 +201,7 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
         }
         else
         {
-            encoded->index = source->parent ? 0 : ++slots;
+            encoded->index = member->static_member ? ++static_slots : source->parent ? 0 : ++slots;
             if (member->initial.kind != FIR_ABC_DEFAULT_NONE)
             {
                 FirAbcEncodedDefaults initial;

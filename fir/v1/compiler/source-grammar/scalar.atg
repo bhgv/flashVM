@@ -304,6 +304,8 @@
               *result = source_numeric_increment(name, direction, operation, 1);
           .)
           | IF(source_project_active() && Sym==LparenSym && depth<64) AbcCall<name,target,result>
+          | IF(source_project_active() && Sym==PointSym && depth<64 && source_abc_static_candidate(name))
+            AbcStaticRead<name,target,result> { AbcSelector<result> }
           | IF(source_project_active() && depth<64 && (Sym==PointSym || Sym==LbrackSym || Sym==PointPointSym))
             (. *result = source_read(name); .) AbcSelector<result> { AbcSelector<result> }
           | IF(1) (. *result = source_scalar_read(name); .)

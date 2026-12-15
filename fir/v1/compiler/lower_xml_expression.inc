@@ -9,12 +9,12 @@ int source_abc_constructor(const char *name)
 {
     FirAbcType annotation = {0};
     source_project_class_type(name, &annotation, location, 1);
-    return source_abc_builtin_constructor(annotation.name);
+    return source_abc_class_value(annotation.name);
 }
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-int source_abc_builtin_constructor(const char *name)
+int source_abc_class_value(const char *name)
 {
     const int value = table_value(T_ANY);
     if (!failed)
@@ -192,7 +192,7 @@ int source_abc_xml_escape(int constructor, int value, int attribute)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_default_xml(int value)
 {
-    const int constructor = source_abc_builtin_constructor("XML");
+    const int constructor = source_abc_class_value("XML");
     const int discarded = table_value(T_ANY);
     if (!failed)
     {

@@ -7,6 +7,7 @@
 #include "fir_abc_display.h"
 #include "fir_abc_e4x.h"
 #include "fir_abc_names.h"
+#include "abc_class_lookup.h"
 #include "source_line.h"
 #include <string.h>
 
@@ -208,6 +209,7 @@ static int authored_method(FirAbcProgram *program, const FirModule *module, cons
 
 
 #include "abc_dynamic.inc"
+#include "abc_static.inc"
 
 
 /* EN: Emit one FIR instruction with an isolated operand stack and locally stored result.
@@ -358,6 +360,12 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             {
                 return 0;
             }
+            break;
+        case O_ABC_STATIC_GET:
+        case O_ABC_STATIC_SET:
+        case O_ABC_STATIC_CALL:
+        case O_ABC_STATIC_VOID:
+            class_operation(program, module, ins);
             break;
         case O_AS_ARG:
             return 1; /* Compile-time sequence. / Последовательность компилятора. */

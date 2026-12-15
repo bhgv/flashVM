@@ -35,8 +35,8 @@ def run_worker(runtime, directory, mode):
                           env=dict(os.environ, TMPDIR=str(directory / "unavailable")))
 
 
-# EN: Require source diagnostics for ambiguous traits, void values and out-of-range defaults.
-# RU: Проверить диагностику неоднозначных членов, выражений void и умолчаний вне диапазона.
+# EN: Require precise diagnostics for invalid signatures, visibility, defaults and class access.
+# RU: Проверить точную диагностику неверных сигнатур, видимости, умолчаний и доступа к классам.
 def check_rejections(runtime, directory, mode):
     cases = (
         ("Document.as3", "trace(this.reading);", "use namespace metric; trace(this.points);",
@@ -53,6 +53,20 @@ def check_rejections(runtime, directory, mode):
          "wrong argument count for AS3 constructor: demo.Payload", "Defaults-debug.swf"),
         ("Payload.as3", "keep(item:Payload = null):Payload", "keep(item:Object = null):Object",
          "incompatible AS3 interface method keep", "Defaults-debug.swf"),
+        ("DefaultsDocument.as3", "Payload.rate = 11;", "Payload.Floor = 11;",
+         "cannot assign AS3 const field: Floor", "Defaults-debug.swf"),
+        ("DefaultsDocument.as3", "trace(Payload.Floor);", "trace(Payload.stored);",
+         "missing or inaccessible AS3 static member: stored", "Defaults-debug.swf"),
+        ("DefaultsDocument.as3", "trace(Payload.amplify(3));", "trace(Payload.amplify(3, 5));",
+         "wrong argument count for AS3 static method: amplify", "Defaults-debug.swf"),
+        ("DefaultsDocument.as3", "Payload.reset();", "trace(Payload.reset());",
+         "AS3 static method has no result: reset", "Defaults-debug.swf"),
+        ("Payload.as3", "return Payload.stored;", "return this.reading;",
+         "this requires an AS3 instance method", "Defaults-debug.swf"),
+        ("Payload.as3", "public function keep", "public static function keep",
+         "incompatible AS3 interface method keep", "Defaults-debug.swf"),
+        ("DefaultsDocument.as3", "trace(Payload.Floor);", "trace(IValue.read());",
+         "AS3 static receiver must be a class: read", "Defaults-debug.swf"),
     )
     for filename, original, replacement, diagnostic, artifact in cases:
         with tempfile.TemporaryDirectory(prefix="native-as3-rejected-", dir=directory) as work:

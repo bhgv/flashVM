@@ -201,6 +201,21 @@
             }
             expected = T_ANY;
             break;
+        case O_ABC_STATIC_GET:
+        case O_ABC_STATIC_SET:
+        case O_ABC_STATIC_CALL:
+        case O_ABC_STATIC_VOID:
+            if (!abc || a != T_ANY || m->values[in->a].definition < 0 ||
+                m->instructions[m->values[in->a].definition].op != O_AS_GLOBAL_GET ||
+                !fir_abc_member_name(in->text) ||
+                (in->op == O_ABC_STATIC_SET ? !fir_abc_accepts(0, 0, c) :
+                    in->b >= 0 && (c != T_AS_ARGS || argument_count(m, in->b) < 1 ||
+                        !abc_argument_types(m, in->b, 0))))
+            {
+                goto bad_type;
+            }
+            expected = in->op == O_ABC_STATIC_GET || in->op == O_ABC_STATIC_CALL ? T_ANY : T_VOID;
+            break;
         case O_ABC_COERCE:
         case O_ABC_AS_TYPE:
         case O_ABC_IS_TYPE:

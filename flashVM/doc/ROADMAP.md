@@ -27,6 +27,18 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2183 — Static AS3 members / Статические члены AS3
+
+Native Build and Debug emit class traits for static fields, constants,
+accessors and methods. They resolve a class-qualified call from source
+or SWC and retain source stops through the call.
+[Acceptance and open SWF 9 work](SWF9_COMPLETION.md#current-series--v02183)
+
+Штатные Build и Debug выпускают поля, константы, аксессоры и методы
+в таблице статических членов класса. По имени класса можно вызвать
+метод из исходника или SWC и шагнуть в него из отладчика.
+[Приёмка и открытые задачи SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02183)
+
 ### v0.2182 — E4X prototypes and CDATA / Прототипы E4X и CDATA
 
 AVM2 exposes callable XML and XMLList prototype methods and supports

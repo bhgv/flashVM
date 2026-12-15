@@ -67,7 +67,7 @@ typedef struct
 static inline int fir_abc_platform_class(const char *name)
 {
     static const char *const classes[] = {
-        "Object", "Array", "Function", "Class", "Date", "RegExp", "Error", "TypeError",
+        "Object", "Array", "Function", "Class", "Math", "Boolean", "Number", "String", "Date", "RegExp", "Error", "TypeError",
         "RangeError", "ArgumentError", "ReferenceError", "SecurityError",
         "XML", "XMLList", "Namespace", "QName",
         "flash.display.DisplayObject", "flash.display.DisplayObjectContainer",
@@ -214,6 +214,7 @@ typedef struct
     FirAbcImport superclass;                  /* Authored superclass QName and source location. */
     FirAbcImport interfaces[FIR_ABC_INTERFACE_LIMIT]; /* Direct implements or interface extends edges. */
     unsigned interface_count;                 /* Initialized direct interface references. */
+    const struct FirAbcClassSource *class_source; /* Borrowed authored traits, NULL for an opaque provider. */
     FirAbcDefault parameter_defaults[FIR_AS_ARGUMENTS]; /* Trailing authored default literals. */
 } FirAbcSourceUnit;
 

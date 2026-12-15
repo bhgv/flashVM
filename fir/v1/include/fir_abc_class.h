@@ -35,6 +35,8 @@ typedef struct
     unsigned parameters;      /* Number of formals. / Число формальных параметров. */
     FirAbcType parameter_types[FIR_AS_ARGUMENTS]; /* Declared types in parameter order. */
     int private_member;       /* Class-private namespace. / Пространство private. */
+    int static_member;        /* Class trait rather than instance storage. / Член класса. */
+    int constant_member;      /* Read-only slot with an authored literal. / Поле const с литералом. */
     FirAbcDefault initial;    /* Optional slot literal. / Необязательное начальное значение поля. */
     int override_member;      /* Explicit override of a public instance method. */
     unsigned line;            /* Physical declaration line for link diagnostics. */

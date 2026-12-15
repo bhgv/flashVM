@@ -163,7 +163,7 @@ static const FirAbcClassMember *implementation(const FirAbcClassSource *source, 
         for (size_t i = 0; i < source->count; ++i)
         {
             const FirAbcClassMember *member = &source->members[i];
-            if (!member->private_member && member->accessor == required->accessor &&
+            if (!member->private_member && !member->static_member && member->accessor == required->accessor &&
                 !strcmp(member->name, required->name))
             {
                 return member;

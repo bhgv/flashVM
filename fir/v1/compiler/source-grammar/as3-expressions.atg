@@ -185,7 +185,8 @@
           "=" AbcArgument<&value,0>
           (. source_restore(target); source_abc_computed_write(receiver, key, value); .)
         | IF(source_project_active() && Sym==PointSym && depth<64)
-          (. receiver = source_read(name); .) AbcXmlWrite<receiver,target>
+          ( IF(source_abc_static_candidate(name)) AbcStaticEffect<name,target>
+            | (. receiver = source_read(name); .) AbcXmlWrite<receiver,target> )
         | AssignmentOperator<&op>
         (.
             operation = source_mark();
@@ -207,6 +208,48 @@
             source_assign_at(name, value, op, operation);
         .)
     )
+  .
+
+
+  /* EN: Consume the qualified access and resolve its class before evaluating operands.
+   * RU: Прочитать квалифицированное обращение и разрешить класс до вычисления операндов. */
+  AbcStaticPath<int name, SourceMark at, char *member, int *receiver> =
+    (. char trait[FIR_TEXT] = ""; source_abc_path_start(name, member); .)
+    "." AbcName<member>
+    (. source_restore(at); *receiver = source_abc_static_receiver(member, at); .)
+    [ "::" AbcPart<trait>
+      (. source_abc_qualify_member(trait, member); strcpy(member, trait); .) ]
+  .
+
+  /* EN: Read a class member or return the value of its call.
+   * RU: Прочитать член класса или вернуть результат его вызова. */
+  AbcStaticRead<int name, SourceMark at, int *result> =
+    (. char member[FIR_TEXT] = ""; int receiver, values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
+    AbcStaticPath<name,at,member,&receiver>
+    ( IF(Sym==LparenSym && depth<64) AbcArguments<values,&count,at,0>
+      (. source_restore(at); *result = source_abc_static_call(receiver, member, values, count, 0); .)
+    | IF(1) (. *result = source_abc_static_read(receiver, member); .) )
+  .
+
+  /* EN: Write a class member or call it for its effect. Compound writes read before the right side.
+   * RU: Записать член класса или вызвать его ради эффекта. Составная запись сначала читает поле. */
+  AbcStaticEffect<int name, SourceMark at> =
+    (. char member[FIR_TEXT] = ""; int receiver, values[FIR_AS_ARGUMENTS], value, op, previous = 0;
+       unsigned count = 0; .)
+    AbcStaticPath<name,at,member,&receiver>
+    ( IF(Sym==LparenSym && depth<64) AbcArguments<values,&count,at,0>
+      (. source_restore(at); source_abc_static_call(receiver, member, values, count, 1); .)
+    | AssignmentOperator<&op>
+      (. if (op) { previous = source_abc_static_read(receiver, member); } .)
+      Expression<&value>
+      (.
+          source_restore(at);
+          if (op)
+          {
+              value = source_binary(previous, value, op);
+          }
+          source_abc_static_write(receiver, member, value);
+      .) )
   .
 
 
@@ -239,7 +282,7 @@
   AbcArgument<int *result, int callback> =
     (. int name; .)
     IF(callback && AbcWordAhead("this")) AbcBound<result>
-    | IF(callback) Name<&name> (. *result = source_abc_function(name); .)
+    | IF(callback && S_CurrentCh(AfterToken()) != '.') Name<&name> (. *result = source_abc_function(name); .)
     | Expression<result>
   .
 

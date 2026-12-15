@@ -86,6 +86,10 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
     }
     if (op == O_ABC_GET || op == O_ABC_SET)
     {
+        if (write && member->constant_member)
+        {
+            return "cannot assign AS3 const field";
+        }
         if (member->body && member->accessor == FIR_ABC_ACCESSOR_NONE)
         {
             return "AS3 property required";
@@ -111,9 +115,83 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
 }
 
 
+/* EN: Resolve an explicitly loaded class and its static trait. SWC and native
+ * class tokens can be used without borrowed source trait metadata.
+ * RU: Разрешить явно загруженный класс и его статический член. Классы SWC
+ * и плеера можно использовать без метаданных исходных членов. */
+static const FirAbcClassMember *static_trait(const FirModule *module, const FirInstruction *ins,
+    const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count, const char **error)
+{
+    const char *name = module->instructions[module->values[ins->a].definition].text;
+    const FirAbcSourceUnit *target = provider(providers, count, name);
+    if (!target)
+    {
+        if (!fir_abc_platform_class(name))
+        {
+            *error = "missing AS3 static receiver class";
+        }
+        return NULL;
+    }
+    if (!target->base || target->base == FIR_ABC_INTERFACE)
+    {
+        *error = "AS3 static receiver must be a class";
+        return NULL;
+    }
+    const FirAbcClassSource *source = target->class_source;
+    if (!source)
+    {
+        return NULL;
+    }
+    if (!fir_abc_class_table(source))
+    {
+        *error = "invalid AS3 static class member metadata";
+        return NULL;
+    }
+    const int write = ins->op == O_ABC_STATIC_SET;
+    const FirAbcClassMember *member = fir_abc_class_member(source, ins->text, write, source != declarations, 1);
+    if (!member)
+    {
+        *error = "missing or inaccessible AS3 static member";
+    }
+    return member;
+}
+
+
+/* EN: Check authored static assignment, argument count and value use.
+ * RU: Сверить запись, число аргументов и использование результата статического члена. */
+static const char *check_static(const FirModule *module, const FirInstruction *ins,
+    const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count)
+{
+    const char *error = NULL;
+    const FirAbcClassMember *member = static_trait(module, ins, declarations, providers, count, &error);
+    if (!member || ins->op == O_ABC_STATIC_GET)
+    {
+        return error;
+    }
+    if (ins->op == O_ABC_STATIC_SET)
+    {
+        if (member->constant_member)
+        {
+            return "cannot assign AS3 const field";
+        }
+        return member->body && member->accessor != FIR_ABC_ACCESSOR_SET ? "AS3 writable property required" : NULL;
+    }
+    if (!member->body || member->accessor != FIR_ABC_ACCESSOR_NONE)
+    {
+        return "AS3 static method required";
+    }
+    if (ins->op == O_ABC_STATIC_CALL && member->type.kind == T_VOID)
+    {
+        return "AS3 static method has no result";
+    }
+    return accepts_arity(fir_abc_arguments(module, ins->b, NULL), member->parameters, member->defaults.count, 0) ?
+        NULL : "wrong argument count for AS3 static method";
+}
+
+
 /* EN: Check a callback definition at the point where a native method uses it.
  * RU: Проверить объявление обработчика в месте передачи нативному методу. */
-static int callback_accepts(const FirInstruction *callback, unsigned arity,
+static int callback_accepts(const FirModule *module, const FirInstruction *callback, unsigned arity,
     const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count)
 {
     if (callback->op == O_ABC_BOUND)
@@ -129,6 +207,13 @@ static int callback_accepts(const FirInstruction *callback, unsigned arity,
         const FirAbcSourceUnit *target = provider(providers, count, callback->text);
         return target && !target->base &&
             accepts_arity(arity, target->parameters, target->optional_parameters, target->variadic);
+    }
+    if (callback->op == O_ABC_STATIC_GET)
+    {
+        const char *error = NULL;
+        const FirAbcClassMember *method = static_trait(module, callback, declarations, providers, count, &error);
+        return method && method->body && method->accessor == FIR_ABC_ACCESSOR_NONE &&
+            accepts_arity(arity, method->parameters, method->defaults.count, 0);
     }
     return 0;
 }
@@ -150,7 +235,7 @@ static const char *check_callbacks(const FirModule *module, const FirInstruction
     {
         const int arity = fir_abc_callback_arity(native->flags, i);
         const int definition = module->values[arguments[i]].definition;
-        if (arity >= 0 && !callback_accepts(&module->instructions[definition], (unsigned)arity,
+        if (arity >= 0 && !callback_accepts(module, &module->instructions[definition], (unsigned)arity,
             declarations, providers, count))
         {
             return arity ? "event listener needs a function callable with one argument" :
@@ -205,7 +290,8 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
             continue;
         }
         fir_source_line(module, ins, &line);
-        const char *reason = check_member(module, ins, declarations, unit->base);
+        const char *reason = ins->op >= O_ABC_STATIC_GET ?
+            check_static(module, ins, declarations, providers, count) : check_member(module, ins, declarations, unit->base);
         if (!reason)
         {
             reason = check_callbacks(module, ins, declarations, providers, count);

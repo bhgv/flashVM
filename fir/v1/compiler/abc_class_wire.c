@@ -17,6 +17,7 @@
 #define ABC_TRAIT_SETTER 3U        /* Write accessor. / Аксессор записи. */
 #define ABC_TRAIT_OVERRIDE 0x20U   /* Method replaces a base trait. / Переопределение. */
 #define ABC_TRAIT_CLASS 4U         /* Script class declaration. / Декларация класса. */
+#define ABC_TRAIT_CONST 6U         /* Read-only slot. / Поле только для чтения. */
 #define ABC_CONSTANT_UNDEFINED 0x00U /* Immediate undefined. / Непосредственное undefined. */
 #define ABC_CONSTANT_STRING 0x01U  /* UTF-8 pool default. / Начальное значение из пула UTF-8. */
 #define ABC_CONSTANT_INT 0x03U     /* Signed pool default. / Начальное знаковое целое. */
@@ -223,19 +224,31 @@ static void method_signatures(FirAbcBuffer *file, const FirAbcProgram *program)
 }
 
 
-/* EN: Append declared instance traits with checked indices and typed slot defaults.
- * RU: Записать члены экземпляра с проверенными индексами и начальными значениями. */
-static void instance_traits(FirAbcBuffer *file, const FirAbcProgram *program)
+/* EN: Append one trait table with checked indices and typed slot defaults.
+ * RU: Записать таблицу членов с проверенными индексами и начальными значениями. */
+static void member_traits(FirAbcBuffer *file, const FirAbcProgram *program, int statics)
 {
     const size_t count = program->document ? program->document->count : 0;
-    fir_abc_uint(file, (uint32_t)count);
+    uint32_t included = 0;
     for (size_t i = 0; i < count; ++i)
     {
+        if (program->document->members[i].static_member == statics)
+        {
+            ++included;
+        }
+    }
+    fir_abc_uint(file, included);
+    for (size_t i = 0; i < count; ++i)
+    {
+        const FirAbcClassMember *member = &program->document->members[i];
+        if (member->static_member != statics)
+        {
+            continue;
+        }
         const FirAbcEncodedMember *encoded = &program->members[i];
         fir_abc_uint(file, encoded->name);
-        if (program->document->members[i].body || program->document->members[i].abstract_member)
+        if (member->body || member->abstract_member)
         {
-            const FirAbcClassMember *member = &program->document->members[i];
             const unsigned trait = member->accessor == FIR_ABC_ACCESSOR_GET ? ABC_TRAIT_GETTER :
                 member->accessor == FIR_ABC_ACCESSOR_SET ? ABC_TRAIT_SETTER : ABC_TRAIT_METHOD;
             fir_abc_byte(file, trait | (member->override_member ? ABC_TRAIT_OVERRIDE : 0U));
@@ -244,7 +257,7 @@ static void instance_traits(FirAbcBuffer *file, const FirAbcProgram *program)
         }
         else
         {
-            fir_abc_byte(file, ABC_TRAIT_SLOT);
+            fir_abc_byte(file, member->constant_member ? ABC_TRAIT_CONST : ABC_TRAIT_SLOT);
             fir_abc_uint(file, encoded->index);
             fir_abc_uint(file, encoded->type);
             fir_abc_uint(file, encoded->default_value);
@@ -275,9 +288,9 @@ static void declarations(FirAbcBuffer *file, const FirAbcProgram *program)
         fir_abc_uint(file, program->interfaces[i]);
     }
     fir_abc_uint(file, ABC_INSTANCE_INITIALIZER);
-    instance_traits(file, program);
+    member_traits(file, program, 0);
     fir_abc_uint(file, ABC_CLASS_INITIALIZER);
-    fir_abc_uint(file, 0); /* No static traits. / Без статических членов. */
+    member_traits(file, program, 1);
     fir_abc_uint(file, 1); /* One script. / Один скрипт. */
     fir_abc_uint(file, ABC_SCRIPT_INITIALIZER);
     fir_abc_uint(file, 1); /* One exported class trait. / Один экспортируемый член. */

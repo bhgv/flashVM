@@ -257,6 +257,12 @@ int source_abc_call(int name, const int *arguments, unsigned count, int discard)
  * RU: Проверить имя члена до разрешения его сигнатуры компоновщиком. */
 static int source_abc_authored(const char *name)
 {
+    const FirAbcClassMember *method = source_class_method();
+    if (method && method->static_member)
+    {
+        reject("this requires an AS3 instance method");
+        return 0;
+    }
     if (!source_class_active() ||
         (!fir_abc_member_reference(name) && *name != FIR_ABC_OPEN_REFERENCE) ||
         (*name != FIR_ABC_OPEN_REFERENCE && fir_abc_source_member(name, source_project_document())))
@@ -318,6 +324,12 @@ int source_abc_function(int name)
  * RU: Вернуть проверенную сигнатуру или сообщить о неподдерживаемом пути. */
 static const FirAbcMember *source_abc_member(const char *path, unsigned operation)
 {
+    const FirAbcClassMember *method = source_class_method();
+    if (method && method->static_member)
+    {
+        reject("this requires an AS3 instance method");
+        return NULL;
+    }
     const FirAbcMember *member = fir_abc_source_member(path, source_project_document());
     if (!member && source_class_active() && fir_abc_member_reference(path))
     {
@@ -470,3 +482,4 @@ void source_abc_super(const int *arguments, unsigned count)
 
 #include "fir_abc_e4x.h"
 #include "lower_xml_expression.inc"
+#include "lower_static.inc"

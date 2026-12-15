@@ -112,7 +112,7 @@ static int NativeXml(long start)
     source_token("", line, start, 1, 0);
     const SourceMark mark = source_mark();
     const int list = S_CurrentCh(start + 1) == '>';
-    NativeXmlLiteral literal = {start + (list ? 2 : 0), source_abc_builtin_constructor(list ? "XMLList" : "XML"), -1};
+    NativeXmlLiteral literal = {start + (list ? 2 : 0), source_abc_class_value(list ? "XMLList" : "XML"), -1};
     NativeXmlLiteral *previous = xml_current;
     xml_current = &literal;
     long end = XmlElement(start);

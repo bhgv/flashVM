@@ -277,6 +277,7 @@ bool await(FVM_Context *context, FVM_Object *guest, const char *name, double exp
         FVM_Value result, value;
         if (fvm_object_call(context, guest, "tick", 0, 0, &result) != FVM_OK || !result.boolean)
         {
+            std::fprintf(stderr, "preview stopped while waiting for %s = %.0f\n", name, expected);
             return false;
         }
         if (fvm_object_get(context, guest, name, &value) == FVM_OK &&
@@ -286,163 +287,13 @@ bool await(FVM_Context *context, FVM_Object *guest, const char *name, double exp
         }
         fvm_port_thread_sleep_us(1000);
     }
+    std::fprintf(stderr, "timed out waiting for %s = %.0f\n", name, expected);
     return false;
 }
 
 
-/* EN: Encode one borrowed movie or source index for the preview entry.
- * RU: Закодировать ролик или индекс исходников для входа в просмотр. */
-std::string hex_bytes(const Bytes &bytes)
-{
-    static const char digits[] = "0123456789abcdef"; /* Hex digits. */
-    std::string hex;
-    hex.reserve(bytes.size() * 2);
-    for (size_t i = 0; i < bytes.size(); ++i)
-    {
-        hex += digits[bytes[i] >> 4];
-        hex += digits[bytes[i] & 15];
-    }
-    return hex;
-}
+#include "avm2_project_debug.inc"
 
-
-/* EN: Control the current stop, accepting only the matching snapshot token.
- * RU: Управлять остановкой с подтверждением токена текущего снимка. */
-bool resume(FVM_Context *context, FVM_Object *guest, MovieCommand command)
-{
-    FVM_Value args[2], result;
-    fvm_value_number(&args[0], command);
-    return fvm_object_get(context, guest, "debugStop", &args[1]) == FVM_OK &&
-        fvm_object_call(context, guest, "control", 2, args, &result) == FVM_OK && result.boolean;
-}
-
-
-/* EN: Select the source path exercised by a native project preview.
- * RU: Выбрать путь по исходникам проекта в окне предпросмотра. */
-enum ProjectKind
-{
-    SourceProject,    /* Native project with authored sources. */
-    SwcProject,       /* Native entry and Flex package function. */
-    InheritedProject  /* Authored virtual method from another source. */
-};
-
-/* EN: Step from the constructor into the optional instance method and through
- * the two library source units. Borrow the IDE guest handle throughout.
- * RU: Войти из конструктора в метод, если он задан, затем в два исходника
- * библиотек. Указатель гостя IDE заимствуется. */
-bool project_points(FVM_Context *context, FVM_Object *guest, unsigned entry_line,
-    unsigned member_line, ProjectKind kind)
-{
-    FVM_Value args[3], result, status, snapshot;
-    const unsigned start_unit = kind == InheritedProject ? 3 : 1;
-    if (!await(context, guest, "debugUnit", start_unit) || !await(context, guest, "debugLine", entry_line))
-    {
-        return false;
-    }
-    if (member_line && (!resume(context, guest, MovieSourceStep) ||
-        !await(context, guest, "debugUnit", 1) || !await(context, guest, "debugLine", member_line) ||
-        fvm_object_get(context, guest, "debugText", &snapshot) != FVM_OK ||
-        snapshot.type != FVM_VALUE_STRING || !std::strstr(snapshot.string, "offset")))
-    {
-        return false;
-    }
-    const unsigned call_line = kind == SwcProject ? 11 : kind == InheritedProject ? 14 : 10;
-    fvm_value_number(&args[0], 2);
-    fvm_value_number(&args[1], call_line);
-    fvm_value_number(&args[2], 1);
-    if (!(fvm_object_call(context, guest, "point", 3, args, &result) == FVM_OK && result.boolean &&
-        await(context, guest, "debugPointAck", 1) &&
-        fvm_object_get(context, guest, "debugPointStatus", &status) == FVM_OK && status.number == FVM_OK &&
-        resume(context, guest, MovieContinue) && await(context, guest, "debugUnit", 2) &&
-        await(context, guest, "debugLine", call_line) && resume(context, guest, MovieSourceStep)))
-    {
-        return false;
-    }
-    if (kind == SwcProject)
-    {
-        /* Flex marks the initializer, returns to the call site and enters unitPrice. */
-        return await(context, guest, "debugLine", 4) && resume(context, guest, MovieSourceStep) &&
-            await(context, guest, "debugLine", call_line) && resume(context, guest, MovieSourceStep) &&
-            await(context, guest, "debugLine", 6) &&
-            fvm_object_get(context, guest, "debugText", &snapshot) == FVM_OK &&
-            snapshot.type == FVM_VALUE_STRING && std::strstr(snapshot.string, "unitPrice.as");
-    }
-    const unsigned target = kind == InheritedProject ? 4 : 3;
-    return await(context, guest, "debugUnit", target) &&
-        await(context, guest, "debugLine", kind == InheritedProject ? 11 : 8) &&
-        fvm_object_get(context, guest, "debugText", &snapshot) == FVM_OK &&
-        snapshot.type == FVM_VALUE_STRING &&
-        std::strstr(snapshot.string, kind == InheritedProject ? "shop.quote" : "measures.unitPrice");
-}
-
-
-/* EN: Use the IDE's native guest entry with embedded source and a queued line point.
- * RU: Запустить штатного гостя IDE со встроенным исходником и точкой на строке. */
-bool preview(FVM_Context *context, const Bytes &image, const Bytes *project = 0,
-    unsigned entry_line = 0, unsigned member_line = 0, ProjectKind kind = SourceProject)
-{
-    FVM_Object *input = 0;
-    if (fvm_object_create(context, &input) != FVM_OK)
-    {
-        return false;
-    }
-    FVM_ObjectRootScope input_root(context, input);
-    if (fvm_paired_debug_movie_install(context, input) != FVM_OK)
-    {
-        return false;
-    }
-    const std::string hex = hex_bytes(image);
-    const std::string symbols = project ? hex_bytes(*project) : std::string();
-    FVM_Value args[4], handle, result, status;
-    fvm_value_string(&args[0], hex.c_str());
-    fvm_value_number(&args[1], 24);
-    fvm_value_string(&args[2], symbols.c_str());
-    fvm_value_boolean(&args[3], 1);
-    if (fvm_object_call(context, input, "openMovieDebug", 4, args, &handle) != FVM_OK ||
-        handle.type != FVM_VALUE_OBJECT)
-    {
-        return false;
-    }
-    FVM_Object *guest = handle.object;
-    FVM_ObjectRootScope guest_root(context, guest);
-    if (project)
-    {
-        const bool passed = project_points(context, guest, entry_line, member_line, kind);
-        return fvm_object_call(context, guest, "close", 0, 0, &result) == FVM_OK && passed;
-    }
-    fvm_value_number(&args[0], 1);
-    fvm_value_number(&args[1], 5);
-    fvm_value_number(&args[2], 1);
-    bool passed = await(context, guest, "debugLine", 3) && await(context, guest, "debugUnit", 1) &&
-        fvm_object_call(context, guest, "point", 3, args, &result) == FVM_OK && result.boolean &&
-        await(context, guest, "debugPointAck", 1) &&
-        fvm_object_get(context, guest, "debugPointStatus", &status) == FVM_OK && status.number == FVM_OK &&
-        resume(context, guest, MovieContinue) && await(context, guest, "debugLine", 5) &&
-        await(context, guest, "debugUnit", 1);
-    return fvm_object_call(context, guest, "close", 0, 0, &result) == FVM_OK && passed;
-}
-/* EN: Load the two borrowed paths for the compiled native project acceptance.
- * RU: Загрузить ролик и карту, собранные нативным проектом для проверки. */
-bool project_preview(FVM_Runtime *runtime, const char *swf, const char *index,
-    unsigned entry_line, unsigned member_line, ProjectKind kind)
-{
-    std::ifstream movie(swf, std::ios::binary), sources(index, std::ios::binary);
-    const Bytes image((std::istreambuf_iterator<char>(movie)), std::istreambuf_iterator<char>());
-    const Bytes symbols((std::istreambuf_iterator<char>(sources)), std::istreambuf_iterator<char>());
-    const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
-    bool passed = !image.empty() && !symbols.empty();
-    for (size_t i = 0; passed && i < sizeof(modes) / sizeof(*modes); ++i)
-    {
-        FVM_Context *context = 0;
-        passed = fvm_context_create(runtime, &context) == FVM_OK &&
-            fvm_execution_set_mode(context, modes[i], 0) == FVM_OK &&
-            preview(context, image, &symbols, entry_line, member_line, kind);
-        std::printf("Dis IDE linked ABC preview mode %d on %s, %s\n", modes[i], fvm_jit_backend_name(),
-            passed ? "PASS" : "FAIL");
-        fvm_context_destroy(context);
-    }
-    return passed;
-}
 }
 
 
@@ -463,12 +314,13 @@ int main(int argc, char **argv)
     const bool document = !std::strcmp(argv[1], "--document");
     const bool swc = !std::strcmp(argv[1], "--swc");
     const bool inherited = !std::strcmp(argv[1], "--inheritance");
+    const bool statics = !std::strcmp(argv[1], "--static");
     const bool members = swc || !std::strcmp(argv[1], "--members");
-    if (argc == 4 && (inherited || members || document || !std::strcmp(argv[1], "--project")))
+    if (argc == 4 && (statics || inherited || members || document || !std::strcmp(argv[1], "--project")))
     {
-        const unsigned entry_line = inherited ? 18 : members ? 16 : document ? 23 : 6;
-        const ProjectKind kind = inherited ? InheritedProject : swc ? SwcProject : SourceProject;
-        const unsigned member_line = swc ? 42 : members ? 51 : 0;
+        const unsigned entry_line = statics || inherited ? 18 : members ? 16 : document ? 23 : 6;
+        const ProjectKind kind = statics ? StaticProject : inherited ? InheritedProject : swc ? SwcProject : SourceProject;
+        const unsigned member_line = members ? 51 : 0;
         const bool passed = project_preview(runtime, argv[2], argv[3], entry_line, member_line, kind);
         fvm_runtime_destroy(runtime);
         return passed ? EXIT_SUCCESS : EXIT_FAILURE;

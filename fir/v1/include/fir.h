@@ -235,7 +235,11 @@ typedef enum
     O_ABC_COERCE,      /* Coerce a value to an exact ABC type. */
     O_ABC_NULLISH,     /* Load a null or undefined literal. */
     O_ABC_AS_TYPE,     /* Return a compatible reference or null. */
-    O_ABC_IS_TYPE      /* Test membership in an exact ABC type. */
+    O_ABC_IS_TYPE,     /* Test membership in an exact ABC type. */
+    O_ABC_STATIC_GET,  /* Read a trait on an explicitly loaded class. */
+    O_ABC_STATIC_SET,  /* Write a trait on an explicitly loaded class. */
+    O_ABC_STATIC_CALL, /* Call a class method with a result. */
+    O_ABC_STATIC_VOID  /* Call a class method and discard the result. */
 } FirOp;
 
 /* Conservative operation effects. Unknown opcodes have every flag set. */

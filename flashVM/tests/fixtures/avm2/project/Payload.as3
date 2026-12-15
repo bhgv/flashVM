@@ -4,10 +4,64 @@
 package demo
 {
     import demo.payload.IValue;
+    import flash.events.Event;
 
     public final class Payload implements IValue
     {
+        public static const Floor:int = 7, Offset:Number = 1;
+        public static var reading:Number = 5, revision:uint = 3;
+        private static var stored:Number = 3;
+        public namespace metric = "urn:payload:metric";
         private var value:Number;
+
+        // EN: Read private class storage through a public accessor.
+        // RU: Читать закрытое поле класса через открытый аксессор.
+        public static function get rate():Number
+        {
+            return Payload.stored;
+        }
+
+        // EN: Replace the class's state without changing the existing instances.
+        // RU: Изменить состояние класса без изменения существующих экземпляров.
+        public static function set rate(value:Number):void
+        {
+            Payload.stored = value;
+        }
+
+        // EN: Exercise an optional argument on a separately linked static method.
+        // RU: Проверить необязательный аргумент отдельно связанного статического метода.
+        public static function amplify(factor:Number = 2):Number
+        {
+            return Payload.stored * factor;
+        }
+
+        // EN: Return a scoped static result through a user namespace.
+        // RU: Вернуть статический результат через пользовательское пространство имён.
+        metric static function adjusted():Number
+        {
+            return Payload.reading + Payload.Offset;
+        }
+
+        // EN: Reset class storage and exercise the alternative modifier order.
+        // RU: Сбросить поле класса и проверить другой порядок модификаторов.
+        static public function reset():void
+        {
+            Payload.stored = 3;
+        }
+
+        // EN: Change the property that the caller already read for a compound assignment.
+        // RU: Изменить свойство, которое вызывающий код уже прочитал для составной записи.
+        public static function advance():Number
+        {
+            Payload.rate = 50;
+            return 2;
+        }
+
+        // EN: Provide a typed static listener so the build can validate callback arity.
+        // RU: Предоставить статический обработчик с типом параметра для проверки арности.
+        public static function listen(event:Event):void
+        {
+        }
 
         // EN: Retain the constructor's numeric state.
         // RU: Сохранить число, переданное конструктору.
