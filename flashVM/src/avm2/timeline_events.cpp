@@ -3,6 +3,7 @@
  * RU: Выдавать события списка отображения при фактической смене объектов на шкале.
  */
 #include "timeline_events.hpp"
+#include "frame_phases.hpp"
 #include "input_events.hpp"
 #include "input_target.hpp"
 #include "../core/execution_work_scope.hpp"
@@ -91,26 +92,52 @@ FVM_Result TimelineEvents::after_projection()
 
 
 /* [GC:] EN/RU: See timeline_events.hpp. / См. timeline_events.hpp. */
+FVM_Result deliver_timeline_removals(FVM_Object &clip, bool staged, const fvm_detail::vector<FVM_Value> &removed,
+    const fvm_detail::vector<FVM_Value> &ancestors, FVM_ExecutionWorkScope &work)
+{
+    if (staged && !removed.empty())
+    {
+        discard_detached_pointer(clip.owner);
+    }
+    DisplayEvents events(work);
+    FVM_Result result = FVM_OK;
+    for (size_t i = 0; result == FVM_OK && i < removed.size(); ++i)
+    {
+        FVM_Object &child = *removed[i].object;
+        result = events.projected_remove(child, ancestors, staged && !attached_to_stage(&child));
+    }
+    return result;
+}
+
+
+/* [GC:] EN/RU: See timeline_events.hpp. / См. timeline_events.hpp. */
+FVM_Result deliver_timeline_addition(FVM_Object &clip, FVM_Object &child, FVM_ExecutionWorkScope &work)
+{
+    if (parent(&child) != &clip)
+    {
+        return FVM_OK;
+    }
+    DisplayEvents events(work);
+    return events.after_add(child, attached_to_stage(&child), false);
+}
+
+
+/* [GC:] EN/RU: See timeline_events.hpp. / См. timeline_events.hpp. */
 FVM_Result TimelineEvents::deliver()
 {
-    if (staged_ && !removed_.empty())
+    if (!clip_)
     {
-        discard_detached_pointer(clip_->owner);
+        return FVM_OK;
     }
-    DisplayEvents events(work_);
-    FVM_Result result = FVM_OK;
-    for (size_t i = 0; result == FVM_OK && i < removed_.size(); ++i)
+    FrameConstruction *construction = FramePhases::construction(*clip_->owner);
+    if (construction && construction->defer(*clip_, staged_, removed_, added_, ancestors_))
     {
-        FVM_Object &child = *removed_[i].object;
-        result = events.projected_remove(child, ancestors_, staged_ && !attached_to_stage(&child));
+        return FVM_OK;
     }
+    FVM_Result result = deliver_timeline_removals(*clip_, staged_, removed_, ancestors_, work_);
     for (size_t i = 0; result == FVM_OK && i < added_.size(); ++i)
     {
-        FVM_Object &child = *added_[i].object;
-        if (parent(&child) == clip_)
-        {
-            result = events.after_add(child, attached_to_stage(&child), false);
-        }
+        result = deliver_timeline_addition(*clip_, *added_[i].object, work_);
     }
     return result;
 }

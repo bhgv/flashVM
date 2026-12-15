@@ -12,6 +12,16 @@ namespace fvm_avm2
 {
 
 
+/* EN: Report the declared arity of a numeric instance method, or NO_METHOD.
+ * RU: Вернуть объявленную арность метода числа либо NO_METHOD. */
+size_t number_member_arity(const FVM_Value &key);
+
+
+/* EN: Read a public Number, int or uint constant from its class ID.
+ * RU: Прочитать открытую константу Number, int или uint по ID класса. */
+FVM_Result read_number_constant(GlobalNative id, const FVM_Value &key, FVM_Value &out);
+
+
 /* EN: Identify receivers handled by the intrinsic method dispatcher.
  * RU: Определить получателей, обслуживаемых диспетчером встроенных методов. */
 bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver);

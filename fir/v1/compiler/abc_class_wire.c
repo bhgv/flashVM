@@ -224,7 +224,9 @@ static void method_signatures(FirAbcBuffer *file, const FirAbcProgram *program)
                 fir_abc_uint(file, program->members[i].parameters[param]);
             }
             fir_abc_uint(file, program->members[i].label);
-            fir_abc_method_options(file, &program->members[i].defaults, program->members[i].body.flags);
+            const unsigned flags = program->members[i].body.flags;
+            fir_abc_method_options(file, &program->members[i].defaults,
+                flags | (member->rest_parameter ? ABC_METHOD_NEED_REST : 0U));
         }
     }
 }

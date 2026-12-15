@@ -12,11 +12,11 @@
 #include <string.h>
 
 
-/* EN: Map an SSA identity to its local slot after the script receiver.
- * RU: Сопоставить SSA-значение локальной ячейке после получателя скрипта. */
+/* EN: Map an SSA identity to its slot after the receiver and arguments.
+ * RU: Сопоставить SSA-значение регистру после получателя и аргументов. */
 static void local(FirAbcProgram *program, unsigned op, int index)
 {
-    fir_abc_operand(&program->code, op, (unsigned)index + 1 + program->parameters);
+    fir_abc_operand(&program->code, op, fir_abc_local_start(program) + (unsigned)index);
 }
 
 
@@ -293,11 +293,7 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             branch(program, ABC_JUMP, ins->yes);
             break;
         case O_ABC_PARAM:
-            if ((unsigned)ins->integer > program->parameters)
-            {
-                return 0;
-            }
-            if (ins->type != fir_abc_parameter_value(program->parameter_types[ins->integer - 1].kind))
+            if (ins->type != fir_abc_incoming_type(program, (unsigned)ins->integer))
             {
                 return 0;
             }
@@ -429,7 +425,7 @@ static void resolve(FirAbcProgram *program)
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
 int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, size_t capacity)
 {
-    program->body_flags = 0;
+    program->body_flags = program->rest_parameter ? ABC_METHOD_NEED_REST : 0U;
     if (!program->initializing_slot && (!program->exported || program->class_scope_count))
     {
         if (!program->constructor)

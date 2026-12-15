@@ -137,6 +137,14 @@ class Activation
                                 size_t count, const FVM_Value *args, FVM_Value &out);
 
 
+    /* [GC:] EN: Return a numeric value or its formatted string. Coerce the rooted radix
+     * argument and propagate arity, conversion and range errors.
+     * RU: Вернуть число или его строку. Привести удерживаемое основание и передать
+     * ошибки арности, преобразования и диапазона. */
+    FVM_Result call_number_member(const FVM_Value &receiver, const FVM_Value &key,
+                                  size_t count, const FVM_Value *args, FVM_Value &out);
+
+
     /* [GC:] EN: Run a global Number utility using ordinary AVM2 coercion.
      * RU: Выполнить глобальную числовую функцию со штатным приведением AVM2. */
     FVM_Result call_number_utility(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);

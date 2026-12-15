@@ -33,6 +33,13 @@ and links their lazy blocks and supported resources.
 The aggregate budget for named input snapshots is 8 MiB.
 [SWC link profile](../linker/swl_link_swc_project.md)
 
+An authored signature may end in `...items`. Coco/R records the remaining
+arguments in their own Array register. The signature can have fixed and
+defaulted parameters before rest. Build and Debug check rest on overrides,
+interface implementations and base constructor calls. Eight arguments per
+statically written call remain the native source compiler's limit.
+[AS3 source fixture](../flashVM/tests/fixtures/avm2/project/DefaultsDocument.as3)
+
 The returned tuple uses the same stage, artifact, debug, diagnostic
 and source coordinates as `compile`. A successful debug result carries
 the frozen source index. On failure both byte arrays are nil, and an

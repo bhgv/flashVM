@@ -320,7 +320,7 @@ static void script(FirAbcBuffer *file, const FirAbcProgram *program, const FirMo
         const unsigned char ready[] = {0x47}; /* The trait supplies the method. / Метод задан членом. */
         fir_abc_body(file, 0, 0, 1, 0, 0, ready, sizeof(ready));
     }
-    fir_abc_body(file, function ? 1 : 0, program->stack, (unsigned)module->value_count + 1 + program->parameters,
+    fir_abc_body(file, function ? 1 : 0, program->stack, fir_abc_local_start(program) + (unsigned)module->value_count,
         function ? 1 : 0, 1, program->code.data, program->code.size);
 }
 
@@ -382,8 +382,7 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
         {
             program->label = fir_abc_string(program, unit->exported);
             program->number = fir_abc_qname(program, "Number");
-            program->parameters = unit->parameters;
-            program->parameter_types = unit->parameter_types;
+            fir_abc_parameters(program, unit->parameters, unit->parameter_types, unit->variadic);
             program->value_result = !unit->result_is_void;
             FirAbcType result = unit->result;
             if (result.kind == T_VOID && program->value_result)

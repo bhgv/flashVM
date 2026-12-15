@@ -154,11 +154,11 @@ void source_abc_body_end(FILE *entry, FirType result);
 void fir_source_body_marks(FILE *body);
 
 
-/* EN: Admit one Number formal and return its one-based incoming register.
- * Return zero with a diagnostic when arity or annotation is invalid.
- * RU: Принять Number и вернуть его входной регистр от единицы.
- * При неверном числе или типе вернуть ноль с диагностикой. */
-unsigned source_project_parameter(const FirAbcType *type, SourceMark at);
+/* EN: Admit a formal of type or the final rest Array. Return its one-based incoming register,
+ * or zero with a diagnostic at at for an invalid annotation, order or arity.
+ * RU: Принять параметр type или завершающий массив rest. Вернуть входной регистр
+ * от единицы либо ноль с диагностикой в at при неверном типе, порядке или арности. */
+unsigned source_project_parameter(const FirAbcType *type, int rest, SourceMark at);
 
 
 /* EN: Set the parsed package function's value result type.
@@ -173,9 +173,9 @@ void source_project_result(const FirAbcType *type);
 const char *source_project_target(const char *name, SourceMark at);
 
 
-/* EN: Bind the next formal to the current AS3 frame and its ordinary local cell.
- * RU: Связать очередной параметр с кадром AS3 и обычной локальной ячейкой. */
-void source_abc_parameter(int name, const FirAbcType *type);
+/* EN: Bind the interned name to the current AS3 frame's typed formal or rest Array.
+ * RU: Связать имя name с типизированным параметром или массивом rest текущего кадра. */
+void source_abc_parameter(int name, const FirAbcType *type, int rest);
 
 
 /* EN: Commit a typed default or check the order of required parameters at at.

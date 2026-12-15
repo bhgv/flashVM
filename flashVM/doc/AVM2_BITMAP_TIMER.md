@@ -15,6 +15,7 @@ pixels. Timed work runs on the VM owner through the player's scheduler.
 | `getPixel`, `getPixel32`, `setPixel`, `setPixel32` | Read or write RGB or ARGB at integer coordinates. The 24-bit setter preserves alpha. A read outside the bitmap returns zero. |
 | `getPixels(rect)`, `setPixels(rect, bytes)` | Transfer ARGB words between a clipped rectangle and ByteArray in row order. |
 | `colorTransform(rect, transform)` | Apply the RGBA multipliers and offsets of a `flash.geom.ColorTransform` to the clipped rectangle. |
+| `paletteMap(source, sourceRect, destPoint, red = null, green = null, blue = null, alpha = null)` | Replace clipped pixels with the sum of four ARGB table entries. The table arguments are Arrays. |
 | `clone`, `dispose` | Clone copies pixels into independent storage. Dispose releases the pixels and invalidates subsequent reads and writes. |
 | `fillRect`, `copyPixels`, `copyChannel`, `scroll`, `floodFill` | Operate on the destination bitmap. The native region code clips the rectangle to both rasters as applicable. `copyPixels` supports an optional alpha bitmap, alpha origin and merge flag. |
 | `getColorBoundsRect`, `threshold`, `merge`, `noise` | Find bounds of a masked color, write pixels according to an unsigned masked comparison, mix individual channels, or fill with seeded noise. |
@@ -43,6 +44,26 @@ multipliers. `BitmapData.colorTransform` rounds the rectangle edges, clips to
 the raster and applies fixed-point channel math with premultiplied byte
 rounding. It preserves opacity on opaque bitmaps.
 [Native pixel operation](../src/avm2/bitmap_color.cpp) · [Source checks](../tests/fixtures/avm2/demo/BitmapsMovie.as)
+
+### Palette mapping
+
+`BitmapData.paletteMap` clips source and destination together and copies the
+eligible source pixels before it writes. The source can be the receiver.
+Each supplied Array contributes a word indexed by the corresponding source
+channel. The words are added modulo 2³². A null Array preserves its channel.
+Each Array is read in index order up to the smaller of 256 and its length
+at the start of that channel. A hole can read an indexed inherited value.
+A missing entry contributes zero. The VM converts entries to `uint` before
+borrowing pixels. A conversion exception stops the write. The work budget
+covers conversion and the clipped raster. On success the method returns void
+and pixel writes request presentation.
+
+An opaque destination forces alpha to 255. A transparent destination rounds
+RGB through Flash's premultiplied byte representation. A null required
+argument raises TypeError #2007. A disposed source or destination raises
+ArgumentError #2015. [Palette implementation](../src/avm2/bitmap_palette.cpp) ·
+[AS3 regression](../tests/fixtures/avm2/demo/PaletteMovie.as) ·
+[AVM1 palette reference](BITMAP_PALETTE_MAP.md)
 
 ### ByteArray pixel transfer
 

@@ -18,6 +18,21 @@ bool symbol_visible(const FVM_AVM2Movie &movie, const Class &klass);
 FVM_Result construct_children(Script &script, FVM_Object *parent, size_t available, unsigned int depth);
 
 
+/* [GC:] EN: Construct child only while freshly projected under container. The rooted
+ * receiver and owner's script share available bytes and propagate construction errors.
+ * RU: Вызвать конструктор нового child, пока он размещён в container. Удерживаемый
+ * объект и скрипт владельца делят бюджет available и передают ошибки построения. */
+FVM_Result construct_frame_child(Script &script, FVM_Object &container, FVM_Object &child, size_t available);
+
+
+/* [GC:] EN: In domain on the owner thread, construct optional child and refresh fields on
+ * container. The construction queue roots the arguments. Pass on execution and budget errors.
+ * RU: В домене domain у владельца построить необязательный child и обновить поля
+ * container. Очередь удерживает аргументы. Передать ошибки исполнения и бюджета. */
+FVM_Result finalize_frame_placement(FVM_Object &container, FVM_Object *child, FVM_Object &domain,
+                                    FVM_ExecutionWorkScope &work);
+
+
 /* [GC:] EN: Initialize clip and invoke its constructor. token, if supplied by ABC
  * construction, is the rooted class object, which can still be in its cinit.
  * RU: Подготовить clip и вызвать конструктор. token из ABC — удерживаемый

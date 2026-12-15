@@ -59,15 +59,15 @@ package demo
 
         // EN: Provide a typed static listener so the build can validate callback arity.
         // RU: Предоставить статический обработчик с типом параметра для проверки арности.
-        public static function listen(event:Event):void
+        public static function listen(event:Event, ...ignored):void
         {
         }
 
         // EN: Retain the constructor's numeric state.
         // RU: Сохранить число, переданное конструктору.
-        public function Payload(value:Number = 37)
+        public function Payload(value:Number = 37, ...extra)
         {
-            this.value = value;
+            this.value = value + extra.length;
         }
 
         // EN: Read the state through a concrete class or the interface.
@@ -96,6 +96,20 @@ package demo
         {
             Payload.objects += 1;
             return Payload.objects;
+        }
+
+        // EN: Count the arguments following a defaulted static formal.
+        // RU: Сосчитать аргументы после необязательного параметра статического метода.
+        public static function restSize(category:String = "default", ...items):uint
+        {
+            return items.length;
+        }
+
+        // EN: Expose the rest Array itself to the caller.
+        // RU: Вернуть вызывающему сам массив rest.
+        public function collect(...members):Array
+        {
+            return members;
         }
     }
 }

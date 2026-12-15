@@ -210,7 +210,7 @@ typedef struct
     FirAbcImport imports[FIR_ABC_IMPORT_LIMIT];/* Imports in authored order. */
     unsigned count;                          /* Initialized prefix of imports. */
     unsigned optional_parameters;             /* Count of trailing default literals. */
-    int variadic;                             /* External function accepts additional arguments. */
+    int variadic;                             /* Function has rest in source or linked ABC. / Функция с rest. */
     FirAbcImport superclass;                  /* Authored superclass QName and source location. */
     FirAbcImport interfaces[FIR_ABC_INTERFACE_LIMIT]; /* Direct implements or interface extends edges. */
     unsigned interface_count;                 /* Initialized direct interface references. */

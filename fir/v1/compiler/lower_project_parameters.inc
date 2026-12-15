@@ -36,9 +36,9 @@ void source_abc_annotation(const char *name, FirAbcType *type, SourceMark at)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-void source_abc_parameter(int name, const FirAbcType *type)
+void source_abc_parameter(int name, const FirAbcType *type, int rest)
 {
-    const unsigned slot = source_project_parameter(type, location);
+    const unsigned slot = source_project_parameter(type, rest, location);
     if (!slot || failed || source_class_interface_parameter(name, slot, location))
     {
         return;

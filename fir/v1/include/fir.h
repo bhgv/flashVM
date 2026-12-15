@@ -39,6 +39,7 @@ extern "C"
 #define FIR_BLOCKS 256
 #define FIR_TEXT 256
 #define FIR_AS_ARGUMENTS 8 /* Limit for the static FIR source argument lists. */
+#define FIR_ABC_PARAMETER_REGISTERS (FIR_AS_ARGUMENTS + 1) /* Fixed AS3 parameters followed by rest. */
 
 
 /* Optional source provenance; this is not a claim of complete language support. */
@@ -223,7 +224,7 @@ typedef enum
     O_AS_GE,
     O_AS_EQ,
     O_AS_STRICT_EQ,
-    O_ABC_PARAM,        /* Copy a Number formal from the ABC call frame. */
+    O_ABC_PARAM,        /* Copy a formal or the rest Array from the ABC call frame. */
     O_ABC_CALL,         /* Call a known package QName with ordered arguments. */
     O_ABC_GET,          /* Read a known document property on this. */
     O_ABC_SET,          /* Write a known document property on this. */

@@ -24,14 +24,14 @@ package demo
         // RU: Проверить типизированные умолчания и явные аргументы в обоих классах.
         public function DefaultsDocument(increment:Number = 4, enabled:Boolean = false)
         {
-            super(DefaultsDocument.prepareFirst(), 5, "source");
+            super(DefaultsDocument.prepareFirst(), 5, "source", 99);
             trace(increment);
             trace(enabled);
             trace(this.total());
             trace(this.total(6, false));
             trace(adjust());
             trace(adjust(5));
-            trace(adjust(1, 2, false, "explicit", 55));
+            trace(adjust(1, 2, false, "explicit", 55, 7, 9));
             trace(this.low);
             trace(this.high);
             trace(this.zero);
@@ -59,7 +59,7 @@ package demo
             observe(detail);
             this.checkClasses();
             this.checkStatics();
-            this.checkShadow();
+            this.checkRest();
         }
 
         // EN: Cross a source unit boundary for static reads, writes, calls and a callback.
@@ -166,6 +166,29 @@ package demo
         public override function initialState():int
         {
             return this.combined + this.forward;
+        }
+
+        // EN: Observe call order, the implicit Array and distinct storage for consecutive calls.
+        // RU: Проверить порядок аргументов, массив rest и отдельное хранилище каждого вызова.
+        private function checkRest():void
+        {
+            this.checkShadow();
+            trace(this.restSize(8, 9, 10));
+            trace(Payload.restSize("x", 2, 7));
+            var sample:Payload = new Payload(40, 4, 5);
+            trace(sample.read());
+            var contract:IValue = sample;
+            var group:Array = contract.collect(6, 9);
+            trace(group.length);
+            trace(group[0]);
+            trace(group == contract.collect(6, 9));
+        }
+
+        // EN: Override a variadic method and use the count and first extra value.
+        // RU: Переопределить метод с rest и использовать число и первое значение аргументов.
+        public override function restSize(...items):uint
+        {
+            return items.length + items[0];
         }
     }
 }

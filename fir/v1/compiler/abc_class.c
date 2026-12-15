@@ -101,7 +101,8 @@ static int overrides(const FirAbcClassSource *source, FirSourceDiagnostic *diagn
         const FirAbcClassMember *other = fir_abc_inherited_member(source, member->name, !write, &member->visibility, NULL);
         if ((parent != other && !fir_abc_accessor_pair(member->accessor, member->visibility, other)) ||
             (member->override_member ?
-            (!fir_abc_member_callable(parent) || parent->final_member || parent->binary_variadic ||
+            (!fir_abc_member_callable(parent) || parent->final_member ||
+                fir_abc_member_variadic(parent) != fir_abc_member_variadic(member) ||
                 !member->body || !fir_abc_same_type(&member->type, &parent->type) ||
                 member->parameters != parent->parameters || member->defaults.count < parent->defaults.count ||
                 !fir_abc_same_formals(member->parameter_types, parent->parameter_types, member->parameters) ||
@@ -257,7 +258,7 @@ static int capture_body(FirAbcProgram *program, FirAbcBody *body, const FirModul
     body->code = program->code;
     body->stack = program->stack;
     body->flags = program->body_flags;
-    body->locals = (unsigned)module->value_count + 1 + program->parameters;
+    body->locals = fir_abc_local_start(program) + (unsigned)module->value_count;
     memset(&program->code, 0, sizeof(program->code));
     return 1;
 }
@@ -352,7 +353,7 @@ static int slot_initializers(FirAbcProgram *program, FirAbcBody *body, FirModule
         {
             return 0;
         }
-        const unsigned locals = (unsigned)workspace->value_count + program->parameters + 1U;
+        const unsigned locals = fir_abc_local_start(program) + (unsigned)workspace->value_count;
         if (body->locals < locals)
         {
             body->locals = locals;
@@ -382,8 +383,7 @@ static int finish_initializers(FirAbcProgram *program, FirModule *workspace, con
     free(program->root.code.data);
     program->root.code = program->code;
     memset(&program->code, 0, sizeof(program->code));
-    program->parameters = 0;
-    program->parameter_types = NULL;
+    fir_abc_parameters(program, 0, NULL, 0);
     program->class_init.locals = 1;
     if (!slot_initializers(program, &program->class_init, workspace, unit, link, 1, error, capacity))
     {
@@ -436,8 +436,8 @@ int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const Fir
     {
         return 0;
     }
-    program->parameters = program->constructor_parameters;
-    program->parameter_types = link ? link->source->constructor_types : NULL;
+    fir_abc_parameters(program, program->constructor_parameters, link ? link->source->constructor_types : NULL,
+        link && link->source->constructor_variadic);
     if (!capture_body(program, &program->root, workspace, error, capacity))
     {
         return 0;
@@ -454,8 +454,7 @@ int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const Fir
         {
             continue;
         }
-        program->parameters = member->parameters;
-        program->parameter_types = member->parameter_types;
+        fir_abc_parameters(program, member->parameters, member->parameter_types, member->rest_parameter);
         program->value_result = member->type.kind != T_VOID;
         if (!prepare_body(member->body, workspace, unit, link, error, capacity) ||
             !capture_body(program, &program->members[i].body, workspace, error, capacity))

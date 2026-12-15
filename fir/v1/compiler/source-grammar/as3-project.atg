@@ -295,14 +295,14 @@
    * RU: Объявить очередной параметр с исходным именем и необязательным типом. */
   AbcParameter =
     (. int name, negative = 0; SourceMark at; FirAbcType type = {T_ANY, ""};
+       const FirAbcType rest = {T_ABC_CLASS, "Array"};
        FirAbcDefaultKind kind = FIR_ABC_DEFAULT_NONE; .)
-    Name<&name> (. at = source_mark(); .) [ ":" AbcType<&type> ]
-    (.
-        source_restore(at);
-        source_abc_parameter(name, &type);
-    .)
-    [ "=" AbcDefault<&kind,&negative> ]
-    (. source_abc_parameter_default(type.kind, kind, negative, at); .)
+    ( "..." Name<&name> (. source_abc_parameter(name, &rest, 1); .)
+    | Name<&name> (. at = source_mark(); .) [ ":" AbcType<&type> ]
+      (. source_restore(at); source_abc_parameter(name, &type, 0); .)
+      [ "=" AbcDefault<&kind,&negative> ]
+      (. source_abc_parameter_default(type.kind, kind, negative, at); .)
+    )
   .
 
   /* EN: Read an instance slot or invoke a value-returning method on this.

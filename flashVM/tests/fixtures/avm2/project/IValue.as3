@@ -12,5 +12,9 @@ package demo.payload
         // EN: Resolve both names across the mutually typed declarations.
         // RU: Разрешить оба имени между объявлениями со взаимными ссылками.
         function keep(item:demo.Payload = null):demo.Payload;
+
+        // EN: Declare the variadic instance contract.
+        // RU: Объявить контракт метода с rest.
+        function collect(...members):Array;
     }
 }

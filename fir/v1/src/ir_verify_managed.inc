@@ -176,7 +176,7 @@
             }
             break;
         case O_ABC_PARAM:
-            if (!abc || in->integer < 1 || in->integer > FIR_AS_ARGUMENTS)
+            if (!abc || in->integer < 1 || in->integer > FIR_ABC_PARAMETER_REGISTERS)
             {
                 goto bad_type;
             }

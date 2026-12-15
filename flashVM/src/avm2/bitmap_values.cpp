@@ -60,6 +60,7 @@ const AssetMethod Methods[] = {
     {"getColorBoundsRect", BitmapDataType, 2, 3, {UIntType, UIntType, BooleanType}, false},
     {"threshold", BitmapDataType, 5, 8, {BitmapDataType, RectangleType, PointType, StringType, UIntType, UIntType, UIntType, BooleanType}, true},
     {"merge", BitmapDataType, 7, 7, {BitmapDataType, RectangleType, PointType, UIntType, UIntType, UIntType, UIntType}, true},
+    {"paletteMap", BitmapDataType, 3, 7, {BitmapDataType, RectangleType, PointType, ArrayType, ArrayType, ArrayType, ArrayType}, true},
     {"noise", BitmapDataType, 1, 5, {IntType, UIntType, UIntType, UIntType, BooleanType}, true},
     {"applyFilter", BitmapDataType, 4, 4, {BitmapDataType, RectangleType, PointType, BitmapFilterType}, true},
     {"generateFilterRect", BitmapDataType, 2, 2, {RectangleType, BitmapFilterType}, false},
@@ -404,6 +405,10 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
     if (color_transform)
     {
         return transform_bitmap_colors(frame_.script_, target, *values[0].object, *values[1].object, out);
+    }
+    if (type == BitmapDataType && core_name(name, "paletteMap"))
+    {
+        return palette_map(target, count, values.begin(), out);
     }
     const FVM_Result result = fvm_object_call(context, &target, method->name, static_cast<unsigned int>(count),
         values.begin(), &out);

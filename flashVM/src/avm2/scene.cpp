@@ -170,6 +170,14 @@ FVM_Result construct_children(Script &script, FVM_Object *clip, size_t available
 
 
 /* [GC:] EN/RU: See scene.hpp. / См. scene.hpp. */
+FVM_Result construct_frame_child(Script &script, FVM_Object &container, FVM_Object &child, size_t available)
+{
+    const unsigned long symbol = parent(&child) == &container ? pending_symbol(script.movie, &child) : 0;
+    return symbol ? construct_child(script, &child, symbol, available, 1) : FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See scene.hpp. / См. scene.hpp. */
 FVM_Result construct_instance(Script &script, FVM_Object *clip, size_t index, size_t count, const FVM_Value *args,
                               size_t available, unsigned int depth, const FVM_Value *token)
 {

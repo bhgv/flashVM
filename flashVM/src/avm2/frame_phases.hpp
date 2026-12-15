@@ -4,6 +4,7 @@
  */
 #ifndef FVM_AVM2_FRAME_PHASES_HPP
 #define FVM_AVM2_FRAME_PHASES_HPP
+#include "frame_construction.hpp"
 #include "loader_state.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/movieclip_scene.hpp"
@@ -51,6 +52,7 @@ class FramePhases
     FramePhases *previous_; /* Earlier coordinator restored when this scope ends. */
     FVM_ExecutionWorkScope &work_; /* Shared budget for traversal and calls. */
     FVM_NativeCallGuard &guard_; /* Native barrier of the tick. */
+    FrameConstruction construction_; /* Ordinary native projections awaiting ActionScript construction. */
     bool recording_seeks_; /* Accept explicit navigation during frame events and main construction. */
     bool recording_late_children_; /* Capture authored placements during a late projection. */
     bool dispatching_constructed_; /* FrameConstructed broadcast is in progress. */
@@ -129,6 +131,11 @@ class FramePhases
     /* EN: Check whether this owner's current tick is broadcasting FrameConstructed.
      * RU: Проверить, рассылает ли текущий тик владельца событие FrameConstructed. */
     static bool dispatching_constructed(const FVM_Context &context);
+
+
+    /* EN: Borrow the owner's construction queue for the current tick, or null outside it.
+     * RU: Получить очередь построения текущего тика владельца, либо ноль вне тика. */
+    static FrameConstruction *construction(FVM_Context &context);
 
 
     /* [GC:] EN: Retain a freshly projected authored clip and its data during late navigation.

@@ -214,7 +214,8 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         const FVM_Result core = read_core_property(receiver, name, out);
         return core == FVM_NOT_FOUND ? get_native(context, receiver, name, out) : core;
     }
-    if (!assigned && (receiver.type == FVM_VALUE_STRING || builtin == NativeMath || builtin == NativeString ||
+    if (!assigned && (receiver.type == FVM_VALUE_STRING || receiver.type == FVM_VALUE_NUMBER ||
+        builtin == NativeMath || builtin == NativeString ||
         builtin == NativeInt || builtin == NativeUInt || builtin == NativeNumber || builtin == NativeArray || builtin == NativeEndian ||
         builtin == NativeByteArray || builtin == NativeObjectEncoding || builtin == NativeDate ||
         builtin == NativePixelSnapping || builtin == NativeEventPhase ||

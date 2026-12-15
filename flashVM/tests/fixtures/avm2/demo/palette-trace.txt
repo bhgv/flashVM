@@ -1,0 +1,8 @@
+alias 10000 10203 20304 30405
+convert red
+ff102200
+palette conversion
+ff102200
+-z NaN ffffffff
+-35.9
+radix 1003

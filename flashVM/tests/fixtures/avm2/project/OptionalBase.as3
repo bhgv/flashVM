@@ -12,10 +12,10 @@ package demo
 
         // EN: Store the sum of the numeric inputs and observe the passed label.
         // RU: Сохранить сумму числовых параметров и вывести переданную метку.
-        public function OptionalBase(first:int = 3, second:uint = 5, origin:String = "base")
+        public function OptionalBase(first:int = 3, second:uint = 5, origin:String = "base", ...extra)
         {
             super();
-            this.value = first + second;
+            this.value = first + second + extra.length;
             origin += "!";
             trace(origin);
             trace(this.initialState());
@@ -39,6 +39,14 @@ package demo
         public function initialState():int
         {
             return 0;
+        }
+
+
+        // EN: Count surplus arguments in the base signature.
+        // RU: Сосчитать дополнительные аргументы в сигнатуре базы.
+        public function restSize(...items):uint
+        {
+            return items.length;
         }
     }
 }

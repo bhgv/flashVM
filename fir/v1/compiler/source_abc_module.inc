@@ -39,6 +39,7 @@ int fir_source_abc_class(FILE *input, FILE *output, FirAbcSourceUnit *unit, FirA
         fir_abc_class_dispose(declarations);
         unit->count = 0;
         unit->parameters = 0;
+        unit->variadic = 0;
         unit->base = FIR_ABC_NO_BASE;
         unit->final_class = 0;
         unit->interface_count = 0;

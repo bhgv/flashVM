@@ -25,6 +25,7 @@ using namespace fvm_movieclip_storage;
 /* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
 FramePhases::FramePhases(FVM_Context *context, FVM_ExecutionWorkScope &work, FVM_NativeCallGuard &guard)
     : context_(context), previous_(context ? context->avm2_frame_phases : 0), work_(work), guard_(guard),
+      construction_(context, work),
       recording_seeks_(true), recording_late_children_(false), dispatching_constructed_(false),
       script_clip_(0), script_seek_(0),
       script_play_(false), next_script_(0),
@@ -62,6 +63,13 @@ void FramePhases::request_seek(FVM_Context &context, FVM_Object &clip)
 bool FramePhases::dispatching_constructed(const FVM_Context &context)
 {
     return context.avm2_frame_phases && context.avm2_frame_phases->dispatching_constructed_;
+}
+
+
+/* EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
+FrameConstruction *FramePhases::construction(FVM_Context &context)
+{
+    return context.avm2_frame_phases ? &context.avm2_frame_phases->construction_ : 0;
 }
 
 
@@ -381,6 +389,10 @@ FVM_Result FramePhases::begin(FVM_Object &root, const fvm_detail::vector<FVM_Obj
     {
         result = apply_seeks(true);
     }
+    if (result == FVM_OK)
+    {
+        construction_.begin();
+    }
     /* EN: Record constructor navigation during the main display projection too.
      * RU: Учитывать навигацию конструкторов и при основном построении сцены. */
     recording_seeks_ = result == FVM_OK;
@@ -440,7 +452,15 @@ FVM_Result FramePhases::run_scripts()
 FVM_Result FramePhases::finish(FVM_Object &root, const fvm_detail::vector<FVM_Object *> &levels)
 {
     recording_seeks_ = true;
-    FVM_Result result = construct_pending(root, levels);
+    FVM_Result result;
+    {
+        FVM_NativeCallGuard::RootedRegion rooted(guard_);
+        result = construction_.finish(root, levels);
+    }
+    if (result == FVM_OK)
+    {
+        result = construct_pending(root, levels);
+    }
     dispatching_constructed_ = true;
     if (result == FVM_OK)
     {

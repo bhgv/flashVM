@@ -15,7 +15,7 @@ static FirAbcClassSource *document; /* Borrowed declarations for this serialized
 static FirAbcClassMember *method;   /* Borrowed active method, NULL in a constructor. */
 static FILE *entry;                /* Borrowed root stream while lowering a member body. */
 static int constructor_seen;       /* Set after accepting the single authored constructor. */
-static int interface_parameters[FIR_AS_ARGUMENTS]; /* Interned names of the active abstract signature. */
+static int interface_parameters[FIR_ABC_PARAMETER_REGISTERS]; /* Abstract parameter names, including rest. */
 static SourceMark member_mark;     /* Copied identifier of the active signature. */
 
 

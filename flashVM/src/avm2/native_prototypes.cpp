@@ -131,6 +131,11 @@ FVM_Result read_native_prototype(Script &script, const FVM_Value &klass, const F
         return FVM_NOT_FOUND;
     }
     const GlobalNative id = builtin_class_id(script.context, klass);
+    if (id == NativeArray && script.context->array_builtin_prototype)
+    {
+        out = object(script.context->array_builtin_prototype);
+        return FVM_OK;
+    }
     if (id != NativeObject && id != NativeXml && id != NativeXmlList)
     {
         return FVM_NOT_FOUND;

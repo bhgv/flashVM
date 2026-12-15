@@ -110,7 +110,7 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
         return NULL;
     }
     const unsigned arity = fir_abc_arguments(module, op == O_ABC_INVOKE ? ins->b : ins->a, NULL);
-    return accepts_arity(arity, member->parameters, member->defaults.count, member->binary_variadic) ?
+    return accepts_arity(arity, member->parameters, member->defaults.count, fir_abc_member_variadic(member)) ?
         NULL : "wrong argument count for AS3 document method";
 }
 
@@ -184,7 +184,8 @@ static const char *check_static(const FirModule *module, const FirInstruction *i
     {
         return "AS3 static method has no result";
     }
-    return accepts_arity(fir_abc_arguments(module, ins->b, NULL), member->parameters, member->defaults.count, 0) ?
+    return accepts_arity(fir_abc_arguments(module, ins->b, NULL), member->parameters,
+        member->defaults.count, fir_abc_member_variadic(member)) ?
         NULL : "wrong argument count for AS3 static method";
 }
 
@@ -200,7 +201,7 @@ static int callback_accepts(const FirModule *module, const FirInstruction *callb
         const FirAbcClassMember *method = fir_abc_resolve_member(declarations, callback->text, 0,
             fir_abc_member(callback->text), &error);
         return fir_abc_member_callable(method) && method->accessor == FIR_ABC_ACCESSOR_NONE &&
-            accepts_arity(arity, method->parameters, method->defaults.count, method->binary_variadic);
+            accepts_arity(arity, method->parameters, method->defaults.count, fir_abc_member_variadic(method));
     }
     if (callback->op == O_ABC_FUNCTION)
     {
@@ -213,7 +214,7 @@ static int callback_accepts(const FirModule *module, const FirInstruction *callb
         const char *error = NULL;
         const FirAbcClassMember *method = static_trait(module, callback, declarations, providers, count, &error);
         return method && method->body && method->accessor == FIR_ABC_ACCESSOR_NONE &&
-            accepts_arity(arity, method->parameters, method->defaults.count, 0);
+            accepts_arity(arity, method->parameters, method->defaults.count, fir_abc_member_variadic(method));
     }
     return 0;
 }
@@ -308,7 +309,7 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
                 provider(providers, count, callee->text) : NULL;
             if (target && target->constructor_known &&
                 !accepts_arity(fir_abc_arguments(module, ins->b, NULL), target->constructor_parameters,
-                    target->constructor_optional, 0))
+                    target->constructor_optional, target->class_source && target->class_source->constructor_variadic))
             {
                 return problem(diagnostic, error, capacity, line, NULL,
                     "wrong argument count for AS3 constructor", callee->text);

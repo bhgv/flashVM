@@ -91,6 +91,7 @@
 #define FVM_AVM2_READ_ONLY_ERROR 1074     /* Assignment to a read-only property. */
 #define FVM_AVM2_GRAPHICS_COORDINATE_ERROR 2004 /* Graphics geometry outside engine bounds. */
 #define FVM_AVM2_DISPLAY_CHILD_BOUNDS 2006 /* Child index outside its current range. */
+#define FVM_AVM2_NUMBER_RADIX_ERROR 1003 /* Number.toString radix outside 2 through 36. */
 #define FVM_AVM2_DISPLAY_NULL_ARGUMENT 2007 /* Required display-list operand is null. */
 #define FVM_AVM2_BLEND_MODE_ERROR 2008       /* Unrecognized DisplayObject.blendMode value. */
 #define FVM_AVM2_DISPLAY_CYCLE 2024 /* Inserting a parent into its own descendants. */

@@ -274,7 +274,7 @@ void source_project_result(const FirAbcType *type)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-unsigned source_project_parameter(const FirAbcType *type, SourceMark at)
+unsigned source_project_parameter(const FirAbcType *type, int rest, SourceMark at)
 {
     if (!project)
     {
@@ -289,6 +289,23 @@ unsigned source_project_parameter(const FirAbcType *type, SourceMark at)
     FirAbcClassSource *constructor = source_class_constructor();
     unsigned *count = method ? &method->parameters : constructor ?
         &constructor->constructor_parameters : &project->parameters;
+    int *variadic = method ? &method->rest_parameter : constructor ?
+        &constructor->constructor_variadic : &project->variadic;
+    if (*variadic)
+    {
+        reject(at, "AS3 rest parameter must be last");
+        return 0;
+    }
+    if (rest)
+    {
+        if (method && method->accessor != FIR_ABC_ACCESSOR_NONE)
+        {
+            reject(at, "AS3 accessor cannot have a rest parameter");
+            return 0;
+        }
+        *variadic = 1;
+        return *count + 1U;
+    }
     if (*count == FIR_AS_ARGUMENTS)
     {
         reject(at, "too many parameters in the scalar AS3 function");

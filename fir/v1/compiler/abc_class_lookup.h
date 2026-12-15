@@ -154,11 +154,11 @@ static inline int fir_abc_accessor_signature(const FirAbcClassMember *member)
     case FIR_ABC_ACCESSOR_NONE:
         return 1;
     case FIR_ABC_ACCESSOR_GET:
-        return fir_abc_parameter_type(member->type.kind) && !member->parameters;
+        return fir_abc_parameter_type(member->type.kind) && !member->parameters && !fir_abc_member_variadic(member);
     case FIR_ABC_ACCESSOR_SET:
         return member->type.kind == T_VOID && member->parameters == 1 &&
             fir_abc_parameter_type(member->parameter_types[0].kind) &&
-            !member->defaults.count;
+            !member->defaults.count && !fir_abc_member_variadic(member);
     }
     return 0;
 }

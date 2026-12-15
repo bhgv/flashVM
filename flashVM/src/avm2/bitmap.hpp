@@ -5,6 +5,7 @@
 #ifndef FVM_AVM2_BITMAP_HPP
 #define FVM_AVM2_BITMAP_HPP
 #include "names.hpp"
+#include <stdint.h>
 
 namespace fvm_avm2
 {
@@ -90,6 +91,20 @@ FVM_Result read_pixel_snapping(FVM_Context *context, const FVM_Value &name, FVM_
 class BitmapOperation
 {
     Activation &frame_; /* Live AS3 receiver, operands and pending exceptions. */
+
+
+    /* [GC:] EN: Convert one rooted Array into a channel table for the given ARGB shift.
+     * Null generates identity entries. Return any script or work failure before pixel writes.
+     * RU: Преобразовать удерживаемый Array в таблицу канала со сдвигом ARGB.
+     * Для null заполнить тождественные значения. Передать ошибки до записи пикселей. */
+    FVM_Result read_palette(const FVM_Value &array, unsigned int shift, uint32_t *table);
+
+
+    /* [GC:] EN: Remap a clipped snapshot into target. Borrow count converted args
+     * rooted by method(), and return undefined in out. Propagate conversion and budget failures.
+     * RU: Отобразить таблицами обрезанный снимок в target. Заимствовать count
+     * приведённых args, удерживаемых method(), и вернуть undefined в out. Передать ошибки. */
+    FVM_Result palette_map(FVM_Object &target, size_t count, const FVM_Value *args, FVM_Value &out);
 
   public:
 

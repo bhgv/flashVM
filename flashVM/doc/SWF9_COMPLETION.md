@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2189 |
+| Stage | Work | Completion check | v0.2190 |
 | --- | --- | --- | --- |
 | 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | The catalogue resolves all 263 definitions in both engines. |
-| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | The corpus still has 12 exact reference traces. Constructor order and reentry differ in two additional traces. |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | Replayed the host raster fixtures for display, input, BitmapData and filters. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Rechecked the 23 external XML inputs and their two optimization variants. |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | 13 external traces match, including ordered seeks from `ADDED`. One frame-construction reentry trace remains open. |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | `BitmapData.paletteMap` passes the external index and opacity traces. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Primitive number formatting and indexed reads through `Array.prototype` pass. The 23 XML inputs still run in both Flex variants. |
 | 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Rechecked live cells and ordinary class captures in paired interpreter and JIT runs. |
-| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug discover unopened package sources, follow binary chains back into source and check `final` overrides. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [v0.2189 acceptance](#current-series--v02189) records the six port profiles and editor checks. |
+| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug emit `...rest` and check its signature in calls, overrides and interface implementations. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [v0.2190 acceptance](#current-series--v02190) records the six port profiles and editor checks. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -42,7 +42,57 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
-## Current series · v0.2189
+## Current series · v0.2190
+
+- During ordinary SWF 9 timeline playback, the VM retains native projections
+  for construction in display order. A handler can request a seek during
+  placement. The VM finishes the ordinary placements, projects the seek
+  targets in request order and runs frame scripts in display order.
+  [Construction queue](../src/avm2/frame_construction.cpp)
+- AS3 `BitmapData.paletteMap` converts palette entries in channel order,
+  keeps inherited values at holes within the original length and writes a
+  clipped snapshot with Flash alpha rounding. `Number`, `int` and `uint`
+  expose `toString(radix)` and `valueOf()`. An out-of-range radix raises
+  RangeError #1003. [Palette API](AVM2_BITMAP_TIMER.md#palette-mapping) ·
+  [Numeric implementation](../src/avm2/number_members.cpp) ·
+  [Native Array prototype](../src/avm2/native_prototypes.cpp)
+- Coco/R emits ABC `NEED_REST` for the final `...name` parameter in a
+  package function, method, constructor or interface. The arguments beyond
+  the fixed parameters are available as a fresh Array, including when the
+  caller passed no extra values. Debug retains source stops in rest-enabled
+  movies. Build checks mismatched override and interface signatures.
+  [Project signature tests](../../disVM/runtime/test_as3_project.py)
+
+### Acceptance
+
+The x86-64 profile passed 143 scenarios in both engines. The x86, ARMv7,
+AArch64, RV32 and RV64 profiles each passed 112 under QEMU and passed 20
+CTest entries. The scenario matrix includes 13 exact external timeline
+traces, 23 external XML inputs and two external palette tests in both
+Flex variants. All 263 Player 9 catalogue definitions resolved. The host
+passed 44 CTest entries with 11 additional entries requiring fixture
+arguments. FIR passed 90 CTests, the AS3 frontend 10 and SWL 7.
+
+Twelve paired runs exercised live cells, shared ordinary class graphs and
+mixed RPC through Unix sockets and TCP in both engines. On x86-64 with
+SDL2 dummy video, Stage and MovieClip debugging, shelf Debug Start and
+maximized SVG Test passed in both DisVM modes. The font-enabled benchmark
+ran 200 opens and 1,400 advances per engine. Average CPU times in µs for
+open with first frame, advance and collection were 1,001, 49 and 31 in
+the interpreter and 1,185, 86 and 32 in JIT.
+[Benchmark and corpus](#timeline-benchmark-and-external-corpus)
+
+### Remaining work in v0.2190
+
+The `swf_9_goto_in_construct_frame` trace still differs in repeat entry and
+the next frame of a descendant. The full external palette coercion movie
+also requires an authored subclass of Array. Additional source declaration
+forms, verifier type tracking, Player 9 members, independent movies and
+physical device coverage remain open.
+
+<a id="current-series--v02189"></a>
+
+## v0.2189
 
 - Build and Debug resolve unopened dependencies from the entry's source
   root in the active Dis namespace. An editor snapshot takes precedence over
@@ -1905,6 +1955,7 @@ build/swf9/flashvm_tests_avm2_timeline --reference /path/to/test.swf /path/to/ou
 | `enterFrame`, `frameConstructed`, `removedFromStage` | Exact match in both engines, including constructor, event and frame-script order. |
 | `swf_9_queued_goto_scripts`, `movieclip_queued_noop_goto_swf9` | Exact match in both engines using the fixtures' one and two ticks, respectively. |
 | `swf_9_queued_goto_scripts_construct` | Exact match in both engines over two ticks, including depth-zero placement and first-tick constructor navigation. |
+| `swf_9_goto_in_added_handler_order` | Exact match over five ticks. Ordinary constructors precede the seeks issued in `ADDED`, which run in request order. |
 
 Outstanding cases include removal order during loops and reconstruction,
 and scripts of new descendants after late seeks.
@@ -1934,6 +1985,7 @@ counts to track packages while mapping individual members to tests.
 | `InteractiveObject.doubleClickEnabled`, `MouseEvent.DOUBLE_CLICK` | Default, opt-in, target identity, event order and bubbling | [DoubleClickMovie.as](../tests/fixtures/avm2/demo/DoubleClickMovie.as) |
 | `BitmapData.getPixels`, `BitmapData.setPixels` | Clipping, ARGB, ByteArray cursor and endian, EOFError and rendered pixels | [BitmapsMovie.as](../tests/fixtures/avm2/demo/BitmapsMovie.as) |
 | `BitmapData.compare` | Equality, dimension codes, RGB and alpha differences, null and disposed input | [BitmapsMovie.as](../tests/fixtures/avm2/demo/BitmapsMovie.as) |
+| `BitmapData.paletteMap`, `Array.prototype`, `Number.toString(radix)` | Clipping, aliasing, palette conversion, rollback on exceptions, inherited indices, unsigned formatting and transparency | [PaletteMovie.as](../tests/fixtures/avm2/demo/PaletteMovie.as) · [External palette sources and traces](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2) |
 | `XML.hasSimpleContent`, `XMLList.hasComplexContent` | Nodes, attributes, empty, singleton and multi-item lists | [XmlMovie.as](../tests/fixtures/avm2/demo/XmlMovie.as) |
 | `Event.clone` | MouseEvent payload, local coordinates and clean dispatch state | [DoubleClickMovie.as](../tests/fixtures/avm2/demo/DoubleClickMovie.as) |
 | `BitmapData.hitTest` | Point, rectangle, Bitmap and BitmapData, clipping and alpha thresholds | [BitmapsMovie.as](../tests/fixtures/avm2/demo/BitmapsMovie.as) |

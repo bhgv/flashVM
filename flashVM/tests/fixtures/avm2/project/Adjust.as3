@@ -6,11 +6,11 @@ package demo
     // EN: Sum the numeric inputs and observe each trailing default or supplied value.
     // RU: Сложить числа и вывести каждое умолчание или переданное значение.
     public function adjust(left:int = -3, right:uint = 0x10, enabled:Boolean = true,
-                           label:String = "standard\tquote", detail:* = undefined):uint
+                           label:String = "standard\tquote", detail:* = undefined, ...extra):uint
     {
         trace(enabled);
         trace(label);
         trace(detail);
-        return left + right;
+        return left + right + extra.length;
     }
 }

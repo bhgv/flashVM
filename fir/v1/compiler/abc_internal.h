@@ -14,6 +14,7 @@
 #define ABC_CLASS_INITIALIZER 1U   /* Static initialization. / Статический инициализатор. */
 #define ABC_INSTANCE_INITIALIZER 2U /* Document constructor. / Конструктор документа. */
 #define ABC_DOCUMENT_INITIALIZERS 3U /* Script, class and instance initializers. / Три инициализатора. */
+#define ABC_METHOD_NEED_REST 0x04U /* Pass trailing arguments in an Array. / Передать остальные аргументы в Array. */
 #define ABC_METHOD_SETS_DXNS 0x40U /* Method can change its XML default. / Метод задаёт пространство XML. */
 
 
@@ -130,7 +131,8 @@ typedef struct
     unsigned void_type;          /* QName for void. / Полное имя void. */
     unsigned label;       /* String used for the function name. / Строка имени. */
     unsigned number;      /* QName for Number. / Полное имя Number. */
-    unsigned parameters;  /* Formal registers preceding SSA. / Регистры параметров. */
+    unsigned parameters;  /* Fixed formal registers preceding SSA. / Регистры обычных параметров. */
+    unsigned rest_parameter; /* One extra incoming Array register if variadic. / Регистр массива rest. */
     const FirAbcType *parameter_types; /* Borrowed declared types of the active body. */
     unsigned stack;       /* Maximum operand stack used by this body. / Ёмкость стека. */
     unsigned body_flags;  /* Method flags for the body being emitted. / Флаги текущего тела. */
@@ -139,6 +141,36 @@ typedef struct
     FirAbcBranch branches[2 * FIR_LIMIT]; /* At most two edges per instruction. / До двух рёбер на инструкцию. */
     size_t branch_count;          /* Populated relocation count. / Число ссылок. */
 } FirAbcProgram;
+
+
+/* EN: Set the register layout for the next body, borrowing types of the fixed parameters.
+ * RU: Задать регистры очередного тела, заимствуя типы обычных параметров. */
+static inline void fir_abc_parameters(FirAbcProgram *program, unsigned count, const FirAbcType *types, int rest)
+{
+    program->parameters = count;
+    program->parameter_types = types;
+    program->rest_parameter = rest != 0;
+}
+
+
+/* EN: Count the receiver and incoming arguments before the compiler's SSA locals.
+ * RU: Сосчитать регистры получателя и аргументов перед локальными SSA. */
+static inline unsigned fir_abc_local_start(const FirAbcProgram *program)
+{
+    return 1U + program->parameters + program->rest_parameter;
+}
+
+
+/* EN: Get the FIR operand type of a one-based incoming register, or void if absent.
+ * RU: Получить тип FIR входного регистра от единицы, либо void для отсутствующего. */
+static inline FirType fir_abc_incoming_type(const FirAbcProgram *program, unsigned slot)
+{
+    if (slot && slot <= program->parameters)
+    {
+        return fir_abc_parameter_value(program->parameter_types[slot - 1U].kind);
+    }
+    return program->rest_parameter && slot == program->parameters + 1U ? T_ANY : T_VOID;
+}
 
 
 /* EN: Append size borrowed bytes, recording limit and allocation failures.

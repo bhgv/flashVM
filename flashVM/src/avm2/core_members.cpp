@@ -31,11 +31,9 @@
 #include "timer.hpp"
 #include "text_field.hpp"
 #include "../avm1/encoding_constants.h"
-#include "../core/numeric_constants.h"
 #include "../core/string_internal.hpp"
 #include "../standard/math_constants.h"
 #include "flashvm/property.h"
-#include <limits>
 
 namespace fvm_avm2
 {
@@ -146,7 +144,7 @@ bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
     const GlobalNative id = builtin_class_id(context, receiver);
     return id == NativeFont || id == NativeXml || library_class(id) || library_value_id(context, receiver) != NoNative ||
         record_value_id(context, receiver) != NoNative || url_variables(context, receiver) ||
-        receiver.type == FVM_VALUE_STRING || regex_pattern(context, receiver) ||
+        receiver.type == FVM_VALUE_STRING || receiver.type == FVM_VALUE_NUMBER || regex_pattern(context, receiver) ||
         byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||
         matrix_value(context, receiver) || graphics_owner(context, receiver) || timer_value(context, receiver) ||
         bitmap_value_type(context, receiver) != AnyType || filter_value_id(context, receiver) != NoNative ||
@@ -296,39 +294,7 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     {
         return read_array_option(key, out);
     }
-    if (id != NativeNumber && id != NativeInt && id != NativeUInt)
-    {
-        return FVM_NOT_FOUND;
-    }
-    double value;
-    if (core_name(key, "MIN_VALUE"))
-    {
-        value = id == NativeNumber ? std::numeric_limits<double>::denorm_min() :
-            id == NativeInt ? FVM_INT32_MIN_NUMBER : 0;
-    }
-    else if (core_name(key, "MAX_VALUE"))
-    {
-        value = id == NativeNumber ? std::numeric_limits<double>::max() :
-            id == NativeInt ? FVM_INT32_MAX_NUMBER : FVM_UINT32_MAX_NUMBER;
-    }
-    else if (id == NativeNumber && core_name(key, "NaN"))
-    {
-        value = std::numeric_limits<double>::quiet_NaN();
-    }
-    else if (id == NativeNumber && core_name(key, "POSITIVE_INFINITY"))
-    {
-        value = std::numeric_limits<double>::infinity();
-    }
-    else if (id == NativeNumber && core_name(key, "NEGATIVE_INFINITY"))
-    {
-        value = -std::numeric_limits<double>::infinity();
-    }
-    else
-    {
-        return FVM_NOT_FOUND;
-    }
-    fvm_value_number(&out, value);
-    return FVM_OK;
+    return read_number_constant(id, key, out);
 }
 
 
@@ -365,6 +331,10 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     if (receiver.type == FVM_VALUE_STRING)
     {
         return call_string(receiver, key, count, args, out);
+    }
+    if (receiver.type == FVM_VALUE_NUMBER)
+    {
+        return call_number_member(receiver, key, count, args, out);
     }
     if (regex_pattern(script_.context, receiver))
     {
@@ -482,6 +452,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         record_clone(script_.context, receiver, key) ||
             (filter_value_id(script_.context, receiver) != NoNative && core_name(key, "clone")) ? 0 :
         receiver.type == FVM_VALUE_STRING ? string_member_arity(key) :
+        receiver.type == FVM_VALUE_NUMBER ? number_member_arity(key) :
         id == NativeMath ? math_member_arity(key) :
         id == NativeFont || loader_instance(script_.context, FontType, receiver) ? font_arity(key, id == NativeFont) :
         id == NativeString && core_name(key, "fromCharCode") ? 0 : FVM_AVM2_NO_METHOD;

@@ -282,7 +282,8 @@ static int check_members(Selection *selection, size_t index, const FirAbcImport 
     {
         const FirAbcClassMember *required = &contract->members[j];
         const FirAbcClassMember *provided = implementation(source, required);
-        if (!fir_abc_member_callable(provided) || provided->binary_variadic != required->binary_variadic ||
+        if (!fir_abc_member_callable(provided) ||
+            fir_abc_member_variadic(provided) != fir_abc_member_variadic(required) ||
             provided->parameters != required->parameters ||
             !fir_abc_same_formals(provided->parameter_types, required->parameter_types, required->parameters) ||
             provided->defaults.count < required->defaults.count ||

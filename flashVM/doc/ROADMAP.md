@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2190 · SWF 9 construction order, palette mapping and rest parameters / Порядок построения кадров, палитры и параметры rest
+
+Ordinary SWF 9 placements finish in display order before navigation
+requested by their callbacks. AS3 `BitmapData.paletteMap` uses typed palette
+lookups and flash-compatible alpha rounding. Build and Debug emit rest
+parameters in package functions, constructors, methods and interfaces.
+[Acceptance and open SWF 9 work](SWF9_COMPLETION.md#current-series--v02190)
+
+Обычные размещения SWF 9 завершаются в порядке дерева сцены до переходов,
+запрошенных их обработчиками. AS3 `BitmapData.paletteMap` использует
+типизированные таблицы и округление альфы по правилам Flash. Build и Debug
+выпускают параметры rest в функциях пакета, конструкторах, методах и
+интерфейсах. [Приёмка и открытые задачи SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02190)
+
 ### v0.2189 — Workspace AS3 sources and mixed inheritance / Исходники AS3 и смешанное наследование
 
 Build and Debug discover unopened package sources, preserve their debug

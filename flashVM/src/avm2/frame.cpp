@@ -4,7 +4,9 @@
  */
 #include "activation.hpp"
 #include "domain_resource.hpp"
+#include "frame_phases.hpp"
 #include "scene.hpp"
+#include "timeline_fields.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include <new>
@@ -51,9 +53,10 @@ FVM_Result register_blocks(FVM_Context *context, FVM_AVM2Movie &movie, FVM_Objec
 
 /* [GC:] EN: Construct a frame's new instances in its movie domain, retaining the native root.
  * RU: Создать новые экземпляры кадра в его домене, удерживая нативный корень. */
-FVM_Result enter(FVM_Context *context, FVM_AVM2Movie &movie, FVM_Object *clip,
+FVM_Result enter(FVM_Context *context, FVM_AVM2Movie &movie, FVM_Object *clip, FVM_Object &domain,
                  unsigned long frame, FVM_ExecutionWorkScope &work)
 {
+    const bool registered_before = movie.registered_frame != 0;
     const unsigned long configured = context->runtime->config.memory_limit_bytes;
     const size_t limit = configured ? static_cast<size_t>(configured) : FVM_SWF_DEFAULT_LIMIT;
     FVM_Object *root = 0;
@@ -78,6 +81,11 @@ FVM_Result enter(FVM_Context *context, FVM_AVM2Movie &movie, FVM_Object *clip,
             return construct_instance(script, root, movie.document_class, 0, 0, limit, 0);
         }
     }
+    FrameConstruction *construction = FramePhases::construction(*context);
+    if (registered_before && construction && construction->project(*clip, domain, *movie.library))
+    {
+        return FVM_OK;
+    }
     if (!movie.symbols.empty())
     {
         Script script(context, movie, 0, root, work);
@@ -85,6 +93,53 @@ FVM_Result enter(FVM_Context *context, FVM_AVM2Movie &movie, FVM_Object *clip,
     }
     return FVM_OK;
 }
+}
+
+
+/* [GC:] EN/RU: See scene.hpp. / См. scene.hpp. */
+FVM_Result fvm_avm2::finalize_frame_placement(FVM_Object &container, FVM_Object *child, FVM_Object &domain,
+                                            FVM_ExecutionWorkScope &work)
+{
+    FVM_Context *context = container.owner;
+    FVM_AVM2Movie *movie = fvm_avm2_domain_plan(&domain);
+    if (!movie || context->avm2_running)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (movie->fault != FVM_OK || movie->symbols.empty())
+    {
+        return movie->fault;
+    }
+    FVM_Object *root = 0;
+    FVM_Result result = fvm_movieclip_storage::private_object(movie->library, "root", root);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained(context, root);
+    const unsigned long configured = context->runtime->config.memory_limit_bytes;
+    const size_t limit = configured ? static_cast<size_t>(configured) : FVM_SWF_DEFAULT_LIMIT;
+    context->avm2_running = true;
+    try
+    {
+        Script script(context, *movie, 0, root, work);
+        result = child ? construct_frame_child(script, container, *child, limit) : FVM_OK;
+        if (result == FVM_OK)
+        {
+            result = sync_timeline_fields(script, container);
+        }
+    }
+    catch (const std::bad_alloc &)
+    {
+        result = FVM_OUT_OF_MEMORY;
+    }
+    catch (...)
+    {
+        result = FVM_ERROR;
+    }
+    context->avm2_running = false;
+    movie->fault = result;
+    return result;
 }
 
 
@@ -109,7 +164,7 @@ FVM_Result fvm_avm2_enter_frame(FVM_Context *context, FVM_Object *clip, FVM_Obje
     context->avm2_running = true;
     try
     {
-        movie->fault = enter(context, *movie, clip, frame, work);
+        movie->fault = enter(context, *movie, clip, *domain, frame, work);
     }
     catch (const std::bad_alloc &)
     {

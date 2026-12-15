@@ -55,6 +55,7 @@ typedef struct
     int binary_method;        /* Method body belongs to a linked SWC. / Тело находится в SWC. */
     int final_member;         /* Member disallows an override. / Член final. */
     int binary_variadic;      /* Binary method accepts a rest array. / Метод SWC с rest. */
+    int rest_parameter;       /* Authored method binds a rest array. / Исходный метод с rest. */
     FirAbcAccessor accessor;  /* Getter, setter or an ordinary member. / Вид члена. */
     FirAbcDefaults defaults;  /* Optional trailing parameters. / Последние параметры с умолчаниями. */
 } FirAbcClassMember;
@@ -65,6 +66,14 @@ typedef struct
 static inline int fir_abc_member_callable(const FirAbcClassMember *member)
 {
     return member && (member->body || member->binary_method);
+}
+
+
+/* EN: Check a borrowed member for an authored or binary rest parameter.
+ * RU: Проверить у заимствованного члена параметр rest из исходника или SWC. */
+static inline int fir_abc_member_variadic(const FirAbcClassMember *member)
+{
+    return member->rest_parameter || member->binary_variadic;
 }
 
 
@@ -92,7 +101,7 @@ typedef struct FirAbcClassSource
     const char *qualified_name; /* Borrowed QName from this source unit's metadata. */
     const struct FirAbcClassSource *parent; /* Borrowed, linked authored superclass. */
     unsigned constructor_parameters;       /* Total constructor parameters. */
-    int constructor_variadic;       /* Binary constructor accepts a rest array. / Конструктор SWC с rest. */
+    int constructor_variadic;      /* Constructor accepts a rest array. / Конструктор с rest. */
     FirAbcType constructor_types[FIR_AS_ARGUMENTS]; /* Declared types of constructor parameters. */
     FirAbcDefaults constructor_defaults;   /* Optional tail of the constructor signature. */
 } FirAbcClassSource;

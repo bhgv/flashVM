@@ -11,6 +11,19 @@ namespace fvm_avm2
 {
 
 
+/* [GC:] EN: Notify each rooted formerly direct child through the saved ancestors.
+ * Use prior stage membership and propagate callback failures on the owner's work scope.
+ * RU: Уведомить удерживаемых бывших потомков через прежних предков ancestors.
+ * Учесть исходную сцену и передать ошибки обработчиков в бюджете владельца. */
+FVM_Result deliver_timeline_removals(FVM_Object &clip, bool staged, const fvm_detail::vector<FVM_Value> &removed,
+    const fvm_detail::vector<FVM_Value> &ancestors, FVM_ExecutionWorkScope &work);
+
+
+/* [GC:] EN: Fire addition events for a rooted child still in clip, propagating callback failures.
+ * RU: Доставить события добавления удерживаемому child, оставшемуся в clip, и передать ошибки. */
+FVM_Result deliver_timeline_addition(FVM_Object &clip, FVM_Object &child, FVM_ExecutionWorkScope &work);
+
+
 /* [GC:] EN: Compare physical slots before and after projection. Retain the
  * affected objects until lifecycle delivery. A null clip skips all work.
  * RU: Сравнить физические позиции до и после проекции. Удерживать изменившиеся
