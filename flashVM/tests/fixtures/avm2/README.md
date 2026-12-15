@@ -564,8 +564,9 @@ Run the following outputs of `build-graphics.sh` with
 | SWF | Trace | Ticks | What it checks |
 | --- | --- | ---: | --- |
 | `BroadcastOrder-{false,true}.swf` | [broadcast-order.txt](demo/broadcast-order.txt) | 4 | Independent registration order for each broadcast, including Stage, reparenting and offstage objects. |
-| `WrapPlayback-authored-{false,true}.swf` | [wrap-playback.txt](demo/wrap-playback.txt) | 4 | The departing child sees its last frame during removal and executes its script after detaching. A retained instance keeps receiving broadcasts when a new instance is placed. |
+| `WrapPlayback-authored-{false,true}.swf` | [wrap-playback.txt](demo/wrap-playback.txt) | 4 | `numChildren` sees the pending position. Lookup and removal at that position return `null`. The constructed object binds to `arrival`. A departing child finishes its selected script and receives further offstage broadcasts. |
 | `ArrayMutation-{false,true}.swf` | [array-mutations.txt](demo/array-mutations.txt) | 1 | Length-only construction, index and name writes, `slice`, `splice` and own property queries on sealed and dynamic subclasses. |
+| `PropertyEnumeration-{false,true}.swf` | [property-enumeration.txt](demo/property-enumeration.txt) | 1 | Public property flags, declared fields, named Array properties and the enumeration of indexed elements. The fixture checks the arity and the detached prototype method. |
 
 ## Scenes and events
 

@@ -95,11 +95,19 @@ Bytes class_movie(Variant variant)
 }
 
 
-/* EN: Read a public slot through a typed parameter outside the declaring class.
- * missing selects a slot ID the parameter type cannot supply.
- * RU: Прочитать открытый слот типизированного параметра вне класса-владельца.
- * missing выбирает номер слота, которого нет у типа параметра. */
-Bytes typed_slots_movie(bool missing)
+/* EN: Select the verified source of the fixed-slot receiver.
+ * RU: Выбрать проверяемый способ получения объекта с фиксированным слотом. */
+enum ReceiverSource
+{
+    TypedParameter, /* Authored class formal at a package function entry. */
+    StaticResult,   /* Authored return type of callstatic, through convert_o. */
+    NewInstance    /* Construct applied to the class token produced by newclass. */
+};
+
+
+/* EN: Read a public slot outside the declaring class. missing selects an absent slot.
+ * RU: Прочитать открытый слот вне класса-владельца. missing выбирает отсутствующий слот. */
+Bytes typed_slots_movie(ReceiverSource source, bool missing)
 {
     const unsigned char version[] = {16, 0, 46, 0, 0, 0, 0};
     Bytes abc(version, version + sizeof(version));
@@ -112,23 +120,66 @@ Bytes typed_slots_movie(bool missing)
     const unsigned char pools[] = {
         2, 0x16, 0, 0, 7, 0x07, 1, 1, 0x07, 1, 2, 0x07, 1, 3,
         0x07, 1, 4, 0x07, 1, 5, 0x07, 1, 6,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 6, 2, 0, 0,
+        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    };
+    abc.insert(abc.end(), pools, pools + sizeof(pools));
+    const unsigned char accept_instance[] = {1, 6, 2, 0, 0};
+    const unsigned char produce_instance[] = {0, 2, 0, 0};
+    if (source == StaticResult)
+    {
+        abc.insert(abc.end(), produce_instance, produce_instance + sizeof(produce_instance));
+    }
+    else
+    {
+        abc.insert(abc.end(), accept_instance, accept_instance + sizeof(accept_instance));
+    }
+    const unsigned char traits[] = {
         0, 1, 2, 1, 1, 0, 2, 1, 3, 0, 1, 6, 0, 1, 0,
         1, 0, 2, 2, 4, 1, 0, 4, 1, 0, 3, 4
     };
-    abc.insert(abc.end(), pools, pools + sizeof(pools));
-    const unsigned char create[] = {
-        0xd0, 0x30, 0xd0, 0x60, 1, 0x2a, 0x30, 0x58, 0, 0x1d, 0x68, 2,
-        0x5d, 5, 0x5d, 4, 0x60, 2, 0x42, 0, 0x46, 4, 1, 0x4f, 5, 1, 0x47
-    };
+    abc.insert(abc.end(), traits, traits + sizeof(traits));
+    const unsigned char create[] = {0xd0, 0x30, 0xd0, 0x60, 1, 0x2a, 0x30, 0x58, 0, 0x1d};
+    Bytes script(create, create + sizeof(create));
+    if (source == NewInstance)
+    {
+        const unsigned char keep_class[] = {0x2a, 0xd5}; /* dup, setlocal_1 */
+        script.insert(script.end(), keep_class, keep_class + sizeof(keep_class));
+    }
+    const unsigned char publish[] = {0x68, 2, 0x5d, 5}; /* Publish Counter, resolve trace. */
+    script.insert(script.end(), publish, publish + sizeof(publish));
+    const unsigned char index = missing ? 9 : 1;
+    if (source == TypedParameter)
+    {
+        const unsigned char call[] = {0x5d, 4, 0x60, 2, 0x42, 0, 0x46, 4, 1};
+        script.insert(script.end(), call, call + sizeof(call));
+    }
+    else if (source == StaticResult)
+    {
+        const unsigned char call[] = {0xd0, 0x44, 3, 0, 0x77, 0x6c, index}; /* callstatic then convert_o. */
+        script.insert(script.end(), call, call + sizeof(call));
+    }
+    else
+    {
+        const unsigned char call[] = {0xd1, 0x42, 0, 0x6c, index}; /* construct from the saved class. */
+        script.insert(script.end(), call, call + sizeof(call));
+    }
+    const unsigned char trace[] = {0x4f, 5, 1, 0x47};
+    script.insert(script.end(), trace, trace + sizeof(trace));
     const unsigned char cinit[] = {0x47};
     const unsigned char iinit[] = {0xd0, 0x49, 0, 0xd0, 0x24, 23, 0x6d, 1, 0x47};
-    const unsigned char index = missing ? 9 : 1;
-    const unsigned char read[] = {0xd1, 0x6c, index, 0x48};
-    body(abc, 0, 3, 1, 0, 2, create, sizeof(create));
+    const unsigned char read[] = {0xd1, 0x6c, source == TypedParameter ? index : static_cast<unsigned char>(1), 0x48};
+    const unsigned char construct[] = {0x60, 2, 0x42, 0, 0x48};
+    body(abc, 0, 3, source == NewInstance ? 2 : 1, 0, 2, &script[0], script.size());
     body(abc, 1, 1, 1, 2, 2, cinit, sizeof(cinit));
     body(abc, 2, 2, 1, 3, 3, iinit, sizeof(iinit));
-    body(abc, 3, 1, 2, 1, 1, read, sizeof(read));
+    if (source == StaticResult)
+    {
+        body(abc, 3, 1, 1, 1, 1, construct, sizeof(construct));
+    }
+    else
+    {
+        body(abc, 3, 1, 2, 1, 1, read, sizeof(read));
+    }
     return movie(abc, 0);
 }
 
@@ -195,12 +246,15 @@ bool playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
     }
     if (passed && check_rejected)
     {
-        const Bytes invalid = typed_slots_movie(true);
-        const FVM_Result result = fvm_load_memory(context, &invalid[0], invalid.size());
-        passed = result == FVM_INVALID_ARGUMENT;
-        if (!passed)
+        for (int kind = TypedParameter; passed && kind <= NewInstance; ++kind)
         {
-            std::fprintf(stderr, "Typed receiver with an absent slot returned %d\n", result);
+            const Bytes invalid = typed_slots_movie(static_cast<ReceiverSource>(kind), true);
+            const FVM_Result result = fvm_load_memory(context, &invalid[0], invalid.size());
+            passed = result == FVM_INVALID_ARGUMENT;
+            if (!passed)
+            {
+                std::fprintf(stderr, "Typed receiver case %d with an absent slot returned %d\n", kind, result);
+            }
         }
     }
     if (passed)
@@ -244,8 +298,12 @@ int main(int argc, char **argv)
     for (size_t i = 0; passed && i < sizeof(modes) / sizeof(*modes); ++i)
     {
         const char *const typed[] = {"23"};
-        passed = playback(runtime, modes[i], synthetic, trace, sizeof(trace) / sizeof(*trace), true) &&
-            playback(runtime, modes[i], typed_slots_movie(false), typed, sizeof(typed) / sizeof(*typed), false);
+        passed = playback(runtime, modes[i], synthetic, trace, sizeof(trace) / sizeof(*trace), true);
+        for (int kind = TypedParameter; passed && kind <= NewInstance; ++kind)
+        {
+            passed = playback(runtime, modes[i], typed_slots_movie(static_cast<ReceiverSource>(kind), false),
+                typed, sizeof(typed) / sizeof(*typed), false);
+        }
         for (int file = 1; passed && file < argc; ++file)
         {
             passed = playback(runtime, modes[i], read_swf(argv[file]), flex, sizeof(flex) / sizeof(*flex), false);

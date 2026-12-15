@@ -4,10 +4,8 @@
  */
 
 
-/* EN: Lower a class operation. Use the declaring class's private QName for
- * its own traits and the verified public or custom name for other classes.
- * RU: Выпустить обращение к члену класса. Использовать закрытое имя для
- * своего члена либо проверенное открытое или пользовательское имя для чужого. */
+/* EN: Encode a verified class operation using the trait's declared namespace.
+ * RU: Записать проверенное обращение к члену класса в объявленном пространстве имён. */
 static void class_operation(FirAbcProgram *program, const FirModule *module, const FirInstruction *ins)
 {
     const FirAbcClassSource *source = program->document;
@@ -20,6 +18,17 @@ static void class_operation(FirAbcProgram *program, const FirModule *module, con
         if (member)
         {
             name = program->members[member - source->members].name;
+        }
+    }
+    if (!name && program->link)
+    {
+        const char *error = NULL;
+        const FirAbcClassMember *member = fir_abc_static_trait(module, ins, source, program->link->providers,
+            program->link->count, &error);
+        if (member && member->visibility == FIR_ABC_INTERNAL)
+        {
+            const unsigned space = fir_abc_internal_space(program, owner);
+            name = fir_abc_name_in(program, member->name, space);
         }
     }
     if (!name)

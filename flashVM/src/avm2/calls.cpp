@@ -24,6 +24,7 @@
 #include "filters.hpp"
 #include "font.hpp"
 #include "loader.hpp"
+#include "object_properties.hpp"
 #include "regexp.hpp"
 #include "scene.hpp"
 #include "simple_button.hpp"
@@ -304,6 +305,17 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     else if (native_function == FunctionCall || native_function == FunctionApply)
     {
         result = call_function_member(receiver, native_function, ins.arguments, args, value);
+    }
+    else if (!super && !proxy_receiver(script_.movie, receiver) &&
+             object_property_arity(core_member_key(script_.movie, binding)) != FVM_AVM2_NO_METHOD)
+    {
+        FVM_Value function;
+        result = read_property(receiver, binding, function);
+        if (result == FVM_OK)
+        {
+            FVM_ObjectRootScope root(script_.context, function.type == FVM_VALUE_OBJECT ? function.object : 0);
+            result = call_value(function, call_receiver, ins.arguments, args, value);
+        }
     }
     else if (!super && binding.as3_member && binding.member.type != FVM_VALUE_STRING &&
              array_receiver(script_.context, receiver))

@@ -1,0 +1,27 @@
+arity 2 2
+plain true true
+hidden true false [shown]
+shown true [hidden,shown]
+dynamic true true
+hidden true false []
+shown true [extra]
+declared true false
+hidden true false [extra]
+shown false [extra]
+recreated true
+array name true true
+hidden true false [0,1]
+shown true [0,1,note]
+array index true true
+hidden true true [0,1,note]
+shown true [0,1,note]
+authored name true true
+hidden true false [0,1]
+shown true [0,1,note]
+authored index true true
+hidden true true [0,1,note]
+shown true [0,1,note]
+sealed index false false
+sealed 1056
+sealed keys [0,1]
+missing argument 1063

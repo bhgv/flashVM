@@ -46,6 +46,7 @@ struct FVM_AsyncTask
     unsigned long id;           /* Owner-local publication writer identity. */
     bool linked;                /* Owner list still borrows this record. */
     bool released;              /* Wrapper was collected and no method can use this record. */
+    bool restoring_result;      /* A nested poll cannot restore the same packet again. */
 };
 
 
@@ -104,7 +105,17 @@ FVM_Result fvm_async_tasks_exchange(FVM_Context *context, bool receive)
             status = post_completion(context, task);
             if (status == FVM_OK)
             {
-                unlink_task(context, link);
+                /* EN: Lazy class initialization may launch tasks or reclaim older wrappers.
+                 * RU: Ленивый инициализатор может запускать задачи и освобождать обёртки. */
+                link = &context->async_tasks;
+                while (*link && *link != task)
+                {
+                    link = &(*link)->next;
+                }
+                if (*link)
+                {
+                    unlink_task(context, link);
+                }
             }
         }
         if (task->linked)

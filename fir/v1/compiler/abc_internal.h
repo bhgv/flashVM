@@ -127,6 +127,7 @@ typedef struct
     FirAbcBody root;             /* Staged constructor code. / Код конструктора. */
     FirAbcBody class_init;       /* Class initialization in source order. / Инициализация класса. */
     const FirAbcClassSource *document; /* Borrowed member declarations. / Декларации членов. */
+    const FirAbcDocumentLink *link; /* Borrowed providers during lowering. / Поставщики при понижении. */
     FirAbcEncodedMember *members; /* Owned member indices and code. / Индексы и код членов. */
     unsigned method_count;       /* Additional authored methods. / Число авторских методов. */
     unsigned void_type;          /* QName for void. / Полное имя void. */
@@ -211,6 +212,16 @@ unsigned fir_abc_name_in(FirAbcProgram *program, const char *name, unsigned spac
 /* EN: Encode a public or explicitly namespaced member operand as an exact QName.
  * RU: Закодировать открытый или квалифицированный операнд члена в точное полное имя. */
 unsigned fir_abc_authored_name(FirAbcProgram *program, const char *operand);
+
+
+/* EN: Resolve the visible trait for a verified class-qualified FIR instruction.
+ * Borrow declarations and providers for this call. Return NULL for external
+ * classes without traits and set error only on invalid or inaccessible names.
+ * RU: Разрешить видимый член проверенной инструкции с именем класса.
+ * Заимствовать декларации на время вызова. Для внешнего класса без сведений
+ * вернуть NULL. При неверном или недоступном имени записать error. */
+const FirAbcClassMember *fir_abc_static_trait(const FirModule *module, const FirInstruction *ins,
+    const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count, const char **error);
 
 
 /* EN: Reserve the name whose local part is supplied at runtime in the public namespace.

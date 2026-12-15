@@ -9,28 +9,29 @@ package demo
     public final dynamic class Payload extends Array implements IValue
     {
         public static const Floor:int = 7, Offset:Number = 1;
-        public static var reading:Number = 5, revision:uint = 3;
+        internal static var reading:Number = 5;
+        public static var revision:uint = 3;
         private static var stored:Number = 3;
         public namespace metric = "urn:payload:metric";
         private var value:Number;
 
-        // EN: Read private class storage through a public accessor.
-        // RU: Читать закрытое поле класса через открытый аксессор.
-        public static function get rate():Number
+        // EN: Read private class storage from the same package.
+        // RU: Читать закрытое поле класса из того же пакета.
+        internal static function get rate():Number
         {
             return Payload.stored;
         }
 
         // EN: Replace the class's state without changing the existing instances.
         // RU: Изменить состояние класса без изменения существующих экземпляров.
-        public static function set rate(value:Number):void
+        internal static function set rate(value:Number):void
         {
             Payload.stored = value;
         }
 
         // EN: Exercise an optional argument on a separately linked static method.
         // RU: Проверить необязательный аргумент отдельно связанного статического метода.
-        public static function amplify(factor:Number = 2):Number
+        internal static function amplify(factor:Number = 2):Number
         {
             return Payload.stored * factor;
         }

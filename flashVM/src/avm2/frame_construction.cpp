@@ -8,6 +8,7 @@
 #include "scene.hpp"
 #include "timeline_events.hpp"
 #include "../core/execution_work_scope.hpp"
+#include "../standard/movieclip_scene.hpp"
 #include "../standard/movieclip_state.hpp"
 #include "../swf/format_constants.h"
 
@@ -30,6 +31,62 @@ void FrameConstruction::begin()
 }
 
 
+/* EN/RU: See frame_construction.hpp. / См. frame_construction.hpp. */
+void FrameConstruction::pause()
+{
+    collecting_ = false;
+}
+
+
+/* [GC:] EN/RU: See frame_construction.hpp. / См. frame_construction.hpp. */
+FVM_Result FrameConstruction::preview(FVM_Object &clip, FVM_Object &data, FVM_Object &domain,
+                                      unsigned long frame, size_t consumed)
+{
+    FVM_AVM2Movie *movie = fvm_avm2_domain_plan(&domain);
+    if (!movie || !movie->registered_frame || data.properties.find("button_actions") != data.properties.end() ||
+        data.properties.find("button_state_art") != data.properties.end() ||
+        data.properties.find("button_probe") != data.properties.end() || !project(clip, domain, *movie->library))
+    {
+        return FVM_OK;
+    }
+    TimelineEvents events(&clip, work_);
+    FVM_Result result = events.before_frame(true);
+    if (result == FVM_OK)
+    {
+        result = fvm_movieclip_scene_run(context_, &clip, frame, frame == 1, consumed);
+    }
+    if (result == FVM_OK)
+    {
+        result = events.after_projection();
+    }
+    if (result == FVM_OK)
+    {
+        projections_.find(reinterpret_cast<size_t>(&clip))->second.preview_frame = frame;
+        result = events.deliver();
+    }
+    return result;
+}
+
+
+/* EN/RU: See frame_construction.hpp. / См. frame_construction.hpp. */
+bool FrameConstruction::prepared(FVM_Object &clip, unsigned long frame) const
+{
+    const Projection *projection = find(clip);
+    unsigned long native_frame = 0;
+    return projection && projection->preview_frame == frame &&
+        integer_field(projection->data, "scene_frame", FVM_MOVIECLIP_MAX_FRAMES, native_frame) == FVM_OK &&
+        native_frame == frame;
+}
+
+
+/* EN/RU: See frame_construction.hpp. / См. frame_construction.hpp. */
+bool FrameConstruction::pending(FVM_Object &child) const
+{
+    const fvm_detail::map<size_t, FVM_Object *>::const_iterator added = additions_.find(reinterpret_cast<size_t>(&child));
+    return added != additions_.end() && parent(&child) == added->second;
+}
+
+
 /* [GC:] EN/RU: See frame_construction.hpp. / См. frame_construction.hpp. */
 bool FrameConstruction::project(FVM_Object &clip, FVM_Object &domain, FVM_Object &library)
 {
@@ -40,12 +97,12 @@ bool FrameConstruction::project(FVM_Object &clip, FVM_Object &domain, FVM_Object
     {
         return false;
     }
-    const size_t key = reinterpret_cast<size_t>(&clip);
-    if (projections_.find(key) != projections_.end())
+    if (find(clip))
     {
-        return false;
+        return true;
     }
-    Projection &projection = projections_[key];
+    Projection &projection = projections_[reinterpret_cast<size_t>(&clip)];
+    projection = Projection();
     projection.data = data;
     projection.domain = &domain;
     retained_.push_back(object(&clip));

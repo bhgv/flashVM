@@ -8,6 +8,7 @@
 #include "host_bindings.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
+#include "object_properties.hpp"
 #include "reflection.hpp"
 #include "xml_value.hpp"
 #include "../core/native_call_guard.hpp"
@@ -34,7 +35,8 @@ struct MethodSpec
 };
 
 const MethodSpec ObjectMethods[] = {
-    {"toString", 0}, {"toLocaleString", 0}, {"valueOf", 0}
+    {"toString", 0}, {"toLocaleString", 0}, {"valueOf", 0},
+    {"hasOwnProperty", 1}, {"propertyIsEnumerable", 1}, {"setPropertyIsEnumerable", 2}
 }; /* Implemented intrinsic methods of Object.prototype. */
 
 const MethodSpec XmlMethods[] = {

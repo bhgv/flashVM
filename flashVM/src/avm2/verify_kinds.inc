@@ -38,6 +38,7 @@ class InstanceKinds
     static const size_t capacity_ = sizeof(KindMask) * 8U - first_; /* Remaining layout bits. */
     const FVM_AVM2Movie &movie_;       /* Verified class definitions of this method. */
     size_t classes_[capacity_];        /* Populated class IDs parallel to allocated bits. */
+    bool tokens_[capacity_];           /* True for a class object, false for an instance layout. */
     size_t count_;                     /* Number of allocated layout bits. */
 
   public:
@@ -49,16 +50,16 @@ class InstanceKinds
     }
 
 
-    /* EN: Return one class bit or preserve a conservative object kind for interfaces and overflow.
-     * RU: Вернуть бит класса либо общий вид объекта для интерфейса и переполнения. */
-    KindMask encode(size_t klass)
+    /* EN: Encode a class token or its instance layout. Interfaces and overflow stay conservative.
+     * RU: Закодировать объект класса или схему экземпляра. Для интерфейсов и переполнения оставить общий вид. */
+    KindMask encode(size_t klass, bool token = false)
     {
         if (klass >= movie_.classes.size() || movie_.classes[klass].interface_type)
         {
             return ObjectKind;
         }
         size_t at = 0;
-        while (at < count_ && classes_[at] != klass)
+        while (at < count_ && (classes_[at] != klass || tokens_[at] != token))
         {
             ++at;
         }
@@ -68,15 +69,16 @@ class InstanceKinds
             {
                 return ObjectKind;
             }
-            classes_[count_++] = klass;
+            classes_[count_] = klass;
+            tokens_[count_++] = token;
         }
         return KindMask(1) << (at + first_);
     }
 
 
-    /* EN: Extract the next present class from mask, consuming its bit and advancing the cursor.
-     * RU: Получить следующий класс из mask, сняв бит и продвинув курсор. */
-    bool next(KindMask &mask, size_t &cursor, size_t &klass) const
+    /* EN: Extract the next class and token flag, consuming its bit and advancing the cursor.
+     * RU: Получить следующий класс и признак объекта класса, сняв бит и продвинув курсор. */
+    bool next(KindMask &mask, size_t &cursor, size_t &klass, bool &token) const
     {
         if (!(mask >> first_))
         {
@@ -88,13 +90,36 @@ class InstanceKinds
             if (mask & bit)
             {
                 mask &= ~bit;
-                klass = classes_[cursor++];
+                klass = classes_[cursor];
+                token = tokens_[cursor++];
                 return true;
             }
         }
         return false;
     }
 };
+
+
+/* EN: Infer a constructed instance only from known class tokens. Other callable values stay unknown.
+ * RU: Вывести схему экземпляра из известных объектов классов. Для прочих функций сохранить общий вид. */
+KindMask constructed(KindMask receiver, InstanceKinds &instances)
+{
+    if (receiver & (ObjectKind | ReceiverKind))
+    {
+        return UnknownKind;
+    }
+    KindMask result = 0;
+    size_t cursor = 0, klass;
+    bool token;
+    while (instances.next(receiver, cursor, klass, token))
+    {
+        if (token)
+        {
+            result |= instances.encode(klass);
+        }
+    }
+    return result ? result : static_cast<KindMask>(UnknownKind);
+}
 
 
 /* EN: Map a verified declared parameter, coercion or catch type to its possible kinds.
@@ -194,9 +219,10 @@ KindMask produced(const FVM_AVM2Movie &movie, const Instruction &op, InstanceKin
     case NewFunction:
     case PushNamespace: return SlotlessKind;
     case NewCatch: return movie.handlers[op.index].slot == FVM_AVM2_NO_SLOT ? SlotlessKind : CatchKind;
-    case NewClass:
+    case NewClass: return instances.encode(op.index, true);
     case GetGlobalScope: return ObjectKind;
     case NewActivation: return ActivationKind;
+    case CallStatic: return declared(movie.methods[op.index].result, movie.methods[op.index].result_class, instances);
     case Coerce:
     case AsType: return declared(static_cast<Type>(op.index), op.arguments, instances);
     default: return UnknownKind;

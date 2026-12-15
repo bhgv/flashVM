@@ -4,6 +4,7 @@
  */
 #include "proxy.hpp"
 #include "activation.hpp"
+#include "array_instance.hpp"
 #include "library_dictionary.hpp"
 #include "host_bindings.hpp"
 #include "xml_value.hpp"
@@ -50,18 +51,18 @@ FVM_Result still_enumerable(FVM_AVM2Movie &movie, const FVM_Value &receiver, con
         return FVM_OK;
     }
     const Instance target = instance(movie, receiver);
-    if (target.storage)
-    {
-        FVM_Value ignored;
-        const FVM_Result status = read_dynamic(target.storage, name, ignored);
-        present = status == FVM_OK;
-        return status == FVM_NOT_FOUND ? FVM_OK : status;
-    }
     const fvm_detail::string key(name.string, fvm_value_string_size(&name));
-    const fvm_detail::map<fvm_detail::string, unsigned int>::const_iterator attributes = object->attributes.find(key);
-    if (attributes != object->attributes.end() && (attributes->second & FVM_PROPERTY_DONT_ENUM))
+    const bool authored_map = target.storage && !array_instance_fields(object);
+    FVM_Object *storage = authored_map ? target.storage : object;
+    const fvm_detail::map<fvm_detail::string, unsigned int>::const_iterator attributes = storage->attributes.find(key);
+    if (attributes != storage->attributes.end() && (attributes->second & FVM_PROPERTY_DONT_ENUM))
     {
         present = 0;
+        return FVM_OK;
+    }
+    if (authored_map)
+    {
+        present = storage->properties.find(key) != storage->properties.end();
         return FVM_OK;
     }
     unsigned long index;
@@ -94,13 +95,14 @@ FVM_Result Activation::snapshot_keys(size_t slot, const FVM_Value &receiver)
         return FVM_OK;
     }
     const Instance target = instance(script_.movie, receiver);
-    FVM_Object *source = target.storage ? target.storage : receiver.object;
-    if (target.storage ? script_.movie.classes[target.index].sealed : !native_data_object(script_.context, source))
+    const bool authored_map = target.storage && !array_instance_fields(receiver.object);
+    FVM_Object *source = authored_map ? target.storage : receiver.object;
+    if (authored_map ? script_.movie.classes[target.index].sealed : !native_data_object(script_.context, source))
     {
         return FVM_OK;
     }
     FVM_Object *keys = 0;
-    const FVM_Result status = fvm_avm2_enumerate_own(script_.context, source, target.storage != 0, script_.work, &keys);
+    const FVM_Result status = fvm_avm2_enumerate_own(script_.context, source, authored_map, script_.work, &keys);
     if (status != FVM_OK)
     {
         return status;

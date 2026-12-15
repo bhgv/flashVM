@@ -45,6 +45,13 @@ struct WorkerArrayRestore
     const fvm_detail::vector<WorkerArrayBinding> &bindings; /* Trusted out-of-band launch data. */
 
 
+    /* [GC:] EN: Resolve lazy classes in the launch domain before decoding a worker result.
+     * Run script initialization with its normal budget. No Array constructor is called.
+     * RU: Разрешить ленивые классы домена запуска перед чтением результата потока.
+     * Использовать обычный бюджет инициализатора скрипта. Конструкторы Array не вызываются. */
+    FVM_Result prepare_result_classes() const;
+
+
     /* [GC:] EN: Restore references in unpublished objects, without calling constructors.
      * RU: Восстановить ссылки в неопубликованных объектах без вызова конструкторов. */
     FVM_Result apply(const fvm_detail::vector<FVM_Object *> &objects) const;

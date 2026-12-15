@@ -106,6 +106,9 @@ package bridge
             }
             color.redOffset += int(packet[2]);
             packet.push(color);
+            var fresh:LazyWorkerArray = new LazyWorkerArray();
+            fresh.push(packet, fresh);
+            packet.push(fresh);
             delta = -1;
             return packet;
         }

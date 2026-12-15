@@ -1,27 +1,32 @@
 root constructed 1 0
 root script 1
-tick 1 2
+tick 1 2 1
+pre-child null null
+remove pending null 1
 child constructed
 added 1 true true
 addedToStage 1 true true
 root constructed 2 1
+bound child true
 frameConstructed 1 true true
 root script 2
 child script 1 1 true true
 removed 2 true true
 removedFromStage 2 true true
-tick 2 1
+tick 2 1 0
 enterFrame 2 false false
 root constructed 1 0
 frameConstructed 2 false false
 child script 2 2 false false
 root script 1
-tick 3 2
+tick 3 2 1
+pre-child null null
 enterFrame 2 false false
 child constructed
 added 1 true true
 addedToStage 1 true true
 root constructed 2 1
+bound child true
 frameConstructed 2 false false
 frameConstructed 1 true true
 root script 2

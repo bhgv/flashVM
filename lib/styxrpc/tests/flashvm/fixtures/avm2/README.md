@@ -101,6 +101,13 @@ its values and verifies that a worker reading an owner display object
 returns the unsupported status. The same check works on the movie linked
 from `StaticCell.swc`.
 
+Run with `--worker-arrays` to check the returned Array subclasses. The
+worker creates [LazyWorkerArray](bridge/LazyWorkerArray.as) before the
+class has been initialized by the owner. Its return restores a declared
+field, indexed aliases and a cycle. The owner's class initializer polls
+the task and observes a pending result. The constructor count stays zero
+on the owner.
+
 ## Text cell fixture
 
 [TextCellMovie.as](bridge/TextCellMovie.as) reads a Limbo-owned string through

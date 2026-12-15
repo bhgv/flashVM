@@ -15,6 +15,7 @@
 #include "graphics.hpp"
 #include "matrix.hpp"
 #include "native_prototypes.hpp"
+#include "object_properties.hpp"
 #include "display_transform.hpp"
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
@@ -180,6 +181,10 @@ FVM_Result Activation::invoke_core(Script &script, const FVM_Value &receiver, co
     }
     if (prototype == NativeObject)
     {
+        if (object_property_arity(key) != FVM_AVM2_NO_METHOD)
+        {
+            return ObjectPropertyOperation(frame).call(receiver, key, count, args, out);
+        }
         return call_object_prototype(script, receiver, key, out);
     }
     if (prototype == NativeXml || prototype == NativeXmlList)

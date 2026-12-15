@@ -4121,7 +4121,10 @@ FVM_Result advance_frame(FVM_Context *c, FVM_Object *o, FVM_Object *data, FVM_Ob
     const bool entered_this_tick = !entered.number || advances;
     if (entered_this_tick)
     {
-        fvm_avm2::TimelineEvents events(movie ? o : 0, work);
+        const unsigned long target = entered.number ? (selected ? *selected : (current == total ? 1 : current + 1)) : current;
+        const fvm_avm2::FrameConstruction *construction = movie ? fvm_avm2::FramePhases::construction(*c) : 0;
+        const bool projected = construction && construction->prepared(*o, target);
+        fvm_avm2::TimelineEvents events(movie && !projected ? o : 0, work);
         r = events.before_frame(entered.number != 0);
         if (r != FVM_OK)
         {
@@ -4129,11 +4132,11 @@ FVM_Result advance_frame(FVM_Context *c, FVM_Object *o, FVM_Object *data, FVM_Ob
         }
         if (entered.number)
         {
-            current = selected ? *selected : (current == total ? 1 : current + 1);
+            current = target;
             data->properties["frame"] = number(current);
         }
         bool loop = entered.number && current == 1;
-        if (entered.number || !movie || !fvm_avm2_scene_prepared(data, current))
+        if (!projected && (entered.number || !movie || !fvm_avm2_scene_prepared(data, current)))
         {
             const size_t consumed = removals.frame == current ? removals.count : 0;
             r = fvm_movieclip_scene_run(c, o, current, loop, consumed);

@@ -26,6 +26,7 @@
 #include "font.hpp"
 #include "instance.hpp"
 #include "loader.hpp"
+#include "object_properties.hpp"
 #include "timer.hpp"
 #include "xml_value.hpp"
 #include "../core/value_compare.hpp"
@@ -181,9 +182,18 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
             return own;
         }
     }
+    const FVM_Value property_key = core_member_key(script_.movie, binding);
+    if (!super)
+    {
+        const FVM_Result method = read_object_property(script_, receiver, property_key, out);
+        if (method != FVM_NOT_FOUND)
+        {
+            return method;
+        }
+    }
     if (array)
     {
-        const FVM_Value key = core_member_key(script_.movie, binding);
+        const FVM_Value &key = property_key;
         if (key.type == FVM_VALUE_STRING)
         {
             const bool as3_namespace = binding.as3_member && binding.member.type != FVM_VALUE_STRING;

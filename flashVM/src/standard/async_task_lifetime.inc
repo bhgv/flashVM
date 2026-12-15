@@ -4,13 +4,13 @@
  */
 
 
-/* EN: Sample the native state while the owner still holds its unique handle.
- * RU: Прочитать состояние уникального нативного дескриптора владельца. */
+/* EN: Check both native execution and owner-side result initialization.
+ * RU: Проверить исполнение потока и инициализацию результата у владельца. */
 static bool worker_running(const FVM_AsyncTask *task)
 {
     FVM_WorkerState state;
-    return task->worker && fvm_worker_state(task->worker, &state) == FVM_OK &&
-        state != FVM_WORKER_FINISHED;
+    return task->restoring_result || (task->worker && fvm_worker_state(task->worker, &state) == FVM_OK &&
+        state != FVM_WORKER_FINISHED);
 }
 
 

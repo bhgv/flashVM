@@ -13,9 +13,11 @@ static const unsigned long async_result_slot = 0; /* Private indexed root inside
 static void restore_task_result(FVM_Context *context, FVM_AsyncTask *task)
 {
     collect_worker(task);
+    FVM_ObjectRootScope retained(context, task->handle);
     FVM_Value value;
     FVM_Result status = task->output_status;
     const bool pending = context->exception_pending || context->fault_pending;
+    task->restoring_result = true;
     if (status == FVM_OK)
     {
         /* [GC:] The task wrapper retains the exact domain of its callable.
@@ -40,6 +42,7 @@ static void restore_task_result(FVM_Context *context, FVM_AsyncTask *task)
     fvm_worker_value_free(task->object_result);
     task->object_result = 0;
     task->output_status = status;
+    task->restoring_result = false;
 }
 
 

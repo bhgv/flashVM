@@ -42,12 +42,14 @@ FVM_Result activation_slot(Linker &linker, const Method &method, size_t id, cons
 }
 
 
-/* EN: Read a linked field descriptor from a verifier-proven instance class.
- * RU: Прочитать дескриптор поля класса, доказанного верификатором. */
-const Slot *typed_slot(Linker &linker, const Method &method, size_t klass, const Instruction &op)
+/* EN: Read a linked field descriptor from a known instance or class token.
+ * RU: Прочитать дескриптор поля известного экземпляра либо объекта класса. */
+const Slot *typed_slot(Linker &linker, const Method &method, size_t klass, bool token, const Instruction &op)
 {
     const FVM_AVM2Movie &movie = linker.movie;
-    const size_t field = typed_instance_slot(movie, klass, method.lexical_class, static_cast<unsigned long>(op.index));
+    const unsigned long id = static_cast<unsigned long>(op.index);
+    const size_t field = token ? static_slot(movie, klass, method.lexical_class, id) :
+        typed_instance_slot(movie, klass, method.lexical_class, id);
     return field == FVM_AVM2_NO_SLOT ? 0 : &movie.fields[field].slot;
 }
 
@@ -100,9 +102,10 @@ FVM_Result slot_read(Linker &linker, const Method &method, const Instruction &op
         out |= slot_value(slot, instances);
     }
     size_t cursor = 0, klass;
-    while (instances.next(receiver, cursor, klass))
+    bool token;
+    while (instances.next(receiver, cursor, klass, token))
     {
-        out |= slot_value(typed_slot(linker, method, klass, op), instances);
+        out |= slot_value(typed_slot(linker, method, klass, token, op), instances);
     }
     return FVM_OK;
 }

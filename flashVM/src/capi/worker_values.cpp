@@ -96,7 +96,8 @@ FVM_Result fvm_worker_value_read(FVM_Context *context, const FVM_WorkerValue *re
             return FVM_UNSUPPORTED;
         }
         const fvm_avm2::WorkerArrayRestore restore = {*target, record->arrays};
-        return fvm_worker_input_read(context, record->bytes, record->size, record->holds, out, &restore);
+        const FVM_Result ready = restore.prepare_result_classes();
+        return ready == FVM_OK ? fvm_worker_input_read(context, record->bytes, record->size, record->holds, out, &restore) : ready;
     }
     return record->ref ? fvm_worker_record_read(context, record->ref, out) :
         fvm_worker_input_read(context, record->bytes, record->size, record->holds, out);

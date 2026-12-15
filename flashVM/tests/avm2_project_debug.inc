@@ -123,9 +123,9 @@ bool project_points(FVM_Context *context, FVM_Object *guest, unsigned entry_line
     if (statics)
     {
         const unsigned unit = kind == StaticInitializer ? 6 : 1;
-        const unsigned line = kind == StaticInitializer ? 88 : 73;
+        const unsigned line = kind == StaticInitializer ? 89 : 73;
         return project_step(context, guest, unit, line) &&
-            await(context, guest, "debugUnit", 6) && await(context, guest, "debugLine", 35) &&
+            await(context, guest, "debugUnit", 6) && await(context, guest, "debugLine", 36) &&
             fvm_object_get(context, guest, "debugText", &snapshot) == FVM_OK &&
             snapshot.type == FVM_VALUE_STRING && std::strstr(snapshot.string, "amplify");
     }

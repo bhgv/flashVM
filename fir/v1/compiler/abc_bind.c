@@ -4,6 +4,7 @@
  */
 #include "fir_abc_display.h"
 #include "abc_class_lookup.h"
+#include "abc_internal.h"
 #include "fir_abc_names.h"
 #include "source_line.h"
 
@@ -121,11 +122,8 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
 }
 
 
-/* EN: Resolve an explicitly loaded class and its static trait. SWC and native
- * class tokens can be used without borrowed source trait metadata.
- * RU: Разрешить явно загруженный класс и его статический член. Классы SWC
- * и плеера можно использовать без метаданных исходных членов. */
-static const FirAbcClassMember *static_trait(const FirModule *module, const FirInstruction *ins,
+/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
+const FirAbcClassMember *fir_abc_static_trait(const FirModule *module, const FirInstruction *ins,
     const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count, const char **error)
 {
     const char *name = module->instructions[module->values[ins->a].definition].text;
@@ -154,7 +152,13 @@ static const FirAbcClassMember *static_trait(const FirModule *module, const FirI
         return NULL;
     }
     const int write = ins->op == O_ABC_STATIC_SET;
-    const FirAbcClassMember *member = fir_abc_class_member(source, ins->text, write, source != declarations, 1);
+    const int own = source == declarations;
+    const int same_package = declarations && fir_abc_same_package(source->qualified_name, declarations->qualified_name);
+    const FirAbcClassMember *member = fir_abc_class_member(source, ins->text, write, !own && !same_package, 1);
+    if (member && !own && member->visibility != FIR_ABC_VISIBLE && member->visibility != FIR_ABC_INTERNAL)
+    {
+        member = fir_abc_class_member(source, ins->text, write, 1, 1);
+    }
     if (!member)
     {
         *error = "missing or inaccessible AS3 static member";
@@ -169,7 +173,7 @@ static const char *check_static(const FirModule *module, const FirInstruction *i
     const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count)
 {
     const char *error = NULL;
-    const FirAbcClassMember *member = static_trait(module, ins, declarations, providers, count, &error);
+    const FirAbcClassMember *member = fir_abc_static_trait(module, ins, declarations, providers, count, &error);
     if (!member || ins->op == O_ABC_STATIC_GET)
     {
         return error;
@@ -218,7 +222,7 @@ static int callback_accepts(const FirModule *module, const FirInstruction *callb
     if (callback->op == O_ABC_STATIC_GET)
     {
         const char *error = NULL;
-        const FirAbcClassMember *method = static_trait(module, callback, declarations, providers, count, &error);
+        const FirAbcClassMember *method = fir_abc_static_trait(module, callback, declarations, providers, count, &error);
         return method && method->body && method->accessor == FIR_ABC_ACCESSOR_NONE &&
             accepts_arity(arity, method->parameters, method->defaults.count, fir_abc_member_variadic(method));
     }

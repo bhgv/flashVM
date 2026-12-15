@@ -124,6 +124,15 @@ FVM_Result transfer(Linker &linker, const Method &method, const Record &record,
         case CoerceAny:
             cells[first] = saved;
             break;
+        case ConvertObject:
+        {
+            const KindMask nonnull = saved & ~KindMask(NullKind | UndefinedKind);
+            cells[first] = nonnull ? nonnull : static_cast<KindMask>(UnknownKind);
+            break;
+        }
+        case Construct:
+            cells[first] = constructed(saved, instances);
+            break;
         case GetLocal:
             cells[first] = cells[op.index];
             break;
@@ -173,9 +182,10 @@ FVM_Result check_slot(Linker &linker, const Method &method, const Instruction &o
         }
     }
     size_t cursor = 0, klass;
-    while (instances.next(kinds, cursor, klass))
+    bool token;
+    while (instances.next(kinds, cursor, klass, token))
     {
-        const Slot *slot = typed_slot(linker, method, klass, op);
+        const Slot *slot = typed_slot(linker, method, klass, token, op);
         if (slot && (op.opcode == GetSlot || !slot->constant))
         {
             return FVM_OK;

@@ -27,6 +27,22 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2194 · Native placements and package visibility / Нативные размещения и видимость в пакете
+
+SWF 9 projects selected native placements before `enterFrame`, then
+constructs their ActionScript objects. AVM2 checks slots on more statically
+known receivers and applies public enumeration flags. A worker can return
+an Array subclass whose class is still lazy in the launch domain. Coco/R
+emits class-qualified `internal` access within the declaring package.
+[Acceptance and open SWF 9 work](SWF9_COMPLETION.md#current-series--v02194)
+
+SWF 9 проецирует выбранные нативные размещения до `enterFrame`, затем
+создаёт их объекты ActionScript. AVM2 проверяет слоты дополнительных
+типизированных получателей и учитывает признаки перечисления. Поток
+может вернуть подкласс Array, чей класс ещё ленивый в домене запуска.
+Coco/R выпускает обращения к статическим `internal` из того же пакета.
+[Приёмка и открытые задачи SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02194)
+
 ### v0.2193 · SWF 9 frame broadcasts and typed results / Кадровая рассылка и типизированные результаты
 
 Each frame event follows its own registration order. A clip removed during

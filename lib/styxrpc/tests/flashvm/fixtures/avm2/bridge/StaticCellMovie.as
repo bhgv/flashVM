@@ -23,6 +23,7 @@ package bridge
         private static var waiting:Task; // Worker blocked on a separate channel enrollment.
         private static var ready:Ref;    // Live signal after the peer receives the request.
         private static var ownerColor:ColorTransform; // Ordinary owner-local color state.
+        private static var restoring:Task; // Owner-side task observed during lazy class initialization.
 
         // EN: Publish a local cell, then pass the imported lease to the owner callback.
         // RU: Опубликовать локальную ячейку и передать импортированную аренду вызову владельца.
@@ -83,6 +84,7 @@ package bridge
             }
             var task:Task = run(StaticCellRelay.updateCell, lease, other, packet,
                 7, "word", true, null, lease, local, 0, 27, false, tail, "tail", ownerColor);
+            restoring = task;
             packet[2] = 100;
             StaticCellRelay.delta = 80;
             if (!("onDone" in task) || getQualifiedClassName(task) !== "flashvm::Task")
@@ -91,6 +93,19 @@ package bridge
             }
             var done:Function = task.onDone;
             done(workerFinished);
+        }
+
+
+        // EN: A lazy initializer can poll this result before the result is published.
+        // RU: Ленивый инициализатор может опросить задачу до публикации результата.
+        public static function pendingDuringRestore():Boolean
+        {
+            if (restoring == null)
+            {
+                return false;
+            }
+            var state:TaskResult = restoring.poll();
+            return !state.done && state.value === undefined;
         }
 
 
@@ -131,6 +146,14 @@ package bridge
             {
                 throw "returned Array lost its class, fields or aliases";
             }
+            var fresh:LazyWorkerArray = packet[7] as LazyWorkerArray;
+            if (fresh == null || fresh[0] !== packet || fresh[1] !== fresh ||
+                fresh.label() !== "worker-only construction" || LazyWorkerArray.constructorRuns !== 0 ||
+                !LazyWorkerArray.observedPending)
+            {
+                throw "lazy owner class lost its identity, state or pending result";
+            }
+            restoring = null;
             trace("PASS AVM2 authored Array snapshot");
             trace("PASS AVM2 table iterator");
             packet[1][1].value = 13;

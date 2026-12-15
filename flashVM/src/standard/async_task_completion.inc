@@ -12,9 +12,7 @@ static const char completion_key[] = "__asyncCompletion";
  * RU: Передать результат таймерам владельца. Обёртка удерживается при обмене. */
 static FVM_Result post_completion(FVM_Context *context, FVM_AsyncTask *task)
 {
-    const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator callback =
-        task->handle->properties.find(completion_key);
-    if (callback == task->handle->properties.end() || callback->second.type != FVM_VALUE_OBJECT)
+    if (task->handle->properties.find(completion_key) == task->handle->properties.end())
     {
         return FVM_OK;
     }
@@ -26,6 +24,12 @@ static FVM_Result post_completion(FVM_Context *context, FVM_AsyncTask *task)
     }
     FVM_Value snapshot;
     FVM_Result status = poll_task(context, task->handle, 0, 0, &snapshot, task);
+    const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator callback =
+        task->handle->properties.find(completion_key);
+    if (callback == task->handle->properties.end() || callback->second.type != FVM_VALUE_OBJECT)
+    {
+        return status;
+    }
     if (status == FVM_OK)
     {
         unsigned long id;

@@ -271,6 +271,7 @@ FVM_Result delete_dynamic(FVM_Object *storage, const FVM_Value &name)
     if (status == FVM_OK)
     {
         storage->properties.erase(key);
+        storage->attributes.erase(key);
     }
     return status;
 }

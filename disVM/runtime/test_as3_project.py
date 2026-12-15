@@ -38,6 +38,19 @@ def run_worker(runtime, directory, mode):
 # EN: Require precise diagnostics for invalid signatures, visibility, defaults and class access.
 # RU: Проверить точную диагностику неверных сигнатур, видимости, умолчаний и доступа к классам.
 def check_rejections(runtime, directory, mode):
+    unrelated_document = """package outsider
+{
+    import demo.Payload;
+    public class DefaultsDocument extends flash.display.MovieClip
+    {
+        public function DefaultsDocument()
+        {
+            super();
+            trace(Payload.reading);
+        }
+    }
+}
+"""  # EN/RU: Keep the real linked providers / сохранить реальные связанные исходники.
     cases = (
         ("Document.as3", "trace(this.reading);", "use namespace metric; trace(this.points);",
          "ambiguous AS3 member in open namespaces: points", "Document-debug.swf"),
@@ -65,6 +78,8 @@ def check_rejections(runtime, directory, mode):
          "cannot assign AS3 const field: Floor", "Defaults-debug.swf"),
         ("DefaultsDocument.as3", "trace(Payload.Floor);", "trace(Payload.stored);",
          "missing or inaccessible AS3 static member: stored", "Defaults-debug.swf"),
+        ("DefaultsDocument.as3", None, unrelated_document,
+         "missing or inaccessible AS3 static member: reading", "Defaults-debug.swf"),
         ("DefaultsDocument.as3", "trace(Payload.amplify(3));", "trace(Payload.amplify(3, 5));",
          "wrong argument count for AS3 static method: amplify", "Defaults-debug.swf"),
         ("DefaultsDocument.as3", "Payload.reset();", "trace(Payload.reset());",
@@ -93,10 +108,13 @@ def check_rejections(runtime, directory, mode):
                 if path.suffix in (".as3", ".swlp"):
                     shutil.copyfile(path, folder / path.name)
             source = folder / filename
-            text = source.read_text(encoding="utf-8")
-            if original not in text:
-                raise RuntimeError(f"missing rejection case in {filename}")
-            source.write_text(text.replace(original, replacement, 1), encoding="utf-8")
+            text = replacement
+            if original is not None:
+                text = source.read_text(encoding="utf-8")
+                if original not in text:
+                    raise RuntimeError(f"missing rejection case in {filename}")
+                text = text.replace(original, replacement, 1)
+            source.write_text(text, encoding="utf-8")
             result = run_worker(runtime, folder, mode)
             if result.returncode == 0 or diagnostic not in result.stderr or (folder / artifact).exists():
                 raise RuntimeError(result.stdout + result.stderr)

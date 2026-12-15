@@ -21,7 +21,7 @@ def with_child(swf):
     character = 8103
     sprite = struct.pack("<HH", character, 2) + tag(1, b"") + tag(1, b"") + tag(0, b"")
     symbol = struct.pack("<HH", 1, character) + b"demo.WrapPlaybackChild\x00"
-    place = struct.pack("<BHH", 0x06, 1, character) + b"\x00"
+    place = struct.pack("<BHH", 0x26, 1, character) + b"\x00arrival\x00"
     frames = tag(39, sprite) + tag(76, symbol) + tag(1, b"") + tag(26, place) + tag(1, b"")
     body = swf[8:first - 2] + b"\x02\x00" + swf[first:-4] + frames + tag(0, b"")
     return swf[:4] + struct.pack("<I", len(body) + 8) + body

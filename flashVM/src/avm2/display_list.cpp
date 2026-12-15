@@ -13,6 +13,7 @@
 #include "graphics.hpp"
 #include "host_bindings.hpp"
 #include "events.hpp"
+#include "frame_phases.hpp"
 #include "stage.hpp"
 #include "text_field.hpp"
 #include "loader.hpp"
@@ -155,7 +156,7 @@ FVM_Result named(const FVM_Object &table, const Order &order, const FVM_Value &n
         if (clip && field(clip, "_name", value) == FVM_OK && value.type == FVM_VALUE_STRING &&
             length == fvm_value_string_size(&value) && (!length || std::memcmp(name.string, value.string, length) == 0))
         {
-            out = fvm_movieclip_storage::object(clip);
+            out = fvm_movieclip_storage::object(FramePhases::visible_child(clip));
             return FVM_OK;
         }
     }
@@ -461,9 +462,14 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
         FVM_Object *item = at(*table, order, first);
         if (op == RemoveAt)
         {
+            if (item && !FramePhases::visible_child(item))
+            {
+                out = fvm_movieclip_storage::object(0);
+                return FVM_OK;
+            }
             return remove(clip, item, events, out);
         }
-        out = fvm_movieclip_storage::object(item);
+        out = fvm_movieclip_storage::object(FramePhases::visible_child(item));
         return item ? FVM_OK : FVM_INVALID_ARGUMENT;
     }
     if (op == GetIndex)

@@ -375,6 +375,7 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
         return 0;
     }
     FirAbcBuffer file = {0};
+    program->link = link;
     fir_abc_qname(program, "trace");
     program->stack = 2;
     int options_ready = 1; /* Class metadata or package function defaults validated. */

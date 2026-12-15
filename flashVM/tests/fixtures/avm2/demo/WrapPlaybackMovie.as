@@ -11,6 +11,7 @@ package demo
         private static const linked:Class = WrapPlaybackChild;
         private var ticks:int;
         private var placed:WrapPlaybackChild; // Keep the first authored instance alive across the wrap.
+        public var arrival:WrapPlaybackChild; // Field bound to the named placement on frame two.
 
 
         // EN: Record script and broadcast order for the two authored root frames.
@@ -37,12 +38,20 @@ package demo
         }
 
 
-        // EN: Observe the selected root frame, then stop after the third natural tick.
-        // RU: Проверить выбранный кадр корня, затем остановиться после третьего обычного тика.
+        // EN: Observe selected native slots before constructors, then stop on tick three.
+        // RU: Проверить нативные позиции до конструкторов и остановиться на третьем тике.
         private function enter(event:Event):void
         {
             ++ticks;
-            trace("tick", ticks, currentFrame);
+            trace("tick", ticks, currentFrame, numChildren);
+            if (numChildren)
+            {
+                trace("pre-child", getChildAt(0), getChildByName("arrival"));
+                if (ticks == 1)
+                {
+                    trace("remove pending", removeChildAt(0), numChildren);
+                }
+            }
             if (ticks == 3)
             {
                 stop();
@@ -55,6 +64,10 @@ package demo
         private function constructed(event:Event):void
         {
             trace("root constructed", currentFrame, numChildren);
+            if (numChildren)
+            {
+                trace("bound child", arrival === getChildAt(0));
+            }
             if (placed == null && numChildren > 0)
             {
                 placed = getChildAt(0) as WrapPlaybackChild;

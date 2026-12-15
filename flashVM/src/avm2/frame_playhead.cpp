@@ -3,6 +3,8 @@
  * RU: Удерживать выбранный кадр шкалы AVM2 во время рассылки ENTER_FRAME.
  */
 #include "frame_phases.hpp"
+#include "domain_resource.hpp"
+#include "input_target.hpp"
 #include "../standard/movieclip_storage.hpp"
 
 namespace fvm_avm2
@@ -68,5 +70,39 @@ unsigned long FramePhases::visible_frame(const FVM_Object &clip, const FVM_Objec
         phases->selected_frame(clip, data, selected);
     }
     return selected;
+}
+
+
+/* EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
+FVM_Object *FramePhases::visible_child(FVM_Object *child)
+{
+    const FramePhases *phases = child ? child->owner->avm2_frame_phases : 0;
+    return phases && phases->dispatching_enter_ && phases->construction_.pending(*child) ? 0 : child;
+}
+
+
+/* [GC:] EN/RU: See frame_phases.hpp. / См. frame_phases.hpp. */
+FVM_Result FramePhases::prepare_placements(const fvm_detail::vector<FVM_Value> &nodes)
+{
+    construction_.begin();
+    FVM_Result result = FVM_OK;
+    for (size_t i = 0; result == FVM_OK && i < nodes.size(); ++i)
+    {
+        FVM_Object &clip = *nodes[i].object;
+        FVM_Object *data = 0;
+        unsigned long frame = 0;
+        if (state(&clip, data) != FVM_OK || !selected_frame(clip, *data, frame) || !frame ||
+            !attached_to_stage(&clip) || early_frame(clip, *data))
+        {
+            continue;
+        }
+        FVM_Object *domain = fvm_avm2_timeline_domain(data);
+        if (domain)
+        {
+            const FVM_SceneRemovals removals = early_removals(clip, *data);
+            result = construction_.preview(clip, *data, *domain, frame, removals.frame == frame ? removals.count : 0);
+        }
+    }
+    return result;
 }
 }

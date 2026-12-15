@@ -85,6 +85,11 @@ class FramePhases
     FVM_Result prepare_removals(const fvm_detail::vector<FVM_Value> &nodes);
 
 
+    /* [GC:] EN: Project selected native frames before listeners read the display list.
+     * RU: Спроецировать выбранные нативные кадры до чтения списка слушателями. */
+    FVM_Result prepare_placements(const fvm_detail::vector<FVM_Value> &nodes);
+
+
     /* [GC:] EN: Finish the selected ticks of authored children dropped by a natural wrap.
      * RU: Завершить выбранные тики авторских потомков, исчезающих при возврате на первый кадр. */
     FVM_Result prepare_wrap(FVM_Object &clip);
@@ -188,6 +193,11 @@ class FramePhases
     /* EN: During ENTER_FRAME return the selected absolute frame, or zero for the stored playhead.
      * RU: Во время ENTER_FRAME вернуть выбранный абсолютный кадр или ноль для сохранённого положения. */
     static unsigned long visible_frame(const FVM_Object &clip, const FVM_Object &data);
+
+
+    /* EN: Resolve an AS3 child reference while ENTER_FRAME can see native placeholders.
+     * RU: Разрешить ссылку AS3, пока ENTER_FRAME видит позиции будущих потомков. */
+    static FVM_Object *visible_child(FVM_Object *child);
 
 
     /* EN: Borrow the owner's construction queue for the current tick, or null outside it.

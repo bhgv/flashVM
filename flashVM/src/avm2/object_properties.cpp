@@ -1,0 +1,125 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Keep Object reflection consistent with the separate AVM2 dynamic property table.
+ * RU: Согласовывать рефлексию Object с отдельной таблицей динамических свойств AVM2.
+ */
+#include "object_properties.hpp"
+#include "activation.hpp"
+#include "array_instance.hpp"
+#include "bound_method.hpp"
+#include "core_members.hpp"
+#include "host_bindings.hpp"
+#include "instance.hpp"
+#include "flashvm/property.h"
+
+namespace fvm_avm2
+{
+
+
+/* EN/RU: See object_properties.hpp. / См. object_properties.hpp. */
+size_t object_property_arity(const FVM_Value &name)
+{
+    if (core_name(name, "setPropertyIsEnumerable"))
+    {
+        return 2U;
+    }
+    return core_name(name, "hasOwnProperty") || core_name(name, "propertyIsEnumerable") ? 1U : FVM_AVM2_NO_METHOD;
+}
+
+
+/* [GC:] EN/RU: See object_properties.hpp. / См. object_properties.hpp. */
+FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const FVM_Value &name, FVM_Value &out)
+{
+    const size_t arity = object_property_arity(name);
+    if (arity == FVM_AVM2_NO_METHOD || receiver.type != FVM_VALUE_OBJECT || !receiver.object)
+    {
+        return FVM_NOT_FOUND;
+    }
+    const Instance target = instance(script.movie, receiver);
+    const bool array = receiver.object->resource_kind == FVM_RESOURCE_ARRAY;
+    if (!target.storage && !array && !native_data_object(script.context, receiver.object))
+    {
+        return FVM_NOT_FOUND;
+    }
+    const FVM_Result existing = read_dynamic(target.storage && !array ? target.storage : receiver.object, name, out);
+    if (existing != FVM_NOT_FOUND)
+    {
+        return existing;
+    }
+    FVM_Value unbound;
+    fvm_value_undefined(&unbound);
+    return bind_core_method(script, unbound, name, arity, out, NativeObject);
+}
+
+
+/* [GC:] EN/RU: See object_properties.hpp. / См. object_properties.hpp. */
+FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Value &name, size_t count,
+                                         const FVM_Value *args, FVM_Value &out)
+{
+    FVM_Context *context = frame_.script_.context;
+    const size_t arity = object_property_arity(name);
+    if (count != arity)
+    {
+        return raise_error(context, NativeArgumentError, "Wrong number of Object property arguments",
+            FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    const bool write = arity == 2U;
+    FVM_Value key = args[0];
+    FVM_Result result = frame_.coerce_operand(key, StringType, FVM_AVM2_NO_CLASS, true);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_Object *object = receiver.type == FVM_VALUE_OBJECT ? receiver.object : 0;
+    const FVM_AVM2Movie *domain = instance_domain(context, receiver);
+    const Instance target = domain ? instance(*domain, receiver) : Instance();
+    const bool array = object && object->resource_kind == FVM_RESOURCE_ARRAY;
+    const bool sealed = target.storage && domain->classes[target.index].sealed;
+    const bool index = array && array_index_name(key);
+    FVM_Object *storage = target.storage && !array ? target.storage : object;
+    bool fixed = array && core_name(key, "length");
+    if (target.storage)
+    {
+        const TraitKey trait = {domain->public_namespace, key.string, fvm_value_string_size(&key)};
+        fixed = fixed || named_member(*domain, target.index, FVM_AVM2_NO_CLASS, trait, AnyMember);
+    }
+    int own = 0;
+    if (storage && !fixed && !(sealed && index))
+    {
+        result = fvm_object_has_own_bytes(context, storage, key.string, fvm_value_string_size(&key), &own);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    if (write)
+    {
+        fvm_value_undefined(&out);
+        if (sealed && !fixed && !own)
+        {
+            return raise_error(context, NativeReferenceError, "Cannot enumerate a missing sealed property",
+                FVM_AVM2_SEALED_WRITE_ERROR);
+        }
+        if (!own || fixed || index)
+        {
+            return FVM_OK;
+        }
+        FVM_Value enabled = args[1];
+        result = frame_.coerce_operand(enabled, BooleanType, FVM_AVM2_NO_CLASS);
+        return result == FVM_OK ? fvm_object_set_property_flags_bytes(context, storage, key.string,
+            fvm_value_string_size(&key), enabled.boolean ? 0U : FVM_PROPERTY_DONT_ENUM,
+            enabled.boolean ? FVM_PROPERTY_DONT_ENUM : 0U) : result;
+    }
+    if (core_name(name, "hasOwnProperty"))
+    {
+        fvm_value_boolean(&out, fixed || own);
+        return FVM_OK;
+    }
+    unsigned int flags = 0;
+    if (own)
+    {
+        result = fvm_object_property_flags_bytes(context, storage, key.string, fvm_value_string_size(&key), &flags);
+    }
+    fvm_value_boolean(&out, own && !(flags & FVM_PROPERTY_DONT_ENUM));
+    return result;
+}
+}

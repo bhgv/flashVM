@@ -174,6 +174,14 @@ FVM_Result FramePhases::event(FVM_Object &root, const fvm_detail::vector<FVM_Obj
     {
         return result;
     }
+    if (id == EnterFrame)
+    {
+        result = prepare_placements(nodes);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
     fvm_detail::map<size_t, bool> within;
     if (!canonical)
     {
@@ -319,6 +327,7 @@ FVM_Result FramePhases::begin(FVM_Object &root, const fvm_detail::vector<FVM_Obj
     recording_seeks_ = true;
     FVM_Result result = event(root, levels, EnterFrame);
     recording_seeks_ = false;
+    construction_.pause();
     if (result == FVM_OK)
     {
         result = apply_seeks(true);
