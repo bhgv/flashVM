@@ -16,7 +16,7 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
     Graph graph;
     fvm_detail::vector<FVM_Object *> seen;
     fvm_detail::vector<FVM_Object *> detached;
-    fvm_detail::map<size_t, bool> array_fields;
+    fvm_detail::map<size_t, bool> worker_fields;
     size_t entries = 0, budget = 32;
     graph.value = capture_data(c, value, reader, seen, budget);
     for (size_t i = 0; i < seen.size(); ++i)
@@ -36,22 +36,24 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
             graph.objects.push_back(marker);
             continue;
         }
-        bool authored_array = false;
-        if (reader && reader->arrays && src->resource_kind == FVM_RESOURCE_ARRAY && src->resource)
+        bool authored_instance = false;
+        if (reader && reader->arrays &&
+            ((src->resource_kind == FVM_RESOURCE_ARRAY && src->resource) ||
+             src->resource_kind == FVM_RESOURCE_AVM2_INSTANCE))
         {
             FVM_Object *fields = 0;
             size_t klass = 0;
             const FVM_Result result = reader->arrays->describe(*src, fields, klass);
-            require(result == FVM_OK, result == FVM_NOT_FOUND ? FVM_UNSUPPORTED : result);
-            const size_t field_id = identify(c, fields, seen);
-            array_fields[field_id] = true;
+            require(result == FVM_OK, result);
+            const size_t field_id = fields == src ? i : identify(c, fields, seen);
+            worker_fields[field_id] = true;
             if (reader->arrays->bindings)
             {
-                const fvm_avm2::WorkerArrayBinding binding = {i, field_id, klass};
+                const fvm_avm2::WorkerInstanceBinding binding = {i, field_id, klass};
                 reader->arrays->bindings->push_back(binding);
             }
-            charge(budget, sizeof(fvm_avm2::WorkerArrayBinding));
-            authored_array = true;
+            charge(budget, sizeof(fvm_avm2::WorkerInstanceBinding));
+            authored_instance = true;
         }
         charge(budget, 40);
         Object dst;
@@ -115,11 +117,13 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
             src->resource_kind == FVM_RESOURCE_BITMAP_DATA ||
             src->resource_kind == FVM_RESOURCE_AVM2_BYTE_ARRAY || src->resource_kind == FVM_RESOURCE_AVM2_REGEXP ||
             fvm_movieclip_has_video_decoder(src);
-        require(src->resource_kind >= 0 && known_kind((unsigned long)src->resource_kind) &&
-                    ((!src->resource && !src->release_resource) || transferable_resource || authored_array) &&
+        dst.kind = authored_instance && src->resource_kind == FVM_RESOURCE_AVM2_INSTANCE ?
+            FVM_RESOURCE_PLAIN_OBJECT : (unsigned long)src->resource_kind;
+        require(src->resource_kind >= 0 && known_kind(dst.kind) &&
+                    ((!src->resource && !src->release_resource) || transferable_resource ||
+                     (authored_instance && src->resource_kind == FVM_RESOURCE_ARRAY)) &&
                     !src->callable.callback,
                 FVM_UNSUPPORTED);
-        dst.kind = (unsigned long)src->resource_kind;
         dst.invocable =
             capture_callback(c,
                              src->invocable.callback,
@@ -263,7 +267,7 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
         }
         else
         {
-            require(!src->resource_result_valid || array_fields.find(i) != array_fields.end(), FVM_UNSUPPORTED);
+            require(!src->resource_result_valid || worker_fields.find(i) != worker_fields.end(), FVM_UNSUPPORTED);
         }
         dst.prototype = identify(c, src->prototype, seen);
         dst.metatable = identify(c, src->metatable, seen);

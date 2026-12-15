@@ -45,7 +45,7 @@ class WorkerInput
     unsigned char *bytes_; /* Detached packet for the existing graph decoder. */
     size_t size_;          /* Byte length of the packet. */
     void *holds_;          /* Retained local and session capabilities. */
-    fvm_detail::vector<WorkerArrayBinding> arrays_; /* Authored identities alongside the packet. */
+    fvm_detail::vector<WorkerInstanceBinding> arrays_; /* Authored identities alongside the packet. */
     WorkerClassBindings classes_; /* Class identities shared by graph fields and arguments. */
 
     WorkerInput(const WorkerInput &);       /* Transit leases have one owner. */

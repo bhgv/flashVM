@@ -111,8 +111,13 @@ opened fid's effective I/O unit. Libstyx derives that unit from the negotiated
 by the server. On hosted builds each endpoint can set its local `STYX_MSIZE`
 ceiling in bytes. Short replies advance by their confirmed byte count. A
 synchronous VFS operation can block until the reply arrives. The adapter
-checks EOF after the final data reply. SWF parsing, image decoding and `INIT`
-begin after that check. The image decoder uses its shared 4 MiB RGBA budget.
+checks EOF after the final data reply. The SWF stream validates its header and
+root tag extents as bytes become available. CWS inflates into canonical FWS
+on each received chunk, including when a chunk splits the header or zlib
+trailer. The context memory limit covers the combined encoded and inflated
+buffers. Progress continues to report encoded bytes. Final import, image
+decoding and `INIT` begin after the complete reply and EOF check. The image
+decoder uses its shared 4 MiB RGBA budget.
 Memory loading keeps `LoaderInfo.url` null. Nested relative paths use the
 originating movie's base. [Stream reader contract](FVM_SWF_SET_LIBRARY_STREAM_READER.md) · [Styx adapter](../src/styxrpc/movie_load.c)
 
@@ -146,10 +151,12 @@ proposes 32 MiB and the server offers 16 MiB, the 16 MiB movie arrives in
 one 16,777,192-byte reply and one 24-byte reply before EOF.
 [Memory provider test](../tests/avm2_loader.cpp) · [Styx VFS test](../tests/styxrpc/avm2-movies.c)
 
-The [stream fixture](../tests/avm2_loader_stream.cpp) covers partial counter
-snapshots, cancellation inside `PROGRESS`, an early EOF, reload and GC of
-pending work when the root movie is replaced. Run it with `LoaderStream-false.swf`
-and `BytesChild-false.swf` from `build-loader-bytes.sh` as its two arguments.
+The [stream fixture](../tests/avm2_loader_stream.cpp) checks encoded counters,
+split headers and trailers, an early EOF, invalid declared lengths, corrupted
+trailers and trailing data. It also checks cancellation inside `PROGRESS` and replacing the root
+mid-stream. Run `flashvm_tests_avm2_loader_stream` with `LoaderStream-false.swf`
+and `BytesChild-false.swf` from `build-loader-bytes.sh`. Repeat with the `true`
+variants for CWS.
 
 The [memory load test](../tests/avm2_loader_bytes.cpp) submits a ByteArray at
 its final position, modifies it immediately and checks the deferred load.

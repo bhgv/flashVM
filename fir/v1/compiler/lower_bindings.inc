@@ -240,6 +240,18 @@ static int source_abc_local_value(int value, const FirAbcType *annotation)
 }
 
 
+/* EN: Attach a source name to a borrowed frame cell once its initialization is emitted.
+ * RU: Привязать имя исходника к заимствованной ячейке после выпуска инициализатора. */
+static void source_abc_debug_cell(int name)
+{
+    const char *spelling = names[name];
+    if (!failed && strlen(spelling) + 2 < FIR_TEXT)
+    {
+        fprintf(destination, "    abc.debug_local \"%s\", %%v%d\n", spelling, table_cells[name]);
+    }
+}
+
+
 /* EN: Install a boxed local with a private dominating cell at declaration.
  * already_typed indicates a formal value coerced by the ABC activation.
  * RU: Объявить управляемую переменную с доминирующей ячейкой.
@@ -272,6 +284,7 @@ static void source_abc_declare_box(int name, int value, int constant, const FirA
     if (!constant)
     {
         table_cells[name] = table_operation(T_AS_SLOT, "as.local", value, -1);
+        source_abc_debug_cell(name);
     }
     if (!failed)
     {
@@ -334,6 +347,7 @@ void source_bind(int name, int value, int declaration)
         if (boxed_local && declaration)
         {
             table_cells[name] = table_operation(T_AS_SLOT, "as.local", value, -1);
+            source_abc_debug_cell(name);
         }
         if (!failed && table_cells[name] >= 0 && !(boxed_local && declaration))
         {

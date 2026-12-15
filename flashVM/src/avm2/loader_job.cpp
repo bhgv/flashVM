@@ -101,13 +101,13 @@ FVM_Result load_read_failure(FVM_Object *job, FVM_Result status, FVM_ExecutionWo
 /* [GC:] EN: Publish the byte counters and import only a complete, current source.
  * RU: Выдать счётчики и импортировать только полный источник текущего запроса. */
 FVM_Result publish_prefix(FVM_Object *job, const FVM_SWFLibrarySource &source, size_t loaded,
-                          FVM_ExecutionWorkScope &work)
+                          size_t encoded, FVM_ExecutionWorkScope &work)
 {
     FVM_Object &info = *load_object(job, JobInfo);
     info.indexed[InfoBytes] = number(static_cast<double>(loaded));
-    info.indexed[InfoBytesTotal] = number(static_cast<double>(source.size));
-    FVM_Result result = loader_progress(info, loaded, source.size, work);
-    if (result != FVM_OK || !current_load_job(job) || loaded < source.size)
+    info.indexed[InfoBytesTotal] = number(static_cast<double>(encoded));
+    FVM_Result result = loader_progress(info, loaded, encoded, work);
+    if (result != FVM_OK || !current_load_job(job) || loaded < encoded)
     {
         return result;
     }
@@ -124,9 +124,9 @@ FVM_Result publish_prefix(FVM_Object *job, const FVM_SWFLibrarySource &source, s
     {
         return loader_dispatch(&info, LoadError, 0, "Cannot initialize loaded content", work);
     }
-    result = loader_dispatch(&info, LoadInit, source.size, 0, work);
+    result = loader_dispatch(&info, LoadInit, encoded, 0, work);
     return result == FVM_OK && current_load_job(job) ?
-        loader_dispatch(&info, LoadComplete, source.size, 0, work) : result;
+        loader_dispatch(&info, LoadComplete, encoded, 0, work) : result;
 }
 
 
@@ -142,22 +142,23 @@ FVM_Result advance_stream(FVM_Object *job, FVM_ExecutionWorkScope &work, LoadTur
     FVM_SWFLibrarySource source;
     std::memset(&source, 0, sizeof(source));
     size_t loaded = 0;
-    result = read_load_stream(*job, loaded, source);
+    size_t encoded = 0;
+    result = read_load_stream(*job, loaded, encoded, source);
+    if (opened)
+    {
+        const FVM_Result location_status = set_load_location(*load_object(job, JobInfo), source.location);
+        if (location_status != FVM_OK)
+        {
+            return location_status;
+        }
+    }
     if (result != FVM_OK)
     {
         close_load_stream(*job);
         return load_read_failure(job, result, work);
     }
-    if (opened)
-    {
-        result = set_load_location(*load_object(job, JobInfo), source.location);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-    }
-    result = publish_prefix(job, source, loaded, work);
-    turn.pending = result == FVM_OK && current_load_job(job) && loaded < source.size;
+    result = publish_prefix(job, source, loaded, encoded, work);
+    turn.pending = result == FVM_OK && current_load_job(job) && loaded < encoded;
     return result;
 }
 }
@@ -219,6 +220,6 @@ FVM_Result advance_load_job(FVM_Object *job, FVM_ExecutionWorkScope &work)
     {
         result = set_load_location(*info, source.value.location);
     }
-    return result == FVM_OK ? publish_prefix(job, source.value, source.value.size, work) : result;
+    return result == FVM_OK ? publish_prefix(job, source.value, source.value.size, source.value.size, work) : result;
 }
 }

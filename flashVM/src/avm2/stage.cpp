@@ -11,6 +11,7 @@
 #include "input_target.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
+#include "tab_navigation.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/text_edit.hpp"
@@ -194,6 +195,16 @@ FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out)
         fvm_value_boolean(&out, double_click_enabled(stage));
         return FVM_OK;
     }
+    if (load_name(name, "tabIndex"))
+    {
+        out = number(-1);
+        return FVM_OK;
+    }
+    if (load_name(name, "tabEnabled") || load_name(name, "tabChildren"))
+    {
+        fvm_value_boolean(&out, load_name(name, "tabChildren"));
+        return FVM_OK;
+    }
     if (load_name(name, "frameRate"))
     {
         const unsigned int rate = context->swf_info.frame_rate_fixed8 ? context->swf_info.frame_rate_fixed8 :
@@ -235,6 +246,18 @@ FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value
     if (current_stage(stage) && load_name(name, "doubleClickEnabled"))
     {
         return write_input_property(stage, input_property(name), value);
+    }
+    if (FVM_Object *document = stage_document(stage))
+    {
+        if (load_name(name, "tabChildren"))
+        {
+            return write_tab_property(*document, "tabChildren", value);
+        }
+        if (load_name(name, "tabEnabled") || load_name(name, "tabIndex"))
+        {
+            return raise_error(context, NativeError, "The Stage class does not implement this property or method",
+                FVM_AVM2_DISPLAY_STAGE_UNIMPLEMENTED);
+        }
     }
     if (current_stage(stage) && load_name(name, "focus"))
     {

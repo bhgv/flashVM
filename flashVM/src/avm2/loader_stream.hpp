@@ -19,12 +19,12 @@ FVM_Result open_load_stream(FVM_Object &job, const FVM_Value &url);
 
 
 /* EN: Let the provider fill one prefix of the remaining buffer on the owner.
- * Publish the exact loaded count and borrowed source on success. Use source
- * bytes only once the entire stream is loaded.
+ * Publish the encoded loaded and total counts and borrowed canonical source.
+ * Use source bytes only once loaded equals the encoded total.
  * RU: Дать провайдеру заполнить один префикс оставшегося буфера у владельца.
- * При успехе вернуть точный счётчик loaded и заимствованный источник.
- * Использовать байты после полного чтения потока. */
-FVM_Result read_load_stream(FVM_Object &job, size_t &loaded, FVM_SWFLibrarySource &source);
+ * При успехе вернуть счётчики закодированных байтов loaded и total и
+ * заимствованный канонический источник. Использовать байты при loaded == total. */
+FVM_Result read_load_stream(FVM_Object &job, size_t &loaded, size_t &encoded, FVM_SWFLibrarySource &source);
 
 
 /* [GC:] EN: Return the buffer budget and end the lease on the VM owner.

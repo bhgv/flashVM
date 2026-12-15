@@ -21,6 +21,9 @@ using namespace avm2_test;
 const char *const TabTrace[] = {
     "tab|enabled|true|true|true",
     "tab|properties|true|70000|false",
+    "tab|stage|false|-1|true|false",
+    "tab|stage tabEnabled|2071", "tab|stage tabIndex|2071",
+    "tab|blocked document|true", "tab|restored document|true",
     "tab|preview|first|false|9|true", "tab|enter|first",
     "tab|preview|second|false|9|true",
     "tab|preview|second|false|9|true", "tab|enter|second",
@@ -121,12 +124,25 @@ FVM_Result tabs(FVM_Context *context, FVM_Object *root)
 {
     FVM_KeyboardState state = {};
     state.struct_size = sizeof(state);
+    FVM_Result result = fvm_movieclip_dispatch_key_press(context, root, FVM_CLIP_KEY_TAB);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    state.last_code = FVM_KEY_ESCAPE;
+    state.down[FVM_KEY_ESCAPE] = 1;
+    result = fvm_input_dispatch_key_listeners(context, &state, 1);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    state.down[FVM_KEY_ESCAPE] = 0;
     state.last_code = FVM_KEY_TAB;
     state.down[FVM_KEY_TAB] = 1;
     for (unsigned int i = 0; i < 5; ++i)
     {
         state.down[FVM_KEY_SHIFT] = i >= 3;
-        FVM_Result result = fvm_input_dispatch_key_listeners(context, &state, 1);
+        result = fvm_input_dispatch_key_listeners(context, &state, 1);
         if (result == FVM_OK)
         {
             result = fvm_movieclip_dispatch_key_press(context, root, FVM_CLIP_KEY_TAB);

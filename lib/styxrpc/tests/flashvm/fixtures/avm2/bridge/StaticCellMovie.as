@@ -73,6 +73,10 @@ package bridge
             list[1] = list;
             list["alias"] = packet[0];
             packet[0].authored = list;
+            var record:WorkerRecord = new WorkerRecord(11);
+            record.ownerGraph = packet;
+            packet[0].record = record;
+            packet[0].recordAlias = record;
             packet[0].classes = [WorkerArray, ColorTransform, WorkerArray];
             ownerColor = new ColorTransform(2, 1, 1, 1, 9);
             packet[0].color = ownerColor;
@@ -161,6 +165,15 @@ package bridge
                 throw "lazy owner class lost its identity, state or pending result";
             }
             restoring = null;
+            var sourceRecord:WorkerRecord = StaticCellRelay.snapshot[0].record as WorkerRecord;
+            var resultRecord:WorkerRecord = packet[0].record as WorkerRecord;
+            if (sourceRecord.current() !== 11 || resultRecord == null || resultRecord === sourceRecord ||
+                resultRecord !== packet[0].recordAlias || resultRecord.ownerGraph !== packet ||
+                resultRecord.current() !== 14 || WorkerRecord.constructorRuns !== 1)
+            {
+                throw "returned Object subclass lost its class, fields or aliases";
+            }
+            trace("PASS AVM2 authored Object snapshot");
             trace("PASS AVM2 authored Array snapshot");
             trace("PASS AVM2 table iterator");
             packet[1][1].value = 13;

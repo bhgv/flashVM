@@ -1,0 +1,87 @@
+# Copyright (c) 2026 bhgv
+# EN: Register the Flex-built SWF 9 playback corpus against checked-in traces.
+# RU: Зарегистрировать корпус SWF 9 из Flex с проверкой по трассам репозитория.
+
+set(FVM_SWF9_FIXTURES "" CACHE PATH "Directory with SWFs from build-graphics.sh and build-loader-bytes.sh")
+if(NOT FVM_BUILD_TESTS OR NOT FVM_SWF9_FIXTURES)
+    return()
+endif()
+
+set(swf9_traces "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/demo")
+add_custom_target(flashvm_swf9_corpus DEPENDS
+    flashvm_tests_avm2_timeline flashvm_tests_avm2_scenes flashvm_tests_avm2_display_events
+    flashvm_tests_avm2_input flashvm_tests_avm2_loader_stream flashvm_tests_avm2_loader_bytes
+    flashvm_tests_avm2_tab_image)
+
+
+# EN: Register both optimization variants of movie with its trace, tick count and playback mode.
+# RU: Зарегистрировать обе сборки movie с заданными трассой, числом тактов и режимом проверки mode.
+function(fvm_add_swf9_trace movie trace ticks mode)
+    foreach(optimized IN ITEMS false true)
+        set(test "flashvm_swf9_${movie}_${optimized}")
+        add_test(NAME "${test}" COMMAND flashvm_tests_avm2_timeline "${mode}"
+            "${FVM_SWF9_FIXTURES}/${movie}-${optimized}.swf" "${swf9_traces}/${trace}.txt" "${ticks}")
+        set_tests_properties("${test}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    endforeach()
+endfunction()
+
+fvm_add_swf9_trace(Playhead-labelled playhead 6 --reference)
+fvm_add_swf9_trace(BroadcastOrder broadcast-order 4 --reference)
+fvm_add_swf9_trace(WrapPlayback-authored wrap-playback 4 --reference)
+fvm_add_swf9_trace(SeekPlacement-authored seek-placement 5 --reference)
+fvm_add_swf9_trace(NamedPlacement-authored named-placement-trace 4 --reference)
+fvm_add_swf9_trace(RemovalReentry-authored removal-reentry 4 --reference)
+fvm_add_swf9_trace(LateSeek-authored late-seek 2 --reference)
+fvm_add_swf9_trace(LateSeek-chained late-seek-chained 2 --reference)
+fvm_add_swf9_trace(DispatcherTarget dispatcher-target 1 --reference)
+fvm_add_swf9_trace(ArrayInheritance array-inheritance 2 --reference)
+fvm_add_swf9_trace(SealedArray sealed-array 1 --reference)
+fvm_add_swf9_trace(ArrayMutation array-mutations 1 --reference)
+fvm_add_swf9_trace(PropertyEnumeration property-enumeration 1 --reference)
+fvm_add_swf9_trace(PrototypeMembership prototype-membership 1 --reference)
+fvm_add_swf9_trace(Player9Definitions player9-definitions 1 --reference)
+fvm_add_swf9_trace(Player9Library player9-library 1 --reference)
+fvm_add_swf9_trace(Player9Host player9-host 1 --reference)
+fvm_add_swf9_trace(Player9Services player9-services 1 --service-reference)
+fvm_add_swf9_trace(Player9MediaAMF-text player9-media-amf 1 --reference)
+fvm_add_swf9_trace(Player9Proxy player9-proxy 1 --reference)
+fvm_add_swf9_trace(E4XNamespace e4x-namespace 1 --reference)
+fvm_add_swf9_trace(E4XSettings e4x-settings 1 --reference)
+fvm_add_swf9_trace(E4XTreeEdit e4x-tree-edit 1 --reference)
+fvm_add_swf9_trace(E4XSelection e4x-selection 1 --reference)
+fvm_add_swf9_trace(E4XOrigin e4x-origin 1 --reference)
+fvm_add_swf9_trace(E4XBinding e4x-binding 1 --reference)
+fvm_add_swf9_trace(E4XPrototype e4x-prototype 1 --reference)
+fvm_add_swf9_trace(E4XNamespaceSet e4x-set 1 --reference)
+fvm_add_swf9_trace(RuntimeGlobal runtime-global 1 --reference)
+fvm_add_swf9_trace(LoaderDomain loader-domain 4 --reference)
+fvm_add_swf9_trace(SharedLoaderDomain shared-loader-domain 4 --reference)
+if(FVM_ENABLE_IMAGE_CODECS)
+    fvm_add_swf9_trace(LoaderMetadata loader-metadata 5 --reference)
+else()
+    fvm_add_swf9_trace(LoaderMetadata loader-metadata-no-images 5 --reference)
+endif()
+
+
+# EN: Pass both builds of movie to its dedicated test executable player.
+# RU: Передать обе сборки movie отдельной тестовой программе player.
+function(fvm_add_swf9_pair movie player)
+    add_test(NAME "flashvm_swf9_${movie}" COMMAND "${player}"
+        "${FVM_SWF9_FIXTURES}/${movie}-true.swf" "${FVM_SWF9_FIXTURES}/${movie}-false.swf")
+    set_tests_properties("flashvm_swf9_${movie}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+endfunction()
+
+fvm_add_swf9_pair(Timeline flashvm_tests_avm2_timeline)
+fvm_add_swf9_pair(Scenes flashvm_tests_avm2_scenes)
+fvm_add_swf9_pair(Events flashvm_tests_avm2_display_events)
+fvm_add_swf9_pair(LoaderBytes flashvm_tests_avm2_loader_bytes)
+add_test(NAME flashvm_swf9_Input COMMAND flashvm_tests_avm2_input "${FVM_SWF9_FIXTURES}")
+set_tests_properties(flashvm_swf9_Input PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+foreach(optimized IN ITEMS false true)
+    add_test(NAME "flashvm_swf9_TabImage_${optimized}" COMMAND flashvm_tests_avm2_tab_image
+        "${FVM_SWF9_FIXTURES}/Tab-${optimized}.swf" "${FVM_SWF9_FIXTURES}/LoaderImage-${optimized}.swf")
+    add_test(NAME "flashvm_swf9_LoaderStream_${optimized}" COMMAND flashvm_tests_avm2_loader_stream
+        "${FVM_SWF9_FIXTURES}/LoaderStream-${optimized}.swf" "${FVM_SWF9_FIXTURES}/BytesChild-${optimized}.swf")
+    set_tests_properties("flashvm_swf9_TabImage_${optimized}" "flashvm_swf9_LoaderStream_${optimized}"
+        PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+endforeach()

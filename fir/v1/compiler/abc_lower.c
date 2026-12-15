@@ -11,6 +11,7 @@
 #include "source_line.h"
 #include <string.h>
 
+#include "abc_debug_local.inc"
 
 /* EN: Map an SSA identity to its slot after the receiver and arguments.
  * RU: Сопоставить SSA-значение регистру после получателя и аргументов. */
@@ -370,6 +371,9 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             break;
         case O_AS_ARG:
             return 1; /* Compile-time sequence. / Последовательность компилятора. */
+        case O_ABC_DEBUG_LOCAL:
+            debug_local(program, ins);
+            return 1;
         case O_RETURN:
             if (program->initializing_slot)
             {

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Carry class and Array bindings beside the in-process worker graph.
- * RU: Переносить связи Class и Array рядом с графом рабочего потока в одном процессе.
+ * [GC:] EN: Carry authored instance and class bindings beside the in-process worker graph.
+ * RU: Переносить связи авторских экземпляров и классов рядом с графом рабочего потока в одном процессе.
  */
 #ifndef FVM_AVM2_WORKER_ARRAY_GRAPH_HPP
 #define FVM_AVM2_WORKER_ARRAY_GRAPH_HPP
@@ -15,29 +15,31 @@ namespace fvm_avm2
 {
 
 
-/* EN: Identify two ordinary graph records and their shared ABC class index.
- * RU: Хранить индексы двух обычных записей графа и индекс их класса ABC. */
-struct WorkerArrayBinding
+/* EN: Identify the receiver and its fields in the copied graph.
+ * RU: Хранить индексы получателя и его полей в скопированном графе. */
+struct WorkerInstanceBinding
 {
-    size_t array;  /* Native Array graph record. */
-    size_t fields; /* Detached authored field table graph record. */
+    size_t instance; /* Receiver graph record. */
+    size_t fields; /* Field table graph record, the receiver itself for an Object subclass. */
     size_t klass;  /* Class index in the worker's copy of the same ABC. */
 };
 
 typedef fvm_detail::map<size_t, WorkerScope> WorkerClassBindings; /* Class identities by graph record. */
 
 
-/* [GC:] EN: Describe a rooted Array or class in the source domain. A probe omits bindings.
- * RU: Описать удерживаемый Array или класс исходного домена. Проверка не сохраняет связи. */
+/* [GC:] EN: Describe a rooted instance or class in the source domain. A probe omits bindings.
+ * RU: Описать удерживаемый экземпляр или класс исходного домена. Проверка не сохраняет связи. */
 struct WorkerGraphCapture
 {
     const FVM_AVM2Movie &movie; /* Borrowed verified source domain. */
-    fvm_detail::vector<WorkerArrayBinding> *bindings; /* Owned by the caller, null for a probe. */
+    fvm_detail::vector<WorkerInstanceBinding> *bindings; /* Owned by the caller, null for a probe. */
     WorkerClassBindings *classes; /* Class metadata owned by the caller, null for a probe. */
 
 
-    /* [GC:] EN: Return the authored storage and class of this Array, including sealed subclasses.
-     * RU: Вернуть авторское хранилище и класс Array, включая закрытые подклассы. */
+    /* [GC:] EN: Return the borrowed fields and same-domain class of an authored Object or Array.
+     * Unsupported receivers fail without publishing a binding.
+     * RU: Вернуть заимствованные поля и класс из того же домена для авторского Object или Array.
+     * Неподдерживаемые получатели отклоняются без публикации связи. */
     FVM_Result describe(FVM_Object &object, FVM_Object *&fields, size_t &klass) const;
 
 
@@ -52,7 +54,7 @@ struct WorkerGraphCapture
 struct WorkerGraphRestore
 {
     FVM_AVM2Movie &movie; /* Borrowed destination domain, with allocated class objects. */
-    const fvm_detail::vector<WorkerArrayBinding> &bindings; /* Trusted out-of-band launch data. */
+    const fvm_detail::vector<WorkerInstanceBinding> &bindings; /* Trusted out-of-band launch data. */
     const WorkerClassBindings &classes; /* Trusted class metadata outside the wire graph. */
 
 

@@ -45,7 +45,9 @@ Callbacks execute on the VM owner and may wait for a synchronous VFS reply.
 Return [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) from the opener to delegate an individual request
 to the complete-buffer provider. Other provider failures report `IO_ERROR`.
 The VM propagates its out-of-memory and pending exception results. The
-context's configured memory limit bounds the combined pending input buffers.
+context's configured memory limit bounds the combined pending encoded and
+inflated SWF buffers. The Loader decodes a streamed CWS as chunks arrive and
+reports progress in encoded bytes.
 This entry point applies to VFS `Loader.load`. `Loader.loadBytes` uses its
 memory snapshot, and `URLLoader` and SWF library imports use their buffered
 providers. It is available on all FlashVM ports with AVM2 Loader support.

@@ -56,6 +56,11 @@ The worker snapshots ready package globals and entered static fields at
 launch. Portable object graphs from these slots, including nested `Ref`
 values, share the argument packet and its identity map. The worker rebuilds
 class identities and lexical scopes in its own domain.
+Authored Object and Array subclasses from the same ABC plan can occur in
+arguments, captures and results. The receiving heap restores their fields
+and class identity without running instance constructors. Updates to copied
+fields stay in their heap. Cross-plan instances and native Proxy subclasses
+are outside this transfer profile.
 Display objects and other owner-only values remain isolated. Pass channel and
 mutex capabilities explicitly. Reading an isolated slot reports
 [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) until the worker assigns its own value.
@@ -64,6 +69,7 @@ worker entry points.
 
 [AS3 worker implementation](../src/avm2/worker.cpp) ·
 [Class snapshot](../src/avm2/worker_classes.cpp) ·
+[Instance graph](../src/avm2/worker_array_graph.cpp) ·
 [Playback and cancellation test](../tests/avm2_async.cpp) ·
 [Graph and live-reference tests](../tests/avm2_worker_values.cpp) · [AVM2 roadmap](AVM2_ROADMAP.md#5-flashvm-extension-parity)
 

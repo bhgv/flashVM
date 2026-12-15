@@ -73,6 +73,7 @@ enum
     ABC_INT_SUB = 0xc6,      /* Signed32 wrapping subtract. / Вычитание signed32. */
     ABC_INT_MUL = 0xc7,      /* Signed32 wrapping multiply. / Умножение signed32. */
     ABC_THIS = 0xd0,       /* Read local zero. / Прочитать локальную ячейку 0. */
+    ABC_DEBUG = 0xef,      /* Declare a source local. / Объявить локальную переменную исходника. */
     ABC_DEBUG_LINE = 0xf0,   /* Statement's authored line. / Строка исходного оператора. */
     ABC_DEBUG_FILE = 0xf1    /* Source filename. / Имя исходника. */
 };

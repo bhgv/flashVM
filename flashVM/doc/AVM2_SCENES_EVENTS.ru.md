@@ -148,6 +148,16 @@ Stage принимает значения `StageAlign` и `StageScaleMode`. Дл
 Вызов `preventDefault()` сохраняет текущий фокус. Смена `Stage.focus` из
 обработчика имеет приоритет.
 
+`Stage.tabChildren` возвращает `true`. При присваивании меняется
+`tabChildren` текущего документа. Значение `false` исключает потомков
+документа из обхода Tab. Свойство `tabEnabled` самого Stage возвращает
+`false`, а `tabIndex` возвращает `-1`. При присваивании им возникает
+`Error` #2071. Тест SWF 9 отключает обход через Stage, проверяет
+отсутствие фокуса после Tab и включает обход из обработчика клавиатуры.
+[Свойства Stage](../src/avm2/stage.cpp) ·
+[Тест обхода Tab](../tests/fixtures/avm2/demo/TabMovie.as) ·
+[Эталонная трасса](https://github.com/ruffle-rs/ruffle/tree/a10a49fed1b75ad1bac00fc56726f44746950eb1/tests/tests/swfs/avm2/tab_ordering_stage_tab_children)
+
 `Sprite.hitArea` принимает Sprite из той же VM или null. При выборе цели
 указателя используется преобразованная геометрия области, включая её
 дочерние фигуры. Скрытая область тоже участвует в проверке. События получают

@@ -217,7 +217,8 @@ int fir_print(FILE *out, const FirModule *m)
         }
         else if (in->op == O_STRING || in->op >= O_ABC_CALL)
         {
-            const int receiver = (in->op == O_ABC_INVOKE || in->op >= O_ABC_STATIC_GET) && in->a >= 0;
+            const int receiver = (in->op == O_ABC_INVOKE ||
+                (in->op >= O_ABC_STATIC_GET && in->op <= O_ABC_STATIC_VOID)) && in->a >= 0;
             fputc(' ', out);
             if (receiver)
             {

@@ -84,6 +84,13 @@ package bridge
             }
             list.label = "worker";
             list.push(3);
+            var record:WorkerRecord = packet[0].record as WorkerRecord;
+            if (record == null || record !== packet[0].recordAlias || record !== bridgeSnapshot.record ||
+                record.ownerGraph !== packet || record.current() !== 11 || WorkerRecord.constructorRuns !== 1)
+            {
+                throw "worker lost the Object subclass, its fields or graph identity";
+            }
+            record.add(int(packet[2]));
             var table:Table = packet[0].table as Table;
             if (getQualifiedClassName(argument) !== "flashvm::Ref" || getQualifiedClassName(other) !== "flashvm::Ref" ||
                 getQualifiedClassName(table) !== "flashvm::Table")

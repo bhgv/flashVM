@@ -316,6 +316,8 @@ PRODUCTIONS
     textlit (. capture(B_LITERAL); .) [ "," A ]
     | "abc.set" (. fir_build_op(O_ABC_SET); .)
     textlit (. capture(B_LITERAL); .) "," A
+    | "abc.debug_local" (. fir_build_op(O_ABC_DEBUG_LOCAL); .)
+    textlit (. capture(B_LITERAL); .) "," A
     | "abc.invoke" (. fir_build_op(O_ABC_INVOKE); .)
     [ A "," ] textlit (. capture(B_LITERAL); .) [ "," B ]
     | "abc.static_set" (. fir_build_op(O_ABC_STATIC_SET); .)

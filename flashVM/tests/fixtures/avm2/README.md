@@ -687,8 +687,9 @@ flashvm_tests_avm2_media
 The same build produces [TabMovie.as](demo/TabMovie.as) and
 [LoaderImageMovie.as](demo/LoaderImageMovie.as). Run the harness with the
 matching Tab and LoaderImage movies for each optimization option.
-It sends Tab in both directions and checks cancellation, explicit order
-and exclusion of a subtree. It also supplies a PNG and a truncated replacement
+It sends Tab in both directions and checks cancellation, explicit order,
+subtree exclusion and document-level traversal through `Stage.tabChildren`.
+It also supplies a PNG and a truncated replacement
 through VFS. The image-enabled profile checks two RGBA pixels and the order
 of Loader events. The profile without image codecs checks the I/O error.
 [Host regression](../../avm2_tab_image.cpp)

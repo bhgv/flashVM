@@ -51,6 +51,7 @@ unsigned fir_effects(FirOp op)
     case O_BIG_LOAD:
     case O_BOOL_LOAD:
     case O_AS_LOAD:
+    case O_ABC_DEBUG_LOCAL:
         return FIR_READS_MEMORY;
     case O_F64_EQ:
     case O_F64_LT:

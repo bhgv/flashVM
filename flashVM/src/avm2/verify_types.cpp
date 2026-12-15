@@ -32,6 +32,7 @@ struct FrameLayout
     size_t stack;  /* First operand cell, after the local scope area. */
     size_t width;  /* Entire frame in mask bytes. */
     bool linked_scope; /* Runtime resolves lexical names directly through linked entries. */
+    bool local_global; /* GetGlobalScope reads the first local scope when there are no outer scopes. */
 };
 
 
@@ -141,6 +142,12 @@ FVM_Result transfer(Linker &linker, const Method &method, const Record &record,
         case GetScopeObject:
             cells[first] = cells[layout.locals + op.index];
             break;
+        case GetGlobalScope:
+            if (layout.local_global)
+            {
+                cells[first] = cells[layout.locals];
+            }
+            break;
         case GetLex:
             if (layout.linked_scope)
             {
@@ -226,7 +233,7 @@ FVM_Result verify_slot_types(Linker &linker, const Method &method, const FVM_ABC
         return FVM_OK;
     }
     const size_t stack = body.local_count + body.max_scope - body.initial_scope;
-    const FrameLayout layout = {body.local_count, stack, stack + body.max_stack, linked_scope};
+    const FrameLayout layout = {body.local_count, stack, stack + body.max_stack, linked_scope, !body.initial_scope};
     const FVM_AVM2Movie &movie = linker.movie;
     const size_t retained = plan_size(movie);
     const size_t width_bytes = layout.width * sizeof(KindMask);

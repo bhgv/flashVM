@@ -301,7 +301,7 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
             continue;
         }
         fir_source_line(module, ins, &line);
-        const char *reason = ins->op >= O_ABC_STATIC_GET ?
+        const char *reason = ins->op >= O_ABC_STATIC_GET && ins->op <= O_ABC_STATIC_VOID ?
             check_static(module, ins, unit->exported, providers, count) : check_member(module, ins, declarations, unit->base);
         if (!reason)
         {

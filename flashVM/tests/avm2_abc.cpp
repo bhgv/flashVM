@@ -151,6 +151,10 @@ bool playback()
     const unsigned char mixed_slot_join[] = {
         0x26, 0x11, 6, 0, 0, 0x24, 1, 0x10, 2, 0, 0, 0xd0, 0x02, 0x6c, 1, 0x29, 0x47
     }; /* One path supplies the script's verified global slot. */
+    const unsigned char global_scope_join[] = {
+        0x26, 0x11, 7, 0, 0, 0x55, 0, 0x30, 0x10, 3, 0, 0, 0x56, 0, 0x30,
+        0x64, 0x6c, 1, 0x29, 0x47
+    }; /* getglobalscope joins slotless Object and Array literals. */
     const unsigned char slotless_object[] = {0x55, 0, 0x6c, 1, 0x29, 0x47};
     const unsigned char activation_slot[] = {0x57, 0xd5, 0xd1, 0x6c, 1, 0x29, 0x47};
     const unsigned char wrong_activation_slot[] = {0x57, 0xd5, 0xd1, 0x6c, 2, 0x29, 0x47};
@@ -180,6 +184,7 @@ bool playback()
         movie(initializer_abc(missing_namespace, sizeof(missing_namespace), false), 0),
         movie(initializer_abc(xml_default, sizeof(xml_default), false), 0),
         movie(initializer_abc(slot_join, sizeof(slot_join), false, 0, true), 0),
+        movie(initializer_abc(global_scope_join, sizeof(global_scope_join), false, 0, true), 0),
         movie(initializer_abc(slotless_object, sizeof(slotless_object), false, 0, true), 0),
         movie(initializer_abc(wrong_activation_slot, sizeof(wrong_activation_slot), false, 2, false, true), 0),
         movie(initializer_abc(global_scalar_receiver, sizeof(global_scalar_receiver), false, 0, true, false, true), 0),
@@ -381,6 +386,41 @@ bool method_calls(FVM_ExecutionMode mode)
     return success;
 }
 
+
+/* EN: In mode, access a global slot through the bottom of two joined local scope paths.
+ * RU: В режиме mode обратиться к глобальному слоту через объединение двух локальных областей. */
+bool global_scope_slots(FVM_ExecutionMode mode)
+{
+    const unsigned char code[] = {
+        0x26, 0x11, 7, 0, 0,        /* Choose the script global instead of a slotless literal. */
+        0x55, 0, 0x30, 0x10, 2, 0, 0,
+        0xd0, 0x30,
+        0x64, 0x24, 37, 0x6d, 1,  /* getglobalscope; pushbyte 37; setslot 1. */
+        0x5d, 1, 0x64, 0x6c, 1, 0x4f, 1, 1, 0x47
+    };
+    const Bytes image = movie(initializer_abc(code, sizeof(code), false, 0, true, false, true), 0);
+    FVM_Config config;
+    FVM_Runtime *runtime = 0;
+    FVM_Context *context = 0;
+    Trace output;
+    if (fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
+    {
+        return false;
+    }
+    const bool success =
+        fvm_context_create(runtime, &context) == FVM_OK &&
+        fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
+        first_frame(image, output, context) == FVM_OK &&
+        output.lines.size() == 1 && output.lines[0] == "37";
+    fvm_context_destroy(context);
+    fvm_runtime_destroy(runtime);
+    if (!success)
+    {
+        std::fputs("ABC slot access through a joined global scope failed\n", stderr);
+    }
+    return success;
+}
+
 }
 
 
@@ -454,6 +494,7 @@ int main()
         std::fputs("Incorrect SymbolClass parsing or SWF admission result\n", stderr);
         return EXIT_FAILURE;
     }
-    return playback() && method_calls(FVM_EXECUTION_INTERPRETER) && method_calls(FVM_EXECUTION_JIT) ?
+    return playback() && method_calls(FVM_EXECUTION_INTERPRETER) && method_calls(FVM_EXECUTION_JIT) &&
+        global_scope_slots(FVM_EXECUTION_INTERPRETER) && global_scope_slots(FVM_EXECUTION_JIT) ?
         EXIT_SUCCESS : EXIT_FAILURE;
 }

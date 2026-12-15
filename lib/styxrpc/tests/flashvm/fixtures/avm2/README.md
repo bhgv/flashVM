@@ -101,8 +101,11 @@ its values and verifies that a worker reading an owner display object
 returns the unsupported status. The same check works on the movie linked
 from `StaticCell.swc`.
 
-Run with `--worker-arrays` to check the returned Array subclasses and Class tokens. The
-worker creates [LazyWorkerArray](bridge/LazyWorkerArray.as) before the
+Run with `--worker-arrays` to check copied Object and Array subclasses and Class tokens.
+[WorkerRecord](bridge/WorkerRecord.as) keeps its private typed field, methods,
+repeated references and a cycle through the enclosing argument array. The owner
+checks the worker's updated field, its own original value and the constructor count.
+The worker creates [LazyWorkerArray](bridge/LazyWorkerArray.as) before the
 class has been initialized by the owner. Its return restores a declared
 field, indexed aliases and a cycle. The owner's class initializer polls
 the task and observes a pending result. The constructor count stays zero

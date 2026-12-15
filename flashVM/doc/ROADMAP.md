@@ -27,6 +27,13 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2204 · SWF 9 playback and source corpus / Воспроизведение SWF 9 и корпус фильмов
+
+CTest registers source-built movies alongside changes to Stage, ABC and worker instances.
+CTest регистрирует фильмы из исходников и проверяет изменения Stage, ABC и экземпляров в задачах.
+[SWF 9 status](SWF9_COMPLETION.md#current-series--v02204) ·
+[Статус SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02204)
+
 ### v0.2203 · Legacy buttons and shared-domain slots / Старые кнопки и слоты общего домена
 
 AVM2 plays actionless DefineButton with its RGB transforms and can assign to mutable slots exported by another SWF.

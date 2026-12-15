@@ -293,6 +293,7 @@ bool await(FVM_Context *context, FVM_Object *guest, const char *name, double exp
 
 
 #include "avm2_project_debug.inc"
+#include "avm2_project_locals.inc"
 
 }
 
@@ -310,6 +311,15 @@ int main(int argc, char **argv)
     if (fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return EXIT_FAILURE;
+    }
+    if (argc == 3 && !std::strcmp(argv[1], "--locals"))
+    {
+        std::ifstream input(argv[2], std::ios::binary);
+        const Bytes image((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+        const bool interpreted = verify_project_locals(runtime, FVM_EXECUTION_INTERPRETER, image);
+        const bool compiled = verify_project_locals(runtime, FVM_EXECUTION_JIT, image);
+        fvm_runtime_destroy(runtime);
+        return interpreted && compiled ? EXIT_SUCCESS : EXIT_FAILURE;
     }
     const bool document = !std::strcmp(argv[1], "--document");
     const bool swc = !std::strcmp(argv[1], "--swc");

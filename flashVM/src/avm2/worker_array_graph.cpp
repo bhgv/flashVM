@@ -1,10 +1,9 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Restore class identities and authored Array fields in an isolated worker graph.
- * RU: Восстанавливать классы и авторские поля Array в изолированном графе потока.
+ * [GC:] EN: Restore class identities and authored fields in an isolated worker graph.
+ * RU: Восстанавливать классы и авторские поля в изолированном графе потока.
  */
 #include "worker_array_graph.hpp"
 #include "instance.hpp"
-#include "array_instance.hpp"
 #include "loader.hpp"
 #include "worker_classes.hpp"
 #include "../core/execution_work_scope.hpp"
@@ -17,18 +16,19 @@ namespace fvm_avm2
 /* [GC:] EN/RU: See worker_array_graph.hpp. / См. worker_array_graph.hpp. */
 FVM_Result WorkerGraphCapture::describe(FVM_Object &object, FVM_Object *&fields, size_t &klass) const
 {
-    fields = array_instance_fields(&object);
-    if (!fields)
-    {
-        return FVM_NOT_FOUND;
-    }
+    const bool array = object.resource_kind == FVM_RESOURCE_ARRAY;
     const Instance target = instance(movie, fvm_movieclip_storage::object(&object));
-    if (target.storage != fields || target.index >= movie.classes.size() ||
-        fields->resource_kind != FVM_RESOURCE_PLAIN_OBJECT ||
-        movie.classes[target.index].base != NativeArray)
+    if (!target.storage || target.index >= movie.classes.size() ||
+        movie.classes[target.index].base != (array ? NativeArray : NativeObject))
     {
         return FVM_UNSUPPORTED;
     }
+    if (array ? (target.storage->resource_kind != FVM_RESOURCE_PLAIN_OBJECT) :
+        (target.storage != &object || object.resource_kind != FVM_RESOURCE_AVM2_INSTANCE))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    fields = target.storage;
     klass = target.index;
     return FVM_OK;
 }
@@ -76,7 +76,8 @@ FVM_Result WorkerGraphRestore::prepare_classes(bool initialize_lazy) const
     for (size_t i = 0; i < bindings.size(); ++i)
     {
         const size_t index = bindings[i].klass;
-        if (index >= movie.classes.size() || movie.classes[index].base != NativeArray)
+        const bool array = bindings[i].instance != bindings[i].fields;
+        if (index >= movie.classes.size() || movie.classes[index].base != (array ? NativeArray : NativeObject))
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -140,26 +141,35 @@ FVM_Result WorkerGraphRestore::apply(const fvm_detail::vector<FVM_Object *> &obj
     }
     for (size_t i = 0; i < bindings.size(); ++i)
     {
-        const WorkerArrayBinding &binding = bindings[i];
-        if (binding.array >= objects.size() || binding.fields >= objects.size() ||
+        const WorkerInstanceBinding &binding = bindings[i];
+        if (binding.instance >= objects.size() || binding.fields >= objects.size() ||
             binding.klass >= movie.classes.size())
         {
             return FVM_INVALID_ARGUMENT;
         }
-        FVM_Object &array = *objects[binding.array];
+        FVM_Object &receiver = *objects[binding.instance];
         FVM_Object &fields = *objects[binding.fields];
         const Class &klass = movie.classes[binding.klass];
-        if (array.owner != movie.owner || array.resource_kind != FVM_RESOURCE_ARRAY ||
-            array.resource || array.release_resource || fields.owner != movie.owner ||
+        const bool array = binding.instance != binding.fields;
+        if (receiver.owner != movie.owner ||
+            receiver.resource_kind != (array ? FVM_RESOURCE_ARRAY : FVM_RESOURCE_PLAIN_OBJECT) ||
+            receiver.resource || receiver.release_resource || fields.owner != movie.owner ||
             fields.resource_kind != FVM_RESOURCE_PLAIN_OBJECT || fields.resource_result_valid ||
-            klass.base != NativeArray || klass.scope.empty() ||
+            klass.base != (array ? NativeArray : NativeObject) || klass.scope.empty() ||
             class_index(movie, klass.scope.back()) != binding.klass)
         {
             return FVM_INVALID_ARGUMENT;
         }
         fields.resource_result = klass.scope.back();
         fields.resource_result_valid = true;
-        array.resource = &fields;
+        if (array)
+        {
+            receiver.resource = &fields;
+        }
+        else
+        {
+            receiver.resource_kind = FVM_RESOURCE_AVM2_INSTANCE;
+        }
     }
     return FVM_OK;
 }

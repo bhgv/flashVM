@@ -18,7 +18,20 @@ using namespace avm2_test;
 
 const char RootPath[] = "/stream/main.swf"; /* Stable base checked by the memory resolver. */
 const size_t PrefixBytes = 7;                /* Deliberately short first provider reply. */
+const size_t HeaderReply = 2;                /* Completes the SWF header and starts its body. */
 const size_t RunTicks = 10;                  /* Includes idle ticks after unload or replacement. */
+
+
+/* EN: Select the malformed source reported for short.swf.
+ * RU: Выбрать дефект входных данных short.swf. */
+enum Fault
+{
+    ValidData,  /* Keep the second lease active until root replacement. */
+    EarlyEOF,   /* Provider returns zero before its promised extent. */
+    BadLength,  /* Canonical FileLength in the header is zero. */
+    BadTrailer, /* CWS checksum or FWS End tag is corrupted. */
+    TrailingData /* The transmitted movie ends before its announced wire length. */
+};
 
 
 /* EN: Track chunk reads, lease ends and script observations.
@@ -29,10 +42,11 @@ struct Mount
     std::vector<std::string> opens; /* Canonical names in first-open order. */
     std::vector<size_t> offsets;    /* All read offsets in fixture order. */
     size_t released;                /* Number of finished or cancelled leases. */
+    Fault fault;                    /* Failure applied only to short.swf. */
 
 
     /* EN: Borrow the child for one trial. RU: Заимствовать потомка на один прогон. */
-    explicit Mount(const Bytes &child) : image(child), released(0)
+    Mount(const Bytes &child, Fault failure) : image(child), released(0), fault(failure)
     {
     }
 };
@@ -43,8 +57,9 @@ struct Mount
 struct Lease
 {
     Mount *mount;      /* Borrowed until request release. */
-    bool short_read;   /* EOF at the end of the first reply. */
+    bool short_read;   /* This lease carries the configured short.swf failure. */
     size_t next;       /* Next sequential offset expected from FlashVM. */
+    size_t extent;     /* Announced size of this lease in bytes. */
 };
 
 
@@ -55,14 +70,46 @@ FVM_Result read_chunk(void *state, size_t offset, void *target, size_t capacity,
     Lease &lease = *static_cast<Lease *>(state);
     lease.mount->offsets.push_back(offset);
     const Bytes &image = lease.mount->image;
-    if (offset != lease.next || offset >= image.size() || !capacity || capacity > image.size() - offset)
+    if (offset != lease.next || offset >= lease.extent || !capacity || capacity > lease.extent - offset)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    *used = !offset ? std::min(capacity, PrefixBytes) : (lease.short_read ? 0 : capacity);
+    if (!offset)
+    {
+        *used = std::min(capacity, PrefixBytes);
+    }
+    else if (lease.short_read && lease.mount->fault != ValidData)
+    {
+        *used = lease.mount->fault == EarlyEOF ? 0 : capacity;
+    }
+    else if (offset == PrefixBytes)
+    {
+        *used = std::min(capacity, HeaderReply);
+    }
+    else
+    {
+        *used = capacity > 1 ? capacity - 1 : capacity;
+    }
     if (*used)
     {
-        std::memcpy(target, &image[offset], *used);
+        unsigned char *bytes = static_cast<unsigned char *>(target);
+        const size_t copied = offset < image.size() ? std::min(*used, image.size() - offset) : 0;
+        if (copied)
+        {
+            std::memcpy(bytes, &image[offset], copied);
+        }
+        if (copied < *used)
+        {
+            bytes[copied] = 0;
+        }
+        if (lease.short_read && lease.mount->fault == BadLength)
+        {
+            std::memset(bytes + (offset ? 0 : 4), 0, offset ? 1 : PrefixBytes - 4);
+        }
+        if (offset && lease.short_read && lease.mount->fault == BadTrailer)
+        {
+            bytes[*used - 1] ^= 0x40; /* Break the Adler checksum or zero-length End tag. */
+        }
     }
     lease.next += *used;
     return FVM_OK;
@@ -93,9 +140,10 @@ FVM_Result open_stream(const char *base, const char *path, FVM_SWFLibraryStream 
     lease->mount = &mount;
     lease->short_read = short_read;
     lease->next = 0;
+    lease->extent = mount.image.size() + (short_read && mount.fault == TrailingData ? 1 : 0);
     source->location = short_read ? "/stream/short.swf" :
         !std::strcmp(path, "good.swf") ? "/stream/good.swf" : "/stream/cancel.swf";
-    source->size = mount.image.size();
+    source->size = lease->extent;
     source->read = read_chunk;
     source->release = release_lease;
     source->state = lease;
@@ -126,14 +174,19 @@ bool completed(const Mount &mount, const Trace &trace)
 {
     const std::string full = count(mount.image.size());
     const std::string partial = count(PrefixBytes) + "/" + full;
+    const std::string short_total = count(mount.image.size() + (mount.fault == TrailingData ? 1 : 0));
+    const std::string short_partial = count(PrefixBytes) + "/" + short_total;
+    const std::string header = count(PrefixBytes + HeaderReply) + "/" + full;
+    const std::string before_tail = count(mount.image.size() - 1) + "/" + full;
     const std::string expected[] = {
         "open cancel 0/0", "progress cancel " + partial, "closed 0/0",
-        "open short 0/0", "progress short " + partial, "error short " + partial,
-        "open good 0/0", "progress good " + partial, "progress good " + full + "/" + full,
+        "open short 0/0", "progress short " + short_partial, "error short " + short_partial,
+        "open good 0/0", "progress good " + partial, "progress good " + header,
+        "progress good " + before_tail, "progress good " + full + "/" + full,
         "child", "init true", "complete true", "unload true"
     };
     const char *const opens[] = {"cancel.swf", "short.swf", "good.swf"};
-    const size_t reads[] = {0, 0, PrefixBytes, 0, PrefixBytes};
+    const size_t reads[] = {0, 0, PrefixBytes, 0, PrefixBytes, PrefixBytes + HeaderReply, mount.image.size() - 1};
     return trace.lines == std::vector<std::string>(expected, expected + sizeof(expected) / sizeof(*expected)) &&
         mount.opens == std::vector<std::string>(opens, opens + sizeof(opens) / sizeof(*opens)) &&
         mount.offsets == std::vector<size_t>(reads, reads + sizeof(reads) / sizeof(*reads)) && mount.released == 3;
@@ -142,9 +195,10 @@ bool completed(const Mount &mount, const Trace &trace)
 
 /* EN: Exercise complete recovery or replace the root while a lease is still open.
  * RU: Проверить восстановление после ошибки или заменить корень с открытым потоком. */
-bool playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &main, const Bytes &child, bool replace)
+bool playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &main, const Bytes &child,
+              bool replace, Fault fault)
 {
-    Mount mount(child);
+    Mount mount(child, fault);
     Trace output;
     FVM_Context *context = 0;
     if (fvm_context_create(runtime, &context) != FVM_OK)
@@ -179,7 +233,7 @@ bool playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &main, c
         result = fvm_avm1_set_trace_rooted(context, avm2_test::trace, &output, 0);
     }
     size_t tick = 0;
-    while (result == FVM_OK && tick++ < RunTicks && (!replace || mount.opens.size() < 2))
+    while (result == FVM_OK && tick++ < RunTicks && (!replace || mount.offsets.size() < 3))
     {
         const size_t before = mount.offsets.size();
         result = fvm_movieclip_advance(context, output.root, 1);
@@ -193,7 +247,7 @@ bool playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &main, c
         }
     }
     const bool passed = result == FVM_OK && (replace ?
-        mount.opens.size() == 2 && mount.released == 1 &&
+        mount.opens.size() == 2 && mount.offsets.size() == 3 && mount.released == 1 &&
         fvm_load_memory(context, &child[0], child.size()) == FVM_OK && mount.released == 2 : completed(mount, output));
     fvm_context_destroy(context);
     if (!passed)
@@ -203,7 +257,7 @@ bool playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &main, c
             std::fprintf(stderr, "%s\n", output.lines[i].c_str());
         }
     }
-    std::printf("Loader stream mode %d, root replacement %d, status %d, %s\n", mode, replace, result,
+    std::printf("Loader stream mode %d, root replacement %d, fault %d, status %d, %s\n", mode, replace, fault, result,
                 passed ? "PASS" : "FAIL");
     return passed;
 }
@@ -222,14 +276,21 @@ int main(int argc, char **argv)
     const Bytes child = read_movie(argv[2]);
     FVM_Runtime *runtime = 0;
     FVM_Config config;
-    if (main.empty() || child.size() <= PrefixBytes || child.size() > 4096U ||
+    if (main.empty() || child.size() <= PrefixBytes + HeaderReply + 1 || child.size() > 4096U ||
         fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return EXIT_FAILURE;
     }
-    const bool passed = playback(runtime, FVM_EXECUTION_INTERPRETER, main, child, false) &&
-        playback(runtime, FVM_EXECUTION_INTERPRETER, main, child, true) &&
-        playback(runtime, FVM_EXECUTION_JIT, main, child, false) && playback(runtime, FVM_EXECUTION_JIT, main, child, true);
+    const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
+    bool passed = true;
+    for (size_t i = 0; i < sizeof(modes) / sizeof(*modes); ++i)
+    {
+        passed = playback(runtime, modes[i], main, child, false, EarlyEOF) &&
+            playback(runtime, modes[i], main, child, false, BadLength) &&
+            playback(runtime, modes[i], main, child, false, BadTrailer) &&
+            playback(runtime, modes[i], main, child, false, TrailingData) &&
+            playback(runtime, modes[i], main, child, true, ValidData) && passed;
+    }
     fvm_runtime_destroy(runtime);
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }

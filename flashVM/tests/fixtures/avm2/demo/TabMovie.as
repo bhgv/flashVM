@@ -7,6 +7,8 @@ package demo
     import flash.display.MovieClip;
     import flash.display.Sprite;
     import flash.events.FocusEvent;
+    import flash.events.KeyboardEvent;
+    import flash.ui.Keyboard;
 
     public class TabMovie extends MovieClip
     {
@@ -35,6 +37,38 @@ package demo
             trace("tab|properties|" + first.tabEnabled + "|" + second.tabIndex + "|" + group.tabChildren);
             stage.addEventListener(FocusEvent.KEY_FOCUS_CHANGE, preview);
             stage.addEventListener(FocusEvent.FOCUS_IN, entered);
+            stage.addEventListener(KeyboardEvent.KEY_DOWN, enableDocumentTabs);
+            stage.tabChildren = false;
+            trace("tab|stage|" + stage.tabEnabled + "|" + stage.tabIndex + "|" + stage.tabChildren + "|" + tabChildren);
+            try
+            {
+                stage.tabEnabled = true;
+            }
+            catch (error:Error)
+            {
+                trace("tab|stage tabEnabled|" + error.errorID);
+            }
+            try
+            {
+                stage.tabIndex = 42;
+            }
+            catch (error:Error)
+            {
+                trace("tab|stage tabIndex|" + error.errorID);
+            }
+        }
+
+
+        /* EN: Turn document traversal back on through Stage after the host tests its exclusion.
+         * RU: Снова включить обход документа через Stage после проверки исключения хостом. */
+        private function enableDocumentTabs(event:KeyboardEvent):void
+        {
+            if (event.keyCode == Keyboard.ESCAPE)
+            {
+                trace("tab|blocked document|" + (stage.focus === null));
+                stage.tabChildren = true;
+                trace("tab|restored document|" + tabChildren);
+            }
         }
 
         /* EN: Create one selectable Sprite with public name and a tab index.

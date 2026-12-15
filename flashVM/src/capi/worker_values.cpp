@@ -20,7 +20,7 @@ struct FVM_WorkerValue
     void *holds;            /* Local handles, retained while the graph is in transit. */
     FVM_LocalCell *cell;    /* Explicit process-local live reference. */
     FVM_WorkerRecord *ref;  /* Explicit live reference with a session enrollment. */
-    fvm_detail::vector<fvm_avm2::WorkerArrayBinding> arrays; /* Origin-domain identities outside the wire graph. */
+    fvm_detail::vector<fvm_avm2::WorkerInstanceBinding> arrays; /* Origin-domain identities outside the wire graph. */
     fvm_avm2::WorkerClassBindings classes; /* Class identities outside the wire graph. */
 
 
