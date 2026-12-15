@@ -331,6 +331,14 @@ FVM_Result clone_node(FVM_Context *context, FVM_Object *node, bool deep, FVM_Obj
             }
         }
     }
+    if (type == FVM_XML_TEXT)
+    {
+        const Properties::const_iterator mark = data->properties.find(FVM_XML_CDATA_MARK);
+        if (mark != data->properties.end())
+        {
+            state(context, copy)->properties[FVM_XML_CDATA_MARK] = mark->second;
+        }
+    }
     if (type == FVM_XML_INSTRUCTION)
     {
         FVM_Object *copy_data = state(context, copy);

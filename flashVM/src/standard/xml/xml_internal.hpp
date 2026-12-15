@@ -13,6 +13,7 @@
 #define FVM_XML_TEXT 3U               /* AVM1 text nodeType. */
 #define FVM_XML_INSTRUCTION 7U        /* E4X processing-instruction node. */
 #define FVM_XML_COMMENT 8U            /* E4X comment node. */
+#define FVM_XML_CDATA_MARK "cdata"    /* Private flag for literal E4X text serialization. */
 #define FVM_XML_INSTRUCTION_DATA "instructionData" /* Private counted PI body, separate from its target. */
 #define FVM_XML_INSTRUCTION_HEAD "instructionHead" /* Optional whitespace before an E4X PI target. */
 #define FVM_XML_DOCUMENT 0U           /* Internal document container, exposed as nodeType 1. */

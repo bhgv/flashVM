@@ -6,6 +6,7 @@
 #include "library_values.hpp"
 #include "loader_state.hpp"
 #include "native_library.hpp"
+#include "native_prototypes.hpp"
 #include "library_dictionary.hpp"
 #include "url_variables.hpp"
 #include "slot_records.hpp"
@@ -104,6 +105,14 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         return ProxyOperation(*this).call(receiver, assigned ? ProxySet : ProxyGet, key, assigned ? 1 : 0, assigned, out);
     }
     const GlobalNative native_class = builtin_class_id(context, receiver);
+    if (!assigned && native_class != NoNative && core_name(key, "prototype"))
+    {
+        const FVM_Result prototype = read_native_prototype(script_, receiver, key, out);
+        if (prototype != FVM_NOT_FOUND)
+        {
+            return prototype;
+        }
+    }
     if (library_value_id(context, receiver) != NoNative || library_class(native_class) || native_class == NativeXml)
     {
         FVM_Value name = key;

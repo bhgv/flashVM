@@ -10,6 +10,7 @@
 #include "library_values.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
+#include "native_prototypes.hpp"
 #include "reflection.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
@@ -142,7 +143,7 @@ FVM_Result LibraryOperation::contextual(const FVM_Value &receiver, const FVM_Val
     Script &script = frame_.script_;
     if (!core_name(name, "currentDomain"))
     {
-        return FVM_NOT_FOUND;
+        return read_native_prototype(script, receiver, name, out);
     }
     const GlobalNative id = builtin_class_id(script.context, receiver);
     if (id == NativeApplicationDomain)

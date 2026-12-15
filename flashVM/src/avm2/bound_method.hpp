@@ -19,9 +19,10 @@ size_t sampled_method(const FVM_AVM2Movie &movie, const FVM_Value &value);
 FVM_Result bind_method(Script &script, size_t index, const FVM_Value &receiver, FVM_Value &out);
 
 
-/* [GC:] EN: Retain an intrinsic's counted name and domain. An undefined receiver selects an Array prototype function.
- * RU: Удержать имя и домен встроенного метода. Получатель undefined выбирает функцию прототипа Array. */
-FVM_Result bind_core_method(Script &script, const FVM_Value &receiver, const FVM_Value &key, size_t arity, FVM_Value &out);
+/* [GC:] EN: Retain the name, original receiver and domain. Prototype functions accept the caller's receiver.
+ * RU: Удержать имя, исходного получателя и домен. Функции прототипа принимают получателя из вызова. */
+FVM_Result bind_core_method(Script &script, const FVM_Value &receiver, const FVM_Value &key, size_t arity,
+                            FVM_Value &out, GlobalNative prototype = NoNative);
 
 
 /* EN: Read the stored intrinsic arity, or NO_METHOD for an ABC method.

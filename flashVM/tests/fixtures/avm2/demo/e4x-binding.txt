@@ -4,3 +4,6 @@ filtered|updated|element|added|2|more|after|1|2|tail
 strings|hello|world|6|0
 complex|1006
 lexical|37
+proto|true|r|r||2|[object XMLList]
+membership|true|false|true|true|child|matched
+cdata|<![CDATA[ ]]>|text|2

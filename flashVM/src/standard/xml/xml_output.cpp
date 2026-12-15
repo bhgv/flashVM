@@ -272,7 +272,20 @@ class Writer
         {
             FVM_Value text;
             result = read_label(node, data, "nodeValue", text);
-            return result == FVM_OK ? value(text, true) : result;
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            if (from_tree_ && data->properties.find(FVM_XML_CDATA_MARK) != data->properties.end())
+            {
+                result = append("<![CDATA[", sizeof("<![CDATA[") - 1);
+                if (result == FVM_OK)
+                {
+                    result = value(text, false);
+                }
+                return result == FVM_OK ? append("]]>", sizeof("]]>") - 1) : result;
+            }
+            return value(text, true);
         }
         if (type == FVM_XML_COMMENT || type == FVM_XML_INSTRUCTION)
         {

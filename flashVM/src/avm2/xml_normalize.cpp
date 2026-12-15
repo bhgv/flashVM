@@ -341,7 +341,9 @@ FVM_Result xml_normalize(FVM_Object &value, FVM_ExecutionWorkScope &work, FVM_Va
     }
     for (TextEdits::const_iterator i = texts.begin(); i != texts.end(); ++i)
     {
-        reinterpret_cast<FVM_Object *>(i->first)->properties.find("label")->second = i->second;
+        fvm_xml::Properties &fields = reinterpret_cast<FVM_Object *>(i->first)->properties;
+        fields.find("label")->second = i->second;
+        fields.erase(FVM_XML_CDATA_MARK);
     }
     for (size_t i = 0; i < children.size(); ++i)
     {

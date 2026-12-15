@@ -14,6 +14,7 @@
 #include "events.hpp"
 #include "graphics.hpp"
 #include "matrix.hpp"
+#include "native_prototypes.hpp"
 #include "display_transform.hpp"
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
@@ -117,7 +118,7 @@ FVM_Result Activation::call_data(const FVM_Value &owner, const FVM_Value &receiv
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::invoke_core(Script &script, const FVM_Value &receiver, const FVM_Value &key, bool array_prototype,
+FVM_Result Activation::invoke_core(Script &script, const FVM_Value &receiver, const FVM_Value &key, GlobalNative prototype,
                                    size_t count, const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out)
 {
     if (depth >= FVM_AVM1_MAX_SCRIPT_DEPTH)
@@ -127,7 +128,27 @@ FVM_Result Activation::invoke_core(Script &script, const FVM_Value &receiver, co
     Method intrinsic = Method();
     intrinsic.lexical_class = FVM_AVM2_NO_CLASS;
     Activation frame(script, intrinsic, 0, 0, available, depth);
-    return array_prototype ? frame.visit_array(receiver, key, count, args, out) :
-        frame.call_core_member(receiver, key, count, args, out);
+    if (prototype == NativeArray)
+    {
+        return frame.visit_array(receiver, key, count, args, out);
+    }
+    if (prototype == NativeObject)
+    {
+        return call_object_prototype(script, receiver, key, out);
+    }
+    if (prototype == NativeXml || prototype == NativeXmlList)
+    {
+        if (prototype == NativeXml && core_name(key, "toString") && is_xml_prototype(script, receiver))
+        {
+            return fvm_value_string(&out, "");
+        }
+        const Type type = prototype == NativeXml ? XmlType : XmlListType;
+        if (!loader_instance(script.context, type, receiver))
+        {
+            return raise_error(script.context, NativeTypeError, "Incompatible XML method receiver", FVM_AVM2_COERCION_ERROR);
+        }
+        return XmlOperation(frame).call(*receiver.object, key, count, args, out);
+    }
+    return frame.call_core_member(receiver, key, count, args, out);
 }
 }

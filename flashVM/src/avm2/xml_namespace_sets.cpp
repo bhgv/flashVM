@@ -3,10 +3,14 @@
  * RU: Подготовить связанные наборы пространств E4X и удерживать их на время запроса.
  */
 #include "activation.hpp"
+#include "bound_method.hpp"
+#include "core_members.hpp"
+#include "native_prototypes.hpp"
 #include "xml_value.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/value_compare.hpp"
+#include "../standard/movieclip_storage.hpp"
 
 namespace fvm_avm2
 {
@@ -107,6 +111,16 @@ FVM_Result XmlOperation::linked_selection(FVM_Object &value, const Property &bin
 {
     XmlName selector;
     Script &script = frame_.script_;
+    if (!remove && !deep && !assigned && binding.as3_member && binding.member.type != FVM_VALUE_STRING)
+    {
+        const FVM_Value name = core_member_key(script.movie, binding);
+        const size_t arity = xml_method_arity(name);
+        if (arity != FVM_AVM2_NO_METHOD)
+        {
+            const GlobalNative type = value.resource_kind == FVM_RESOURCE_AVM2_XML ? NativeXml : NativeXmlList;
+            return bind_core_method(script, fvm_movieclip_storage::object(&value), name, arity, out, type);
+        }
+    }
     const FVM_Result result = xml_resolve_binding(script, &binding, binding.xml_name, frame_.default_xml_uri(), selector);
     if (result != FVM_OK)
     {

@@ -9,6 +9,7 @@
 #include "loader_scope.hpp"
 #include "loader_state.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../core/value_compare.hpp"
 
 namespace fvm_avm2
 {
@@ -23,7 +24,8 @@ enum MethodSlot
     MethodScope,    /* First captured scope of an unbound closure. */
     IntrinsicKey = MethodScope, /* Counted name when MethodIndex is absent. */
     IntrinsicEntry, /* Script entry retaining the builtin's movie domain. */
-    IntrinsicArity  /* Number reported by Function.length. */
+    IntrinsicArity, /* Number reported by Function.length. */
+    IntrinsicPrototype /* Native dispatch owner or zero for ordinary bound methods. */
 };
 
 
@@ -151,7 +153,8 @@ FVM_Result bind_method(Script &script, size_t index, const FVM_Value &receiver, 
 
 
 /* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
-FVM_Result bind_core_method(Script &script, const FVM_Value &receiver, const FVM_Value &key, size_t arity, FVM_Value &out)
+FVM_Result bind_core_method(Script &script, const FVM_Value &receiver, const FVM_Value &key, size_t arity,
+                            FVM_Value &out, GlobalNative prototype)
 {
     fvm_detail::vector<FVM_Value> values(1);
     values[0] = key;
@@ -167,6 +170,10 @@ FVM_Result bind_core_method(Script &script, const FVM_Value &receiver, const FVM
         function->indexed[IntrinsicKey] = values[0];
         function->indexed[IntrinsicEntry] = number(static_cast<double>(script.index));
         function->indexed[IntrinsicArity] = number(static_cast<double>(arity));
+        if (prototype != NoNative)
+        {
+            function->indexed[IntrinsicPrototype] = number(prototype);
+        }
         out = object(function);
     }
     return result;
@@ -253,15 +260,27 @@ FVM_Result Activation::capture_function(size_t index, size_t count, FVM_Value &o
 {
     const size_t total = outer_count_ + scopes_.size();
     size_t first = 0;
-    if (count != total)
+    size_t duplicate = total;
+    if (count < total)
     {
-        // EN: A script global can be present in both segments when Flex creates a closure.
-        // RU: При создании замыкания Flex глобальный объект иногда входит в оба сегмента.
-        if (total < 2 || count != total - 1 || !script_.owns(scope_at(0)) || !script_.owns(scope_at(1)))
+        // EN: Flex can record the script global twice and push the lexical class again.
+        // RU: Flex может дважды учесть глобальный объект и повторно поместить класс.
+        if (total >= 2 && !with_scope_at(0) && !with_scope_at(1) &&
+            script_.owns(scope_at(0)) && script_.owns(scope_at(1)))
         {
-            return FVM_INVALID_ARGUMENT;
+            first = 1;
         }
-        first = 1;
+        if (count < total - first && outer_count_ > first && !scopes_.empty() &&
+            method_.klass != FVM_AVM2_NO_CLASS && !with_scope_at(outer_count_) &&
+            class_index(script_.movie, scope_at(outer_count_ - 1)) == method_.klass &&
+            fvm_values_strict_equal(scope_at(outer_count_ - 1), scope_at(outer_count_)))
+        {
+            duplicate = outer_count_;
+        }
+    }
+    if (count != total - first - (duplicate < total ? 1 : 0))
+    {
+        return FVM_INVALID_ARGUMENT;
     }
     FVM_Object *function = 0;
     const FVM_Result result = function_object(script_, index, function);
@@ -278,7 +297,8 @@ FVM_Result Activation::capture_function(size_t index, size_t count, FVM_Value &o
             return cost;
         }
         FVM_Value scope;
-        const FVM_Result captured = capture_scope(first + i, scope);
+        const size_t slot = first + i;
+        const FVM_Result captured = capture_scope(slot >= duplicate ? slot + 1 : slot, scope);
         if (captured != FVM_OK)
         {
             return captured;
@@ -345,9 +365,12 @@ FVM_Result invoke_function(FVM_Context *context, FVM_Object *function, const FVM
             return FVM_ERROR;
         }
         Script intrinsic(context, *movie, entry, root, work);
-        const bool array_prototype = bound.type == FVM_VALUE_UNDEFINED;
-        const FVM_Value &target = array_prototype ? receiver : bound;
-        return fvm_native_result(context, Activation::invoke_core(intrinsic, target, key, array_prototype,
+        const bool unbound = bound.type == FVM_VALUE_UNDEFINED;
+        const FVM_Value owner = load_slot(function, IntrinsicPrototype);
+        const GlobalNative prototype = owner.type == FVM_VALUE_NUMBER ? static_cast<GlobalNative>(owner.number) :
+            unbound ? NativeArray : NoNative;
+        const FVM_Value &target = unbound ? receiver : bound;
+        return fvm_native_result(context, Activation::invoke_core(intrinsic, target, key, prototype,
             count, args, available, depth, out), &out);
     }
     if (index >= movie->methods.size())

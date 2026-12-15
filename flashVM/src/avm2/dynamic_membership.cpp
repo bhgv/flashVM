@@ -6,9 +6,11 @@
 #include "host_bindings.hpp"
 #include "library_dictionary.hpp"
 #include "native_library.hpp"
+#include "native_prototypes.hpp"
 #include "proxy.hpp"
 #include "xml_value.hpp"
 #include "../avm1/member_key.hpp"
+#include "../core/value_compare.hpp"
 
 namespace fvm_avm2
 {
@@ -68,6 +70,12 @@ FVM_Result Activation::contains_property()
             else
             {
                 result = xml_has_name(*receiver.object, selector, script_.work, present);
+                XmlName qualified;
+                if (result == FVM_OK && !present && !selector.attribute &&
+                    (!xml_qname(context, name, qualified) || fvm_values_strict_equal(qualified.uri, empty_xml_uri())))
+                {
+                    result = xml_prototype_has(script_, receiver, selector.local, present);
+                }
             }
         }
     }

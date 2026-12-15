@@ -292,10 +292,10 @@ class Activation
   public:
 
     /* [GC:] EN: Invoke a rooted native closure using its owner's budget and domain.
-     * array_prototype selects the generic Array method on the caller's receiver.
+     * prototype selects a native method family, or NoNative for ordinary core dispatch.
      * RU: Вызвать удерживаемый нативный метод с бюджетом и доменом владельца.
-     * array_prototype выбирает метод Array на получателе, данном вызывающей стороной. */
-    static FVM_Result invoke_core(Script &script, const FVM_Value &receiver, const FVM_Value &key, bool array_prototype,
+     * prototype выбирает семейство нативных методов, NoNative означает штатный вызов. */
+    static FVM_Result invoke_core(Script &script, const FVM_Value &receiver, const FVM_Value &key, GlobalNative prototype,
                                   size_t count, const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out);
 
     /* [GC:] EN: Charge one instruction. poll services the shared background collector

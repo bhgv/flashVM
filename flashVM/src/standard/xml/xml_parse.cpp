@@ -107,23 +107,18 @@ class Parser
     }
 
 
-    /* [GC:] EN: Append counted text with optional entity decoding and whitespace filtering.
-     * RU: Добавить текст заданной длины с декодированием ссылок и фильтрацией пробелов. */
-    FVM_Result text(size_t start, size_t end, bool literal)
+    /* [GC:] EN: Decode the text range and apply whitespace rules for XML or E4X.
+     * RU: Декодировать текстовый диапазон и применить правила пробелов XML или E4X. */
+    FVM_Result text(size_t start, size_t end)
     {
         fvm_detail::vector<char> decoded;
-        const char *bytes = input_ + start;
-        size_t count = end - start;
-        if (!literal)
+        const FVM_Result result = unescape(input_ + start, end - start, decoded);
+        if (result != FVM_OK)
         {
-            const FVM_Result result = unescape(bytes, count, decoded);
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-            bytes = decoded.empty() ? "" : decoded.begin();
-            count = decoded.size();
+            return result;
         }
+        const char *bytes = decoded.empty() ? "" : decoded.begin();
+        size_t count = decoded.size();
         size_t first_nonspace = 0;
         while (first_nonspace < count && whitespace(bytes[first_nonspace]))
         {
@@ -133,7 +128,7 @@ class Parser
         {
             return FVM_OK;
         }
-        if (e4x_ && ignore_white_ && !literal)
+        if (e4x_ && ignore_white_)
         {
             while (count > first_nonspace && whitespace(bytes[count - 1]))
             {
@@ -146,6 +141,22 @@ class Parser
         fvm_value_string_bytes(&value, bytes, count);
         FVM_Object *node = 0;
         return attach(FVM_XML_TEXT, value, &node);
+    }
+
+
+    /* [GC:] EN: Retain the counted CDATA payload, including empty and blank sections.
+     * RU: Сохранить содержимое CDATA, включая пустые и пробельные секции. */
+    FVM_Result cdata(size_t start, size_t end)
+    {
+        FVM_Value value;
+        fvm_value_string_bytes(&value, input_ + start, end - start);
+        FVM_Object *node = 0;
+        const FVM_Result result = attach(FVM_XML_TEXT, value, &node);
+        if (result == FVM_OK && node && e4x_)
+        {
+            fvm_value_boolean(&state(context_, node)->properties[FVM_XML_CDATA_MARK], true);
+        }
+        return result;
     }
 
 
@@ -222,7 +233,7 @@ class Parser
         }
         if (type == FVM_XML_TEXT)
         {
-            return text(start, end, true);
+            return cdata(start, end);
         }
         return type != FVM_XML_DOCUMENT ? auxiliary(start, end, type) : FVM_OK;
     }
@@ -419,7 +430,7 @@ class Parser
         {
             ++at_;
         }
-        return text(start, at_, false);
+        return text(start, at_);
     }
 
   public:

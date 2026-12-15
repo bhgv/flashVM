@@ -29,6 +29,11 @@ FVM_Result bind_reflection(class Script &script, GlobalNative id, FVM_Value &out
  * RU: Использовать штатное приведение AS3 и проверенный контекст вызова для рефлексии. */
 class Script;
 
+
+/* EN: Borrow the local class name used by Object.prototype.toString.
+ * RU: Заимствовать локальное имя класса для Object.prototype.toString. */
+FVM_Result object_class_name(Script &script, const FVM_Value &value, FVM_Value &out);
+
 /* [GC:] EN: Find an exact visible definition. A probe reads no initializer.
  * RU: Найти точное видимое определение. Проверка не запускает инициализатор. */
 FVM_Result lookup_definition(Script &script, FVM_AVM2Movie *domain, const FVM_Value &name, bool probe,

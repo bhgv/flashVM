@@ -845,6 +845,12 @@ done
 [E4XBindingMovie.as](demo/E4XBindingMovie.as) tests prefix rebinding with live
 attribute keys, default namespace changes, appending through filtered lists,
 String calls on simple XML and an ABC runtime namespace in a class scope.
+It also checks prototype calls and receiver binding, the separation of
+XML member lookup from child selection, captured attribute keys and CDATA.
+
+Проверка также охватывает вызовы через прототипы, привязку получателя,
+поиск членов XML и дочерних узлов, захват ключа атрибута и CDATA.
+
 Build both variants with `build-graphics.sh` and compare against
 [e4x-binding.txt](demo/e4x-binding.txt) in both engines.
 

@@ -27,6 +27,22 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2182 — E4X prototypes and CDATA / Прототипы E4X и CDATA
+
+AVM2 exposes callable XML and XMLList prototype methods and supports
+membership queries for their public members. E4X preserves CDATA markup.
+The 16 external XML cases matched in both engines on all six Linux targets
+with the [document class setup](SWF9_COMPLETION.md#build-the-external-xml-corpus)
+used for the Flex builds.
+[Acceptance and open SWF 9 work](SWF9_COMPLETION.md#current-series--v02182)
+
+AVM2 предоставляет вызываемые методы прототипов XML и XMLList.
+Оператор `in` видит их публичные члены. E4X сохраняет разметку CDATA.
+Трассы всех 16 внешних тестов XML совпали в обоих режимах на шести
+целевых архитектурах Linux с [настройкой класса документа](SWF9_COMPLETION.ru.md#build-the-external-xml-corpus)
+для сборки Flex.
+[Приёмка и открытые задачи SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02182)
+
 ### v0.2181 — AS3 class types / Классовые типы AS3
 
 Build and Debug preserve qualified class and interface types in ABC.

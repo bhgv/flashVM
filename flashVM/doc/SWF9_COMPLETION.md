@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2181 |
+| Stage | Work | Completion check | v0.2182 |
 | --- | --- | --- | --- |
 | 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | All 263 definitions resolve. [Catalogue check](#player-9-definition-lookup) |
 | 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Scenes, display events and nine external timeline traces matched in both engines. |
 | 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | Button states, Loader and the native document passed. The linked SWC retained its resource IDs. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | ABC scalar and exception checks, Socket, charsets and 11 of 16 external XML traces passed. [Open XML cases](#remaining-v02181-work) |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | All 16 external XML traces matched in the Flex profile. Closure, Socket and charset checks passed. [Corpus workflow](#build-the-external-xml-corpus) |
 | 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Local live cells, worker graphs and eight DisVM pairings passed. |
 | 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug preserve named reference types, admit SWC classes and emit `as` and `is`. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [v0.2181 acceptance](#current-series--v02181) records the port results and timeline sample. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [v0.2182 acceptance](#current-series--v02182) records the port results and timeline sample. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -42,7 +42,91 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
-## Current series · v0.2181
+## Current series · v0.2182
+
+- **XML methods.** XML and XMLList expose callable native methods through
+  their prototype objects. `Function.call` and `Function.apply` use the
+  supplied receiver for a prototype method. An `AS3`-qualified method read
+  retains the original XML receiver. The `in` operator checks XML children,
+  attributes, indices and public prototype members. Ordinary E4X property
+  reads keep selecting XML nodes. `Object.prototype.toString` reports a
+  class label, including `[object XMLList]`.
+- **CDATA.** E4X retains the original section even when it contains only
+  whitespace or is empty. Text queries see its content and `toXMLString`
+  retains the section delimiters. `XMLDocument` exposes the payload as
+  a type 3 text node and serializes it as text.
+- **ABC closures.** Static methods from Flex can capture arguments and
+  local variables when the bytecode repeats the global and declaring
+  class in its scope chain. XML attribute lookup can call a key object's
+  captured `toString` method.
+
+[E4X binding fixture](../tests/fixtures/avm2/README.md#e4x-bindings-and-lexical-lookup) ·
+[Prototype methods](../src/avm2/native_prototypes.cpp) ·
+[XML parser](../src/standard/xml/xml_parse.cpp) ·
+[Closure capture](../src/avm2/bound_method.cpp)
+
+### Acceptance
+
+All 16 external XML traces, seven local E4X fixtures and nine external
+timeline traces matched in the interpreter and JIT on Linux x86-64, x86,
+ARMv7, AArch64, RV32 and RV64. The XML and E4X source fixtures ran with
+Flex optimization on and off. The Socket and charset checks and the native
+Build and Debug movie matrix also passed. x86-64 used the raster player
+profile with StyxRPC. The five QEMU targets used the minimal profile without it.
+
+On x86-64, 42 selected CTest cases passed and 10 required separate fixture
+inputs. Separate source-built runs passed scenes, display events, input,
+bitmap, timer, text, Loader.loadBytes and Player 9 host checks. The five
+QEMU targets each passed 20 selected CTest cases. Both
+DisVM engines passed the native project debugger checks, and all eight
+Unix and TCP pairings passed. All 263 Player 9 definitions resolved.
+Ten Coco/R frontend and 89 FIR checks passed.
+
+With the text profile and SDL2 dummy video, the right-shelf Debug Start
+check passed in both engines. All four maximized SVG Test variants passed
+on repetition, including separate workers for the movie and its output.
+The first run timed out during the initial SVG window wait for the JIT
+frame variant.
+[Debug Start test](../../ide/tests/check_movie_debug_session.py) ·
+[Maximized SVG Test](../../ide/tests/check_movie_test_maximize.py)
+
+The x86-64 [timeline sample](#timeline-benchmark-and-external-corpus) used
+754 µs CPU in the interpreter and 803 µs in JIT to load and run the first
+frame. An advance averaged 39.6 and 46.9 µs, and collection 27.1 and
+26.3 µs over 1,400 advances per engine.
+
+<a id="build-the-external-xml-corpus"></a>
+
+### Build the external XML corpus
+
+Use the [pinned Ruffle revision](#timeline-benchmark-and-external-corpus)
+for the XML sources and expected output. The builder uses a Flex Sprite
+entry for fixtures that need one. For `xml_basic`, it compares the XML
+body without the original test's final root-class linkage diagnostic.
+That diagnostic remains a separate SWF compatibility case.
+
+```sh
+python3 flashVM/tests/fixtures/avm2/build_xml_reference.py \
+  --mxmlc "$FLEX_HOME/bin/mxmlc" --playerglobal "$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
+  /path/to/ruffle/tests/tests/swfs/avm2 build/swf9/xml-reference
+for movie in build/swf9/xml-reference/xml_*/*.swf; do
+  build/swf9/flashvm_tests_avm2_timeline --reference "$movie" "${movie%/*}/output.txt" 1 || exit
+done
+```
+
+### Remaining work in v0.2182
+
+The completion matrix still needs broader Player 9 member coverage,
+additional timeline and display cases, native host and device tests and
+independent movies beyond this corpus. The AS3 compiler still needs
+broader declaration syntax, generic signatures, class-qualified static
+access and source inheritance from SWC classes. Prototype overrides on XML
+instance calls and native prototypes of other built-in classes need
+separate implementation and checks.
+
+<a id="current-series--v02181"></a>
+
+## v0.2181
 
 - **Reference types.** Build and Debug preserve qualified class and interface
   types in fields, accessors, formals and results, including package functions.

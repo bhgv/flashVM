@@ -18,6 +18,7 @@ package demo
             checkSelections();
             checkStringCalls();
             checkScope(new Namespace("urn:lexical"));
+            checkPrototypes();
         }
 
         // EN: Keep old expanded names and attached attribute identities after a rebind.
@@ -90,6 +91,33 @@ package demo
         private function checkScope(space:Namespace):void
         {
             trace("lexical|" + space::selected);
+        }
+
+        // EN: Return a key whose conversion closes over a static method's argument and local.
+        // RU: Вернуть ключ, преобразование которого захватывает аргумент и переменную статического метода.
+        private static function keyObject(prefix:String):Object
+        {
+            var suffix:String = "d";
+            return {toString: function():String { return prefix + suffix; }};
+        }
+
+        // EN: Check native calls, receiver binding, XML membership and CDATA serialization.
+        // RU: Проверить нативные вызовы, привязку получателя, оператор in и сериализацию CDATA.
+        private function checkPrototypes():void
+        {
+            XML.prettyPrinting = false;
+            var node:XML = <r id="matched"><name>child</name><![CDATA[ ]]></r>;
+            var bound:Function = node.AS3::localName;
+            var nodes:XMLList = node.*;
+            trace("proto|" + (XML.prototype === XML.prototype) + "|" +
+                XML.prototype.localName.call(node) + "|" + bound.call(<other/>) + "|" +
+                XML.prototype.toString() + "|" + XMLList.prototype.length.apply(nodes, []) +
+                "|" + Object.prototype.toString.call(nodes));
+            trace("membership|" + ("propertyIsEnumerable" in node) + "|" +
+                ("@propertyIsEnumerable" in node) + "|" + ("@id" in node) + "|" +
+                ("name" in node) + "|" + node.name + "|" + node.attribute(keyObject("i")));
+            trace("cdata|" + node.text()[0].copy().toXMLString() + "|" +
+                node.children()[1].nodeKind() + "|" + node.children().length());
         }
     }
 }
