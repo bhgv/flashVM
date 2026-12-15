@@ -157,7 +157,8 @@ static int member_names(FirAbcProgram *program, const char *class_name, const Fi
             (interface_type != !!member->abstract_member) ||
             (interface_type && (member->body || member->private_member || member->override_member || member->static_member)) ||
             (member->static_member && member->override_member) ||
-            (member->constant_member && (method || member->initial.kind == FIR_ABC_DEFAULT_NONE)) ||
+            (member->initializer && (!member->static_member || method || member->initial.kind != FIR_ABC_DEFAULT_NONE)) ||
+            (member->constant_member && (method || (!member->initializer && member->initial.kind == FIR_ABC_DEFAULT_NONE))) ||
             (method ? member->initial.kind != FIR_ABC_DEFAULT_NONE :
                 member->type.kind == T_VOID || member->parameters || member->defaults.count ||
                     (member->initial.kind == FIR_ABC_DEFAULT_NUMBER && !isfinite(member->initial.number))))
@@ -296,6 +297,66 @@ static int constructor_signature(FirAbcProgram *program, const FirModule *module
 }
 
 
+/* EN: Verify a borrowed class body and report failures through its source link.
+ * RU: Проверить заимствованное тело класса и вернуть ошибку с координатами исходника. */
+static int prepare_body(FILE *body, FirModule *workspace, const FirAbcSourceUnit *unit,
+    const FirAbcDocumentLink *link, char *error, size_t capacity)
+{
+    return !fseek(body, 0, SEEK_SET) && fir_parse(body, workspace, error, capacity) &&
+        fir_verify(workspace, error, capacity) &&
+        fir_abc_check_class_links(workspace, unit, link->source, link->providers, link->count,
+            link->diagnostic, error, capacity) &&
+        (!link->optimize || fir_optimise(workspace, error, capacity));
+}
+
+
+/* EN: Emit each owned slot expression into one class initializer in source order.
+ * RU: Записать выражения полей в один инициализатор класса в порядке исходника. */
+static int class_initializer(FirAbcProgram *program, FirModule *workspace, const FirAbcSourceUnit *unit,
+    const FirAbcDocumentLink *link, char *error, size_t capacity)
+{
+    FirAbcBody *body = &program->class_init;
+    program->parameters = 0;
+    program->parameter_types = NULL;
+    program->stack = 2;
+    body->locals = 1;
+    for (size_t i = 0; link && i < link->source->count; ++i)
+    {
+        FILE *initializer = link->source->members[i].initializer;
+        if (!initializer)
+        {
+            continue;
+        }
+        program->branch_count = 0;
+        program->initializing_slot = program->members[i].name;
+        if (!prepare_body(initializer, workspace, unit, link, error, capacity) ||
+            !fir_abc_lower(program, workspace, error, capacity))
+        {
+            return 0;
+        }
+        const unsigned locals = (unsigned)workspace->value_count + 1U;
+        if (body->locals < locals)
+        {
+            body->locals = locals;
+        }
+        body->flags |= program->body_flags;
+    }
+    if (program->code.size)
+    {
+        fir_abc_byte(&program->code, ABC_RETURN);
+        if (program->code.failed)
+        {
+            return 0;
+        }
+        body->code = program->code;
+        body->stack = program->stack;
+        memset(&program->code, 0, sizeof(program->code));
+    }
+    program->initializing_slot = 0;
+    return 1;
+}
+
+
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
 int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const FirAbcSourceUnit *unit,
     const FirAbcDocumentLink *link, char *error, size_t capacity)
@@ -328,6 +389,10 @@ int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const Fir
         return 0;
     }
     program->constructor = 0;
+    if (!class_initializer(program, workspace, unit, link, error, capacity))
+    {
+        return 0;
+    }
     for (size_t i = 0; link && i < link->source->count; ++i)
     {
         const FirAbcClassMember *member = &link->source->members[i];
@@ -338,11 +403,7 @@ int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const Fir
         program->parameters = member->parameters;
         program->parameter_types = member->parameter_types;
         program->value_result = member->type.kind != T_VOID;
-        if (fseek(member->body, 0, SEEK_SET) || !fir_parse(member->body, workspace, error, capacity) ||
-            !fir_verify(workspace, error, capacity) ||
-            !fir_abc_check_class_links(workspace, unit, link->source, link->providers, link->count,
-                link->diagnostic, error, capacity) ||
-            (link->optimize && !fir_optimise(workspace, error, capacity)) ||
+        if (!prepare_body(member->body, workspace, unit, link, error, capacity) ||
             !capture_body(program, &program->members[i].body, workspace, error, capacity))
         {
             return 0;

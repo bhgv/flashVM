@@ -84,6 +84,9 @@ package demo
             trace(Payload.revision);
             trace(Math.max(4, 8));
             this.addEventListener("source-static", Payload.listen);
+            trace(Payload.Boot);
+            trace(Payload.later);
+            trace(Payload.captured);
         }
 
         // EN: A local of the same name still uses ordinary XML selection.

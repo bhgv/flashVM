@@ -31,12 +31,13 @@ typedef struct
 {
     char name[FIR_TEXT];      /* Local name with optional URI. / Имя с необязательным URI. */
     FILE *body;               /* Owned complete FIR for a method. NULL for a slot. */
+    FILE *initializer;        /* Owned expression FIR for a static slot. / FIR выражения поля класса. */
     FirAbcType type;             /* Slot type or method result. / Тип поля или результата. */
     unsigned parameters;      /* Number of formals. / Число формальных параметров. */
     FirAbcType parameter_types[FIR_AS_ARGUMENTS]; /* Declared types in parameter order. */
     int private_member;       /* Class-private namespace. / Пространство private. */
     int static_member;        /* Class trait rather than instance storage. / Член класса. */
-    int constant_member;      /* Read-only slot with an authored literal. / Поле const с литералом. */
+    int constant_member;      /* Read-only slot. / Поле константы. */
     FirAbcDefault initial;    /* Optional slot literal. / Необязательное начальное значение поля. */
     int override_member;      /* Explicit override of a public instance method. */
     unsigned line;            /* Physical declaration line for link diagnostics. */

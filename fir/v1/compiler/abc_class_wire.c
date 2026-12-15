@@ -197,7 +197,11 @@ static void method_signatures(FirAbcBuffer *file, const FirAbcProgram *program)
     const unsigned char signature[] = {0, 0, 0, 0}; /* Parameters, result, name and flags. */
     fir_abc_uint(file, ABC_DOCUMENT_INITIALIZERS + program->method_count);
     fir_abc_bytes(file, signature, sizeof(signature));
-    fir_abc_bytes(file, signature, sizeof(signature));
+    const FirAbcEncodedDefaults none = {0};
+    fir_abc_uint(file, 0);
+    fir_abc_uint(file, 0);
+    fir_abc_uint(file, 0);
+    fir_abc_method_options(file, &none, program->class_init.flags);
     fir_abc_uint(file, program->constructor_parameters);
     fir_abc_uint(file, 0);
     for (unsigned i = 0; i < program->constructor_parameters; ++i)
@@ -317,7 +321,10 @@ void fir_abc_class(FirAbcBuffer *file, const FirAbcProgram *program)
     const int interface_type = program->base == FIR_ABC_INTERFACE;
     fir_abc_uint(file, interface_type ? 2 : ABC_DOCUMENT_INITIALIZERS + program->method_count);
     fir_abc_body(file, ABC_SCRIPT_INITIALIZER, 2, 1, 0, script_depth, entry.data, entry.size);
-    fir_abc_body(file, ABC_CLASS_INITIALIZER, 0, 1, script_depth, script_depth, class_init, sizeof(class_init));
+    const FirAbcBody *initialization = &program->class_init;
+    fir_abc_body(file, ABC_CLASS_INITIALIZER, initialization->stack, initialization->code.size ? initialization->locals : 1,
+        script_depth, script_depth, initialization->code.size ? initialization->code.data : class_init,
+        initialization->code.size ? initialization->code.size : sizeof(class_init));
     if (!interface_type)
     {
         fir_abc_body(file, ABC_INSTANCE_INITIALIZER, program->root.stack, program->root.locals,

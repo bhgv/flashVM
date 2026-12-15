@@ -370,7 +370,17 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
         case O_AS_ARG:
             return 1; /* Compile-time sequence. / Последовательность компилятора. */
         case O_RETURN:
-            if (program->value_result)
+            if (program->initializing_slot)
+            {
+                if (ins->a < 0)
+                {
+                    return 0;
+                }
+                fir_abc_byte(code, ABC_THIS);
+                local(program, ABC_LOAD, ins->a);
+                fir_abc_operand(code, ABC_INIT_PROPERTY, program->initializing_slot);
+            }
+            else if (program->value_result)
             {
                 if (ins->a < 0)
                 {
@@ -420,7 +430,7 @@ static void resolve(FirAbcProgram *program)
 int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, size_t capacity)
 {
     program->body_flags = 0;
-    if (!program->exported || program->class_scope_count)
+    if (!program->initializing_slot && (!program->exported || program->class_scope_count))
     {
         fir_abc_byte(&program->code, ABC_THIS);
         fir_abc_byte(&program->code, ABC_PUSH_SCOPE);

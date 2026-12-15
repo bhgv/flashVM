@@ -6,6 +6,7 @@
 #include "abc_class_lookup.h"
 #include "fir_abc_display.h"
 #include "fir_abc_names.h"
+#include "source_marked.h"
 #include <stdlib.h>
 
 #define FIR_INITIAL_CLASS_MEMBERS 16U /* Initial member allocation in a class. / Начальный резерв. */
@@ -34,6 +35,10 @@ void fir_abc_class_dispose(FirAbcClassSource *source)
         if (source->members[i].body)
         {
             fclose(source->members[i].body);
+        }
+        if (source->members[i].initializer)
+        {
+            fclose(source->members[i].initializer);
         }
     }
     free(source->members);
@@ -158,6 +163,40 @@ FirAbcClassMember *source_class_slot(const char *name, int private_member, int s
         slot->constant_member = constant_member;
     }
     return slot;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_class_initializer_begin(FirAbcClassMember *slot, const FirAbcType *type, SourceMark at)
+{
+    if (!slot)
+    {
+        return;
+    }
+    slot->type = *type;
+    slot->initializer = fir_temporary();
+    if (!slot->initializer)
+    {
+        source_error(FIR_DIAG_RESOURCE, 0, at.offset, at.length, "cannot stage AS3 static initializer");
+        return;
+    }
+    method = slot;
+    entry = source_abc_body_begin(slot->initializer);
+    fir_source_statement_line(at.line);
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+void source_class_initializer_end(int value, SourceMark at)
+{
+    if (entry)
+    {
+        source_restore(at);
+        source_abc_return(value);
+        source_abc_body_end(entry, T_ANY);
+        method = NULL;
+        entry = NULL;
+    }
 }
 
 

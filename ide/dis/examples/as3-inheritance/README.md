@@ -15,8 +15,9 @@ Build the [compiler host](../../../COMPILER-SERVICE.md#build-and-package)
 and the [price and art archives](../../../../flashVM/tests/fixtures/avm2/README.md#native-inheritance-and-embedded-flex-art).
 Build [StaticCell.swc](../../../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md#build-and-run)
 with `build-static-cell.sh OUTPUT_DIR --swc`. From the repository root, pass the
-runtime executable, the fixture directory, the three archives and a new output
-directory to the runner. This example uses the default build tree and archives
+runtime executable, the fixture directory, the archive paths and a new output
+directory to the runner. Keep `RuleScore.swc` beside `Tile.swc` or pass its
+path with `--rules`. This example uses the default build tree and archives
 in `out/test`.
 
 ```sh
@@ -41,18 +42,21 @@ and its parent interface. It writes through the base setter and reads
 through the overriding getter. The parent interface's reading method has
 optional `Boolean` and `String` parameters.
 Pass `--playback` with the built `flashvm_tests_avm2_scalar_build` executable
-to the Python runner to check `71` in both engines for the release and debug
-films. This starts the lazy class through the Flex call to `getDefinitionByName`.
+to the Python runner to check the constructor, inheritance, labeled scene and
+standalone art traces in both engines. The constructor films print `71`.
+The Flex call to `getDefinitionByName` starts the lazy class.
 The art fixture checks a relocated bitmap, a glyph and interior and exterior
 pixels of two bitmap-backed morphs at different placement ratios. It also checks
 the linked SimpleButton type, enabled flag and idle pixel.
 
 The [playback test](../../../../flashVM/tests/avm2_native_document.cpp) with
-`--scene` checks the three document variants. Expect `22`, followed by the
+`--inherited-scene` checks the trace, pixels and playhead of the three document variants.
+Expect `22`, followed by the
 frame count and `53` from the frame callback in the labeled film.
 The [source test](../../../../flashVM/tests/avm2_source_debug.cpp) takes
 `--inheritance`, the debug film and its source index. It stops first in the
 base constructor, then at the override breakpoint and finally in the package
-function. Use `InheritedCells.swf` for the
+function. The Python runner accepts the same test binary with `--debugger`.
+Use `InheritedCells.swf` for the
 [paired socket/TCP test](../../../../lib/styxrpc/tests/flashvm/avm2_cells.py).
 Delete the generated output directory to repeat a run.

@@ -165,6 +165,18 @@ FVM_Result Script::get(size_t slot, FVM_Value &out) const
     {
         return FVM_UNSUPPORTED;
     }
+    const Slot &definition = movie.slots[entry_.slots + slot];
+    if (entry_.state.initializing && !definition.initialized && definition.klass != FVM_AVM2_NO_CLASS)
+    {
+        // EN: A class initializer can read the class that newclass is still creating.
+        // RU: Инициализатор может читать класс, создание которого newclass ещё не завершила.
+        const Class &klass = movie.classes[definition.klass];
+        if (!klass.scope.empty())
+        {
+            out = klass.scope.back();
+            return FVM_OK;
+        }
+    }
     out = entry_.state.values[slot + 1];
     return FVM_OK;
 }

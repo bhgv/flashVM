@@ -27,6 +27,18 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2184 — Class initialization and linked SWC playback / Инициализация класса и воспроизведение связанных SWC
+
+Build and Debug emit static initialization expressions in declaration
+order. AVM2 allows an initializer to refer to its own class while it runs.
+The linked inheritance films verify relocated graphics and source stepping.
+[Acceptance and open SWF 9 work](SWF9_COMPLETION.md#current-series--v02184)
+
+Build и Debug выпускают выражения инициализации полей класса в порядке
+объявления. AVM2 разрешает обратиться к этому классу из его инициализатора.
+Связанные фильмы с наследованием проверяют графику и шаги по исходнику.
+[Приёмка и открытые задачи SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02184)
+
 ### v0.2183 — Static AS3 members / Статические члены AS3
 
 Native Build and Debug emit class traits for static fields, constants,

@@ -134,7 +134,7 @@ void source_abc_slot_default(FirAbcClassMember *slot, const FirAbcType *type, Fi
     {
         if (slot->constant_member && kind == FIR_ABC_DEFAULT_NONE)
         {
-            reject("AS3 const field requires a literal initializer");
+            reject("AS3 const field requires an initializer");
             return;
         }
         slot->type = *type;

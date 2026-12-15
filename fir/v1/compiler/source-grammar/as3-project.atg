@@ -160,8 +160,8 @@
     (. source_restore(at); source_abc_super(values, count); .)
   .
 
-  /* EN: Record the type and literal default of a class or instance slot.
-   * RU: Сохранить тип и литеральное умолчание поля класса или экземпляра. */
+  /* EN: Record typed slots and their optional initializers in declaration order.
+   * RU: Сохранить типизированные поля и инициализаторы в порядке объявления. */
   AbcMemberSlot<const char *qualifier,int private_member,int static_member,int override_member> =
     (. int constant = 0; .)
     ( "var" | "const" (. constant = 1; .) )
@@ -170,11 +170,11 @@
     ";"
   .
 
-  /* EN: Assign one name, type and literal independently within a slot declaration.
-   * RU: Сохранить отдельные имя, тип и литерал для одного поля в списке. */
+  /* EN: Parse a class-side expression or an instance-side literal default.
+   * RU: Разобрать выражение поля класса или литерал поля экземпляра. */
   AbcSlotBinding<const char *qualifier,int private_member,int static_member,int override_member,int constant> =
-    (. char name[FIR_TEXT] = ""; FirAbcClassMember *slot; FirAbcType type = {0};
-       int negative = 0; FirAbcDefaultKind kind = FIR_ABC_DEFAULT_NONE; .)
+    (. char name[FIR_TEXT] = ""; FirAbcClassMember *slot; FirAbcType type = {0}; SourceMark at;
+       int negative = 0, value = -1; FirAbcDefaultKind kind = FIR_ABC_DEFAULT_NONE; .)
     AbcPart<name>
     (.
         if (override_member)
@@ -183,10 +183,17 @@
             source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, "override requires a method");
         }
         source_abc_qualify_member(name, qualifier);
-        slot = source_class_slot(name, private_member, static_member, constant, source_mark());
+        at = source_mark();
+        slot = source_class_slot(name, private_member, static_member, constant, at);
     .)
-    ":" AbcType<&type> [ "=" AbcDefault<&kind,&negative> ]
-    (. source_abc_slot_default(slot, &type, kind, negative); .)
+    ":" AbcType<&type>
+    [
+        "="
+        ( IF(static_member) (. source_class_initializer_begin(slot, &type, at); .)
+          AbcArgument<&value,0> (. source_class_initializer_end(value, at); .)
+          | AbcDefault<&kind,&negative> )
+    ]
+    (. if (!slot || !slot->initializer) { source_abc_slot_default(slot, &type, kind, negative); } .)
   .
 
   /* EN: Record the active method result, including wildcard and void.

@@ -37,7 +37,8 @@ enum ProjectKind
     SourceProject,    /* Native project with authored sources. */
     SwcProject,       /* Native entry and Flex package function. */
     InheritedProject, /* Authored virtual method from another source. */
-    StaticProject     /* Class-qualified method in another source. */
+    StaticProject,    /* Class-qualified method in another source. */
+    StaticInitializer /* A source breakpoint before the class becomes available. */
 };
 
 
@@ -105,14 +106,17 @@ bool project_points(FVM_Context *context, FVM_Object *guest, unsigned entry_line
     unsigned member_line, ProjectKind kind)
 {
     FVM_Value snapshot;
-    const unsigned start_unit = kind == InheritedProject ? 3 : kind == StaticProject ? 2 : 1;
+    const bool statics = kind == StaticProject || kind == StaticInitializer;
+    const unsigned start_unit = kind == InheritedProject ? 3 : statics ? 2 : 1;
     if (!await(context, guest, "debugUnit", start_unit) || !await(context, guest, "debugLine", entry_line))
     {
         return false;
     }
-    if (kind == StaticProject)
+    if (statics)
     {
-        return project_step(context, guest, 1, 73) &&
+        const unsigned unit = kind == StaticInitializer ? 6 : 1;
+        const unsigned line = kind == StaticInitializer ? 87 : 73;
+        return project_step(context, guest, unit, line) &&
             await(context, guest, "debugUnit", 6) && await(context, guest, "debugLine", 35) &&
             fvm_object_get(context, guest, "debugText", &snapshot) == FVM_OK &&
             snapshot.type == FVM_VALUE_STRING && std::strstr(snapshot.string, "amplify");

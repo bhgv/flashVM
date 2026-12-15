@@ -315,11 +315,13 @@ int main(int argc, char **argv)
     const bool swc = !std::strcmp(argv[1], "--swc");
     const bool inherited = !std::strcmp(argv[1], "--inheritance");
     const bool statics = !std::strcmp(argv[1], "--static");
+    const bool initializer = !std::strcmp(argv[1], "--static-initializer");
     const bool members = swc || !std::strcmp(argv[1], "--members");
-    if (argc == 4 && (statics || inherited || members || document || !std::strcmp(argv[1], "--project")))
+    if (argc == 4 && (initializer || statics || inherited || members || document || !std::strcmp(argv[1], "--project")))
     {
-        const unsigned entry_line = statics || inherited ? 18 : members ? 16 : document ? 23 : 6;
-        const ProjectKind kind = statics ? StaticProject : inherited ? InheritedProject : swc ? SwcProject : SourceProject;
+        const unsigned entry_line = initializer || statics || inherited ? 18 : members ? 16 : document ? 23 : 6;
+        const ProjectKind kind = initializer ? StaticInitializer :
+            statics ? StaticProject : inherited ? InheritedProject : swc ? SwcProject : SourceProject;
         const unsigned member_line = members ? 51 : 0;
         const bool passed = project_preview(runtime, argv[2], argv[3], entry_line, member_line, kind);
         fvm_runtime_destroy(runtime);

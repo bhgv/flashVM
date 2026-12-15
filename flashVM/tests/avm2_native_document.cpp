@@ -16,6 +16,14 @@ namespace
 {
 using namespace avm2_test;
 
+enum DocumentCase
+{
+    DefaultDocument,  /* Basic document class. / Обычный класс документа. */
+    AuthoredScene,    /* Document with an authored timeline. / Документ с авторскими кадрами. */
+    ListenerScene,    /* Timeline with event listeners. / Кадры с обработчиками событий. */
+    InheritedScene    /* Timeline with SWC resources. / Кадры с ресурсами SWC. */
+};
+
 
 /* EN: Render into an owned surface and verify code-generated Graphics and,
  * when stamp is set, the sprite placed by the authored SWLP1 timeline.
@@ -60,7 +68,7 @@ bool paused_at(FVM_Context *context, FVM_Object *root, unsigned frames)
  * constructor uniqueness, graphics, GC and documented frame selection.
  * RU: Выполнить SWF в отдельном контексте и сверить машинные входы,
  * единственный запуск конструктора, графику, сборку мусора и переход. */
-bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsigned frames, bool scene, bool listener)
+bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsigned frames, DocumentCase movie)
 {
     FVM_Context *context = 0;
     FVM_SWFInfo info;
@@ -74,13 +82,14 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsi
     Trace output;
     bool passed = fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
         first_frame(image, output, context) == FVM_OK;
+    const bool stamp = movie != DefaultDocument && frames == 2;
     if (passed)
     {
         unsigned long navigation = 0, after_tick = 0;
-        passed = paused_at(context, output.root, frames) && pixels(context, output.root, scene && frames == 2) &&
+        passed = paused_at(context, output.root, frames) && pixels(context, output.root, stamp) &&
             fvm_movieclip_get_navigation(context, output.root, &navigation) == FVM_OK && navigation == 1 &&
             fvm_gc_collect(context, 0) == FVM_OK && fvm_movieclip_advance(context, output.root, 3) == FVM_OK &&
-            paused_at(context, output.root, frames) && pixels(context, output.root, scene && frames == 2) &&
+            paused_at(context, output.root, frames) && pixels(context, output.root, stamp) &&
             fvm_movieclip_get_navigation(context, output.root, &after_tick) == FVM_OK && navigation == after_tick;
     }
     FVM_ExecutionStats stats;
@@ -88,7 +97,7 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsi
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
     std::vector<std::string> expected(1, "22");
     expected.push_back(frames == 1 ? "1" : "2");
-    if (!listener)
+    if (movie == DefaultDocument || movie == AuthoredScene)
     {
         expected.push_back("3");
         expected.push_back("package");
@@ -114,13 +123,13 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsi
     if (frames == 2)
     {
         expected.push_back("53");
-        if (listener)
+        if (movie == ListenerScene)
         {
             expected.push_back("second");
             expected.push_back("second");
         }
     }
-    if (listener)
+    if (movie == ListenerScene)
     {
         expected.push_back("71");
         expected.push_back("multiply");
@@ -173,9 +182,23 @@ bool sprite(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
  * RU: Проверить оптимизированный, отладочный и двухкадровый фильмы вне дерева исходников. */
 int main(int argc, char **argv)
 {
-    const bool listener = argc > 1 && !std::strcmp(argv[1], "--listener-scene");
-    const bool scene = listener || (argc > 1 && !std::strcmp(argv[1], "--scene"));
-    const int first = scene ? 2 : 1;
+    DocumentCase movie = DefaultDocument;
+    if (argc > 1)
+    {
+        if (!std::strcmp(argv[1], "--listener-scene"))
+        {
+            movie = ListenerScene;
+        }
+        else if (!std::strcmp(argv[1], "--inherited-scene"))
+        {
+            movie = InheritedScene;
+        }
+        else if (!std::strcmp(argv[1], "--scene"))
+        {
+            movie = AuthoredScene;
+        }
+    }
+    const int first = movie == DefaultDocument ? 1 : 2;
     if (argc != first + 4)
     {
         return argc == 1 ? 77 : EXIT_FAILURE;
@@ -192,8 +215,8 @@ int main(int argc, char **argv)
         std::ifstream input(argv[i], std::ios::binary);
         const Bytes bytes(std::istreambuf_iterator<char>(input), (std::istreambuf_iterator<char>()));
         const unsigned frames = i == argc - 2 ? 2 : 1;
-        const bool interpreted = play(runtime, FVM_EXECUTION_INTERPRETER, bytes, frames, scene, listener);
-        passed = play(runtime, FVM_EXECUTION_JIT, bytes, frames, scene, listener) && interpreted && passed;
+        const bool interpreted = play(runtime, FVM_EXECUTION_INTERPRETER, bytes, frames, movie);
+        passed = play(runtime, FVM_EXECUTION_JIT, bytes, frames, movie) && interpreted && passed;
     }
     std::ifstream input(argv[argc - 1], std::ios::binary);
     const Bytes bytes(std::istreambuf_iterator<char>(input), (std::istreambuf_iterator<char>()));

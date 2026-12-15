@@ -65,6 +65,12 @@ def check_rejections(runtime, directory, mode):
          "this requires an AS3 instance method", "Defaults-debug.swf"),
         ("Payload.as3", "public function keep", "public static function keep",
          "incompatible AS3 interface method keep", "Defaults-debug.swf"),
+        ("Payload.as3", "public static const Boot:uint = Payload.later + Payload.reading + Payload.amplify();",
+         "public static const Boot:uint;", "AS3 const field requires an initializer", "Defaults-debug.swf"),
+        ("Payload.as3", "Payload.later + Payload.reading + Payload.amplify()",
+         "Payload.later + this.value", "this requires an AS3 instance method", "Defaults-debug.swf"),
+        ("Payload.as3", "Payload.later + Payload.reading + Payload.amplify()",
+         "Payload.amplify(1, 2)", "wrong argument count for AS3 static method: amplify", "Defaults-debug.swf"),
         ("DefaultsDocument.as3", "trace(Payload.Floor);", "trace(IValue.read());",
          "AS3 static receiver must be a class: read", "Defaults-debug.swf"),
     )

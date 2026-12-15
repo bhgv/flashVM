@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2183 |
+| Stage | Work | Completion check | v0.2184 |
 | --- | --- | --- | --- |
 | 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | All 263 definitions resolve. [Catalogue check](#player-9-definition-lookup) |
-| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Scenes, display events and nine external timeline traces matched in both engines. |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | Button states, Loader and the native document passed. The linked SWC retained its resource IDs. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | All 16 external XML traces matched in the Flex profile. Closure, Socket and charset checks passed. [Corpus workflow](#build-the-external-xml-corpus) |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | The inherited scene reached its label and callback. Nine external timeline traces matched in both engines. |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | Linked SWC graphics, glyphs, morphs and button pixels passed in both engines on x86-64. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | AVM2 class lookup during initialization matched Flex. External XML, Socket and charset checks passed. [Corpus workflow](#build-the-external-xml-corpus) |
 | 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Local live cells, worker graphs and eight DisVM pairings passed. |
-| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug emit static traits and resolve class-qualified access. Source stepping reaches authored static methods and Flex SWC code. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [v0.2183 acceptance](#current-series--v02183) records the port results and timeline sample. |
+| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug emit executable static initializers. The debugger stops at a static field declaration and steps into its method call. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [v0.2184 acceptance](#current-series--v02184) records the port results and timeline sample. |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -42,7 +42,58 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
-## Current series · v0.2183
+## Current series · v0.2184
+
+- The Coco/R frontend stages static field and const expressions in declaration
+  order, including references to earlier fields, calls and short-circuit
+  conditions. The ABC class initializer stores the results in typed slots.
+  A field read before its initializer sees the type's default value.
+- AVM2 makes the class visible to its own initializer and the methods it calls.
+  The script still publishes the class through its normal `initproperty`.
+  Build and Debug produce the same trace as Flex with optimization on and off.
+  In both DisVM modes the paired debugger stops in the initializer and steps
+  into the authored static method.
+- The SWC art fixture now links its embedded sprite independently of the
+  function that uses the authored scoring interfaces. The release, debug,
+  labeled and standalone art films all play. The tests verify bitmap, glyph,
+  morph and button pixels, the labeled frame callback, the root playhead
+  and a source step into the inherited override.
+
+[Static initializer fixture](../tests/fixtures/avm2/project/Payload.as3) ·
+[Class lookup during initialization](../src/avm2/script.cpp) ·
+[Native inheritance and SWCs](../../ide/dis/examples/as3-inheritance/README.md)
+
+### Acceptance
+
+On Linux x86-64, x86, ARMv7, AArch64, RV32 and RV64, the FlashVM
+interpreter and JIT matched native Build and Debug traces and both Flex
+builds. Nine external timeline cases, all 16 external XML cases,
+seven repository E4X cases, Socket and both charset builds matched.
+Eight paired DisVM runs covered live cells and mixed RPC over Unix sockets
+and TCP. All 263 Player 9 catalogue definitions resolved.
+
+The raster and StyxRPC host profile passed 42 CTest cases and ran the
+input-dependent project and inheritance checks separately. The five
+minimal QEMU profiles passed 20 CTest cases each. Coco/R passed 10 checks
+and FIR passed 89. Debug Start and all four maximized SVG Test variants
+passed on x86-64 using SDL2 dummy video.
+
+The x86-64 [timeline sample](#timeline-benchmark-and-external-corpus) took
+566 µs CPU in the interpreter and 697 µs in JIT to load and run the first
+frame. One advance averaged 27.0 and 33.8 µs, and collection 19.7 and 19.8 µs
+over 1,400 advances per engine.
+
+### Remaining work in v0.2184
+
+Broader declaration syntax, instance field expressions, generic signatures,
+native source inheritance from SWC classes and selection of individual
+dependency scripts within a SWC remain open. The stage table also tracks
+additional Player 9 member behavior, timeline and asset edge cases, XML
+prototype overrides, third-party films and native device checks.
+
+<a id="current-series--v02183"></a>
+
+## v0.2183
 
 - **Static traits.** The Coco/R frontend and native ABC emitter support
   typed static fields and constants, getters and setters, and methods

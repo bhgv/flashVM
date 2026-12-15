@@ -83,5 +83,9 @@ package demo
         {
             return item;
         }
+
+        public static const Boot:uint = Payload.later + Payload.reading + Payload.amplify();
+        public static var later:uint = Math.max(Payload.Boot, 9);
+        public static var captured:Boolean = Payload.later == Payload.Boot && Payload.advance() == 2;
     }
 }

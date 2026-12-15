@@ -203,7 +203,8 @@ init()
         "cyclic AS3 interface inheritance");
     rules := array[] of {numeric,
         ("/project/rules/Score.as3", read(sys, "Score.as3")),
-        ("/project/rules/RuleBase.as3", read(sys, "RuleBase.as3")), reading, scoring, inputs[4]};
+        ("/project/rules/RuleBase.as3", read(sys, "RuleBase.as3")), reading, scoring,
+        ("/project/RuleScore.swc", read(sys, "RuleScore.swc"))};
     constructorbody := "package demo { import rules.Score; import art.ruleScore;\n"
         + "public class Constructors extends NumericBase {\n"
         + "public function Constructors() { super(30,18); this.gotoAndStop(1);\n"

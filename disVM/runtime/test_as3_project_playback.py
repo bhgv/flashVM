@@ -29,6 +29,7 @@ def verify(runtime, sources, mode, scalar, document, debugger, button):
             (debugger, "--document", "Document-debug.swf", "Document-debug.sources"),
             (debugger, "--members", "StatefulDocument-debug.swf", "StatefulDocument-debug.sources"),
             (debugger, "--static", "Defaults-debug.swf", "Defaults-debug.sources"),
+            (debugger, "--static-initializer", "Defaults-debug.swf", "Defaults-debug.sources"),
             (button, "BoundButton.doabc"),
             (button, "BoundButton-debug.doabc"),
         )

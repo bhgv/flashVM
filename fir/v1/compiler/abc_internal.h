@@ -120,7 +120,9 @@ typedef struct
     int final_class;             /* Final instance flag. / Флаг final. */
     int constructor;             /* Emit the base call for the active body. / Вызвать базу. */
     int value_result;            /* Active method returns a value. / Метод возвращает значение. */
+    unsigned initializing_slot; /* QName receiving the current initializer. / Имя поля для записи. */
     FirAbcBody root;             /* Staged constructor code. / Код конструктора. */
+    FirAbcBody class_init;       /* Class initialization in source order. / Инициализация класса. */
     const FirAbcClassSource *document; /* Borrowed member declarations. / Декларации членов. */
     FirAbcEncodedMember *members; /* Owned member indices and code. / Индексы и код членов. */
     unsigned method_count;       /* Additional authored methods. / Число авторских методов. */

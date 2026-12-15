@@ -61,6 +61,25 @@ def check_symbols(movie):
         raise RuntimeError("linked button definition lost its own ID")
 
 
+# EN: Play the exact built movies and check the trace from their embedded resources.
+# RU: Воспроизвести результаты сборки и проверить трассу встроенных ресурсов.
+def check_playback(player, directory):
+    films = (
+        ("Constructors", "71\n"),
+        ("Constructors-debug", "71\n"),
+        ("Inherited", "22\n1\n"),
+        ("Inherited-debug", "22\n1\n"),
+        ("Inherited-labeled", "22\n2\n53\n"),
+        ("Inherited-eager", "2\n"),
+    )
+    arguments = [player]
+    for name, trace in films:
+        expected = directory / (name + ".trace")
+        expected.write_text(trace, encoding="ascii")
+        arguments.extend((expected, directory / (name + ".swf")))
+    subprocess.run(arguments, check=True, timeout=30)
+
+
 # EN: Use a new directory so results cannot come from an older test run.
 # RU: Использовать новый каталог, чтобы исключить старые результаты.
 def main():
@@ -68,7 +87,9 @@ def main():
     for name in ("runtime", "sources", "price", "art", "cells", "output"):
         parser.add_argument(name, type=lambda path: Path(path).resolve())
     parser.add_argument("--no-jit", action="store_true")
+    parser.add_argument("--rules", type=lambda path: Path(path).resolve(), help="RuleScore.swc beside Tile.swc by default")
     parser.add_argument("--playback", type=lambda path: Path(path).resolve())
+    parser.add_argument("--debugger", type=lambda path: Path(path).resolve())
     args = parser.parse_args()
     args.output.mkdir()
     paths = {
@@ -85,6 +106,7 @@ def main():
         shutil.copyfile(source, args.output / source.name)
     shutil.copyfile(args.price, args.output / "StatefulLibrary.swc")
     shutil.copyfile(args.art, args.output / "Tile.swc")
+    shutil.copyfile(args.rules or args.art.with_name("RuleScore.swc"), args.output / "RuleScore.swc")
     shutil.copyfile(args.cells, args.output / "StaticCell.swc")
     command = [str(args.runtime), "--native-spawn", "--no-jit" if args.no_jit else "--jit",
                str(args.runtime.parent / "as3-inheritance.dis")]
@@ -103,10 +125,10 @@ def main():
             raise RuntimeError(f"source index omitted selected interface {name}")
     check_symbols(args.output / "Inherited-labeled.swf")
     if args.playback:
-        expected = args.output / "Constructors.trace"
-        expected.write_text("71\n", encoding="ascii")
-        subprocess.run([args.playback, expected, args.output / "Constructors.swf",
-                        expected, args.output / "Constructors-debug.swf"], check=True, timeout=30)
+        check_playback(args.playback, args.output)
+    if args.debugger:
+        subprocess.run([args.debugger, "--inheritance", args.output / "Inherited-debug.swf",
+                        args.output / "Inherited-debug.sources"], check=True, timeout=30)
     print(result.stdout.strip())
 
 

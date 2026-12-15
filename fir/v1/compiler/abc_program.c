@@ -438,6 +438,7 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
     free(program->ints.data);
     free(program->uints.data);
     free(program->root.code.data);
+    free(program->class_init.code.data);
     for (size_t i = 0; program->members && i < program->document->count; ++i)
     {
         free(program->members[i].body.code.data);

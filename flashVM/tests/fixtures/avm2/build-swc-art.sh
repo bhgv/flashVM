@@ -1,7 +1,7 @@
 #!/bin/sh
 # Copyright (c) 2026 bhgv
-# EN: Build a Player 9 SWC with a two-frame sprite and bitmap fill.
-# RU: Собрать SWC для Player 9 с двухкадровым спрайтом и растровой заливкой.
+# EN: Build separate Player 9 libraries for a sprite and a typed scoring function.
+# RU: Собрать отдельные библиотеки Player 9 для спрайта и типизированной функции оценки.
 set -eu
 
 if [ "$#" -ne 1 ]; then
@@ -33,7 +33,12 @@ done
     -target-player=9.0.0 -swf-version=9 -output="$output/Interfaces.swc"
 "$sdk/bin/compc" -load-config="$output/art-flex.xml" \
     -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
-    -compiler.external-library-path+="$output/Interfaces.swc" \
-    -compiler.source-path="$source" -include-classes art.assetScore art.Panel art.ruleScore \
+    -compiler.source-path="$source" -include-classes art.assetScore art.Panel \
     -target-player=9.0.0 -swf-version=9 -compiler.debug=true \
     -output="$output/Tile.swc"
+"$sdk/bin/compc" -load-config="$output/art-flex.xml" \
+    -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
+    -compiler.external-library-path+="$output/Interfaces.swc" \
+    -compiler.source-path="$source" -include-classes art.ruleScore \
+    -target-player=9.0.0 -swf-version=9 -compiler.debug=true \
+    -output="$output/RuleScore.swc"

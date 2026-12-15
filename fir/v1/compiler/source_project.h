@@ -100,6 +100,16 @@ FirAbcClassMember *source_class_slot(const char *name, int private_member, int s
 void source_abc_slot_default(FirAbcClassMember *slot, const FirAbcType *type, FirAbcDefaultKind kind, int negative);
 
 
+/* EN: Stage an initializer for the borrowed static slot using its declared type.
+ * RU: Подготовить инициализатор заимствованного поля класса с указанным типом. */
+void source_class_initializer_begin(FirAbcClassMember *slot, const FirAbcType *type, SourceMark at);
+
+
+/* EN: Return the staged expression's value and restore the class parser's stream.
+ * RU: Вернуть значение выражения и восстановить поток разбора класса. */
+void source_class_initializer_end(int value, SourceMark at);
+
+
 /* EN: Record the decoded result type for the active instance method.
  * RU: Сохранить разобранный тип результата текущего метода экземпляра. */
 void source_abc_method_result(const FirAbcType *type);
