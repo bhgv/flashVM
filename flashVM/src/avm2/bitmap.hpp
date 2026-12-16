@@ -60,6 +60,13 @@ FVM_Result compare_bitmaps(Script &script, FVM_Object &left, FVM_Object &right, 
 FVM_Result bitmap_hit_test(Script &script, FVM_Object &target, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
+/* [GC:] EN: Apply a typed dissolve to target using count rooted converted arguments.
+ * Return the continuation seed and request redraw. A negative count raises TypeError.
+ * RU: Выполнить растворение target по count удерживаемым приведённым аргументам.
+ * Вернуть состояние продолжения и запросить перерисовку. Отрицательный счётчик выдаёт TypeError. */
+FVM_Result dissolve_bitmap(FVM_Object &target, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
 /* EN: Round a native straight RGBA pixel through Flash Player's premultiplied bytes.
  * RU: Округлить прямой пиксель RGBA через байты с альфа-умножением Flash Player. */
 void bitmap_flash_rgb(unsigned char *pixel);

@@ -4,18 +4,7 @@
  */
 
 
-/* EN: Match an owned sample from client to the expected revision and borrowed frame.
- * RU: Сверить полученный от client снимок с ревизией и заимствованным кадром. */
-static int sample_is(StyxClient *client, const unsigned char *token, uint64_t expected, StyxRpcNamedField value)
-{
-    unsigned char *frame = NULL;
-    size_t size;
-    uint64_t revision;
-    int ok = styxrpc_cell_sample_until(client, token, &revision, &frame, &size, NULL, NULL) == STYXRPC_IO_OK &&
-        revision == expected && size == value.size && !memcmp(frame, value.bytes, size);
-    free(frame);
-    return ok;
-}
+#include "named_authored_cell.inc"
 
 
 /* EN: Check type rejection, revision preservation and successful SET and COMMIT across mounts.

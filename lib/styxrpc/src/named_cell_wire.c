@@ -147,6 +147,31 @@ int styxrpc_cell_accepts(unsigned type, const void *frame, size_t size)
         return bytes[0] == STYXRPC_NAMED_NUMBER && integer_frame(bytes + 1, type);
     case STYXRPC_CELL_STRING:
         return bytes[0] == STYXRPC_NAMED_TEXT || bytes[0] == STYXRPC_NAMED_NULL;
+    case STYXRPC_CELL_AUTHORED:
+    {
+        if (bytes[0] == STYXRPC_NAMED_NULL)
+        {
+            return 1;
+        }
+        if (bytes[0] != STYXRPC_NAMED_TEXT || size != STYXRPC_CELL_AUTHORED_MARKER)
+        {
+            return 0;
+        }
+        int nonzero = 0;
+        for (size_t i = 1; i < size; ++i)
+        {
+            const unsigned char digit = bytes[i];
+            if ((digit < '0' || digit > '9') && (digit < 'a' || digit > 'f'))
+            {
+                return 0;
+            }
+            if (digit != '0')
+            {
+                nonzero = 1;
+            }
+        }
+        return nonzero;
+    }
     default:
         return 0;
     }

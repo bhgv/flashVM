@@ -1,11 +1,14 @@
-/* FlashVM: bounded pixel dissolve using a deterministic permutation and staged region buffers.
- * The permutation is a FlashVM model; exact historical Flash pixel order is not certified. */
+/* Copyright (c) 2026 bhgv
+ * EN: Apply a bounded pixel dissolve using a deterministic permutation and staged regions.
+ * RU: Выполнять растворение пикселей с детерминированной перестановкой и подготовкой областей.
+ */
 #include "bitmap_dissolve.hpp"
 #include "bitmap_region.hpp"
 #include "flashvm/standard.h"
 #include <cmath>
 #include <cstring>
 #include <limits>
+#include <new>
 
 namespace
 { /* Read an optional public number without retaining native pixel storage across user conversion. */
@@ -50,13 +53,14 @@ void fill(unsigned char *pixel, unsigned long color, bool transparent)
     pixel[2] = alpha ? (unsigned char)color : 0;
     pixel[3] = (unsigned char)alpha;
 }
-} // namespace
 
 
-/* [GC:] Revalidate receiver/source after public coercions and stage all pixel edits before commit.
- */
+/* [GC:] EN: Revalidate rooted receiver and arguments after conversion. For
+ * default_zero, explicit zero uses the default region count. Publish atomically.
+ * RU: Проверить удерживаемые аргументы после приведения. При default_zero
+ * явный ноль выбирает размер порции по умолчанию. Опубликовать атомарно. */
 FVM_Result
-fvm_bitmap_pixel_dissolve(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args, FVM_Value *out, void *)
+dissolve(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args, FVM_Value *out, bool default_zero)
 {
     fvm_value_number(out, -1);
     FVM_BitmapState *target = fvm_bitmap_pixels(self);
@@ -108,7 +112,7 @@ fvm_bitmap_pixel_dissolve(FVM_Context *c, FVM_Object *self, unsigned n, const FV
         fvm_value_number(out, 0);
         return FVM_OK;
     }
-    if (n <= 4)
+    if (n <= 4 || (default_zero && count == 0))
     {
         count = std::floor((double)area / 30);
     }
@@ -182,4 +186,28 @@ fvm_bitmap_pixel_dissolve(FVM_Context *c, FVM_Object *self, unsigned n, const FV
     }
     fvm_value_number(out, (double)cursor);
     return FVM_OK;
+}
+}
+
+
+/* [GC:] EN/RU: See bitmap_dissolve.hpp. / См. bitmap_dissolve.hpp. */
+FVM_Result fvm_bitmap_pixel_dissolve(FVM_Context *context, FVM_Object *bitmap, unsigned count,
+                                    const FVM_Value *args, FVM_Value *out, void *)
+{
+    return dissolve(context, bitmap, count, args, out, false);
+}
+
+
+/* [GC:] EN/RU: See bitmap_dissolve.hpp. / См. bitmap_dissolve.hpp. */
+FVM_Result fvm_bitmap_pixel_dissolve_avm2(FVM_Context *context, FVM_Object *bitmap, unsigned count,
+                                         const FVM_Value *args, FVM_Value *out)
+{
+    try
+    {
+        return dissolve(context, bitmap, count, args, out, true);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
 }

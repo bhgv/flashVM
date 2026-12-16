@@ -373,6 +373,7 @@ static int check(StyxRpcModuleSlot *slot, StyxRpcNamedRegistry *registry)
         replaced_parent(slot, local, remote) && stop_waits(slot, local, remote) &&
         versioned_cell(local, remote) && typed_path(local, remote) && typed_path(remote, local) &&
         primitive_cells(local, remote) && primitive_cells(remote, local) &&
+        authored_cell(local, remote) && authored_cell(remote, local) &&
         buffered(local, remote) && buffered(remote, local) &&
         srecord_port(local, remote) && srecord_port(remote, local) &&
         container_port(local, remote) && container_port(remote, local) &&

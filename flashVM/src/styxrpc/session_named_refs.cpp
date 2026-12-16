@@ -3,6 +3,7 @@
  * RU: Разделять простой слот AS и восстанавливать ссылки без доступа к чужой куче.
  */
 #include "session_named_refs.hpp"
+#include "session_named_class.hpp"
 #include "session_named_members.hpp"
 #include "../core/runtime.hpp"
 #include "../core/object_root_scope.hpp"
@@ -371,7 +372,7 @@ FVM_Result fvm_named_ref_token(FVM_Context *context, const FVM_NamedRoute &route
     }
     if (fvm_variable_ref_domain(ref->object))
     {
-        return fvm_styxrpc_managed_fail(context, "class-typed Ref requires a local AVM2 cell");
+        return fvm_named_class_token(context, route, *ref, token);
     }
     FVM_Object *owner = ref->object->resource_result.object;
     const fvm_detail::string &key = ref->object->resource_path;
@@ -405,6 +406,14 @@ FVM_Result fvm_named_ref_bind(FVM_Context *context, const FVM_NamedRoute &route,
         return FVM_INVALID_ARGUMENT;
     }
     const unsigned char *identity = static_cast<const unsigned char *>(token) + 1;
+    if (!count)
+    {
+        const FVM_Result local = fvm_named_class_alias(context, route, identity, out);
+        if (local != FVM_NOT_FOUND)
+        {
+            return local;
+        }
+    }
     FVM_Object *holder = NULL;
     FVM_Result status = fvm_object_create(context, &holder);
     if (status != FVM_OK)

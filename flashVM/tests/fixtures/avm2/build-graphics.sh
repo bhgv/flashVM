@@ -26,7 +26,7 @@ for movie in Graphics ArrayInheritance SealedArray ArrayMutation PropertyEnumera
              ScaleGrid ScaleGridPixels Lifecycle AuthoredEvents LoaderEvents Timers Bitmaps Palette Filters \
              Number Prototype ClassCast Text TextSelection Xml E4XNamespace E4XSettings E4XTreeEdit E4XSelection \
              E4XOrigin E4XBinding E4XPrototype E4XNamespaceSet RuntimeGlobal Tab LoaderImage LoaderCodec \
-             ByteArray AMF RegExp; do
+             ByteArray AMF RegExp Date BitmapDissolve; do
     for optimize in true false; do
         "$sdk/bin/mxmlc" -load-config="$output/graphics-flex.xml" \
             -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \

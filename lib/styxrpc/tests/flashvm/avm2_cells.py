@@ -51,7 +51,7 @@ def main():
                 trace += ("PASS AVM2 public static slot lease", "PASS AVM2 built-in classes and owner isolation",
                           "PASS AVM2 local class cell in a Styx session")
             if args.typed_cells:
-                trace += ("PASS AVM2 typed Styx slot lease",)
+                trace += ("PASS AVM2 typed Styx slot lease", "PASS AVM2 authored Styx cell")
             if args.worker_arrays:
                 trace += ("PASS AVM2 authored Object snapshot", "PASS AVM2 authored Array snapshot",
                           "PASS AVM2 bound method graph",

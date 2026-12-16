@@ -15,6 +15,7 @@ package demo
         {
             chronology();
             setters();
+            clocks();
             parsing();
             serialization();
         }
@@ -81,6 +82,37 @@ package demo
             trace("recover", invalid != invalid, stillInvalid != stillInvalid, repaired);
             var huge:Date = new Date(8640000000000001);
             trace("invalid", huge.toString(), huge.toUTCString());
+        }
+
+        // EN: Exercise both clock modes at month, day, hour and second carry boundaries.
+        // RU: Проверить оба режима часов при переносе месяца, дня, часа и секунды.
+        private function clocks():void
+        {
+            var local:Date = new Date(2000, 0, 1, 1);
+            local.setFullYear(2001, 12, 0);
+            local.setDate(32);
+            local.setMonth(-1);
+            local.setHours(25, 2, 3, 4);
+            local.setMinutes(63, 4, 5);
+            local.setSeconds(62, 6);
+            local.setMilliseconds(-1);
+            trace("local carry", local.getFullYear(), local.getMonth(), local.getDate(),
+                local.getDay(), local.getHours(), local.getMinutes(), local.getSeconds(),
+                local.getMilliseconds(), local.getTimezoneOffset() === local.timezoneOffset);
+            var utc:Date = new Date(Date.UTC(2000, 0, 1));
+            utc.setUTCDate(0);
+            utc.setUTCHours(24, 0, 0, 1);
+            trace("UTC carry", utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate(),
+                utc.getUTCDay(), utc.getUTCMilliseconds(), Date.length);
+            var lengthKey:String = "length";
+            try
+            {
+                Object(Date)[lengthKey] = 4;
+            }
+            catch (constant:ReferenceError)
+            {
+                trace("Date length", constant.errorID, Date.length);
+            }
         }
 
         // EN: Parse independent UTC, local numeric and Flash-formatted strings.

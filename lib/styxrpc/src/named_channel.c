@@ -74,6 +74,7 @@ struct StyxRpcNamedEndpoint
     StyxRpcNamedRegistry *registry;  /* Borrowed from the native provider. */
     NamedChannel *channel;           /* One owned enrollment, NULL until open. */
     NamedCell *cell;                 /* Cell lease on a cell operation fid. */
+    int cell_creator;                /* True only on the fid that created this cell. */
     StyxRpcNamedEndpoint *next;      /* Pending FIFO only. */
     NamedFrame frame;                /* Request or reply and its exact transfer pins. */
     NamedCarrierTicket *unpublished;  /* Reserved ticket until its reply completes. */

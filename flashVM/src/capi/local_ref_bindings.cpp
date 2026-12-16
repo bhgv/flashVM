@@ -262,7 +262,8 @@ FVM_Result sample_slot(FVM_Context *context, FVM_Object *, const FVM_AccessorEnt
 
 
 /* EN/RU: See local_cells.hpp. / См. local_cells.hpp. */
-FVM_Result fvm_local_ref_export(FVM_Context *context, FVM_Object *ref, FVM_LocalCell **out)
+FVM_Result fvm_local_ref_export(FVM_Context *context, FVM_Object *ref, FVM_LocalCell **out,
+                               FVM_LocalCellPublish publish, void *state)
 {
     FVM_ObjectRootScope root(context, ref);
     try
@@ -276,11 +277,18 @@ FVM_Result fvm_local_ref_export(FVM_Context *context, FVM_Object *ref, FVM_Local
         if (cell)
         {
             const FVM_Result status = fvm_local_cell_retain(cell);
-            if (status == FVM_OK)
+            if (status != FVM_OK)
             {
-                *out = cell;
+                return status;
             }
-            return status;
+            const FVM_Result issued = publish ? publish(context, *cell, state) : FVM_OK;
+            if (issued != FVM_OK)
+            {
+                fvm_local_cell_release(cell);
+                return issued;
+            }
+            *out = cell;
+            return FVM_OK;
         }
         const FVM_Value *initial = plain_value(slot);
         if (!initial)
@@ -294,7 +302,11 @@ FVM_Result fvm_local_ref_export(FVM_Context *context, FVM_Object *ref, FVM_Local
             return status;
         }
         FVM_Object *holder = NULL;
-        status = make_holder(context, cell, &holder);
+        status = publish ? publish(context, *cell, state) : FVM_OK;
+        if (status == FVM_OK)
+        {
+            status = make_holder(context, cell, &holder);
+        }
         if (status == FVM_OK)
         {
             FVM_ObjectRootScope keep(context, holder);

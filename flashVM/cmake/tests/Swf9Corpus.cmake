@@ -12,7 +12,8 @@ add_custom_target(flashvm_swf9_corpus DEPENDS
     flashvm_tests_avm2_timeline flashvm_tests_avm2_scenes flashvm_tests_avm2_display_events
     flashvm_tests_avm2_input flashvm_tests_avm2_loader_stream flashvm_tests_avm2_loader_bytes
     flashvm_tests_avm2_tab_image flashvm_tests_avm2_focus_same_tab flashvm_tests_avm2_worker_domains
-    flashvm_tests_avm2_byte_array flashvm_tests_avm2_amf flashvm_tests_avm2_regexp)
+    flashvm_tests_avm2_byte_array flashvm_tests_avm2_amf flashvm_tests_avm2_regexp
+    flashvm_tests_avm2_date flashvm_tests_avm2_timers)
 if(FVM_ENABLE_IMAGE_CODECS)
     add_dependencies(flashvm_swf9_corpus flashvm_tests_image_codecs_avm2_stream)
 endif()
@@ -58,6 +59,7 @@ if(FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO)
 endif()
 fvm_add_swf9_trace(Player9Definitions player9-definitions 1 --reference)
 fvm_add_swf9_trace(GeometryMethods geometry-methods 1 --reference)
+fvm_add_swf9_trace(BitmapDissolve bitmap-dissolve 1 --reference)
 fvm_add_swf9_trace(Player9Library player9-library 1 --reference)
 fvm_add_swf9_trace(Player9Host player9-host 1 --reference)
 fvm_add_swf9_trace(Player9Services player9-services 1 --service-reference)
@@ -102,6 +104,15 @@ fvm_add_swf9_pair(LoaderBytes flashvm_tests_avm2_loader_bytes)
 fvm_add_swf9_pair(ByteArray flashvm_tests_avm2_byte_array)
 fvm_add_swf9_pair(AMF flashvm_tests_avm2_amf)
 fvm_add_swf9_pair(RegExp flashvm_tests_avm2_regexp)
+fvm_add_swf9_pair(Date flashvm_tests_avm2_date)
+set_tests_properties(flashvm_swf9_Date PROPERTIES ENVIRONMENT "TZ=UTC0")
+if(UNIX)
+    add_test(NAME flashvm_swf9_DateDST COMMAND flashvm_tests_avm2_date
+        "${FVM_SWF9_FIXTURES}/Date-true.swf" "${FVM_SWF9_FIXTURES}/Date-false.swf")
+    set_tests_properties(flashvm_swf9_DateDST PROPERTIES LABELS swf9-corpus TIMEOUT 30
+        ENVIRONMENT "TZ=EST5EDT,M3.2.0/2,M11.1.0/2")
+endif()
+fvm_add_swf9_pair(Timers flashvm_tests_avm2_timers)
 if(FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO)
     add_dependencies(flashvm_swf9_corpus flashvm_tests_avm2_bitmaps)
     fvm_add_swf9_pair(Bitmaps flashvm_tests_avm2_bitmaps)

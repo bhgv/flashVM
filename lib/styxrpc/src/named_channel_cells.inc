@@ -36,6 +36,7 @@ static int cell_request(StyxRpcNamedEndpoint *endpoint)
                     endpoint->cell = styxrpc_cells_create(cells, nonce, frame, size, type, reply);
                     reply_size = STYXRPC_CELL_TOKEN;
                     accepted = endpoint->cell != NULL;
+                    endpoint->cell_creator = accepted;
                 }
             }
         }
@@ -46,7 +47,7 @@ static int cell_request(StyxRpcNamedEndpoint *endpoint)
         accepted = endpoint->cell != NULL;
         break;
     default:
-        accepted = styxrpc_cells_execute(endpoint->cell, endpoint->header[0],
+        accepted = styxrpc_cells_execute(endpoint->cell, endpoint->cell_creator, endpoint->header[0],
             &endpoint->frame.body, endpoint->frame.length, &reply, &reply_size);
         break;
     }

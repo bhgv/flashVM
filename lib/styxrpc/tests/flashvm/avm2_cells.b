@@ -60,8 +60,43 @@ checktyped(port: ref RecordPort)
 }
 
 
-# EN: Receive the initial reference, optionally after a public static slot exchange.
-# RU: Принять начальную ссылку, при наличии сначала обменявшись публичным слотом класса.
+# EN: Reject a marker write, clear the authored cell and observe its replacement.
+# RU: Отклонить запись маркера, обнулить классовую ячейку и увидеть новое значение.
+checkauthored(port: ref RecordPort)
+{
+    cell := recvref(port);
+    attempt := cell.capture();
+    (before, marker) := attempt.sample();
+    if (cell.asstring() != "0000000000000001") {
+        raise "wrong initial authored marker";
+    }
+    rejected := 0;
+    {
+        attempt.set(marker);
+    } exception {
+    "*" =>
+        rejected = 1;
+    }
+    attempt.close();
+    lease := cell.capture();
+    if (!rejected || cell.asstring() != "0000000000000001" ||
+            lease.commit(before, values->encode(ref Value.Nullval(0))) != 1) {
+        raise "authored cell lost the creator's write authority";
+    }
+    port.send(ref RecordMessage.Reference(cell));
+    forwarded := recvref(port);
+    if (cell.asstring() != "0000000000000003" || forwarded.asstring() != cell.asstring()) {
+        raise "missing authored replacement on the original peer lease";
+    }
+    forwarded.close();
+    lease.close();
+    cell.close();
+    port.send(ref RecordMessage.Boolval(1));
+}
+
+
+# EN: Receive the initial reference, optionally after typed slot exchanges.
+# RU: Принять начальную ссылку, при наличии сначала обменявшись типизированными слотами.
 recvfirst(port: ref RecordPort): ref Table
 {
     pick msg := port.recv() {
@@ -70,6 +105,10 @@ recvfirst(port: ref RecordPort): ref Table
     Textval =>
         if (msg.value == "typed-avm2-cell") {
             checktyped(port);
+            return recvfirst(port);
+        }
+        if (msg.value == "authored-avm2-cell") {
+            checkauthored(port);
             return recvfirst(port);
         }
         if (msg.value == "static-avm2-cell") {

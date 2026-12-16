@@ -18,6 +18,7 @@
 #include "byte_array.hpp"
 #include "core_members.hpp"
 #include "date.hpp"
+#include "../standard/date_constants.h"
 #include "display_list.hpp"
 #include "events.hpp"
 #include "graphics.hpp"
@@ -162,6 +163,7 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
     FVM_Value constant;
     if ((url_variables(context, receiver) && url_variables_arity(key) != FVM_AVM2_NO_METHOD) ||
         (id == NativeArray && read_array_option(key, constant) == FVM_OK) ||
+        (id == NativeDate && core_name(key, "length")) ||
         (id == NativeEndian && read_endian(key, constant) == FVM_OK) ||
         (id == NativeObjectEncoding && read_object_encoding_constant(key, constant) == FVM_OK) ||
         (id == NativeEventPhase && read_event_phase(key, constant) == FVM_OK) ||
@@ -297,6 +299,11 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     if (id == NativeArray)
     {
         return read_array_option(key, out);
+    }
+    if (id == NativeDate && core_name(key, "length"))
+    {
+        fvm_value_number(&out, FVM_DATE_ARGUMENT_LIMIT);
+        return FVM_OK;
     }
     return read_number_constant(id, key, out);
 }

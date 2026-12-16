@@ -50,9 +50,11 @@ void styxrpc_cells_release(NamedCells *, NamedCell *);
 
 /* EN: Execute operation on a leased cell under the registry lock. The caller
  * owns the request and returned reply. Successful writes consume *request.
+ * creator is true only on the exact fid that created the cell.
  * RU: Выполнить operation на арендованной ячейке под блокировкой реестра.
- * Запрос и ответ принадлежат вызывающему. Успешная запись поглощает *request. */
-int styxrpc_cells_execute(NamedCell *cell, unsigned operation, unsigned char **request,
+ * Запрос и ответ принадлежат вызывающему. Успешная запись поглощает *request.
+ * creator установлен только у точного fid, создавшего ячейку. */
+int styxrpc_cells_execute(NamedCell *cell, int creator, unsigned operation, unsigned char **request,
     size_t length, unsigned char **reply, size_t *reply_size);
 
 /* EN: Count live cells and their aggregate fid leases plus transfer pins under the registry lock.

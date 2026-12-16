@@ -2,8 +2,7 @@
 
 [Русский](cell_create_typed_until.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L176) · [Implementation](../src/named_cell_client.inc#L52)
 
-Create a leased scalar cell with a primitive value domain enforced by the
-named registry. The type stays fixed for the lifetime of the cell.
+Create a leased cell with an immutable value admission policy in the named registry.
 
 ```c
 #include <styxrpc/named_cell.h>
@@ -20,7 +19,7 @@ attached provider must support typed creation at `/.channels`.
 | Parameter | Meaning |
 | --- | --- |
 | `session` | Borrowed attached client, valid through return. |
-| `type` | One of the primitive domains below. |
+| `type` | One of the domains below. |
 | `frame`, `size` | Borrowed initial value, including its tag, in 1–65,536 bytes. |
 | `token` | Writable 24-byte buffer for the returned identity. |
 | `out` | Writable pointer slot for the first owned read/write lease. |
@@ -33,11 +32,22 @@ attached provider must support typed creation at `/.channels`.
 | `STYXRPC_CELL_INT32` | 3 | Binary64 integer from −2,147,483,648 through 2,147,483,647. |
 | `STYXRPC_CELL_UINT32` | 4 | Binary64 integer from 0 through 4,294,967,295. |
 | `STYXRPC_CELL_STRING` | 5 | Counted text or null. |
+| `STYXRPC_CELL_AUTHORED` | 6 | Null or a Text tag and exactly 16 lowercase hexadecimal digits, with a nonzero numeric value. |
 
 Integer domains require normalized zero. The client supplies a value already
 in the declared domain. The registry checks the initial frame and every
 ordinary or conditional replacement. Rejected frames leave both value and
 revision unchanged.
+
+For `STYXRPC_CELL_AUTHORED`, a non-null marker can be published only through
+the creator fid returned in `out`. A separately attached fid can read the
+marker and can write null using SET or COMMIT. Forwarding a token transfers a
+lease with those same rights. A rejected request leaves the value and revision
+unchanged. Close its failed operation fid and attach a fresh one. Closing the
+creator ends marker publication. Remaining leases can still read and clear.
+The host VM owns the meaning of each marker and checks its authored value
+before publication. The C SDK feature macro is `STYXRPC_HAS_AUTHORED_CELLS`.
+[Admission code](../src/named_cell_store.c) · [Wire format](../src/named_cell_wire.c)
 
 Operation 24 carries the type byte followed by the ordinary tagged initial
 value. The reply contains the standard cell token. Attachment, reads, writes,
@@ -49,7 +59,10 @@ arguments return `STYXRPC_IO_NOT_OPEN`. Other failures preserve the outputs.
 Cancellation and cleanup follow [ordinary cancellable creation](cell_create_until.md).
 Close the returned lease with [styxrpc_vfs_close](vfs_close.md).
 
-The standalone SDK regression checks all five domains, rejected writes and
-conditional replacements across mounts. The paired FlashVM/DisVM fixture
-checks the AS3 owner conversion and a received UInt32 lease.
-[SDK test](../tests/named_peer_typed_cells.inc) · [Paired fixture](../tests/flashvm/fixtures/avm2/README.md)
+The standalone SDK checks primitive domains across mounts. The authored case
+also runs with a real DisVM registry as provider. The paired FlashVM/DisVM
+fixture checks UInt32 conversion and passes an authored lease through Limbo
+and back into a checked AVM2 slot.
+[Primitive test](../tests/named_peer_typed_cells.inc) ·
+[Authored test](../tests/named_authored_cell.inc) ·
+[Paired fixture](../tests/flashvm/fixtures/avm2/README.md)

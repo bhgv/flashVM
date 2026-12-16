@@ -27,6 +27,21 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2228 · Authored Styx cell leases / Классовые аренды Styx
+
+Named Styx channels forward class-typed cell leases. Other processes can
+observe the current marker and clear the cell. The issuing AVM2 process
+restores the class constraint when it receives the lease again. The
+corpus exercises Date in UTC and a daylight-saving zone, Timer callback
+order, and pixel dissolve defaults and continuation.
+
+Именованные каналы Styx пересылают классовые аренды. Другие процессы
+могут наблюдать текущий маркер и обнулять ячейку. Выдавший процесс AVM2
+восстанавливает проверку типа при возврате аренды. Корпус проверяет Date
+в UTC и часовом поясе с летним временем, порядок обработчиков Timer,
+параметры и продолжение растворения растра.
+[SWF 9 status](SWF9_COMPLETION.md#v02228) · [Статус SWF 9](SWF9_COMPLETION.ru.md#v02228)
+
 ### v0.2227 · Live class slots in AVM2 tasks / Классовые ячейки в задачах AVM2
 
 Local AVM2 heaps share live class-typed cells. Replacements use the exact

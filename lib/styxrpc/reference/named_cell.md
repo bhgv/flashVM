@@ -14,7 +14,8 @@ frames, plus the FlashVM graph snapshot used by ordinary named messages.
 A write replaces the complete frame atomically. Successive reads and writes
 are separate operations. Serialize operations on each fid. The value may
 change type on any assignment in an unrestricted cell. Graph reads return a
-snapshot. A typed cell fixes the admissible primitive values at creation.
+snapshot. A typed cell fixes its admission policy at creation. An authored
+cell uses null or a marker published by its creator fid.
 
 Use the [C and Limbo tutorial](../examples/shared-cell/README.md) to follow a live
 reference across two mounts, from creation through its last close. Calls using
@@ -31,7 +32,7 @@ use a separate operation fid for cancellation.
 | C call with cancellation | Contract |
 | --- | --- |
 | [Create with stop](cell_create_until.md) | Transfer the token and first lease only after a complete successful reply. |
-| [Create a typed cell with stop](cell_create_typed_until.md) | Check replacements against the declared primitive type on every lease. |
+| [Create a typed cell with stop](cell_create_typed_until.md) | Check primitive values or restrict authored marker publication to the creator fid. |
 | [Attach with stop](cell_attach_until.md) | Attach a fresh fid to a borrowed live token. |
 | [Read with stop](cell_read_until.md) | Fetch the value on a separate temporary fid, leaving the original lease available. |
 | [Write with stop](cell_write_until.md) | Replace the frame once and preserve uncertainty if an in-flight value write loses acknowledgement. |

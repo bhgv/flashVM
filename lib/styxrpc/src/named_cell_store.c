@@ -13,7 +13,7 @@ struct NamedCell
     size_t refs; /* Leases plus queued transfers. */
     uint64_t revision; /* Monotonic within this cell lease. */
     size_t size; /* Count of bytes in the owned frame. */
-    unsigned type; /* Declared primitive type, or unrestricted legacy cell. */
+    unsigned type; /* Admission policy fixed at creation. */
     unsigned char *frame; /* Current complete value frame. */
     unsigned char token[STYXRPC_CELL_TOKEN]; /* Exact identity until final release. */
 };
@@ -138,15 +138,24 @@ static unsigned char *sample_value(const NamedCell *cell, size_t *size)
 }
 
 
+/* EN: Validate a candidate and enforce the creator fid on non-null authored writes.
+ * RU: Проверить кадр и потребовать fid создателя для ненулевой классовой записи. */
+static int accepts_write(const NamedCell *cell, int creator, const unsigned char *frame, size_t size)
+{
+    return styxrpc_cell_accepts(cell->type, frame, size) &&
+        (cell->type != STYXRPC_CELL_AUTHORED || creator || frame[0] == STYXRPC_NAMED_NULL);
+}
+
+
 /* EN: Compare the revision in request and commit its value on match. Borrow
  * size bytes. Consume request on commit (1). 0 means conflict, -1 rejection.
  * RU: Сравнить ревизию из request и записать значение при совпадении.
  * Заимствовать size байт. Поглотить request при записи (1). 0 означает
  * конфликт, -1 означает отказ. */
-static int commit_value(NamedCell *cell, unsigned char *request, size_t size)
+static int commit_value(NamedCell *cell, int creator, unsigned char *request, size_t size)
 {
     size_t length = size - STYXRPC_CELL_REVISION;
-    if (!styxrpc_cell_accepts(cell->type, request + STYXRPC_CELL_REVISION, length))
+    if (!accepts_write(cell, creator, request + STYXRPC_CELL_REVISION, length))
     {
         return -1;
     }
@@ -169,7 +178,7 @@ static int commit_value(NamedCell *cell, unsigned char *request, size_t size)
 
 
 /* EN/RU: See named_cell_store.h. / См. named_cell_store.h. */
-int styxrpc_cells_execute(NamedCell *cell, unsigned operation, unsigned char **request,
+int styxrpc_cells_execute(NamedCell *cell, int creator, unsigned operation, unsigned char **request,
     size_t length, unsigned char **reply, size_t *reply_size)
 {
     switch (operation)
@@ -181,7 +190,7 @@ int styxrpc_cells_execute(NamedCell *cell, unsigned operation, unsigned char **r
         *reply = sample_value(cell, reply_size);
         return *reply != NULL;
     case STYXRPC_CELL_SET:
-        if (styxrpc_cell_accepts(cell->type, *request, length) && replace_value(cell, *request, length))
+        if (accepts_write(cell, creator, *request, length) && replace_value(cell, *request, length))
         {
             *request = NULL;
             return 1;
@@ -194,7 +203,7 @@ int styxrpc_cells_execute(NamedCell *cell, unsigned operation, unsigned char **r
         {
             return 0;
         }
-        int result = commit_value(cell, *request, length);
+        int result = commit_value(cell, creator, *request, length);
         if (result < 0)
         {
             free(status);

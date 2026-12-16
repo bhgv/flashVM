@@ -76,6 +76,26 @@ REFERENCE_CASES = {
 # EN: Associate declarations with the named CTest corpus cases that exercise them.
 # RU: Сопоставить объявления с именованными проверками корпуса CTest, в которых они используются.
 CORPUS_CASES = {
+    "flashvm_swf9_BitmapDissolve_false": (
+        ("flash.display::BitmapData", "instance", "method", ("pixelDissolve",)),
+    ),
+    "flashvm_swf9_Date": (
+        ("Date", "instance", "constructor", ("Date",)),
+        ("Date", "instance", "get", ("date", "dateUTC", "dayUTC", "fullYear", "fullYearUTC", "hours", "hoursUTC",
+                                       "millisecondsUTC", "minutes", "minutesUTC", "month", "monthUTC",
+                                       "secondsUTC", "time", "timezoneOffset")),
+        ("Date", "instance", "set", ("hoursUTC", "monthUTC", "time")),
+        ("Date", "static", "const", ("length",)),
+        ("Date", "static", "method", ("UTC", "parse")),
+    ),
+    "flashvm_swf9_Timers": (
+        ("flash.utils::Timer", "instance", "constructor", ("Timer",)),
+        ("flash.utils::Timer", "instance", "get", ("currentCount", "delay", "repeatCount", "running")),
+        ("flash.utils::Timer", "instance", "set", ("delay", "repeatCount")),
+        ("flash.utils::Timer", "instance", "method", ("reset", "start", "stop")),
+        ("flash.events::TimerEvent", "static", "const", ("TIMER", "TIMER_COMPLETE")),
+        ("flash.events::TimerEvent", "instance", "method", ("updateAfterEvent",)),
+    ),
     "flashvm_swf9_AMF": (
         ("flash.net::ObjectEncoding", "static", "const", ("AMF0", "AMF3", "DEFAULT")),
         ("flash.utils::ByteArray", "instance", "get", ("objectEncoding",)),
@@ -326,6 +346,15 @@ for case, groups in CORPUS_CASES.items():
 # EN: Associate explicitly called methods declared in the AS3 built-in namespace.
 # RU: Сопоставить вызванные методы из встроенного пространства имён AS3.
 BUILTIN_METHOD_CASES = {
+    "flashvm_swf9_Date": (
+        ("Date", "instance", ("getDate", "getDay", "getFullYear", "getHours", "getMilliseconds", "getMinutes", "getMonth",
+                              "getSeconds", "getTime", "getTimezoneOffset", "getUTCDate", "getUTCDay", "getUTCFullYear",
+                              "getUTCHours", "getUTCMilliseconds", "getUTCMinutes", "getUTCMonth", "getUTCSeconds",
+                              "setDate", "setFullYear", "setHours", "setMilliseconds", "setMinutes", "setMonth",
+                              "setSeconds", "setTime", "setUTCDate", "setUTCFullYear", "setUTCHours", "setUTCMilliseconds",
+                              "setUTCMinutes", "setUTCMonth", "setUTCSeconds", "toDateString", "toLocaleDateString",
+                              "toString", "toUTCString", "valueOf")),
+    ),
     "flashvm_swf9_RegExp": (
         ("RegExp", "instance", ("exec", "test")),
         ("String", "instance", ("match", "replace", "search", "split")),

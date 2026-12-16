@@ -19,7 +19,7 @@ namespace
 using namespace avm2_test;
 
 const char *const Expected[] = {
-    "clock|true", "delay|2066", "dispatch|true|false|0", "tick|1|true|2", "timeout|data|42",
+    "clock|true", "delay|2066", "dispatch|true|false|0|2|60000", "tick|1|true|2", "timeout|data|42",
     "interval|7", "tick|2|true|2", "complete|2|false|timerComplete", "reset|0"
 }; /* Visible delivery order, including callbacks which change the live queue. */
 

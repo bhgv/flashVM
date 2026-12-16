@@ -28,6 +28,7 @@ struct FVM_ClassCellSnapshot
     unsigned long leases;       /* Store and readers, protected by the owning cell lock. */
     unsigned char *data;        /* Owned graph bytes. */
     size_t size;                /* Length of data. */
+    uint64_t marker;            /* Nonzero identity of this value on its optional wire. */
     fvm_detail::vector<uint64_t> plans; /* Exact plan identities in graph ordinal order. */
     fvm_detail::vector<fvm_avm2::WorkerInstanceBinding> instances; /* Preserved authored instance bindings. */
     fvm_avm2::WorkerClassBindings classes; /* Preserved class value bindings. */
@@ -35,7 +36,7 @@ struct FVM_ClassCellSnapshot
 
 
     /* EN: Make an empty snapshot with one owner. / RU: Создать пустой снимок с одним владельцем. */
-    FVM_ClassCellSnapshot() : leases(1), data(0), size(0) {}
+    FVM_ClassCellSnapshot() : leases(1), data(0), size(0), marker(0) {}
 
 
     /* EN: Release the snapshot's graph bytes. / RU: Освободить байты графа снимка. */
@@ -59,9 +60,11 @@ FVM_Result fvm_class_cell_enroll(FVM_Context *context, FVM_Object &holder, FVM_C
 
 
 /* [GC:] EN: Check value in the local declaration and copy a capability-free snapshot into out.
- * The caller owns the returned snapshot. Failure leaves out untouched.
+ * The caller owns the returned snapshot. Null is represented by a null pointer.
+ * Failure leaves out untouched.
  * RU: Проверить value по локальному объявлению и создать в out снимок без живых ресурсов.
- * Снимком владеет вызывающий код. При ошибке out сохраняется. */
+ * Снимком владеет вызывающий код. Значению null соответствует нулевой указатель.
+ * При ошибке out сохраняется. */
 FVM_Result fvm_class_cell_encode(FVM_Context *context, const FVM_ClassCellType &type,
                                  const FVM_Value &value, FVM_ClassCellSnapshot *&out);
 

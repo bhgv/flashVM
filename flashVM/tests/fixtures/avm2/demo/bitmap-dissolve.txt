@@ -1,0 +1,5 @@
+subset 6 2 true
+all pixels true 6
+in place 2 true true
+negative 6
+null point 6

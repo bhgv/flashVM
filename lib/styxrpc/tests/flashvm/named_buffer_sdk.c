@@ -19,6 +19,8 @@
 #include <string.h>
 #include <time.h>
 
+#include "../named_authored_cell.inc"
+
 #define QUEUE_SLOTS 2U /* Capacity used by both fixtures. */
 #define START_POLLS 600U /* Readiness probes up to about three seconds of idle time. */
 #define START_POLL_NS 5000000L /* Five milliseconds between readiness probes. */
@@ -423,7 +425,8 @@ int main(int argc, char **argv)
         return 1;
     }
     StyxClient *client = styxclientmountphy(phybidirchannel(mux, 1), 4096, "fifo-sdk", "", 3000, 8);
-    int valid = client && ready(client) && probe(client) && probe_references(client);
+    int valid = client && ready(client) && authored_cell(client, client) &&
+        probe(client) && probe_references(client);
     styxclientshutdown(client);
     phybidirfree(mux);
     pthread_join(dispatcher, NULL);

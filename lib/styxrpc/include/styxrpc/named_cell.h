@@ -169,10 +169,10 @@ StyxRpcIoOutcome styxrpc_cell_create_until(struct StyxClient *session, const voi
     void *token, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state);
 
 
-/* EN: Create a primitive typed cell with the same cancellation, token and
- * lease contract. The registry admits only values matching type on SET/COMMIT.
- * RU: Создать типизированную примитивную ячейку с прежними правилами отмены,
- * жетона и аренды. Реестр допускает в SET/COMMIT только значения типа type. */
+/* EN: Create a typed cell with a fixed admission policy. For AUTHORED only
+ * the returned creator fid can publish a marker. Other leases can clear it.
+ * RU: Создать ячейку с неизменной проверкой записи. Для AUTHORED маркер
+ * публикует только возвращённый fid создателя. Другие аренды могут записать null. */
 StyxRpcIoOutcome styxrpc_cell_create_typed_until(struct StyxClient *session, unsigned type, const void *frame,
     size_t size, void *token, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state);
 
@@ -218,6 +218,10 @@ StyxRpcIoOutcome styxrpc_cell_sample_until(struct StyxClient *session, const voi
  * результата после отправки даёт UNCERTAIN. Все входы заимствуются. */
 StyxRpcIoOutcome styxrpc_cell_commit_until(struct StyxClient *session, const void *token,
     uint64_t revision, const void *frame, size_t size, int *applied, StyxRpcNamedStop stop, void *state);
+
+#define STYXRPC_HAS_AUTHORED_CELLS 1 /* SDK recognizes issuer-controlled authored cells. */
+#define STYXRPC_CELL_AUTHORED 6U /* Null or opaque authored-value marker; only creator can publish a marker. */
+#define STYXRPC_CELL_AUTHORED_MARKER 17U /* Text tag followed by sixteen lowercase hex digits. */
 
 #ifdef __cplusplus
 }

@@ -132,9 +132,17 @@ shared `Mutex` when a read and a write belong to one critical section.
 An attached StyxRPC session carries named-cell leases for exchanges
 with Limbo and for task references issued by that session. Limbo uses
 the cell's revision to detect conflicting edits. A lease is valid while
-its issuing session is active. Class-typed cells use the local AVM2 lease
-even with an attached session. Named Styx channels currently carry
-wildcard and primitive cell types.
+its issuing session is active. A class-typed cell can also be published
+on a named Styx channel. Its current authored value stays in the issuing
+process. Other processes read an opaque marker or null and can forward
+the lease or clear the cell. The marker identifies one snapshot within the
+cell. The original process recovers the typed lease on return.
+Writes from its AVM2 heaps use the original declaration, while the
+registry grants marker publication only to the creator fid. Each access
+to a published cell can wait for Styx. A lost write acknowledgement is
+resolved by reading the current marker on a fresh fid.
+[Authored cell protocol](../../lib/styxrpc/reference/cell_create_typed_until.md) ·
+[Paired exchange](../../lib/styxrpc/tests/flashvm/fixtures/avm2/bridge/AuthoredCellExchange.as)
 
 Each class-typed lease holds the unambiguous ABC plans already present in
 its receiving heap. Each read makes an independent snapshot. Portable authored

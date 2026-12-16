@@ -34,12 +34,14 @@ package demo
             {
                 trace("delay|" + e.errorID);
             }
-            repeating = new Timer(60000, 2);
+            repeating = new Timer(60000, 3);
+            repeating.repeatCount = 2;
             deferred = new Timer(0);
             repeating.addEventListener(TimerEvent.TIMER, tick);
             repeating.addEventListener(TimerEvent.TIMER_COMPLETE, complete);
             deferred.addEventListener(TimerEvent.TIMER, unexpected);
-            trace("dispatch|" + (repeating is EventDispatcher) + "|" + repeating.running + "|" + repeating.currentCount);
+            trace("dispatch|" + (repeating is EventDispatcher) + "|" + repeating.running + "|" +
+                repeating.currentCount + "|" + repeating.repeatCount + "|" + repeating.delay);
             var start:Function = repeating.start;
             start();
             repeating.start();

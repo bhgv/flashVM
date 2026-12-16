@@ -4,9 +4,9 @@
 
 Цель — запускать SWF 9 с обычным AS3, собирать и отлаживать такие проекты в Dis IDE и предоставлять AS3 расширения FlashVM. AS3 — исходный язык, ABC — представление байткода, AVM2 — среда его исполнения. Совместимость плеера и паритет расширений проверяются отдельно. На каждом этапе используются существующие значения и GC, шкала и рендерер SWF, нативные ресурсы и сервисы хоста. [Спецификация SWF 9](https://www.mobilefish.com/download/flash/swf_file_format_spec_v9.pdf) · [Adobe AVM2 Overview](https://burgerlib.readthedocs.io/en/latest/avm2overview.pdf)
 
-[Сводка v0.2227](SWF9_COMPLETION.ru.md#v02227) описывает живые классовые
-ячейки между локальными кучами AVM2 и проверки двоичного ввода-вывода,
-AMF, RegExp и заливки для Player 9.
+[Сводка v0.2228](SWF9_COMPLETION.ru.md#v02228) описывает аренды классовых
+ячеек через парный Styx и проверки Player 9 для Date, Timer и
+`BitmapData.pixelDissolve`.
 
 ## Откуда продолжаем
 

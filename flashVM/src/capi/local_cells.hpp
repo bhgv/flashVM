@@ -12,6 +12,7 @@ struct WorkerGraphCapture;
 }
 
 struct FVM_LocalCell; /* Native data and a reference count protected by a port lock. */
+typedef FVM_Result (*FVM_LocalCellPublish)(FVM_Context *, FVM_LocalCell &, void *); /* Optional export before slot binding. */
 
 
 /* EN: Create one owned cell from initial data on the context's thread.
@@ -45,10 +46,13 @@ FVM_Result fvm_local_cell_write(FVM_Context *context, FVM_LocalCell *cell, const
 
 
 /* [GC:] EN: Export a captured own slot and return one owned lease. Reuse an
- * existing local cell when the slot already has a local backing.
+ * existing local cell when the slot already has a local backing. When supplied,
+ * publish borrows state and must succeed before a new slot binding becomes visible.
  * RU: Опубликовать собственный захваченный слот и выдать одну аренду.
- * Переиспользовать локальную ячейку, если слот уже связан с ней. */
-FVM_Result fvm_local_ref_export(FVM_Context *context, FVM_Object *ref, FVM_LocalCell **out);
+ * Переиспользовать локальную ячейку, если слот уже связан с ней. Если задан
+ * publish, он заимствует state и выполняется до привязки нового слота. */
+FVM_Result fvm_local_ref_export(FVM_Context *context, FVM_Object *ref, FVM_LocalCell **out,
+                               FVM_LocalCellPublish publish = 0, void *state = 0);
 
 
 /* [GC:] EN: Borrow ref and test for an existing local lease. The caller must

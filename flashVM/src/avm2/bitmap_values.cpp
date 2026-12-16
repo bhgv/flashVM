@@ -64,6 +64,7 @@ const AssetMethod Methods[] = {
     {"merge", BitmapDataType, 7, 7, {BitmapDataType, RectangleType, PointType, UIntType, UIntType, UIntType, UIntType}, true},
     {"paletteMap", BitmapDataType, 3, 7, {BitmapDataType, RectangleType, PointType, ArrayType, ArrayType, ArrayType, ArrayType}, true},
     {"noise", BitmapDataType, 1, 5, {IntType, UIntType, UIntType, UIntType, BooleanType}, true},
+    {"pixelDissolve", BitmapDataType, 3, 6, {BitmapDataType, RectangleType, PointType, IntType, IntType, UIntType}, true},
     {"applyFilter", BitmapDataType, 4, 4, {BitmapDataType, RectangleType, PointType, BitmapFilterType}, true},
     {"generateFilterRect", BitmapDataType, 2, 2, {RectangleType, BitmapFilterType}, false},
     {"draw", BitmapDataType, 1, 6, {BitmapDrawableType, MatrixType, ObjectType, StringType, RectangleType, BooleanType}, true},
@@ -434,6 +435,10 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
     if (type == BitmapDataType && core_name(name, "paletteMap"))
     {
         return palette_map(target, count, values.begin(), out);
+    }
+    if (type == BitmapDataType && core_name(name, "pixelDissolve"))
+    {
+        return dissolve_bitmap(target, count, values.begin(), out);
     }
     FVM_Object *receiver = &target;
     if (class_side)

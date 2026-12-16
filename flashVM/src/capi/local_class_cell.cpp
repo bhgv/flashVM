@@ -221,6 +221,11 @@ FVM_Result fvm_class_cell_encode(FVM_Context *context, const FVM_ClassCellType &
         FVM_ObjectRootScope keep_value(context, value.type == FVM_VALUE_OBJECT ? value.object : 0);
         FVM_Value checked = value;
         result = binding.check(*binding.domain, binding.ordinal, checked);
+        if (result == FVM_OK && checked.type == FVM_VALUE_NULL)
+        {
+            out = NULL;
+            return FVM_OK;
+        }
         if (result == FVM_OK)
         {
             copy = new FVM_ClassCellSnapshot;

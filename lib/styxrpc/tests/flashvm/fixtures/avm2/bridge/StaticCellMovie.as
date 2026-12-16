@@ -42,6 +42,7 @@ package bridge
             StaticCellRelay.wire = wire;
             StaticCellRelay.localDisplay = this;
             checkTypedSlot(wire);
+            AuthoredCellExchange.check(wire);
             checkStaticSlot(wire);
             var ownState:FixedCellOwner = new FixedCellOwner();
             ownState.amount = 4;
