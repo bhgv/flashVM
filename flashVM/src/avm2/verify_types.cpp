@@ -194,7 +194,9 @@ FVM_Result check_slot(Linker &linker, const Method &method, const Instruction &o
         {
             return result;
         }
-        if (slot && (op.opcode == GetSlot || !slot->constant))
+        /* EN: A compiler can initialize a captured const by its own activation slot ID.
+         * RU: Компилятор может инициализировать захваченную const по номеру слота своей активации. */
+        if (slot)
         {
             return FVM_OK;
         }

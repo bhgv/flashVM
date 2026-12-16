@@ -329,7 +329,9 @@
     | IF(source_project_active() && depth<64 && Sym==deleteSym) AbcXmlDelete<result>
     | IF(source_project_active() && depth<64 && Sym==LessSym) AbcXml<result>
     | IF(source_project_active() && Sym==textlitSym) textlit (. capture(); *result = source_table_text(1); .)
-    | IF(source_project_document() && AbcWordAhead("this")) AbcRead<result>
+    | IF(source_project_document() && AbcWordAhead("this") && S_CurrentCh(AfterToken()) != '.')
+      AbcWord<"this"> (. *result = source_abc_self(); .) { AbcSelector<result> }
+    | IF(source_project_document() && (AbcWordAhead("this") || AbcWordAhead("super"))) AbcRead<result>
     | IF(source_as3_profile() && (Sym==PlusPlusSym || Sym==MinusMinusSym))
       TableIncrementOperator<&direction> (. operation = source_mark(); .)
       Name<&name> (. *result = source_numeric_increment(name, direction, operation, 0); .)

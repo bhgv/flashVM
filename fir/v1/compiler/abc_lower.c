@@ -127,6 +127,15 @@ static void call_arguments(FirAbcProgram *program, const FirModule *module, int 
  * RU: Выпустить допустимую операцию с this либо ранее сохранённым Graphics. */
 static int display(FirAbcProgram *program, const FirModule *module, const FirInstruction *ins)
 {
+    if (ins->op == O_ABC_GET && !strcmp(ins->text, FIR_ABC_THIS_OPERAND))
+    {
+        if (!program->base || program->closure_body || program->closure_factory)
+        {
+            return 0;
+        }
+        fir_abc_byte(&program->code, ABC_THIS);
+        return 1;
+    }
     if (ins->op == O_ABC_INVOKE && !strcmp(ins->text, FIR_ABC_SUPER_OPERAND))
     {
         if (!program->constructor || !program->explicit_super)
@@ -148,6 +157,7 @@ static int display(FirAbcProgram *program, const FirModule *module, const FirIns
         return 1;
     }
     const FirAbcMember *member = fir_abc_member(ins->text);
+    const int super = *ins->text == FIR_ABC_BASE_REFERENCE;
     const unsigned operation = (ins->op == O_ABC_INVOKE || ins->op == O_ABC_METHOD) ? FIR_ABC_INVOKE :
         ins->op == O_ABC_SET ? FIR_ABC_WRITE : FIR_ABC_READ;
     const char *operand = fir_abc_reference_name(ins->text, NULL);
@@ -180,19 +190,19 @@ static int display(FirAbcProgram *program, const FirModule *module, const FirIns
     if (ins->op == O_ABC_SET)
     {
         local(program, ABC_LOAD, ins->a);
-        fir_abc_operand(code, ABC_SET_PROPERTY, name);
+        fir_abc_operand(code, super ? ABC_SET_SUPER : ABC_SET_PROPERTY, name);
     }
     else if (ins->op == O_ABC_INVOKE)
     {
-        call_arguments(program, module, ins->b, ABC_CALL_VOID, name);
+        call_arguments(program, module, ins->b, super ? ABC_CALL_SUPER_VOID : ABC_CALL_VOID, name);
     }
     else if (ins->op == O_ABC_METHOD)
     {
-        call_arguments(program, module, ins->a, ABC_CALL_PROPERTY, name);
+        call_arguments(program, module, ins->a, super ? ABC_CALL_SUPER : ABC_CALL_PROPERTY, name);
     }
     else
     {
-        fir_abc_operand(code, ABC_GET_PROPERTY, name);
+        fir_abc_operand(code, super ? ABC_GET_SUPER : ABC_GET_PROPERTY, name);
     }
     return 1;
 }
@@ -214,7 +224,8 @@ static int authored_method(FirAbcProgram *program, const FirModule *module, cons
     }
     else
     {
-        call_arguments(program, module, ins->a, ABC_CALL_PROPERTY, name);
+        call_arguments(program, module, ins->a,
+            *ins->text == FIR_ABC_BASE_REFERENCE ? ABC_CALL_SUPER : ABC_CALL_PROPERTY, name);
     }
     return 1;
 }

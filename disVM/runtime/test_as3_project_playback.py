@@ -57,8 +57,8 @@ def verify_asinc(runtime, directory, mode, worker, fixtures):
          "ref requires a mutable local with a supported type"),
         (source.replace("var count:int = 0;", "var count:Object = {};", 1),
          "ref requires a mutable local with a supported type"),
-        (source.replace("value += 1;", "asinc { value += 1; }", 1),
-         "asinc bodies require an AS3 class method or constructor outside another task body"),
+        (source.replace("value += 1;", "asinc { trace(this); }", 1),
+         "this requires an AS3 instance method"),
     )
     for body, diagnostic in cases:
         with TemporaryDirectory(prefix="native-as3-asinc-", dir=directory) as work:
@@ -66,9 +66,8 @@ def verify_asinc(runtime, directory, mode, worker, fixtures):
             for path in directory.iterdir():
                 if path.suffix in (".as3", ".swlp"):
                     shutil.copyfile(path, folder / path.name)
-            shutil.copyfile(fixtures / "Payload.as3", folder / "Payload.as3")
-            shutil.copyfile(fixtures / "Transfer.as3", folder / "Transfer.as3")
-            shutil.copyfile(fixtures / "Observe.as3", folder / "Observe.as3")
+            for name in ("OptionalBase.as3", "Payload.as3", "Transfer.as3", "Observe.as3"):
+                shutil.copyfile(fixtures / name, folder / name)
             (folder / "DefaultsDocument.as3").write_text(body, encoding="utf-8")
             compiled = run_worker(runtime, folder, mode)
             report = compiled.stdout + compiled.stderr

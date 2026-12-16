@@ -178,7 +178,7 @@
     .)
     (
         IF(constructor) "(" [ AbcParameter { "," AbcParameter } ] ")" "{"
-        [ IF(AbcWordAhead("super")) AbcSuper ]
+        [ IF(AbcWordAhead("super") && S_CurrentCh(AfterToken())=='(') AbcSuper ]
         { Statement }
         "}"
         | "(" [ AbcParameter { "," AbcParameter } ] ")" AbcResult<accessor>
@@ -373,7 +373,7 @@
         | IF(source_as3_profile() && (Sym==breakSym || Sym==continueSym)) LoopTransfer
         | IF((source_project_function() || source_project_document()) && Sym==returnSym)
           AbcReturn
-        | IF(source_project_document() && AbcWordAhead("this")) AbcDisplayEffect
+        | IF(source_project_document() && (AbcWordAhead("this") || AbcWordAhead("super"))) AbcDisplayEffect
         | IF(source_project_active() && AbcWordAhead("namespace")) AbcNamespace
         | IF(source_project_active() && AbcWordAhead("default")) AbcDefaultXml
         | IF(source_project_active() && AbcWordAhead("use")) AbcUseNamespace

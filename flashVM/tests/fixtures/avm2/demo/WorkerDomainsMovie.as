@@ -126,6 +126,23 @@ package demo
             {
                 trace("same-name class rejected", link.value === originalBase, originalDerived.externalLink === originalBase);
             }
+            try
+            {
+                Async.run(readClassLink, link);
+                trace("class ref exported");
+            }
+            catch (error:TypeError)
+            {
+                trace("owner class ref retained", error.errorID, link.value === originalBase,
+                    originalDerived.externalLink === originalBase);
+            }
+        }
+
+        // EN: Consume the reference on a static worker entry without an instance receiver.
+        // RU: Принять ссылку в статической точке входа потока без получателя-экземпляра.
+        private static function readClassLink(cell:Ref):Number
+        {
+            return cell.value.total;
         }
 
         // EN: Report a rejected fixture load before any task starts.

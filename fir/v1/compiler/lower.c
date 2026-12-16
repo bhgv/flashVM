@@ -197,10 +197,10 @@ static void source_task_access(int name);
 static int source_task_capture_name(int name);
 static void source_task_release(void);
 
-/* Configure one translation unit; each process owns one generated parser. */
-void source_config(FILE *out, int language)
+/* EN: Initialize a body on out after its caller has retired or parked the previous body.
+ * RU: Инициализировать тело на out после освобождения или сохранения предыдущего тела. */
+static void configure_body(FILE *out, int language)
 {
-    source_release();
     alias_count = 0;
     alias_total = 0;
     alias_scope = 0;
@@ -220,6 +220,8 @@ void source_config(FILE *out, int language)
     result_real = 0;
     loop_serial = loop_depth = 0;
     switch_serial = switch_depth = 0;
+    cleanup_active = NULL;
+    cleanup_depth = 0;
     cleanup_serial = 0;
     path_closed = conditional_serial = conditional_depth = 0;
     memset(table_cells, -1, sizeof(table_cells));
@@ -228,6 +230,15 @@ void source_config(FILE *out, int language)
     memset(table_values, 0, sizeof(table_values));
     memset(table_bindings, 0, sizeof(table_bindings));
     memset(abc_local_types, 0, sizeof(abc_local_types));
+}
+
+
+/* EN: Release the previous translation and attach the caller's borrowed output stream.
+ * RU: Освободить предыдущую трансляцию и подключить заимствованный выходной поток. */
+void source_config(FILE *out, int language)
+{
+    source_release();
+    configure_body(out, language);
 }
 
 

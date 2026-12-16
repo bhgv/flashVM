@@ -68,6 +68,11 @@ struct WorkerGraphCapture
     FVM_Result describe(FVM_Object &object, FVM_Object *&fields, size_t &klass, size_t &plan) const;
 
 
+    /* [GC:] EN: Reject a rooted Ref that needs its original class domain before exporting any graph leases.
+     * RU: Отклонить удерживаемый Ref, которому нужен исходный домен класса, до выдачи аренд графа. */
+    FVM_Result validate_ref(const FVM_Object &ref) const;
+
+
     /* EN: Recognize an exact class token and optionally record its graph index.
      * RU: Распознать точный токен класса и при записи сохранить его индекс в графе. */
     bool capture_class(FVM_Object &object, size_t index) const;

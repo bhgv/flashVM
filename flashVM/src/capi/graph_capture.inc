@@ -103,6 +103,11 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
         if (src->resource_kind == FVM_RESOURCE_VARIABLE_REF)
         {
             require((!reader || !reader->data_only) && src->watchers.empty(), FVM_UNSUPPORTED);
+            if (!probe && reader && reader->arrays)
+            {
+                const FVM_Result result = reader->arrays->validate_ref(*src);
+                require(result == FVM_OK, result);
+            }
             dst.kind = FVM_GRAPH_WORKER_REF;
             dst.state.type = FVM_VALUE_NUMBER;
             graph.objects.push_back(dst);

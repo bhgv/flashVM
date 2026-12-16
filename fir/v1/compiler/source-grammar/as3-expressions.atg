@@ -3,11 +3,13 @@
  * RU: Разобрать выражения конструкторов AS3 и открытые обращения к членам.
  */
 
-  /* EN: Read a path on this, including an explicit namespace qualifier for an authored trait.
-   * RU: Прочитать путь от this, в том числе с квалификатором пространства авторского члена. */
+  /* EN: Read a path on this or a short name starting at the lexical base.
+   * RU: Прочитать путь от this либо короткое имя с поиском от лексической базы. */
   AbcReceiverPath<char *path> =
     (. char member[FIR_TEXT] = ""; .)
-    AbcWord<"this"> "." AbcName<path>
+    IF(AbcWordAhead("super")) AbcWord<"super"> "." AbcPart<member>
+      (. source_abc_base_path(path, member); .)
+    | AbcWord<"this"> "." AbcName<path>
     ( "::" AbcPart<member>
       (. source_abc_qualify_member(member, path); strcpy(path, member); .)
     | (. source_abc_open_member(path); .) )

@@ -245,6 +245,7 @@ package demo
             {
                 this.observedBlock = true;
                 trace("block statement " + block.value);
+                DefaultsDocument.launchNested();
             }
         }
 
@@ -320,10 +321,36 @@ package demo
             if (amount > 0)
             {
                 asinc {
-                    notice.value = amount;
+                    var worker:Task = asinc { notice.value = amount; };
+                    var reply:TaskResult = worker.poll();
+                    while (!reply.done)
+                    {
+                        reply = worker.poll();
+                    }
                 }
                 System.gc();
             }
+        }
+
+
+        // EN: Start a nested instance task on the original portable receiver.
+        // RU: Запустить вложенную задачу экземпляра на исходном переносимом получателе.
+        private static function launchNested():void
+        {
+            var receiver:Payload = DefaultsDocument.receiver;
+            var handle:Task = receiver.nested(4);
+            DefaultsDocument.secondTask = handle;
+            var callback:Function = DefaultsDocument.completedNested;
+            var subscription:* = handle.onDone(callback);
+        }
+
+
+        // EN: Check both the nested result and the original receiver after worker mutation.
+        // RU: Сверить вложенный результат и исходного получателя после изменений в задаче.
+        private static function completedNested(reply:TaskResult):void
+        {
+            var receiver:Payload = DefaultsDocument.receiver;
+            trace("nested receiver " + reply.status + " " + reply.value + " " + receiver.amount);
         }
     }
 }

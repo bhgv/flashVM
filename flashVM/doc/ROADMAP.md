@@ -27,6 +27,19 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2226 · Nested AS3 tasks / Вложенные задачи AS3
+
+Build and Debug compile nested tasks with a lexical `this` and `super`
+dispatch. Precompiled ABC can bind a writable activation slot with
+`Ref.lexical`. The Player 9 corpus compares overlapping bitmap scrolling
+and checks exposed edges and alpha.
+
+Build и Debug компилируют вложенные задачи с лексическими `this` и
+`super`. Готовый ABC может привязать изменяемый слот активации через
+`Ref.lexical`. Корпус Player 9 сравнивает прокрутку растра с перекрытием,
+сохранившиеся края и прозрачность.
+[SWF 9 status](SWF9_COMPLETION.md#v02226) · [Статус SWF 9](SWF9_COMPLETION.ru.md#v02226)
+
 ### v0.2225 · AS3 task closures / Замыкания задач AS3
 
 Build and Debug compile lexical task blocks and anonymous functions.

@@ -13,10 +13,11 @@ typedef struct
 } SourceTaskBody;
 
 
-/* EN: Track one active syntactic task. The class declaration owns its final FIR stream.
- * RU: Учитывать разбираемую задачу. Готовым потоком FIR владеет объявление класса. */
-typedef struct
+/* EN: Track a syntactic task in the stack of staged bodies. The class owns its final FIR stream.
+ * RU: Хранить задачу в стеке разбираемых тел. Готовым потоком FIR владеет объявление класса. */
+typedef struct SourceTask
 {
+    struct SourceTask *outer;      /* Previously active task, borrowed until restore. / Предыдущая задача. */
     SourceTaskBody parent;          /* Parked owner method. / Сохранённое состояние владельца. */
     FILE *body;                    /* Borrowed final method FIR. / Заимствованный поток FIR метода. */
     FILE *prologue;                /* Staged capture initializers. / Подготовленные инициализаторы захвата. */
@@ -28,7 +29,7 @@ typedef struct
     int parameter;                 /* Capture array SSA used by the child. / SSA массива у дочернего тела. */
 } SourceTask;
 
-static SourceTask *task_body; /* Only one nested task body per parser at a time. / Одно тело задачи за раз. */
+static SourceTask *task_body; /* Owned innermost active task in the serial parser. / Внутренняя активная задача. */
 
 
 /* EN: Borrow the exact spelling of a name parked in task's owner.
@@ -65,7 +66,7 @@ static void restore_task_owner(SourceTask *task)
 #define BODY_STATE(field) memcpy(&field, task->parent.field, sizeof(field));
 #include "lower_task_state.inc"
 #undef BODY_STATE
-    task_body = NULL;
+    task_body = task->outer;
     if (task->prologue)
     {
         fclose(task->prologue);
@@ -79,12 +80,12 @@ static void restore_task_owner(SourceTask *task)
  * RU: Закрыть незавершённое при восстановлении парсера тело и черновые потоки владельца. */
 static void source_task_release(void)
 {
-    SourceTask *task = task_body;
-    if (task)
+    while (task_body)
     {
+        SourceTask *task = task_body;
         restore_task_owner(task);
         free(task);
-        source_release();
+        release_body_streams();
     }
 }
 
@@ -132,10 +133,10 @@ static void install_task_captures(SourceTask *task)
 /* EN/RU: See source_asinc.h. / См. source_asinc.h. */
 int source_task_body_begin(FILE *body, SourceMark at)
 {
-    if (failed || task_body || for_step_context >= 0)
+    if (failed || for_step_context >= 0)
     {
         source_restore(at);
-        reject("asinc bodies require an enclosing AS3 method outside another task body or a for step");
+        reject("asinc bodies require an enclosing AS3 method outside a for step");
         return 0;
     }
     SourceTask *task = calloc(1, sizeof(*task));
@@ -163,6 +164,7 @@ int source_task_body_begin(FILE *body, SourceMark at)
         return 0;
     }
     task->body = body;
+    task->outer = task_body;
     for (int i = 0; i < name_count; ++i)
     {
         if (active[i] && bindings[i] >= 0)
@@ -173,9 +175,7 @@ int source_task_body_begin(FILE *body, SourceMark at)
 #define BODY_STATE(field) memcpy(task->parent.field, &field, sizeof(field));
 #include "lower_task_state.inc"
 #undef BODY_STATE
-    memset(for_contexts, 0, sizeof(for_contexts));
-    cleanup_depth = 0;
-    source_config(body, FIR_AS3);
+    configure_body(body, FIR_AS3);
     source_restore(at);
     task_body = task;
     fputs("FIR 1.0\nmodule @project\nsource_language as3\nsource_semantics abc_project\n"

@@ -1,0 +1,42 @@
+// Copyright (c) 2026 bhgv
+// EN: Supply a portable base whose protected members distinguish lexical and virtual dispatch.
+// RU: Дать переносимую базу с защищёнными членами для проверки лексического и виртуального вызовов.
+package demo
+{
+    public class OptionalBase
+    {
+        private var offset:int; // Value copied with the base slot. / Значение копируется вместе с полем базы.
+
+
+        // EN: Initialize the base state independently of the derived field.
+        // RU: Инициализировать состояние базы независимо от поля потомка.
+        public function OptionalBase(value:int)
+        {
+            this.offset = value;
+        }
+
+
+        // EN: Report the current base value with the authored increment.
+        // RU: Вернуть исходное значение базы с заданной прибавкой.
+        protected function score(increment:int = 2):int
+        {
+            return this.offset + increment;
+        }
+
+
+        // EN: Read the base state through its protected accessor.
+        // RU: Прочитать состояние базы через защищённый геттер.
+        protected function get tweak():int
+        {
+            return this.offset;
+        }
+
+
+        // EN: Update the copied base state through its protected accessor.
+        // RU: Изменить копию состояния базы через защищённый сеттер.
+        protected function set tweak(value:int):void
+        {
+            this.offset = value;
+        }
+    }
+}

@@ -49,14 +49,27 @@ FVM_Result activation_slot(Script &script, FVM_Object *scope, size_t id, const P
 FVM_Result read_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t slot, FVM_Value &out);
 
 
-/* [GC:] EN: Coerce and write a rooted value to a captured slot. init permits a const's first write.
- * RU: Преобразовать и записать удерживаемое значение в захваченный слот. init разрешает первую запись const. */
-FVM_Result write_capture(Script &script, FVM_Object *scope, size_t slot, const FVM_Value &value, bool init);
+/* EN: Distinguish property writes from positional writes by the activation's method.
+ * RU: Различать запись свойства и запись по номеру методом активации. */
+enum CaptureWrite
+{
+    AssignCapture,       /* setproperty requires a mutable trait. */
+    InitializeCapture,   /* initproperty also permits a const's first write. */
+    WriteOwnCaptureSlot /* setslot may set the method's own slot by index. */
+};
 
 
-/* [GC:] EN: Capture a public writable lexical slot of the supplied activation by exact counted name.
- * RU: Захватить открытый изменяемый лексический слот переданной активации по точному имени. */
-FVM_Result capture_activation_ref(FVM_Context *context, FVM_Object &scope, const FVM_Value &name, FVM_Value &out);
+/* [GC:] EN: Coerce and write rooted value into slot of scope in script. Mode governs const writes.
+ * RU: Преобразовать и записать удерживаемое value в слот scope в script. Режим определяет запись const. */
+FVM_Result write_capture(Script &script, FVM_Object *scope, size_t slot, const FVM_Value &value, CaptureWrite mode);
+
+
+/* [GC:] EN: Capture a writable slot in scope by counted name into out under context's work budget.
+ * Lexical callers may resolve one short name across namespaces. Explicit targets require public names.
+ * RU: Захватить изменяемый слот scope по точному имени в out с учётом бюджета context.
+ * Лексический вызов разрешает одно краткое имя среди пространств имён. Явной цели нужно открытое имя. */
+FVM_Result capture_activation_ref(FVM_Context *context, FVM_Object &scope, const FVM_Value &name, FVM_Value &out,
+                                  bool lexical = false);
 
 
 /* [GC:] EN: Retain the checked activation slot's type on a Ref to its stored index.

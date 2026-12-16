@@ -230,8 +230,7 @@ int source_abc_call(int name, const int *arguments, unsigned count, int discard)
  * RU: Проверить имя члена до разрешения его сигнатуры компоновщиком. */
 static int source_abc_authored(const char *name)
 {
-    const FirAbcClassMember *method = source_class_method();
-    if (method && method->static_member)
+    if (!source_class_use_receiver())
     {
         reject("this requires an AS3 instance method");
         return 0;
@@ -254,13 +253,13 @@ int source_abc_method(const char *name, const int *arguments, unsigned count)
     const FirAbcMember *native = fir_abc_source_member(name, base);
     if (fir_abc_array_result(native) && fir_abc_allows(native, base, FIR_ABC_INVOKE))
     {
-        const FirAbcClassMember *method = source_class_method();
-        if ((method && method->static_member) || !fir_abc_arity(native, count))
+        if (!source_class_use_receiver() || !fir_abc_arity(native, count))
         {
             reject("invalid receiver or argument count for inherited Array method");
             return 0;
         }
-        return source_abc_emit_call("abc.method", native->name, arguments, count, 0);
+        return source_abc_emit_call("abc.method", *name == FIR_ABC_BASE_REFERENCE ? name : native->name,
+            arguments, count, 0);
     }
     return source_abc_authored(name) ? source_abc_emit_call("abc.method", name, arguments, count, 0) : 0;
 }
@@ -312,8 +311,7 @@ int source_abc_function(int name)
  * RU: Вернуть проверенную сигнатуру или сообщить о неподдерживаемом пути. */
 static const FirAbcMember *source_abc_member(const char *path, unsigned operation)
 {
-    const FirAbcClassMember *method = source_class_method();
-    if (method && method->static_member)
+    if (!source_class_use_receiver())
     {
         reject("this requires an AS3 instance method");
         return NULL;
@@ -332,6 +330,9 @@ static const FirAbcMember *source_abc_member(const char *path, unsigned operatio
 }
 
 
+#include "lower_receiver.inc"
+
+
 /* EN/RU: See source_project.h. / См. source_project.h. */
 int source_abc_read(const char *path)
 {
@@ -345,7 +346,7 @@ int source_abc_read(const char *path)
     if (!failed)
     {
         fprintf(destination, "    %%v%d: %s = abc.get ", value, source_abc_type_spelling(type));
-        fir_quote(destination, member && *path != FIR_ABC_OPEN_REFERENCE ? member->name : path);
+        fir_quote(destination, source_abc_instance_operand(path, member));
         fputc('\n', destination);
     }
     return value;
@@ -400,7 +401,7 @@ void source_abc_write(const char *path, int value)
     if (!failed)
     {
         fputs("    abc.set ", destination);
-        fir_quote(destination, member && *path != FIR_ABC_OPEN_REFERENCE ? member->name : path);
+        fir_quote(destination, source_abc_instance_operand(path, member));
         fprintf(destination, ", %%v%d\n", value);
     }
 }
@@ -444,7 +445,7 @@ void source_abc_invoke(const char *path, int receiver, const int *arguments, uns
         {
             fprintf(destination, "%%v%d, ", receiver);
         }
-        fir_quote(destination, member && *path != FIR_ABC_OPEN_REFERENCE ? member->name : path);
+        fir_quote(destination, source_abc_instance_operand(path, member));
         if (chain >= 0)
         {
             fprintf(destination, ", %%v%d", chain);

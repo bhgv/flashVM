@@ -248,15 +248,19 @@ on each call. The launcher applies the declared parameter types, defaults,
 and rest and returns a `Task`. It forwards up to seven formal values,
 including the packed rest Array. The arguments and captures form one
 graph in the worker. Use an explicit `Ref` to publish a change to an owner
-cell. A standalone block discards its result. Direct nesting of inline task
-bodies remains open.
+cell. A standalone block discards its result. Inline tasks can contain
+further task blocks and anonymous task functions. A task that uses `this`
+or a `super` member keeps the lexical receiver as a bound worker entry.
+The worker receives one copy of a portable receiver even when a captured
+value also refers to it. `super` starts member resolution in the lexical base.
 [Worker API](../flashVM/doc/ASINC_RUN.md#as3-in-swf-9) ·
 [Build and Debug fixture](../flashVM/tests/fixtures/avm2/project/asinc/DefaultsDocument.as3)
 
 A mutable local can be shared explicitly with `ref name`. The compiler
 preserves its declared type and ordinary assignments address the same cell
 as writes through `Ref.value`.
-[Local reference types and lifetime](../flashVM/doc/AS_VARIABLE_REFS.md#as3-in-swf-9)
+[Local reference types and lifetime](../flashVM/doc/AS_VARIABLE_REFS.md#as3-in-swf-9) ·
+[Named activation slots in precompiled ABC](../flashVM/doc/AS3_REF_LEXICAL.md)
 
 A project with an absolute entry path can resolve unopened package sources
 through [compileproject](compileproject.md). The compiler resolves explicit

@@ -3,7 +3,11 @@
 // RU: Переносимый получатель для отделённого метода экземпляра AS3.
 package demo
 {
-    public class Payload
+    import flashvm.Task;
+    import flashvm.TaskResult;
+
+
+    public class Payload extends OptionalBase
     {
         public var amount:int; // Value copied with the receiver. / Значение в копии получателя.
 
@@ -12,6 +16,7 @@ package demo
         // RU: Установить исходное значение владельца.
         public function Payload(amount:int)
         {
+            super(amount - 20);
             this.amount = amount;
         }
 
@@ -22,6 +27,46 @@ package demo
         {
             this.amount = this.amount + step;
             return expected.amount;
+        }
+
+
+        // EN: Keep the virtual result distinct from a lexical base call.
+        // RU: Отличить виртуальный результат от лексического вызова базы.
+        override protected function score(increment:int = 2):int
+        {
+            return super.score(increment) + 100;
+        }
+
+
+        // EN: Relay the bound receiver and an alias through a block and a nested anonymous task.
+        // RU: Передать получателя и ссылку на него через блок и вложенную анонимную задачу.
+        public function nested(adjustment:int):Task
+        {
+            var alias:Payload = this;
+            return asinc {
+                var offset:int = adjustment;
+                var launch:Function = asinc function(add:int = 3):int {
+                    this.amount = this.amount + add;
+                    super.tweak = super.tweak + offset;
+                    if (alias != this)
+                    {
+                        return -1;
+                    }
+                    return super.score(5) + this.score() + this.amount + super.tweak;
+                };
+                offset += 2;
+                var worker:Task = launch();
+                var reply:TaskResult = worker.poll();
+                while (!reply.done)
+                {
+                    reply = worker.poll();
+                }
+                if (reply.status != 0)
+                {
+                    return reply.status;
+                }
+                return reply.value;
+            };
         }
     }
 }

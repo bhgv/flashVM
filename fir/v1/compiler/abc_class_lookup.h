@@ -104,7 +104,8 @@ static inline const FirAbcClassMember *fir_abc_resolve_member(const FirAbcClassS
         *error = "invalid AS3 open namespace scope";
         return NULL;
     }
-    const FirAbcClassMember *member = fir_abc_exact_member(source, local, write);
+    const FirAbcClassMember *member = *operand == FIR_ABC_BASE_REFERENCE ?
+        fir_abc_inherited_member(source, local, write, NULL, NULL) : fir_abc_exact_member(source, local, write);
     if (!index)
     {
         return member;

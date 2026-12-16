@@ -123,6 +123,9 @@ compile_reference bitmapdata_clone_transparency "$local_fixtures/demo/BitmapClon
 mkdir -p "$output/bitmapdata_copychannel_clip"
 compile_reference bitmapdata_copychannel_clip "$local_fixtures/demo/BitmapChannelPixels.as" 24 24 "$local_fixtures"
 
+mkdir -p "$output/bitmapdata_scroll_overlap"
+compile_reference bitmapdata_scroll_overlap "$local_fixtures/demo/BitmapScrollPixels.as" 24 24 "$local_fixtures"
+
 # EN: Reuse the exact upstream lines for constructor cases with unchanged SWF 9 behavior.
 # RU: Использовать точные строки эталона для случаев с тем же поведением в SWF 9.
 video_source="$local_fixtures/demo/VideoConstructorReference.as"
@@ -220,4 +223,32 @@ def clipped_channel(x, y):
 
 
 write_frame("bitmapdata_copychannel_clip", clipped_channel)
+
+
+# EN: Return the white composite of each original bitmap coordinate.
+# RU: Вернуть исходный пиксель растра, скомпонованный с белым фоном.
+def scroll_pattern(x, y):
+    if (x, y) == (2, 1):
+        return (255, 255, 255, 255)
+    if (x, y) == (4, 3):
+        return (32, 32, 192, 255)
+    if 1 <= x < 4 and 1 <= y < 3:
+        return (32, 128, 96, 255)
+    return (192, 64, 32, 255)
+
+
+# EN: Sample the original pattern at the translated position or preserve the exposed edge.
+# RU: Взять исходный пиксель по смещённым координатам или сохранить открывшуюся кромку.
+def scrolled_bitmaps(x, y):
+    for left, delta in ((3, 1), (13, -1)):
+        column, row = x - left, y - 5
+        if 0 <= column < 5 and 0 <= row < 4:
+            source_x, source_y = column - delta, row - delta
+            if 0 <= source_x < 5 and 0 <= source_y < 4:
+                return scroll_pattern(source_x, source_y)
+            return scroll_pattern(column, row)
+    return (255, 255, 255, 255)
+
+
+write_frame("bitmapdata_scroll_overlap", scrolled_bitmaps)
 PY

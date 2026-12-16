@@ -1,0 +1,156 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Dispatch native AVM2 receiver calls with the current activation.
+ * RU: Выполнять вызовы нативных методов AVM2 в текущей активации.
+ */
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Value &key,
+                                       size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    if (key.type != FVM_VALUE_STRING)
+    {
+        return FVM_NOT_FOUND;
+    }
+    bool synthetic;
+    if (receiver.type == FVM_VALUE_OBJECT &&
+        extension_method_arity(script_.context, receiver.object, key, synthetic) != FVM_AVM2_NO_METHOD)
+    {
+        return call_native(script_.context, receiver, key, static_cast<unsigned int>(count), args, out);
+    }
+    if (library_method_arity(script_.context, receiver, key) != FVM_AVM2_NO_METHOD)
+    {
+        return LibraryOperation(*this).call(receiver, key, count, args, out);
+    }
+    if (url_variables(script_.context, receiver) && url_variables_arity(key) != FVM_AVM2_NO_METHOD)
+    {
+        return QueryOperation(*this).call(*receiver.object, url_variables_arity(key), count, args, out);
+    }
+    if (record_clone(script_.context, receiver, key))
+    {
+        return clone_record(*receiver.object, count, out);
+    }
+    if (filter_value_id(script_.context, receiver) != NoNative && core_name(key, "clone"))
+    {
+        return clone_filter(*receiver.object, count, out);
+    }
+    if (receiver.type == FVM_VALUE_STRING)
+    {
+        return call_string(receiver, key, count, args, out);
+    }
+    if (receiver.type == FVM_VALUE_NUMBER)
+    {
+        return call_number_member(receiver, key, count, args, out);
+    }
+    if (regex_pattern(script_.context, receiver))
+    {
+        return RegexOperation(*this).method(receiver, key, count, args, out);
+    }
+    ByteArray *bytes = byte_array(script_.context, receiver);
+    if (bytes)
+    {
+        return ByteArrayOperation(*this).method(*bytes, key, count, args, out);
+    }
+    FVM_Object *date = fvm_date_calendar::native(script_.context, receiver);
+    if (date)
+    {
+        return DateOperation(*this).method(*date, key, count, args, out);
+    }
+    FVM_Object *clip = graphics_owner(script_.context, receiver);
+    if (clip)
+    {
+        return GraphicsOperation(*this).method(*clip, key, count, args, out);
+    }
+    if (FVM_Object *matrix = matrix_value(script_.context, receiver))
+    {
+        return MatrixOperation(*this).method(*matrix, key, count, args, out);
+    }
+    if (array_receiver(script_.context, receiver))
+    {
+        return visit_array(receiver, key, count, args, out);
+    }
+    if (FVM_Object *timer = timer_value(script_.context, receiver))
+    {
+        if (timer_arity(key) != FVM_AVM2_NO_METHOD)
+        {
+            return TimerOperation(*this).method(*timer, key, count, out);
+        }
+    }
+    const Type bitmap = bitmap_value_type(script_.context, receiver);
+    if (bitmap != AnyType)
+    {
+        return BitmapOperation(*this).method(*receiver.object, bitmap, key, count, args, out);
+    }
+    if (script_.owns(receiver))
+    {
+        const GlobalNative member = bound_global_function(key);
+        if (member != NoNative)
+        {
+            return call_global_function(member, count, args, out);
+        }
+    }
+    const GlobalNative id = builtin_class_id(script_.context, receiver);
+    if (id == NativeRef && core_name(key, "lexical"))
+    {
+        if (count != 1)
+        {
+            return raise_error(script_.context, NativeArgumentError, "Ref.lexical expects one name",
+                FVM_AVM2_ARGUMENT_COUNT_ERROR);
+        }
+        if (args[0].type != FVM_VALUE_STRING)
+        {
+            return raise_error(script_.context, NativeTypeError, "Ref.lexical requires a string name",
+                FVM_AVM2_COERCION_ERROR);
+        }
+        for (size_t depth = outer_count_ + scopes_.size(); depth > 0; --depth)
+        {
+            const size_t index = depth - 1;
+            const FVM_Value &scope = scope_at(index);
+            if (!with_scope_at(index) && activation_scope(script_.movie, scope))
+            {
+                const FVM_Result result = capture_activation_ref(script_.context, *scope.object, args[0], out, true);
+                if (result == FVM_INVALID_ARGUMENT)
+                {
+                    return raise_error(script_.context, NativeReferenceError, "Lexical name has no unique writable slot",
+                        FVM_AVM2_READ_ONLY_ERROR);
+                }
+                if (result != FVM_NOT_FOUND)
+                {
+                    return result;
+                }
+            }
+        }
+        return raise_error(script_.context, NativeReferenceError, "Lexical slot not found",
+            FVM_AVM2_DEFINITION_MISSING_ERROR);
+    }
+    if ((id == NativeFont || loader_instance(script_.context, FontType, receiver)) &&
+        font_arity(key, id == NativeFont) != FVM_AVM2_NO_METHOD)
+    {
+        return FontOperation(*this).call(receiver, key, count, args, out);
+    }
+    if (id == NativeDate)
+    {
+        return DateOperation(*this).static_method(key, count, args, out);
+    }
+    if (id == NativePoint)
+    {
+        return BitmapOperation(*this).method(*receiver.object, PointType, key, count, args, out, true);
+    }
+    if (id == NativeMath)
+    {
+        return call_math(key, count, args, out);
+    }
+    if (id == NativeString && core_name(key, "fromCharCode"))
+    {
+        return string_from_codes(count, args, out);
+    }
+    if (event_arity(script_.context, receiver, key) != FVM_AVM2_NO_METHOD)
+    {
+        return EventOperation(*this).call(*receiver.object, key, count, args, out);
+    }
+    if (loader_instance(script_.context, DisplayObjectType, receiver) && has_display_method(receiver.object, key))
+    {
+        return DisplayOperation(*this).call(*receiver.object, key, count, args, out);
+    }
+    return FVM_NOT_FOUND;
+}

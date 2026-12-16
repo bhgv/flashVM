@@ -33,6 +33,8 @@ REFERENCE_CASES = {
         "flashvm_swf9_reference_bitmapdata_rectangle_rounding",
     ("flash.display::BitmapData", "instance", "method", "getPixels", ""):
         "flashvm_swf9_reference_bitmapdata_rectangle_rounding",
+    ("flash.display::BitmapData", "instance", "method", "scroll", ""):
+        "flashvm_swf9_reference_bitmapdata_scroll_overlap",
     ("flash.display::DisplayObject", "instance", "get", "name", ""):
         "flashvm_swf9_reference_focus_root_movie",
     ("flash.display::InteractiveObject", "instance", "set", "focusRect", ""):
@@ -78,8 +80,10 @@ CORPUS_CASES = {
           "merge", "noise", "setPixel", "setPixel32", "setPixels", "threshold")),
         ("flash.display::DisplayObject", "instance", "method",
          ("getBounds", "globalToLocal", "hitTestObject", "hitTestPoint", "localToGlobal")),
-        ("flash.display::Graphics", "instance", "method", ("beginBitmapFill",)),
+        ("flash.display::Graphics", "instance", "method", ("beginBitmapFill", "drawRect", "endFill")),
         ("flash.display::PixelSnapping", "static", "const", ("NEVER",)),
+        ("flash.display::Shape", "instance", "constructor", ("Shape",)),
+        ("flash.display::Shape", "instance", "get", ("graphics",)),
         ("flash.geom::ColorTransform", "instance", "constructor", ("ColorTransform",)),
         ("flash.geom::ColorTransform", "instance", "slot",
          ("alphaMultiplier", "alphaOffset", "blueMultiplier", "blueOffset", "greenMultiplier",
@@ -88,6 +92,11 @@ CORPUS_CASES = {
         ("flash.geom::ColorTransform", "instance", "set", ("color",)),
         ("flash.geom::ColorTransform", "instance", "method", ("concat",)),
         ("flash.geom::Rectangle", "instance", "method", ("containsPoint",)),
+        ("flash.utils::ByteArray", "instance", "constructor", ("ByteArray",)),
+        ("flash.utils::ByteArray", "instance", "get", ("bytesAvailable", "endian", "length", "position")),
+        ("flash.utils::ByteArray", "instance", "set", ("endian", "position")),
+        ("flash.utils::ByteArray", "instance", "method", ("readUnsignedInt", "writeByte", "writeUnsignedInt")),
+        ("flash.utils::Endian", "static", "const", ("BIG_ENDIAN", "LITTLE_ENDIAN")),
     ),
     "flashvm_swf9_DispatcherTarget_false": (
         ("flash.events::Event", "instance", "constructor", ("Event",)),

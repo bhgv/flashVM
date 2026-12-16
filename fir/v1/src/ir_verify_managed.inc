@@ -302,6 +302,11 @@
         case O_ABC_GET:
         case O_ABC_SET:
         {
+            if (in->op == O_ABC_GET && abc && !strcmp(in->text, FIR_ABC_THIS_OPERAND))
+            {
+                expected = T_ANY;
+                break;
+            }
             const FirAbcMember *member = fir_abc_member(in->text);
             const unsigned operation = in->op == O_ABC_GET ? FIR_ABC_READ : FIR_ABC_WRITE;
             const FirType type = member ? member->result : in->type == T_F64 ? T_F64 : T_ANY;

@@ -49,7 +49,10 @@ The statement task stays alive through completion. In a class method or
 constructor `asinc { ... }` reads its used locals at launch, and
 `asinc function(...)` holds the defining bindings and reads them at each
 call. Both pass a value snapshot to the worker. Explicit `Ref` values keep
-their live cell semantics. The general numeric FIR profile reports an
+their live cell semantics. An inline task can launch another block or
+anonymous task function. A task that uses `this` or a `super` member uses
+a bound worker method and sends its portable receiver in the launch snapshot.
+The general numeric FIR profile reports an
 explicit semantic error at the five-byte prefix and preserves previous output.
 The [compiler service guide](../ide/COMPILER-SERVICE.md) links to a runnable project.
 The [Limbo task service](runtime/ASINC-TASKS.md) implements an independent

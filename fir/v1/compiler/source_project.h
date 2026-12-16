@@ -444,6 +444,16 @@ void source_abc_computed_write(int receiver, int key, int value);
 int source_abc_read(const char *path);
 
 
+/* EN: Lower this as a first-class value of the current instance method.
+ * RU: Выпустить this как значение текущего метода экземпляра. */
+int source_abc_self(void);
+
+
+/* EN: Stage the short member name for a lookup beginning at the lexical base.
+ * RU: Подготовить короткое имя члена для поиска от лексической базы. */
+void source_abc_base_path(char *path, const char *member);
+
+
 /* EN: Write the evaluated scalar to a borrowed display property path.
  * RU: Записать вычисленный скаляр в свойство по заимствованному пути. */
 void source_abc_write(const char *path, int value);

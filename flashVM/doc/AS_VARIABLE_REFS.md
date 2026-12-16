@@ -151,7 +151,9 @@ Native AS3 Build and Debug accept `ref name` for mutable locals of type
 types. Reads and writes through the local name and each `Ref` address the
 same cell. A primitive reference can outlive the source method and travel
 to a task. A class-typed cell stays in its declaring VM and checks
-replacement values in the declaring application domain.
+replacement values in the declaring application domain. An AVM2 task launch
+that captures or receives such a `Ref` throws `TypeError` 1034 before exporting
+the graph's live cells. [Class identity and worker test](../tests/fixtures/avm2/demo/WorkerDomainsMovie.as)
 
 ```actionscript
 var amount:int = 7;
@@ -163,8 +165,9 @@ trace(amount);
 The example traces `42` because both forms of assignment use the declared
 `int` type. The compiler emits typed activation traits for these bindings.
 ABC with access to an activation object can explicitly construct a `Ref`
-from the object and an existing public writable slot name. Implicit
-binding of lexical slots in precompiled ABC remains open.
+from the object and an existing public writable slot name. Precompiled ABC
+can call [`Ref.lexical(name)`](AS3_REF_LEXICAL.md) to bind a named activation
+slot in its current lexical chain.
 [Build and Debug regression](../tests/fixtures/avm2/project/asinc/DefaultsDocument.as3) ·
 [Activation storage](../src/avm2/activation_slots.cpp)
 

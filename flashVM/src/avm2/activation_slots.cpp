@@ -311,12 +311,13 @@ FVM_Result read_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t sl
 
 
 /* EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
-FVM_Result write_capture(Script &script, FVM_Object *scope, size_t slot, const FVM_Value &value, bool init)
+FVM_Result write_capture(Script &script, FVM_Object *scope, size_t slot, const FVM_Value &value, CaptureWrite mode)
 {
     const FVM_AVM2Movie &movie = script.movie;
     const Slot &field = movie.activation_slots[slot].slot;
     const size_t key = capture_value_key(slot);
-    if (field.constant && (!init || field.initialized || scope->indexed.find(key) != scope->indexed.end()))
+    if (field.constant && mode != WriteOwnCaptureSlot &&
+        (mode != InitializeCapture || field.initialized || scope->indexed.find(key) != scope->indexed.end()))
     {
         return FVM_ERROR;
     }
@@ -338,7 +339,8 @@ FVM_Result write_capture(Script &script, FVM_Object *scope, size_t slot, const F
 
 
 /* [GC:] EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
-FVM_Result capture_activation_ref(FVM_Context *context, FVM_Object &scope, const FVM_Value &name, FVM_Value &out)
+FVM_Result capture_activation_ref(FVM_Context *context, FVM_Object &scope, const FVM_Value &name, FVM_Value &out,
+                                  bool lexical)
 {
     const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(scope.resource_result.object);
     if (!movie || name.type != FVM_VALUE_STRING || fvm_validate_value(context, &name) != FVM_OK)
@@ -346,10 +348,11 @@ FVM_Result capture_activation_ref(FVM_Context *context, FVM_Object &scope, const
         return FVM_INVALID_ARGUMENT;
     }
     FVM_ObjectRootScope retained(context, &scope);
-    const TraitKey key = {movie->public_namespace, name.string, fvm_value_string_size(&name)};
+    TraitKey key = {movie->public_namespace, name.string, fvm_value_string_size(&name)};
     FVM_ExecutionWorkScope work(context);
     size_t first, end;
     capture_slots(*movie, capture_layout(&scope), first, end);
+    size_t match = end;
     for (size_t slot = first; slot < end; ++slot)
     {
         const FVM_Result step = work.step();
@@ -358,129 +361,35 @@ FVM_Result capture_activation_ref(FVM_Context *context, FVM_Object &scope, const
             return step;
         }
         const ActivationSlot &member = movie->activation_slots[slot];
+        if (lexical)
+        {
+            key.space = member.name.space;
+        }
         if (!(member.name == key))
         {
             continue;
         }
-        if (member.slot.constant || isolated_capture(&scope, slot))
+        if (match != end || member.slot.constant || isolated_capture(&scope, slot))
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (!stored_capture(&scope, slot))
+        match = slot;
+        if (!lexical)
         {
-            store_capture(&scope, slot, member.slot.initial);
+            break;
         }
-        return capture_activation_index(*movie, scope, capture_value_key(slot), slot, out);
     }
-    return FVM_NOT_FOUND;
+    if (match == end)
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (!stored_capture(&scope, match))
+    {
+        store_capture(&scope, match, movie->activation_slots[match].slot.initial);
+    }
+    return capture_activation_index(*movie, scope, capture_value_key(match), match, out);
 }
 
 
-/* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::fixed_slot(const Instruction &ins)
-{
-    const bool read = ins.opcode == GetSlot || ins.opcode == GetGlobalSlot;
-    const bool explicit_receiver = ins.opcode == GetSlot || ins.opcode == SetSlot;
-    const size_t used = static_cast<size_t>(explicit_receiver) + static_cast<size_t>(!read);
-    const size_t first = stack_.size() - used;
-    FVM_Value value;
-    fvm_value_undefined(&value);
-    FVM_Result result = FVM_OK;
-    const size_t klass = explicit_receiver ? class_index(script_.movie, stack_[first]) : FVM_AVM2_NO_CLASS;
-    const Instance target = explicit_receiver && klass == FVM_AVM2_NO_CLASS ?
-        instance(script_.movie, stack_[first]) : Instance();
-    if (target.storage || klass != FVM_AVM2_NO_CLASS)
-    {
-        const unsigned long id = static_cast<unsigned long>(ins.index);
-        size_t slot = FVM_AVM2_NO_SLOT;
-        if (klass != FVM_AVM2_NO_CLASS)
-        {
-            slot = static_slot(script_.movie, klass, method_.lexical_class, id);
-        }
-        else
-        {
-            slot = typed_instance_slot(script_.movie, target.index, method_.lexical_class, id);
-        }
-        if (slot == FVM_AVM2_NO_SLOT && target.storage)
-        {
-            const ForeignSlot inherited = foreign_instance_slot(script_.movie, target.index, id);
-            if (!inherited.movie)
-            {
-                return FVM_ERROR;
-            }
-            const Instance base = instance(*inherited.movie, stack_[first]);
-            if (!base.storage)
-            {
-                return FVM_ERROR;
-            }
-            if (read)
-            {
-                result = read_field(*inherited.movie, base.storage, inherited.index, value);
-            }
-            else
-            {
-                FVM_Object *root = 0;
-                result = fvm_movieclip_storage::private_object(inherited.movie->library, "root", root);
-                if (result == FVM_OK)
-                {
-                    Script declaring(script_.context, *inherited.movie, inherited.movie->classes[base.index].entry,
-                                     root, script_.work);
-                    result = set_field(declaring, base.storage, inherited.index, stack_.back(), false);
-                }
-            }
-        }
-        else if (slot == FVM_AVM2_NO_SLOT)
-        {
-            return FVM_ERROR;
-        }
-        else
-        {
-            FVM_Object *storage = target.storage ? target.storage : stack_[first].object;
-            result = read ? read_field(script_.movie, storage, slot, value) :
-                set_field(script_, storage, slot, stack_.back(), false);
-        }
-    }
-    else if (explicit_receiver && activation_scope(script_.movie, stack_[first]))
-    {
-        FVM_Object *scope = stack_[first].object;
-        size_t slot;
-        result = activation_slot(script_, scope, ins.index, 0, slot);
-        if (result == FVM_OK)
-        {
-            if (read)
-            {
-                result = read_capture(script_.movie, scope, slot, value);
-            }
-            else
-            {
-                result = write_capture(script_, scope, slot, stack_.back(), false);
-            }
-        }
-    }
-    else
-    {
-        const size_t slot = explicit_receiver ? ins.arguments : ins.index;
-        if (explicit_receiver && (slot == FVM_AVM2_NO_SLOT || !script_.owns(stack_[first])))
-        {
-            return FVM_ERROR;
-        }
-        if (read)
-        {
-            result = script_.get(slot, value);
-        }
-        else
-        {
-            result = script_.set(slot, stack_.back(), false);
-        }
-    }
-    if (result == FVM_OK)
-    {
-        stack_.resize(first);
-        if (read)
-        {
-            stack_.push_back(value);
-        }
-    }
-    return result;
-}
+#include "activation_fixed_slot.inc"
 }

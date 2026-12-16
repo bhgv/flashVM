@@ -67,6 +67,10 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
     {
         return NULL; /* Class emission checks the base constructor signature. */
     }
+    if (op == O_ABC_GET && !strcmp(ins->text, FIR_ABC_THIS_OPERAND))
+    {
+        return declarations ? NULL : "this requires an AS3 class method or constructor";
+    }
     const FirAbcMember *native = fir_abc_member(ins->text);
     const int write = op == O_ABC_SET;
     const char *error = NULL;

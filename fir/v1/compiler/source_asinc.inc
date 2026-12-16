@@ -18,6 +18,15 @@ typedef struct AsincMethod
 static AsincMethod *asinc_methods; /* Marks owned by the active serial source translation. */
 
 
+/* EN: Write the stable private worker name for the source declaration index into name.
+ * RU: Записать в name устойчивое закрытое имя рабочего метода по индексу декларации. */
+static void asinc_worker_name(size_t index, char name[FIR_TEXT])
+{
+    /* Dollar signs are admitted in ABC names, outside this source scanner's alphabet. */
+    snprintf(name, FIR_TEXT, "$asinc$%lu", (unsigned long)index);
+}
+
+
 /* EN: Release all pending marks on parser success or failure.
  * RU: Освободить все метки при завершении разбора с любым результатом. */
 static void dispose_asinc_methods(void)
@@ -40,7 +49,6 @@ static void mark_asinc_method(SourceMark at, const FirTaskCaptures *captures)
         reject(at, "asinc requires an ordinary AS3 method");
         return;
     }
-    const int captured = captures && captures->count;
     if (method->parameters + (method->rest_parameter != 0) >= FIR_AS_ARGUMENTS)
     {
         reject(at, "asinc forwards up to seven parameters, including its rest Array");
@@ -55,13 +63,14 @@ static void mark_asinc_method(SourceMark at, const FirTaskCaptures *captures)
     mark->index = (size_t)(method - document->members);
     mark->at = at;
     mark->anonymous = captures != NULL;
-    if (captured)
+    if (captures)
     {
         mark->captures = *captures;
     }
     else
     {
         mark->captures.count = 0;
+        mark->captures.bound = 0;
     }
     mark->next = asinc_methods;
     asinc_methods = mark;
@@ -79,8 +88,16 @@ void source_class_asinc(SourceMark at)
  * RU: Прочитать удерживаемые ячейки в новый снимок после применения умолчаний вызова. */
 static void launcher_snapshot(FILE *body, const FirTaskCaptures *captures, unsigned parameter)
 {
-    fputs("    %captures: any = abc.task_captures\n"
-          "    %missing: any = abc.nullish \"undefined\"\n"
+    if (captures->bound)
+    {
+        fputs("    %cells_index: f64 = const.f64 0\n"
+              "    %captures: any = as.member_get %environment, %cells_index\n", body);
+    }
+    else
+    {
+        fputs("    %captures: any = abc.task_captures\n", body);
+    }
+    fputs("    %missing: any = abc.nullish \"undefined\"\n"
           "    %value_name: string = const.string \"value\"\n", body);
     for (unsigned i = 0; i < captures->count; ++i)
     {
@@ -146,7 +163,13 @@ static FILE *asinc_launcher(const char *owner, const char *worker, const FirAbcC
     fputs("FIR 1.0\nmodule @project\nsource_language as3\nsource_semantics abc_project\n"
           "func @main() -> void {\n^entry:\n"
           "    %async: any = as.global_get \"flashvm.Async\"\n", body);
-    if (signature->static_member)
+    if (captures->bound)
+    {
+        fputs("    %environment: any = abc.task_captures\n"
+              "    %worker_index: f64 = const.f64 1\n"
+              "    %worker: any = as.member_get %environment, %worker_index\n", body);
+    }
+    else if (signature->static_member)
     {
         fprintf(body, "    %%owner: any = as.global_get \"%s\"\n"
                       "    %%worker: any = abc.static_get %%owner, \"%s\"\n", owner, worker);
@@ -209,8 +232,7 @@ void source_class_asinc_finalize(const char *owner)
         const FirAbcClassMember signature = document->members[mark->index];
         const SourceMark at = mark->at;
         char name[FIR_TEXT];
-        /* Dollar signs are admitted in ABC names, outside this source scanner's alphabet. */
-        snprintf(name, sizeof(name), "$asinc$%lu", (unsigned long)mark->index);
+        asinc_worker_name(mark->index, name);
         FILE *launcher = asinc_launcher(owner, name, &signature, &mark->captures);
         if (!launcher)
         {

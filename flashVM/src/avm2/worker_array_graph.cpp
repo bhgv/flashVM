@@ -3,13 +3,16 @@
  * RU: Восстанавливать классы и авторские поля в изолированном графе потока.
  */
 #include "worker_array_graph.hpp"
+#include "abc_ids.h"
 #include "bound_method.hpp"
 #include "domain_resource.hpp"
 #include "external_classes.hpp"
+#include "host_bindings.hpp"
 #include "instance.hpp"
 #include "instance_lineage.hpp"
 #include "loader.hpp"
 #include "worker_classes.hpp"
+#include "../capi/variable_refs.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
 
@@ -27,6 +30,18 @@ FVM_AVM2Movie *receiving_plan(FVM_AVM2Movie &movie, const WorkerPlanLookup *plan
 }
 
 
+}
+
+
+/* EN/RU: See worker_array_graph.hpp. / См. worker_array_graph.hpp. */
+FVM_Result WorkerGraphCapture::validate_ref(const FVM_Object &ref) const
+{
+    if (fvm_variable_ref_domain(&ref))
+    {
+        return raise_error(movie.owner, NativeTypeError, "Class-typed Ref belongs to its declaring VM",
+            FVM_AVM2_COERCION_ERROR);
+    }
+    return FVM_OK;
 }
 
 

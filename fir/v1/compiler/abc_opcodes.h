@@ -11,6 +11,8 @@
 enum
 {
     ABC_THROW = 0x03,       /* Raise the stacked value. / Бросить значение со стека. */
+    ABC_GET_SUPER = 0x04,   /* Read a trait starting at the lexical base. / Прочитать член от лексической базы. */
+    ABC_SET_SUPER = 0x05,   /* Write a trait starting at the lexical base. / Записать член от лексической базы. */
     ABC_DEFAULT_XML_LATE = 0x07, /* Set XML default from the stack. / Задать пространство XML со стека. */
     ABC_JUMP = 0x10,         /* Relative branch. / Переход. */
     ABC_IF_TRUE = 0x11,      /* Branch on Boolean true. / Ветка при true. */
@@ -31,11 +33,13 @@ enum
     ABC_NEW_FUNCTION = 0x40, /* Bind a method to the current scopes. / Связать метод с областями. */
     ABC_CALL_VALUE = 0x41,   /* Invoke function and receiver values. / Вызвать значения функции и получателя. */
     ABC_CONSTRUCT = 0x42,    /* Construct a value with arguments. / Создать объект с аргументами. */
+    ABC_CALL_SUPER = 0x45,  /* Call a base trait and leave the result. / Вызвать базовый член с результатом. */
     ABC_CALL_PROPERTY = 0x46, /* Call an instance method and retain its result. / Вызвать метод с результатом. */
     ABC_RETURN = 0x47,       /* Return from the script. / Выйти из скрипта. */
     ABC_RETURN_VALUE = 0x48,/* Return a stack value. / Вернуть значение. */
     ABC_CONSTRUCT_SUPER = 0x49, /* Invoke a base initializer. / Вызвать инициализатор базы. */
     ABC_CALL_LEX = 0x4c,     /* Invoke a package function. / Вызвать функцию пакета. */
+    ABC_CALL_SUPER_VOID = 0x4e, /* Call a base trait and discard the result. / Вызвать базовый член без результата. */
     ABC_CALL_VOID = 0x4f,    /* Invoke a property and discard the result. / Вызвать свойство. */
     ABC_NEW_OBJECT = 0x55,  /* Build a literal Object from name and value pairs. / Создать литерал Object. */
     ABC_NEW_ARRAY = 0x56,   /* Build a literal Array from stack elements. / Создать литерал Array. */

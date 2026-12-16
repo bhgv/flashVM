@@ -1,0 +1,6 @@
+seed 7
+retained 19 19
+nearest -3 -3 19
+independent 22 19
+missing 1065
+read only 1074

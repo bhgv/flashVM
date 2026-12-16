@@ -6,3 +6,4 @@ owner fields 7 20 30 2
 unrelated true 110 true true true false 106 100
 protected names 71 29
 same-name class rejected true true
+owner class ref retained 1034 true true

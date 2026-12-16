@@ -8,6 +8,7 @@
 #include <string.h>
 
 #define FIR_ABC_OPEN_REFERENCE '?' /* Prefix a member use with a captured namespace set. */
+#define FIR_ABC_BASE_REFERENCE '^' /* Prefix a lookup starting in the lexical base. / Поиск от лексической базы. */
 #define FIR_ABC_MEMBER_NAMESPACE '#' /* Separate a trait's local name from its decoded URI. */
 
 /* EN: Validate a terminated dotted AS3 name restricted to ASCII identifiers.
@@ -71,7 +72,11 @@ static inline int fir_abc_member_name(const char *text)
 static inline const char *fir_abc_reference_name(const char *text, unsigned *index)
 {
     unsigned set = 0;
-    if (*text == FIR_ABC_OPEN_REFERENCE)
+    if (*text == FIR_ABC_BASE_REFERENCE)
+    {
+        ++text;
+    }
+    else if (*text == FIR_ABC_OPEN_REFERENCE)
     {
         ++text;
         while (*text >= '0' && *text <= '9')

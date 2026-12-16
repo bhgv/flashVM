@@ -628,8 +628,14 @@ Both worker-domain movies exercise local class-typed references. The
 returned-plan fixture checks local and imported declarations, instance and
 static fields, and rejected writes. The domain fixture supplies objects
 with the same qualified class name from two unrelated domains and checks
-that only the correct identity can be stored.
+that only the correct identity can be stored. Passing that reference to a
+static worker entry raises `TypeError` while keeping the original slot value.
 [Cross-domain movie](demo/WorkerDomainsMovie.as) · [Expected trace](demo/worker-domains.txt)
+
+`LexicalRef-*.swf` uses the external Flex `Ref` declaration to look up slots
+that Flex put in method activations. It checks writes through two references,
+shadowing, `with`, const rejection and closure lifetime after the method returns.
+[Movie](demo/LexicalRefMovie.as) · [Expected trace](demo/lexical-ref.txt)
 
 The same builder emits `WorkerLifetime-*.swf`,
 `WorkerLifetimeBranch-*.swf` and `WorkerLifetimeLeaf-*.swf`. The top movie

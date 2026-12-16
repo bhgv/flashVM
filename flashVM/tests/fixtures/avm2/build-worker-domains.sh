@@ -49,6 +49,8 @@ for optimize in true false; do
     compile_worker_movie "$optimize" WorkerDomains WorkerDomainsMovie \
         -compiler.external-library-path+="$output/worker-api.swc" \
         -compiler.external-library-path+="$output/worker-ref.swc"
+    compile_worker_movie "$optimize" LexicalRef LexicalRefMovie \
+        -compiler.external-library-path+="$output/worker-ref.swc"
     python3 - "$output" "$optimize" <<'PY'
 from pathlib import Path
 import sys

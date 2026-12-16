@@ -7,6 +7,7 @@
 #include "lower.h"
 
 #define FIR_TASK_CAPTURE_LIMIT 256U /* Maximum names in one source method. / Лимит имён в методе. */
+#define FIR_TASK_DEPTH_LIMIT 64U /* Source grammar nesting budget. / Глубина вложенности в грамматике. */
 
 
 /* EN: Describe ordered slots retained by an anonymous launcher.
@@ -24,6 +25,7 @@ typedef enum
 typedef struct FirTaskCaptures
 {
     unsigned count;                           /* Initialized prefix. / Инициализированный префикс. */
+    int bound;                                /* Outer environment retains a bound worker. / Среда хранит связанный метод. */
     FirTaskCapture slots[FIR_TASK_CAPTURE_LIMIT]; /* Capture policy per entry. / Политика по элементу. */
 } FirTaskCaptures;
 
@@ -51,6 +53,11 @@ int source_class_task_begin(int anonymous, SourceMark at);
 /* EN: Finish the nested body at at. Emit the launcher, keeping a statement alive until it completes.
  * RU: Завершить вложенное тело в at. Выпустить запуск с удержанием оператора до завершения. */
 int source_class_task_end(int statement, SourceMark at);
+
+
+/* EN: Admit the implicit instance receiver and remember if the active task needs it.
+ * RU: Разрешить неявного получателя и запомнить, нужен ли он активной задаче. */
+int source_class_use_receiver(void);
 
 
 /* EN: Park the owner's lowering state and start the child body in borrowed body.

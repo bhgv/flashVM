@@ -9,6 +9,11 @@ package flashvm {
         public function Ref(value:*, key:* = undefined) {
         }
 
+        // EN: Declare capture of a named activation slot. RU: Объявить захват именованного слота активации.
+        public static function lexical(name:String):Ref {
+            return null;
+        }
+
         // EN: Declare a cell read. RU: Объявить чтение ячейки.
         public function get value():* {
             return undefined;

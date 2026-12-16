@@ -22,6 +22,7 @@
 #define FIR_ABC_ARRAY_MEMBER 2048U /* Requires Array. / Требуется Array. */
 #define FIR_ABC_NATIVE_PREFIX '@' /* Private operand prefix. / Префикс внутреннего операнда. */
 #define FIR_ABC_SUPER_OPERAND "@super" /* Constructor dispatch, outside the AS3 identifier grammar. */
+#define FIR_ABC_THIS_OPERAND "@this" /* Instance receiver, outside the source identifier grammar. / Получатель экземпляра. */
 
 
 /* EN: Signature of one supported display property or method.
