@@ -22,17 +22,22 @@ FVM_Result fvm_local_class_wire(FVM_Context *context, FVM_LocalCell &cell, const
     }
     else
     {
-        const uint64_t marker = cell.snapshot ? 1 : 0;
-        const FVM_Result status = open(context, &cell, issuer, marker, cell.wire);
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-        cell.latest = marker;
         if (cell.snapshot)
         {
-            cell.snapshot->marker = marker;
+            cell.snapshot->marker = 1;
+            if (!retain_snapshot(cell, cell.snapshot))
+            {
+                return FVM_OUT_OF_MEMORY;
+            }
         }
+        const FVM_Result status = open(context, &cell, issuer, cell.snapshot, cell.wire);
+        if (status != FVM_OK)
+        {
+            release_snapshot(&cell, cell.snapshot);
+            return status;
+        }
+        cell.latest = cell.snapshot ? 1 : 0;
+        cell.approved[0] = cell.snapshot;
     }
     out = cell.wire;
     return FVM_OK;

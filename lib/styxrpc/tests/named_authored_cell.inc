@@ -58,3 +58,65 @@ static int authored_cell(StyxClient *owner, StyxClient *peer)
     styxrpc_vfs_close(stale, 0);
     return ok && !stale;
 }
+
+/* EN: Check complete graph framing, creator rotation, and exact CAS replay.
+ * RU: Проверить полные кадры графов, замену создателем и точный повтор по CAS. */
+static int authored_graph(StyxClient *owner, StyxClient *peer)
+{
+    /* EN: Complete FVMG scalar graphs; modified shares second's serial and has a fresh CRC.
+     * RU: Полные FVMG-графы скаляров. У modified номер second и пересчитанная CRC. */
+    const unsigned char first[] = {
+        0x0c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x46, 0x56, 0x4d, 0x47, 0x00, 0x00,
+        0x00, 0x08, 0x00, 0x00, 0x00, 0x06, 0xfc, 0x0a, 0x00, 0xa8, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00
+    };
+    const unsigned char second[] = {
+        0x0c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x46, 0x56, 0x4d, 0x47, 0x00, 0x00,
+        0x00, 0x08, 0x00, 0x00, 0x00, 0x06, 0xc1, 0x6a, 0x29, 0x18, 0x02, 0x01, 0x00, 0x00, 0x00, 0x00
+    };
+    const unsigned char third[] = {
+        0x0c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x46, 0x56, 0x4d, 0x47, 0x00, 0x00,
+        0x00, 0x08, 0x00, 0x00, 0x00, 0x06, 0xfc, 0x0a, 0x00, 0xa8, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00
+    };
+    const unsigned char modified[] = {
+        0x0c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x46, 0x56, 0x4d, 0x47, 0x00, 0x00,
+        0x00, 0x08, 0x00, 0x00, 0x00, 0x06, 0xfc, 0x0a, 0x00, 0xa8, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00
+    };
+
+    const unsigned char empty[] = {STYXRPC_NAMED_NULL};
+    unsigned char token[STYXRPC_CELL_TOKEN];
+    uint64_t serial = 0;
+    StyxRpcNamedField graph = {NULL, 0};
+    StyxRpcVfsFile *creator = NULL;
+    if (!styxrpc_cell_graph(first, sizeof(first), &serial, &graph) || serial != 1 ||
+        graph.size != sizeof(first) - STYXRPC_CELL_GRAPH_PREFIX ||
+        styxrpc_cell_graph(first, sizeof(first) - 1, &serial, &graph) ||
+        styxrpc_cell_create_until(owner, first, sizeof(first), token, &creator, NULL, NULL) != STYXRPC_IO_NOT_OPEN ||
+        styxrpc_cell_create_typed_until(owner, STYXRPC_CELL_AUTHORED_GRAPH, empty, sizeof(empty),
+            token, &creator, NULL, NULL) != STYXRPC_IO_OK)
+    {
+        styxrpc_vfs_close(creator, 0);
+        return 0;
+    }
+    StyxRpcVfsFile *hold = styxrpc_cell_attach(peer, token);
+    int applied = -1;
+    int ok = hold && sample_is(peer, token, 1, (StyxRpcNamedField){empty, sizeof(empty)}) &&
+        styxrpc_cell_write_until(peer, token, first, sizeof(first), NULL, NULL) != STYXRPC_IO_OK &&
+        styxrpc_cell_set(creator, first, sizeof(first)) == STYXRPC_IO_OK &&
+        sample_is(peer, token, 2, (StyxRpcNamedField){first, sizeof(first)}) &&
+        styxrpc_cell_set(creator, second, sizeof(second)) == STYXRPC_IO_OK &&
+        styxrpc_cell_commit_until(peer, token, 3, modified, sizeof(modified), &applied, NULL, NULL) != STYXRPC_IO_OK &&
+        applied == -1 && sample_is(peer, token, 3, (StyxRpcNamedField){second, sizeof(second)}) &&
+        styxrpc_cell_commit_until(peer, token, 2, first, sizeof(first), &applied, NULL, NULL) == STYXRPC_IO_OK &&
+        !applied && styxrpc_cell_commit_until(peer, token, 3, first, sizeof(first), &applied, NULL, NULL) == STYXRPC_IO_OK &&
+        applied == 1 && sample_is(owner, token, 4, (StyxRpcNamedField){first, sizeof(first)}) &&
+        styxrpc_cell_set(creator, third, sizeof(third)) == STYXRPC_IO_OK &&
+        styxrpc_cell_write_until(peer, token, first, sizeof(first), NULL, NULL) != STYXRPC_IO_OK &&
+        sample_is(peer, token, 5, (StyxRpcNamedField){third, sizeof(third)});
+    styxrpc_vfs_close(creator, 0);
+    ok = ok && styxrpc_cell_set(hold, second, sizeof(second)) == STYXRPC_IO_OK &&
+        sample_is(peer, token, 6, (StyxRpcNamedField){second, sizeof(second)});
+    styxrpc_vfs_close(hold, 0);
+    StyxRpcVfsFile *stale = styxrpc_cell_attach(peer, token);
+    styxrpc_vfs_close(stale, 0);
+    return ok && !stale;
+}

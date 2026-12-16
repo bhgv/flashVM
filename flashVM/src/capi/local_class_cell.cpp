@@ -277,3 +277,37 @@ FVM_Result fvm_class_cell_decode(FVM_Context *context, const FVM_ClassCellSnapsh
         return FVM_OUT_OF_MEMORY;
     }
 }
+
+/* [GC:] EN/RU: See local_class_cell.hpp. / См. local_class_cell.hpp. */
+FVM_Result fvm_class_cell_discover(FVM_LocalCell &cell, const fvm_avm2::WorkerGraphCapture &graph)
+{
+    FVM_ClassCellPlanSet retained;
+    const FVM_Result read = fvm_class_cell_published_ids(cell, retained);
+    if (read != FVM_OK || retained.empty())
+    {
+        return read;
+    }
+    fvm_detail::vector<uint64_t> ids;
+    for (FVM_ClassCellPlanSet::const_iterator i = retained.begin(); i != retained.end(); ++i)
+    {
+        ids.push_back(i->first);
+    }
+    FVM_Context *context = graph.movie.owner;
+    FVM_NativeCallGuard guard(context);
+    FVM_ExecutionWorkScope work(context);
+    fvm_detail::vector<FVM_Value> roots;
+    FVM_ValueVectorRootScope keep(context, roots);
+    const FVM_Result found = find_plans(context, ids, roots, work, NULL);
+    if (found != FVM_OK)
+    {
+        return found;
+    }
+    for (size_t i = 0; i < roots.size(); ++i)
+    {
+        if (graph.plan_index(fvm_avm2_domain_plan(roots[i].object)) == FVM_AVM2_NO_SLOT)
+        {
+            return fvm_class_cell_missing_plan(context);
+        }
+    }
+    return FVM_OK;
+}

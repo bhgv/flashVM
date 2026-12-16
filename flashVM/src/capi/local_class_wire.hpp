@@ -1,11 +1,11 @@
 /* Copyright (c) 2026 bhgv
- * EN: Bind a local authored cell to a wire carrying its current value marker.
- * RU: Связать локальную классовую ячейку с каналом маркера текущего значения.
+ * EN: Bind a local authored cell to a wire carrying complete graph snapshots.
+ * RU: Связать локальную классовую ячейку с каналом полных снимков графа.
  */
 #ifndef FVM_LOCAL_CLASS_WIRE_HPP
 #define FVM_LOCAL_CLASS_WIRE_HPP
 #include "local_cells.hpp"
-#include <stdint.h>
+struct FVM_ClassCellSnapshot;
 
 
 /* EN: Owned native route. Callbacks serialize on a cell's operation lock and
@@ -17,13 +17,14 @@
 struct FVM_ClassCellWire
 {
     const void *issuer; /* Exact issuing connection, kept alive by the implementation. */
-    FVM_Result (*read)(FVM_ClassCellWire *, FVM_Context *, uint64_t &); /* Read marker, zero means null. */
-    FVM_Result (*write)(FVM_ClassCellWire *, FVM_Context *, uint64_t); /* Set marker or report transport failure. */
+    FVM_Result (*read)(FVM_ClassCellWire *, FVM_Context *, FVM_ClassCellSnapshot *const *, size_t,
+        FVM_ClassCellSnapshot *&); /* Match a complete approved frame or a null value. */
+    FVM_Result (*write)(FVM_ClassCellWire *, FVM_Context *, const FVM_ClassCellSnapshot *); /* Publish a complete frame. */
     void (*close)(FVM_ClassCellWire *); /* Retire the issuer lease and free this route. */
 };
 
-typedef FVM_Result (*FVM_ClassCellOpen)(FVM_Context *, FVM_LocalCell *, const void *, uint64_t,
-    FVM_ClassCellWire *&); /* Create a route for cell and current marker on issuer; publish only on success. */
+typedef FVM_Result (*FVM_ClassCellOpen)(FVM_Context *, FVM_LocalCell *, const void *,
+    const FVM_ClassCellSnapshot *, FVM_ClassCellWire *&); /* Publish the initial snapshot and route on success. */
 
 
 /* EN: Publish cell once through open or reuse its existing route on issuer.

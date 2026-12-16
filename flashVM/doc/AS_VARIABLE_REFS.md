@@ -132,15 +132,22 @@ shared `Mutex` when a read and a write belong to one critical section.
 An attached StyxRPC session carries named-cell leases for exchanges
 with Limbo and for task references issued by that session. Limbo uses
 the cell's revision to detect conflicting edits. A lease is valid while
-its issuing session is active. A class-typed cell can also be published
-on a named Styx channel. Its current authored value stays in the issuing
-process. Other processes read an opaque marker or null and can forward
-the lease or clear the cell. The marker identifies one snapshot within the
-cell. The original process recovers the typed lease on return.
-Writes from its AVM2 heaps use the original declaration, while the
-registry grants marker publication only to the creator fid. Each access
-to a published cell can wait for Styx. A lost write acknowledgement is
-resolved by reading the current marker on a fresh fid.
+its issuing session is active.
+
+A class-typed cell sends the entire FVMG snapshot. In another FlashVM
+process, `ref.value` is null or a snapshot object. Use
+`ref.value.data` to read a detached graph of the saved data. Class
+fields are stored as indexed ABC slots. Each access to `data` returns
+a fresh copy. Set `ref.value` to the snapshot object itself to reinstall
+all of its original bytes. In Limbo, `Cell.getval()` reads the detached
+graph and `Cell.get()` returns the complete frame for `set` or `commit`.
+
+The creator fid approves the latest two non-null snapshots. Another
+lease may select either complete snapshot or null, including by
+conditional write. New or edited graphs require publication by the
+creator. The issuing process matches the full frame and restores the
+object with its own exact ABC bindings. Access can wait for Styx. After
+an uncertain write, a fresh fid can read the registry's selected graph.
 [Authored cell protocol](../../lib/styxrpc/reference/cell_create_typed_until.md) ·
 [Paired exchange](../../lib/styxrpc/tests/flashvm/fixtures/avm2/bridge/AuthoredCellExchange.as)
 

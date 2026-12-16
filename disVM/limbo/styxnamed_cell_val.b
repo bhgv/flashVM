@@ -75,7 +75,17 @@ commitroot(cell: ref Cell, revision, val: array of byte): int
 Cell.getval(cell: self ref Cell): ref Value
 {
     v := codec();
-    return v->decode(cell.get());
+    frame := cell.get();
+    if (len frame && frame[0] == byte Authoredgraph) {
+        if (len frame <= Authoredprefix || !validrevision(frame[1:Authoredprefix])) {
+            raise "invalid authored cell snapshot";
+        }
+        snapshot := array[len frame-Authoredprefix+1] of byte;
+        snapshot[0] = byte Snapshot;
+        snapshot[1:] = frame[Authoredprefix:];
+        return v->decode(snapshot);
+    }
+    return v->decode(frame);
 }
 
 

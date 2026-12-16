@@ -7,6 +7,15 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* EN: Own one complete graph accepted from a creator fid.
+ * RU: Владеть одним полным графом, принятым от fid создателя. */
+typedef struct ApprovedGraph
+{
+    unsigned char *frame; /* Owned full frame, NULL if empty. */
+    size_t size;          /* Length of frame. */
+} ApprovedGraph;
+
+
 struct NamedCell
 {
     NamedCell *next; /* Link in the registry of live cells. */
@@ -15,8 +24,41 @@ struct NamedCell
     size_t size; /* Count of bytes in the owned frame. */
     unsigned type; /* Admission policy fixed at creation. */
     unsigned char *frame; /* Current complete value frame. */
+    ApprovedGraph approved[2]; /* Latest and previous creator snapshots. */
     unsigned char token[STYXRPC_CELL_TOKEN]; /* Exact identity until final release. */
 };
+
+
+/* EN: Retain the newest graph, retiring the oldest only after allocation.
+ * The current frame and revision remain untouched on failure.
+ * RU: Удержать новый граф, снимая старый лишь после выделения буфера.
+ * При ошибке текущие кадр и ревизия сохраняются. */
+static int approve_graph(NamedCell *cell, const unsigned char *frame, size_t size)
+{
+    unsigned char *copy = malloc(size);
+    if (!copy)
+    {
+        return 0;
+    }
+    memcpy(copy, frame, size);
+    free(cell->approved[1].frame);
+    cell->approved[1] = cell->approved[0];
+    cell->approved[0] = (ApprovedGraph){copy, size};
+    return 1;
+}
+
+
+/* EN: Read the validated, fixed-width network serial of a graph frame.
+ * RU: Прочитать проверенный сетевой порядковый номер кадра графа. */
+static uint64_t graph_serial(const unsigned char *frame)
+{
+    uint64_t serial = 0;
+    for (size_t i = 1; i < STYXRPC_CELL_GRAPH_PREFIX; ++i)
+    {
+        serial = (serial << 8) | frame[i];
+    }
+    return serial;
+}
 
 
 /* EN/RU: See named_cell_store.h. / См. named_cell_store.h. */
@@ -27,9 +69,10 @@ NamedCell *styxrpc_cells_create(NamedCells *cells, const unsigned char *nonce,
     {
         return NULL;
     }
-    NamedCell *cell = malloc(sizeof(*cell));
+    NamedCell *cell = calloc(1, sizeof(*cell));
     unsigned char *copy = malloc(size);
-    if (!cell || !copy)
+    if (!cell || !copy || (type == STYXRPC_CELL_AUTHORED_GRAPH &&
+        *(const unsigned char *)frame == STYXRPC_NAMED_AUTHORED_GRAPH && !approve_graph(cell, frame, size)))
     {
         free(cell);
         free(copy);
@@ -81,6 +124,8 @@ void styxrpc_cells_release(NamedCells *cells, NamedCell *cell)
             link = &(*link)->next;
         }
         *link = cell->next;
+        free(cell->approved[0].frame);
+        free(cell->approved[1].frame);
         free(cell->frame);
         free(cell);
     }
@@ -103,9 +148,10 @@ static unsigned char *copy_value(const NamedCell *cell, size_t *size)
 
 /* EN: Replace cell's frame, consuming the size-byte buffer on success only.
  * RU: Заменить кадр cell, приняв буфер из size байт только при успехе. */
-static int replace_value(NamedCell *cell, unsigned char *frame, size_t size)
+static int replace_value(NamedCell *cell, int creator, unsigned char *frame, size_t size)
 {
-    if (cell->revision == UINT64_MAX)
+    if (cell->revision == UINT64_MAX || (creator && cell->type == STYXRPC_CELL_AUTHORED_GRAPH &&
+        frame[0] == STYXRPC_NAMED_AUTHORED_GRAPH && !approve_graph(cell, frame, size)))
     {
         return 0;
     }
@@ -138,12 +184,34 @@ static unsigned char *sample_value(const NamedCell *cell, size_t *size)
 }
 
 
-/* EN: Validate a candidate and enforce the creator fid on non-null authored writes.
- * RU: Проверить кадр и потребовать fid создателя для ненулевой классовой записи. */
+/* EN: Check the fixed cell type and the exact graphs authorized to be installed.
+ * RU: Проверить неизменный тип ячейки и точные графы, разрешённые для записи. */
 static int accepts_write(const NamedCell *cell, int creator, const unsigned char *frame, size_t size)
 {
-    return styxrpc_cell_accepts(cell->type, frame, size) &&
-        (cell->type != STYXRPC_CELL_AUTHORED || creator || frame[0] == STYXRPC_NAMED_NULL);
+    if (!styxrpc_cell_accepts(cell->type, frame, size))
+    {
+        return 0;
+    }
+    if (cell->type == STYXRPC_CELL_AUTHORED)
+    {
+        return creator || frame[0] == STYXRPC_NAMED_NULL;
+    }
+    if (cell->type != STYXRPC_CELL_AUTHORED_GRAPH || frame[0] == STYXRPC_NAMED_NULL)
+    {
+        return 1;
+    }
+    if (creator)
+    {
+        return !cell->approved[0].frame || graph_serial(frame) > graph_serial(cell->approved[0].frame);
+    }
+    for (size_t i = 0; i < 2; ++i)
+    {
+        if (cell->approved[i].size == size && !memcmp(cell->approved[i].frame, frame, size))
+        {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 
@@ -173,7 +241,7 @@ static int commit_value(NamedCell *cell, int creator, unsigned char *request, si
         return 0;
     }
     memmove(request, request + STYXRPC_CELL_REVISION, length);
-    return replace_value(cell, request, length);
+    return replace_value(cell, creator, request, length) ? 1 : -1;
 }
 
 
@@ -190,7 +258,7 @@ int styxrpc_cells_execute(NamedCell *cell, int creator, unsigned operation, unsi
         *reply = sample_value(cell, reply_size);
         return *reply != NULL;
     case STYXRPC_CELL_SET:
-        if (accepts_write(cell, creator, *request, length) && replace_value(cell, *request, length))
+        if (accepts_write(cell, creator, *request, length) && replace_value(cell, creator, *request, length))
         {
             *request = NULL;
             return 1;

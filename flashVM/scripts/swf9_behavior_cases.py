@@ -94,7 +94,8 @@ CORPUS_CASES = {
         ("flash.utils::Timer", "instance", "set", ("delay", "repeatCount")),
         ("flash.utils::Timer", "instance", "method", ("reset", "start", "stop")),
         ("flash.events::TimerEvent", "static", "const", ("TIMER", "TIMER_COMPLETE")),
-        ("flash.events::TimerEvent", "instance", "method", ("updateAfterEvent",)),
+        ("flash.events::TimerEvent", "instance", "constructor", ("TimerEvent",)),
+        ("flash.events::TimerEvent", "instance", "method", ("clone", "toString", "updateAfterEvent")),
     ),
     "flashvm_swf9_AMF": (
         ("flash.net::ObjectEncoding", "static", "const", ("AMF0", "AMF3", "DEFAULT")),

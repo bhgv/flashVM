@@ -10,6 +10,8 @@ sys: Sys; # Owned module initialized before use.
 codecmod: Styxvalue; # Typed codec, optional for callers of the raw interface.
 Value, DataGraph, Node, Slot, Tableaccess: import codecmod;
 Read, Write, Newcell, Attachcell, Getcell, Setcell, Samplecell, Commitcell: con iota+2; # Request opcodes.
+Newtypedcell: con 24; # Create from one type byte and a complete cell value.
+Authoredcelltype: con 7; # Typed cell policy for issuer-approved graphs.
 Holdrecord: con 15; # Independent fid for the live cells in a whole record.
 Readstats: con 16; # One detached live registry report.
 Header: con 5; # Request header, bytes.
@@ -61,6 +63,8 @@ submit(fd: ref Sys->FD, operation: int, body: array of byte)
     limit := Maxframe;
     if (operation == Commitcell) {
         limit += Revision;
+    } else if (operation == Newtypedcell) {
+        limit += 1;
     } else if (operation == Write || operation == Holdrecord) {
         limit = Maxrecord;
     }
@@ -136,14 +140,12 @@ adopt(frame: array of byte): ref Cell
 }
 
 
-# EN/RU: See styxnamed.m. / См. styxnamed.m.
-share(val: array of byte): ref Cell
+# EN: Open the creating fid and read the complete token.
+# RU: Открыть fid создателя и прочитать полный жетон.
+createcell(operation: int, body: array of byte): ref Cell
 {
-    if (!len val) {
-        raise "named cell value is empty";
-    }
     fd := control();
-    submit(fd, Newcell, val);
+    submit(fd, operation, body);
     token := readframe(fd, Token);
     if (len token != Token) {
         raise "invalid named cell token";
@@ -152,6 +154,29 @@ share(val: array of byte): ref Cell
     frame[0] = byte Cellref;
     frame[1:] = token;
     return ref Cell(fd, frame);
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+share(val: array of byte): ref Cell
+{
+    if (!len val) {
+        raise "named cell value is empty";
+    }
+    return createcell(Newcell, val);
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+sharegraph(frame: array of byte): ref Cell
+{
+    if (!len frame || len frame > Maxframe) {
+        raise "invalid authored cell frame length";
+    }
+    body := array[len frame+1] of byte;
+    body[0] = byte Authoredcelltype;
+    body[1:] = frame;
+    return createcell(Newtypedcell, body);
 }
 
 

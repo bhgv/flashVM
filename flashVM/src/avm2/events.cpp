@@ -59,8 +59,10 @@ EventMethod member(FVM_Context *context, const FVM_Value &receiver, const FVM_Va
         return UnknownMethod;
     }
     const FVM_Value id = event ? load_slot(receiver.object, EventClass) : number(NoNative);
-    const bool focus = id.type == FVM_VALUE_NUMBER && id.number == NativeFocusEvent;
-    if (event && load_name(name, Members[Format].name) && (focus || payload_event_id(*receiver.object) != NoNative))
+    const bool basic_format = id.type == FVM_VALUE_NUMBER &&
+        (id.number == NativeFocusEvent || id.number == NativeTimerEvent);
+    if (event && load_name(name, Members[Format].name) &&
+        (basic_format || payload_event_id(*receiver.object) != NoNative))
     {
         return Format;
     }

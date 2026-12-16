@@ -8,6 +8,8 @@
 #include "../avm2/worker_array_graph.hpp"
 #include <stdint.h>
 
+struct FVM_LocalCell;
+
 
 /* EN: Identify one slot declaration independently of its managed plan address.
  * RU: Определять объявление слота независимо от адреса управляемого плана. */
@@ -73,6 +75,16 @@ FVM_Result fvm_class_cell_encode(FVM_Context *context, const FVM_ClassCellType &
  * RU: Восстановить snapshot в context по точным локальным планам. Снимок удерживает вызывающий код. */
 FVM_Result fvm_class_cell_decode(FVM_Context *context, const FVM_ClassCellSnapshot &snapshot,
                                  const FVM_Object &holder, FVM_Value *out);
+
+
+/* EN: Copy plan identities of the registry's retained alternatives under the operation lock.
+ * RU: Скопировать идентификаторы планов доступных реестру снимков под замком операций. */
+FVM_Result fvm_class_cell_published_ids(FVM_LocalCell &cell, FVM_ClassCellPlanSet &ids);
+
+
+/* [GC:] EN: Discover the local plans corresponding to the cell's approved frame history.
+ * RU: Найти локальные планы, соответствующие сохранённым подтверждённым кадрам ячейки. */
+FVM_Result fvm_class_cell_discover(FVM_LocalCell &cell, const fvm_avm2::WorkerGraphCapture &graph);
 
 
 /* EN: Report that a receiver lacks an exact plan needed by the cell's value.

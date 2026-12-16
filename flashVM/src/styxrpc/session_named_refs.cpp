@@ -55,7 +55,11 @@ FVM_Result set(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Valu
     }
     unsigned char *frame;
     size_t size;
-    FVM_Result status = fvm_named_encode(context, proxy->route, args, &frame, &size);
+    FVM_Result status = fvm_named_class_frame(*args, &frame, &size);
+    if (status == FVM_NOT_FOUND)
+    {
+        status = fvm_named_encode(context, proxy->route, args, &frame, &size);
+    }
     if (status != FVM_OK)
     {
         return status;

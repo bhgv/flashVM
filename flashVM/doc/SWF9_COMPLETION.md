@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2228 |
+| Stage | Work | Completion check | v0.2229 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 531 of 2,179 declared members link to test cases. |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 534 of 2,179 declared members link to test cases. |
 | 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Six original five-tick navigation traces and the labeled playhead and scene checks pass. |
 | 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | AS3 pixel dissolve checks partial copies, continuation, transparent fill and invalid arguments. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Date and Timer run through the shared SWF 9 corpus. Date.length is a read-only class constant. |
-| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Named Styx carries authored cell leases with creator-only marker publication and peer clearing. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | The SWF 9 corpus checks TimerEvent construction, cloning and formatting. |
+| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Peers read complete authored graphs and replace them with either of two snapshots approved by the creator. |
 | 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug capture a lexical class-typed cell, replace its value in a task and write through the returned lease. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Acceptance and remaining work](#v02228) |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Acceptance and remaining work](#v02229) |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -84,6 +84,43 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2229
+
+- Styx carries the entire FVMG of an authored cell. DisVM reads two
+  successive graphs, checks a field, shared cyclic edges and counted
+  text with NUL, and conditionally reinstalls the earlier snapshot.
+  The issuer restores the exact class and an AVM2 task uses the same
+  lease to publish a third graph. The reverse exchange checks reading
+  and replacing a snapshot from FlashVM. The registry rejects modified
+  bytes with a valid checksum, evicted frames and stale revisions.
+  [Protocol](../../lib/styxrpc/reference/cell_create_typed_until.md) ·
+  [Paired fixture](../../lib/styxrpc/tests/flashvm/avm2_cells.b)
+- `TimerEvent.toString()` reports the type, flags and event phase. Both
+  Flex builds check construction, cloning of script-created and delivered
+  timer events, and the clean target and cancellation state of a clone.
+  The Player 9 matrix links 534 of 2,179 declarations to a test.
+  [Movie](../tests/fixtures/avm2/demo/TimersMovie.as) ·
+  [Observed Flash trace](https://stackoverflow.com/questions/5047265/as3-tracing-a-class-extended-from-the-event-class)
+
+On x86-64, 138 SWF 9 checks passed with StyxRPC and 144 with FFmpeg
+and fonts without StyxRPC. The 88 SDK checks, 94 FIR tests and native AS3
+Build and Debug passed. The paired exchange passed over Unix and TCP in
+both modes. With SDL's dummy driver, the paired IDE checked dirty editor
+close, debugger shelves and scroll reversal at the desktop edge.
+
+QEMU ran 72 checks and the conditional ABC breakpoint on each of i386,
+ARMv7, AArch64, RV32 and RV64. The first RV64 run had two crashes in
+`VideoSizing_true` and `LoaderStream_false`. Both passed ten repeated runs
+and the entire 72-case run then passed.
+
+An additional paired run with 24 KiB of counted text in one class slot
+completed the authored graph exchange. Its subsequent ordinary cell and
+timer handshake timed out. That combined stress scenario remains open.
+
+Open work includes newly authored replacements for a peer-owned cell, behavior
+tests for the other 1,645 Player 9 declarations, and physical display,
+input, audio and video acceptance.
 
 ## v0.2228
 

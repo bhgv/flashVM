@@ -19,7 +19,9 @@ namespace
 using namespace avm2_test;
 
 const char *const Expected[] = {
-    "clock|true", "delay|2066", "dispatch|true|false|0|2|60000", "tick|1|true|2", "timeout|data|42",
+    "authored|true|[TimerEvent type=\"custom\" bubbles=true cancelable=true eventPhase=2]",
+    "clock|true", "delay|2066", "dispatch|true|false|0|2|60000", "tick|1|true|2",
+    "clone|true|[TimerEvent type=\"timer\" bubbles=false cancelable=false eventPhase=2]", "timeout|data|42",
     "interval|7", "tick|2|true|2", "complete|2|false|timerComplete", "reset|0"
 }; /* Visible delivery order, including callbacks which change the live queue. */
 
@@ -57,7 +59,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
-    const bool passed = started == FVM_OK && output.lines.size() == 3 &&
+    const bool passed = started == FVM_OK && output.lines.size() == 4 &&
         fvm_timers_next_delay(context, 100, &wait, &pending) == FVM_OK && pending && wait <= 1 &&
         fvm_gc_collect(context, 0) == FVM_OK && poll(context, 3) &&
         fvm_stage_take_update(context, &redraw) == FVM_OK && redraw && poll(context, 1) &&

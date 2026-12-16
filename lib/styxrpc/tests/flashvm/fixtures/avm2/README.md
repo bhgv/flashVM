@@ -103,9 +103,10 @@ lease trace. The movie publishes a `uint` static field. Limbo rejects a
 fractional write without changing the value and writes 4,294,967,295.
 The owner's next write applies AS3 coercion and both leases see 4,294,967,294.
 The [authored cell exchange](bridge/AuthoredCellExchange.as) also runs under
-this flag. Limbo reads the marker, verifies a marker write was rejected,
-clears the cell by revision, and sends the lease back. FlashVM restores the
-type and checks a worker replacement on both aliases.
+this flag. Limbo reads two complete graphs, checks an indexed field and a
+cycle, and uses the revision to replace the current graph with the previous
+one. The owner restores the exact class and checks a worker replacement on
+both leases. Limbo then checks eviction of the older graph.
 
 Add `--worker-classes` to require the class alias and owner isolation checks.
 The worker reads `ColorTransform` from a static `Class` slot and `Ref` from

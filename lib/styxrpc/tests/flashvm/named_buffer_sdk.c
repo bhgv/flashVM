@@ -425,7 +425,7 @@ int main(int argc, char **argv)
         return 1;
     }
     StyxClient *client = styxclientmountphy(phybidirchannel(mux, 1), 4096, "fifo-sdk", "", 3000, 8);
-    int valid = client && ready(client) && authored_cell(client, client) &&
+    int valid = client && ready(client) && authored_cell(client, client) && authored_graph(client, client) &&
         probe(client) && probe_references(client);
     styxclientshutdown(client);
     phybidirfree(mux);

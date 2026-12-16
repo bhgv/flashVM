@@ -11,6 +11,8 @@ Styxnamed: module
     Maxslots: con 8; # Maximum number of queued messages per named port.
     Maxvector: con 64; # Maximum positions in a mixed message.
     NumericKey, TextKey: con iota; # Exact selector kinds for structured slots.
+    Authoredgraph: con 12; # Cell-only tag followed by an issuer serial and complete FVMG.
+    Authoredprefix: con 9; # Tag and nonzero eight-byte serial.
     Revision: con 8; # Opaque revision byte count.
 
     Message: adt
@@ -278,8 +280,8 @@ Styxnamed: module
         # RU: Заменить значение только при revision. Единица при записи, ноль при конфликте.
         commit: fn(cell: self ref Cell, revision, val: array of byte): int;
 
-        # EN: Read and decode the shared value, preserving counted text.
-        # RU: Прочитать и декодировать общее значение, сохраняя длину текста.
+        # EN: Read and decode the shared value or an authored snapshot as detached data.
+        # RU: Прочитать общее значение или классовый снимок как отсоединённые данные.
         getval: fn(cell: self ref Cell): ref Styxvalue->Value;
 
         # EN: Encode and atomically replace the cell value.
@@ -344,6 +346,10 @@ Styxnamed: module
     # EN: Create a shared cell from a typed value and return its first lease.
     # RU: Создать общую ячейку из типизированного значения и вернуть первую аренду.
     shareval: fn(val: ref Styxvalue->Value): ref Cell;
+
+    # EN: Create a graph cell from a complete authored frame or null. Retain the creator lease to approve new frames.
+    # RU: Создать ячейку из полного классового кадра или null. Удерживать аренду создателя для допуска новых кадров.
+    sharegraph: fn(frame: array of byte): ref Cell;
 
     # EN: Load Sys and initialize the typed codec if available.
     # RU: Загрузить Sys и инициализировать типизированный кодек, если он доступен.

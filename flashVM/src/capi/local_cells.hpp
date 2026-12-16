@@ -61,6 +61,13 @@ FVM_Result fvm_local_ref_export(FVM_Context *context, FVM_Object *ref, FVM_Local
 bool fvm_local_ref_shared(const FVM_Object *ref);
 
 
+/* [GC:] EN: Discover ABC plans for every graph a published Ref can receive.
+ * Return NOT_FOUND for an ordinary Ref or an unpublished class cell.
+ * RU: Найти планы ABC для всех возможных графов опубликованной Ref.
+ * Для обычной Ref либо неопубликованной ячейки вернуть NOT_FOUND. */
+FVM_Result fvm_local_ref_discover_published(const FVM_Object &ref, const fvm_avm2::WorkerGraphCapture &graph);
+
+
 /* [GC:] EN: Create a Ref in context that keeps its own lease on cell.
  * RU: Создать Ref в context с собственной арендой cell. */
 FVM_Result fvm_local_ref_import(FVM_Context *context, FVM_LocalCell *cell, FVM_Value *out);

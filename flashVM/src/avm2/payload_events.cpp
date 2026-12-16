@@ -356,16 +356,18 @@ FVM_Result write_payload_event(FVM_Object &event, const FVM_Value &name, const F
 FVM_Result EventOperation::format(FVM_Object &event, FVM_Value &out)
 {
     const PayloadClass *entry = payload_class(payload_event_id(event));
+    const bool timer = load_slot(&event, EventClass).number == NativeTimerEvent;
     FVM_Context *context = event.owner;
     /* EN: The original Player 9 implementation uses this historical display name.
      * RU: Реализация Player 9 использует это историческое имя при форматировании. */
-    const char *local = !entry ? "FocusEvent" : entry->id == NativeNetFilterEvent ? "NetTransformEvent" :
+    const char *local = timer ? "TimerEvent" : !entry ? "FocusEvent" :
+        entry->id == NativeNetFilterEvent ? "NetTransformEvent" :
         std::strchr(entry->qualified, ':') + 2;
     fvm_detail::vector<char> buffer;
     append(buffer, "[", 1);
     append(buffer, local, std::strlen(local));
     const unsigned int flags = event_flags(event);
-    fvm_detail::vector<FVM_Value> values(!entry ? 7 : entry->second ? 6 : 5);
+    fvm_detail::vector<FVM_Value> values(timer ? 4 : !entry ? 7 : entry->second ? 6 : 5);
     FVM_ValueVectorRootScope roots(context, values);
     values[0] = load_slot(&event, EventName);
     fvm_value_boolean(&values[1], flags & FVM_AVM2_EVENT_BUBBLES);

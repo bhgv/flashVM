@@ -24,6 +24,11 @@ package demo
          * RU: Подготовить таймеры без синхронного вызова обработчиков. */
         public function TimersMovie()
         {
+            var authored:TimerEvent = new TimerEvent("custom", true, true);
+            authored.preventDefault();
+            var copy:TimerEvent = authored.clone() as TimerEvent;
+            trace("authored|" + (copy !== authored && copy.target === null && copy.currentTarget === null &&
+                !copy.isDefaultPrevented() && authored.isDefaultPrevented()) + "|" + copy.toString());
             var clock:Function = getTimer;
             trace("clock|" + (clock.length === 0 && clock() >= 0));
             try
@@ -61,6 +66,10 @@ package demo
             e.updateAfterEvent();
             if (repeating.currentCount === 1)
             {
+                var clone:Function = e.clone;
+                var copy:TimerEvent = clone() as TimerEvent;
+                trace("clone|" + (copy !== e && copy.target === null && copy.currentTarget === null) +
+                    "|" + copy.toString());
                 deferred.delay = 60000;
             }
             else

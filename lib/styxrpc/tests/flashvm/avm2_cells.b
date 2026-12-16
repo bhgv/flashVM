@@ -60,34 +60,111 @@ checktyped(port: ref RecordPort)
 }
 
 
-# EN: Reject a marker write, clear the authored cell and observe its replacement.
-# RU: Отклонить запись маркера, обнулить классовую ячейку и увидеть новое значение.
+# EN: Read both the declared numeric slot and the root's back-reference in DisVM.
+# RU: Прочитать числовой слот объявления и обратную ссылку на корень в DisVM.
+checkgraph(lease: ref Cell, expected: real, aliases: int)
+{
+    pick val := lease.getval() {
+    Graph =>
+        graph := values->inspect(val.bytes);
+        if (graph == nil) {
+            raise "authored snapshot has no readable graph";
+        }
+        pick root := graph.root {
+        Link =>
+            node := graph.nodes[root.index];
+            amount := 0;
+            back := 0;
+            note := 0;
+            for (i := 0; i < len node.slots; ++i) {
+                pick item := node.slots[i].value {
+                Numeric =>
+                    if (item.value == expected) {
+                        amount = 1;
+                    }
+                Link =>
+                    if (item.index == root.index) {
+                        ++back;
+                    }
+                Textual =>
+                    if (len item.bytes == 1536 && item.bytes[2] == byte 0 && item.bytes[1535] == byte 0) {
+                        note = 1;
+                    }
+                }
+            }
+            if (amount && back == aliases && note == (aliases != 0)) {
+                return;
+            }
+        }
+    }
+    raise "authored graph did not preserve the expected slots";
+}
+
+
+# EN: Read two full graphs, replace the second with the first, and forward the lease.
+# RU: Прочитать два полных графа, заменить второй первым и передать аренду.
 checkauthored(port: ref RecordPort)
 {
     cell := recvref(port);
-    attempt := cell.capture();
-    (before, marker) := attempt.sample();
-    if (cell.asstring() != "0000000000000001") {
-        raise "wrong initial authored marker";
+    lease := cell.capture();
+    (before, previous) := lease.sample();
+    checkgraph(lease, 7.0, 2);
+    port.send(ref RecordMessage.Boolval(1));
+    pick ack := port.recv() {
+    Boolval =>
+        if (!ack.value) {
+            raise "owner rejected a graph replacement";
+        }
+    * =>
+        raise "missing acknowledgement of creator graph replacement";
     }
+    (current, raw) := lease.sample();
+    checkgraph(lease, 37.0, 0);
+    if (len raw <= Styxnamed->Authoredprefix || int raw[0] != Styxnamed->Authoredgraph ||
+            lease.commit(before, previous) != 0 || lease.commit(current, previous) != 1) {
+        raise "authored graph replacement was not atomic";
+    }
+    checkgraph(lease, 7.0, 2);
+    port.send(ref RecordMessage.Reference(cell));
+    forwarded := recvref(port);
+    forwardlease := forwarded.capture();
+    checkgraph(forwardlease, 13.0, 2);
+    forwardlease.close();
+    checkgraph(lease, 13.0, 2);
+    withdrawn := cell.capture();
     rejected := 0;
     {
-        attempt.set(marker);
+        withdrawn.set(previous);
     } exception {
     "*" =>
         rejected = 1;
     }
-    attempt.close();
-    lease := cell.capture();
-    if (!rejected || cell.asstring() != "0000000000000001" ||
-            lease.commit(before, values->encode(ref Value.Nullval(0))) != 1) {
-        raise "authored cell lost the creator's write authority";
+    withdrawn.close();
+    if (!rejected) {
+        raise "authored cell admitted an evicted graph";
     }
-    port.send(ref RecordMessage.Reference(cell));
-    forwarded := recvref(port);
-    if (cell.asstring() != "0000000000000003" || forwarded.asstring() != cell.asstring()) {
-        raise "missing authored replacement on the original peer lease";
+    mirror := named->sharegraph(previous);
+    port.send(ref RecordMessage.Reference(mirror.view()));
+    pick ack := port.recv() {
+    Boolval =>
+        if (!ack.value) {
+            raise "FlashVM did not read the initial graph over Styx";
+        }
+    * =>
+        raise "missing FlashVM graph acknowledgement";
     }
+    mirror.set(raw);
+    port.send(ref RecordMessage.Boolval(1));
+    pick ack := port.recv() {
+    Boolval =>
+        if (!ack.value) {
+            raise "FlashVM rejected the graph replacement";
+        }
+    * =>
+        raise "missing FlashVM graph replacement acknowledgement";
+    }
+    checkgraph(mirror, 7.0, 2);
+    mirror.close();
     forwarded.close();
     lease.close();
     cell.close();

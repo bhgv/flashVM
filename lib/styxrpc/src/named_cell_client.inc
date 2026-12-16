@@ -40,7 +40,7 @@ static StyxRpcIoOutcome create_cell_until(StyxClient *session, unsigned operatio
 StyxRpcIoOutcome styxrpc_cell_create_until(StyxClient *session, const void *frame, size_t size,
     void *token, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state)
 {
-    if (!session || !out || !token || !styxrpc_cell_value(frame, size))
+    if (!session || !out || !token || !styxrpc_cell_accepts(STYXRPC_CELL_ANY, frame, size))
     {
         return STYXRPC_IO_NOT_OPEN;
     }

@@ -223,6 +223,17 @@ StyxRpcIoOutcome styxrpc_cell_commit_until(struct StyxClient *session, const voi
 #define STYXRPC_CELL_AUTHORED 6U /* Null or opaque authored-value marker; only creator can publish a marker. */
 #define STYXRPC_CELL_AUTHORED_MARKER 17U /* Text tag followed by sixteen lowercase hex digits. */
 
+#define STYXRPC_HAS_AUTHORED_GRAPH_CELLS 1 /* SDK recognizes complete authored cell snapshots. */
+#define STYXRPC_CELL_AUTHORED_GRAPH 7U /* Null or one of the last two graphs approved by the creator. */
+#define STYXRPC_NAMED_AUTHORED_GRAPH 12U /* Cell-only graph frame with an issuer serial. */
+#define STYXRPC_CELL_GRAPH_PREFIX 9U /* Tag and nonzero big-endian UInt64 serial. */
+
+/* EN: Validate a complete authored frame and borrow its FVMG payload. Outputs
+ * are optional and preserved on failure. Null is a separate scalar frame.
+ * RU: Проверить полный классовый кадр и заимствовать его тело FVMG. Выходы
+ * необязательны и сохраняются при ошибке. Null является отдельным скаляром. */
+int styxrpc_cell_graph(const void *frame, size_t size, uint64_t *serial, StyxRpcNamedField *graph);
+
 #ifdef __cplusplus
 }
 #endif

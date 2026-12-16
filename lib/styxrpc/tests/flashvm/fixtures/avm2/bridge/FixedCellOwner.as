@@ -8,7 +8,9 @@ package bridge
     public final class FixedCellOwner
     {
         public var amount:*; // Source and peer use the same writable backing.
-        public var linked:FixedCellOwner; // Shared only by local AVM2 heaps. / Общая только для локальных куч AVM2.
+        public var linked:FixedCellOwner; // Class-typed shared slot. / Общий классовый слот.
+        public var secondLink:FixedCellOwner; // Second edge to the same instance. / Второе ребро к тому же экземпляру.
+        public var note:String; // Counted text containing NUL. / Строка с нулевым байтом.
 
 
         // EN: Check the copied value and replace the cell while the Styx session is active.

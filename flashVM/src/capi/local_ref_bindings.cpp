@@ -3,6 +3,7 @@
  * RU: Связывать существующие слоты AS и полученные Ref с локальными ячейками.
  */
 #include "local_cells.hpp"
+#include "local_class_cell.hpp"
 #include "graph_slot_reader.hpp"
 #include "table_constants.h"
 #include "table_index_binding.hpp"
@@ -331,6 +332,14 @@ FVM_Result fvm_local_ref_export(FVM_Context *context, FVM_Object *ref, FVM_Local
 bool fvm_local_ref_shared(const FVM_Object *ref)
 {
     return slot_cell(select_slot(ref)) != NULL;
+}
+
+
+/* [GC:] EN/RU: See local_cells.hpp. / См. local_cells.hpp. */
+FVM_Result fvm_local_ref_discover_published(const FVM_Object &ref, const fvm_avm2::WorkerGraphCapture &graph)
+{
+    FVM_LocalCell *cell = slot_cell(select_slot(&ref));
+    return cell ? fvm_class_cell_discover(*cell, graph) : FVM_NOT_FOUND;
 }
 
 

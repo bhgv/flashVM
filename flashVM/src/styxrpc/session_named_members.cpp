@@ -3,6 +3,7 @@
  * RU: Разрешать живые пути в общих ячейках, читая корень один раз на операцию.
  */
 #include "session_named_members.hpp"
+#include "session_named_class.hpp"
 #include "session_named_member_data.hpp"
 #include "../capi/variable_refs.hpp"
 #include "../core/object_root_scope.hpp"
@@ -357,6 +358,14 @@ FVM_Result fvm_named_cell_value(FVM_Context *context, FVM_NamedCell &cell, bool 
     {
         return status;
     }
+#ifdef STYXRPC_HAS_AUTHORED_GRAPH_CELLS
+    if (size && frame[0] == STYXRPC_NAMED_AUTHORED_GRAPH)
+    {
+        status = fvm_named_class_view(context, frame, size, out);
+        free(frame);
+        return status;
+    }
+#endif
     FVM_Value value;
     status = fvm_named_decode(context, cell.route, frame, size, &value);
     free(frame);

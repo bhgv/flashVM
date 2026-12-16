@@ -41,12 +41,12 @@ int styxrpc_cell_scalar(const void *frame, size_t size)
 }
 
 
-#define CELL_GRAPH_HEADER (1U + 16U) /* Named tag plus the FVMG header. */
-#define CELL_GRAPH_VERSION_OFFSET 8U /* Index of the FVMG version after the named tag. */
+#define CELL_GRAPH_HEADER 16U      /* FVMG envelope before the graph body. */
+#define CELL_GRAPH_VERSION_OFFSET 7U /* Low byte of the version in the FVMG envelope. */
 #define CELL_GRAPH_MIN_VERSION 1U    /* Earliest snapshot envelope recognized by FlashVM. */
 #define CELL_GRAPH_MAX_VERSION 9U    /* Latest snapshot envelope recognized by FlashVM. */
-#define CELL_GRAPH_SIZE_OFFSET 9U    /* Big-endian graph body size in the FVMG header. */
-#define CELL_GRAPH_CRC_OFFSET 13U    /* Big-endian IEEE CRC-32 of the graph body. */
+#define CELL_GRAPH_SIZE_OFFSET 8U    /* Big-endian graph body size in the FVMG header. */
+#define CELL_GRAPH_CRC_OFFSET 12U    /* Big-endian IEEE CRC-32 of the graph body. */
 #define CELL_GRAPH_CRC_POLY UINT32_C(0xedb88320) /* Reflected IEEE CRC-32 polynomial. */
 
 
@@ -76,6 +76,18 @@ static uint32_t graph_crc(const unsigned char *bytes, size_t size)
 }
 
 
+/* EN: Validate the FVMG header, declared body size and checksum.
+ * RU: Проверить заголовок FVMG, заявленную длину и контрольную сумму. */
+static int graph_envelope(const unsigned char *bytes, size_t size)
+{
+    return size > CELL_GRAPH_HEADER && !memcmp(bytes, "FVMG\0\0\0", 7) &&
+        bytes[CELL_GRAPH_VERSION_OFFSET] >= CELL_GRAPH_MIN_VERSION &&
+        bytes[CELL_GRAPH_VERSION_OFFSET] <= CELL_GRAPH_MAX_VERSION &&
+        graph_word(bytes + CELL_GRAPH_SIZE_OFFSET) == size - CELL_GRAPH_HEADER &&
+        graph_word(bytes + CELL_GRAPH_CRC_OFFSET) == graph_crc(bytes + CELL_GRAPH_HEADER, size - CELL_GRAPH_HEADER);
+}
+
+
 /* EN/RU: See named_value_wire.h. / См. named_value_wire.h. */
 int styxrpc_named_field_value(const void *frame, size_t size)
 {
@@ -84,19 +96,47 @@ int styxrpc_named_field_value(const void *frame, size_t size)
         return 1;
     }
     const unsigned char *bytes = frame;
-    return bytes && size > CELL_GRAPH_HEADER && size <= STYXRPC_NAMED_RECORD_MAX &&
-        bytes[0] == STYXRPC_NAMED_VALUE && !memcmp(bytes + 1, "FVMG\0\0\0", 7) &&
-        bytes[CELL_GRAPH_VERSION_OFFSET] >= CELL_GRAPH_MIN_VERSION &&
-        bytes[CELL_GRAPH_VERSION_OFFSET] <= CELL_GRAPH_MAX_VERSION &&
-        graph_word(bytes + CELL_GRAPH_SIZE_OFFSET) == size - CELL_GRAPH_HEADER &&
-        graph_word(bytes + CELL_GRAPH_CRC_OFFSET) == graph_crc(bytes + CELL_GRAPH_HEADER, size - CELL_GRAPH_HEADER);
+    return bytes && size > 1 && size <= STYXRPC_NAMED_RECORD_MAX &&
+        bytes[0] == STYXRPC_NAMED_VALUE && graph_envelope(bytes + 1, size - 1);
+}
+
+
+/* EN/RU: See named_cell.h. / См. named_cell.h. */
+int styxrpc_cell_graph(const void *frame, size_t size, uint64_t *serial, StyxRpcNamedField *graph)
+{
+    const unsigned char *bytes = frame;
+    if (!bytes || size <= STYXRPC_CELL_GRAPH_PREFIX || size > STYXRPC_NAMED_MAX ||
+        bytes[0] != STYXRPC_NAMED_AUTHORED_GRAPH)
+    {
+        return 0;
+    }
+    uint64_t marker = 0;
+    for (size_t i = 1; i < STYXRPC_CELL_GRAPH_PREFIX; ++i)
+    {
+        marker = (marker << 8) | bytes[i];
+    }
+    const StyxRpcNamedField payload = {bytes + STYXRPC_CELL_GRAPH_PREFIX, size - STYXRPC_CELL_GRAPH_PREFIX};
+    if (!marker || !graph_envelope(payload.bytes, payload.size))
+    {
+        return 0;
+    }
+    if (serial)
+    {
+        *serial = marker;
+    }
+    if (graph)
+    {
+        *graph = payload;
+    }
+    return 1;
 }
 
 
 /* EN/RU: See named_cell.h. / См. named_cell.h. */
 int styxrpc_cell_value(const void *frame, size_t size)
 {
-    return size <= STYXRPC_NAMED_MAX && styxrpc_named_field_value(frame, size);
+    return size <= STYXRPC_NAMED_MAX &&
+        (styxrpc_named_field_value(frame, size) || styxrpc_cell_graph(frame, size, NULL, NULL));
 }
 
 
@@ -129,7 +169,12 @@ int styxrpc_cell_accepts(unsigned type, const void *frame, size_t size)
 {
     if (type == STYXRPC_CELL_ANY)
     {
-        return styxrpc_cell_value(frame, size);
+        return size <= STYXRPC_NAMED_MAX && styxrpc_named_field_value(frame, size);
+    }
+    if (type == STYXRPC_CELL_AUTHORED_GRAPH)
+    {
+        return (frame && size == 1 && *(const unsigned char *)frame == STYXRPC_NAMED_NULL) ||
+            styxrpc_cell_graph(frame, size, NULL, NULL);
     }
     if (!styxrpc_cell_scalar(frame, size))
     {

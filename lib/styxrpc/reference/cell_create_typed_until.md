@@ -33,6 +33,7 @@ attached provider must support typed creation at `/.channels`.
 | `STYXRPC_CELL_UINT32` | 4 | Binary64 integer from 0 through 4,294,967,295. |
 | `STYXRPC_CELL_STRING` | 5 | Counted text or null. |
 | `STYXRPC_CELL_AUTHORED` | 6 | Null or a Text tag and exactly 16 lowercase hexadecimal digits, with a nonzero numeric value. |
+| `STYXRPC_CELL_AUTHORED_GRAPH` | 7 | Null or a complete authored graph frame. |
 
 Integer domains require normalized zero. The client supplies a value already
 in the declared domain. The registry checks the initial frame and every
@@ -48,6 +49,21 @@ creator ends marker publication. Remaining leases can still read and clear.
 The host VM owns the meaning of each marker and checks its authored value
 before publication. The C SDK feature macro is `STYXRPC_HAS_AUTHORED_CELLS`.
 [Admission code](../src/named_cell_store.c) · [Wire format](../src/named_cell_wire.c)
+
+For type 7, a non-null frame contains tag 12, a nonzero big-endian
+UInt64 serial and the entire FVMG snapshot. The creator fid publishes
+strictly increasing serials. The registry retains the latest two published
+snapshots. An attached fid can read the current bytes and write null or
+reinstall either complete approved frame with SET or COMMIT. Clearing
+preserves the history. Publishing a third graph evicts the first.
+Existing leases can still select retained frames after the creator closes.
+The frame is bounded to 65,536 bytes including the prefix. The SDK macro
+is `STYXRPC_HAS_AUTHORED_GRAPH_CELLS`. See
+[styxrpc_cell_graph](cell_graph.md) for parsing.
+
+In Limbo, `Styxnamed.sharegraph` opens such a cell and returns its
+creator lease. `Cell.getval` decodes the data, while `Cell.get` preserves
+the serial and the complete frame for replay.
 
 Operation 24 carries the type byte followed by the ordinary tagged initial
 value. The reply contains the standard cell token. Attachment, reads, writes,

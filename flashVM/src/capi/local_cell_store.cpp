@@ -29,6 +29,7 @@ struct FVM_LocalCell
     FVM_PortSync *turn;      /* Serialize typed reads, writes and enrollment. */
     FVM_ClassCellWire *wire; /* Optional owned native fid route, under turn. */
     uint64_t latest;        /* Last allocated wire marker, under turn. */
+    FVM_ClassCellSnapshot *approved[2]; /* Latest two creator-approved snapshots, under turn. */
     FVM_ClassCellSnapshot *pending; /* Candidate from an unacknowledged write, under turn. */
 };
 
@@ -101,134 +102,7 @@ static void release_reader(void *state)
 }
 
 
-/* EN: Drop one snapshot lease outside execution of AVM2 code. Cell remains retained by the caller.
- * RU: Снять аренду снимка вне исполнения AVM2. Ячейку удерживает вызывающий код. */
-static void release_snapshot(FVM_LocalCell *cell, FVM_ClassCellSnapshot *snapshot)
-{
-    if (snapshot)
-    {
-        fvm_port_sync_lock(cell->lock);
-        const bool last = --snapshot->leases == 0;
-        fvm_port_sync_unlock(cell->lock);
-        if (last)
-        {
-            delete snapshot;
-        }
-    }
-}
-
-
-/* EN: Install next under the data lock and retire the old store lease.
- * Caller holds the operation lock. next transfers its store lease.
- * RU: Установить next под замком данных и отпустить прежнюю аренду снимка.
- * Вызывающий удерживает замок операций. next передаёт собственную аренду. */
-static void replace_snapshot(FVM_LocalCell &cell, FVM_ClassCellSnapshot *next)
-{
-    fvm_port_sync_lock(cell.lock);
-    FVM_ClassCellSnapshot *prior = cell.snapshot;
-    cell.snapshot = next;
-    fvm_port_sync_unlock(cell.lock);
-    release_snapshot(&cell, prior);
-}
-
-
-/* EN: Read the registry's chosen marker under the operation lock. Recover a
- * lost write acknowledgement by matching the old and staged local snapshots.
- * RU: Прочитать выбранный реестром маркер под замком операций. При потере
- * подтверждения сопоставить маркер с прежним и подготовленным снимками. */
-static FVM_Result reconcile(FVM_Context *context, FVM_LocalCell &cell)
-{
-    if (!cell.wire)
-    {
-        return FVM_OK;
-    }
-    uint64_t marker = 0;
-    const FVM_Result status = cell.wire->read(cell.wire, context, marker);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    if (!marker)
-    {
-        replace_snapshot(cell, NULL);
-    }
-    else if (cell.pending && cell.pending->marker == marker)
-    {
-        replace_snapshot(cell, cell.pending);
-        cell.pending = NULL;
-    }
-    else if (!cell.snapshot || cell.snapshot->marker != marker)
-    {
-        return FVM_ERROR;
-    }
-    delete cell.pending;
-    cell.pending = NULL;
-    return FVM_OK;
-}
-
-
-/* EN: Borrow the reader list under its lock while deciding on one replacement.
- * The operation lock prevents admission until the replacement finishes.
- * RU: Проверить замену со списком держателей под его замком. Замок операций
- * не допускает новых держателей до завершения замены. */
-static bool fits_readers(FVM_LocalCell &cell, const FVM_ClassCellSnapshot &copy)
-{
-    fvm_port_sync_lock(cell.lock);
-    bool fits = true;
-    for (const ClassCellReader *reader = cell.readers; reader; reader = reader->next)
-    {
-        if (!can_read(*reader, copy))
-        {
-            fits = false;
-            break;
-        }
-    }
-    fvm_port_sync_unlock(cell.lock);
-    return fits;
-}
-
-
-/* EN: Consume the prepared snapshot. Publish its marker before making it
- * current locally. Keep a failed candidate only until the wire is sampled.
- * RU: Принять подготовленный снимок. Опубликовать маркер перед локальной
- * заменой. При ошибке удержать снимок до чтения текущего маркера. */
-static FVM_Result write_class(FVM_Context *context, FVM_LocalCell &cell, FVM_ClassCellSnapshot *copy)
-{
-    ClassCellTurn turn(cell);
-    const FVM_Result reconciled = cell.pending ? reconcile(context, cell) : FVM_OK;
-    if (reconciled != FVM_OK)
-    {
-        delete copy;
-        return reconciled;
-    }
-    if (copy && !fits_readers(cell, *copy))
-    {
-        delete copy;
-        return FVM_NOT_FOUND;
-    }
-    if (cell.wire)
-    {
-        if (copy && cell.latest == static_cast<uint64_t>(-1))
-        {
-            delete copy;
-            return FVM_OUT_OF_MEMORY;
-        }
-        if (copy)
-        {
-            copy->marker = ++cell.latest;
-        }
-        const FVM_Result status = cell.wire->write(cell.wire, context, copy ? copy->marker : 0);
-        if (status != FVM_OK)
-        {
-            cell.pending = copy;
-            return status;
-        }
-    }
-    replace_snapshot(cell, copy);
-    return FVM_OK;
-}
-
-
+#include "local_class_history.inc"
 #include "local_class_publish.inc"
 
 
@@ -258,7 +132,7 @@ FVM_Result fvm_local_cell_create(FVM_Context *context, const FVM_Value *initial,
     cell->turn = type.plan ? fvm_port_sync_create() : NULL;
     cell->wire = NULL;
     cell->latest = 0;
-    cell->pending = NULL;
+    cell->approved[0] = cell->approved[1] = cell->pending = NULL;
     const FVM_Result status = cell->lock && (!type.plan || cell->turn) ?
         fvm_local_cell_write(context, cell, initial) : FVM_OUT_OF_MEMORY;
     if (status != FVM_OK)
@@ -313,7 +187,7 @@ FVM_Result fvm_local_cell_bind(FVM_Context *context, FVM_LocalCell *cell, FVM_Ob
         if (result == FVM_OK)
         {
             fvm_port_sync_lock(cell->lock);
-            ready = !cell->snapshot || can_read(*reader, *cell->snapshot);
+            ready = reader_ready(*cell, *reader);
             if (ready)
             {
                 reader->cell = cell;
@@ -370,13 +244,15 @@ void fvm_local_cell_release(void *state)
     {
         cell->wire->close(cell->wire);
     }
+    release_snapshot(cell, cell->snapshot);
+    release_snapshot(cell, cell->approved[0]);
+    release_snapshot(cell, cell->approved[1]);
+    release_snapshot(cell, cell->pending);
     if (cell->lock)
     {
         fvm_port_sync_destroy(cell->lock);
     }
     fvm_serialized_free(cell->bytes);
-    delete cell->snapshot;
-    delete cell->pending;
     if (cell->turn)
     {
         fvm_port_sync_destroy(cell->turn);
@@ -398,15 +274,8 @@ FVM_Result fvm_local_cell_read(FVM_Context *context, FVM_LocalCell *cell, const 
             {
                 return status;
             }
-            fvm_port_sync_lock(cell->lock);
             snapshot = cell->snapshot;
-            const bool available = !snapshot || snapshot->leases < ULONG_MAX;
-            if (snapshot && available)
-            {
-                ++snapshot->leases;
-            }
-            fvm_port_sync_unlock(cell->lock);
-            if (!available)
+            if (!retain_snapshot(*cell, snapshot))
             {
                 return FVM_OUT_OF_MEMORY;
             }

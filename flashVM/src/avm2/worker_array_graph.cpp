@@ -50,6 +50,11 @@ FVM_Result WorkerGraphCapture::validate_ref(const FVM_Object &ref) const
     }
     if (discovered)
     {
+        const FVM_Result published = fvm_local_ref_discover_published(ref, *this);
+        if (published != FVM_NOT_FOUND)
+        {
+            return published;
+        }
         FVM_Value current;
         FVM_Result result = fvm_variable_ref_get(movie.owner, const_cast<FVM_Object *>(&ref), &current);
         if (result != FVM_OK)

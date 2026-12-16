@@ -207,7 +207,7 @@ int styxrpc_named_carrier_value(const void *frame, size_t size)
         return 0;
     }
     const StyxRpcNamedField direct = {frame, size};
-    if (styxrpc_cell_value(frame, size) || module_frame(&direct))
+    if (styxrpc_cell_accepts(STYXRPC_CELL_ANY, frame, size) || module_frame(&direct))
     {
         return 1;
     }
