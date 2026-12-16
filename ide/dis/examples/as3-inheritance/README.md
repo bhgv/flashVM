@@ -33,6 +33,13 @@ exports release, debug, labeled, eager-script and StyxRPC films. The Python
 runner verifies the copied source map and the asset IDs. Use `--no-jit`
 to run the DisVM build worker in the interpreter.
 
+`EventDocument.swf` and `EventDocument-debug.swf` build subclasses of `Event`,
+`EventDispatcher` and `ProgressEvent`. The playback trace checks that the
+virtual `clone()` retains the authored field on redispatch. It also checks
+listener cancellation and an overridden Player 9 `uint` accessor. The worker
+rejects an incorrect `clone()` result type and a missing Event type argument.
+[EventDocument.as3](../../../../flashVM/tests/fixtures/avm2/project/inheritance/EventDocument.as3)
+
 `Constructors.swf` also verifies inherited Number constructor arguments.
 The document forwards two values to its MovieClip base. Flex creates
 [Score](../../../../flashVM/tests/fixtures/avm2/project/inheritance/Score.as3)

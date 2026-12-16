@@ -36,6 +36,15 @@ int fir_abc_class_names(FirAbcProgram *program, const FirAbcClassSource *source)
         names[1] = "Array";
         program->class_scope_count = 2;
     }
+    if (fir_abc_event_base(program->base))
+    {
+        if (program->base != FIR_ABC_EVENT_DISPATCHER)
+        {
+            names[1] = "flash.events.Event";
+        }
+        names[2] = "flash.events.ProgressEvent";
+        program->class_scope_count = program->base == FIR_ABC_PROGRESS_EVENT ? 3 : 2;
+    }
     for (unsigned i = 0; i < program->class_scope_count; ++i)
     {
         program->class_scopes[i] = fir_abc_qname(program, names[i]);
@@ -94,43 +103,7 @@ unsigned fir_abc_member_index(FirAbcProgram *program, const char *name, int writ
 }
 
 
-/* EN: Check each override against a linked declaration with the same visibility.
- * RU: Проверить переопределения по объявлениям баз с той же видимостью. */
-static int overrides(const FirAbcClassSource *source, FirSourceDiagnostic *diagnostic,
-    char *error, size_t capacity)
-{
-    for (size_t i = 0; i < source->count; ++i)
-    {
-        const FirAbcClassMember *member = &source->members[i];
-        if (member->static_member)
-        {
-            continue;
-        }
-        const int write = member->accessor == FIR_ABC_ACCESSOR_SET;
-        const FirAbcClassMember *parent = fir_abc_inherited_member(source, member->name, write, &member->visibility, NULL);
-        const FirAbcClassMember *other = fir_abc_inherited_member(source, member->name, !write, &member->visibility, NULL);
-        if ((parent != other && !fir_abc_accessor_pair(member->accessor, member->visibility, other)) ||
-            (member->override_member ?
-            (!fir_abc_member_callable(parent) || parent->final_member ||
-                fir_abc_member_variadic(parent) != fir_abc_member_variadic(member) ||
-                !member->body || !fir_abc_same_type(&member->type, &parent->type) ||
-                member->parameters != parent->parameters || member->defaults.count < parent->defaults.count ||
-                !fir_abc_same_formals(member->parameter_types, parent->parameter_types, member->parameters) ||
-                member->accessor != parent->accessor) : parent != NULL))
-        {
-            diagnostic->kind = FIR_DIAG_SEMANTIC;
-            diagnostic->has_location = member->line != 0;
-            diagnostic->line = member->line;
-            if (error && capacity)
-            {
-                snprintf(error, capacity, "%s: %s", member->override_member ?
-                    "invalid AS3 override" : "AS3 base member requires a matching override", member->name);
-            }
-            return 0;
-        }
-    }
-    return 1;
-}
+#include "abc_class_overrides.inc"
 
 
 /* EN: Allocate all trait pool indices before lowering references to the class.
@@ -307,8 +280,10 @@ static int constructor_signature(FirAbcProgram *program, const FirModule *module
     }
     const FirAbcClassSource *source = link ? link->source : NULL;
     const FirAbcClassSource *parent = source ? source->parent : NULL;
-    const unsigned total = parent ? parent->constructor_parameters : 0;
-    const unsigned optional = parent ? parent->constructor_defaults.count : 0;
+    const unsigned total = parent ? parent->constructor_parameters : program->base == FIR_ABC_EVENT ? 3 :
+        program->base == FIR_ABC_EVENT_DISPATCHER ? 1 : program->base == FIR_ABC_PROGRESS_EVENT ? 5 : 0;
+    const unsigned optional = parent ? parent->constructor_defaults.count :
+        program->base == FIR_ABC_EVENT || program->base == FIR_ABC_PROGRESS_EVENT ? total - 1 : total;
     const int variadic = parent ? parent->constructor_variadic : program->base == FIR_ABC_ARRAY;
     program->constructor_parameters = source ? source->constructor_parameters : 0;
     program->explicit_super = calls != 0;
@@ -449,7 +424,7 @@ int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const Fir
     {
         return 1;
     }
-    if (link && !overrides(link->source, link->diagnostic, error, capacity))
+    if (link && !overrides(link->source, program->base, link->diagnostic, error, capacity))
     {
         return 0;
     }

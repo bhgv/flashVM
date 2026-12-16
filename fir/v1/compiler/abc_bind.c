@@ -71,25 +71,29 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
     {
         return declarations ? NULL : "this requires an AS3 class method or constructor";
     }
-    const FirAbcMember *native = fir_abc_member(ins->text);
     const int write = op == O_ABC_SET;
+    const FirAbcMember *native = fir_abc_linked_member(base, declarations, ins->text, write);
     const char *error = NULL;
     const FirAbcClassMember *member = fir_abc_resolve_member(declarations, ins->text, write, native, &error);
     if (error)
     {
         return error;
     }
-    if (op == O_ABC_METHOD && fir_abc_array_result(native))
+    if (op == O_ABC_METHOD && fir_abc_native_result(native))
     {
         const unsigned arity = fir_abc_arguments(module, ins->a, NULL);
         return fir_abc_allows(native, base, FIR_ABC_INVOKE) && fir_abc_arity(native, arity) ?
-            NULL : "invalid receiver or argument count for inherited Array method";
+            NULL : "invalid receiver or argument count for inherited native method";
     }
     if (native && op != O_ABC_METHOD && op != O_ABC_BOUND)
     {
         const unsigned operation = op == O_ABC_GET ? FIR_ABC_READ : write ? FIR_ABC_WRITE : FIR_ABC_INVOKE;
-        return fir_abc_allows(native, base, operation) ? NULL :
-            "AS3 document member is unavailable on the declared base";
+        if (!fir_abc_allows(native, base, operation))
+        {
+            return "AS3 document member is unavailable on the declared base";
+        }
+        return op == O_ABC_INVOKE && !fir_abc_arity(native, fir_abc_arguments(module, ins->b, NULL)) ?
+            "wrong argument count for AS3 document method" : NULL;
     }
     if (!member)
     {

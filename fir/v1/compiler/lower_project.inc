@@ -251,11 +251,11 @@ int source_abc_method(const char *name, const int *arguments, unsigned count)
 {
     const FirAbcDisplayBase base = source_project_document();
     const FirAbcMember *native = fir_abc_source_member(name, base);
-    if (fir_abc_array_result(native) && fir_abc_allows(native, base, FIR_ABC_INVOKE))
+    if (fir_abc_native_result(native) && fir_abc_allows(native, base, FIR_ABC_INVOKE))
     {
         if (!source_class_use_receiver() || !fir_abc_arity(native, count))
         {
-            reject("invalid receiver or argument count for inherited Array method");
+            reject("invalid receiver or argument count for inherited native method");
             return 0;
         }
         return source_abc_emit_call("abc.method", *name == FIR_ABC_BASE_REFERENCE ? name : native->name,

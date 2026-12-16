@@ -7,6 +7,7 @@
 #include "array_instance.hpp"
 #include "class_layout.hpp"
 #include "core_members.hpp"
+#include "event_members.hpp"
 #include "host_bindings.hpp"
 
 namespace fvm_avm2
@@ -271,7 +272,8 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
             }
             const bool dynamic = !owner.sealed && binding.member.type == FVM_VALUE_STRING;
             const bool inherited = !method.static_member && ((owner.base == NativeProxy && proxy_trait(movie, binding)) ||
-                (owner.base == NativeArray && array_native_member(core_member_key(movie, binding))));
+                (owner.base == NativeArray && array_native_member(core_member_key(movie, binding))) ||
+                event_native_member(owner.base, binding.member));
             if (!member && !inherited && (method.static_member || (!dynamic && (ordinary_base(owner.base) ||
                 (!has_display_property(0, binding.member, owner.base == NativeMovieClip) && !has_display_method(0, binding.member))))))
             {

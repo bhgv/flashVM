@@ -135,7 +135,8 @@ static FirAbcClassMember *declare(const char *name, FirAbcVisibility visibility,
         reject(at, "static protected AS3 members are unavailable");
         return NULL;
     }
-    if (!fir_abc_member_name(name) || (!static_member && fir_abc_source_member(name, source_project_document())) ||
+    const FirAbcDisplayBase base = source_project_document();
+    if (!fir_abc_member_name(name) || (!static_member && !fir_abc_event_base(base) && fir_abc_source_member(name, base)) ||
         fir_abc_class_member(document, name, write, 0, static_member) ||
         !fir_abc_accessor_pair(accessor, visibility,
             fir_abc_class_member(document, name, !write, 0, static_member)))

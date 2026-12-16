@@ -1,0 +1,34 @@
+// Copyright (c) 2026 bhgv
+// EN: Check both sides of a Player 9 uint property through super.
+// RU: Проверить через super обе стороны свойства uint из Player 9.
+package demo
+{
+    import flash.events.ProgressEvent;
+
+
+    public final class NativeProgress extends ProgressEvent
+    {
+        // EN: Set the initial loaded count and a fixed total of twenty bytes.
+        // RU: Задать начальный счётчик loaded и общий объём в двадцать байтов.
+        public function NativeProgress(loaded:uint)
+        {
+            super("progress", false, false, loaded, 20);
+        }
+
+
+        // EN: Add one to the native count when reading the exposed property.
+        // RU: Добавить единицу к нативному счётчику при чтении свойства.
+        override public function get bytesLoaded():uint
+        {
+            return super.bytesLoaded + 1;
+        }
+
+
+        // EN: Forward value through the base setter without changing the total.
+        // RU: Передать value сеттеру базы и сохранить общий объём.
+        override public function set bytesLoaded(value:uint):void
+        {
+            super.bytesLoaded = value;
+        }
+    }
+}

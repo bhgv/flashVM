@@ -32,5 +32,10 @@ void reset_payload_clone(FVM_Object &event);
 FVM_Result read_payload_constant(GlobalNative id, const FVM_Value &name, FVM_Value &out);
 FVM_Result read_payload_event(FVM_Object &event, const FVM_Value &name, FVM_Value &out);
 FVM_Result write_payload_event(FVM_Object &event, const FVM_Value &name, const FVM_Value &value);
+
+
+/* EN: Look up a Player 9 payload field's declared type and writable flag.
+ * RU: Получить объявленный тип поля данных Player 9 и признак доступности записи. */
+Type payload_event_field_type(GlobalNative id, const FVM_Value &name, bool &writable);
 }
 #endif

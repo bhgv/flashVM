@@ -180,4 +180,25 @@ static inline int fir_abc_accessor_signature(const FirAbcClassMember *member)
     }
     return 0;
 }
+
+/* EN: Resolve an inherited native event trait when the parser only knew the
+ * authored parent. An authored implementation takes precedence, including for super.
+ * RU: Разрешить нативный член события, если парсер знал только авторского предка.
+ * Авторская реализация имеет приоритет, в том числе при вызове super. */
+static inline const FirAbcMember *fir_abc_linked_member(FirAbcDisplayBase base, const FirAbcClassSource *source,
+    const char *operand, int write)
+{
+    const FirAbcMember *native = fir_abc_member(operand);
+    if (native || !fir_abc_event_base(base))
+    {
+        return native;
+    }
+    const char *error = NULL;
+    if (fir_abc_resolve_member(source, operand, write, NULL, &error) || error)
+    {
+        return NULL;
+    }
+    native = fir_abc_source_member(operand, base);
+    return fir_abc_allows(native, base, FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_INVOKE) ? native : NULL;
+}
 #endif

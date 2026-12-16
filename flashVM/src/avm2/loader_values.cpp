@@ -8,6 +8,7 @@
 #include "payload_events.hpp"
 #include "display_options.hpp"
 #include "loader.hpp"
+#include "event_members.hpp"
 #include "display_transform.hpp"
 #include "abc_ids.h"
 #include "bitmap.hpp"
@@ -56,6 +57,14 @@ const EventSpelling Events[] = {
     {"frameConstructed", "FRAME_CONSTRUCTED"}, {"exitFrame", "EXIT_FRAME"}, {"soundComplete", "SOUND_COMPLETE"},
     {"connect", "CONNECT"}, {"close", "CLOSE"}, {"socketData", "SOCKET_DATA"}, {"securityError", "SECURITY_ERROR"}
 }; /* Same order as LoaderEvent. */
+
+const EventSpelling BaseEventConstants[] = {
+    {"activate", "ACTIVATE"}, {"cancel", "CANCEL"}, {"change", "CHANGE"},
+    {"deactivate", "DEACTIVATE"}, {"fullScreen", "FULLSCREEN"}, {"id3", "ID3"},
+    {"mouseLeave", "MOUSE_LEAVE"}, {"render", "RENDER"}, {"scroll", "SCROLL"},
+    {"select", "SELECT"}, {"tabChildrenChange", "TAB_CHILDREN_CHANGE"},
+    {"tabEnabledChange", "TAB_ENABLED_CHANGE"}, {"tabIndexChange", "TAB_INDEX_CHANGE"}
+}; /* Player 9 Event constants without a LoaderEvent identifier. */
 
 
 /* EN: Return the concrete AS3 loader event class for an event identifier.
@@ -325,9 +334,23 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
     FVM_Object *value = receiver.object;
     if (value->resource_kind == FVM_RESOURCE_AVM2_BUILTIN_CLASS)
     {
+        const GlobalNative id = builtin_class_id(context, receiver);
         const LoaderEvent event = loader_event_id(name, true);
-        return event != LoadUnknown && builtin_class_id(context, receiver) == event_class(event) ?
-            event_string(context, out, loader_event_name(event)) : FVM_NOT_FOUND;
+        if (event != LoadUnknown && id == event_class(event))
+        {
+            return event_string(context, out, loader_event_name(event));
+        }
+        if (id == NativeEvent)
+        {
+            for (size_t i = 0; i < sizeof(BaseEventConstants) / sizeof(*BaseEventConstants); ++i)
+            {
+                if (load_name(name, BaseEventConstants[i].constant))
+                {
+                    return event_string(context, out, BaseEventConstants[i].name);
+                }
+            }
+        }
+        return FVM_NOT_FOUND;
     }
     if (value->resource_kind == FVM_RESOURCE_AVM2_LOAD_EVENT)
     {
@@ -412,8 +435,14 @@ FVM_Result write_loader(FVM_Context *context, const FVM_Value &receiver, const F
 {
     if (loader_instance(context, EventType, receiver))
     {
-        return payload_event_id(*receiver.object) != NoNative ?
+        const FVM_Result result = payload_event_id(*receiver.object) != NoNative ?
             write_payload_event(*receiver.object, name, value) : write_input_event(*receiver.object, name, value);
+        if (result == FVM_NOT_FOUND && event_native_member(event_native_receiver(context, receiver), name))
+        {
+            return raise_error(context, NativeReferenceError, "Cannot write read-only event property",
+                FVM_AVM2_READ_ONLY_ERROR);
+        }
+        return result;
     }
     if (!loader_instance(context, URLRequestType, receiver) || !load_name(name, "url"))
     {

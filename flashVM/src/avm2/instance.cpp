@@ -5,6 +5,7 @@
 #include "library_values.hpp"
 #include "proxy.hpp"
 #include "array_instance.hpp"
+#include "events.hpp"
 #include "amf_contracts.hpp"
 #include "instance.hpp"
 #include "instance_lineage.hpp"
@@ -105,6 +106,11 @@ static FVM_Object *authored_storage(FVM_Object *receiver)
     if (receiver->resource_kind == FVM_RESOURCE_ARRAY)
     {
         return array_instance_fields(receiver);
+    }
+    if (receiver->resource_kind == FVM_RESOURCE_AVM2_LOAD_EVENT ||
+        receiver->resource_kind == FVM_RESOURCE_AVM2_EVENT_DISPATCHER)
+    {
+        return receiver->resource_result_valid ? receiver->resource_result.object : 0;
     }
     if (receiver->resource_kind == FVM_RESOURCE_AVM2_INSTANCE || receiver->resource_kind == FVM_RESOURCE_AVM2_FONT)
     {
@@ -303,73 +309,7 @@ bool display_node(const FVM_AVM2Movie &movie, const FVM_Value &value)
 }
 
 
-/* EN/RU: See instance.hpp. / См. instance.hpp. */
-FVM_Result init_instance(FVM_AVM2Movie &movie, FVM_Object *receiver, size_t index, FVM_ExecutionWorkScope &work)
-{
-    FVM_Object *data = 0, *storage = receiver;
-    const Class &klass = movie.classes[index];
-    const bool ordinary = ordinary_base(klass.base);
-    if (klass.scope.empty())
-    {
-        return FVM_ERROR;
-    }
-    if (klass.base == NativeArray)
-    {
-        if (receiver->resource_kind != FVM_RESOURCE_ARRAY || receiver->resource || receiver->release_resource)
-        {
-            return FVM_ERROR;
-        }
-        const FVM_Result result = fvm_object_create(movie.owner, &storage);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-    }
-    else if (ordinary)
-    {
-        if (receiver->resource_kind != FVM_RESOURCE_PLAIN_OBJECT)
-        {
-            return FVM_ERROR;
-        }
-        receiver->resource_kind = FVM_RESOURCE_AVM2_INSTANCE;
-    }
-    else if (klass.base == NativeFont)
-    {
-        if (receiver->resource_kind != FVM_RESOURCE_AVM2_FONT)
-        {
-            return FVM_ERROR;
-        }
-    }
-    else
-    {
-        if (state(receiver, data) != FVM_OK || data->properties.find(InstanceKey) != data->properties.end())
-        {
-            return FVM_ERROR;
-        }
-        const FVM_Result result = fvm_object_create(movie.owner, &storage);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-    }
-    FVM_ObjectRootScope retained(movie.owner, storage);
-    storage->resource_result = klass.scope.back();
-    storage->resource_result_valid = true;
-    const FVM_Result result = initialize_instance_lineage(movie, index, *storage, work);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    if (klass.base == NativeArray)
-    {
-        receiver->resource = storage;
-    }
-    else if (data)
-    {
-        data->properties[InstanceKey] = object(storage);
-    }
-    return FVM_OK;
-}
+#include "instance_storage.inc"
 
 
 /* EN/RU: See instance.hpp. / См. instance.hpp. */

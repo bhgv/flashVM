@@ -4,9 +4,9 @@
 
 The goal is to play ordinary AS3 SWF 9 movies, build and debug them in Dis IDE, and make FlashVM extensions available from AS3. AS3 is the source language, ABC is the bytecode format, and AVM2 executes it. Player compatibility and extension parity have separate acceptance criteria. Each stage reuses FlashVM values and GC, the SWF timeline and renderer, and existing native resources and host services. [SWF 9 specification](https://www.mobilefish.com/download/flash/swf_file_format_spec_v9.pdf) · [Adobe AVM2 Overview](https://burgerlib.readthedocs.io/en/latest/avm2overview.pdf)
 
-The [v0.2230 completion view](SWF9_COMPLETION.md#v02230) records the
-creator-validated exchange of new authored graphs over Styx, the paired
-24 KiB regression and the Player 9 event checks.
+The [v0.2231 completion view](SWF9_COMPLETION.md#v02231) records native event
+inheritance in playback and Dis IDE builds, virtual redispatch and the
+updated Player 9 behavior matrix.
 
 ## Starting point
 
@@ -365,6 +365,13 @@ the updated text through the original lease.
 [`asinc` tasks](ASINC_TASK.md) · [Task VFS](ASINC_VFS.md) · [Live references](AS_VARIABLE_REFS.md) · [StyxRPC SDK](../../lib/styxrpc/README.md)
 
 ## 6. Compiler, linker and Dis IDE
+
+**In v0.2231**, the project compiler resolves `Event`, `ProgressEvent` and
+`EventDispatcher` bases, checks constructor arity and override signatures,
+and emits lexical calls and property access through `super`. The native
+Build and Debug worker exports both films with their source information.
+[Event project](../tests/fixtures/avm2/project/inheritance/EventDocument.as3) ·
+[Build and playback check](../../disVM/runtime/test_as3_inheritance.py)
 
 **In v0.2123** Coco/R records a declaration tree with source spans.
 SWL packages compiled ABC blocks as FWS/CWS 9 with a document class.

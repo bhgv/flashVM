@@ -767,6 +767,12 @@ Run the same trace checker for one tick using
 [dispatcher-target.txt](demo/dispatcher-target.txt). It records delegated
 target and bubble delivery, listener queries and cancellation on redispatch.
 
+`EventSubclass-{false,true}.swf` uses the same one-tick trace checker with
+[event-subclass.txt](demo/event-subclass.txt). The film checks virtual cloning,
+nested dispatch through `IEventDispatcher`, `uint` progress accessors, and
+computed reads of the Player 9 `Event` and `EventPhase` constants.
+[EventSubclassMovie.as](demo/EventSubclassMovie.as)
+
 Build [DebugMovie.as](demo/DebugMovie.as) with Flex debug information.
 Compile [compile-debug.b](scalar/compile-debug.b) with the DisVM Limbo
 compiler and run it alongside [control.as](scalar/control.as).

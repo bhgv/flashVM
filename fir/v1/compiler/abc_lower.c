@@ -156,10 +156,11 @@ static int display(FirAbcProgram *program, const FirModule *module, const FirIns
         }
         return 1;
     }
-    const FirAbcMember *member = fir_abc_member(ins->text);
     const int super = *ins->text == FIR_ABC_BASE_REFERENCE;
     const unsigned operation = (ins->op == O_ABC_INVOKE || ins->op == O_ABC_METHOD) ? FIR_ABC_INVOKE :
         ins->op == O_ABC_SET ? FIR_ABC_WRITE : FIR_ABC_READ;
+    const FirAbcMember *member = fir_abc_linked_member(program->base, program->document, ins->text,
+        operation == FIR_ABC_WRITE);
     const char *operand = fir_abc_reference_name(ins->text, NULL);
     if (!operand)
     {
@@ -208,9 +209,9 @@ static int display(FirAbcProgram *program, const FirModule *module, const FirIns
 }
 
 
-/* EN: Lower a resolved authored method call or bound callback with the same receiver.
- * RU: Выпустить вызов авторского метода или связанный обработчик с тем же получателем. */
-static int authored_method(FirAbcProgram *program, const FirModule *module, const FirInstruction *ins)
+/* EN: Emit a bound callback read from the current class receiver.
+ * RU: Записать чтение связанного обработчика с текущего получателя класса. */
+static int bound_method(FirAbcProgram *program, const FirInstruction *ins)
 {
     const unsigned name = fir_abc_member_index(program, ins->text, 0);
     if (!name)
@@ -218,15 +219,7 @@ static int authored_method(FirAbcProgram *program, const FirModule *module, cons
         return 0;
     }
     fir_abc_byte(&program->code, ABC_THIS);
-    if (ins->op == O_ABC_BOUND)
-    {
-        fir_abc_operand(&program->code, ABC_GET_PROPERTY, name);
-    }
-    else
-    {
-        call_arguments(program, module, ins->a,
-            *ins->text == FIR_ABC_BASE_REFERENCE ? ABC_CALL_SUPER : ABC_CALL_PROPERTY, name);
-    }
+    fir_abc_operand(&program->code, ABC_GET_PROPERTY, name);
     return 1;
 }
 
@@ -404,6 +397,7 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
         case O_ABC_GET:
         case O_ABC_SET:
         case O_ABC_INVOKE:
+        case O_ABC_METHOD:
             if (!display(program, module, ins))
             {
                 return 0;
@@ -416,10 +410,8 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             }
             fir_abc_operand(code, ABC_GET_LEX, fir_abc_qname(program, ins->text));
             break;
-        case O_ABC_METHOD:
         case O_ABC_BOUND:
-            if (!(ins->op == O_ABC_METHOD && fir_abc_array_result(fir_abc_member(ins->text)) ?
-                display(program, module, ins) : authored_method(program, module, ins)))
+            if (!bound_method(program, ins))
             {
                 return 0;
             }

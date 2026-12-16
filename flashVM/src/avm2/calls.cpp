@@ -110,8 +110,7 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return construct_text(script_, builtin, count, args, out);
         }
-        if (builtin == NativeEvent || builtin == NativeEventDispatcher || builtin == NativeTimerEvent ||
-            builtin == NativeMouseEvent || builtin == NativeKeyboardEvent || builtin == NativeFocusEvent || payload_event_class(builtin))
+        if (event_constructor(builtin))
         {
             return EventOperation(*this).construct(builtin, count, args, out);
         }
@@ -435,7 +434,14 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
                 }
             }
             const FVM_Value event_key = event_property_key(script_.movie, receiver, binding);
-            if (!super && event_arity(script_.context, receiver, event_key) != FVM_AVM2_NO_METHOD)
+            if (!super && event_key.type == FVM_VALUE_STRING && binding.member.type != FVM_VALUE_STRING &&
+                instance_domain(script_.context, receiver))
+            {
+                return call_late_property(receiver, event_key, ins.arguments, args, value);
+            }
+            if ((!super || loader_instance(script_.context, EventType, receiver) ||
+                 (target.storage && script_.movie.classes[target.index].base == NativeEventDispatcher)) &&
+                event_arity(script_.context, receiver, event_key) != FVM_AVM2_NO_METHOD)
             {
                 return EventOperation(*this).call(*receiver.object, event_key, ins.arguments, args, value);
             }

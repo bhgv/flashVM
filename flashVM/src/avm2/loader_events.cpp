@@ -127,27 +127,35 @@ FVM_Result new_event(FVM_Context *context, const FVM_Value &name, LoaderEvent id
         return result;
     }
     FVM_ObjectRootScope root(context, out);
+    return initialize_event(*out, name, id, flags);
+}
+
+
+/* [GC:] EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
+FVM_Result initialize_event(FVM_Object &event, const FVM_Value &name, LoaderEvent id, unsigned int flags)
+{
     FVM_Value type = name;
-    result = fvm_native_result(context, FVM_OK, &type);
-    if (result == FVM_OK)
+    const FVM_Result result = fvm_native_result(event.owner, FVM_OK, &type);
+    if (result != FVM_OK)
     {
-        out->resource_kind = FVM_RESOURCE_AVM2_LOAD_EVENT;
-        out->indexed[EventId] = number(id);
-        out->indexed[EventName] = type;
-        out->indexed[EventTarget] = object(0);
-        out->indexed[EventCurrent] = object(0);
-        out->indexed[EventPhase] = number(FVM_AVM2_EVENT_AT_TARGET);
-        out->indexed[EventFlags] = number(flags);
-        if (id == TimerTick || id == TimerComplete)
-        {
-            out->indexed[EventClass] = number(NativeTimerEvent);
-        }
-        else if (id == SocketSecurityError)
-        {
-            out->indexed[EventClass] = number(NativeSecurityErrorEvent);
-        }
+        return result;
     }
-    return result;
+    event.resource_kind = FVM_RESOURCE_AVM2_LOAD_EVENT;
+    event.indexed[EventId] = number(id);
+    event.indexed[EventName] = type;
+    event.indexed[EventTarget] = object(0);
+    event.indexed[EventCurrent] = object(0);
+    event.indexed[EventPhase] = number(FVM_AVM2_EVENT_AT_TARGET);
+    event.indexed[EventFlags] = number(flags);
+    if (id == TimerTick || id == TimerComplete)
+    {
+        event.indexed[EventClass] = number(NativeTimerEvent);
+    }
+    else if (id == SocketSecurityError)
+    {
+        event.indexed[EventClass] = number(NativeSecurityErrorEvent);
+    }
+    return FVM_OK;
 }
 
 

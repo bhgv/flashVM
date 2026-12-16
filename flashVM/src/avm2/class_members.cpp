@@ -3,6 +3,8 @@
  * RU: Связывать статические члены и члены экземпляров и проверять переопределения.
  */
 #include "proxy.hpp"
+#include "events.hpp"
+#include "event_members.hpp"
 #include "prepare.hpp"
 #include "external_classes.hpp"
 #include "abc_ids.h"
@@ -106,6 +108,14 @@ FVM_Result check_override(Linker &linker, size_t owner, const TraitKey &key, con
     const bool override_flag = (member.flags & FVM_ABC_TRAIT_OVERRIDE) != 0;
     if (!previous)
     {
+        if (event_constructor(klass.base))
+        {
+            const FVM_Result intrinsic = check_event_override(linker, klass.base, key, member);
+            if (intrinsic != FVM_NOT_FOUND)
+            {
+                return intrinsic;
+            }
+        }
         if (klass.base == NativeProxy)
         {
             const FVM_Result intrinsic = check_proxy_override(linker, key, member);

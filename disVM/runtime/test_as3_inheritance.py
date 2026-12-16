@@ -81,6 +81,9 @@ def check_playback(player, directory):
         films.extend((("BinaryDocument", expected), ("BinaryDocument-debug", expected)))
     if (directory / "MixedBase.swf").is_file():
         films.extend((("MixedBase", "10\n"), ("MixedBase-debug", "10\n")))
+    notice = '[NativeNotice type="demo" count=23]\n'
+    event_trace = notice + (notice + "undefined\nfalse\n") * 2 + "true\n9\n20\n"
+    films.extend((("EventDocument", event_trace), ("EventDocument-debug", event_trace)))
     arguments = [player]
     for name, trace in films:
         expected = directory / (name + ".trace")
@@ -123,7 +126,10 @@ def main():
         "/project/scene/SceneBase.as3": args.sources / "inheritance/SceneBase.as3",
         "/project/shop/Quote.as3": args.sources / "swc/SwcQuote.as3",
     }
-    for source in (*paths.values(), args.sources / "StatefulDocument.swlp",
+    events = {f"/project/demo/{name}.as3": args.sources / "inheritance" / f"{name}.as3"
+              for name in ("NativeNotice", "NativeProgress", "NativeRelay")}
+    events["/project/EventDocument.as3"] = args.sources / "inheritance/EventDocument.as3"
+    for source in (*paths.values(), *events.values(), args.sources / "StatefulDocument.swlp",
                    args.sources / "inheritance/Score.as3", args.sources / "inheritance/RuleBase.as3",
                    args.sources / "inheritance/IReading.as3", args.sources / "inheritance/IScore.as3",
                    args.sources / "inheritance/ICellRunner.as3",
@@ -161,6 +167,10 @@ def main():
     expected = ["ABC1"] + [path.encode().hex() + " " + source.read_bytes().hex() for path, source in paths.items()]
     if (args.output / "Inherited-debug.sources").read_text(encoding="ascii").splitlines() != expected:
         raise RuntimeError("source index lost an authored class or included binary library bytes")
+    event_index = (args.output / "EventDocument-debug.sources").read_text(encoding="ascii").splitlines()
+    if event_index[0] != "ABC1" or set(event_index[1:]) != {
+            path.encode().hex() + " " + source.read_bytes().hex() for path, source in events.items()}:
+        raise RuntimeError("source index lost an authored event class")
     abstract_index = (args.output / "Constructors-debug.sources").read_text(encoding="ascii").splitlines()
     for name in ("IReading.as3", "IScore.as3"):
         encoded_path = f"/project/rules/{name}".encode().hex()

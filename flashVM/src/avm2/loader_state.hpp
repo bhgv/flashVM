@@ -185,6 +185,13 @@ bool has_listener(const FVM_Object *info, const FVM_Value &name, bool direct = f
 FVM_Result new_event(FVM_Context *context, const FVM_Value &name, LoaderEvent id, unsigned int flags, FVM_Object *&out);
 
 
+/* [GC:] EN: Set the counted name, internal id and initial flags of a rooted
+ * event. Preserve any authored field table already attached to the receiver.
+ * RU: Установить имя с длиной, id и начальные флаги удерживаемого события.
+ * Сохранить уже подключённую таблицу авторских полей. */
+FVM_Result initialize_event(FVM_Object &event, const FVM_Value &name, LoaderEvent id, unsigned int flags);
+
+
 /* [GC:] EN: Dispatch one phase on a rooted target using its current listener snapshot.
  * RU: Доставить одну фазу удерживаемой цели по текущему снимку слушателей. */
 FVM_Result event_phase(FVM_Object &target, FVM_Object &event, unsigned int phase, FVM_ExecutionWorkScope &work,

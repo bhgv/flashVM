@@ -19,6 +19,11 @@ namespace fvm_avm2
 size_t input_event_arity(GlobalNative id);
 
 
+/* EN: Find the type and mutability of the public field name on input event class id.
+ * RU: Получить тип и доступность записи для открытого поля name события ввода id. */
+Type input_event_field_type(GlobalNative id, const FVM_Value &name, bool &writable);
+
+
 /* [GC:] EN: Write constructor fields from borrowed args into rooted event.
  * Base Event needs no extra fields. Conversion errors leave the event unpublished.
  * RU: Записать поля конструктора из заимствованных args в удерживаемый event.

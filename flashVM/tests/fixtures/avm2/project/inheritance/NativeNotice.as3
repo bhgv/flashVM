@@ -1,0 +1,38 @@
+// Copyright (c) 2026 bhgv
+// EN: Preserve authored data when native EventDispatcher redispatches a notice.
+// RU: Сохранять авторские данные при повторной доставке через EventDispatcher.
+package demo
+{
+    import flash.events.Event;
+
+
+    public final class NativeNotice extends Event
+    {
+        public var count:int; // Value copied by clone. / Значение, копируемое методом clone.
+
+
+        // EN: Store count alongside the cancelable native event state.
+        // RU: Хранить count рядом с состоянием нативного отменяемого события.
+        public function NativeNotice(label:String, count:int)
+        {
+            super(label, false, true);
+            this.count = count;
+        }
+
+
+        // EN: Carry the authored count into a fresh event of this class.
+        // RU: Перенести авторский счётчик в новый экземпляр этого класса.
+        override public function clone():Event
+        {
+            return new NativeNotice(super.type, this.count);
+        }
+
+
+        // EN: Format both a native property and the authored count.
+        // RU: Отформатировать нативное свойство и авторский счётчик.
+        override public function toString():String
+        {
+            return this.formatToString("NativeNotice", "type", "count");
+        }
+    }
+}

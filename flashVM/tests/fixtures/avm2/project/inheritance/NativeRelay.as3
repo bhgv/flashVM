@@ -1,0 +1,37 @@
+// Copyright (c) 2026 bhgv
+// EN: Register a bound native-project handler on an authored dispatcher.
+// RU: Подписать связанный обработчик проекта на авторский диспетчер.
+package demo
+{
+    import flash.events.Event;
+    import flash.events.EventDispatcher;
+
+
+    public final class NativeRelay extends EventDispatcher
+    {
+        // EN: Initialize the listener table on this dispatcher.
+        // RU: Инициализировать таблицу подписок диспетчера.
+        public function NativeRelay()
+        {
+            super();
+            this.addEventListener("demo", this.receive);
+        }
+
+
+        // EN: Deliver event through the lexical native implementation.
+        // RU: Передать event лексической нативной реализации.
+        override public function dispatchEvent(event:Event):Boolean
+        {
+            return super.dispatchEvent(event);
+        }
+
+
+        // EN: Observe the delivered value and cancel its default action.
+        // RU: Вывести доставленное значение и отменить стандартное действие.
+        private function receive(event:Event):void
+        {
+            trace(event.toString());
+            trace(event.preventDefault());
+        }
+    }
+}

@@ -204,6 +204,42 @@ binarybases(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idec
 }
 
 
+# EN: Build release and Debug SWF 9 with native event bases and verify bad signatures.
+# RU: Собрать обычный и отладочный SWF 9 с базами событий и проверить неверные сигнатуры.
+events(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Request)
+{
+    path := "/project/EventDocument.as3";
+    body := string read(sys, "EventDocument.as3");
+    inputs := array[] of {
+        ("/project/demo/NativeNotice.as3", read(sys, "NativeNotice.as3")),
+        ("/project/demo/NativeProgress.as3", read(sys, "NativeProgress.as3")),
+        ("/project/demo/NativeRelay.as3", read(sys, "NativeRelay.as3"))
+    };
+    for (debug := 0; debug <= 1; ++debug) {
+        (result, image) := build(owner, worker, path, body, inputs, debug);
+        if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+            raise "fail: AS3 native event inheritance " + result.diagnostic;
+        }
+        name := "EventDocument.swf";
+        if (debug) {
+            name = "EventDocument-debug.swf";
+            write(sys, "EventDocument-debug.sources", result.debug);
+        }
+        write(sys, name, image);
+    }
+    (noticepath, nil) := inputs[0];
+    inputs[0] = (noticepath, array of byte (
+        "package demo { import flash.events.Event; public class NativeNotice extends Event {\n"
+        + "public function NativeNotice(label:String, count:int) { super(label); }\n"
+        + "override public function clone():String { return \"bad\"; } } }"));
+    reject(owner, worker, path, body, inputs, "invalid AS3 override: clone");
+    inputs[0] = (noticepath, array of byte (
+        "package demo { import flash.events.Event; public class NativeNotice extends Event {\n"
+        + "public function NativeNotice(label:String, count:int) { super(); } } }"));
+    reject(owner, worker, path, body, inputs, "wrong argument count for AS3 superclass constructor");
+}
+
+
 # EN: Check error paths, then build debug, optimized and authored-timeline films.
 # RU: Проверить отказы и собрать отладочный, оптимизированный и авторский фильмы.
 init()
@@ -221,6 +257,7 @@ init()
         raise "fail: Fircompiler unavailable";
     }
     discovery(sys, owner, worker);
+    events(sys, owner, worker);
 
     reject(owner, worker, "/project/MissingBase.as3",
         "package scene {\n public class MissingBase extends Missing {} }", nil, "missing AS3 superclass source");

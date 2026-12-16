@@ -13,6 +13,17 @@ namespace fvm_avm2
 {
 class Activation; /* Uses standard AS3 argument coercion. */
 struct Property;  /* Resolved ABC property binding. */
+const unsigned long EventDelegate = 0; /* Retained IEventDispatcher passed to the dispatcher constructor. */
+
+
+/* EN: Check whether id has a native constructor usable by an authored event class.
+ * RU: Проверить, есть ли у id нативный конструктор для авторского подкласса события. */
+bool event_constructor(GlobalNative id);
+
+
+/* EN: Return the upper argument count for a supported native event constructor id.
+ * RU: Вернуть максимальное число аргументов поддерживаемого конструктора id. */
+size_t event_constructor_arity(GlobalNative id);
 
 
 /* EN: Read a public dispatcher key or authenticate the native interface alias.
@@ -53,11 +64,25 @@ class EventOperation
     FVM_Result format(FVM_Object &event, FVM_Value &out);
 
 
+    /* [GC:] EN: Format the native or authored class name of a rooted dispatcher.
+     * RU: Сформировать строку с нативным или авторским именем класса диспетчера. */
+    FVM_Result format_dispatcher(FVM_Object &receiver, FVM_Value &out);
+
+
     /* [GC:] EN: Read named public properties of the rooted event and format them.
      * args contains count values, with the supplied class name first. Returns the string in out.
      * RU: Прочитать и отформатировать открытые свойства удерживаемого события.
      * В args находится count значений, первое задаёт имя класса. Вернуть строку в out. */
     FVM_Result format_fields(FVM_Object &event, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Deliver a rooted source event to target. Redispatch invokes the
+     * actual public clone method before taking the display path. Return whether
+     * the delivered event's default action remains enabled.
+     * RU: Доставить удерживаемое source получателю target. Повторная доставка
+     * вызывает действительный открытый clone до построения пути. Вернуть
+     * состояние действия по умолчанию доставленного события. */
+    FVM_Result dispatch(FVM_Object &target, FVM_Object &source, FVM_Value &out);
 
   public:
 
@@ -68,9 +93,17 @@ class EventOperation
     }
 
 
-    /* [GC:] EN: Construct a base Event or an owner-local EventDispatcher.
-     * RU: Создать базовый Event или EventDispatcher у владельца. */
+    /* [GC:] EN: Construct an exposed Event class or EventDispatcher with count borrowed arguments.
+     * On success out receives the new receiver. RU: Создать Event или EventDispatcher
+     * с count заимствованными аргументами. При успехе out получает новый объект. */
     FVM_Result construct(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Install the native id and payload fields on a rooted receiver.
+     * count and args describe constructor operands in this activation. Allocations can fail.
+     * RU: Установить нативный id и поля удерживаемого receiver. count и args задают
+     * операнды конструктора в этой активации. Возможно исчерпание памяти. */
+    FVM_Result initialize(FVM_Object &receiver, GlobalNative id, size_t count, const FVM_Value *args);
 
 
     /* [GC:] EN: Register, query or dispatch a rooted event or change its dispatch flags.

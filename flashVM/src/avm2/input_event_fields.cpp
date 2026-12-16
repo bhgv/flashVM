@@ -133,6 +133,28 @@ size_t input_event_arity(GlobalNative id)
 }
 
 
+/* EN/RU: See input_events.hpp. / См. input_events.hpp. */
+Type input_event_field_type(GlobalNative id, const FVM_Value &name, bool &writable)
+{
+    writable = false;
+    if (id == NativeMouseEvent && (load_name(name, "stageX") || load_name(name, "stageY")))
+    {
+        return NumberType;
+    }
+    size_t count = 0;
+    const Member *fields = members(id, count);
+    for (size_t i = 0; i < count; ++i)
+    {
+        if (load_name(name, fields[i].name))
+        {
+            writable = true;
+            return fields[i].type;
+        }
+    }
+    return AnyType;
+}
+
+
 /* [GC:] EN/RU: See input_events.hpp. / См. input_events.hpp. */
 FVM_Result init_input_event(FVM_Object &event, GlobalNative id, size_t count, const FVM_Value *args)
 {

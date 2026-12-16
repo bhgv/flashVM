@@ -1,0 +1,29 @@
+// Copyright (c) 2026 bhgv
+// EN: Play native source subclasses of Player 9 events in a SWF 9 project.
+// RU: Воспроизвести авторские подклассы событий Player 9 в проекте SWF 9.
+package demo
+{
+    import flash.events.Event;
+    import flash.events.ProgressEvent;
+
+
+    public final class EventDocument extends flash.display.Sprite
+    {
+        // EN: Dispatch twice through the same retained receiver and check live progress accessors.
+        // RU: Дважды доставить событие одному получателю и проверить аксессоры прогресса.
+        public function EventDocument()
+        {
+            super();
+            var relay:NativeRelay = new NativeRelay();
+            var original:Event = new NativeNotice("demo", 23);
+            trace(original.toString());
+            trace(relay.dispatchEvent(original));
+            trace(relay.dispatchEvent(original));
+            trace(original.target == relay);
+            var progress:ProgressEvent = new NativeProgress(5);
+            progress.bytesLoaded = 8;
+            trace(progress.bytesLoaded);
+            trace(progress.bytesTotal);
+        }
+    }
+}

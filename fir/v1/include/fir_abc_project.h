@@ -23,7 +23,10 @@ typedef enum
     FIR_ABC_INTERFACE, /* Abstract instance signatures without a superclass. */
     FIR_ABC_AUTHORED_BASE, /* Superclass awaits project binding. / База из исходников. */
     FIR_ABC_SIMPLEBUTTON, /* flash.display.SimpleButton, with an authored symbol. */
-    FIR_ABC_ARRAY      /* Core Array with native indices and ordinary traits. */
+    FIR_ABC_ARRAY,     /* Core Array with native indices and ordinary traits. */
+    FIR_ABC_EVENT,     /* flash.events.Event */
+    FIR_ABC_EVENT_DISPATCHER, /* flash.events.EventDispatcher */
+    FIR_ABC_PROGRESS_EVENT /* flash.events.ProgressEvent with its Player 9 payload. */
 } FirAbcDisplayBase;
 
 
@@ -238,6 +241,18 @@ static inline FirAbcDisplayBase fir_abc_display_base(const char *name)
     {
         return FIR_ABC_ARRAY;
     }
+    if (!strcmp(name, "flash.events.Event"))
+    {
+        return FIR_ABC_EVENT;
+    }
+    if (!strcmp(name, "flash.events.EventDispatcher"))
+    {
+        return FIR_ABC_EVENT_DISPATCHER;
+    }
+    if (!strcmp(name, "flash.events.ProgressEvent"))
+    {
+        return FIR_ABC_PROGRESS_EVENT;
+    }
     if (!strcmp(name, "flash.display.Sprite"))
     {
         return FIR_ABC_SPRITE;
@@ -251,6 +266,14 @@ static inline FirAbcDisplayBase fir_abc_display_base(const char *name)
         return FIR_ABC_SIMPLEBUTTON;
     }
     return FIR_ABC_NO_BASE;
+}
+
+
+/* EN: Test whether base carries native Event or EventDispatcher traits.
+ * RU: Проверить, содержит ли base нативные члены Event или EventDispatcher. */
+static inline int fir_abc_event_base(FirAbcDisplayBase base)
+{
+    return base == FIR_ABC_EVENT || base == FIR_ABC_EVENT_DISPATCHER || base == FIR_ABC_PROGRESS_EVENT;
 }
 
 

@@ -1,0 +1,12 @@
+direct true true true true 1
+format [Notice type="notice" cancelable=true calls=1] routed
+relay true true true true true 2 false
+forward true true true true true
+complete false true true true 2 1
+dispatcher [object EventDispatcher] [object ProbeDispatcher] true
+removed false
+progress 10 20 [ProgressEvent type="progress" bubbles=false cancelable=false eventPhase=2 bytesLoaded=10 bytesTotal=20] true false
+wrapped 0 20
+baseClone false
+constants activate,added,addedToStage,cancel,change,close,complete,connect,deactivate,enterFrame,fullScreen,id3,init,mouseLeave,open,removed,removedFromStage,render,resize,scroll,select,soundComplete,tabChildrenChange,tabEnabledChange,tabIndexChange,unload
+phases 1 2 3

@@ -347,11 +347,15 @@ bool same(const FVM_Value &a, const FVM_Value &b)
 /* EN/RU: See reflection.hpp. / См. reflection.hpp. */
 FVM_Result object_class_name(Script &script, const FVM_Value &value, FVM_Value &out)
 {
-    const size_t index = instance(script.movie, value).index;
-    if (index != FVM_AVM2_NO_CLASS)
+    const FVM_AVM2Movie *domain = instance_domain(script.context, value);
+    if (domain)
     {
-        out = script.movie.classes[index].name;
-        return FVM_OK;
+        const size_t index = instance(*domain, value).index;
+        if (index != FVM_AVM2_NO_CLASS)
+        {
+            out = domain->classes[index].name;
+            return FVM_OK;
+        }
     }
     if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
     {

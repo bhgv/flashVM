@@ -32,6 +32,13 @@ python3 disVM/runtime/test_as3_inheritance.py build/workspace/disvm-runtime/disv
 скриптовый и парный фильмы. Python сверяет точные исходники и ID ресурсов.
 `--no-jit` запускает поток сборки DisVM в интерпретаторе.
 
+`EventDocument.swf` и `EventDocument-debug.swf` собирают подклассы `Event`,
+`EventDispatcher` и `ProgressEvent`. Трасса проверяет, что виртуальный
+`clone()` сохраняет авторское поле при повторной доставке. Также проверяются
+отмена действия подписчиком и переопределённый аксессор `uint` из Player 9.
+Worker отклоняет неверный тип результата `clone()` и вызов Event без имени типа.
+[EventDocument.as3](../../../../flashVM/tests/fixtures/avm2/project/inheritance/EventDocument.as3)
+
 `Constructors.swf` проверяет передачу параметров Number. Документ передаёт
 два числа в базу MovieClip, а Flex создаёт
 [Score](../../../../flashVM/tests/fixtures/avm2/project/inheritance/Score.as3)

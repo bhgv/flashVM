@@ -13,6 +13,7 @@
 #include "date.hpp"
 #include "host_bindings.hpp"
 #include "library_values.hpp"
+#include "loader.hpp"
 #include "reflection.hpp"
 #include "regexp.hpp"
 #include "scalar_classes.hpp"
@@ -110,6 +111,11 @@ FVM_Result Activation::primitive_member(const FVM_Value &receiver, const Instanc
     if (member && member->binding == MethodBinding)
     {
         return call_script(member->target, receiver, 0, 0, out);
+    }
+    if (!member && core_name(name, "toString") && loader_instance(script_.context, EventType, receiver))
+    {
+        found = true;
+        return call_late_property(receiver, name, 0, 0, out);
     }
     FVM_Result status = FVM_NOT_FOUND;
     if (member)

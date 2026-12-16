@@ -3,6 +3,7 @@
  * RU: Сохранять обычные трейты и делегировать динамические операции методам Proxy.
  */
 #include "proxy.hpp"
+#include "events.hpp"
 #include "activation.hpp"
 #include "class_layout.hpp"
 #include "core_members.hpp"
@@ -95,7 +96,7 @@ FVM_Result default_hook(FVM_Context *context, ProxyHook hook, const FVM_Value &n
 /* EN/RU: See proxy.hpp. / См. proxy.hpp. */
 bool ordinary_base(GlobalNative base)
 {
-    return base == NativeObject || base == NativeProxy || base == NativeArray;
+    return base == NativeObject || base == NativeProxy || base == NativeArray || event_constructor(base);
 }
 
 

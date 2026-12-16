@@ -9,6 +9,7 @@
 #include "host_bindings.hpp"
 #include "input_event_fields.hpp"
 #include "input_events.hpp"
+#include "reflection.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include <new>
 
@@ -56,8 +57,8 @@ const Field Header = {"header", NetHeader, ByteArrayType, true};
 const Field NetPayload = {"data", NetData, ByteArrayType, true};
 const Field Info = {"info", NetInfo, ObjectType, true};
 const Field ChangeList = {"changeList", SyncChanges, ArrayType, true};
-const Field BytesLoaded = {"bytesLoaded", EventBytes, NumberType, true}; /* Loaded or received byte count. */
-const Field BytesTotal = {"bytesTotal", EventBytesTotal, NumberType, true}; /* Expected total byte count. */
+const Field BytesLoaded = {"bytesLoaded", EventBytes, UIntType, true}; /* Player 9 loaded or received count. */
+const Field BytesTotal = {"bytesTotal", EventBytesTotal, UIntType, true}; /* Player 9 expected byte count. */
 
 struct PayloadClass
 {
@@ -341,6 +342,15 @@ FVM_Result read_payload_constant(GlobalNative id, const FVM_Value &name, FVM_Val
         }
     }
     return FVM_NOT_FOUND;
+}
+
+
+/* EN/RU: See payload_events.hpp. / См. payload_events.hpp. */
+Type payload_event_field_type(GlobalNative id, const FVM_Value &name, bool &writable)
+{
+    const Field *field = payload_field(id, name);
+    writable = field && field->writable;
+    return field ? field->type : AnyType;
 }
 
 

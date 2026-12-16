@@ -124,7 +124,8 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         return bytes ? ByteArrayOperation(*this).write(*bytes, name, *assigned) :
             RegexOperation(*this).write(receiver, name, *assigned);
     }
-    if (builtin == NativeFont || builtin == NativePoint || loader_instance(context, FontType, receiver))
+    if (builtin == NativeFont || builtin == NativePoint || builtin == NativeEvent ||
+        loader_instance(context, FontType, receiver))
     {
         FVM_Value name = key;
         const FVM_Result status = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
@@ -260,7 +261,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     }
     const bool display = loader_instance(context, DisplayObjectType, receiver);
     const bool clip = display_matches(receiver.object, MovieClipType);
-    if (display && !assigned)
+    if (!assigned && (display || event_constructor(movie.classes[target.index].base)))
     {
         status = read_display_member(script_, receiver, name, true, out);
         if (status != FVM_NOT_FOUND)
@@ -275,6 +276,14 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     if (inherited_public_member(movie, target.index, public_key, AnyMember))
     {
         return raise_error(context, NativeReferenceError, "Property access is prohibited", assigned ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_WRITE_ONLY_ERROR);
+    }
+    if (assigned && loader_instance(context, EventType, receiver))
+    {
+        status = write_loader(context, receiver, name, *assigned);
+        if (status != FVM_NOT_FOUND)
+        {
+            return status;
+        }
     }
     if (movie.classes[target.index].base == NativeProxy)
     {

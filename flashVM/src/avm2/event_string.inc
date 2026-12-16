@@ -78,7 +78,20 @@ FVM_Result EventOperation::format(FVM_Object &event, FVM_Value &out)
     fvm_value_boolean(&values[1], flags & FVM_AVM2_EVENT_BUBBLES);
     fvm_value_boolean(&values[2], flags & FVM_AVM2_EVENT_CANCELABLE);
     values[3] = load_slot(&event, EventPhase);
-    if (entry)
+    if (event.resource_result_valid)
+    {
+        for (size_t i = 0; i < values.size(); ++i)
+        {
+            FVM_Value name;
+            fvm_value_string(&name, i < count ? common[i] : fields[i - count]);
+            const FVM_Result read = frame_.access_late(object(&event), name, NULL, values[i]);
+            if (read != FVM_OK)
+            {
+                return read;
+            }
+        }
+    }
+    else if (entry)
     {
         values[count] = field_value(event, *entry->first);
         if (entry->second)
@@ -154,4 +167,23 @@ FVM_Result EventOperation::format_fields(FVM_Object &event, size_t count, const 
     append(buffer, "]", 1);
     const FVM_Result result = fvm_value_string_bytes(&out, buffer.begin(), buffer.size());
     return fvm_native_result(context, result, &out);
+}
+
+
+/* [GC:] EN/RU: See events.hpp. / См. events.hpp. */
+FVM_Result EventOperation::format_dispatcher(FVM_Object &receiver, FVM_Value &out)
+{
+    const FVM_Value value = object(&receiver);
+    FVM_Value name;
+    const FVM_Result status = object_class_name(frame_.script_, value, name);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    fvm_detail::vector<char> buffer;
+    append(buffer, "[object ", sizeof("[object ") - 1);
+    append(buffer, name.string, fvm_value_string_size(&name));
+    append(buffer, "]", 1);
+    const FVM_Result result = fvm_value_string_bytes(&out, buffer.begin(), buffer.size());
+    return fvm_native_result(receiver.owner, result, &out);
 }

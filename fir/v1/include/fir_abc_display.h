@@ -20,6 +20,9 @@
 #define FIR_ABC_CONTAINER 512U /* Requires a display container. / Требуется контейнер сцены. */
 #define FIR_ABC_EVENT_LISTENER 1024U /* Takes a type and callback. / Принимает тип события и обработчик. */
 #define FIR_ABC_ARRAY_MEMBER 2048U /* Requires Array. / Требуется Array. */
+#define FIR_ABC_EVENT_MEMBER 4096U /* Requires an Event. / Требуется Event. */
+#define FIR_ABC_DISPATCHER_MEMBER 8192U /* Requires an EventDispatcher. / Требуется EventDispatcher. */
+#define FIR_ABC_PROGRESS_MEMBER 0x8000U /* Requires a ProgressEvent. / Требуется ProgressEvent. */
 #define FIR_ABC_NATIVE_PREFIX '@' /* Private operand prefix. / Префикс внутреннего операнда. */
 #define FIR_ABC_SUPER_OPERAND "@super" /* Constructor dispatch, outside the AS3 identifier grammar. */
 #define FIR_ABC_THIS_OPERAND "@this" /* Instance receiver, outside the source identifier grammar. / Получатель экземпляра. */
@@ -57,7 +60,7 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
         {"@slice", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 2, T_ANY},
         {"@concat", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, FIR_AS_ARGUMENTS, T_ANY},
         {"@join", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 1, T_ANY},
-        {"@toString", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 0, T_ANY},
+        {"@toString", FIR_ABC_ARRAY_MEMBER | FIR_ABC_EVENT_MEMBER | FIR_ABC_DISPATCHER_MEMBER | FIR_ABC_INVOKE, 0, 0, T_ANY},
         {"@toLocaleString", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 0, T_ANY},
         {"@indexOf", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 2, T_ANY},
         {"@lastIndexOf", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 2, T_ANY},
@@ -68,6 +71,23 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
         {"@hasOwnProperty", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 1, T_ANY},
         {"@propertyIsEnumerable", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 1, T_ANY},
         {"@isPrototypeOf", FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 0, 1, T_ANY},
+        {"@type", FIR_ABC_EVENT_MEMBER | FIR_ABC_READ, 0, 0, T_STRING},
+        {"@bubbles", FIR_ABC_EVENT_MEMBER | FIR_ABC_READ, 0, 0, T_BOOL},
+        {"@cancelable", FIR_ABC_EVENT_MEMBER | FIR_ABC_READ, 0, 0, T_BOOL},
+        {"@target", FIR_ABC_EVENT_MEMBER | FIR_ABC_READ, 0, 0, T_ANY},
+        {"@currentTarget", FIR_ABC_EVENT_MEMBER | FIR_ABC_READ, 0, 0, T_ANY},
+        {"@eventPhase", FIR_ABC_EVENT_MEMBER | FIR_ABC_READ, 0, 0, T_ANY},
+        {"@bytesLoaded", FIR_ABC_PROGRESS_MEMBER | FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_ANY},
+        {"@bytesTotal", FIR_ABC_PROGRESS_MEMBER | FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_ANY},
+        {"@clone", FIR_ABC_EVENT_MEMBER | FIR_ABC_INVOKE, 0, 0, T_ANY},
+        {"@formatToString", FIR_ABC_EVENT_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, FIR_AS_ARGUMENTS, T_STRING},
+        {"@preventDefault", FIR_ABC_EVENT_MEMBER | FIR_ABC_INVOKE, 0, 0, T_VOID},
+        {"@isDefaultPrevented", FIR_ABC_EVENT_MEMBER | FIR_ABC_INVOKE, 0, 0, T_BOOL},
+        {"@stopPropagation", FIR_ABC_EVENT_MEMBER | FIR_ABC_INVOKE, 0, 0, T_VOID},
+        {"@stopImmediatePropagation", FIR_ABC_EVENT_MEMBER | FIR_ABC_INVOKE, 0, 0, T_VOID},
+        {"@dispatchEvent", FIR_ABC_DISPATCHER_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 1, T_BOOL},
+        {"@hasEventListener", FIR_ABC_DISPATCHER_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 1, T_BOOL},
+        {"@willTrigger", FIR_ABC_DISPATCHER_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 1, T_BOOL},
         {"x", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
         {"@visible", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_BOOL},
         {"@blendMode", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_STRING},
@@ -132,12 +152,12 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
 }
 
 
-/* EN: Identify an inherited Array method that can produce a value.
- * RU: Определить унаследованный метод Array с результатом. */
-static inline int fir_abc_array_result(const FirAbcMember *member)
+/* EN: Identify a native Array or event method that can produce a value.
+ * RU: Определить нативный метод Array или события с результатом. */
+static inline int fir_abc_native_result(const FirAbcMember *member)
 {
-    const unsigned flags = FIR_ABC_ARRAY_MEMBER | FIR_ABC_INVOKE;
-    return member && (member->flags & flags) == flags && member->result != T_VOID;
+    const unsigned kinds = FIR_ABC_ARRAY_MEMBER | FIR_ABC_EVENT_MEMBER | FIR_ABC_DISPATCHER_MEMBER;
+    return member && (member->flags & kinds) && (member->flags & FIR_ABC_INVOKE) && member->result != T_VOID;
 }
 
 
@@ -154,9 +174,25 @@ static inline int fir_abc_arity(const FirAbcMember *member, unsigned count)
  * RU: Проверить возможность операции для нативной базы документа. */
 static inline int fir_abc_allows(const FirAbcMember *member, FirAbcDisplayBase base, unsigned operation)
 {
-    return member && base && base != FIR_ABC_OBJECT && base != FIR_ABC_INTERFACE &&
-        (member->flags & operation) &&
-        ((base == FIR_ABC_ARRAY) == !!(member->flags & FIR_ABC_ARRAY_MEMBER)) &&
+    if (!member || !(member->flags & operation) || !base || base == FIR_ABC_OBJECT || base == FIR_ABC_INTERFACE)
+    {
+        return 0;
+    }
+    if (base == FIR_ABC_ARRAY)
+    {
+        return (member->flags & FIR_ABC_ARRAY_MEMBER) != 0;
+    }
+    if (base == FIR_ABC_EVENT || base == FIR_ABC_PROGRESS_EVENT)
+    {
+        return (member->flags & FIR_ABC_EVENT_MEMBER) ||
+            (base == FIR_ABC_PROGRESS_EVENT && (member->flags & FIR_ABC_PROGRESS_MEMBER));
+    }
+    if (base == FIR_ABC_EVENT_DISPATCHER)
+    {
+        return (member->flags & (FIR_ABC_DISPATCHER_MEMBER | FIR_ABC_EVENT_LISTENER)) != 0;
+    }
+    return !(member->flags & (FIR_ABC_ARRAY_MEMBER | FIR_ABC_EVENT_MEMBER |
+        FIR_ABC_DISPATCHER_MEMBER | FIR_ABC_PROGRESS_MEMBER)) &&
         (base != FIR_ABC_SIMPLEBUTTON || !(member->flags & FIR_ABC_GRAPHICS)) &&
         (!(member->flags & FIR_ABC_CONTAINER) || base == FIR_ABC_SPRITE || base == FIR_ABC_MOVIECLIP) &&
         (!(member->flags & FIR_ABC_BUTTON_STATE) || base == FIR_ABC_SIMPLEBUTTON) &&
@@ -176,6 +212,11 @@ static inline const FirAbcMember *fir_abc_source_member(const char *path, FirAbc
     if (member || base == FIR_ABC_AUTHORED_BASE)
     {
         return member;
+    }
+    path = fir_abc_reference_name(path, NULL);
+    if (!path)
+    {
+        return NULL;
     }
     char operand[FIR_TEXT];
     const size_t length = strlen(path);

@@ -3,83 +3,23 @@
  * RU: Доставлять события AS3 по удерживаемому пути сцены с общим бюджетом потока владельца.
  */
 #include "events.hpp"
+#include "event_members.hpp"
 #include "abc_ids.h"
 #include "activation.hpp"
 #include "host_bindings.hpp"
 #include "input_event_fields.hpp"
-#include "input_events.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "stage.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/stage_update.hpp"
-#include <new>
 
 namespace fvm_avm2
 {
 namespace
 {
 using namespace fvm_movieclip_storage;
-const unsigned long DelegateTarget = 0; /* Retained IEventDispatcher supplied to a standalone dispatcher. */
-
-enum EventMethod
-{
-    Listen, Remove, HasListener, WillTrigger, Dispatch, /* EventDispatcher methods. */
-    Stop, StopNow, PreventDefault, CheckDefault, Clone, Redraw, /* Event methods. */
-    Format, FormatFields, UnknownMethod                /* String form, custom fields or no native method. */
-};
-
-struct Member
-{
-    const char *name;  /* Exact public method name. */
-    size_t minimum;    /* Smallest accepted argument count. */
-    size_t maximum;    /* Formal arity and largest accepted argument count. */
-};
-
-const Member Members[] = {
-    {"addEventListener", 2, 5}, {"removeEventListener", 2, 3}, {"hasEventListener", 1, 1},
-    {"willTrigger", 1, 1}, {"dispatchEvent", 1, 1}, {"stopPropagation", 0, 0},
-    {"stopImmediatePropagation", 0, 0}, {"preventDefault", 0, 0}, {"isDefaultPrevented", 0, 0},
-    {"clone", 0, 0}, {"updateAfterEvent", 0, 0}, {"toString", 0, 0}, {"formatToString", 1, 1}
-}; /* Indexed by EventMethod. */
-
-
-/* EN: Match an allowed member using the concrete receiver type.
- * RU: Распознать поддерживаемый метод по действительному типу получателя. */
-EventMethod member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name)
-{
-    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.object->owner != context)
-    {
-        return UnknownMethod;
-    }
-    const bool event = receiver.object->resource_kind == FVM_RESOURCE_AVM2_LOAD_EVENT;
-    if (!event && !loader_instance(context, EventDispatcherType, receiver))
-    {
-        return UnknownMethod;
-    }
-    const FVM_Value id = event ? load_slot(receiver.object, EventClass) : number(NoNative);
-    if (event && load_name(name, Members[FormatFields].name))
-    {
-        return FormatFields;
-    }
-    if (event && load_name(name, Members[Format].name))
-    {
-        return Format;
-    }
-    const bool input = id.type == FVM_VALUE_NUMBER &&
-        (id.number == NativeMouseEvent || id.number == NativeKeyboardEvent || id.number == NativeFocusEvent ||
-         id.number == NativeTimerEvent);
-    const unsigned int end = event ? (input ? Format : Redraw) : Stop;
-    for (unsigned int i = event ? Stop : Listen; i < end; ++i)
-    {
-        if (load_name(name, Members[i].name))
-        {
-            return static_cast<EventMethod>(i);
-        }
-    }
-    return UnknownMethod;
-}
 
 
 /* [GC:] EN: Return a checked listener query along the current parent path of receiver.
@@ -132,7 +72,7 @@ FVM_Result listener_query(FVM_Object &receiver, const FVM_Value &type, bool ance
 FVM_Object &event_dispatch_target(FVM_Object &receiver)
 {
     FVM_Object *delegate = receiver.resource_kind == FVM_RESOURCE_AVM2_EVENT_DISPATCHER ?
-        load_object(&receiver, DelegateTarget) : 0;
+        load_object(&receiver, EventDelegate) : 0;
     return delegate ? *delegate : receiver;
 }
 
@@ -233,35 +173,6 @@ FVM_Result clone_event(FVM_Object &source, FVM_Object *&event)
 }
 
 
-/* [GC:] EN: Dispatch the supplied event, cloning its data if it already has a target.
- * RU: Доставить переданное событие. Если цель уже есть, доставить копию данных. */
-FVM_Result dispatch(FVM_Object &target, FVM_Object &source, FVM_ExecutionWorkScope &work,
-                    size_t available, unsigned int depth, FVM_Value &out)
-{
-    FVM_Context *context = target.owner;
-    fvm_detail::vector<FVM_Value> path;
-    FVM_ValueVectorRootScope roots(context, path);
-    FVM_Result result = capture_event_path(event_dispatch_target(target), path, work);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    FVM_Object *event = &source;
-    if (load_object(&source, EventTarget))
-    {
-        result = clone_event(source, event);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-    }
-    FVM_ObjectRootScope root(context, event);
-    result = deliver_event_path(target, *event, path, work, available, depth);
-    fvm_value_boolean(&out, !(event_flags(*event) & FVM_AVM2_EVENT_CANCELLED));
-    return result;
-}
-
-
 /* EN: Update or query the current event's propagation and default-action state.
  * RU: Изменить или проверить состояние распространения и действия по умолчанию. */
 void control_event(FVM_Object &event, EventMethod method, FVM_Value &out)
@@ -292,6 +203,71 @@ void control_event(FVM_Object &event, EventMethod method, FVM_Value &out)
 }
 
 
+/* [GC:] EN/RU: See events.hpp. / См. events.hpp. */
+FVM_Result EventOperation::dispatch(FVM_Object &target, FVM_Object &source, FVM_Value &out)
+{
+    FVM_Context *context = target.owner;
+    FVM_Object *event = &source;
+    bool used = load_object(&source, EventTarget) != 0;
+    if (source.resource_result_valid)
+    {
+        FVM_Value key, value;
+        fvm_value_string(&key, "target");
+        const FVM_Result read = frame_.access_late(object(&source), key, 0, value);
+        if (read != FVM_OK)
+        {
+            return read;
+        }
+        const FVM_Result converted = coerce(context, value, BooleanType);
+        if (converted != FVM_OK)
+        {
+            return converted;
+        }
+        used = value.boolean != 0;
+    }
+    if (used)
+    {
+        if (source.resource_result_valid)
+        {
+            FVM_Value name, cloned;
+            fvm_value_string(&name, "clone");
+            const FVM_Result result = frame_.call_late_property(object(&source), name, 0, 0, cloned);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            if (!loader_instance(context, EventType, cloned))
+            {
+                return raise_error(context, NativeTypeError, "Event.clone must return an Event",
+                    FVM_AVM2_COERCION_ERROR);
+            }
+            event = cloned.object;
+        }
+        else
+        {
+            const FVM_Result result = clone_event(source, event);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+    }
+    FVM_ObjectRootScope root(context, event);
+    fvm_detail::vector<FVM_Value> path;
+    FVM_ValueVectorRootScope roots(context, path);
+    FVM_Result result = capture_event_path(event_dispatch_target(target), path, frame_.script_.work);
+    if (result == FVM_OK)
+    {
+        result = deliver_event_path(target, *event, path, frame_.script_.work, frame_.available_, frame_.depth_ + 1);
+    }
+    if (result == FVM_OK)
+    {
+        fvm_value_boolean(&out, !(event_flags(*event) & FVM_AVM2_EVENT_CANCELLED));
+    }
+    return result;
+}
+
+
 /* EN/RU: See events.hpp. / См. events.hpp. */
 FVM_Value event_property_key(const FVM_AVM2Movie &movie, const FVM_Value &receiver, const Property &binding)
 {
@@ -313,105 +289,15 @@ FVM_Value event_property_key(const FVM_AVM2Movie &movie, const FVM_Value &receiv
 /* EN/RU: See events.hpp. / См. events.hpp. */
 size_t event_arity(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name)
 {
-    const EventMethod method = member(context, receiver, name);
-    return method == UnknownMethod ? FVM_AVM2_NO_METHOD : Members[method].maximum;
+    const EventMethod method = native_event_method(event_native_receiver(context, receiver), name);
+    return method == UnknownMethod ? FVM_AVM2_NO_METHOD : event_method_info(method).parameters;
 }
 
 
 /* EN/RU: See events.hpp. / См. events.hpp. */
 bool dispatcher_method_name(const FVM_Value &name)
 {
-    for (unsigned int i = Listen; i < Stop; ++i)
-    {
-        if (load_name(name, Members[i].name))
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-
-/* [GC:] EN/RU: See events.hpp. / См. events.hpp. */
-FVM_Result EventOperation::construct(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
-{
-    FVM_Context *context = frame_.script_.context;
-    if (id == NativeEventDispatcher)
-    {
-        if (count > 1)
-        {
-            return raise_error(context, NativeArgumentError, "Wrong number of EventDispatcher arguments",
-                               FVM_AVM2_ARGUMENT_COUNT_ERROR);
-        }
-        FVM_Value delegate = count ? args[0] : object(0);
-        if (delegate.type != FVM_VALUE_NULL && delegate.type != FVM_VALUE_UNDEFINED &&
-            !loader_instance(context, EventDispatcherInterfaceType, delegate))
-        {
-            return raise_error(context, NativeTypeError, "EventDispatcher target must implement IEventDispatcher",
-                               FVM_AVM2_COERCION_ERROR);
-        }
-        FVM_Object *dispatcher = 0;
-        const FVM_Result result = fvm_object_create(context, &dispatcher);
-        if (result == FVM_OK)
-        {
-            FVM_ObjectRootScope root(context, dispatcher);
-            dispatcher->resource_kind = FVM_RESOURCE_AVM2_EVENT_DISPATCHER;
-            if (delegate.type == FVM_VALUE_OBJECT)
-            {
-                dispatcher->indexed[DelegateTarget] = delegate;
-            }
-            out = object(dispatcher);
-        }
-        return result;
-    }
-    const bool payload = payload_event_class(id);
-    const size_t maximum = payload ? payload_event_arity(id) : input_event_arity(id);
-    if (!count || count > maximum)
-    {
-        return raise_error(context, NativeArgumentError, "Event requires a type", FVM_AVM2_ARGUMENT_COUNT_ERROR);
-    }
-    fvm_detail::vector<FVM_Value> values(1);
-    FVM_ValueVectorRootScope roots(context, values);
-    values[0] = args[0];
-    FVM_Result result = frame_.coerce_operand(values[0], StringType, FVM_AVM2_NO_CLASS);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    unsigned int flags = (id == NativeMouseEvent || id == NativeKeyboardEvent || id == NativeFocusEvent) && count < 2 ?
-        FVM_AVM2_EVENT_BUBBLES : 0;
-    for (size_t i = 1; i < count && i < 3; ++i)
-    {
-        FVM_Value flag = args[i];
-        result = coerce(context, flag, BooleanType);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        if (flag.boolean)
-        {
-            flags |= i == 1 ? FVM_AVM2_EVENT_BUBBLES : FVM_AVM2_EVENT_CANCELABLE;
-        }
-    }
-    FVM_Object *event = 0;
-    result = new_event(context, values[0], LoadUnknown, flags, event);
-    if (result == FVM_OK)
-    {
-        FVM_ObjectRootScope root(context, event);
-        if (id == NativeTimerEvent)
-        {
-            event->indexed[EventClass] = number(id);
-        }
-        else
-        {
-            result = payload ? init_payload_event(*event, id, count, args) : init_input_event(*event, id, count, args);
-        }
-        if (result == FVM_OK)
-        {
-            out = object(event);
-        }
-    }
-    return result;
+    return native_event_method(NativeEventDispatcher, name) < Stop;
 }
 
 
@@ -420,12 +306,13 @@ FVM_Result EventOperation::call(FVM_Object &receiver, const FVM_Value &name, siz
                                 const FVM_Value *args, FVM_Value &out)
 {
     FVM_Context *context = receiver.owner;
-    const EventMethod method = member(context, object(&receiver), name);
+    const EventMethod method = native_event_method(event_native_receiver(context, object(&receiver)), name);
     if (method == UnknownMethod)
     {
         return FVM_NOT_FOUND;
     }
-    if (count < Members[method].minimum || (method != FormatFields && count > Members[method].maximum))
+    const EventMethodInfo &signature = event_method_info(method);
+    if (count < signature.minimum || (!signature.rest && count > signature.parameters))
     {
         return raise_error(context, NativeArgumentError, "Wrong number of event arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
@@ -442,7 +329,8 @@ FVM_Result EventOperation::call(FVM_Object &receiver, const FVM_Value &name, siz
     }
     if (method == Format)
     {
-        return format(receiver, out);
+        return receiver.resource_kind == FVM_RESOURCE_AVM2_LOAD_EVENT ? format(receiver, out) :
+            format_dispatcher(receiver, out);
     }
     if (method == FormatFields)
     {
@@ -463,7 +351,7 @@ FVM_Result EventOperation::call(FVM_Object &receiver, const FVM_Value &name, siz
         {
             return FVM_INVALID_ARGUMENT;
         }
-        return dispatch(receiver, *args[0].object, frame_.script_.work, frame_.available_, frame_.depth_ + 1, out);
+        return dispatch(receiver, *args[0].object, out);
     }
     fvm_detail::vector<FVM_Value> values(count);
     FVM_ValueVectorRootScope roots(context, values);

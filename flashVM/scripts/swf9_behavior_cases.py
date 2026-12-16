@@ -183,6 +183,15 @@ CORPUS_CASES = {
         ("flash.events::EventDispatcher", "instance", "method",
          ("addEventListener", "dispatchEvent", "hasEventListener", "willTrigger")),
     ),
+    "flashvm_swf9_EventSubclass_false": (
+        ("flash.events::Event", "static", "const", (
+            "ACTIVATE", "ADDED", "ADDED_TO_STAGE", "CANCEL", "CHANGE", "CLOSE", "COMPLETE", "CONNECT",
+            "DEACTIVATE", "ENTER_FRAME", "FULLSCREEN", "ID3", "INIT", "MOUSE_LEAVE", "OPEN", "REMOVED",
+            "REMOVED_FROM_STAGE", "RENDER", "RESIZE", "SCROLL", "SELECT", "SOUND_COMPLETE",
+            "TAB_CHILDREN_CHANGE", "TAB_ENABLED_CHANGE", "TAB_INDEX_CHANGE", "UNLOAD")),
+        ("flash.events::EventDispatcher", "instance", "method", ("toString",)),
+        ("flash.events::EventPhase", "static", "const", ("AT_TARGET", "BUBBLING_PHASE", "CAPTURING_PHASE")),
+    ),
     "flashvm_swf9_E4XNamespace_false": (
         ("Namespace", "instance", "constructor", ("Namespace",)),
         ("Namespace", "instance", "get", ("prefix", "uri")),
@@ -371,6 +380,10 @@ for case, groups in CORPUS_CASES.items():
     for owner, side, kind, members in groups:
         for member in members:
             REFERENCE_CASES.setdefault((owner, side, kind, member, ""), case)
+
+for dispatcher_method in ("addEventListener", "dispatchEvent", "hasEventListener", "removeEventListener", "willTrigger"):
+    REFERENCE_CASES[("flash.events::IEventDispatcher", "instance", "method", dispatcher_method,
+                     "flash.events:IEventDispatcher")] = "flashvm_swf9_EventSubclass_false"
 
 # EN: Associate explicitly called methods declared in the AS3 built-in namespace.
 # RU: Сопоставить вызванные методы из встроенного пространства имён AS3.

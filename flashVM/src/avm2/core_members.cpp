@@ -166,6 +166,7 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
         (id == NativeDate && core_name(key, "length")) ||
         (id == NativeEndian && read_endian(key, constant) == FVM_OK) ||
         (id == NativeObjectEncoding && read_object_encoding_constant(key, constant) == FVM_OK) ||
+        (id == NativeEvent && read_loader(context, receiver, key, constant) == FVM_OK) ||
         (id == NativeEventPhase && read_event_phase(key, constant) == FVM_OK) ||
         (id == NativePixelSnapping && read_pixel_snapping(context, key, constant) == FVM_OK) ||
         (id == NativePoint && bitmap_arity(PointType, key, true) != FVM_AVM2_NO_METHOD) ||
@@ -274,6 +275,10 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
             return FVM_OK;
         }
         return read_object_encoding_constant(key, out);
+    }
+    if (id == NativeEvent)
+    {
+        return read_loader(context, receiver, key, out);
     }
     if (id == NativeEventPhase)
     {

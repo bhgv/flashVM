@@ -719,6 +719,12 @@ AS3 и `--swf9`. FWS без оптимизации и CWS с оптимизац�
 и один тик. Проверка охватывает переданную цель, всплытие, поиск подписок
 и отмену действия при повторной отправке.
 
+`EventSubclass-{false,true}.swf` проверяются за один тик по
+[event-subclass.txt](demo/event-subclass.txt). Фильм проверяет виртуальный
+`clone()`, вложенную доставку через `IEventDispatcher`, аксессоры прогресса
+`uint` и вычисляемые обращения к константам `Event` и `EventPhase` Player 9.
+[EventSubclassMovie.as](demo/EventSubclassMovie.as)
+
 Соберите [DebugMovie.as](demo/DebugMovie.as) в Flex с отладочной информацией.
 Соберите [compile-debug.b](scalar/compile-debug.b) компилятором Limbo DisVM
 и запустите в каталоге с [control.as](scalar/control.as). Программа выводит

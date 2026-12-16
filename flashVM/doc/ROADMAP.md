@@ -27,6 +27,22 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2231 · Native event inheritance / Наследование нативных событий
+
+Authored event classes retain their fields and use native dispatch. Reusing an
+event calls its virtual `clone()` and delivers the result. Calling through
+`IEventDispatcher` reaches the same override as calling the class method.
+Dis IDE Build and Debug compile `Event`, `ProgressEvent` and `EventDispatcher`
+subclasses, including lexical `super` calls and unsigned progress accessors.
+
+Авторские классы событий сохраняют свои поля и используют нативную доставку.
+При повторной отправке диспетчер вызывает виртуальный `clone()` и доставляет
+его результат. Вызов через `IEventDispatcher` достигает того же переопределения,
+что и вызов через класс. Build и Debug в Dis IDE собирают подклассы `Event`,
+`ProgressEvent` и `EventDispatcher` с вызовами `super` и аксессорами прогресса `uint`.
+
+[Acceptance](SWF9_COMPLETION.md#v02231) · [Приёмка](SWF9_COMPLETION.ru.md#v02231)
+
 ### v0.2230 · Peer graph replacements / Замена классовых графов от другого процесса
 
 FlashVM and DisVM can exchange a new full graph proposal for a class-typed

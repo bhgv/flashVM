@@ -11,6 +11,29 @@ native clip. A class linked to a SWF sprite through `SymbolClass` gets
 that sprite's dictionary and timeline. [Class linker](../src/avm2/class_link.cpp) ·
 [Instance storage](../src/avm2/instance.cpp)
 
+## Native event bases
+
+Since v0.2231, a subclass of a supported native `Event` class or
+`EventDispatcher` initializes the native state through `super()`. Authored
+fields keep their own managed storage. Overriding a native method or
+accessor requires its Player 9 signature. For `ProgressEvent`, both
+`bytesLoaded` and `bytesTotal` are `uint` in this profile.
+
+When a dispatcher receives an event with a target, it calls the author's
+`clone()` override and delivers its result. Override `clone()` to construct
+another instance of the authored class and carry its fields into that
+instance. An inherited native `clone()` produces the corresponding native
+event. `super` accesses native fields or methods on the same receiver.
+An `IEventDispatcher` reference dispatches to authored method overrides.
+
+Dis IDE Build and Debug accept the native bases `Event`, `ProgressEvent`
+and `EventDispatcher`. The native project builds all three classes and
+plays both exports in the interpreter and JIT.
+[Flex playback](../tests/fixtures/avm2/demo/EventSubclassMovie.as) ·
+[Dis IDE project](../tests/fixtures/avm2/project/inheritance/EventDocument.as3) ·
+[Native signatures](../src/avm2/event_members.cpp) ·
+[Instance storage](../src/avm2/instance_storage.inc)
+
 ## Bases from another SWF
 
 Starting in v0.2209, load the base SWF into an `ApplicationDomain` visible

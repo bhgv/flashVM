@@ -20,6 +20,7 @@
 #include "date.hpp"
 #include "display_list.hpp"
 #include "events.hpp"
+#include "event_members.hpp"
 #include "font.hpp"
 #include "graphics.hpp"
 #include "graphics_gradient.hpp"
@@ -78,7 +79,8 @@ FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Valu
     }
     int deleted = 0;
     FVM_Result result = FVM_OK;
-    if (loader_instance(script_.context, FontType, receiver) && font_property(name))
+    if ((loader_instance(script_.context, FontType, receiver) && font_property(name)) ||
+        event_native_member(event_native_receiver(script_.context, receiver), name))
     {
         fvm_value_boolean(&out, false);
         return FVM_OK;
@@ -159,6 +161,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         const bool display = loader_instance(context, DisplayObjectType, receiver);
         present = inherited_public_member(movie, target.index, public_key, AnyMember) ||
             (array_receiver(context, receiver) && array_member_arity(name) != FVM_AVM2_NO_METHOD) ||
+            event_native_member(event_native_receiver(context, receiver), name) ||
             (display && (has_display_property(receiver.object, name, clip) || display_arity(receiver.object, name) != FVM_AVM2_NO_METHOD));
         if (!present)
         {
@@ -210,7 +213,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     {
         present = 1;
     }
-    else if (event_arity(context, receiver, name) != FVM_AVM2_NO_METHOD)
+    else if (event_native_member(event_native_receiver(context, receiver), name))
     {
         present = 1;
     }

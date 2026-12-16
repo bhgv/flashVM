@@ -165,7 +165,13 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
         }
     }
     const FVM_Value builtin_key = super ? binding.member : event_property_key(script_.movie, receiver, binding);
-    const FVM_Result builtin = read_display_member(script_, receiver, builtin_key, !super, out);
+    if (!super && builtin_key.type == FVM_VALUE_STRING && binding.member.type != FVM_VALUE_STRING &&
+        instance_domain(script_.context, receiver))
+    {
+        return access_late(receiver, builtin_key, 0, out);
+    }
+    const bool native_event = target.storage && event_constructor(script_.movie.classes[target.index].base);
+    const FVM_Result builtin = read_display_member(script_, receiver, builtin_key, !super || native_event, out);
     if (builtin != FVM_NOT_FOUND)
     {
         return builtin;
@@ -392,6 +398,11 @@ FVM_Result Activation::property(const Instruction &ins)
         {
             result = set_display_property(script_.context, receiver.object, binding.member,
                                           display_matches(receiver.object, MovieClipType), value);
+        }
+        else if (loader_instance(script_.context, EventType, receiver) &&
+                 (result = write_loader(script_.context, receiver, binding.member, value)) != FVM_NOT_FOUND)
+        {
+            /* The native event field has handled this assignment. / Запись обработана нативным полем события. */
         }
         else if (target.storage && !super && binding.member.type == FVM_VALUE_STRING)
         {
