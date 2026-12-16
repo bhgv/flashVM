@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2216 |
+| Stage | Work | Completion check | v0.2218 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | Coverage now includes direct Stage child mutation, Tab policy and the Stage textSnapshot error. |
-| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Direct Stage children participate in the common display list, frame traversal and input. |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | The exact 24 × 24 mask frame checks a script-added Stage sibling. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Build and Debug produce a verified terminating throw with the original payload in AVM2. |
-| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Public wildcard instance fields share a live cell with local tasks and StyxRPC peers. |
-| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug accept throw and diagnose a line terminator before its operand. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Acceptance results](#acceptance-for-v02216) |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | Added display removal error and filter frame evidence. |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Tested explicit reentrant removal during both removal events. |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | Added a pixel-exact clipped color matrix frame. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Checked exception table boundaries and typed handler priority. |
+| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Public wildcard static fields share live cells with tasks and StyxRPC peers. |
+| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug emit catches. SDL replay checks floating windows and cached scrolling. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Acceptance results](#v02218) |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -84,6 +84,43 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2218
+
+- **Stage and display list.** A nested explicit removal of the same child
+  from `REMOVED` or `REMOVED_FROM_STAGE` raises Error #2094. The SWF 9 test
+  checks the old parent during delivery, the final unlink and a later
+  removal of the same child. [Stage fixture](../tests/fixtures/avm2/demo/StageDirectChildren.as)
+- **Pixels.** The clipped `BitmapData.applyFilter` color matrix test compares
+  every pixel of a 24 × 24 frame. The expected frame is generated from
+  rectangle coordinates and explicit RGBA values.
+  [Fixture](../tests/fixtures/avm2/demo/ColorMatrixPixels.as)
+- **ABC and compiler.** Build and Debug emit an ordered exception table
+  with lexical catch bindings, including nested ranges, calls that throw,
+  wildcard payloads and an exception raised by an inner handler.
+  [Compiler contract](../../ide/COMPILER-SERVICE.md#as3-projects)
+- **Extensions.** A class can supply its own public mutable wildcard slot
+  as the backing cell of a `Ref`. The paired test checks ordinary writes,
+  two aliases, a Limbo write and an `Async.run` update.
+  [Reference contract](AS_VARIABLE_REFS.md#as3-in-swf-9)
+- **IDE.** MovieClip and frame editors and floating debugger windows have
+  live buttons on the left shelf and matching minimap rectangles. During
+  table scrolling the renderer translates cached pixels and defers pending
+  updates until the camera stops. [Workspace](../../ide/DESKTOP-WORKSPACE.md)
+
+The x86-64 SWF 9 corpus and references passed 110 checks with StyxRPC and
+112 with fonts and media without StyxRPC. Each of the five QEMU targets
+passed the 49-check portable set. FIR passed 94 checks and both Dis
+dispatch modes produced passing Build and Debug movies in the AVM2
+interpreter and JIT. The static slot exchange passed on Unix and TCP.
+
+SDL replay passed the code window and debugger shelf, empty rail hits,
+wheel clamping, deferred paint and offscreen pane damage in both modes.
+
+Remaining roadmap items include the per-member Player 9 matrix, additional
+reentrant timeline ordering and external pixel and media comparisons,
+verifier and debugger parity, typed and lexical reference capture,
+source `finally` and async lowering, and physical-device acceptance.
 
 ## Current series · v0.2216
 

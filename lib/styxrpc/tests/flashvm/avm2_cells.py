@@ -44,7 +44,7 @@ def main():
             if args.cancel:
                 trace += ("PASS AVM2 table iterator", "PASS AVM2 paired receive cancelled", "PASS AVM2 channel reopened")
             if args.worker_classes:
-                trace += ("PASS AVM2 built-in classes and owner isolation",)
+                trace += ("PASS AVM2 public static slot lease", "PASS AVM2 built-in classes and owner isolation")
             if args.worker_arrays:
                 trace += ("PASS AVM2 authored Object snapshot", "PASS AVM2 authored Array snapshot",
                           "PASS AVM2 bound method graph",

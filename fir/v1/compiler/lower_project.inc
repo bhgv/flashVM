@@ -90,24 +90,6 @@ void source_abc_return(int value)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-void source_abc_throw(int value)
-{
-    if (!failed)
-    {
-        fprintf(destination, "    abc.throw %%v%d\n", value);
-    }
-    path_closed = 1;
-}
-
-
-/* EN/RU: See source_project.h. / См. source_project.h. */
-void source_abc_void_end(void)
-{
-    terminal = path_closed;
-}
-
-
-/* EN/RU: See source_project.h. / См. source_project.h. */
 int source_abc_type_operation(int value, const FirAbcType *type, int test)
 {
     const char *name = NULL;

@@ -40,6 +40,7 @@ static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
         view->camera_revision = 0;
         view->camera_settling = 0;
         view->camera_failed = 0;
+        view->camera_repaint = 0;
         view->drag_event_pending = 0;
         cancel_drag(view, 0);
 #endif

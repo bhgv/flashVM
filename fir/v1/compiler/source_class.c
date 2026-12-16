@@ -3,6 +3,7 @@
  * RU: Подготавливать отдельные члены документа во время разбора Coco/R.
  */
 #include "source_project.h"
+#include "source_abc_flow.h"
 #include "abc_class_lookup.h"
 #include "fir_abc_display.h"
 #include "fir_abc_names.h"

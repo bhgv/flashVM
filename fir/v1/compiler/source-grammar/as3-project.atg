@@ -355,6 +355,7 @@
         | IF(source_as3_profile() && Sym==doSym) DoWhile
         | IF(source_project_active() && AbcWordAhead("switch")) AbcSwitch
         | IF(source_project_active() && AbcWordAhead("throw")) AbcThrow
+        | IF(source_project_active() && AbcWordAhead("try")) AbcTry
         | IF(source_as3_profile() && (Sym==breakSym || Sym==continueSym)) LoopTransfer
         | IF((source_project_function() || source_project_document()) && Sym==returnSym)
           AbcReturn
@@ -370,24 +371,6 @@
         | ASUpdate ";"
         | ";"
     )
-  .
-
-  /* EN: Evaluate the payload once on the same line as the throw keyword.
-   * RU: Вычислить значение один раз. Между throw и выражением перевода строки нет. */
-  AbcThrow =
-    (. int value = 0; SourceMark at; .)
-    AbcWord<"throw"> (. at = source_mark(); .)
-    (. if (S_NextLine != at.line)
-           source_error(FIR_DIAG_SYNTAX, 0, at.offset, at.length, "line terminator after throw"); .)
-    Expression<&value> ";" (. source_restore(at); source_abc_throw(value); .)
-  .
-
-  /* EN: Check the result against the active function or constructor signature.
-   * RU: Проверить возвращаемое значение по сигнатуре метода или конструктора. */
-  AbcReturn =
-    (. int value = -1; SourceMark at; .)
-    "return" (. capture(); at = source_mark(); .)
-    [ Expression<&value> ] ";" (. source_restore(at); source_abc_return(value); .)
   .
 
   /* EN: Share prefix updates between statements and loop headers.

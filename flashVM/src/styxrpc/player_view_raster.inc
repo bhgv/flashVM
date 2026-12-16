@@ -430,7 +430,16 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
                     if (fvm_get_global(context, "hostInput", &host) == FVM_OK && host.type == FVM_VALUE_OBJECT)
                     {
                         discard_damage(view, context, host.object);
+                        if (view->camera_repaint == PAIRED_CAMERA_REPAINT_SCENE)
+                        {
+                            if (input_number(context, host.object, "sceneRevision", revision) != FVM_OK)
+                            {
+                                return 0;
+                            }
+                            scene = revision;
+                        }
                     }
+                    view->camera_repaint = 0;
                 }
                 if (!submit_raster(view, context, root, revision, scene))
                 {

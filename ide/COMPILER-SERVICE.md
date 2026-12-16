@@ -209,8 +209,13 @@ bodies in this source profile. [FIR source lowering](../fir/v1/compiler/lower_sw
 Native projects compile `throw expression;` as a terminal ABC instruction.
 The operand is evaluated once and propagated by AVM2 as the original value.
 A line terminator between `throw` and its operand produces a source diagnostic.
-Source `try` and `catch` lowering remains open.
-[FIR lowering](../fir/v1/compiler/lower_project.inc) ·
+Structured `try` supports ordered typed catches and `catch (value:*)`.
+The generated ABC table covers the protected body, including calls, and
+selects the first matching handler. A catch binding is local to its clause.
+Nested catches and a throw from a handler preserve the surrounding exception
+scope. Declare other locals before entering control bodies. `finally`
+remains open.
+[FIR lowering](../fir/v1/compiler/lower_exceptions.inc) ·
 [Build and Debug exception test](../disVM/runtime/test_as3_project_playback.py)
 
 A project with an absolute entry path can resolve unopened package sources

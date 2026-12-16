@@ -251,7 +251,9 @@ typedef enum
     O_ABC_HASNEXT2,       /* Advance receiver and index in two local cells. */
     O_ABC_NEXTNAME,       /* Read the current property name through the two cells. */
     O_ABC_NEXTVALUE,      /* Read the current property value through the two cells. */
-    O_ABC_THROW           /* Raise an AS3 value and terminate this control-flow path. */
+    O_ABC_THROW,          /* Raise an AS3 value and terminate this control-flow path. */
+    O_ABC_TRY,            /* Enter a protected block with a separate exceptional edge. */
+    O_ABC_CATCH           /* Take the thrown value from the exceptional entry stack. */
 } FirOp;
 
 /* Conservative operation effects. Unknown opcodes have every flag set. */

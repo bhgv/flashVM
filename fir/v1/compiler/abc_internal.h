@@ -29,11 +29,33 @@ typedef struct
 } FirAbcBuffer;
 
 
+/* EN: One ABC exception entry with body-relative code positions.
+ * RU: Запись исключения ABC с позициями относительно начала кода тела. */
+typedef struct
+{
+    unsigned from;   /* First protected byte. / Первый защищённый байт. */
+    unsigned to;     /* Exclusive end of protection. / Исключающий конец. */
+    unsigned target; /* Entry receiving the thrown value. / Вход обработчика. */
+    unsigned type;   /* QName pool index or wildcard zero. / Индекс QName или ноль. */
+} FirAbcException;
+
+
+/* EN: Own the ordered exception entries of one method.
+ * RU: Владеть упорядоченными записями исключений одного метода. */
+typedef struct
+{
+    FirAbcException *items; /* Owned entries. / Собственные записи. */
+    unsigned count;         /* Initialized count. / Число записей. */
+    unsigned prefix;        /* Bytes later prepended to the body. / Длина префикса тела. */
+} FirAbcExceptions;
+
+
 /* EN: Own lowered bytecode and the verified local/stack bounds for one ABC body.
  * RU: Владеть байткодом и проверенными пределами регистра и стека тела ABC. */
 typedef struct
 {
     FirAbcBuffer code; /* Owned instructions. / Собственные инструкции. */
+    FirAbcExceptions exceptions; /* Owned handler table. / Таблица обработчиков. */
     unsigned stack;   /* Maximum operand stack. / Предел стека. */
     unsigned locals;  /* Receiver, formals and FIR value registers. / Регистры тела. */
     unsigned flags;   /* Method flags derived from the body. / Флаги, вычисленные по телу. */
@@ -92,6 +114,7 @@ typedef struct
 typedef struct
 {
     FirAbcBuffer code;     /* Instructions and immediate operands. / Инструкции и операнды. */
+    FirAbcExceptions exceptions; /* Owned handlers for the active body. / Обработчики текущего тела. */
     FirAbcBuffer ints;     /* Encoded signed pool values. / Знаковые целые. */
     FirAbcBuffer uints;    /* Encoded unsigned pool values. / Беззнаковые целые. */
     FirAbcBuffer doubles;  /* Encoded little-endian binary64 values. / Числа binary64. */
@@ -282,11 +305,11 @@ unsigned fir_abc_member_index(FirAbcProgram *program, const char *name, int writ
 
 
 /* EN: Append a body using the supplied method index, stack/local limits, outer
- * and maximum scope depths, and borrowed encoded bytes without exception tables.
+ * and maximum scope depths, and borrowed bytes and optional exception table.
  * RU: Записать тело по индексу метода, лимитам стека, регистров и видимости,
- * заимствуя байты инструкций без таблицы исключений. */
+ * заимствуя байты инструкций и необязательную таблицу исключений. */
 void fir_abc_body(FirAbcBuffer *file, unsigned method, unsigned stack, unsigned locals,
-    unsigned outer, unsigned scope, const unsigned char *code, size_t size);
+    unsigned outer, unsigned scope, const unsigned char *code, size_t size, const FirAbcExceptions *exceptions);
 
 
 /* EN: Prepare ancestor QNames for the checked native display base.

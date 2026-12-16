@@ -24,7 +24,7 @@ int fir_acyclic(FirModule *module, char *error, size_t cap)
     for (i = 0; i < module->count; ++i)
     {
         const FirInstruction *in = &module->instructions[i];
-        int targets[2] = {in->yes, in->no};
+        int targets[2] = {in->op == O_ABC_CATCH ? -1 : in->yes, in->no};
         int j;
         if (in->removed)
         {
@@ -38,6 +38,17 @@ int fir_acyclic(FirModule *module, char *error, size_t cap)
                 edges[in->block][target] = 1;
                 incoming[target]++;
             }
+        }
+    }
+    int handlers[FIR_BLOCKS] = {0};
+    exception_heads(module, handlers);
+    for (i = 0; i < module->count; ++i)
+    {
+        const FirInstruction *in = &module->instructions[i];
+        if (!in->removed && in->op == O_ABC_CATCH && in->yes >= 0)
+        {
+            edges[handlers[in->yes] - 1][in->block] = 1;
+            incoming[in->block]++;
         }
     }
     for (i = 0; i < module->block_count; ++i)
@@ -215,7 +226,7 @@ int fir_print(FILE *out, const FirModule *m)
                 fprintf(out, ", %s", m->values[in->op == O_AS_GLOBAL_SET || in->op == O_AS_LOCAL_SET ? in->a : in->b].name);
             }
         }
-        else if (in->op == O_STRING || (in->op >= O_ABC_CALL && in->op <= O_ABC_DEBUG_LOCAL))
+        else if (in->op == O_STRING || in->op == O_ABC_CATCH || (in->op >= O_ABC_CALL && in->op <= O_ABC_DEBUG_LOCAL))
         {
             const int receiver = (in->op == O_ABC_INVOKE ||
                 (in->op >= O_ABC_STATIC_GET && in->op <= O_ABC_STATIC_VOID)) && in->a >= 0;
@@ -229,6 +240,10 @@ int fir_print(FILE *out, const FirModule *m)
             if (value >= 0)
             {
                 fprintf(out, ", %s", m->values[value].name);
+            }
+            if (in->op == O_ABC_CATCH && in->yes >= 0)
+            {
+                fprintf(out, ", %s", m->blocks[in->yes].name);
             }
         }
         else if (in->op == O_ABC_ARRAY_LITERAL || in->op == O_ABC_OBJECT_LITERAL)

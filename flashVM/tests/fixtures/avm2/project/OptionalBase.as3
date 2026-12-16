@@ -127,6 +127,66 @@ package demo
         }
 
 
+        // EN: Exercise same-method nesting, mismatched types, and a call that throws.
+        // RU: Проверить вложенность, несовпадение типов и исключение из вызванного метода.
+        private function exceptionResult(value:uint):String
+        {
+            var caught:String = "outer binding";
+            var count:Number = 2;
+            try
+            {
+                count += 3;
+                this.checked(value);
+                return "normal path";
+            }
+            catch (numeric:Number)
+            {
+                return "unexpected numeric handler";
+            }
+            catch (caught:String)
+            {
+                trace(caught);
+                trace(count);
+                trace(this.initialState());
+                caught += " handled";
+                trace(caught);
+                count += 7;
+            }
+            trace(count);
+            return caught;
+        }
+
+
+        // EN: Check wildcard exception values and that an outer range covers an inner handler.
+        // RU: Проверить произвольное значение исключения и внешний перехват из inner catch.
+        private function checkExceptions():void
+        {
+            trace(this.exceptionResult(1));
+            trace(this.exceptionResult(0));
+            try
+            {
+                try
+                {
+                    throw 17;
+                }
+                catch (first:Number)
+                {
+                    trace(first);
+                    throw undefined;
+                }
+                catch (sibling:*)
+                {
+                    trace("unexpected sibling handler");
+                    trace(sibling);
+                }
+            }
+            catch (second:*)
+            {
+                trace(second);
+            }
+        }
+
+
         // EN: Verify strict ordered dispatch, default fallthrough and nested transfers.
         // RU: Проверить строгий выбор по порядку, сквозной переход и вложенные выходы.
         public function checkSwitch():void
@@ -191,6 +251,7 @@ package demo
             switch (this.switchOperand("switch empty", 4))
             {
             }
+            this.checkExceptions();
         }
     }
 }

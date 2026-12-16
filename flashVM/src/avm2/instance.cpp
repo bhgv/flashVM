@@ -439,8 +439,22 @@ const FVM_Value *stored_field(const FVM_Object *storage, size_t slot)
 
 
 /* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
-FVM_Result capture_field(FVM_Object &storage, size_t slot, const Slot &field, FVM_Value &out)
+FVM_Result capture_field(const FVM_AVM2Movie &movie, FVM_Object &storage, size_t slot, FVM_Value &out)
 {
+    const Slot &field = movie.fields[slot].slot;
+    if (field.constant || field.type != AnyType)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const size_t index = isolated_class(movie, &storage);
+    if (index != FVM_AVM2_NO_CLASS)
+    {
+        const Class &klass = movie.classes[index];
+        if (klass.unshared_statics[slot - klass.statics.first_field])
+        {
+            return FVM_UNSUPPORTED;
+        }
+    }
     FVM_ObjectRootScope retained(storage.owner, &storage);
     FVM_Value ref;
     const FVM_Result result = fvm_capture_index_ref(storage.owner, &storage, field_key(&storage, slot), &ref);

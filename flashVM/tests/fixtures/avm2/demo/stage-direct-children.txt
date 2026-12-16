@@ -10,3 +10,11 @@ final 3 true true
 document removed true true 2
 document restored true true true
 textSnapshot 2071
+nested remove removed true true
+removal error 2094
+outer remove true true
+remove again true
+nested remove removedFromStage true true
+removal error 2094
+outer remove true true
+remove again true

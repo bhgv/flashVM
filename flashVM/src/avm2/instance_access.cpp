@@ -38,13 +38,22 @@ FVM_Result has_dynamic(FVM_Object *storage, const FVM_Value &name, bool &present
 
 
 /* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
-FVM_Result capture_instance_reference(FVM_Context *context, const FVM_Value *args, FVM_Value &out)
+FVM_Result capture_member_reference(FVM_Context *context, const FVM_Value *args, FVM_Value &out)
 {
     FVM_Object *object = args[0].object;
-    const FVM_AVM2Movie *domain = object->resource_kind == FVM_RESOURCE_AVM2_INSTANCE ?
-        instance_domain(context, args[0]) : 0;
-    const Instance target = domain ? instance(*domain, args[0]) : Instance();
-    if (!target.storage || domain->classes[target.index].base != NativeObject)
+    const FVM_AVM2Movie *domain = fvm_avm2_class_domain(context, args[0]);
+    const bool statics = domain != 0;
+    if (!domain && object->resource_kind == FVM_RESOURCE_AVM2_INSTANCE)
+    {
+        domain = instance_domain(context, args[0]);
+    }
+    if (!domain)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const Instance target = statics ? Instance() : instance(*domain, args[0]);
+    const size_t klass = statics ? class_index(*domain, args[0]) : target.index;
+    if (klass == FVM_AVM2_NO_CLASS || (!statics && (!target.storage || domain->classes[klass].base != NativeObject)))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -59,19 +68,18 @@ FVM_Result capture_instance_reference(FVM_Context *context, const FVM_Value *arg
     }
     const FVM_Value &key = values[1];
     const TraitKey trait = {domain->public_namespace, key.string, fvm_value_string_size(&key)};
-    const ClassMember *member = inherited_public_member(*domain, target.index, trait, AnyMember);
+    const ClassMember *member = statics ? static_member(*domain, klass, FVM_AVM2_NO_CLASS, trait, AnyMember) :
+        inherited_public_member(*domain, klass, trait, AnyMember);
     if (member)
     {
         if (member->binding != SlotBinding)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        const Slot &field = member->domain->fields[member->target].slot;
-        const Instance declaring = instance(*member->domain, args[0]);
-        return declaring.storage && !field.constant && field.type == AnyType ?
-            capture_field(*declaring.storage, member->target, field, out) : FVM_INVALID_ARGUMENT;
+        FVM_Object *storage = statics ? object : instance(*member->domain, args[0]).storage;
+        return storage ? capture_field(*member->domain, *storage, member->target, out) : FVM_INVALID_ARGUMENT;
     }
-    if (domain->classes[target.index].sealed)
+    if (statics || domain->classes[klass].sealed)
     {
         return FVM_INVALID_ARGUMENT;
     }

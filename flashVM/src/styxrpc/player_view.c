@@ -101,6 +101,7 @@ struct FVM_PairedView
     double camera_y;                /* Latest requested table origin in stage pixels. */
     int camera_settling;            /* Latest request adopts the painted geometry on the owner. */
     int camera_failed;              /* Use ordinary frames until a new camera sequence. */
+    int camera_repaint;             /* Deferred content or geometry publication during translation. */
     FVM_MovieCamera *camera;        /* Returned planes, exclusively owned by an outstanding job during paint. */
     const FVM_MovieRaster *camera_base; /* Borrowed by the returned planes. */
     FVM_MovieRaster *camera_source; /* Optional owned replacement for the displayed recording. */

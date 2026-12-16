@@ -122,21 +122,6 @@ void source_class_initializer_end(int value, SourceMark at);
 void source_abc_method_result(const FirAbcType *type);
 
 
-/* EN: Emit a constructor/method return. A negative value denotes return without expression.
- * RU: Выпустить возврат из конструктора или метода. Отрицательный индекс означает пустой возврат. */
-void source_abc_return(int value);
-
-
-/* EN: Terminate the active branch by throwing the already evaluated AS3 value.
- * RU: Завершить активную ветвь, бросив уже вычисленное значение AS3. */
-void source_abc_throw(int value);
-
-
-/* EN: Preserve a terminal void return or allow the source footer to append one.
- * RU: Сохранить завершающий возврат void или разрешить добавить его в конце. */
-void source_abc_void_end(void);
-
-
 /* EN: Convert a boxed project operand in a numeric context and return its SSA id.
  * RU: Привести общий операнд проекта в числовом контексте и вернуть индекс SSA. */
 int source_abc_number_value(int value);

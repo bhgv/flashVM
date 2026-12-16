@@ -17,6 +17,7 @@ package bridge
         public static var hidden:Array;             // Independent graph with implicit live references.
         public static var localDisplay:Object;      // Scene object available in the owner only.
         public static var delta:int = 2;            // Scalar copied at launch, then written in each VM.
+        public static var shared:*;                 // Original class slot leased through Ref.
         public static var colorClass:Class;         // Built-in class copied by its native identity.
         public static var retainedUpdate:Function; // Method alias copied from the packet.
 

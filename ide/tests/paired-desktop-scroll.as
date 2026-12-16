@@ -5,6 +5,21 @@
 scrollPhase = 0; // Observer phase.
 scrollDeadline = getTimer() + 25000; // Bound the integration run.
 scrollSent = 0; // Worker requests before the synthetic wheel burst.
+scrollDeferred = 0; // Revision of the requested repaint during the camera move.
+
+
+// EN: Submit an ordinary repaint while the camera owns the raster.
+// RU: Запросить обычную перерисовку, пока растер занят сдвигом камеры.
+checkDesktopWheelDeferral = function() {
+    var camera = _root.publishDesktopCamera();
+    var before = hostInput.get("frameRevision");
+    desktopPresentation = desktopPresentation + 1;
+    scrollDeferred = desktopPresentation;
+    var frame = hostInput.publishFrame(scrollDeferred, true);
+    if (hostInput.get("frameRevision") == before) {
+        trace("PASS desktop wheel deferred ordinary painting while moving");
+    }
+};
 
 
 // EN: Deliver a native SDL burst at a point on the desktop, then check the first reverse step.
@@ -19,13 +34,18 @@ pollDesktopScrollProbe = function() {
             trace("DESKTOP_WHEEL 85 120");
         }
         if (scrollPhase == 1 && desktopLocalScroll == 40 && lane.sent == scrollSent + 1) {
-            scrollPhase = 2;
+            scrollPhase = 9;
             trace("PASS desktop wheel overscroll skipped all edge work and preserved reversal");
+            var deferred = _root.checkDesktopWheelDeferral();
+        }
+        if (scrollPhase == 9 && !desktopCameraPaintTimer && hostInput.get("frameRevision") > scrollDeferred) {
+            scrollPhase = 2;
+            trace("PASS desktop wheel resumed ordinary painting after idle");
             var opened = desktopChromeCommands.push([1, 28, ""]);
         }
         var resized = _root.checkDesktopResizeProbe();
         var dialog = _root.checkDesktopQuitProbe();
-        if (getTimer() > scrollDeadline && scrollPhase < 7) {
+        if (getTimer() > scrollDeadline && (scrollPhase < 7 || scrollPhase == 9)) {
             trace("FAIL desktop wheel phase " + scrollPhase + " pos " + desktopLocalScroll + " sent " + (lane.sent - scrollSent));
             scrollPhase = 7;
         }

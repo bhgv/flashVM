@@ -54,6 +54,15 @@ static int simplify_cfg(FirModule *m)
         for (i = 0; i < m->count; ++i)
         {
             FirInstruction *in = &m->instructions[i];
+            if (!in->removed && in->op == O_ABC_CATCH && in->yes >= 0)
+            {
+                if (live[in->yes] && !live[in->block])
+                {
+                    live[in->block] = 1;
+                    again = 1;
+                }
+                continue;
+            }
             if (in->removed || !live[in->block])
             {
                 continue;

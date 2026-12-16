@@ -11,6 +11,8 @@ package
 
     public class StageDirectChildren extends MovieClip
     {
+        // EN: Verify the Stage list and leave a masked red sibling on a blue document.
+        // RU: Проверить список Stage и оставить красный узел с маской над синим документом.
         public function StageDirectChildren()
         {
             var scene:Stage = stage;
@@ -47,13 +49,52 @@ package
             {
                 trace("textSnapshot", error.errorID);
             }
+            reentrantRemoval(Event.REMOVED);
+            reentrantRemoval(Event.REMOVED_FROM_STAGE);
         }
 
+
+        // EN: Reject a nested explicit removal and complete the original removal.
+        // RU: Отклонить вложенное удаление и завершить исходное удаление.
+        private function reentrantRemoval(type:String):void
+        {
+            var child:Sprite = new Sprite();
+            child.addEventListener(type, removeAgain);
+            addChild(child);
+            trace("outer remove", removeChild(child) === child, child.parent === null);
+            child.removeEventListener(type, removeAgain);
+            addChild(child);
+            trace("remove again", removeChildAt(getChildIndex(child)) === child);
+        }
+
+
+        // EN: Check error #2094 while the original parent and stage are still visible.
+        // RU: Проверить ошибку #2094, пока видны исходный родитель и Stage.
+        private function removeAgain(event:Event):void
+        {
+            var child:Sprite = event.currentTarget as Sprite;
+            trace("nested remove", event.type, child.parent === this, child.stage === stage);
+            try
+            {
+                removeChild(child);
+                trace("unexpected nested removal");
+            }
+            catch (error:Error)
+            {
+                trace("removal error", error.errorID);
+            }
+        }
+
+
+        // EN: Observe the target's stage during a stage membership notification.
+        // RU: Проверить Stage цели во время уведомления о принадлежности к Stage.
         private function report(event:Event):void
         {
             trace(event.type, event.target.stage === stage);
         }
 
+        // EN: Fill the rectangle w by h in clip at x,y with the supplied RGB color.
+        // RU: Залить прямоугольник w на h в clip по координатам x,y цветом color.
         private static function paint(clip:Sprite, color:uint, x:Number, y:Number, w:Number, h:Number):void
         {
             clip.graphics.beginFill(color);

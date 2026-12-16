@@ -5,6 +5,8 @@
 #define PAIRED_FRAME_REVISION_MAX 4294967295.0 /* Portable uint32 limit in exact AVM1 numbers. */
 #define PAIRED_FRAME_PANE_MAX 65535U /* Positive pane keys recorded by MovieClip. */
 #define PAIRED_CAMERA_COORDINATE_MAX 65536.0 /* Bounds supplied stage coordinates before translation. */
+#define PAIRED_CAMERA_REPAINT_CONTENT 1 /* Content changed while hit geometry stayed valid. */
+#define PAIRED_CAMERA_REPAINT_SCENE 2   /* Geometry changed and requires a new hit scene. */
 
 
 /* EN: Decode a whole revision; zero selects continuous rendering.
@@ -97,6 +99,24 @@ static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned cou
     pane_only = count >= 4 && args[1].boolean && shown && args[0].number > shown &&
         previous == view->displayed_scene && (view->camera_revision || view->damage_count ||
             (shown == view->painted_revision && !view->raster_pending));
+    if (view->camera_revision && !view->camera_settling && !view->camera_failed && args[0].number)
+    {
+        const int request = count == 1 || !args[1].boolean ? PAIRED_CAMERA_REPAINT_SCENE : PAIRED_CAMERA_REPAINT_CONTENT;
+        /* EN: Retain pane changes without starting another raster at the same camera position.
+         * RU: Сохранить изменения окон без новой отрисовки при прежней позиции камеры. */
+        if (pane_only && queue_damage(view, c, object, (unsigned long)args[0].number,
+            (unsigned)args[2].number, args + 3, count == 5, NULL))
+        {
+            fvm_value_boolean(out, 1);
+            return FVM_OK;
+        }
+        if (request > view->camera_repaint)
+        {
+            view->camera_repaint = request;
+        }
+        fvm_value_boolean(out, 1);
+        return FVM_OK;
+    }
 #endif
     fvm_value_boolean(out, 1);
     result = input_number(c, object, "frameRevision", args[0].number);
@@ -128,6 +148,7 @@ static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned cou
     view->camera_revision = 0;
     view->camera_settling = 0;
     view->camera_failed = 0;
+    view->camera_repaint = 0;
     if (result == FVM_OK && count == 4 && !args[1].boolean && previous == view->displayed_scene &&
         view->drag_key && view->drag_released && args[0].number > 0)
     {
@@ -213,6 +234,15 @@ static FVM_Result finish_camera(FVM_Context *context, FVM_Object *object, unsign
         if (args[0].number <= input_revision(context, "frameRevision"))
         {
             return FVM_INVALID_ARGUMENT;
+        }
+        if (view->camera_repaint)
+        {
+            FVM_Value publication[2];
+            const unsigned length = view->camera_repaint == PAIRED_CAMERA_REPAINT_SCENE ? 1U : 2U;
+            publication[0] = args[0];
+            fvm_value_boolean(publication + 1, 1);
+            view->camera_settling = 1;
+            return publish_frame(context, object, length, publication, out, state);
         }
         result = input_number(context, object, "frameRevision", args[0].number);
         if (result != FVM_OK)

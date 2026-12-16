@@ -214,7 +214,9 @@ static const char *const ops[] = {"const.i32",
                                   "abc.hasnext2",
                                   "abc.nextname",
                                   "abc.nextvalue",
-                                  "abc.throw"};
+                                  "abc.throw",
+                                  "abc.try",
+                                  "abc.catch"};
 
 
 /* Map a private retained-cell type to its exact source payload type.

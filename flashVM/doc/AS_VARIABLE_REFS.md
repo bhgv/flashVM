@@ -77,7 +77,9 @@ private writable cell and initializes it with the supplied value.
 `new Ref(owner, key)` captures one own slot of a native Table, Array,
 Object or a shared cell view. It also accepts an existing own public
 dynamic property or a public mutable instance field declared as `*` on
-an authored class based on Object. The key is evaluated at construction.
+an authored class based on Object. Supply the class itself as owner to
+capture its own public mutable static field declared as `*`. The key is
+evaluated at construction.
 An unset wildcard field reads as `undefined`. Ordinary writes to the
 declared field and writes through the lease share the same cell.
 Use `ref.value` to read or replace the current value. A slot of type

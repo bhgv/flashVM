@@ -99,9 +99,12 @@ mkdir -p "$output/stage_direct_children"
 compile_reference stage_direct_children "$local_fixtures/demo/StageDirectChildren.as" 24 24 "$local_fixtures/demo"
 cp "$local_fixtures/demo/stage-direct-children.txt" "$output/stage_direct_children/output.txt"
 
-# EN: The document is blue. A red Stage sibling is visible only in its rectangular mask.
-# RU: Документ синий. Соседний красный узел Stage виден только внутри прямоугольной маски.
-python3 - "$output/stage_direct_children/output.expected.png" <<'PY'
+mkdir -p "$output/bitmapdata_color_matrix_clip"
+compile_reference bitmapdata_color_matrix_clip "$local_fixtures/demo/ColorMatrixPixels.as" 24 24 "$local_fixtures/demo"
+
+# EN: Write two expected frames directly from rectangle coordinates and RGBA colors.
+# RU: Записать два эталонных кадра непосредственно по координатам прямоугольников и цветам RGBA.
+python3 - "$output" <<'PY'
 from pathlib import Path
 import struct
 import sys
@@ -110,11 +113,33 @@ import zlib
 def chunk(kind, data):
     return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
-width = height = 24
-blue, red = bytes((0, 0, 255, 255)), bytes((255, 0, 0, 255))
-rows = [b"\0" + b"".join(red if 4 <= x < 16 and 6 <= y < 18 else blue for x in range(width))
-        for y in range(height)]
-header = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
-Path(sys.argv[1]).write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
-                             + chunk(b"IDAT", zlib.compress(b"".join(rows))) + chunk(b"IEND", b""))
+
+# EN: Encode one 24 × 24 reference supplied by a coordinate-to-RGBA function.
+# RU: Кодировать один кадр 24 × 24 по функции цвета от координат.
+def write_frame(name, pixel):
+    rows = (b"\0" + b"".join(bytes(pixel(x, y)) for x in range(24)) for y in range(24))
+    header = struct.pack(">IIBBBBB", 24, 24, 8, 6, 0, 0, 0)
+    path = Path(sys.argv[1]) / name / "output.expected.png"
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+                     + chunk(b"IDAT", zlib.compress(b"".join(rows))) + chunk(b"IEND", b""))
+
+
+# EN: Start with the blue document and paint red only inside the mask.
+# RU: Начать с синего документа и нарисовать красный цвет внутри маски.
+def stage_mask(x, y):
+    return (255, 0, 0, 255) if 4 <= x < 16 and 6 <= y < 18 else (0, 0, 255, 255)
+
+
+# EN: Use fixed colors for the two clipped stripes, the bitmap, and the stage.
+# RU: Использовать фиксированные цвета двух обрезанных полос, растра и сцены.
+def color_matrix(x, y):
+    if 7 <= x < 13 and 7 <= y < 12:
+        return (48, 160, 104, 255) if x < 11 else (176, 255, 0, 255)
+    if 4 <= x < 16 and 5 <= y < 15:
+        return (16, 32, 48, 255)
+    return (255, 255, 255, 255)
+
+
+write_frame("stage_direct_children", stage_mask)
+write_frame("bitmapdata_color_matrix_clip", color_matrix)
 PY

@@ -329,15 +329,15 @@ void fir_abc_class(FirAbcBuffer *file, const FirAbcProgram *program)
     const unsigned instance_depth = script_depth + 1;
     const int interface_type = program->base == FIR_ABC_INTERFACE;
     fir_abc_uint(file, interface_type ? 2 : ABC_DOCUMENT_INITIALIZERS + program->method_count);
-    fir_abc_body(file, ABC_SCRIPT_INITIALIZER, 2, 1, 0, script_depth, entry.data, entry.size);
+    fir_abc_body(file, ABC_SCRIPT_INITIALIZER, 2, 1, 0, script_depth, entry.data, entry.size, NULL);
     const FirAbcBody *initialization = &program->class_init;
     fir_abc_body(file, ABC_CLASS_INITIALIZER, initialization->stack, initialization->code.size ? initialization->locals : 1,
         script_depth, script_depth, initialization->code.size ? initialization->code.data : class_init,
-        initialization->code.size ? initialization->code.size : sizeof(class_init));
+        initialization->code.size ? initialization->code.size : sizeof(class_init), &initialization->exceptions);
     if (!interface_type)
     {
         fir_abc_body(file, ABC_INSTANCE_INITIALIZER, program->root.stack, program->root.locals,
-            instance_depth, instance_depth + 1, program->root.code.data, program->root.code.size);
+            instance_depth, instance_depth + 1, program->root.code.data, program->root.code.size, &program->root.exceptions);
     }
     for (size_t i = 0; program->document && i < program->document->count; ++i)
     {
@@ -346,7 +346,7 @@ void fir_abc_class(FirAbcBuffer *file, const FirAbcProgram *program)
         if (body->code.size)
         {
             fir_abc_body(file, encoded->index, body->stack, body->locals,
-                instance_depth, instance_depth + 1, body->code.data, body->code.size);
+                instance_depth, instance_depth + 1, body->code.data, body->code.size, &body->exceptions);
         }
     }
     free(entry.data);

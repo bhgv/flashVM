@@ -1,18 +1,21 @@
 // Copyright (c) 2026 bhgv
-// EN: Keep the floating debugger windows reachable from the shelf and the minimap.
-// RU: Сделать плавающие окна отладки доступными с полки и миникарты.
+// EN: Keep floating source and debugger windows reachable from the shelf and minimap.
+// RU: Сделать плавающие окна исходников и отладки доступными с полки и мини-карты.
 
 desktopDebugCardHeight = 24; // EN/RU: Shelf card height / высота карточки полки.
 desktopDebugCardStep = 27;   // EN/RU: Shelf card spacing / шаг карточек полки.
 
 
-// EN: Return the live debugger owner and its short label for a floating pane.
-// RU: Найти живого владельца окна отладки и его короткую подпись.
+// EN: Return the live window owner, shelf caption and overview color for pane.
+// RU: Вернуть живого владельца pane, подпись полки и цвет мини-карты.
 debugDesktopMirrorEntry = function(pane) {
     var note = pane._desktopNote;
     var source = pane._desktopClipDraft;
     var entry = false;
     if (note && !note.closed) {
+        if (note.debugRemote) {
+            entry = [note, "Debugger", 4759746];
+        }
         if (note.preview.sceneDebug) {
             entry = [note, "Debug Movie", 4759746];
         }
@@ -23,10 +26,13 @@ debugDesktopMirrorEntry = function(pane) {
             entry = [note, "Output", 10961741];
         }
     }
-    if (source && !source.closed && (source.debugSource || source.debugEdit)) {
-        entry = [source, "Source", 7366866];
+    if (source && !source.closed && source.pane == pane) {
+        entry = [source, source.title || "Code", 4759746];
+        if (source.debugSource) {
+            entry = [source, "Source", 7366866];
+        }
         if (source.debugEdit) {
-            entry[1] = "Edit source";
+            entry = [source, "Edit source", 7366866];
         }
     }
     return entry;
@@ -87,6 +93,9 @@ refreshDesktopDebugMirrors = function() {
                 pair = _root.createDesktopDebugMirrors(entry, cards, atlas, seen);
                 cards.entries[seen] = pair;
             }
+            if (pair[0].label.text != entry[1]) {
+                pair[0].label.text = entry[1];
+            }
             var placed = _root.placeDesktopAtlasCard(pair[1], pane, right.item60);
             seen = seen + 1;
         }
@@ -128,12 +137,15 @@ desktopDebugMirrorAt = function(x, y) {
     var owner = false;
     if (group) {
         var child = group.getChildDepthAtPoint(x, y);
-        var card = group.getInstanceAtDepth(child);
-        if (card && card._visible) {
-            owner = card._debugMirrorOwner;
+        if (child >= 1) {
+            var card = group.getInstanceAtDepth(child);
+            if (card && card._visible) {
+                owner = card._debugMirrorOwner;
+            }
         }
     }
-    if (!owner || owner.closed || !owner.pane._visible) {
+    if (!owner || owner.closed || !owner.pane._visible ||
+        owner.pane._parent != desktopFront.windows.floatingCode) {
         owner = false;
     }
     return owner;
@@ -166,9 +178,11 @@ revealDesktopDebugWindow = function(owner) {
     if (pane._desktopClipDraft) {
         var focused = _root.focusDesktopClipWindow(owner, true);
     } else {
-        var focused = _root.focusDesktopAttachedMovieKeys(owner);
         var editor = owner.preview || owner.debugWatch.localEditor || owner.debugOutput;
-        if (editor.sceneDebug && !editor.remoteMovie) {
+        if (owner.preview) {
+            var focused = _root.focusDesktopAttachedMovieKeys(owner);
+        }
+        if (editor && editor.sceneDebug && !editor.remoteMovie) {
             desktopMovieDebugger = editor;
             desktopDebugMenuAttached = false;
         }

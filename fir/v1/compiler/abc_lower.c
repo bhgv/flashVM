@@ -10,6 +10,7 @@
 #include "abc_class_lookup.h"
 #include "source_line.h"
 #include <string.h>
+#include <stdlib.h>
 #include "abc_debug_local.inc"
 
 /* EN: Map an SSA identity to its slot after the receiver and arguments.
@@ -302,6 +303,7 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             branch(program, ABC_JUMP, ins->no);
             break;
         case O_JUMP:
+        case O_ABC_TRY:
             branch(program, ABC_JUMP, ins->yes);
             break;
         case O_ABC_PARAM:
@@ -381,6 +383,13 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
         case O_ABC_DEBUG_LOCAL:
             debug_local(program, ins);
             return 1;
+        case O_ABC_CATCH:
+            if (!program->exported || program->class_scope_count)
+            {
+                fir_abc_byte(code, ABC_THIS);
+                fir_abc_byte(code, ABC_PUSH_SCOPE);
+            }
+            break;
         case O_ABC_THROW:
             local(program, ABC_LOAD, ins->a);
             fir_abc_byte(code, ABC_THROW);
@@ -426,84 +435,4 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
 }
 
 
-/* EN: Resolve the staged displacements. Code size is bounded below the s24 range.
- * RU: Разрешить отложенные переходы. Размер кода ограничен диапазоном s24. */
-static void resolve(FirAbcProgram *program)
-{
-    for (size_t i = 0; i < program->branch_count; ++i)
-    {
-        const FirAbcBranch *item = &program->branches[i];
-        const uint32_t delta = (uint32_t)program->offsets[item->block] - (uint32_t)(item->at + 3);
-        for (unsigned byte = 0; byte < 3; ++byte)
-        {
-            program->code.data[item->at + byte] = (unsigned char)(delta >> (byte * 8));
-        }
-    }
-}
-
-
-/* EN/RU: See abc_internal.h. / См. abc_internal.h. */
-int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, size_t capacity)
-{
-    program->body_flags = program->rest_parameter ? ABC_METHOD_NEED_REST : 0U;
-    if (!program->initializing_slot && (!program->exported || program->class_scope_count))
-    {
-        if (!program->constructor)
-        {
-            fir_abc_byte(&program->code, ABC_THIS);
-            fir_abc_byte(&program->code, ABC_PUSH_SCOPE);
-        }
-        else if (!program->explicit_super)
-        {
-            fir_abc_byte(&program->code, ABC_THIS);
-            fir_abc_operand(&program->code, ABC_CONSTRUCT_SUPER, 0);
-        }
-    }
-    if (program->source_file)
-    {
-        fir_abc_operand(&program->code, ABC_DEBUG_FILE, program->source_file);
-    }
-    int previous = -1;
-    for (int i = 0; i < module->count; ++i)
-    {
-        const FirInstruction *ins = &module->instructions[i];
-        if (ins->removed)
-        {
-            continue;
-        }
-        if (ins->block != previous)
-        {
-            program->offsets[ins->block] = program->code.size;
-            previous = ins->block;
-        }
-        unsigned line = 0;
-        const int marked = fir_source_line(module, ins, &line);
-        if (marked > 0)
-        {
-            if (program->source_file)
-            {
-                fir_abc_operand(&program->code, ABC_DEBUG_LINE, line);
-            }
-        }
-        else if (marked < 0 || !lower(program, module, ins))
-        {
-            if (error && capacity)
-            {
-                snprintf(error, capacity, "FIR line %d: operation %u is outside the scalar ABC profile",
-                         ins->line, (unsigned)ins->op);
-            }
-            return 0;
-        }
-    }
-    if (program->code.failed || program->ints.failed || program->doubles.failed ||
-        program->strings.failed || program->names.failed || program->spaces.failed)
-    {
-        if (error && capacity)
-        {
-            snprintf(error, capacity, "ABC code or constant pools exceed available storage");
-        }
-        return 0;
-    }
-    resolve(program);
-    return 1;
-}
+#include "abc_body_lower.inc"

@@ -222,6 +222,8 @@ PRODUCTIONS
     textlit (. capture(B_LITERAL); .)
     | "abc.nullish" (. fir_build_op(O_ABC_NULLISH); .)
     textlit (. capture(B_LITERAL); .)
+    | "abc.catch" (. fir_build_op(O_ABC_CATCH); .)
+    textlit (. capture(B_LITERAL); .) [ "," label (. capture(B_YES); .) ]
     | "abc.coerce" (. fir_build_op(O_ABC_COERCE); .)
     textlit (. capture(B_LITERAL); .) "," A
     | "abc.as_type" (. fir_build_op(O_ABC_AS_TYPE); .)
@@ -360,6 +362,10 @@ PRODUCTIONS
     label                                                               (. capture(B_YES); .)
     | "return"                                                          (. fir_build_op(O_RETURN); .)
     [ A ]
+    /* EN: A protected body starts at the normal edge and ends at the handler.
+     * RU: Защищённое тело начинается на обычном ребре и заканчивается перед обработчиком. */
+    | "abc.try" (. fir_build_op(O_ABC_TRY); .)
+    label (. capture(B_YES); .) "," label (. capture(B_NO); .)
     /* A thrown value has no local successor. */
     | "abc.throw"                                                       (. fir_build_op(O_ABC_THROW); .)
     A

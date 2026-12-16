@@ -9,6 +9,7 @@ unsigned fir_effects(FirOp op)
     switch (op)
     {
     case O_ABC_THROW:
+    case O_ABC_CATCH:
         return FIR_MAY_THROW;
     case O_REF_NIL:
     case O_REF_LOCAL:
@@ -95,6 +96,7 @@ unsigned fir_effects(FirOp op)
     case O_FDIV:
     case O_IF:
     case O_JUMP:
+    case O_ABC_TRY:
     case O_RETURN:
         return 0;
     case O_TABLE_COUNT:

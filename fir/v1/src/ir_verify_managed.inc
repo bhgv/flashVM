@@ -308,6 +308,19 @@
             }
             break;
         }
+        case O_ABC_TRY:
+            if (!abc)
+            {
+                goto bad_type;
+            }
+            break;
+        case O_ABC_CATCH:
+            if (!abc || (in->text[0] && !fir_abc_name(in->text)))
+            {
+                goto bad_type;
+            }
+            expected = T_ANY;
+            break;
         case O_ABC_THROW:
             if (!abc || !fir_abc_accepts(0, 0, a))
             {

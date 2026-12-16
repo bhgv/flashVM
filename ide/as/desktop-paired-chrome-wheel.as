@@ -8,8 +8,13 @@ function wheelDesktopChrome(x, y, hit, left, right, map) {
             consumed = true;
         } else {
             if (!(hit - 10) * !left * !right * !Math.max(0, 0 - y)) {
-                desktopTableOwned = true;
                 var scrolled = _root.submitDesktopWheel(2, _root.desktopChromeWheelDelta());
+                if (desktopCameraPaintTimer) {
+                    var scheduled = _root.scheduleDesktopCameraPaintEnd();
+                    if (desktopViewportPending) {
+                        var receipt = _root.scheduleDesktopViewport();
+                    }
+                }
                 consumed = true;
             }
         }

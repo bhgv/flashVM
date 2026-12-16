@@ -8,6 +8,38 @@ clipCloseDraft = false; // EN/RU: Retained window identity / удерживае�
 clipCloseMarker = "var closeProof = 7; "; // EN/RU: Unapplied source / неприменённый исходник.
 
 
+// EN: Resolve one mirror at its displayed center through normal chrome hit testing.
+// RU: Найти зеркало по центру его видимой области штатной проверкой попадания.
+clipCloseMirrorOwner = function(card) {
+    var point = [];
+    point.x = card._hitWidth / 2;
+    point.y = card._hitHeight / 2;
+    var mapped = card.localToGlobal(point);
+    return _root.desktopDebugMirrorAt(point.x, point.y);
+};
+
+
+// EN: Check both mirrors of draft and a click on unoccupied shelf space.
+// RU: Проверить оба зеркала draft и щелчок по свободному месту полки.
+checkClipCloseMirrors = function(draft) {
+    var shelf = desktopFront.getInstanceAtDepth(3).debugWindows;
+    var pairs = shelf.entries;
+    var at = 0;
+    while (at < pairs.length) {
+        var pair = pairs[at];
+        if (pair[0]._debugMirrorOwner == draft && _root.clipCloseMirrorOwner(pair[0]) == draft &&
+            _root.clipCloseMirrorOwner(pair[1]) == draft) {
+            trace("PASS MovieClip source appears on the shelf and minimap");
+        }
+        at = at + 1;
+    }
+    if (!_root.desktopDebugMirrorAt(2, desktopFrontHeight - 2) &&
+        !_root.desktopDebugMirrorAt(desktopFrontWidth - 2, 2)) {
+        trace("PASS empty rail space is a harmless mirror miss");
+    }
+};
+
+
 // EN: Wait for real editor replies and confirm that Keep Editing preserves the draft.
 // RU: Дождаться ответов редактора и проверить сохранение черновика после продолжения ввода.
 pollPairedClipClose = function() {
@@ -21,6 +53,7 @@ pollPairedClipClose = function() {
         draft = editor.clipDrafts[1];
         clipCloseDraft = draft;
         clipCloseStep = 2;
+        var mirrors = _root.checkClipCloseMirrors(draft);
         var typed = _root.handleDesktopClipWindowKey(draft, 4, 0, 0, clipCloseMarker, false);
     }
     if (clipCloseStep == 2 && draft.frame[6] > draft.synced && !draft.pending) {
@@ -49,6 +82,10 @@ pollPairedClipClose = function() {
     }
     if (clipCloseStep == 6 && draft.closed && !editor.clipDrafts[1]) {
         trace("PASS Discard retired the exact MovieClip source window");
+        var pairs = desktopFront.getInstanceAtDepth(3).debugWindows.entries;
+        if (!pairs.length && !_root.desktopDebugMirrorAt(9, 12)) {
+            trace("PASS closing the MovieClip source removed both mirrors");
+        }
         clipCloseStep = 7;
         var fallback = _root.readDesktopAttachedSource(["/not-present.as", "/drawing.svg"]);
         var observed = fallback.onDone(function(reply) {

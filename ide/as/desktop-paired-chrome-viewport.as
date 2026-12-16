@@ -28,17 +28,24 @@ publishDesktopCamera = function() {
     } else {
         var outline = desktopFront.getInstanceAtDepth(4).item62;
         var published = hostInput.publishCamera(desktopPresentation, desktopFrontTableX, desktopFrontTableY, outline);
-        if (desktopCameraPaintTimer) {
-            var removed = clearTimeout(desktopCameraPaintTimer);
-        }
-        desktopCameraPaintTimer = setTimeout(function() {
-            desktopCameraPaintTimer = 0;
-            desktopPresentation = desktopPresentation + 1;
-            if (hostInput.finishCamera) {
-                var painted = hostInput.finishCamera(desktopPresentation);
-            } else {
-                var painted = hostInput.publishFrame(desktopPresentation);
-            }
-        }, 90);
+        var scheduled = _root.scheduleDesktopCameraPaintEnd();
     }
+};
+
+
+// EN: Keep an active camera until the last wheel sample, including at a clamped edge.
+// RU: Удерживать активную камеру до последнего шага колеса, включая упор в границу.
+scheduleDesktopCameraPaintEnd = function() {
+    if (desktopCameraPaintTimer) {
+        var removed = clearTimeout(desktopCameraPaintTimer);
+    }
+    desktopCameraPaintTimer = setTimeout(function() {
+        desktopCameraPaintTimer = 0;
+        desktopPresentation = desktopPresentation + 1;
+        if (hostInput.finishCamera) {
+            var painted = hostInput.finishCamera(desktopPresentation);
+        } else {
+            var painted = hostInput.publishFrame(desktopPresentation);
+        }
+    }, 90);
 };

@@ -41,6 +41,12 @@ remote has compact controls at a fixed size. Wheel events beyond the table edge
 leave the view unchanged, and the next step in the opposite direction scrolls
 immediately. Closing with unsaved edits offers **Discard** and **Cancel**.
 
+Opening a MovieClip or frame source editor adds a button to the left shelf
+and a rectangle to the right minimap. Floating debugger controls, the movie,
+Watch, Output and source windows use the same controls. Selecting either
+mirror reveals and raises its live window. Closing the window removes both
+mirrors. [Window mirrors](as/desktop-paired-debug-window-mirrors.as)
+
 The SVG canvas starts at the center of a 9,000 × 5,400 workspace around the
 1,000 × 600 stage. Resize or maximize the SVG window to reveal more workspace at
 the current zoom. The project keeps offstage geometry for editing. SVG and SWF

@@ -100,7 +100,9 @@ and exact quality-dependent pixel parity remain open.
 | Authored placements | The native frame records added and removed identities. Leading explicit removals in a forward frame deliver before `ENTER_FRAME`. The remaining notifications deliver before `FRAME_CONSTRUCTED` and frame scripts. The old path serves removal, and an unchanged placed identity emits no event. |
 | `Loader` content | The child is constructed before its `ADDED` and before `LoaderInfo.INIT`. Unload delivers removal before clearing the old content and sending `LoaderInfo.UNLOAD`. |
 
-Callbacks may edit the display list. A nested move of the same child can
+Callbacks may edit the display list. Calling `removeChild` or `removeChildAt`
+for the same child from its own removal event raises Error #2094. If the
+listener catches it, the original removal can complete. A nested move of the same child can
 complete the edit, and the outer operation rechecks its parent when the
 callback returns. An authored removal is delivered after unlinking, so
 the target's live `parent` and `stage` reflect the new tree at that point.

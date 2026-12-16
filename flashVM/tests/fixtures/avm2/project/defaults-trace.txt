@@ -158,4 +158,13 @@ switch shared body
 7
 9
 switch empty
+normal path
+checked failure
+5
+10
+checked failure handled
+12
+outer binding
+17
+undefined
 explicit resize connect close soundComplete progress socketData

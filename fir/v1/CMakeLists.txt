@@ -80,7 +80,7 @@ if(NOT EXISTS "${FIR_AS3_XML_INCLUDE}/e4x_markup.inc")
 endif()
 set(source_grammar_dir "${CMAKE_CURRENT_SOURCE_DIR}/compiler/source-grammar")
 set(source_grammar_parts)
-foreach(part IN ITEMS scanner as3-project as3-defaults as3-expressions limbo scalar table-statements control-flow table-expressions)
+foreach(part IN ITEMS scanner as3-project as3-transfers as3-defaults as3-expressions limbo scalar table-statements control-flow table-expressions)
   list(APPEND source_grammar_parts "${source_grammar_dir}/${part}.atg")
 endforeach()
 add_custom_command(OUTPUT "${generated}/src1p.c" "${generated}/src1s.c"

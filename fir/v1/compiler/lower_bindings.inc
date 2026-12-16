@@ -211,25 +211,34 @@ int source_abc_local_value_named(const char *spelling)
 /* Allocate a local shadow after its initializer has resolved the outer binding.
  * name is a translation-local identity. Return the local identity, or the original
  * on a sticky resource error. Names and static types remain compiler-owned. */
+static int local_shadow(int name)
+{
+    if (binding_scope[name] == scope_depth)
+    {
+        return name;
+    }
+    if (name_count == 256)
+    {
+        reject("variable limit exceeded");
+        return name;
+    }
+    memcpy(names[name_count], names[name], sizeof(names[name_count]));
+    name = name_count++;
+    bindings[name] = -1;
+    immutable[name] = 0;
+    table_bindings[name] = T_VOID;
+    table_cells[name] = -1;
+    binding_scope[name] = scope_depth;
+    active[name] = 1;
+    return name;
+}
+
+
+/* EN: Return name itself or the shadow required by a Limbo declaration.
+ * RU: Вернуть name или новый идентификатор для затеняющего объявления Limbo. */
 static int local_declaration(int name)
 {
-    if (profile == FIR_LIMBO && binding_scope[name] < scope_depth)
-    {
-        if (name_count == 256)
-        {
-            reject("variable limit exceeded");
-            return name;
-        }
-        memmove(names[name_count], names[name], sizeof(names[name_count]));
-        name = name_count++;
-        bindings[name] = -1;
-        immutable[name] = 0;
-        table_bindings[name] = T_VOID;
-        table_cells[name] = -1;
-        binding_scope[name] = scope_depth;
-        active[name] = 1;
-    }
-    return name;
+    return profile == FIR_LIMBO ? local_shadow(name) : name;
 }
 
 
@@ -251,7 +260,8 @@ static int source_abc_local_value(int value, const FirAbcType *annotation)
         return value;
     }
     const char *name = type == T_ABC_CLASS ? annotation->name :
-        type == T_STRING ? "String" : type == T_I32 ? "int" : "uint";
+        type == T_STRING ? "String" : type == T_I32 ? "int" : type == T_F64 ? "Number" :
+        type == T_BOOL ? "Boolean" : "uint";
     const int converted = table_value(type == T_STRING ? T_STRING : T_ANY);
     if (!failed)
     {
@@ -274,22 +284,16 @@ static void source_abc_debug_cell(int name)
 }
 
 
-/* EN: Install a boxed local with a private dominating cell at declaration.
- * already_typed indicates a formal value coerced by the ABC activation.
- * RU: Объявить управляемую переменную с доминирующей ячейкой.
- * already_typed означает значение параметра, уже приведённое при входе ABC. */
-static void source_abc_declare_box(int name, int value, int constant, const FirAbcType *type, int already_typed)
+/* EN: Initialize the boxed binding name from SSA value with its declared type.
+ * already_typed indicates a value checked by ABC before this block.
+ * RU: Инициализировать управляемую переменную name значением value и типом.
+ * already_typed означает, что тип уже проверен при входе в блок ABC. */
+static void source_abc_bind_box(int name, int value, int constant, const FirAbcType *type, int already_typed)
 {
     if (failed)
     {
         return;
     }
-    if (scope_depth || for_step_context >= 0 || !strcmp(names[name], "true") || !strcmp(names[name], "false"))
-    {
-        reject("declare AS3 boxed bindings in the function body before entering a branch or loop");
-        return;
-    }
-    name = local_declaration(name);
     if (bindings[name] >= 0)
     {
         reject("duplicate declaration");
@@ -313,6 +317,23 @@ static void source_abc_declare_box(int name, int value, int constant, const FirA
         source_debug_access("declare", value, names[name], debug_scopes[binding_scope[name]],
             binding_scope[name], name + 1, location);
     }
+}
+
+
+/* EN: Declare a boxed local in the method root using the supplied binding and SSA value.
+ * RU: Объявить управляемую переменную в корне метода по имени и значению SSA. */
+static void source_abc_declare_box(int name, int value, int constant, const FirAbcType *type, int already_typed)
+{
+    if (failed)
+    {
+        return;
+    }
+    if (scope_depth || for_step_context >= 0 || !strcmp(names[name], "true") || !strcmp(names[name], "false"))
+    {
+        reject("declare AS3 boxed bindings in the function body before entering a branch or loop");
+        return;
+    }
+    source_abc_bind_box(name, value, constant, type, already_typed);
 }
 
 

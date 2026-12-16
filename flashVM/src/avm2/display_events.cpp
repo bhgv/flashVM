@@ -3,6 +3,8 @@
  * RU: Общая доставка событий списка отображения и принадлежности Stage при обновлении сцены.
  */
 #include "display_events.hpp"
+#include "display_event_ids.h"
+#include "host_bindings.hpp"
 #include "../core/keyboard_state.hpp"
 #include "input_target.hpp"
 #include "../core/execution_work_scope.hpp"
@@ -177,9 +179,14 @@ FVM_Result DisplayEvents::before_remove(FVM_Object &child, FVM_Object *destinati
 {
     FVM_Object *data = 0;
     FVM_Object *previous = parent(&child);
-    if (!previous || state(&child, data) != FVM_OK || data->properties.find(Removing) != data->properties.end())
+    if (!previous || state(&child, data) != FVM_OK)
     {
         return FVM_OK;
+    }
+    if (data->properties.find(Removing) != data->properties.end())
+    {
+        return destination ? FVM_OK : raise_error(child.owner, NativeError, "Event dispatch recursion overflow.",
+            FVM_AVM2_REMOVAL_RECURSION);
     }
     FVM_ObjectRootScope root(child.owner, &child), data_root(child.owner, data);
     fvm_detail::vector<FVM_Value> path;

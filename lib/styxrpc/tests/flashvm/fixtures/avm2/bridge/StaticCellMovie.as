@@ -40,6 +40,7 @@ package bridge
             }
             StaticCellRelay.wire = wire;
             StaticCellRelay.localDisplay = this;
+            checkStaticSlot(wire);
             var ownState:FixedCellOwner = new FixedCellOwner();
             ownState.amount = 4;
             var own:Ref = new Ref(ownState, "amount");
@@ -61,6 +62,27 @@ package bridge
         }
 
 
+        // EN: Lease one public class slot to Limbo and read the write through both aliases.
+        // RU: Передать публичный слот класса в Limbo и прочитать запись через обе ссылки.
+        private static function checkStaticSlot(wire:Channel):void
+        {
+            var shared:Ref = new Ref(StaticCellRelay, "shared");
+            var alias:Ref = new Ref(StaticCellRelay, "shared");
+            if (alias.value !== undefined)
+            {
+                throw "uninitialized wildcard slot did not hold undefined";
+            }
+            StaticCellRelay.shared = 6;
+            wire.send("static-avm2-cell");
+            wire.send(shared);
+            if (wire.recv() !== true || alias.value !== 31 || StaticCellRelay.shared !== 31)
+            {
+                throw "DisVM did not update the original class slot";
+            }
+            trace("PASS AVM2 public static slot lease");
+        }
+
+
         // EN: Launch with two remote leases, two local cells and ordinary graph data.
         // RU: Запустить поток с двумя удалёнными арендами, двумя локальными ячейками и обычным графом.
         private static function queueReply(lease:Ref):void
@@ -69,7 +91,8 @@ package bridge
             StaticCellRelay.wire.send("second-worker-cell");
             other = StaticCellRelay.wire.recv() as Ref;
             local = new Ref(9);
-            tail = new Ref(40);
+            StaticCellRelay.shared = 40;
+            tail = new Ref(StaticCellRelay, "shared");
             var packet:Array = [{alias: lease, label: "ordinary"}, [other, local], 3, true];
             var table:Table = new Table();
             table[2] = 16;
@@ -134,7 +157,8 @@ package bridge
         {
             if (!result.done || result.status !== 0 || !("done" in result) || !("status" in result) ||
                 !("value" in result) || getQualifiedClassName(result) !== "flashvm::TaskResult" || StaticCellRelay.delta !== 80 ||
-                StaticCellRelay.pending.value !== 57 || other.value !== 14 || local.value !== 12 || tail.value !== 43)
+                StaticCellRelay.pending.value !== 57 || other.value !== 14 || local.value !== 12 ||
+                tail.value !== 43 || StaticCellRelay.shared !== 43)
             {
                 throw "static worker snapshot mismatch";
             }

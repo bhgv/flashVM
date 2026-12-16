@@ -11,6 +11,9 @@ from check_paired_desktop import build_movie
 from check_scene_timeline import run_grid
 
 TRACES = (
+    "PASS MovieClip source appears on the shelf and minimap",
+    "PASS empty rail space is a harmless mirror miss",
+    "PASS closing the MovieClip source removed both mirrors",
     "PASS workspace close waited for a single dirty MovieClip",
     "PASS dirty MovieClip close painted the worker viewport",
     "PASS Keep Editing preserved the MovieClip draft",

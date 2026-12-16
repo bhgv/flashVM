@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2218 · AS3 handlers and desktop presentation / Обработчики AS3 и отрисовка стола
+
+Build and Debug emit typed and wildcard exception handlers. The SWF 9 corpus
+checks reentrant removal and a complete color matrix frame. Public wildcard
+static fields support live references. The IDE adds shelf and minimap controls
+for source and debug windows and defers raster updates during table scroll.
+
+Build и Debug выпускают типизированные обработчики и `catch` для `*`.
+Корпус SWF 9 проверяет повторный вызов удаления и полный кадр цветовой матрицы.
+Публичные статические поля типа `*` поддерживают живые ссылки.
+В IDE окна кода и отладки видны на полке и мини-карте. При прокрутке стола
+отрисовка изменений ждёт окончания движения.
+[SWF 9 status](SWF9_COMPLETION.md#v02218) · [Статус SWF 9](SWF9_COMPLETION.ru.md#v02218)
+
 ### v0.2216 · Stage children, live fields and throw / Потомки Stage, живые поля и throw
 
 The host presents the ordered Stage tree, including script-added children.

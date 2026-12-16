@@ -28,6 +28,29 @@ recvref(port: ref RecordPort): ref Table
 }
 
 
+# EN: Receive the initial reference, optionally after a public static slot exchange.
+# RU: Принять начальную ссылку, при наличии сначала обменявшись публичным слотом класса.
+recvfirst(port: ref RecordPort): ref Table
+{
+    pick msg := port.recv() {
+    Reference =>
+        return msg.target;
+    Textval =>
+        if (msg.value == "static-avm2-cell") {
+            cell := recvref(port);
+            if (cell.asreal() != 6.0) {
+                raise "wrong initial AVM2 static value";
+            }
+            cell.putreal(31.0);
+            cell.close();
+            port.send(ref RecordMessage.Boolval(1));
+            return recvref(port);
+        }
+    }
+    raise "expected an AVM2 reference or a static slot exchange";
+}
+
+
 # EN: Check the cancellation handshake before accepting the next live cell.
 # RU: Проверить обмен при отмене перед приёмом следующей живой ячейки.
 recvcancelled(port: ref RecordPort): ref Table
@@ -120,7 +143,7 @@ init()
     port := named->open("/avm2-cells");
     start("avm2-cells.swf");
 
-    original := recvref(port);
+    original := recvfirst(port);
     if (original.asreal() != 4.0) {
         raise "wrong initial AVM2 value";
     }
