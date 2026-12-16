@@ -213,8 +213,10 @@ Structured `try` supports ordered typed catches and `catch (value:*)`.
 The generated ABC table covers the protected body, including calls, and
 selects the first matching handler. A catch binding is local to its clause.
 Nested catches and a throw from a handler preserve the surrounding exception
-scope. Declare other locals before entering control bodies. `finally`
-remains open.
+scope. Declare other locals before entering control bodies. A `finally`
+clause runs once on normal completion, exception propagation, return,
+break and continue. Nested clauses run from the innermost scope out. An abrupt
+exit from a cleanup clause supersedes the pending exit.
 [FIR lowering](../fir/v1/compiler/lower_exceptions.inc) ·
 [Build and Debug exception test](../disVM/runtime/test_as3_project_playback.py)
 

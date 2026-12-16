@@ -61,35 +61,6 @@ void source_abc_method_result(const FirAbcType *type)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-void source_abc_return(int value)
-{
-    const FirType result = source_project_result_kind();
-    const int returns_value = result != T_VOID;
-    if (result == T_ANY && value < 0)
-    {
-        value = table_operation(T_ANY, "abc.nullish \"undefined\"", -1, -1);
-    }
-    if (returns_value != (value >= 0))
-    {
-        reject(returns_value ? "AS3 method requires a return value" : "void method cannot return a value");
-        return;
-    }
-    if (!failed)
-    {
-        fputs("    return", destination);
-        if (returns_value)
-        {
-            fprintf(destination, " %%v%d", value);
-            source_debug_event(loop_depth ? "loop-return" : "return", value, "",
-                debug_scopes[scope_depth], scope_depth, location);
-        }
-        fputc('\n', destination);
-    }
-    path_closed = 1;
-}
-
-
-/* EN/RU: See source_project.h. / См. source_project.h. */
 int source_abc_type_operation(int value, const FirAbcType *type, int test)
 {
     const char *name = NULL;

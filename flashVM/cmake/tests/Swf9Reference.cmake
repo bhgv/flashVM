@@ -13,27 +13,28 @@ if(FVM_BUILD_TESTS AND FVM_SWF9_PLAYERGLOBAL AND NOT CMAKE_CROSSCOMPILING)
     if(NOT FVM_SWF9_MXMLC)
         message(FATAL_ERROR "Set FLEX_HOME or FVM_SWF9_MXMLC for the Player 9 catalogue check")
     endif()
-    add_custom_target(flashvm_swf9_catalogue DEPENDS flashvm_reference_swf flashvm_tests_avm2_scalar_build)
+    add_executable(flashvm_player9_members "${PROJECT_SOURCE_DIR}/tests/reference/player9_members.cpp")
+    target_link_libraries(flashvm_player9_members PRIVATE flashvm)
+    add_custom_target(flashvm_swf9_catalogue DEPENDS flashvm_reference_swf flashvm_tests_avm2_scalar_build
+        flashvm_player9_members)
     add_test(NAME flashvm_swf9_player9_catalogue COMMAND "${Python3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/scripts/check_swf9_definitions.py"
         --mxmlc "${FVM_SWF9_MXMLC}" --playerglobal "${FVM_SWF9_PLAYERGLOBAL}"
         --runner "$<TARGET_FILE:flashvm_reference_swf>" --playback "$<TARGET_FILE:flashvm_tests_avm2_scalar_build>"
-        --require-all)
+        --members "$<TARGET_FILE:flashvm_player9_members>"
+        --matrix "${CMAKE_CURRENT_BINARY_DIR}/player9-members.tsv" --require-all)
     set_tests_properties(flashvm_swf9_player9_catalogue PROPERTIES LABELS swf9-reference TIMEOUT 150)
 endif()
 
 if(FVM_BUILD_TESTS AND FVM_SWF9_SOURCE_REFERENCE_FIXTURES)
     add_custom_target(flashvm_swf9_source_reference DEPENDS flashvm_tests_avm2_timeline)
-    set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/try_catch_typed")
-    add_test(NAME flashvm_swf9_reference_try_catch_typed
-        COMMAND flashvm_tests_avm2_timeline --reference "${folder}/Test-v9.swf" "${folder}/output.txt" 1)
-    set_tests_properties(flashvm_swf9_reference_try_catch_typed
-        PROPERTIES LABELS "swf9-reference;swf9-source-reference" TIMEOUT 30)
-    set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/stage_direct_children")
-    add_test(NAME flashvm_swf9_reference_stage_direct_children
-        COMMAND flashvm_tests_avm2_timeline --reference "${folder}/Test-v9.swf" "${folder}/output.txt" 1)
-    set_tests_properties(flashvm_swf9_reference_stage_direct_children
-        PROPERTIES LABELS "swf9-reference;swf9-source-reference" TIMEOUT 30)
+    foreach(fixture IN ITEMS try_catch_typed stage_direct_children focus_stage bitmapdata_rectangle_rounding)
+        set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/${fixture}")
+        add_test(NAME "flashvm_swf9_reference_${fixture}"
+            COMMAND flashvm_tests_avm2_timeline --reference "${folder}/Test-v9.swf" "${folder}/output.txt" 1)
+        set_tests_properties("flashvm_swf9_reference_${fixture}"
+            PROPERTIES LABELS "swf9-reference;swf9-source-reference" TIMEOUT 30)
+    endforeach()
     if(FVM_ENABLE_FONTS)
         add_dependencies(flashvm_swf9_source_reference flashvm_tests_avm2_text)
         foreach(fixture IN ITEMS focus_remove edittext_paragraph_methods)

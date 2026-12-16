@@ -380,6 +380,10 @@ void source_loop_transfer(int is_continue)
         return;
     }
     active_loop = loop_depth - 1;
+    if (source_cleanup_transfer(is_continue ? CleanupContinue : CleanupBreak, -1, 0))
+    {
+        return;
+    }
     target = is_continue ? (loop_iteration[active_loop] ? "step" : "test") : "end";
     if (is_continue)
     {

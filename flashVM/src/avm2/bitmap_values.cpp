@@ -407,6 +407,10 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
             static_cast<unsigned int>(count), values.begin(), &out);
         return result == FVM_OK ? fvm_stage_request_update(context) : result;
     }
+    if (type == BitmapDataType && core_name(name, "fillRect"))
+    {
+        return bitmap_fill_rectangle(target, *values[0].object, static_cast<uint32_t>(values[1].number), out);
+    }
     if (type == BitmapDataType && core_name(name, "getPixels"))
     {
         return bitmap_pixels_bytes(frame_.script_, target, *values[0].object, 0, out);

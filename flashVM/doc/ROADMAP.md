@@ -27,6 +27,18 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2219 · AS3 cleanup and Player 9 reference tests / Очистка в AS3 и эталоны Player 9
+
+Build and Debug emit `finally` for normal and abrupt exits. The Player 9 SDK
+check lists declared members by namespace and trait. Independent SWF 9 movies
+verify Stage focus and fractional BitmapData rectangles.
+
+Build и Debug выпускают `finally` для обычного и досрочного выхода.
+Проверка SDK Player 9 перечисляет объявления по пространствам имён и видам
+членов. Внешние фильмы SWF 9 проверяют фокус Stage и дробные прямоугольники
+BitmapData.
+[SWF 9 status](SWF9_COMPLETION.md#v02219) · [Статус SWF 9](SWF9_COMPLETION.ru.md#v02219)
+
 ### v0.2218 · AS3 handlers and desktop presentation / Обработчики AS3 и отрисовка стола
 
 Build and Debug emit typed and wildcard exception handlers. The SWF 9 corpus

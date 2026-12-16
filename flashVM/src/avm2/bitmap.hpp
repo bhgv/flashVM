@@ -39,6 +39,13 @@ FVM_Result bitmap_pixels_bytes(Script &script, FVM_Object &bitmap, FVM_Object &r
                                ByteArray *input, FVM_Value &out);
 
 
+/* [GC:] EN: Fill the rounded rectangle on the rooted bitmap with ARGB color.
+ * Store undefined in out and request presentation after a successful fill.
+ * RU: Залить округлённый rectangle цветом ARGB на удерживаемом bitmap.
+ * При успешной заливке вернуть undefined в out и запросить показ кадра. */
+FVM_Result bitmap_fill_rectangle(FVM_Object &bitmap, FVM_Object &rectangle, uint32_t color, FVM_Value &out);
+
+
 /* [GC:] EN: Compare live rooted bitmaps under the movie work budget. Return a
  * dimension code, zero for equality, or a new transparent difference bitmap.
  * RU: Сравнить удерживаемые изображения с учётом бюджета фильма. Вернуть

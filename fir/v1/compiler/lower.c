@@ -138,6 +138,44 @@ typedef struct
 static SourceForContext for_contexts[64]; /* Active nested header/body contexts. */
 static int for_step_context = -1;         /* Current captured step, -1 in ordinary source code. */
 
+/* EN: Save the completion selected by one protected AS3 arm.
+ * RU: Сохранить исход, выбранный одной защищённой ветвью AS3. */
+typedef enum
+{
+    CleanupReturn,   /* Return from the active method. */
+    CleanupBreak,    /* Leave the enclosing loop or switch. */
+    CleanupContinue, /* Advance the enclosing loop. */
+    CleanupThrow,    /* Propagate the original exception. */
+    CleanupNormal    /* Resume the statement after the try. */
+} CleanupAction;
+
+/* EN: Own the staged try and catch instructions until the following clause is known.
+ * RU: Хранить черновые инструкции try и catch до разбора следующего блока. */
+typedef struct SourceCleanup
+{
+    struct SourceCleanup *outer; /* Borrowed next enclosing protected region. */
+    FILE *parent;                /* Borrowed FIR stream. */
+    FILE *body;                  /* Owned staged instructions until the header is written. */
+    int id;                      /* Unique FIR label prefix. */
+    int reason;                  /* Private integer completion cell. */
+    int value;                   /* Private cell for a return or exception payload. */
+    int loop_level;              /* Loops active outside the protected region. */
+    int switch_level;            /* Switches active outside the protected region. */
+    unsigned actions;            /* Bit mask of admitted completion paths. */
+} SourceCleanup;
+
+static SourceCleanup cleanup_scopes[64]; /* Same nesting bound as lexical source blocks. */
+static SourceCleanup *cleanup_active;     /* Innermost protected block still being parsed. */
+static int cleanup_depth;                /* Includes finally bodies being parsed. */
+static int cleanup_serial;               /* Next protected block identifier in this method. */
+
+/* EN: Route an outward transfer through its pending cleanup when required.
+ * RU: При необходимости направить выход через ожидающую очистку. */
+static int source_cleanup_transfer(CleanupAction action, int value, int switch_break);
+
+/* EN: Close scratch streams left by parser recovery.
+ * RU: Закрыть черновые потоки, оставшиеся после восстановления парсера. */
+static void source_cleanup_release(void);
 
 /* Emit a typed operation after sticky source errors have been checked. */
 static int table_operation(FirType type, const char *spelling, int a, int b);
@@ -176,6 +214,7 @@ void source_config(FILE *out, int language)
     result_real = 0;
     loop_serial = loop_depth = 0;
     switch_serial = switch_depth = 0;
+    cleanup_serial = 0;
     path_closed = conditional_serial = conditional_depth = 0;
     memset(table_cells, -1, sizeof(table_cells));
     memset(for_contexts, 0, sizeof(for_contexts));
@@ -221,6 +260,7 @@ static void spelling(char *out)
 #include "lower_table_values.inc"
 #include "lower_table_bindings.inc"
 #include "lower_exceptions.inc"
+#include "lower_cleanup.inc"
 #include "lower_switch.inc"
 #include "lower_loops.inc"
 #include "lower_branches.inc"

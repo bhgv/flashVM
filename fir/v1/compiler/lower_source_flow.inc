@@ -217,6 +217,7 @@ void source_release(void)
         }
     }
     for_step_context = -1;
+    source_cleanup_release();
     source_debug_defer_release();
     destination = NULL;
 }

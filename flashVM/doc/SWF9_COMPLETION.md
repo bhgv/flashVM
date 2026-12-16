@@ -85,6 +85,33 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
+## v0.2219
+
+- **AS3.** Native Build and Debug emit `try/finally` and
+  `try/catch/finally`. Normal completion, a thrown value, `return`,
+  `break` and `continue` use the same cleanup body. The project fixture
+  checks nested cleanup, return operand evaluation and transfer
+  replacement. [Compiler contract](../../ide/COMPILER-SERVICE.md#as3-projects)
+- **Player 9.** The SDK check writes `player9-members.tsv` in the CMake
+  build directory. It records lookup for all 263 catalogue definitions and
+  lists 2,179 declared public, AS3-namespace and interface members, including
+  constructors, from 201 definitions. Instance and static traits, getters
+  and setters use separate rows. A named reference case records the scenario
+  to run independently in CTest. Other members are marked `unverified`.
+  The inventory covers ABC declarations. Inherited and dynamic members
+  require separate coverage. [Catalogue checker](../scripts/check_swf9_definitions.py)
+- **Reference movies.** The original Player 9 `focus_stage` and
+  `bitmapdata_rectangle_rounding` traces run in both engines. AS3 pixel
+  rectangles for `fillRect`, `getPixels` and `setPixels` now round each
+  boundary to the nearest integer, ties to even, before clipping. The external
+  trace compares the fill pixel by pixel and the ARGB words from `getPixels`.
+  [Pinned fixture sources and traces](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2)
+
+Remaining work includes per-member behavior evidence, more reentrant timeline
+and external pixel and media comparisons, verifier and debugger parity,
+typed and lexical `Ref` capture, source-level async lowering, and
+physical-device acceptance.
+
 ## v0.2218
 
 - **Stage and display list.** A nested explicit removal of the same child

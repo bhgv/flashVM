@@ -109,6 +109,10 @@ static int source_switch_break(void)
         return 0;
     }
     SourceSwitch *selection = &switches[switch_depth - 1];
+    if (source_cleanup_transfer(CleanupBreak, -1, 1))
+    {
+        return 1;
+    }
     fprintf(destination, "    jump ^switch%d_end\n", selection->id);
     source_debug_event("break", -1, "", debug_scopes[scope_depth], scope_depth, location);
     selection->breaks = 1;

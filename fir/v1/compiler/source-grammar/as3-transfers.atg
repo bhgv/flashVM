@@ -17,9 +17,10 @@
   AbcTry =
     (. int id = 0, clause = 0, all_closed = 1; .)
     AbcWord<"try"> (. capture(); id = source_abc_try(); .) FlowBlock
-    AbcCatch<id,clause++,&all_closed>
     { IF(AbcWordAhead("catch")) AbcCatch<id,clause++,&all_closed> }
-    (. source_abc_try_end(id, all_closed); .)
+    (. source_abc_try_handlers(id, clause, all_closed, AbcWordAhead("finally")); .)
+    [ IF(AbcWordAhead("finally")) AbcWord<"finally"> FlowBlock ]
+    (. source_abc_try_end(id); .)
   .
 
   /* EN: Bind the incoming value in a catch-local scope and update the fallthrough information.

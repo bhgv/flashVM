@@ -63,10 +63,12 @@ package
 EOF
 }
 
-for fixture in focus_remove bitmapdata_draw_colortransform edittext_paragraph_methods; do
+for fixture in focus_stage focus_remove bitmapdata_draw_colortransform edittext_paragraph_methods; do
     mkdir -p "$output/$fixture"
 done
 
+compile_reference focus_stage "$fixtures/focus_stage/Test.as" 50 50
+cp "$fixtures/focus_stage/output.txt" "$output/focus_stage/output.txt"
 compile_reference focus_remove "$fixtures/focus_remove/Test.as" 50 50
 cp "$fixtures/focus_remove/output.txt" "$output/focus_remove/output.txt"
 compile_reference edittext_paragraph_methods "$fixtures/edittext_paragraph_methods/Test.as" 550 400
@@ -77,6 +79,9 @@ write_wrapper bitmapdata_draw_alpha_erase 'new Test(this);'
 compile_reference bitmapdata_draw_alpha_erase "$output/bitmapdata_draw_alpha_erase/ReferenceRoot.as" 550 400
 cp "$fixtures/bitmapdata_draw_alpha_erase/output.expected.png" "$output/bitmapdata_draw_alpha_erase/"
 cp "$fixtures/bitmapdata_draw_alpha_erase/output.txt" "$output/bitmapdata_draw_alpha_erase/"
+write_wrapper bitmapdata_rectangle_rounding 'new Test();'
+compile_reference bitmapdata_rectangle_rounding "$output/bitmapdata_rectangle_rounding/ReferenceRoot.as" 50 50
+cp "$fixtures/bitmapdata_rectangle_rounding/output.txt" "$output/bitmapdata_rectangle_rounding/"
 write_wrapper try_catch_typed 'new Test();'
 compile_reference try_catch_typed "$output/try_catch_typed/ReferenceRoot.as" 550 400
 

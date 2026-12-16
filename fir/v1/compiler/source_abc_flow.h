@@ -17,8 +17,8 @@ void source_abc_return(int value);
 void source_abc_throw(int value);
 
 
-/* EN: Promote visible mutable locals and open a protected body. Return its label id.
- * RU: Подготовить изменяемые переменные и открыть защищённое тело. Вернуть id метки. */
+/* EN: Promote visible mutable locals and stage a protected body. Return its label id.
+ * RU: Подготовить изменяемые переменные и открыть черновое тело. Вернуть id метки. */
 int source_abc_try(void);
 
 
@@ -29,9 +29,15 @@ int source_abc_try(void);
 int source_abc_catch(int id, int clause, int name, const FirAbcType *type);
 
 
-/* EN: Join the arms of id. all_closed records whether all preceding arms terminated.
- * RU: Соединить ветви id. all_closed показывает, завершились ли все предыдущие ветви. */
-void source_abc_try_end(int id, int all_closed);
+/* EN: Publish the staged try id with the given catch count. all_closed records
+ * preceding terminal arms. has_finally selects an enclosing cleanup handler.
+ * RU: Выпустить try id с указанным числом catch. all_closed показывает, что
+ * предыдущие ветви завершились. has_finally включает внешний обработчик очистки. */
+void source_abc_try_handlers(int id, int clauses, int all_closed, int has_finally);
+
+/* EN: Resume the pending completion after the finally body of id.
+ * RU: Продолжить отложенный выход после выполнения finally блока id. */
+void source_abc_try_end(int id);
 
 
 /* EN: Preserve a terminal void return or allow the source footer to append one.

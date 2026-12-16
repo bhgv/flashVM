@@ -119,6 +119,8 @@ def check_rejections(runtime, directory, mode):
         ("OptionalBase.as3", 'trace("unexpected coercion");\n                    break;',
          'trace("unexpected coercion");\n                    continue;',
          "continue requires an enclosing loop", "Defaults-debug.swf"),
+        ("OptionalBase.as3", 'trace("normal cleanup");\n            }\n            finally\n            {',
+         'trace("normal cleanup");', "try requires catch or finally", "Defaults-debug.swf"),
         ("OptionalBase.as3", 'throw "checked failure";', 'throw\n"checked failure";',
          "line terminator after throw", "Defaults-debug.swf"),
     )

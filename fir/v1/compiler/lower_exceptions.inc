@@ -3,27 +3,6 @@
  * RU: Понижать защищённый блок AS3 с лексическим обработчиком в проверяемый FIR.
  */
 
-/* EN/RU: See source_abc_flow.h. / См. source_abc_flow.h. */
-int source_abc_try(void)
-{
-    const int id = blocks_used;
-    if (!failed && blocks_used > FIR_BLOCKS - 2)
-    {
-        reject("exception block limit exceeded");
-    }
-    if (!failed)
-    {
-        source_promote_locals(0);
-    }
-    if (!failed)
-    {
-        blocks_used += 2;
-        fprintf(destination, "    abc.try ^try%d_body, ^try%d_catch0\n^try%d_body:\n", id, id, id);
-    }
-    return id;
-}
-
-
 /* EN: Return the borrowed ABC name of type, or the empty name for the wildcard.
  * RU: Вернуть заимствованное имя ABC типа type или пустую строку для звёздочки. */
 static const char *catch_type(const FirAbcType *type)
@@ -55,15 +34,16 @@ int source_abc_catch(int id, int clause, int name, const FirAbcType *type)
     {
         name = local_shadow(name);
     }
-    if (!failed && clause)
+    if (!failed)
     {
-        if (blocks_used >= FIR_BLOCKS)
+        const int required = clause ? 1 : 2;
+        if (blocks_used > FIR_BLOCKS - required)
         {
             reject("exception handler block limit exceeded");
         }
         else
         {
-            ++blocks_used;
+            blocks_used += required;
         }
     }
     const int value = table_value(T_ANY);
@@ -88,8 +68,9 @@ int source_abc_catch(int id, int clause, int name, const FirAbcType *type)
 }
 
 
-/* EN/RU: See source_abc_flow.h. / См. source_abc_flow.h. */
-void source_abc_try_end(int id, int all_closed)
+/* EN: Join the typed arms of id when at least one branch can continue.
+ * RU: Соединить ветви id, если хотя бы одна из них может продолжиться. */
+static void join_catches(int id, int all_closed)
 {
     const int closed = all_closed && path_closed;
     if (!failed && !closed)

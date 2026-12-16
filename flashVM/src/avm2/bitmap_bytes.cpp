@@ -11,12 +11,56 @@
 #include "../standard/bitmap_region.hpp"
 #include "flashvm/stage.h"
 #include <algorithm>
+#include <cmath>
 
 namespace fvm_avm2
 {
 namespace
 {
 const size_t PixelSize = sizeof(uint32_t); /* Bytes per native RGBA pixel and exported ARGB word. */
+
+/* EN: Round a pixel boundary to the nearest integer, using the even value at a tie.
+ * RU: Округлить границу до ближайшего целого, выбирая чётное при половине. */
+double pixel_boundary(double value)
+{
+    const double lower = std::floor(value);
+    const double fraction = value - lower;
+    return lower + (fraction > 0.5 || (fraction == 0.5 && std::fmod(lower, 2.0) != 0.0) ? 1.0 : 0.0);
+}
+
+
+/* [GC:] EN: Read both bounds of rectangle, round each and find the part inside bitmap.
+ * RU: Прочитать и округлить обе границы rectangle, затем обрезать по bitmap. */
+FVM_Result clip_pixel_rectangle(FVM_Object &bitmap, FVM_Object &rectangle,
+                                FVM_BitmapRegion &region, FVM_BitmapState *&pixels)
+{
+    const char *const fields[] = {"x", "y", "width", "height"};
+    const FVM_Result result = fvm_geometry_detail::numbers(bitmap.owner, &rectangle, fields, 4, region.box);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    pixels = fvm_bitmap_pixels(&bitmap);
+    if (!pixels || pixels->disposed)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const double left = std::max(pixel_boundary(region.box[0]), 0.0);
+    const double top = std::max(pixel_boundary(region.box[1]), 0.0);
+    const double right = std::min(pixel_boundary(region.box[0] + region.box[2]),
+                                  static_cast<double>(pixels->width));
+    const double bottom = std::min(pixel_boundary(region.box[1] + region.box[3]),
+                                   static_cast<double>(pixels->height));
+    if (left < right && top < bottom)
+    {
+        region.sx = region.dx = static_cast<unsigned>(left);
+        region.sy = region.dy = static_cast<unsigned>(top);
+        region.width = static_cast<unsigned>(right - left);
+        region.height = static_cast<unsigned>(bottom - top);
+    }
+    return FVM_OK;
+}
+
 
 /* [GC:] EN: Export region from bitmap to a new buffer in script. On success
  * out receives the buffer with position past the last ARGB word.
@@ -116,23 +160,44 @@ FVM_Result write_pixels(Script &script, FVM_BitmapState &bitmap, const FVM_Bitma
 FVM_Result bitmap_pixels_bytes(Script &script, FVM_Object &bitmap, FVM_Object &rectangle,
                                ByteArray *input, FVM_Value &out)
 {
-    const char *const fields[] = {"x", "y", "width", "height"};
     FVM_BitmapRegion region;
-    FVM_Result result = fvm_geometry_detail::numbers(script.context, &rectangle, fields, 4, region.box);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    region.source = &bitmap;
-    region.destination[0] = region.box[0];
-    region.destination[1] = region.box[1];
-    FVM_BitmapState *pixels = 0, *source = 0;
-    result = fvm_bitmap_region_clip(&bitmap, region, pixels, source);
+    FVM_BitmapState *pixels = 0;
+    const FVM_Result result = clip_pixel_rectangle(bitmap, rectangle, region, pixels);
     if (result != FVM_OK)
     {
         return result;
     }
     return input ? write_pixels(script, *pixels, region, *input, out) :
-        read_pixels(script, *source, region, out);
+        read_pixels(script, *pixels, region, out);
+}
+
+
+/* [GC:] EN/RU: See bitmap.hpp. / См. bitmap.hpp. */
+FVM_Result bitmap_fill_rectangle(FVM_Object &bitmap, FVM_Object &rectangle, uint32_t color, FVM_Value &out)
+{
+    FVM_BitmapRegion region;
+    FVM_BitmapState *pixels = 0;
+    const FVM_Result result = clip_pixel_rectangle(bitmap, rectangle, region, pixels);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const unsigned char rgba[] = {
+        static_cast<unsigned char>(color >> 16),
+        static_cast<unsigned char>(color >> 8),
+        static_cast<unsigned char>(color),
+        static_cast<unsigned char>(pixels->transparent ? color >> 24 : 255)
+    };
+    for (unsigned y = 0; y < region.height; ++y)
+    {
+        unsigned char *row = pixels->pixels.begin() +
+            (static_cast<size_t>(region.dy + y) * pixels->width + region.dx) * PixelSize;
+        for (unsigned x = 0; x < region.width; ++x)
+        {
+            std::copy(rgba, rgba + PixelSize, row + x * PixelSize);
+        }
+    }
+    fvm_value_undefined(&out);
+    return fvm_stage_request_update(bitmap.owner);
 }
 }

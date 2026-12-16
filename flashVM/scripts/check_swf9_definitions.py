@@ -3,12 +3,29 @@
 # EN: Measure Flash Player 9 catalogue lookup in a real AVM2 movie.
 # RU: Проверить поиск определений каталога Flash Player 9 в настоящем фильме AVM2.
 import argparse
+import csv
 import json
 from pathlib import Path
+import struct
 import subprocess
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 from zipfile import ZipFile
+import zlib
+
+
+# EN: Associate individual declarations with registered cases. CTest runs those cases separately.
+# RU: Сопоставить объявления с зарегистрированными проверками, которые CTest запускает отдельно.
+REFERENCE_CASES = {
+    ("flash.display::BitmapData", "instance", "method", "fillRect", ""):
+        "flashvm_swf9_reference_bitmapdata_rectangle_rounding",
+    ("flash.display::BitmapData", "instance", "method", "getPixel32", ""):
+        "flashvm_swf9_reference_bitmapdata_rectangle_rounding",
+    ("flash.display::BitmapData", "instance", "method", "getPixels", ""):
+        "flashvm_swf9_reference_bitmapdata_rectangle_rounding",
+    ("flash.display::Stage", "instance", "set", "focus", ""):
+        "flashvm_swf9_reference_focus_stage",
+}
 
 
 # EN: Read qualified definition names in stable order from the supplied SDK catalogue.
@@ -73,17 +90,90 @@ def check(work, args, names):
     return rows
 
 
+# EN: Extract the ABC tags from the supplied SDK movie without running it.
+# RU: Извлечь теги ABC из фильма SDK без выполнения кода.
+def catalogue_blocks(playerglobal):
+    with ZipFile(playerglobal) as library:
+        movie = library.read("library.swf")
+    if len(movie) < 8 or movie[:3] not in (b"FWS", b"CWS") or movie[3] != 9:
+        raise ValueError("Expected a SWF 9 library in playerglobal.swc")
+    size = struct.unpack_from("<I", movie, 4)[0]
+    if size < 9:
+        raise ValueError("Invalid Player 9 library size")
+    payload = movie[8:]
+    if movie[:3] == b"CWS":
+        decoder = zlib.decompressobj()
+        payload = decoder.decompress(payload, size - 7)
+        if not decoder.eof or decoder.unused_data:
+            raise ValueError("Invalid compressed Player 9 library")
+    if len(payload) != size - 8:
+        raise ValueError("Player 9 library length does not match the SWF header")
+    offset = (5 + 4 * (payload[0] >> 3) + 7) // 8 + 4
+    while offset + 2 <= len(payload):
+        header = struct.unpack_from("<H", payload, offset)[0]
+        offset += 2
+        tag, length = header >> 6, header & 63
+        if length == 63:
+            length = struct.unpack_from("<I", payload, offset)[0]
+            offset += 4
+        end = offset + length
+        if end > len(payload):
+            raise ValueError("Truncated Player 9 library tag")
+        if tag == 0 and not length and end == len(payload):
+            return
+        if tag in (72, 82):
+            start = offset if tag == 72 else payload.index(b"\0", offset + 4, end) + 1
+            yield payload[start:end]
+        offset = end
+    raise ValueError("Player 9 library does not end with an End tag")
+
+
+# EN: Generate the member inventory and leave behaviour unverified by default.
+# RU: Сформировать список членов с непроверенным поведением по умолчанию.
+def write_matrix(work, args, definitions):
+    files = []
+    for index, block in enumerate(catalogue_blocks(args.playerglobal)):
+        name = f"{index}.abc"
+        (work / name).write_bytes(block)
+        files.append(name)
+    if not files:
+        raise ValueError("Player 9 library contains no ABC tags")
+    output = subprocess.check_output((args.members, *files), cwd=work, encoding="utf-8", timeout=30)
+    members = tuple(tuple(row.split("\t")) for row in output.splitlines())
+    if any(len(row) != 5 or not row[0] or not row[3] for row in members):
+        raise ValueError("Invalid member records from the Player 9 library")
+    lookup = dict(definitions)
+    rows = sorted({row for row in members if row[0] in lookup})
+    if not rows:
+        raise ValueError("None of the Player 9 library members match the catalogue")
+    with args.matrix.open("w", encoding="utf-8", newline="") as matrix:
+        writer = csv.writer(matrix, delimiter="\t", lineterminator="\n")
+        writer.writerow(("definition", "side", "kind", "member", "namespace", "lookup", "reference_case"))
+        for name, result in definitions:
+            writer.writerow((name, "", "definition", "", "", result, "unverified"))
+        for row in rows:
+            writer.writerow((*row, lookup[row[0]], REFERENCE_CASES.get(row, "unverified")))
+    print(f"{len(rows)} statically declared members and constructors from "
+          f"{len({row[0] for row in rows})} definitions")
+
+
 # EN: Print checked lookup results. A resolved definition alone says nothing about its members.
 # RU: Напечатать результаты поиска определений. Члены найденного определения здесь не проверяются.
 def main():
     parser = argparse.ArgumentParser(description="Check lookup for every Player 9 catalogue definition")
     for path in ("mxmlc", "playerglobal", "runner", "playback"):
         parser.add_argument("--" + path, type=lambda value: Path(value).resolve(), required=True)
+    for path in ("members", "matrix"):
+        parser.add_argument("--" + path, type=lambda value: Path(value).resolve())
     parser.add_argument("--require-all", action="store_true", help="Fail if any SDK definition is unavailable")
     args = parser.parse_args()
+    if bool(args.members) != bool(args.matrix):
+        parser.error("--members and --matrix must be supplied together")
     names = definitions(args.playerglobal)
     with TemporaryDirectory(prefix="swf9-definitions-") as work:
         rows = check(Path(work), args, names)
+        if args.matrix:
+            write_matrix(Path(work), args, rows)
     for name, result in rows:
         print(f"{name}\t{result}")
     resolved = sum(result == "resolved" for _, result in rows)
