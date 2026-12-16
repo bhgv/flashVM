@@ -347,6 +347,10 @@ package demo
             trace(this.membershipName() in this.membershipTarget(data));
             trace("absent" in data || "entry" in data && !("missing" in data));
             trace("absent" in data);
+            var actual:Payload = new Payload(3);
+            trace(this.instanceOperand(actual) instanceof this.constructorOperand() &&
+                actual instanceof Array && !(actual instanceof String));
+            trace(null instanceof Payload);
         }
 
 
@@ -364,6 +368,23 @@ package demo
         {
             trace("membership target");
             return data;
+        }
+
+        // EN: Mark evaluation of the left operand, keeping the original receiver.
+        // RU: Отметить вычисление левого операнда и вернуть исходный экземпляр.
+        private function instanceOperand(value:*):*
+        {
+            trace("prototype instance");
+            return value;
+        }
+
+
+        // EN: Return the constructor at runtime and mark each evaluation.
+        // RU: Вернуть конструктор во время исполнения и отметить каждое вычисление.
+        private function constructorOperand():*
+        {
+            trace("prototype constructor");
+            return Payload;
         }
 
 

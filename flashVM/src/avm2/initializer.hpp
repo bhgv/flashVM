@@ -270,6 +270,7 @@ struct ClassMember
     size_t target;       /* Fixed field ordinal or absolute method index. */
     unsigned int flags;  /* ABC final and override attributes. */
     MemberVisibility visibility; /* Access rule for the declared namespace. */
+    FVM_AVM2Movie *domain;        /* Owning runtime plan after publication. */
 };
 
 
@@ -303,6 +304,15 @@ struct MemberLayout
 };
 
 
+/* [GC:] EN: Identify a base class in an already registered movie plan.
+ * RU: Указать базовый класс в уже зарегистрированном плане фильма. */
+struct ExternalBase
+{
+    FVM_AVM2Movie *movie; /* Borrowed plan, kept alive by its managed resource. */
+    size_t index;       /* Class index in the defining plan. */
+};
+
+
 /* [GC:] EN: An authored class declaration and its captured lexical scope.
  * RU: Объявление авторского класса и захваченная лексическая область. */
 struct Class
@@ -315,6 +325,7 @@ struct Class
     size_t slot;                                       /* Owning script's class slot. */
     GlobalNative base;                                 /* Ultimate supported native base. */
     size_t base_class;                                  /* Closest authored base or FVM_AVM2_NO_CLASS. */
+    ExternalBase external_base;                         /* Base in another plan when present. */
     size_t protected_namespace;                         /* Canonical protected namespace or zero. */
     unsigned int hierarchy_depth;                      /* Number of classes in the verified chain. */
     bool linking;                                      /* An ancestor walk is currently visiting this class. */
@@ -389,6 +400,7 @@ struct FVM_AVM2Movie
     bool enabled;                                         /* FileAttributes selects AVM2. */
     bool constructed;                                     /* Document instance was constructed. */
     bool unloaded;                                        /* Loader or canonical root retired this movie. */
+    bool external_bases;                                  /* Any declared class retains a base in another plan. */
     FVM_Context *owner;                                   /* Owner for resource lifetime accounting. */
     FVM_Object *resource;                                 /* [GC:] Managed anchor for authored class values. */
     FVM_Object *library;                                  /* [GC:] Native dictionary for instances. */
@@ -398,7 +410,7 @@ struct FVM_AVM2Movie
     FVM_AVM2Movie() : document_class(FVM_AVM2_NO_CLASS), amf_output_namespace(0),
         amf_writer_namespace(0), amf_external_namespace(0), proxy_namespace(0), public_namespace(0), class_bytes(0), registered_frame(0),
         native_bytes(0), native_methods(0),
-        visible(0), state_bytes(0), next(0), fault(FVM_OK), enabled(false), constructed(false), unloaded(false),
+        visible(0), state_bytes(0), next(0), fault(FVM_OK), enabled(false), constructed(false), unloaded(false), external_bases(false),
         owner(0), resource(0), library(0)
     {
     }
@@ -450,12 +462,12 @@ struct FVM_AVM2SymbolSource
 };
 
 
-/* EN: Index declarations across sources, then verify reachable methods. Copy ABC
- * data into movie. Discard movie on failure. limit bounds retained and temporary data.
- * RU: Индексировать объявления sources и проверить достижимые методы. Скопировать
- * ABC в movie. При ошибке отбросить movie. limit ограничивает общую память. */
+/* EN: Copy and verify ABC from sources. An optional rooted application scope supplies external bases.
+ * Discard movie on failure. limit bounds retained and temporary data.
+ * RU: Скопировать и проверить ABC из sources. Необязательный домен приложений предоставляет внешние
+ * базовые классы. При ошибке отбросить movie. limit ограничивает общую память. */
 FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, const fvm_detail::vector<FVM_AVM2BlockSource> &sources,
-                           const fvm_detail::vector<FVM_AVM2SymbolSource> &symbols, size_t limit);
+                           const fvm_detail::vector<FVM_AVM2SymbolSource> &symbols, size_t limit, FVM_Object *scope = 0);
 
 
 /* EN: Enter the clip's AVM2 frame in domain, using the existing traversal budget.

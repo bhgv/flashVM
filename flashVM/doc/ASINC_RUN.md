@@ -61,7 +61,9 @@ Authored Object and Array subclasses from the same ABC plan can occur in
 arguments, captures and results. The receiving heap restores their fields
 and class identity without running instance constructors. Updates to copied
 fields stay in their heap. Cross-plan instances and native Proxy subclasses
-are outside this transfer profile.
+are outside this transfer profile. Launching a function from a plan with an
+external base requires a worker snapshot of the defining plans. The current
+worker reports `FVM_UNSUPPORTED` for that launch.
 Display objects and other owner-only values remain isolated. Pass channel and
 mutex capabilities explicitly. Reading an isolated slot reports
 [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) until the worker assigns its own value.

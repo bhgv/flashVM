@@ -11,6 +11,22 @@ native clip. A class linked to a SWF sprite through `SymbolClass` gets
 that sprite's dictionary and timeline. [Class linker](../src/avm2/class_link.cpp) ·
 [Instance storage](../src/avm2/instance.cpp)
 
+## Bases from another SWF
+
+Starting in v0.2209, load the base SWF into an `ApplicationDomain` visible
+to the derived SWF. Loader verifies the public class definition before
+attaching the derived movie. The derived instance retains the original
+base definition and a field table for each declaring plan. Public virtual
+calls from the base code dispatch on the derived instance. A call through
+`super` starts with the immediate base and keeps the receiver.
+
+Public overrides check the method kind, finality, arity, optional and rest
+parameters, and signature types. The supported signature types include
+built-ins and a class defined in the declaring base's plan. Protected overrides,
+directly imported interface declarations and signatures with additional
+external type dependencies are open. Cross-plan worker snapshots are also open.
+[Class linking](../src/avm2/external_classes.cpp) · [Loader domain selection](AVM2_SWF_LOADER.md#explicit-application-domain)
+
 ## Constructs and lookup
 
 | AS3 construct | Behavior in this profile |
@@ -116,6 +132,13 @@ prints `plain 112 22 true null` after invoking an inherited setter, a
 virtual method and a typed reference test.
 [Flex sources and commands](../tests/fixtures/avm2/README.md#build-inheritance-fixtures) ·
 [Inheritance tests](../tests/avm2_inheritance.cpp)
+
+Run `ctest -R '^flashvm_swf9_SharedLoaderDomain_' --output-on-failure` with
+the source-built SWF 9 fixtures to exercise two independently compiled movies.
+The test checks rejection in an isolated domain, superclass arguments, public
+overrides and accessors, base-class conversions, and a call after unloading
+the original base SWF.
+[Expected trace](../tests/fixtures/avm2/demo/shared-loader-domain.txt)
 
 Build `flashvm_tests_avm2_interfaces` and run `ctest -R avm2_interfaces`.
 Two Flex SWF 9 movies exercise interface inheritance, a virtual call and an

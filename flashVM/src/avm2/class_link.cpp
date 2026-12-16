@@ -5,6 +5,7 @@
 #include "proxy.hpp"
 #include "amf_contracts.hpp"
 #include "prepare.hpp"
+#include "external_classes.hpp"
 #include "reader.hpp"
 #include <cstring>
 
@@ -122,6 +123,8 @@ FVM_Result read_class(Linker &linker, Block &block, size_t index, const FVM_ABCI
     klass.static_init = block.base + initializer;
     klass.instance_init = block.base + instance.initializer;
     klass.base_class = FVM_AVM2_NO_CLASS;
+    klass.external_base.movie = 0;
+    klass.external_base.index = FVM_AVM2_NO_CLASS;
     klass.base = interface_type ? NoNative : base.native;
     klass.interface_type = interface_type;
     klass.sealed = (instance.flags & FVM_ABC_INSTANCE_SEALED) != 0;
@@ -204,6 +207,23 @@ FVM_Result link_class(Linker &linker, size_t index, unsigned int distance)
         {
             return result;
         }
+    }
+    else if (!klass.interface_type && klass.base == NoNative)
+    {
+        result = link_external_base(linker, block, declared.base, klass);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const Class &base = klass.external_base.movie->classes[klass.external_base.index];
+        if (base.hierarchy_depth >= FVM_AVM2_CLASS_DEPTH - distance)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        hierarchy_depth += base.hierarchy_depth;
+        klass.base = base.base;
+        klass.amf_interfaces = base.amf_interfaces;
+        linker.movie.external_bases = true;
     }
     if (!klass.interface_type && !ordinary_base(klass.base) && klass.base != NativeSprite &&
         klass.base != NativeMovieClip && klass.base != NativeSimpleButton && klass.base != NativeFont)

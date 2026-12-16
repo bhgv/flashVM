@@ -112,7 +112,7 @@ void unlink_name(Properties &fields, const fvm_detail::string &name, const FVM_O
 
 /* [GC:] EN/RU: See movieclip_order.hpp. / См. movieclip_order.hpp. */
 FVM_Result attach(FVM_Object &container, FVM_Object &table, FVM_Object &child, Order &order, size_t index,
-                  FVM_ExecutionWorkScope &work, bool bind_name)
+                  FVM_ExecutionWorkScope &work, bool bind_name, const unsigned long *placement)
 {
     FVM_Context *context = container.owner;
     FVM_NativeCallGuard guard(context);
@@ -130,8 +130,13 @@ FVM_Result attach(FVM_Object &container, FVM_Object &table, FVM_Object &child, O
             return FVM_INVALID_ARGUMENT;
         }
     }
-    unsigned long key = 0;
-    FVM_Result status = free_slot(table, order, key, work);
+    unsigned long key = placement ? *placement : 0;
+    if (placement && (key < FVM_MOVIECLIP_CHILD_SLOT_BIAS || key > LastScriptSlot ||
+        table.indexed.find(key) != table.indexed.end()))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Result status = placement ? FVM_OK : free_slot(table, order, key, work);
     if (status != FVM_OK)
     {
         return status;

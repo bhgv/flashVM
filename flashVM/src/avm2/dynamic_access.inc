@@ -235,10 +235,18 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     {
         return status;
     }
+    if (target.storage)
+    {
+        status = access_foreign_member(script_, receiver, name, assigned, available_, depth_ + 1, out);
+        if (status != FVM_NOT_FOUND)
+        {
+            return status;
+        }
+    }
     const TraitKey public_key = {movie.public_namespace, name.string, fvm_value_string_size(&name)};
     const MemberAccess access = assigned ? WriteMember : ReadMember;
     const ClassMember *member = target.storage ?
-        named_member(movie, target.index, method_.lexical_class, public_key, access) :
+        inherited_public_member(movie, target.index, public_key, access) :
         static_member(movie, klass, method_.lexical_class, public_key, access);
     if (member)
     {
@@ -264,7 +272,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     {
         return set_display_property(context, receiver.object, name, clip, *assigned);
     }
-    if (named_member(movie, target.index, method_.lexical_class, public_key, AnyMember))
+    if (inherited_public_member(movie, target.index, public_key, AnyMember))
     {
         return raise_error(context, NativeReferenceError, "Property access is prohibited", assigned ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_WRITE_ONLY_ERROR);
     }

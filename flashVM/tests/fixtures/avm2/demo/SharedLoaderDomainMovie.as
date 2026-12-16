@@ -17,6 +17,9 @@ package demo
         private var first:Loader; // Loader for the initial SWF.
         private var second:Loader; // Loader for the peer SWF.
         private var initial:Class; // First definition retained across the second load and unload.
+        private var isolated:Loader; // A sibling scope without the base definition.
+        private var peerBytes:ByteArray; // Same input for the isolated and shared load.
+        private var derived:Class; // Exact subclass token kept after the original clip unloads.
 
         // EN: Start the first load and retain its Loader until after the peer arrives.
         // RU: Запустить первую загрузку и удержать её Loader до появления второго SWF.
@@ -52,7 +55,22 @@ package demo
         {
             initial = domain.getDefinition("demo.LoaderBytesChild") as Class;
             trace("before peer", initial != null, domain.hasDefinition("demo.LoaderDomainPeer"));
-            second.loadBytes(decode(LoaderBytesData.peer), new LoaderContext(false, domain));
+            isolated = new Loader();
+            isolated.contentLoaderInfo.addEventListener(IOErrorEvent.IO_ERROR, rejected);
+            isolated.contentLoaderInfo.addEventListener(Event.COMPLETE, failed);
+            peerBytes = decode(LoaderBytesData.peer);
+            isolated.loadBytes(peerBytes, new LoaderContext(false));
+        }
+
+        // EN: Retry in the scope that already publishes the base definition.
+        // RU: Повторить загрузку в домене, где уже опубликован базовый класс.
+        private function rejected(event:IOErrorEvent):void
+        {
+            trace("isolated base unavailable", isolated.content == null,
+                !ApplicationDomain.currentDomain.hasDefinition("demo.LoaderCrossDerived"));
+            isolated = null;
+            second.loadBytes(peerBytes, new LoaderContext(false, domain));
+            peerBytes = null;
         }
 
         // EN: Verify facade identity, both publications and retained definitions after unload.
@@ -63,6 +81,7 @@ package demo
                 second.contentLoaderInfo.applicationDomain === domain,
                 domain.getDefinition("demo.LoaderBytesChild") === initial,
                 domain.hasDefinition("demo.LoaderDomainPeer"), domain.hasDefinition("demo.SharedLoaderDomainMovie"));
+            derived = domain.getDefinition("demo.LoaderCrossDerived") as Class;
             first.unload();
         }
 
@@ -74,12 +93,14 @@ package demo
                 domain.hasDefinition("demo.LoaderDomainPeer"), domain.getDefinition("demo.priorCount"));
             var instance:* = new initial();
             trace("retained class instance", instance instanceof initial, instance.offset(1));
+            var child:* = new derived(10);
+            trace("retained cross SWF instance", child is initial, child.self() === child, child.dispatchOffset(1));
             stop();
         }
 
         // EN: Give the harness an explicit failure if the second load is rejected.
         // RU: Сообщить проверке об ошибке, если вторая загрузка отклонена.
-        private function failed(event:IOErrorEvent):void
+        private function failed(event:Event):void
         {
             trace("peer load failed");
             stop();

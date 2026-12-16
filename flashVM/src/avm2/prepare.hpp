@@ -56,6 +56,7 @@ struct Block
 struct Linker
 {
     FVM_AVM2Movie &movie;                              /* Unpublished plan. */
+    FVM_Object *scope;                                 /* Borrowed application scope for external bases. */
     fvm_detail::vector<Block *> blocks;                /* Owned ABC parsing state in tag order. */
     fvm_detail::map<TraitKey, size_t> packages;         /* Namespace kind and URI to stable identity. */
     fvm_detail::map<TraitKey, Property> exports;       /* Package-visible declarations in this domain. */
@@ -69,7 +70,7 @@ struct Linker
 
     /* EN: Prepare a linker for the unpublished domain with a shared allocation allowance.
      * RU: Подготовить связывание неопубликованного домена с общим лимитом памяти. */
-    Linker(FVM_AVM2Movie &plan, size_t allowance);
+    Linker(FVM_AVM2Movie &plan, size_t allowance, FVM_Object *scope);
 
 
     /* EN: Release temporary tables on all paths. RU: Освободить временные таблицы. */

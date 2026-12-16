@@ -29,7 +29,8 @@ unsigned long read32(const unsigned char *p)
 
 
 /* Compute and return inspect fws. */
-FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, FVM_AVM2Movie *avm2, size_t limit)
+FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, FVM_AVM2Movie *avm2, size_t limit,
+                       FVM_Object *scope)
 {
     size_t rect_size = (5 + 4 * (p[8] >> 3) + 7) / 8;
     if ((p[8] >> 3) == 0 || rect_size > size - 8 || size - 8 - rect_size < 4)
@@ -142,7 +143,7 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
             }
             if (avm2 && avm2->enabled && admission == FVM_OK)
             {
-                admission = fvm_avm2_prepare(*avm2, scripts, profile.symbols, limit);
+                admission = fvm_avm2_prepare(*avm2, scripts, profile.symbols, limit, scope);
             }
             if (admission == FVM_OK)
             {
@@ -174,14 +175,14 @@ FVM_Result fvm_swf_inspect_canonical(const unsigned char *data, size_t size, FVM
     {
         return FVM_INVALID_ARGUMENT;
     }
-    return inspect_fws(data, size, info, 0, 0);
+    return inspect_fws(data, size, info, 0, 0, 0);
 }
 
 
 /* Decode swf. */
 FVM_Result
 fvm_swf_decode(const void *data, size_t size, size_t limit, fvm_detail::vector<unsigned char> &bytes, FVM_SWFInfo *info,
-               FVM_AVM2Movie *avm2)
+               FVM_AVM2Movie *avm2, FVM_Object *scope)
 {
     const unsigned char *p = (const unsigned char *)data;
     if (!info || info->struct_size != sizeof(*info) || !p || size < 8)
@@ -250,7 +251,7 @@ fvm_swf_decode(const void *data, size_t size, size_t limit, fvm_detail::vector<u
                 return status == Z_MEM_ERROR ? FVM_OUT_OF_MEMORY : FVM_INVALID_ARGUMENT;
             }
         }
-        FVM_Result result = inspect_fws(&decoded[0], decoded.size(), info, avm2, limit - decoded.size());
+        FVM_Result result = inspect_fws(&decoded[0], decoded.size(), info, avm2, limit - decoded.size(), scope);
         if (result == FVM_OK)
         {
             bytes.swap(decoded);

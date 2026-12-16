@@ -12,11 +12,13 @@ struct FVM_AVM2Movie; /* Optional plan for a context-owned AVM2 movie. */
 
 
 /* EN: Decode into canonical FWS under a size limit. With avm2, prepare eager
- * initializers borrowing those bytes. The caller discards the plan on failure.
+ * initializers borrowing those bytes. scope is an optional rooted application domain.
+ * The caller discards the plan on failure.
  * RU: Декодировать в FWS в пределах лимита. При наличии avm2 подготовить
- * инициализаторы, заимствующие байты FWS. При ошибке вызывающий отменяет план. */
+ * инициализаторы, заимствующие байты FWS. scope — необязательный удерживаемый домен
+ * приложений. При ошибке вызывающий отменяет план. */
 FVM_Result fvm_swf_decode(const void *, size_t, size_t, fvm_detail::vector<unsigned char> &, FVM_SWFInfo *,
-                         FVM_AVM2Movie *avm2 = 0);
+                         FVM_AVM2Movie *avm2 = 0, FVM_Object *scope = 0);
 
 
 /* EN: Validate canonical FWS and copy header metadata without copying the input.

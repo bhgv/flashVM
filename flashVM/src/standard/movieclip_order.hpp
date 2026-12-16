@@ -45,11 +45,13 @@ FVM_Result publish(FVM_Object &table, const Order &order, FVM_ExecutionWorkScope
 
 /* [GC:] EN: Attach or transfer child and place it at index in the destination order.
  * Borrow a validated destination table and current order. bind_name exposes the
- * child by its script name in the destination. An error preserves both parents.
+ * child by its script name. placement, when supplied, selects an unused native slot.
+ * An error preserves both parents.
  * RU: Присоединить или перенести потомка на index в контейнер. Использовать
  * проверенную таблицу и текущий порядок. bind_name открывает доступ по имени
- * в новом контейнере. При ошибке оба родителя сохраняются. */
+ * в новом контейнере. Если передан placement, использовать указанный свободный нативный слот.
+ * При ошибке оба родителя сохраняются. */
 FVM_Result attach(FVM_Object &container, FVM_Object &table, FVM_Object &child, Order &order, size_t index,
-                  FVM_ExecutionWorkScope &work, bool bind_name = true);
+                  FVM_ExecutionWorkScope &work, bool bind_name = true, const unsigned long *placement = 0);
 }
 #endif

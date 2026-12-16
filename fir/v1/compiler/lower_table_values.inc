@@ -268,13 +268,13 @@ int source_abc_typeof(int value)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-int source_abc_in(int key, int receiver)
+int source_abc_relation(FirOp op, int left, int right)
 {
-    if (!failed && (!fir_abc_accepts(0, 0, table_values[key]) || !fir_abc_accepts(0, 0, table_values[receiver])))
+    if (!failed && (!fir_abc_accepts(0, 0, table_values[left]) || !fir_abc_accepts(0, 0, table_values[right])))
     {
-        reject("AS3 in requires two AS3 values");
+        reject(op == O_ABC_IN ? "AS3 in requires two AS3 values" : "AS3 instanceof requires two AS3 values");
     }
-    return table_operation(T_BOOL, "abc.in", key, receiver);
+    return table_operation(T_BOOL, op == O_ABC_IN ? "abc.in" : "abc.instanceof", left, right);
 }
 
 

@@ -20,7 +20,7 @@ FVM_Result read_global(Script &script, const Property &binding, FVM_Value &out);
  * movie. Return null if absent, internal or not yet visible. Charge the caller's work.
  * RU: Найти открытое объявление local пакета package в указанном фильме.
  * Вернуть null, если оно отсутствует, закрыто или ещё не видно. Учесть бюджет. */
-FVM_Result public_global_trait(Script &script, const FVM_AVM2Movie &movie, const FVM_Value &package,
+FVM_Result public_global_trait(FVM_ExecutionWorkScope &work, const FVM_AVM2Movie &movie, const FVM_Value &package,
                                const FVM_Value &local, const Property *&out);
 
 

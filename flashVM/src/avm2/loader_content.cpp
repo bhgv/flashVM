@@ -10,8 +10,10 @@
 #include "graphics.hpp"
 #include "input_target.hpp"
 #include "input_events.hpp"
+#include "library_values.hpp"
 #include "loader_scope.hpp"
 #include "loader_state.hpp"
+#include "../core/execution_work_scope.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
@@ -22,6 +24,8 @@
 #include "../standard/movieclip_scene.hpp"
 #include "flashvm/movieclip.h"
 #include "../swf/format_constants.h"
+#include "../swf/import_assets.hpp"
+#include <cstdio>
 #include <new>
 
 namespace fvm_avm2
@@ -29,6 +33,72 @@ namespace fvm_avm2
 using namespace fvm_movieclip_storage;
 namespace
 {
+
+
+/* [GC:] EN: Link a private SWF against the job's application scope before attaching it to Loader.
+ * RU: Связать частный SWF с доменом приложения задачи до подсоединения к Loader. */
+FVM_Result install_movie(FVM_Object &job, const FVM_SWFLibrarySource &source, FVM_ExecutionWorkScope &work,
+                         FVM_Object *loader, FVM_Object *&content)
+{
+    FVM_Context *context = job.owner;
+    FVM_Object *origin = load_object(&job, JobDomain);
+    if (!origin || !source.bytes || !source.location || !*source.location)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Object *scope = load_object(&job, JobTarget);
+    if (!scope)
+    {
+        FVM_Value parent_scope;
+        const FVM_Result result = application_domain(*origin, parent_scope);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        scope = parent_scope.object;
+    }
+    FVM_ObjectRootScope retained_scope(context, scope);
+    FVM_Object *children = 0;
+    FVM_Result result = fvm_movieclip_scene_children(loader, &children);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    unsigned long slot = FVM_MOVIECLIP_CHILD_SLOT_BIAS;
+    for (Slots::const_iterator i = children->indexed.begin(); i != children->indexed.end(); ++i)
+    {
+        result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (i->first >= slot)
+        {
+            slot = i->first + 1;
+        }
+    }
+    const unsigned long depth = slot - FVM_MOVIECLIP_CHILD_SLOT_BIAS;
+    if (depth > FVM_MOVIECLIP_MAX_PUBLIC_DEPTH)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    char name[32];
+    std::snprintf(name, sizeof(name), "loaded%lu", depth);
+    result = fvm_swf::import_from(context, source.bytes, source.size, name, 0,
+        source.location, &content, true, scope);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained(context, content);
+    result = fvm_movieclip_scene_children(loader, &children);
+    fvm_scene_order::Order order;
+    if (result == FVM_OK)
+    {
+        result = fvm_scene_order::read(*children, order, work);
+    }
+    return result == FVM_OK ? fvm_scene_order::attach(*loader, *children, *content, order, order.size(), work, true, &slot) : result;
+}
 
 
 /* [GC:] EN: Decode the borrowed VFS buffer into a newly attached Bitmap.
@@ -196,7 +266,7 @@ FVM_Result install_load_content(FVM_Object &job, const FVM_SWFLibrarySource &sou
     {
         return result;
     }
-    result = movie ? fvm_movieclip_load_child_swf(context, loader, source.bytes, source.size, source.location, &content) :
+    result = movie ? install_movie(job, source, work, loader, content) :
         install_image(job, source, format, work, content, image);
     if (result != FVM_OK)
     {

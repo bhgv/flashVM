@@ -439,6 +439,10 @@ FVM_Result run_worker(FVM_Context *owner, const FVM_Config *config, FVM_Object *
         return FVM_INVALID_ARGUMENT;
     }
     FVM_AVM2Movie &movie = *fvm_avm2_domain_plan(domain);
+    if (movie.external_bases)
+    {
+        return FVM_UNSUPPORTED;
+    }
     Program *program = new (std::nothrow) Program;
     if (!program)
     {

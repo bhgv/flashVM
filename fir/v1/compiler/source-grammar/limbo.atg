@@ -161,16 +161,18 @@
     (.
         int right = 0;
         SourceRelation relation = SOURCE_LESS;
+        FirOp query = O_ABC_IN;
         SourceMark operation;
     .)
     IntegerShift<result>
     {
         IF(source_project_active() && (AbcWordAhead("as") || AbcWordAhead("is")))
         AbcTypeOperation<result>
-        | IF(source_project_active() && Sym==inSym)
-        "in" (. capture(); operation = source_mark(); .)
+        | IF(source_project_active() && (Sym==inSym || Sym==instanceofSym))
+        ( "in" (. query = O_ABC_IN; .) | "instanceof" (. query = O_ABC_INSTANCE_OF; .) )
+        (. capture(); operation = source_mark(); .)
         IntegerShift<&right>
-        (. source_restore(operation); *result = source_abc_in(*result, right); .)
+        (. source_restore(operation); *result = source_abc_relation(query, *result, right); .)
         |
         (
             "<" (. relation = SOURCE_LESS; .)

@@ -142,9 +142,9 @@ int source_abc_number_value(int value);
 int source_abc_typeof(int value);
 
 
-/* EN: Test whether receiver exposes the evaluated key and return the Boolean SSA value.
- * RU: Проверить наличие вычисленного key у receiver и вернуть логическое значение SSA. */
-int source_abc_in(int key, int receiver);
+/* EN: Emit a Boolean SSA test of evaluated left and right operands for in or instanceof.
+ * RU: Записать логическую операцию SSA in или instanceof над вычисленными left и right. */
+int source_abc_relation(FirOp op, int left, int right);
 
 
 /* EN: Start a complete header and reset lowering for an owned method stream.
@@ -236,6 +236,11 @@ int source_abc_type_operation(int value, const FirAbcType *type, int test);
 /* EN: Resolve and record one named type or constructor dependency.
  * RU: Разрешить и сохранить зависимость ссылочного типа либо конструктора. */
 void source_project_class_type(const char *name, FirAbcType *type, SourceMark at, int construct);
+
+
+/* EN: Resolve an unbound value name to a platform, imported or already referenced class.
+ * RU: Разрешить несвязанное имя значения как нативный, импортированный или уже упомянутый класс. */
+int source_project_value_class(const char *name, FirAbcType *type, SourceMark at);
 
 
 /* EN: Recognize true, false, null or undefined in a captured default token.

@@ -27,6 +27,17 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2209 · Inheritance between SWFs / Наследование между SWF
+
+Loader verifies a public base in the selected application domain before
+publishing the SWF. Constructors and public overrides preserve the original
+instance across plans. Native AS3 Build and Debug emit `instanceof`.
+Loader проверяет открытый базовый класс в выбранном домене до публикации SWF.
+Конструкторы и открытые переопределения сохраняют исходный экземпляр между
+планами. Нативные AS3 Build и Debug выпускают `instanceof`.
+[SWF 9 status](SWF9_COMPLETION.md#current-series--v02209) ·
+[Статус SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02209)
+
 ### v0.2208 · Imported symbols and shared domains / Импортированные символы и общие домены
 
 `SymbolClass` links imported sprites, buttons and embedded fonts to the importing

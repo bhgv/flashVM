@@ -15,8 +15,9 @@ package demo
 
         // EN: Capture the scope used when the first frame constructs the child.
         // RU: Запомнить область, в которой первый кадр создаёт потомка.
-        public function LoaderBytesChild()
+        public function LoaderBytesChild(increase:int = 0)
         {
+            product += increase;
             var domain:ApplicationDomain = ApplicationDomain.currentDomain;
             if (domain.hasDefinition("demo.LoaderDomainMovie"))
             {
@@ -38,6 +39,13 @@ package demo
         {
             product += delta;
             return product;
+        }
+
+        // EN: Call a virtual member from within the original base movie.
+        // RU: Вызвать виртуальный метод из исходного фильма с базовым классом.
+        public function dispatchOffset(delta:int):int
+        {
+            return this.offset(delta);
         }
 
         // EN: Expose the value stored by the paired setter.

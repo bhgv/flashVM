@@ -118,10 +118,10 @@ FVM_Result candidate(Script &script, size_t entry, const TraitKey &key, const Pr
 
 
 /* EN/RU: See runtime_globals.hpp. / См. runtime_globals.hpp. */
-FVM_Result public_global_trait(Script &script, const FVM_AVM2Movie &movie, const FVM_Value &package,
+FVM_Result public_global_trait(FVM_ExecutionWorkScope &work, const FVM_AVM2Movie &movie, const FVM_Value &package,
                                const FVM_Value &local, const Property *&out)
 {
-    const FVM_Result step = script.work.step();
+    const FVM_Result step = work.step();
     out = 0;
     if (step != FVM_OK)
     {
@@ -136,7 +136,7 @@ FVM_Result public_global_trait(Script &script, const FVM_AVM2Movie &movie, const
     const fvm_detail::map<size_t, FVM_Value> &uris = movie.proxy_uris;
     for (fvm_detail::map<size_t, FVM_Value>::const_iterator i = uris.begin(); i != uris.end(); ++i)
     {
-        const FVM_Result budget = script.work.step();
+        const FVM_Result budget = work.step();
         if (budget != FVM_OK)
         {
             return budget;
@@ -175,7 +175,7 @@ FVM_AVM2Movie *external_global_plan(const Script &script, const Property &bindin
 static FVM_Result package_receiver(Script &script, const Property &binding, const FVM_Value &receiver,
                                     FVM_AVM2Movie &plan, const Property *&target, FVM_Object *&root)
 {
-    FVM_Result result = public_global_trait(script, plan, binding.xml_name.uri, binding.xml_name.local, target);
+    FVM_Result result = public_global_trait(script.work, plan, binding.xml_name.uri, binding.xml_name.local, target);
     if (result != FVM_OK || !target)
     {
         return result == FVM_OK ? FVM_NOT_FOUND : result;

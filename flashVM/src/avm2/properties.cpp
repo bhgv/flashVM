@@ -28,6 +28,7 @@
 #include "instance.hpp"
 #include "loader.hpp"
 #include "object_properties.hpp"
+#include "external_classes.hpp"
 #include "runtime_globals.hpp"
 #include "timer.hpp"
 #include "xml_value.hpp"
@@ -66,6 +67,16 @@ FVM_Result Activation::lookup_member(size_t klass, const Instance &target, const
     }
     const FVM_Result result = find_member(script_.movie, first, method_.lexical_class,
                                           binding, access, out, statics);
+    if (result == FVM_OK && !out && !statics && binding.member.type == FVM_VALUE_STRING)
+    {
+        const ExternalBase base = foreign_ancestor(script_.movie, super ? method_.klass : first);
+        if (base.movie)
+        {
+            const FVM_Value &name = binding.member;
+            const TraitKey key = {base.movie->public_namespace, name.string, fvm_value_string_size(&name)};
+            out = inherited_public_member(*base.movie, base.index, key, access);
+        }
+    }
     return result == FVM_ERROR ? raise_error(script_.context, NativeTypeError,
         "Ambiguous property binding", FVM_AVM2_AMBIGUOUS_BINDING_ERROR) : result;
 }

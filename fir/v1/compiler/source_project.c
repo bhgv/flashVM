@@ -217,6 +217,35 @@ void source_project_class_type(const char *name, FirAbcType *type, SourceMark at
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
+int source_project_value_class(const char *name, FirAbcType *type, SourceMark at)
+{
+    const char *resolved = imported_name(name);
+    if (resolved != name || fir_abc_platform_class(resolved))
+    {
+        source_project_class_type(name, type, at, 0);
+        return 1;
+    }
+    if (!strcmp(local_name(project->exported), name) && project->base != FIR_ABC_NO_BASE)
+    {
+        source_project_class_type(name, type, at, 0);
+        return 1;
+    }
+    FirAbcImport edge = {0};
+    qualified_edge(&edge, name, resolved, at);
+    for (unsigned i = 0; i < project->type_count; ++i)
+    {
+        if (!strcmp(project->type_references[i].name, edge.name))
+        {
+            type->kind = T_ABC_CLASS;
+            strcpy(type->name, edge.name);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
 void source_project_base(const char *name, int final_class, int dynamic_class, SourceMark at)
 {
     const char *resolved = imported_name(name);

@@ -72,9 +72,12 @@ calls through a bound method, rejected writes to constants and a call after the
 defining SWF is unloaded. Dynamic Object and display subclasses use the same
 storage for public string access, `in`, `for..in`, `for each..in` and `delete`
 when a different SWF holds the instance. Fixed traits stay out of dynamic
-enumeration and cannot be deleted. Cross-SWF inheritance, override signatures,
-name collisions and custom namespaces remain open.
-[Member access](../src/avm2/instance_access.cpp) · [Shared-domain fixture](../tests/fixtures/avm2/demo/LoaderDomainPeer.as)
+enumeration and cannot be deleted. Before it attaches the new SWF, Loader
+resolves an external base class in the selected domain and its parents. The
+derived instance retains that exact class and uses the declaring SWF's field
+layout. Both `load` and `loadBytes` use the same linker. See the supported
+override signatures and namespaces in the inheritance reference.
+[Inheritance](AVM2_INHERITANCE.md#bases-from-another-swf) · [Shared-domain fixture](../tests/fixtures/avm2/demo/LoaderDomainPeer.as)
 
 The supported context uses `checkPolicyFile = false` and `securityDomain = null`.
 PNG, JPEG, GIF and AVM1 loads leave the supplied domain available for AS3.

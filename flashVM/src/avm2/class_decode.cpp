@@ -28,6 +28,15 @@ FVM_Result decode_class_instruction(FVM_ABCReader &reader, const FVM_ABCBody &bo
         const size_t parent = owner.base_class;
         if (parent == FVM_AVM2_NO_CLASS)
         {
+            if (owner.external_base.movie)
+            {
+                const FVM_AVM2Movie &movie = *owner.external_base.movie;
+                const Class &base = movie.classes[owner.external_base.index];
+                const Method &constructor = movie.methods[base.instance_init];
+                return record.op.arguments >= constructor.required &&
+                    (constructor.rest || record.op.arguments <= constructor.parameter_count) ?
+                    FVM_OK : FVM_INVALID_ARGUMENT;
+            }
             return record.op.arguments && owner.base != NativeArray ? FVM_UNSUPPORTED : FVM_OK;
         }
         const Class &base = linker.movie.classes[parent];

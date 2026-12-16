@@ -67,9 +67,11 @@ FVM_Result read_imports(const unsigned char *bytes, size_t size, unsigned tag, u
 
 /* [GC:] EN: Import bytes as an independent movie under an optional explicit source location.
  * When bytes is null, use the canonical movie and size saved by the context.
+ * scope supplies visible ABC definitions for a Loader import.
  * RU: Импортировать bytes как отдельный фильм с необязательным путём источника.
- * При нулевом bytes взять канонический фильм и длину из контекста. */
+ * При нулевом bytes взять канонический фильм и длину из контекста.
+ * scope предоставляет Loader видимые определения ABC. */
 FVM_Result import_from(FVM_Context *context, const void *bytes, size_t size, const char *name, unsigned long flags,
-    const char *location, FVM_Object **out, bool detached_audio = false);
+    const char *location, FVM_Object **out, bool detached_audio = false, FVM_Object *scope = 0);
 }
 #endif

@@ -13,6 +13,7 @@
 #include "payload_events.hpp"
 #include "display_options.hpp"
 #include "activation.hpp"
+#include "external_classes.hpp"
 #include "array_instance.hpp"
 #include "bitmap.hpp"
 #include "byte_array.hpp"
@@ -91,8 +92,7 @@ FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Valu
         const FVM_AVM2Movie *domain = instance_domain(script_.context, receiver);
         const Instance target = domain ? instance(*domain, receiver) : Instance();
         const TraitKey trait = {domain ? domain->public_namespace : 0, name.string, fvm_value_string_size(&name)};
-        const bool linked = target.storage && domain != &script_.movie &&
-            named_member(*domain, target.index, FVM_AVM2_NO_CLASS, trait, AnyMember);
+        const bool linked = target.storage && inherited_public_member(*domain, target.index, trait, AnyMember);
         if (linked)
         {
             fvm_value_boolean(&out, false);
@@ -157,7 +157,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     {
         const bool clip = display_matches(receiver.object, MovieClipType);
         const bool display = loader_instance(context, DisplayObjectType, receiver);
-        present = named_member(movie, target.index, lexical, public_key, AnyMember) ||
+        present = inherited_public_member(movie, target.index, public_key, AnyMember) ||
             (array_receiver(context, receiver) && array_member_arity(name) != FVM_AVM2_NO_METHOD) ||
             (display && (has_display_property(receiver.object, name, clip) || display_arity(receiver.object, name) != FVM_AVM2_NO_METHOD));
         if (!present)

@@ -11,8 +11,8 @@ namespace fvm_avm2
 
 
 /* EN/RU: See prepare.hpp. / См. prepare.hpp. */
-Linker::Linker(FVM_AVM2Movie &plan, size_t allowance)
-    : movie(plan), limit(allowance), lookup_budget(allowance), next_namespace(1)
+Linker::Linker(FVM_AVM2Movie &plan, size_t allowance, FVM_Object *application)
+    : movie(plan), scope(application), limit(allowance), lookup_budget(allowance), next_namespace(1)
 {
 }
 
@@ -318,7 +318,7 @@ FVM_Result retain_script_traits(Linker &linker)
 
 /* EN/RU: See initializer.hpp. / См. initializer.hpp. */
 FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, const fvm_detail::vector<FVM_AVM2BlockSource> &sources,
-                           const fvm_detail::vector<FVM_AVM2SymbolSource> &symbols, size_t limit)
+                           const fvm_detail::vector<FVM_AVM2SymbolSource> &symbols, size_t limit, FVM_Object *scope)
 {
     size_t copied = 0;
     for (size_t i = 0; i < sources.size(); ++i)
@@ -336,7 +336,7 @@ FVM_Result fvm_avm2_prepare(FVM_AVM2Movie &movie, const fvm_detail::vector<FVM_A
     }
     movie.abc_bytes.resize(copied);
     movie.abc_blocks.reserve(sources.size());
-    fvm_avm2::Linker linker(movie, limit - sources.size() * sizeof(fvm_avm2::Block *));
+    fvm_avm2::Linker linker(movie, limit - sources.size() * sizeof(fvm_avm2::Block *), scope);
     linker.blocks.resize(sources.size());
     size_t offset = 0;
     for (size_t i = 0; i < sources.size(); ++i)

@@ -8,6 +8,8 @@
 #include "array_instance.hpp"
 #include "scalar_classes.hpp"
 #include "activation_slots.hpp"
+#include "external_classes.hpp"
+#include "domain_resource.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "instance.hpp"
@@ -35,7 +37,8 @@ bool Script::scope_receiver(const FVM_Value &receiver) const
     {
         return true;
     }
-    if (owns(receiver) || receiver.object == load_object(movie.resource, NativeObject) || display_node(movie, receiver) || class_index(movie, receiver) != FVM_AVM2_NO_CLASS ||
+    if (owns(receiver) || receiver.object == load_object(movie.resource, NativeObject) ||
+        display_node(movie, receiver) || fvm_avm2_class_domain(context, receiver) ||
         instance(movie, receiver).storage || activation_scope(movie, receiver))
     {
         return true;
@@ -104,6 +107,10 @@ FVM_Result Script::new_class(size_t index, const FVM_Value &base, const FVM_Valu
     else if (klass.base_class != FVM_AVM2_NO_CLASS)
     {
         correct_base = class_index(movie, base) == klass.base_class;
+    }
+    else if (klass.external_base.movie)
+    {
+        correct_base = class_index(*klass.external_base.movie, base) == klass.external_base.index;
     }
     else
     {
@@ -180,16 +187,25 @@ FVM_Result Activation::class_operation(const Instruction &ins)
         {
             return FVM_ERROR;
         }
-        const size_t parent = movie.classes[method_.klass].base_class;
+        const ExternalBase parent = parent_class(movie, method_.klass);
         FVM_Result result = FVM_OK;
-        if (parent != FVM_AVM2_NO_CLASS)
+        if (parent.movie)
         {
-            const Class &base = movie.classes[parent];
+            const Class &base = parent.movie->classes[parent.index];
             if (base.scope.empty())
             {
                 return FVM_ERROR;
             }
-            Script owner(script_.context, movie, base.entry, script_.root, script_.work);
+            FVM_Object *root = script_.root;
+            if (parent.movie != &movie)
+            {
+                result = private_object(parent.movie->library, "root", root);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+            }
+            Script owner(script_.context, *parent.movie, base.entry, root, script_.work);
             FVM_Value ignored;
             const FVM_Value *args = ins.arguments ? stack_.begin() + first + 1 : 0;
             result = invoke(owner, base.instance_init, receiver, ins.arguments, args, available_, depth_ + 1,

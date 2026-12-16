@@ -235,6 +235,7 @@
                 in->op == O_ABC_COERCE && !strcmp(in->text, "String") ? T_STRING : T_ANY;
             break;
         case O_ABC_IN:
+        case O_ABC_INSTANCE_OF:
             if (!abc || !fir_abc_accepts(0, 0, a) || !fir_abc_accepts(0, 0, c))
             {
                 goto bad_type;

@@ -7,6 +7,7 @@
 #include "array_instance.hpp"
 #include "amf_contracts.hpp"
 #include "instance.hpp"
+#include "instance_lineage.hpp"
 #include "../core/property_key.hpp"
 #include "class_layout.hpp"
 #include "domain_resource.hpp"
@@ -132,17 +133,7 @@ Instance instance(const FVM_AVM2Movie &movie, const FVM_Value &value)
     {
         return result;
     }
-    FVM_Object *storage = authored_storage(value.object);
-    if (!storage || !storage->resource_result_valid)
-    {
-        return result;
-    }
-    result.index = class_index(movie, storage->resource_result);
-    if (result.index != FVM_AVM2_NO_CLASS)
-    {
-        result.storage = storage;
-    }
-    return result;
+    return project_instance(movie, authored_storage(value.object));
 }
 
 
@@ -349,19 +340,10 @@ FVM_Result init_instance(FVM_AVM2Movie &movie, FVM_Object *receiver, size_t inde
     FVM_ObjectRootScope retained(movie.owner, storage);
     storage->resource_result = klass.scope.back();
     storage->resource_result_valid = true;
-    const Class *lineage[FVM_AVM2_CLASS_DEPTH];
-    size_t count = 0;
-    for (size_t current = index; current != FVM_AVM2_NO_CLASS; current = movie.classes[current].base_class)
+    const FVM_Result result = initialize_instance_lineage(movie, index, *storage, work);
+    if (result != FVM_OK)
     {
-        lineage[count++] = &movie.classes[current];
-    }
-    while (count)
-    {
-        const FVM_Result result = initialize_fields(movie, storage, lineage[--count]->instance, work);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
+        return result;
     }
     if (klass.base == NativeArray)
     {

@@ -109,4 +109,8 @@ membership target
 true
 true
 false
+prototype instance
+prototype constructor
+true
+false
 explicit resize connect close soundComplete progress socketData

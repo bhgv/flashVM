@@ -34,6 +34,19 @@ void visit(const fvm_detail::vector<FVM_Value> &values, const FVM_GCVisitor &vis
         visitor.value(values[i]);
     }
 }
+
+
+/* EN: Attach the runtime plan to the members whose ordinals it owns.
+ * RU: Указать план, которому принадлежат номера членов. */
+void own_members(fvm_avm2::MemberLayout &layout, FVM_AVM2Movie &movie)
+{
+    typedef fvm_detail::map<fvm_avm2::TraitKey, fvm_avm2::ClassTraits> Members;
+    for (Members::iterator it = layout.members.begin(); it != layout.members.end(); ++it)
+    {
+        it->second.read.domain = &movie;
+        it->second.write.domain = &movie;
+    }
+}
 }
 
 
@@ -67,6 +80,7 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
     movie->proxy_namespace = plan.proxy_namespace;
     movie->proxy_uris.swap(plan.proxy_uris);
     movie->public_namespace = plan.public_namespace;
+    movie->external_bases = plan.external_bases;
     movie->class_bytes = plan.class_bytes;
     movie->abc_bytes.swap(plan.abc_bytes);
     movie->abc_blocks.swap(plan.abc_blocks);
@@ -84,6 +98,11 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
     movie->handlers.swap(plan.handlers);
     movie->switch_targets.swap(plan.switch_targets);
     movie->classes.swap(plan.classes);
+    for (size_t i = 0; i < movie->classes.size(); ++i)
+    {
+        own_members(movie->classes[i].instance, *movie);
+        own_members(movie->classes[i].statics, *movie);
+    }
     movie->fields.swap(plan.fields);
     movie->protected_spaces.swap(plan.protected_spaces);
     movie->member_names.swap(plan.member_names);
@@ -169,7 +188,8 @@ size_t fvm_avm2_domain_bytes(const FVM_AVM2Movie &movie)
 size_t fvm_avm2_domain_edges(const FVM_Object *domain)
 {
     const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(domain);
-    return movie ? 1 + movie->state_bytes / sizeof(FVM_Value) : 0;
+    return movie ? 1 + movie->state_bytes / sizeof(FVM_Value) +
+        (movie->external_bases ? movie->classes.size() : 0) : 0;
 }
 
 
@@ -189,6 +209,11 @@ void fvm_avm2_visit_domain(const FVM_Object *domain, const FVM_GCVisitor &visito
     }
     for (size_t i = 0; i < movie->classes.size(); ++i)
     {
-        visit(movie->classes[i].scope, visitor);
+        const fvm_avm2::Class &klass = movie->classes[i];
+        visit(klass.scope, visitor);
+        if (klass.external_base.movie)
+        {
+            visitor.value(fvm_movieclip_storage::object(klass.external_base.movie->resource));
+        }
     }
 }

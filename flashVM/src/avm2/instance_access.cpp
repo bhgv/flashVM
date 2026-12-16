@@ -6,6 +6,7 @@
 #include "array_instance.hpp"
 #include "bound_method.hpp"
 #include "domain_resource.hpp"
+#include "external_classes.hpp"
 #include "graphics.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
@@ -49,6 +50,47 @@ FVM_Result invoke_script(Script &script, size_t index, const FVM_Value &receiver
     }
     Script owner(script.context, script.movie, method.entry, script.root, script.work);
     return Activation::invoke(owner, index, receiver, count, args, available, depth, out, outer);
+}
+
+
+/* EN: Access a fixed declaration using the receiving instance's storage in the declaring plan.
+ * RU: Обратиться к фиксированному члену через хранилище экземпляра в объявившем его плане. */
+FVM_Result retained_member(Script &caller, const ClassMember &member, const FVM_Value &receiver,
+                           const FVM_Value *assigned, size_t available, unsigned int depth, FVM_Value &out)
+{
+    FVM_AVM2Movie &domain = *member.domain;
+    const size_t token = class_index(domain, receiver);
+    const Instance target = token == FVM_AVM2_NO_CLASS ? instance(domain, receiver) : Instance();
+    FVM_Object *storage = token == FVM_AVM2_NO_CLASS ? target.storage : receiver.object;
+    if (!storage)
+    {
+        return FVM_ERROR;
+    }
+    if (!assigned && member.binding == SlotBinding)
+    {
+        return read_field(domain, storage, member.target, out);
+    }
+    FVM_Object *root = 0;
+    const FVM_Result status = fvm_movieclip_storage::private_object(domain.library, "root", root);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    const size_t klass = token == FVM_AVM2_NO_CLASS ? target.index : token;
+    Script owner(caller.context, domain, domain.classes[klass].entry, root, caller.work);
+    if (member.binding == MethodBinding)
+    {
+        return bind_method(owner, member.target, receiver, out);
+    }
+    if (member.binding == GetterBinding || member.binding == SetterBinding)
+    {
+        return invoke_script(owner, member.target, receiver, assigned ? 1U : 0U, assigned, available, depth, out);
+    }
+    if (domain.fields[member.target].slot.constant)
+    {
+        return raise_error(caller.context, NativeReferenceError, "Cannot write read-only property", FVM_AVM2_READ_ONLY_ERROR);
+    }
+    return set_field(owner, storage, member.target, *assigned, false);
 }
 }
 
@@ -94,12 +136,12 @@ FVM_Result access_foreign_member(Script &caller, const FVM_Value &receiver, cons
     const MemberAccess access = assigned ? WriteMember : ReadMember;
     const ClassMember *member = statics ?
         static_member(*domain, klass, FVM_AVM2_NO_CLASS, public_key, access) :
-        named_member(*domain, klass, FVM_AVM2_NO_CLASS, public_key, access);
+        inherited_public_member(*domain, klass, public_key, access);
     if (!member)
     {
         const ClassMember *fixed = statics ?
             static_member(*domain, klass, FVM_AVM2_NO_CLASS, public_key, AnyMember) :
-            named_member(*domain, klass, FVM_AVM2_NO_CLASS, public_key, AnyMember);
+            inherited_public_member(*domain, klass, public_key, AnyMember);
         if (fixed)
         {
             return raise_error(caller.context, NativeReferenceError, "Property access is prohibited",
@@ -119,31 +161,7 @@ FVM_Result access_foreign_member(Script &caller, const FVM_Value &receiver, cons
         return assigned ? write_dynamic(caller.context, target.storage, key, *assigned) :
             read_dynamic(target.storage, key, out);
     }
-    FVM_Object *storage = statics ? receiver.object : target.storage;
-    if (!assigned && member->binding == SlotBinding)
-    {
-        return read_field(*domain, storage, member->target, out);
-    }
-    FVM_Object *root = 0;
-    const FVM_Result rooted = fvm_movieclip_storage::private_object(domain->library, "root", root);
-    if (rooted != FVM_OK)
-    {
-        return rooted;
-    }
-    Script owner(caller.context, *domain, domain->classes[klass].entry, root, caller.work);
-    if (member->binding == MethodBinding)
-    {
-        return bind_method(owner, member->target, receiver, out);
-    }
-    if (member->binding == GetterBinding || member->binding == SetterBinding)
-    {
-        return invoke_script(owner, member->target, receiver, assigned ? 1U : 0U, assigned, available, depth, out);
-    }
-    if (domain->fields[member->target].slot.constant)
-    {
-        return raise_error(caller.context, NativeReferenceError, "Cannot write read-only property", FVM_AVM2_READ_ONLY_ERROR);
-    }
-    return set_field(owner, storage, member->target, *assigned, false);
+    return retained_member(caller, *member, receiver, assigned, available, depth, out);
 }
 
 
@@ -151,6 +169,10 @@ FVM_Result access_foreign_member(Script &caller, const FVM_Value &receiver, cons
 FVM_Result Activation::read_member(const ClassMember &member, const FVM_Value &receiver,
                                    FVM_Object *storage, FVM_Value &out)
 {
+    if (member.domain != &script_.movie)
+    {
+        return retained_member(script_, member, receiver, 0, available_, depth_ + 1, out);
+    }
     if (member.binding == MethodBinding)
     {
         return bind_method(script_, member.target, receiver, out);
@@ -164,9 +186,34 @@ FVM_Result Activation::read_member(const ClassMember &member, const FVM_Value &r
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::call_member(const ClassMember &member, const FVM_Value &receiver, size_t count,
+                                   const FVM_Value *args, FVM_Value &out)
+{
+    if (member.domain == &script_.movie)
+    {
+        return call_script(member.target, receiver, count, args, out);
+    }
+    FVM_AVM2Movie &domain = *member.domain;
+    FVM_Object *root = 0;
+    const FVM_Result status = fvm_movieclip_storage::private_object(domain.library, "root", root);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    Script owner(script_.context, domain, domain.methods[member.target].entry, root, script_.work);
+    return invoke_script(owner, member.target, receiver, count, args, available_, depth_ + 1, out);
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::write_member(const ClassMember &member, const FVM_Value &receiver, FVM_Object *storage,
                                     const FVM_Value &value, bool init)
 {
+    if (member.domain != &script_.movie)
+    {
+        FVM_Value ignored;
+        return retained_member(script_, member, receiver, &value, available_, depth_ + 1, ignored);
+    }
     if (member.binding == SetterBinding)
     {
         FVM_Value ignored;

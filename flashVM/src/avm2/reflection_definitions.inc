@@ -50,7 +50,7 @@ FVM_Result lookup_definition(Script &script, FVM_AVM2Movie *domain, const FVM_Va
             break;
         }
         const Property *binding = 0;
-        FVM_Result result = public_global_trait(script, *domain, package, local, binding);
+        FVM_Result result = public_global_trait(script.work, *domain, package, local, binding);
         if (result != FVM_OK)
         {
             return result;

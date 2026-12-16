@@ -262,6 +262,9 @@ class Activation
      * RU: Прочитать поле, вызвать геттер или удержать receiver в связанном методе. */
     FVM_Result read_member(const ClassMember &member, const FVM_Value &receiver, FVM_Object *storage, FVM_Value &out);
 
+    FVM_Result call_member(const ClassMember &member, const FVM_Value &receiver, size_t count,
+                           const FVM_Value *args, FVM_Value &out);
+
 
     /* [GC:] EN: Write a field or call a setter. init permits a const's first initialization.
      * RU: Записать поле или вызвать сеттер. init разрешает первую инициализацию const. */

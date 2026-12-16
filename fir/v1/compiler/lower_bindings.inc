@@ -182,6 +182,14 @@ int source_scalar_read(int name)
         }
         return value;
     }
+    if (!failed && source_project_active() && source_abc_static_candidate(name))
+    {
+        FirAbcType type = {0};
+        if (source_project_value_class(names[name], &type, location))
+        {
+            return source_abc_class_value(type.name);
+        }
+    }
     return source_read(name);
 }
 

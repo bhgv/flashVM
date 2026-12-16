@@ -4,6 +4,7 @@
  */
 #include "worker_array_graph.hpp"
 #include "bound_method.hpp"
+#include "external_classes.hpp"
 #include "instance.hpp"
 #include "loader.hpp"
 #include "worker_classes.hpp"
@@ -18,9 +19,14 @@ namespace fvm_avm2
 FVM_Result WorkerGraphCapture::describe(FVM_Object &object, FVM_Object *&fields, size_t &klass) const
 {
     const bool array = object.resource_kind == FVM_RESOURCE_ARRAY;
-    const Instance target = instance(movie, fvm_movieclip_storage::object(&object));
+    const FVM_Value receiver = fvm_movieclip_storage::object(&object);
+    if (instance_domain(movie.owner, receiver) != &movie)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    const Instance target = instance(movie, receiver);
     if (!target.storage || target.index >= movie.classes.size() ||
-        movie.classes[target.index].base != (array ? NativeArray : NativeObject))
+        movie.classes[target.index].base != (array ? NativeArray : NativeObject) || foreign_ancestor(movie, target.index).movie)
     {
         return FVM_UNSUPPORTED;
     }

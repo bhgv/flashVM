@@ -9,6 +9,7 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
+#include "external_classes.hpp"
 #include "native_prototypes.hpp"
 #include "flashvm/property.h"
 
@@ -89,7 +90,7 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
     if (target.storage)
     {
         const TraitKey trait = {domain->public_namespace, key.string, fvm_value_string_size(&key)};
-        fixed = fixed || named_member(*domain, target.index, FVM_AVM2_NO_CLASS, trait, AnyMember);
+        fixed = fixed || inherited_public_member(*domain, target.index, trait, AnyMember);
     }
     int own = 0;
     if (storage && !fixed && !(sealed && index))

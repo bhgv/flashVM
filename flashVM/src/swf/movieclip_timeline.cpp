@@ -80,7 +80,7 @@ struct LibrarySource
 /* [GC:] EN: See the import_movie definition below. / RU: См. определение import_movie ниже. */
 FVM_Result import_movie(ImportSession &session, const void *input, size_t size, const char *name,
     unsigned long flags, const char *location, FVM_Object **out, bool detached_audio = false,
-    bool library_only = false);
+    bool library_only = false, FVM_Object *scope = 0);
 
 
 /* [GC:] EN: Resolve one library relative to base and return its private dictionary.
@@ -197,7 +197,7 @@ FVM_Result resolve_names(ImportSession &session, const char *base, const fvm_det
  * input заимствует size байтов, нулевой input берёт фильм контекста.
  * detached_audio удерживает собственные потоки звука. library_only импортирует словарь без исполнения ABC. */
 FVM_Result import_movie(ImportSession &session, const void *input, size_t size, const char *name,
-    unsigned long flags, const char *location, FVM_Object **out, bool detached_audio, bool library_only)
+    unsigned long flags, const char *location, FVM_Object **out, bool detached_audio, bool library_only, FVM_Object *scope)
 {
     FVM_Context *c = session.context;
     if (!out)
@@ -222,7 +222,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         FVM_Object *domain = input ? 0 : c->avm2_pending;
         if (input)
         {
-            r = fvm_swf_decode(input, size, limit, decoded, &info, !library_only || session.visual_libraries ? &plan : 0);
+            r = fvm_swf_decode(input, size, limit, decoded, &info, !library_only || session.visual_libraries ? &plan : 0, scope);
             if (r != FVM_OK)
             {
                 return r;
@@ -407,7 +407,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
 
 /* [GC:] EN/RU: See import_assets.hpp. / См. import_assets.hpp. */
 FVM_Result fvm_swf::import_from(FVM_Context *context, const void *bytes, size_t size, const char *name,
-    unsigned long flags, const char *location, FVM_Object **out, bool detached_audio)
+    unsigned long flags, const char *location, FVM_Object **out, bool detached_audio, FVM_Object *scope)
 {
     if (!out)
     {
@@ -426,7 +426,7 @@ FVM_Result fvm_swf::import_from(FVM_Context *context, const void *bytes, size_t 
         {
             session.active.push_back(fvm_detail::string(base));
         }
-        return import_movie(session, bytes, size, name, flags, base, out, detached_audio);
+        return import_movie(session, bytes, size, name, flags, base, out, detached_audio, false, scope);
     }
     catch (const std::bad_alloc &)
     {

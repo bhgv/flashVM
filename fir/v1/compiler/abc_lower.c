@@ -90,15 +90,14 @@ static unsigned binary(FirOp op)
     case O_STRING_EQ:
     case O_AS_STRICT_EQ: return ABC_EQUAL;
     case O_ABC_IN: return ABC_IN;
+    case O_ABC_INSTANCE_OF: return ABC_INSTANCE_OF;
     default: return 0;
     }
 }
 
 
-/* EN: Emit one call after the FIR arguments have evaluated. Only the
- * stack order and lexical receiver are determined here.
- * RU: Выпустить вызов после вычисления аргументов в FIR. Здесь задаются
- * только порядок стека и лексический получатель. */
+/* EN: Arrange the evaluated FIR arguments and lexical receiver on the ABC stack.
+ * RU: Разместить вычисленные аргументы FIR и лексического получателя в стеке ABC. */
 static void call_arguments(FirAbcProgram *program, const FirModule *module, int head,
     unsigned opcode, unsigned name)
 {

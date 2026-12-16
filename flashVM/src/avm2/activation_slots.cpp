@@ -5,6 +5,7 @@
 #include "library_values.hpp"
 #include "activation_slots.hpp"
 #include "instance.hpp"
+#include "external_classes.hpp"
 #include "prepare.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -348,18 +349,43 @@ FVM_Result Activation::fixed_slot(const Instruction &ins)
         {
             slot = typed_instance_slot(script_.movie, target.index, method_.lexical_class, id);
         }
-        if (slot == FVM_AVM2_NO_SLOT)
+        if (slot == FVM_AVM2_NO_SLOT && target.storage)
+        {
+            const ForeignSlot inherited = foreign_instance_slot(script_.movie, target.index, id);
+            if (!inherited.movie)
+            {
+                return FVM_ERROR;
+            }
+            const Instance base = instance(*inherited.movie, stack_[first]);
+            if (!base.storage)
+            {
+                return FVM_ERROR;
+            }
+            if (read)
+            {
+                result = read_field(*inherited.movie, base.storage, inherited.index, value);
+            }
+            else
+            {
+                FVM_Object *root = 0;
+                result = fvm_movieclip_storage::private_object(inherited.movie->library, "root", root);
+                if (result == FVM_OK)
+                {
+                    Script declaring(script_.context, *inherited.movie, inherited.movie->classes[base.index].entry,
+                                     root, script_.work);
+                    result = set_field(declaring, base.storage, inherited.index, stack_.back(), false);
+                }
+            }
+        }
+        else if (slot == FVM_AVM2_NO_SLOT)
         {
             return FVM_ERROR;
         }
-        FVM_Object *storage = target.storage ? target.storage : stack_[first].object;
-        if (read)
-        {
-            result = read_field(script_.movie, storage, slot, value);
-        }
         else
         {
-            result = set_field(script_, storage, slot, stack_.back(), false);
+            FVM_Object *storage = target.storage ? target.storage : stack_[first].object;
+            result = read ? read_field(script_.movie, storage, slot, value) :
+                set_field(script_, storage, slot, stack_.back(), false);
         }
     }
     else if (explicit_receiver && activation_scope(script_.movie, stack_[first]))

@@ -4,6 +4,7 @@
  */
 #include "proxy.hpp"
 #include "prepare.hpp"
+#include "external_classes.hpp"
 #include "abc_ids.h"
 #include "class_layout.hpp"
 
@@ -76,10 +77,19 @@ FVM_Result check_override(Linker &linker, size_t owner, const TraitKey &key, con
 {
     const bool setter = member.binding == SetterBinding;
     const Class &klass = linker.movie.classes[owner];
-    const ClassMember *previous = named_member(linker.movie, klass.base_class, owner, key,
-                                                  setter ? WriteMember : ReadMember);
-    const ClassMember *other = named_member(linker.movie, klass.base_class, owner, key,
-                                               setter ? ReadMember : WriteMember);
+    const MemberAccess access = setter ? WriteMember : ReadMember;
+    const MemberAccess opposite = setter ? ReadMember : WriteMember;
+    const ClassMember *previous = named_member(linker.movie, klass.base_class, owner, key, access);
+    const ClassMember *other = named_member(linker.movie, klass.base_class, owner, key, opposite);
+    if (key.space == linker.movie.public_namespace)
+    {
+        const ExternalBase base = foreign_ancestor(linker.movie, owner);
+        if (base.movie)
+        {
+            previous = previous ? previous : inherited_public_member(*base.movie, base.index, key, access);
+            other = other ? other : inherited_public_member(*base.movie, base.index, key, opposite);
+        }
+    }
     if (!compatible_side(member.binding, other) && (!previous || previous != other))
     {
         return FVM_INVALID_ARGUMENT;
@@ -102,7 +112,8 @@ FVM_Result check_override(Linker &linker, size_t owner, const TraitKey &key, con
     {
         return FVM_INVALID_ARGUMENT;
     }
-    return verify_override(linker, previous->target, member.target);
+    return previous->domain ? verify_external_override(linker, *previous, member.target) :
+        verify_override(linker, previous->target, member.target);
 }
 
 
@@ -208,7 +219,7 @@ FVM_Result add_member(Linker &linker, const Block &block, ScriptLink &script, si
     }
     linker.lookup_budget -= key.length + 1;
     MemberLayout &layout = statics ? klass.statics : klass.instance;
-    const ClassMember absent = {NoBinding, 0, 0, NamedMember};
+    const ClassMember absent = {NoBinding, 0, 0, NamedMember, 0};
     ClassTraits own = {absent, absent};
     const fvm_detail::map<TraitKey, ClassTraits>::const_iterator old = layout.members.find(key);
     if (old != layout.members.end())
@@ -222,7 +233,7 @@ FVM_Result add_member(Linker &linker, const Block &block, ScriptLink &script, si
         return FVM_INVALID_ARGUMENT;
     }
 
-    ClassMember member = {kind, 0, trait.flags & attributes, member_visibility(space, name)};
+    ClassMember member = {kind, 0, trait.flags & attributes, member_visibility(space, name), 0};
     FVM_Result result;
     if (kind == SlotBinding)
     {
@@ -281,8 +292,8 @@ FVM_Result link_members(Linker &linker, const Block &block, ScriptLink &script, 
     linker.movie.class_bytes += count * (width - sizeof(ClassField));
     Class &klass = linker.movie.classes[owner];
     MemberLayout &layout = statics ? klass.statics : klass.instance;
-    const unsigned long inherited = statics || klass.base_class == FVM_AVM2_NO_CLASS ?
-        0 : linker.movie.classes[klass.base_class].instance.highest_slot;
+    const ExternalBase base = parent_class(linker.movie, owner);
+    const unsigned long inherited = statics || !base.movie ? 0 : base.movie->classes[base.index].instance.highest_slot;
     layout.first_field = linker.movie.fields.size();
     layout.highest_slot = inherited;
     fvm_detail::vector<size_t> automatic;

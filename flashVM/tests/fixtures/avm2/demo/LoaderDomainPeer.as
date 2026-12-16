@@ -35,6 +35,7 @@ package demo
             trace("linked package slot", before, demo.priorCount,
                 domain.getDefinition("demo.priorCount"), earlier(6));
             checkClass(sibling);
+            checkAncestry(sibling);
         }
 
 
@@ -192,6 +193,27 @@ package demo
             var field:String = "product";
             trace("linked deletion", delete target[field], delete target.liveMarker, delete target[hidden],
                 "liveMarker" in target, hidden in target, instance.product);
+        }
+
+
+        // EN: Check both plans' slots, virtual dispatch, super and the original base token.
+        // RU: Проверить слоты обоих планов, виртуальный вызов, super и исходный класс базы.
+        private function checkAncestry(token:Class):void
+        {
+            var derived:LoaderCrossDerived = new LoaderCrossDerived(100);
+            var base:LoaderBytesChild = derived;
+            var initial:int = base.product;
+            base.quantity = 20;
+            trace("cross SWF inheritance", derived is token, derived instanceof token,
+                (derived as LoaderBytesChild) === derived, base.self() === derived, base.inheritedValue(), initial);
+            trace("cross SWF dispatch", derived.localValue, base.product, derived.quantity,
+                base.offset(2), base.dispatchOffset(3), base.product);
+            var name:String = "product";
+            var value:* = derived;
+            value[name] = 50;
+            trace("cross SWF fields", value[name], base.product, derived.localValue, derived.quantity);
+            trace("cross SWF public names", name in value, value.hasOwnProperty(name),
+                delete value[name], value[name], "secret" in value);
         }
 
 

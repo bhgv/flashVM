@@ -4,6 +4,7 @@
  */
 #include "instruction_decode.hpp"
 #include "class_layout.hpp"
+#include "external_classes.hpp"
 
 namespace fvm_avm2
 {
@@ -203,7 +204,7 @@ FVM_Result check_slot(Linker &linker, const Method &method, const Instruction &o
     bool token;
     while (instances.next(kinds, cursor, klass, token))
     {
-        const Slot *slot = typed_slot(linker, method, klass, token, op);
+        const Slot *slot = typed_slot(movie, method, klass, token, op);
         /* EN: A class read through a script slot still checks const writes at runtime.
          * RU: Для класса из слота скрипта запись константы проверяется при исполнении. */
         if (slot && (op.opcode == GetSlot || !slot->constant || (token && (kinds & UndefinedKind))))

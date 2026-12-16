@@ -242,7 +242,8 @@ typedef enum
     O_ABC_STATIC_CALL, /* Call a class method with a result. */
     O_ABC_STATIC_VOID, /* Call a class method and discard the result. */
     O_ABC_DEBUG_LOCAL, /* Record the source name of an existing AS3 frame cell. */
-    O_ABC_IN           /* Test whether an AS3 receiver exposes a key. */
+    O_ABC_IN,          /* Test whether an AS3 receiver exposes a key. */
+    O_ABC_INSTANCE_OF  /* Test the prototype chain with an evaluated constructor. */
 } FirOp;
 
 /* Conservative operation effects. Unknown opcodes have every flag set. */

@@ -1,5 +1,6 @@
 child
 before peer true false
+isolated base unavailable true true
 peer sees sibling true true true
 public function true true true 10
 linked package function 42 63 true
@@ -20,7 +21,14 @@ linked static members 4 12 15 15
 linked public names true true false true 9
 linked enumeration 1 4 false
 linked deletion false true true false false 26
+child
+cross SWF inheritance true true true true 13 63
+cross SWF dispatch 100 21 121 123 126 26
+cross SWF fields 50 50 100 150
+cross SWF public names true true false 50 false
 shared true true true true true
 kept true true 43
 child
 retained class instance true 60
+child
+retained cross SWF instance true true 74

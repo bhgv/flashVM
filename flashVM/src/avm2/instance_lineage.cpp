@@ -1,0 +1,81 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Retain separate field tables through the managed instance storage.
+ * RU: Удерживать отдельные таблицы полей через управляемое хранилище экземпляра.
+ */
+#include "instance_lineage.hpp"
+#include "abc_ids.h"
+#include "external_classes.hpp"
+#include "loader_state.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../standard/movieclip_storage.hpp"
+
+namespace fvm_avm2
+{
+namespace
+{
+const unsigned long BaseStorage = 0xffffffffUL; /* Above all counted field ordinals in a plan. */
+}
+
+
+/* EN/RU: See instance_lineage.hpp. / См. instance_lineage.hpp. */
+FVM_Result initialize_instance_lineage(FVM_AVM2Movie &movie, size_t index, FVM_Object &storage,
+                                      FVM_ExecutionWorkScope &work)
+{
+    const Class *lineage[FVM_AVM2_CLASS_DEPTH];
+    size_t count = 0;
+    for (size_t current = index; current != FVM_AVM2_NO_CLASS; current = movie.classes[current].base_class)
+    {
+        lineage[count++] = &movie.classes[current];
+    }
+    const ExternalBase &base = lineage[count - 1]->external_base;
+    if (base.movie)
+    {
+        const Class &klass = base.movie->classes[base.index];
+        if (klass.scope.empty())
+        {
+            return FVM_ERROR;
+        }
+        FVM_Object *table = 0;
+        FVM_Result result = fvm_object_create(movie.owner, &table);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_ObjectRootScope retained(movie.owner, table);
+        table->resource_result = klass.scope.back();
+        table->resource_result_valid = true;
+        result = initialize_instance_lineage(*base.movie, base.index, *table, work);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        storage.indexed[BaseStorage] = fvm_movieclip_storage::object(table);
+    }
+    while (count)
+    {
+        const FVM_Result result = initialize_fields(movie, &storage, lineage[--count]->instance, work);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    return FVM_OK;
+}
+
+
+/* EN/RU: See instance_lineage.hpp. / См. instance_lineage.hpp. */
+Instance project_instance(const FVM_AVM2Movie &movie, FVM_Object *storage)
+{
+    for (; storage && storage->resource_result_valid; storage = load_object(storage, BaseStorage))
+    {
+        const size_t index = class_index(movie, storage->resource_result);
+        if (index != FVM_AVM2_NO_CLASS)
+        {
+            const Instance found = {storage, index};
+            return found;
+        }
+    }
+    const Instance missing = {0, FVM_AVM2_NO_CLASS};
+    return missing;
+}
+}

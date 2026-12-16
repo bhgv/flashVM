@@ -385,7 +385,7 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
         {
             if (member->binding == MethodBinding)
             {
-                result = call_script(member->target, receiver, ins.arguments, args, value);
+                result = call_member(*member, receiver, ins.arguments, args, value);
             }
             else
             {

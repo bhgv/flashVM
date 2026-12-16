@@ -3,6 +3,7 @@
  * RU: Предоставлять лексические домены приложений и маркеры безопасности владельца.
  */
 #include "activation.hpp"
+#include "application_search.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "domain_resource.hpp"
@@ -27,8 +28,6 @@ const char ApplicationKey[] = "__avm2_application_domain"; /* Managed facade on 
 const char SecurityKey[] = "__avm2_security_domain"; /* Owner-local security token. */
 const char NamespaceUri[] = "http://adobe.com/AS3/2006/builtin"; /* AS3 builtin namespace URI. */
 const char ProxyUri[] = "http://www.adobe.com/2006/actionscript/flash/proxy"; /* Player 9 proxy namespace. */
-const unsigned long AdditionalPlans = LibraryFourth; /* Dense managed list of plans after the primary plan. */
-const unsigned int DomainLimit = 64U; /* Work bound for following inherited definition scopes. */
 const int DefinitionMissing = 1065;  /* Lookup could not find a visible definition. */
 const int ClassNotFound = 1014;       /* The named type has no visible class definition. */
 
@@ -228,57 +227,6 @@ namespace
 {
 
 
-/* [GC:] EN: Visit live plans in domain order until lookup returns a result other than NOT_FOUND.
- * Charge the caller for each additional plan and parent edge. Root the current facade.
- * RU: Обойти живые планы в порядке домена до результата lookup, отличного от NOT_FOUND.
- * Учесть дополнительные планы и родителей в бюджете. Удерживать текущий домен. */
-template <typename Lookup>
-FVM_Result visit_domains(Script &script, FVM_Object &scope, const Lookup &lookup)
-{
-    fvm_detail::vector<FVM_Value> search(1);
-    FVM_ValueVectorRootScope roots(script.context, search);
-    search[0] = object(&scope);
-    for (unsigned int level = 0; search[0].object && level < DomainLimit; ++level)
-    {
-        FVM_Object *current = search[0].object;
-        FVM_AVM2Movie *primary = fvm_avm2_domain_plan(load_object(current, LibraryFirst));
-        FVM_Result result = lookup(primary);
-        if (result != FVM_NOT_FOUND)
-        {
-            return result;
-        }
-        FVM_Object *plans = load_object(current, AdditionalPlans);
-        if (plans)
-        {
-            for (size_t i = 0; i < plans->indexed.size(); ++i)
-            {
-                result = script.work.step();
-                if (result != FVM_OK)
-                {
-                    return result;
-                }
-                FVM_AVM2Movie *member = fvm_avm2_domain_plan(load_object(plans, i));
-                result = lookup(member);
-                if (result != FVM_NOT_FOUND)
-                {
-                    return result;
-                }
-            }
-        }
-        result = read_parent_domain(*current, search[0]);
-        if (result == FVM_OK)
-        {
-            result = script.work.step();
-        }
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-    }
-    return FVM_NOT_FOUND;
-}
-
-
 /* EN: Borrow the arguments of one reflective name lookup during the domain walk.
  * RU: Заимствовать аргументы поиска через рефлексию во время обхода доменов. */
 struct ReflectiveLookup
@@ -308,7 +256,7 @@ FVM_Result package_trait(Script &script, const Property &binding, FVM_AVM2Movie 
     {
         return FVM_NOT_FOUND;
     }
-    const FVM_Result result = public_global_trait(script, *plan, binding.xml_name.uri, binding.xml_name.local, target);
+    const FVM_Result result = public_global_trait(script.work, *plan, binding.xml_name.uri, binding.xml_name.local, target);
     if (result == FVM_OK && (!target ||
         (target->binding != SlotBinding && target->binding != MethodBinding && target->binding != ClassBinding)))
     {
@@ -397,7 +345,7 @@ FVM_Result lookup_application_definition(Script &script, FVM_Object &scope, cons
                                          bool probe, size_t available, unsigned int depth, FVM_Value &out)
 {
     const ReflectiveLookup lookup = {script, name, probe, available, depth, out};
-    return visit_domains(script, scope, lookup);
+    return visit_domains(scope, script.work, lookup);
 }
 
 
@@ -412,7 +360,7 @@ FVM_Result resolve_package_global(Script &script, const Property &binding, size_
     FVM_Value scope;
     const FVM_Result result = application_domain(*script.movie.resource, scope);
     const PackageLookup lookup = {script, binding, available, depth, out, false};
-    return result == FVM_OK ? visit_domains(script, *scope.object, lookup) : result;
+    return result == FVM_OK ? visit_domains(*scope.object, script.work, lookup) : result;
 }
 
 
@@ -425,7 +373,7 @@ FVM_Result resolve_application_class(Script &script, size_t property, size_t ava
     if (result == FVM_OK)
     {
         const PackageLookup lookup = {script, script.movie.properties[property], available, depth, token, true};
-        result = visit_domains(script, *scope.object, lookup);
+        result = visit_domains(*scope.object, script.work, lookup);
     }
     if (result == FVM_OK)
     {
@@ -451,7 +399,7 @@ FVM_Result match_application_class(Script &script, size_t property, const FVM_Va
     if (result == FVM_OK)
     {
         const PackageClassMatch lookup = {script, script.movie.properties[property], value, matched};
-        result = visit_domains(script, *scope.object, lookup);
+        result = visit_domains(*scope.object, script.work, lookup);
     }
     return result == FVM_NOT_FOUND ? FVM_OK : result;
 }
