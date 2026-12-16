@@ -236,9 +236,20 @@ A `public asinc function` at package scope has the same task result and
 parameter contract. Import it by name and call it in an expression to
 retain the `Task`. A separate statement `asinc observe(cell, 9);` launches
 the imported package function or local callable named `observe` and
-discards the handle. The owner evaluates the callable before evaluating
-up to seven explicit arguments. Anonymous functions and blocks with
-`asinc` remain open.
+discards the result. The owner evaluates the callable before evaluating
+up to seven explicit arguments. The owner retains a statement task through
+completion even if collection runs immediately after launch.
+
+Class methods and constructors can start an `asinc { ... }` block or create
+an `asinc function(...)` expression. A block reads its used local bindings
+when execution reaches it. An anonymous function retains the defining
+locals, including after the method returns, and reads their current values
+on each call. The launcher applies the declared parameter types, defaults,
+and rest and returns a `Task`. It forwards up to seven formal values,
+including the packed rest Array. The arguments and captures form one
+graph in the worker. Use an explicit `Ref` to publish a change to an owner
+cell. A standalone block discards its result. Direct nesting of inline task
+bodies remains open.
 [Worker API](../flashVM/doc/ASINC_RUN.md#as3-in-swf-9) ·
 [Build and Debug fixture](../flashVM/tests/fixtures/avm2/project/asinc/DefaultsDocument.as3)
 

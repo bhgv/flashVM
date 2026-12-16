@@ -317,6 +317,8 @@
     (. int name = 0, direction; SourceMark target, operation; .)
     IF(Sym==LparenSym && depth<64) "("                                  (. ++depth; .)
     Expression<result> ")"                                              (. --depth; .)
+    | IF(source_project_active() && depth < 64 && AsincAhead() == 1) AbcTaskBlock<result, 0>
+    | IF(source_project_active() && depth < 64 && AsincAhead() == 2) AbcTaskFunction<result>
     | IF(AsincAhead()) UnsupportedAsinc                                 (. *result = 0; .)
     | IF(source_project_active() && AbcRefAhead()) AbcWord<"ref">
       (. operation = source_mark(); .)

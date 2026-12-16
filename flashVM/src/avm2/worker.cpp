@@ -351,7 +351,11 @@ extern "C" FVM_Result worker_entry(FVM_Context *context, const FVM_Value *, FVM_
         {
             result = finish_worker_loads(context, work);
         }
-        if (result == FVM_OK && completed[0].type == FVM_VALUE_OBJECT)
+        if (result == FVM_OK && setup->discard_result)
+        {
+            fvm_value_undefined(out);
+        }
+        else if (result == FVM_OK && completed[0].type == FVM_VALUE_OBJECT)
         {
             /* A session lease can travel back only through the inherited route. */
             const bool inherited = context->async_setup.record_codec == setup->record_codec;

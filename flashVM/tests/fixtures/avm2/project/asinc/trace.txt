@@ -23,3 +23,9 @@ typed ref -3 4294967295 2.5 true 42
 typed class 8
 prefix 9
 lexical call 11
+block owner 100 40
+block result 0 9
+anonymous owner 40
+anonymous result 0 34
+anonymous default 0 46
+block statement 17

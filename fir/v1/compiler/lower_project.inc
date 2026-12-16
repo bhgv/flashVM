@@ -305,29 +305,7 @@ int source_abc_function(int name)
 }
 
 
-/* EN/RU: See source_project.h. / См. source_project.h. */
-int source_abc_launch_entry(int name)
-{
-    return bindings[name] >= 0 ? source_read(name) : source_abc_function(name);
-}
-
-
-/* EN/RU: See source_project.h. / См. source_project.h. */
-void source_abc_launch(int entry, const int *arguments, unsigned count, SourceMark at)
-{
-    if (count >= FIR_AS_ARGUMENTS)
-    {
-        source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, "asinc forwards up to seven arguments");
-        return;
-    }
-    if (!failed)
-    {
-        int values[FIR_AS_ARGUMENTS] = {entry};
-        memcpy(values + 1, arguments, count * sizeof(*values));
-        const int engine = source_abc_class_value("flashvm.Async");
-        source_abc_public_call(engine, "run", values, count + 1U);
-    }
-}
+#include "lower_callables.inc"
 
 
 /* EN: Return a checked member signature or report the unsupported authored path.

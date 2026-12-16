@@ -6,6 +6,7 @@
 #include "fir_number.h"
 #include "source_project.h"
 #include "source_abc_flow.h"
+#include "source_asinc.h"
 #include "source_enumeration.h"
 #include "source_marked.h"
 #include "source_switch.h"
@@ -190,6 +191,11 @@ static void source_abc_namespace_leave(int depth);
 static unsigned source_abc_namespace_extent(void);
 static void source_abc_namespace_restore(unsigned count);
 
+/* EN: Inspect or shadow a borrowed name in the active task snapshot.
+ * RU: Проверить или затенить имя из снимка текущей задачи. */
+static void source_task_access(int name);
+static int source_task_capture_name(int name);
+static void source_task_release(void);
 
 /* Configure one translation unit; each process owns one generated parser. */
 void source_config(FILE *out, int language)
@@ -264,3 +270,4 @@ static void spelling(char *out)
 #include "lower_switch.inc"
 #include "lower_loops.inc"
 #include "lower_branches.inc"
+#include "lower_task.inc"

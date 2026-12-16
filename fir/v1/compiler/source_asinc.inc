@@ -10,6 +10,8 @@ typedef struct AsincMethod
 {
     size_t index;              /* Authored declaration index. / Индекс исходной декларации. */
     SourceMark at;             /* Prefix source span. / Координаты префикса. */
+    FirTaskCaptures captures;  /* Optional anonymous launcher capture layout. / Схема захватов анонимного запуска. */
+    int anonymous;             /* Launcher is a nested ABC function. / Запуск реализован как вложенная функция ABC. */
     struct AsincMethod *next;  /* Owned next mark. / Следующая метка списка. */
 } AsincMethod;
 
@@ -29,15 +31,16 @@ static void dispose_asinc_methods(void)
 }
 
 
-/* EN: Check the active signature at the asinc keyword before closing its authored body.
- * RU: Проверить текущую сигнатуру по позиции asinc перед завершением её тела. */
-void source_class_asinc(SourceMark at)
+/* EN: Check the active signature and copy any anonymous launcher capture layout.
+ * RU: Проверить текущую сигнатуру и скопировать схему захвата анонимного запуска. */
+static void mark_asinc_method(SourceMark at, const FirTaskCaptures *captures)
 {
     if (!method || method->accessor != FIR_ABC_ACCESSOR_NONE)
     {
         reject(at, "asinc requires an ordinary AS3 method");
         return;
     }
+    const int captured = captures && captures->count;
     if (method->parameters + (method->rest_parameter != 0) >= FIR_AS_ARGUMENTS)
     {
         reject(at, "asinc forwards up to seven parameters, including its rest Array");
@@ -51,8 +54,80 @@ void source_class_asinc(SourceMark at)
     }
     mark->index = (size_t)(method - document->members);
     mark->at = at;
+    mark->anonymous = captures != NULL;
+    if (captured)
+    {
+        mark->captures = *captures;
+    }
+    else
+    {
+        mark->captures.count = 0;
+    }
     mark->next = asinc_methods;
     asinc_methods = mark;
+}
+
+
+/* EN/RU: See source_asinc.h. / См. source_asinc.h. */
+void source_class_asinc(SourceMark at)
+{
+    mark_asinc_method(at, NULL);
+}
+
+
+/* EN: Read the retained cells into one fresh snapshot after applying the call's defaults.
+ * RU: Прочитать удерживаемые ячейки в новый снимок после применения умолчаний вызова. */
+static void launcher_snapshot(FILE *body, const FirTaskCaptures *captures, unsigned parameter)
+{
+    fputs("    %captures: any = abc.task_captures\n"
+          "    %missing: any = abc.nullish \"undefined\"\n"
+          "    %value_name: string = const.string \"value\"\n", body);
+    for (unsigned i = 0; i < captures->count; ++i)
+    {
+        const FirTaskCapture capture = captures->slots[i];
+        if (capture != FIR_TASK_CAPTURE_UNUSED)
+        {
+            fprintf(body, "    %%index%u: f64 = const.f64 %u\n"
+                          "    %%item%u: any = as.member_get %%captures, %%index%u\n", i, i, i, i);
+        }
+        if (capture == FIR_TASK_CAPTURE_REF)
+        {
+            fprintf(body, "    %%value%u: any = as.member_get %%item%u, %%value_name\n", i, i);
+        }
+        fprintf(body, "    %%capture%u: as.args = as.arg ", i);
+        if (capture == FIR_TASK_CAPTURE_UNUSED)
+        {
+            fputs("%missing", body);
+        }
+        else
+        {
+            fprintf(body, "%%%s%u", capture == FIR_TASK_CAPTURE_REF ? "value" : "item", i);
+        }
+        if (i)
+        {
+            fprintf(body, ", %%capture%u", i - 1U);
+        }
+        fputc('\n', body);
+    }
+    fprintf(body, "    %%p%u: any = abc.array_literal (%%capture%u)\n", parameter, captures->count - 1U);
+}
+
+
+/* EN: Invoke Async.run through apply so a capture argument fits alongside all authored formals.
+ * RU: Вызвать Async.run через apply, чтобы захват поместился рядом со всеми исходными параметрами. */
+static void launch_captured(FILE *body, unsigned forwarded)
+{
+    fputs("    %arg0: as.args = as.arg %worker\n", body);
+    for (unsigned i = 0; i < forwarded; ++i)
+    {
+        fprintf(body, "    %%arg%u: as.args = as.arg %%p%u, %%arg%u\n", i + 1U, i, i);
+    }
+    fprintf(body, "    %%args: any = abc.array_literal (%%arg%u)\n", forwarded);
+    fputs("    %name: string = const.string \"run\"\n"
+          "    %run: any = as.member_get %async, %name\n"
+          "    %array_arg: as.args = as.arg %args\n"
+          "    %apply_args: as.args = as.arg %async, %array_arg\n"
+          "    %task: any = as.member_call_args %run, \"apply\", %apply_args\n", body);
 }
 
 
@@ -60,7 +135,8 @@ void source_class_asinc(SourceMark at)
  * by name in owner. The separate worker body retains its original result type.
  * RU: Открыть FIR запуска для исходной сигнатуры и вызвать закрытое тело в owner.
  * Отдельное тело задачи сохраняет исходный тип результата. */
-static FILE *asinc_launcher(const char *owner, const char *worker, const FirAbcClassMember *signature)
+static FILE *asinc_launcher(const char *owner, const char *worker, const FirAbcClassMember *signature,
+    const FirTaskCaptures *captures)
 {
     FILE *body = fir_temporary();
     if (!body)
@@ -89,21 +165,30 @@ static FILE *asinc_launcher(const char *owner, const char *worker, const FirAbcC
     {
         fprintf(body, "    %%p%u: any = abc.param %u\n", forwarded - 1U, forwarded);
     }
-    for (unsigned i = forwarded; i > 0; --i)
+    if (captures->count)
     {
-        fprintf(body, "    %%a%u: as.args = as.arg %%p%u", i, i - 1U);
-        if (i < forwarded)
+        launcher_snapshot(body, captures, forwarded);
+        launch_captured(body, forwarded + 1U);
+    }
+    else
+    {
+        for (unsigned i = forwarded; i > 0; --i)
         {
-            fprintf(body, ", %%a%u", i + 1U);
+            fprintf(body, "    %%a%u: as.args = as.arg %%p%u", i, i - 1U);
+            if (i < forwarded)
+            {
+                fprintf(body, ", %%a%u", i + 1U);
+            }
+            fputc('\n', body);
         }
-        fputc('\n', body);
+        fputs("    %a0: as.args = as.arg %worker", body);
+        if (forwarded)
+        {
+            fputs(", %a1", body);
+        }
+        fputs("\n    %task: any = as.member_call_args %async, \"run\", %a0\n", body);
     }
-    fputs("    %a0: as.args = as.arg %worker", body);
-    if (forwarded)
-    {
-        fputs(", %a1", body);
-    }
-    fputs("\n    %task: any = as.member_call_args %async, \"run\", %a0\n    return %task\n}\n", body);
+    fputs("    return %task\n}\n", body);
     if (fflush(body) || ferror(body))
     {
         fclose(body);
@@ -126,7 +211,7 @@ void source_class_asinc_finalize(const char *owner)
         char name[FIR_TEXT];
         /* Dollar signs are admitted in ABC names, outside this source scanner's alphabet. */
         snprintf(name, sizeof(name), "$asinc$%lu", (unsigned long)mark->index);
-        FILE *launcher = asinc_launcher(owner, name, &signature);
+        FILE *launcher = asinc_launcher(owner, name, &signature, &mark->captures);
         if (!launcher)
         {
             source_error(FIR_DIAG_RESOURCE, 0, at.offset, at.length, "cannot stage AS3 asinc launcher");
@@ -143,14 +228,20 @@ void source_class_asinc_finalize(const char *owner)
         worker->visibility = FIR_ABC_PRIVATE;
         worker->final_member = 0;
         worker->override_member = 0;
+        worker->defaults.count = 0; /* The launcher applies defaults before forwarding. */
         if (signature.rest_parameter)
         {
             /* The launcher has already packed the tail at this same register. */
             worker->rest_parameter = 0;
             worker->parameter_types[worker->parameters++] = (FirAbcType){T_ABC_CLASS, "Array"};
         }
+        if (mark->captures.count)
+        {
+            worker->parameter_types[worker->parameters++].kind = T_ANY;
+        }
         FirAbcClassMember *original = &document->members[mark->index];
         original->body = launcher;
         original->type = (FirAbcType){T_ABC_CLASS, "flashvm.Task"};
+        original->closure_member = mark->anonymous;
     }
 }

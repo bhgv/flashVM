@@ -109,11 +109,16 @@ static void call_arguments(FirAbcProgram *program, const FirModule *module, int 
     {
         local(program, ABC_LOAD, arguments[i]);
     }
-    fir_abc_operand(&program->code, opcode, name);
-    fir_abc_uint(&program->code, count);
-    if (program->stack < count + 1)
+    fir_abc_byte(&program->code, opcode);
+    if (opcode != ABC_CALL_VALUE)
     {
-        program->stack = count + 1;
+        fir_abc_uint(&program->code, name);
+    }
+    fir_abc_uint(&program->code, count);
+    const unsigned stack = count + (opcode == ABC_CALL_VALUE ? 2U : 1U);
+    if (program->stack < stack)
+    {
+        program->stack = stack;
     }
 }
 
@@ -333,6 +338,24 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             break;
         case O_ABC_NULLISH:
             fir_abc_byte(code, !strcmp(ins->text, "null") ? ABC_PUSH_NULL : ABC_UNDEFINED);
+            break;
+        case O_ABC_APPLY:
+            local(program, ABC_LOAD, ins->a);
+            fir_abc_byte(code, ABC_PUSH_NULL);
+            call_arguments(program, module, ins->b, ABC_CALL_VALUE, 0);
+            break;
+        case O_ABC_TASK_CLOSURE:
+            if (!task_closure(program, ins))
+            {
+                return 0;
+            }
+            break;
+        case O_ABC_TASK_CAPTURES:
+            if (!program->closure_body)
+            {
+                return 0;
+            }
+            fir_abc_operand(code, ABC_OUTER_SCOPE, program->class_scope_count + 2U);
             break;
         case O_ABC_AS_TYPE:
         case O_ABC_IS_TYPE:

@@ -305,9 +305,10 @@
   /* EN: Evaluate call operands in source order using the ordinary expression grammar.
    * RU: Вычислить аргументы слева направо общей грамматикой выражений. */
   AbcCall<int name, SourceMark at, int *result> =
-    (. int values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
+    (. int values[FIR_AS_ARGUMENTS]; unsigned count = 0; int receiver = source_abc_call_receiver(name); .)
     AbcArguments<values,&count,at,0>
-    (. source_restore(at); *result = source_abc_call(name, values, count, 0); .)
+    (. source_restore(at); *result = receiver < 0 ? source_abc_call(name, values, count, 0) :
+         source_abc_apply(receiver, values, count); .)
   .
 
   /* EN: Build a counted list without changing the order of expression side effects.
@@ -408,10 +409,40 @@
   /* EN: Call a package function for its side effects and discard its result.
    * RU: Вызвать функцию пакета ради побочных эффектов и отбросить результат. */
   AbcCallStatement =
-    (. int name, values[FIR_AS_ARGUMENTS]; SourceMark at; unsigned count = 0; .)
-    Name<&name> (. at = source_mark(); .)
+    (. int name, receiver, values[FIR_AS_ARGUMENTS]; SourceMark at; unsigned count = 0; .)
+    Name<&name> (. at = source_mark(); receiver = source_abc_call_receiver(name); .)
     AbcArguments<values,&count,at,0> ";"
-    (. source_restore(at); source_abc_call(name, values, count, 1); .)
+    (.
+        source_restore(at);
+        if (receiver < 0)
+        {
+            source_abc_call(name, values, count, 1);
+        }
+        else
+        {
+            source_abc_apply(receiver, values, count);
+        }
+    .)
+  .
+
+
+  /* EN: Compile a task block in a separate method, and invoke it at this expression.
+   * RU: Собрать блок в отдельном методе и запустить задачу в этой точке выражения. */
+  AbcTaskBlock<int *result, int statement> =
+    (. int staged; SourceMark at; .)
+    AbcWord<"asinc"> (. capture(); at = source_mark(); staged = source_class_task_begin(0, at); ++depth; .)
+    "{" { Statement } "}"
+    (. --depth; *result = staged ? source_class_task_end(statement, at) : 0; .)
+  .
+
+  /* EN: Compile an anonymous callable which launches its typed body when invoked.
+   * RU: Собрать анонимную функцию, запускающую типизированное тело при вызове. */
+  AbcTaskFunction<int *result> =
+    (. int staged; SourceMark at; .)
+    AbcWord<"asinc"> (. capture(); at = source_mark(); staged = source_class_task_begin(1, at); ++depth; .)
+    "function" "(" [ AbcParameter { "," AbcParameter } ] ")" AbcResult<FIR_ABC_ACCESSOR_NONE>
+    "{" { Statement } "}"
+    (. --depth; *result = staged ? source_class_task_end(0, at) : 0; .)
   .
 
 
@@ -422,7 +453,7 @@
     ident (. capture(); at = source_mark(); .)
     Name<&name> (. entry = source_abc_launch_entry(name); .)
     AbcArguments<values,&count,at,0> ";"
-    (. source_restore(at); source_abc_launch(entry, values, count, at); .)
+    (. source_restore(at); source_abc_launch(entry, values, count, 1, at); .)
   .
 
 

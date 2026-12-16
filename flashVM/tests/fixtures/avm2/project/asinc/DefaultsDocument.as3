@@ -4,7 +4,9 @@
 package demo
 {
     import flash.display.MovieClip;
+    import flash.display.Loader;
     import flash.events.Event;
+    import flash.system.System;
     import flashvm.Ref;
     import flashvm.Task;
     import flashvm.TaskResult;
@@ -20,8 +22,11 @@ package demo
         private static var secondTask:Task = null;
         private static var signal:Ref = null;
         private static var lexicalSignal:Ref = null;
+        private static var blockSignal:Ref = null;
+        private static var retainedCall:Function = null;
         private var task:Task = null;
         private var observed:Boolean = false;
+        private var observedBlock:Boolean = false;
 
 
         // EN: Launch with a default parameter and keep the original argument and task live.
@@ -222,17 +227,102 @@ package demo
         }
 
 
-        // EN: Observe a detached invocation through a live cell on a later owner tick.
-        // RU: Увидеть результат отделённого вызова через ячейку на следующем такте владельца.
+        // EN: Observe detached invocations through their live cells on owner ticks.
+        // RU: Увидеть результаты отделённых вызовов через их ячейки на тактах владельца.
         private function checkSignal(event:Event):void
         {
             var notice:Ref = DefaultsDocument.signal;
             var lexical:Ref = DefaultsDocument.lexicalSignal;
+            var block:Ref = DefaultsDocument.blockSignal;
             if (notice != null && lexical != null && !this.observed && notice.value == 9 && lexical.value == 11)
             {
                 this.observed = true;
                 trace("prefix " + notice.value);
                 trace("lexical call " + lexical.value);
+                DefaultsDocument.launchBlock();
+            }
+            if (block != null && !this.observedBlock && block.value == 17)
+            {
+                this.observedBlock = true;
+                trace("block statement " + block.value);
+            }
+        }
+
+
+        // EN: Capture a mutable value, allow a child shadow, and leave an unused Loader in the owner.
+        // RU: Захватить изменяемое значение, затенить имя и оставить неиспользуемый Loader у владельца.
+        private static function launchBlock():void
+        {
+            var ownerOnly:Loader = new Loader();
+            var value:int = 6;
+            var shadow:int = 40;
+            var handle:Task = asinc {
+                var shadow:int = 2;
+                value += 1;
+                if (value > 0) {
+                    return value + shadow;
+                }
+                return 0;
+            };
+            value = 100;
+            trace("block owner " + value + " " + shadow);
+            DefaultsDocument.secondTask = handle;
+            var callback:Function = DefaultsDocument.completedBlock;
+            var subscription:* = handle.onDone(callback);
+        }
+
+
+        // EN: Make consecutive launches sample a live local from the definition's frame.
+        // RU: Прочитать изменяемую переменную из кадра определения при двух запусках.
+        private static function completedBlock(reply:TaskResult):void
+        {
+            trace("block result " + reply.status + " " + reply.value);
+            var bonus:int = 5;
+            const fixed:int = 2;
+            var callable:Function = asinc function(seed:int = 3, ...items):int {
+                bonus += 1;
+                return seed + bonus + fixed + items.length;
+            };
+            bonus = 20;
+            var handle:Task = callable(9, 8, 7);
+            bonus = 40;
+            trace("anonymous owner " + bonus);
+            DefaultsDocument.retainedCall = callable;
+            DefaultsDocument.secondTask = handle;
+            var callback:Function = DefaultsDocument.completedAnonymous;
+            var subscription:* = handle.onDone(callback);
+        }
+
+
+        // EN: Call the same closure with the default after the defining method returns.
+        // RU: Вызвать то же замыкание с умолчанием после выхода из метода определения.
+        private static function completedAnonymous(reply:TaskResult):void
+        {
+            trace("anonymous result " + reply.status + " " + reply.value);
+            var callable:Function = DefaultsDocument.retainedCall;
+            var handle:Task = callable();
+            DefaultsDocument.retainedCall = null;
+            DefaultsDocument.secondTask = handle;
+            var callback:Function = DefaultsDocument.completedAnonymousDefault;
+            var subscription:* = handle.onDone(callback);
+        }
+
+
+        // EN: Force a collection between launching a block statement and polling the live Ref.
+        // RU: Собрать мусор между запуском блока-оператора и чтением живого Ref.
+        private static function completedAnonymousDefault(reply:TaskResult):void
+        {
+            trace("anonymous default " + reply.status + " " + reply.value);
+            var initial:int = 0;
+            var notice:Ref = ref initial;
+            var amount:int = 17;
+            DefaultsDocument.blockSignal = notice;
+            if (amount > 0)
+            {
+                asinc {
+                    notice.value = amount;
+                }
+                System.gc();
             }
         }
     }

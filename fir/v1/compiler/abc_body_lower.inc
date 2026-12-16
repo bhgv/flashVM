@@ -75,7 +75,8 @@ int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, 
         return 0;
     }
     program->body_flags = program->rest_parameter ? ABC_METHOD_NEED_REST : 0U;
-    if (!program->initializing_slot && (!program->exported || program->class_scope_count))
+    if (!program->initializing_slot && !program->closure_factory && !program->closure_body &&
+        (!program->exported || program->class_scope_count))
     {
         if (!program->constructor)
         {

@@ -27,6 +27,19 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2225 · AS3 task closures / Замыкания задач AS3
+
+Build and Debug compile lexical task blocks and anonymous functions.
+Each call samples the retained bindings, including after the defining
+method returns. The playback corpus compares a clipped channel copy and
+links scene navigation and reflection checks to the Player 9 API.
+
+Build и Debug компилируют блоки задач и анонимные функции AS3.
+Каждый вызов читает сохранённые привязки даже после выхода из метода
+определения. Корпус сверяет копирование канала с обрезкой и связывает
+проверки переходов и рефлексии с API Player 9.
+[SWF 9 status](SWF9_COMPLETION.md#v02225) · [Статус SWF 9](SWF9_COMPLETION.ru.md#v02225)
+
 ### v0.2224 · Typed AS3 locals / Типизированные локальные переменные AS3
 
 Live local references preserve their declared ABC types. Detached calls

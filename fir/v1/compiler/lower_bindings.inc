@@ -93,6 +93,7 @@ static FirType source_reference_cell(FirType type)
 int source_read(int name)
 {
     int value;
+    source_task_access(name);
     if (bindings[name] < 0)
     {
         if (table_cells[name] < 0 && source_class_instance_initializer())
@@ -211,9 +212,9 @@ int source_abc_local_value_named(const char *spelling)
 /* Allocate a local shadow after its initializer has resolved the outer binding.
  * name is a translation-local identity. Return the local identity, or the original
  * on a sticky resource error. Names and static types remain compiler-owned. */
-static int local_shadow(int name)
+static int local_shadow(int name, int forced)
 {
-    if (binding_scope[name] == scope_depth)
+    if (!forced && binding_scope[name] == scope_depth)
     {
         return name;
     }
@@ -238,7 +239,11 @@ static int local_shadow(int name)
  * RU: Вернуть name или новый идентификатор для затеняющего объявления Limbo. */
 static int local_declaration(int name)
 {
-    return profile == FIR_LIMBO ? local_shadow(name) : name;
+    if (profile == FIR_LIMBO || source_task_capture_name(name))
+    {
+        return local_shadow(name, profile == FIR_AS3);
+    }
+    return name;
 }
 
 
@@ -342,33 +347,11 @@ static void source_abc_declare_box(int name, int value, int constant, const FirA
         reject("declare AS3 boxed bindings in the function body before entering a branch or loop");
         return;
     }
-    source_abc_bind_box(name, value, constant, type, already_typed);
+    source_abc_bind_box(local_declaration(name), value, constant, type, already_typed);
 }
 
 
-/* EN/RU: See source_project.h. / См. source_project.h. */
-int source_abc_local_ref(int name, SourceMark mark)
-{
-    source_restore(mark);
-    const FirAbcType *type = &abc_local_types[name];
-    if (failed || bindings[name] < 0 || immutable[name] || table_cells[name] < 0 ||
-        type->kind == T_VOID || (type->kind == T_ABC_CLASS && fir_abc_platform_class(type->name)))
-    {
-        reject("ref requires a mutable local with a supported type");
-        return 0;
-    }
-    if (type->kind == T_ANY)
-    {
-        return table_operation(T_ANY, "abc.local_ref", table_cells[name], -1);
-    }
-    const int value = table_value(T_ANY);
-    if (!failed)
-    {
-        fprintf(destination, "    %%v%d: any = abc.typed_local_ref \"%s\", %%v%d\n",
-            value, source_abc_local_type(type), table_cells[name]);
-    }
-    return value;
-}
+#include "lower_local_refs.inc"
 
 
 /* Bind declarations in their lexical owner; initialization reads the outer binding.
@@ -379,6 +362,10 @@ void source_bind(int name, int value, int declaration)
     {
         reject("for step cannot declare bindings");
         return;
+    }
+    if (!declaration)
+    {
+        source_task_access(name);
     }
 
     const int boolean_local = source_as3_profile() &&

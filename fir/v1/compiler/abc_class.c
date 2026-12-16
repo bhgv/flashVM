@@ -478,6 +478,8 @@ int fir_abc_class_bodies(FirAbcProgram *program, FirModule *workspace, const Fir
         }
         fir_abc_parameters(program, member->parameters, member->parameter_types, member->rest_parameter);
         program->value_result = member->type.kind != T_VOID;
+        program->closure_body = member->closure_member;
+        program->closure_factory = member->closure_factory;
         if (!prepare_body(member->body, workspace, unit, link, error, capacity) ||
             !capture_body(program, &program->members[i].body, workspace, error, capacity))
         {

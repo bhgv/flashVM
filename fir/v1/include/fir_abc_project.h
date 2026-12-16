@@ -80,7 +80,7 @@ static inline int fir_abc_platform_class(const char *name)
         "flash.events.TimerEvent", "flash.events.IOErrorEvent", "flash.events.FocusEvent", "flash.events.SecurityErrorEvent",
         "flash.geom.Point", "flash.geom.Rectangle", "flash.geom.Matrix", "flash.geom.ColorTransform",
         "flash.net.URLRequest", "flash.net.URLLoader", "flash.net.URLVariables", "flash.net.Socket",
-        "flash.system.ApplicationDomain", "flash.text.TextField", "flash.text.TextFormat",
+        "flash.system.ApplicationDomain", "flash.system.System", "flash.text.TextField", "flash.text.TextFormat",
         "flash.utils.ByteArray", "flash.utils.Dictionary", "flash.utils.Timer",
         "flashvm.Channel", "flashvm.Mutex", "flashvm.Ref", "flashvm.Table", "flashvm.Task", "flashvm.TaskResult"
     };

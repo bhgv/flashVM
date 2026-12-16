@@ -120,6 +120,9 @@ compile_reference bitmapdata_color_matrix_clip "$local_fixtures/demo/ColorMatrix
 mkdir -p "$output/bitmapdata_clone_transparency"
 compile_reference bitmapdata_clone_transparency "$local_fixtures/demo/BitmapClonePixels.as" 24 24 "$local_fixtures"
 
+mkdir -p "$output/bitmapdata_copychannel_clip"
+compile_reference bitmapdata_copychannel_clip "$local_fixtures/demo/BitmapChannelPixels.as" 24 24 "$local_fixtures"
+
 # EN: Reuse the exact upstream lines for constructor cases with unchanged SWF 9 behavior.
 # RU: Использовать точные строки эталона для случаев с тем же поведением в SWF 9.
 video_source="$local_fixtures/demo/VideoConstructorReference.as"
@@ -204,4 +207,17 @@ def cloned_bitmaps(x, y):
 
 
 write_frame("bitmapdata_clone_transparency", cloned_bitmaps)
+
+
+# EN: Preserve destination red and blue and copy only visible source red values into green.
+# RU: Сохранить красный и синий каналы назначения и записать видимый красный канал в зелёный.
+def clipped_channel(x, y):
+    if not (7 <= x < 13 and 4 <= y < 8):
+        return (255, 255, 255, 255)
+    if x < 9 and y >= 5:
+        return (64, 176 if x == 7 and y >= 6 else 48, 128, 255)
+    return (64, 32, 128, 255)
+
+
+write_frame("bitmapdata_copychannel_clip", clipped_channel)
 PY

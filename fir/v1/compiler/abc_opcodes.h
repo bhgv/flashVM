@@ -29,6 +29,7 @@ enum
     ABC_PUSH_SCOPE = 0x30,   /* Publish the script receiver scope. / Опубликовать область скрипта. */
     ABC_HASNEXT2 = 0x32,     /* Advance an enumeration cursor in two locals. / Продвинуть курсор в двух регистрах. */
     ABC_NEW_FUNCTION = 0x40, /* Bind a method to the current scopes. / Связать метод с областями. */
+    ABC_CALL_VALUE = 0x41,   /* Invoke function and receiver values. / Вызвать значения функции и получателя. */
     ABC_CONSTRUCT = 0x42,    /* Construct a value with arguments. / Создать объект с аргументами. */
     ABC_CALL_PROPERTY = 0x46, /* Call an instance method and retain its result. / Вызвать метод с результатом. */
     ABC_RETURN = 0x47,       /* Return from the script. / Выйти из скрипта. */
@@ -46,6 +47,7 @@ enum
     ABC_LOAD = 0x62,         /* Read local. / Прочитать локальную ячейку. */
     ABC_STORE = 0x63,        /* Write local. / Записать локальную ячейку. */
     ABC_SCOPE_OBJECT = 0x65, /* Read a lexical scope by index. / Прочитать область по индексу. */
+    ABC_OUTER_SCOPE = 0x67,  /* Load an outer scope by its index. / Прочитать внешнюю область по индексу. */
     ABC_GET_PROPERTY = 0x66, /* Read a property. / Прочитать свойство. */
     ABC_DELETE_PROPERTY = 0x6a, /* Delete a property. / Удалить свойство. */
     ABC_GET_DESCENDANTS = 0x59, /* Select E4X descendants. / Выбрать потомков E4X. */

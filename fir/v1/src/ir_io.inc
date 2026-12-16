@@ -227,6 +227,7 @@ int fir_print(FILE *out, const FirModule *m)
             }
         }
         else if (in->op == O_STRING || in->op == O_ABC_CATCH || in->op == O_ABC_TYPED_LOCAL_REF ||
+                 in->op == O_ABC_TASK_CLOSURE ||
                  (in->op >= O_ABC_CALL && in->op <= O_ABC_DEBUG_LOCAL))
         {
             const int receiver = (in->op == O_ABC_INVOKE ||

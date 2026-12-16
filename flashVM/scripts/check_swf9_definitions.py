@@ -19,6 +19,12 @@ import zlib
 REFERENCE_CASES = {
     ("flash.display::BitmapData", "instance", "method", "colorTransform", ""):
         "flashvm_swf9_reference_bitmapdata_colortransform_oob",
+    ("flash.display::BitmapData", "instance", "method", "copyChannel", ""):
+        "flashvm_swf9_reference_bitmapdata_copychannel_clip",
+    ("flash.display::BitmapDataChannel", "static", "const", "GREEN", ""):
+        "flashvm_swf9_reference_bitmapdata_copychannel_clip",
+    ("flash.display::BitmapDataChannel", "static", "const", "RED", ""):
+        "flashvm_swf9_reference_bitmapdata_copychannel_clip",
     ("flash.display::BitmapData", "instance", "method", "draw", ""):
         "flashvm_swf9_reference_bitmapdata_draw_alpha_erase",
     ("flash.display::BitmapData", "instance", "method", "fillRect", ""):
@@ -144,6 +150,9 @@ CORPUS_CASES = {
         ("flash.geom::Matrix", "instance", "method",
          ("clone", "deltaTransformPoint", "invert", "toString", "transformPoint")),
     ),
+    "flashvm_swf9_Playhead-labelled_false": (
+        ("flash.display::MovieClip", "instance", "method", ("play",)),
+    ),
     "flashvm_swf9_Player9Host_false": (
         ("flash.system::ApplicationDomain", "instance", "constructor", ("ApplicationDomain",)),
         ("flash.system::ApplicationDomain", "instance", "get", ("parentDomain",)),
@@ -151,6 +160,7 @@ CORPUS_CASES = {
         ("flash.system::ApplicationDomain", "static", "get", ("currentDomain",)),
         ("flash.system::LoaderContext", "instance", "constructor", ("LoaderContext",)),
         ("flash.system::LoaderContext", "instance", "slot", ("applicationDomain", "checkPolicyFile", "securityDomain")),
+        ("flash.system::System", "static", "method", ("gc",)),
     ),
     "flashvm_swf9_Player9Library_false": (
         ("flash.accessibility::AccessibilityProperties", "instance", "constructor", ("AccessibilityProperties",)),
@@ -251,6 +261,16 @@ CORPUS_CASES = {
         ("flash.media::Sound", "instance", "get", ("bytesLoaded", "length")),
         ("flash.media::Sound", "instance", "method", ("play",)),
     ),
+    "flashvm_swf9_Scenes": (
+        ("Error", "instance", "get", ("errorID",)),
+        ("flash.display::FrameLabel", "instance", "constructor", ("FrameLabel",)),
+        ("flash.display::FrameLabel", "instance", "get", ("frame", "name")),
+        ("flash.display::MovieClip", "instance", "get", ("currentFrame", "currentLabel", "currentLabels",
+                                                        "currentScene", "framesLoaded", "scenes", "totalFrames")),
+        ("flash.display::MovieClip", "instance", "method", ("addFrameScript", "gotoAndStop", "nextScene",
+                                                           "prevScene", "stop")),
+        ("flash.display::Scene", "instance", "get", ("labels", "name", "numFrames")),
+    ),
     "flashvm_swf9_VideoSizing_false": (
         ("flash.display::DisplayObject", "instance", "set", ("height", "width")),
     ),
@@ -286,6 +306,15 @@ BUILTIN_METHOD_CASES = {
                              "normalize", "prependChild", "propertyIsEnumerable", "replace", "setChildren",
                              "setLocalName", "setName", "setNamespace", "text")),
         ("XMLList", "instance", ("hasOwnProperty", "propertyIsEnumerable", "valueOf")),
+    ),
+    "flashvm_swf9_E4XBinding_false": (
+        ("Function", "instance", ("apply", "call")),
+    ),
+    "flashvm_swf9_PropertyEnumeration_false": (
+        ("Object", "instance", ("hasOwnProperty", "propertyIsEnumerable")),
+    ),
+    "flashvm_swf9_PrototypeMembership_false": (
+        ("Object", "instance", ("isPrototypeOf",)),
     ),
 }
 

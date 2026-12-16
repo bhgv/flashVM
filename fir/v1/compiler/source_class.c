@@ -24,6 +24,7 @@ static SourceMark member_mark;     /* Copied identifier of the active signature.
 /* EN: Release pending parser-owned asinc marks before changing translation units.
  * RU: Освободить метки asinc парсера перед переключением исходника. */
 static void dispose_asinc_methods(void);
+static void reset_tasks(void);
 
 
 /* EN/RU: See fir_abc_class.h. / См. fir_abc_class.h. */
@@ -58,6 +59,7 @@ void fir_abc_class_dispose(FirAbcClassSource *source)
 void source_class_use(FirAbcClassSource *declarations)
 {
     dispose_asinc_methods();
+    reset_tasks();
     document = declarations;
     method = NULL;
     entry = NULL;
@@ -296,6 +298,7 @@ void source_class_end(void)
 
 
 #include "source_asinc.inc"
+#include "source_tasks.inc"
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */

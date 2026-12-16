@@ -32,7 +32,7 @@ int source_abc_catch(int id, int clause, int name, const FirAbcType *type)
     }
     if (!failed)
     {
-        name = local_shadow(name);
+        name = local_shadow(name, 0);
     }
     if (!failed)
     {

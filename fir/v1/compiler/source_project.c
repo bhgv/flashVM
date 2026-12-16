@@ -25,6 +25,13 @@ int source_project_active(void)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
+const char *source_project_exported_name(void)
+{
+    return project ? project->exported : "";
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
 int source_project_function(void)
 {
     return source_class_method() || (project && project->exported[0] && project->base == FIR_ABC_NO_BASE);

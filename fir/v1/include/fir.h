@@ -4,31 +4,11 @@
 #ifndef FIR_H
 #define FIR_H
 
-/* SWO is an octet format. Numeric lowering stores i32 in a normal C int and
- * the object backend writes IEEE binary64 bits; reject incompatible targets. */
-#include <limits.h>
-#include <float.h>
-
-#if CHAR_BIT != 8 || INT_MAX < 2147483647
-#error "FIR requires 8-bit bytes and at least 32-bit int"
-#endif
-#if FLT_RADIX != 2 || DBL_MANT_DIG != 53 || DBL_MAX_EXP != 1024
-#error "FIR SWO requires an IEEE binary64 double target"
-#endif
-
-/* Reject known mixed-word-order targets: memcpy into uint64_t would swap words. */
-#if defined(__FLOAT_WORD_ORDER__) && defined(__BYTE_ORDER__)
-#if __FLOAT_WORD_ORDER__ != __BYTE_ORDER__
-#error "FIR SWO requires matching floating/integer word order"
-#endif
-#endif
 #include <stdio.h>
 #include <stdint.h>
 #include "fir_source_diagnostic.h"
+#include "fir_target.h"
 
-
-/* C99 compile-time assertion: binary64 payload copying must read exactly 8 bytes. */
-typedef char FirDoubleMustBeEightBytes[(sizeof(double) == 8) ? 1 : -1];
 #ifdef __cplusplus
 extern "C"
 {
@@ -255,7 +235,10 @@ typedef enum
     O_ABC_TRY,            /* Enter a protected block with a separate exceptional edge. */
     O_ABC_CATCH,          /* Take the thrown value from the exceptional entry stack. */
     O_ABC_LOCAL_REF,      /* Share an ABC local slot through a live Ref. */
-    O_ABC_TYPED_LOCAL_REF /* Capture a local with its declared ABC type. */
+    O_ABC_TYPED_LOCAL_REF, /* Capture a local with its declared ABC type. */
+    O_ABC_APPLY,          /* Invoke an evaluated Function with ordered arguments. */
+    O_ABC_TASK_CLOSURE,   /* Bind a private closure method to a capture Array. */
+    O_ABC_TASK_CAPTURES   /* Read the capture Array from the retained outer scope. */
 } FirOp;
 
 /* Conservative operation effects. Unknown opcodes have every flag set. */

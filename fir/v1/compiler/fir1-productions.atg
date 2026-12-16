@@ -263,6 +263,9 @@ PRODUCTIONS
     | "as.load" (. fir_build_op(O_AS_LOAD); .) A
     | "abc.local_ref" (. fir_build_op(O_ABC_LOCAL_REF); .) A
     | "abc.typed_local_ref" (. fir_build_op(O_ABC_TYPED_LOCAL_REF); .) textlit (. capture(B_LITERAL); .) "," A
+    | "abc.apply" (. fir_build_op(O_ABC_APPLY); .) A [ "," B ]
+    | "abc.task_closure" (. fir_build_op(O_ABC_TASK_CLOSURE); .) textlit (. capture(B_LITERAL); .) "," A
+    | "abc.task_captures" (. fir_build_op(O_ABC_TASK_CAPTURES); .)
     | "as.add"                                                          (. fir_build_op(O_ASADD); .)
     A "," B
     | ASBinary A "," B

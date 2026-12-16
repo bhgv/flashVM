@@ -122,6 +122,21 @@
             }
             expected = T_ANY;
             break;
+        case O_ABC_APPLY:
+            if (!abc || a != T_ANY || (in->b >= 0 && (c != T_AS_ARGS || argument_count(m, in->b) < 1)))
+            {
+                goto bad_type;
+            }
+            expected = T_ANY;
+            break;
+        case O_ABC_TASK_CLOSURE:
+        case O_ABC_TASK_CAPTURES:
+            if (!abc || (in->op == O_ABC_TASK_CLOSURE && (a != T_ANY || !fir_abc_member_name(in->text))))
+            {
+                goto bad_type;
+            }
+            expected = T_ANY;
+            break;
         case O_AS_LT:
         case O_AS_GT:
         case O_AS_LE:

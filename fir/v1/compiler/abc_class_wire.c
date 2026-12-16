@@ -240,7 +240,7 @@ static void member_traits(FirAbcBuffer *file, const FirAbcProgram *program, int 
     uint32_t included = 0;
     for (size_t i = 0; i < count; ++i)
     {
-        if (program->document->members[i].static_member == statics)
+        if (program->document->members[i].static_member == statics && !program->document->members[i].closure_member)
         {
             ++included;
         }
@@ -249,7 +249,7 @@ static void member_traits(FirAbcBuffer *file, const FirAbcProgram *program, int 
     for (size_t i = 0; i < count; ++i)
     {
         const FirAbcClassMember *member = &program->document->members[i];
-        if (member->static_member != statics)
+        if (member->static_member != statics || member->closure_member)
         {
             continue;
         }
@@ -345,8 +345,9 @@ void fir_abc_class(FirAbcBuffer *file, const FirAbcProgram *program)
         const FirAbcBody *body = &encoded->body;
         if (body->code.size)
         {
+            const unsigned closure = program->document->members[i].closure_member != 0;
             fir_abc_body(file, encoded->index, body->stack, body->locals,
-                instance_depth, instance_depth + 1, body->code.data, body->code.size, &body->tables);
+                instance_depth + closure, instance_depth + 1, body->code.data, body->code.size, &body->tables);
         }
     }
     free(entry.data);

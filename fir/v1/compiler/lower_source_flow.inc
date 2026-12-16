@@ -69,6 +69,10 @@ void source_declare(int name, int value, int constant, FirType annotation)
             value = source_abc_number_value(value);
         }
     }
+    if (source_task_capture_name(name))
+    {
+        name = local_declaration(name);
+    }
     source_bind(name, value, 1);
     if (!failed && source_project_active() && !constant && (annotation == T_F64 || annotation == T_BOOL))
     {
@@ -220,7 +224,7 @@ void source_restore(SourceMark mark)
 
 /* Release owned step streams/deferred origins after every translation, including
  * failure; retire the borrowed root output without closing the caller stream. */
-void source_release(void)
+static void release_body_streams(void)
 {
     int context;
     for (context = 0; context < 64; context++)
@@ -234,6 +238,15 @@ void source_release(void)
     for_step_context = -1;
     source_cleanup_release();
     source_debug_defer_release();
+}
+
+
+/* EN: Release the active body and any method parked during parser recovery.
+ * RU: Освободить текущее тело и возможный отложенный при ошибке метод. */
+void source_release(void)
+{
+    release_body_streams();
+    source_task_release();
     destination = NULL;
 }
 

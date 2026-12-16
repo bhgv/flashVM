@@ -7,6 +7,7 @@
 /* EN/RU: See source_project.h. / См. source_project.h. */
 int source_abc_static_candidate(int name)
 {
+    source_task_access(name);
     return bindings[name] < 0 && table_cells[name] < 0;
 }
 

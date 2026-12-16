@@ -57,6 +57,8 @@ typedef struct
     int final_member;         /* Member disallows an override. / Член final. */
     int binary_variadic;      /* Binary method accepts a rest array. / Метод SWC с rest. */
     int rest_parameter;       /* Authored method binds a rest array. / Исходный метод с rest. */
+    int closure_member;       /* ABC body used by newfunction, without a trait. / Тело newfunction без члена класса. */
+    int closure_factory;      /* Synthetic method adds only the capture scope. / Фабрика добавляет лишь область захвата. */
     FirAbcAccessor accessor;  /* Getter, setter or an ordinary member. / Вид члена. */
     FirAbcDefaults defaults;  /* Optional trailing parameters. / Последние параметры с умолчаниями. */
 } FirAbcClassMember;

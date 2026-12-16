@@ -42,6 +42,9 @@ def verify_asinc(runtime, directory, mode, worker, fixtures):
     source = (fixtures / "DefaultsDocument.as3").read_text(encoding="utf-8")
     cases = (
         (source, None),
+        (source.replace("seed:int = 3, ...items",
+                        "seed:int = 3, b:int = 0, c:int = 0, d:int = 0, e:int = 0, f:int = 0, ...items", 1)
+               .replace("callable(9, 8, 7)", "callable(9, 0, 0, 0, 0, 0, 8, 7)", 1), None),
         (source.replace("public function DefaultsDocument", "public asinc function DefaultsDocument", 1),
          "asinc requires an ordinary AS3 method"),
         (source.replace("seventh:int):Number", "seventh:int, ...more):Number", 1),
@@ -54,6 +57,8 @@ def verify_asinc(runtime, directory, mode, worker, fixtures):
          "ref requires a mutable local with a supported type"),
         (source.replace("var count:int = 0;", "var count:Object = {};", 1),
          "ref requires a mutable local with a supported type"),
+        (source.replace("value += 1;", "asinc { value += 1; }", 1),
+         "asinc bodies require an AS3 class method or constructor outside another task body"),
     )
     for body, diagnostic in cases:
         with TemporaryDirectory(prefix="native-as3-asinc-", dir=directory) as work:

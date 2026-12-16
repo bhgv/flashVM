@@ -45,10 +45,13 @@ and its explicit arguments share one worker snapshot. The statement
 `asinc name(args);` launches an imported package function defined in the
 project or a callable stored in a local variable. The owner evaluates the
 callable, then its arguments, and discards the task handle after launch.
-The [compiler service guide](../ide/COMPILER-SERVICE.md) describes the supported
-form and links to a runnable project. AS3 blocks and lexical closures with
-`asinc` remain syntax-only. The general numeric FIR profile reports an
+The statement task stays alive through completion. In a class method or
+constructor `asinc { ... }` reads its used locals at launch, and
+`asinc function(...)` holds the defining bindings and reads them at each
+call. Both pass a value snapshot to the worker. Explicit `Ref` values keep
+their live cell semantics. The general numeric FIR profile reports an
 explicit semantic error at the five-byte prefix and preserves previous output.
+The [compiler service guide](../ide/COMPILER-SERVICE.md) links to a runnable project.
 The [Limbo task service](runtime/ASINC-TASKS.md) implements an independent
 scalar task API.
 

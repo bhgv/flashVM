@@ -140,7 +140,7 @@ size_t extension_method_arity(FVM_Context *context, FVM_Object *object, const FV
     }
 #endif
     const ExtensionMethod tasks[] = {{"poll", 0}, {"cancel", 0}, {"onDone", 1}};
-    const ExtensionMethod workers[] = {{"post", 1}, {"cancel", 1}, {"run", 1}};
+    const ExtensionMethod workers[] = {{"post", 1}, {"cancel", 1}, {"run", 1}, {"_call", 2}};
     const ExtensionMethod mutex[] = {{"set", 0}, {"reset", 0}, {"touch", 0}, {"close", 0}};
     const ExtensionMethod table[] = {{"isKey", 1}, {"keys", 0}, {"slice", 2}, {"iterator", 0}};
     if (core_name(name, "next") && fvm_table_iterator(object))

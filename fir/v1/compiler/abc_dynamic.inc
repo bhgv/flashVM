@@ -7,6 +7,30 @@
 #include "abc_e4x.inc"
 
 
+/* EN: Create the named nested task launcher over the capture Array in its only added scope.
+ * RU: Создать именованное вложенное замыкание задачи над массивом захватов в добавленной области. */
+static int task_closure(FirAbcProgram *program, const FirInstruction *ins)
+{
+    if (!program->document || !program->closure_factory)
+    {
+        return 0;
+    }
+    for (size_t i = 0; i < program->document->count; ++i)
+    {
+        const FirAbcClassMember *member = &program->document->members[i];
+        if (member->closure_member && !strcmp(member->name, ins->text))
+        {
+            local(program, ABC_LOAD, ins->a);
+            fir_abc_byte(&program->code, ABC_PUSH_SCOPE);
+            fir_abc_operand(&program->code, ABC_NEW_FUNCTION, program->members[i].index);
+            fir_abc_byte(&program->code, ABC_POP_SCOPE);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
 /* EN: Emit literal values in source order and clear the slots created for array elisions.
  * RU: Выпустить значения в исходном порядке и удалить слоты пропущенных элементов. */
 static int lower_literal(FirAbcProgram *program, const FirModule *module, const FirInstruction *ins)

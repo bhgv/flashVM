@@ -6,6 +6,7 @@
 #define FIR_SOURCE_PROJECT_H
 #include "fir_abc_class.h"
 #include "lower.h"
+#include "source_abc_call.h"
 
 
 /* EN: Select caller-owned staging metadata for the serial parser, or clear it.
@@ -263,29 +264,9 @@ void source_project_default(const FirAbcDefault *value, SourceMark at);
 void source_abc_argument(int *values, unsigned *count, int value, SourceMark at);
 
 
-/* EN: Emit a typed direct call after arguments have evaluated from left to right.
- * RU: Выпустить типизированный прямой вызов после вычисления аргументов слева направо. */
-int source_abc_call(int name, const int *arguments, unsigned count, int discard);
-
-
-/* EN: Return the argument flags of a borrowed native method path, or zero.
- * RU: Вернуть флаги аргументов нативного метода по path либо ноль. */
-unsigned source_abc_argument_flags(const char *path);
-
-
-/* EN: Read an unshadowed imported package function from its parser name index.
- * RU: Прочитать незатенённую импортированную функцию по индексу имени парсера. */
-int source_abc_function(int name);
-
-
-/* EN: Bind the local callable or package function named by the launch prefix.
- * RU: Связать локальное вызываемое значение или функцию пакета по имени запуска. */
-int source_abc_launch_entry(int name);
-
-
-/* EN: Launch the resolved entry with evaluated arguments and discard its Task.
- * RU: Запустить найденную функцию с вычисленными аргументами и отбросить Task. */
-void source_abc_launch(int entry, const int *arguments, unsigned count, SourceMark at);
+/* EN: Borrow the active source unit's qualified export.
+ * RU: Заимствовать полное имя экспорта текущего исходника. */
+const char *source_project_exported_name(void);
 
 
 /* EN: Read a bound callback on this, using the declared member spelling.

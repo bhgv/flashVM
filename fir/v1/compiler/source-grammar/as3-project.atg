@@ -379,6 +379,7 @@
         | IF(source_project_active() && AbcWordAhead("use")) AbcUseNamespace
         | IF(source_project_active() && Sym==deleteSym) AbcXmlDelete<&value> ";"
         | IF(source_project_active() && AsincAhead() == 3) AbcAsyncCall
+        | IF(source_project_active() && depth < 64 && AsincAhead() == 1) AbcTaskBlock<&value, 1>
         | IF(AsincAhead()) UnsupportedAsinc
         | IF(source_project_active() && Sym==identSym && S_CurrentCh(AfterToken())=='(')
           AbcCallStatement

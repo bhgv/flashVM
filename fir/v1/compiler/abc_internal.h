@@ -152,6 +152,8 @@ typedef struct
     int dynamic_class;           /* Omit the sealed bit for dynamic classes. / Без флага sealed. */
     int constructor;             /* Emit the base call for the active body. / Вызвать базу. */
     int value_result;            /* Active method returns a value. / Метод возвращает значение. */
+    int closure_body;            /* Active nested launcher has a retained capture scope. / Запуск хранит область захвата. */
+    int closure_factory;         /* Active factory adds the capture scope. / Фабрика добавляет область захвата. */
     unsigned initializing_slot; /* QName receiving the current initializer. / Имя поля для записи. */
     FirAbcBody root;             /* Staged constructor code. / Код конструктора. */
     FirAbcBody class_init;       /* Class initialization in source order. / Инициализация класса. */
