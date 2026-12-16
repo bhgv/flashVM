@@ -43,7 +43,8 @@ result type. The launcher applies defaults and forwards up to seven values,
 including one Array when the method has a rest parameter. A bound method
 and its explicit arguments share one worker snapshot. The statement
 `asinc name(args);` launches an imported package function defined in the
-project and discards the task handle. The argument expressions run in the owner.
+project or a callable stored in a local variable. The owner evaluates the
+callable, then its arguments, and discards the task handle after launch.
 The [compiler service guide](../ide/COMPILER-SERVICE.md) describes the supported
 form and links to a runnable project. AS3 blocks and lexical closures with
 `asinc` remain syntax-only. The general numeric FIR profile reports an

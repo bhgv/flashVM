@@ -235,12 +235,17 @@ and can contain multiple arguments. Constructors and accessors are rejected.
 A `public asinc function` at package scope has the same task result and
 parameter contract. Import it by name and call it in an expression to
 retain the `Task`. A separate statement `asinc observe(cell, 9);` launches
-the ordinary imported package function `observe` from the current project
-and discards the handle. It accepts up to seven explicit arguments and
-evaluates them in the owner. Anonymous functions and blocks with `asinc`
-remain open.
+the imported package function or local callable named `observe` and
+discards the handle. The owner evaluates the callable before evaluating
+up to seven explicit arguments. Anonymous functions and blocks with
+`asinc` remain open.
 [Worker API](../flashVM/doc/ASINC_RUN.md#as3-in-swf-9) ·
 [Build and Debug fixture](../flashVM/tests/fixtures/avm2/project/asinc/DefaultsDocument.as3)
+
+A mutable local can be shared explicitly with `ref name`. The compiler
+preserves its declared type and ordinary assignments address the same cell
+as writes through `Ref.value`.
+[Local reference types and lifetime](../flashVM/doc/AS_VARIABLE_REFS.md#as3-in-swf-9)
 
 A project with an absolute entry path can resolve unopened package sources
 through [compileproject](compileproject.md). The compiler resolves explicit

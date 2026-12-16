@@ -7,7 +7,7 @@ package demo
 
     // EN: Publish the borrowed scalar value through the live cell.
     // RU: Записать переданное скалярное значение в живую ячейку.
-    public function observe(signal:Ref, outcome:int):void
+    public function observe(signal:Ref, outcome:Number):void
     {
         signal.value = outcome;
     }

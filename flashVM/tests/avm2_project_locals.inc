@@ -71,17 +71,19 @@ FVM_Result project_local_stop(FVM_Context *context, const FVM_DebugBreakpoint *p
     case 3:
         if (point->line == 67 && project_local(context, "detail", detail) && detail.type == FVM_VALUE_UNDEFINED)
         {
-            return fvm_debug_set_abc_source_breakpoint(context, FVM_ABC_IDE_SOURCE, 320, 1);
+            const char condition[] = "total == 7 && !ready";
+            return fvm_debug_set_abc_source_condition(context, FVM_ABC_IDE_SOURCE, 321,
+                condition, sizeof(condition) - 1);
         }
         break;
     case 4:
-        if (point->line == 320 && scalar_project_locals(context, 7, false))
+        if (point->line == 321 && scalar_project_locals(context, 7, false))
         {
-            return fvm_debug_set_abc_source_breakpoint(context, FVM_ABC_IDE_SOURCE, 322, 1);
+            return fvm_debug_set_abc_source_breakpoint(context, FVM_ABC_IDE_SOURCE, 323, 1);
         }
         break;
     case 5:
-        if (point->line == 322 && scalar_project_locals(context, 9, true))
+        if (point->line == 323 && scalar_project_locals(context, 9, true))
         {
             return FVM_OK;
         }

@@ -146,21 +146,27 @@ SWF 9 fixture uses both on a reference received from DisVM and invokes
 a typed interface method to update its cell.
 [Paired interface fixture](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
 
-Native AS3 Build and Debug accept `ref name` for a mutable local declared
-with type `*`. The compiler allocates one live cell when the declaration is
-executed. Ordinary reads and writes to the local and every `Ref` made from
-it access that cell. A task can hold the cell after the source method returns.
+Native AS3 Build and Debug accept `ref name` for mutable locals of type
+`*`, Boolean, Number, int, uint, String, and authored class and interface
+types. Reads and writes through the local name and each `Ref` address the
+same cell. A primitive reference can outlive the source method and travel
+to a task. A class-typed cell stays in its declaring VM and checks
+replacement values in the declaring application domain.
 
 ```actionscript
-var amount:* = 7;
+var amount:int = 7;
 var shared:Ref = ref amount;
-shared.value = 42;
+shared.value = 42.75;
 trace(amount);
 ```
 
-Typed local declarations and implicit binding of precompiled ABC lexical
-slots remain open.
-[Build and Debug regression](../tests/fixtures/avm2/project/asinc/DefaultsDocument.as3)
+The example traces `42` because both forms of assignment use the declared
+`int` type. The compiler emits typed activation traits for these bindings.
+ABC with access to an activation object can explicitly construct a `Ref`
+from the object and an existing public writable slot name. Implicit
+binding of lexical slots in precompiled ABC remains open.
+[Build and Debug regression](../tests/fixtures/avm2/project/asinc/DefaultsDocument.as3) ·
+[Activation storage](../src/avm2/activation_slots.cpp)
 
 [Tasks](ASINC_RUN.md#as3-in-swf-9) · [Named channels](AS3_CHANNEL_OPEN.md) ·
 [Local lease test](../tests/local_ref_cells.cpp) ·

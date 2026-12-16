@@ -4,10 +4,12 @@
  */
 #include "library_values.hpp"
 #include "activation_slots.hpp"
+#include "domain_resource.hpp"
 #include "instance.hpp"
 #include "external_classes.hpp"
 #include "prepare.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../capi/table_index_binding.hpp"
 #include "../standard/movieclip_storage.hpp"
 
 namespace fvm_avm2
@@ -299,7 +301,11 @@ FVM_Result read_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t sl
         return FVM_UNSUPPORTED;
     }
     const FVM_Value *stored = stored_capture(scope, slot);
-    out = stored ? *stored : movie.activation_slots[slot].slot.initial;
+    if (stored)
+    {
+        return fvm_table_read_entry(movie.owner, scope, *stored, &out);
+    }
+    out = movie.activation_slots[slot].slot.initial;
     return FVM_OK;
 }
 
@@ -318,9 +324,55 @@ FVM_Result write_capture(Script &script, FVM_Object *scope, size_t slot, const F
     const FVM_Result result = coerce_slot(script, field, converted);
     if (result == FVM_OK)
     {
+        const FVM_Value *stored = stored_capture(scope, slot);
+        FVM_Object *holder = stored ? fvm_table_index_binding(*stored) : 0;
+        if (holder)
+        {
+            FVM_ObjectRootScope retained(script.context, holder);
+            return fvm_object_set(script.context, holder, FVM_TABLE_INDEX_VALUE, &converted);
+        }
         store_capture(scope, slot, converted);
     }
     return result;
+}
+
+
+/* [GC:] EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
+FVM_Result capture_activation_ref(FVM_Context *context, FVM_Object &scope, const FVM_Value &name, FVM_Value &out)
+{
+    const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(scope.resource_result.object);
+    if (!movie || name.type != FVM_VALUE_STRING || fvm_validate_value(context, &name) != FVM_OK)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_ObjectRootScope retained(context, &scope);
+    const TraitKey key = {movie->public_namespace, name.string, fvm_value_string_size(&name)};
+    FVM_ExecutionWorkScope work(context);
+    size_t first, end;
+    capture_slots(*movie, capture_layout(&scope), first, end);
+    for (size_t slot = first; slot < end; ++slot)
+    {
+        const FVM_Result step = work.step();
+        if (step != FVM_OK)
+        {
+            return step;
+        }
+        const ActivationSlot &member = movie->activation_slots[slot];
+        if (!(member.name == key))
+        {
+            continue;
+        }
+        if (member.slot.constant || isolated_capture(&scope, slot))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (!stored_capture(&scope, slot))
+        {
+            store_capture(&scope, slot, member.slot.initial);
+        }
+        return capture_activation_index(*movie, scope, capture_value_key(slot), slot, out);
+    }
+    return FVM_NOT_FOUND;
 }
 
 

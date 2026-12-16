@@ -441,7 +441,7 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
     }
     free(file.data);
     free(program->code.data);
-    free(program->exceptions.items);
+    release_body_tables(&program->tables);
     free(program->names.data);
     free(program->space_sets.data);
     free(program->spaces.data);
@@ -450,13 +450,13 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
     free(program->ints.data);
     free(program->uints.data);
     free(program->root.code.data);
-    free(program->root.exceptions.items);
+    release_body_tables(&program->root.tables);
     free(program->class_init.code.data);
-    free(program->class_init.exceptions.items);
+    release_body_tables(&program->class_init.tables);
     for (size_t i = 0; program->members && i < program->document->count; ++i)
     {
         free(program->members[i].body.code.data);
-        free(program->members[i].body.exceptions.items);
+        release_body_tables(&program->members[i].body.tables);
     }
     free(program->members);
     free(program);

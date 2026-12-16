@@ -181,6 +181,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         {
             record.op.index = value;
             record.op.arguments = byte + 1U; /* The compressed register operand omits the receiver. */
+            fvm_value_boolean(&record.op.literal, extra == FVM_ABC_DEBUG_REF_LOCAL);
         }
         return FVM_OK;
     }

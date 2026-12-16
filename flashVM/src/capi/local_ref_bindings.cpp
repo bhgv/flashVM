@@ -123,7 +123,7 @@ bool writable(FVM_Context *context, const Slot &slot)
         return false;
     }
     if (slot.numeric && (owner->resource_kind == FVM_RESOURCE_PLAIN_OBJECT ||
-        owner->resource_kind == FVM_RESOURCE_AVM2_INSTANCE))
+        owner->resource_kind == FVM_RESOURCE_AVM2_INSTANCE || owner->resource_kind == FVM_RESOURCE_AVM2_ACTIVATION))
     {
         return true;
     }

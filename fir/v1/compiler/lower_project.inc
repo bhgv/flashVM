@@ -306,6 +306,13 @@ int source_abc_function(int name)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
+int source_abc_launch_entry(int name)
+{
+    return bindings[name] >= 0 ? source_read(name) : source_abc_function(name);
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_launch(int entry, const int *arguments, unsigned count, SourceMark at)
 {
     if (count >= FIR_AS_ARGUMENTS)

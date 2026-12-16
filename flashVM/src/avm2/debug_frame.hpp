@@ -29,10 +29,10 @@ class DebugFrame
      * RU: Сопоставить смещение в активном или приостановленном кадре ABC. */
     static FVM_Result source(const void *frame, unsigned long offset, FVM_DebugSourcePosition *out);
 
-    /* EN: Borrow the name of slot at byte offset, if ABC describes it.
-     * RU: Заимствовать имя slot на смещении offset, если оно описано в ABC. */
+    /* EN: Borrow slot's name and optional indirection flag at a byte offset described by ABC.
+     * RU: Заимствовать имя slot и необязательный признак косвенности по смещению ABC. */
     static FVM_Result register_name(const void *frame, unsigned long offset, unsigned int slot,
-                                    const char **name, size_t *length);
+                                    const char **name, size_t *length, bool *indirect);
 
   public:
 

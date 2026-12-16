@@ -1,12 +1,12 @@
 /* Copyright (c) 2026 bhgv
- * EN: Serialize a lowered ABC method body and its exception table.
- * RU: Записывать тело метода ABC и его таблицу исключений.
+ * EN: Serialize a lowered ABC method body, exceptions and activation traits.
+ * RU: Записывать тело метода ABC, его исключения и слоты активации.
  */
 
 
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
 void fir_abc_body(FirAbcBuffer *file, unsigned method, unsigned stack, unsigned locals,
-    unsigned outer, unsigned scope, const unsigned char *code, size_t size, const FirAbcExceptions *exceptions)
+    unsigned outer, unsigned scope, const unsigned char *code, size_t size, const FirAbcBodyTables *exceptions)
 {
     fir_abc_uint(file, method);
     fir_abc_uint(file, stack);
@@ -26,7 +26,20 @@ void fir_abc_body(FirAbcBuffer *file, unsigned method, unsigned stack, unsigned 
         fir_abc_uint(file, item->type);
         fir_abc_byte(file, 0); /* Catch value is stored directly in a local. */
     }
-    fir_abc_byte(file, 0); /* No method body traits. */
+    fir_abc_uint(file, exceptions ? exceptions->trait_count : 0);
+    if (exceptions && exceptions->trait_count)
+    {
+        fir_abc_bytes(file, exceptions->traits.data, exceptions->traits.size);
+    }
+}
+
+
+/* EN: Release the owned tables of a body, including partially written traits.
+ * RU: Освободить собственные таблицы тела, включая частично записанные слоты. */
+static void release_body_tables(FirAbcBodyTables *tables)
+{
+    free(tables->items);
+    free(tables->traits.data);
 }
 
 
@@ -105,6 +118,7 @@ static void script(FirAbcBuffer *file, const FirAbcProgram *program, const FirMo
             launcher->code.data, launcher->code.size, NULL);
     }
     const unsigned body = asynchronous ? ABC_PACKAGE_WORKER : function ? ABC_PACKAGE_EXPORT : 0;
-    fir_abc_body(file, body, program->stack, fir_abc_local_start(program) + (unsigned)module->value_count,
-        function ? 1 : 0, 1, program->code.data, program->code.size, &program->exceptions);
+    const unsigned locals = fir_abc_local_start(program) + (unsigned)module->value_count;
+    fir_abc_body(file, body, program->stack, locals + (program->tables.trait_count != 0),
+        function ? 1 : 0, 1, program->code.data, program->code.size, &program->tables);
 }

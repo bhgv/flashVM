@@ -7,6 +7,7 @@
 #include "property_lookup.hpp"
 #include "../avm2/debug_values.hpp"
 #include "../avm1/display_property_ids.h"
+#include "../capi/variable_refs.hpp"
 #include "../standard/movieclip_state.hpp"
 #include "flashvm/source_debug.h"
 #include <cstring>
@@ -151,10 +152,17 @@ bool root(FVM_Context *context, const fvm_detail::string &name, FVM_Value &value
         {
             const char *label = 0;
             size_t length = 0;
-            if (fvm_debug_register_name(context, frame->source, frame->source_size, context->debug_offset,
-                    i, &label, &length) == FVM_OK && length == name.size() &&
-                !std::memcmp(label, name.data(), length))
+            bool indirect = false;
+            const FVM_Result named = frame->embedded_register ?
+                frame->embedded_register(frame->source_data, context->debug_offset, i, &label, &length, &indirect) :
+                fvm_debug_register_name(context, frame->source, frame->source_size, context->debug_offset,
+                                        i, &label, &length);
+            if (named == FVM_OK && length == name.size() && !std::memcmp(label, name.data(), length))
             {
+                if (indirect)
+                {
+                    return fvm_peek_variable_ref(frame->registers[i], &value);
+                }
                 value = frame->registers[i];
                 return true;
             }

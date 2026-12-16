@@ -33,6 +33,11 @@ coercion and before the frame unwinds.
 [Condition API](FVM_DEBUG_SET_ABC_SOURCE_CONDITION.md) · [Compiler entry](../../disVM/compiler/engine.c) ·
 [Native guest](../src/core/movie_debug/player_preview_debug_run.cpp)
 
+Coco/R marks registers that hold a compiler-generated `Ref`. Local
+inspection and conditions read the variable's stored value while the
+cell is private to the frame's VM. Conditions treat a cell backed by
+a shared lease as unavailable. [Live local references](AS_VARIABLE_REFS.md#as3-in-swf-9)
+
 The [source-only fixtures](../tests/fixtures/avm2/README.md#memory-loader-and-source-debugging)
 cover a Flex constructor, a nested method and an exception. The Coco/R film
 checks line breakpoints on a loop backedge. The same test opens it through

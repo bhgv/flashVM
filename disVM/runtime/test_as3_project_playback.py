@@ -48,10 +48,12 @@ def verify_asinc(runtime, directory, mode, worker, fixtures):
          "asinc forwards up to seven parameters"),
         (source.replace("seventh:int):Number", "seventh:int, eighth:int):Number", 1),
          "asinc forwards up to seven parameters"),
-        (source.replace("asinc observe(notice, 9);", "asinc observe(notice, 1, 2, 3, 4, 5, 6, 7);", 1),
+        (source.replace("asinc observe(shared, 9.75);", "asinc observe(shared, 1, 2, 3, 4, 5, 6, 7);", 1),
          "asinc forwards up to seven arguments"),
-        (source.replace("var number:* = 0;", "var number:int = 0;", 1),
-         "ref requires a mutable local declared with type *"),
+        (source.replace("var count:int = 0;", "const count:int = 0;", 1),
+         "ref requires a mutable local with a supported type"),
+        (source.replace("var count:int = 0;", "var count:Object = {};", 1),
+         "ref requires a mutable local with a supported type"),
     )
     for body, diagnostic in cases:
         with TemporaryDirectory(prefix="native-as3-asinc-", dir=directory) as work:

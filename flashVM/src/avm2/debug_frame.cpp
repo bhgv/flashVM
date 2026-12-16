@@ -198,7 +198,7 @@ FVM_Result DebugFrame::source(const void *frame, unsigned long offset, FVM_Debug
 
 /* EN/RU: See debug_frame.hpp. / См. debug_frame.hpp. */
 FVM_Result DebugFrame::register_name(const void *frame, unsigned long offset, unsigned int slot,
-                                     const char **name, size_t *length)
+                                     const char **name, size_t *length, bool *indirect)
 {
     const DebugFrame &active = *static_cast<const DebugFrame *>(frame);
     if (offset >= active.method_.code_size || !active.method_.debug_count)
@@ -232,6 +232,10 @@ FVM_Result DebugFrame::register_name(const void *frame, unsigned long offset, un
     }
     *name = text.string;
     *length = size;
+    if (indirect)
+    {
+        *indirect = locals[low - 1].indirect;
+    }
     return FVM_OK;
 }
 }

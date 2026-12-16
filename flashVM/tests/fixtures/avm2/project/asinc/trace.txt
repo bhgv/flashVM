@@ -18,4 +18,8 @@ true
 42
 local to ref 2
 ref to local 3
+typed local 6
+typed ref -3 4294967295 2.5 true 42
+typed class 8
 prefix 9
+lexical call 11

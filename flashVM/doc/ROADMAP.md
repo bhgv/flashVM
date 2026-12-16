@@ -27,6 +27,19 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2224 · Typed AS3 locals / Типизированные локальные переменные AS3
+
+Live local references preserve their declared ABC types. Detached calls
+accept callable local variables, and source conditions inspect local
+values backed by private cells. The Player 9 corpus compares both copies
+of an edited transparent bitmap.
+
+Живые локальные ссылки сохраняют объявленный тип ABC. Отдельный запуск
+принимает функции в локальных переменных. Условия остановки читают
+значения из локальных ячеек. Корпус Player 9 сравнивает два независимо
+изменённых растра с прозрачностью.
+[SWF 9 status](SWF9_COMPLETION.md#v02224) · [Статус SWF 9](SWF9_COMPLETION.ru.md#v02224)
+
 ### v0.2223 · AS3 package tasks and live locals / Задачи пакета AS3 и живые локальные переменные
 
 Build and Debug compile package tasks and detached calls. A mutable local

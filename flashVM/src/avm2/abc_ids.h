@@ -52,6 +52,7 @@
 #define FVM_ABC_METHOD_DXNS 0x40U /* This body may set its default XML namespace. */
 #define FVM_ABC_METHOD_NAMES 0x80U   /* Debug parameter names follow the signature. */
 #define FVM_ABC_DEBUG_LOCAL 1U       /* A debug record describes a local register. */
+#define FVM_ABC_DEBUG_REF_LOCAL 0x465652U /* Debug extra marks a compiler-managed Ref register. */
 #define FVM_ABC_DEBUG_LOCAL_LIMIT 257U /* One receiver slot and 256 encodable locals. */
 
 #define FVM_ABC_INSTANCE_SEALED 0x01U    /* Instances prohibit dynamic additions. */

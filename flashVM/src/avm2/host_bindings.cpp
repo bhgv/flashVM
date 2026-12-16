@@ -6,6 +6,7 @@
 #include "slot_records.hpp"
 #include "host_bindings.hpp"
 #include "activation.hpp"
+#include "activation_slots.hpp"
 #include "text_field.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -255,6 +256,10 @@ FVM_Result construct_reference(FVM_Context *context, size_t count, const FVM_Val
     if (count != 2 || args[0].type != FVM_VALUE_OBJECT || !args[0].object || args[0].object->owner != context)
     {
         return FVM_INVALID_ARGUMENT;
+    }
+    if (args[0].object->resource_kind == FVM_RESOURCE_AVM2_ACTIVATION)
+    {
+        return capture_activation_ref(context, *args[0].object, args[1], out);
     }
     return data_object(context, args[0].object) ?
         fvm_capture_variable_ref(context, 0, static_cast<unsigned int>(count), args, &out, 0) :

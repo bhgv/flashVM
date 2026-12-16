@@ -52,5 +52,16 @@ FVM_Result read_capture(const FVM_AVM2Movie &movie, FVM_Object *scope, size_t sl
 /* [GC:] EN: Coerce and write a rooted value to a captured slot. init permits a const's first write.
  * RU: Преобразовать и записать удерживаемое значение в захваченный слот. init разрешает первую запись const. */
 FVM_Result write_capture(Script &script, FVM_Object *scope, size_t slot, const FVM_Value &value, bool init);
+
+
+/* [GC:] EN: Capture a public writable lexical slot of the supplied activation by exact counted name.
+ * RU: Захватить открытый изменяемый лексический слот переданной активации по точному имени. */
+FVM_Result capture_activation_ref(FVM_Context *context, FVM_Object &scope, const FVM_Value &name, FVM_Value &out);
+
+
+/* [GC:] EN: Retain the checked activation slot's type on a Ref to its stored index.
+ * RU: Сохранить тип проверенного слота активации в Ref на его индекс хранения. */
+FVM_Result capture_activation_index(const FVM_AVM2Movie &movie, FVM_Object &storage,
+                                   unsigned long index, size_t slot, FVM_Value &out);
 }
 #endif

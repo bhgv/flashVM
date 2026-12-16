@@ -70,6 +70,21 @@ void source_declare(int name, int value, int constant, FirType annotation)
         }
     }
     source_bind(name, value, 1);
+    if (!failed && source_project_active() && !constant && (annotation == T_F64 || annotation == T_BOOL))
+    {
+        abc_local_types[name].kind = annotation;
+        if (table_cells[name] < 0)
+        {
+            const int boolean = annotation == T_BOOL;
+            table_cells[name] = table_operation(boolean ? T_BOOL_SLOT : T_F64_SLOT,
+                boolean ? "bool.local" : "f64.local", -1, -1);
+            if (!failed)
+            {
+                fprintf(destination, "    %s.store %%v%d, %%v%d\n", boolean ? "bool" : "f64",
+                    table_cells[name], bindings[name]);
+            }
+        }
+    }
     immutable[name] = constant;
 }
 

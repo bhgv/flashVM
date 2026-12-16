@@ -4,6 +4,7 @@
 #include "function_profile.hpp"
 #include "source_origin.hpp"
 #include "source_debug_constants.h"
+#include "../capi/variable_refs.hpp"
 #include "flashvm/jit.h"
 #include "flashvm/source_debug.h"
 #include <cstdio>
@@ -947,13 +948,21 @@ fvm_crash_local(FVM_Context *c, size_t frame, size_t index, const char **name, s
         {
             const char *label = 0;
             size_t length = 0;
-            if (f->embedded_register(f->source_data, offset, slot, &label, &length) == FVM_OK)
+            bool indirect = false;
+            if (f->embedded_register(f->source_data, offset, slot, &label, &length, &indirect) == FVM_OK)
             {
                 if (!index)
                 {
                     *name = label;
                     *size = length;
-                    *out = f->registers[slot];
+                    if (!indirect)
+                    {
+                        *out = f->registers[slot];
+                    }
+                    else if (!fvm_peek_variable_ref(f->registers[slot], out))
+                    {
+                        fvm_value_undefined(out);
+                    }
                     return FVM_OK;
                 }
                 --index;

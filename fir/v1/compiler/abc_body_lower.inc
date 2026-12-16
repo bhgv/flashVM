@@ -41,8 +41,8 @@ static int capture_exceptions(FirAbcProgram *program, const FirModule *module, c
             }
         }
     }
-    program->exceptions.items = items;
-    program->exceptions.count = count;
+    program->tables.items = items;
+    program->tables.count = count;
     return 1;
 }
 
@@ -66,14 +66,13 @@ static void resolve(FirAbcProgram *program)
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
 int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, size_t capacity)
 {
-    memset(program->shared_local, 0, sizeof(program->shared_local));
-    for (int i = 0; i < module->count; ++i)
+    if (!prepare_local_refs(program, module))
     {
-        const FirInstruction *ins = &module->instructions[i];
-        if (!ins->removed && ins->op == O_ABC_LOCAL_REF)
+        if (error && capacity)
         {
-            program->shared_local[ins->a] = 1;
+            snprintf(error, capacity, "invalid ABC local reference layout");
         }
+        return 0;
     }
     program->body_flags = program->rest_parameter ? ABC_METHOD_NEED_REST : 0U;
     if (!program->initializing_slot && (!program->exported || program->class_scope_count))
@@ -92,6 +91,17 @@ int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, 
     if (program->source_file)
     {
         fir_abc_operand(&program->code, ABC_DEBUG_FILE, program->source_file);
+    }
+    if (program->tables.trait_count)
+    {
+        program->body_flags |= ABC_METHOD_NEED_ACTIVATION;
+        program->capture_register = fir_abc_local_start(program) + (unsigned)module->value_count;
+        if (program->stack < 3)
+        {
+            program->stack = 3;
+        }
+        fir_abc_byte(&program->code, ABC_NEW_ACTIVATION);
+        fir_abc_operand(&program->code, ABC_STORE, program->capture_register);
     }
     unsigned types[FIR_BLOCKS] = {0}; /* QName indices for the live catch blocks. */
     int next_handler[FIR_BLOCKS] = {0}; /* Next catch in the group, encoded as block index plus one. */

@@ -320,7 +320,7 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
                     return FVM_OUT_OF_MEMORY;
                 }
                 const DebugLocal local = {block.constants.strings[record.op.index], record.op.offset,
-                    static_cast<unsigned int>(record.op.arguments)};
+                    static_cast<unsigned int>(record.op.arguments), record.op.literal.boolean != 0};
                 movie.debug_locals.push_back(local);
             }
             record.op.opcode = Nop;

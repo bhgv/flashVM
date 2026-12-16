@@ -333,11 +333,11 @@ void fir_abc_class(FirAbcBuffer *file, const FirAbcProgram *program)
     const FirAbcBody *initialization = &program->class_init;
     fir_abc_body(file, ABC_CLASS_INITIALIZER, initialization->stack, initialization->code.size ? initialization->locals : 1,
         script_depth, script_depth, initialization->code.size ? initialization->code.data : class_init,
-        initialization->code.size ? initialization->code.size : sizeof(class_init), &initialization->exceptions);
+        initialization->code.size ? initialization->code.size : sizeof(class_init), &initialization->tables);
     if (!interface_type)
     {
         fir_abc_body(file, ABC_INSTANCE_INITIALIZER, program->root.stack, program->root.locals,
-            instance_depth, instance_depth + 1, program->root.code.data, program->root.code.size, &program->root.exceptions);
+            instance_depth, instance_depth + 1, program->root.code.data, program->root.code.size, &program->root.tables);
     }
     for (size_t i = 0; program->document && i < program->document->count; ++i)
     {
@@ -346,7 +346,7 @@ void fir_abc_class(FirAbcBuffer *file, const FirAbcProgram *program)
         if (body->code.size)
         {
             fir_abc_body(file, encoded->index, body->stack, body->locals,
-                instance_depth, instance_depth + 1, body->code.data, body->code.size, &body->exceptions);
+                instance_depth, instance_depth + 1, body->code.data, body->code.size, &body->tables);
         }
     }
     free(entry.data);

@@ -51,6 +51,7 @@ struct DebugLocal
     FVM_Value name;      /* Counted name borrowed from the ABC string pool. */
     unsigned int offset; /* Start of the declaration in the original method body. */
     unsigned int slot;   /* Verified register index, including receiver slot zero. */
+    bool indirect;       /* The register holds an implementation Ref for this variable. */
 };
 
 /* EN: Verified method in the flat instruction stream.

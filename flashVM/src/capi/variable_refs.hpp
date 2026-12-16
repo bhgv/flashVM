@@ -41,6 +41,11 @@ enum FVM_RefKind
 bool fvm_is_variable_ref(const FVM_Value *);
 
 
+/* [GC:] EN: Borrow a rooted Ref's plain stored value for debugging without invoking accessors.
+ * RU: Заимствовать простое значение удерживаемого Ref для отладки без вызова обработчиков. */
+bool fvm_peek_variable_ref(const FVM_Value &ref, FVM_Value *out);
+
+
 /* [GC:] EN: Read or replace the captured value in the owner context. A remote
  * reference uses its existing cell lease. Both calls keep ref rooted.
  * RU: Прочитать или заменить захваченное значение у владельца. Удалённая

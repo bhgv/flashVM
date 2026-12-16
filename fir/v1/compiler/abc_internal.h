@@ -15,6 +15,8 @@
 #define ABC_INSTANCE_INITIALIZER 2U /* Document constructor. / Конструктор документа. */
 #define ABC_DOCUMENT_INITIALIZERS 3U /* Script, class and instance initializers. / Три инициализатора. */
 #define ABC_METHOD_NEED_REST 0x04U /* Pass trailing arguments in an Array. / Передать остальные аргументы в Array. */
+#define ABC_METHOD_NEED_ACTIVATION 0x02U /* Own declared lexical slots. / Владеть объявленными лексическими слотами. */
+#define ABC_WILDCARD_LOCAL_REF UINT_MAX /* Cell without a typed activation slot. / Ячейка без типизированного слота. */
 #define ABC_METHOD_SETS_DXNS 0x40U /* Method can change its XML default. / Метод задаёт пространство XML. */
 
 
@@ -40,14 +42,16 @@ typedef struct
 } FirAbcException;
 
 
-/* EN: Own the ordered exception entries of one method.
- * RU: Владеть упорядоченными записями исключений одного метода. */
+/* EN: Own exception entries and encoded lexical traits for a method body.
+ * RU: Владеть записями исключений и закодированными лексическими слотами тела метода. */
 typedef struct
 {
     FirAbcException *items; /* Owned entries. / Собственные записи. */
     unsigned count;         /* Initialized count. / Число записей. */
     unsigned prefix;        /* Bytes later prepended to the body. / Длина префикса тела. */
-} FirAbcExceptions;
+    FirAbcBuffer traits;    /* Encoded activation traits. / Закодированные слоты активации. */
+    unsigned trait_count;   /* Number of activation traits. / Число слотов активации. */
+} FirAbcBodyTables;
 
 
 /* EN: Own lowered bytecode and the verified local/stack bounds for one ABC body.
@@ -55,7 +59,7 @@ typedef struct
 typedef struct
 {
     FirAbcBuffer code; /* Owned instructions. / Собственные инструкции. */
-    FirAbcExceptions exceptions; /* Owned handler table. / Таблица обработчиков. */
+    FirAbcBodyTables tables; /* Owned handler table. / Таблица обработчиков. */
     unsigned stack;   /* Maximum operand stack. / Предел стека. */
     unsigned locals;  /* Receiver, formals and FIR value registers. / Регистры тела. */
     unsigned flags;   /* Method flags derived from the body. / Флаги, вычисленные по телу. */
@@ -114,7 +118,7 @@ typedef struct
 typedef struct
 {
     FirAbcBuffer code;     /* Instructions and immediate operands. / Инструкции и операнды. */
-    FirAbcExceptions exceptions; /* Owned handlers for the active body. / Обработчики текущего тела. */
+    FirAbcBodyTables tables; /* Owned handlers for the active body. / Обработчики текущего тела. */
     FirAbcBuffer ints;     /* Encoded signed pool values. / Знаковые целые. */
     FirAbcBuffer uints;    /* Encoded unsigned pool values. / Беззнаковые целые. */
     FirAbcBuffer doubles;  /* Encoded little-endian binary64 values. / Числа binary64. */
@@ -165,7 +169,8 @@ typedef struct
     unsigned stack;       /* Maximum operand stack used by this body. / Ёмкость стека. */
     unsigned body_flags;  /* Method flags for the body being emitted. / Флаги текущего тела. */
     unsigned source_file; /* Optional debugfile pool entry. / Запись имени исходника. */
-    unsigned char shared_local[FIR_LIMIT]; /* Slots represented by a Ref. / Ячейки, представленные через Ref. */
+    unsigned shared_local[FIR_LIMIT]; /* Ref slot ID or wildcard sentinel. / Номер слота Ref или признак *. */
+    unsigned capture_register; /* Register holding the shared activation. / Регистр общей активации. */
     size_t offsets[FIR_BLOCKS];    /* Instruction starts indexed by verified block. / Начала блоков. */
     FirAbcBranch branches[2 * FIR_LIMIT]; /* At most two edges per instruction. / До двух рёбер на инструкцию. */
     size_t branch_count;          /* Populated relocation count. / Число ссылок. */
@@ -312,7 +317,7 @@ unsigned fir_abc_member_index(FirAbcProgram *program, const char *name, int writ
  * RU: Записать тело по индексу метода, лимитам стека, регистров и видимости,
  * заимствуя байты инструкций и необязательную таблицу исключений. */
 void fir_abc_body(FirAbcBuffer *file, unsigned method, unsigned stack, unsigned locals,
-    unsigned outer, unsigned scope, const unsigned char *code, size_t size, const FirAbcExceptions *exceptions);
+    unsigned outer, unsigned scope, const unsigned char *code, size_t size, const FirAbcBodyTables *exceptions);
 
 
 /* EN: Prepare ancestor QNames for the checked native display base.

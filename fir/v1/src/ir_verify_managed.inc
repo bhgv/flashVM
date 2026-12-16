@@ -113,6 +113,15 @@
             }
             expected = T_ANY;
             break;
+        case O_ABC_TYPED_LOCAL_REF:
+            if (!abc || !fir_abc_name(in->text) ||
+                !(a == T_AS_SLOT || (a == T_BOOL_SLOT && !strcmp(in->text, "Boolean")) ||
+                  (a == T_F64_SLOT && !strcmp(in->text, "Number"))))
+            {
+                goto bad_type;
+            }
+            expected = T_ANY;
+            break;
         case O_AS_LT:
         case O_AS_GT:
         case O_AS_LE:

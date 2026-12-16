@@ -59,21 +59,39 @@ FVM_Result check_class_ref(FVM_Object &domain, unsigned long ordinal, FVM_Value 
     FVM_ExecutionWorkScope work(movie->owner);
     return coerce_field_value(*movie, work, movie->fields[ordinal].slot, value);
 }
+
+
+/* [GC:] EN: Check a lexical write against the type in its retained activation layout.
+ * RU: Проверить запись в лексический слот по типу из удерживаемой раскладки активации. */
+FVM_Result check_activation_ref(FVM_Object &domain, unsigned long ordinal, FVM_Value &value)
+{
+    const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(&domain);
+    if (!movie || ordinal >= movie->activation_slots.size())
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_ExecutionWorkScope work(movie->owner);
+    const Slot &slot = movie->activation_slots[ordinal].slot;
+    const FVM_Result result = coerce_field_value(*movie, work, slot, value);
+    if (slot.type == ClassInstanceType && result == FVM_ERROR)
+    {
+        return raise_error(movie->owner, NativeTypeError, "Incompatible value for lexical slot", FVM_AVM2_COERCION_ERROR);
+    }
+    return result;
 }
 
 
-/* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
-FVM_Result capture_slot_ref(const FVM_AVM2Movie &movie, FVM_Object &storage,
-                            unsigned long index, size_t field, FVM_Value &out)
+/* [GC:] EN: Wrap a verified index with primitive coercion or its declaring domain constraint.
+ * RU: Обернуть проверенный индекс с приведением примитива или ограничением домена объявления. */
+FVM_Result capture_typed_index(FVM_Object &storage, unsigned long index, Type type,
+                               const FVM_RefConstraint &constraint, FVM_Value &out)
 {
-    const Type type = movie.fields[field].slot.type;
     if (type == AnyType)
     {
         return fvm_capture_index_ref(storage.owner, &storage, index, &out);
     }
     if (type == ClassInstanceType || type == ApplicationClassType)
     {
-        const FVM_RefConstraint constraint = {check_class_ref, movie.resource, static_cast<unsigned long>(field)};
         return fvm_capture_index_ref(storage.owner, &storage, index, &out, 0, FVM_REF_ANY, &constraint);
     }
     if (type < BooleanType || type > StringType)
@@ -89,6 +107,25 @@ FVM_Result capture_slot_ref(const FVM_AVM2Movie &movie, FVM_Object &storage,
     }; /* Indexed by the same primitive type offset. */
     return fvm_capture_index_ref(storage.owner, &storage, index, &out,
         Conversions[type - BooleanType], Kinds[type - BooleanType]);
+}
+}
+
+
+/* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
+FVM_Result capture_slot_ref(const FVM_AVM2Movie &movie, FVM_Object &storage,
+                            unsigned long index, size_t field, FVM_Value &out)
+{
+    const FVM_RefConstraint constraint = {check_class_ref, movie.resource, static_cast<unsigned long>(field)};
+    return capture_typed_index(storage, index, movie.fields[field].slot.type, constraint, out);
+}
+
+
+/* [GC:] EN/RU: See activation_slots.hpp. / См. activation_slots.hpp. */
+FVM_Result capture_activation_index(const FVM_AVM2Movie &movie, FVM_Object &storage,
+                                   unsigned long index, size_t slot, FVM_Value &out)
+{
+    const FVM_RefConstraint constraint = {check_activation_ref, movie.resource, static_cast<unsigned long>(slot)};
+    return capture_typed_index(storage, index, movie.activation_slots[slot].slot.type, constraint, out);
 }
 
 

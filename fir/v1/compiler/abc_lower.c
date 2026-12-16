@@ -217,6 +217,7 @@ static int authored_method(FirAbcProgram *program, const FirModule *module, cons
 
 #include "abc_dynamic.inc"
 #include "abc_static.inc"
+#include "abc_local_refs.inc"
 
 
 /* EN: Emit one FIR instruction with an isolated operand stack and locally stored result.
@@ -240,22 +241,18 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             integer(program, ins->op == O_I32 ? ins->integer : 0);
             break;
         case O_F64:
-        case O_F64_LOCAL:
-            real(program, ins->op == O_F64 ? ins->real : 0);
+            real(program, ins->real);
             break;
         case O_BOOL:
-        case O_BOOL_LOCAL:
-            fir_abc_byte(code, ins->op == O_BOOL && ins->integer ? ABC_TRUE : ABC_FALSE);
+            fir_abc_byte(code, ins->integer ? ABC_TRUE : ABC_FALSE);
             break;
+        case O_F64_LOCAL:
+        case O_BOOL_LOCAL:
         case O_AS_LOCAL:
+            lower_local(program, ins);
+            break;
         case O_ABC_LOCAL_REF:
-            if (ins->op == O_AS_LOCAL && program->shared_local[ins->result])
-            {
-                fir_abc_operand(code, ABC_GET_LEX, fir_abc_qname(program, "flashvm.Ref"));
-                local(program, ABC_LOAD, ins->a);
-                fir_abc_operand(code, ABC_CONSTRUCT, 1);
-                break;
-            }
+        case O_ABC_TYPED_LOCAL_REF:
             local(program, ABC_LOAD, ins->a);
             break;
         case O_STRING:
@@ -283,7 +280,7 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
         case O_BOOL_LOAD:
         case O_AS_LOAD:
             local(program, ABC_LOAD, ins->a);
-            if (ins->op == O_AS_LOAD && program->shared_local[ins->a])
+            if (program->shared_local[ins->a])
             {
                 fir_abc_operand(code, ABC_GET_PROPERTY, fir_abc_qname(program, "value"));
             }
@@ -292,7 +289,7 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
         case O_F64_STORE:
         case O_BOOL_STORE:
         case O_AS_STORE:
-            if (ins->op == O_AS_STORE && program->shared_local[ins->a])
+            if (program->shared_local[ins->a])
             {
                 local(program, ABC_LOAD, ins->a);
                 local(program, ABC_LOAD, ins->b);

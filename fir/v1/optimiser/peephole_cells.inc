@@ -4,6 +4,21 @@
  */
 
 
+/* EN: Mark verified scalar cells exposed through a typed Ref in module.
+ * RU: Отметить скалярные ячейки module, доступные через типизированный Ref. */
+static void escaped_scalar_cells(const FirModule *module, unsigned char *escaped)
+{
+    for (int i = 0; i < module->count; ++i)
+    {
+        const FirInstruction *in = &module->instructions[i];
+        if (!in->removed && in->op == O_ABC_TYPED_LOCAL_REF)
+        {
+            escaped[in->a] = 1;
+        }
+    }
+}
+
+
 /* Fold loads of private scalar cells with one dominating constant store.
  * module is borrowed and already verified. Return whether copied instructions
  * changed. The unique store must share the cell definition's block; same-block
@@ -15,6 +30,8 @@
 static int fold_constant_cell_loads(FirModule *module)
 {
     int changed = 0;
+    unsigned char escaped[FIR_LIMIT] = {0};
+    escaped_scalar_cells(module, escaped);
     int index;
     for (index = 0; index < module->count; index++)
     {
@@ -25,7 +42,7 @@ static int fold_constant_cell_loads(FirModule *module)
         int stores = 0;
         int scan;
         FirOp operation;
-        if (load->removed || (load->op != O_BIG_LOAD && load->op != O_BOOL_LOAD))
+        if (load->removed || (load->op != O_BIG_LOAD && load->op != O_BOOL_LOAD) || escaped[load->a])
         {
             continue;
         }
@@ -58,7 +75,7 @@ static int fold_constant_cell_loads(FirModule *module)
 
 
 /* Forward private scalar loads from the latest same-block store or load.
- * module is borrowed and verified: scalar cell handles cannot alias or escape.
+ * module is borrowed and verified; exclude slots shared through an ABC Ref.
  * Return whether loads became copies, retaining every constructor/store. Reset
  * facts at block boundaries and unmodelled writes/suspensions; typed scalar
  * writes update only their exact cell. Never forward reference owners, table
@@ -68,9 +85,11 @@ static int fold_constant_cell_loads(FirModule *module)
 static int forward_scalar_loads(FirModule *module)
 {
     int known[FIR_LIMIT]; /* Payload SSA IDs, -1 until this block establishes a value. */
+    unsigned char escaped[FIR_LIMIT] = {0}; /* Cells observed and changed through Ref. */
     int block = -1;       /* Current linear basic block; facts never cross an edge. */
     int changed = 0;
     int index;
+    escaped_scalar_cells(module, escaped);
     for (index = 0; index < module->count; index++)
     {
         FirInstruction *in = &module->instructions[index];
@@ -94,6 +113,10 @@ static int forward_scalar_loads(FirModule *module)
         else if (in->op == O_I32_LOAD || in->op == O_F64_LOAD || in->op == O_BIG_LOAD || in->op == O_BOOL_LOAD)
         {
             int cell = in->a;
+            if (escaped[cell])
+            {
+                continue;
+            }
             if (known[cell] >= 0)
             {
                 in->op = O_COPY;
@@ -116,7 +139,7 @@ static int forward_scalar_loads(FirModule *module)
 
 
 /* Remove scalar writes overwritten before observation in the same block.
- * module is borrowed and verified; scalar cell handles cannot alias or escape.
+ * module is borrowed and verified; preserve slots shared through an ABC Ref.
  * Return whether stores were retired. Walk backward, tracking the next write
  * to each exact cell. Loads/constructors end that cell's proof, and unrelated
  * writes, suspension or possible exceptions end all proofs. Never remove the
@@ -133,6 +156,7 @@ static int remove_overwritten_scalar_stores(FirModule *module)
     int block = -1;                       /* Facts are confined to one basic block. */
     int changed = 0;
     int index;
+    escaped_scalar_cells(module, named);
     for (index = 0; index < module->count; ++index)
     {
         const FirInstruction *in = &module->instructions[index];

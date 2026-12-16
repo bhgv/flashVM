@@ -117,6 +117,9 @@ cp "$local_fixtures/demo/stage-direct-children.txt" "$output/stage_direct_childr
 mkdir -p "$output/bitmapdata_color_matrix_clip"
 compile_reference bitmapdata_color_matrix_clip "$local_fixtures/demo/ColorMatrixPixels.as" 24 24 "$local_fixtures/demo"
 
+mkdir -p "$output/bitmapdata_clone_transparency"
+compile_reference bitmapdata_clone_transparency "$local_fixtures/demo/BitmapClonePixels.as" 24 24 "$local_fixtures"
+
 # EN: Reuse the exact upstream lines for constructor cases with unchanged SWF 9 behavior.
 # RU: Использовать точные строки эталона для случаев с тем же поведением в SWF 9.
 video_source="$local_fixtures/demo/VideoConstructorReference.as"
@@ -144,8 +147,8 @@ if [ "$#" -eq 3 ]; then
     python3 "$local_fixtures/build-video-reference.py" "$3" "$output"
 fi
 
-# EN: Write two expected frames directly from rectangle coordinates and RGBA colors.
-# RU: Записать два эталонных кадра непосредственно по координатам прямоугольников и цветам RGBA.
+# EN: Write expected frames directly from rectangle coordinates and RGBA colors.
+# RU: Записать эталонные кадры непосредственно по координатам прямоугольников и цветам RGBA.
 python3 - "$output" <<'PY'
 from pathlib import Path
 import struct
@@ -184,4 +187,21 @@ def color_matrix(x, y):
 
 write_frame("stage_direct_children", stage_mask)
 write_frame("bitmapdata_color_matrix_clip", color_matrix)
+
+
+# EN: Model the separate edits, the shared cutout pattern and the white stage.
+# RU: Вычислить раздельные изменения, общий прозрачный вырез и белый фон сцены.
+def cloned_bitmaps(x, y):
+    if not 3 <= y < 7 or not (2 <= x < 8 or 12 <= x < 18):
+        return (255, 255, 255, 255)
+    if 5 <= x < 8 and y < 5:
+        return (224, 32, 16, 255)
+    if 12 <= x < 14 and y >= 5:
+        return (16, 160, 64, 255)
+    if (4 <= x < 7 or 14 <= x < 17) and 4 <= y < 6:
+        return (255, 255, 255, 255)
+    return (32, 64, 128, 255)
+
+
+write_frame("bitmapdata_clone_transparency", cloned_bitmaps)
 PY

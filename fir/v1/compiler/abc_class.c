@@ -274,11 +274,11 @@ static int capture_body(FirAbcProgram *program, FirAbcBody *body, const FirModul
         return 0;
     }
     body->code = program->code;
-    body->exceptions = program->exceptions;
-    memset(&program->exceptions, 0, sizeof(program->exceptions));
+    body->tables = program->tables;
+    memset(&program->tables, 0, sizeof(program->tables));
     body->stack = program->stack;
     body->flags = program->body_flags;
-    body->locals = fir_abc_local_start(program) + (unsigned)module->value_count;
+    body->locals = fir_abc_local_start(program) + (unsigned)module->value_count + (body->tables.trait_count != 0);
     memset(&program->code, 0, sizeof(program->code));
     return 1;
 }
@@ -400,7 +400,7 @@ static int finish_initializers(FirAbcProgram *program, FirModule *workspace, con
     {
         return 0;
     }
-    program->root.exceptions.prefix = (unsigned)program->code.size;
+    program->root.tables.prefix = (unsigned)program->code.size;
     fir_abc_bytes(&program->code, program->root.code.data, program->root.code.size);
     free(program->root.code.data);
     program->root.code = program->code;

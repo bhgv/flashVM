@@ -67,12 +67,16 @@ if(FVM_BUILD_TESTS AND FVM_SWF9_SOURCE_REFERENCE_FIXTURES)
         set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/bitmapdata_color_matrix_clip")
         add_test(NAME flashvm_swf9_reference_bitmapdata_color_matrix_clip
             COMMAND flashvm_test_avm2_pixels "${folder}/Test-v9.swf" "${folder}/output.expected.png" 0)
+        set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/bitmapdata_clone_transparency")
+        add_test(NAME flashvm_swf9_reference_bitmapdata_clone_transparency
+            COMMAND flashvm_test_avm2_pixels "${folder}/Test-v9.swf" "${folder}/output.expected.png" 0)
         set_tests_properties(flashvm_swf9_reference_bitmapdata_draw_alpha_erase_trace
             PROPERTIES LABELS "swf9-reference;swf9-source-reference" TIMEOUT 30)
         set_tests_properties(flashvm_swf9_reference_bitmapdata_draw_colortransform
             flashvm_swf9_reference_bitmapdata_draw_alpha_erase
             flashvm_swf9_reference_stage_mask
             flashvm_swf9_reference_bitmapdata_color_matrix_clip
+            flashvm_swf9_reference_bitmapdata_clone_transparency
             PROPERTIES LABELS "swf9-reference;swf9-source-reference;swf9-pixels" TIMEOUT 30)
     endif()
 endif()

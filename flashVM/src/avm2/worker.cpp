@@ -156,22 +156,27 @@ FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &
                     if (stored)
                     {
                         bool portable = false;
+                        values.push_back(*stored);
+                        FVM_Value &value = values.back();
                         if (!isolated_capture(scope.object, j))
                         {
-                            const FVM_Result tested = slots.accepts(*stored, portable);
+                            const FVM_Result read = read_capture(movie, scope.object, j, value);
+                            if (read != FVM_OK)
+                            {
+                                return read;
+                            }
+                            const FVM_Result tested = slots.accepts(value, portable);
                             if (tested != FVM_OK)
                             {
                                 return tested;
                             }
                         }
-                        FVM_Value value = *stored;
                         if (!portable)
                         {
                             fvm_value_undefined(&value);
                         }
                         const CapturedField field = {j, !portable};
                         program.captures.push_back(field);
-                        values.push_back(value);
                         ++image.fields;
                     }
                 }

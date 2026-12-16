@@ -250,6 +250,17 @@ static int fir_abc_boxed_local(FirType type)
 }
 
 
+/* EN: Borrow the exact ABC QName of a supported typed local annotation.
+ * RU: Заимствовать точное имя ABC поддерживаемого типа локальной переменной. */
+static const char *source_abc_local_type(const FirAbcType *annotation)
+{
+    const FirType type = annotation->kind;
+    return type == T_ABC_CLASS ? annotation->name :
+        type == T_STRING ? "String" : type == T_I32 ? "int" : type == T_F64 ? "Number" :
+        type == T_BOOL ? "Boolean" : "uint";
+}
+
+
 /* EN: Emit exact coercion for a boxed local's declared type. Borrow an SSA ID.
  * RU: Привести значение к объявленному типу управляемой переменной по индексу SSA. */
 static int source_abc_local_value(int value, const FirAbcType *annotation)
@@ -259,9 +270,7 @@ static int source_abc_local_value(int value, const FirAbcType *annotation)
     {
         return value;
     }
-    const char *name = type == T_ABC_CLASS ? annotation->name :
-        type == T_STRING ? "String" : type == T_I32 ? "int" : type == T_F64 ? "Number" :
-        type == T_BOOL ? "Boolean" : "uint";
+    const char *name = source_abc_local_type(annotation);
     const int converted = table_value(type == T_STRING ? T_STRING : T_ANY);
     if (!failed)
     {
@@ -341,13 +350,24 @@ static void source_abc_declare_box(int name, int value, int constant, const FirA
 int source_abc_local_ref(int name, SourceMark mark)
 {
     source_restore(mark);
+    const FirAbcType *type = &abc_local_types[name];
     if (failed || bindings[name] < 0 || immutable[name] || table_cells[name] < 0 ||
-        table_bindings[name] != T_ANY || abc_local_types[name].kind != T_ANY || abc_local_types[name].name[0])
+        type->kind == T_VOID || (type->kind == T_ABC_CLASS && fir_abc_platform_class(type->name)))
     {
-        reject("ref requires a mutable local declared with type *");
+        reject("ref requires a mutable local with a supported type");
         return 0;
     }
-    return table_operation(T_ANY, "abc.local_ref", table_cells[name], -1);
+    if (type->kind == T_ANY)
+    {
+        return table_operation(T_ANY, "abc.local_ref", table_cells[name], -1);
+    }
+    const int value = table_value(T_ANY);
+    if (!failed)
+    {
+        fprintf(destination, "    %%v%d: any = abc.typed_local_ref \"%s\", %%v%d\n",
+            value, source_abc_local_type(type), table_cells[name]);
+    }
+    return value;
 }
 
 

@@ -38,6 +38,7 @@ enum
     ABC_CALL_VOID = 0x4f,    /* Invoke a property and discard the result. / Вызвать свойство. */
     ABC_NEW_OBJECT = 0x55,  /* Build a literal Object from name and value pairs. / Создать литерал Object. */
     ABC_NEW_ARRAY = 0x56,   /* Build a literal Array from stack elements. / Создать литерал Array. */
+    ABC_NEW_ACTIVATION = 0x57, /* Allocate the method's lexical storage. / Выделить хранилище активации. */
     ABC_NEW_CLASS = 0x58,   /* Activate a declared class. / Активировать класс. */
     ABC_FIND_STRICT = 0x5d, /* Resolve a package definition. / Найти определение пакета. */
     ABC_GET_LEX = 0x60,     /* Read a resolved definition. / Прочитать определение. */
@@ -49,6 +50,7 @@ enum
     ABC_DELETE_PROPERTY = 0x6a, /* Delete a property. / Удалить свойство. */
     ABC_GET_DESCENDANTS = 0x59, /* Select E4X descendants. / Выбрать потомков E4X. */
     ABC_INIT_PROPERTY = 0x68, /* Initialize a property. / Инициализировать свойство. */
+    ABC_SET_SLOT = 0x6d,    /* Store a linked activation slot. / Записать связанный слот активации. */
     ABC_ESCAPE_XML_TEXT = 0x71, /* Escape an E4X text interpolation. / Экранировать содержимое E4X. */
     ABC_ESCAPE_XML_ATTRIBUTE = 0x72, /* Escape an E4X attribute value. / Экранировать атрибут E4X. */
     ABC_COERCE = 0x80,      /* Coerce to a QName type. / Проверить тип QName. */

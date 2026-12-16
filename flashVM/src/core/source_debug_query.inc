@@ -196,7 +196,7 @@ extern "C" FVM_Result fvm_debug_register_name(FVM_Context *c,
     {
         if (live->embedded_register && live->source == body && live->source_size == size)
         {
-            return live->embedded_register(live->source_data, offset, reg, name, name_size);
+            return live->embedded_register(live->source_data, offset, reg, name, name_size, 0);
         }
     }
     if (!c->crash.symbols)

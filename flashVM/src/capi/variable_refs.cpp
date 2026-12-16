@@ -171,6 +171,38 @@ bool fvm_is_variable_ref(const FVM_Value *value)
 }
 
 
+/* [GC:] EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
+bool fvm_peek_variable_ref(const FVM_Value &ref, FVM_Value *out)
+{
+    if (!fvm_is_variable_ref(&ref))
+    {
+        return false;
+    }
+    const FVM_Object *owner = ref.object->resource_result.object;
+    const unsigned long *index = fvm_variable_ref_index(ref.object);
+    if (index)
+    {
+        const fvm_detail::map<unsigned long, FVM_Value>::const_iterator item = owner->indexed.find(*index);
+        if (item == owner->indexed.end() || fvm_table_index_binding(item->second))
+        {
+            return false;
+        }
+        *out = item->second;
+    }
+    else
+    {
+        const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator item =
+            owner->properties.find(ref.object->resource_path);
+        if (item == owner->properties.end())
+        {
+            return false;
+        }
+        *out = item->second;
+    }
+    return true;
+}
+
+
 /* EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
 FVM_Result fvm_variable_ref_get(FVM_Context *context, FVM_Object *ref, FVM_Value *out)
 {

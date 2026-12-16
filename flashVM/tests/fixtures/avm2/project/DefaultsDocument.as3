@@ -316,9 +316,10 @@ package demo
             const step:Number = 2;
             var ready:Boolean = false;
             var total:Number = step;
+            var shared:flashvm.Ref = ref total;
             total = 7;
             ready = true;
-            total = 9;
+            shared.value = 9;
             trace(total);
             this.checkTypeOf();
         }

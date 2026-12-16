@@ -19,7 +19,7 @@ struct FVM_CrashActivation
     mutable const FVM_DebugSourceData *source_image; /* Cached canonical map borrowed from the active catalog. */
     const void *source_data;            /* Optional borrowed embedded bytecode source map. */
     FVM_Result (*embedded_source)(const void *, unsigned long, FVM_DebugSourcePosition *); /* Bytecode position lookup. */
-    FVM_Result (*embedded_register)(const void *, unsigned long, unsigned int, const char **, size_t *); /* Named slot lookup. */
+    FVM_Result (*embedded_register)(const void *, unsigned long, unsigned int, const char **, size_t *, bool *); /* Named slot and storage lookup. */
     unsigned int embedded_register_limit; /* Exclusive upper bound of named slots. */
     bool source_mark;                   /* This embedded instruction starts a source line. */
     unsigned int argc;                  /* Supplied arguments, independent of parameter binding mutation. */

@@ -19,6 +19,7 @@ package demo
         private static var ownerValue:int = 40;
         private static var secondTask:Task = null;
         private static var signal:Ref = null;
+        private static var lexicalSignal:Ref = null;
         private var task:Task = null;
         private var observed:Boolean = false;
 
@@ -164,8 +165,60 @@ package demo
             trace("local to ref " + alias.value);
             notice.value = 3;
             trace("ref to local " + number);
-            DefaultsDocument.signal = alias;
-            asinc observe(notice, 9);
+            DefaultsDocument.typedLocals();
+            var count:int = 0;
+            var shared:Ref = ref count;
+            DefaultsDocument.signal = shared;
+            asinc observe(shared, 9.75);
+            var other:int = 0;
+            var lexical:Ref = ref other;
+            DefaultsDocument.lexicalSignal = lexical;
+            var callback:Function = DefaultsDocument.publishLexical;
+            asinc callback(lexical);
+        }
+
+
+        // EN: Update the cell through a worker entered via a local Function binding.
+        // RU: Обновить ячейку из задачи, запущенной через локальную переменную Function.
+        private static function publishLexical(cell:Ref):void
+        {
+            cell.value = 11;
+        }
+
+
+        // EN: Check both directions of writes through typed lexical cells.
+        // RU: Проверить запись в обоих направлениях через типизированные лексические ячейки.
+        private static function typedLocals():void
+        {
+            var count:int = 2;
+            var positive:uint = 3;
+            var precise:Number = 4;
+            var enabled:Boolean = false;
+            var label:String = "old";
+            var payload:Payload = new Payload(1);
+            var signedCell:Ref = ref count;
+            var unsignedCell:Ref = ref positive;
+            var realCell:Ref = ref precise;
+            var flagCell:Ref = ref enabled;
+            var labelCell:Ref = ref label;
+            var payloadCell:Ref = ref payload;
+            count = 6;
+            trace("typed local " + signedCell.value);
+            signedCell.value = -3.75;
+            unsignedCell.value = -1;
+            realCell.value = "2.5";
+            flagCell.value = 9;
+            labelCell.value = 42;
+            payloadCell.value = new Payload(8);
+            trace("typed ref " + count + " " + positive + " " + precise + " " + enabled + " " + label);
+            try
+            {
+                payloadCell.value = {};
+            }
+            catch (err:TypeError)
+            {
+                trace("typed class " + payload.amount);
+            }
         }
 
 
@@ -174,10 +227,12 @@ package demo
         private function checkSignal(event:Event):void
         {
             var notice:Ref = DefaultsDocument.signal;
-            if (notice != null && !this.observed && notice.value == 9)
+            var lexical:Ref = DefaultsDocument.lexicalSignal;
+            if (notice != null && lexical != null && !this.observed && notice.value == 9 && lexical.value == 11)
             {
                 this.observed = true;
                 trace("prefix " + notice.value);
+                trace("lexical call " + lexical.value);
             }
         }
     }
