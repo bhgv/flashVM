@@ -1,6 +1,6 @@
 # Current coverage — FIR tools 0.69
 
-[Русский](COVERAGE.ru.md) · [Source grammar](../compiler/src1.atg) · [Public API](../include/fir.h) · [Compiler architecture](../../../compiler/README.md)
+[Русский](COVERAGE.ru.md) · [Source grammar](../compiler/source-grammar/) · [Public API](../include/fir.h) · [Compiler architecture](../../../compiler/README.md)
 
 This page describes executable FIR adapters, separately from the broader standalone syntax frontends and native bootstrap. A recognized syntax tree alone does not establish lowering or execution.
 

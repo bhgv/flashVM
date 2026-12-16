@@ -3,7 +3,7 @@
 Здесь сохранены базовый профиль и этапы его расширения. Для реализации 0.52 см. [актуальное покрытие](COVERAGE.ru.md) и [побитовые операции](INT_BITS.ru.md).
 
 Это реально понижаемый в FIR профиль, отдельно от широких синтаксических фронтендов.
-[Грамматика](../compiler/src1.atg), [C99 lowering](../compiler/lower.c).
+[Грамматика](../compiler/source-grammar/), [C99 lowering](../compiler/lower.c).
 
 | Syntax | AS1/AS2/AS3 | Limbo value() |
 | --- | --- | --- |

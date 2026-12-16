@@ -1,6 +1,6 @@
 # Точные signed32 побитовые операции — компилятор 0.52
 
-[English](INT_BITS.md) · [Побитовый пример](../examples/dis/int-bits.b) · [Сдвиги](../examples/dis/int-shifts.b) · [API](../include/fir.h) · [Грамматика](../compiler/src1.atg)
+[English](INT_BITS.md) · [Побитовый пример](../examples/dis/int-bits.b) · [Сдвиги](../examples/dis/int-shifts.b) · [API](../include/fir.h) · [Грамматика](../compiler/source-grammar/scalar.atg)
 
 Однородный профиль Limbo value(): int поддерживает &, |, ^, унарное ~, проверяемые << / >> и составные присваивания. Все операнды и результаты — signed32, в том числе на NC64. Псевдонимы типов сохраняют канонический int. Исходные AS и однородный real эти операторы отклоняют; неявных преобразований float/dynamic нет.
 

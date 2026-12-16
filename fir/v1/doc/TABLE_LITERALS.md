@@ -72,7 +72,8 @@ named-key, opening-bracket or first positional-token origin in debug JSON.
 
 ## FIR, runtime and C99 services
 
-The authoritative grammar is src1.atg. Small non-consuming lexical predicates
+The [table expression grammar](../compiler/source-grammar/table-expressions.atg)
+defines these literals. Small non-consuming lexical predicates
 resolve `name =` versus an ordinary identifier expression, distinguish `=` from
 `==`, and admit one trailing comma after trivia. Expressions remain parsed by
 Coco/R. Generated parser files stay in build directories.

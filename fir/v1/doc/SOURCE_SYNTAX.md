@@ -7,7 +7,7 @@ and preserves prior output. [Contract](../../../compiler/ASINC.md).
 This page retains baseline/versioned syntax notes. See [current coverage](COVERAGE.md), [RU](COVERAGE.ru.md) and [signed32 bits](INT_BITS.md) for implementation 0.52.
 
 This profile actually lowers into FIR, separately from the broader syntax
-frontends. [Grammar](../compiler/src1.atg), [C99 lowering](../compiler/lower.c).
+frontends. [Grammar](../compiler/source-grammar/), [C99 lowering](../compiler/lower.c).
 
 | Syntax | AS1/AS2/AS3 | Limbo value() |
 | --- | --- | --- |

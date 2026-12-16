@@ -19,7 +19,7 @@ there is no hidden linker bypass. `fir1_source` supports numeric tutorial profil
 of AS1/AS2/AS3/Limbo, not complete languages. AS2/AS3 annotations are Number;
 The SWF target lowers AS3 numeric input to AVM1, not ABC; the direct Dis target now accepts the explicit f64 subset. Linked module names must be distinct.
 
-Sources: [fir1.atg](fir1.atg), [src1.atg](src1.atg), [lower.c](lower.c),
+Sources: [fir1.atg](fir1.atg), [source grammar fragments](source-grammar/), [lower.c](lower.c),
 [source_api.c](source_api.c), [pipeline.c](../src/pipeline.c),
 [object.c](object.c), [verifier](../src/ir.c).
 External bhgv/coco-r-C generates parsers in build. Wrappers reset errors and

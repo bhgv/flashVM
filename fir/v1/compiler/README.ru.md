@@ -19,7 +19,7 @@ build/linker/swl link movie.swf a.swo
 учебные профили AS1/AS2/AS3/Limbo, не полные языки. Аннотации AS2/AS3 — Number;
 SWF-цель понижает числовой AS3 в AVM1, не ABC; прямая Dis-цель принимает явное f64-подмножество. Имена модулей при связывании должны различаться.
 
-Источники: [fir1.atg](fir1.atg), [src1.atg](src1.atg), [lower.c](lower.c),
+Источники: [fir1.atg](fir1.atg), [части грамматики исходного языка](source-grammar/), [lower.c](lower.c),
 [source_api.c](source_api.c), [pipeline.c](../src/pipeline.c),
 [object.c](object.c), [верификатор](../src/ir.c).
 Парсеры генерируются внешним bhgv/coco-r-C в build. Wrappers отдельно сбрасывают

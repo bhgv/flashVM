@@ -1,6 +1,6 @@
 # Exact signed32 bits — compiler 0.52
 
-[Русский](INT_BITS.ru.md) · [Bit tutorial](../examples/dis/int-bits.b) · [Shift tutorial](../examples/dis/int-shifts.b) · [API](../include/fir.h) · [Grammar](../compiler/src1.atg)
+[Русский](INT_BITS.ru.md) · [Bit tutorial](../examples/dis/int-bits.b) · [Shift tutorial](../examples/dis/int-shifts.b) · [API](../include/fir.h) · [Grammar](../compiler/source-grammar/scalar.atg)
 
 The homogeneous Limbo value(): int profile supports &, |, ^, unary ~, checked << / >> and their compound assignments. All operands/results are exact signed32, including on NC64. Local and prefix aliases remain canonical int types. AS and homogeneous real source profiles reject these operators; no implicit float/dynamic conversion is introduced.
 

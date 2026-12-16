@@ -221,6 +221,42 @@ class FrontendTests(unittest.TestCase):
             self.fail("Dis64 SDK guide regression: " + result.stderr)
 
 
+    # EN: Run the FIR installer against placeholder build products and verify its guide links.
+    # RU: Вызвать установщик FIR с заглушками продуктов сборки и проверить ссылки руководств.
+    def test_fir_sdk_guides_use_source_grammar(self):
+        with tempfile.TemporaryDirectory(prefix="FIR SDK guides ") as temporary:
+            root = Path(temporary)
+            build = root / "build" / "fir"
+            build.mkdir(parents=True)
+            programs = ("fir1", "fir1_source", "fir1_opt", "fir1_table_run",
+                        "fir1_integer_identities_example", "fir1_dis_example")
+            for name in programs:
+                (build / name).write_bytes(b"FIR installer test product\n")
+            out = root / "relocated SDK"
+            result = subprocess.run(
+                ["bash", ROOT / "tools/install-workspace.sh", "--projects", "fir",
+                 "--build-root", build.parent, "--out", out],
+                capture_output=True,
+                text=True,
+                env=dict(os.environ, PYTHON=sys.executable),
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+            sdk = out / "fir"
+            public = "https://github.com/bhgv/flashVM/"
+            grammar = "/master/fir/v1/compiler/source-grammar"
+            for guide, target in (("COVERAGE", "tree" + grammar),
+                                  ("INT_BITS", "blob" + grammar + "/scalar.atg"),
+                                  ("SOURCE_ALIASES", "blob" + grammar + "/limbo.atg")):
+                for suffix in (".md", ".ru.md"):
+                    with self.subTest(guide=guide + suffix):
+                        contents = (sdk / "docs" / (guide + suffix)).read_text(encoding="utf-8")
+                        self.assertIn("](" + public + target + ")", contents)
+            self.assertIn("](../include/fir.h)", (sdk / "docs/COVERAGE.md").read_text(encoding="utf-8"))
+            self.assertTrue((sdk / "include/fir.h").is_file())
+            self.assertTrue((sdk / "PACKAGE.txt").is_file())
+
+
     def test_limbo_alias_guides_use_shipped_headers(self):
         """A relocated alias SDK guide must use its include directory and public omitted sources."""
         with tempfile.TemporaryDirectory(prefix="Alias guide links ") as temporary:

@@ -6,8 +6,8 @@
 Compiler 0.21.0 adds three typed operations to our bounded Coco/R Limbo table
 profile. Runtime 0.24.0 implements the matching hosted Dis module helpers. This
 is an experimental FlashVM/DisVM language extension, not an Inferno language ABI
-change. Source grammar remains authoritative in compiler/src1.atg; FIR spelling
-and parsing remain authoritative in compiler/fir1.atg. Generated parsers are build
+change. The [source grammar fragments](../compiler/source-grammar/) define the input syntax.
+The [FIR productions](../compiler/fir1-productions.atg) define how to parse FIR text. Generated parsers are build
 outputs, not handwritten sources.
 
 ## Source rules
