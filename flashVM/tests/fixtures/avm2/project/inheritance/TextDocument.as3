@@ -1,0 +1,33 @@
+// Copyright (c) 2026 bhgv
+// EN: Play native source subclasses of Player 9 events in a SWF 9 project.
+// RU: Воспроизвести авторские подклассы событий Player 9 в проекте SWF 9.
+package demo
+{
+
+    public final class TextDocument extends flash.display.Sprite
+    {
+        // EN: Read native properties after initializing each authored subclass.
+        // RU: Проверить нативные свойства созданных подклассов.
+        public function TextDocument()
+        {
+            super();
+            var sampleText:NativeText = new NativeText();
+            trace(sampleText.type);
+            trace(sampleText.text);
+            var sampleError:NativeError = new NativeError();
+            trace(sampleError.text);
+            var sampleAsyncError:NativeAsyncError = new NativeAsyncError();
+            trace(sampleAsyncError.text);
+            var sampleIOError:NativeIOError = new NativeIOError();
+            trace(sampleIOError.text);
+            var sampleSecurityError:NativeSecurityError = new NativeSecurityError();
+            trace(sampleSecurityError.text);
+            var sampleData:NativeData = new NativeData();
+            trace(sampleData.data);
+            var sampleIME:NativeIME = new NativeIME();
+            trace(sampleIME.text);
+            var sampleFullScreen:NativeFullScreen = new NativeFullScreen();
+            trace(sampleFullScreen.fullScreen);
+        }
+    }
+}

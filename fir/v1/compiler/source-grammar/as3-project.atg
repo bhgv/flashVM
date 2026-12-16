@@ -205,8 +205,8 @@
   /* EN: Stage the superclass arguments in the constructor before user statements.
    * RU: Подготовить аргументы базы перед остальными инструкциями конструктора. */
   AbcSuper =
-    (. SourceMark at; int values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
-    ident (. at = source_mark(); .)
+    (. SourceMark at; int values[FIR_ABC_CALL_ARGUMENTS]; unsigned count = 0; .)
+    ident (. capture(); at = source_mark(); .)
     AbcArguments<values,&count,at,0> ";"
     (. source_restore(at); source_abc_super(values, count); .)
   .
@@ -323,7 +323,7 @@
   /* EN: Read an instance slot or invoke a value-returning method on this.
    * RU: Прочитать поле экземпляра либо вызвать метод с результатом на this. */
   AbcRead<int *result> =
-    (. char path[FIR_TEXT] = ""; SourceMark at; int values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
+    (. char path[FIR_TEXT] = ""; SourceMark at; int values[FIR_ABC_CALL_ARGUMENTS]; unsigned count = 0; .)
     AbcReceiverPath<path> (. at = source_mark(); .)
     (.
         if (source_class_instance_initializer())
@@ -342,7 +342,7 @@
   /* EN: Keep the method receiver in FIR before evaluating its arguments.
    * RU: Сохранить получателя метода в FIR до вычисления его аргументов. */
   AbcDisplayEffect =
-    (. char path[FIR_TEXT] = ""; SourceMark at; int value, receiver, values[FIR_AS_ARGUMENTS]; unsigned count = 0; .)
+    (. char path[FIR_TEXT] = ""; SourceMark at; int value, receiver, values[FIR_ABC_CALL_ARGUMENTS]; unsigned count = 0; .)
     AbcReceiverPath<path> (. at = source_mark(); .)
     (
         "=" AbcArgument<&value,0> (. source_restore(at); source_abc_write(path, value); .)

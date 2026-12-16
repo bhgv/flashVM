@@ -204,6 +204,28 @@ binarybases(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idec
 }
 
 
+# EN: Publish both movies and the source index for one event project.
+# RU: Выпустить оба фильма и индекс исходников одного проекта событий.
+eventfilms(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Request,
+    title: string, inputs: array of (string, array of byte))
+{
+    path := "/project/" + title + ".as3";
+    body := string read(sys, title + ".as3");
+    for (debug := 0; debug <= 1; ++debug) {
+        (result, image) := build(owner, worker, path, body, inputs, debug);
+        if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
+            raise "fail: AS3 native event inheritance " + result.diagnostic;
+        }
+        name := title + ".swf";
+        if (debug) {
+            name = title + "-debug.swf";
+            write(sys, title + "-debug.sources", result.debug);
+        }
+        write(sys, name, image);
+    }
+}
+
+
 # EN: Build release and Debug SWF 9 with native event bases and verify bad signatures.
 # RU: Собрать обычный и отладочный SWF 9 с базами событий и проверить неверные сигнатуры.
 events(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Request)
@@ -215,20 +237,36 @@ events(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompil
         ("/project/demo/NativeProgress.as3", read(sys, "NativeProgress.as3")),
         ("/project/demo/NativeTimer.as3", read(sys, "NativeTimer.as3")),
         ("/project/demo/NativeFocus.as3", read(sys, "NativeFocus.as3")),
+        ("/project/demo/NativeMouse.as3", read(sys, "NativeMouse.as3")),
+        ("/project/demo/NativeKeyboard.as3", read(sys, "NativeKeyboard.as3")),
         ("/project/demo/NativeRelay.as3", read(sys, "NativeRelay.as3"))
     };
-    for (debug := 0; debug <= 1; ++debug) {
-        (result, image) := build(owner, worker, path, body, inputs, debug);
-        if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
-            raise "fail: AS3 native event inheritance " + result.diagnostic;
-        }
-        name := "EventDocument.swf";
-        if (debug) {
-            name = "EventDocument-debug.swf";
-            write(sys, "EventDocument-debug.sources", result.debug);
-        }
-        write(sys, name, image);
-    }
+    eventfilms(sys, owner, worker, "EventDocument", inputs);
+    eventfilms(sys, owner, worker, "TextDocument", array[] of {
+        ("/project/demo/NativeText.as3", read(sys, "NativeText.as3")),
+        ("/project/demo/NativeError.as3", read(sys, "NativeError.as3")),
+        ("/project/demo/NativeAsyncError.as3", read(sys, "NativeAsyncError.as3")),
+        ("/project/demo/NativeIOError.as3", read(sys, "NativeIOError.as3")),
+        ("/project/demo/NativeSecurityError.as3", read(sys, "NativeSecurityError.as3")),
+        ("/project/demo/NativeData.as3", read(sys, "NativeData.as3")),
+        ("/project/demo/NativeIME.as3", read(sys, "NativeIME.as3")),
+        ("/project/demo/NativeFullScreen.as3", read(sys, "NativeFullScreen.as3"))
+    });
+    eventfilms(sys, owner, worker, "PayloadDocument", array[] of {
+        ("/project/demo/NativeActivity.as3", read(sys, "NativeActivity.as3")),
+        ("/project/demo/NativeHTTPStatus.as3", read(sys, "NativeHTTPStatus.as3")),
+        ("/project/demo/NativeStatus.as3", read(sys, "NativeStatus.as3")),
+        ("/project/demo/NativeContextMenu.as3", read(sys, "NativeContextMenu.as3")),
+        ("/project/demo/NativeNetFilter.as3", read(sys, "NativeNetFilter.as3")),
+        ("/project/demo/NativeNetStatus.as3", read(sys, "NativeNetStatus.as3")),
+        ("/project/demo/NativeSync.as3", read(sys, "NativeSync.as3"))
+    });
+    (mousepath, mousebody) := inputs[4];
+    inputs[4] = (mousepath, array of byte (
+        "package demo { import flash.events.MouseEvent; public class NativeMouse extends MouseEvent {\n"
+        + "public function NativeMouse() { super(\"sample\", true, false, 2, 4, null, true, false, true, true, 17, 1); } } }"));
+    reject(owner, worker, path, body, inputs, "too many arguments in the scalar AS3 call");
+    inputs[4] = (mousepath, mousebody);
     (focuspath, focusbody) := inputs[3];
     inputs[3] = (focuspath, array of byte (
         "package demo { import flash.events.FocusEvent; public class NativeFocus extends FocusEvent {\n"

@@ -26,7 +26,8 @@ static int operand_count(const FirModule *module, int value, unsigned limit)
  * RU: Подсчитать аргументы вызова в пределах ABI. */
 static int argument_count(const FirModule *module, int value)
 {
-    return operand_count(module, value, FIR_AS_ARGUMENTS);
+    return operand_count(module, value, module->source_semantics == FIR_ABC_PROJECT ?
+        FIR_ABC_CALL_ARGUMENTS : FIR_AS_ARGUMENTS);
 }
 
 

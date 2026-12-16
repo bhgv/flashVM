@@ -248,7 +248,7 @@ static const char *check_callbacks(const FirModule *module, const FirInstruction
     {
         return NULL;
     }
-    int arguments[FIR_AS_ARGUMENTS];
+    int arguments[FIR_ABC_CALL_ARGUMENTS];
     const unsigned length = fir_abc_arguments(module, ins->b, arguments);
     for (unsigned i = 0; i < length; ++i)
     {

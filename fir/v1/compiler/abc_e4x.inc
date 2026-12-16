@@ -9,13 +9,13 @@
 static int lower_xml_property(FirAbcProgram *program, const FirModule *module, const FirInstruction *ins,
                               unsigned flags, FirAbcXmlOperation operation)
 {
-    int arguments[FIR_AS_ARGUMENTS];
+    int arguments[FIR_ABC_CALL_ARGUMENTS];
     const unsigned count = fir_abc_arguments(module, ins->b, arguments);
     const int write = operation == FIR_ABC_XML_WRITE;
     const int qualified = (flags & FIR_ABC_XML_QUALIFIED) != 0;
     const int wildcard = (flags & FIR_ABC_XML_ANY_NAMESPACE) != 0;
     const unsigned first_uri = write ? 2 : 1;
-    if (count < first_uri || (qualified && (wildcard || count != first_uri + 1U)) ||
+    if (count > FIR_AS_ARGUMENTS || count < first_uri || (qualified && (wildcard || count != first_uri + 1U)) ||
         (wildcard && count != first_uri) || (operation != FIR_ABC_XML_READ && (flags & FIR_ABC_XML_DESCENDANTS)))
     {
         return 0;

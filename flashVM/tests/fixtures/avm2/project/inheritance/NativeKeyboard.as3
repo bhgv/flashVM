@@ -1,0 +1,18 @@
+// Copyright (c) 2026 bhgv
+// EN: Exercise the complete Player 9 KeyboardEvent constructor.
+// RU: Проверить полный конструктор KeyboardEvent в Player 9.
+package demo
+{
+    import flash.events.KeyboardEvent;
+
+
+    public final class NativeKeyboard extends KeyboardEvent
+    {
+        // EN: Initialize the inherited event with known field values.
+        // RU: Инициализировать наследуемое событие заданными значениями полей.
+        public function NativeKeyboard()
+        {
+            super("sample", true, false, 65, 66, 1, true, false, true);
+        }
+    }
+}

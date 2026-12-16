@@ -38,13 +38,25 @@ int fir_abc_class_names(FirAbcProgram *program, const FirAbcClassSource *source)
     }
     if (fir_abc_event_base(program->base))
     {
-        if (program->base != FIR_ABC_EVENT_DISPATCHER)
+        FirAbcDisplayBase base = program->base;
+        unsigned depth = 1;
+        while (base != FIR_ABC_OBJECT)
         {
-            names[1] = "flash.events.Event";
+            const FirAbcEventBase *info = fir_abc_event_info(base);
+            if (!info || depth == FIR_ABC_DISPLAY_DEPTH)
+            {
+                return 0;
+            }
+            names[depth++] = info->name;
+            base = info->parent;
         }
-        names[2] = program->base == FIR_ABC_TIMER_EVENT ? "flash.events.TimerEvent" :
-            program->base == FIR_ABC_FOCUS_EVENT ? "flash.events.FocusEvent" : "flash.events.ProgressEvent";
-        program->class_scope_count = program->base == FIR_ABC_EVENT || program->base == FIR_ABC_EVENT_DISPATCHER ? 2 : 3;
+        program->class_scope_count = depth;
+        for (unsigned i = 1; i < depth - i; ++i)
+        {
+            const char *child = names[i];
+            names[i] = names[depth - i];
+            names[depth - i] = child;
+        }
     }
     for (unsigned i = 0; i < program->class_scope_count; ++i)
     {
@@ -281,12 +293,10 @@ static int constructor_signature(FirAbcProgram *program, const FirModule *module
     }
     const FirAbcClassSource *source = link ? link->source : NULL;
     const FirAbcClassSource *parent = source ? source->parent : NULL;
-    const int event = fir_abc_event_base(program->base) && program->base != FIR_ABC_EVENT_DISPATCHER;
-    const unsigned total = parent ? parent->constructor_parameters :
-        program->base == FIR_ABC_EVENT_DISPATCHER ? 1 : program->base == FIR_ABC_PROGRESS_EVENT ? 5 :
-        program->base == FIR_ABC_FOCUS_EVENT ? 6 : event ? 3 : 0;
+    const FirAbcEventBase *event = fir_abc_event_info(program->base);
+    const unsigned total = parent ? parent->constructor_parameters : event ? event->arguments : 0;
     const unsigned optional = parent ? parent->constructor_defaults.count :
-        event ? total - 1 : total;
+        event && program->base != FIR_ABC_EVENT_DISPATCHER ? total - 1 : total;
     const int variadic = parent ? parent->constructor_variadic : program->base == FIR_ABC_ARRAY;
     program->constructor_parameters = source ? source->constructor_parameters : 0;
     program->explicit_super = calls != 0;

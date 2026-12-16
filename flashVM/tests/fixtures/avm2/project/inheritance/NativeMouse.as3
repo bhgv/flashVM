@@ -1,0 +1,18 @@
+// Copyright (c) 2026 bhgv
+// EN: Exercise the complete Player 9 MouseEvent constructor.
+// RU: Проверить полный конструктор MouseEvent в Player 9.
+package demo
+{
+    import flash.events.MouseEvent;
+
+
+    public final class NativeMouse extends MouseEvent
+    {
+        // EN: Initialize the inherited event with known field values.
+        // RU: Инициализировать наследуемое событие заданными значениями полей.
+        public function NativeMouse()
+        {
+            super("sample", true, false, 2, 4, null, true, false, true, true, 17);
+        }
+    }
+}

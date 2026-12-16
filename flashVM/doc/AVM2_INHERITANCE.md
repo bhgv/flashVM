@@ -26,6 +26,13 @@ instance. An inherited native `clone()` produces the corresponding native
 event. `super` accesses native fields or methods on the same receiver.
 An `IEventDispatcher` reference dispatches to authored method overrides.
 
+As of v0.2233 the compiler accepts 22 native flash.events bases including
+EventDispatcher. Scope order follows the native ancestry, for example
+`Object → Event → TextEvent → ErrorEvent → IOErrorEvent`.
+A project call accepts up to 11 arguments. A function declaration still
+accepts eight fixed parameters. Tests cover construction and reading fields
+through locals. Individual accessor overrides require separate verification.
+
 In v0.2232 Dis IDE Build and Debug accept the bases `Event`, `ProgressEvent`,
 `EventDispatcher`, `TimerEvent` and `FocusEvent`. A project can call a public
 method on a local as a statement, for example `event.preventDefault();`.

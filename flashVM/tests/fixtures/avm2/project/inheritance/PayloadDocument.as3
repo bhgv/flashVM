@@ -1,0 +1,30 @@
+// Copyright (c) 2026 bhgv
+// EN: Play native source subclasses of Player 9 events in a SWF 9 project.
+// RU: Воспроизвести авторские подклассы событий Player 9 в проекте SWF 9.
+package demo
+{
+
+    public final class PayloadDocument extends flash.display.Sprite
+    {
+        // EN: Read native properties after initializing each authored subclass.
+        // RU: Проверить нативные свойства созданных подклассов.
+        public function PayloadDocument()
+        {
+            super();
+            var sampleActivity:NativeActivity = new NativeActivity();
+            trace(sampleActivity.activating);
+            var sampleHTTPStatus:NativeHTTPStatus = new NativeHTTPStatus();
+            trace(sampleHTTPStatus.status);
+            var sampleStatus:NativeStatus = new NativeStatus();
+            trace(sampleStatus.level);
+            var sampleContextMenu:NativeContextMenu = new NativeContextMenu();
+            trace(sampleContextMenu.mouseTarget);
+            var sampleNetFilter:NativeNetFilter = new NativeNetFilter();
+            trace(sampleNetFilter.header);
+            var sampleNetStatus:NativeNetStatus = new NativeNetStatus();
+            trace(sampleNetStatus.info);
+            var sampleSync:NativeSync = new NativeSync();
+            trace(sampleSync.changeList);
+        }
+    }
+}

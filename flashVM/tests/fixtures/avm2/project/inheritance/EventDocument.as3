@@ -35,6 +35,10 @@ package demo
             var focus:NativeFocus = new NativeFocus();
             trace(focus.shiftKey);
             trace(focus.keyCode);
+            var sampleMouse:NativeMouse = new NativeMouse();
+            trace(sampleMouse.delta);
+            var sampleKeyboard:NativeKeyboard = new NativeKeyboard();
+            trace(sampleKeyboard.shiftKey);
         }
     }
 }

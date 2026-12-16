@@ -1,0 +1,18 @@
+// Copyright (c) 2026 bhgv
+// EN: Exercise the complete Player 9 FullScreenEvent constructor.
+// RU: Проверить полный конструктор FullScreenEvent в Player 9.
+package demo
+{
+    import flash.events.FullScreenEvent;
+
+
+    public final class NativeFullScreen extends FullScreenEvent
+    {
+        // EN: Initialize the inherited event with known field values.
+        // RU: Инициализировать наследуемое событие заданными значениями полей.
+        public function NativeFullScreen()
+        {
+            super("sample", true, false, true);
+        }
+    }
+}

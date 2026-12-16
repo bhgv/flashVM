@@ -103,7 +103,7 @@ static unsigned binary(FirOp op)
 static void call_arguments(FirAbcProgram *program, const FirModule *module, int head,
     unsigned opcode, unsigned name)
 {
-    int arguments[FIR_AS_ARGUMENTS];
+    int arguments[FIR_ABC_CALL_ARGUMENTS];
     const unsigned count = fir_abc_arguments(module, head, arguments);
     for (unsigned i = 0; i < count; ++i)
     {
@@ -142,7 +142,7 @@ static int display(FirAbcProgram *program, const FirModule *module, const FirIns
         {
             return 0;
         }
-        int arguments[FIR_AS_ARGUMENTS];
+        int arguments[FIR_ABC_CALL_ARGUMENTS];
         const unsigned count = fir_abc_arguments(module, ins->b, arguments);
         fir_abc_byte(&program->code, ABC_THIS);
         for (unsigned i = 0; i < count; ++i)

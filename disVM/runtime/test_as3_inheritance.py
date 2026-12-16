@@ -84,7 +84,11 @@ def check_playback(player, directory):
     notice = '[NativeNotice type="demo" count=23]\n'
     event_trace = notice + (notice + "false\n") * 2 + "true\nfalse\ntrue\nfalse\ntrue\n"
     event_trace += notice + "9\n20\ntick\ntrue\ntrue\n13\n"
-    films.extend((("EventDocument", event_trace), ("EventDocument-debug", event_trace)))
+    event_trace += "17\ntrue\n"
+    for title, expected in (("EventDocument", event_trace),
+                            ("TextDocument", "textInput\nmessage\nbad\nasync\nio\nsecurity\nvalue\nime\ntrue\n"),
+                            ("PayloadDocument", "true\n201\ninfo\nnull\nnull\nnull\nnull\n")):
+        films.extend(((title, expected), (title + "-debug", expected)))
     arguments = [player]
     for name, trace in films:
         expected = directory / (name + ".trace")
@@ -127,9 +131,16 @@ def main():
         "/project/scene/SceneBase.as3": args.sources / "inheritance/SceneBase.as3",
         "/project/shop/Quote.as3": args.sources / "swc/SwcQuote.as3",
     }
-    events = {f"/project/demo/{name}.as3": args.sources / "inheritance" / f"{name}.as3"
-              for name in ("NativeNotice", "NativeProgress", "NativeTimer", "NativeFocus", "NativeRelay")}
-    events["/project/EventDocument.as3"] = args.sources / "inheritance/EventDocument.as3"
+    projects = {
+        "EventDocument": ("Notice", "Progress", "Timer", "Focus", "Mouse", "Keyboard", "Relay"),
+        "TextDocument": ("Text", "Error", "AsyncError", "IOError", "SecurityError", "Data", "IME", "FullScreen"),
+        "PayloadDocument": ("Activity", "HTTPStatus", "Status", "ContextMenu", "NetFilter", "NetStatus", "Sync"),
+    }
+    events = {}
+    for title, names in projects.items():
+        events[f"/project/{title}.as3"] = args.sources / "inheritance" / f"{title}.as3"
+        for name in names:
+            events[f"/project/demo/Native{name}.as3"] = args.sources / "inheritance" / f"Native{name}.as3"
     for source in (*paths.values(), *events.values(), args.sources / "StatefulDocument.swlp",
                    args.sources / "inheritance/Score.as3", args.sources / "inheritance/RuleBase.as3",
                    args.sources / "inheritance/IReading.as3", args.sources / "inheritance/IScore.as3",
@@ -168,10 +179,12 @@ def main():
     expected = ["ABC1"] + [path.encode().hex() + " " + source.read_bytes().hex() for path, source in paths.items()]
     if (args.output / "Inherited-debug.sources").read_text(encoding="ascii").splitlines() != expected:
         raise RuntimeError("source index lost an authored class or included binary library bytes")
-    event_index = (args.output / "EventDocument-debug.sources").read_text(encoding="ascii").splitlines()
-    if event_index[0] != "ABC1" or set(event_index[1:]) != {
-            path.encode().hex() + " " + source.read_bytes().hex() for path, source in events.items()}:
-        raise RuntimeError("source index lost an authored event class")
+    for title, names in projects.items():
+        event_index = (args.output / f"{title}-debug.sources").read_text(encoding="ascii").splitlines()
+        selected = [f"/project/{title}.as3"] + [f"/project/demo/Native{name}.as3" for name in names]
+        if event_index[0] != "ABC1" or set(event_index[1:]) != {
+                path.encode().hex() + " " + events[path].read_bytes().hex() for path in selected}:
+            raise RuntimeError(f"source index lost an authored event class in {title}")
     abstract_index = (args.output / "Constructors-debug.sources").read_text(encoding="ascii").splitlines()
     for name in ("IReading.as3", "IScore.as3"):
         encoded_path = f"/project/rules/{name}".encode().hex()

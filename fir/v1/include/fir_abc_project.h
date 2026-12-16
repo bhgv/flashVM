@@ -24,12 +24,88 @@ typedef enum
     FIR_ABC_AUTHORED_BASE, /* Superclass awaits project binding. / База из исходников. */
     FIR_ABC_SIMPLEBUTTON, /* flash.display.SimpleButton, with an authored symbol. */
     FIR_ABC_ARRAY,     /* Core Array with native indices and ordinary traits. */
-    FIR_ABC_EVENT,     /* flash.events.Event */
+    FIR_ABC_EVENT, /* flash.events.Event */
     FIR_ABC_EVENT_DISPATCHER, /* flash.events.EventDispatcher */
     FIR_ABC_PROGRESS_EVENT, /* flash.events.ProgressEvent */
     FIR_ABC_TIMER_EVENT, /* flash.events.TimerEvent */
-    FIR_ABC_FOCUS_EVENT /* flash.events.FocusEvent */
+    FIR_ABC_FOCUS_EVENT, /* flash.events.FocusEvent */
+    FIR_ABC_ACTIVITY_EVENT, /* flash.events.ActivityEvent */
+    FIR_ABC_ASYNC_ERROR_EVENT, /* flash.events.AsyncErrorEvent */
+    FIR_ABC_CONTEXT_MENU_EVENT, /* flash.events.ContextMenuEvent */
+    FIR_ABC_DATA_EVENT, /* flash.events.DataEvent */
+    FIR_ABC_ERROR_EVENT, /* flash.events.ErrorEvent */
+    FIR_ABC_FULL_SCREEN_EVENT, /* flash.events.FullScreenEvent */
+    FIR_ABC_HTTP_STATUS_EVENT, /* flash.events.HTTPStatusEvent */
+    FIR_ABC_IME_EVENT, /* flash.events.IMEEvent */
+    FIR_ABC_IO_ERROR_EVENT, /* flash.events.IOErrorEvent */
+    FIR_ABC_KEYBOARD_EVENT, /* flash.events.KeyboardEvent */
+    FIR_ABC_MOUSE_EVENT, /* flash.events.MouseEvent */
+    FIR_ABC_NET_FILTER_EVENT, /* flash.events.NetFilterEvent */
+    FIR_ABC_NET_STATUS_EVENT, /* flash.events.NetStatusEvent */
+    FIR_ABC_SECURITY_ERROR_EVENT, /* flash.events.SecurityErrorEvent */
+    FIR_ABC_STATUS_EVENT, /* flash.events.StatusEvent */
+    FIR_ABC_SYNC_EVENT, /* flash.events.SyncEvent */
+    FIR_ABC_TEXT_EVENT, /* flash.events.TextEvent */
+    FIR_ABC_BASE_COUNT
 } FirAbcDisplayBase;
+
+
+/* EN: Native parent and maximum Player 9 constructor arity for an event base.
+ * RU: Нативный предок и максимальное число аргументов конструктора события Player 9. */
+typedef struct
+{
+    const char *name; /* Qualified name. / Полное имя. */
+    FirAbcDisplayBase parent; /* Immediate ancestor. / Прямой предок. */
+    unsigned arguments; /* Includes optional arguments. / С учётом необязательных. */
+} FirAbcEventBase;
+
+
+/* EN: Borrow immutable metadata for base, or return NULL for other classes.
+ * RU: Вернуть неизменяемые данные base или NULL для остальных классов. */
+static inline const FirAbcEventBase *fir_abc_event_info(FirAbcDisplayBase base)
+{
+    static const FirAbcEventBase events[] = {
+        {"flash.events.Event", FIR_ABC_OBJECT, 3},
+        {"flash.events.EventDispatcher", FIR_ABC_OBJECT, 1},
+        {"flash.events.ProgressEvent", FIR_ABC_EVENT, 5},
+        {"flash.events.TimerEvent", FIR_ABC_EVENT, 3},
+        {"flash.events.FocusEvent", FIR_ABC_EVENT, 6},
+        {"flash.events.ActivityEvent", FIR_ABC_EVENT, 4},
+        {"flash.events.AsyncErrorEvent", FIR_ABC_ERROR_EVENT, 5},
+        {"flash.events.ContextMenuEvent", FIR_ABC_EVENT, 5},
+        {"flash.events.DataEvent", FIR_ABC_TEXT_EVENT, 4},
+        {"flash.events.ErrorEvent", FIR_ABC_TEXT_EVENT, 4},
+        {"flash.events.FullScreenEvent", FIR_ABC_ACTIVITY_EVENT, 4},
+        {"flash.events.HTTPStatusEvent", FIR_ABC_EVENT, 4},
+        {"flash.events.IMEEvent", FIR_ABC_TEXT_EVENT, 4},
+        {"flash.events.IOErrorEvent", FIR_ABC_ERROR_EVENT, 4},
+        {"flash.events.KeyboardEvent", FIR_ABC_EVENT, 9},
+        {"flash.events.MouseEvent", FIR_ABC_EVENT, 11},
+        {"flash.events.NetFilterEvent", FIR_ABC_EVENT, 5},
+        {"flash.events.NetStatusEvent", FIR_ABC_EVENT, 4},
+        {"flash.events.SecurityErrorEvent", FIR_ABC_ERROR_EVENT, 4},
+        {"flash.events.StatusEvent", FIR_ABC_EVENT, 5},
+        {"flash.events.SyncEvent", FIR_ABC_EVENT, 4},
+        {"flash.events.TextEvent", FIR_ABC_EVENT, 4},
+    };
+    return base >= FIR_ABC_EVENT && base < FIR_ABC_BASE_COUNT ? &events[base - FIR_ABC_EVENT] : NULL;
+}
+
+
+/* EN: Resolve a borrowed canonical event name in the same order used for ABC emission.
+ * RU: Найти базу по полному имени события в порядке генерации ABC. */
+static inline FirAbcDisplayBase fir_abc_find_event(const char *name)
+{
+    for (unsigned i = FIR_ABC_EVENT; i < FIR_ABC_BASE_COUNT; ++i)
+    {
+        if (!strcmp(fir_abc_event_info((FirAbcDisplayBase)i)->name, name))
+        {
+            return (FirAbcDisplayBase)i;
+        }
+    }
+    return FIR_ABC_NO_BASE;
+}
+
 
 
 /* EN: One imported name and its original UTF-8 token range.
@@ -80,9 +156,7 @@ static inline int fir_abc_platform_class(const char *name)
         "flash.display.InteractiveObject", "flash.display.Loader", "flash.display.LoaderInfo",
         "flash.display.MovieClip", "flash.display.SimpleButton", "flash.display.Sprite", "flash.display.Stage",
         "flash.display.Graphics", "flash.display.Shape", "flash.display.Bitmap", "flash.display.BitmapData",
-        "flash.events.Event", "flash.events.EventDispatcher", "flash.events.IEventDispatcher",
-        "flash.events.MouseEvent", "flash.events.KeyboardEvent", "flash.events.ProgressEvent",
-        "flash.events.TimerEvent", "flash.events.IOErrorEvent", "flash.events.FocusEvent", "flash.events.SecurityErrorEvent",
+        "flash.events.IEventDispatcher",
         "flash.geom.Point", "flash.geom.Rectangle", "flash.geom.Matrix", "flash.geom.ColorTransform",
         "flash.net.URLRequest", "flash.net.URLLoader", "flash.net.URLVariables", "flash.net.Socket",
         "flash.system.ApplicationDomain", "flash.system.System", "flash.text.TextField", "flash.text.TextFormat",
@@ -96,7 +170,7 @@ static inline int fir_abc_platform_class(const char *name)
             return 1;
         }
     }
-    return 0;
+    return fir_abc_find_event(name) != FIR_ABC_NO_BASE;
 }
 
 
@@ -243,26 +317,6 @@ static inline FirAbcDisplayBase fir_abc_display_base(const char *name)
     {
         return FIR_ABC_ARRAY;
     }
-    if (!strcmp(name, "flash.events.Event"))
-    {
-        return FIR_ABC_EVENT;
-    }
-    if (!strcmp(name, "flash.events.EventDispatcher"))
-    {
-        return FIR_ABC_EVENT_DISPATCHER;
-    }
-    if (!strcmp(name, "flash.events.ProgressEvent"))
-    {
-        return FIR_ABC_PROGRESS_EVENT;
-    }
-    if (!strcmp(name, "flash.events.TimerEvent"))
-    {
-        return FIR_ABC_TIMER_EVENT;
-    }
-    if (!strcmp(name, "flash.events.FocusEvent"))
-    {
-        return FIR_ABC_FOCUS_EVENT;
-    }
     if (!strcmp(name, "flash.display.Sprite"))
     {
         return FIR_ABC_SPRITE;
@@ -275,7 +329,7 @@ static inline FirAbcDisplayBase fir_abc_display_base(const char *name)
     {
         return FIR_ABC_SIMPLEBUTTON;
     }
-    return FIR_ABC_NO_BASE;
+    return fir_abc_find_event(name);
 }
 
 
@@ -283,7 +337,7 @@ static inline FirAbcDisplayBase fir_abc_display_base(const char *name)
  * RU: Проверить, содержит ли base нативные члены Event или EventDispatcher. */
 static inline int fir_abc_event_base(FirAbcDisplayBase base)
 {
-    return base >= FIR_ABC_EVENT && base <= FIR_ABC_FOCUS_EVENT;
+    return fir_abc_event_info(base) != NULL;
 }
 
 

@@ -1,0 +1,18 @@
+// Copyright (c) 2026 bhgv
+// EN: Exercise the complete Player 9 SecurityErrorEvent constructor.
+// RU: Проверить полный конструктор SecurityErrorEvent в Player 9.
+package demo
+{
+    import flash.events.SecurityErrorEvent;
+
+
+    public final class NativeSecurityError extends SecurityErrorEvent
+    {
+        // EN: Initialize the inherited event with known field values.
+        // RU: Инициализировать наследуемое событие заданными значениями полей.
+        public function NativeSecurityError()
+        {
+            super("sample", true, false, "security");
+        }
+    }
+}

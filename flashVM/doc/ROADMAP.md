@@ -27,6 +27,14 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2233 · Player 9 event constructors / Конструкторы событий Player 9
+
+Native AS3 projects now derive from 17 more event classes, including mouse,
+keyboard, text and error events. [Tests](SWF9_COMPLETION.md#v02233)
+
+В нативных проектах AS3 добавлено наследование от 17 классов событий,
+включая мышь, клавиатуру, текст и ошибки. [Проверки](SWF9_COMPLETION.ru.md#v02233)
+
 ### v0.2232 · AS3 event calls / Вызовы методов событий AS3
 
 Dis IDE projects support strict equality, public method statements on locals

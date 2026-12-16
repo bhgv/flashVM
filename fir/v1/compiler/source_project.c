@@ -431,7 +431,7 @@ const char *source_project_target(const char *name, SourceMark at)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_argument(int *values, unsigned *count, int value, SourceMark at)
 {
-    if (*count == FIR_AS_ARGUMENTS)
+    if (*count == FIR_ABC_CALL_ARGUMENTS)
     {
         reject(at, "too many arguments in the scalar AS3 call");
         return;

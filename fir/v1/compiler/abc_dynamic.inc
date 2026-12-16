@@ -109,7 +109,7 @@ static int lower_dynamic(FirAbcProgram *program, const FirModule *module, const 
         break;
     case O_AS_CONSTRUCT:
     {
-        int arguments[FIR_AS_ARGUMENTS];
+        int arguments[FIR_ABC_CALL_ARGUMENTS];
         const unsigned count = fir_abc_arguments(module, ins->b, arguments);
         local(program, ABC_LOAD, ins->a);
         for (unsigned i = 0; i < count; ++i)
@@ -188,7 +188,7 @@ static int lower_dynamic(FirAbcProgram *program, const FirModule *module, const 
     }
     case O_AS_MEMBER_PUT:
     {
-        int arguments[FIR_AS_ARGUMENTS];
+        int arguments[FIR_ABC_CALL_ARGUMENTS];
         if (fir_abc_arguments(module, ins->b, arguments) != 2)
         {
             return 0;

@@ -110,9 +110,9 @@ static inline int fir_abc_member_reference(const char *text)
 
 
 /* EN: Read a verified argument chain, optionally writing its SSA ids to the
- * caller's array of FIR_AS_ARGUMENTS entries. head=-1 means no arguments.
+ * caller's array of FIR_ABC_CALL_ARGUMENTS entries. head=-1 means no arguments.
  * RU: Прочитать проверенную цепочку и при наличии values записать индексы SSA.
- * Размер values равен FIR_AS_ARGUMENTS, head=-1 означает отсутствие аргументов. */
+ * Размер values равен FIR_ABC_CALL_ARGUMENTS, head=-1 означает отсутствие аргументов. */
 static inline unsigned fir_abc_arguments(const FirModule *module, int head, int *values)
 {
     unsigned count = 0;

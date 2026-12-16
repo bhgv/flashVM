@@ -18,6 +18,7 @@ extern "C"
 #define FIR_LIMIT 4096
 #define FIR_BLOCKS 256
 #define FIR_TEXT 256
+#define FIR_ABC_CALL_ARGUMENTS 11 /* Player 9 MouseEvent constructor. / Конструктор MouseEvent. */
 #define FIR_AS_ARGUMENTS 8 /* Limit for the static FIR source argument lists. */
 #define FIR_ABC_PARAMETER_REGISTERS (FIR_AS_ARGUMENTS + 1) /* Fixed AS3 parameters followed by rest. */
 

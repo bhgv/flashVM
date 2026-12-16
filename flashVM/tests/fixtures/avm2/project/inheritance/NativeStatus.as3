@@ -1,0 +1,18 @@
+// Copyright (c) 2026 bhgv
+// EN: Exercise the complete Player 9 StatusEvent constructor.
+// RU: Проверить полный конструктор StatusEvent в Player 9.
+package demo
+{
+    import flash.events.StatusEvent;
+
+
+    public final class NativeStatus extends StatusEvent
+    {
+        // EN: Initialize the inherited event with known field values.
+        // RU: Инициализировать наследуемое событие заданными значениями полей.
+        public function NativeStatus()
+        {
+            super("sample", true, false, "code", "info");
+        }
+    }
+}

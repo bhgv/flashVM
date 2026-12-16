@@ -112,7 +112,7 @@ int source_abc_type_operation(int value, const FirAbcType *type, int test)
  * и вернуть её первый индекс SSA либо -1 для пустого списка. */
 static int source_abc_chain(const int *arguments, unsigned count, unsigned flags)
 {
-    int operands[FIR_AS_ARGUMENTS];
+    int operands[FIR_ABC_CALL_ARGUMENTS];
     for (unsigned i = 0; i < count && !failed; ++i)
     {
         const int argument = arguments[i];
