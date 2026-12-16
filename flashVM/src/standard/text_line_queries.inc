@@ -167,3 +167,75 @@ FVM_Result fvm_textfield_line_query(FVM_Object &object, FVM_TextLineQuery query,
         return FVM_OUT_OF_MEMORY;
     }
 }
+
+
+/* [GC:] EN/RU: See text_display.hpp. / См. text_display.hpp. */
+FVM_Result fvm_textfield_line_metrics(FVM_Object &object, long index, double (&out)[6])
+{
+    Field &field = *static_cast<Field *>(object.resource);
+    FVM_TextFieldScrollInfo view;
+    FVM_Result result = scroll_geometry(object.owner, &field, view);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_TextLayoutLine line;
+    FVM_TextLayoutLineBox box;
+    if (index < 0 || fvm_text_layout_line(field.layout, index, &line) != FVM_OK)
+    {
+        return FVM_NOT_FOUND;
+    }
+    result = fvm_text_layout_line_box(field.layout, index, box);
+    if (result == FVM_OK)
+    {
+        out[0] = view.clip_x + view.offset_x + field_line_shift(&field, line) + line.x;
+        out[1] = line.advance;
+        out[2] = box.ascent + box.descent + box.leading;
+        out[3] = box.ascent;
+        out[4] = box.descent;
+        out[5] = box.leading;
+    }
+    return result;
+}
+
+
+/* [GC:] EN/RU: See text_display.hpp. / См. text_display.hpp. */
+FVM_Result fvm_textfield_line_at(FVM_Object &object, double x, double y, FVM_Value &out)
+{
+    Field &field = *static_cast<Field *>(object.resource);
+    FVM_TextFieldScrollInfo view;
+    FVM_Result result = scroll_geometry(object.owner, &field, view);
+    fvm_value_number(&out, -1);
+    /* EN: Flash offsets the horizontal bounds check by one pixel.
+     * RU: Flash сдвигает проверку горизонтальных границ на один пиксель. */
+    x += 1;
+    if (result != FVM_OK || !(x >= view.clip_x && x < view.clip_x + view.clip_width &&
+        y >= view.clip_y && y < view.clip_y + view.clip_height))
+    {
+        return result;
+    }
+    y -= view.clip_y + view.offset_y;
+    size_t first = 0;
+    size_t last = view.line_count - 1;
+    while (first < last)
+    {
+        const size_t i = first + (last - first) / 2;
+        FVM_TextLayoutLine line;
+        FVM_TextLayoutLineBox box;
+        if (fvm_text_layout_line(field.layout, i, &line) != FVM_OK ||
+            fvm_text_layout_line_box(field.layout, i, box) != FVM_OK)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (y < line.baseline + box.descent + box.leading)
+        {
+            last = i;
+        }
+        else
+        {
+            first = i + 1;
+        }
+    }
+    fvm_value_number(&out, static_cast<double>(first));
+    return FVM_OK;
+}

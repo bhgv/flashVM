@@ -12,6 +12,7 @@
 #include "worker_classes.hpp"
 #include "worker_plans.hpp"
 #include "worker_return.hpp"
+#include "../core/worker_context.h"
 #include "with_scope.hpp"
 #include "worker_input.hpp"
 #include "../core/object_root_scope.hpp"
@@ -350,7 +351,7 @@ extern "C" FVM_Result worker_entry(FVM_Context *context, const FVM_Value *, FVM_
             /* A session lease can travel back only through the inherited route. */
             const bool inherited = context->async_setup.record_codec == setup->record_codec;
             result = fvm_worker_value_write(context, &completed[0], setup->object_result, inherited, movie, &plans,
-                loading ? &work : 0);
+                loading || fvm_worker_has_avm2_import(context->worker) ? &work : 0);
             fvm_value_undefined(out);
         }
         else if (result == FVM_OK)

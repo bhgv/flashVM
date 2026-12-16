@@ -27,6 +27,17 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2213 · Nested task results and line metrics / Результаты вложенных задач и метрики строк
+
+Tasks can relay instances from SWFs loaded by a nested task. TextField
+returns line metrics and resolves a line at a point. AS3 Build and Debug
+compile single-statement conditional and loop bodies.
+Задачи передают экземпляры из SWF, загруженных вложенной задачей. TextField
+возвращает метрики и ищет строку по точке. Build и Debug принимают
+тела условий и циклов из одного оператора.
+[SWF 9 status](SWF9_COMPLETION.md#current-series--v02213) ·
+[Статус SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02213)
+
 ### v0.2212 · Worker-loaded SWFs and collection literals / Загрузка SWF в задачах и литералы коллекций
 
 `Async.run` restores classes, instances and bound methods from SWFs loaded

@@ -38,8 +38,22 @@ package demo
                 bytes.writeByte(int("0x" + hex.substr(i, 2)));
             }
             trace("owner start", CrossWorkerBase.constructed);
-            task = Async.run(loadInWorker, bytes);
+            task = Async.run(relayFromWorker, bytes);
             task.onDone(received);
+        }
+
+
+        // EN: Return a graph restored from a nested task without loading a SWF in this task.
+        // RU: Вернуть граф вложенной задачи без загрузки SWF в текущей задаче.
+        private static function relayFromWorker(bytes:ByteArray):Array
+        {
+            var inner:Task = Async.run(loadInWorker, bytes);
+            var reply:TaskResult = inner.poll();
+            while (!reply.done)
+            {
+                reply = inner.poll();
+            }
+            return reply.value as Array;
         }
 
 

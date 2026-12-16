@@ -14,6 +14,7 @@ package demo
     import flash.text.TextFieldAutoSize;
     import flash.text.TextFieldType;
     import flash.text.TextFormat;
+    import flash.text.TextLineMetrics;
     import flash.text.TextFormatAlign;
     import flash.utils.Endian;
     import flash.utils.getDefinitionByName;
@@ -109,6 +110,33 @@ package demo
             }
             trace("wrapped lines|" + (lines.numLines > 1) + "|" + (lines.getLineOffset(1) > 0) +
                 "|" + (joined === lines.text) + "|" + (original === "A🙂\r"));
+            lines.wordWrap = false;
+            lines.width = 100;
+            lines.defaultTextFormat = new TextFormat("swf9-test", 16, null, null, null, null,
+                null, null, "right", 3, 5, 0, 4);
+            lines.text = "AAAA\rA";
+            var first:TextLineMetrics = lines.getLineMetrics(0);
+            var second:TextLineMetrics = lines.getLineMetrics(1);
+            var hit:Function = lines.getLineIndexAtPoint;
+            trace("line metrics|" + (first.width > second.width) + "|" + (first.x < second.x) +
+                "|" + (Math.abs(first.ascent + first.descent + first.leading - first.height) < 0.001) +
+                "|" + (Math.abs(first.leading - 4) < 0.001));
+            trace("line hit|" + hit.length + "|" + hit(first.x + 0.5, 2 + first.height / 2) +
+                "|" + hit(second.x + 0.5, 2 + first.height + second.height / 2) +
+                "|" + hit(3, 3) + "|" + hit(3, 80) + "|" + hit(0, 3) + "|" + hit(NaN, 3));
+            lines.height = second.height + 4;
+            lines.scrollV = 2;
+            trace("scrolled line|" + hit(3, 3));
+            first.x = -100;
+            trace("metrics snapshot|" + (lines.getLineMetrics(0).x > 0));
+            try
+            {
+                lines.getLineMetrics(2);
+            }
+            catch (err:RangeError)
+            {
+                trace("metrics range|" + err.errorID);
+            }
         }
     }
 }

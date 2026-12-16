@@ -22,6 +22,16 @@ enum FVM_TextLineQuery
 FVM_Result fvm_textfield_line_query(FVM_Object &object, FVM_TextLineQuery query, long index, FVM_Value &out);
 
 
+/* EN: Copy x, width, height, ascent, descent and leading in pixels. Invalid line indices return NOT_FOUND.
+ * RU: Скопировать x, ширину, высоту, подъём, спуск и интерлиньяж в пикселях. Неверный индекс возвращает NOT_FOUND. */
+FVM_Result fvm_textfield_line_metrics(FVM_Object &object, long index, double (&out)[6]);
+
+
+/* EN: Find the visual line covering field-local pixels x/y. Write -1 for a miss.
+ * RU: Найти визуальную строку в локальной точке x/y поля. При промахе записать -1. */
+FVM_Result fvm_textfield_line_at(FVM_Object &object, double x, double y, FVM_Value &out);
+
+
 /* EN: Propose a Unicode scalar insertion point in field-local pixels, or -1 outside.
  * RU: Вернуть позицию вставки в локальных пикселях поля либо -1 за его пределами. */
 FVM_Result fvm_textfield_scalar_at(FVM_Context *, FVM_Object *, double x, double y, long &index);

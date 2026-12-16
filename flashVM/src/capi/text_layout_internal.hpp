@@ -27,6 +27,21 @@ FVM_Result fvm_text_layout_append_glyph(const FVM_TextLayout *layout, size_t ind
     const FVM_PathBounds *clip, FVM_Path *path);
 
 
+/* EN: Vertical font metrics retained in the layout for one line.
+ * RU: Вертикальные метрики шрифта одной строки, сохранённые в раскладке. */
+struct FVM_TextLayoutLineBox
+{
+    double ascent;  /* Pixels above the baseline. */
+    double descent; /* Pixels below the baseline. */
+    double leading; /* Spacing between lines in pixels. */
+};
+
+
+/* EN: Copy line index metrics from an immutable layout into out.
+ * RU: Скопировать в out метрики строки index из неизменяемой раскладки. */
+FVM_Result fvm_text_layout_line_box(const FVM_TextLayout *layout, size_t index, FVM_TextLayoutLineBox &out);
+
+
 /* EN: Font and metrics for a contiguous logical span.
  * RU: Шрифт и метрики непрерывного логического диапазона. */
 struct FVM_TextLayoutFaceSpan

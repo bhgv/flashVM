@@ -7,6 +7,7 @@
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
+#include "../core/worker_context.h"
 #include "../standard/movieclip_storage.hpp"
 #include "../../ports/thread_port.h"
 #include "flashvm/table.h"
@@ -152,6 +153,14 @@ FVM_Result WorkerReturnedPlans::restore(FVM_AVM2Movie &target, const WorkerPlanL
     }
     FVM_ObjectRootScope packet_root(context, packet.object);
     result = added_.restore_state(plans, *packet.object, available, work);
-    return result == FVM_OK ? fvm_table_get_index(context, packet.object, 0, &out) : result;
+    if (result == FVM_OK)
+    {
+        result = fvm_table_get_index(context, packet.object, 0, &out);
+    }
+    if (result == FVM_OK)
+    {
+        fvm_worker_note_avm2_import(context->worker);
+    }
+    return result;
 }
 }

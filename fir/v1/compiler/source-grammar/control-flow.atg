@@ -28,23 +28,16 @@
         ++depth;
         source_loop_condition(loop, condition);
     .)
-    "{"
+    ControlBody<1>
     (.
-        capture();
-        source_enter_scope();
-    .)
-    FlowBody
-    "}" (. capture(); .)
-    (.
-        source_leave_scope();
         source_restore(operation);
         source_loop_end(loop);
         --depth;
     .)
   .
 
-  /* EN: Compile a braced AS3 post-test loop, retaining the tail source line.
-   * RU: Скомпилировать цикл AS3 с блоком тела и сохранить строку условия. */
+  /* EN: Compile an AS3 post-test loop, retaining the tail source line.
+   * RU: Скомпилировать цикл AS3 с постусловием и сохранить строку условия. */
   DoWhile =
     IF(Sym==doSym && depth>=64) "do" (.
         capture();
@@ -64,9 +57,7 @@
         loop = source_do_begin();
         ++depth;
     .)
-    "{" (. capture(); source_enter_scope(); .)
-    FlowBody
-    "}" (. capture(); source_leave_scope(); .)
+    ControlBody<1>
     "while"
     (.
         capture();
@@ -180,23 +171,7 @@
     .)
     [ FlowForClause ] ")"
     (. source_for_step_end(control); .)
-    "{"
-    (.
-        if (!source_table_profile())
-        {
-            capture();
-            source_enter_scope();
-        }
-    .)
-    FlowBody
-    "}"
-    (.
-        if (!source_table_profile())
-        {
-            capture();
-            source_leave_scope();
-        }
-    .)
+    ControlBody<!source_table_profile()>
     (.
         source_restore(operation);
         source_for_end(control);
@@ -264,6 +239,15 @@
         source_leave_scope();
         --depth;
     .)
+  .
+
+  /* EN: Read a control-flow body. AS3 also accepts a single statement.
+   * RU: Прочитать тело управляющей конструкции. AS3 допускает одиночный оператор. */
+  ControlBody<int scoped> =
+    IF(source_as3_profile() && Sym != LbraceSym) Statement
+    | "{" (. if (scoped) { capture(); source_enter_scope(); } .)
+      FlowBody
+      "}" (. if (scoped) { capture(); source_leave_scope(); } .)
   .
 
   /* A transfer closes its path. No unreachable block is fabricated for suffixes. */
@@ -367,33 +351,15 @@
         ++depth;
         source_choice_test(choice, condition);
     .)
-    "{"
+    ControlBody<1>
     (.
-        capture();
-        source_enter_scope();
-    .)
-    FlowBody
-    "}"
-    (.
-        capture();
-        source_leave_scope();
         source_restore(operation);
         source_choice_else(&choice);
     .)
-    [ "else"
+    [ IF(Sym==elseSym) "else"
       (
-          FlowIf
-          | "{"
-            (.
-                capture();
-                source_enter_scope();
-            .)
-            FlowBody
-            "}"
-            (.
-                capture();
-                source_leave_scope();
-            .)
+          IF(Sym==ifSym) FlowIf
+          | ControlBody<1>
       )
     ]
     (.

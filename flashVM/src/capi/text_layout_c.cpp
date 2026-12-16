@@ -16,6 +16,7 @@
 struct FVM_TextLayout
 {
     fvm_detail::vector<FVM_TextLayoutLine> lines;
+    fvm_detail::vector<FVM_TextLayoutLineBox> line_boxes; /* Vertical metrics in the same order as lines. */
     fvm_detail::vector<FVM_TextLayoutGlyph> glyphs;
     fvm_detail::vector<FVM_Path *> outlines;
     FVM_TextLayoutMetrics metrics;
@@ -123,6 +124,18 @@ extern "C" FVM_Result fvm_text_layout_line(const FVM_TextLayout *layout, size_t 
         return FVM_INVALID_ARGUMENT;
     }
     *out = layout->lines[index];
+    return FVM_OK;
+}
+
+
+/* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
+FVM_Result fvm_text_layout_line_box(const FVM_TextLayout *layout, size_t index, FVM_TextLayoutLineBox &out)
+{
+    if (!layout || index >= layout->line_boxes.size())
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    out = layout->line_boxes[index];
     return FVM_OK;
 }
 
@@ -1396,12 +1409,14 @@ static FVM_Result create_tabs(FVM_Font *font,
                     return result;
                 }
                 size_t next_byte = line_end == p.chars.size() ? bytes[next] : p.bytes[line_end];
-                double baseline = metrics.ascent + layout.value->lines.size() * options.line_height;
+                FVM_TextLayoutLineBox box = {metrics.ascent, metrics.descent,
+                    options.line_height - metrics.ascent - metrics.descent};
+                double baseline = box.ascent + layout.value->lines.size() * options.line_height;
                 if (paragraph_face)
                 {
-                    double ascent, descent;
-                    line_face_metrics(p, line_start, line_end, paragraph_face->metrics, ascent, descent);
-                    baseline = ascent;
+                    line_face_metrics(p, line_start, line_end, paragraph_face->metrics, box.ascent, box.descent);
+                    box.leading = leading;
+                    baseline = box.ascent;
                     if (!layout.value->lines.empty())
                     {
                         baseline += mixed_bottom + leading;
@@ -1410,7 +1425,7 @@ static FVM_Result create_tabs(FVM_Font *font,
                             return FVM_UNSUPPORTED;
                         }
                     }
-                    mixed_bottom = baseline + descent;
+                    mixed_bottom = baseline + box.descent;
                 }
                 result = append_line(*layout.value,
                                      font,
@@ -1432,6 +1447,7 @@ static FVM_Result create_tabs(FVM_Font *font,
                 {
                     return result;
                 }
+                layout.value->line_boxes.push_back(box);
                 line_start = line_end;
             } while (line_start < p.chars.size());
             if (end == chars.size())

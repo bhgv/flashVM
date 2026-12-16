@@ -22,6 +22,11 @@ typedef FVM_Result (*FVM_WorkerCheckpoint)(FVM_Context *, void *);
 void fvm_worker_set_checkpoint(FVM_Worker *, FVM_WorkerCheckpoint, void *);
 FVM_Result fvm_worker_checkpoint(FVM_Context *, FVM_Worker *);
 
+/* EN: Track imported AVM2 plans on the owning worker thread. A null worker reads as zero.
+ * RU: Учитывать импорт планов AVM2 в потоке-владельце. Для null запрос возвращает ноль. */
+void fvm_worker_note_avm2_import(FVM_Worker *worker);
+int fvm_worker_has_avm2_import(const FVM_Worker *worker);
+
 /* EN: Install a native completion signal. If the worker already finished, signal
  * immediately. The callback runs under the worker lock and must only wake the host.
  * RU: Установить нативный сигнал завершения. Для завершённого потока подать сигнал

@@ -9,6 +9,7 @@
 #include "graphics.hpp"
 #include "host_bindings.hpp"
 #include "loader_state.hpp"
+#include "slot_records.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
@@ -344,7 +345,8 @@ size_t text_arity(FVM_Object *clip, const FVM_Value &name)
     {
         return FVM_AVM2_NO_METHOD;
     }
-    if (core_name(name, "appendText") || core_name(name, "replaceSelectedText") || text_line_method(name) != FVM_TEXT_LINE_COUNT)
+    if (core_name(name, "appendText") || core_name(name, "replaceSelectedText") ||
+        core_name(name, "getLineMetrics") || text_line_method(name) != FVM_TEXT_LINE_COUNT)
     {
         return 1;
     }
@@ -352,7 +354,8 @@ size_t text_arity(FVM_Object *clip, const FVM_Value &name)
     {
         return 3;
     }
-    return core_name(name, "getTextFormat") || core_name(name, "setSelection") ? 2 : FVM_AVM2_NO_METHOD;
+    return core_name(name, "getTextFormat") || core_name(name, "setSelection") ||
+        core_name(name, "getLineIndexAtPoint") ? 2 : FVM_AVM2_NO_METHOD;
 }
 
 
@@ -378,10 +381,11 @@ FVM_Result TextOperation::call(FVM_Object &clip, const FVM_Value &name, size_t c
     FVM_ValueVectorRootScope roots(context, values);
     const bool append = core_name(name, "appendText");
     const bool replace_selected = core_name(name, "replaceSelectedText");
+    const bool line_at = core_name(name, "getLineIndexAtPoint");
     const size_t prefix = append ? 2 : 0;
     for (size_t i = 0; i < count; ++i)
     {
-        const Type type = set_format && i == 0 ? TextFormatType :
+        const Type type = line_at ? NumberType : set_format && i == 0 ? TextFormatType :
             (append || replace_selected || (!get_format && !set_format && i == 2)) ? StringType : IntType;
         values[prefix + i] = args[i];
         const FVM_Result result = frame_.coerce_operand(values[prefix + i], type, FVM_AVM2_NO_CLASS);
@@ -389,6 +393,26 @@ FVM_Result TextOperation::call(FVM_Object &clip, const FVM_Value &name, size_t c
         {
             return result;
         }
+    }
+    if (line_at)
+    {
+        return fvm_textfield_line_at(*field, values[0].number, values[1].number, out);
+    }
+    if (core_name(name, "getLineMetrics"))
+    {
+        double pixels[6];
+        const FVM_Result result = fvm_textfield_line_metrics(*field, static_cast<long>(values[0].number), pixels);
+        if (result != FVM_OK)
+        {
+            return result == FVM_NOT_FOUND ? raise_error(context, NativeRangeError, "Text line index is out of range",
+                FVM_AVM2_TEXT_LINE_BOUNDS) : result;
+        }
+        FVM_Value fields[6];
+        for (size_t i = 0; i < 6; ++i)
+        {
+            fvm_value_number(&fields[i], pixels[i]);
+        }
+        return construct_record(context, NativeTextLineMetrics, 6, fields, out);
     }
     const FVM_TextLineQuery line = text_line_method(name);
     if (line != FVM_TEXT_LINE_COUNT)

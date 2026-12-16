@@ -71,8 +71,11 @@ queued Loader operations and delivers their events before snapshotting the
 result. A completion listener can fill a graph returned by the entry function.
 If the graph refers to classes from a SWF loaded inside the task, the owner
 restores the new definitions, scopes and class state in a separate domain
-view. References to definitions available at launch keep their original
-identities. Native Proxy subclasses remain isolated.
+view. A task that receives such a graph from a nested task can return it
+to its own owner, preserving the imported class identities and bound
+receivers alongside the classes from its launch. References to definitions
+available at launch keep their original identities. Native Proxy subclasses
+remain isolated.
 Display objects and other owner-only values remain isolated. Pass channel and
 mutex capabilities explicitly. Reading an isolated slot reports
 [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) until the worker assigns its own value.

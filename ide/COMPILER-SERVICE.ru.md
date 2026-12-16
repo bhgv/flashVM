@@ -184,6 +184,9 @@ Reply.status относится к workspace; Reply.compiler — нативна�
 Литералы Array и Object вычисляют элементы слева направо. Пропуски в
 литерале массива учитываются в длине и оставляют соответствующие индексы
 пустыми. Ключи объектов могут быть именами, строками или числами.
+Build и Debug принимают одиночный оператор в теле `if`, `else`, `while`,
+счётного `for` и `do`. Вложенный `else` без скобок относится к ближайшему
+`if` без `else`. При `continue` в счётном цикле выполняется его шаг.
 [Пример для Build и Debug](../flashVM/tests/fixtures/avm2/project/DefaultsDocument.as3)
 
 При абсолютном пути входа [compileproject](compileproject.ru.md) может найти

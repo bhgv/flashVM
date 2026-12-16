@@ -369,6 +369,7 @@ package demo
             trace((null as target) == null && !(null is target));
             this.checkLateConstruction();
             this.checkCollectionLiterals();
+            this.checkControlBodies();
         }
 
 
@@ -423,6 +424,23 @@ package demo
             trace(fields[7]);
             var empty:Array = [];
             trace(empty.length);
+        }
+
+
+        // EN: Check single statements, dangling else and continue through a counted step.
+        // RU: Проверить одиночные операторы, привязку else и continue через шаг цикла.
+        private function checkControlBodies():void
+        {
+            var value:Number = 0;
+            if (true)
+                if (false) value = 99;
+                else value = 1;
+            while (value < 3) ++value;
+            for (var i:Number = 0; i < 3; ++i)
+                if (i == 1) continue;
+                else value = value + i;
+            do --value; while (value > 4);
+            trace(value);
         }
 
 

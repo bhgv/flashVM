@@ -30,7 +30,26 @@ struct FVM_Worker
     void *notify_state;     /* Borrowed until worker join. */
     FVM_WorkerCheckpoint checkpoint; /* Worker-local host control hook, if installed. */
     void *checkpoint_state;          /* Borrowed by that same worker through its VM lifetime. */
+    int avm2_import;                 /* Plans restored from a nested result on this worker thread. */
 };
+
+
+/* EN/RU: See worker_context.h. / См. worker_context.h. */
+void fvm_worker_note_avm2_import(FVM_Worker *worker)
+{
+    if (worker)
+    {
+        worker->avm2_import = 1;
+    }
+}
+
+
+/* EN/RU: See worker_context.h. / См. worker_context.h. */
+int fvm_worker_has_avm2_import(const FVM_Worker *worker)
+{
+    return worker && worker->avm2_import;
+}
+
 
 /* Install owner-local checkpoint state before running the worker's entry. */
 void fvm_worker_set_checkpoint(FVM_Worker *worker, FVM_WorkerCheckpoint checkpoint, void *state)
