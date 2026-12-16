@@ -10,6 +10,10 @@ package demo
     import flash.display.Stage;
     import flash.events.Event;
     import flash.events.EventDispatcher;
+    import flash.events.FocusEvent;
+    import flash.events.KeyboardEvent;
+    import flash.events.MouseEvent;
+    import flash.events.ProgressEvent;
 
     [SWF(width="128", height="64", frameRate="24")]
     public final class EventsMovie extends MovieClip
@@ -54,15 +58,90 @@ package demo
             trace("result", leaf.dispatchEvent(original), original.target === leaf,
                 original.currentTarget === null, original.isDefaultPrevented(), leaf.willTrigger("ancestorOnly"));
 
+            inspectInputEvents();
+            inspectProgress();
+            var custom:Event = new Event("custom", true);
+            var format:Function = custom.formatToString;
+            trace("customString", format("Probe", "bubbles", "type", "eventPhase"));
+            trace("emptyFormat", format.length, format("Empty"));
+
             local = new EventDispatcher();
             local.addEventListener("probe", cloned);
             var send:Function = local.dispatchEvent;
             trace("redispatch", send(original), original.target === leaf);
+            var clean:Event = original.clone();
+            trace("baseClone", clean !== original, clean.type, clean.bubbles, clean.cancelable,
+                clean.target === null, clean.currentTarget === null, clean.isDefaultPrevented());
 
             panel.addEventListener("halt", skipped);
             panel.addEventListener("halt", halt, false, 8);
             active.addEventListener("halt", skipped);
             panel.dispatchEvent(new Event("halt", true));
+            panel.addEventListener("haltAfterTarget", haltAfterTarget, false, 8);
+            panel.addEventListener("haltAfterTarget", haltSibling);
+            active.addEventListener("haltAfterTarget", skipped);
+            panel.dispatchEvent(new Event("haltAfterTarget", true));
+        }
+
+
+        // EN: Check a default socket event and an independently modifiable progress copy.
+        // RU: Проверить событие сокета по умолчанию и независимую копию события прогресса.
+        private function inspectProgress():void
+        {
+            var socketData:ProgressEvent = new ProgressEvent(ProgressEvent.SOCKET_DATA);
+            trace("socketProgress", socketData.type, socketData.bytesLoaded, socketData.bytesTotal);
+            var progress:ProgressEvent = new ProgressEvent(ProgressEvent.PROGRESS, false, true, 224, 1024);
+            var copy:ProgressEvent = progress.clone() as ProgressEvent;
+            copy.bytesLoaded = 512;
+            copy.bytesTotal = 2048;
+            trace("progressCopy", copy !== progress, progress.bytesLoaded, progress.bytesTotal, copy.toString());
+        }
+
+
+        // EN: Check complete copies of constructed input events and derived pointer coordinates.
+        // RU: Проверить полные копии созданных событий ввода и производные координаты указателя.
+        private function inspectInputEvents():void
+        {
+            var keyboard:KeyboardEvent = new KeyboardEvent(KeyboardEvent.KEY_DOWN, true, false,
+                65, 66, 1, true, false, true);
+            var formatKey:Function = keyboard.toString;
+            trace("keyString", formatKey());
+            var keyCopy:KeyboardEvent = keyboard.clone() as KeyboardEvent;
+            keyCopy.charCode = 90;
+            keyCopy.keyCode = 91;
+            keyCopy.keyLocation = 2;
+            keyCopy.ctrlKey = false;
+            keyCopy.altKey = true;
+            keyCopy.shiftKey = false;
+            trace("keyClone", keyCopy !== keyboard, keyboard.charCode, keyCopy.charCode, keyCopy.keyCode,
+                keyCopy.keyLocation, keyCopy.ctrlKey, keyCopy.altKey, keyCopy.shiftKey);
+
+            var mouse:MouseEvent = new MouseEvent(MouseEvent.MOUSE_DOWN, true, false, 8, 11,
+                null, false, true, false, true, -2);
+            trace("mouseString", mouse.toString());
+            var mouseCopy:MouseEvent = mouse.clone() as MouseEvent;
+            mouseCopy.localX = 3;
+            mouseCopy.localY = 4;
+            mouseCopy.delta = 2;
+            mouseCopy.buttonDown = false;
+            mouseCopy.ctrlKey = true;
+            mouseCopy.altKey = false;
+            mouseCopy.shiftKey = true;
+            panel.x = 17;
+            panel.y = 31;
+            panel.dispatchEvent(mouseCopy);
+            trace("mouseClone", mouseCopy !== mouse, mouse.localX, mouseCopy.localX, mouseCopy.localY,
+                mouseCopy.stageX, mouseCopy.stageY, mouseCopy.delta, mouseCopy.buttonDown, mouseCopy.ctrlKey,
+                mouseCopy.altKey, mouseCopy.shiftKey, mouseCopy.relatedObject === null);
+
+            var focus:FocusEvent = new FocusEvent(FocusEvent.KEY_FOCUS_CHANGE, true, false, panel, true, 9);
+            var focusCopy:FocusEvent = focus.clone() as FocusEvent;
+            trace("focusClone", focusCopy !== focus, focusCopy.relatedObject === panel, focusCopy.shiftKey, focusCopy.keyCode);
+            focusCopy.relatedObject = null;
+            focusCopy.shiftKey = false;
+            focusCopy.keyCode = 4;
+            trace("focusFields", focus.relatedObject === panel, focusCopy.relatedObject === null,
+                focusCopy.shiftKey, focusCopy.keyCode);
         }
 
 
@@ -71,6 +150,7 @@ package demo
         private function captureStage(event:Event):void
         {
             trace("captureStage", event.type, event.eventPhase, event.currentTarget === stage, event.target === leaf);
+            trace("eventString", event.toString());
         }
 
 
@@ -122,6 +202,23 @@ package demo
         {
             trace("halt", event.eventPhase);
             event.stopImmediatePropagation();
+        }
+
+
+        // EN: Stop ancestor delivery but leave the remaining callback on this target active.
+        // RU: Остановить доставку предкам, сохранив следующий обработчик самой цели.
+        private function haltAfterTarget(event:Event):void
+        {
+            trace("haltAfterTarget", event.eventPhase);
+            event.stopPropagation();
+        }
+
+
+        // EN: Verify that the second target callback can still run after stopPropagation.
+        // RU: Убедиться, что после stopPropagation второй обработчик цели выполняется.
+        private function haltSibling(event:Event):void
+        {
+            trace("haltSibling", event.currentTarget === panel);
         }
 
 

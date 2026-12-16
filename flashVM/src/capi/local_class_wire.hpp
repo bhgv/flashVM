@@ -5,6 +5,7 @@
 #ifndef FVM_LOCAL_CLASS_WIRE_HPP
 #define FVM_LOCAL_CLASS_WIRE_HPP
 #include "local_cells.hpp"
+#include <stdint.h>
 struct FVM_ClassCellSnapshot;
 
 
@@ -19,7 +20,9 @@ struct FVM_ClassCellWire
     const void *issuer; /* Exact issuing connection, kept alive by the implementation. */
     FVM_Result (*read)(FVM_ClassCellWire *, FVM_Context *, FVM_ClassCellSnapshot *const *, size_t,
         FVM_ClassCellSnapshot *&); /* Match a complete approved frame or a null value. */
-    FVM_Result (*write)(FVM_ClassCellWire *, FVM_Context *, const FVM_ClassCellSnapshot *); /* Publish a complete frame. */
+    FVM_Result (*write)(FVM_ClassCellWire *, FVM_Context *, const FVM_ClassCellSnapshot *, uint64_t,
+        bool &); /* Publish or compare and commit a complete frame. */
+    FVM_Result (*recv_offer)(FVM_ClassCellWire *, uint64_t &, unsigned char *&, size_t &); /* Consume a detached proposal. */
     void (*close)(FVM_ClassCellWire *); /* Retire the issuer lease and free this route. */
 };
 

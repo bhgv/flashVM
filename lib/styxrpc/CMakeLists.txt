@@ -17,6 +17,7 @@ set(STYXRPC_DISVM_SOURCE "" CACHE PATH "DisVM source directory for integration t
 set(STYXRPC_DISVM_BUILD "" CACHE PATH "Native DisVM build with the terminal launch SDK")
 set(STYXRPC_FLASHVM_TEST_HOST "" CACHE FILEPATH "FlashVM test executable built with FVM_ENABLE_STYXRPC")
 set(STYXRPC_FLASHVM_PLAYER "" CACHE FILEPATH "Installed-equivalent flashvm_styx_player binary for native pair tests")
+set(STYXRPC_FLASHVM_STATIC_CELL_MOVIE "" CACHE FILEPATH "Flex-built StaticCellMovie.swf for class cell pair tests")
 set(STYXRPC_FLASHVM_TOOLS "" CACHE PATH "FlashVM tool build root containing as2/, fir/ and linker/ for compiled pair tests")
 set(STYXRPC_FLASHVM_WINDOW_PLAYER "" CACHE FILEPATH "SDL2-enabled flashvm_styx_player for paired presentation tests")
 add_library(styxrpc STATIC src/rpc.c src/managed.c src/value_codec.c src/graph.c src/hybrid.c src/channel.c src/channel_route.c src/channel_remap.c src/channel_call.c src/channel_fid.c src/channel_scheduler.c src/interface.c src/vfs.c src/message_port.c src/exchange.c src/exchange_record.c src/named_channel_path.c src/named_srecord.c src/named_srecord_container.c src/named_cell_wire.c src/named_structured_wire.c src/node_service.c src/unibus_terminal.c protocol/call_record.c protocol/call_scope.c
@@ -126,6 +127,7 @@ if(STYXRPC_EXAMPLES)
     endif()
 endif()
 if(STYXRPC_DISVM_SOURCE OR STYXRPC_DISVM_BUILD OR STYXRPC_FLASHVM_TEST_HOST OR STYXRPC_FLASHVM_PLAYER
+        OR STYXRPC_FLASHVM_STATIC_CELL_MOVIE
         OR STYXRPC_FLASHVM_WINDOW_PLAYER OR STYXRPC_FLASHVM_TOOLS)
     if(NOT BUILD_TESTING OR NOT STYXRPC_EXAMPLES OR NOT STYXRPC_DISVM_SOURCE OR NOT STYXRPC_DISVM_BUILD)
         message(FATAL_ERROR "DisVM tests require both DisVM paths, BUILD_TESTING and STYXRPC_EXAMPLES")

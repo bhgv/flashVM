@@ -104,9 +104,13 @@ void styxclientclunk(StyxFid *fid);
 
 /* EN/RU: Consume owned fid always; cancellable Tclunk on carrier-owner, async cleanup on legacy.
  * An unacknowledged request schedules one independent best-effort cleanup; never reuses fid numbers.
- * Caller serializes/pins fid before transfer. Token is borrowed single-use, NULL keeps deadline.
+ * The caller serializes access and transfers ownership of fid. On a paired watchable carrier,
+ * a borrowed non-NULL token lets an admitted Tclunk wait for a reply or explicit cancellation.
+ * Other requests retain the ordinary deadline. Use the token for one operation.
  * Поглотить fid всегда; carrier-owner Tclunk отменяем, legacy cleanup async; без Rclunk
- * один independent best-effort cleanup. Token borrowed single-use, NULL оставляет deadline. */
+ * выполняется одна отдельная попытка закрытия. Вызывающий упорядочивает доступ и передаёт fid.
+ * На парном канале с watch и ненулевым token допущенный Tclunk ждёт ответ или явную отмену.
+ * В остальных случаях действует обычный таймаут. Token заимствуется для одной операции. */
 
 
 /* [standalone-contract:styxclientclunkcancel]

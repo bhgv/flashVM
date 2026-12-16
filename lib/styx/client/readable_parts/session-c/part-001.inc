@@ -114,7 +114,7 @@ failed:
  * принадлежит вызывающему. */
 static StyxFlight *submit(StyxClient *client, unsigned length, unsigned type, StyxCancel *cancel, int watching)
 {
-    if (watching || (type != Tclunk && !styxcancelwaits(cancel)))
+    if (type != Tclunk && (watching || !styxcancelwaits(cancel)))
     {
         return styxmuxsubmit(client->mux, client->send, length, client->msize, cancel, watching);
     }

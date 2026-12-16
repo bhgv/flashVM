@@ -3,11 +3,10 @@
  * RU: Передавать полные снимки классовых ячеек по Styx и восстанавливать возвращённые аренды.
  */
 #include "session_named_class.hpp"
+#include "session_named_offers.hpp"
 #include "../capi/local_class_wire.hpp"
 #include "../capi/local_class_cell.hpp"
 #include "../core/object_root_scope.hpp"
-#include "../standard/movieclip_storage.hpp"
-#include "flashvm/serialization.h"
 #include "../../ports/channel_sync.h"
 #include "flashvm/worker.h"
 #include "styxrpc/named_cell.h"
@@ -122,7 +121,8 @@ FVM_Result read_snapshot(FVM_ClassCellWire *base, FVM_Context *context, FVM_Clas
  * transfer, leave the result to fresh reads and retire further creator writes.
  * RU: Опубликовать полный граф через fid создателя. После ошибки передачи
  * оставить определение результата чтению и запретить дальнейшие записи. */
-FVM_Result write_snapshot(FVM_ClassCellWire *base, FVM_Context *context, const FVM_ClassCellSnapshot *copy)
+FVM_Result write_snapshot(FVM_ClassCellWire *base, FVM_Context *context, const FVM_ClassCellSnapshot *copy,
+                          uint64_t revision, bool &applied)
 {
     ClassWire &wire = *static_cast<ClassWire *>(base);
     FVM_Worker *worker = NULL;
@@ -131,6 +131,12 @@ FVM_Result write_snapshot(FVM_ClassCellWire *base, FVM_Context *context, const F
     {
         return FVM_UNSUPPORTED;
     }
+#ifndef STYXRPC_HAS_CELL_OFFERS
+    if (revision)
+    {
+        return FVM_UNSUPPORTED;
+    }
+#endif
     unsigned char *frame;
     size_t size;
     const FVM_Result encoded = encode_snapshot(copy, frame, size);
@@ -138,10 +144,37 @@ FVM_Result write_snapshot(FVM_ClassCellWire *base, FVM_Context *context, const F
     {
         return encoded;
     }
-    wire.writable = styxrpc_cell_set(wire.fid, frame, size) == STYXRPC_IO_OK;
+    int committed = 1;
+#ifdef STYXRPC_HAS_CELL_OFFERS
+    const StyxRpcIoOutcome status = revision ? styxrpc_cell_commit(wire.fid, revision, frame, size, &committed) :
+        styxrpc_cell_set(wire.fid, frame, size);
+#else
+    const StyxRpcIoOutcome status = styxrpc_cell_set(wire.fid, frame, size);
+#endif
     std::free(frame);
+    wire.writable = status == STYXRPC_IO_OK;
+    if (wire.writable)
+    {
+        applied = committed != 0;
+    }
     return wire.writable ? FVM_OK : FVM_ERROR;
 }
+
+
+#ifdef STYXRPC_HAS_CELL_OFFERS
+/* EN: Consume one proposal on the exact publishing fid without decoding its data.
+ * RU: Принять предложение через точный fid публикации без декодирования его данных. */
+FVM_Result recv_snapshot_offer(FVM_ClassCellWire *base, uint64_t &revision, unsigned char *&frame, size_t &size)
+{
+    ClassWire &wire = *static_cast<ClassWire *>(base);
+    if (!wire.writable)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    wire.writable = styxrpc_cell_recv_offer(wire.fid, &revision, &frame, &size) == STYXRPC_IO_OK;
+    return wire.writable ? FVM_OK : FVM_ERROR;
+}
+#endif
 
 
 /* EN: Withdraw the back-reference before freeing the cell. Defer the clunk.
@@ -203,6 +236,11 @@ FVM_Result open_wire(FVM_Context *context, FVM_LocalCell *cell, const void *issu
     wire->cell = cell;
     wire->read = read_snapshot;
     wire->write = write_snapshot;
+#ifdef STYXRPC_HAS_CELL_OFFERS
+    wire->recv_offer = recv_snapshot_offer;
+#else
+    wire->recv_offer = NULL;
+#endif
     wire->close = close_wire;
     wire->writable = true;
     fvm_port_registry_lock();
@@ -236,95 +274,6 @@ FVM_Result publish_wire(FVM_Context *context, FVM_LocalCell &cell, void *state)
     return status;
 }
 
-/* EN: Own the complete frame; every data read decodes a fresh detached graph.
- * RU: Владеть полным кадром. Каждое чтение data декодирует отдельный граф. */
-struct ClassView
-{
-    size_t size; /* Counted length of the frame immediately after this header. */
-};
-
-
-/* EN: Free the native frame next to the view header.
- * RU: Освободить нативный кадр рядом с заголовком представления. */
-void release_view(void *state)
-{
-    std::free(state);
-}
-
-
-/* EN: Queue a data container once, skipping all native and executable edges.
- * RU: Поставить контейнер данных в очередь один раз, пропуская нативные и исполняемые связи. */
-void queue_data(const FVM_Value &value, fvm_detail::map<size_t, bool> &seen,
-                fvm_detail::vector<FVM_Object *> &pending)
-{
-    if (value.type == FVM_VALUE_OBJECT &&
-        (value.object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT ||
-         value.object->resource_kind == FVM_RESOURCE_OBJECT ||
-         value.object->resource_kind == FVM_RESOURCE_ARRAY) &&
-        seen.find(reinterpret_cast<size_t>(value.object)) == seen.end())
-    {
-        seen[reinterpret_cast<size_t>(value.object)] = true;
-        pending.push_back(value.object);
-    }
-}
-
-
-/* EN: Expose indexed ABC slots on the detached copy through ordinary Object access.
- * RU: Открыть индексированные слоты ABC отделённой копии через обычный доступ Object. */
-FVM_Result expose_data(const FVM_Value &value)
-{
-    try
-    {
-        fvm_detail::map<size_t, bool> seen;
-        fvm_detail::vector<FVM_Object *> pending;
-        queue_data(value, seen, pending);
-        for (size_t i = 0; i < pending.size(); ++i)
-        {
-            FVM_Object &node = *pending[i];
-            if (node.resource_kind == FVM_RESOURCE_PLAIN_OBJECT)
-            {
-                node.resource_kind = FVM_RESOURCE_OBJECT;
-            }
-            for (fvm_movieclip_storage::Slots::const_iterator slot = node.indexed.begin();
-                 slot != node.indexed.end(); ++slot)
-            {
-                queue_data(slot->second, seen, pending);
-            }
-            for (fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator field = node.properties.begin();
-                 field != node.properties.end(); ++field)
-            {
-                queue_data(field->second, seen, pending);
-            }
-        }
-        return FVM_OK;
-    }
-    catch (const std::bad_alloc &)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-}
-
-
-/* [GC:] EN: Decode the graph without any local class, method, or code bindings.
- * RU: Декодировать граф без локальных привязок классов, методов и кода. */
-FVM_Result view_data(FVM_Context *context, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *out, void *state)
-{
-    const ClassView &view = *static_cast<ClassView *>(state);
-    const unsigned char *frame = reinterpret_cast<const unsigned char *>(&view + 1);
-    FVM_Value value;
-    const FVM_Result decoded = fvm_value_deserialize(context, frame + STYXRPC_CELL_GRAPH_PREFIX,
-        view.size - STYXRPC_CELL_GRAPH_PREFIX, &value);
-    if (decoded != FVM_OK)
-    {
-        return decoded;
-    }
-    const FVM_Result exposed = expose_data(value);
-    if (exposed == FVM_OK)
-    {
-        *out = value;
-    }
-    return exposed;
-}
 
 }
 #endif
@@ -335,6 +284,11 @@ FVM_Result fvm_named_class_token(FVM_Context *context, const FVM_NamedRoute &rou
                                  const FVM_Value &ref, unsigned char *token)
 {
 #ifdef STYXRPC_HAS_AUTHORED_GRAPH_CELLS
+    const FVM_Result methods = fvm_named_owner_offer_methods(context, ref.object);
+    if (methods != FVM_OK)
+    {
+        return methods;
+    }
     Publication publication = {route.client, token};
     FVM_LocalCell *cell = NULL;
     const FVM_Result status = fvm_local_ref_export(context, ref.object, &cell, publish_wire, &publication);
@@ -375,8 +329,19 @@ FVM_Result fvm_named_class_alias(FVM_Context *context, const FVM_NamedRoute &rou
     {
         return status;
     }
-    status = fvm_local_ref_import(context, cell, out);
+    FVM_Value alias;
+    status = fvm_local_ref_import(context, cell, &alias);
     fvm_local_cell_release(cell);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    FVM_ObjectRootScope root(context, alias.object);
+    status = fvm_named_owner_offer_methods(context, alias.object);
+    if (status == FVM_OK)
+    {
+        *out = alias;
+    }
     return status;
 #else
     (void)context;
@@ -385,72 +350,4 @@ FVM_Result fvm_named_class_alias(FVM_Context *context, const FVM_NamedRoute &rou
     (void)out;
     return FVM_NOT_FOUND;
 #endif
-}
-
-/* [GC:] EN/RU: See session_named_class.hpp. / См. session_named_class.hpp. */
-FVM_Result fvm_named_class_view(FVM_Context *context, const unsigned char *frame, size_t size, FVM_Value *out)
-{
-#ifdef STYXRPC_HAS_AUTHORED_GRAPH_CELLS
-    if (!styxrpc_cell_graph(frame, size, NULL, NULL))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_Object *object = NULL;
-    const FVM_Result created = fvm_object_create(context, &object);
-    if (created != FVM_OK)
-    {
-        return created;
-    }
-    FVM_ObjectRootScope root(context, object);
-    ClassView *view = static_cast<ClassView *>(std::malloc(sizeof(ClassView) + size));
-    if (!view)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    view->size = size;
-    std::memcpy(view + 1, frame, size);
-    object->resource_kind = FVM_RESOURCE_OBJECT;
-    object->resource = view;
-    object->release_resource = release_view;
-    const FVM_Result status = fvm_object_define_accessor_rooted(context, object, "data", view_data, NULL, view, object);
-    if (status == FVM_OK)
-    {
-        fvm_value_undefined(out);
-        out->type = FVM_VALUE_OBJECT;
-        out->object = object;
-    }
-    return status;
-#else
-    (void)context;
-    (void)frame;
-    (void)size;
-    (void)out;
-    return FVM_UNSUPPORTED;
-#endif
-}
-
-
-/* EN/RU: See session_named_class.hpp. / См. session_named_class.hpp. */
-FVM_Result fvm_named_class_frame(const FVM_Value &value, unsigned char **frame, size_t *size)
-{
-#ifdef STYXRPC_HAS_AUTHORED_GRAPH_CELLS
-    if (value.type == FVM_VALUE_OBJECT && value.object->release_resource == release_view)
-    {
-        const ClassView *view = static_cast<const ClassView *>(value.object->resource);
-        unsigned char *copy = static_cast<unsigned char *>(std::malloc(view->size));
-        if (!copy)
-        {
-            return FVM_OUT_OF_MEMORY;
-        }
-        std::memcpy(copy, view + 1, view->size);
-        *frame = copy;
-        *size = view->size;
-        return FVM_OK;
-    }
-#else
-    (void)value;
-    (void)frame;
-    (void)size;
-#endif
-    return FVM_NOT_FOUND;
 }

@@ -177,7 +177,6 @@ FVM_Result new_loader(Script &script, FVM_Value &out)
  * RU: Прочитать неизменяемые данные события и текущее состояние доставки. */
 FVM_Result read_event(FVM_Object *event, const FVM_Value &name, FVM_Value &out)
 {
-    const LoaderEvent id = static_cast<LoaderEvent>(load_slot(event, EventId).number);
     if (load_name(name, "type"))
     {
         out = load_slot(event, EventName);
@@ -194,18 +193,6 @@ FVM_Result read_event(FVM_Object *event, const FVM_Value &name, FVM_Value &out)
     else if (load_name(name, "eventPhase"))
     {
         out = load_slot(event, EventPhase);
-    }
-    else if (id == SocketData && load_name(name, "bytesTotal"))
-    {
-        out = number(0);
-    }
-    else if (id == LoadProgress && load_name(name, "bytesTotal"))
-    {
-        out = load_slot(event, EventBytesTotal);
-    }
-    else if ((id == LoadProgress || id == SocketData) && load_name(name, "bytesLoaded"))
-    {
-        out = load_slot(event, EventBytes);
     }
     else
     {

@@ -16,6 +16,8 @@
 #define STYXRPC_CELL_COMMIT 9U /* Try to replace a value at the expected revision. */
 #define STYXRPC_HAS_TYPED_CELLS 1 /* SDK supplies typed cell creation and validation. */
 #define STYXRPC_CELL_NEW_TYPED 24U /* Create a checked cell from a type byte and a value frame. */
+#define STYXRPC_CELL_OFFER 25U /* Queue a detached graph at a sampled revision. */
+#define STYXRPC_CELL_RECV_OFFER 26U /* Consume the draft on the creating fid. */
 #define STYXRPC_CELL_TYPE_PREFIX 1U /* Width of the declared type before the initial frame. */
 #define STYXRPC_CELL_ANY 0U /* Legacy untyped admission. */
 #define STYXRPC_CELL_BOOLEAN 1U /* Boolean frame. */
@@ -218,6 +220,29 @@ StyxRpcIoOutcome styxrpc_cell_sample_until(struct StyxClient *session, const voi
  * результата после отправки даёт UNCERTAIN. Все входы заимствуются. */
 StyxRpcIoOutcome styxrpc_cell_commit_until(struct StyxClient *session, const void *token,
     uint64_t revision, const void *frame, size_t size, int *applied, StyxRpcNamedStop stop, void *state);
+
+/* EN: Compare and replace on an already owned fid. The caller serializes its operations.
+ * RU: Сравнить ревизию и записать через собственный fid. Вызывающий упорядочивает его операции. */
+StyxRpcIoOutcome styxrpc_cell_commit(StyxRpcVfsFile *file, uint64_t revision,
+    const void *frame, size_t size, int *applied);
+
+
+/* EN: Offer one borrowed, detached graph on a non-creator fid. On OK, queued
+ * is one if recorded at revision or zero if stale, occupied or creator gone.
+ * RU: Предложить отделённый граф через fid получателя. При OK queued равен
+ * единице при приёме либо нулю при конфликте, занятом слоте или уходе создателя. */
+StyxRpcIoOutcome styxrpc_cell_offer(StyxRpcVfsFile *file, uint64_t revision,
+    const void *frame, size_t size, int *queued);
+
+
+/* EN: Consume the creator's current offer. On OK, revision and size are zero
+ * and frame NULL for an empty queue. Otherwise free the returned owned frame.
+ * RU: Принять предложение через fid создателя. При OK пустая очередь даёт
+ * нулевые revision и size и нулевой frame. Принятый кадр освободить через free. */
+StyxRpcIoOutcome styxrpc_cell_recv_offer(StyxRpcVfsFile *file, uint64_t *revision,
+    unsigned char **frame, size_t *size);
+
+#define STYXRPC_HAS_CELL_OFFERS 1 /* SDK implements authored graph proposals. */
 
 #define STYXRPC_HAS_AUTHORED_CELLS 1 /* SDK recognizes issuer-controlled authored cells. */
 #define STYXRPC_CELL_AUTHORED 6U /* Null or opaque authored-value marker; only creator can publish a marker. */

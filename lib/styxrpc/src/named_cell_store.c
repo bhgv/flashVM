@@ -25,6 +25,8 @@ struct NamedCell
     unsigned type; /* Admission policy fixed at creation. */
     unsigned char *frame; /* Current complete value frame. */
     ApprovedGraph approved[2]; /* Latest and previous creator snapshots. */
+    ApprovedGraph offer;       /* Offered revision and detached graph, if any. */
+    int creator_live;          /* The graph's creating fid is still open. */
     unsigned char token[STYXRPC_CELL_TOKEN]; /* Exact identity until final release. */
 };
 
@@ -91,6 +93,7 @@ NamedCell *styxrpc_cells_create(NamedCells *cells, const unsigned char *nonce,
     cell->frame = copy;
     cell->size = size;
     cell->type = type;
+    cell->creator_live = type == STYXRPC_CELL_AUTHORED_GRAPH;
     cell->refs = 1;
     cell->next = cells->head;
     cells->head = cell;
@@ -126,9 +129,40 @@ void styxrpc_cells_release(NamedCells *cells, NamedCell *cell)
         *link = cell->next;
         free(cell->approved[0].frame);
         free(cell->approved[1].frame);
+        free(cell->offer.frame);
         free(cell->frame);
         free(cell);
     }
+}
+
+
+/* EN: Discard the pending offer after a replacement or issuer retirement.
+ * RU: Сбросить ожидающее предложение после замены или закрытия fid создателя. */
+static void discard_offer(NamedCell *cell)
+{
+    free(cell->offer.frame);
+    cell->offer = (ApprovedGraph){0};
+}
+
+
+/* EN/RU: See named_cell_store.h. / См. named_cell_store.h. */
+void styxrpc_cells_retire_creator(NamedCell *cell)
+{
+    cell->creator_live = 0;
+    discard_offer(cell);
+}
+
+
+/* EN: Parse a big-endian revision from a validated eight-byte prefix.
+ * RU: Разобрать сетевую ревизию из проверенного восьмибайтного префикса. */
+static uint64_t read_revision(const unsigned char *prefix)
+{
+    uint64_t revision = 0;
+    for (size_t i = 0; i < STYXRPC_CELL_REVISION; ++i)
+    {
+        revision = (revision << 8) | prefix[i];
+    }
+    return revision;
 }
 
 
@@ -159,6 +193,7 @@ static int replace_value(NamedCell *cell, int creator, unsigned char *frame, siz
     cell->frame = frame;
     cell->size = size;
     ++cell->revision;
+    discard_offer(cell);
     return 1;
 }
 
@@ -227,11 +262,7 @@ static int commit_value(NamedCell *cell, int creator, unsigned char *request, si
     {
         return -1;
     }
-    uint64_t expected = 0;
-    for (size_t i = 0; i < STYXRPC_CELL_REVISION; ++i)
-    {
-        expected = (expected << 8) | request[i];
-    }
+    const uint64_t expected = read_revision(request);
     if (!expected || cell->revision == UINT64_MAX)
     {
         return -1;
@@ -242,6 +273,62 @@ static int commit_value(NamedCell *cell, int creator, unsigned char *request, si
     }
     memmove(request, request + STYXRPC_CELL_REVISION, length);
     return replace_value(cell, creator, request, length) ? 1 : -1;
+}
+
+
+/* EN: Stage one detached graph for the exact revision and preserve visible data.
+ * Consume request only if the graph is queued. A reply is reserved before mutation.
+ * RU: Поставить отделённый граф для точной ревизии без изменения видимых данных.
+ * Забрать request при постановке. Буфер ответа выделяется до изменения. */
+static int offer_value(NamedCell *cell, unsigned char **request, size_t size,
+    unsigned char **reply, size_t *reply_size)
+{
+    const unsigned char *frame = *request + STYXRPC_CELL_REVISION;
+    const uint64_t revision = read_revision(*request);
+    if (!revision || frame[0] != STYXRPC_NAMED_VALUE ||
+        !styxrpc_named_field_value(frame, size - STYXRPC_CELL_REVISION))
+    {
+        return 0;
+    }
+    unsigned char *status = malloc(1);
+    if (!status)
+    {
+        return 0;
+    }
+    const int queued = revision == cell->revision && cell->revision < UINT64_MAX &&
+        cell->creator_live && !cell->offer.frame;
+    if (queued)
+    {
+        cell->offer = (ApprovedGraph){*request, size};
+        *request = NULL;
+    }
+    status[0] = (unsigned char)queued;
+    *reply = status;
+    *reply_size = 1;
+    return 1;
+}
+
+
+/* EN: Move the pending offer into a creator's reply. Null marks an empty queue.
+ * RU: Передать предложение в ответ создателя. Null означает пустую очередь. */
+static int recv_offer(NamedCell *cell, unsigned char **reply, size_t *reply_size)
+{
+    if (cell->offer.frame)
+    {
+        *reply = cell->offer.frame;
+        *reply_size = cell->offer.size;
+        cell->offer = (ApprovedGraph){0};
+        return 1;
+    }
+    unsigned char *empty = malloc(1);
+    if (!empty)
+    {
+        return 0;
+    }
+    *empty = STYXRPC_NAMED_NULL;
+    *reply = empty;
+    *reply_size = 1;
+    return 1;
 }
 
 
@@ -257,6 +344,11 @@ int styxrpc_cells_execute(NamedCell *cell, int creator, unsigned operation, unsi
     case STYXRPC_CELL_SAMPLE:
         *reply = sample_value(cell, reply_size);
         return *reply != NULL;
+    case STYXRPC_CELL_OFFER:
+        return !creator && cell->type == STYXRPC_CELL_AUTHORED_GRAPH &&
+            offer_value(cell, request, length, reply, reply_size);
+    case STYXRPC_CELL_RECV_OFFER:
+        return creator && cell->type == STYXRPC_CELL_AUTHORED_GRAPH && recv_offer(cell, reply, reply_size);
     case STYXRPC_CELL_SET:
         if (accepts_write(cell, creator, *request, length) && replace_value(cell, creator, *request, length))
         {

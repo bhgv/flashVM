@@ -107,6 +107,15 @@ this flag. Limbo reads two complete graphs, checks an indexed field and a
 cycle, and uses the revision to replace the current graph with the previous
 one. The owner restores the exact class and checks a worker replacement on
 both leases. Limbo then checks eviction of the older graph.
+The fixture includes 24 KiB of counted text in one class slot. Each process
+proposes a new graph at the other process's cell and the creator commits
+after validation. A stale offer loses to a concurrent update. The same
+connection then completes the ordinary Ref and timer handshake.
+
+Set `STYXRPC_FLASHVM_STATIC_CELL_MOVIE` to the built movie when configuring
+the [SDK integration tests](../../../../cmake/DisvmTests.cmake) with
+`STYXRPC_FLASHVM_PLAYER`. CTest registers the class-cell case for Unix and
+TCP in each engine.
 
 Add `--worker-classes` to require the class alias and owner isolation checks.
 The worker reads `ColorTransform` from a static `Class` slot and `Ref` from

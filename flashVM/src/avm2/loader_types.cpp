@@ -132,8 +132,6 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     case TimerEventType:
         return kind == FVM_RESOURCE_AVM2_LOAD_EVENT && load_slot(object, EventClass).number == NativeTimerEvent;
     case ProgressEventType:
-        return kind == FVM_RESOURCE_AVM2_LOAD_EVENT &&
-            (load_slot(object, EventId).number == LoadProgress || load_slot(object, EventId).number == SocketData);
     case IOErrorEventType:
     case TextEventType:
     case ErrorEventType:

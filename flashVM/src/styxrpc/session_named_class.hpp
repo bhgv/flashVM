@@ -21,6 +21,11 @@ FVM_Result fvm_named_class_token(FVM_Context *context, const FVM_NamedRoute &rou
  * NOT_FOUND означает, что вызывающий должен создать удалённый прокси. */
 FVM_Result fvm_named_class_alias(FVM_Context *context, const FVM_NamedRoute &route,
                                  const unsigned char *token, FVM_Value *out);
+/* [GC:] EN: Decode the borrowed FVMG bytes as detached, indexable data.
+ * RU: Декодировать заимствованные байты FVMG как отделённые индексируемые данные. */
+FVM_Result fvm_named_class_data(FVM_Context *context, const unsigned char *data, size_t size, FVM_Value *out);
+
+
 /* [GC:] EN: Wrap a complete authored frame as a detached readable snapshot.
  * RU: Обернуть полный классовый кадр как читаемый отсоединённый снимок. */
 FVM_Result fvm_named_class_view(FVM_Context *context, const unsigned char *frame, size_t size, FVM_Value *out);

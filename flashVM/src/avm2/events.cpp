@@ -27,7 +27,7 @@ enum EventMethod
 {
     Listen, Remove, HasListener, WillTrigger, Dispatch, /* EventDispatcher methods. */
     Stop, StopNow, PreventDefault, CheckDefault, Clone, Redraw, /* Event methods. */
-    Format, UnknownMethod                              /* String form or no native method. */
+    Format, FormatFields, UnknownMethod                /* String form, custom fields or no native method. */
 };
 
 struct Member
@@ -41,7 +41,7 @@ const Member Members[] = {
     {"addEventListener", 2, 5}, {"removeEventListener", 2, 3}, {"hasEventListener", 1, 1},
     {"willTrigger", 1, 1}, {"dispatchEvent", 1, 1}, {"stopPropagation", 0, 0},
     {"stopImmediatePropagation", 0, 0}, {"preventDefault", 0, 0}, {"isDefaultPrevented", 0, 0},
-    {"clone", 0, 0}, {"updateAfterEvent", 0, 0}, {"toString", 0, 0}
+    {"clone", 0, 0}, {"updateAfterEvent", 0, 0}, {"toString", 0, 0}, {"formatToString", 1, 1}
 }; /* Indexed by EventMethod. */
 
 
@@ -59,10 +59,11 @@ EventMethod member(FVM_Context *context, const FVM_Value &receiver, const FVM_Va
         return UnknownMethod;
     }
     const FVM_Value id = event ? load_slot(receiver.object, EventClass) : number(NoNative);
-    const bool basic_format = id.type == FVM_VALUE_NUMBER &&
-        (id.number == NativeFocusEvent || id.number == NativeTimerEvent);
-    if (event && load_name(name, Members[Format].name) &&
-        (basic_format || payload_event_id(*receiver.object) != NoNative))
+    if (event && load_name(name, Members[FormatFields].name))
+    {
+        return FormatFields;
+    }
+    if (event && load_name(name, Members[Format].name))
     {
         return Format;
     }
@@ -424,7 +425,7 @@ FVM_Result EventOperation::call(FVM_Object &receiver, const FVM_Value &name, siz
     {
         return FVM_NOT_FOUND;
     }
-    if (count < Members[method].minimum || count > Members[method].maximum)
+    if (count < Members[method].minimum || (method != FormatFields && count > Members[method].maximum))
     {
         return raise_error(context, NativeArgumentError, "Wrong number of event arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
@@ -442,6 +443,10 @@ FVM_Result EventOperation::call(FVM_Object &receiver, const FVM_Value &name, siz
     if (method == Format)
     {
         return format(receiver, out);
+    }
+    if (method == FormatFields)
+    {
+        return format_fields(receiver, count, args, out);
     }
     if (method == Redraw)
     {

@@ -27,6 +27,22 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2230 · Peer graph replacements / Замена классовых графов от другого процесса
+
+FlashVM and DisVM can exchange a new full graph proposal for a class-typed
+cell. Its creator validates the replacement and commits it against the
+proposal's revision. The paired test transfers 24 KiB of counted text in a
+class slot and continues with an ordinary lease and timer. Cancellable
+fid closing on paired Styx waits while the owner serves the reverse lane.
+
+FlashVM и DisVM передают предложение полной замены классового графа.
+Создатель проверяет значение и записывает его с ревизией предложения.
+Парная проверка передаёт 24 КиБ строки в классовом слоте и продолжает
+обмен через обычную ячейку с таймером. При отменяемом закрытии fid парный
+Styx дожидается ответа, пока владелец обслуживает обратное направление.
+
+[Acceptance](SWF9_COMPLETION.md#v02230) · [Приёмка](SWF9_COMPLETION.ru.md#v02230)
+
 ### v0.2228 · Authored Styx cell leases / Классовые аренды Styx
 
 Named Styx channels forward class-typed cell leases. Other processes can

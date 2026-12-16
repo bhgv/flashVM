@@ -109,20 +109,32 @@ void styxmuxtagcounts(StyxMux *mux, unsigned *occupied, unsigned *capacity)
 }
 
 
-/* EN: Find a free tag under the mux lock. If wait is set, deadline bounds
- * the admission. Sample the caller's cancel hook outside the lock and return
- * mux->limit on refusal. The caller owns the pending frame while waiting.
- * RU: Найти свободный тег под замком mux. При wait допуск ограничен deadline.
- * Колбэк отмены cancel опрашивается вне замка. При отказе вернуть mux->limit.
- * В ожидании кадром владеет вызывающий. */
-static unsigned admission_slot(StyxMux *mux, StyxCancel *cancel, int wait, double deadline)
+/* EN: Find a free tag under the mux lock, reserving normal RPC capacity for watched
+ * requests. If wait is set, deadline bounds admission. Poll the borrowed cancel
+ * hook outside the lock and return mux->limit on refusal.
+ * RU: Найти свободный тег под замком mux, оставив место для обычных RPC при watch.
+ * При wait допуск ограничен deadline. Заимствованный колбэк cancel опрашивается
+ * вне замка. При отказе вернуть mux->limit. */
+static unsigned admission_slot(StyxMux *mux, StyxCancel *cancel, int wait, double deadline, int watching)
 {
     for (;;)
     {
-        unsigned index = 0;
-        while (index < mux->limit && mux->slots[index])
+        unsigned index = mux->limit;
+        unsigned watches = 0;
+        for (unsigned i = 0; i < mux->limit; i++)
         {
-            index++;
+            if (mux->slots[i])
+            {
+                watches += mux->slots[i]->watching != 0;
+            }
+            else if (index == mux->limit)
+            {
+                index = i;
+            }
+        }
+        if (watching && watches >= mux->limit - 1)
+        {
+            index = mux->limit;
         }
         if (mux->failed || mux->stopping || (wait && (styxcancelled(cancel) || styxmuxtime() >= deadline)))
         {
@@ -157,7 +169,7 @@ static unsigned admission_slot(StyxMux *mux, StyxCancel *cancel, int wait, doubl
 }
 
 
-/* EN/RU: See mux.h; reject quota/OOM/token reuse before effects. Watching reads reserve
+/* EN/RU: See mux.h; reject quota/OOM/token reuse before effects. Watched requests reserve
  * no more than limit-1 slots, retaining ordinary RPC capacity. Request bytes are copied.
  * См. mux.h; refusal до effects; watching занимает максимум limit-1 slots, bytes copied. */
 StyxFlight *styxmuxsubmit(StyxMux *mux, const void *bytes, unsigned length, unsigned bound, StyxCancel *cancel, int watching)
@@ -168,16 +180,16 @@ StyxFlight *styxmuxsubmit(StyxMux *mux, const void *bytes, unsigned length, unsi
         pthread_mutex_unlock(&mux->lock);
         return NULL;
     }
-    int wait = !watching && (styxcancelwaits(cancel) || ((const uchar *)bytes)[4] == Tclunk);
-    const double deadline = styxmuxtime() + mux->timeout;
-    unsigned index = admission_slot(mux, cancel, wait, deadline);
-    unsigned watches = 0;
-    for (unsigned i = 0; i < mux->limit; i++)
+    unsigned type = ((const uchar *)bytes)[4];
+    if (watching && (mux->limit < 2 || (type != Tread && (type != Tclunk || !cancel))))
     {
-        watches += mux->slots[i] && mux->slots[i]->watching;
+        pthread_mutex_unlock(&mux->lock);
+        return NULL;
     }
-    if (mux->failed || mux->stopping || index == mux->limit ||
-        (watching && (mux->limit < 2 || watches >= mux->limit-1 || ((const uchar *)bytes)[4] != Tread)))
+    int wait = type == Tclunk || (!watching && styxcancelwaits(cancel));
+    const double deadline = styxmuxtime() + mux->timeout;
+    unsigned index = admission_slot(mux, cancel, wait, deadline, watching);
+    if (index == mux->limit)
     {
         pthread_mutex_unlock(&mux->lock);
         return NULL;

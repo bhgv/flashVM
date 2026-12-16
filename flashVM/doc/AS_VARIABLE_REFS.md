@@ -151,6 +151,14 @@ an uncertain write, a fresh fid can read the registry's selected graph.
 [Authored cell protocol](../../lib/styxrpc/reference/cell_create_typed_until.md) ·
 [Paired exchange](../../lib/styxrpc/tests/flashvm/fixtures/avm2/bridge/AuthoredCellExchange.as)
 
+A receiver can [offer a full replacement graph](AS3_REF_OFFER.md). The
+creator [takes the pending graph](AS3_REF_RECV_OFFER.md), validates it and
+constructs the typed value in its own heap. It then
+[commits against the offer's revision](AS3_REF_COMMIT_OFFER.md). A racing
+write preserves the newer value. Limbo uses `Cell.offer(revision, graph)`
+on the attached lease, `Cell.recvoffer()` and `Cell.commit` on the creator.
+[Wire protocol](../../lib/styxrpc/reference/named_cell.md)
+
 Each class-typed lease holds the unambiguous ABC plans already present in
 its receiving heap. Each read makes an independent snapshot. Portable authored
 objects can contain data with shared references and cycles. A replacement

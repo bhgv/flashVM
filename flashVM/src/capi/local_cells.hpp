@@ -61,6 +61,11 @@ FVM_Result fvm_local_ref_export(FVM_Context *context, FVM_Object *ref, FVM_Local
 bool fvm_local_ref_shared(const FVM_Object *ref);
 
 
+/* [GC:] EN: Borrow an existing native cell while this exact Ref is rooted.
+ * RU: Заимствовать существующую нативную ячейку, пока Ref удерживается корнем. */
+FVM_LocalCell *fvm_local_ref_backing(const FVM_Object &ref);
+
+
 /* [GC:] EN: Discover ABC plans for every graph a published Ref can receive.
  * Return NOT_FOUND for an ordinary Ref or an unpublished class cell.
  * RU: Найти планы ABC для всех возможных графов опубликованной Ref.

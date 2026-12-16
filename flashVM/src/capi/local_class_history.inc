@@ -106,9 +106,15 @@ static bool fits_readers(FVM_LocalCell &cell, const FVM_ClassCellSnapshot &copy)
  * more graph. Keep an unacknowledged submission for later registry samples.
  * RU: Принять подготовленный снимок. Подтверждённая запись создателя допускает
  * ещё один граф. Сохранить неподтверждённую запись для последующих чтений. */
-static FVM_Result write_class(FVM_Context *context, FVM_LocalCell &cell, FVM_ClassCellSnapshot *copy)
+static FVM_Result write_class(FVM_Context *context, FVM_LocalCell &cell, FVM_ClassCellSnapshot *copy,
+                              uint64_t revision, bool &applied)
 {
     ClassCellTurn turn(cell);
+    if (revision && !cell.wire)
+    {
+        delete copy;
+        return FVM_UNSUPPORTED;
+    }
     if (cell.pending)
     {
         delete copy;
@@ -130,7 +136,8 @@ static FVM_Result write_class(FVM_Context *context, FVM_LocalCell &cell, FVM_Cla
         {
             copy->marker = ++cell.latest;
         }
-        const FVM_Result status = cell.wire->write(cell.wire, context, copy);
+        bool committed = false;
+        const FVM_Result status = cell.wire->write(cell.wire, context, copy, revision, committed);
         if (status != FVM_OK)
         {
             if (status == FVM_ERROR)
@@ -143,6 +150,12 @@ static FVM_Result write_class(FVM_Context *context, FVM_LocalCell &cell, FVM_Cla
             }
             return status;
         }
+        if (!committed)
+        {
+            delete copy;
+            applied = false;
+            return FVM_OK;
+        }
         if (copy)
         {
             ++copy->leases; /* The new snapshot still has no other holders. */
@@ -152,6 +165,7 @@ static FVM_Result write_class(FVM_Context *context, FVM_LocalCell &cell, FVM_Cla
         }
     }
     replace_snapshot(cell, copy);
+    applied = true;
     return FVM_OK;
 }
 
@@ -166,6 +180,40 @@ static bool reader_ready(const FVM_LocalCell &cell, const ClassCellReader &reade
         (!cell.pending || can_read(reader, *cell.pending));
 }
 
+
+
+/* EN/RU: See local_class_cell.hpp. / См. local_class_cell.hpp. */
+FVM_Result fvm_class_cell_recv_offer(FVM_LocalCell &cell, uint64_t &revision,
+                                    unsigned char *&frame, size_t &size)
+{
+    if (!cell.type.plan)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    ClassCellTurn turn(cell);
+    return cell.wire && cell.wire->recv_offer ?
+        cell.wire->recv_offer(cell.wire, revision, frame, size) : FVM_UNSUPPORTED;
+}
+
+
+/* [GC:] EN/RU: See local_class_cell.hpp. / См. local_class_cell.hpp. */
+FVM_Result fvm_class_cell_commit_offer(FVM_Context *context, FVM_LocalCell &cell,
+                                      uint64_t revision, const FVM_Value &value, bool &applied)
+{
+    if (!revision || !cell.type.plan || fvm_is_variable_ref(&value) ||
+        fvm_validate_value(context, &value) != FVM_OK)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_ClassCellSnapshot *copy = NULL;
+    const FVM_Result encoded = fvm_class_cell_encode(context, cell.type, value, copy);
+    if (encoded != FVM_OK)
+    {
+        return encoded;
+    }
+    const FVM_Result written = write_class(context, cell, copy, revision, applied);
+    return written == FVM_NOT_FOUND ? fvm_class_cell_missing_plan(context) : written;
+}
 
 
 /* EN/RU: See local_class_cell.hpp. / См. local_class_cell.hpp. */

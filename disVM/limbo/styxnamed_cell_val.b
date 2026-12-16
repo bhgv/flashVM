@@ -56,18 +56,61 @@ Cell.commit(cell: self ref Cell, revision, val: array of byte): int
 # RU: Отправить ревизию графа при правке корня либо члена.
 commitroot(cell: ref Cell, revision, val: array of byte): int
 {
+    return versionedwrite(cell, Commitcell, revision, val);
+}
+
+
+# EN: Send revision and value with the operation and consume its one-byte result.
+# RU: Передать ревизию и значение с командой и прочитать однобайтный результат.
+versionedwrite(cell: ref Cell, operation: int, revision, val: array of byte): int
+{
     if (!validrevision(revision) || !len val || len val > Maxframe) {
         raise "invalid named cell commit";
     }
     body := array[Revision+len val] of byte;
     body[0:] = revision;
     body[Revision:] = val;
-    submit(cell.fd, Commitcell, body);
+    submit(cell.fd, operation, body);
     reply := readframe(cell.fd, 1);
     if (len reply != 1 || int reply[0] > 1) {
         raise "invalid named cell commit result";
     }
     return int reply[0];
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Cell.offer(cell: self ref Cell, revision: array of byte, val: ref Value): int
+{
+    if (len cell.frame != Token+1 || val == nil) {
+        raise "authored offer requires a root cell and graph";
+    }
+    pick graph := val {
+    Graph =>
+        v := codec();
+        return versionedwrite(cell, Offercell, revision, v->encode(graph));
+    * =>
+        raise "authored offer requires a graph";
+    }
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Cell.recvoffer(cell: self ref Cell): (array of byte, ref Value)
+{
+    if (len cell.frame != Token+1) {
+        raise "authored offer requires a creator cell";
+    }
+    submit(cell.fd, Recvoffer, nil);
+    reply := readframe(cell.fd, Maxframe+Revision);
+    if (len reply == 1 && reply[0] == byte Null) {
+        return (nil, nil);
+    }
+    if (len reply <= Revision || !validrevision(reply[:Revision]) || reply[Revision] != byte Snapshot) {
+        raise "invalid authored cell offer";
+    }
+    v := codec();
+    return (reply[:Revision], v->decode(reply[Revision:]));
 }
 
 

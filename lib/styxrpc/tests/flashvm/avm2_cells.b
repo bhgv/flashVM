@@ -62,7 +62,7 @@ checktyped(port: ref RecordPort)
 
 # EN: Read both the declared numeric slot and the root's back-reference in DisVM.
 # RU: Прочитать числовой слот объявления и обратную ссылку на корень в DisVM.
-checkgraph(lease: ref Cell, expected: real, aliases: int)
+checkgraph(lease: ref Cell, expected: real, aliases, textbytes: int)
 {
     pick val := lease.getval() {
     Graph =>
@@ -87,17 +87,98 @@ checkgraph(lease: ref Cell, expected: real, aliases: int)
                         ++back;
                     }
                 Textual =>
-                    if (len item.bytes == 1536 && item.bytes[2] == byte 0 && item.bytes[1535] == byte 0) {
+                    if (textbytes >= 3 && len item.bytes == textbytes &&
+                            item.bytes[2] == byte 0 && item.bytes[textbytes-1] == byte 0) {
                         note = 1;
                     }
                 }
             }
-            if (amount && back == aliases && note == (aliases != 0)) {
+            if (amount && back == aliases && note == (textbytes != 0)) {
                 return;
             }
         }
     }
     raise "authored graph did not preserve the expected slots";
+}
+
+
+# EN: Copy the received cyclic graph and change its numeric slot to a new value.
+# RU: Скопировать полученный граф с циклами и изменить его числовой слот.
+newgraph(lease: ref Cell): ref Value
+{
+    pick val := lease.getval() {
+    Graph =>
+        graph := values->inspect(val.bytes);
+        pick root := graph.root {
+        Link =>
+            node := graph.nodes[root.index];
+            for (i := 0; i < len node.slots; ++i) {
+                pick item := node.slots[i].value {
+                Numeric =>
+                    if (item.value == 13.0) {
+                        node.slots[i].value = ref Value.Numeric(51.0);
+                        return values->build(graph);
+                    }
+                }
+            }
+        }
+    }
+    raise "cannot build a new authored proposal";
+}
+
+
+# EN: Require an affirmative acknowledgement at a named point in the exchange.
+# RU: Потребовать подтверждение в указанной точке обмена.
+acknowledged(port: ref RecordPort, where: string)
+{
+    pick ack := port.recv() {
+    Boolval =>
+        if (ack.value) {
+            return;
+        }
+    }
+    raise "missing acknowledgement for "+where;
+}
+
+
+# EN: Propose an edited graph, then retry after the owner has advanced the revision.
+# RU: Предложить изменённый граф и обновить запрос после смены ревизии владельцем.
+checknewgraph(port: ref RecordPort, cell: ref Cell)
+{
+    candidate := newgraph(cell);
+    (revision, current) := cell.sample();
+    if (len current <= Styxnamed->Authoredprefix || !cell.offer(revision, candidate) || cell.offer(revision, candidate)) {
+        raise "authored cell did not queue exactly one proposal";
+    }
+    port.send(ref RecordMessage.Boolval(1));
+    acknowledged(port, "stale offer");
+    checkgraph(cell, 17.0, 2, 3);
+    (revision, current) = cell.sample();
+    if (!cell.offer(revision, candidate)) {
+        raise "authored cell did not accept a later proposal";
+    }
+    port.send(ref RecordMessage.Boolval(1));
+    acknowledged(port, "typed commit");
+    checkgraph(cell, 51.0, 2, 3);
+}
+
+
+# EN: Publish proposed data as the next graph when Limbo owns the creator fid.
+# RU: Опубликовать предложенные данные следующим графом, когда fid создателя у Limbo.
+acceptproposal(cell: ref Cell)
+{
+    (revision, proposal) := cell.recvoffer();
+    pick candidate := proposal {
+    Graph =>
+        wire := array[Styxnamed->Authoredprefix+len candidate.bytes] of {* => byte 0};
+        wire[0] = byte Styxnamed->Authoredgraph;
+        wire[Styxnamed->Authoredprefix-1] = byte 3;
+        wire[Styxnamed->Authoredprefix:] = candidate.bytes;
+        if (cell.commit(revision, wire)) {
+            return;
+        }
+    }
+    raise "Limbo creator could not commit the proposed graph";
 }
 
 
@@ -108,7 +189,7 @@ checkauthored(port: ref RecordPort)
     cell := recvref(port);
     lease := cell.capture();
     (before, previous) := lease.sample();
-    checkgraph(lease, 7.0, 2);
+    checkgraph(lease, 7.0, 2, 24576);
     port.send(ref RecordMessage.Boolval(1));
     pick ack := port.recv() {
     Boolval =>
@@ -119,18 +200,18 @@ checkauthored(port: ref RecordPort)
         raise "missing acknowledgement of creator graph replacement";
     }
     (current, raw) := lease.sample();
-    checkgraph(lease, 37.0, 0);
+    checkgraph(lease, 37.0, 0, 0);
     if (len raw <= Styxnamed->Authoredprefix || int raw[0] != Styxnamed->Authoredgraph ||
             lease.commit(before, previous) != 0 || lease.commit(current, previous) != 1) {
         raise "authored graph replacement was not atomic";
     }
-    checkgraph(lease, 7.0, 2);
+    checkgraph(lease, 7.0, 2, 24576);
     port.send(ref RecordMessage.Reference(cell));
     forwarded := recvref(port);
     forwardlease := forwarded.capture();
-    checkgraph(forwardlease, 13.0, 2);
+    checkgraph(forwardlease, 13.0, 2, 3);
     forwardlease.close();
-    checkgraph(lease, 13.0, 2);
+    checkgraph(lease, 13.0, 2, 3);
     withdrawn := cell.capture();
     rejected := 0;
     {
@@ -143,6 +224,7 @@ checkauthored(port: ref RecordPort)
     if (!rejected) {
         raise "authored cell admitted an evicted graph";
     }
+    checknewgraph(port, lease);
     mirror := named->sharegraph(previous);
     port.send(ref RecordMessage.Reference(mirror.view()));
     pick ack := port.recv() {
@@ -163,7 +245,10 @@ checkauthored(port: ref RecordPort)
     * =>
         raise "missing FlashVM graph replacement acknowledgement";
     }
-    checkgraph(mirror, 7.0, 2);
+    checkgraph(mirror, 7.0, 2, 24576);
+    acceptproposal(mirror);
+    checkgraph(mirror, 91.0, 2, 3);
+    port.send(ref RecordMessage.Boolval(1));
     mirror.close();
     forwarded.close();
     lease.close();

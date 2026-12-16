@@ -31,9 +31,12 @@ styxclientclunkcancel: нативные client-операции clunk и вре�
 
 EN/RU: Consume owned fid always; cancellable Tclunk on carrier-owner, async cleanup on legacy.
 An unacknowledged request schedules one independent best-effort cleanup; never reuses fid numbers.
-Caller serializes/pins fid before transfer. Token is borrowed single-use, NULL keeps deadline.
-Поглотить fid всегда; carrier-owner Tclunk отменяем, legacy cleanup async; без Rclunk
-один independent best-effort cleanup. Token borrowed single-use, NULL оставляет deadline.
+Перед передачей fid упорядочите доступ к нему. Fid всегда поглощается.
+При ненулевом token на парном канале с поддержкой watch допущенный запрос
+ждёт ответ, явную отмену или завершение соединения. Выдача тега и Tflush
+по-прежнему ограничены таймаутом. Вызов с NULL и другие профили клиента
+используют обычный таймаут запроса. Token заимствуется для одной операции.
+При отсутствии подтверждения выполняется одна отдельная попытка закрытия.
 
 ## Возвращаемое значение
 
@@ -55,7 +58,7 @@ Styx::client; hosted native build
 void styxclientclunkcancel(StyxFid *fid, StyxCancel *cancel);
 ```
 
-[Complete calling context](../../client/readable_parts/client-h/part-003.inc#L124)
+[Полное объявление](../../client/readable_parts/client-h/part-003.inc#L128)
 
 ## См. также
 

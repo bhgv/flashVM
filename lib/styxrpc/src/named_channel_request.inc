@@ -21,9 +21,11 @@ static int valid_body(const StyxRpcNamedEndpoint *endpoint, unsigned operation, 
     }
     if (endpoint->cell)
     {
-        return ((operation == STYXRPC_CELL_GET || operation == STYXRPC_CELL_SAMPLE) && !length) ||
+        return ((operation == STYXRPC_CELL_GET || operation == STYXRPC_CELL_SAMPLE ||
+                 operation == STYXRPC_CELL_RECV_OFFER) && !length) ||
             (operation == STYXRPC_CELL_SET && length && length <= STYXRPC_NAMED_MAX) ||
-            (operation == STYXRPC_CELL_COMMIT && length > STYXRPC_CELL_REVISION && length <= STYXRPC_CELL_VERSIONED_MAX);
+            ((operation == STYXRPC_CELL_COMMIT || operation == STYXRPC_CELL_OFFER) &&
+             length > STYXRPC_CELL_REVISION && length <= STYXRPC_CELL_VERSIONED_MAX);
     }
     if (endpoint->held_record)
     {

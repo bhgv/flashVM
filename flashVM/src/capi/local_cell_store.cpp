@@ -324,7 +324,8 @@ FVM_Result fvm_local_cell_write(FVM_Context *context, FVM_LocalCell *cell, const
         {
             return result;
         }
-        const FVM_Result written = write_class(context, *cell, copy);
+        bool applied;
+        const FVM_Result written = write_class(context, *cell, copy, 0, applied);
         return written == FVM_NOT_FOUND ? fvm_class_cell_missing_plan(context) : written;
     }
     FVM_Value converted = *value;

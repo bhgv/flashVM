@@ -48,6 +48,11 @@ NamedCell *styxrpc_cells_attach(NamedCells *, const unsigned char *token);
 void styxrpc_cells_release(NamedCells *, NamedCell *);
 
 
+/* EN: Withdraw creator authority and cancel its unconsumed offer under the registry lock.
+ * RU: Снять права создателя и отменить непринятое предложение под блокировкой реестра. */
+void styxrpc_cells_retire_creator(NamedCell *cell);
+
+
 /* EN: Execute operation on a leased cell under the registry lock. The caller
  * owns the request and returned reply. Successful writes consume *request.
  * creator is true only on the exact fid that created the cell.

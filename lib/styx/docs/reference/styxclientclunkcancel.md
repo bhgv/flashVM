@@ -31,9 +31,13 @@ styxclientclunkcancel: native client clunk operations and lifetime.
 
 EN/RU: Consume owned fid always; cancellable Tclunk on carrier-owner, async cleanup on legacy.
 An unacknowledged request schedules one independent best-effort cleanup; never reuses fid numbers.
-Caller serializes/pins fid before transfer. Token is borrowed single-use, NULL keeps deadline.
+Serialize access to the fid before transfer. With a non-NULL token on a paired
+carrier that supports watching, an admitted request waits for the reply, explicit
+cancellation or connection termination. Tag admission and the cancellation
+flush still have deadlines. Calls with a NULL token and other client profiles
+use the ordinary request bound. The token is borrowed for one operation.
 Поглотить fid всегда; carrier-owner Tclunk отменяем, legacy cleanup async; без Rclunk
-один independent best-effort cleanup. Token borrowed single-use, NULL оставляет deadline.
+один independent best-effort cleanup.
 
 ## Return value
 
@@ -55,7 +59,7 @@ Actual call-site excerpt; its enclosing source provides variable initialization 
 void styxclientclunkcancel(StyxFid *fid, StyxCancel *cancel);
 ```
 
-[Complete calling context](../../client/readable_parts/client-h/part-003.inc#L124)
+[Complete calling context](../../client/readable_parts/client-h/part-003.inc#L128)
 
 ## See also
 

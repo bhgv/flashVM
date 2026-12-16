@@ -43,7 +43,7 @@ static StyxRpcIoOutcome submit(StyxRpcVfsFile *file, unsigned operation, const v
         return STYXRPC_IO_OK;
     }
     size_t offset = sizeof(header);
-    if (operation == STYXRPC_CELL_COMMIT)
+    if (operation == STYXRPC_CELL_COMMIT || operation == STYXRPC_CELL_OFFER)
     {
         status = styxrpc_vfs_file_write_until(file, offset, bytes, STYXRPC_CELL_REVISION, &used, stop, state);
         if (status != STYXRPC_IO_OK || used != STYXRPC_CELL_REVISION)
@@ -54,7 +54,7 @@ static StyxRpcIoOutcome submit(StyxRpcVfsFile *file, unsigned operation, const v
         bytes = (const unsigned char *)bytes + STYXRPC_CELL_REVISION;
         size -= STYXRPC_CELL_REVISION;
     }
-    if (operation == STYXRPC_CELL_SET || operation == STYXRPC_CELL_COMMIT)
+    if (operation == STYXRPC_CELL_SET || operation == STYXRPC_CELL_COMMIT || operation == STYXRPC_CELL_OFFER)
     {
         status = styxrpc_vfs_effect_write(file, offset, bytes, size, &used, stop, state);
         return status == STYXRPC_IO_OK && used != size ? STYXRPC_IO_FAILED : status;
@@ -272,7 +272,7 @@ static StyxRpcIoOutcome recv(StyxRpcVfsFile *file, unsigned operation, unsigned 
     {
         maximum = STYXRPC_NAMED_RECORD_MAX;
     }
-    else if (operation == STYXRPC_CELL_SAMPLE)
+    else if (operation == STYXRPC_CELL_SAMPLE || operation == STYXRPC_CELL_RECV_OFFER)
     {
         maximum = STYXRPC_CELL_VERSIONED_MAX;
     }

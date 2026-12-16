@@ -23,6 +23,10 @@ package bridge
                 throw "local class cell lost its typed value";
             }
             value.amount = 13;
+            if (value.note !== null)
+            {
+                value.note = value.note.substr(0, 2);
+            }
             link.value = value;
             return link;
         }

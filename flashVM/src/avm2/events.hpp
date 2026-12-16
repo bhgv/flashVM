@@ -52,6 +52,13 @@ class EventOperation
      * RU: Сформировать строку удерживаемого события штатным приведением объектов данных. */
     FVM_Result format(FVM_Object &event, FVM_Value &out);
 
+
+    /* [GC:] EN: Read named public properties of the rooted event and format them.
+     * args contains count values, with the supplied class name first. Returns the string in out.
+     * RU: Прочитать и отформатировать открытые свойства удерживаемого события.
+     * В args находится count значений, первое задаёт имя класса. Вернуть строку в out. */
+    FVM_Result format_fields(FVM_Object &event, size_t count, const FVM_Value *args, FVM_Value &out);
+
   public:
 
 

@@ -56,6 +56,8 @@ const Field Header = {"header", NetHeader, ByteArrayType, true};
 const Field NetPayload = {"data", NetData, ByteArrayType, true};
 const Field Info = {"info", NetInfo, ObjectType, true};
 const Field ChangeList = {"changeList", SyncChanges, ArrayType, true};
+const Field BytesLoaded = {"bytesLoaded", EventBytes, NumberType, true}; /* Loaded or received byte count. */
+const Field BytesTotal = {"bytesTotal", EventBytesTotal, NumberType, true}; /* Expected total byte count. */
 
 struct PayloadClass
 {
@@ -84,6 +86,8 @@ const PayloadClass Classes[] = {
     {NativeSyncEvent, NativeEvent, SyncEventType, "flash.events::SyncEvent", &ChangeList, 0},
     {NativeIOErrorEvent, NativeErrorEvent, IOErrorEventType, "flash.events::IOErrorEvent", &Text, 0}
 };
+const PayloadClass ProgressPayload = {NativeProgressEvent, NativeEvent, ProgressEventType,
+    "flash.events::ProgressEvent", &BytesLoaded, &BytesTotal}; /* Explicit and loader-delivered progress. */
 
 struct EventConstant
 {
@@ -124,6 +128,10 @@ const PayloadClass *payload_class(GlobalNative id)
     {
         return &Classes[sizeof(Classes) / sizeof(*Classes) - 1];
     }
+    if (id == NativeProgressEvent)
+    {
+        return &ProgressPayload;
+    }
     return id >= NativeTextEvent && id <= NativeSyncEvent ? &Classes[id - NativeTextEvent] : 0;
 }
 
@@ -160,6 +168,10 @@ FVM_Value field_value(const FVM_Object &event, const Field &field)
     if (field.type == StringType)
     {
         fvm_value_string(&value, "");
+    }
+    else if (field.slot == EventBytes || field.slot == EventBytesTotal)
+    {
+        value = number(0);
     }
     else
     {
@@ -204,10 +216,11 @@ void append(fvm_detail::vector<char> &buffer, const char *bytes, size_t count)
 
 /* EN: Append an already converted field with Player 9 string quoting.
  * RU: Дописать преобразованное поле с кавычками строк по правилам Player 9. */
-void append_field(fvm_detail::vector<char> &buffer, const char *name, const FVM_Value &value, bool quoted)
+void append_field(fvm_detail::vector<char> &buffer, const char *name, size_t length,
+                  const FVM_Value &value, bool quoted)
 {
     append(buffer, " ", 1);
-    append(buffer, name, std::strlen(name));
+    append(buffer, name, length);
     append(buffer, quoted ? "=\"" : "=", quoted ? 2 : 1);
     append(buffer, value.string, fvm_value_string_size(&value));
     if (quoted)
@@ -262,7 +275,12 @@ GlobalNative payload_event_id(const FVM_Object &event)
     {
         return id;
     }
-    return load_slot(&event, EventId).number == LoadError ? NativeIOErrorEvent : NoNative;
+    const unsigned int kind = static_cast<unsigned int>(load_slot(&event, EventId).number);
+    if (kind == LoadProgress || kind == SocketData)
+    {
+        return NativeProgressEvent;
+    }
+    return kind == LoadError ? NativeIOErrorEvent : NoNative;
 }
 
 
@@ -352,62 +370,5 @@ FVM_Result write_payload_event(FVM_Object &event, const FVM_Value &name, const F
 }
 
 
-/* [GC:] EN/RU: See events.hpp. / См. events.hpp. */
-FVM_Result EventOperation::format(FVM_Object &event, FVM_Value &out)
-{
-    const PayloadClass *entry = payload_class(payload_event_id(event));
-    const bool timer = load_slot(&event, EventClass).number == NativeTimerEvent;
-    FVM_Context *context = event.owner;
-    /* EN: The original Player 9 implementation uses this historical display name.
-     * RU: Реализация Player 9 использует это историческое имя при форматировании. */
-    const char *local = timer ? "TimerEvent" : !entry ? "FocusEvent" :
-        entry->id == NativeNetFilterEvent ? "NetTransformEvent" :
-        std::strchr(entry->qualified, ':') + 2;
-    fvm_detail::vector<char> buffer;
-    append(buffer, "[", 1);
-    append(buffer, local, std::strlen(local));
-    const unsigned int flags = event_flags(event);
-    fvm_detail::vector<FVM_Value> values(timer ? 4 : !entry ? 7 : entry->second ? 6 : 5);
-    FVM_ValueVectorRootScope roots(context, values);
-    values[0] = load_slot(&event, EventName);
-    fvm_value_boolean(&values[1], flags & FVM_AVM2_EVENT_BUBBLES);
-    fvm_value_boolean(&values[2], flags & FVM_AVM2_EVENT_CANCELABLE);
-    values[3] = load_slot(&event, EventPhase);
-    const char *const names[] = {"type", "bubbles", "cancelable", "eventPhase", entry ? entry->first->name : "relatedObject",
-        entry && entry->second ? entry->second->name : "shiftKey", "keyCode"};
-    if (entry)
-    {
-        values[4] = field_value(event, *entry->first);
-        if (entry->second)
-        {
-            values[5] = field_value(event, *entry->second);
-        }
-    }
-    else
-    {
-        for (size_t i = 4; i < values.size(); ++i)
-        {
-            FVM_Value name;
-            fvm_value_string(&name, names[i]);
-            const FVM_Result result = read_input_event(event, name, values[i]);
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-        }
-    }
-    for (size_t i = 0; i < values.size(); ++i)
-    {
-        const bool quoted = values[i].type == FVM_VALUE_STRING;
-        const FVM_Result result = frame_.coerce_operand(values[i], StringType, FVM_AVM2_NO_CLASS, true);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        append_field(buffer, names[i], values[i], quoted);
-    }
-    append(buffer, "]", 1);
-    const FVM_Result result = fvm_value_string_bytes(&out, buffer.begin(), buffer.size());
-    return fvm_native_result(context, result, &out);
-}
+#include "event_string.inc"
 }

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Consuming cancellable fid cleanup with independent best-effort retirement.
- * RU: Consuming cancellable fid cleanup с independent best-effort retirement.
+ * EN: Consuming cancellable fid cleanup, including delayed replies on paired carriers.
+ * RU: Отменяемое закрытие fid с учётом задержанных ответов на парных каналах.
  */
 #include "internal.h"
 
@@ -44,7 +44,11 @@ void styxclientclunkcancel(StyxFid *fid, StyxCancel *cancel)
     request.type = Tclunk;
     request.fid = fid->number;
     pthread_mutex_lock(&client->lock);
-    int status = styxrpccancel(client, &request, &reply, cancel);
+    /* A paired peer may be busy serving the reverse direction before processing Tclunk.
+     * Парный узел может обслуживать обратное направление до обработки Tclunk. */
+    int watch = cancel && styxclientbidir(client) && styxclientwatchable(client);
+    int status = watch ? styxrpcwatch(client, &request, &reply, cancel) :
+        styxrpccancel(client, &request, &reply, cancel);
     if (status < 0 && !client->failed)
     {
         styxforgetlocked(client, fid->number);

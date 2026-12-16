@@ -65,6 +65,10 @@ In Limbo, `Styxnamed.sharegraph` opens such a cell and returns its
 creator lease. `Cell.getval` decodes the data, while `Cell.get` preserves
 the serial and the complete frame for replay.
 
+A peer can submit an edited detached graph through [operation 25](cell_offer.md).
+The creator retrieves it through [operation 26](cell_recv_offer.md) and
+approves its own typed value with a [conditional commit](cell_commit.md).
+
 Operation 24 carries the type byte followed by the ordinary tagged initial
 value. The reply contains the standard cell token. Attachment, reads, writes,
 revision commands and reference descriptors use their existing formats. A

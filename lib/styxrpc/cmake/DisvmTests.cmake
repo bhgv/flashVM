@@ -60,6 +60,10 @@ set(embedded_player_args)
 if(STYXRPC_FLASHVM_TOOLS)
     list(APPEND embedded_player_args --player "${STYXRPC_FLASHVM_PLAYER}" ${tool_args})
 endif()
+if(STYXRPC_FLASHVM_STATIC_CELL_MOVIE AND
+        (NOT STYXRPC_FLASHVM_PLAYER OR NOT EXISTS "${STYXRPC_FLASHVM_STATIC_CELL_MOVIE}"))
+    message(FATAL_ERROR "Static cell tests require the Flex-built movie and STYXRPC_FLASHVM_PLAYER")
+endif()
 
 foreach(mode IN ITEMS interpreter jit)
     set(mode_args)
@@ -79,6 +83,15 @@ foreach(mode IN ITEMS interpreter jit)
                     --interface-movie "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/fixtures/avm2/CellMovie.swf"
                     ${mode_args} ${transport_args})
             set_tests_properties("${test_name}" PROPERTIES TIMEOUT 60)
+            if(STYXRPC_FLASHVM_STATIC_CELL_MOVIE)
+                set(test_name "styxrpc-avm2-class-cells-${mode}-${transport}")
+                add_test(NAME "${test_name}"
+                    COMMAND "${disvm_command}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/avm2_cells.py"
+                        ${disvm_common} --source "${STYXRPC_DISVM_SOURCE}" --player "${STYXRPC_FLASHVM_PLAYER}"
+                        --interface-movie "${STYXRPC_FLASHVM_STATIC_CELL_MOVIE}"
+                        --cancel --typed-cells --worker-classes --worker-arrays ${mode_args} ${transport_args})
+                set_tests_properties("${test_name}" PROPERTIES TIMEOUT 90)
+            endif()
         endif()
         add_test(NAME "styxrpc-disvm-deferred-${mode}-${transport}"
             COMMAND "${disvm_command}" "${disvm_examples}/deferred.py" ${disvm_common}

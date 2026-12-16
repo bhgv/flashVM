@@ -4,9 +4,9 @@
 
 The goal is to play ordinary AS3 SWF 9 movies, build and debug them in Dis IDE, and make FlashVM extensions available from AS3. AS3 is the source language, ABC is the bytecode format, and AVM2 executes it. Player compatibility and extension parity have separate acceptance criteria. Each stage reuses FlashVM values and GC, the SWF timeline and renderer, and existing native resources and host services. [SWF 9 specification](https://www.mobilefish.com/download/flash/swf_file_format_spec_v9.pdf) · [Adobe AVM2 Overview](https://burgerlib.readthedocs.io/en/latest/avm2overview.pdf)
 
-The [v0.2229 completion view](SWF9_COMPLETION.md#v02229) records complete
-authored graphs on Styx, replacement with a previously published snapshot,
-and `TimerEvent` checks in the Player 9 corpus.
+The [v0.2230 completion view](SWF9_COMPLETION.md#v02230) records the
+creator-validated exchange of new authored graphs over Styx, the paired
+24 KiB regression and the Player 9 event checks.
 
 ## Starting point
 

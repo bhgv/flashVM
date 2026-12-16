@@ -139,6 +139,13 @@ size_t extension_method_arity(FVM_Context *context, FVM_Object *object, const FV
         return 3;
     }
 #endif
+#ifdef FVM_STYXRPC_CHANNEL_IDENTITY
+    if (object->resource_kind == FVM_RESOURCE_VARIABLE_REF)
+    {
+        const ExtensionMethod refs[] = {{"offer", 1}, {"recvOffer", 0}, {"commitOffer", 2}};
+        return extension_arity(name, refs);
+    }
+#endif
     const ExtensionMethod tasks[] = {{"poll", 0}, {"cancel", 0}, {"onDone", 1}};
     const ExtensionMethod workers[] = {{"post", 1}, {"cancel", 1}, {"run", 1}, {"_call", 2}};
     const ExtensionMethod mutex[] = {{"set", 0}, {"reset", 0}, {"touch", 0}, {"close", 0}};

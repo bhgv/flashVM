@@ -14,6 +14,21 @@ package flashvm {
             return null;
         }
 
+        // EN: Queue detached data. RU: Предложить отделённые данные.
+        public function offer(data:Object):Boolean {
+            return false;
+        }
+
+        // EN: Receive the next proposal as creator. RU: Принять предложение создателем.
+        public function recvOffer():Object {
+            return null;
+        }
+
+        // EN: Conditionally replace the typed value. RU: Условно заменить классовое значение.
+        public function commitOffer(receipt:Object, value:*):Boolean {
+            return false;
+        }
+
         // EN: Declare a cell read. RU: Объявить чтение ячейки.
         public function get value():* {
             return undefined;

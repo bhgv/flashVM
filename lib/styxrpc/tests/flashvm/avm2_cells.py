@@ -73,6 +73,7 @@ def main():
                                 "--native-spawn", mode, image.name],
             "PASS AVM2 live cells with DisVM",
             trace,
+            timeout=60 if args.typed_cells else 15,
             tcp=args.tcp,
         )
 

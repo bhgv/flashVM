@@ -10,11 +10,13 @@
 #include "drivers/posix/fd.h"
 #include "drivers/posix/tcp.h"
 #include "mux/bidir.h"
+#include <errno.h>
 #include <limits.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #define DATA_NODE 1U                            /* Qid for the fixture's single byte stream. */
@@ -26,6 +28,7 @@
 #define SIZE_32_MIB (32U * 1024U * 1024U)       /* Client offer greater than the 16 MiB server limit. */
 #define TAIL_SIZE 31U                           /* Short final transfer after a full request. */
 #define WAIT_MS 10000U                          /* One request deadline in this loopback fixture. */
+#define CLOSE_WAIT_MS 750U                      /* RPC deadline for the delayed close case. */
 #define CARRIER_CAPS (PHY_STREAM | PHY_ORDERED | PHY_RELIABLE) /* Ordered TCP stream. */
 
 typedef struct Fixture
@@ -34,6 +37,8 @@ typedef struct Fixture
     uchar *data;       /* Fixture's byte storage, allocated before serving. */
     size_t capacity;   /* Bytes available in data. */
     size_t written;    /* Contiguous confirmed prefix, set by the dispatcher. */
+    int delayed_close; /* Fixture delays the open data fid's close beyond the RPC and flush budgets. */
+    unsigned closes;   /* Delayed closes done by the dispatcher. */
 } Fixture;
 
 static __thread Fixture *owner; /* The fixture whose callbacks the dispatcher is running. */
@@ -68,6 +73,24 @@ static char *read_data(Qid qid, char *bytes, ulong *count, vlong offset)
         *count = available;
     }
     memcpy(bytes, owner->data + offset, *count);
+    return nil;
+}
+
+
+/* EN: Delay the acknowledgement of an open data fid on the dispatcher.
+ * The delay exceeds both ordinary deadlines of the paired cleanup regression.
+ * RU: Задержать подтверждение закрытия открытого fid в диспетчере.
+ * Задержка превосходит оба обычных таймаута парной проверки. */
+static char *close_data(Qid qid, int mode)
+{
+    if (owner->delayed_close && qid.path == DATA_NODE && mode == ORDWR)
+    {
+        ++owner->closes;
+        struct timespec delay = {2, 0};
+        while (nanosleep(&delay, &delay) < 0 && errno == EINTR)
+        {
+        }
+    }
     return nil;
 }
 
@@ -108,9 +131,11 @@ static int connected(int *client, int *server)
 }
 
 
-/* EN: Transfer one full negotiated batch and the short suffix in each direction.
- * RU: Передать полный согласованный блок и короткий остаток в каждом направлении. */
-static int exchange(StyxClient *client, size_t unit)
+/* EN: Transfer a full unit and suffix each way on client. If delayed_close
+ * is set, also require a new walk after the cancellable delayed Tclunk.
+ * RU: Передать блок unit и остаток в обе стороны по client. При delayed_close
+ * дополнительно потребовать новый walk после задержанного отменяемого Tclunk. */
+static int exchange(StyxClient *client, size_t unit, int delayed_close)
 {
     StyxFid *file = client ? styxclientwalk(client, "data") : NULL;
     size_t total = unit + TAIL_SIZE;
@@ -136,6 +161,14 @@ static int exchange(StyxClient *client, size_t unit)
                 !memcmp(input, output, total);
         }
     }
+    if (delayed_close && good)
+    {
+        StyxCancel *cancel = styxcancelcreate();
+        styxclientclunkcancel(file, cancel);
+        file = styxclientwalk(client, "data");
+        good = cancel && file;
+        styxcancelfree(cancel);
+    }
     styxclientclunk(file);
     free(input);
     free(output);
@@ -143,13 +176,15 @@ static int exchange(StyxClient *client, size_t unit)
 }
 
 
-/* EN: Set the server's ceiling, mount with the client's proposal and compare both data directions.
- * RU: Задать предел сервера, смонтировать с предложением клиента и сверить данные в обе стороны. */
-static int run(unsigned ceiling, unsigned proposal, int bidir)
+/* EN: Set the frame ceiling and proposal, then test I/O over TCP or bidir.
+ * delayed_close selects the short request budget and delayed paired close.
+ * RU: Задать предел и предложение кадра, проверить TCP либо bidir.
+ * delayed_close включает короткий бюджет RPC и задержку парного закрытия. */
+static int run(unsigned ceiling, unsigned proposal, int bidir, int delayed_close)
 {
     size_t unit = (ceiling < proposal ? ceiling : proposal) - IOHDRSZ;
-    Fixture fixture = {.capacity = unit + TAIL_SIZE};
-    Styxops ops = {.read = read_data, .write = write_data};
+    Fixture fixture = {.capacity = unit + TAIL_SIZE, .delayed_close = delayed_close};
+    Styxops ops = {.read = read_data, .write = write_data, .close = close_data};
     char config[16];
     snprintf(config, sizeof(config), "%u", ceiling);
     int caller, provider;
@@ -176,12 +211,14 @@ static int run(unsigned ceiling, unsigned proposal, int bidir)
         !pthread_create(&dispatcher, NULL, serve, &fixture);
     if (good)
     {
-        StyxClient *client = styxclientmountphy(client_phy, proposal, "fixture", "", WAIT_MS, 8);
-        good = exchange(client, unit);
+        StyxClient *client = styxclientmountphy(client_phy, proposal, "fixture", "",
+            delayed_close ? CLOSE_WAIT_MS : WAIT_MS, 8);
+        good = exchange(client, unit, delayed_close);
         styxclientshutdown(client);
         styxclientfree(client);
         pthread_join(dispatcher, NULL);
-        good = good && fixture.written == fixture.capacity;
+        good = good && fixture.written == fixture.capacity &&
+            (!delayed_close || fixture.closes == 1);
     }
     else
     {
@@ -194,8 +231,9 @@ static int run(unsigned ceiling, unsigned proposal, int bidir)
     phybidirfree(client_mux);
     phybidirfree(server_mux);
     free(fixture.data);
-    printf("%s msize client=%u server=%u data=%zu transport=%s\n",
-        good ? "PASS" : "FAIL", proposal, ceiling, unit, bidir ? "P9MX/TCP" : "TCP");
+    printf("%s msize client=%u server=%u data=%zu transport=%s%s\n",
+        good ? "PASS" : "FAIL", proposal, ceiling, unit, bidir ? "P9MX/TCP" : "TCP",
+        delayed_close ? " with delayed Tclunk" : "");
     return good;
 }
 
@@ -208,8 +246,9 @@ static int run(unsigned ceiling, unsigned proposal, int bidir)
  * клиента встречает 500-байтовый предел сервера, поэтому буферы малы. */
 int main(void)
 {
-    return run(MINIMUM_SIZE, MINIMUM_SIZE, 0) && run(SMALL_SIZE, (unsigned)INT_MAX, 0) &&
-        run(SIZE_16_MIB, SMALL_SIZE, 0) && run(SIZE_128_KIB, SIZE_128_KIB, 0) &&
-        run(SIZE_8_MIB, SIZE_8_MIB, 0) && run(SIZE_8_MIB, SIZE_8_MIB, 1) &&
-        run(SIZE_16_MIB, SIZE_16_MIB, 0) && run(SIZE_16_MIB, SIZE_32_MIB, 1) ? 0 : 1;
+    return run(MINIMUM_SIZE, MINIMUM_SIZE, 0, 0) && run(SMALL_SIZE, (unsigned)INT_MAX, 0, 0) &&
+        run(SIZE_16_MIB, SMALL_SIZE, 0, 0) && run(SIZE_128_KIB, SIZE_128_KIB, 0, 0) &&
+        run(SIZE_8_MIB, SIZE_8_MIB, 0, 0) && run(SIZE_8_MIB, SIZE_8_MIB, 1, 0) &&
+        run(SIZE_16_MIB, SIZE_16_MIB, 0, 0) && run(SIZE_16_MIB, SIZE_32_MIB, 1, 0) &&
+        run(SMALL_SIZE, SMALL_SIZE, 1, 1) ? 0 : 1;
 }

@@ -10,6 +10,8 @@ sys: Sys; # Owned module initialized before use.
 codecmod: Styxvalue; # Typed codec, optional for callers of the raw interface.
 Value, DataGraph, Node, Slot, Tableaccess: import codecmod;
 Read, Write, Newcell, Attachcell, Getcell, Setcell, Samplecell, Commitcell: con iota+2; # Request opcodes.
+Offercell: con 25; # Queue a detached graph at its sampled revision.
+Recvoffer: con 26; # Consume a staged graph through the creator fid.
 Newtypedcell: con 24; # Create from one type byte and a complete cell value.
 Authoredcelltype: con 7; # Typed cell policy for issuer-approved graphs.
 Holdrecord: con 15; # Independent fid for the live cells in a whole record.
@@ -61,7 +63,7 @@ writeall(fd: ref Sys->FD, bytes: array of byte)
 submit(fd: ref Sys->FD, operation: int, body: array of byte)
 {
     limit := Maxframe;
-    if (operation == Commitcell) {
+    if (operation == Commitcell || operation == Offercell) {
         limit += Revision;
     } else if (operation == Newtypedcell) {
         limit += 1;

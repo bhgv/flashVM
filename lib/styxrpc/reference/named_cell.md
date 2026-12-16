@@ -14,8 +14,9 @@ frames, plus the FlashVM graph snapshot used by ordinary named messages.
 A write replaces the complete frame atomically. Successive reads and writes
 are separate operations. Serialize operations on each fid. The value may
 change type on any assignment in an unrestricted cell. Graph reads return a
-snapshot. A typed cell fixes its admission policy at creation. An authored
-cell uses null or a marker published by its creator fid.
+snapshot. A typed cell fixes its admission policy at creation. Its creator
+fid can publish an authored marker or a complete class graph, depending on
+the domain.
 
 Use the [C and Limbo tutorial](../examples/shared-cell/README.md) to follow a live
 reference across two mounts, from creation through its last close. Calls using
@@ -89,6 +90,8 @@ leaves the current value unchanged. Both commands use the same leased service.
 | --- | --- | --- |
 | 8 | Empty | Nonzero UInt64BE revision followed by a full value frame. |
 | 9 | Expected UInt64BE revision followed by a full replacement frame. | One byte. 1 means applied and 0 means conflict. |
+| 25 | Expected UInt64BE revision followed by an ordinary graph frame. | One byte. 1 means queued and 0 means stale, occupied or creator unavailable. |
+| 26 | Empty. | The queued revision and graph, or a one-byte null frame when empty. |
 
 The frame includes its tag and can contain up to 65,536 bytes. The revision
 adds eight bytes where specified. Revisions start at 1. UInt64 exhaustion
@@ -96,6 +99,14 @@ rejects further writes. Invalid or incomplete commands leave the cell
 unchanged. A commit reply must be drained before reusing its fid. Native
 DisVM and standalone libstyxrpc check and replace under the same service
 operation lock.
+
+An attached root can [offer a graph](cell_offer.md) to a type 7 cell.
+The [owner's receive](cell_recv_offer.md) consumes that offer. A replacement
+or creator close also empties the slot. The owner checks the graph in
+its own VM and can [commit](cell_commit.md) the validated value through the
+creator fid using the offered revision. The frame limit applies to the
+named value. Styx fragments the exchange according to the negotiated
+message size and fid I/O unit.
 
 In [Limbo](https://github.com/bhgv/flashVM/blob/master/disVM/module/styxnamed.m), `share(frame)` allocates a cell and
 `adopt(frame)` attaches to a received descriptor. Use `cell.get()` and

@@ -53,9 +53,22 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bo
         return false;
     }
     const char *const lines[] = {"stage true true true true true 128 64 24", "stageChild true true 0 true", "viewport noScale 640 480 1",
-        "detached true true", "attached true true true", "captureStage probe 1 true true", "capturePanel 1 true",
+        "detached true true", "attached true true true", "captureStage probe 1 true true",
+        "eventString [Event type=\"probe\" bubbles=true cancelable=true eventPhase=1]", "capturePanel 1 true",
         "target 2 true true true", "bubblePanel 3 true true", "bubbleStage 3 true", "result false true true true false",
-        "clone true true 2 false", "redispatch true true", "halt 2", "stageFrame true 2", "resize true 2 730 420"};
+        "keyString [KeyboardEvent type=\"keyDown\" bubbles=true cancelable=false eventPhase=2 "
+        "charCode=65 keyCode=66 keyLocation=1 ctrlKey=true altKey=false shiftKey=true]",
+        "keyClone true 65 90 91 2 false true false",
+        "mouseString [MouseEvent type=\"mouseDown\" bubbles=true cancelable=false eventPhase=2 "
+        "localX=8 localY=11 stageX=8 stageY=11 relatedObject=null ctrlKey=false altKey=true shiftKey=false "
+        "buttonDown=true delta=-2]", "mouseClone true 8 3 4 20 35 2 false true false true true",
+        "focusClone true true true 9", "focusFields true true false 4",
+        "socketProgress socketData 0 0", "progressCopy true 224 1024 "
+        "[ProgressEvent type=\"progress\" bubbles=false cancelable=true eventPhase=2 bytesLoaded=512 bytesTotal=2048]",
+        "customString [Probe bubbles=true type=\"custom\" eventPhase=2]", "emptyFormat 1 [Empty]",
+        "clone true true 2 false", "redispatch true true", "baseClone true probe true true true true false",
+        "halt 2", "haltAfterTarget 2", "haltSibling true",
+        "stageFrame true 2", "resize true 2 730 420"};
     const std::vector<std::string> expected = external ? std::vector<std::string>(lines, lines + sizeof(lines) / sizeof(*lines)) :
         std::vector<std::string>(1, "ping true");
     Trace output;

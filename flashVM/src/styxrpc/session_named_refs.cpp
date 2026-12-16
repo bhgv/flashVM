@@ -4,6 +4,7 @@
  */
 #include "session_named_refs.hpp"
 #include "session_named_class.hpp"
+#include "session_named_offers.hpp"
 #include "session_named_members.hpp"
 #include "../core/runtime.hpp"
 #include "../core/object_root_scope.hpp"
@@ -342,6 +343,14 @@ FVM_Result publish_index(FVM_Context *context, const FVM_NamedRoute &route, FVM_
 }
 
 
+/* [GC:] EN/RU: See session_named_offers.hpp. / См. session_named_offers.hpp. */
+FVM_NamedCell *fvm_named_offer_cell(const FVM_Object &ref)
+{
+    return ref.resource_kind == FVM_RESOURCE_VARIABLE_REF && !fvm_variable_ref_index(&ref) ?
+        existing(ref.resource_result.object, ref.resource_path) : NULL;
+}
+
+
 /* [GC:] EN/RU: See session_named_refs.hpp. / См. session_named_refs.hpp. */
 const unsigned char *fvm_named_cell_identity(const FVM_AccessorEntry &entry, struct StyxClient **issuer)
 {
@@ -454,7 +463,17 @@ FVM_Result fvm_named_ref_bind(FVM_Context *context, const FVM_NamedRoute &route,
         capture[0].type = FVM_VALUE_OBJECT;
         capture[0].object = holder;
         fvm_value_string(capture + 1, FVM_TABLE_INDEX_VALUE);
-        status = fvm_capture_variable_ref(context, NULL, 2, capture, out, NULL);
+        FVM_Value ref;
+        status = fvm_capture_variable_ref(context, NULL, 2, capture, &ref, NULL);
+        if (status == FVM_OK)
+        {
+            FVM_ObjectRootScope keep_ref(context, ref.object);
+            status = fvm_named_peer_offer_methods(context, ref.object);
+            if (status == FVM_OK)
+            {
+                *out = ref;
+            }
+        }
     }
     return status;
 }

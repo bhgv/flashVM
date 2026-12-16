@@ -22,7 +22,7 @@ package bridge
             source.linked.linked = source.linked;
             source.linked.secondLink = source.linked;
             var note:String = "Я\u0000";
-            while (note.length < 1024)
+            while (note.length < 16384)
             {
                 note += note;
             }
@@ -69,12 +69,68 @@ package bridge
                 throw "the worker lost the published class lease";
             }
             port.send(reply.value);
+            checkOffer(original, port);
             checkRemote(port);
-            if (port.recv() !== true || original.value.amount !== 13)
+            if (port.recv() !== true || original.value.amount !== 51)
             {
                 throw "the returned registry lease lost the worker replacement";
             }
             trace("PASS AVM2 authored Styx cell");
+        }
+
+
+        // EN: Receive detached data, demonstrate type and revision checks, then commit a new graph.
+        // RU: Принять отделённые данные, проверить тип и ревизию, затем записать новый граф.
+        private static function checkOffer(original:Ref, port:Channel):void
+        {
+            if (port.recv() !== true)
+            {
+                throw "Limbo did not stage a new authored graph";
+            }
+            var receipt:Object = original.recvOffer();
+            var rejected:Boolean = false;
+            try
+            {
+                original.commitOffer(receipt, receipt.value);
+            }
+            catch (error:TypeError)
+            {
+                rejected = error.errorID === 1034;
+            }
+            if (!rejected || original.value.amount !== 13 || original.recvOffer() !== null)
+            {
+                throw "a raw object bypassed the typed replacement";
+            }
+            var next:FixedCellOwner = original.value as FixedCellOwner;
+            next.amount = 17;
+            original.value = next;
+            next.amount = 51;
+            if (original.commitOffer(receipt, next))
+            {
+                throw "stale proposal overwrote a newer authored value";
+            }
+            port.send(true);
+            if (port.recv() !== true)
+            {
+                throw "Limbo did not renew the proposal";
+            }
+            receipt = original.recvOffer();
+            var proposed:Object = receipt.value;
+            var expected:Boolean = false;
+            for (var key:String in proposed)
+            {
+                if (proposed[key] === 51)
+                {
+                    expected = true;
+                    next.amount = proposed[key];
+                }
+            }
+            if (!expected || !original.commitOffer(receipt, next) ||
+                original.commitOffer(receipt, next) || original.value.amount !== 51)
+            {
+                throw "typed commit did not install the new complete object";
+            }
+            port.send(true);
         }
 
 
@@ -87,7 +143,7 @@ package bridge
             var data:Object = saved.data;
             var amount:String = null;
             var aliases:int = 0;
-            var note:Boolean = false;
+            var noteKey:String = null;
             for (var key:String in data)
             {
                 if (data[key] === 7)
@@ -98,12 +154,12 @@ package bridge
                 {
                     ++aliases;
                 }
-                if (data[key] is String && data[key].length === 1024 && data[key].charCodeAt(1) === 0)
+                if (data[key] is String && data[key].length === 16384 && data[key].charCodeAt(1) === 0)
                 {
-                    note = true;
+                    noteKey = key;
                 }
             }
-            if (amount === null || aliases !== 2 || !note)
+            if (amount === null || aliases !== 2 || noteKey === null)
             {
                 throw "remote authored graph did not expose its data and cycle";
             }
@@ -118,7 +174,18 @@ package bridge
             {
                 throw "replayed snapshot did not preserve the original bytes";
             }
+            data = remote.value.data;
+            data[amount] = 91;
+            data[noteKey] = data[noteKey].substr(0, 2);
+            if (!remote.offer(data) || remote.value.data[amount] !== 7)
+            {
+                throw "FlashVM did not stage its detached proposal";
+            }
             port.send(true);
+            if (port.recv() !== true || remote.value.data[amount] !== 91)
+            {
+                throw "Limbo did not commit the proposed graph";
+            }
         }
     }
 }

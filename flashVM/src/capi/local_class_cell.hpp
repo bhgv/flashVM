@@ -77,6 +77,22 @@ FVM_Result fvm_class_cell_decode(FVM_Context *context, const FVM_ClassCellSnapsh
                                  const FVM_Object &holder, FVM_Value *out);
 
 
+/* EN: Consume the creator's current proposal under its operation lock. The
+ * caller owns frame after success. An empty queue has revision zero.
+ * RU: Принять предложение через fid создателя под замком операций.
+ * При успехе кадром владеет вызывающий. Пустая очередь даёт ревизию ноль. */
+FVM_Result fvm_class_cell_recv_offer(FVM_LocalCell &cell, uint64_t &revision,
+                                    unsigned char *&frame, size_t &size);
+
+
+/* [GC:] EN: Encode a locally constructed value with the bound class constraint
+ * and apply it only if revision is still current. Conflict sets applied false.
+ * RU: Снять граф локально созданного значения с проверкой исходного класса
+ * и применить при совпадении revision. Конфликт даёт applied false. */
+FVM_Result fvm_class_cell_commit_offer(FVM_Context *context, FVM_LocalCell &cell,
+                                      uint64_t revision, const FVM_Value &value, bool &applied);
+
+
 /* EN: Copy plan identities of the registry's retained alternatives under the operation lock.
  * RU: Скопировать идентификаторы планов доступных реестру снимков под замком операций. */
 FVM_Result fvm_class_cell_published_ids(FVM_LocalCell &cell, FVM_ClassCellPlanSet &ids);

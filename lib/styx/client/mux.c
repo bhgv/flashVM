@@ -165,7 +165,7 @@ int styxmuxalive(StyxMux *mux)
 #include "readable_parts/mux-c/admission.inc"
 
 
-/* EN/RU: See mux.h; reject quota/OOM/token reuse before effects. Watching reads reserve
+/* EN/RU: See mux.h; reject quota/OOM/token reuse before effects. Watched requests reserve
  * no more than limit-1 slots, retaining ordinary RPC capacity. Request bytes are copied.
  * См. mux.h; refusal до effects; watching занимает максимум limit-1 slots, bytes copied. */
 
@@ -199,16 +199,16 @@ styxmuxsubmit(StyxMux *mux, const void *bytes, unsigned length, unsigned bound, 
         pthread_mutex_unlock(&mux->lock);
         return NULL;
     }
-    int wait = !watching && (styxcancelwaits(cancel) || ((const uchar *)bytes)[4] == Tclunk);
-    const double deadline = styxmuxtime() + mux->timeout;
-    unsigned index = admission_slot(mux, cancel, wait, deadline);
-    unsigned watches = 0;
-    for (unsigned i = 0; i < mux->limit; i++)
+    unsigned type = ((const uchar *)bytes)[4];
+    if (watching && (mux->limit < 2 || (type != Tread && (type != Tclunk || !cancel))))
     {
-        watches += mux->slots[i] && mux->slots[i]->watching;
+        pthread_mutex_unlock(&mux->lock);
+        return NULL;
     }
-    if (mux->failed || mux->stopping || index == mux->limit ||
-        (watching && (mux->limit < 2 || watches >= mux->limit - 1 || ((const uchar *)bytes)[4] != Tread)))
+    int wait = type == Tclunk || (!watching && styxcancelwaits(cancel));
+    const double deadline = styxmuxtime() + mux->timeout;
+    unsigned index = admission_slot(mux, cancel, wait, deadline, watching);
+    if (index == mux->limit)
     {
         pthread_mutex_unlock(&mux->lock);
         return NULL;

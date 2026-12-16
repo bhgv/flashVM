@@ -112,9 +112,38 @@ static int authored_graph(StyxClient *owner, StyxClient *peer)
         styxrpc_cell_set(creator, third, sizeof(third)) == STYXRPC_IO_OK &&
         styxrpc_cell_write_until(peer, token, first, sizeof(first), NULL, NULL) != STYXRPC_IO_OK &&
         sample_is(peer, token, 5, (StyxRpcNamedField){third, sizeof(third)});
+    unsigned char proposal[sizeof(second) - STYXRPC_CELL_GRAPH_PREFIX + 1];
+    proposal[0] = STYXRPC_NAMED_VALUE;
+    memcpy(proposal + 1, second + STYXRPC_CELL_GRAPH_PREFIX, sizeof(proposal) - 1);
+    uint64_t based_on;
+    unsigned char *received = NULL;
+    size_t received_size;
+    StyxRpcVfsFile *blocked = styxrpc_cell_attach(peer, token);
+    ok = ok && blocked &&
+        styxrpc_cell_recv_offer(blocked, &based_on, &received, &received_size) != STYXRPC_IO_OK &&
+        styxrpc_cell_offer(hold, 4, proposal, sizeof(proposal), &applied) == STYXRPC_IO_OK && !applied &&
+        styxrpc_cell_offer(hold, 5, proposal, sizeof(proposal), &applied) == STYXRPC_IO_OK && applied &&
+        styxrpc_cell_offer(hold, 5, proposal, sizeof(proposal), &applied) == STYXRPC_IO_OK && !applied &&
+        sample_is(peer, token, 5, (StyxRpcNamedField){third, sizeof(third)}) &&
+        styxrpc_cell_recv_offer(creator, &based_on, &received, &received_size) == STYXRPC_IO_OK &&
+        based_on == 5 && received_size == sizeof(proposal) && !memcmp(received, proposal, received_size);
+    styxrpc_vfs_close(blocked, 0);
+    free(received);
+    received = NULL;
+    ok = ok && styxrpc_cell_recv_offer(creator, &based_on, &received, &received_size) == STYXRPC_IO_OK &&
+        !based_on && !received && !received_size &&
+        styxrpc_cell_set(hold, second, sizeof(second)) == STYXRPC_IO_OK &&
+        styxrpc_cell_commit(creator, 5, empty, sizeof(empty), &applied) == STYXRPC_IO_OK && !applied &&
+        styxrpc_cell_offer(hold, 6, proposal, sizeof(proposal), &applied) == STYXRPC_IO_OK && applied &&
+        styxrpc_cell_commit(creator, 6, empty, sizeof(empty), &applied) == STYXRPC_IO_OK && applied &&
+        styxrpc_cell_recv_offer(creator, &based_on, &received, &received_size) == STYXRPC_IO_OK &&
+        !based_on && !received && !received_size &&
+        styxrpc_cell_offer(hold, 7, proposal, sizeof(proposal), &applied) == STYXRPC_IO_OK && applied;
+    free(received);
     styxrpc_vfs_close(creator, 0);
-    ok = ok && styxrpc_cell_set(hold, second, sizeof(second)) == STYXRPC_IO_OK &&
-        sample_is(peer, token, 6, (StyxRpcNamedField){second, sizeof(second)});
+    ok = ok && styxrpc_cell_offer(hold, 7, proposal, sizeof(proposal), &applied) == STYXRPC_IO_OK && !applied &&
+        styxrpc_cell_set(hold, second, sizeof(second)) == STYXRPC_IO_OK &&
+        sample_is(peer, token, 8, (StyxRpcNamedField){second, sizeof(second)});
     styxrpc_vfs_close(hold, 0);
     StyxRpcVfsFile *stale = styxrpc_cell_attach(peer, token);
     styxrpc_vfs_close(stale, 0);

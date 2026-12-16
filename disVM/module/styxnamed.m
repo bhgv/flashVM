@@ -280,6 +280,14 @@ Styxnamed: module
         # RU: Заменить значение только при revision. Единица при записи, ноль при конфликте.
         commit: fn(cell: self ref Cell, revision, val: array of byte): int;
 
+        # EN: Offer one detached FVMG value at revision. Return zero on conflict or unavailable creator.
+        # RU: Предложить отделённое FVMG для revision. При конфликте или уходе создателя вернуть ноль.
+        offer: fn(cell: self ref Cell, revision: array of byte, val: ref Styxvalue->Value): int;
+
+        # EN: Consume the creator's current offer. Return (nil, nil) for an empty queue.
+        # RU: Принять текущее предложение через fid создателя. При пустой очереди вернуть (nil, nil).
+        recvoffer: fn(cell: self ref Cell): (array of byte, ref Styxvalue->Value);
+
         # EN: Read and decode the shared value or an authored snapshot as detached data.
         # RU: Прочитать общее значение или классовый снимок как отсоединённые данные.
         getval: fn(cell: self ref Cell): ref Styxvalue->Value;

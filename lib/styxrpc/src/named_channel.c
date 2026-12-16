@@ -272,6 +272,10 @@ void styxrpc_named_retire(StyxRpcNamedEndpoint *endpoint)
         abandon_waiter(endpoint);
     }
     abandon_ticket(endpoint);
+    if (endpoint->cell_creator)
+    {
+        styxrpc_cells_retire_creator(endpoint->cell);
+    }
     styxrpc_cells_release(&registry->cells, endpoint->cell);
     release_frame(&registry->cells, &endpoint->frame);
     pthread_mutex_unlock(&registry->lock);

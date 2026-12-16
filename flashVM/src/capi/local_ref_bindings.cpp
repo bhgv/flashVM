@@ -336,6 +336,13 @@ bool fvm_local_ref_shared(const FVM_Object *ref)
 
 
 /* [GC:] EN/RU: See local_cells.hpp. / См. local_cells.hpp. */
+FVM_LocalCell *fvm_local_ref_backing(const FVM_Object &ref)
+{
+    return ref.resource_kind == FVM_RESOURCE_VARIABLE_REF ? slot_cell(select_slot(&ref)) : NULL;
+}
+
+
+/* [GC:] EN/RU: See local_cells.hpp. / См. local_cells.hpp. */
 FVM_Result fvm_local_ref_discover_published(const FVM_Object &ref, const fvm_avm2::WorkerGraphCapture &graph)
 {
     FVM_LocalCell *cell = slot_cell(select_slot(&ref));
