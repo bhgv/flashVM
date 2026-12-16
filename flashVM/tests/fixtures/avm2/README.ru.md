@@ -575,9 +575,16 @@ flashvm_tests_avm2_timers /tmp/flashvm-graphics/Timers-*.swf
 CTest пропускает эти проверки.
 [Справка API](../../../doc/AVM2_BITMAP_TIMER.ru.md)
 
+## Возврат SWF из задачи
+
+`build-worker-domains.sh` собирает `WorkerReturnedPlans` в двух режимах
+оптимизации Flex. CTest проверяет доставку события Loader внутри задачи,
+возврат экземпляра и его класса, связанный метод и повторную передачу
+графа через вторую задачу. [Исходник фильма](demo/WorkerReturnedPlansMovie.as)
+
 ## Текст и фокус
 
-Тот же сценарий собирает `Text-true.swf` и `Text-false.swf` из
+`build-graphics.sh` собирает `Text-true.swf` и `Text-false.swf` из
 [TextMovie.as](demo/TextMovie.as). Соберите FlashVM с FONTS, GRAPHICS_AGG
 и JIT. Передайте шрифт TrueType и оба фильма
 [проверке текста](../../avm2_text.cpp).
@@ -586,8 +593,10 @@ CTest пропускает эти проверки.
 flashvm_tests_avm2_text /path/to/DejaVuSans.ttf /tmp/flashvm-graphics/Text-*.swf
 ```
 
-В обоих режимах проверяются смещения UTF-16, форматы, метрики, положение
-поля на сцене и пиксели глифов и фона. [Фильм ввода](demo/InputMovie.as)
+В обоих режимах проверяются смещения UTF-16, разрывы и переносы строк,
+форматы, метрики, положение поля на сцене и пиксели глифов и фона.
+В профиле со шрифтами и растеризатором корпус SWF 9 использует
+включённый в репозиторий шрифт `geometry.ttf`. [Фильм ввода](demo/InputMovie.as)
 проверяет переходы фокуса и поиск класса.
 [Текст и поиск классов](../../../doc/AVM2_TEXT_REFLECTION.ru.md)
 

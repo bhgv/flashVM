@@ -368,6 +368,7 @@ package demo
             trace(actual is (false ? String : Payload));
             trace((null as target) == null && !(null is target));
             this.checkLateConstruction();
+            this.checkCollectionLiterals();
         }
 
 
@@ -403,6 +404,25 @@ package demo
         {
             trace("constructor argument");
             return 27;
+        }
+
+
+        // EN: Check ordered evaluation, empty literals and the difference between a hole and undefined.
+        // RU: Проверить порядок, пустые литералы и различие между пропуском и undefined.
+        private function checkCollectionLiterals():void
+        {
+            var items:Array = [this.constructorIndex(), , undefined,
+                {plain: "ok", "two words": this.constructorArgument(), 7: "seven"}, 4, 5, 6, 7, 8,];
+            trace(items.length);
+            trace(1 in items);
+            trace(2 in items);
+            trace(items[0]);
+            var fields:* = items[3];
+            trace(fields.plain);
+            trace(fields["two words"]);
+            trace(fields[7]);
+            var empty:Array = [];
+            trace(empty.length);
         }
 
 

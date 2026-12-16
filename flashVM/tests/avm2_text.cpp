@@ -20,7 +20,9 @@ using namespace avm2_test;
 
 const char *const Expected[] = {
     "text|A🙂|3|true|true", "options|true|left|center|right|justify|bold|boldItalic|italic|regular|device|embedded|true",
-    "lookup|true|true|true|true", "format|15|2245734|16|center", "scene|true|true|true|52|24"
+    "lookup|true|true|true|true", "format|15|2245734|16|center", "scene|true|true|true|52|24",
+    "lines|3|4|4|6|1|true|true", "line indices|0|0|1|-1", "masked line|4|true", "line range|2006",
+    "wrapped lines|true|true|true|true"
 }; /* Width and height checks use a caller-supplied font. Colors are exact. */
 
 const char *const SelectionExpected[] = {

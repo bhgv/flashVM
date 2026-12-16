@@ -37,6 +37,10 @@ class WorkerPlanLookup
     /* EN: Borrow the verified plan at ordinal, or null if out of range.
      * RU: Заимствовать проверенный план с номером ordinal либо вернуть null вне диапазона. */
     FVM_AVM2Movie *at(size_t ordinal) const;
+
+
+    /* EN: Count the consecutive plan entries. / RU: Вернуть число последовательных планов. */
+    size_t size() const { return plans_.size(); }
 };
 }
 #endif

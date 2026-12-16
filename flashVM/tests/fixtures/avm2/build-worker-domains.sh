@@ -13,6 +13,7 @@ playerglobal=$(cd "${PLAYERGLOBAL_HOME:-"$sdk/frameworks/libs/player"}" && pwd)
 export PLAYERGLOBAL_HOME="$playerglobal"
 mkdir -p "$1"
 output=$(cd "$1" && pwd)
+mkdir -p "$output/demo"
 cd "$(dirname "$0")"
 printf '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>\n' > "$output/worker-flex.xml"
 
@@ -43,4 +44,18 @@ for optimize in true false; do
         -compiler.external-library-path+="$output/worker-base.swc"
     compile_worker_movie "$optimize" WorkerDomains WorkerDomainsMovie \
         -compiler.external-library-path+="$output/worker-api.swc"
+    python3 - "$output" "$optimize" <<'PY'
+from pathlib import Path
+import sys
+
+output = Path(sys.argv[1])
+child = (output / f"WorkerDomainDerived-{sys.argv[2]}.swf").read_bytes().hex()
+(output / "demo" / "WorkerReturnBytes.as").write_text(
+    "package demo { public class WorkerReturnBytes {\n"
+    f'public static const image:String = "{child}";\n'
+    "} }\n", encoding="utf-8"
+)
+PY
+    compile_worker_movie "$optimize" WorkerReturnedPlans WorkerReturnedPlansMovie \
+        -compiler.external-library-path+="$output/worker-api.swc" -compiler.source-path+="$output"
 done

@@ -70,6 +70,45 @@ package demo
             stage.focus = field;
             trace("scene|" + (field is InteractiveObject) + "|" + (getChildAt(0) === field) +
                 "|" + (stage.focus === field) + "|" + field.width + "|" + field.height);
+            checkLines();
+        }
+
+
+        /* EN: Check line delimiters, UTF-16 indices, wrapping and bound method dispatch.
+         * RU: Проверить разделители строк, индексы UTF-16, переносы и связанные методы. */
+        private function checkLines():void
+        {
+            var lines:TextField = new TextField();
+            lines.defaultTextFormat = new TextFormat("swf9-test", 16);
+            lines.multiline = true;
+            lines.text = "A🙂\rβ\nC";
+            var read:Function = lines.getLineText;
+            trace("lines|" + lines.numLines + "|" + lines.getLineLength(0) + "|" + lines.getLineOffset(1) +
+                "|" + lines.getLineOffset(2) + "|" + read.length + "|" + (read(0) === "A🙂\r") + "|" + (read(2) === "C"));
+            trace("line indices|" + lines.getLineIndexOfChar(2) + "|" + lines.getLineIndexOfChar(3) +
+                "|" + lines.getLineIndexOfChar(4) + "|" + lines.getLineIndexOfChar(7));
+            lines.displayAsPassword = true;
+            trace("masked line|" + lines.getLineOffset(1) + "|" + (read(0) === "A🙂\r"));
+            try
+            {
+                lines.getLineOffset(-1);
+            }
+            catch (err:RangeError)
+            {
+                trace("line range|" + err.errorID);
+            }
+            var original:String = read(0);
+            lines.displayAsPassword = false;
+            lines.width = 42;
+            lines.wordWrap = true;
+            lines.text = "alpha beta gamma delta";
+            var joined:String = "";
+            for (var i:int = 0; i < lines.numLines; ++i)
+            {
+                joined += lines.getLineText(i);
+            }
+            trace("wrapped lines|" + (lines.numLines > 1) + "|" + (lines.getLineOffset(1) > 0) +
+                "|" + (joined === lines.text) + "|" + (original === "A🙂\r"));
         }
     }
 }

@@ -7,6 +7,43 @@
 #include "abc_e4x.inc"
 
 
+/* EN: Emit literal values in source order and clear the slots created for array elisions.
+ * RU: Выпустить значения в исходном порядке и удалить слоты пропущенных элементов. */
+static int lower_literal(FirAbcProgram *program, const FirModule *module, const FirInstruction *ins)
+{
+    int values[FIR_LIMIT];
+    unsigned count = 0;
+    const int array = ins->op == O_ABC_ARRAY_LITERAL;
+    FirAbcBuffer *code = &program->code;
+    for (int value = ins->a; value >= 0;)
+    {
+        const FirInstruction *entry = &module->instructions[module->values[value].definition];
+        values[count++] = entry->a;
+        value = entry->b;
+    }
+    const unsigned stack = ins->b >= 0 && count < 3 ? 3 : count;
+    if (program->stack < stack)
+    {
+        program->stack = stack;
+    }
+    for (unsigned i = count; i; --i)
+    {
+        local(program, ABC_LOAD, values[i - 1]);
+    }
+    fir_abc_operand(code, array ? ABC_NEW_ARRAY : ABC_NEW_OBJECT, array ? count : count / 2);
+    for (int hole = ins->b; hole >= 0;)
+    {
+        const FirInstruction *entry = &module->instructions[module->values[hole].definition];
+        fir_abc_byte(code, ABC_DUP);
+        local(program, ABC_LOAD, entry->a);
+        fir_abc_operand(code, ABC_DELETE_PROPERTY, fir_abc_public_late(program));
+        fir_abc_byte(code, ABC_POP);
+        hole = entry->b;
+    }
+    return 1;
+}
+
+
 /* EN: Lower one dynamic operation with the verified FIR module and active ABC stack.
  * RU: Понизить одну динамическую операцию по проверенному модулю FIR и стеку ABC. */
 static int lower_dynamic(FirAbcProgram *program, const FirModule *module, const FirInstruction *ins)
@@ -14,6 +51,9 @@ static int lower_dynamic(FirAbcProgram *program, const FirModule *module, const 
     FirAbcBuffer *code = &program->code;
     switch (ins->op)
     {
+    case O_ABC_ARRAY_LITERAL:
+    case O_ABC_OBJECT_LITERAL:
+        return lower_literal(program, module, ins);
     case O_VALUE_TYPE:
         if (module->source_semantics != FIR_ABC_PROJECT)
         {

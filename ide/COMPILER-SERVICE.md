@@ -184,6 +184,9 @@ Native Build and Debug accept constructor values from local variables,
 property selectors on those values and grouped expressions. They evaluate
 the constructor before its arguments. A statically named class still uses
 the project linker's constructor signature check.
+Array and Object literals evaluate entries from left to right. Array
+elisions preserve the length and leave the corresponding indices absent.
+Object keys may be identifiers, string literals or numeric literals.
 [Build and Debug example](../flashVM/tests/fixtures/avm2/project/DefaultsDocument.as3)
 
 A project with an absolute entry path can resolve unopened package sources

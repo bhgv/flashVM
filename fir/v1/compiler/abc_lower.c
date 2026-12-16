@@ -253,6 +253,8 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             fir_abc_operand(code, ABC_STRING, fir_abc_string(program, ins->text));
             break;
         case O_AS_GLOBAL_GET:
+        case O_ABC_ARRAY_LITERAL:
+        case O_ABC_OBJECT_LITERAL:
         case O_AS_CONSTRUCT:
         case O_AS_MEMBER_GET:
         case O_AS_MEMBER_CALL:

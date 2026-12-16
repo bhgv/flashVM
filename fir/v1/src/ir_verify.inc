@@ -3,10 +3,11 @@
  * RU: Проверять граф инструкций, использования SSA и ветвления FIR.
  */
 
-static int argument_count(const FirModule *module, int value)
+/* EN: Count a verified SSA list within limit. / RU: Подсчитать проверенный список SSA в пределах limit. */
+static int operand_count(const FirModule *module, int value, unsigned limit)
 {
-    int count = 0;
-    while (value >= 0 && count < FIR_AS_ARGUMENTS)
+    unsigned count = 0;
+    while (value >= 0 && count < limit)
     {
         int definition = module->values[value].definition;
         if (definition < 0 || module->instructions[definition].removed ||
@@ -17,7 +18,15 @@ static int argument_count(const FirModule *module, int value)
         value = module->instructions[definition].b;
         ++count;
     }
-    return value < 0 ? count : -1;
+    return value < 0 ? (int)count : -1;
+}
+
+
+/* EN: Count call arguments within the call ABI limit.
+ * RU: Подсчитать аргументы вызова в пределах ABI. */
+static int argument_count(const FirModule *module, int value)
+{
+    return operand_count(module, value, FIR_AS_ARGUMENTS);
 }
 
 
@@ -186,7 +195,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
     {
         FirInstruction *in = &m->instructions[i];
         int unary, binary, optional_second;
-        if ((unsigned)in->op > O_ABC_AS_TYPE_LATE || (unsigned)in->type > T_AS_SLOT || in->block < 0 ||
+        if ((unsigned)in->op > O_ABC_OBJECT_LITERAL || (unsigned)in->type > T_AS_SLOT || in->block < 0 ||
             in->block >= m->block_count || in->result < -1 || in->result >= m->value_count || in->a < -1 ||
             in->a >= m->value_count || in->b < -1 || in->b >= m->value_count || in->yes < -1 ||
             in->yes >= m->block_count || in->no < -1 || in->no >= m->block_count || !memchr(in->text, 0, FIR_TEXT))
@@ -255,9 +264,10 @@ int fir_verify(FirModule *m, char *error, size_t cap)
                  (in->op >= O_AS_LT && in->op <= O_AS_STRICT_EQ);
         optional_second = in->op == O_AS_MEMBER_CALL || in->op == O_AS_ARG ||
                           in->op == O_AS_CONSTRUCT || in->op == O_ABC_INVOKE ||
-                          in->op == O_ABC_STATIC_CALL || in->op == O_ABC_STATIC_VOID;
+                          in->op == O_ABC_STATIC_CALL || in->op == O_ABC_STATIC_VOID || in->op == O_ABC_ARRAY_LITERAL;
         if ((in->op != O_RETURN && in->op != O_ABC_CALL && in->op != O_ABC_CALL_VOID &&
                 in->op != O_ABC_METHOD && in->op != O_ABC_INVOKE &&
+                in->op != O_ABC_ARRAY_LITERAL && in->op != O_ABC_OBJECT_LITERAL &&
                 (in->a >= 0) != (unary || binary || optional_second)) ||
             (!optional_second && (in->b >= 0) != binary) ||
             (in->yes >= 0) != (in->op == O_IF || in->op == O_JUMP) || (in->no >= 0) != (in->op == O_IF) ||

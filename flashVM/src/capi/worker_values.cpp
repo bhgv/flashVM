@@ -4,6 +4,7 @@
  */
 #include "../core/transfer_resource.hpp"
 #include "../avm2/worker_array_graph.hpp"
+#include "../avm2/worker_return.hpp"
 #include "../core/object_root_scope.hpp"
 #include "local_cells.hpp"
 #include "variable_refs.hpp"
@@ -20,6 +21,7 @@ struct FVM_WorkerValue
     void *holds;            /* Local handles, retained while the graph is in transit. */
     FVM_LocalCell *cell;    /* Explicit process-local live reference. */
     FVM_WorkerRecord *ref;  /* Explicit live reference with a session enrollment. */
+    fvm_avm2::WorkerReturnedPlans *loaded; /* Owned result packet for newly loaded plans. */
     fvm_detail::vector<fvm_avm2::WorkerInstanceBinding> arrays; /* Origin-domain identities outside the wire graph. */
     fvm_avm2::WorkerClassBindings classes; /* Class identities outside the wire graph. */
     fvm_avm2::WorkerMethodBindings methods; /* Bound method identities outside the wire graph. */
@@ -27,15 +29,46 @@ struct FVM_WorkerValue
 
     /* EN: Initialize an empty result with no retained cell or graph.
      * RU: Инициализировать пустой результат без удерживаемой ячейки или графа. */
-    FVM_WorkerValue() : bytes(0), size(0), holds(0), cell(0), ref(0)
+    FVM_WorkerValue() : bytes(0), size(0), holds(0), cell(0), ref(0), loaded(0)
     {
     }
 };
 
 
+/* [GC:] EN: Capture the AVM2 graph and the state of any newly loaded definitions it carries.
+ * RU: Снять граф AVM2 и состояние новых определений, вошедших в него. */
+static FVM_Result capture_worker_graph(const FVM_AVM2Movie &source, const FVM_Value &value, FVM_WorkerValue &record,
+                                       bool use_session, const fvm_avm2::WorkerPlanLookup *plans,
+                                       FVM_ExecutionWorkScope *return_work)
+{
+    if (plans && return_work)
+    {
+        try
+        {
+            record.loaded = new fvm_avm2::WorkerReturnedPlans(plans->size());
+            const FVM_Result captured = record.loaded->capture(source, value, *plans, *return_work, use_session);
+            if (captured != FVM_NOT_FOUND)
+            {
+                return captured;
+            }
+            delete record.loaded;
+            record.loaded = 0;
+        }
+        catch (const std::bad_alloc &)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+    }
+    const fvm_avm2::WorkerGraphCapture capture = {source, &record.arrays, &record.classes, &record.methods, plans, 0};
+    return fvm_worker_input_write(source.owner, &value, &record.bytes, &record.size, 0,
+        &record.holds, use_session, &capture);
+}
+
+
 /* EN/RU: See transfer_resource.hpp. / См. transfer_resource.hpp. */
 FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value, FVM_WorkerValue **out,
-                                bool use_session, const FVM_AVM2Movie *source, const fvm_avm2::WorkerPlanLookup *plans)
+                                bool use_session, const FVM_AVM2Movie *source, const fvm_avm2::WorkerPlanLookup *plans,
+                                FVM_ExecutionWorkScope *return_work)
 {
     if (!context || !out || fvm_validate_value(context, value) != FVM_OK)
     {
@@ -61,9 +94,7 @@ FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value, 
     }
     else if (source)
     {
-        const fvm_avm2::WorkerGraphCapture capture = {*source, &record->arrays, &record->classes, &record->methods, plans, 0};
-        result = fvm_worker_input_write(context, value, &record->bytes, &record->size, 0,
-            &record->holds, use_session, &capture);
+        result = capture_worker_graph(*source, *value, *record, use_session, plans, return_work);
     }
     else
     {
@@ -91,6 +122,10 @@ FVM_Result fvm_worker_value_read(FVM_Context *context, const FVM_WorkerValue *re
     {
         return fvm_local_ref_import(context, record->cell, out);
     }
+    if (record->loaded)
+    {
+        return target && plans ? record->loaded->restore(*target, *plans, *out) : FVM_UNSUPPORTED;
+    }
     if (!record->arrays.empty() || !record->classes.empty() || !record->methods.empty())
     {
         if (!target)
@@ -115,6 +150,7 @@ void fvm_worker_value_free(FVM_WorkerValue *record)
         fvm_local_cell_release(record->cell);
         fvm_worker_input_free(record->holds);
         fvm_serialized_free(record->bytes);
+        delete record->loaded;
         delete record;
     }
 }

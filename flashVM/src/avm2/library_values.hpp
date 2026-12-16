@@ -45,6 +45,13 @@ FVM_Result read_parent_domain(FVM_Object &scope, FVM_Value &out);
 FVM_Result bind_application_domain(FVM_Object &domain, FVM_Object &target);
 
 
+/* [GC:] EN: Include a rooted plan in another facade's exact definition search.
+ * Its class and script scopes continue to use their original facade.
+ * RU: Включить удерживаемый план в поиск определений другого представления.
+ * Области классов и скриптов сохраняют исходное представление. */
+FVM_Result reference_application_plan(FVM_Object &domain, FVM_Object &target);
+
+
 /* [GC:] EN: Search scope and its parents for name using the caller's budget.
  * Probe mode returns true without initializing a script. Missing names return
  * NOT_FOUND. Scope and the counted name remain rooted for the call.

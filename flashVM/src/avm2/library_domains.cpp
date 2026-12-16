@@ -72,8 +72,9 @@ FVM_Result application_domain(FVM_Object &domain, FVM_Value &out)
 }
 
 
-/* [GC:] EN/RU: See library_values.hpp. / См. library_values.hpp. */
-FVM_Result bind_application_domain(FVM_Object &domain, FVM_Object &target)
+/* [GC:] EN: Add a verified plan to the target facade and optionally give the plan that facade.
+ * RU: Добавить проверенный план в представление и при необходимости присвоить его плану. */
+static FVM_Result register_application_plan(FVM_Object &domain, FVM_Object &target, bool bind)
 {
     FVM_Context *context = domain.owner;
     if (target.owner != context || library_value_id(context, object(&target)) != NativeApplicationDomain)
@@ -93,7 +94,10 @@ FVM_Result bind_application_domain(FVM_Object &domain, FVM_Object &target)
     FVM_ObjectRootScope rooted(context, plans);
     try
     {
-        domain.properties[ApplicationKey] = object(&target);
+        if (bind)
+        {
+            domain.properties[ApplicationKey] = object(&target);
+        }
         if (!first)
         {
             target.indexed[LibraryFirst] = object(&domain);
@@ -106,10 +110,27 @@ FVM_Result bind_application_domain(FVM_Object &domain, FVM_Object &target)
     }
     catch (const std::bad_alloc &)
     {
-        domain.properties.erase(ApplicationKey);
+        if (bind)
+        {
+            domain.properties.erase(ApplicationKey);
+        }
         return FVM_OUT_OF_MEMORY;
     }
     return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See library_values.hpp. / См. library_values.hpp. */
+FVM_Result bind_application_domain(FVM_Object &domain, FVM_Object &target)
+{
+    return register_application_plan(domain, target, true);
+}
+
+
+/* [GC:] EN/RU: See library_values.hpp. / См. library_values.hpp. */
+FVM_Result reference_application_plan(FVM_Object &domain, FVM_Object &target)
+{
+    return register_application_plan(domain, target, false);
 }
 
 

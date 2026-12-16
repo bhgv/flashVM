@@ -1,0 +1,109 @@
+// Copyright (c) 2026 bhgv
+// EN: Return an AS3 class, instance and bound method loaded in a worker's application.
+// RU: Вернуть класс AS3, экземпляр и связанный метод из приложения рабочего потока.
+package demo
+{
+    import flash.display.Loader;
+    import flash.display.MovieClip;
+    import flash.events.Event;
+    import flash.system.ApplicationDomain;
+    import flash.system.LoaderContext;
+    import flash.utils.ByteArray;
+    import flashvm.Async;
+    import flashvm.Task;
+    import flashvm.TaskResult;
+
+
+    public class WorkerReturnedPlansMovie extends MovieClip
+    {
+        private var task:Task;          // Keep the worker alive through delivery. / Удерживать задачу до доставки.
+        private var returnedType:Class; // Exact imported class token. / Точный импортированный класс.
+
+
+        // EN: Decode the fixture, seed the original plan, and launch the worker.
+        // RU: Декодировать фильм, подготовить исходный план и запустить поток.
+        public function WorkerReturnedPlansMovie()
+        {
+            stop();
+            CrossWorkerBase.constructed = 20;
+            var hex:String = WorkerReturnBytes.image;
+            var bytes:ByteArray = new ByteArray();
+            var i:int = 0;
+            for (; i + 8 <= hex.length; i += 8)
+            {
+                bytes.writeUnsignedInt(uint("0x" + hex.substr(i, 8)));
+            }
+            for (; i < hex.length; i += 2)
+            {
+                bytes.writeByte(int("0x" + hex.substr(i, 2)));
+            }
+            trace("owner start", CrossWorkerBase.constructed);
+            task = Async.run(loadInWorker, bytes);
+            task.onDone(received);
+        }
+
+
+        // EN: Fill the returned array from COMPLETE after the entry function returns it.
+        // RU: Заполнить возвращаемый массив из COMPLETE после выхода из функции потока.
+        private static function loadInWorker(bytes:ByteArray):Array
+        {
+            trace("worker copy");
+            var graph:Array = [];
+            var loader:Loader = new Loader();
+            var domain:ApplicationDomain = ApplicationDomain.currentDomain;
+            loader.contentLoaderInfo.addEventListener(Event.COMPLETE, function(event:Event):void
+            {
+                var type:Class = domain.getDefinition("demo.CrossWorkerDerived") as Class;
+                var instance:* = new type(7);
+                var adjust:Function = instance.adjust;
+                type.copiedState = 42;
+                graph.push(instance, instance, type, adjust, adjust, CrossWorkerBase, CrossWorkerBase.constructed, graph);
+            });
+            loader.loadBytes(bytes, new LoaderContext(false, domain));
+            return graph;
+        }
+
+
+        // EN: Verify exact old and new class identities, aliases, and changes isolated from the owner.
+        // RU: Проверить точные классы, общие ссылки и изоляцию изменений от владельца.
+        private function received(result:TaskResult):void
+        {
+            trace("load status", result.done, result.status);
+            if (result.status != 0)
+            {
+                return;
+            }
+            var graph:Array = result.value as Array;
+            returnedType = graph[2] as Class;
+            trace("returned graph", graph[0] === graph[1], graph[3] === graph[4], graph[7] === graph,
+                graph[0] is returnedType, graph[0] is CrossWorkerBase, graph[5] === CrossWorkerBase);
+            trace("returned fields", graph[3](3), graph[0].total, graph[0].localValue, returnedType.copiedState);
+            trace("owner scope", CrossWorkerBase.constructed, graph[6],
+                ApplicationDomain.currentDomain.hasDefinition("demo.CrossWorkerDerived"));
+            task = Async.run(copyAgain, graph);
+            task.onDone(receivedAgain);
+        }
+
+
+        // EN: Snapshot the returned class again with its original base and the private facade.
+        // RU: Снова снять снимок возвращённого класса вместе с исходной базой и частной областью.
+        private static function copyAgain(graph:Array):Array
+        {
+            trace("worker copy");
+            return [graph[0] is graph[2], graph[0] is CrossWorkerBase, graph[3](1), graph[2].copiedState, graph[2]];
+        }
+
+
+        // EN: Compare the second returned token with the class introduced by the first result.
+        // RU: Сверить второй возвращённый токен с классом из первого результата.
+        private function receivedAgain(result:TaskResult):void
+        {
+            trace("copy status", result.done, result.status);
+            if (result.status == 0)
+            {
+                var values:Array = result.value as Array;
+                trace("copy again", values[0], values[1], values[2], values[3], values[4] === returnedType);
+            }
+        }
+    }
+}

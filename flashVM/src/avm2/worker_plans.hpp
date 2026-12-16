@@ -9,7 +9,25 @@
 
 namespace fvm_avm2
 {
-typedef fvm_detail::map<size_t, size_t> WorkerSourceGroups; /* Source facade identity to snapshot group. */
+
+
+/* EN: Keep the sending heap's scope and plan ordinals while planning a snapshot.
+ * RU: Хранить номера областей и планов отправителя при подготовке снимка. */
+struct WorkerSourceGroups
+{
+    fvm_detail::map<size_t, size_t> scopes; /* Source facade identity to group ordinal. */
+    fvm_detail::map<size_t, size_t> plans;  /* Source plan identity to its exact ordinal. */
+};
+
+
+/* EN: Reference an earlier plan in another group's ordered definition search.
+ * RU: Добавить ранее учтённый план в упорядоченный поиск другой области. */
+struct WorkerPlanReference
+{
+    size_t group;       /* Group receiving the borrowed plan. */
+    size_t plan;        /* Exact plan ordinal already available for linking. */
+    size_t before;      /* Count of owned images before this reference. */
+};
 
 
 /* [GC:] EN: Own heap-independent code and scope metadata until worker join.
@@ -19,6 +37,8 @@ class WorkerPlans
     struct Image;
     fvm_detail::vector<Image *> images_; /* One owned code/state image per launch ordinal. */
     fvm_detail::vector<size_t> parents_;  /* Parent ordinal or NO_SLOT for each independent scope. */
+    fvm_detail::vector<WorkerPlanReference> references_; /* Borrowed definitions in registration order. */
+    size_t first_;                       /* Number of existing plans before the new images. */
     size_t entry_;                       /* Launch ordinal of the entry function's plan. */
 
     WorkerPlans(const WorkerPlans &);              /* Code and snapshots have one owner. */
@@ -28,7 +48,7 @@ class WorkerPlans
 
 
     /* EN: Prepare an empty snapshot. / RU: Подготовить пустой снимок. */
-    WorkerPlans();
+    explicit WorkerPlans(size_t first = 0);
 
 
     /* EN: Release native images after join. / RU: Освободить нативные образы после join. */
@@ -40,7 +60,8 @@ class WorkerPlans
      * RU: Добавить source и видимые группы в порядке от предка к потомку. Первый вызов задаёт точку входа.
      * Таблица владельца удерживает точные домены и при последующих вызовах. */
     FVM_Result capture_code(const FVM_AVM2Movie &source, FVM_Object &table, WorkerSourceGroups &known,
-                            size_t &limit, FVM_ExecutionWorkScope &work);
+                            size_t &limit, FVM_ExecutionWorkScope &work, const WorkerPlanLookup *existing = 0,
+                            unsigned int depth = 0);
 
 
     /* [GC:] EN: Append initialized class and global values to the common rooted packet.

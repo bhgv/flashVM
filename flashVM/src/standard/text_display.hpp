@@ -7,6 +7,20 @@
 #include "flashvm/standard_text.h"
 #include "text_html.hpp"
 
+enum FVM_TextLineQuery
+{
+    FVM_TEXT_LINE_COUNT,      /* Number of visual lines. */
+    FVM_TEXT_LINE_TEXT,       /* Original string covered by a visual line. */
+    FVM_TEXT_LINE_OFFSET,     /* UTF-16 start offset of a visual line. */
+    FVM_TEXT_LINE_LENGTH,     /* UTF-16 length including its delimiter. */
+    FVM_TEXT_LINE_INDEX       /* Visual line at a UTF-16 code unit. */
+};
+
+
+/* [GC:] EN: Read the field's current visual lines. A missing line returns NOT_FOUND.
+ * RU: Прочитать текущие визуальные строки поля. Отсутствующая строка возвращает NOT_FOUND. */
+FVM_Result fvm_textfield_line_query(FVM_Object &object, FVM_TextLineQuery query, long index, FVM_Value &out);
+
 
 /* EN: Propose a Unicode scalar insertion point in field-local pixels, or -1 outside.
  * RU: Вернуть позицию вставки в локальных пикселях поля либо -1 за его пределами. */

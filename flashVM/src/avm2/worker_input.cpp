@@ -76,7 +76,7 @@ WorkerInput::~WorkerInput()
 
 /* EN/RU: See worker_input.hpp. / См. worker_input.hpp. */
 FVM_Result WorkerInput::write(const FVM_AVM2Movie &movie, const fvm_detail::vector<FVM_Value> &values,
-                              FVM_ExecutionWorkScope &work, const WorkerPlanLookup &plans)
+                              FVM_ExecutionWorkScope &work, const WorkerPlanLookup &plans, bool use_session)
 {
     if (values.size() > FVM_EXEC_MAX_LITERAL_ENTRIES)
     {
@@ -90,16 +90,17 @@ FVM_Result WorkerInput::write(const FVM_AVM2Movie &movie, const fvm_detail::vect
     }
     const FVM_ObjectRootScope root(movie.owner, packet.object);
     const WorkerGraphCapture arrays = {movie, &arrays_, &classes_, &methods_, &plans, 0};
-    return fvm_worker_input_write(movie.owner, &packet, &bytes_, &size_, 0, &holds_, true, &arrays);
+    return fvm_worker_input_write(movie.owner, &packet, &bytes_, &size_, 0, &holds_, use_session, &arrays);
 }
 
 
 /* EN/RU: See worker_input.hpp. / См. worker_input.hpp. */
-FVM_Result WorkerInput::read(FVM_AVM2Movie &worker, FVM_Value &out, const WorkerPlanLookup &plans) const
+FVM_Result WorkerInput::read(FVM_AVM2Movie &worker, FVM_Value &out, const WorkerPlanLookup &plans,
+                             bool initialize_lazy) const
 {
     FVM_Value packet;
     const WorkerGraphRestore arrays = {worker, arrays_, classes_, methods_, &plans};
-    FVM_Result result = arrays.prepare_classes(false);
+    FVM_Result result = arrays.prepare_classes(initialize_lazy);
     if (result == FVM_OK)
     {
         result = fvm_worker_input_read(worker.owner, bytes_, size_, holds_, &packet, &arrays);

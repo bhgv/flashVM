@@ -328,6 +328,21 @@ int source_abc_class_value(const char *name);
 int source_abc_construct(int constructor, const int *arguments, unsigned count);
 
 
+/* EN: Prepend an evaluated literal value to the reversed internal list.
+ * RU: Добавить вычисленное значение в начало обратного списка литерала. */
+int source_abc_literal_item(int list, int value);
+
+
+/* EN: Record an elided array index and reserve its position in the value list.
+ * RU: Учесть пропущенный индекс массива и зарезервировать его позицию в списке. */
+int source_abc_array_elision(int list, int *holes, unsigned index);
+
+
+/* EN: Produce one native literal from evaluated entries and optional elisions.
+ * RU: Выпустить нативный литерал из вычисленных записей и возможных пропусков. */
+int source_abc_literal_value(int list, int holes, int array);
+
+
 /* EN: Read a dynamic E4X key from the captured receiver.
  * RU: Прочитать вычисляемый ключ E4X у сохранённого получателя. */
 int source_abc_computed_read(int receiver, int key);

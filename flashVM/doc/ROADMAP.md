@@ -27,6 +27,17 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2212 · Worker-loaded SWFs and collection literals / Загрузка SWF в задачах и литералы коллекций
+
+`Async.run` restores classes, instances and bound methods from SWFs loaded
+inside a task. Build and Debug compile Array and Object literals.
+`TextField` can report visual lines using UTF-16 indices.
+`Async.run` восстанавливает классы, экземпляры и связанные методы из SWF,
+загруженных внутри задачи. Build и Debug компилируют литералы Array и Object.
+`TextField` возвращает сведения о визуальных строках с индексами UTF-16.
+[SWF 9 status](SWF9_COMPLETION.md#current-series--v02212) ·
+[Статус SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02212)
+
 ### v0.2211 · Runtime names and worker domains / Динамические имена и домены задач
 
 Computed protected names retain the declaring class identity. `Async.run`

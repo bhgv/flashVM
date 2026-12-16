@@ -85,11 +85,11 @@ FVM_Result setup_worker(FVM_Context *context, void *userdata)
 
 /* EN: Verify the owner trace and collect between creating and receiving a task.
  * RU: Проверить трассу владельца и запустить сборку между созданием и получением задачи. */
-bool playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &main, Fixture &films,
+bool playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &main, Fixture *films,
               const std::vector<std::string> &expected)
 {
     FVM_Context *context = 0;
-    if (main.empty() || films.base.empty() || films.derived.empty() || expected.empty() ||
+    if (main.empty() || (films && (films->base.empty() || films->derived.empty())) || expected.empty() ||
         fvm_context_create(runtime, &context) != FVM_OK)
     {
         return false;
@@ -100,7 +100,7 @@ bool playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &main, F
     setup.state = &native;
     fvm_async_worker_setup(context, &setup);
     Trace output;
-    const bool ready = fvm_swf_set_library_reader(context, "/worker-main.swf", source, &films) == FVM_OK &&
+    const bool ready = (!films || fvm_swf_set_library_reader(context, "/worker-main.swf", source, films) == FVM_OK) &&
         fvm_execution_set_mode(context, mode, 0) == FVM_OK;
     FVM_Result result = ready ? first_frame(main, output, context) : FVM_ERROR;
     size_t matches = 0;
@@ -160,15 +160,16 @@ Bytes read_movie(const char *path)
  * RU: Проверить оба движка с одинаковыми фильмами и эталонной трассой. */
 int main(int argc, char **argv)
 {
-    if (argc != 5)
+    if (argc != 5 && argc != 3)
     {
         return argc == 1 ? 77 : EXIT_FAILURE;
     }
     const Bytes main = read_movie(argv[1]);
-    const Bytes base = read_movie(argv[2]);
-    const Bytes derived = read_movie(argv[3]);
+    const Bytes base = argc == 5 ? read_movie(argv[2]) : Bytes();
+    const Bytes derived = argc == 5 ? read_movie(argv[3]) : Bytes();
     Fixture films = {base, derived};
-    std::ifstream trace(argv[4]);
+    Fixture *mounted = argc == 5 ? &films : 0;
+    std::ifstream trace(argv[argc - 1]);
     std::vector<std::string> expected;
     std::string line;
     while (std::getline(trace, line))
@@ -185,8 +186,8 @@ int main(int argc, char **argv)
     {
         return EXIT_FAILURE;
     }
-    const bool interpreted = playback(runtime, FVM_EXECUTION_INTERPRETER, main, films, expected);
-    const bool compiled = playback(runtime, FVM_EXECUTION_JIT, main, films, expected);
+    const bool interpreted = playback(runtime, FVM_EXECUTION_INTERPRETER, main, mounted, expected);
+    const bool compiled = playback(runtime, FVM_EXECUTION_JIT, main, mounted, expected);
     fvm_runtime_destroy(runtime);
     return interpreted && compiled ? EXIT_SUCCESS : EXIT_FAILURE;
 }

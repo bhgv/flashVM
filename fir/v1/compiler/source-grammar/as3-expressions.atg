@@ -36,6 +36,42 @@
     { AbcSelector<result> }
   .
 
+  /* EN: Parse array elements in source order and distinguish elisions from a trailing separator.
+   * RU: Разобрать элементы по порядку и отличить пропуски от завершающей запятой. */
+  AbcArrayLiteral<int *result> =
+    (. int list = -1, holes = -1, value, more = 1; unsigned index = 0; SourceMark at; .)
+    "[" (. ++depth; at = source_mark(); .)
+    { IF(more && Sym != RbrackSym && Sym != EOF_Sym)
+      ( "," (. list = source_abc_array_elision(list, &holes, index++); .)
+      | Expression<&value> (. list = source_abc_literal_item(list, value); ++index; more = 0; .)
+        [ "," (. more = 1; .) ] )
+    }
+    "]" (. --depth; source_restore(at); *result = source_abc_literal_value(list, holes, 1); .)
+    { AbcSelector<result> }
+  .
+
+  /* EN: Evaluate Object literal entries from left to right with constant public names.
+   * RU: Вычислить записи литерала Object слева направо с постоянными открытыми именами. */
+  AbcObjectLiteral<int *result> =
+    (. int list = -1, key, value, more = 1; SourceMark at; .)
+    "{" (. ++depth; at = source_mark(); .)
+    { IF(more && Sym != RbraceSym && Sym != EOF_Sym)
+      AbcObjectKey<&key> ":" Expression<&value>
+      (. list = source_abc_literal_item(list, key); list = source_abc_literal_item(list, value); more = 0; .)
+      [ "," (. more = 1; .) ]
+    }
+    "}" (. --depth; source_restore(at); *result = source_abc_literal_value(list, -1, 0); .)
+    { AbcSelector<result> }
+  .
+
+  /* EN: Preserve the literal spelling or numeric value of an Object property name.
+   * RU: Сохранить строку либо число, задающее имя свойства Object. */
+  AbcObjectKey<int *key> =
+    (. char name[FIR_TEXT] = ""; .)
+    textlit (. capture(); *key = source_table_text(1); .) | Literal<key,0>
+    | AbcPart<name> (. *key = source_abc_xml_text(name, strlen(name)); .)
+  .
+
   /* EN: Select the constructor value before reading the construction argument list.
    * RU: Выбрать значение конструктора до разбора списка его аргументов. */
   AbcConstructorSelector<int *value> =

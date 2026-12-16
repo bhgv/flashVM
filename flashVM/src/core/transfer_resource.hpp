@@ -97,7 +97,7 @@ struct FVM_WorkerValue; /* Detached graph, local cell lease or session-backed re
  * При source пакет сохраняет идентичности классов в локальном результате. */
 FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value,
     FVM_WorkerValue **out, bool use_session = true, const FVM_AVM2Movie *source = 0,
-    const fvm_avm2::WorkerPlanLookup *plans = 0);
+    const fvm_avm2::WorkerPlanLookup *plans = 0, class FVM_ExecutionWorkScope *return_work = 0);
 
 
 /* [GC:] EN: Check one rooted implicit slot using detached graph rules and no exports.

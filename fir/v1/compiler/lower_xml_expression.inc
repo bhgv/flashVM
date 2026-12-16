@@ -45,6 +45,59 @@ int source_abc_construct(int constructor, const int *arguments, unsigned count)
 }
 
 
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_abc_literal_item(int list, int value)
+{
+    const int item = table_value(T_AS_ARGS);
+    if (!failed)
+    {
+        fprintf(destination, "    %%v%d: as.args = as.arg %%v%d", item, value);
+        if (list >= 0)
+        {
+            fprintf(destination, ", %%v%d", list);
+        }
+        fputc('\n', destination);
+    }
+    return item;
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_abc_array_elision(int list, int *holes, unsigned index)
+{
+    const int key = table_value(T_F64);
+    if (!failed)
+    {
+        fprintf(destination, "    %%v%d: f64 = const.f64 %u\n", key, index);
+    }
+    *holes = source_abc_literal_item(*holes, key);
+    /* EN: The temporary element is deleted before publishing the array.
+     * RU: Временный элемент удаляется до передачи массива вызывающему. */
+    return source_abc_literal_item(list, key);
+}
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_abc_literal_value(int list, int holes, int array)
+{
+    const int value = table_value(T_ANY);
+    if (!failed)
+    {
+        fprintf(destination, "    %%v%d: any = abc.%s_literal (", value, array ? "array" : "object");
+        if (list >= 0)
+        {
+            fprintf(destination, "%%v%d", list);
+        }
+        if (holes >= 0)
+        {
+            fprintf(destination, ", %%v%d", holes);
+        }
+        fputs(")\n", destination);
+    }
+    return value;
+}
+
+
 #include "lower_xml_namespace.inc"
 
 

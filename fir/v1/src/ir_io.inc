@@ -231,6 +231,19 @@ int fir_print(FILE *out, const FirModule *m)
                 fprintf(out, ", %s", m->values[value].name);
             }
         }
+        else if (in->op == O_ABC_ARRAY_LITERAL || in->op == O_ABC_OBJECT_LITERAL)
+        {
+            fputs(" (", out);
+            if (in->a >= 0)
+            {
+                fputs(m->values[in->a].name, out);
+            }
+            if (in->b >= 0)
+            {
+                fprintf(out, ", %s", m->values[in->b].name);
+            }
+            fputc(')', out);
+        }
         else
         {
             if (in->a >= 0)

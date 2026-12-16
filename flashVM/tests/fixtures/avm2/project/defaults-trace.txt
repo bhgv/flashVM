@@ -130,4 +130,14 @@ constructed
 17
 27
 39
+constructor index
+constructor argument
+9
+false
+true
+0
+ok
+27
+seven
+0
 explicit resize connect close soundComplete progress socketData

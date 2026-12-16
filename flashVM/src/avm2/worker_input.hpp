@@ -79,12 +79,13 @@ class WorkerInput
     /* [GC:] EN: Snapshot rooted values on owner before starting the worker.
      * RU: Снять снимок удерживаемых values у владельца до запуска потока. */
     FVM_Result write(const FVM_AVM2Movie &movie, const fvm_detail::vector<FVM_Value> &values,
-                     FVM_ExecutionWorkScope &work, const WorkerPlanLookup &plans);
+                     FVM_ExecutionWorkScope &work, const WorkerPlanLookup &plans, bool use_session = true);
 
 
     /* [GC:] EN: Restore the array, retaining repeated identities across the complete graph.
      * RU: Восстановить массив с сохранением повторяющихся объектов во всём графе. */
-    FVM_Result read(FVM_AVM2Movie &worker, FVM_Value &out, const WorkerPlanLookup &plans) const;
+    FVM_Result read(FVM_AVM2Movie &worker, FVM_Value &out, const WorkerPlanLookup &plans,
+                    bool initialize_lazy = false) const;
 };
 }
 #endif

@@ -11,6 +11,7 @@
 #include "loader_state.hpp"
 #include "worker_classes.hpp"
 #include "worker_plans.hpp"
+#include "worker_return.hpp"
 #include "with_scope.hpp"
 #include "worker_input.hpp"
 #include "../core/object_root_scope.hpp"
@@ -331,18 +332,30 @@ extern "C" FVM_Result worker_entry(FVM_Context *context, const FVM_Value *, FVM_
         {
             result = private_object(movie->library, "root", root);
         }
+        fvm_detail::vector<FVM_Value> completed(1);
+        FVM_ValueVectorRootScope retained_result(context, completed);
         if (result == FVM_OK)
         {
             context->avm2_running = true;
-            result = invoke(*movie, root, program, packet.object, available + movie->state_bytes, work, *out, plans);
+            result = invoke(*movie, root, program, packet.object, available + movie->state_bytes, work, completed[0], plans);
             context->avm2_running = false;
         }
-        if (result == FVM_OK && out->type == FVM_VALUE_OBJECT)
+        const bool loading = !context->avm2_loads.empty();
+        if (result == FVM_OK && loading)
+        {
+            result = finish_worker_loads(context, work);
+        }
+        if (result == FVM_OK && completed[0].type == FVM_VALUE_OBJECT)
         {
             /* A session lease can travel back only through the inherited route. */
             const bool inherited = context->async_setup.record_codec == setup->record_codec;
-            result = fvm_worker_value_write(context, out, setup->object_result, inherited, movie, &plans);
+            result = fvm_worker_value_write(context, &completed[0], setup->object_result, inherited, movie, &plans,
+                loading ? &work : 0);
             fvm_value_undefined(out);
+        }
+        else if (result == FVM_OK)
+        {
+            *out = completed[0];
         }
         return result;
     }

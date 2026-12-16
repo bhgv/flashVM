@@ -66,8 +66,13 @@ graph, including a subclass with a base declared in another loaded SWF.
 The receiver restores each plan's fields without running instance
 constructors. When it returns a graph, the owner resolves class identities
 through the exact domains retained by the task. Copies keep their own field
-values. A class defined in a plan first loaded inside the worker needs a
-return path for that new plan. Native Proxy subclasses remain isolated.
+values. After the worker entry function returns, the worker finishes its
+queued Loader operations and delivers their events before snapshotting the
+result. A completion listener can fill a graph returned by the entry function.
+If the graph refers to classes from a SWF loaded inside the task, the owner
+restores the new definitions, scopes and class state in a separate domain
+view. References to definitions available at launch keep their original
+identities. Native Proxy subclasses remain isolated.
 Display objects and other owner-only values remain isolated. Pass channel and
 mutex capabilities explicitly. Reading an isolated slot reports
 [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) until the worker assigns its own value.
@@ -88,6 +93,7 @@ returned copy of its instance. Repeated references to the wrapper remain aliases
 [Instance graph](../src/avm2/worker_array_graph.cpp) ·
 [Playback and cancellation test](../tests/avm2_async.cpp) ·
 [Cross-plan playback test](../tests/avm2_worker_domains.cpp) ·
+[SWF loaded within a task](../tests/fixtures/avm2/demo/WorkerReturnedPlansMovie.as) ·
 [Graph and live-reference tests](../tests/avm2_worker_values.cpp) · [AVM2 roadmap](AVM2_ROADMAP.md#5-flashvm-extension-parity)
 
 <!-- source-links:start -->

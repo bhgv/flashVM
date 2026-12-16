@@ -5,6 +5,7 @@ package demo
 {
     public class CrossWorkerDerived extends CrossWorkerBase
     {
+        public static var copiedState:int = 5;
         public var localValue:int;
 
         // EN: Initialize the base and derived tables before either is copied.

@@ -7,6 +7,7 @@ include "idecore.m";
 include "ideworkspace.m";
 include "fircompiler.m";
 include "idecompiler.m";
+include "idefileops.m";
 
 ProjectExample: module
 {
@@ -30,15 +31,14 @@ readsource(sys: Sys, name: string): array of byte
 }
 
 
-# EN: Write only admitted copies to a new file in the private test workspace.
-# RU: Записать допущенные копии в новый файл отдельного тестового пространства.
+# EN/RU: Export the complete admitted image to a new file. / Экспортировать допущенный образ целиком.
 emit(sys: Sys, name: string, data: array of byte)
 {
     if (len data == 0) {
         raise "fail: empty compiled AS3 artifact " + name;
     }
-    file := sys->create(name, Sys->OWRITE|Sys->OEXCL, 8r666);
-    if (file == nil || sys->write(file, data, len data) != len data) {
+    files := load Idefileops Idefileops->PATH;
+    if (files == nil || files->writebytes(sys, name, data, 1) != Idefileops->Ok) {
         raise "fail: " + sys->sprint("export %s: %r", name);
     }
 }

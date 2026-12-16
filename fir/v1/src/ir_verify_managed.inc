@@ -42,7 +42,8 @@
             break;
         case O_AS_ARG:
             if (!a || a > T_ANY || (abc && a != T_F64 && a != T_STRING && a != T_BOOL && a != T_ANY) ||
-                (in->b >= 0 && c != T_AS_ARGS) || argument_count(m, in->result) < 1)
+                (in->b >= 0 && c != T_AS_ARGS) ||
+                (m->source_semantics != FIR_ABC_PROJECT && argument_count(m, in->result) < 1))
             {
                 goto bad_type;
             }
@@ -62,6 +63,20 @@
             }
             expected = T_ANY;
             break;
+        case O_ABC_ARRAY_LITERAL:
+        case O_ABC_OBJECT_LITERAL:
+        {
+            const int entries = operand_count(m, in->a, FIR_LIMIT);
+            const int holes = operand_count(m, in->b, FIR_LIMIT);
+            if (m->source_semantics != FIR_ABC_PROJECT || entries < 0 || holes < 0 || holes > entries ||
+                (in->a >= 0 && a != T_AS_ARGS) || (in->b >= 0 && c != T_AS_ARGS) ||
+                (in->op == O_ABC_OBJECT_LITERAL && entries % 2))
+            {
+                goto bad_type;
+            }
+            expected = T_ANY;
+            break;
+        }
         case O_AS_LOCAL:
             if (!a || a > T_ANY)
             {

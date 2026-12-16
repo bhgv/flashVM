@@ -14,6 +14,7 @@
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/movieclip_construction.hpp"
 #include "../standard/text_edit.hpp"
+#include "../standard/text_display.hpp"
 #include "../standard/text_embedded_font.hpp"
 #include "../standard/text_constants.h"
 #include "flashvm/property.h"
@@ -57,7 +58,8 @@ const PropertyName Properties[] = {
     {"text", "text", StringType}, {"htmlText", "htmlText", StringType},
     {"wordWrap", "wordWrap", BooleanType}, {"multiline", "multiline", BooleanType},
     {"width", "_width", NumberType}, {"height", "_height", NumberType},
-    {"length", "length", VoidType}, {"textWidth", "textWidth", VoidType}, {"textHeight", "textHeight", VoidType},
+    {"length", "length", VoidType}, {"numLines", 0, VoidType},
+    {"textWidth", "textWidth", VoidType}, {"textHeight", "textHeight", VoidType},
     {"type", "type", StringType}, {"displayAsPassword", "password", BooleanType},
     {"autoSize", "autoSize", StringType}, {"embedFonts", "embedFonts", BooleanType},
     {"restrict", "restrict", StringType}, {"maxChars", "maxChars", IntType},
@@ -84,6 +86,26 @@ const PropertyName *property(const FVM_Value &name)
         }
     }
     return 0;
+}
+
+
+/* EN: Match an AS3 line method to its native layout operation.
+ * RU: Сопоставить метод строки AS3 нативной операции раскладки. */
+FVM_TextLineQuery text_line_method(const FVM_Value &name)
+{
+    if (core_name(name, "getLineText"))
+    {
+        return FVM_TEXT_LINE_TEXT;
+    }
+    if (core_name(name, "getLineOffset"))
+    {
+        return FVM_TEXT_LINE_OFFSET;
+    }
+    if (core_name(name, "getLineLength"))
+    {
+        return FVM_TEXT_LINE_LENGTH;
+    }
+    return core_name(name, "getLineIndexOfChar") ? FVM_TEXT_LINE_INDEX : FVM_TEXT_LINE_COUNT;
 }
 
 
@@ -204,6 +226,10 @@ FVM_Result read_text_property(FVM_Object &clip, const FVM_Value &name, FVM_Value
     {
         return fvm_object_get(clip.owner, field, member->native, &out);
     }
+    if (core_name(name, "numLines"))
+    {
+        return fvm_textfield_line_query(*field, FVM_TEXT_LINE_COUNT, 0, out);
+    }
     if (member->type == TextFormatType)
     {
         return fvm_object_call(clip.owner, field, "getNewTextFormat", 0, 0, &out);
@@ -318,7 +344,7 @@ size_t text_arity(FVM_Object *clip, const FVM_Value &name)
     {
         return FVM_AVM2_NO_METHOD;
     }
-    if (core_name(name, "appendText") || core_name(name, "replaceSelectedText"))
+    if (core_name(name, "appendText") || core_name(name, "replaceSelectedText") || text_line_method(name) != FVM_TEXT_LINE_COUNT)
     {
         return 1;
     }
@@ -363,6 +389,13 @@ FVM_Result TextOperation::call(FVM_Object &clip, const FVM_Value &name, size_t c
         {
             return result;
         }
+    }
+    const FVM_TextLineQuery line = text_line_method(name);
+    if (line != FVM_TEXT_LINE_COUNT)
+    {
+        const FVM_Result queried = fvm_textfield_line_query(*field, line, static_cast<long>(values[0].number), out);
+        return queried == FVM_NOT_FOUND ? raise_error(context, NativeRangeError, "Text line index is out of range",
+            FVM_AVM2_TEXT_LINE_BOUNDS) : queried;
     }
     FVM_Result result = FVM_OK;
     if (replace_selected || core_name(name, "setSelection"))

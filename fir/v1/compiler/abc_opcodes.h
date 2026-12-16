@@ -17,6 +17,7 @@ enum
     ABC_PUSH_NULL = 0x20,    /* Null superclass for an interface. / База интерфейса. */
     ABC_UNDEFINED = 0x21,    /* Uninitialized dynamic value. / Значение undefined. */
     ABC_POP = 0x29,          /* Discard an evaluated stack value. / Отбросить значение со стека. */
+    ABC_DUP = 0x2a,          /* Copy the top stack value. / Скопировать вершину стека. */
     ABC_FALSE = 0x27,        /* Logical false. / Логическое false. */
     ABC_TRUE = 0x26,         /* Logical true. / Логическое true. */
     ABC_STRING = 0x2c,       /* Counted string pool entry. / Строка из пула. */
@@ -30,6 +31,8 @@ enum
     ABC_CONSTRUCT_SUPER = 0x49, /* Invoke a base initializer. / Вызвать инициализатор базы. */
     ABC_CALL_LEX = 0x4c,     /* Invoke a package function. / Вызвать функцию пакета. */
     ABC_CALL_VOID = 0x4f,    /* Invoke a property and discard the result. / Вызвать свойство. */
+    ABC_NEW_OBJECT = 0x55,  /* Build a literal Object from name and value pairs. / Создать литерал Object. */
+    ABC_NEW_ARRAY = 0x56,   /* Build a literal Array from stack elements. / Создать литерал Array. */
     ABC_NEW_CLASS = 0x58,   /* Activate a declared class. / Активировать класс. */
     ABC_FIND_STRICT = 0x5d, /* Resolve a package definition. / Найти определение пакета. */
     ABC_GET_LEX = 0x60,     /* Read a resolved definition. / Прочитать определение. */

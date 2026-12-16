@@ -11,6 +11,7 @@ font to reproduce glyphs. [Text implementation](../src/avm2/text_field.cpp) ·
 | API | Behaviour |
 | --- | --- |
 | Text content and edit indices | `text`, `htmlText`, `appendText`, `replaceText` and `length` use the shared text engine. Script offsets are UTF-16 code units. |
+| Visual lines | `numLines`, `getLineText`, `getLineLength` and `getLineOffset` follow the native layout, including word wrapping. Line strings and lengths include the line delimiter when present. `getLineIndexOfChar` takes a UTF-16 index and returns `-1` outside the text. An invalid line number raises `RangeError #2006`. |
 | Appearance and layout | `textColor`, background and border flags/colors, `wordWrap`, `multiline`, `autoSize`, `textWidth`, `textHeight` and scroll positions map to native fields. HTML and font selection have the limits of the native text engine. |
 | Formatting | `new TextFormat(...)`, `defaultTextFormat`, `getTextFormat(beginIndex, endIndex)` and `setTextFormat(format, beginIndex, endIndex)` use managed style objects. With both indices omitted, the range covers the text. |
 | Input | `TextFieldType.INPUT`, `displayAsPassword`, `maxChars`, `restrict` and `selectable` use the existing TextField controls. Styling classes and advanced text events remain open. |

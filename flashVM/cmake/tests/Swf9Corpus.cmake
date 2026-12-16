@@ -15,6 +15,13 @@ add_custom_target(flashvm_swf9_corpus DEPENDS
 if(FVM_ENABLE_IMAGE_CODECS)
     add_dependencies(flashvm_swf9_corpus flashvm_tests_image_codecs_avm2_stream)
 endif()
+if(FVM_ENABLE_FONTS AND (FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO))
+    add_dependencies(flashvm_swf9_corpus flashvm_tests_avm2_text)
+    add_test(NAME flashvm_swf9_Text COMMAND flashvm_tests_avm2_text
+        "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
+        "${FVM_SWF9_FIXTURES}/Text-true.swf" "${FVM_SWF9_FIXTURES}/Text-false.swf")
+    set_tests_properties(flashvm_swf9_Text PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+endif()
 
 
 # EN: Register both optimization variants of movie with its trace, tick count and playback mode.
@@ -97,6 +104,9 @@ foreach(optimized IN ITEMS false true)
         "${FVM_SWF9_FIXTURES}/WorkerDomainDerived-${optimized}.swf"
         "${swf9_traces}/worker-domains.txt")
     set_tests_properties("flashvm_swf9_WorkerDomains_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    add_test(NAME "flashvm_swf9_WorkerReturnedPlans_${optimized}" COMMAND flashvm_tests_avm2_worker_domains
+        "${FVM_SWF9_FIXTURES}/WorkerReturnedPlans-${optimized}.swf" "${swf9_traces}/worker-returned-plans.txt")
+    set_tests_properties("flashvm_swf9_WorkerReturnedPlans_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
     if(FVM_ENABLE_IMAGE_CODECS)
         add_test(NAME "flashvm_swf9_StreamPNG_${optimized}" COMMAND flashvm_tests_avm2_tab_image --stream-png
             "${FVM_SWF9_FIXTURES}/LoaderImage-${optimized}.swf")

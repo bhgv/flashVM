@@ -89,6 +89,32 @@ static int class_signatures(FILE *output, FirModule *module, char *error, size_t
 }
 
 
+/* EN: Lower nested collection literals and verify the printed FIR can be read back.
+ * RU: Понизить вложенные литералы коллекций и проверить чтение напечатанного FIR. */
+static int literal_roundtrip(FirModule *module, char *error, size_t capacity)
+{
+    FirAbcSourceUnit unit = {0};
+    FILE *lowered = fir_temporary();
+    FILE *printed = fir_temporary();
+    const char *text = "package demo { public function choose() { return [1,,{key: []},{}]; } }";
+    const int ok = lowered && printed &&
+        lower(text, lowered, &unit, NULL, error, capacity) &&
+        !fseek(lowered, 0, SEEK_SET) && fir_parse(lowered, module, error, capacity) &&
+        fir_verify(module, error, capacity) && fir_print(printed, module) &&
+        !fseek(printed, 0, SEEK_SET) && fir_parse(printed, module, error, capacity) &&
+        fir_verify(module, error, capacity);
+    if (lowered)
+    {
+        fclose(lowered);
+    }
+    if (printed)
+    {
+        fclose(printed);
+    }
+    return ok;
+}
+
+
 /* EN: Require the expected diagnostic and an empty output for invalid source.
  * RU: Потребовать указанную диагностику и пустой вывод при ошибке исходника. */
 static int rejects(const char *text, const char *message)
@@ -118,6 +144,7 @@ int main(void)
     const int ok = module && function && klass &&
         package_function(function, module, error, sizeof(error)) &&
         class_signatures(klass, module, error, sizeof(error)) &&
+        literal_roundtrip(module, error, sizeof(error)) &&
         rejects("package demo { public function typed():Number {} }",
             "may finish without returning its declared value") &&
         rejects("package demo { public function typed():Number { return; } }",

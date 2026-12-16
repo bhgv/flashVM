@@ -6,6 +6,7 @@
 #include "application_search.hpp"
 #include "domain_resource.hpp"
 #include "library_values.hpp"
+#include "worker_groups.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "flashvm/execution.h"
@@ -53,6 +54,7 @@ FVM_Result bind_root(FVM_Object &scope, FVM_AVM2Movie &plan, FVM_Object *&domain
         return result;
     }
     library->properties["root"] = object(root);
+    library->properties["prototype"] = object(root->prototype);
     data->properties["library"] = object(library);
     result = fvm_avm2_make_domain(context, plan, &domain);
     if (result == FVM_OK)
@@ -64,36 +66,6 @@ FVM_Result bind_root(FVM_Object &scope, FVM_AVM2Movie &plan, FVM_Object *&domain
 }
 
 
-/* [GC:] EN: Keep the visible source facades rooted while following their parent chain.
- * RU: Удерживать видимые исходные представления во время обхода их родителей. */
-FVM_Result read_groups(const FVM_AVM2Movie &mov, fvm_detail::vector<FVM_Value> &groups, FVM_ExecutionWorkScope &work)
-{
-    FVM_Value scope;
-    FVM_Result result = application_domain(*mov.resource, scope);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    while (scope.type == FVM_VALUE_OBJECT && scope.object)
-    {
-        if (groups.size() == DomainLimit)
-        {
-            return FVM_UNSUPPORTED;
-        }
-        groups.push_back(scope);
-        result = work.step();
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        result = read_parent_domain(*scope.object, scope);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-    }
-    return FVM_OK;
-}
 }
 
 
@@ -229,7 +201,7 @@ struct WorkerPlans::Image
 
 
 /* EN/RU: See worker_plans.hpp. / См. worker_plans.hpp. */
-WorkerPlans::WorkerPlans() : entry_(FVM_AVM2_NO_SLOT)
+WorkerPlans::WorkerPlans(size_t first) : first_(first), entry_(FVM_AVM2_NO_SLOT)
 {
 }
 
@@ -246,22 +218,27 @@ WorkerPlans::~WorkerPlans()
 
 /* [GC:] EN/RU: See worker_plans.hpp. / См. worker_plans.hpp. */
 FVM_Result WorkerPlans::capture_code(const FVM_AVM2Movie &source, FVM_Object &table, WorkerSourceGroups &known,
-                                     size_t &limit, FVM_ExecutionWorkScope &work)
+                                     size_t &limit, FVM_ExecutionWorkScope &work, const WorkerPlanLookup *existing,
+                                     unsigned int depth)
 {
+    if (depth == DomainLimit)
+    {
+        return FVM_UNSUPPORTED;
+    }
     fvm_detail::vector<FVM_Value> groups;
     FVM_ValueVectorRootScope rooted(source.owner, groups);
-    FVM_Result result = read_groups(source, groups, work);
+    FVM_Result result = worker_scope_chain(source, groups, work);
     if (result != FVM_OK)
     {
         return result;
     }
     size_t parent = FVM_AVM2_NO_SLOT;
-    for (size_t depth = groups.size(); depth; --depth)
+    for (size_t remaining = groups.size(); remaining; --remaining)
     {
-        FVM_Object *scope = groups[depth - 1].object;
+        FVM_Object *scope = groups[remaining - 1].object;
         const size_t identity = reinterpret_cast<size_t>(scope);
-        const WorkerSourceGroups::const_iterator prior = known.find(identity);
-        if (prior != known.end())
+        const fvm_detail::map<size_t, size_t>::const_iterator prior = known.scopes.find(identity);
+        if (prior != known.scopes.end())
         {
             parent = prior->second;
             continue;
@@ -272,7 +249,7 @@ FVM_Result WorkerPlans::capture_code(const FVM_AVM2Movie &source, FVM_Object &ta
         }
         const size_t group = parents_.size();
         parents_.push_back(parent);
-        known[identity] = group;
+        known.scopes[identity] = group;
         parent = group;
         limit -= sizeof(size_t);
         FVM_Object *primary = load_object(scope, LibraryFirst);
@@ -291,17 +268,51 @@ FVM_Result WorkerPlans::capture_code(const FVM_AVM2Movie &source, FVM_Object &ta
             {
                 return FVM_INVALID_ARGUMENT;
             }
+            const size_t identity = reinterpret_cast<size_t>(plan);
+            size_t ordinal = existing ? existing->index(plan) : FVM_AVM2_NO_SLOT;
+            const fvm_detail::map<size_t, size_t>::const_iterator saved = known.plans.find(identity);
+            if (saved != known.plans.end())
+            {
+                ordinal = saved->second;
+            }
+            if (ordinal == FVM_AVM2_NO_SLOT)
+            {
+                FVM_Value home;
+                result = application_domain(*domain, home);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+                if (home.object != scope)
+                {
+                    result = capture_code(*plan, table, known, limit, work, existing, depth + 1);
+                    if (result != FVM_OK)
+                    {
+                        return result;
+                    }
+                    ordinal = known.plans[identity];
+                }
+            }
+            if (ordinal != FVM_AVM2_NO_SLOT)
+            {
+                if (limit < sizeof(WorkerPlanReference))
+                {
+                    return FVM_OUT_OF_MEMORY;
+                }
+                limit -= sizeof(WorkerPlanReference);
+                const WorkerPlanReference reference = {group, ordinal, images_.size()};
+                references_.push_back(reference);
+                known.plans[identity] = ordinal;
+                continue;
+            }
             const size_t code_size = fvm_avm2_domain_bytes(*plan);
             if (code_size > limit)
             {
                 return FVM_OUT_OF_MEMORY;
             }
             limit -= code_size;
-            const size_t ordinal = images_.size();
-            if (entry_ == FVM_AVM2_NO_SLOT && plan == &source)
-            {
-                entry_ = ordinal;
-            }
+            ordinal = first_ + images_.size();
+            known.plans[identity] = ordinal;
             table.indexed[ordinal] = object(domain);
             images_.push_back(0);
             images_.back() = new Image();
@@ -312,7 +323,16 @@ FVM_Result WorkerPlans::capture_code(const FVM_AVM2Movie &source, FVM_Object &ta
             image.visible = plan->visible;
         }
     }
-    return entry_ == FVM_AVM2_NO_SLOT ? FVM_UNSUPPORTED : FVM_OK;
+    const fvm_detail::map<size_t, size_t>::const_iterator entry = known.plans.find(reinterpret_cast<size_t>(&source));
+    if (entry == known.plans.end())
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if (!depth && entry_ == FVM_AVM2_NO_SLOT)
+    {
+        entry_ = entry->second;
+    }
+    return FVM_OK;
 }
 
 
@@ -322,7 +342,7 @@ FVM_Result WorkerPlans::capture_state(const WorkerPlanLookup &plans, fvm_detail:
 {
     for (size_t i = 0; i < images_.size(); ++i)
     {
-        const FVM_AVM2Movie &movie = *plans.at(i);
+        const FVM_AVM2Movie &movie = *plans.at(first_ + i);
         Image &image = *images_[i];
         FVM_Result result = image.capture_dependencies(movie, plans, work);
         if (result == FVM_OK)
@@ -349,33 +369,44 @@ FVM_Result WorkerPlans::restore_code(FVM_Object &table, size_t &available, FVM_E
     FVM_Context *context = table.owner;
     fvm_detail::vector<FVM_Value> groups;
     FVM_ValueVectorRootScope rooted(context, groups);
-    if (parents_.size() > available / sizeof(size_t))
+    if (table.indexed.size() != first_)
     {
-        return FVM_OUT_OF_MEMORY;
+        return FVM_INVALID_ARGUMENT;
     }
-    available -= parents_.size() * sizeof(size_t);
-    groups.reserve(parents_.size());
-    for (size_t i = 0; i < parents_.size(); ++i)
+    FVM_Result result = restore_worker_groups(parents_, context, groups, available, work);
+    if (result != FVM_OK || references_.size() > available / sizeof(WorkerPlanReference))
     {
-        FVM_Value value;
-        FVM_Result result = work.step();
-        if (result == FVM_OK)
-        {
-            result = new_library_value(context, NativeApplicationDomain, value);
-        }
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        groups.push_back(value);
-        const size_t parent = parents_[i];
-        value.object->indexed[LibrarySecond] = parent == FVM_AVM2_NO_SLOT ? object(0) : groups[parent];
+        return result == FVM_OK ? FVM_OUT_OF_MEMORY : result;
     }
-    for (size_t i = 0; i < images_.size(); ++i)
+    available -= references_.size() * sizeof(WorkerPlanReference);
+    size_t next = 0;
+    for (size_t i = 0; i <= images_.size(); ++i)
     {
+        while (next < references_.size() && references_[next].before == i)
+        {
+            const WorkerPlanReference &reference = references_[next++];
+            FVM_Object *domain = load_object(&table, reference.plan);
+            if (!domain)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            result = work.step();
+            if (result == FVM_OK)
+            {
+                result = reference_application_plan(*domain, *groups[reference.group].object);
+            }
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        if (i == images_.size())
+        {
+            break;
+        }
         const Image &image = *images_[i];
         FVM_AVM2Movie plan;
-        FVM_Result result = work.step();
+        result = work.step();
         if (result == FVM_OK)
         {
             result = image.prepare(plan, *groups[image.group].object, available);
@@ -395,7 +426,7 @@ FVM_Result WorkerPlans::restore_code(FVM_Object &table, size_t &available, FVM_E
         {
             return result;
         }
-        table.indexed[i] = object(domain);
+        table.indexed[first_ + i] = object(domain);
         fvm_avm2_domain_plan(domain)->visible = image.visible;
         available -= code_size;
     }
@@ -408,7 +439,7 @@ FVM_Result WorkerPlans::allocate(const WorkerPlanLookup &plans, size_t &availabl
 {
     for (size_t i = 0; i < images_.size(); ++i)
     {
-        FVM_AVM2Movie &movie = *plans.at(i);
+        FVM_AVM2Movie &movie = *plans.at(first_ + i);
         const FVM_Result result = images_[i]->classes.allocate(movie, available);
         if (result != FVM_OK)
         {
@@ -426,7 +457,7 @@ FVM_Result WorkerPlans::restore_state(const WorkerPlanLookup &plans, FVM_Object 
 {
     for (size_t i = 0; i < images_.size(); ++i)
     {
-        FVM_AVM2Movie &movie = *plans.at(i);
+        FVM_AVM2Movie &movie = *plans.at(first_ + i);
         FVM_Object *root = 0;
         FVM_Result result = private_object(movie.library, "root", root);
         if (result != FVM_OK)

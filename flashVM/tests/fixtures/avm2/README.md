@@ -617,9 +617,16 @@ deadline changes, typed events, redraw and clock hints. Both run collection,
 interpreter and JIT checks. Without movie arguments CTest skips both tests.
 [API guide](../../../doc/AVM2_BITMAP_TIMER.md)
 
+## SWF loaded within a task
+
+`build-worker-domains.sh` builds `WorkerReturnedPlans` with both Flex
+optimization settings. CTest verifies Loader event delivery inside a task,
+return of an instance with its class and bound method, and reuse of the
+graph in a second task. [Movie source](demo/WorkerReturnedPlansMovie.as)
+
 ## Text and focus
 
-The same build produces `Text-true.swf` and `Text-false.swf` from
+`build-graphics.sh` produces `Text-true.swf` and `Text-false.swf` from
 [TextMovie.as](demo/TextMovie.as). Build with FONTS, GRAPHICS_AGG and JIT.
 Pass a TrueType font file and both movies to the
 [text test](../../avm2_text.cpp).
@@ -628,8 +635,10 @@ Pass a TrueType font file and both movies to the
 flashvm_tests_avm2_text /path/to/DejaVuSans.ttf /tmp/flashvm-graphics/Text-*.swf
 ```
 
-The check verifies UTF-16 offsets, applied formats, metrics, the field's
-position on Stage and real glyph and background pixels in both engines.
+The check verifies UTF-16 offsets, visual line breaks and wrapping, applied
+formats, metrics, the field's position on Stage and real glyph and background
+pixels in both engines. In font-enabled raster profiles the SWF 9 corpus
+runs it with the bundled `geometry.ttf`.
 The [input movie](demo/InputMovie.as) verifies focus transitions and the
 class lookup functions. [Text and class lookup](../../../doc/AVM2_TEXT_REFLECTION.md)
 
