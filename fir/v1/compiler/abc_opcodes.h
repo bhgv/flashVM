@@ -14,8 +14,10 @@ enum
     ABC_JUMP = 0x10,         /* Relative branch. / Переход. */
     ABC_IF_TRUE = 0x11,      /* Branch on Boolean true. / Ветка при true. */
     ABC_POP_SCOPE = 0x1d,    /* Retire a lexical scope. / Снять область видимости. */
+    ABC_NEXTNAME = 0x1e,     /* Read the current property name. / Получить имя свойства. */
     ABC_PUSH_NULL = 0x20,    /* Null superclass for an interface. / База интерфейса. */
     ABC_UNDEFINED = 0x21,    /* Uninitialized dynamic value. / Значение undefined. */
+    ABC_NEXTVALUE = 0x23,    /* Read the current property value. / Получить значение свойства. */
     ABC_POP = 0x29,          /* Discard an evaluated stack value. / Отбросить значение со стека. */
     ABC_DUP = 0x2a,          /* Copy the top stack value. / Скопировать вершину стека. */
     ABC_FALSE = 0x27,        /* Logical false. / Логическое false. */
@@ -24,6 +26,7 @@ enum
     ABC_INT = 0x2d,          /* Signed integer pool entry. / Целое из пула. */
     ABC_DOUBLE = 0x2f,       /* Double pool entry. / Вещественное из пула. */
     ABC_PUSH_SCOPE = 0x30,   /* Publish the script receiver scope. / Опубликовать область скрипта. */
+    ABC_HASNEXT2 = 0x32,     /* Advance an enumeration cursor in two locals. / Продвинуть курсор в двух регистрах. */
     ABC_CONSTRUCT = 0x42,    /* Construct a value with arguments. / Создать объект с аргументами. */
     ABC_CALL_PROPERTY = 0x46, /* Call an instance method and retain its result. / Вызвать метод с результатом. */
     ABC_RETURN = 0x47,       /* Return from the script. / Выйти из скрипта. */

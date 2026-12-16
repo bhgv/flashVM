@@ -5,6 +5,8 @@
 #include "lower.h"
 #include "fir_number.h"
 #include "source_project.h"
+#include "source_enumeration.h"
+#include "source_marked.h"
 #include "fir_abc_display.h"
 #include <stdlib.h>
 #include <string.h>

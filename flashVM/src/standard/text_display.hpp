@@ -13,7 +13,9 @@ enum FVM_TextLineQuery
     FVM_TEXT_LINE_TEXT,       /* Original string covered by a visual line. */
     FVM_TEXT_LINE_OFFSET,     /* UTF-16 start offset of a visual line. */
     FVM_TEXT_LINE_LENGTH,     /* UTF-16 length including its delimiter. */
-    FVM_TEXT_LINE_INDEX       /* Visual line at a UTF-16 code unit. */
+    FVM_TEXT_LINE_INDEX,      /* Visual line at a UTF-16 code unit. */
+    FVM_TEXT_PARAGRAPH_START, /* First UTF-16 unit of a logical paragraph. */
+    FVM_TEXT_PARAGRAPH_SIZE   /* Logical paragraph length including its delimiter. */
 };
 
 
@@ -30,6 +32,11 @@ FVM_Result fvm_textfield_line_metrics(FVM_Object &object, long index, double (&o
 /* EN: Find the visual line covering field-local pixels x/y. Write -1 for a miss.
  * RU: Найти визуальную строку в локальной точке x/y поля. При промахе записать -1. */
 FVM_Result fvm_textfield_line_at(FVM_Object &object, double x, double y, FVM_Value &out);
+
+
+/* [GC:] EN: Set markup through the ordinary field binding with AVM2 paragraph rules.
+ * RU: Задать разметку обычной привязкой поля с правилами абзацев AVM2. */
+FVM_Result fvm_textfield_set_avm2_markup(FVM_Object &object, const FVM_Value &value);
 
 
 /* EN: Propose a Unicode scalar insertion point in field-local pixels, or -1 outside.

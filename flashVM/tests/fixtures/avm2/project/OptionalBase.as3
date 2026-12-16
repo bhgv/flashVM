@@ -48,5 +48,50 @@ package demo
         {
             return items.length;
         }
+
+
+        // EN: Count receiver evaluations and supply an Array with an absent index.
+        // RU: Отметить вычисление получателя и вернуть массив с пропуском индекса.
+        public function enumerationItems():Array
+        {
+            trace("enumeration receiver");
+            return [2, , 5, 11];
+        }
+
+
+        // EN: Verify name and value enumeration, continue, and an empty receiver.
+        // RU: Проверить обход имён и значений, continue и пустого получателя.
+        public function checkEnumeration():void
+        {
+            var count:Number = 0;
+            for (var key:String in this.enumerationItems())
+            {
+                if (key == "1") trace("unexpected hole");
+                ++count;
+            }
+            trace(count);
+            var sum:Number = 0;
+            for each (var item:Number in this.enumerationItems())
+            {
+                if (item == 5) continue;
+                sum += item;
+            }
+            trace(sum);
+            var untouched:* = "empty";
+            for each (untouched in []) trace("unexpected entry");
+            trace(untouched);
+            var dictionary:* = {first: 7, second: 9};
+            var nested:String = "";
+            var visits:Number = 0;
+            for (var label:String in dictionary)
+            {
+                for (nested in dictionary)
+                {
+                    ++visits;
+                    break;
+                }
+            }
+            trace(visits);
+        }
     }
 }

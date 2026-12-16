@@ -54,6 +54,20 @@ static int lower_dynamic(FirAbcProgram *program, const FirModule *module, const 
     case O_ABC_ARRAY_LITERAL:
     case O_ABC_OBJECT_LITERAL:
         return lower_literal(program, module, ins);
+    case O_ABC_HASNEXT2:
+        fir_abc_operand(code, ABC_HASNEXT2, fir_abc_local_start(program) + (unsigned)ins->a);
+        fir_abc_uint(code, fir_abc_local_start(program) + (unsigned)ins->b);
+        return 1;
+    case O_ABC_NEXTNAME:
+    case O_ABC_NEXTVALUE:
+        if (program->stack < 2)
+        {
+            program->stack = 2;
+        }
+        local(program, ABC_LOAD, ins->a);
+        local(program, ABC_LOAD, ins->b);
+        fir_abc_byte(code, ins->op == O_ABC_NEXTNAME ? ABC_NEXTNAME : ABC_NEXTVALUE);
+        return 1;
     case O_VALUE_TYPE:
         if (module->source_semantics != FIR_ABC_PROJECT)
         {

@@ -141,4 +141,10 @@ ok
 seven
 0
 4
+enumeration receiver
+3
+enumeration receiver
+13
+empty
+2
 explicit resize connect close soundComplete progress socketData

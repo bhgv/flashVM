@@ -10,6 +10,7 @@ package demo
     import flash.system.LoaderContext;
     import flash.utils.ByteArray;
     import flashvm.Async;
+    import flashvm.Ref;
     import flashvm.Task;
     import flashvm.TaskResult;
 
@@ -18,6 +19,7 @@ package demo
     {
         private var task:Task;          // Keep the worker alive through delivery. / Удерживать задачу до доставки.
         private var returnedType:Class; // Exact imported class token. / Точный импортированный класс.
+        private var live:Ref;           // Retain the original writable cell. / Удерживать исходную ячейку.
 
 
         // EN: Decode the fixture, seed the original plan, and launch the worker.
@@ -38,28 +40,36 @@ package demo
                 bytes.writeByte(int("0x" + hex.substr(i, 2)));
             }
             trace("owner start", CrossWorkerBase.constructed);
-            task = Async.run(relayFromWorker, bytes);
+            live = new Ref(19);
+            task = Async.run(relayFromWorker, bytes, live);
             task.onDone(received);
         }
 
 
         // EN: Return a graph restored from a nested task without loading a SWF in this task.
         // RU: Вернуть граф вложенной задачи без загрузки SWF в текущей задаче.
-        private static function relayFromWorker(bytes:ByteArray):Array
+        private static function relayFromWorker(bytes:ByteArray, lease:Ref):Array
         {
-            var inner:Task = Async.run(loadInWorker, bytes);
+            var inner:Task = Async.run(loadInWorker, bytes, lease);
             var reply:TaskResult = inner.poll();
             while (!reply.done)
             {
                 reply = inner.poll();
             }
-            return reply.value as Array;
+            if (reply.status != 0)
+            {
+                return null;
+            }
+            var graph:Array = reply.value as Array;
+            var returned:Ref = graph[8] as Ref;
+            returned.value = returned.value + 1;
+            return graph;
         }
 
 
         // EN: Fill the returned array from COMPLETE after the entry function returns it.
         // RU: Заполнить возвращаемый массив из COMPLETE после выхода из функции потока.
-        private static function loadInWorker(bytes:ByteArray):Array
+        private static function loadInWorker(bytes:ByteArray, lease:Ref):Array
         {
             trace("worker copy");
             var graph:Array = [];
@@ -71,7 +81,9 @@ package demo
                 var instance:* = new type(7);
                 var adjust:Function = instance.adjust;
                 type.copiedState = 42;
-                graph.push(instance, instance, type, adjust, adjust, CrossWorkerBase, CrossWorkerBase.constructed, graph);
+                lease.value = lease.value + 3;
+                graph.push(instance, instance, type, adjust, adjust, CrossWorkerBase,
+                    CrossWorkerBase.constructed, graph, lease, lease);
             });
             loader.loadBytes(bytes, new LoaderContext(false, domain));
             return graph;
@@ -94,6 +106,9 @@ package demo
             trace("returned fields", graph[3](3), graph[0].total, graph[0].localValue, returnedType.copiedState);
             trace("owner scope", CrossWorkerBase.constructed, graph[6],
                 ApplicationDomain.currentDomain.hasDefinition("demo.CrossWorkerDerived"));
+            trace("returned lease", graph[8] === graph[9], live.value);
+            graph[8].value = 29;
+            trace("owner lease", live.value);
             task = Async.run(copyAgain, graph);
             task.onDone(receivedAgain);
         }

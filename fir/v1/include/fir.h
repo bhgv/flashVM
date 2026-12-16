@@ -247,7 +247,10 @@ typedef enum
     O_ABC_IS_TYPE_LATE, /* Test membership in an evaluated AS3 type. */
     O_ABC_AS_TYPE_LATE,    /* Return an unchanged compatible value or null. */
     O_ABC_ARRAY_LITERAL,  /* Build an Array from reversed values and optional elided indices. */
-    O_ABC_OBJECT_LITERAL  /* Build an Object from reversed name and value pairs. */
+    O_ABC_OBJECT_LITERAL, /* Build an Object from reversed name and value pairs. */
+    O_ABC_HASNEXT2,       /* Advance receiver and index in two local cells. */
+    O_ABC_NEXTNAME,       /* Read the current property name through the two cells. */
+    O_ABC_NEXTVALUE       /* Read the current property value through the two cells. */
 } FirOp;
 
 /* Conservative operation effects. Unknown opcodes have every flag set. */

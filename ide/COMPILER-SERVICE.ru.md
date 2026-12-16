@@ -187,6 +187,11 @@ Reply.status относится к workspace; Reply.compiler — нативна�
 Build и Debug принимают одиночный оператор в теле `if`, `else`, `while`,
 счётного `for` и `do`. Вложенный `else` без скобок относится к ближайшему
 `if` без `else`. При `continue` в счётном цикле выполняется его шаг.
+Обход `for (key in receiver)` получает имена, а `for each (value in receiver)`
+получает значения. Можно использовать существующую локальную переменную
+или объявить её через `var` в допустимой для профиля позиции. Получатель
+вычисляется один раз. В ABC у каждого цикла собственные получатель и курсор.
+[Проверка обхода](../flashVM/tests/fixtures/avm2/project/OptionalBase.as3)
 [Пример для Build и Debug](../flashVM/tests/fixtures/avm2/project/DefaultsDocument.as3)
 
 При абсолютном пути входа [compileproject](compileproject.ru.md) может найти

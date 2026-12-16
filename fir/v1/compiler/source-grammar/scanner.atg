@@ -9,6 +9,7 @@ COMPILER Src1
 #include "lower.h"
 #include "source_marked.h"
 #include "source_project.h"
+#include "source_enumeration.h"
 #include "fir_abc_display.h"
 #include "fir_abc_e4x.h"
 #include <string.h> /* Declare strcmp used by the generated asinc lookahead resolver. */
@@ -60,9 +61,8 @@ static int AbcWordAhead(const char *word)
 /* Find the next nontrivia byte after the current lookahead token.
  * Return a borrowed scanner position; never consume tokens or allocate. The
  * generated scanner remains responsible for reporting malformed comments. */
-static long AfterToken(void)
+static long AfterTrivia(long pos)
 {
-    long pos = S_NextPos + S_NextLen;
     for (;;)
     {
         int ch = S_CurrentCh(pos);
@@ -96,6 +96,57 @@ static long AfterToken(void)
             return pos;
         }
     }
+}
+
+
+/* EN: Return the first byte after the lookahead token and its trivia.
+ * RU: Вернуть позицию после просмотренного токена и разделителей. */
+static long AfterToken(void)
+{
+    return AfterTrivia(S_NextPos + S_NextLen);
+}
+
+
+/* EN: Match an identifier byte in the source scanner's portable alphabet.
+ * RU: Распознать байт идентификатора из переносимого алфавита сканера. */
+static int AbcNameByte(int ch)
+{
+    return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_';
+}
+
+
+/* EN: Advance past one identifier and trailing trivia for a lookahead predicate.
+ * RU: Пропустить одно имя и разделители в предикате предпросмотра. */
+static long AbcAfterName(long pos)
+{
+    while (AbcNameByte(S_CurrentCh(pos)))
+    {
+        ++pos;
+    }
+    return AfterTrivia(pos);
+}
+
+
+/* EN: Select AS3 in-headers by their separator. The grammar still reads the binding and type.
+ * RU: Выбрать заголовок AS3 по разделителю. Имя и тип по-прежнему разбирает грамматика. */
+static int AbcInAhead(int sym)
+{
+    long pos = AfterToken();
+    if (sym == varSym)
+    {
+        pos = AbcAfterName(pos);
+        if (S_CurrentCh(pos) == ':')
+        {
+            pos = AfterTrivia(pos + 1);
+            pos = S_CurrentCh(pos) == '*' ? AfterTrivia(pos + 1) : AbcAfterName(pos);
+            while (S_CurrentCh(pos) == '.')
+            {
+                pos = AbcAfterName(AfterTrivia(pos + 1));
+            }
+        }
+    }
+    return (sym == varSym || sym == identSym || sym == valueSym || sym == typeSym || sym == realSym) &&
+        S_CurrentCh(pos) == 'i' && S_CurrentCh(pos + 1) == 'n' && !AbcNameByte(S_CurrentCh(pos + 2));
 }
 
 

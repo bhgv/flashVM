@@ -204,6 +204,7 @@ struct Field
     bool multiline /* Allow hard line separators. */, wrap;           /* Wrap inside the outer width. */
     bool auto_size_left;           /* Automatic fitting enabled; anchor chooses the horizontal invariant. */
     bool password;                 /* Mask visible glyphs while preserving the original text. */
+    bool avm2_markup;              /* Apply AS3 break rules during its synchronous htmlText assignment. */
     double x, y;                   /* Parent-space translation; exported outlines remain field-local. */
     unsigned long anchor;          /* Left, center or right automatic horizontal anchor. */
     unsigned long scroll, hscroll; /* Stored one-based line and zero-based pixel requests. */
@@ -218,7 +219,7 @@ struct Field
     /* Initialize Field and its owned state. */
     Field()
         : owner(0), text(""), text_size(0), width(100), height(100), multiline(false), wrap(false), auto_size_left(false),
-          password(false), x(0), y(0), anchor(FVM_TEXT_ANCHOR_LEFT), scroll(1), hscroll(0), layout(0), preview(false),
+          password(false), avm2_markup(false), x(0), y(0), anchor(FVM_TEXT_ANCHOR_LEFT), scroll(1), hscroll(0), layout(0), preview(false),
           preview_anchor(0), preview_caret(0), preview_fill(0), preview_ink(0)
     {
     }
@@ -2270,8 +2271,10 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
                 {
                     markup_size = field->current.size;
                 }
+                const FVM_TextHTMLBreaks breaks = !field->avm2_markup ? FVM_TEXT_HTML_LEGACY_BREAKS :
+                    field->multiline ? FVM_TEXT_HTML_AS3_MULTILINE : FVM_TEXT_HTML_AS3_SINGLELINE;
                 parsed = fvm_text_html_prepare(c, args[0], contents, html, kerning, mode,
-                    static_cast<unsigned long>(markup_size));
+                    static_cast<unsigned long>(markup_size), breaks);
             }
             if (parsed != FVM_OK)
             {

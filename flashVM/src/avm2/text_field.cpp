@@ -106,6 +106,14 @@ FVM_TextLineQuery text_line_method(const FVM_Value &name)
     {
         return FVM_TEXT_LINE_LENGTH;
     }
+    if (core_name(name, "getFirstCharInParagraph"))
+    {
+        return FVM_TEXT_PARAGRAPH_START;
+    }
+    if (core_name(name, "getParagraphLength"))
+    {
+        return FVM_TEXT_PARAGRAPH_SIZE;
+    }
     return core_name(name, "getLineIndexOfChar") ? FVM_TEXT_LINE_INDEX : FVM_TEXT_LINE_COUNT;
 }
 
@@ -280,7 +288,11 @@ FVM_Result write_text_property(FVM_Object &clip, const FVM_Value &name, const FV
         return raise_error(context, NativeArgumentError, "Invalid TextField option", OptionError);
     }
     FVM_Value ignored;
-    if (member->native)
+    if (core_name(name, "htmlText"))
+    {
+        result = fvm_textfield_set_avm2_markup(*field, converted);
+    }
+    else if (member->native)
     {
         result = fvm_object_set(context, field, member->native, &converted);
     }

@@ -197,7 +197,24 @@
         capture();
         operation = source_mark();
     .)
-    "(" TableCountedFor<operation>
+    (
+        IF(source_project_active() && AbcWordAhead("each"))
+        AbcWord<"each"> "(" AbcEnumeration<operation,1>
+        | "(" ( IF(source_project_active() && AbcInAhead(Sym)) AbcEnumeration<operation,0>
+                 | TableCountedFor<operation> )
+    )
+  .
+
+  /* EN: Compile a local iteration binding with one captured receiver. each chooses values.
+   * RU: Скомпилировать обход с локальной переменной и одним получателем. each выбирает значения. */
+  AbcEnumeration<SourceMark operation, int each> =
+    (. int name = 0, receiver = 0, loop = 0; FirAbcType type = {0}; .)
+    ( "var" Name<&name> [ ":" AbcType<&type> ] (. source_abc_enum_declare(name, &type); .)
+      | Name<&name> )
+    "in" (. fir_source_statement_line(operation.line); .) Expression<&receiver> ")"
+    (. source_restore(operation); ++depth; loop = source_abc_enum_begin(receiver, name, each); .)
+    ControlBody<1>
+    (. source_restore(operation); source_loop_end(loop); --depth; .)
   .
 
   /* EN: Accept AS3 var declarations in the initializer, followed by the ordinary condition.

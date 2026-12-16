@@ -21,9 +21,11 @@ using namespace avm2_test;
 const char *const Expected[] = {
     "text|A🙂|3|true|true", "options|true|left|center|right|justify|bold|boldItalic|italic|regular|device|embedded|true",
     "lookup|true|true|true|true", "format|15|2245734|16|center", "scene|true|true|true|52|24",
-    "lines|3|4|4|6|1|true|true", "line indices|0|0|1|-1", "masked line|4|true", "line range|2006",
+    "lines|3|4|4|6|1|true|true", "line indices|0|0|1|-1", "paragraphs|0|0|4|6|4|2|2|-1",
+    "masked line|4|true", "line range|2006",
     "wrapped lines|true|true|true|true", "line metrics|true|true|true|true", "line hit|2|0|1|0|1|-1|-1",
-    "scrolled line|1", "metrics snapshot|true", "metrics range|2006"
+    "scrolled line|1", "metrics snapshot|true", "metrics range|2006",
+    "single-line markup|true|2", "multiline markup|true|2|1"
 }; /* Width and height checks use a caller-supplied font. Colors are exact. */
 
 const char *const SelectionExpected[] = {
@@ -104,7 +106,8 @@ bool inspect_pixels(FVM_Context *context, FVM_Object *root)
 
 /* EN: Set the same registered font in each context and verify trace, collection and execution.
  * RU: Зарегистрировать один шрифт в каждом контексте и проверить трассу, GC и исполнение. */
-bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &font, const Bytes &image, bool selection)
+bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &font, const Bytes &image, bool selection,
+            const std::vector<std::string> *reference = 0)
 {
     FVM_Context *context = 0;
     if (font.empty() || image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
@@ -128,11 +131,11 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &font, con
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
-    const std::vector<std::string> expected = selection ?
+    const std::vector<std::string> expected = reference ? *reference : selection ?
         std::vector<std::string>(SelectionExpected, SelectionExpected + sizeof(SelectionExpected) / sizeof(*SelectionExpected)) :
         std::vector<std::string>(Expected, Expected + sizeof(Expected) / sizeof(*Expected));
-    const bool passed = status == FVM_OK && (selection ? inspect_highlight(context, output.root) :
-        inspect_pixels(context, output.root)) &&
+    const bool passed = status == FVM_OK && (reference || (selection ? inspect_highlight(context, output.root) :
+        inspect_pixels(context, output.root))) &&
         output.lines == expected &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (native ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
@@ -151,6 +154,28 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &font, con
     }
     fvm_context_destroy(context);
     return passed;
+}
+
+
+/* EN: Compare a source-built reference movie to its counted text trace in both engines.
+ * RU: Сравнить фильм из исходника с его текстовой трассой в обоих движках. */
+bool verify_reference(FVM_Runtime *runtime, const Bytes &font, const char *movie, const char *trace)
+{
+    const Bytes image = read_file(movie);
+    std::ifstream input(trace);
+    std::vector<std::string> expected;
+    std::string line;
+    while (std::getline(input, line))
+    {
+        expected.push_back(line);
+    }
+    if (!input.eof() || expected.empty())
+    {
+        return false;
+    }
+    const bool interpreted = verify(runtime, FVM_EXECUTION_INTERPRETER, font, image, false, &expected);
+    const bool compiled = verify(runtime, FVM_EXECUTION_JIT, font, image, false, &expected);
+    return interpreted && compiled;
 }
 
 
@@ -238,6 +263,12 @@ int main(int argc, char **argv)
     }
     const bool registered = !std::strcmp(argv[1], "--registered-fonts");
     const bool selection = !std::strcmp(argv[1], "--selection");
+    const bool reference = !std::strcmp(argv[1], "--reference");
+    if (reference && argc != 5)
+    {
+        std::fprintf(stderr, "Usage: --reference HOST_FONT MOVIE TRACE\n");
+        return EXIT_FAILURE;
+    }
     if (registered && (argc < 5 || argc % 2 == 0))
     {
         std::fprintf(stderr, "Usage: --registered-fonts HOST_FONT MOVIE LIBRARY [MOVIE LIBRARY ...]\n");
@@ -254,8 +285,14 @@ int main(int argc, char **argv)
     {
         return EXIT_FAILURE;
     }
-    const int font_path = registered || selection ? 2 : 1;
+    const int font_path = registered || selection || reference ? 2 : 1;
     const Bytes font = read_file(argv[font_path]);
+    if (reference)
+    {
+        const bool passed = verify_reference(runtime, font, argv[3], argv[4]);
+        fvm_runtime_destroy(runtime);
+        return passed ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
     bool passed = true;
     for (int i = font_path + 1; i < argc; i += registered ? 2 : 1)
     {

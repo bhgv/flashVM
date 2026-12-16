@@ -210,7 +210,10 @@ static const char *const ops[] = {"const.i32",
                                   "abc.is_type_late",
                                   "abc.as_type_late",
                                   "abc.array_literal",
-                                  "abc.object_literal"};
+                                  "abc.object_literal",
+                                  "abc.hasnext2",
+                                  "abc.nextname",
+                                  "abc.nextvalue"};
 
 
 /* Map a private retained-cell type to its exact source payload type.

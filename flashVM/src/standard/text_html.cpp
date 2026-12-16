@@ -192,7 +192,8 @@ FVM_Result append(const char *bytes, size_t size, const FontStyle &style, const 
 
 /* EN/RU: See text_html.hpp. / См. text_html.hpp. */
 FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vector<char> &plain,
-    fvm_detail::vector<FVM_TextHTMLRun> &runs, bool &kerning, FVM_TextHTMLMode mode, unsigned long base_size)
+    fvm_detail::vector<FVM_TextHTMLRun> &runs, bool &kerning, FVM_TextHTMLMode mode,
+    unsigned long base_size, FVM_TextHTMLBreaks breaks)
 {
     if (size > FVM_TEXT_HTML_MAX_BYTES || fvm_utf8_validate(source, size, 0) != FVM_UTF8_OK)
     {
@@ -208,6 +209,8 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
     bool space_tail = per_line;
     bool span_text = false;
     bool paragraph = false;
+    bool paragraph_open = false;
+    const bool legacy_breaks = breaks == FVM_TEXT_HTML_LEGACY_BREAKS;
     bool scan_tags = true;
     size_t offset = 0;
     while (offset < size)
@@ -235,6 +238,12 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
                 {
                     ++after;
                 }
+                const bool paragraph_tag = equal(source + name, source + after, "p");
+                const bool list_tag = equal(source + name, source + after, "li");
+                const bool explicit_break = !close && equal(source + name, source + after, "br");
+                const bool as3_break = breaks == FVM_TEXT_HTML_AS3_MULTILINE &&
+                    (explicit_break || (paragraph_tag && close && paragraph_open) ||
+                     (list_tag && (close || (!plain.empty() && plain.back() != '\r'))));
                 unsigned int *depth = 0;
                 if (equal(source + name, source + after, "b"))
                 {
@@ -270,9 +279,9 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
                         styles.push_back(attributes(source + after, source + end, styles.back(), base_size));
                     }
                 }
-                else if (equal(source + name, source + after, "br") && !close)
+                else if (as3_break || (legacy_breaks && explicit_break))
                 {
-                    const FVM_Result result = append("\n", 1, styles.back(), decoration, plain, runs);
+                    const FVM_Result result = append(as3_break ? "\r" : "\n", 1, styles.back(), decoration, plain, runs);
                     if (result != FVM_OK)
                     {
                         return result;
@@ -280,9 +289,13 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
                     paragraph = false;
                     space_tail = per_line;
                 }
-                else if (equal(source + name, source + after, "p") && !plain.empty() && (!condense || close))
+                else if (legacy_breaks && paragraph_tag && !plain.empty() && (!condense || close))
                 {
                     paragraph = plain.back() != '\n';
+                }
+                if (paragraph_tag)
+                {
+                    paragraph_open = !close;
                 }
                 span_text = false;
                 offset = end + 1;
@@ -351,6 +364,10 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
         {
             encoded[0] = byte;
             length = 1;
+        }
+        if (!legacy_breaks && length == 1 && encoded[0] == '\n')
+        {
+            encoded[0] = '\r';
         }
         observed[styles.back().kerning] = true;
         const FVM_Result result = append(encoded, length, styles.back(), decoration, plain, runs);

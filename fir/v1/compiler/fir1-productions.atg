@@ -254,6 +254,9 @@ PRODUCTIONS
     A [ "," B ]
     | "abc.array_literal" (. fir_build_op(O_ABC_ARRAY_LITERAL); .) "(" [ A [ "," B ] ] ")"
     | "abc.object_literal" (. fir_build_op(O_ABC_OBJECT_LITERAL); .) "(" [ A ] ")"
+    | "abc.hasnext2" (. fir_build_op(O_ABC_HASNEXT2); .) A "," B
+    | "abc.nextname" (. fir_build_op(O_ABC_NEXTNAME); .) A "," B
+    | "abc.nextvalue" (. fir_build_op(O_ABC_NEXTVALUE); .) A "," B
     | "as.local" (. fir_build_op(O_AS_LOCAL); .) A
     | "as.load" (. fir_build_op(O_AS_LOAD); .) A
     | "as.add"                                                          (. fir_build_op(O_ASADD); .)

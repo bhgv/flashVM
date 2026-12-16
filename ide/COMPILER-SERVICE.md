@@ -190,6 +190,12 @@ Object keys may be identifiers, string literals or numeric literals.
 Build and Debug accept single statements as the bodies of `if`, `else`,
 `while`, counted `for` and `do`. An unbraced `else` belongs to the nearest
 unmatched `if`. A `continue` in a counted loop still executes its step.
+Use `for (key in receiver)` for names and `for each (value in receiver)`
+for values. The loop can target an existing local or declare a local with
+`var` where the source profile admits local declarations. The receiver
+is evaluated once. The compiler emits ABC enumeration with a separate
+receiver and cursor for each loop.
+[Enumeration fixture](../flashVM/tests/fixtures/avm2/project/OptionalBase.as3)
 [Build and Debug example](../flashVM/tests/fixtures/avm2/project/DefaultsDocument.as3)
 
 A project with an absolute entry path can resolve unopened package sources

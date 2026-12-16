@@ -12,6 +12,7 @@ font to reproduce glyphs. [Text implementation](../src/avm2/text_field.cpp) ·
 | --- | --- |
 | Text content and edit indices | `text`, `htmlText`, `appendText`, `replaceText` and `length` use the shared text engine. Script offsets are UTF-16 code units. |
 | Visual lines | `numLines`, `getLineText`, `getLineLength` and `getLineOffset` follow the native layout, including word wrapping. Line strings and lengths include the line delimiter when present. `getLineIndexOfChar` takes a UTF-16 index and returns `-1` outside the text. An invalid line number raises `RangeError #2006`. |
+| Paragraphs | `getFirstCharInParagraph(charIndex:int):int` returns the paragraph's first UTF-16 index. `getParagraphLength(charIndex:int):int` counts UTF-16 units including the delimiter. Both accept the end of the string and return `-1` outside that range. At the end, the length includes one extra unit. Word wrapping and password masking use the same underlying paragraph boundaries. |
 | Line metrics and point lookup | `getLineMetrics(lineIndex:int):TextLineMetrics` returns an independent snapshot in pixels. Height includes leading. The horizontal position includes alignment, margins, indent, the gutter and horizontal scroll. An invalid line number raises `RangeError #2006`. `getLineIndexAtPoint(x:Number, y:Number):int` uses field-local pixels and the scrolled viewport. Leading belongs to the preceding line, space below the text maps to the last line inside the viewport, and a point outside the inner field returns `-1`. |
 | Appearance and layout | `textColor`, background and border flags/colors, `wordWrap`, `multiline`, `autoSize`, `textWidth`, `textHeight` and scroll positions map to native fields. HTML and font selection have the limits of the native text engine. |
 | Formatting | `new TextFormat(...)`, `defaultTextFormat`, `getTextFormat(beginIndex, endIndex)` and `setTextFormat(format, beginIndex, endIndex)` use managed style objects. With both indices omitted, the range covers the text. |
@@ -27,6 +28,26 @@ constants are read-only and can be read through a computed public property
 name. `getDefinitionByName` returns the same built-in class object used by
 a static import. [Text option bindings](../src/avm2/text_field.cpp) ·
 [Source-built text test](../tests/fixtures/avm2/demo/TextMovie.as)
+
+### Paragraph markup and reference playback
+
+Multiline AVM2 fields insert carriage returns for `<br>` and at paragraph
+and list item ends. Single-line fields suppress these generated breaks.
+Literal text in the markup retains its paragraph boundaries. The native
+layout and paragraph queries read the same resulting string.
+[Markup parser](../src/standard/text_html.cpp) ·
+[Paragraph queries](../src/standard/text_line_queries.inc)
+
+Compile the pinned `edittext_paragraph_methods/Test.as` source for SWF 9
+with Flex and the Player 9 `playerglobal.swc`. Keep the expected trace
+from the same revision. The test binary accepts a TrueType font, the
+compiled movie and that trace in this order.
+[Pinned source and trace](https://github.com/ruffle-rs/ruffle/tree/a10a49fed1b75ad1bac00fc56726f44746950eb1/tests/tests/swfs/avm2/edittext_paragraph_methods)
+
+```sh
+build/text/flashvm_tests_avm2_text --reference flashVM/tests/fixtures/geometry.ttf \
+  /path/to/paragraphs-swf9.swf /path/to/edittext_paragraph_methods/output.txt
+```
 
 ### Embedded Font
 

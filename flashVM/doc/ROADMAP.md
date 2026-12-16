@@ -27,6 +27,17 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2214 · AS3 enumeration and TextField paragraphs / Обходы AS3 и абзацы TextField
+
+Build and Debug compile AS3 enumeration loops. TextField reports paragraph
+boundaries and applies multiline HTML breaks. The nested task fixture
+passes a live cell with the loaded SWF graph.
+Build и Debug компилируют обходы AS3. TextField возвращает границы абзацев
+и учитывает многострочность при разборе HTML. Вложенная задача передаёт
+живую ячейку вместе с графом загруженного SWF.
+[SWF 9 status](SWF9_COMPLETION.md#current-series--v02214) ·
+[Статус SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02214)
+
 ### v0.2213 · Nested task results and line metrics / Результаты вложенных задач и метрики строк
 
 Tasks can relay instances from SWFs loaded by a nested task. TextField

@@ -14,6 +14,7 @@
 | Содержимое и индексы | `text`, `htmlText`, `appendText`, `replaceText` и `length` используют общий движок текста. Смещения в скрипте заданы в единицах UTF-16. |
 | Стиль и раскладка | `textColor`, флаги и цвета фона и рамки, `wordWrap`, `multiline`, `autoSize`, `textWidth`, `textHeight` и прокрутка используют нативные поля. HTML и выбор шрифта имеют ограничения общего движка. |
 | Визуальные строки | `numLines`, `getLineText`, `getLineLength` и `getLineOffset` используют нативную раскладку с переносами слов. Текст и длина строки включают её разделитель, если он есть. `getLineIndexOfChar` принимает индекс UTF-16 и возвращает `-1` за пределами текста. Недопустимый номер строки вызывает `RangeError #2006`. |
+| Абзацы | `getFirstCharInParagraph(charIndex:int):int` возвращает первый индекс UTF-16 абзаца. `getParagraphLength(charIndex:int):int` считает единицы UTF-16 вместе с разделителем. Оба метода принимают позицию конца текста и возвращают `-1` вне диапазона. Для позиции конца к длине добавляется одна единица. Переносы слов и маска пароля используют исходные границы абзацев. |
 | Метрики и поиск строки по точке | `getLineMetrics(lineIndex:int):TextLineMetrics` возвращает независимый снимок в пикселях. Высота включает интерлиньяж. Координата X учитывает выравнивание, поля, отступ, внутреннюю рамку и горизонтальную прокрутку. Недопустимый номер строки вызывает `RangeError #2006`. `getLineIndexAtPoint(x:Number, y:Number):int` принимает локальные пиксели и учитывает прокрутку. Промежуток между строками относится к предыдущей строке, пространство под текстом внутри поля даёт последнюю строку, а точка за пределами внутренней области даёт `-1`. |
 | Форматирование | `new TextFormat(...)`, `defaultTextFormat`, `getTextFormat(beginIndex, endIndex)` и `setTextFormat(format, beginIndex, endIndex)` используют управляемые объекты стиля. Если оба индекса опущены, диапазон покрывает весь текст. |
 | Ввод | `TextFieldType.INPUT`, `displayAsPassword`, `maxChars`, `restrict` и `selectable` используют существующие средства TextField. Таблицы стилей и дополнительные события текста остаются в плане. |
@@ -28,6 +29,26 @@
 `getDefinitionByName` возвращает тот же объект класса, что и статический
 импорт. [Привязки констант](../src/avm2/text_field.cpp) ·
 [Исходник проверки текста](../tests/fixtures/avm2/demo/TextMovie.as)
+
+### Разметка абзацев и эталонная трасса
+
+В многострочном поле AVM2 тег `<br>`, закрытие абзаца и закрытие пункта
+списка вставляют возврат каретки. Однострочное поле пропускает эти
+вставки. Текст разметки сохраняет свои абзацы. Нативная раскладка
+и методы абзацев используют одну итоговую строку.
+[Парсер разметки](../src/standard/text_html.cpp) ·
+[Запросы абзацев](../src/standard/text_line_queries.inc)
+
+Соберите закреплённый `edittext_paragraph_methods/Test.as` в SWF 9
+через Flex с `playerglobal.swc` от Player 9. Возьмите ожидаемую трассу
+из той же ревизии. Проверка принимает шрифт TrueType, готовый фильм
+и файл трассы в этом порядке.
+[Исходник и трасса](https://github.com/ruffle-rs/ruffle/tree/a10a49fed1b75ad1bac00fc56726f44746950eb1/tests/tests/swfs/avm2/edittext_paragraph_methods)
+
+```sh
+build/text/flashvm_tests_avm2_text --reference flashVM/tests/fixtures/geometry.ttf \
+  /path/to/paragraphs-swf9.swf /path/to/edittext_paragraph_methods/output.txt
+```
 
 ### Встроенные шрифты Font
 

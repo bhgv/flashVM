@@ -30,6 +30,16 @@ enum FVM_TextHTMLMode
 };
 
 
+/* EN: Select the line-break policy independently of markup whitespace processing.
+ * RU: Выбрать правила разрывов строк независимо от обработки пробелов в разметке. */
+enum FVM_TextHTMLBreaks
+{
+    FVM_TEXT_HTML_LEGACY_BREAKS,   /* Existing AVM1 block and break handling. */
+    FVM_TEXT_HTML_AS3_SINGLELINE, /* Ignore markup-generated breaks in a single-line field. */
+    FVM_TEXT_HTML_AS3_MULTILINE   /* Emit separators at breaks and paragraph/list ends. */
+};
+
+
 /* EN: Underline choice for a range of text, independent of the field default.
  * RU: Настройка подчёркивания диапазона независимо от формата всего поля. */
 enum FVM_TextRangeUnderline
@@ -88,7 +98,8 @@ inline bool fvm_text_range_underlined(FVM_TextRangeUnderline style, bool inherit
  * RU: Разобрать разметку на текст и диапазоны оформления. Заменить
  * унаследованный кернинг, если он одинаков для всего текста. */
 FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vector<char> &plain,
-    fvm_detail::vector<FVM_TextHTMLRun> &runs, bool &kerning, FVM_TextHTMLMode mode, unsigned long base_size);
+    fvm_detail::vector<FVM_TextHTMLRun> &runs, bool &kerning, FVM_TextHTMLMode mode,
+    unsigned long base_size, FVM_TextHTMLBreaks breaks);
 
 
 /* [GC:] EN: Read the field's whitespace switch and HTML mode on the context owner.
@@ -103,7 +114,7 @@ unsigned int fvm_text_html_version(FVM_Context *);
 /* [GC:] EN: Prepare counted plain text and managed HTML metadata before editing the field.
  * RU: Подготовить строку и управляемые параметры HTML до изменения поля. */
 FVM_Result fvm_text_html_prepare(FVM_Context *, const FVM_Value &source, FVM_Value &plain, FVM_Object *&state,
-    bool &kerning, FVM_TextHTMLMode mode, unsigned long base_size);
+    bool &kerning, FVM_TextHTMLMode mode, unsigned long base_size, FVM_TextHTMLBreaks breaks);
 
 
 /* [GC:] EN: Read validated paint runs from a field's managed HTML record.

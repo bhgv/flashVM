@@ -25,6 +25,10 @@ printf '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>\n' > "$outp
     -compiler.external-library-path="$playerglobal/9.0/playerglobal.swc" \
     -compiler.source-path=worker-api -include-classes flashvm.Async flashvm.Task flashvm.TaskResult \
     -target-player=9.0.0 -swf-version=9 -output="$output/worker-api.swc"
+"$sdk/bin/compc" -load-config="$output/worker-flex.xml" \
+    -compiler.external-library-path="$playerglobal/9.0/playerglobal.swc" \
+    -compiler.source-path=../../../../lib/styxrpc/tests/flashvm/fixtures/avm2/stubs -include-classes flashvm.Ref \
+    -target-player=9.0.0 -swf-version=9 -output="$output/worker-ref.swc"
 
 # EN: Compile a single independent SWF with the selected optimization and any external libraries.
 # RU: Собрать один независимый SWF с выбранной оптимизацией и внешними библиотеками.
@@ -57,5 +61,6 @@ child = (output / f"WorkerDomainDerived-{sys.argv[2]}.swf").read_bytes().hex()
 )
 PY
     compile_worker_movie "$optimize" WorkerReturnedPlans WorkerReturnedPlansMovie \
-        -compiler.external-library-path+="$output/worker-api.swc" -compiler.source-path+="$output"
+        -compiler.external-library-path+="$output/worker-api.swc" \
+        -compiler.external-library-path+="$output/worker-ref.swc" -compiler.source-path+="$output"
 done

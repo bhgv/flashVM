@@ -113,6 +113,23 @@ static FVM_Result preview_line(const Field *field, const FVM_TextFieldScrollInfo
 } // namespace
 
 
+/* [GC:] EN/RU: See text_display.hpp. / См. text_display.hpp. */
+FVM_Result fvm_textfield_set_avm2_markup(FVM_Object &object, const FVM_Value &value)
+{
+    if (object.resource_kind != TEXT_FIELD || !object.resource)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_ObjectRootScope retained(object.owner, &object);
+    Field &field = *static_cast<Field *>(object.resource);
+    const bool saved = field.avm2_markup;
+    field.avm2_markup = true;
+    const FVM_Result result = fvm_object_set(object.owner, &object, "htmlText", &value);
+    field.avm2_markup = saved;
+    return result;
+}
+
+
 namespace
 {
 

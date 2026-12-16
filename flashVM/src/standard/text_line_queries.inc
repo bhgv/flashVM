@@ -98,6 +98,56 @@ static FVM_Result text_line_index(const Field &field, long index, size_t count, 
 }
 
 
+/* EN: Read raw paragraph boundaries using the borrowed UTF-16 index and work budget.
+ * RU: Прочитать исходные границы абзаца по индексу UTF-16 и бюджету работы. */
+static FVM_Result text_paragraph_query(const Field &field, FVM_TextLineQuery query, long index,
+                                      FVM_Value &out, FVM_ExecutionWorkScope &work)
+{
+    fvm_value_number(&out, -1);
+    if (index < 0)
+    {
+        return FVM_OK;
+    }
+    const size_t requested = static_cast<size_t>(index);
+    size_t units = 0;
+    size_t start = 0;
+    for (size_t byte = 0; byte < field.text_size;)
+    {
+        const FVM_Result step = work.step();
+        if (step != FVM_OK)
+        {
+            return step;
+        }
+        unsigned long scalar = 0;
+        if (fvm_utf8_read(field.text, field.text_size, &byte, &scalar) != FVM_UTF8_OK)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        units += scalar > 0xffffUL ? 2 : 1;
+        const bool delimiter = scalar == '\r' || scalar == '\n';
+        if (requested < units)
+        {
+            if (query == FVM_TEXT_PARAGRAPH_START || delimiter)
+            {
+                const size_t result = query == FVM_TEXT_PARAGRAPH_START ? start : units - start;
+                fvm_value_number(&out, static_cast<double>(result));
+                return FVM_OK;
+            }
+        }
+        else if (delimiter)
+        {
+            start = units;
+        }
+    }
+    if (requested <= units)
+    {
+        const size_t result = query == FVM_TEXT_PARAGRAPH_START ? start : units - start + (requested == units);
+        fvm_value_number(&out, static_cast<double>(result));
+    }
+    return FVM_OK;
+}
+
+
 /* [GC:] EN/RU: See text_display.hpp. / См. text_display.hpp. */
 FVM_Result fvm_textfield_line_query(FVM_Object &object, FVM_TextLineQuery query, long index, FVM_Value &out)
 {
@@ -109,6 +159,10 @@ FVM_Result fvm_textfield_line_query(FVM_Object &object, FVM_TextLineQuery query,
     {
         Field &field = *static_cast<Field *>(object.resource);
         FVM_ExecutionWorkScope work(object.owner);
+        if (query == FVM_TEXT_PARAGRAPH_START || query == FVM_TEXT_PARAGRAPH_SIZE)
+        {
+            return text_paragraph_query(field, query, index, out, work);
+        }
         FVM_Result result = ensure_layout(object.owner, &field);
         FVM_TextLayoutMetrics metrics;
         if (result == FVM_OK)

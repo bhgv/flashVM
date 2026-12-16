@@ -88,6 +88,10 @@ package demo
                 "|" + lines.getLineOffset(2) + "|" + read.length + "|" + (read(0) === "A🙂\r") + "|" + (read(2) === "C"));
             trace("line indices|" + lines.getLineIndexOfChar(2) + "|" + lines.getLineIndexOfChar(3) +
                 "|" + lines.getLineIndexOfChar(4) + "|" + lines.getLineIndexOfChar(7));
+            trace("paragraphs|" + lines.getFirstCharInParagraph(2) + "|" + lines.getFirstCharInParagraph(3) +
+                "|" + lines.getFirstCharInParagraph(4) + "|" + lines.getFirstCharInParagraph(7) +
+                "|" + lines.getParagraphLength(2) + "|" + lines.getParagraphLength(4) +
+                "|" + lines.getParagraphLength(7) + "|" + lines.getParagraphLength(8));
             lines.displayAsPassword = true;
             trace("masked line|" + lines.getLineOffset(1) + "|" + (read(0) === "A🙂\r"));
             try
@@ -137,6 +141,13 @@ package demo
             {
                 trace("metrics range|" + err.errorID);
             }
+            var markup:TextField = new TextField();
+            markup.htmlText = "<p>A</p><br><li>B</li>";
+            trace("single-line markup|" + (markup.text === "AB") + "|" + markup.getParagraphLength(0));
+            markup.multiline = true;
+            markup.htmlText = "<p>A</p><li>B</li>";
+            trace("multiline markup|" + (markup.text === "A\rB\r") + "|" +
+                markup.getFirstCharInParagraph(2) + "|" + markup.getParagraphLength(4));
         }
     }
 }

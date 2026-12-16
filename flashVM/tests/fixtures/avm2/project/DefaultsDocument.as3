@@ -370,6 +370,7 @@ package demo
             this.checkLateConstruction();
             this.checkCollectionLiterals();
             this.checkControlBodies();
+            this.checkEnumeration();
         }
 
 

@@ -255,6 +255,9 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
         case O_AS_GLOBAL_GET:
         case O_ABC_ARRAY_LITERAL:
         case O_ABC_OBJECT_LITERAL:
+        case O_ABC_HASNEXT2:
+        case O_ABC_NEXTNAME:
+        case O_ABC_NEXTVALUE:
         case O_AS_CONSTRUCT:
         case O_AS_MEMBER_GET:
         case O_AS_MEMBER_CALL:

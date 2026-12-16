@@ -77,6 +77,15 @@
             expected = T_ANY;
             break;
         }
+        case O_ABC_HASNEXT2:
+        case O_ABC_NEXTNAME:
+        case O_ABC_NEXTVALUE:
+            if (m->source_semantics != FIR_ABC_PROJECT || a != T_AS_SLOT || c != T_AS_SLOT || in->a == in->b)
+            {
+                goto bad_type;
+            }
+            expected = in->op == O_ABC_HASNEXT2 ? T_BOOL : T_ANY;
+            break;
         case O_AS_LOCAL:
             if (!a || a > T_ANY)
             {

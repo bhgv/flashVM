@@ -69,6 +69,31 @@ void source_loop_condition(int loop, SourceCondition condition)
 }
 
 
+/* EN/RU: See source_enumeration.h. / См. source_enumeration.h. */
+void source_abc_enum_declare(int name, const FirAbcType *type)
+{
+    const FirAbcType any = {T_ANY, ""};
+    const int value = table_operation(T_ANY, "abc.nullish \"undefined\"", -1, -1);
+    source_abc_typed_binding(name, value, 0, type->kind == T_VOID ? &any : type);
+}
+
+
+/* EN/RU: See source_enumeration.h. / См. source_enumeration.h. */
+int source_abc_enum_begin(int receiver, int name, int each)
+{
+    const int start = table_operation(T_I32, "const.i32 0", -1, -1);
+    const int object = table_operation(T_AS_SLOT, "as.local", receiver, -1);
+    const int index = table_operation(T_AS_SLOT, "as.local", start, -1);
+    const int loop = source_loop_begin();
+    fir_source_statement_line(location.line);
+    const SourceCondition condition = {table_operation(T_BOOL, "abc.hasnext2", object, index), 0};
+    source_loop_condition(loop, condition);
+    const int item = table_operation(T_ANY, each ? "abc.nextvalue" : "abc.nextname", object, index);
+    source_assign(name, item, 0);
+    return loop;
+}
+
+
 /* Retire one loop's compiler context without promoting body-only initialization.
  * No arguments or runtime work. Restore uninitialized entry bindings and their
  * dominating cell IDs; a potentially empty body cannot export a new cell/value. */
