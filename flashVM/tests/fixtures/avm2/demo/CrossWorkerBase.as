@@ -8,6 +8,7 @@ package demo
         public static var constructed:int;
         public var total:int;
         public var localLink:CrossWorkerBase;
+        public var payload:*; // Data copied with the instance. / Данные, копируемые с экземпляром.
         private var calls:int = 3;
 
         // EN: Count real constructor calls and publish an initial value.

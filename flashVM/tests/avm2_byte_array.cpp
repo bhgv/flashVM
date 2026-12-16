@@ -110,6 +110,7 @@ int main(int argc, char **argv)
         "range 4 3 5 8 0 255 4 0 255 0 true true false",
         "overlap 3 4 5 255 0 255 255 0",
         "sparse 6 11 0 0", "utf 6 true a 90 0", "bom true 3 3", "text true 6", "utf-invalid 65533 255",
+        "multibyte true true true 0",
         "known 0 hello", "compressed true true 120", "expanded 0 20000 0", "tail 4999 0",
         "eof 2030 0 true", "zlib-error 2058 0 65", "range-error 1506 0 1",
         "endian-error 2008 bigEndian", "readonly 1074", "constant 1074 bigEndian", "cast 1034", "utf-eof 2030 2"

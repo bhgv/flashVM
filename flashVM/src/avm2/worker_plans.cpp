@@ -81,6 +81,7 @@ struct WorkerPlans::Image
     size_t visible;                               /* First unavailable script entry. */
     size_t group;                                 /* Private application domain ordinal. */
     size_t globals_offset;                        /* First global slot in the common packet. */
+    uint64_t transfer_id;                         /* Original declaration identity, independent of the heap. */
 
 
     /* EN: Rebuild verified code against the receiving facade and budget.
@@ -321,6 +322,7 @@ FVM_Result WorkerPlans::capture_code(const FVM_AVM2Movie &source, FVM_Object &ta
             image.blocks = plan->abc_blocks;
             image.group = group;
             image.visible = plan->visible;
+            image.transfer_id = plan->transfer_id;
         }
     }
     const fvm_detail::map<size_t, size_t>::const_iterator entry = known.plans.find(reinterpret_cast<size_t>(&source));
@@ -406,6 +408,7 @@ FVM_Result WorkerPlans::restore_code(FVM_Object &table, size_t &available, FVM_E
         }
         const Image &image = *images_[i];
         FVM_AVM2Movie plan;
+        plan.transfer_id = image.transfer_id;
         result = work.step();
         if (result == FVM_OK)
         {

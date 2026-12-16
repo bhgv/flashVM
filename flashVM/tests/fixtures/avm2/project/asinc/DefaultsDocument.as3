@@ -224,6 +224,20 @@ package demo
             {
                 trace("typed class " + payload.amount);
             }
+            var handle:Task = asinc {
+                var previous:Payload = payloadCell.value as Payload;
+                payloadCell.value = new Payload(previous.amount + 5);
+                return payloadCell;
+            };
+            var reply:TaskResult = handle.poll();
+            while (!reply.done)
+            {
+                reply = handle.poll();
+            }
+            trace("lexical class worker " + reply.status + " " + payload.amount);
+            var returned:Ref = reply.value as Ref;
+            returned.value = new Payload(19);
+            trace("lexical class owner " + payload.amount);
         }
 
 

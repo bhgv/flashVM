@@ -29,6 +29,11 @@ class WorkerPlanLookup
     FVM_Result read(const FVM_Object &table);
 
 
+    /* [GC:] EN: Add a rooted plan at the next ordinal. Return false for a duplicate.
+     * RU: Добавить удерживаемый план под следующим номером. Для повтора вернуть false. */
+    bool append(FVM_AVM2Movie &plan);
+
+
     /* EN: Return the launch ordinal of plan, or NO_SLOT when absent.
      * RU: Вернуть номер plan при запуске либо NO_SLOT, если плана нет. */
     size_t index(const FVM_AVM2Movie *plan) const;

@@ -76,6 +76,9 @@ if(FVM_BUILD_TESTS AND FVM_SWF9_SOURCE_REFERENCE_FIXTURES)
         set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/bitmapdata_scroll_overlap")
         add_test(NAME flashvm_swf9_reference_bitmapdata_scroll_overlap
             COMMAND flashvm_test_avm2_pixels "${folder}/Test-v9.swf" "${folder}/output.expected.png" 0)
+        set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/bitmapdata_flood_boundaries")
+        add_test(NAME flashvm_swf9_reference_bitmapdata_flood_boundaries
+            COMMAND flashvm_test_avm2_pixels "${folder}/Test-v9.swf" "${folder}/output.expected.png" 0)
         set_tests_properties(flashvm_swf9_reference_bitmapdata_draw_alpha_erase_trace
             PROPERTIES LABELS "swf9-reference;swf9-source-reference" TIMEOUT 30)
         set_tests_properties(flashvm_swf9_reference_bitmapdata_draw_colortransform
@@ -85,6 +88,7 @@ if(FVM_BUILD_TESTS AND FVM_SWF9_SOURCE_REFERENCE_FIXTURES)
             flashvm_swf9_reference_bitmapdata_clone_transparency
             flashvm_swf9_reference_bitmapdata_copychannel_clip
             flashvm_swf9_reference_bitmapdata_scroll_overlap
+            flashvm_swf9_reference_bitmapdata_flood_boundaries
             PROPERTIES LABELS "swf9-reference;swf9-source-reference;swf9-pixels" TIMEOUT 30)
     endif()
 endif()

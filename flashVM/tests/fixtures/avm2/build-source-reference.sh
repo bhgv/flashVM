@@ -126,6 +126,9 @@ compile_reference bitmapdata_copychannel_clip "$local_fixtures/demo/BitmapChanne
 mkdir -p "$output/bitmapdata_scroll_overlap"
 compile_reference bitmapdata_scroll_overlap "$local_fixtures/demo/BitmapScrollPixels.as" 24 24 "$local_fixtures"
 
+mkdir -p "$output/bitmapdata_flood_boundaries"
+compile_reference bitmapdata_flood_boundaries "$local_fixtures/demo/BitmapFloodPixels.as" 24 24 "$local_fixtures"
+
 # EN: Reuse the exact upstream lines for constructor cases with unchanged SWF 9 behavior.
 # RU: Использовать точные строки эталона для случаев с тем же поведением в SWF 9.
 video_source="$local_fixtures/demo/VideoConstructorReference.as"
@@ -251,4 +254,22 @@ def scrolled_bitmaps(x, y):
 
 
 write_frame("bitmapdata_scroll_overlap", scrolled_bitmaps)
+
+
+# EN: Describe the two replaced regions and the remaining blue region after the two fills.
+# RU: Задать две заменённые области и оставшуюся синюю область после двух заливок.
+def flooded_regions(x, y):
+    palette = {
+        "g": (48, 144, 96, 255),
+        "w": (64, 32, 16, 255),
+        "b": (32, 64, 128, 255),
+        ".": (255, 255, 255, 255),
+    }
+    rows = ("ggwbbbb", "ggwbbbb", "ww.wwww", "ww...ww", "www..ww")
+    if 8 <= x < 15 and 6 <= y < 11:
+        return palette[rows[y - 6][x - 8]]
+    return palette["."]
+
+
+write_frame("bitmapdata_flood_boundaries", flooded_regions)
 PY

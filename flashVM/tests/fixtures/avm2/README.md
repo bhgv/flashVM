@@ -350,8 +350,8 @@ in memory, including when started without the Flex movies.
 
 [RegExpMovie.as](demo/RegExpMovie.as) covers a counted string with NUL,
 Unicode casing, a supplementary character, named captures, the global
-cursor, split captures and replacement callbacks. Use Flex with the Flash
-Player 9 `playerglobal.swc`.
+cursor, split captures, replacement callbacks and the flags exposed by
+RegExp. Use Flex with the Flash Player 9 `playerglobal.swc`.
 
 ```sh
 ./build-regexp.sh /tmp/flashvm-regexp
@@ -364,8 +364,8 @@ With no file arguments it runs the raw ABC case in memory.
 ## Build ByteArray tests
 
 [ByteArrayMovie.as](demo/ByteArrayMovie.as) checks both byte orders, binary
-I/O interfaces, overlapping ranges, Unicode and zlib. Build with Flex and
-the Flash Player 9 `playerglobal.swc`.
+I/O interfaces, overlapping ranges, exact UTF-8 and Latin-1 bytes, and zlib.
+Build with Flex and the Flash Player 9 `playerglobal.swc`.
 
 ```sh
 ./build-byte-array.sh /tmp/flashvm-bytes
@@ -390,6 +390,10 @@ start of the value. Build with Flex and the Flash Player 9 `playerglobal.swc`.
 Pass both movies to [flashvm_tests_avm2_amf](../../avm2_amf.cpp). The test checks
 the trace and confirms native entry without fallback. With no arguments it
 runs a minimal ABC built in memory.
+
+`build-graphics.sh` includes all three fixture pairs. With
+`FVM_SWF9_FIXTURES` set to its output directory, CTest runs them as
+`flashvm_swf9_ByteArray`, `flashvm_swf9_AMF` and `flashvm_swf9_RegExp`.
 
 ## Build Date tests
 
@@ -624,12 +628,13 @@ optimization settings. CTest verifies Loader event delivery inside a task,
 return of an instance with its class and bound method, and reuse of the
 graph in a second task. [Movie source](demo/WorkerReturnedPlansMovie.as)
 
-Both worker-domain movies exercise local class-typed references. The
-returned-plan fixture checks local and imported declarations, instance and
-static fields, and rejected writes. The domain fixture supplies objects
-with the same qualified class name from two unrelated domains and checks
-that only the correct identity can be stored. Passing that reference to a
-static worker entry raises `TypeError` while keeping the original slot value.
+Both worker-domain movies exchange class-typed references between local
+AVM2 heaps. The returned-plan fixture checks instance and static
+declarations, rejection of a nonportable initial value and rejection of a
+replacement whose newly loaded class is missing at another holder. The
+domain fixture checks the same-name class from an unrelated domain and a
+valid subclass replacement, then returns the lease in a result and through
+a local channel.
 [Cross-domain movie](demo/WorkerDomainsMovie.as) · [Expected trace](demo/worker-domains.txt)
 
 `LexicalRef-*.swf` uses the external Flex `Ref` declaration to look up slots

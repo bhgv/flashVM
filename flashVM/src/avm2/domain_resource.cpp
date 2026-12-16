@@ -7,12 +7,25 @@
 #include "../core/runtime.hpp"
 #include "../gc/common/edges.hpp"
 #include "../standard/movieclip_storage.hpp"
+#include "../../ports/channel_sync.h"
 #include <new>
 
 namespace
 {
 
 const unsigned long DomainSlot = 0; /* Domain edge in private clip content or dictionary. */
+uint64_t last_transfer_id = 0;      /* Last unique plan identity, protected by the port registry lock. */
+
+
+/* EN: Allocate one process-local identity. Zero denotes exhaustion or an unpublished plan.
+ * RU: Выдать идентификатор внутри процесса. Ноль означает исчерпание или неопубликованный план. */
+uint64_t next_transfer_id()
+{
+    fvm_port_registry_lock();
+    const uint64_t id = last_transfer_id == static_cast<uint64_t>(-1) ? 0 : ++last_transfer_id;
+    fvm_port_registry_unlock();
+    return id;
+}
 
 
 /* [GC:] EN: Release plan and code on the heap owner before the resource object is retired.
@@ -58,6 +71,11 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
     {
         return FVM_OK;
     }
+    const uint64_t identity = plan.transfer_id ? plan.transfer_id : next_transfer_id();
+    if (!identity)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
     FVM_AVM2Movie *movie = new (std::nothrow) FVM_AVM2Movie;
     if (!movie)
     {
@@ -71,6 +89,7 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
         return result;
     }
     movie->owner = context;
+    movie->transfer_id = identity;
     movie->resource = resource;
     movie->enabled = true;
     movie->document_class = plan.document_class;

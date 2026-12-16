@@ -18,14 +18,26 @@ FVM_Result WorkerPlanLookup::read(const FVM_Object &table)
     for (size_t i = 0; i < table.indexed.size(); ++i)
     {
         FVM_AVM2Movie *plan = fvm_avm2_domain_plan(load_object(&table, i));
-        if (!plan || plan->owner != table.owner || index(plan) != FVM_AVM2_NO_SLOT)
+        if (!plan || plan->owner != table.owner || !append(*plan))
         {
             return FVM_INVALID_ARGUMENT;
         }
-        plans_.push_back(plan);
-        indices_[reinterpret_cast<size_t>(plan)] = i;
     }
     return FVM_OK;
+}
+
+
+/* EN/RU: See worker_plan_lookup.hpp. / См. worker_plan_lookup.hpp. */
+bool WorkerPlanLookup::append(FVM_AVM2Movie &plan)
+{
+    if (index(&plan) != FVM_AVM2_NO_SLOT)
+    {
+        return false;
+    }
+    const size_t ordinal = plans_.size();
+    plans_.push_back(&plan);
+    indices_[reinterpret_cast<size_t>(&plan)] = ordinal;
+    return true;
 }
 
 

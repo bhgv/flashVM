@@ -14,11 +14,16 @@ struct FVM_AccessorEntry;
 typedef FVM_Result (*FVM_RefConvert)(FVM_Context *, FVM_Value &);
 
 
+/* [GC:] EN: Check a rooted value against ordinal in the declaration's local domain.
+ * RU: Проверить удерживаемое значение по номеру ordinal в локальном домене объявления. */
+typedef FVM_Result (*FVM_RefCheck)(FVM_Object &, unsigned long, FVM_Value &);
+
+
 /* [GC:] EN: Validate a rooted write against a verified owner-local slot.
  * RU: Проверить удерживаемую запись по типу проверенного локального слота. */
 struct FVM_RefConstraint
 {
-    FVM_Result (*check)(FVM_Object &, unsigned long, FVM_Value &); /* Declaring VM's check. */
+    FVM_RefCheck check;    /* Declaring VM's check. */
     FVM_Object *domain;    /* Managed owner of the verified declaration. */
     unsigned long ordinal; /* Declaring VM's slot ordinal. */
 };
@@ -85,6 +90,11 @@ FVM_Result fvm_capture_index_ref(FVM_Context *context, FVM_Object *owner, unsign
 /* [GC:] EN: Borrow the declaring domain of an owner-local constraint, if any.
  * RU: Заимствовать домен объявления локального ограничения, если оно установлено. */
 FVM_Object *fvm_variable_ref_domain(const FVM_Object *ref);
+
+
+/* [GC:] EN: Borrow ref's class slot constraint or return null for an ordinary Ref.
+ * RU: Заимствовать ограничение классового слота ref либо вернуть null для обычного Ref. */
+const FVM_RefConstraint *fvm_variable_ref_constraint(const FVM_Object *ref);
 
 
 /* EN: Read ref's primitive slot type, if it was captured by the declaring VM.

@@ -104,7 +104,7 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
     const char *const lines[] = {
-        "default 3 3 3 0 0 0", "encoding 3 3",
+        "default 3 3 3 0 0 0", "encoding 3 3", "amf order littleEndian littleEndian",
         "u29 4,0,4,127,4,129,0,4,255,127,4,129,128,0,4,255,255,127,4,128,192,128,0,4,192,128,128,0,4,191,255,255,255",
         "numbers true true 268435456 true true",
         "graph 12 true true true true true true 4 0 0 16909060 true true",

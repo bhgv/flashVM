@@ -11,6 +11,7 @@ package demo
     import flash.system.ApplicationDomain;
     import flash.system.LoaderContext;
     import flashvm.Async;
+    import flashvm.Channel;
     import flashvm.Ref;
     import flashvm.Task;
     import flashvm.TaskResult;
@@ -29,6 +30,8 @@ package demo
         private var originalBase:*;
         private var originalDerived:*;
         private var originalIsolated:*;
+        private var classLink:Ref;
+        private var classChannel:Channel;
         private var job:Task;
 
         // EN: Load the base and prepare a child scope for the separate derived SWF.
@@ -126,23 +129,54 @@ package demo
             {
                 trace("same-name class rejected", link.value === originalBase, originalDerived.externalLink === originalBase);
             }
+            classLink = link;
+            classChannel = new Channel("local", 1);
+            job = Async.run(rewriteClassLink, [link, link, baseType, derivedType, originalIsolated], classChannel);
+            job.onDone(completeClassLink);
+        }
+
+
+        // EN: Validate a replacement in the worker and return the shared lease by two routes.
+        // RU: Проверить замену в потоке и вернуть общую аренду двумя способами.
+        private static function rewriteClassLink(input:Array, channel:Channel):Array
+        {
+            var cell:Ref = input[0];
+            var base:Class = input[2];
+            var derived:Class = input[3];
+            var prior:* = cell.value;
+            var rejected:Boolean = false;
             try
             {
-                Async.run(readClassLink, link);
-                trace("class ref exported");
+                cell.value = input[4];
             }
             catch (error:TypeError)
             {
-                trace("owner class ref retained", error.errorID, link.value === originalBase,
-                    originalDerived.externalLink === originalBase);
+                rejected = error.errorID === 1034 && cell.value.total === prior.total;
             }
+            cell.value = new derived(41);
+            channel.send(cell);
+            return [cell, input[0] === input[1], prior is base, prior.total, rejected];
         }
 
-        // EN: Consume the reference on a static worker entry without an instance receiver.
-        // RU: Принять ссылку в статической точке входа потока без получателя-экземпляра.
-        private static function readClassLink(cell:Ref):Number
+
+        // EN: Observe a worker replacement and write back through the queue and returned Ref.
+        // RU: Прочитать замену из потока и записать через очередь и возвращённую ссылку.
+        private function completeClassLink(result:TaskResult):void
         {
-            return cell.value.total;
+            trace("class lease status", result.status);
+            if (result.status != 0)
+            {
+                return;
+            }
+            var returned:Array = result.value as Array;
+            var fromChannel:Ref = classChannel.recv() as Ref;
+            trace("worker class lease", returned[1], returned[2], returned[3], returned[4],
+                originalDerived.externalLink is derivedType, fromChannel.value.total);
+            fromChannel.value = null;
+            trace("class lease null", classLink.value === null, originalDerived.externalLink === null,
+                returned[0].value === null);
+            originalDerived.externalLink = originalBase;
+            trace("owner class lease", returned[0].value is baseType, returned[0].value.total, baseType.constructed);
         }
 
         // EN: Report a rejected fixture load before any task starts.

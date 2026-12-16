@@ -263,8 +263,16 @@ FVM_RefKind fvm_variable_ref_kind(const FVM_Object *ref)
 /* [GC:] EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
 FVM_Object *fvm_variable_ref_domain(const FVM_Object *ref)
 {
+    const FVM_RefConstraint *constraint = fvm_variable_ref_constraint(ref);
+    return constraint ? constraint->domain : NULL;
+}
+
+
+/* [GC:] EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
+const FVM_RefConstraint *fvm_variable_ref_constraint(const FVM_Object *ref)
+{
     const IndexReference *index = static_cast<const IndexReference *>(ref->resource);
-    return index ? index->constraint.domain : NULL;
+    return index && index->constraint.domain ? &index->constraint : NULL;
 }
 
 

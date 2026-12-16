@@ -76,7 +76,7 @@ FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value, 
     }
     FVM_ObjectRootScope root(context, value->type == FVM_VALUE_OBJECT ? value->object : 0);
     const bool ref = fvm_is_variable_ref(value);
-    const bool session = ref && use_session && context->async_setup.record_codec &&
+    const bool session = ref && use_session && context->async_setup.record_codec && !fvm_variable_ref_constraint(value->object) &&
         !fvm_local_ref_shared(value->object);
     FVM_WorkerValue *record = new (std::nothrow) FVM_WorkerValue();
     if (!record)

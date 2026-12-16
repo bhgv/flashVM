@@ -13,7 +13,9 @@
 #include "loader.hpp"
 #include "worker_classes.hpp"
 #include "../capi/variable_refs.hpp"
+#include "../capi/local_cells.hpp"
 #include "../core/execution_work_scope.hpp"
+#include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
 
 namespace fvm_avm2
@@ -36,10 +38,29 @@ FVM_AVM2Movie *receiving_plan(FVM_AVM2Movie &movie, const WorkerPlanLookup *plan
 /* EN/RU: See worker_array_graph.hpp. / См. worker_array_graph.hpp. */
 FVM_Result WorkerGraphCapture::validate_ref(const FVM_Object &ref) const
 {
-    if (fvm_variable_ref_domain(&ref))
+    FVM_Object *domain = fvm_variable_ref_domain(&ref);
+    if (!domain)
     {
-        return raise_error(movie.owner, NativeTypeError, "Class-typed Ref belongs to its declaring VM",
+        return FVM_OK;
+    }
+    if (plan_index(fvm_avm2_domain_plan(domain)) == FVM_AVM2_NO_SLOT)
+    {
+        return raise_error(movie.owner, NativeTypeError, "Class-typed Ref needs the original ABC plans",
             FVM_AVM2_COERCION_ERROR);
+    }
+    if (discovered)
+    {
+        FVM_Value current;
+        FVM_Result result = fvm_variable_ref_get(movie.owner, const_cast<FVM_Object *>(&ref), &current);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_ObjectRootScope keep(movie.owner, current.type == FVM_VALUE_OBJECT ? current.object : 0);
+        FVM_ExecutionWorkScope work(movie.owner);
+        result = fvm_local_worker_probe(movie.owner, current, work, *this, true);
+        return result == FVM_UNSUPPORTED ? raise_error(movie.owner, NativeTypeError,
+            "Class-typed Ref needs a portable value", FVM_AVM2_COERCION_ERROR) : result;
     }
     return FVM_OK;
 }

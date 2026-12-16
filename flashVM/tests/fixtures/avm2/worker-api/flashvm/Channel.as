@@ -11,6 +11,12 @@ package flashvm
         {
         }
 
+        // EN: Declare a send of a value or a live lease to this queue.
+        // RU: Объявить отправку значения или живой аренды в очередь.
+        public function send(value:*):void
+        {
+        }
+
         // EN: Declare a receive at the channel head.
         // RU: Объявить чтение первого сообщения канала.
         public function recv():*

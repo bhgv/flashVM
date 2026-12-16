@@ -91,12 +91,14 @@ value and revision.
 [Typed cell protocol](../../lib/styxrpc/reference/cell_create_typed_until.md)
 
 Public mutable fields whose declared type is an authored class or interface
-also support a `Ref` in the declaring VM. The same assignment check applies
-through the reference, including a declaration imported from another SWF.
-An incompatible write leaves the previous value in place. The reference
-retains the declaring domain. Transfer through tasks, local channels or
-Styx requires a portable cell type.
-[Assignment check](../src/avm2/slot_types.cpp)
+also support a `Ref`. The reference retains the declaring ABC domain and
+uses the field's assignment check, including for a type imported from a
+different SWF. AVM2 tasks and local channels can transfer these leases
+within one process. A worker copies the exact plans needed by the declaration
+and the initial value. Classes from independent application domains keep
+distinct identities even when their names and SWF bytes match.
+[Assignment check](../src/avm2/slot_types.cpp) ·
+[Class identity fixture](../tests/fixtures/avm2/demo/WorkerDomainsMovie.as)
 
 An unset wildcard field reads as `undefined`. Ordinary writes to the
 declared field and writes through the lease share the same cell.
@@ -130,7 +132,19 @@ shared `Mutex` when a read and a write belong to one critical section.
 An attached StyxRPC session carries named-cell leases for exchanges
 with Limbo and for task references issued by that session. Limbo uses
 the cell's revision to detect conflicting edits. A lease is valid while
-its issuing session is active.
+its issuing session is active. Class-typed cells use the local AVM2 lease
+even with an attached session. Named Styx channels currently carry
+wildcard and primitive cell types.
+
+Each class-typed lease holds the unambiguous ABC plans already present in
+its receiving heap. Each read makes an independent snapshot. Portable authored
+objects can contain data with shared references and cycles. A replacement
+requiring a plan absent from a current holder, an incompatible class, or a
+nonportable resource raises `TypeError` 1034 and preserves the previous
+snapshot. A task launch with an unsupported initial value raises the same
+error before exporting the cell.
+[Snapshot implementation](../src/capi/local_class_cell.cpp) ·
+[Failed replacement fixture](../tests/fixtures/avm2/demo/WorkerReturnedPlansMovie.as)
 
 An exported dynamic property remains visible through `in` and
 `propertyIsEnumerable` with its existing attributes. Its assignments
@@ -150,10 +164,9 @@ Native AS3 Build and Debug accept `ref name` for mutable locals of type
 `*`, Boolean, Number, int, uint, String, and authored class and interface
 types. Reads and writes through the local name and each `Ref` address the
 same cell. A primitive reference can outlive the source method and travel
-to a task. A class-typed cell stays in its declaring VM and checks
-replacement values in the declaring application domain. An AVM2 task launch
-that captures or receives such a `Ref` throws `TypeError` 1034 before exporting
-the graph's live cells. [Class identity and worker test](../tests/fixtures/avm2/demo/WorkerDomainsMovie.as)
+to a task. A class-typed lexical reference also travels through a local
+AVM2 task and retains the activation slot's declaration. Read the updated
+value through either the local name or a returned lease.
 
 ```actionscript
 var amount:int = 7;

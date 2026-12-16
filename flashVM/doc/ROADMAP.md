@@ -27,6 +27,19 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2227 · Live class slots in AVM2 tasks / Классовые ячейки в задачах AVM2
+
+Local AVM2 heaps share live class-typed cells. Replacements use the exact
+ABC declaration and must be readable by each current holder. The Player 9
+corpus runs the binary I/O, AMF and RegExp movies and compares every pixel
+of a flood fill across closed boundaries.
+
+Локальные кучи AVM2 используют общие живые ячейки классовых типов.
+Запись проверяется по точному объявлению ABC, а значение доступно каждому
+текущему держателю. Корпус Player 9 запускает фильмы двоичного ввода-вывода,
+AMF и RegExp и сверяет все пиксели заливки в замкнутых областях.
+[SWF 9 status](SWF9_COMPLETION.md#v02227) · [Статус SWF 9](SWF9_COMPLETION.ru.md#v02227)
+
 ### v0.2226 · Nested AS3 tasks / Вложенные задачи AS3
 
 Build and Debug compile nested tasks with a lexical `this` and `super`

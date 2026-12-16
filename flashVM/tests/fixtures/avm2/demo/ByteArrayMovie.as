@@ -20,8 +20,25 @@ package demo
             numbers();
             ranges();
             strings();
+            multibyte();
             packing();
             failures();
+        }
+
+        // EN: Verify exact Latin-1 and UTF-8 bytes and explicit-length reads through both interfaces.
+        // RU: Сверить точные байты Latin-1 и UTF-8 и чтение по заданной длине через оба интерфейса.
+        private function multibyte():void
+        {
+            var bytes:ByteArray = new ByteArray();
+            var write:IDataOutput = bytes;
+            var read:IDataInput = bytes;
+            write.writeMultiByte("é", "iso-8859-1");
+            bytes.writeMultiByte("Я🙂", "UTF-8");
+            var exact:Boolean = bytes.length === 7 && bytes[0] === 233 && bytes[1] === 208 &&
+                bytes[2] === 175 && bytes[3] === 240 && bytes[4] === 159 && bytes[5] === 153 && bytes[6] === 130;
+            bytes.position = 0;
+            trace("multibyte", exact, read.readMultiByte(1, "iso-8859-1") === "é",
+                bytes.readMultiByte(6, "UTF-8") === "Я🙂", bytes.bytesAvailable);
         }
 
         // EN: Check both byte orders, signedness and IEEE-754 fields.

@@ -108,8 +108,9 @@ The worker reads `ColorTransform` from a static `Class` slot and `Ref` from
 [a package slot](bridge/bridgeClass.as). It checks class identity, constructs
 objects through the aliases and replaces its own aliases. The owner checks
 its values and verifies that a worker reading an owner display object
-returns the unsupported status. The same check works on the movie linked
-from `StaticCell.swc`.
+returns the unsupported status. A local worker then replaces an authored
+class value through a live cell and returns the lease while the Styx session
+is active. The same checks work on the movie linked from `StaticCell.swc`.
 
 Run with `--worker-arrays` to check copied Object and Array subclasses and Class tokens.
 [WorkerRecord](bridge/WorkerRecord.as) keeps its private typed field, methods,

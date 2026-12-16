@@ -107,7 +107,8 @@ int main(int argc, char **argv)
     const char *const lines[] = {
         "capture Ab12 Ab 12 Ab 3 7 true true true", "cursor cD undefined 8 10 false 0",
         "method 1 true 10 true true false 22", "clone true 0 true true", "global Ab12|cD 0 0",
-        "search 3 7 5 -1 true", "units 2 true true true true 2 1", "split a|,|b|-|c a|,|b a|b",
+        "search 3 7 5 -1 true", "units 2 true true true true 2 1", "flags true true false false",
+        "split a|,|b|-|c a|,|b a|b",
         "replace 12:ab:ab12:$ 3:cd:cd3:$ aXb b[b][][a]", "callback Ab[5:12:10] cD -a-", "syntax true"
     };
     const std::vector<std::string> expected(lines, lines + sizeof(lines) / sizeof(*lines));

@@ -76,6 +76,7 @@ package demo
             var output:IDataOutput = bytes;
             var input:IDataInput = bytes;
             output.endian = Endian.LITTLE_ENDIAN;
+            trace("amf order", output.endian, input.endian);
             for (var i:uint = 0; i < numbers.length; ++i)
             {
                 output.writeObject(numbers[i]);

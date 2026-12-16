@@ -28,6 +28,7 @@ package demo
         public function WorkerReturnedPlansMovie()
         {
             stop();
+            var guarded:Ref = checkUnportableSlot();
             CrossWorkerBase.constructed = 20;
             var hex:String = WorkerReturnBytes.image;
             var bytes:ByteArray = new ByteArray();
@@ -51,16 +52,55 @@ package demo
             trace("typed default", typed.value);
             typed.value = "4294967298";
             trace("typed local", ownerSlot.typed, typed.value is uint);
-            task = Async.run(relayFromWorker, bytes, live, fixed, typed);
+            task = Async.run(relayFromWorker, bytes, live, fixed, typed, guarded);
             task.onDone(received);
+        }
+
+
+        // EN: Verify catchable rejection before a class reference exports an unsupported live handle.
+        // RU: Проверить перехват ошибки до передачи классовой ссылкой непереносимого ресурса.
+        private function checkUnportableSlot():Ref
+        {
+            var owner:CrossWorkerBase = new CrossWorkerBase(99);
+            owner.localLink = owner;
+            owner.payload = new Loader();
+            var guarded:Ref = new Ref(owner, "localLink");
+            try
+            {
+                guarded.value = {};
+                trace("wrong slot type accepted");
+            }
+            catch (error:TypeError)
+            {
+                trace("wrong slot type", error.errorID, guarded.value === owner);
+            }
+            try
+            {
+                Async.run(readGuarded, guarded);
+                trace("unportable slot accepted");
+            }
+            catch (error:TypeError)
+            {
+                trace("unportable slot", error.errorID, guarded.value === owner);
+            }
+            owner.localLink = null;
+            return guarded;
+        }
+
+
+        // EN: Read the guarded cell if a transfer could be launched.
+        // RU: Прочитать защищённую ячейку, если запуск передачи возможен.
+        private static function readGuarded(guarded:Ref):*
+        {
+            return guarded.value;
         }
 
 
         // EN: Return a graph restored from a nested task without loading a SWF in this task.
         // RU: Вернуть граф вложенной задачи без загрузки SWF в текущей задаче.
-        private static function relayFromWorker(bytes:ByteArray, lease:Ref, fixed:Ref, typed:Ref):Array
+        private static function relayFromWorker(bytes:ByteArray, lease:Ref, fixed:Ref, typed:Ref, guarded:Ref):Array
         {
-            var inner:Task = Async.run(loadInWorker, bytes, lease, fixed, typed);
+            var inner:Task = Async.run(loadInWorker, bytes, lease, fixed, typed, guarded);
             var reply:TaskResult = inner.poll();
             while (!reply.done)
             {
@@ -80,7 +120,7 @@ package demo
 
         // EN: Fill the returned array from COMPLETE after the entry function returns it.
         // RU: Заполнить возвращаемый массив из COMPLETE после выхода из функции потока.
-        private static function loadInWorker(bytes:ByteArray, lease:Ref, fixed:Ref, typed:Ref):Array
+        private static function loadInWorker(bytes:ByteArray, lease:Ref, fixed:Ref, typed:Ref, guarded:Ref):Array
         {
             trace("worker copy");
             var graph:Array = [];
@@ -95,8 +135,17 @@ package demo
                 lease.value = lease.value + 3;
                 fixed.value = fixed.value + 4;
                 typed.value = -1;
+                var rejected:Boolean = false;
+                try
+                {
+                    guarded.value = instance;
+                }
+                catch (error:TypeError)
+                {
+                    rejected = error.errorID === 1034 && guarded.value === null;
+                }
                 graph.push(instance, instance, type, adjust, adjust, CrossWorkerBase,
-                    CrossWorkerBase.constructed, graph, lease, lease, typed, typed.value);
+                    CrossWorkerBase.constructed, graph, lease, lease, typed, typed.value, rejected, guarded);
             });
             loader.loadBytes(bytes, new LoaderContext(false, domain));
             return graph;
@@ -121,6 +170,7 @@ package demo
                 ApplicationDomain.currentDomain.hasDefinition("demo.CrossWorkerDerived"));
             trace("fixed return", ownerSlot.shared);
             trace("typed remote", graph[11], graph[10].value, ownerSlot.typed);
+            trace("late plan rejected", graph[12], graph[13].value === null);
             ownerSlot.typed = 9;
             trace("typed owner", graph[10].value);
             trace("returned lease", graph[8] === graph[9], live.value, ownerSlot.amount,

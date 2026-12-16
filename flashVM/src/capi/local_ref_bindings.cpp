@@ -22,10 +22,10 @@ namespace
 
 /* [GC:] EN: Restore current cell data in context for a native slot getter.
  * RU: Восстановить данные ячейки в context для нативного чтения слота. */
-FVM_Result cell_get(FVM_Context *context, FVM_Object *, unsigned int,
+FVM_Result cell_get(FVM_Context *context, FVM_Object *holder, unsigned int,
                    const FVM_Value *, FVM_Value *out, void *state)
 {
-    return fvm_local_cell_read(context, static_cast<FVM_LocalCell *>(state), out);
+    return fvm_local_cell_read(context, static_cast<FVM_LocalCell *>(state), holder, out);
 }
 
 
@@ -170,8 +170,10 @@ FVM_Result make_holder(FVM_Context *context, FVM_LocalCell *cell, FVM_Object **o
     }
     if (status == FVM_OK)
     {
-        holder->resource = cell;
-        holder->release_resource = fvm_local_cell_release;
+        status = fvm_local_cell_bind(context, cell, *holder);
+    }
+    if (status == FVM_OK)
+    {
         holder->resource_kind = FVM_RESOURCE_TABLE_INDEX_BINDING;
         *out = holder;
     }
@@ -229,9 +231,10 @@ FVM_Result sample_slot(FVM_Context *context, FVM_Object *, const FVM_AccessorEnt
                       void *state, FVM_Value *out)
 {
     FVM_LocalCell *cell = accessor_cell(entry);
+    FVM_Object *ref = NULL;
     if (!cell)
     {
-        const FVM_Object *ref = fvm_variable_ref_accessor(entry);
+        ref = fvm_variable_ref_accessor(entry);
         cell = ref ? slot_cell(select_slot(ref)) : NULL;
     }
     if (!cell)
@@ -246,7 +249,8 @@ FVM_Result sample_slot(FVM_Context *context, FVM_Object *, const FVM_AccessorEnt
         *out = samples.values[prior->second];
         return FVM_OK;
     }
-    const FVM_Result status = fvm_local_cell_read(context, cell, out);
+    const FVM_Result status = ref ? fvm_variable_ref_get(context, ref, out) :
+        fvm_local_cell_read(context, cell, entry.root, out);
     if (status == FVM_OK)
     {
         samples.slots[key] = samples.values.size();
@@ -264,8 +268,7 @@ FVM_Result fvm_local_ref_export(FVM_Context *context, FVM_Object *ref, FVM_Local
     try
     {
         const Slot slot = select_slot(ref);
-        if (fvm_variable_ref_domain(ref) ||
-            slot.owner->resource_kind == FVM_RESOURCE_STYXRPC_CELL_VIEW || !writable(context, slot))
+        if (slot.owner->resource_kind == FVM_RESOURCE_STYXRPC_CELL_VIEW || !writable(context, slot))
         {
             return FVM_UNSUPPORTED;
         }
@@ -284,7 +287,8 @@ FVM_Result fvm_local_ref_export(FVM_Context *context, FVM_Object *ref, FVM_Local
         {
             return FVM_UNSUPPORTED;
         }
-        FVM_Result status = fvm_local_cell_create(context, initial, fvm_variable_ref_conversion(ref), &cell);
+        FVM_Result status = fvm_local_cell_create(context, initial, fvm_variable_ref_conversion(ref),
+            fvm_variable_ref_constraint(ref), &cell);
         if (status != FVM_OK)
         {
             return status;
@@ -324,12 +328,36 @@ FVM_Result fvm_local_ref_import(FVM_Context *context, FVM_LocalCell *cell, FVM_V
     try
     {
         FVM_Object *holder = NULL;
+        FVM_RefConstraint constraint;
+        const FVM_Result typed = fvm_local_cell_constraint(context, cell, constraint);
+        if (typed != FVM_OK && typed != FVM_NOT_FOUND)
+        {
+            return typed;
+        }
+        FVM_ObjectRootScope keep_type(context, typed == FVM_OK ? constraint.domain : NULL);
         const FVM_Result status = make_holder(context, cell, &holder);
         if (status != FVM_OK)
         {
             return status;
         }
         FVM_ObjectRootScope keep(context, holder);
+        if (typed == FVM_OK)
+        {
+            FVM_Object *storage = NULL;
+            const FVM_Result created = fvm_object_create(context, &storage);
+            if (created != FVM_OK)
+            {
+                return created;
+            }
+            FVM_ObjectRootScope keep_storage(context, storage);
+            FVM_Value entry;
+            fvm_value_undefined(&entry);
+            entry.type = FVM_VALUE_OBJECT;
+            entry.object = holder;
+            const unsigned long slot = 0; /* Private index which holds the cell's local backing. */
+            storage->indexed[slot] = entry;
+            return fvm_capture_index_ref(context, storage, slot, out, 0, FVM_REF_ANY, &constraint);
+        }
         FVM_Value args[2];
         fvm_value_undefined(args);
         args[0].type = FVM_VALUE_OBJECT;
@@ -358,10 +386,10 @@ FVM_Result fvm_local_snapshot(FVM_Context *context, const FVM_Value *value,
 
 /* [GC:] EN/RU: See local_cells.hpp. / См. local_cells.hpp. */
 FVM_Result fvm_local_worker_probe(FVM_Context *context, const FVM_Value &value, FVM_ExecutionWorkScope &work,
-                                 const fvm_avm2::WorkerGraphCapture &graph)
+                                 const fvm_avm2::WorkerGraphCapture &graph, bool data_only)
 {
     Samples samples;
     FVM_ValueVectorRootScope roots(context, samples.values);
-    const FVM_GraphSlotReader reader = {sample_slot, NULL, &samples, false, false, &graph};
+    const FVM_GraphSlotReader reader = {sample_slot, NULL, &samples, false, data_only, &graph};
     return fvm_worker_value_probe(context, value, work, &graph, &reader);
 }

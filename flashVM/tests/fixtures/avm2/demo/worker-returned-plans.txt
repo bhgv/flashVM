@@ -1,3 +1,5 @@
+wrong slot type 1034 true
+unportable slot 1034 true
 owner start 20
 fixed initial undefined
 typed default 0
@@ -8,6 +10,7 @@ returned fields 14 10 30 42
 owner scope 20 21 false
 fixed return 12
 typed remote 4294967295 3 3
+late plan rejected true true
 typed owner 9
 returned lease true 23 23 true true
 owner lease 29 29

@@ -21,6 +21,8 @@ ref to local 3
 typed local 6
 typed ref -3 4294967295 2.5 true 42
 typed class 8
+lexical class worker 0 13
+lexical class owner 19
 prefix 9
 lexical call 11
 block owner 100 40

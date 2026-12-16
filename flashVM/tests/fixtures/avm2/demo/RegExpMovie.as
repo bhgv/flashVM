@@ -38,6 +38,8 @@ package demo
             trace("units", subject.search(/\u0000/), /я/i.test("Я"), /^b$/m.test("a\nb\nc"),
                 /a.b/s.test("a\nb"), /a b/x.test("ab"), /^./.exec(subject)[0].length,
                 (String.fromCharCode(55296) + "ab").search(/ab/));
+            var flags:RegExp = /a b/sx;
+            trace("flags", flags.dotall, flags.extended, regex.dotall, regex.extended);
             trace("split", "a,b-c".split(/([,-])/).join("|"), "a,b-c".split(/([,-])/, 3).join("|"),
                 "ab".split(new RegExp("")).join("|"));
             trace("replace", "ab12 cd3".replace(/([a-z]+)(\d+)/g, "$2:$1:$&:$$"),

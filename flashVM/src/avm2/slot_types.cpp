@@ -47,6 +47,18 @@ FVM_Result coerce_field_value(const FVM_AVM2Movie &movie, FVM_ExecutionWorkScope
 }
 
 
+/* [GC:] EN: Apply a reference's declared type and report incompatible writes as TypeError.
+ * RU: Применить объявленный тип ссылки и сообщить о несовместимой записи через TypeError. */
+FVM_Result coerce_ref_value(const FVM_AVM2Movie &movie, const Slot &slot, FVM_Value &value)
+{
+    FVM_ExecutionWorkScope work(movie.owner);
+    const FVM_Result result = coerce_field_value(movie, work, slot, value);
+    return slot.type == ClassInstanceType && result == FVM_ERROR ?
+        raise_error(movie.owner, NativeTypeError, "Incompatible value for referenced slot", FVM_AVM2_COERCION_ERROR) :
+        result;
+}
+
+
 /* [GC:] EN: Validate a rooted write to ordinal in the domain held by a local reference.
  * RU: Проверить удерживаемую запись в ordinal домена, который хранит локальная ссылка. */
 FVM_Result check_class_ref(FVM_Object &domain, unsigned long ordinal, FVM_Value &value)
@@ -56,8 +68,7 @@ FVM_Result check_class_ref(FVM_Object &domain, unsigned long ordinal, FVM_Value 
     {
         return FVM_INVALID_ARGUMENT;
     }
-    FVM_ExecutionWorkScope work(movie->owner);
-    return coerce_field_value(*movie, work, movie->fields[ordinal].slot, value);
+    return coerce_ref_value(*movie, movie->fields[ordinal].slot, value);
 }
 
 
@@ -70,14 +81,7 @@ FVM_Result check_activation_ref(FVM_Object &domain, unsigned long ordinal, FVM_V
     {
         return FVM_INVALID_ARGUMENT;
     }
-    FVM_ExecutionWorkScope work(movie->owner);
-    const Slot &slot = movie->activation_slots[ordinal].slot;
-    const FVM_Result result = coerce_field_value(*movie, work, slot, value);
-    if (slot.type == ClassInstanceType && result == FVM_ERROR)
-    {
-        return raise_error(movie->owner, NativeTypeError, "Incompatible value for lexical slot", FVM_AVM2_COERCION_ERROR);
-    }
-    return result;
+    return coerce_ref_value(*movie, movie->activation_slots[ordinal].slot, value);
 }
 
 

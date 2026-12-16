@@ -68,8 +68,8 @@ struct WorkerGraphCapture
     FVM_Result describe(FVM_Object &object, FVM_Object *&fields, size_t &klass, size_t &plan) const;
 
 
-    /* [GC:] EN: Reject a rooted Ref that needs its original class domain before exporting any graph leases.
-     * RU: Отклонить удерживаемый Ref, которому нужен исходный домен класса, до выдачи аренд графа. */
+    /* [GC:] EN: Discover or validate the exact declaring and value domains of a rooted Ref.
+     * RU: Найти или проверить точные домены объявления и значения удерживаемого Ref. */
     FVM_Result validate_ref(const FVM_Object &ref) const;
 
 

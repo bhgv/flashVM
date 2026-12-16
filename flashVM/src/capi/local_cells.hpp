@@ -16,7 +16,18 @@ struct FVM_LocalCell; /* Native data and a reference count protected by a port l
 
 /* EN: Create one owned cell from initial data on the context's thread.
  * RU: Создать ячейку с одной арендой из initial в потоке контекста. */
-FVM_Result fvm_local_cell_create(FVM_Context *context, const FVM_Value *initial, FVM_RefConvert convert, FVM_LocalCell **out);
+FVM_Result fvm_local_cell_create(FVM_Context *context, const FVM_Value *initial, FVM_RefConvert convert,
+                                 const FVM_RefConstraint *constraint, FVM_LocalCell **out);
+
+
+/* [GC:] EN: Resolve cell's declaring type locally into out. NOT_FOUND selects the ordinary Ref path.
+ * RU: Разрешить объявляющий тип cell в текущей VM. NOT_FOUND выбирает обычный путь Ref. */
+FVM_Result fvm_local_cell_constraint(FVM_Context *context, const FVM_LocalCell *cell, FVM_RefConstraint &out);
+
+
+/* [GC:] EN: Give holder a retained cell and its receiving plans. Consume the lease only on success.
+ * RU: Передать holder удерживаемую ячейку с принимающими планами. Принять аренду только при успехе. */
+FVM_Result fvm_local_cell_bind(FVM_Context *context, FVM_LocalCell *cell, FVM_Object &holder);
 
 
 /* EN: Retain a caller-held cell. Release a retained cell on any thread.
@@ -29,7 +40,7 @@ void fvm_local_cell_release(void *cell);
  * is published only after serialization succeeds. Each call owns one lease.
  * RU: Прочитать отделённое значение у получателя. Замена публикуется только
  * после успешной сериализации. На время каждого вызова нужна аренда. */
-FVM_Result fvm_local_cell_read(FVM_Context *context, FVM_LocalCell *cell, FVM_Value *out);
+FVM_Result fvm_local_cell_read(FVM_Context *context, FVM_LocalCell *cell, const FVM_Object *holder, FVM_Value *out);
 FVM_Result fvm_local_cell_write(FVM_Context *context, FVM_LocalCell *cell, const FVM_Value *value);
 
 
@@ -64,7 +75,7 @@ FVM_Result fvm_local_snapshot(FVM_Context *context, const FVM_Value *value,
 /* [GC:] EN: Inspect a rooted argument using the same local slot projection as worker serialization.
  * RU: Обойти удерживаемый аргумент с тем же представлением локальных слотов, что и при записи потоку. */
 FVM_Result fvm_local_worker_probe(FVM_Context *context, const FVM_Value &value, class FVM_ExecutionWorkScope &work,
-                                 const fvm_avm2::WorkerGraphCapture &graph);
+                                 const fvm_avm2::WorkerGraphCapture &graph, bool data_only = false);
 
 
 #endif

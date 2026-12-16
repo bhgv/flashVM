@@ -24,6 +24,7 @@ package bridge
         private static var ready:Ref;    // Live signal after the peer receives the request.
         private static var ownerColor:ColorTransform; // Ordinary owner-local color state.
         private static var restoring:Task; // Owner-side task observed during lazy class initialization.
+        private static var classCell:FixedCellOwner; // Owner of the local cell tested during the paired session.
 
         // EN: Publish a local cell, then pass the imported lease to the owner callback.
         // RU: Опубликовать локальную ячейку и передать импортированную аренду вызову владельца.
@@ -420,6 +421,24 @@ package bridge
                 throw "worker changed an owner alias or read an isolated display object";
             }
             trace("PASS AVM2 built-in classes and owner isolation");
+            classCell = new FixedCellOwner();
+            classCell.linked = new FixedCellOwner();
+            classCell.linked.amount = 7;
+            Async.run(FixedCellOwner.changeLink, new Ref(classCell, "linked")).onDone(classCellChecked);
+        }
+
+
+        // EN: Read both aliases before resuming the paired cancellation test.
+        // RU: Прочитать обе ссылки перед продолжением проверки отмены парного запроса.
+        private static function classCellChecked(result:TaskResult):void
+        {
+            var link:Ref = result.value as Ref;
+            if (result.status !== 0 || !link || !(link.value is FixedCellOwner) || classCell.linked.amount !== 13)
+            {
+                throw "paired AVM2 worker lost its local class cell";
+            }
+            trace("PASS AVM2 local class cell in a Styx session");
+            classCell = null;
             ready = new Ref(false);
             waiting = Async.run(StaticCellRelay.awaitPacket, ready);
             waiting.onDone(workerCancelled);
