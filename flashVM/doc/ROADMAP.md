@@ -27,6 +27,19 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2210 · Cross-movie dispatch and Player 9 playback / Вызовы между SWF и воспроизведение Player 9
+
+AVM2 links protected overrides, interface declarations and signature types
+across SWFs. Workers restore graphs across visible application plans.
+Native AS3 accepts computed class operands for `is` and `as`, and Player 9
+gains display and geometry operations.
+AVM2 связывает защищённые переопределения, интерфейсы и типы сигнатур
+между SWF. Задачи восстанавливают графы из видимых планов приложения.
+Нативный AS3 принимает вычисляемый класс справа от `is` и `as`.
+Добавлены операции сцены и геометрии Player 9.
+[SWF 9 status](SWF9_COMPLETION.md#current-series--v02210) ·
+[Статус SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02210)
+
 ### v0.2209 · Inheritance between SWFs / Наследование между SWF
 
 Loader verifies a public base in the selected application domain before

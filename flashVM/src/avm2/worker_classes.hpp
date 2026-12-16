@@ -22,12 +22,13 @@ bool describe_worker_class(const FVM_AVM2Movie &movie, const FVM_Value &value, W
 /* EN: Resolve an initialized script or class scope while charging the caller's work.
  * RU: Разрешить готовую область скрипта или класса с учётом бюджета вызывающего. */
 FVM_Result describe_worker_scope(const FVM_AVM2Movie &movie, const FVM_Value &value,
-                                 FVM_ExecutionWorkScope &work, WorkerScope &out);
+                                 FVM_ExecutionWorkScope &work, WorkerScope &out, const WorkerPlanLookup *plans);
 
 
 /* [GC:] EN: Resolve the receiving heap's equivalent of a described direct scope.
  * RU: Разрешить аналог описанной прямой области в принимающей куче. */
-FVM_Result restore_worker_scope(class Script &script, const WorkerScope &scope, FVM_Value &out);
+FVM_Result restore_worker_scope(class Script &script, const WorkerScope &scope, FVM_Value &out,
+                                const WorkerPlanLookup *plans = 0);
 
 
 /* [GC:] EN: Resolve a detached class result in movie with the owner's budget.
@@ -89,7 +90,7 @@ class WorkerClasses
      * RU: Восстановить области и записанные поля классов после подготовки глобалов.
      * movie владеет объектами и учитывает limit. packet удерживается вызывающим. */
     FVM_Result restore(FVM_AVM2Movie &movie, FVM_Object *root, FVM_Object *packet, size_t limit,
-                       FVM_ExecutionWorkScope &work) const;
+                       FVM_ExecutionWorkScope &work, const WorkerPlanLookup &plans) const;
 };
 }
 #endif

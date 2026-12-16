@@ -80,10 +80,13 @@ FlashVM читает корневой тег `DefineSceneAndFrameLabelData` (86)
 
 `DisplayObject.blendMode` читает и меняет тот же режим, который отрисовщик
 получает из PlaceObject3. Недопустимое имя вызывает `ArgumentError` #2008.
-Stage принимает значения `StageAlign` и `StageScaleMode`. Для
-`StageQuality` и `StageDisplayState` реализованы константы. Управление
-качеством и полноэкранным режимом Stage остаётся открытым.
-[Проверка из исходника AS3](../tests/fixtures/avm2/demo/DisplayOptionsMovie.as)
+Stage принимает значения `StageAlign` и `StageScaleMode`. Свойство
+`Stage.quality` принимает четыре строки `StageQuality` из Player 9
+без учёта регистра. При чтении возвращается имя прописными буквами.
+Неизвестные значения сохраняют текущую настройку нативного отрисовщика.
+Остаются открыты полноэкранный режим и точное совпадение пикселей
+на разных уровнях качества.
+[Проверка из исходника AS3](../tests/fixtures/avm2/demo/ScaleGridMovie.as) · [Нативная политика качества](STAGE_QUALITY.md)
 
 ## Добавление и удаление объектов
 

@@ -4,6 +4,7 @@
  */
 #include "prepare.hpp"
 #include "reader.hpp"
+#include "external_classes.hpp"
 
 namespace fvm_avm2
 {
@@ -130,14 +131,34 @@ FVM_Result verify_override(Linker &linker, size_t inherited, size_t overriding)
         }
         Type first_type, second_type;
         size_t first_class, second_class;
-        FVM_Result result = resolve_type(linker, base, before, first_type, first_class);
-        if (result == FVM_OK)
+        const FVM_Result first_result = resolve_type(linker, base, before, first_type, first_class);
+        if (first_result != FVM_OK && first_result != FVM_UNSUPPORTED)
         {
-            result = resolve_type(linker, derived, after, second_type, second_class);
+            return first_result;
         }
-        if (result != FVM_OK)
+        const FVM_Result second_result = resolve_type(linker, derived, after, second_type, second_class);
+        if (first_result == FVM_UNSUPPORTED && second_result == FVM_UNSUPPORTED)
         {
-            return result;
+            ExternalBase first_definition = {0, FVM_AVM2_NO_CLASS};
+            ExternalBase second_definition = {0, FVM_AVM2_NO_CLASS};
+            FVM_Result result = resolve_external_definition(linker, base, before, first_definition);
+            if (result == FVM_OK)
+            {
+                result = resolve_external_definition(linker, derived, after, second_definition);
+            }
+            if (result != FVM_OK)
+            {
+                return result == FVM_NOT_FOUND ? FVM_INVALID_ARGUMENT : result;
+            }
+            if (first_definition.movie != second_definition.movie || first_definition.index != second_definition.index)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            continue;
+        }
+        if (first_result != FVM_OK || second_result != FVM_OK)
+        {
+            return first_result != FVM_OK ? first_result : second_result;
         }
         if (first_type != second_type || first_class != second_class)
         {

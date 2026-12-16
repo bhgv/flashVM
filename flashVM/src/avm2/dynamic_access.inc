@@ -124,7 +124,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         return bytes ? ByteArrayOperation(*this).write(*bytes, name, *assigned) :
             RegexOperation(*this).write(receiver, name, *assigned);
     }
-    if (builtin == NativeFont || loader_instance(context, FontType, receiver))
+    if (builtin == NativeFont || builtin == NativePoint || loader_instance(context, FontType, receiver))
     {
         FVM_Value name = key;
         const FVM_Result status = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);

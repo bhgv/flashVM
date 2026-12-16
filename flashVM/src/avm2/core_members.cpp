@@ -148,7 +148,8 @@ bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
         byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||
         matrix_value(context, receiver) || graphics_owner(context, receiver) || timer_value(context, receiver) ||
         bitmap_value_type(context, receiver) != AnyType || filter_value_id(context, receiver) != NoNative ||
-        id == NativeString || id == NativeMath || id == NativeDate || loader_instance(context, FontType, receiver);
+        id == NativeString || id == NativeMath || id == NativeDate || id == NativePoint ||
+        loader_instance(context, FontType, receiver);
 }
 
 
@@ -163,6 +164,7 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
         (id == NativeObjectEncoding && read_object_encoding_constant(key, constant) == FVM_OK) ||
         (id == NativeEventPhase && read_event_phase(key, constant) == FVM_OK) ||
         (id == NativePixelSnapping && read_pixel_snapping(context, key, constant) == FVM_OK) ||
+        (id == NativePoint && bitmap_arity(PointType, key, true) != FVM_AVM2_NO_METHOD) ||
         (id == NativeFont && font_arity(key, true) != FVM_AVM2_NO_METHOD) ||
         (loader_instance(context, FontType, receiver) && font_property(key)) ||
         (option_class_name(id) && read_option_constant(id, key, constant) == FVM_OK) ||
@@ -393,6 +395,10 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return DateOperation(*this).static_method(key, count, args, out);
     }
+    if (id == NativePoint)
+    {
+        return BitmapOperation(*this).method(*receiver.object, PointType, key, count, args, out, true);
+    }
     if (id == NativeMath)
     {
         return call_math(key, count, args, out);
@@ -448,6 +454,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         matrix_value(script_.context, receiver) ? matrix_arity(key) :
         timer_value(script_.context, receiver) ? timer_arity(key) :
         bitmap != AnyType ? bitmap_arity(bitmap, key) :
+        id == NativePoint ? bitmap_arity(PointType, key, true) :
         url_variables(script_.context, receiver) ? url_variables_arity(key) :
         record_clone(script_.context, receiver, key) ||
             (filter_value_id(script_.context, receiver) != NoNative && core_name(key, "clone")) ? 0 :

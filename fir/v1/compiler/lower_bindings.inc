@@ -194,6 +194,20 @@ int source_scalar_read(int name)
 }
 
 
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_abc_local_value_named(const char *spelling)
+{
+    for (int i = name_count - 1; i >= 0; --i)
+    {
+        if (active[i] && !strcmp(names[i], spelling))
+        {
+            return bindings[i] >= 0 || table_cells[i] >= 0;
+        }
+    }
+    return 0;
+}
+
+
 /* Allocate a local shadow after its initializer has resolved the outer binding.
  * name is a translation-local identity. Return the local identity, or the original
  * on a sticky resource error. Names and static types remain compiler-owned. */

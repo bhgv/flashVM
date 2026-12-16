@@ -7,6 +7,7 @@
 #include "bound_method.hpp"
 #include "domain_resource.hpp"
 #include "external_classes.hpp"
+#include "foreign_interfaces.hpp"
 #include "graphics.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
@@ -92,6 +93,91 @@ FVM_Result retained_member(Script &caller, const ClassMember &member, const FVM_
     }
     return set_field(owner, storage, member.target, *assigned, false);
 }
+
+
+/* EN: Choose the receiver's actual plan for a protected use, or the immediate parent for super.
+ * RU: Выбрать реальный план получателя для защищённого доступа или ближайшего предка для super. */
+ExternalBase protected_start(FVM_AVM2Movie &movie, const Property &binding, const FVM_Value &receiver,
+                             size_t super_class)
+{
+    const ExternalBase absent = {0, FVM_AVM2_NO_CLASS};
+    if (movie.protected_uris.empty())
+    {
+        return absent;
+    }
+    for (size_t i = 0; i < binding.name_count; ++i)
+    {
+        const size_t space = movie.member_names[binding.names + i].space;
+        if (movie.protected_uris.find(space) != movie.protected_uris.end())
+        {
+            if (super_class != FVM_AVM2_NO_CLASS)
+            {
+                return parent_class(movie, super_class);
+            }
+            FVM_AVM2Movie *actual = instance_domain(movie.owner, receiver);
+            const ExternalBase start = {actual, actual ? instance(*actual, receiver).index : FVM_AVM2_NO_CLASS};
+            return start;
+        }
+    }
+    return absent;
+}
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::super_base(size_t instance_class, size_t &base) const
+{
+    if (!is_subclass(script_.movie, instance_class, method_.klass))
+    {
+        return FVM_ERROR;
+    }
+    base = script_.movie.classes[method_.klass].base_class;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See activation.hpp. / См. activation.hpp. */
+FVM_Result Activation::lookup_member(size_t klass, const Instance &target, const FVM_Value &receiver,
+                                     const Property &binding, MemberAccess access, bool super, const ClassMember *&out)
+{
+    FVM_AVM2Movie &movie = script_.movie;
+    const bool statics = klass != FVM_AVM2_NO_CLASS && !super;
+    size_t first = statics ? klass : (target.storage ? target.index : FVM_AVM2_NO_CLASS);
+    if (super)
+    {
+        const FVM_Result result = super_base(first, first);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    const ExternalBase absent = {0, FVM_AVM2_NO_CLASS};
+    const ExternalBase start = statics ? absent :
+        protected_start(movie, binding, receiver, super ? method_.klass : FVM_AVM2_NO_CLASS);
+    FVM_Result result = find_member(movie, first, method_.lexical_class, binding, access,
+                                    out, statics, start.movie ? &start : 0);
+    if (result == FVM_OK && !out && !statics && binding.member.type == FVM_VALUE_STRING)
+    {
+        const ExternalBase base = foreign_ancestor(movie, super ? method_.klass : first);
+        if (base.movie)
+        {
+            const FVM_Value &name = binding.member;
+            const TraitKey key = {base.movie->public_namespace, name.string, fvm_value_string_size(&name)};
+            out = inherited_public_member(*base.movie, base.index, key, access);
+        }
+    }
+    if (result == FVM_OK && !super && !statics && binding.member.type != FVM_VALUE_STRING &&
+        (!out || out->visibility == PublicMember))
+    {
+        const ClassMember *implementation = 0;
+        result = find_foreign_interface_member(movie, receiver, binding, access, script_.work, implementation);
+        if (result == FVM_OK && implementation)
+        {
+            out = implementation;
+        }
+    }
+    return result == FVM_ERROR ? raise_error(script_.context, NativeTypeError,
+        "Ambiguous property binding", FVM_AVM2_AMBIGUOUS_BINDING_ERROR) : result;
 }
 
 

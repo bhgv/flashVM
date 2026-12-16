@@ -1027,14 +1027,21 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
         else if (delta != 0)
         {
 #if SDL_VERSION_ATLEAST(2, 26, 0)
-            /* SDL's renderer watch maps motion/button events, not wheel mouseX/mouseY.
-             * Convert native window coordinates exactly once through the live viewport. */
+            /* EN: SDL 2.30.1 began mapping the wheel position in its renderer watcher.
+             * Check the linked SDL version before projecting a raw position.
+             * RU: С SDL 2.30.1 отрисовщик сам пересчитывает координаты колеса.
+             * Проверить версию загруженной SDL перед пересчётом исходных координат. */
             float logical_x = (float)event->wheel.mouseX;
             float logical_y = (float)event->wheel.mouseY;
             if (event->wheel.windowID && !view->min_width)
             {
-                SDL_RenderWindowToLogical(
-                    view->renderer, event->wheel.mouseX, event->wheel.mouseY, &logical_x, &logical_y);
+                SDL_version version;
+                SDL_GetVersion(&version);
+                if (SDL_VERSIONNUM(version.major, version.minor, version.patch) < SDL_VERSIONNUM(2, 30, 1))
+                {
+                    SDL_RenderWindowToLogical(
+                        view->renderer, event->wheel.mouseX, event->wheel.mouseY, &logical_x, &logical_y);
+                }
             }
             view->input.x = logical_x;
             view->input.y = logical_y;

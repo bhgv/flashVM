@@ -12,6 +12,11 @@ struct Linker;
 struct Block;
 
 
+/* EN: Resolve an exact public ABC name in the loader scope without executing the exporting script.
+ * RU: Разрешить точное открытое имя ABC в области загрузчика без выполнения скрипта-экспортёра. */
+FVM_Result resolve_external_definition(Linker &linker, const Block &block, unsigned long name, ExternalBase &out);
+
+
 /* EN: Locate a public inherited numeric slot in its defining plan.
  * RU: Указать открытый числовой слот в объявившем его плане. */
 struct ForeignSlot
@@ -29,6 +34,11 @@ FVM_Result link_external_base(Linker &linker, const Block &block, unsigned long 
 /* EN: Verify an override against the retained method signature in another plan.
  * RU: Проверить переопределение по сохранённой сигнатуре метода из другого плана. */
 FVM_Result verify_external_override(Linker &linker, const ClassMember &inherited, size_t overriding);
+
+
+/* EN: Compare already published method or accessor signatures, including exact imported types.
+ * RU: Сравнить опубликованные сигнатуры методов и аксессоров с учётом точных импортированных типов. */
+FVM_Result compare_external_methods(const ClassMember &required, const ClassMember &implementation);
 
 
 /* EN: Return the immediate parent of index, in this plan or the retained external plan.

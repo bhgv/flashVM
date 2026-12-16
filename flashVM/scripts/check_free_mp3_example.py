@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 bhgv
+# EN: Check decoded audio from independent analytical MP3 fixtures.
+# RU: Проверить декодированный звук по независимым аналитическим наборам MP3.
 """Run the real C89 SWF file exporter against original free-format wire and mpg123 goldens."""
 from pathlib import Path
 import re
@@ -23,7 +26,9 @@ def fixtures(filename="swf_free_mp3_fixture.hpp"):
 
     positions = array("positions")
     rows = re.findall(
-        r"\{encoded(\d+),sizeof\(encoded\d+\),(\d+),(\d+),(\d+),(\d+),golden\d+\}", text
+        r"\{\s*encoded(\d+)\s*,\s*sizeof\(\s*encoded\1\s*\)\s*,\s*"
+        r"(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*golden\1\s*\}",
+        text,
     )
     if not (rows):
         raise AssertionError("No analytical fixture descriptors")

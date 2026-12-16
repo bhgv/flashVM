@@ -243,7 +243,7 @@ static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigne
             wrapper->resource_result = fvm_movieclip_storage::object(fvm_avm2::function_domain(function));
             wrapper->resource_result_valid = true;
             task->setup.object_result = &task->object_result;
-            status = fvm_avm2::run_worker(context, &config, function, count, args, &task->setup, &task->worker);
+            status = fvm_avm2::run_worker(context, &config, function, count, args, &task->setup, *wrapper, &task->worker);
         }
         else if (status == FVM_OK)
         {

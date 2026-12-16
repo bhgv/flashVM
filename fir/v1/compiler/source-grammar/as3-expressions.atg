@@ -366,10 +366,14 @@
   .
 
 
-  /* EN: Compile a contextual reference cast or type test at relational precedence.
-   * RU: Скомпилировать мягкое приведение или проверку типа на уровне сравнений. */
+  /* EN: Compile is/as at relational precedence. A value operand uses the expression
+   * tier above comparisons. A declared type retains its static QName.
+   * RU: Скомпилировать is/as с приоритетом сравнений. Операнд-значение разбирается
+   * на уровне над сравнениями, объявленный тип сохраняет статическое имя QName. */
   AbcTypeOperation<int *result> =
-    (. const int test = AbcWordAhead("is"); FirAbcType type = {0}; SourceMark at; .)
+    (. const int test = AbcWordAhead("is"); FirAbcType type = {0}; int right = 0; SourceMark at; .)
     ident (. capture(); at = source_mark(); .)
-    AbcType<&type> (. source_restore(at); *result = source_abc_type_operation(*result, &type, test); .)
+    ( IF(AbcEvaluatedTypeAhead(Sym))
+      IntegerShift<&right> (. source_restore(at); *result = source_abc_late_type_operation(*result, right, test); .)
+    | AbcType<&type> (. source_restore(at); *result = source_abc_type_operation(*result, &type, test); .) )
   .

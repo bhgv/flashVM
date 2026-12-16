@@ -278,6 +278,17 @@ int source_abc_relation(FirOp op, int left, int right)
 }
 
 
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_abc_late_type_operation(int value, int type, int test)
+{
+    if (!failed && (!fir_abc_accepts(0, 0, table_values[value]) || !fir_abc_accepts(0, 0, table_values[type])))
+    {
+        reject("AS3 is/as requires two AS3 values");
+    }
+    return table_operation(test ? T_BOOL : T_ANY, test ? "abc.is_type_late" : "abc.as_type_late", value, type);
+}
+
+
 /* Copy all keys without exporting the mutable table representation. */
 int source_table_keys(int table)
 {

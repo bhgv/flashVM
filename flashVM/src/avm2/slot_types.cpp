@@ -3,7 +3,7 @@
  * RU: Проверять значения перед записью в авторские и захваченные слоты.
  */
 #include "abc_ids.h"
-#include "class_layout.hpp"
+#include "foreign_interfaces.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
 #include "library_values.hpp"
@@ -25,7 +25,7 @@ FVM_Result coerce_linked(const FVM_AVM2Movie &movie, FVM_Value &value, Type type
         default_value(type, value);
         return FVM_OK;
     }
-    return type == ClassInstanceType && matches_instance_type(movie, instance(movie, value).index, klass) ?
+    return type == ClassInstanceType && matches_authored_type(movie, value, klass) ?
         FVM_OK : FVM_ERROR;
 }
 

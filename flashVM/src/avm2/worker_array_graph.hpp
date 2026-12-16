@@ -5,6 +5,8 @@
 #ifndef FVM_AVM2_WORKER_ARRAY_GRAPH_HPP
 #define FVM_AVM2_WORKER_ARRAY_GRAPH_HPP
 #include "worker_scope.hpp"
+#include "worker_plan_lookup.hpp"
+#include "instance_lineage.hpp"
 #include "../details/hash_table.hpp"
 #include "../details/vector.hpp"
 #include "flashvm/value.h"
@@ -21,7 +23,8 @@ struct WorkerInstanceBinding
 {
     size_t instance; /* Receiver graph record. */
     size_t fields; /* Field table graph record, the receiver itself for an Object subclass. */
-    size_t klass;  /* Class index in the worker's copy of the same ABC. */
+    size_t klass;    /* Class index in the defining ABC plan. */
+    size_t plan;     /* Launch ordinal of the defining plan. */
 };
 
 typedef fvm_detail::map<size_t, WorkerScope> WorkerClassBindings; /* Class identities by graph record. */
@@ -33,7 +36,8 @@ struct WorkerMethodBinding
 {
     size_t function; /* Graph record of the bound method. */
     size_t receiver; /* Graph record of its original receiver. */
-    size_t method;   /* Verified method index within the same ABC plan. */
+    size_t method;   /* Verified method index within the declaring plan. */
+    size_t plan;     /* Launch ordinal of the declaring plan. */
 };
 
 typedef fvm_detail::vector<WorkerMethodBinding> WorkerMethodBindings; /* Trusted bindings outside the graph bytes. */
@@ -47,13 +51,14 @@ struct WorkerGraphCapture
     fvm_detail::vector<WorkerInstanceBinding> *bindings; /* Owned by the caller, null for a probe. */
     WorkerClassBindings *classes; /* Class metadata owned by the caller, null for a probe. */
     WorkerMethodBindings *methods; /* Method metadata owned by the caller, null for a probe. */
+    const WorkerPlanLookup *plans; /* Borrowed plan map, or null for a single plan. */
 
 
-    /* [GC:] EN: Return the borrowed fields and same-domain class of an authored Object or Array.
+    /* [GC:] EN: Return borrowed fields, class and launch plan of an authored Object or Array.
      * Unsupported receivers fail without publishing a binding.
-     * RU: Вернуть заимствованные поля и класс из того же домена для авторского Object или Array.
+     * RU: Вернуть заимствованные поля, класс и план запуска для авторского Object или Array.
      * Неподдерживаемые получатели отклоняются без публикации связи. */
-    FVM_Result describe(FVM_Object &object, FVM_Object *&fields, size_t &klass) const;
+    FVM_Result describe(FVM_Object &object, FVM_Object *&fields, size_t &klass, size_t &plan) const;
 
 
     /* EN: Recognize an exact class token and optionally record its graph index.
@@ -61,11 +66,11 @@ struct WorkerGraphCapture
     bool capture_class(FVM_Object &object, size_t index) const;
 
 
-    /* [GC:] EN: Borrow the same-plan portable receiver of function, or return null.
-     * On success method receives its verified index. Does not call the receiver.
-     * RU: Заимствовать переносимого получателя function из того же плана или вернуть null.
-     * При успехе method получает проверенный индекс. Получатель не вызывается. */
-    FVM_Object *method_receiver(FVM_Object &function, size_t &method) const;
+    /* [GC:] EN: Borrow the portable receiver of function, or return null.
+     * On success return the verified method index and declaring plan ordinal.
+     * RU: Заимствовать переносимого получателя function либо вернуть null.
+     * При успехе вернуть проверенный индекс метода и номер объявившего плана. */
+    FVM_Object *method_receiver(FVM_Object &function, size_t &method, size_t &plan) const;
 };
 
 
@@ -77,6 +82,7 @@ struct WorkerGraphRestore
     const fvm_detail::vector<WorkerInstanceBinding> &bindings; /* Trusted out-of-band launch data. */
     const WorkerClassBindings &classes; /* Trusted class metadata outside the wire graph. */
     const WorkerMethodBindings &methods; /* Trusted bound method metadata outside the wire graph. */
+    const WorkerPlanLookup *plans; /* Borrowed plan map, or null for a single plan. */
 
 
     /* [GC:] EN: Prepare classes before the graph decoder starts its allocation transaction.

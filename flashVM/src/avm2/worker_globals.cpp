@@ -111,7 +111,7 @@ FVM_Result WorkerGlobals::restore(FVM_AVM2Movie &movie, FVM_Object *root, FVM_Ob
             if (result == FVM_OK && (flags & (ClassAlias | BuiltinAlias)))
             {
                 const WorkerScope alias = {flags & ClassAlias ? ClassScope : BuiltinScope,
-                    static_cast<size_t>(value.number), 0};
+                    static_cast<size_t>(value.number), 0, 0};
                 result = restore_worker_scope(script, alias, value);
             }
             if (result != FVM_OK)

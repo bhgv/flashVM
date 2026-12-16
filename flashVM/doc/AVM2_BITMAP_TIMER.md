@@ -152,12 +152,22 @@ by default and uses the masked painted shape when the flag is true.
 `hitTestObject(other)` compares the two world-space bounding boxes.
 
 `Point` supports `x`, `y`, `length`, `clone`, `add`, `subtract`, `equals`,
-`normalize` and `offset`. `Rectangle` supports its dimensions, edges and
-corners, `clone`, containment, intersection, union, `inflate`, `offset` and
-the empty rectangle operations. The array of admitted names is part of the
-binding.
+`normalize`, `offset` and `toString`. Its static `distance` returns the
+distance between two points. `interpolate(first, second, factor)` returns
+a fresh point, with factors one and zero selecting the coordinates of the
+first and second inputs respectively. `polar(length, angle)` returns a
+fresh Cartesian point using radians. Direct, computed and extracted
+methods share the same type checks.
+
+`Rectangle` supports its dimensions, edges and corners, `clone`,
+containment (including `containsRect`), intersection, union, and the empty
+rectangle operations. `inflatePoint(point)` changes the bounds by the two
+coordinates around the existing center. `offsetPoint(point)` translates
+the rectangle by those coordinates. Both operate on the receiver, as do
+`inflate` and `offset`.
 [Geometry queries](../src/avm2/display_geometry.cpp) ·
-[Point and Rectangle binding](../src/avm2/bitmap_values.cpp)
+[Point and Rectangle binding](../src/avm2/bitmap_values.cpp) ·
+[Geometry replay](../tests/fixtures/avm2/demo/GeometryMethodsMovie.as)
 
 ## Timer and deferred callbacks
 

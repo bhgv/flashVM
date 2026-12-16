@@ -79,6 +79,7 @@ def main():
     parser = argparse.ArgumentParser(description="Check lookup for every Player 9 catalogue definition")
     for path in ("mxmlc", "playerglobal", "runner", "playback"):
         parser.add_argument("--" + path, type=lambda value: Path(value).resolve(), required=True)
+    parser.add_argument("--require-all", action="store_true", help="Fail if any SDK definition is unavailable")
     args = parser.parse_args()
     names = definitions(args.playerglobal)
     with TemporaryDirectory(prefix="swf9-definitions-") as work:
@@ -87,6 +88,8 @@ def main():
         print(f"{name}\t{result}")
     resolved = sum(result == "resolved" for _, result in rows)
     print(f"{resolved} resolved, {len(rows) - resolved} missing, {len(rows)} catalogue definitions")
+    if args.require_all and resolved != len(rows):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

@@ -35,7 +35,7 @@ owner's event pump. Unloading the movie stops its workers and drops their
 pending callbacks.
 
 The worker inherits the interpreter or JIT mode and receives its own heap,
-ABC domain and background collector. Arguments and captured values use the
+ABC domains and background collector. Arguments and captured values use the
 existing graph codec. Local queues and mutexes retain their native handles.
 The worker's context releases any mutex it still owns when it ends.
 Pass ordinary values and explicit references together, including inside the
@@ -53,35 +53,38 @@ session uses its lease. AS3 argument count follows the shared VM and graph
 budgets, including for rest parameters. To open a private StyxRPC channel in the worker,
 pass its `token` to `Channel(token)` while the issuing channel is alive.
 Use [`Channel.open`](AS3_CHANNEL_OPEN.md) to enroll by name.
-The worker snapshots ready package globals and entered static fields at
-launch. Portable object graphs from these slots, including nested `Ref`
-values, share the argument packet and its identity map. The worker rebuilds
-class identities and lexical scopes in its own domain.
-Authored Object and Array subclasses from the same ABC plan can occur in
-arguments, captures and results. The receiving heap restores their fields
-and class identity without running instance constructors. Updates to copied
-fields stay in their heap. Cross-plan instances and native Proxy subclasses
-are outside this transfer profile. Launching a function from a plan with an
-external base requires a worker snapshot of the defining plans. The current
-worker reports `FVM_UNSUPPORTED` for that launch.
+At launch the worker snapshots the plans in the callable's application
+domain and its visible parents, in registration order. Their copied code and
+state use the worker's memory budget. Ready package globals, entered static
+fields, captures and arguments share one graph and its identity map.
+The worker rebuilds class identities and lexical scopes in its own heap.
+An authored Object or Array subclass from these plans can occur in the
+graph, including a subclass with a base declared in another loaded SWF.
+The receiver restores each plan's fields without running instance
+constructors. When it returns a graph, the owner resolves class identities
+through the exact domains retained by the task. Copies keep their own field
+values. This transfer profile excludes classes from unrelated application
+domains and native Proxy subclasses.
 Display objects and other owner-only values remain isolated. Pass channel and
 mutex capabilities explicitly. Reading an isolated slot reports
 [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) until the worker assigns its own value.
-For a bound method, the worker uses a copied receiver from a same-plan
+For a bound method, the worker uses a copied receiver from a supported
 Object or Array subclass. The receiver is part of the argument graph, so
 an explicit argument referencing the original receiver is identical to
 `this` in the worker. The worker's changes to copied fields stay in its heap.
 Bound methods on display objects and other owner-only receivers fail at launch.
-Portable graphs can carry bound authored class methods as values. This covers
-unmodified method wrappers from the same plan, with a portable instance or an
-authored Class as the receiver. The receiving heap restores the verified
+Portable graphs can carry unmodified bound method wrappers from the copied
+plans, with a portable instance or an authored Class as the receiver.
+The receiving heap restores the verified
 function and its receiver together, so a returned method can update the
 returned copy of its instance. Repeated references to the wrapper remain aliases.
 
 [AS3 worker implementation](../src/avm2/worker.cpp) ·
+[Application plans](../src/avm2/worker_plans.cpp) ·
 [Class snapshot](../src/avm2/worker_classes.cpp) ·
 [Instance graph](../src/avm2/worker_array_graph.cpp) ·
 [Playback and cancellation test](../tests/avm2_async.cpp) ·
+[Cross-plan playback test](../tests/avm2_worker_domains.cpp) ·
 [Graph and live-reference tests](../tests/avm2_worker_values.cpp) · [AVM2 roadmap](AVM2_ROADMAP.md#5-flashvm-extension-parity)
 
 <!-- source-links:start -->

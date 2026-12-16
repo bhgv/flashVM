@@ -34,6 +34,11 @@ mkdir -p "$output/demo"
 if [ -z "$project" ]; then
     "$sdk/bin/compc" -load-config="$output/bytes-flex.xml" \
         -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
+        -compiler.source-path=. -include-classes demo.LoaderSignatureValue demo.LoaderSignatureContract \
+        -target-player=9.0.0 -swf-version=9 -output="$output/domain-signatures.swc"
+    "$sdk/bin/compc" -load-config="$output/bytes-flex.xml" \
+        -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
+        -compiler.external-library-path+="$output/domain-signatures.swc" \
         -compiler.source-path=. -include-classes demo.priorExport demo.priorCount demo.LoaderBytesChild \
         -target-player=9.0.0 -swf-version=9 -output="$output/domain-exports.swc"
 fi
@@ -41,9 +46,11 @@ for optimize in true false; do
     child=$project
     peer=
     if [ -z "$child" ]; then
-        compile "$optimize" "$optimize" "BytesChild-$optimize.swf" LoaderBytesChild
+        compile "$optimize" "$optimize" "BytesChild-$optimize.swf" LoaderBytesChild \
+            -compiler.external-library-path+="$output/domain-signatures.swc"
         compile "$optimize" "$optimize" "DomainPeer-$optimize.swf" LoaderDomainPeer \
-            -compiler.external-library-path+="$output/domain-exports.swc"
+            -compiler.external-library-path+="$output/domain-exports.swc" \
+            -compiler.external-library-path+="$output/domain-signatures.swc"
         child="$output/BytesChild-$optimize.swf"
         peer="$output/DomainPeer-$optimize.swf"
     fi
@@ -74,8 +81,12 @@ PY
     compile "$optimize" false "LoaderBytes-$optimize.swf" LoaderBytesMovie
     if [ -z "$project" ]; then
         compile "$optimize" false "LoaderDomain-$optimize.swf" LoaderDomainMovie
-        compile "$optimize" false "SharedLoaderDomain-$optimize.swf" SharedLoaderDomainMovie
+        compile "$optimize" false "SharedLoaderDomain-$optimize.swf" SharedLoaderDomainMovie \
+            -includes=demo.LoaderSignatureValue,demo.LoaderSignatureContract
         compile "$optimize" false "LoaderMetadata-$optimize.swf" LoaderMetadataMovie
         compile "$optimize" false "LoaderStream-$optimize.swf" LoaderStreamMovie
     fi
 done
+if [ -z "$project" ]; then
+    sh ./build-worker-domains.sh "$output"
+fi

@@ -35,7 +35,7 @@ struct FVM_WorkerValue
 
 /* EN/RU: See transfer_resource.hpp. / См. transfer_resource.hpp. */
 FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value, FVM_WorkerValue **out,
-                                bool use_session, const FVM_AVM2Movie *source)
+                                bool use_session, const FVM_AVM2Movie *source, const fvm_avm2::WorkerPlanLookup *plans)
 {
     if (!context || !out || fvm_validate_value(context, value) != FVM_OK)
     {
@@ -61,7 +61,7 @@ FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value, 
     }
     else if (source)
     {
-        const fvm_avm2::WorkerGraphCapture capture = {*source, &record->arrays, &record->classes, &record->methods};
+        const fvm_avm2::WorkerGraphCapture capture = {*source, &record->arrays, &record->classes, &record->methods, plans};
         result = fvm_worker_input_write(context, value, &record->bytes, &record->size, 0,
             &record->holds, use_session, &capture);
     }
@@ -81,7 +81,7 @@ FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value, 
 
 /* EN/RU: See transfer_resource.hpp. / См. transfer_resource.hpp. */
 FVM_Result fvm_worker_value_read(FVM_Context *context, const FVM_WorkerValue *record, FVM_Value *out,
-                                 FVM_AVM2Movie *target)
+                                 FVM_AVM2Movie *target, const fvm_avm2::WorkerPlanLookup *plans)
 {
     if (!context || !record || !out)
     {
@@ -97,7 +97,7 @@ FVM_Result fvm_worker_value_read(FVM_Context *context, const FVM_WorkerValue *re
         {
             return FVM_UNSUPPORTED;
         }
-        const fvm_avm2::WorkerGraphRestore restore = {*target, record->arrays, record->classes, record->methods};
+        const fvm_avm2::WorkerGraphRestore restore = {*target, record->arrays, record->classes, record->methods, plans};
         const FVM_Result ready = restore.prepare_classes(true);
         return ready == FVM_OK ? fvm_worker_input_read(context, record->bytes, record->size, record->holds, out, &restore) : ready;
     }

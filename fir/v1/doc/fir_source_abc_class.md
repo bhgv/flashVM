@@ -38,6 +38,14 @@ wildcard values at runtime, including null, undefined, functions and XML.
 [Scalar grammar](../compiler/source-grammar/scalar.atg) ·
 [Playback fixture](../../../flashVM/tests/fixtures/avm2/project/DefaultsDocument.as3)
 
+`value is target` and `value as target` accept an evaluated Class value on
+the right, such as a local, a call or a grouped expression. Both operands
+evaluate once from left to right. A declared type name retains static
+linkage. Group a class-valued member expression to select runtime lookup
+when its spelling could also name a qualified type. `is` returns Boolean.
+`as` retains a compatible value or returns null.
+[Expression grammar](../compiler/source-grammar/as3-expressions.atg)
+
 The FIR retains the arguments to a leading `super(...)`. Each method stream contains a complete FIR module with its
 own local bindings and authored line markers. Public method declarations
 retain their `override` marker. The `accessor` field identifies a Number getter or

@@ -87,6 +87,10 @@ static void collect_worker(FVM_AsyncTask *task)
         fvm_worker_destroy(task->worker);
         task->worker = 0;
         release_worker_setup(task->setup);
+        if (!task->released && !task->object_result && task->handle->resource_kind == FVM_RESOURCE_AVM2_ASYNC_TASK)
+        {
+            fvm_avm2::release_worker_domains(*task->handle);
+        }
     }
 }
 

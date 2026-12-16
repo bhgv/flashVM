@@ -351,6 +351,22 @@ package demo
             trace(this.instanceOperand(actual) instanceof this.constructorOperand() &&
                 actual instanceof Array && !(actual instanceof String));
             trace(null instanceof Payload);
+            this.checkLateTypes(actual);
+        }
+
+
+        // EN: Exercise local, grouped and called Class operands in is and as.
+        // RU: Проверить локальный Class, выражение в скобках и вызов в операндах is и as.
+        private function checkLateTypes(actual:Payload):void
+        {
+            var target:Class = Payload;
+            trace(actual is target && (actual as target) == actual);
+            target = String;
+            trace(!(actual is target) && (actual as target) == null);
+            trace(this.instanceOperand(actual) is this.constructorOperand());
+            trace((this.instanceOperand(actual) as (this.constructorOperand())) == actual);
+            trace(actual is (false ? String : Payload));
+            trace((null as target) == null && !(null is target));
         }
 
 

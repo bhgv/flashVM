@@ -236,11 +236,13 @@
             break;
         case O_ABC_IN:
         case O_ABC_INSTANCE_OF:
+        case O_ABC_IS_TYPE_LATE:
+        case O_ABC_AS_TYPE_LATE:
             if (!abc || !fir_abc_accepts(0, 0, a) || !fir_abc_accepts(0, 0, c))
             {
                 goto bad_type;
             }
-            expected = T_BOOL;
+            expected = in->op == O_ABC_AS_TYPE_LATE ? T_ANY : T_BOOL;
             break;
         case O_ABC_GET:
         case O_ABC_SET:

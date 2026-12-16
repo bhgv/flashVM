@@ -98,6 +98,35 @@ static long AfterToken(void)
     }
 }
 
+
+/* EN: Choose an evaluated RHS for is/as. Locals, calls, indexing, contextual
+ * value keywords and grouped expressions select the general expression rule.
+ * Unqualified and dotted type names keep the static dependency path.
+ * RU: Выбрать вычисляемый операнд is/as. Локальные имена, вызовы, индексация,
+ * контекстные значения и скобки выбирают правило выражения. Простые и
+ * составные имена типов сохраняют статическую связь. */
+static int AbcEvaluatedTypeAhead(int token)
+{
+    if (token != identSym)
+    {
+        return token != intSym && token != StarSym;
+    }
+    if (S_NextLen >= FIR_TEXT)
+    {
+        return 0;
+    }
+    char name[FIR_TEXT] = "";
+    S_GetString(S_NextPos, S_NextLen, name, sizeof(name) - 1);
+    if (source_abc_local_value_named(name) || !strcmp(name, "this") || !strcmp(name, "new") ||
+        !strcmp(name, "null") || !strcmp(name, "undefined") || !strcmp(name, "true") || !strcmp(name, "false"))
+    {
+        return 1;
+    }
+    const int next = S_CurrentCh(AfterToken());
+    return next == '(' || next == '[';
+}
+
+
 /* Contextual AS extension lookahead. Preserve ordinary bindings named asinc;
  * executable source profiles reject only its function/block prefix explicitly.
  * Scanner positions are borrowed; no tokens are consumed or reparsed. */

@@ -14,6 +14,7 @@
 #include "tab_navigation.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../standard/movieclip_quality.hpp"
 #include "../standard/text_edit.hpp"
 #include "../swf/frame_rate.h"
 #include "flashvm/input.h"
@@ -176,7 +177,7 @@ FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out)
     {
         return display_stage_link(stage, load_name(name, "stage"), out);
     }
-    if (load_name(name, "parent"))
+    if (load_name(name, "parent") || load_name(name, "scale9Grid"))
     {
         out = object(0);
         return FVM_OK;
@@ -189,6 +190,10 @@ FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out)
     if (!current_stage(stage))
     {
         return FVM_NOT_FOUND;
+    }
+    if (load_name(name, "quality"))
+    {
+        return fvm_movieclip_quality_read(context, false, &out);
     }
     if (load_name(name, "doubleClickEnabled"))
     {
@@ -243,6 +248,27 @@ FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value
                        FVM_ExecutionWorkScope &work, size_t available, unsigned int depth)
 {
     FVM_Context *context = stage.owner;
+    if (load_name(name, "scale9Grid"))
+    {
+        return raise_error(context, NativeIllegalOperationError, "Stage does not support a scaling grid",
+            FVM_AVM2_DISPLAY_STAGE_UNIMPLEMENTED);
+    }
+    if (current_stage(stage) && load_name(name, "quality"))
+    {
+        FVM_Value quality = value;
+        const FVM_Result converted = coerce(context, quality, StringType);
+        if (converted != FVM_OK || quality.type == FVM_VALUE_NULL)
+        {
+            return converted;
+        }
+        const FVM_StageQuality previous = context->stage_quality;
+        const FVM_Result result = fvm_movieclip_quality_write(context, false, quality);
+        if (result == FVM_OK && context->stage_quality != previous)
+        {
+            context->stage_update_pending = true;
+        }
+        return result;
+    }
     if (current_stage(stage) && load_name(name, "doubleClickEnabled"))
     {
         return write_input_property(stage, input_property(name), value);

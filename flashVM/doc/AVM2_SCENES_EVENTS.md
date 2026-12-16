@@ -80,9 +80,12 @@ can read constants. Assigning to a constant raises `ReferenceError` #1074.
 
 `DisplayObject.blendMode` reads and writes the same selector the renderer
 uses for PlaceObject3. An invalid name raises `ArgumentError` #2008. Stage
-accepts `StageAlign` and `StageScaleMode`. `StageQuality` and
-`StageDisplayState` provide their constant sets. Stage quality and full-screen
-control remain open. [AS3 source check](../tests/fixtures/avm2/demo/DisplayOptionsMovie.as)
+accepts `StageAlign` and `StageScaleMode`. `Stage.quality` accepts the four
+Player 9 `StageQuality` strings without regard to case and reads their
+uppercase names. Invalid values leave the policy unchanged. The setting
+uses the native stage renderer's existing quality options. Full-screen control
+and exact quality-dependent pixel parity remain open.
+[AS3 source check](../tests/fixtures/avm2/demo/ScaleGridMovie.as) · [Native quality policy](STAGE_QUALITY.md#fvm_stage_set_quality)
 
 ## Display list lifetime
 
@@ -213,3 +216,15 @@ AS3 media classes and `SymbolClass` bindings for authored bitmaps remain open.
 [Tag admission](../src/swf/avm2_profile.cpp) · [Bitmap fill regression](../tests/avm2_authored_bitmap.cpp)
 
 [Build the test movies](../tests/fixtures/avm2/README.md#scenes-and-events)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_stage_set_quality` | function | [include/flashvm/stage.h:60](../include/flashvm/stage.h#L60) |
+<!-- source-links:end -->

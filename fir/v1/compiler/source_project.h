@@ -233,6 +233,16 @@ void source_abc_annotation(const char *name, FirAbcType *type, SourceMark at);
 int source_abc_type_operation(int value, const FirAbcType *type, int test);
 
 
+/* EN: Find an initialized local with borrowed spelling without interning a new name.
+ * RU: Найти инициализированную локальную переменную по имени без регистрации имени. */
+int source_abc_local_value_named(const char *spelling);
+
+
+/* EN: Lower an is test or an as cast with the evaluated runtime type operand.
+ * RU: Выпустить проверку is или приведение as с вычисленным операндом типа. */
+int source_abc_late_type_operation(int value, int type, int test);
+
+
 /* EN: Resolve and record one named type or constructor dependency.
  * RU: Разрешить и сохранить зависимость ссылочного типа либо конструктора. */
 void source_project_class_type(const char *name, FirAbcType *type, SourceMark at, int construct);

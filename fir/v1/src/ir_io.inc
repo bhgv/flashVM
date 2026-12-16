@@ -215,7 +215,7 @@ int fir_print(FILE *out, const FirModule *m)
                 fprintf(out, ", %s", m->values[in->op == O_AS_GLOBAL_SET || in->op == O_AS_LOCAL_SET ? in->a : in->b].name);
             }
         }
-        else if (in->op == O_STRING || in->op >= O_ABC_CALL)
+        else if (in->op == O_STRING || (in->op >= O_ABC_CALL && in->op <= O_ABC_DEBUG_LOCAL))
         {
             const int receiver = (in->op == O_ABC_INVOKE ||
                 (in->op >= O_ABC_STATIC_GET && in->op <= O_ABC_STATIC_VOID)) && in->a >= 0;

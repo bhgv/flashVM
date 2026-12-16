@@ -181,6 +181,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         FVM_Value constant;
         present = read_core_member(context, receiver, name, constant) == FVM_OK ||
             (native == NativeDate && date_arity(name, true) != FVM_AVM2_NO_METHOD) ||
+            (native == NativePoint && bitmap_arity(PointType, name, true) != FVM_AVM2_NO_METHOD) ||
             (native == NativeMath && math_member_arity(name) != FVM_AVM2_NO_METHOD) ||
             (native == NativeString && core_name(name, "fromCharCode"));
     }

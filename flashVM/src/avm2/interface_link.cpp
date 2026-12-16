@@ -4,6 +4,8 @@
  */
 #include "prepare.hpp"
 #include "class_layout.hpp"
+#include "external_classes.hpp"
+#include "foreign_interfaces.hpp"
 
 namespace fvm_avm2
 {
@@ -64,16 +66,17 @@ FVM_Result bind_member(Linker &linker, size_t owner, const TraitKey &key, const 
     FVM_AVM2Movie &movie = linker.movie;
     const ClassMember *method = named_member(movie, owner, owner, key, access);
     const bool alias = !method && key.space != movie.public_namespace;
-    if (alias && movie.public_namespace)
+    if (!method && movie.public_namespace)
     {
         const TraitKey public_key = {movie.public_namespace, key.text, key.length};
-        method = named_member(movie, owner, owner, public_key, access);
+        method = inherited_public_member(movie, owner, public_key, access);
     }
     if (!method || method->binding != required.binding)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const FVM_Result result = verify_override(linker, required.target, method->target);
+    const FVM_Result result = method->domain ? verify_external_override(linker, *method, required.target) :
+        verify_override(linker, required.target, method->target);
     if (result != FVM_OK || !alias)
     {
         return result;
@@ -118,7 +121,8 @@ FVM_Result inherit_interfaces(Linker &linker, Class &klass, size_t parent, bool 
             return result;
         }
     }
-    return FVM_OK;
+    const ExternalBase source = {&linker.movie, parent};
+    return inherit_foreign_interfaces(linker, klass, source, false);
 }
 
 

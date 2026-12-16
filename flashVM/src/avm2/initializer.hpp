@@ -304,13 +304,23 @@ struct MemberLayout
 };
 
 
-/* [GC:] EN: Identify a base class in an already registered movie plan.
- * RU: Указать базовый класс в уже зарегистрированном плане фильма. */
+/* [GC:] EN: Identify a class or interface in an already registered movie plan.
+ * RU: Указать класс или интерфейс в уже зарегистрированном плане фильма. */
 struct ExternalBase
 {
     FVM_AVM2Movie *movie; /* Borrowed plan, kept alive by its managed resource. */
     size_t index;       /* Class index in the defining plan. */
+
+
+    /* EN: Match the exact declaring plan and the class index.
+     * RU: Сопоставить точный план-объявитель и индекс класса. */
+    bool operator==(const ExternalBase &other) const;
 };
+
+
+/* EN: Hash the retained declaration key. RU: Хешировать ключ удерживаемого объявления. */
+unsigned long hash_key(const ExternalBase &definition);
+typedef fvm_detail::map<ExternalBase, unsigned char> ExternalInterfaces; /* Exact external interface and directness. */
 
 
 /* [GC:] EN: An authored class declaration and its captured lexical scope.
@@ -340,6 +350,7 @@ struct Class
     MemberLayout instance;                             /* Own instance fields and methods. */
     MemberLayout statics;                              /* Fields and methods on the exact class object. */
     fvm_detail::map<size_t, unsigned char> interfaces;   /* All direct and inherited interface indices. */
+    ExternalInterfaces external_interfaces;                    /* Imported interface closure. */
     fvm_detail::map<TraitKey, unsigned char> interface_aliases; /* Interface names bound to public methods. */
     fvm_detail::vector<FVM_Value> scope;                /* Captured scope ending with the class value. */
     fvm_detail::vector<unsigned char> unshared_statics;  /* Worker-local flags for omitted static fields. */
@@ -380,6 +391,7 @@ struct FVM_AVM2Movie
     fvm_detail::vector<fvm_avm2::Class> classes;             /* Authored display-backed classes. */
     fvm_detail::vector<fvm_avm2::ClassField> fields;       /* Fixed fields grouped by declaring class. */
     fvm_detail::map<size_t, size_t> protected_spaces;        /* Protected namespace to its class owner. */
+    fvm_detail::map<size_t, FVM_Value> protected_uris;       /* Counted protected URI by canonical namespace ID. */
     fvm_detail::vector<fvm_avm2::TraitKey> member_names;     /* Instance name candidates used by properties. */
     fvm_detail::map<unsigned long, size_t> symbols;         /* SWF resource ID to authored class. */
     size_t document_class;                                 /* Class linked to the root, or no class. */
@@ -388,6 +400,7 @@ struct FVM_AVM2Movie
     size_t amf_external_namespace;                         /* IExternalizable namespace. */
     size_t proxy_namespace;                                /* Canonical flash_proxy namespace. */
     fvm_detail::map<size_t, FVM_Value> proxy_uris;           /* ABC public namespace URIs used by Proxy arguments. */
+    fvm_detail::map<size_t, unsigned char> namespace_kinds; /* ABC kinds of named, canonical namespaces. */
     size_t public_namespace;                               /* Canonical empty public namespace, or zero. */
     size_t class_bytes;                                    /* Retained instance trait and slot table storage. */
     unsigned int registered_frame;                         /* Highest frame whose ABC has been registered. */
@@ -401,6 +414,7 @@ struct FVM_AVM2Movie
     bool constructed;                                     /* Document instance was constructed. */
     bool unloaded;                                        /* Loader or canonical root retired this movie. */
     bool external_bases;                                  /* Any declared class retains a base in another plan. */
+    size_t external_interface_edges;                      /* Number of retained foreign interface edges. */
     FVM_Context *owner;                                   /* Owner for resource lifetime accounting. */
     FVM_Object *resource;                                 /* [GC:] Managed anchor for authored class values. */
     FVM_Object *library;                                  /* [GC:] Native dictionary for instances. */
@@ -411,7 +425,7 @@ struct FVM_AVM2Movie
         amf_writer_namespace(0), amf_external_namespace(0), proxy_namespace(0), public_namespace(0), class_bytes(0), registered_frame(0),
         native_bytes(0), native_methods(0),
         visible(0), state_bytes(0), next(0), fault(FVM_OK), enabled(false), constructed(false), unloaded(false), external_bases(false),
-        owner(0), resource(0), library(0)
+        external_interface_edges(0), owner(0), resource(0), library(0)
     {
     }
 

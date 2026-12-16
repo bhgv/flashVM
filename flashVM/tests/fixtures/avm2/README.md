@@ -571,6 +571,7 @@ Run the following outputs of `build-graphics.sh` with
 | `ArrayMutation-{false,true}.swf` | [array-mutations.txt](demo/array-mutations.txt) | 1 | Length-only construction, index and name writes, `slice`, `splice` and own property queries on sealed and dynamic subclasses. |
 | `PropertyEnumeration-{false,true}.swf` | [property-enumeration.txt](demo/property-enumeration.txt) | 1 | Public property flags, declared fields, named Array properties and the enumeration of indexed elements. The fixture checks the arity and the detached prototype method, direct calls and computed keys. |
 | `PrototypeMembership-{false,true}.swf` | [prototype-membership.txt](demo/prototype-membership.txt) | 1 | `isPrototypeOf` over Object, Array and authored classes, including omitted arguments, primitive candidates and calls with a supplied receiver. |
+| `GeometryMethods-{false,true}.swf` | [geometry-methods.txt](demo/geometry-methods.txt) | 1 | Point distance, interpolation, polar conversion and string form, plus containment, inflation and translation of Rectangle. Checks extracted methods and argument errors. |
 
 ## Scenes and events
 

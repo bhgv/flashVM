@@ -186,7 +186,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
     {
         FirInstruction *in = &m->instructions[i];
         int unary, binary, optional_second;
-        if ((unsigned)in->op > O_ABC_INSTANCE_OF || (unsigned)in->type > T_AS_SLOT || in->block < 0 ||
+        if ((unsigned)in->op > O_ABC_AS_TYPE_LATE || (unsigned)in->type > T_AS_SLOT || in->block < 0 ||
             in->block >= m->block_count || in->result < -1 || in->result >= m->value_count || in->a < -1 ||
             in->a >= m->value_count || in->b < -1 || in->b >= m->value_count || in->yes < -1 ||
             in->yes >= m->block_count || in->no < -1 || in->no >= m->block_count || !memchr(in->text, 0, FIR_TEXT))
@@ -251,7 +251,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
                  in->op == O_BIG_RANGE || in->op == O_TABLE_SLICE || in->op == O_TABLE_RANGE ||
                  in->op == O_TABLE_SPLICE || in->op == O_STRING_RANGE || in->op == O_STRING_SPLICE ||
                  in->op == O_STRING_CHAR_RANGE || (in->op >= O_AS_MOD && in->op <= O_AS_USHR) ||
-                 in->op == O_ABC_STATIC_SET || in->op == O_ABC_IN || in->op == O_ABC_INSTANCE_OF || in->op == O_AS_STORE ||
+                 in->op == O_ABC_STATIC_SET || (in->op >= O_ABC_IN && in->op <= O_ABC_AS_TYPE_LATE) || in->op == O_AS_STORE ||
                  (in->op >= O_AS_LT && in->op <= O_AS_STRICT_EQ);
         optional_second = in->op == O_AS_MEMBER_CALL || in->op == O_AS_ARG ||
                           in->op == O_AS_CONSTRUCT || in->op == O_ABC_INVOKE ||

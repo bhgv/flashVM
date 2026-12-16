@@ -40,6 +40,12 @@ const ClassMember *named_member(const FVM_AVM2Movie &movie, size_t first, size_t
                                const TraitKey &key, MemberAccess access, size_t *distance = 0);
 
 
+/* EN: Find an inherited protected declaration by name for an already checked lineage.
+ * RU: Найти унаследованное защищённое объявление в уже проверенной иерархии. */
+const ClassMember *inherited_protected_member(const FVM_AVM2Movie &movie, size_t first, const TraitKey &key,
+                                              MemberAccess access, size_t *distance = 0);
+
+
 /* EN: Resolve one member of the exact class object with lexical visibility.
  * RU: Разрешить член указанного объекта класса с учётом лексической видимости. */
 const ClassMember *static_member(const FVM_AVM2Movie &movie, size_t owner, size_t lexical,
@@ -47,9 +53,12 @@ const ClassMember *static_member(const FVM_AVM2Movie &movie, size_t owner, size_
 
 
 /* EN: Find an unambiguous name in the instance lineage or on the exact class object.
- * RU: Найти однозначное имя в иерархии экземпляра либо у указанного объекта класса. */
+ * A supplied protected_start identifies the actual receiver or the lexical parent for protected lookup.
+ * RU: Найти однозначное имя в иерархии экземпляра либо у указанного объекта класса.
+ * protected_start указывает фактический класс получателя или лексического предка для защищённого доступа. */
 FVM_Result find_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical, const Property &name,
-                        MemberAccess access, const ClassMember *&out, bool statics = false);
+                        MemberAccess access, const ClassMember *&out, bool statics = false,
+                        const ExternalBase *protected_start = 0);
 
 
 /* EN: Read a slot ID from a verified class object with numeric access rights.

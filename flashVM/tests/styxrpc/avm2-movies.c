@@ -483,9 +483,8 @@ int main(int argc, char **argv)
     for (size_t i = 0; ok && i < sizeof(profiles) / sizeof(*profiles); ++i)
     {
         const LoaderProfile *profile = profiles + i;
-        const int check_serial = profile->msize == LOADER_MSIZE_256 || profile->msize == LOADER_MSIZE_8_MIB;
         ok = check_mount(runtime, images, &loader_main, profile, 0) &&
-            (!check_serial || check_mount(runtime, images, &loader_main, profile, 1));
+            check_mount(runtime, images, &loader_main, profile, 1);
     }
 #ifdef STYXRPC_HAS_VFS_STREAM
     for (int serial = 0; ok && serial <= 1; ++serial)

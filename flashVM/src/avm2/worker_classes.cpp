@@ -4,6 +4,7 @@
  */
 #include "worker_classes.hpp"
 #include "activation.hpp"
+#include "domain_resource.hpp"
 #include "instance.hpp"
 #include "loader.hpp"
 #include "loader_scope.hpp"
@@ -28,6 +29,7 @@ bool describe_worker_class(const FVM_AVM2Movie &movie, const FVM_Value &value, W
         out.kind = ClassScope;
         out.index = index;
         out.fields = 0;
+        out.plan = 0;
         return true;
     }
     const GlobalNative builtin = builtin_class_id(movie.owner, value);
@@ -36,6 +38,7 @@ bool describe_worker_class(const FVM_AVM2Movie &movie, const FVM_Value &value, W
         out.kind = BuiltinScope;
         out.index = builtin;
         out.fields = 0;
+        out.plan = 0;
         return true;
     }
     return false;
@@ -44,7 +47,7 @@ bool describe_worker_class(const FVM_AVM2Movie &movie, const FVM_Value &value, W
 
 /* EN/RU: See worker_classes.hpp. / См. worker_classes.hpp. */
 FVM_Result describe_worker_scope(const FVM_AVM2Movie &movie, const FVM_Value &value,
-                                 FVM_ExecutionWorkScope &work, WorkerScope &out)
+                                 FVM_ExecutionWorkScope &work, WorkerScope &out, const WorkerPlanLookup *plans)
 {
     if (describe_worker_class(movie, value, out))
     {
@@ -53,6 +56,18 @@ FVM_Result describe_worker_scope(const FVM_AVM2Movie &movie, const FVM_Value &va
     if (value.type != FVM_VALUE_OBJECT)
     {
         return FVM_UNSUPPORTED;
+    }
+    FVM_AVM2Movie *foreign = fvm_avm2_class_domain(movie.owner, value);
+    if (foreign)
+    {
+        const size_t ordinal = plans ? plans->index(foreign) : FVM_AVM2_NO_SLOT;
+        if (ordinal == FVM_AVM2_NO_SLOT || !describe_worker_class(*foreign, value, out))
+        {
+            return FVM_UNSUPPORTED;
+        }
+        out.kind = ForeignClassScope;
+        out.plan = ordinal;
+        return FVM_OK;
     }
     for (size_t i = 0; i < movie.visible; ++i)
     {
@@ -74,15 +89,20 @@ FVM_Result describe_worker_scope(const FVM_AVM2Movie &movie, const FVM_Value &va
 
 
 /* [GC:] EN/RU: See worker_classes.hpp. / См. worker_classes.hpp. */
-FVM_Result restore_worker_scope(Script &script, const WorkerScope &scope, FVM_Value &out)
+FVM_Result restore_worker_scope(Script &script, const WorkerScope &scope, FVM_Value &out, const WorkerPlanLookup *plans)
 {
     if (scope.kind == GlobalScope)
     {
         out = script.movie.entries[scope.index].state.values[0];
     }
-    else if (scope.kind == ClassScope)
+    else if (scope.kind == ClassScope || scope.kind == ForeignClassScope)
     {
-        out = script.movie.classes[scope.index].scope.back();
+        const FVM_AVM2Movie *plan = scope.kind == ClassScope ? &script.movie : (plans ? plans->at(scope.plan) : 0);
+        if (!plan || scope.index >= plan->classes.size() || plan->classes[scope.index].scope.empty())
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        out = plan->classes[scope.index].scope.back();
     }
     else
     {
@@ -175,8 +195,8 @@ FVM_Result WorkerClasses::capture(const FVM_AVM2Movie &movie, fvm_detail::vector
             {
                 return result;
             }
-            WorkerScope scope = {ClassScope, i, 0};
-            result = describe_worker_scope(movie, klass.scope[n], work, scope);
+            WorkerScope scope = {ClassScope, i, 0, 0};
+            result = describe_worker_scope(movie, klass.scope[n], work, scope, slots.plans());
             if (result != FVM_OK)
             {
                 return result;
@@ -249,7 +269,7 @@ FVM_Result WorkerClasses::allocate(FVM_AVM2Movie &movie, size_t limit) const
 
 /* [GC:] EN/RU: See worker_classes.hpp. / См. worker_classes.hpp. */
 FVM_Result WorkerClasses::restore(FVM_AVM2Movie &movie, FVM_Object *root, FVM_Object *packet, size_t limit,
-                                  FVM_ExecutionWorkScope &work) const
+                                  FVM_ExecutionWorkScope &work, const WorkerPlanLookup &plans) const
 {
     for (size_t i = 0; i < classes_.size(); ++i)
     {
@@ -263,7 +283,7 @@ FVM_Result WorkerClasses::restore(FVM_AVM2Movie &movie, FVM_Object *root, FVM_Ob
             {
                 return step;
             }
-            const FVM_Result result = restore_worker_scope(script, scopes_[image.first_scope + n], klass.scope[n]);
+            const FVM_Result result = restore_worker_scope(script, scopes_[image.first_scope + n], klass.scope[n], &plans);
             if (result != FVM_OK)
             {
                 return result;
@@ -288,7 +308,7 @@ FVM_Result WorkerClasses::restore(FVM_AVM2Movie &movie, FVM_Object *root, FVM_Ob
             }
             else if (field.kind == ClassSlot || field.kind == BuiltinSlot)
             {
-                const WorkerScope alias = {field.kind == ClassSlot ? ClassScope : BuiltinScope, field.source, 0};
+                const WorkerScope alias = {field.kind == ClassSlot ? ClassScope : BuiltinScope, field.source, 0, 0};
                 const FVM_Result result = restore_worker_scope(script, alias, value);
                 if (result != FVM_OK)
                 {

@@ -188,7 +188,7 @@ proposes 32 MiB and the server offers 16 MiB, the 16 MiB movie arrives in
 one 16,777,192-byte reply and one 24-byte reply before EOF. A second
 test holds a live `Tread` while advancing playback and dispatching mouse input.
 The multiplexed case also reads metadata for a second file on the same session.
-The sequential case verifies the same byte counts at 256 bytes and 8 MiB.
+The same five transfer profiles run over sequential and multiplexed Styx.
 Both sessions cancel on root replacement and check fid cleanup in the
 interpreter and JIT.
 [Memory provider test](../tests/avm2_loader.cpp) · [Styx VFS test](../tests/styxrpc/avm2-movies.c)

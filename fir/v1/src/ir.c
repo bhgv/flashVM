@@ -205,7 +205,10 @@ static const char *const ops[] = {"const.i32",
                                   "abc.static_call",
                                   "abc.static_void",
                                   "abc.debug_local",
-                                  "abc.in", "abc.instanceof"};
+                                  "abc.in",
+                                  "abc.instanceof",
+                                  "abc.is_type_late",
+                                  "abc.as_type_late"};
 
 
 /* Map a private retained-cell type to its exact source payload type.

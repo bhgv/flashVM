@@ -24,9 +24,9 @@ Type bitmap_value_type(FVM_Context *context, const FVM_Value &value);
 FVM_Result read_bitmap_value(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name, FVM_Value &out);
 
 
-/* EN: Return the method arity on the supported asset type, or NO_METHOD.
- * RU: Вернуть число параметров метода для типа ресурса либо NO_METHOD. */
-size_t bitmap_arity(Type type, const FVM_Value &name);
+/* EN: Return the instance or class method arity on the supported asset type, or NO_METHOD.
+ * RU: Вернуть число параметров метода экземпляра или класса ресурса либо NO_METHOD. */
+size_t bitmap_arity(Type type, const FVM_Value &name, bool class_side = false);
 
 
 /* [GC:] EN: Clip rectangle to bitmap under script's work budget. An input
@@ -121,9 +121,11 @@ class BitmapOperation
 
 
     /* [GC:] EN: Apply a typed operation to a rooted bitmap or geometry value.
-     * RU: Выполнить типизированную операцию у удерживаемого изображения или геометрии. */
+     * On the class side use the retained native geometry factory in the same context.
+     * RU: Выполнить типизированную операцию у удерживаемого изображения или геометрии.
+     * Для статического метода использовать удерживаемую фабрику геометрии этого контекста. */
     FVM_Result method(FVM_Object &object, Type type, const FVM_Value &name, size_t count, const FVM_Value *args,
-                       FVM_Value &out);
+                       FVM_Value &out, bool class_side = false);
 
 
     /* [GC:] EN: Coerce and write a checked asset or Bitmap display property.

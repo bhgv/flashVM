@@ -11,7 +11,7 @@ set(swf9_traces "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/demo")
 add_custom_target(flashvm_swf9_corpus DEPENDS
     flashvm_tests_avm2_timeline flashvm_tests_avm2_scenes flashvm_tests_avm2_display_events
     flashvm_tests_avm2_input flashvm_tests_avm2_loader_stream flashvm_tests_avm2_loader_bytes
-    flashvm_tests_avm2_tab_image flashvm_tests_avm2_focus_same_tab)
+    flashvm_tests_avm2_tab_image flashvm_tests_avm2_focus_same_tab flashvm_tests_avm2_worker_domains)
 if(FVM_ENABLE_IMAGE_CODECS)
     add_dependencies(flashvm_swf9_corpus flashvm_tests_image_codecs_avm2_stream)
 endif()
@@ -42,7 +42,12 @@ fvm_add_swf9_trace(SealedArray sealed-array 1 --reference)
 fvm_add_swf9_trace(ArrayMutation array-mutations 1 --reference)
 fvm_add_swf9_trace(PropertyEnumeration property-enumeration 1 --reference)
 fvm_add_swf9_trace(PrototypeMembership prototype-membership 1 --reference)
+fvm_add_swf9_trace(ScaleGrid scale-grid 1 --reference)
+if(FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO)
+    fvm_add_swf9_trace(ScaleGridPixels scale-grid-pixels 1 --reference)
+endif()
 fvm_add_swf9_trace(Player9Definitions player9-definitions 1 --reference)
+fvm_add_swf9_trace(GeometryMethods geometry-methods 1 --reference)
 fvm_add_swf9_trace(Player9Library player9-library 1 --reference)
 fvm_add_swf9_trace(Player9Host player9-host 1 --reference)
 fvm_add_swf9_trace(Player9Services player9-services 1 --service-reference)
@@ -86,6 +91,12 @@ fvm_add_swf9_pair(LoaderBytes flashvm_tests_avm2_loader_bytes)
 add_test(NAME flashvm_swf9_Input COMMAND flashvm_tests_avm2_input "${FVM_SWF9_FIXTURES}")
 set_tests_properties(flashvm_swf9_Input PROPERTIES LABELS swf9-corpus TIMEOUT 30)
 foreach(optimized IN ITEMS false true)
+    add_test(NAME "flashvm_swf9_WorkerDomains_${optimized}" COMMAND flashvm_tests_avm2_worker_domains
+        "${FVM_SWF9_FIXTURES}/WorkerDomains-${optimized}.swf"
+        "${FVM_SWF9_FIXTURES}/WorkerDomainBase-${optimized}.swf"
+        "${FVM_SWF9_FIXTURES}/WorkerDomainDerived-${optimized}.swf"
+        "${swf9_traces}/worker-domains.txt")
+    set_tests_properties("flashvm_swf9_WorkerDomains_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
     if(FVM_ENABLE_IMAGE_CODECS)
         add_test(NAME "flashvm_swf9_StreamPNG_${optimized}" COMMAND flashvm_tests_avm2_tab_image --stream-png
             "${FVM_SWF9_FIXTURES}/LoaderImage-${optimized}.swf")

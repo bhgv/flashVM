@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Link external bases to existing verified definitions without executing their scripts.
- * RU: Связывать внешние базовые классы с проверенными определениями без исполнения их скриптов.
+ * [GC:] EN: Resolve foreign class contracts against verified definitions without executing their scripts.
+ * RU: Связывать контракты внешних классов с проверенными определениями без исполнения их скриптов.
  */
 #include "external_classes.hpp"
 #include "abc_ids.h"
@@ -15,21 +15,22 @@ namespace
 {
 
 
-/* EN: Borrow the exact public QName and write the first matching class into base.
- * RU: Заимствовать точное открытое имя и записать первый совпавший класс в base. */
-struct BaseLookup
+/* EN: Borrow the exact public QName and write the first matching class into found.
+ * RU: Заимствовать точное открытое имя и записать первый совпавший класс в found. */
+struct ClassLookup
 {
     FVM_ExecutionWorkScope &work; /* Budget shared with the Loader request. */
     const FVM_Value &package;     /* Package URI borrowed from the importing ABC. */
     const FVM_Value &name;        /* Counted local part of the name. */
-    ExternalBase &base;          /* Resolved class in a retained, registered plan. */
+    const FVM_AVM2Movie *excluded; /* Lexical plan whose unresolved import is being inspected. */
+    ExternalBase &found;          /* Resolved class in a retained, registered plan. */
 
 
     /* EN: Check plan's first visible export, rejecting a matching declaration of another kind.
      * RU: Проверить видимый экспорт plan, отклоняя совпавшее объявление другого вида. */
     FVM_Result operator()(FVM_AVM2Movie *plan) const
     {
-        if (!plan)
+        if (!plan || plan == excluded)
         {
             return FVM_NOT_FOUND;
         }
@@ -44,27 +45,58 @@ struct BaseLookup
             return FVM_INVALID_ARGUMENT;
         }
         const size_t index = plan->slots[plan->entries[trait->entry].slots + trait->target].klass;
-        base.movie = plan;
-        base.index = index;
+        found.movie = plan;
+        found.index = index;
         return FVM_OK;
     }
 };
 
 
-/* EN: Resolve a qualified public class without materializing its script.
- * RU: Разрешить квалифицированный открытый класс без исполнения его скрипта. */
-FVM_Result visible_class(Linker &linker, const Block &block, unsigned long name, ExternalBase &base)
+/* [GC:] EN: Resolve an imported signature type from the declaring plan's own application domain.
+ * The property stores the exact package QName. No exporting script is executed.
+ * RU: Разрешить импортированный тип сигнатуры в домене плана-объявителя.
+ * Свойство хранит точное имя из пакета. Скрипт-экспортёр не выполняется. */
+FVM_Result signature_class(FVM_AVM2Movie &domain, size_t property, ExternalBase &out)
+{
+    FVM_Value scope;
+    const FVM_Result ready = application_domain(*domain.resource, scope);
+    if (ready != FVM_OK)
+    {
+        return ready;
+    }
+    FVM_ExecutionWorkScope work(domain.owner);
+    const Property &binding = domain.properties[property];
+    const ClassLookup lookup = {work, binding.xml_name.uri, binding.xml_name.local, &domain, out};
+    return visit_domains(*scope.object, work, lookup);
+}
+}
+
+
+/* EN/RU: See external_classes.hpp. / См. external_classes.hpp. */
+FVM_Result resolve_external_definition(Linker &linker, const Block &block, unsigned long name, ExternalBase &out)
 {
     if (!linker.scope || !name || name >= block.constants.names.values.size())
     {
         return FVM_UNSUPPORTED;
     }
     const Name &encoded = block.constants.names.values[name];
-    if (!encoded.qualified || !encoded.text || encoded.xml_any_namespace)
+    if (!encoded.text || encoded.late_member || encoded.late_namespace || encoded.xml_any_namespace ||
+        encoded.xml_attribute)
     {
         return FVM_UNSUPPORTED;
     }
-    const Namespace &space = block.constants.names.spaces[encoded.space];
+    const Names &names = block.constants.names;
+    size_t space_index = encoded.space;
+    if (!encoded.qualified)
+    {
+        const NamespaceSet &candidates = names.sets[space_index];
+        if (candidates.count != 1)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        space_index = names.namespace_members[candidates.first];
+    }
+    const Namespace &space = names.spaces[space_index];
     if (space.kind != FVM_ABC_PACKAGE_NS && !encoded.public_member)
     {
         return FVM_UNSUPPORTED;
@@ -76,32 +108,71 @@ FVM_Result visible_class(Linker &linker, const Block &block, unsigned long name,
         package = block.constants.strings[space.uri];
     }
     FVM_ExecutionWorkScope work(linker.scope->owner);
-    const BaseLookup lookup = {work, package, block.constants.strings[encoded.text], base};
+    const ClassLookup lookup = {work, package, block.constants.strings[encoded.text], 0, out};
     return visit_domains(*linker.scope, work, lookup);
 }
 
 
+namespace
+{
+
+
 /* EN: Compare the resolved type, using exact plan and ordinal for authored classes.
  * RU: Сравнить разрешённый тип по точному плану и номеру авторского класса. */
-FVM_Result compare_type(Linker &linker, const Block &block, unsigned long name, const FVM_AVM2Movie &domain,
+FVM_Result compare_type(Linker &linker, const Block &block, unsigned long name, FVM_AVM2Movie &domain,
                         Type expected, size_t expected_class)
 {
     Type type;
     size_t index;
     const FVM_Result result = resolve_type(linker, block, name, type, index);
-    if (expected == ClassInstanceType && result == FVM_UNSUPPORTED)
+    const bool authored = expected == ClassInstanceType || expected == ApplicationClassType;
+    if (authored && result == FVM_UNSUPPORTED)
     {
         ExternalBase actual = {0, FVM_AVM2_NO_CLASS};
-        const FVM_Result found = visible_class(linker, block, name, actual);
-        return found == FVM_OK && actual.movie == &domain && actual.index == expected_class ? FVM_OK :
-            (found == FVM_OK || found == FVM_NOT_FOUND ? FVM_INVALID_ARGUMENT : found);
+        FVM_Result status = resolve_external_definition(linker, block, name, actual);
+        ExternalBase original = {&domain, expected_class};
+        if (status == FVM_OK && expected == ApplicationClassType)
+        {
+            status = signature_class(domain, expected_class, original);
+        }
+        if (status != FVM_OK)
+        {
+            return status == FVM_NOT_FOUND ? FVM_INVALID_ARGUMENT : status;
+        }
+        return actual.movie == original.movie && actual.index == original.index ? FVM_OK : FVM_INVALID_ARGUMENT;
     }
     if (result != FVM_OK)
     {
         return result;
     }
-    return type == expected && index == expected_class && type != ClassInstanceType ?
+    return !authored && type == expected && index == expected_class ?
         FVM_OK : FVM_INVALID_ARGUMENT;
+}
+
+
+/* EN: Compare types from two published plans without materializing either type.
+ * RU: Сравнить типы из двух опубликованных планов без создания объектов классов. */
+FVM_Result compare_published_type(FVM_AVM2Movie &left, Type left_type, size_t left_index,
+                                  FVM_AVM2Movie &right, Type right_type, size_t right_index)
+{
+    const bool left_class = left_type == ClassInstanceType || left_type == ApplicationClassType;
+    const bool right_class = right_type == ClassInstanceType || right_type == ApplicationClassType;
+    if (!left_class || !right_class)
+    {
+        return left_type == right_type && left_index == right_index ? FVM_OK : FVM_INVALID_ARGUMENT;
+    }
+    ExternalBase first = {&left, left_index};
+    ExternalBase second = {&right, right_index};
+    FVM_Result result = left_type == ApplicationClassType ? signature_class(left, left_index, first) : FVM_OK;
+    if (result == FVM_OK && right_type == ApplicationClassType)
+    {
+        result = signature_class(right, right_index, second);
+    }
+    if (result != FVM_OK)
+    {
+        return result == FVM_NOT_FOUND ? FVM_INVALID_ARGUMENT : result;
+    }
+    return first.movie == second.movie && first.index == second.index ? FVM_OK : FVM_INVALID_ARGUMENT;
 }
 }
 
@@ -109,7 +180,7 @@ FVM_Result compare_type(Linker &linker, const Block &block, unsigned long name, 
 /* EN/RU: See external_classes.hpp. / См. external_classes.hpp. */
 FVM_Result link_external_base(Linker &linker, const Block &block, unsigned long name, Class &klass)
 {
-    const FVM_Result result = visible_class(linker, block, name, klass.external_base);
+    const FVM_Result result = resolve_external_definition(linker, block, name, klass.external_base);
     if (result != FVM_OK)
     {
         return result == FVM_NOT_FOUND ? FVM_UNSUPPORTED : result;
@@ -123,7 +194,7 @@ FVM_Result link_external_base(Linker &linker, const Block &block, unsigned long 
 /* EN/RU: See external_classes.hpp. / См. external_classes.hpp. */
 FVM_Result verify_external_override(Linker &linker, const ClassMember &inherited, size_t overriding)
 {
-    const FVM_AVM2Movie &domain = *inherited.domain;
+    FVM_AVM2Movie &domain = *inherited.domain;
     const Method &method = domain.methods[inherited.target];
     const Block &block = *linker.blocks[linker.movie.entries[linker.movie.methods[overriding].entry].block];
     const FVM_ABCMethod &encoded = block.signatures[overriding - block.base];
@@ -143,6 +214,28 @@ FVM_Result verify_external_override(Linker &linker, const ClassMember &inherited
         }
         const Parameter &param = domain.parameters[method.parameters + i];
         result = compare_type(linker, block, name, domain, param.type, param.klass);
+    }
+    return result;
+}
+
+
+/* EN/RU: See external_classes.hpp. / См. external_classes.hpp. */
+FVM_Result compare_external_methods(const ClassMember &required, const ClassMember &implementation)
+{
+    FVM_AVM2Movie &left = *required.domain;
+    FVM_AVM2Movie &right = *implementation.domain;
+    const Method &a = left.methods[required.target];
+    const Method &b = right.methods[implementation.target];
+    if (a.parameter_count != b.parameter_count || a.required != b.required || a.rest != b.rest)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Result result = compare_published_type(left, a.result, a.result_class, right, b.result, b.result_class);
+    for (size_t i = 0; result == FVM_OK && i < a.parameter_count; ++i)
+    {
+        const Parameter &first = left.parameters[a.parameters + i];
+        const Parameter &second = right.parameters[b.parameters + i];
+        result = compare_published_type(left, first.type, first.klass, right, second.type, second.klass);
     }
     return result;
 }

@@ -19,7 +19,8 @@ enum WorkerScopeKind
     BuiltinScope,  /* Native class identifier. */
     CapturedScope, /* Activation with serializable fields. */
     RepeatedScope, /* An earlier scope in this closure. */
-    WithScope      /* One serialized dynamic receiver. */
+    WithScope,     /* One serialized dynamic receiver. */
+    ForeignClassScope /* Authored class in a copied peer plan. */
 };
 
 
@@ -30,6 +31,7 @@ struct WorkerScope
     WorkerScopeKind kind; /* Interpretation of index. */
     size_t index;         /* Script, class, native id, method or prior scope index. */
     size_t fields;        /* Nonzero for saved activation fields only. */
+    size_t plan;          /* Launch ordinal for a copied class identity. */
 };
 }
 #endif

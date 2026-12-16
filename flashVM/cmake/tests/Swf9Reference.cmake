@@ -1,0 +1,68 @@
+# Copyright (c) 2026 bhgv
+# EN: Register independent SWF 9 navigation traces and Player 9 catalogue checks.
+# RU: Зарегистрировать независимые трассы SWF 9 и проверку каталога Player 9.
+
+set(FVM_SWF9_PLAYERGLOBAL "" CACHE FILEPATH "Player 9 playerglobal.swc for native catalogue validation")
+set(FVM_SWF9_REFERENCE_FIXTURES "" CACHE PATH "Directory containing the pinned SWF 9 navigation fixtures")
+if(FVM_BUILD_TESTS AND FVM_SWF9_PLAYERGLOBAL AND NOT CMAKE_CROSSCOMPILING)
+    if(NOT TARGET flashvm_reference_swf OR NOT Python3_Interpreter_FOUND)
+        message(FATAL_ERROR "The Player 9 catalogue check requires FVM_BUILD_REFERENCE_RUNNER and Python 3")
+    endif()
+    find_program(FVM_SWF9_MXMLC NAMES mxmlc mxmlc.exe mxmlc.bat HINTS "$ENV{FLEX_HOME}/bin")
+    if(NOT FVM_SWF9_MXMLC)
+        message(FATAL_ERROR "Set FLEX_HOME or FVM_SWF9_MXMLC for the Player 9 catalogue check")
+    endif()
+    add_custom_target(flashvm_swf9_catalogue DEPENDS flashvm_reference_swf flashvm_tests_avm2_scalar_build)
+    add_test(NAME flashvm_swf9_player9_catalogue COMMAND "${Python3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/scripts/check_swf9_definitions.py"
+        --mxmlc "${FVM_SWF9_MXMLC}" --playerglobal "${FVM_SWF9_PLAYERGLOBAL}"
+        --runner "$<TARGET_FILE:flashvm_reference_swf>" --playback "$<TARGET_FILE:flashvm_tests_avm2_scalar_build>"
+        --require-all)
+    set_tests_properties(flashvm_swf9_player9_catalogue PROPERTIES LABELS swf9-reference TIMEOUT 150)
+endif()
+
+if(NOT FVM_BUILD_TESTS OR NOT FVM_SWF9_REFERENCE_FIXTURES)
+    return()
+endif()
+
+add_custom_target(flashvm_swf9_reference DEPENDS flashvm_tests_avm2_timeline)
+
+
+# EN: Register both engines through the runner. If lines is specified, copy that
+# many complete lines from the upstream trace into the build directory.
+# RU: Зарегистрировать проверку обоих движков. При заданном lines скопировать
+# указанное число полных строк исходной трассы в каталог сборки.
+function(fvm_add_swf9_reference fixture ticks)
+    set(folder "${FVM_SWF9_REFERENCE_FIXTURES}/${fixture}")
+    set(movie "${folder}/test.swf")
+    set(trace "${folder}/output.txt")
+    if(ARGC GREATER 2)
+        set(lines "${ARGV2}")
+        file(READ "${trace}" remaining)
+        set(prefix "")
+        foreach(line RANGE 1 "${lines}")
+            string(FIND "${remaining}" "\n" end)
+            if(end LESS 0)
+                message(FATAL_ERROR "${trace} ends before line ${line}")
+            endif()
+            math(EXPR length "${end} + 1")
+            string(SUBSTRING "${remaining}" 0 "${length}" current)
+            string(APPEND prefix "${current}")
+            string(SUBSTRING "${remaining}" "${length}" -1 remaining)
+        endforeach()
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${trace}")
+        set(trace "${CMAKE_CURRENT_BINARY_DIR}/${fixture}-complete-ticks.txt")
+        file(WRITE "${trace}" "${prefix}")
+    endif()
+    add_test(NAME "flashvm_swf9_reference_${fixture}"
+        COMMAND flashvm_tests_avm2_timeline --reference "${movie}" "${trace}" "${ticks}")
+    set_tests_properties("flashvm_swf9_reference_${fixture}" PROPERTIES LABELS swf9-reference TIMEOUT 30)
+endfunction()
+
+fvm_add_swf9_reference(swf_9_goto_in_enter_frame 3)
+fvm_add_swf9_reference(swf_9_goto_in_enter_frame_simple 3)
+fvm_add_swf9_reference(swf_9_queued_goto_scripts 1)
+fvm_add_swf9_reference(movieclip_queued_noop_goto_swf9 2)
+fvm_add_swf9_reference(swf_9_queued_goto_scripts_construct 2)
+fvm_add_swf9_reference(swf_9_goto_in_added_handler_order 5)
+fvm_add_swf9_reference(swf_9_goto_in_construct_frame 3 19)

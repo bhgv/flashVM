@@ -15,6 +15,16 @@ FVM_Result initialize_instance_lineage(FVM_AVM2Movie &movie, size_t index, FVM_O
                                       FVM_ExecutionWorkScope &work);
 
 
+/* [GC:] EN: Borrow the next inherited field table while storage stays rooted.
+ * RU: Заимствовать следующую таблицу унаследованных полей, пока storage удерживается. */
+FVM_Object *inherited_instance_storage(const FVM_Object &storage);
+
+
+/* [GC:] EN: Attach verified class tokens to a copied field chain before publication.
+ * RU: Связать скопированную цепочку полей с проверенными классами до публикации. */
+FVM_Result restore_instance_lineage(FVM_AVM2Movie &movie, size_t index, FVM_Object &storage);
+
+
 /* EN: Find the field table and nearest class of this instance in movie.
  * RU: Найти таблицу полей и ближайший класс данного экземпляра в movie. */
 Instance project_instance(const FVM_AVM2Movie &movie, FVM_Object *storage);

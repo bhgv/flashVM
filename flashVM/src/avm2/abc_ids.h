@@ -81,6 +81,7 @@
 #define FVM_AVM2_XML_FILTER_TYPE_ERROR 1123 /* E4X filter requires XML or XMLList. */
 #define FVM_AVM2_COERCION_ERROR 1034 /* A value fails conversion to the required class. */
 #define FVM_AVM2_INSTANCEOF_ERROR 1040 /* Right operand of instanceof is not a class or function. */
+#define FVM_AVM2_TYPE_OPERAND_ERROR 1041 /* Right operand of is/as is an object without a class. */
 #define FVM_AVM2_ARRAY_BOUND_CALLBACK_ERROR 1510 /* A bound Array callback received a separate thisObject. */
 #define FVM_AVM2_PRIMITIVE_ERROR 1050 /* Both conversion methods returned objects. */
 #define FVM_AVM2_UNDEFINED_PROPERTY_ERROR 1010 /* Object operation on an undefined receiver. */
@@ -90,6 +91,7 @@
 #define FVM_AVM2_SEALED_READ_ERROR 1069   /* Missing property on a sealed instance. */
 #define FVM_AVM2_READ_ONLY_ERROR 1074     /* Assignment to a read-only property. */
 #define FVM_AVM2_GRAPHICS_COORDINATE_ERROR 2004 /* Graphics geometry outside engine bounds. */
+#define FVM_AVM2_SCALE_GRID_ARGUMENT_ERROR 2004 /* Invalid coordinates for DisplayObject.scale9Grid. */
 #define FVM_AVM2_DISPLAY_CHILD_BOUNDS 2006 /* Child index outside its current range. */
 #define FVM_AVM2_NUMBER_RADIX_ERROR 1003 /* Number.toString radix outside 2 through 36. */
 #define FVM_AVM2_DISPLAY_NULL_ARGUMENT 2007 /* Required display-list operand is null. */

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 bhgv
+# EN: Compare SDL playback with analytical stream and event MP3 fixtures.
+# RU: Сравнить воспроизведение SDL с аналитическими наборами потокового и событийного MP3.
 """Compare actual free-format SDL streams and three-codec event mixing against libmpg123."""
 import os
 from pathlib import Path
@@ -74,10 +77,11 @@ def main(cases_fixtures=None, label="free-format"):
         print("SKIP optional system libmpg123.so.0 independent oracle")
         return 77
     cases = 0
+    latency = 529
     with tempfile.TemporaryDirectory(prefix="flashvm-free-sdl-") as directory:
         root = Path(directory)
         for fixture in fixtures() if cases_fixtures is None else cases_fixtures:
-            samples = reference.decode(root, fixture)
+            samples = reference.decode(root, fixture, latency)
             rate = fixture[1]
             mp3 = list(struct.iter_unpack("<hh", converted([samples], rate)))
             voices = [
@@ -88,7 +92,7 @@ def main(cases_fixtures=None, label="free-format"):
             for compressed in (False, True):
                 for mode in ("--interpreter", "--jit"):
                     for group in (1, 2, 5):
-                        wire = stream_movie(fixture, group)
+                        wire = stream_movie(fixture, group, latency=latency)
                         body = rect(0, 640, 0, 640) + wire[10:]
                         wire = (
                             (b"CWS" if compressed else b"FWS")
@@ -99,9 +103,8 @@ def main(cases_fixtures=None, label="free-format"):
                         actual, _, _ = launch(sys.argv[1], root, wire, mode, 1000)
                         compare(actual, mp3)
                         cases += 1
-                    actual, report, stats = launch(
-                        sys.argv[1], root, event_movie(fixture[0], 5760, compressed), mode, 1
-                    )
+                    wire = event_movie(fixture[0], len(samples) + latency, compressed, latency)
+                    actual, report, stats = launch(sys.argv[1], root, wire, mode, 1)
                     counter = "native" if mode == "--jit" else "interpreter"
                     if not (re.search(counter + "=[1-9]\\d*", stats)):
                         raise AssertionError(stats)

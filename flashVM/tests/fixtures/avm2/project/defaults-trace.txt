@@ -113,4 +113,14 @@ prototype instance
 prototype constructor
 true
 false
+true
+true
+prototype instance
+prototype constructor
+true
+prototype instance
+prototype constructor
+true
+true
+true
 explicit resize connect close soundComplete progress socketData

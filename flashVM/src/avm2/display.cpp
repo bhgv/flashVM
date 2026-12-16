@@ -27,6 +27,7 @@
 #include "../avm1/display_property_ids.h"
 #include "../core/native_call_guard.hpp"
 #include "../standard/movieclip_mask.hpp"
+#include "../standard/movieclip_scale_grid.hpp"
 #include "../standard/movieclip_state.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "../standard/movieclip_scene.hpp"
@@ -88,7 +89,7 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
         (load_name(name, "textSnapshot") && (!clip || display_matches(clip, DisplayContainerType))) ||
         load_name(name, "filters") || load_name(name, "cacheAsBitmap") || load_name(name, "blendMode") ||
         bitmap_display_property(name) || has_text_property(clip, name) ||
-        load_name(name, "transform") ||
+        load_name(name, "transform") || load_name(name, "scale9Grid") ||
         (load_name(name, "contextMenu") && (!clip || display_matches(clip, InteractiveObjectType))) ||
         (load_name(name, "hitArea") && (!clip || display_matches(clip, SpriteType))) ||
         load_name(name, "graphics") || input_property(name) || tab_property(name) || button_state_property(clip, name) ||
@@ -118,6 +119,11 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
     if (load_name(name, "transform"))
     {
         return read_display_transform(*clip, out);
+    }
+    if (load_name(name, "scale9Grid"))
+    {
+        FVM_NativeCallGuard guard(context);
+        return fvm_movieclip_scale_grid::scale_grid_get(context, clip, 0, 0, &out, 0);
     }
     if (load_name(name, "hitArea") && display_matches(clip, SpriteType))
     {
@@ -240,6 +246,24 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
     if (load_name(name, "transform"))
     {
         return write_display_transform(*clip, value);
+    }
+    if (load_name(name, "scale9Grid"))
+    {
+        FVM_Value rectangle = value;
+        const FVM_Result coerced = coerce(context, rectangle, RectangleType);
+        if (coerced == FVM_ERROR)
+        {
+            return raise_error(context, NativeTypeError, "scale9Grid requires a Rectangle", FVM_AVM2_COERCION_ERROR);
+        }
+        if (coerced != FVM_OK)
+        {
+            return coerced;
+        }
+        FVM_Value ignored;
+        FVM_NativeCallGuard guard(context);
+        const FVM_Result status = fvm_movieclip_scale_grid::scale_grid_set(context, clip, 1, &rectangle, &ignored, 0);
+        return status == FVM_INVALID_ARGUMENT ?
+            raise_error(context, NativeArgumentError, "Invalid scale9Grid rectangle", FVM_AVM2_SCALE_GRID_ARGUMENT_ERROR) : status;
     }
     if (load_name(name, "hitArea") && display_matches(clip, SpriteType))
     {

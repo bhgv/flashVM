@@ -1,0 +1,8 @@
+default|true|true
+copies|true|10|10|80|80
+hit|true|false|true
+type|true|true
+finite|true|true
+clear|true|true
+stage|true|true
+quality|HIGH|LOW|MEDIUM|BEST

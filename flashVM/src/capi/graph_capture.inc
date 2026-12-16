@@ -37,14 +37,15 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
             continue;
         }
         size_t method = 0;
+        size_t method_plan = 0;
         FVM_Object *receiver = reader && reader->arrays && src->resource_kind == FVM_RESOURCE_AVM2_FUNCTION ?
-            reader->arrays->method_receiver(*src, method) : 0;
+            reader->arrays->method_receiver(*src, method, method_plan) : 0;
         if (receiver)
         {
             const size_t receiver_id = identify(c, receiver, seen);
             if (reader->arrays->methods)
             {
-                const fvm_avm2::WorkerMethodBinding binding = {i, receiver_id, method};
+                const fvm_avm2::WorkerMethodBinding binding = {i, receiver_id, method, method_plan};
                 reader->arrays->methods->push_back(binding);
             }
             charge(budget, 40 + sizeof(fvm_avm2::WorkerMethodBinding));
@@ -60,13 +61,19 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
         {
             FVM_Object *fields = 0;
             size_t klass = 0;
-            const FVM_Result result = reader->arrays->describe(*src, fields, klass);
+            size_t plan = 0;
+            const FVM_Result result = reader->arrays->describe(*src, fields, klass, plan);
             require(result == FVM_OK, result);
             const size_t field_id = fields == src ? i : identify(c, fields, seen);
             worker_fields[field_id] = true;
+            for (FVM_Object *inherited = fvm_avm2::inherited_instance_storage(*fields); inherited;
+                 inherited = fvm_avm2::inherited_instance_storage(*inherited))
+            {
+                worker_fields[identify(c, inherited, seen)] = true;
+            }
             if (reader->arrays->bindings)
             {
-                const fvm_avm2::WorkerInstanceBinding binding = {i, field_id, klass};
+                const fvm_avm2::WorkerInstanceBinding binding = {i, field_id, klass, plan};
                 reader->arrays->bindings->push_back(binding);
             }
             charge(budget, sizeof(fvm_avm2::WorkerInstanceBinding));

@@ -1,0 +1,2 @@
+pixels|true|true|true
+cleared|true

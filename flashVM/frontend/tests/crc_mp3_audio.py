@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 bhgv
+# EN: Check CRC-protected MP3 playback and rejection before audio acquisition.
+# RU: Проверить воспроизведение MP3 с CRC и отказ до открытия аудиовыхода.
 """Protected MP3 real SDL PCM oracle plus rejection before audio acquisition and mute bypass."""
 import os
 from pathlib import Path
@@ -58,7 +61,7 @@ def main():
                         wire = (
                             stream_wire(bad, compressed)
                             if stream
-                            else event_movie(bad[0], 5760, compressed)
+                            else event_movie(bad[0], 5760, compressed, latency=529)
                         )
                         source.write_bytes(wire)
                         for mode in ("--interpreter", "--jit"):

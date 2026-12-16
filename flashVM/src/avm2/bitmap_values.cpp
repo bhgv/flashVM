@@ -28,6 +28,7 @@ const unsigned int NullArgument = 2007; /* A required geometry or bitmap paramet
 const unsigned long White = 0xffffffffUL; /* Default ARGB BitmapData fill. */
 const unsigned int ArgLimit = 8; /* Maximum formal arguments for a supported pixel operation. */
 const size_t HitTestOperand = 2; /* The hit operand reports a method-specific error for null. */
+const char PointFactory[] = "flash.geom.Point"; /* Registered native Point constructor and class receiver. */
 
 
 /* EN: Describe a native method and the AS3 signature it accepts.
@@ -73,6 +74,7 @@ const AssetMethod Methods[] = {
     {"equals", PointType, 1, 1, {PointType}, false},
     {"normalize", PointType, 1, 1, {NumberType}, false},
     {"offset", PointType, 2, 2, {NumberType, NumberType}, false},
+    {"toString", PointType, 0, 0, {AnyType}, false},
     {"clone", RectangleType, 0, 0, {AnyType}, false},
     {"contains", RectangleType, 2, 2, {NumberType, NumberType}, false},
     {"containsPoint", RectangleType, 1, 1, {PointType}, false},
@@ -82,7 +84,9 @@ const AssetMethod Methods[] = {
     {"union", RectangleType, 1, 1, {RectangleType}, false},
     {"intersects", RectangleType, 1, 1, {RectangleType}, false},
     {"inflate", RectangleType, 2, 2, {NumberType, NumberType}, false},
+    {"inflatePoint", RectangleType, 1, 1, {PointType}, false},
     {"offset", RectangleType, 2, 2, {NumberType, NumberType}, false},
+    {"offsetPoint", RectangleType, 1, 1, {PointType}, false},
     {"isEmpty", RectangleType, 0, 0, {AnyType}, false},
     {"setEmpty", RectangleType, 0, 0, {AnyType}, false},
     {"toString", RectangleType, 0, 0, {AnyType}, false},
@@ -90,16 +94,24 @@ const AssetMethod Methods[] = {
     {"toString", ColorTransformType, 0, 0, {AnyType}, false}
 }; /* Shared native methods with AS3 coercions at their boundary. */
 
+const AssetMethod ClassMethods[] = {
+    {"distance", PointType, 2, 2, {PointType, PointType}, false},
+    {"interpolate", PointType, 3, 3, {PointType, PointType, NumberType}, false},
+    {"polar", PointType, 2, 2, {NumberType, NumberType}, false}
+}; /* Shared native geometry factory methods. */
 
-/* EN: Match an allowed method by receiver type and exact counted name.
- * RU: Найти разрешённый метод по типу получателя и точному имени. */
-const AssetMethod *find(Type type, const FVM_Value &name)
+
+/* EN: Match an allowed instance or class method by receiver type and exact counted name.
+ * RU: Найти допустимый метод экземпляра или класса по типу и точному имени. */
+const AssetMethod *find(Type type, const FVM_Value &name, bool class_side)
 {
-    for (size_t i = 0; i < sizeof(Methods) / sizeof(*Methods); ++i)
+    const AssetMethod *table = class_side ? ClassMethods : Methods;
+    const size_t count = class_side ? sizeof(ClassMethods) / sizeof(*ClassMethods) : sizeof(Methods) / sizeof(*Methods);
+    for (size_t i = 0; i < count; ++i)
     {
-        if (Methods[i].receiver == type && core_name(name, Methods[i].name))
+        if (table[i].receiver == type && core_name(name, table[i].name))
         {
-            return Methods + i;
+            return table + i;
         }
     }
     return 0;
@@ -190,9 +202,9 @@ Type bitmap_value_type(FVM_Context *context, const FVM_Value &value)
 
 
 /* EN/RU: See bitmap.hpp. / См. bitmap.hpp. */
-size_t bitmap_arity(Type type, const FVM_Value &name)
+size_t bitmap_arity(Type type, const FVM_Value &name, bool class_side)
 {
-    const AssetMethod *method = find(type, name);
+    const AssetMethod *method = find(type, name, class_side);
     return method ? method->maximum : FVM_AVM2_NO_METHOD;
 }
 
@@ -318,16 +330,16 @@ FVM_Result BitmapOperation::construct(GlobalNative id, size_t count, const FVM_V
         return raise_error(context, NativeArgumentError, "Invalid BitmapData size", BitmapError);
     }
     const char *klass = id == NativeColorTransform ? "flash.geom.ColorTransform" :
-        id == NativePoint ? "flash.geom.Point" : id == NativeRectangle ? "flash.geom.Rectangle" : "flash.display.BitmapData";
+        id == NativePoint ? PointFactory : id == NativeRectangle ? "flash.geom.Rectangle" : "flash.display.BitmapData";
     return construct_shared(context, klass, static_cast<unsigned int>(maximum), values.begin(), out);
 }
 
 
 /* [GC:] EN/RU: See bitmap.hpp. / См. bitmap.hpp. */
 FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Value &name, size_t count,
-                                    const FVM_Value *args, FVM_Value &out)
+                                    const FVM_Value *args, FVM_Value &out, bool class_side)
 {
-    const AssetMethod *method = find(type, name);
+    const AssetMethod *method = find(type, name, class_side);
     if (!method)
     {
         return FVM_NOT_FOUND;
@@ -357,6 +369,11 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
         const FVM_Result result = frame_.coerce_operand(values[i], method->arguments[i], FVM_AVM2_NO_CLASS);
         if (result != FVM_OK)
         {
+            if (result == FVM_ERROR && method->arguments[i] == PointType)
+            {
+                return raise_error(context, NativeTypeError, "Asset method argument must be a Point",
+                                   FVM_AVM2_COERCION_ERROR);
+            }
             return result;
         }
         if (i < method->minimum && values[i].type == FVM_VALUE_NULL && !(hit_test && i == HitTestOperand))
@@ -410,7 +427,19 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
     {
         return palette_map(target, count, values.begin(), out);
     }
-    const FVM_Result result = fvm_object_call(context, &target, method->name, static_cast<unsigned int>(count),
+    FVM_Object *receiver = &target;
+    if (class_side)
+    {
+        const fvm_detail::map<fvm_detail::string, FVM_NativeEntry>::const_iterator factory =
+            context->constructors.find(PointFactory);
+        if (factory == context->constructors.end() || !factory->second.root)
+        {
+            return FVM_NOT_FOUND;
+        }
+        receiver = factory->second.root;
+    }
+    const char *entry = type == RectangleType && core_name(name, "containsRect") ? "containsRectangle" : method->name;
+    const FVM_Result result = fvm_object_call(context, receiver, entry, static_cast<unsigned int>(count),
         values.begin(), &out);
     if (result == FVM_OK && type == BitmapDataType && core_name(name, "getPixel32"))
     {

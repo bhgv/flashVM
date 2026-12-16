@@ -247,10 +247,10 @@ class Activation
     FVM_Result read_property(const FVM_Value &receiver, const Property &binding, FVM_Value &out, bool super = false);
 
 
-    /* EN: Resolve a declared member on an instance, exact class object or lexical base.
-     * RU: Разрешить объявленный член экземпляра, объекта класса или лексической базы. */
-    FVM_Result lookup_member(size_t klass, const Instance &instance, const Property &binding, MemberAccess access,
-                             bool super, const ClassMember *&out);
+    /* EN: Resolve a verified member of receiver, the exact class token or its lexical base.
+     * RU: Разрешить проверенный член receiver, объекта класса или его лексической базы. */
+    FVM_Result lookup_member(size_t klass, const Instance &instance, const FVM_Value &receiver, const Property &binding,
+                             MemberAccess access, bool super, const ClassMember *&out);
 
 
     /* EN: Check an instance class and return the lexical superclass through base.

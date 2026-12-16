@@ -4,8 +4,10 @@
  */
 #include "worker_array_graph.hpp"
 #include "bound_method.hpp"
+#include "domain_resource.hpp"
 #include "external_classes.hpp"
 #include "instance.hpp"
+#include "instance_lineage.hpp"
 #include "loader.hpp"
 #include "worker_classes.hpp"
 #include "../core/execution_work_scope.hpp"
@@ -13,20 +15,57 @@
 
 namespace fvm_avm2
 {
+namespace
+{
+
+
+/* EN: Find an exact copied plan, allowing ordinal zero in the single-plan form.
+ * RU: Найти точный скопированный план, допуская номер ноль для одного плана. */
+FVM_AVM2Movie *receiving_plan(FVM_AVM2Movie &movie, const WorkerPlanLookup *plans, size_t ordinal)
+{
+    return plans ? plans->at(ordinal) : (ordinal == 0 ? &movie : 0);
+}
+
+
+/* EN: Encode a defining plan without exporting a pointer out of the source heap.
+ * RU: Закодировать объявивший план без передачи указателя из исходной кучи. */
+size_t sending_plan(const FVM_AVM2Movie &movie, const WorkerPlanLookup *plans, const FVM_AVM2Movie *origin)
+{
+    return plans ? plans->index(origin) : (origin == &movie ? 0 : FVM_AVM2_NO_SLOT);
+}
+}
 
 
 /* [GC:] EN/RU: See worker_array_graph.hpp. / См. worker_array_graph.hpp. */
-FVM_Result WorkerGraphCapture::describe(FVM_Object &object, FVM_Object *&fields, size_t &klass) const
+FVM_Result WorkerGraphCapture::describe(FVM_Object &object, FVM_Object *&fields, size_t &klass, size_t &plan) const
 {
     const bool array = object.resource_kind == FVM_RESOURCE_ARRAY;
     const FVM_Value receiver = fvm_movieclip_storage::object(&object);
-    if (instance_domain(movie.owner, receiver) != &movie)
+    FVM_AVM2Movie *origin = instance_domain(movie.owner, receiver);
+    plan = sending_plan(movie, plans, origin);
+    if (!origin || plan == FVM_AVM2_NO_SLOT)
     {
         return FVM_UNSUPPORTED;
     }
-    const Instance target = instance(movie, receiver);
-    if (!target.storage || target.index >= movie.classes.size() ||
-        movie.classes[target.index].base != (array ? NativeArray : NativeObject) || foreign_ancestor(movie, target.index).movie)
+    const Instance target = instance(*origin, receiver);
+    if (!target.storage || target.index >= origin->classes.size() ||
+        origin->classes[target.index].base != (array ? NativeArray : NativeObject))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    FVM_Object *storage = inherited_instance_storage(*target.storage);
+    for (ExternalBase base = foreign_ancestor(*origin, target.index); base.movie;
+         base = foreign_ancestor(*base.movie, base.index))
+    {
+        if (sending_plan(movie, plans, base.movie) == FVM_AVM2_NO_SLOT || !storage ||
+            storage->owner != movie.owner || storage->resource_kind != FVM_RESOURCE_PLAIN_OBJECT ||
+            !storage->resource_result_valid || class_index(*base.movie, storage->resource_result) != base.index)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        storage = inherited_instance_storage(*storage);
+    }
+    if (storage)
     {
         return FVM_UNSUPPORTED;
     }
@@ -45,12 +84,20 @@ FVM_Result WorkerGraphCapture::describe(FVM_Object &object, FVM_Object *&fields,
 bool WorkerGraphCapture::capture_class(FVM_Object &object, size_t index) const
 {
     WorkerScope scope;
-    if (!describe_worker_class(movie, fvm_movieclip_storage::object(&object), scope))
+    const FVM_Value value = fvm_movieclip_storage::object(&object);
+    const FVM_AVM2Movie *origin = fvm_avm2_class_domain(movie.owner, value);
+    if (!origin)
+    {
+        origin = &movie;
+    }
+    const size_t plan = sending_plan(movie, plans, origin);
+    if (plan == FVM_AVM2_NO_SLOT || !describe_worker_class(*origin, value, scope))
     {
         return false;
     }
     if (classes)
     {
+        scope.plan = plan;
         (*classes)[index] = scope;
     }
     return true;
@@ -58,17 +105,24 @@ bool WorkerGraphCapture::capture_class(FVM_Object &object, size_t index) const
 
 
 /* [GC:] EN/RU: See worker_array_graph.hpp. / См. worker_array_graph.hpp. */
-FVM_Object *WorkerGraphCapture::method_receiver(FVM_Object &function, size_t &method) const
+FVM_Object *WorkerGraphCapture::method_receiver(FVM_Object &function, size_t &method, size_t &plan) const
 {
+    const FVM_AVM2Movie *origin = fvm_avm2_domain_plan(function_domain(&function));
+    plan = sending_plan(movie, plans, origin);
+    if (!origin || plan == FVM_AVM2_NO_SLOT)
+    {
+        return 0;
+    }
     FVM_Object *receiver = 0;
-    method = sample_bound_method(movie, function, receiver);
+    method = sample_bound_method(*origin, function, receiver);
     if (method == FVM_AVM2_NO_METHOD)
     {
         return 0;
     }
     FVM_Object *fields = 0;
-    size_t klass = 0;
-    return movie.methods[method].static_member || describe(*receiver, fields, klass) == FVM_OK ? receiver : 0;
+    size_t klass = 0, receiver_plan = 0;
+    return origin->methods[method].static_member ||
+        describe(*receiver, fields, klass, receiver_plan) == FVM_OK ? receiver : 0;
 }
 
 
@@ -79,13 +133,14 @@ FVM_Result WorkerGraphRestore::prepare_classes(bool initialize_lazy) const
     for (WorkerClassBindings::const_iterator i = classes.begin(); i != classes.end(); ++i)
     {
         const WorkerScope &scope = i->second;
-        if (scope.kind == ClassScope && (scope.index >= movie.classes.size() ||
-            (!initialize_lazy && movie.classes[scope.index].scope.empty())))
+        FVM_AVM2Movie *plan = receiving_plan(movie, plans, scope.plan);
+        if (!plan || (scope.kind == ClassScope && (scope.index >= plan->classes.size() ||
+            (!initialize_lazy && plan->classes[scope.index].scope.empty()))))
         {
             return FVM_INVALID_ARGUMENT;
         }
         FVM_Value token;
-        const FVM_Result result = read_worker_result_class(movie, scope, work, token);
+        const FVM_Result result = read_worker_result_class(*plan, scope, work, token);
         if (result != FVM_OK)
         {
             return result;
@@ -97,18 +152,24 @@ FVM_Result WorkerGraphRestore::prepare_classes(bool initialize_lazy) const
     }
     for (size_t i = 0; i < bindings.size(); ++i)
     {
-        const size_t index = bindings[i].klass;
-        const bool array = bindings[i].instance != bindings[i].fields;
-        if (index >= movie.classes.size() || movie.classes[index].base != (array ? NativeArray : NativeObject))
+        const WorkerInstanceBinding &binding = bindings[i];
+        FVM_AVM2Movie *plan = receiving_plan(movie, plans, binding.plan);
+        const bool array = binding.instance != binding.fields;
+        if (!plan || binding.klass >= plan->classes.size() ||
+            plan->classes[binding.klass].base != (array ? NativeArray : NativeObject))
         {
             return FVM_INVALID_ARGUMENT;
         }
-        const WorkerScope scope = {ClassScope, index, 0};
-        FVM_Value token;
-        const FVM_Result result = read_worker_result_class(movie, scope, work, token);
-        if (result != FVM_OK)
+        for (ExternalBase current = {plan, binding.klass}; current.movie;
+             current = foreign_ancestor(*current.movie, current.index))
         {
-            return result;
+            const WorkerScope scope = {ClassScope, current.index, 0, 0};
+            FVM_Value token;
+            const FVM_Result result = read_worker_result_class(*current.movie, scope, work, token);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
         }
     }
     return FVM_OK;
@@ -124,19 +185,24 @@ FVM_Result WorkerGraphRestore::read_class(size_t index, FVM_Object *&out) const
         return FVM_NOT_FOUND;
     }
     const WorkerScope &scope = i->second;
+    FVM_AVM2Movie *plan = receiving_plan(movie, plans, scope.plan);
+    if (!plan)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     FVM_Value token;
     if (scope.kind == BuiltinScope)
     {
-        const FVM_Result result = builtin_class(movie, static_cast<GlobalNative>(scope.index), token);
+        const FVM_Result result = builtin_class(*plan, static_cast<GlobalNative>(scope.index), token);
         if (result != FVM_OK)
         {
             return result;
         }
     }
-    else if (scope.kind == ClassScope && scope.index < movie.classes.size() &&
-        !movie.classes[scope.index].scope.empty())
+    else if (scope.kind == ClassScope && scope.index < plan->classes.size() &&
+        !plan->classes[scope.index].scope.empty())
     {
-        token = movie.classes[scope.index].scope.back();
+        token = plan->classes[scope.index].scope.back();
     }
     else
     {
@@ -164,26 +230,30 @@ FVM_Result WorkerGraphRestore::apply(const fvm_detail::vector<FVM_Object *> &obj
     for (size_t i = 0; i < bindings.size(); ++i)
     {
         const WorkerInstanceBinding &binding = bindings[i];
+        FVM_AVM2Movie *plan = receiving_plan(movie, plans, binding.plan);
         if (binding.instance >= objects.size() || binding.fields >= objects.size() ||
-            binding.klass >= movie.classes.size())
+            !plan || binding.klass >= plan->classes.size())
         {
             return FVM_INVALID_ARGUMENT;
         }
         FVM_Object &receiver = *objects[binding.instance];
         FVM_Object &fields = *objects[binding.fields];
-        const Class &klass = movie.classes[binding.klass];
+        const Class &klass = plan->classes[binding.klass];
         const bool array = binding.instance != binding.fields;
         if (receiver.owner != movie.owner ||
             receiver.resource_kind != (array ? FVM_RESOURCE_ARRAY : FVM_RESOURCE_PLAIN_OBJECT) ||
             receiver.resource || receiver.release_resource || fields.owner != movie.owner ||
             fields.resource_kind != FVM_RESOURCE_PLAIN_OBJECT || fields.resource_result_valid ||
             klass.base != (array ? NativeArray : NativeObject) || klass.scope.empty() ||
-            class_index(movie, klass.scope.back()) != binding.klass)
+            class_index(*plan, klass.scope.back()) != binding.klass)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        fields.resource_result = klass.scope.back();
-        fields.resource_result_valid = true;
+        const FVM_Result linked = restore_instance_lineage(*plan, binding.klass, fields);
+        if (linked != FVM_OK)
+        {
+            return linked;
+        }
         if (array)
         {
             receiver.resource = &fields;
@@ -196,11 +266,12 @@ FVM_Result WorkerGraphRestore::apply(const fvm_detail::vector<FVM_Object *> &obj
     for (size_t i = 0; i < methods.size(); ++i)
     {
         const WorkerMethodBinding &binding = methods[i];
-        if (binding.function >= objects.size() || binding.receiver >= objects.size())
+        FVM_AVM2Movie *plan = receiving_plan(movie, plans, binding.plan);
+        if (!plan || binding.function >= objects.size() || binding.receiver >= objects.size())
         {
             return FVM_INVALID_ARGUMENT;
         }
-        const FVM_Result result = restore_bound_method(movie, *objects[binding.function], binding.method,
+        const FVM_Result result = restore_bound_method(*plan, *objects[binding.function], binding.method,
                                                        *objects[binding.receiver]);
         if (result != FVM_OK)
         {

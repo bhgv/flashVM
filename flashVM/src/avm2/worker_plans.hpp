@@ -1,0 +1,69 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Snapshot and rebuild the ordered application plans of an AVM2 task.
+ * RU: Снимать снимок и воссоздавать упорядоченные планы приложений задачи AVM2.
+ */
+#ifndef FVM_AVM2_WORKER_PLANS_HPP
+#define FVM_AVM2_WORKER_PLANS_HPP
+#include "worker_classes.hpp"
+#include "worker_globals.hpp"
+
+namespace fvm_avm2
+{
+
+
+/* [GC:] EN: Own heap-independent code and scope metadata until worker join.
+ * RU: Владеть независимым от кучи кодом и метаданными областей до join. */
+class WorkerPlans
+{
+    struct Image;
+    fvm_detail::vector<Image *> images_; /* One owned code/state image per launch ordinal. */
+    size_t groups_;                      /* Visible group count, ordered by ancestry. */
+    size_t entry_;                       /* Launch ordinal of the entry function's plan. */
+
+    WorkerPlans(const WorkerPlans &);              /* Code and snapshots have one owner. */
+    WorkerPlans &operator=(const WorkerPlans &);   /* Code and snapshots have one owner. */
+
+  public:
+
+
+    /* EN: Prepare an empty snapshot. / RU: Подготовить пустой снимок. */
+    WorkerPlans();
+
+
+    /* EN: Release native images after join. / RU: Освободить нативные образы после join. */
+    ~WorkerPlans();
+
+
+    /* [GC:] EN: Save visible groups and copied code. Caller roots table, which holds exact owner domains.
+     * RU: Сохранить видимые группы и копии кода. Вызывающий удерживает table с точными доменами владельца. */
+    FVM_Result capture_code(FVM_AVM2Movie &entry, FVM_Object &table, size_t limit, FVM_ExecutionWorkScope &work);
+
+
+    /* [GC:] EN: Append initialized class and global values to the common rooted packet.
+     * RU: Добавить инициализированные классы и глобальные значения в общий удерживаемый пакет. */
+    FVM_Result capture_state(const WorkerPlanLookup &plans, fvm_detail::vector<FVM_Value> &values,
+                             WorkerSlots &slots, FVM_ExecutionWorkScope &work);
+
+
+    /* [GC:] EN: Prepare private domains in table and charge their verified code against available.
+     * RU: Подготовить закрытые домены в table и вычесть их проверенный код из available. */
+    FVM_Result restore_code(FVM_Object &table, size_t &available, FVM_ExecutionWorkScope &work) const;
+
+
+    /* [GC:] EN: Allocate class identities before restoring the shared packet graph.
+     * RU: Выделить идентификаторы классов до восстановления общего графа пакета. */
+    FVM_Result allocate(const WorkerPlanLookup &plans, size_t &available) const;
+
+
+    /* [GC:] EN: Fill globals and class scopes from the rooted packet without rerunning initializers.
+     * RU: Заполнить глобальные значения и области классов из удерживаемого пакета без повторной инициализации. */
+    FVM_Result restore_state(const WorkerPlanLookup &plans, FVM_Object &packet, size_t &available,
+                             FVM_ExecutionWorkScope &work) const;
+
+
+    /* EN: Resolve the callable's plan using the receiving heap's exact table.
+     * RU: Найти план функции по точной таблице принимающей кучи. */
+    FVM_AVM2Movie *entry(const WorkerPlanLookup &plans) const;
+};
+}
+#endif

@@ -1,0 +1,9 @@
+distance 5 0
+interpolate 4.5 6 9 12 3 6 true true
+point (x=3, y=4)
+methods 2 2 5 true true 2 7 0
+inflate 8 17 34 46
+offset 9 15 34 46
+contain true false
+type true
+null true 9 34

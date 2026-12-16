@@ -46,7 +46,9 @@ enum
     ABC_COERCE = 0x80,      /* Coerce to a QName type. / Проверить тип QName. */
     ABC_TO_UINT = 0x74,      /* Normalize to unsigned32. / Нормализовать до unsigned32. */
     ABC_AS_TYPE = 0x86,     /* Test and retain a reference or null. / Сохранить ссылку или null. */
+    ABC_AS_TYPE_LATE = 0x87, /* Use a runtime type for a soft cast. / Выполнить мягкое приведение к типу из стека. */
     ABC_IS_TYPE = 0xb2,     /* Test type membership. / Проверить принадлежность типу. */
+    ABC_IS_TYPE_LATE = 0xb3, /* Test the type supplied on the stack. / Проверить тип из стека. */
     ABC_COERCE_STRING = 0x85, /* Coerce to String or null. / Привести к String либо null. */
     ABC_TO_INT = 0x73,       /* Normalize to signed32. / Нормализовать до signed32. */
     ABC_NUMBER = 0x75,       /* Convert to Number. / Привести к Number. */

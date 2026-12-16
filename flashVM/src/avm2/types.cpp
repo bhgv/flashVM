@@ -9,6 +9,7 @@
 #include "instance.hpp"
 #include "domain_resource.hpp"
 #include "class_layout.hpp"
+#include "foreign_interfaces.hpp"
 #include "../core/numeric_words.hpp"
 #include "../core/runtime.hpp"
 #include "flashvm/execution.h"
@@ -187,7 +188,7 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
     case UIntType:
         return value.type == FVM_VALUE_NUMBER && value.number == static_cast<double>(fvm_numeric_word(value.number));
     case ClassInstanceType:
-        return matches_instance_type(movie, instance(movie, value).index, klass);
+        return matches_authored_type(movie, value, klass);
     case ClassType:
         return class_value(movie.owner, value);
     case FunctionType:

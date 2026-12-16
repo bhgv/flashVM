@@ -20,12 +20,19 @@ base definition and a field table for each declaring plan. Public virtual
 calls from the base code dispatch on the derived instance. A call through
 `super` starts with the immediate base and keeps the receiver.
 
-Public overrides check the method kind, finality, arity, optional and rest
-parameters, and signature types. The supported signature types include
-built-ins and a class defined in the declaring base's plan. Protected overrides,
-directly imported interface declarations and signatures with additional
-external type dependencies are open. Cross-plan worker snapshots are also open.
+Public and protected overrides check the method kind, finality, arity,
+optional and rest parameters, and signature types. Types may be built in,
+defined in the base SWF or imported from a third SWF. For an imported type,
+the linker resolves the definition from each declaration's application domain
+and compares the declaring plan and class index.
 [Class linking](../src/avm2/external_classes.cpp) · [Loader domain selection](AVM2_SWF_LOADER.md#explicit-application-domain)
+
+Since v0.2210, a statically linked protected name can refer to an ancestor in
+another SWF. Lookup checks the caller's lexical ancestry and the receiver's
+class. Virtual dispatch starts at the receiver's actual class. Protected
+`super` reads, writes and calls start at the immediate lexical parent.
+Inherited protected fields keep the declaring SWF's storage.
+[Protected member lookup](../src/avm2/class_layout.cpp) · [Instance dispatch](../src/avm2/instance_access.cpp)
 
 ## Constructs and lookup
 
@@ -84,6 +91,16 @@ the original receiver and select the most-derived implementation.
 [Interface linker](../src/avm2/interface_link.cpp) ·
 [Runtime lookup](../src/avm2/class_layout.cpp)
 
+Since v0.2210, a class can implement an interface from another SWF and an
+interface can extend an interface exported by another SWF. Loader verifies
+visible definitions and their transitive requirements before publication.
+Imported requirements bind to verified public methods and accessors.
+`is`, `as` and coercions use the original interface identity. A qualified
+interface call from another SWF resolves its namespace kind and URI, then
+dispatches to the implementation on the original instance.
+[Imported interface linker](../src/avm2/foreign_interfaces.cpp) ·
+[Imported interface lookup](../src/avm2/foreign_interface_access.cpp)
+
 Interfaces have class values for type tests and casts. Creating an
 instance of an interface is an error. Cycles, invalid class and interface links,
 repeated direct declarations and incompatible implementations are rejected
@@ -136,8 +153,8 @@ virtual method and a typed reference test.
 Run `ctest -R '^flashvm_swf9_SharedLoaderDomain_' --output-on-failure` with
 the source-built SWF 9 fixtures to exercise two independently compiled movies.
 The test checks rejection in an isolated domain, superclass arguments, public
-overrides and accessors, base-class conversions, and a call after unloading
-the original base SWF.
+and protected overrides and accessors, inherited protected fields, base-class
+conversions, and a call after unloading the original base SWF.
 [Expected trace](../tests/fixtures/avm2/demo/shared-loader-domain.txt)
 
 Build `flashvm_tests_avm2_interfaces` and run `ctest -R avm2_interfaces`.

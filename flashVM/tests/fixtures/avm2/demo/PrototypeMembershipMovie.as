@@ -36,6 +36,33 @@ package demo
                 base.isPrototypeOf(derived), derived.isPrototypeOf(base), authored.isPrototypeOf(authored));
             trace("calls", list.isPrototypeOf(plain), plain.isPrototypeOf(list), method.call(array, list),
                 method.call(top, plain), method.length);
+            checkLateTypeErrors(authored);
+        }
+
+
+        // EN: Check both late type opcodes with nonclass objects and primitive operands.
+        // RU: Проверить обе инструкции с вычисленным типом для неклассовых объектов и примитивов.
+        private function checkLateTypeErrors(value:*):void
+        {
+            for each (var target:* in [{}, undefined, null, 2])
+            {
+                try
+                {
+                    trace(value is target);
+                }
+                catch (isError:TypeError)
+                {
+                    trace("is", isError.errorID);
+                }
+                try
+                {
+                    trace(value as target);
+                }
+                catch (asError:TypeError)
+                {
+                    trace("as", asError.errorID);
+                }
+            }
         }
     }
 }

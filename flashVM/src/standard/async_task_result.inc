@@ -20,18 +20,18 @@ static void restore_task_result(FVM_Context *context, FVM_AsyncTask *task)
     task->restoring_result = true;
     if (status == FVM_OK)
     {
-        /* [GC:] The task wrapper retains the exact domain of its callable.
-         * RU: Обёртка удерживает точный домен функции запуска. */
-        const FVM_Value &domain = task->handle->resource_result;
-        FVM_AVM2Movie *movie = domain.type == FVM_VALUE_OBJECT ? fvm_avm2_domain_plan(domain.object) : 0;
         try
         {
-            status = fvm_worker_value_read(context, task->object_result, &value, movie);
+            status = fvm_avm2::read_worker_result(*task->handle, task->object_result, value);
         }
         catch (const std::bad_alloc &)
         {
             status = FVM_OUT_OF_MEMORY;
         }
+    }
+    else
+    {
+        fvm_avm2::release_worker_domains(*task->handle);
     }
     if (status == FVM_OK)
     {

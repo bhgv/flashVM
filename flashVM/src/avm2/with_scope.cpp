@@ -132,7 +132,7 @@ FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, 
                 continue;
             }
             const ClassMember *member;
-            const FVM_Result result = lookup_member(klass, target, binding, AnyMember, false, member);
+            const FVM_Result result = lookup_member(klass, target, scope, binding, AnyMember, false, member);
             if (result != FVM_OK)
             {
                 return result;

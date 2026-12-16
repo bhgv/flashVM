@@ -28,7 +28,6 @@
 #include "instance.hpp"
 #include "loader.hpp"
 #include "object_properties.hpp"
-#include "external_classes.hpp"
 #include "runtime_globals.hpp"
 #include "timer.hpp"
 #include "xml_value.hpp"
@@ -37,49 +36,6 @@
 
 namespace fvm_avm2
 {
-
-
-/* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::super_base(size_t instance_class, size_t &base) const
-{
-    if (!is_subclass(script_.movie, instance_class, method_.klass))
-    {
-        return FVM_ERROR;
-    }
-    base = script_.movie.classes[method_.klass].base_class;
-    return FVM_OK;
-}
-
-
-/* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::lookup_member(size_t klass, const Instance &target, const Property &binding,
-                                     MemberAccess access, bool super, const ClassMember *&out)
-{
-    const bool statics = klass != FVM_AVM2_NO_CLASS && !super;
-    size_t first = statics ? klass : (target.storage ? target.index : FVM_AVM2_NO_CLASS);
-    if (super)
-    {
-        const FVM_Result result = super_base(first, first);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-    }
-    const FVM_Result result = find_member(script_.movie, first, method_.lexical_class,
-                                          binding, access, out, statics);
-    if (result == FVM_OK && !out && !statics && binding.member.type == FVM_VALUE_STRING)
-    {
-        const ExternalBase base = foreign_ancestor(script_.movie, super ? method_.klass : first);
-        if (base.movie)
-        {
-            const FVM_Value &name = binding.member;
-            const TraitKey key = {base.movie->public_namespace, name.string, fvm_value_string_size(&name)};
-            out = inherited_public_member(*base.movie, base.index, key, access);
-        }
-    }
-    return result == FVM_ERROR ? raise_error(script_.context, NativeTypeError,
-        "Ambiguous property binding", FVM_AVM2_AMBIGUOUS_BINDING_ERROR) : result;
-}
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
@@ -140,7 +96,7 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
     const size_t klass = class_index(script_.movie, receiver);
     const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(script_.movie, receiver) : Instance();
     const ClassMember *member;
-    const FVM_Result lookup = lookup_member(klass, target, binding, ReadMember, super, member);
+    const FVM_Result lookup = lookup_member(klass, target, receiver, binding, ReadMember, super, member);
     if (lookup != FVM_OK)
     {
         return lookup;
@@ -156,7 +112,7 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
     if (!super && proxy_receiver(script_.movie, receiver))
     {
         const ClassMember *fixed;
-        const FVM_Result status = lookup_member(klass, target, binding, AnyMember, false, fixed);
+        const FVM_Result status = lookup_member(klass, target, receiver, binding, AnyMember, false, fixed);
         if (status != FVM_OK || !fixed)
         {
             return status != FVM_OK ? status : ProxyOperation(*this).property(receiver, ProxyGet, binding, 0, 0, out);
@@ -165,7 +121,7 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
     if (target.storage && !super && binding.member.type == FVM_VALUE_STRING)
     {
         const ClassMember *fixed;
-        const FVM_Result declared = lookup_member(klass, target, binding, AnyMember, false, fixed);
+        const FVM_Result declared = lookup_member(klass, target, receiver, binding, AnyMember, false, fixed);
         if (declared != FVM_OK)
         {
             return declared;
@@ -248,7 +204,7 @@ FVM_Result Activation::property(const Instruction &ins)
         const size_t klass = class_index(script_.movie, receiver);
         const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(script_.movie, receiver) : Instance();
         const ClassMember *fixed;
-        FVM_Result result = lookup_member(klass, target, binding, AnyMember, false, fixed);
+        FVM_Result result = lookup_member(klass, target, receiver, binding, AnyMember, false, fixed);
         if (result == FVM_OK)
         {
             FVM_Value deleted;
@@ -353,7 +309,7 @@ FVM_Result Activation::property(const Instruction &ins)
         const size_t klass = class_index(script_.movie, receiver);
         const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(script_.movie, receiver) : Instance();
         const ClassMember *member;
-        result = lookup_member(klass, target, binding, WriteMember, super, member);
+        result = lookup_member(klass, target, receiver, binding, WriteMember, super, member);
         if (result != FVM_OK)
         {
             return result;
@@ -365,7 +321,7 @@ FVM_Result Activation::property(const Instruction &ins)
         else if (!super && proxy_receiver(script_.movie, receiver))
         {
             const ClassMember *fixed;
-            result = lookup_member(klass, target, binding, AnyMember, false, fixed);
+            result = lookup_member(klass, target, receiver, binding, AnyMember, false, fixed);
             if (result == FVM_OK)
             {
                 FVM_Value ignored;
@@ -440,7 +396,7 @@ FVM_Result Activation::property(const Instruction &ins)
         else if (target.storage && !super && binding.member.type == FVM_VALUE_STRING)
         {
             const ClassMember *fixed;
-            result = lookup_member(klass, target, binding, AnyMember, false, fixed);
+            result = lookup_member(klass, target, receiver, binding, AnyMember, false, fixed);
             if (result == FVM_OK)
             {
                 if (fixed)

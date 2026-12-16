@@ -8,8 +8,9 @@
 #include "domain_resource.hpp"
 #include "instance.hpp"
 #include "loader_scope.hpp"
+#include "loader_state.hpp"
 #include "worker_classes.hpp"
-#include "worker_globals.hpp"
+#include "worker_plans.hpp"
 #include "with_scope.hpp"
 #include "worker_input.hpp"
 #include "../core/object_root_scope.hpp"
@@ -26,6 +27,7 @@ using namespace fvm_movieclip_storage;
 
 namespace
 {
+const unsigned long PlanTableSlot = 1; /* Private managed task edge to the original launch domains. */
 
 
 /* EN: Preserve the layout of a captured field independently of its value.
@@ -41,22 +43,17 @@ struct CapturedField
  * RU: Собственное нативное состояние без указателей на кучи обеих VM. */
 struct Program
 {
-    fvm_detail::vector<unsigned char> bytes;       /* Copy of the domain's ABC. */
-    fvm_detail::vector<FVM_AVM2BlockImage> blocks;  /* Boundaries and frame registration. */
+    WorkerPlans plans;                            /* Verified application plans and their saved state. */
     fvm_detail::vector<WorkerScope> scopes;        /* Outer scope stack of the entry. */
     fvm_detail::vector<CapturedField> captures;    /* Activation fields parallel to captured values. */
-    WorkerGlobals globals;                        /* Ready packages and their fixed slots. */
-    WorkerClasses classes;                        /* Ready classes and their entered fields. */
     WorkerInput input;                            /* Serialized arguments, receiver, captures, globals and statics. */
-    size_t visible;                               /* First unavailable script entry. */
     size_t method;                                /* Worker entry point. */
     unsigned int arguments;                       /* Argument count preceding snapshot values. */
     size_t receiver;                              /* Packet slot of a bound instance, or NO_SLOT. */
-    size_t globals_offset;                        /* First global slot in the packet. */
 
 
     /* EN: Prepare empty owned buffers. RU: Подготовить пустые собственные буферы. */
-    Program() : visible(0), method(0), arguments(0), receiver(FVM_AVM2_NO_SLOT), globals_offset(0)
+    Program() : method(0), arguments(0), receiver(FVM_AVM2_NO_SLOT)
     {
     }
 
@@ -97,11 +94,11 @@ FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &
             return FVM_OK;
         }
         const FVM_Value value = object(receiver);
-        const WorkerGraphCapture graph = {movie, 0, 0, 0};
+        const WorkerGraphCapture graph = {movie, 0, 0, 0, slots.plans()};
         FVM_Object *fields = 0;
-        size_t klass = 0;
+        size_t klass = 0, plan = 0;
         if (!class_method_receiver(movie, program.method, value) ||
-            graph.describe(*receiver, fields, klass) != FVM_OK)
+            graph.describe(*receiver, fields, klass, plan) != FVM_OK)
         {
             return FVM_UNSUPPORTED;
         }
@@ -116,7 +113,7 @@ FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &
     for (size_t i = 0; i < method.outer; ++i)
     {
         const FVM_Value scope = function_scope(function, i);
-        WorkerScope image = {GlobalScope, 0, 0};
+        WorkerScope image = {GlobalScope, 0, 0, 0};
         if (with_scope_value(scope))
         {
             const FVM_Result step = work.step();
@@ -180,7 +177,7 @@ FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &
         }
         else
         {
-            const FVM_Result result = describe_worker_scope(movie, scope, work, image);
+            const FVM_Result result = describe_worker_scope(movie, scope, work, image, slots.plans());
             if (result != FVM_OK)
             {
                 return result;
@@ -192,38 +189,10 @@ FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &
 }
 
 
-/* EN: Rebuild verified code in the receiving context, with its own native code cache.
- * RU: Воссоздать проверенный код в принимающем контексте с собственным кешем JIT. */
-FVM_Result prepare(const Program &program, size_t limit, FVM_AVM2Movie &plan)
-{
-    fvm_detail::vector<FVM_AVM2BlockSource> sources;
-    const unsigned char *bytes = program.bytes.begin();
-    for (size_t i = 0; i < program.blocks.size(); ++i)
-    {
-        const FVM_AVM2BlockImage &image = program.blocks[i];
-        FVM_AVM2BlockSource source;
-        source.data = bytes;
-        source.size = image.size;
-        source.frame = image.frame;
-        source.lazy = image.lazy;
-        const FVM_Result result = fvm_abc_read(bytes, image.size, source.layout);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        sources.push_back(source);
-        bytes += image.size;
-    }
-    const fvm_detail::vector<FVM_AVM2SymbolSource> symbols;
-    plan.enabled = true;
-    return fvm_avm2_prepare(plan, sources, symbols, limit);
-}
-
-
 /* [GC:] EN: Restore captures and invoke the same verified method as normal bytecode.
  * RU: Восстановить захваты и вызвать тот же проверенный метод, что и из байткода. */
 FVM_Result invoke(FVM_AVM2Movie &movie, FVM_Object *root, const Program &program, FVM_Object *packet,
-                  size_t limit, FVM_ExecutionWorkScope &work, FVM_Value &out)
+                  size_t limit, FVM_ExecutionWorkScope &work, FVM_Value &out, const WorkerPlanLookup &plans)
 {
     const Method &method = movie.methods[program.method];
     Script script(movie.owner, movie, method.entry, root, work);
@@ -276,7 +245,7 @@ FVM_Result invoke(FVM_AVM2Movie &movie, FVM_Object *root, const Program &program
         else
         {
             FVM_Value value;
-            const FVM_Result result = restore_worker_scope(script, image, value);
+            const FVM_Result result = restore_worker_scope(script, image, value, &plans);
             if (result != FVM_OK)
             {
                 return result;
@@ -314,31 +283,6 @@ FVM_Result invoke(FVM_AVM2Movie &movie, FVM_Object *root, const Program &program
 }
 
 
-/* [GC:] EN: Bind a new native root to the detached worker domain.
- * RU: Привязать новый нативный корень к изолированному домену потока. */
-FVM_Result bind_root(FVM_Context *context, FVM_Object *root, FVM_AVM2Movie &plan, FVM_Object *&domain)
-{
-    FVM_Object *data = 0;
-    FVM_Object *library = 0;
-    FVM_Result result = state(root, data);
-    if (result == FVM_OK)
-    {
-        result = fvm_object_create(context, &library);
-    }
-    if (result == FVM_OK)
-    {
-        library->properties["root"] = object(root);
-        data->properties["library"] = object(library);
-        result = fvm_avm2_make_domain(context, plan, &domain);
-    }
-    if (result == FVM_OK)
-    {
-        fvm_avm2_bind_domain(data, library, domain);
-    }
-    return result;
-}
-
-
 /* [GC:] EN: Set up host services, re-link ABC and invoke worker code in its own heap.
  * RU: Настроить службы хоста, связать ABC и вызвать код в отдельной куче потока. */
 extern "C" FVM_Result worker_entry(FVM_Context *context, const FVM_Value *, FVM_Value *out, void *state)
@@ -349,63 +293,55 @@ extern "C" FVM_Result worker_entry(FVM_Context *context, const FVM_Value *, FVM_
     {
         FVM_Result result = fvm_async_worker_context(context, setup);
         const unsigned long configured = context->runtime->config.memory_limit_bytes;
-        const size_t limit = configured ? configured : FVM_SWF_DEFAULT_LIMIT;
-        FVM_AVM2Movie plan;
+        size_t available = configured ? configured : FVM_SWF_DEFAULT_LIMIT;
+        FVM_Object *table = 0;
         if (result == FVM_OK)
         {
-            result = prepare(program, limit, plan);
+            result = fvm_object_create(context, &table);
         }
-        FVM_Object *root = 0;
-        if (result == FVM_OK)
-        {
-            result = fvm_movieclip_create(context, "", 1, &root);
-        }
-        FVM_ObjectRootScope retained(context, root);
-        FVM_Object *domain = 0;
-        if (result == FVM_OK)
-        {
-            result = bind_root(context, root, plan, domain);
-        }
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        FVM_AVM2Movie &movie = *fvm_avm2_domain_plan(domain);
-        movie.visible = program.visible;
+        FVM_ObjectRootScope retained(context, table);
         FVM_ExecutionWorkScope work(context);
-        const size_t code_size = fvm_avm2_domain_bytes(movie);
-        if (code_size > limit)
+        if (result == FVM_OK)
         {
-            return FVM_OUT_OF_MEMORY;
+            result = program.plans.restore_code(*table, available, work);
         }
-        const size_t available = limit - code_size;
-        result = program.classes.allocate(movie, available);
+        WorkerPlanLookup plans;
+        if (result == FVM_OK)
+        {
+            result = plans.read(*table);
+        }
+        if (result == FVM_OK)
+        {
+            result = program.plans.allocate(plans, available);
+        }
+        FVM_AVM2Movie *movie = program.plans.entry(plans);
         FVM_Value packet;
         if (result == FVM_OK)
         {
-            result = program.input.read(movie, packet);
+            result = movie ? program.input.read(*movie, packet, plans) : FVM_INVALID_ARGUMENT;
         }
         if (result != FVM_OK)
         {
             return result;
         }
         FVM_ObjectRootScope packet_root(context, packet.object);
-        result = program.globals.restore(movie, root, packet.object, program.globals_offset, available, work);
+        result = program.plans.restore_state(plans, *packet.object, available, work);
+        FVM_Object *root = 0;
         if (result == FVM_OK)
         {
-            result = program.classes.restore(movie, root, packet.object, available, work);
+            result = private_object(movie->library, "root", root);
         }
         if (result == FVM_OK)
         {
             context->avm2_running = true;
-            result = invoke(movie, root, program, packet.object, available, work, *out);
+            result = invoke(*movie, root, program, packet.object, available + movie->state_bytes, work, *out, plans);
             context->avm2_running = false;
         }
         if (result == FVM_OK && out->type == FVM_VALUE_OBJECT)
         {
             /* A session lease can travel back only through the inherited route. */
             const bool inherited = context->async_setup.record_codec == setup->record_codec;
-            result = fvm_worker_value_write(context, out, setup->object_result, inherited, &movie);
+            result = fvm_worker_value_write(context, out, setup->object_result, inherited, movie, &plans);
             fvm_value_undefined(out);
         }
         return result;
@@ -427,7 +363,7 @@ extern "C" FVM_Result worker_entry(FVM_Context *context, const FVM_Value *, FVM_
 /* EN/RU: See worker.hpp. / См. worker.hpp. */
 FVM_Result run_worker(FVM_Context *owner, const FVM_Config *config, FVM_Object *function,
                       unsigned int count, const FVM_Value *args, FVM_AsyncWorkerSetup *setup,
-                      FVM_Worker **out)
+                      FVM_Object &task, FVM_Worker **out)
 {
     if (function_index(function) == FVM_AVM2_NO_METHOD)
     {
@@ -439,10 +375,6 @@ FVM_Result run_worker(FVM_Context *owner, const FVM_Config *config, FVM_Object *
         return FVM_INVALID_ARGUMENT;
     }
     FVM_AVM2Movie &movie = *fvm_avm2_domain_plan(domain);
-    if (movie.external_bases)
-    {
-        return FVM_UNSUPPORTED;
-    }
     Program *program = new (std::nothrow) Program;
     if (!program)
     {
@@ -450,7 +382,6 @@ FVM_Result run_worker(FVM_Context *owner, const FVM_Config *config, FVM_Object *
     }
     setup->program = program;
     setup->release_program = release_program;
-    program->visible = movie.visible;
     program->method = function_index(function);
     program->arguments = count;
     try
@@ -463,27 +394,37 @@ FVM_Result run_worker(FVM_Context *owner, const FVM_Config *config, FVM_Object *
             values.push_back(args[i]);
         }
         FVM_ExecutionWorkScope work(owner);
-        WorkerSlots slots(movie, work);
-        FVM_Result result = snapshot_scopes(movie, function, *program, values, slots, work);
+        FVM_Object *table = 0;
+        FVM_Result result = fvm_object_create(owner, &table);
+        FVM_ObjectRootScope rooted_table(owner, table);
+        const size_t limit = config->memory_limit_bytes ? config->memory_limit_bytes : FVM_SWF_DEFAULT_LIMIT;
         if (result == FVM_OK)
         {
-            program->globals_offset = values.size();
-            result = program->globals.capture(movie, values, slots, work);
+            result = program->plans.capture_code(movie, *table, limit, work);
+        }
+        WorkerPlanLookup plans;
+        WorkerSlots slots(movie, work, &plans);
+        if (result == FVM_OK)
+        {
+            result = plans.read(*table);
         }
         if (result == FVM_OK)
         {
-            result = program->classes.capture(movie, values, slots, work);
+            result = snapshot_scopes(movie, function, *program, values, slots, work);
         }
         if (result == FVM_OK)
         {
-            result = program->input.write(movie, values, work);
+            result = program->plans.capture_state(plans, values, slots, work);
+        }
+        if (result == FVM_OK)
+        {
+            result = program->input.write(movie, values, work, plans);
         }
         if (result != FVM_OK)
         {
             return result;
         }
-        program->bytes = movie.abc_bytes;
-        program->blocks = movie.abc_blocks;
+        task.indexed[PlanTableSlot] = object(table);
         FVM_Value unused;
         fvm_value_undefined(&unused);
         return fvm_worker_run(config, worker_entry, &unused, setup, out);
@@ -492,5 +433,25 @@ FVM_Result run_worker(FVM_Context *owner, const FVM_Config *config, FVM_Object *
     {
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* [GC:] EN/RU: See worker.hpp. / См. worker.hpp. */
+FVM_Result read_worker_result(FVM_Object &task, const FVM_WorkerValue *record, FVM_Value &out)
+{
+    FVM_Object *table = load_object(&task, PlanTableSlot);
+    FVM_ObjectRootScope rooted(task.owner, table);
+    release_worker_domains(task);
+    WorkerPlanLookup plans;
+    const FVM_Result result = table ? plans.read(*table) : FVM_INVALID_ARGUMENT;
+    FVM_AVM2Movie *entry = fvm_avm2_domain_plan(task.resource_result.object);
+    return result == FVM_OK ? fvm_worker_value_read(task.owner, record, &out, entry, &plans) : result;
+}
+
+
+/* [GC:] EN/RU: See worker.hpp. / См. worker.hpp. */
+void release_worker_domains(FVM_Object &task)
+{
+    task.indexed.erase(PlanTableSlot);
 }
 }

@@ -17,6 +17,34 @@ const unsigned long BaseStorage = 0xffffffffUL; /* Above all counted field ordin
 }
 
 
+/* [GC:] EN/RU: See instance_lineage.hpp. / См. instance_lineage.hpp. */
+FVM_Object *inherited_instance_storage(const FVM_Object &storage)
+{
+    return load_object(&storage, BaseStorage);
+}
+
+
+/* [GC:] EN/RU: See instance_lineage.hpp. / См. instance_lineage.hpp. */
+FVM_Result restore_instance_lineage(FVM_AVM2Movie &movie, size_t index, FVM_Object &storage)
+{
+    if (storage.owner != movie.owner || storage.resource_kind != FVM_RESOURCE_PLAIN_OBJECT ||
+        storage.resource_result_valid || index >= movie.classes.size() ||
+        movie.classes[index].scope.empty())
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const ExternalBase base = foreign_ancestor(movie, index);
+    FVM_Object *next = inherited_instance_storage(storage);
+    if ((base.movie != 0) != (next != 0))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    storage.resource_result = movie.classes[index].scope.back();
+    storage.resource_result_valid = true;
+    return next ? restore_instance_lineage(*base.movie, base.index, *next) : FVM_OK;
+}
+
+
 /* EN/RU: See instance_lineage.hpp. / См. instance_lineage.hpp. */
 FVM_Result initialize_instance_lineage(FVM_AVM2Movie &movie, size_t index, FVM_Object &storage,
                                       FVM_ExecutionWorkScope &work)
@@ -66,7 +94,7 @@ FVM_Result initialize_instance_lineage(FVM_AVM2Movie &movie, size_t index, FVM_O
 /* EN/RU: See instance_lineage.hpp. / См. instance_lineage.hpp. */
 Instance project_instance(const FVM_AVM2Movie &movie, FVM_Object *storage)
 {
-    for (; storage && storage->resource_result_valid; storage = load_object(storage, BaseStorage))
+    for (; storage && storage->resource_result_valid; storage = inherited_instance_storage(*storage))
     {
         const size_t index = class_index(movie, storage->resource_result);
         if (index != FVM_AVM2_NO_CLASS)

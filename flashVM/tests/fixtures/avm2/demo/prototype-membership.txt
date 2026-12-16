@@ -3,3 +3,11 @@ arity 1063
 native true false false true true false
 authored true true true false false
 calls false false true true 1
+is 1041
+as 1041
+is 1010
+as 1010
+is 1009
+as 1009
+is 1009
+as 1009

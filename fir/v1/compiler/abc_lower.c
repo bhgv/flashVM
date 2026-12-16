@@ -10,7 +10,6 @@
 #include "abc_class_lookup.h"
 #include "source_line.h"
 #include <string.h>
-
 #include "abc_debug_local.inc"
 
 /* EN: Map an SSA identity to its slot after the receiver and arguments.
@@ -91,6 +90,8 @@ static unsigned binary(FirOp op)
     case O_AS_STRICT_EQ: return ABC_EQUAL;
     case O_ABC_IN: return ABC_IN;
     case O_ABC_INSTANCE_OF: return ABC_INSTANCE_OF;
+    case O_ABC_IS_TYPE_LATE: return ABC_IS_TYPE_LATE;
+    case O_ABC_AS_TYPE_LATE: return ABC_AS_TYPE_LATE;
     default: return 0;
     }
 }

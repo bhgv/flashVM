@@ -232,6 +232,10 @@ PRODUCTIONS
     A "," B
     | "abc.instanceof" (. fir_build_op(O_ABC_INSTANCE_OF); .)
     A "," B
+    | "abc.is_type_late" (. fir_build_op(O_ABC_IS_TYPE_LATE); .)
+    A "," B
+    | "abc.as_type_late" (. fir_build_op(O_ABC_AS_TYPE_LATE); .)
+    A "," B
     | "abc.static_get" (. fir_build_op(O_ABC_STATIC_GET); .)
     A "," textlit (. capture(B_LITERAL); .)
     | "abc.static_call" (. fir_build_op(O_ABC_STATIC_CALL); .)

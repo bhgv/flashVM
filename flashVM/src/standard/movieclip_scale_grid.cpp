@@ -1,8 +1,13 @@
 /* Copyright (c) 2026 bhgv
- * EN: Prepare cropped nine-slice render groups and inverse hit coordinates.
- * RU: Подготовка девяти участков отрисовки и обратных координат попадания.
+ * EN: Store instance scaling grids and compute cropped render and inverse hit regions.
+ * RU: Хранить сетки экземпляров, вычислять участки отрисовки и обратные координаты попадания.
  */
 #include "movieclip_scale_grid.hpp"
+#include "movieclip_state.hpp"
+#include "movieclip_storage.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../swf/format_constants.h"
+#include "flashvm/standard.h"
 #include <cfloat>
 #include <cmath>
 
@@ -151,4 +156,183 @@ double fvm_movie_scale_unproject(const FVM_ScaleGridAxis &axis, double coordinat
     }
     /* Extrapolate beyond the last corner so the native shape cannot receive a false hit. */
     return axis.source[FVM_SCALE_GRID_LINES - 1] + coordinate - axis.destination[FVM_SCALE_GRID_LINES - 1];
+}
+
+
+namespace fvm_movieclip_scale_grid
+{
+using namespace fvm_movieclip_storage;
+namespace
+{
+const char GridOverride[] = "scale_grid_override"; /* Private copy of the active instance rectangle. */
+
+
+/* EN: Read obj's named coordinate as a finite Number, forwarding callback failures.
+ * RU: Прочитать именованную координату obj как конечное число, передавая ошибки вызовов. */
+FVM_Result coordinate(FVM_Context *context, FVM_Object *obj, const char *name, double &out)
+{
+    FVM_Value value;
+    FVM_Result result = fvm_object_get(context, obj, name, &value);
+    if (result == FVM_OK)
+    {
+        result = fvm_value_to_number(context, &value, &out);
+    }
+    return result != FVM_OK || std::fabs(out) <= DBL_MAX ? result : FVM_INVALID_ARGUMENT;
+}
+}
+
+
+/* [GC:] EN/RU: See movieclip_scale_grid.hpp. / См. movieclip_scale_grid.hpp. */
+FVM_Result scale_grid_rect(FVM_Context *context, FVM_Object *clip, FVM_Object *data,
+    FVM_PathBounds &center, bool &present)
+{
+    present = false;
+    const Properties::const_iterator override = data->properties.find(GridOverride);
+    const Properties::const_iterator legacy = clip->properties.find("scale9Grid");
+    if (override != data->properties.end() || legacy != clip->properties.end())
+    {
+        const FVM_Value &value = override != data->properties.end() ? override->second : legacy->second;
+        if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
+        {
+            return FVM_OK;
+        }
+        if (value.type != FVM_VALUE_OBJECT || !value.object || value.object->owner != context)
+        {
+            return FVM_OK;
+        }
+        unsigned version = 0;
+        FVM_Result result = fvm_movieclip_movie_version(context, clip, &version);
+        if (result != FVM_OK || (version && version < FVM_SWF_VERSION_8))
+        {
+            return result;
+        }
+        FVM_Object *rectangle = value.object;
+        double width = 0;
+        double height = 0;
+        result = coordinate(context, rectangle, "x", center.x_min);
+        if (result == FVM_OK)
+        {
+            result = coordinate(context, rectangle, "y", center.y_min);
+        }
+        if (result == FVM_OK)
+        {
+            result = coordinate(context, rectangle, "width", width);
+        }
+        if (result == FVM_OK)
+        {
+            result = coordinate(context, rectangle, "height", height);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        center.x_max = center.x_min + width;
+        center.y_max = center.y_min + height;
+        present = true;
+        return FVM_OK;
+    }
+    FVM_Object *definition = 0;
+    FVM_Object *grid = 0;
+    if (private_object(data, "scene_symbol", definition) != FVM_OK ||
+        private_object(definition, "scaling_grid", grid) != FVM_OK)
+    {
+        return FVM_OK;
+    }
+    if (!grid || grid->owner != context)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const char *names[] = {"xMin", "yMin", "xMax", "yMax"};
+    double *coordinates[] = {&center.x_min, &center.y_min, &center.x_max, &center.y_max};
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
+    {
+        FVM_Value value;
+        const FVM_Result result = field(grid, names[i], value);
+        if (result != FVM_OK || value.type != FVM_VALUE_NUMBER || !(std::fabs(value.number) <= DBL_MAX))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        *coordinates[i] = value.number;
+    }
+    present = true;
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See movieclip_scale_grid.hpp. / См. movieclip_scale_grid.hpp. */
+FVM_Result scale_grid_get(FVM_Context *context, FVM_Object *clip, unsigned int, const FVM_Value *, FVM_Value *out, void *)
+{
+    FVM_Object *data = 0;
+    FVM_Result result = state(clip, data);
+    FVM_PathBounds center;
+    bool present = false;
+    if (result == FVM_OK)
+    {
+        result = scale_grid_rect(context, clip, data, center, present);
+    }
+    if (result != FVM_OK || !present)
+    {
+        *out = object(0);
+        return result;
+    }
+    const double coordinates[] = {center.x_min, center.y_min, center.x_max - center.x_min, center.y_max - center.y_min};
+    FVM_Value args[4];
+    for (size_t i = 0; i < sizeof(args) / sizeof(args[0]); ++i)
+    {
+        args[i] = number(coordinates[i]);
+    }
+    FVM_Object *rectangle = 0;
+    result = fvm_construct(context, "flash.geom.Rectangle", 4, args, &rectangle);
+    if (result == FVM_OK)
+    {
+        *out = object(rectangle);
+    }
+    return result;
+}
+
+
+/* [GC:] EN/RU: See movieclip_scale_grid.hpp. / См. movieclip_scale_grid.hpp. */
+FVM_Result scale_grid_set(FVM_Context *context, FVM_Object *clip, unsigned int count, const FVM_Value *args,
+    FVM_Value *out, void *)
+{
+    FVM_Object *data = 0;
+    if (count != 1 || !args || state(clip, data) != FVM_OK ||
+        (args->type != FVM_VALUE_NULL && args->type != FVM_VALUE_UNDEFINED &&
+         (args->type != FVM_VALUE_OBJECT || !args->object || args->object->owner != context)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Object *rectangle = 0;
+    if (args->type == FVM_VALUE_OBJECT)
+    {
+        const char *names[] = {"x", "y", "width", "height"};
+        double coordinates[4];
+        for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
+        {
+            const FVM_Result result = coordinate(context, args->object, names[i], coordinates[i]);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        FVM_Result result = fvm_object_create(context, &rectangle);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_ObjectRootScope retained(context, rectangle);
+        for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
+        {
+            rectangle->properties[names[i]] = number(coordinates[i]);
+        }
+        data->properties[GridOverride] = object(rectangle);
+    }
+    else
+    {
+        data->properties[GridOverride] = object(0);
+    }
+    fvm_value_undefined(out);
+    context->stage_update_pending = true;
+    return FVM_OK;
+}
 }

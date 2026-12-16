@@ -79,8 +79,11 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
     movie->amf_external_namespace = plan.amf_external_namespace;
     movie->proxy_namespace = plan.proxy_namespace;
     movie->proxy_uris.swap(plan.proxy_uris);
+    movie->namespace_kinds.swap(plan.namespace_kinds);
+    movie->protected_uris.swap(plan.protected_uris);
     movie->public_namespace = plan.public_namespace;
     movie->external_bases = plan.external_bases;
+    movie->external_interface_edges = plan.external_interface_edges;
     movie->class_bytes = plan.class_bytes;
     movie->abc_bytes.swap(plan.abc_bytes);
     movie->abc_blocks.swap(plan.abc_blocks);
@@ -189,7 +192,7 @@ size_t fvm_avm2_domain_edges(const FVM_Object *domain)
 {
     const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(domain);
     return movie ? 1 + movie->state_bytes / sizeof(FVM_Value) +
-        (movie->external_bases ? movie->classes.size() : 0) : 0;
+        (movie->external_bases ? movie->classes.size() : 0) + movie->external_interface_edges : 0;
 }
 
 
@@ -214,6 +217,11 @@ void fvm_avm2_visit_domain(const FVM_Object *domain, const FVM_GCVisitor &visito
         if (klass.external_base.movie)
         {
             visitor.value(fvm_movieclip_storage::object(klass.external_base.movie->resource));
+        }
+        const fvm_avm2::ExternalInterfaces &interfaces = klass.external_interfaces;
+        for (fvm_avm2::ExternalInterfaces::const_iterator j = interfaces.begin(); j != interfaces.end(); ++j)
+        {
+            visitor.value(fvm_movieclip_storage::object(j->first.movie->resource));
         }
     }
 }

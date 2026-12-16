@@ -6,6 +6,7 @@
 #include "amf_contracts.hpp"
 #include "prepare.hpp"
 #include "external_classes.hpp"
+#include "foreign_interfaces.hpp"
 #include "reader.hpp"
 #include <cstring>
 
@@ -224,6 +225,11 @@ FVM_Result link_class(Linker &linker, size_t index, unsigned int distance)
         klass.base = base.base;
         klass.amf_interfaces = base.amf_interfaces;
         linker.movie.external_bases = true;
+        result = inherit_foreign_interfaces(linker, klass, klass.external_base, false);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
     }
     if (!klass.interface_type && !ordinary_base(klass.base) && klass.base != NativeSprite &&
         klass.base != NativeMovieClip && klass.base != NativeSimpleButton && klass.base != NativeFont)
@@ -252,7 +258,37 @@ FVM_Result link_class(Linker &linker, size_t index, unsigned int distance)
             klass.amf_interfaces |= amf;
             continue;
         }
-        if (parent == FVM_AVM2_NO_CLASS || !movie.classes[parent].interface_type ||
+        if (parent == FVM_AVM2_NO_CLASS)
+        {
+            ExternalBase imported = {0, FVM_AVM2_NO_CLASS};
+            result = resolve_external_definition(linker, block, ref, imported);
+            if (result != FVM_OK)
+            {
+                return result == FVM_NOT_FOUND ? FVM_INVALID_ARGUMENT : result;
+            }
+            const Class &contract = imported.movie->classes[imported.index];
+            if (!contract.interface_type)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            if (contract.hierarchy_depth >= FVM_AVM2_CLASS_DEPTH - distance)
+            {
+                return FVM_UNSUPPORTED;
+            }
+            result = inherit_foreign_interfaces(linker, klass, imported, true);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            klass.amf_interfaces |= contract.amf_interfaces;
+            const unsigned int branch = 1 + contract.hierarchy_depth;
+            if (branch > hierarchy_depth)
+            {
+                hierarchy_depth = branch;
+            }
+            continue;
+        }
+        if (!movie.classes[parent].interface_type ||
             movie.entries[movie.classes[parent].entry].frame > movie.entries[klass.entry].frame)
         {
             return FVM_INVALID_ARGUMENT;
@@ -286,6 +322,10 @@ FVM_Result link_class(Linker &linker, size_t index, unsigned int distance)
         if (result == FVM_OK)
         {
             result = bind_interfaces(linker, index);
+        }
+        if (result == FVM_OK)
+        {
+            result = bind_foreign_interfaces(linker, index);
         }
     }
     if (result == FVM_OK)

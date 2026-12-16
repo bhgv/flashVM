@@ -81,7 +81,16 @@ FVM_Result check_override(Linker &linker, size_t owner, const TraitKey &key, con
     const MemberAccess opposite = setter ? ReadMember : WriteMember;
     const ClassMember *previous = named_member(linker.movie, klass.base_class, owner, key, access);
     const ClassMember *other = named_member(linker.movie, klass.base_class, owner, key, opposite);
-    if (key.space == linker.movie.public_namespace)
+    if (klass.protected_namespace && key.space == klass.protected_namespace)
+    {
+        const ExternalBase base = parent_class(linker.movie, owner);
+        if (base.movie)
+        {
+            previous = inherited_protected_member(*base.movie, base.index, key, access);
+            other = inherited_protected_member(*base.movie, base.index, key, opposite);
+        }
+    }
+    else if (key.space == linker.movie.public_namespace)
     {
         const ExternalBase base = foreign_ancestor(linker.movie, owner);
         if (base.movie)

@@ -528,6 +528,7 @@ XML, слабые ключи Dictionary, CSS, рефлексию, общие с�
 | `ArrayMutation-{false,true}.swf` | [array-mutations.txt](demo/array-mutations.txt) | 1 | Конструктор с длиной, запись по индексу и имени, `slice`, `splice` и проверка собственных свойств закрытых и динамических подклассов. |
 | `PropertyEnumeration-{false,true}.swf` | [property-enumeration.txt](demo/property-enumeration.txt) | 1 | Перечислимость открытых свойств, объявленные поля, имена Array и обход индексных элементов. Проверяется арность и прямой и заимствованный вызовы по вычисляемым ключам. |
 | `PrototypeMembership-{false,true}.swf` | [prototype-membership.txt](demo/prototype-membership.txt) | 1 | `isPrototypeOf` для Object, Array и авторских классов. Проверяются пропущенный аргумент, примитивы и вызов с переданным получателем. |
+| `GeometryMethods-{false,true}.swf` | [geometry-methods.txt](demo/geometry-methods.txt) | 1 | Расстояние, интерполяция, полярные координаты и строковое представление Point. Вложение, расширение и смещение Rectangle. Проверяются извлечённые методы и ошибки аргументов. |
 
 ## Сцены и события
 

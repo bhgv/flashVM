@@ -376,7 +376,7 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
         const size_t klass = class_index(script_.movie, receiver);
         const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(script_.movie, receiver) : Instance();
         const ClassMember *member;
-        result = lookup_member(klass, target, binding, ReadMember, super, member);
+        result = lookup_member(klass, target, receiver, binding, ReadMember, super, member);
         if (result != FVM_OK)
         {
             return result;
@@ -420,7 +420,7 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
                 if (result == FVM_NOT_FOUND && !super)
                 {
                     const ClassMember *fixed;
-                    result = lookup_member(klass, target, binding, AnyMember, false, fixed);
+                    result = lookup_member(klass, target, receiver, binding, AnyMember, false, fixed);
                     if (result == FVM_OK)
                     {
                         result = fixed ? FVM_NOT_FOUND :

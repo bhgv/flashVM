@@ -15,6 +15,7 @@ namespace fvm_avm2
 {
 struct WorkerGraphCapture;
 struct WorkerGraphRestore;
+class WorkerPlanLookup;
 }
 
 /* EN/RU: Select the in-process capability table / Выбрать таблицу ресурсов процесса. */
@@ -95,7 +96,8 @@ struct FVM_WorkerValue; /* Detached graph, local cell lease or session-backed re
  * ячеек, если use_session разрешает маршрут с достаточным сроком жизни.
  * При source пакет сохраняет идентичности классов в локальном результате. */
 FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value,
-    FVM_WorkerValue **out, bool use_session = true, const FVM_AVM2Movie *source = 0);
+    FVM_WorkerValue **out, bool use_session = true, const FVM_AVM2Movie *source = 0,
+    const fvm_avm2::WorkerPlanLookup *plans = 0);
 
 
 /* [GC:] EN: Check one rooted implicit slot using detached graph rules and no exports.
@@ -111,7 +113,7 @@ FVM_Result fvm_worker_value_probe(FVM_Context *context, const FVM_Value &value, 
  * Ошибка сессии может вызвать исключение у получателя. target — удерживаемый
  * домен запуска, когда результат содержит авторские Array. */
 FVM_Result fvm_worker_value_read(FVM_Context *context, const FVM_WorkerValue *record, FVM_Value *out,
-                                 FVM_AVM2Movie *target = 0);
+                                 FVM_AVM2Movie *target = 0, const fvm_avm2::WorkerPlanLookup *plans = 0);
 
 
 /* EN: Free the graph or release its cell lease. Null is accepted.

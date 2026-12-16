@@ -214,6 +214,14 @@ package demo
             trace("cross SWF fields", value[name], base.product, derived.localValue, derived.quantity);
             trace("cross SWF public names", name in value, value.hasOwnProperty(name),
                 delete value[name], value[name], "secret" in value);
+            var imported:LoaderSignatureValue = new LoaderSignatureValue();
+            trace("cross SWF imported signature", base.retainSignature(imported) === imported, imported.marker);
+            var contract:LoaderSignatureContract = derived;
+            contract.contractValue = 15;
+            trace("cross SWF interface", value is LoaderSignatureContract,
+                (value as LoaderSignatureContract) === derived, base is LoaderPeerContract,
+                new Sprite() is LoaderSignatureContract, contract.contractValue, derived.localValue,
+                contract.retainSignature(imported) === imported, imported.marker);
         }
 
 
