@@ -25,6 +25,14 @@ FVM_Object *storage(FVM_Object &clip, const char *name)
     {
         return display_matches(&clip, DisplayContainerType) ? &clip : 0;
     }
+    if (!std::strcmp(name, "buttonMode"))
+    {
+        return display_matches(&clip, SpriteType) ? &clip : 0;
+    }
+    if (!std::strcmp(name, "focusRect"))
+    {
+        return display_matches(&clip, InteractiveObjectType) ? &clip : 0;
+    }
     if (!display_matches(&clip, InteractiveObjectType))
     {
         return 0;
@@ -38,7 +46,7 @@ FVM_Object *storage(FVM_Object &clip, const char *name)
 /* EN/RU: See tab_navigation.hpp. / См. tab_navigation.hpp. */
 const char *tab_property(const FVM_Value &name)
 {
-    const char *const names[] = {"tabEnabled", "tabIndex", "tabChildren"};
+    const char *const names[] = {"tabEnabled", "tabIndex", "tabChildren", "focusRect", "buttonMode"};
     for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
     {
         if (load_name(name, names[i]))
@@ -63,7 +71,15 @@ FVM_Result read_tab_property(FVM_Object &clip, const char *name, FVM_Value &out)
     {
         return result;
     }
-    if (!std::strcmp(name, "tabIndex"))
+    if (!std::strcmp(name, "focusRect"))
+    {
+        default_value(ObjectType, out);
+    }
+    else if (!std::strcmp(name, "buttonMode"))
+    {
+        fvm_value_boolean(&out, false);
+    }
+    else if (!std::strcmp(name, "tabIndex"))
     {
         fvm_value_number(&out, -1);
     }
@@ -79,7 +95,18 @@ FVM_Result read_tab_property(FVM_Object &clip, const char *name, FVM_Value &out)
         {
             return found;
         }
+        FVM_Value button;
+        fvm_value_undefined(&button);
+        if (display_matches(&clip, SpriteType))
+        {
+            const FVM_Result mode = fvm_object_get(clip.owner, &clip, "buttonMode", &button);
+            if (mode != FVM_OK)
+            {
+                return mode;
+            }
+        }
         fvm_value_boolean(&out, fvm_movieclip_is_button(&clip) ||
+            (button.type == FVM_VALUE_BOOLEAN && button.boolean) ||
             fvm_textfield_is_input(fvm_movieclip_text_field(&clip)) ||
             (index.type == FVM_VALUE_NUMBER && index.number >= 0));
     }
@@ -96,6 +123,14 @@ FVM_Result write_tab_property(FVM_Object &clip, const char *name, const FVM_Valu
         return FVM_NOT_FOUND;
     }
     FVM_Value converted = value;
+    if (!std::strcmp(name, "focusRect"))
+    {
+        if (value.type != FVM_VALUE_NULL)
+        {
+            fvm_value_boolean(&converted, value.type == FVM_VALUE_BOOLEAN && value.boolean);
+        }
+        return fvm_object_set(clip.owner, target, name, &converted);
+    }
     const FVM_Result result = coerce(clip.owner, converted, !std::strcmp(name, "tabIndex") ? IntType : BooleanType);
     return result == FVM_OK ? fvm_object_set(clip.owner, target, name, &converted) : result;
 }

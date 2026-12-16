@@ -216,6 +216,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->avm2_frame_phases = 0;
     context->avm2_frame_subscriptions = 0;
     context->gc_weak_objects = 0;
+    context->avm2_display_sequence = 0;
     context->avm2_running = false;
     context->avm2_loading = false;
     context->swf_is_avm2 = false;
@@ -491,6 +492,7 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
     }
     fvm_linked_sound_clear(context);
     context->avm2_pending = domain;
+    context->avm2_display_sequence = 0;
     context->swf_is_avm2 = domain != 0;
     fvm_avm2::reset_loader(context);
     context->swf_bytes.swap(decoded);

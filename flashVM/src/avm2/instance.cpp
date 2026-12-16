@@ -442,7 +442,7 @@ const FVM_Value *stored_field(const FVM_Object *storage, size_t slot)
 FVM_Result capture_field(const FVM_AVM2Movie &movie, FVM_Object &storage, size_t slot, FVM_Value &out)
 {
     const Slot &field = movie.fields[slot].slot;
-    if (field.constant || field.type != AnyType)
+    if (field.constant)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -457,7 +457,7 @@ FVM_Result capture_field(const FVM_AVM2Movie &movie, FVM_Object &storage, size_t
     }
     FVM_ObjectRootScope retained(storage.owner, &storage);
     FVM_Value ref;
-    const FVM_Result result = fvm_capture_index_ref(storage.owner, &storage, field_key(&storage, slot), &ref);
+    const FVM_Result result = capture_slot_ref(storage, field_key(&storage, slot), field.type, ref);
     if (result == FVM_OK)
     {
         if (!stored_field(&storage, slot))

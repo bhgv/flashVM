@@ -18,12 +18,13 @@ struct FVM_LocalCell
     FVM_PortSync *lock;    /* Protects the reference count and current snapshot. */
     unsigned long leases;  /* Native owners, independent of collections in either context. */
     unsigned char *bytes;  /* Complete encoded snapshot, owned by this cell. */
-    size_t size;           /* Length of bytes. */
+    size_t size;          /* Length of bytes. */
+    FVM_RefConvert convert; /* Optional immutable slot coercion, valid in every local heap. */
 };
 
 
 /* EN/RU: See local_cells.hpp. / См. local_cells.hpp. */
-FVM_Result fvm_local_cell_create(FVM_Context *context, const FVM_Value *initial, FVM_LocalCell **out)
+FVM_Result fvm_local_cell_create(FVM_Context *context, const FVM_Value *initial, FVM_RefConvert convert, FVM_LocalCell **out)
 {
     FVM_LocalCell *cell = new (std::nothrow) FVM_LocalCell;
     if (!cell)
@@ -34,6 +35,7 @@ FVM_Result fvm_local_cell_create(FVM_Context *context, const FVM_Value *initial,
     cell->leases = 1;
     cell->bytes = NULL;
     cell->size = 0;
+    cell->convert = convert;
     const FVM_Result status = cell->lock ? fvm_local_cell_write(context, cell, initial) : FVM_OUT_OF_MEMORY;
     if (status != FVM_OK)
     {
@@ -112,9 +114,15 @@ FVM_Result fvm_local_cell_write(FVM_Context *context, FVM_LocalCell *cell, const
     {
         return FVM_INVALID_ARGUMENT;
     }
+    FVM_Value converted = *value;
+    FVM_Result status = cell->convert ? cell->convert(context, converted) : FVM_OK;
+    if (status != FVM_OK)
+    {
+        return status;
+    }
     unsigned char *bytes;
     size_t size;
-    const FVM_Result status = fvm_local_snapshot(context, value, &bytes, &size, true);
+    status = fvm_local_snapshot(context, &converted, &bytes, &size, true);
     if (status != FVM_OK)
     {
         return status;

@@ -27,6 +27,17 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2220 · Nested closures, focus and local typed references / Вложенные замыкания, фокус и локальные типизированные ссылки
+
+The original SWF 9 root-focus and mixer-buffer traces pass in the interpreter
+and JIT. Local references to writable primitive fields retain their type
+coercion across nested tasks.
+
+Исходные трассы фокуса корневого клипа и буфера микшера проходят
+в интерпретаторе и JIT. Локальные ссылки на изменяемые поля примитивных
+типов сохраняют приведение во вложенных задачах.
+[SWF 9 status](SWF9_COMPLETION.md#v02220) · [Статус SWF 9](SWF9_COMPLETION.ru.md#v02220)
+
 ### v0.2219 · AS3 cleanup and Player 9 reference tests / Очистка в AS3 и эталоны Player 9
 
 Build and Debug emit `finally` for normal and abrupt exits. The Player 9 SDK

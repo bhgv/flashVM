@@ -112,8 +112,8 @@ FVM_Result verify_depths(const FVM_AVM2Movie &movie, Method &method, const FVM_A
         {
             const size_t declared = body.initial_scope + next.scope;
             const size_t captured = record.op.arguments;
-            // EN: Flex can count transient scopes in a named method's initial depth.
-            // RU: Flex может учитывать временные области в начальной глубине именованного метода.
+            // EN: Flex can repeat a lexical scope in a method's initial depth.
+            // RU: Flex может повторно учитывать лексическую область в начальной глубине метода.
             if (captured < next.scope || captured > declared ||
                 (captured != declared && (!flex_activation || declared - captured > FVM_ABC_FLEX_SCOPE_PADDING)))
             {
@@ -244,7 +244,7 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
     const bool constructor = klass && method_index == klass->instance_init;
     const bool static_init = klass && method_index == klass->static_init;
     const bool closure = method.enclosing != FVM_AVM2_NO_METHOD;
-    const bool flex_activation = !closure && body.initial_scope > 1 &&
+    const bool flex_activation = body.initial_scope > 1 &&
         (signature.flags & FVM_ABC_METHOD_ACTIVATION);
     const size_t outer_limit = klass || closure ? FVM_AVM2_CLASS_SCOPES : (flex_activation ? 2 : 1);
     if (body.initial_scope > outer_limit)

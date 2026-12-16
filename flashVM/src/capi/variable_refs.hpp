@@ -9,6 +9,11 @@
 struct FVM_AccessorEntry;
 
 
+/* [GC:] EN: Convert a rooted value before publishing a typed local slot.
+ * RU: Преобразовать удерживаемое значение перед записью типизированного локального слота. */
+typedef FVM_Result (*FVM_RefConvert)(FVM_Context *, FVM_Value &);
+
+
 /* EN/RU: Is this a private reference operand? / Это внутренний ссылочный операнд? */
 bool fvm_is_variable_ref(const FVM_Value *);
 
@@ -44,7 +49,13 @@ const unsigned long *fvm_variable_ref_index(const FVM_Object *ref);
 
 /* [GC:] EN: Wrap a raw index that the declaring VM has already authorized.
  * RU: Обернуть нативный индекс, доступ к которому уже проверила объявившая VM. */
-FVM_Result fvm_capture_index_ref(FVM_Context *context, FVM_Object *owner, unsigned long index, FVM_Value *out);
+FVM_Result fvm_capture_index_ref(FVM_Context *context, FVM_Object *owner, unsigned long index, FVM_Value *out,
+                                 FVM_RefConvert convert = NULL);
+
+
+/* EN: Return ref's optional local slot coercion. Its function pointer owns no context state.
+ * RU: Вернуть необязательное локальное приведение ref. Функция не хранит состояние контекста. */
+FVM_RefConvert fvm_variable_ref_conversion(const FVM_Object *ref);
 
 
 /* [GC:] EN: Capture an existing own slot of args[0]. Resolve the evaluated key in args[1]

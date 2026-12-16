@@ -21,6 +21,31 @@ bool is_scalar_class(GlobalNative id)
 
 
 /* EN/RU: See scalar_classes.hpp. / См. scalar_classes.hpp. */
+bool is_native_reference_cast(GlobalNative id)
+{
+    switch (id)
+    {
+    case NativeDisplayObject:
+    case NativeInteractiveObject:
+    case NativeDisplayContainer:
+    case NativeShape:
+    case NativeSprite:
+    case NativeMovieClip:
+    case NativeSimpleButton:
+    case NativeBitmap:
+    case NativeStage:
+    case NativeLoader:
+    case NativeTextField:
+    case NativeURLVariables:
+    case NativeIEventDispatcher:
+        return true;
+    default:
+        return payload_event_class(id) || record_class(id) || library_reference(library_type(id));
+    }
+}
+
+
+/* EN/RU: See scalar_classes.hpp. / См. scalar_classes.hpp. */
 Type core_class_type(GlobalNative id)
 {
     if (is_scalar_class(id))

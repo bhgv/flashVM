@@ -7,12 +7,16 @@
 #include "graphics.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
+#include "../avm1/display_property_ids.h"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_construction.hpp"
 #include "../standard/movieclip_button.hpp"
+#include "../standard/movieclip_state.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "../standard/movieclip_video.hpp"
 #include "../standard/text_edit.hpp"
+#include <climits>
+#include <cstdio>
 
 namespace fvm_avm2
 {
@@ -125,6 +129,33 @@ bool display_matches(FVM_Object *clip, Type type)
 }
 
 
+/* [GC:] EN: Assign a fresh default name to the rooted script-created display object.
+ * RU: Присвоить новое имя по умолчанию удерживаемому объекту, созданному скриптом. */
+static FVM_Result name_script_display(FVM_Object &clip)
+{
+    FVM_Context *context = clip.owner;
+    if (context->avm2_display_sequence == ULONG_MAX)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    const unsigned long serial = context->avm2_display_sequence + 1;
+    char name[sizeof("instance") + CHAR_BIT * sizeof(serial)];
+    std::sprintf(name, "instance%lu", serial);
+    FVM_Value value;
+    fvm_value_string(&value, name);
+    FVM_Result result = fvm_native_result(context, FVM_OK, &value);
+    if (result == FVM_OK)
+    {
+        result = fvm_movieclip_set_action_property(context, &clip, FVM_AVM1_PROPERTY_NAME, value);
+    }
+    if (result == FVM_OK)
+    {
+        context->avm2_display_sequence = serial;
+    }
+    return result;
+}
+
+
 /* [GC:] EN/RU: See graphics.hpp. / См. graphics.hpp. */
 FVM_Result construct_display(Script &script, GlobalNative id, size_t count, FVM_Value &out)
 {
@@ -135,13 +166,18 @@ FVM_Result construct_display(Script &script, GlobalNative id, size_t count, FVM_
     }
     FVM_Object *clip = 0;
     const FVM_Result status = fvm_movieclip_create_symbol(script.context, script.movie.library, 0, &clip);
-    if (status == FVM_OK)
+    if (status != FVM_OK)
     {
-        FVM_ObjectRootScope retained(script.context, clip);
+        return status;
+    }
+    FVM_ObjectRootScope retained(script.context, clip);
+    const FVM_Result named = name_script_display(*clip);
+    if (named == FVM_OK)
+    {
         mark_display(clip, id);
         out = object(clip);
     }
-    return status;
+    return named;
 }
 
 

@@ -20,6 +20,11 @@ bool is_scalar_class(GlobalNative id);
 Type core_class_type(GlobalNative id);
 
 
+/* EN: Recognize built-in class tokens callable as reference coercions.
+ * RU: Распознать нативные классы, вызываемые для приведения ссылок. */
+bool is_native_reference_cast(GlobalNative id);
+
+
 /* EN: Put the constructor default for a scalar class type into out.
  * RU: Записать в out значение вызова скалярного класса type без аргументов. */
 FVM_Result scalar_class_default(Type type, FVM_Value &out);

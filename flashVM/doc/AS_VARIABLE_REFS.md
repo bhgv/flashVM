@@ -80,6 +80,11 @@ dynamic property or a public mutable instance field declared as `*` on
 an authored class based on Object. Supply the class itself as owner to
 capture its own public mutable static field declared as `*`. The key is
 evaluated at construction.
+For a local reference, the declared field can also have type `Boolean`,
+`Number`, `int`, `uint` or `String`. Both an ordinary field assignment and
+a write through a received local `Ref` apply the field's AS3 coercion.
+The local cell retains this conversion as it passes between tasks. Styx
+named-cell exchange currently accepts the wildcard fields above.
 An unset wildcard field reads as `undefined`. Ordinary writes to the
 declared field and writes through the lease share the same cell.
 Use `ref.value` to read or replace the current value. A slot of type
@@ -128,8 +133,8 @@ SWF 9 fixture uses both on a reference received from DisVM and invokes
 a typed interface method to update its cell.
 [Paired interface fixture](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
 
-Automatic binding of ABC lexical slots and typed instance fields, and
-compilation of the AS3 source form, are tracked in the roadmap.
+Automatic binding of ABC lexical slots, fields of class types, typed Styx
+cells and compilation of the AS3 source form remain in the roadmap.
 [Tasks](ASINC_RUN.md#as3-in-swf-9) · [Named channels](AS3_CHANNEL_OPEN.md) ·
 [Local lease test](../tests/local_ref_cells.cpp) ·
 [Paired Limbo test](../../lib/styxrpc/tests/flashvm/avm2_cells.b) · [AVM2 roadmap](AVM2_ROADMAP.md#5-flashvm-extension-parity)

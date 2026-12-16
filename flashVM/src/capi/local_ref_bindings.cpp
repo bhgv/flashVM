@@ -283,7 +283,7 @@ FVM_Result fvm_local_ref_export(FVM_Context *context, FVM_Object *ref, FVM_Local
         {
             return FVM_UNSUPPORTED;
         }
-        FVM_Result status = fvm_local_cell_create(context, initial, &cell);
+        FVM_Result status = fvm_local_cell_create(context, initial, fvm_variable_ref_conversion(ref), &cell);
         if (status != FVM_OK)
         {
             return status;

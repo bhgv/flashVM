@@ -18,11 +18,20 @@
 
 namespace
 {
+/* EN: Store a raw index and a heap-independent write conversion for that slot.
+ * RU: Хранить нативный индекс и независимое от кучи преобразование записи. */
+struct IndexReference
+{
+    unsigned long index;   /* Numeric key in the captured owner. */
+    FVM_RefConvert convert; /* Optional coercion required for every write. */
+};
+
+
 /* EN: Free the private index attached to a captured numeric reference.
  * RU: Освободить индекс, принадлежащий захваченной числовой ссылке. */
 void release_index(void *state)
 {
-    delete static_cast<unsigned long *>(state);
+    delete static_cast<IndexReference *>(state);
 }
 
 
@@ -57,8 +66,21 @@ FVM_Result write_ref(FVM_Context *c, FVM_Object *, unsigned argc, const FVM_Valu
     ref->resource_origin = 1;
     const unsigned long *index = fvm_variable_ref_index(ref);
     FVM_Object *owner = ref->resource_result.object;
-    FVM_Result status = index ? fvm_table_set_index(c, owner, *index, args) :
-        fvm_object_set_bytes(c, owner, ref->resource_path.data(), ref->resource_path.size(), args);
+    FVM_Result status;
+    if (index)
+    {
+        FVM_Value converted = args[0];
+        const FVM_RefConvert convert = fvm_variable_ref_conversion(ref);
+        status = convert ? convert(c, converted) : FVM_OK;
+        if (status == FVM_OK)
+        {
+            status = fvm_table_set_index(c, owner, *index, &converted);
+        }
+    }
+    else
+    {
+        status = fvm_object_set_bytes(c, owner, ref->resource_path.data(), ref->resource_path.size(), args);
+    }
     ref->resource_origin = 0;
     fvm_value_undefined(out);
     return status;
@@ -92,7 +114,7 @@ bool bound_ref(FVM_Object *owner, const fvm_detail::string &key, FVM_Value *out)
 /* [GC:] EN: Create a reference to owner with a copied raw index or transferred name.
  * RU: Создать ссылку на owner с копией числового индекса или переданным именем. */
 FVM_Result capture(FVM_Context *context, FVM_Object *owner, fvm_detail::string &key,
-    const unsigned long *index, FVM_Value *out)
+    const IndexReference *index, FVM_Value *out)
 {
     FVM_Object *ref = NULL;
     FVM_Result status = fvm_object_create(context, &ref);
@@ -102,7 +124,7 @@ FVM_Result capture(FVM_Context *context, FVM_Object *owner, fvm_detail::string &
     }
     if (index)
     {
-        ref->resource = new (std::nothrow) unsigned long(*index);
+        ref->resource = new (std::nothrow) IndexReference(*index);
         if (!ref->resource)
         {
             return FVM_OUT_OF_MEMORY;
@@ -115,6 +137,16 @@ FVM_Result capture(FVM_Context *context, FVM_Object *owner, fvm_detail::string &
     ref->resource_result_valid = true;
     object_value(out, ref);
     return FVM_OK;
+}
+
+
+/* [GC:] EN: Capture an ordinary raw index, preserving the evaluated name where supplied.
+ * RU: Захватить обычный числовой индекс, сохранив вычисленное имя при его наличии. */
+FVM_Result capture_plain_index(FVM_Context *context, FVM_Object *owner, fvm_detail::string &key,
+                               unsigned long index, FVM_Value *out)
+{
+    const IndexReference target = {index, NULL};
+    return capture(context, owner, key, &target, out);
 }
 
 
@@ -165,16 +197,27 @@ FVM_Object *fvm_variable_ref_accessor(const FVM_AccessorEntry &entry)
 /* EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
 const unsigned long *fvm_variable_ref_index(const FVM_Object *ref)
 {
-    return static_cast<const unsigned long *>(ref->resource);
+    const IndexReference *index = static_cast<const IndexReference *>(ref->resource);
+    return index ? &index->index : NULL;
+}
+
+
+/* EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
+FVM_RefConvert fvm_variable_ref_conversion(const FVM_Object *ref)
+{
+    const IndexReference *index = static_cast<const IndexReference *>(ref->resource);
+    return index ? index->convert : NULL;
 }
 
 
 /* [GC:] EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
-FVM_Result fvm_capture_index_ref(FVM_Context *context, FVM_Object *owner, unsigned long index, FVM_Value *out)
+FVM_Result fvm_capture_index_ref(FVM_Context *context, FVM_Object *owner, unsigned long index, FVM_Value *out,
+                                 FVM_RefConvert convert)
 {
     FVM_ObjectRootScope keep(context, owner);
     fvm_detail::string name;
-    return capture(context, owner, name, &index, out);
+    const IndexReference target = {index, convert};
+    return capture(context, owner, name, &target, out);
 }
 
 
@@ -280,7 +323,7 @@ FVM_Result fvm_capture_variable_ref(FVM_Context *c, FVM_Object *, unsigned argc,
     if (fvm_avm1_cell_index(args[0], args[1]))
     {
         unsigned long index = static_cast<unsigned long>(args[1].number);
-        return index < FVM_UINT32_MASK ? capture(c, owner, key, &index, out) : FVM_INVALID_ARGUMENT;
+        return index < FVM_UINT32_MASK ? capture_plain_index(c, owner, key, index, out) : FVM_INVALID_ARGUMENT;
     }
     if (fvm_avm1_raw_table_key(c, args[0], args[1]))
     {
@@ -295,7 +338,7 @@ FVM_Result fvm_capture_variable_ref(FVM_Context *c, FVM_Object *, unsigned argc,
         {
             return FVM_OK;
         }
-        return capture(c, owner, key, &index, out);
+        return capture_plain_index(c, owner, key, index, out);
     }
     FVM_Value text = args[1];
     if (text.type != FVM_VALUE_STRING)

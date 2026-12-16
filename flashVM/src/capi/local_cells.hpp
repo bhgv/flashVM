@@ -4,7 +4,7 @@
  */
 #ifndef FVM_LOCAL_CELLS_HPP
 #define FVM_LOCAL_CELLS_HPP
-#include "flashvm/value.h"
+#include "variable_refs.hpp"
 
 namespace fvm_avm2
 {
@@ -16,7 +16,7 @@ struct FVM_LocalCell; /* Native data and a reference count protected by a port l
 
 /* EN: Create one owned cell from initial data on the context's thread.
  * RU: Создать ячейку с одной арендой из initial в потоке контекста. */
-FVM_Result fvm_local_cell_create(FVM_Context *context, const FVM_Value *initial, FVM_LocalCell **out);
+FVM_Result fvm_local_cell_create(FVM_Context *context, const FVM_Value *initial, FVM_RefConvert convert, FVM_LocalCell **out);
 
 
 /* EN: Retain a caller-held cell. Release a retained cell on any thread.

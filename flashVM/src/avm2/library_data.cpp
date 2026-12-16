@@ -116,6 +116,11 @@ FVM_Result read_service_data(FVM_Context *context, const FVM_Value &receiver, Gl
             return read_byte_array(*stream_bytes(context, *receiver.object), name, out);
         }
     }
+    if (id == NativeSoundMixer && core_name(name, "bufferTime"))
+    {
+        out = number(static_cast<double>(context->avm1_sound_buffer_seconds));
+        return FVM_OK;
+    }
     if (id == NativeStyleSheet)
     {
         return read_styles(context, *receiver.object, name, out);
@@ -186,6 +191,16 @@ FVM_Result write_service_data(FVM_Context *context, const FVM_Value &receiver, G
         }
         stream_bytes(context, *receiver.object)->encoding = static_cast<unsigned int>(encoding.number);
         return FVM_OK;
+    }
+    if (id == NativeSoundMixer && core_name(name, "bufferTime"))
+    {
+        FVM_Value time = value;
+        const FVM_Result result = coerce(context, time, IntType);
+        if (result == FVM_OK)
+        {
+            context->avm1_sound_buffer_seconds = static_cast<long>(time.number);
+        }
+        return result;
     }
     const FVM_Result extra = id == NativeSound || id == NativeSoundChannel ?
         write_sound_service(context, receiver, id, name, value) : write_diagnostic(context, receiver, id, name, value);

@@ -67,7 +67,7 @@ FVM_Result read_dynamic(FVM_Object *storage, const FVM_Value &name, FVM_Value &o
 FVM_Result has_dynamic(FVM_Object *storage, const FVM_Value &name, bool &present);
 
 
-/* [GC:] EN: Capture a public mutable wildcard slot of a class or instance, or
+/* [GC:] EN: Capture a public mutable wildcard or primitive slot of a class or instance, or
  * an own dynamic property, using the rooted receiver and key in args.
  * RU: Захватить открытый изменяемый слот типа * класса или экземпляра либо
  * собственное динамическое свойство по удерживаемым получателю и ключу args. */
@@ -115,11 +115,16 @@ FVM_Result allocate_class(FVM_AVM2Movie &movie, size_t index, size_t count, size
 const FVM_Value *stored_field(const FVM_Object *storage, size_t slot);
 
 
-/* [GC:] EN: Capture a verified public wildcard field in movie and storage.
+/* [GC:] EN: Capture a verified public wildcard or primitive field in movie and storage.
  * Materialize the initial slot value when needed and respect worker isolation.
  * RU: Захватить проверенное открытое поле * в movie и storage. При необходимости
  * записать начальное значение слота и сохранить изоляцию потока. */
 FVM_Result capture_field(const FVM_AVM2Movie &movie, FVM_Object &storage, size_t slot, FVM_Value &out);
+
+
+/* [GC:] EN: Capture an authorized raw slot with a heap-independent primitive coercion.
+ * RU: Захватить проверенный слот с преобразованием примитива, независимым от кучи. */
+FVM_Result capture_slot_ref(FVM_Object &storage, unsigned long index, Type type, FVM_Value &out);
 
 
 /* [GC:] EN: Restore one entered, previously checked slot in rooted storage.

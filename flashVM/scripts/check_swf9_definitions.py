@@ -23,9 +23,59 @@ REFERENCE_CASES = {
         "flashvm_swf9_reference_bitmapdata_rectangle_rounding",
     ("flash.display::BitmapData", "instance", "method", "getPixels", ""):
         "flashvm_swf9_reference_bitmapdata_rectangle_rounding",
+    ("flash.display::DisplayObject", "instance", "get", "name", ""):
+        "flashvm_swf9_reference_focus_root_movie",
+    ("flash.display::InteractiveObject", "instance", "set", "focusRect", ""):
+        "flashvm_swf9_reference_focus_root_movie",
+    ("flash.display::Sprite", "instance", "set", "buttonMode", ""):
+        "flashvm_swf9_reference_focus_root_movie",
+    ("flash.events::FocusEvent", "instance", "get", "relatedObject", ""):
+        "flashvm_swf9_reference_focus_root_movie",
+    ("flash.media::SoundMixer", "static", "get", "bufferTime", ""):
+        "flashvm_swf9_reference_soundmixer_buffertime",
+    ("flash.media::SoundMixer", "static", "set", "bufferTime", ""):
+        "flashvm_swf9_reference_soundmixer_buffertime",
     ("flash.display::Stage", "instance", "set", "focus", ""):
         "flashvm_swf9_reference_focus_stage",
 }
+
+
+# EN: Map each covered trait in the two movie families to the unoptimized CTest case.
+# RU: Сопоставить проверяемые объявления двух семейств фильмов с тестами CTest без оптимизации.
+CORPUS_CASES = {
+    "flashvm_swf9_GeometryMethods_false": (
+        ("flash.geom::Point", "instance", "constructor", ("Point",)),
+        ("flash.geom::Point", "instance", "method", ("toString",)),
+        ("flash.geom::Point", "instance", "slot", ("x", "y")),
+        ("flash.geom::Point", "static", "method", ("distance", "interpolate", "polar")),
+        ("flash.geom::Rectangle", "instance", "constructor", ("Rectangle",)),
+        ("flash.geom::Rectangle", "instance", "method", ("containsRect", "inflatePoint", "offsetPoint")),
+        ("flash.geom::Rectangle", "instance", "slot", ("x", "y", "width", "height")),
+        ("flash.geom::Matrix", "instance", "constructor", ("Matrix",)),
+        ("flash.geom::Matrix", "instance", "method",
+         ("clone", "deltaTransformPoint", "invert", "toString", "transformPoint")),
+    ),
+    "flashvm_swf9_Player9Library_false": (
+        ("flash.accessibility::AccessibilityProperties", "instance", "constructor", ("AccessibilityProperties",)),
+        ("flash.accessibility::AccessibilityProperties", "instance", "slot", ("name", "silent")),
+        ("flash.media::ID3Info", "instance", "constructor", ("ID3Info",)),
+        ("flash.media::ID3Info", "instance", "slot", ("album", "artist")),
+        ("flash.media::SoundLoaderContext", "instance", "constructor", ("SoundLoaderContext",)),
+        ("flash.media::SoundLoaderContext", "instance", "slot", ("bufferTime", "checkPolicyFile")),
+        ("flash.media::SoundTransform", "instance", "constructor", ("SoundTransform",)),
+        ("flash.media::SoundTransform", "instance", "get", ("volume", "pan", "leftToLeft", "leftToRight", "rightToRight")),
+        ("flash.media::SoundTransform", "instance", "set", ("pan", "leftToRight")),
+        ("flash.net::URLRequestHeader", "instance", "constructor", ("URLRequestHeader",)),
+        ("flash.net::URLRequestHeader", "instance", "slot", ("name", "value")),
+        ("flash.events::NetStatusEvent", "instance", "get", ("info",)),
+        ("flash.events::SyncEvent", "instance", "get", ("changeList",)),
+    ),
+}
+
+for case, groups in CORPUS_CASES.items():
+    for owner, side, kind, members in groups:
+        for member in members:
+            REFERENCE_CASES[(owner, side, kind, member, "")] = case
 
 
 # EN: Read qualified definition names in stable order from the supplied SDK catalogue.

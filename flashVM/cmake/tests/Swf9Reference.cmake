@@ -28,7 +28,8 @@ endif()
 
 if(FVM_BUILD_TESTS AND FVM_SWF9_SOURCE_REFERENCE_FIXTURES)
     add_custom_target(flashvm_swf9_source_reference DEPENDS flashvm_tests_avm2_timeline)
-    foreach(fixture IN ITEMS try_catch_typed stage_direct_children focus_stage bitmapdata_rectangle_rounding)
+    foreach(fixture IN ITEMS try_catch_typed stage_direct_children focus_stage focus_root_movie
+                             bitmapdata_rectangle_rounding soundmixer_buffertime)
         set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/${fixture}")
         add_test(NAME "flashvm_swf9_reference_${fixture}"
             COMMAND flashvm_tests_avm2_timeline --reference "${folder}/Test-v9.swf" "${folder}/output.txt" 1)

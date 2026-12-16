@@ -1,10 +1,14 @@
 owner start 20
 fixed initial undefined
+typed default 0
+typed local 2 true
 load status true 0
 returned graph true true true true true true
 returned fields 14 10 30 42
 owner scope 20 21 false
 fixed return 12
+typed remote 4294967295 3 3
+typed owner 9
 returned lease true 23 23 true true
 owner lease 29 29
 owner write 31

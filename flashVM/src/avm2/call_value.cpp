@@ -108,8 +108,7 @@ FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &re
     {
         return LibraryOperation(*this).construct(builtin, count, args, out);
     }
-    if (payload_event_class(builtin) || record_class(builtin) || library_reference(library_type(builtin)) || builtin == NativeURLVariables ||
-        builtin == NativeIEventDispatcher)
+    if (is_native_reference_cast(builtin))
     {
         return cast_native_reference(builtin, count, args, out);
     }

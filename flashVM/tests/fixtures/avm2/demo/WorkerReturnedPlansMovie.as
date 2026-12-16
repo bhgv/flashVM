@@ -47,16 +47,20 @@ package demo
             var fixed:Ref = new Ref(ownerSlot, "shared");
             trace("fixed initial", fixed.value);
             ownerSlot.shared = 8;
-            task = Async.run(relayFromWorker, bytes, live, fixed);
+            var typed:Ref = new Ref(ownerSlot, "typed");
+            trace("typed default", typed.value);
+            typed.value = "4294967298";
+            trace("typed local", ownerSlot.typed, typed.value is uint);
+            task = Async.run(relayFromWorker, bytes, live, fixed, typed);
             task.onDone(received);
         }
 
 
         // EN: Return a graph restored from a nested task without loading a SWF in this task.
         // RU: Вернуть граф вложенной задачи без загрузки SWF в текущей задаче.
-        private static function relayFromWorker(bytes:ByteArray, lease:Ref, fixed:Ref):Array
+        private static function relayFromWorker(bytes:ByteArray, lease:Ref, fixed:Ref, typed:Ref):Array
         {
-            var inner:Task = Async.run(loadInWorker, bytes, lease, fixed);
+            var inner:Task = Async.run(loadInWorker, bytes, lease, fixed, typed);
             var reply:TaskResult = inner.poll();
             while (!reply.done)
             {
@@ -69,13 +73,14 @@ package demo
             var graph:Array = reply.value as Array;
             var returned:Ref = graph[8] as Ref;
             returned.value = returned.value + 1;
+            graph[10].value = "4294967299";
             return graph;
         }
 
 
         // EN: Fill the returned array from COMPLETE after the entry function returns it.
         // RU: Заполнить возвращаемый массив из COMPLETE после выхода из функции потока.
-        private static function loadInWorker(bytes:ByteArray, lease:Ref, fixed:Ref):Array
+        private static function loadInWorker(bytes:ByteArray, lease:Ref, fixed:Ref, typed:Ref):Array
         {
             trace("worker copy");
             var graph:Array = [];
@@ -89,8 +94,9 @@ package demo
                 type.copiedState = 42;
                 lease.value = lease.value + 3;
                 fixed.value = fixed.value + 4;
+                typed.value = -1;
                 graph.push(instance, instance, type, adjust, adjust, CrossWorkerBase,
-                    CrossWorkerBase.constructed, graph, lease, lease);
+                    CrossWorkerBase.constructed, graph, lease, lease, typed, typed.value);
             });
             loader.loadBytes(bytes, new LoaderContext(false, domain));
             return graph;
@@ -114,6 +120,9 @@ package demo
             trace("owner scope", CrossWorkerBase.constructed, graph[6],
                 ApplicationDomain.currentDomain.hasDefinition("demo.CrossWorkerDerived"));
             trace("fixed return", ownerSlot.shared);
+            trace("typed remote", graph[11], graph[10].value, ownerSlot.typed);
+            ownerSlot.typed = 9;
+            trace("typed owner", graph[10].value);
             trace("returned lease", graph[8] === graph[9], live.value, ownerSlot.amount,
                 "amount" in ownerSlot, ownerSlot.propertyIsEnumerable("amount"));
             graph[8].value = 29;

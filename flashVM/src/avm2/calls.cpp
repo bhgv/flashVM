@@ -345,9 +345,7 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     {
         result = LibraryOperation(*this).construct(binding.native, ins.arguments, args, value);
     }
-    else if (native_global && (payload_event_class(binding.native) || record_class(binding.native) ||
-        library_reference(library_type(binding.native)) ||
-        binding.native == NativeURLVariables || binding.native == NativeIEventDispatcher))
+    else if (native_global && is_native_reference_cast(binding.native))
     {
         result = cast_native_reference(binding.native, ins.arguments, args, value);
     }

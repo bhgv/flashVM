@@ -8,9 +8,43 @@
 #include "instance.hpp"
 #include "library_values.hpp"
 #include "script.hpp"
+#include "../capi/variable_refs.hpp"
 
 namespace fvm_avm2
 {
+
+
+namespace
+{
+
+
+/* [GC:] EN: Apply the same primitive coercion as an assignment to an AS3 slot.
+ * RU: Применить то же преобразование примитива, что при присваивании слоту AS3. */
+template <Type T>
+FVM_Result convert_slot_ref(FVM_Context *context, FVM_Value &value)
+{
+    return coerce(context, value, T);
+}
+}
+
+
+/* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
+FVM_Result capture_slot_ref(FVM_Object &storage, unsigned long index, Type type, FVM_Value &out)
+{
+    if (type == AnyType)
+    {
+        return fvm_capture_index_ref(storage.owner, &storage, index, &out);
+    }
+    if (type < BooleanType || type > StringType)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    static const FVM_RefConvert Conversions[] = {
+        convert_slot_ref<BooleanType>, convert_slot_ref<NumberType>, convert_slot_ref<IntType>,
+        convert_slot_ref<UIntType>, convert_slot_ref<StringType>
+    }; /* Indexed by the primitive type offset from BooleanType. */
+    return fvm_capture_index_ref(storage.owner, &storage, index, &out, Conversions[type - BooleanType]);
+}
 
 
 /* EN/RU: See instance.hpp. / См. instance.hpp. */

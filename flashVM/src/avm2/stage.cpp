@@ -224,7 +224,7 @@ FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out)
     {
         return display_stage_link(stage, load_name(name, "stage"), out);
     }
-    if (load_name(name, "parent") || load_name(name, "scale9Grid"))
+    if (load_name(name, "parent") || load_name(name, "scale9Grid") || load_name(name, "name"))
     {
         out = object(0);
         return FVM_OK;
