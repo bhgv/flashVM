@@ -206,6 +206,13 @@ Declare locals used by the cases before the switch, as for other control
 bodies in this source profile. [FIR source lowering](../fir/v1/compiler/lower_switch.inc) ·
 [Build and Debug fixture](../flashVM/tests/fixtures/avm2/project/OptionalBase.as3)
 
+Native projects compile `throw expression;` as a terminal ABC instruction.
+The operand is evaluated once and propagated by AVM2 as the original value.
+A line terminator between `throw` and its operand produces a source diagnostic.
+Source `try` and `catch` lowering remains open.
+[FIR lowering](../fir/v1/compiler/lower_project.inc) ·
+[Build and Debug exception test](../disVM/runtime/test_as3_project_playback.py)
+
 A project with an absolute entry path can resolve unopened package sources
 through [compileproject](compileproject.md). The compiler resolves explicit
 imports, qualified names and names from the same package. That includes

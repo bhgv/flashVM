@@ -12,6 +12,7 @@
 #include "../swf/clip_action_policy.hpp"
 #include "flashvm/clip_actions.h"
 #include "stage_update.hpp"
+#include "../avm2/stage.hpp"
 #include "../render/quality_internal.hpp"
 #include "../render/movie_raster.hpp"
 #include "../render/movie_raster_debug.hpp"
@@ -6250,10 +6251,12 @@ extern "C" FVM_Result fvm_movieclip_advance(FVM_Context *c, FVM_Object *o, unsig
             FVM_ValueVectorRootScope level_roots(root_guard ? c : 0, levels);
             FVM_ObjectRootScope tick_root(root_guard ? c : 0, o);
             fvm_avm2::FramePhases phases(root_guard ? c : 0, work, guard);
-            r = phases.begin(*o, roots);
+            FVM_Object *scene = fvm_avm2::presented_scene(c, o);
+            r = phases.begin(*scene, roots);
             if (r == FVM_OK)
             {
-                r = advance(c, o, 0, work, root_guard, phases);
+                scene = fvm_avm2::presented_scene(c, o);
+                r = advance(c, scene, 0, work, root_guard, phases);
             }
             for (size_t j = 0; j < roots.size() && r == FVM_OK; ++j)
             {
@@ -6261,7 +6264,8 @@ extern "C" FVM_Result fvm_movieclip_advance(FVM_Context *c, FVM_Object *o, unsig
             }
             if (r == FVM_OK && root_guard)
             {
-                r = phases.finish(*o, roots);
+                scene = fvm_avm2::presented_scene(c, o);
+                r = phases.finish(*scene, roots);
             }
             fvm_async_tasks_exchange(c, false);
             /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
@@ -6324,11 +6328,12 @@ extern "C" FVM_Result fvm_movieclip_render(
         /* [GC:] Защищаем время выполнения нативного обработчика от повторного входа в сборщик. */
         FVM_NativeCallGuard guard(c);
         /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
+        FVM_Object *scene = fvm_avm2::presented_scene(c, o);
         ColorAffine root_color;
-        FVM_Result r = ancestor_color(c, o, root_color);
+        FVM_Result r = ancestor_color(c, scene, root_color);
         if (r == FVM_OK)
         {
-            r = render(c, o, surface, root_color, 0);
+            r = render(c, scene, surface, root_color, 0);
         }
         return r == FVM_OK ? fvm_redraw_outline(*c, o, *surface) : r;
         /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
@@ -6372,7 +6377,7 @@ fvm_movieclip_render_view(FVM_Context *c, FVM_Object *clip, FVM_RasterSurface *s
         FVM_Result result = FVM_OK;
         for (size_t i = 0; i <= roots.size() && result == FVM_OK; ++i)
         {
-            FVM_Object *layer = i ? roots[i - 1] : clip;
+            FVM_Object *layer = i ? roots[i - 1] : fvm_avm2::presented_scene(c, clip);
             ColorAffine root_color;
             result = ancestor_color(c, layer, root_color);
             if (result == FVM_OK)
@@ -6424,7 +6429,7 @@ static FVM_Result capture_raster(FVM_Context *c, FVM_Object *clip, const FVM_Aff
         }
         for (size_t i = 0; i <= levels.size() && result == FVM_OK; ++i)
         {
-            FVM_Object *layer = i ? levels[i - 1] : clip;
+            FVM_Object *layer = i ? levels[i - 1] : focused ? clip : fvm_avm2::presented_scene(c, clip);
             ColorAffine root_color;
             if (focused)
             {

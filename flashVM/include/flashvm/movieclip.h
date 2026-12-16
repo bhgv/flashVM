@@ -168,6 +168,8 @@ FVM_API FVM_Result fvm_movieclip_advance(FVM_Context *, FVM_Object *, unsigned i
 
 
 /* Render owner-thread geometry into the caller-owned raster surface (no timeline tick).
+       The context's AS3 document handle presents the whole active Stage.
+       Other clip handles render their own subtrees.
        Children use ascending signed depth and a bounded local identity snapshot after parent
        drawing. Replacements/newborns from child getters wait; detached children are skipped.
        Each node accepts at most 65536 child slots and 64 descendant levels. Invalid/foreign/
@@ -182,6 +184,7 @@ FVM_API FVM_Result fvm_movieclip_render(FVM_Context *, FVM_Object *, FVM_RasterS
 
 
 /* Render through a finite host viewport without changing script-visible clip transforms.
+       The context's AS3 document handle presents the whole active Stage.
        Viewport applies once to every world-space node, preserving root visibility/color. */
 FVM_API FVM_Result fvm_movieclip_render_view(FVM_Context *, FVM_Object *, FVM_RasterSurface *,
                                              const FVM_Affine *viewport);

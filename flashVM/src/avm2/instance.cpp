@@ -15,6 +15,8 @@
 #include "loader.hpp"
 #include "scalar_classes.hpp"
 #include "script.hpp"
+#include "../capi/table_index_binding.hpp"
+#include "../capi/variable_refs.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -437,6 +439,24 @@ const FVM_Value *stored_field(const FVM_Object *storage, size_t slot)
 
 
 /* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
+FVM_Result capture_field(FVM_Object &storage, size_t slot, const Slot &field, FVM_Value &out)
+{
+    FVM_ObjectRootScope retained(storage.owner, &storage);
+    FVM_Value ref;
+    const FVM_Result result = fvm_capture_index_ref(storage.owner, &storage, field_key(&storage, slot), &ref);
+    if (result == FVM_OK)
+    {
+        if (!stored_field(&storage, slot))
+        {
+            restore_field(&storage, slot, field.initial);
+        }
+        out = ref;
+    }
+    return result;
+}
+
+
+/* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
 void restore_field(FVM_Object *storage, size_t slot, const FVM_Value &value)
 {
     storage->indexed[field_key(storage, slot)] = value;
@@ -456,7 +476,11 @@ FVM_Result read_field(const FVM_AVM2Movie &movie, FVM_Object *storage, size_t sl
         }
     }
     const FVM_Value *value = stored_field(storage, slot);
-    out = value ? *value : movie.fields[slot].slot.initial;
+    if (value)
+    {
+        return fvm_table_read_entry(movie.owner, storage, *value, &out);
+    }
+    out = movie.fields[slot].slot.initial;
     return FVM_OK;
 }
 
@@ -475,6 +499,13 @@ FVM_Result set_field(Script &script, FVM_Object *storage, size_t slot, const FVM
     const FVM_Result result = coerce_slot(script, field, converted);
     if (result == FVM_OK)
     {
+        const FVM_Value *current = stored_field(storage, slot);
+        FVM_Object *holder = current ? fvm_table_index_binding(*current) : 0;
+        if (holder)
+        {
+            FVM_ObjectRootScope retain(script.context, holder);
+            return fvm_object_set(script.context, holder, FVM_TABLE_INDEX_VALUE, &converted);
+        }
         storage->indexed[key] = converted;
         const size_t index = isolated_class(movie, storage);
         if (index != FVM_AVM2_NO_CLASS)

@@ -33,7 +33,8 @@ FVM_Result state_object(FVM_Object &clip, FVM_Value value, FVM_Object *&out)
     }
     out = value.type == FVM_VALUE_OBJECT ? value.object : 0;
     FVM_Object *data = 0;
-    if (out && (state(out, data) != FVM_OK || out == clip.owner->swf_root || fvm_movieclip_is_class_prototype(out)))
+    if (out && (state(out, data) != FVM_OK || out->resource_kind == FVM_RESOURCE_AVM2_STAGE ||
+        out == clip.owner->swf_root || fvm_movieclip_is_class_prototype(out)))
     {
         return raise_error(clip.owner, NativeArgumentError, "Invalid button state display object", FVM_AVM2_DISPLAY_CYCLE);
     }

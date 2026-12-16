@@ -8,6 +8,7 @@
 #include "frame_subscriptions.hpp"
 #include "timeline.hpp"
 #include "input_target.hpp"
+#include "stage.hpp"
 #include "domain_resource.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/native_call_guard.hpp"
@@ -154,7 +155,7 @@ FVM_Result FramePhases::event(FVM_Object &root, const fvm_detail::vector<FVM_Obj
     {
         return FVM_OK;
     }
-    const bool canonical = &root == context_->swf_root;
+    const bool canonical = &root == context_->swf_root || &root == presented_scene(context_, context_->swf_root);
     fvm_detail::vector<FVM_Value> nodes;
     FVM_ValueVectorRootScope retained_nodes(context_, nodes);
     FVM_Result result = FVM_OK;

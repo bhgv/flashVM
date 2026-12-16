@@ -37,7 +37,16 @@ FVM_Result fvm_movieclip_avm1_parent(FVM_Context *c, FVM_Object *clip, FVM_Objec
         if (value.type == FVM_VALUE_OBJECT)
         {
             parent = value.object;
-            if (!parent || parent->owner != c || parent->resource_kind != FVM_RESOURCE_MOVIECLIP)
+            if (!parent || parent->owner != c)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            if (parent->resource_kind == FVM_RESOURCE_AVM2_STAGE)
+            {
+                /* The host Stage is outside the AVM1 clip namespace. */
+                parent = 0;
+            }
+            else if (parent->resource_kind != FVM_RESOURCE_MOVIECLIP)
             {
                 return FVM_INVALID_ARGUMENT;
             }

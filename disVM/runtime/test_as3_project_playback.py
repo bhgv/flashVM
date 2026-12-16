@@ -3,10 +3,37 @@
 # RU: Проверить воспроизведение и отладку FlashVM на точных результатах сборки Dis IDE.
 import argparse
 from pathlib import Path
+import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
-from test_as3_project import check, check_rejections
+from test_as3_project import check, check_rejections, run_worker
+
+
+# EN: Execute the thrown branch of the same typed method through Build and Debug.
+# RU: Выполнить ветку с исключением того же типизированного метода через Build и Debug.
+def verify_throw(runtime, directory, mode, scalar, defaults):
+    with TemporaryDirectory(prefix="native-as3-throw-", dir=directory) as work:
+        folder = Path(work)
+        for path in directory.iterdir():
+            if path.suffix in (".as3", ".swlp"):
+                shutil.copyfile(path, folder / path.name)
+        source = folder / "OptionalBase.as3"
+        body = source.read_text(encoding="utf-8")
+        call = "this.checked(1);"
+        if body.count(call) != 1:
+            raise RuntimeError("expected one call to the typed method under test")
+        source.write_text(body.replace(call, "this.checked(0);"), encoding="utf-8")
+        compiled = run_worker(runtime, folder, mode)
+        if compiled.returncode:
+            raise RuntimeError(compiled.stdout + compiled.stderr)
+        trace = folder / "throw-trace.txt"
+        prefix, separator, _ = defaults.read_text(encoding="utf-8").partition("switch selector\n")
+        if not separator:
+            raise RuntimeError("missing trace marker after the throw branch")
+        trace.write_text(prefix, encoding="utf-8")
+        subprocess.run((scalar, "--throws", "checked failure", trace, "Defaults.swf",
+                        trace, "Defaults-debug.swf"), cwd=folder, check=True, timeout=30)
 
 
 # EN: Compile project sources with runtime in the selected mode. Execute each
@@ -37,6 +64,7 @@ def verify(runtime, sources, mode, scalar, document, debugger, button):
         )
         for command in checks:
             subprocess.run(command, cwd=directory, check=True, timeout=30)
+        verify_throw(runtime, directory, mode, scalar, defaults)
         check_rejections(runtime, directory, mode)
 
 

@@ -10,6 +10,7 @@ if [ "$#" -ne 2 ]; then
 fi
 : "${FLEX_HOME:?Set FLEX_HOME to the Apache Flex SDK directory}"
 sdk=$(cd "$FLEX_HOME" && pwd)
+local_fixtures=$(cd "$(dirname "$0")" && pwd)
 PLAYERGLOBAL_HOME=$(cd "${PLAYERGLOBAL_HOME:-"$sdk/frameworks/libs/player"}" && pwd)
 export PLAYERGLOBAL_HOME
 fixtures=$(cd "$1" && pwd)
@@ -19,11 +20,9 @@ printf '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>\n' > "$outp
 
 
 # EN: Compile an external fixture with its original stage dimensions. A library
-# test can use an output-local document wrapper. A fifth argument selects the
-# separate source directory when it differs from name's fixture directory.
+# test can use an output-local document wrapper. A fifth argument selects the source directory.
 # RU: Собрать внешний тест с исходными размерами сцены. Для теста-библиотеки
-# локальный класс документа вызывает его конструктор. Пятый аргумент задаёт
-# исходный каталог, если он отличается от каталога теста name.
+# локальный класс документа вызывает точку входа. Пятый аргумент задаёт каталог исходников.
 compile_reference() {
     name=$1
     entry=$2
@@ -39,13 +38,11 @@ compile_reference() {
 }
 
 
-# EN: Create the Flex document entry in name's output directory. arguments is
-# 'this' when the upstream test receives its MovieClip, or empty otherwise.
-# RU: Создать класс документа Flex в каталоге результата name. arguments
-# равен 'this', если внешний тест принимает MovieClip, иначе пуст.
+# EN: Create the Flex document entry with the supplied external test invocation.
+# RU: Создать класс документа Flex с указанным вызовом внешней проверки.
 write_wrapper() {
     name=$1
-    arguments=$2
+    invocation=$2
     mkdir -p "$output/$name"
     cat > "$output/$name/ReferenceRoot.as" <<EOF
 // Copyright (c) 2026 bhgv
@@ -59,44 +56,28 @@ package
         // EN: Invoke the unmodified upstream Test. / RU: Вызвать исходный Test.
         public function ReferenceRoot()
         {
-            new Test($arguments);
+            $invocation
         }
     }
 }
 EOF
 }
 
-for fixture in focus_remove_document bitmapdata_draw_colortransform edittext_paragraph_methods; do
+for fixture in focus_remove bitmapdata_draw_colortransform edittext_paragraph_methods; do
     mkdir -p "$output/$fixture"
 done
 
-# EN: Exercise the same attachment transitions through the document container.
-# The two substitutions affect placement only. The original trace is unchanged.
-# RU: Выполнить те же переходы через контейнер документа. Две замены касаются
-# только размещения. Исходная трасса сохраняется.
-python3 - "$fixtures/focus_remove/Test.as" "$output/focus_remove_document/Test.as" <<'PY'
-from pathlib import Path
-import sys
-
-test = Path(sys.argv[1]).read_bytes()
-for invocation in (b"addChild(obj)", b"removeChild(obj)"):
-    stage_call = b"stage." + invocation
-    if test.count(stage_call) != 1:
-        raise SystemExit("Unexpected focus_remove source")
-    test = test.replace(stage_call, b"this." + invocation, 1)
-Path(sys.argv[2]).write_bytes(test)
-PY
-compile_reference focus_remove_document "$output/focus_remove_document/Test.as" 50 50 "$fixtures/focus_remove"
-cp "$fixtures/focus_remove/output.txt" "$output/focus_remove_document/output.txt"
+compile_reference focus_remove "$fixtures/focus_remove/Test.as" 50 50
+cp "$fixtures/focus_remove/output.txt" "$output/focus_remove/output.txt"
 compile_reference edittext_paragraph_methods "$fixtures/edittext_paragraph_methods/Test.as" 550 400
 cp "$fixtures/edittext_paragraph_methods/output.txt" "$output/edittext_paragraph_methods/output.txt"
 compile_reference bitmapdata_draw_colortransform "$fixtures/bitmapdata_draw_colortransform/test.as" 500 375
 cp "$fixtures/bitmapdata_draw_colortransform/output.expected.png" "$output/bitmapdata_draw_colortransform/"
-write_wrapper bitmapdata_draw_alpha_erase this
+write_wrapper bitmapdata_draw_alpha_erase 'new Test(this);'
 compile_reference bitmapdata_draw_alpha_erase "$output/bitmapdata_draw_alpha_erase/ReferenceRoot.as" 550 400
 cp "$fixtures/bitmapdata_draw_alpha_erase/output.expected.png" "$output/bitmapdata_draw_alpha_erase/"
 cp "$fixtures/bitmapdata_draw_alpha_erase/output.txt" "$output/bitmapdata_draw_alpha_erase/"
-write_wrapper try_catch_typed ''
+write_wrapper try_catch_typed 'new Test();'
 compile_reference try_catch_typed "$output/try_catch_typed/ReferenceRoot.as" 550 400
 
 # EN: Keep the independent catches and error message byte for byte. Replace
@@ -112,4 +93,28 @@ prefix = b"getDefinitionByName threw: "
 if len(source) != 12 or not source[7].startswith(prefix) or source[7][len(prefix):] != source[8]:
     raise SystemExit("Unexpected try_catch_typed reference trace")
 Path(sys.argv[2]).write_bytes(b"".join(source[:8]) + b"null\n")
+PY
+
+mkdir -p "$output/stage_direct_children"
+compile_reference stage_direct_children "$local_fixtures/demo/StageDirectChildren.as" 24 24 "$local_fixtures/demo"
+cp "$local_fixtures/demo/stage-direct-children.txt" "$output/stage_direct_children/output.txt"
+
+# EN: The document is blue. A red Stage sibling is visible only in its rectangular mask.
+# RU: Документ синий. Соседний красный узел Stage виден только внутри прямоугольной маски.
+python3 - "$output/stage_direct_children/output.expected.png" <<'PY'
+from pathlib import Path
+import struct
+import sys
+import zlib
+
+def chunk(kind, data):
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+width = height = 24
+blue, red = bytes((0, 0, 255, 255)), bytes((255, 0, 0, 255))
+rows = [b"\0" + b"".join(red if 4 <= x < 16 and 6 <= y < 18 else blue for x in range(width))
+        for y in range(height)]
+header = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+Path(sys.argv[1]).write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+                             + chunk(b"IDAT", zlib.compress(b"".join(rows))) + chunk(b"IEND", b""))
 PY

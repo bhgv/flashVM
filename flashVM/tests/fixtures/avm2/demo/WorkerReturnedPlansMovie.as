@@ -20,7 +20,7 @@ package demo
         private var task:Task;          // Keep the worker alive through delivery. / Удерживать задачу до доставки.
         private var returnedType:Class; // Exact imported class token. / Точный импортированный класс.
         private var live:Ref;           // Retain the original writable cell. / Удерживать исходную ячейку.
-        private var ownerSlot:DynamicBag; // Own the named dynamic slot. / Владеть именованным динамическим полем.
+        private var ownerSlot:WorkerCellOwner; // Own both backing cells. / Владеть обеими ячейками.
 
 
         // EN: Decode the fixture, seed the original plan, and launch the worker.
@@ -41,19 +41,22 @@ package demo
                 bytes.writeByte(int("0x" + hex.substr(i, 2)));
             }
             trace("owner start", CrossWorkerBase.constructed);
-            ownerSlot = new DynamicBag();
+            ownerSlot = new WorkerCellOwner();
             ownerSlot.amount = 19;
             live = new Ref(ownerSlot, "amount");
-            task = Async.run(relayFromWorker, bytes, live);
+            var fixed:Ref = new Ref(ownerSlot, "shared");
+            trace("fixed initial", fixed.value);
+            ownerSlot.shared = 8;
+            task = Async.run(relayFromWorker, bytes, live, fixed);
             task.onDone(received);
         }
 
 
         // EN: Return a graph restored from a nested task without loading a SWF in this task.
         // RU: Вернуть граф вложенной задачи без загрузки SWF в текущей задаче.
-        private static function relayFromWorker(bytes:ByteArray, lease:Ref):Array
+        private static function relayFromWorker(bytes:ByteArray, lease:Ref, fixed:Ref):Array
         {
-            var inner:Task = Async.run(loadInWorker, bytes, lease);
+            var inner:Task = Async.run(loadInWorker, bytes, lease, fixed);
             var reply:TaskResult = inner.poll();
             while (!reply.done)
             {
@@ -72,7 +75,7 @@ package demo
 
         // EN: Fill the returned array from COMPLETE after the entry function returns it.
         // RU: Заполнить возвращаемый массив из COMPLETE после выхода из функции потока.
-        private static function loadInWorker(bytes:ByteArray, lease:Ref):Array
+        private static function loadInWorker(bytes:ByteArray, lease:Ref, fixed:Ref):Array
         {
             trace("worker copy");
             var graph:Array = [];
@@ -85,6 +88,7 @@ package demo
                 var adjust:Function = instance.adjust;
                 type.copiedState = 42;
                 lease.value = lease.value + 3;
+                fixed.value = fixed.value + 4;
                 graph.push(instance, instance, type, adjust, adjust, CrossWorkerBase,
                     CrossWorkerBase.constructed, graph, lease, lease);
             });
@@ -109,6 +113,7 @@ package demo
             trace("returned fields", graph[3](3), graph[0].total, graph[0].localValue, returnedType.copiedState);
             trace("owner scope", CrossWorkerBase.constructed, graph[6],
                 ApplicationDomain.currentDomain.hasDefinition("demo.CrossWorkerDerived"));
+            trace("fixed return", ownerSlot.shared);
             trace("returned lease", graph[8] === graph[9], live.value, ownerSlot.amount,
                 "amount" in ownerSlot, ownerSlot.propertyIsEnumerable("amount"));
             graph[8].value = 29;

@@ -10,6 +10,7 @@
  * RU: Инструкции ABC 46.16 для скалярного понижения. */
 enum
 {
+    ABC_THROW = 0x03,       /* Raise the stacked value. / Бросить значение со стека. */
     ABC_DEFAULT_XML_LATE = 0x07, /* Set XML default from the stack. / Задать пространство XML со стека. */
     ABC_JUMP = 0x10,         /* Relative branch. / Переход. */
     ABC_IF_TRUE = 0x11,      /* Branch on Boolean true. / Ветка при true. */

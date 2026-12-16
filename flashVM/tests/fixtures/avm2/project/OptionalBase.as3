@@ -118,10 +118,20 @@ package demo
         }
 
 
+        // EN: A thrown branch terminates a typed method without returning a value.
+        // RU: Ветка throw завершает типизированный метод без возвращаемого значения.
+        private function checked(value:uint):uint
+        {
+            if (value == 0) throw "checked failure";
+            return value;
+        }
+
+
         // EN: Verify strict ordered dispatch, default fallthrough and nested transfers.
         // RU: Проверить строгий выбор по порядку, сквозной переход и вложенные выходы.
         public function checkSwitch():void
         {
+            this.checked(1);
             switch (this.switchOperand("switch selector", 2))
             {
                 case "2":

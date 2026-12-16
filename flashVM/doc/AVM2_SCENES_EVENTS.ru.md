@@ -31,9 +31,12 @@ FlashVM читает корневой тег `DefineSceneAndFrameLabelData` (86)
 `null`. `root` указывает на корневой объект своего фильма, а `parent`
 фильма контекста — на Stage. Существующий хост определяет
 `stageWidth`, `stageHeight` и `frameRate`. Из AS3 можно менять `scaleMode`,
-`align` и `showDefaultContextMenu`. `getChildAt`, `getChildByName`,
-`getChildIndex` и `contains` видят документ на сцене. Хост владеет списком
-детей Stage. [Привязка Stage](../src/avm2/stage.cpp)
+`align` и `showDefaultContextMenu`. Документ начинает работу первым
+потомком Stage. Обычные методы списка отображения читают, добавляют,
+удаляют, переставляют и переносят непосредственных потомков Stage.
+Такты хоста, отрисовка и ввод обходят то же упорядоченное дерево.
+Чтение `Stage.textSnapshot` вызывает IllegalOperationError #2071.
+[Привязка Stage](../src/avm2/stage.cpp) · [Проверка списка](../tests/fixtures/avm2/demo/StageDirectChildren.as)
 
 | API | Поведение |
 | --- | --- |
@@ -167,15 +170,15 @@ Tab и Shift+Tab используют нативный порядок
 Вызов `preventDefault()` сохраняет текущий фокус. Смена `Stage.focus` из
 обработчика имеет приоритет.
 
-`Stage.tabChildren` возвращает `true`. При присваивании меняется
-`tabChildren` текущего документа. Значение `false` исключает потомков
-документа из обхода Tab. Свойство `tabEnabled` самого Stage возвращает
+`Stage.tabChildren` по умолчанию равно `true`. Значение `false` исключает
+всех потомков Stage из обхода Tab. У документа своё значение
+`tabChildren`. Свойство `tabEnabled` самого Stage возвращает
 `false`, а `tabIndex` возвращает `-1`. При присваивании им возникает
 `Error` #2071. Тест SWF 9 отключает обход через Stage, проверяет
 отсутствие фокуса после Tab и включает обход из обработчика клавиатуры.
 [Свойства Stage](../src/avm2/stage.cpp) ·
 [Тест обхода Tab](../tests/fixtures/avm2/demo/TabMovie.as) ·
-[Эталонная трасса](https://github.com/ruffle-rs/ruffle/tree/a10a49fed1b75ad1bac00fc56726f44746950eb1/tests/tests/swfs/avm2/tab_ordering_stage_tab_children)
+[Справочник API Player 9](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display/Stage.html#tabChildren)
 
 `Sprite.hitArea` принимает Sprite из той же VM или null. При выборе цели
 указателя используется преобразованная геометрия области, включая её

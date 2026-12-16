@@ -46,8 +46,8 @@ libstyxrpc с параметрами `STYXRPC_DISVM_SOURCE`, `STYXRPC_DISVM_BUIL
 
 ## Тест статического вызова
 
-[DynamicCellOwner](bridge/DynamicCellOwner.as) хранит начальную ячейку
-FlashVM в публичном динамическом поле. Запись Limbo видна при чтении поля.
+[FixedCellOwner](bridge/FixedCellOwner.as) хранит начальную ячейку
+FlashVM в публичном поле типа `*`. Запись Limbo видна при чтении поля.
 Интерфейс AS3 записывает в ячейку 42 через Ref и возвращает ту же аренду Limbo.
 
 [StaticCellMovie.as](bridge/StaticCellMovie.as) кладёт именованный `Channel`

@@ -375,8 +375,8 @@ FVM_Result read_display_member(Script &script, const FVM_Value &receiver, const 
     {
         if (load_name(name, "textSnapshot"))
         {
-            FVM_Object *document = stage_document(*receiver.object);
-            return document ? text_snapshot(*document, script.work, out) : FVM_NOT_FOUND;
+            return raise_error(script.context, NativeIllegalOperationError, "Stage does not support textSnapshot",
+                FVM_AVM2_DISPLAY_STAGE_UNIMPLEMENTED);
         }
         const FVM_Result result = read_stage(*receiver.object, name, out);
         if (result != FVM_NOT_FOUND)

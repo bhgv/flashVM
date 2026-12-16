@@ -1,0 +1,12 @@
+initial 1 true true
+addedToStage true
+below 0 true
+above 1 true false
+reparented true true 1
+removedFromStage true
+returned true true true
+addedToStage true
+final 3 true true
+document removed true true 2
+document restored true true true
+textSnapshot 2071

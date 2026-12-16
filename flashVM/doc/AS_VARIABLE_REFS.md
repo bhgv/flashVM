@@ -76,9 +76,10 @@ Import `flashvm.Ref` for ABC running on AVM2. `new Ref(value)` creates a
 private writable cell and initializes it with the supplied value.
 `new Ref(owner, key)` captures one own slot of a native Table, Array,
 Object or a shared cell view. It also accepts an existing own public
-dynamic property of an authored dynamic class based on Object. The key
-is evaluated at construction. The declared storage of authored fields
-and ABC lexical scopes remains pending.
+dynamic property or a public mutable instance field declared as `*` on
+an authored class based on Object. The key is evaluated at construction.
+An unset wildcard field reads as `undefined`. Ordinary writes to the
+declared field and writes through the lease share the same cell.
 Use `ref.value` to read or replace the current value. A slot of type
 `Ref` holds the reference object and can be reassigned to another cell.
 Assigning a `Ref` to an ordinary AS3 Object property or Array element keeps

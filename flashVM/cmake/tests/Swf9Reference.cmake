@@ -29,9 +29,14 @@ if(FVM_BUILD_TESTS AND FVM_SWF9_SOURCE_REFERENCE_FIXTURES)
         COMMAND flashvm_tests_avm2_timeline --reference "${folder}/Test-v9.swf" "${folder}/output.txt" 1)
     set_tests_properties(flashvm_swf9_reference_try_catch_typed
         PROPERTIES LABELS "swf9-reference;swf9-source-reference" TIMEOUT 30)
+    set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/stage_direct_children")
+    add_test(NAME flashvm_swf9_reference_stage_direct_children
+        COMMAND flashvm_tests_avm2_timeline --reference "${folder}/Test-v9.swf" "${folder}/output.txt" 1)
+    set_tests_properties(flashvm_swf9_reference_stage_direct_children
+        PROPERTIES LABELS "swf9-reference;swf9-source-reference" TIMEOUT 30)
     if(FVM_ENABLE_FONTS)
         add_dependencies(flashvm_swf9_source_reference flashvm_tests_avm2_text)
-        foreach(fixture IN ITEMS focus_remove_document edittext_paragraph_methods)
+        foreach(fixture IN ITEMS focus_remove edittext_paragraph_methods)
             set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/${fixture}")
             add_test(NAME "flashvm_swf9_reference_${fixture}"
                 COMMAND flashvm_tests_avm2_text --reference "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
@@ -52,10 +57,14 @@ if(FVM_BUILD_TESTS AND FVM_SWF9_SOURCE_REFERENCE_FIXTURES)
             COMMAND flashvm_test_avm2_pixels "${folder}/Test-v9.swf" "${folder}/output.expected.png" 0)
         add_test(NAME flashvm_swf9_reference_bitmapdata_draw_alpha_erase_trace
             COMMAND flashvm_tests_avm2_timeline --reference "${folder}/Test-v9.swf" "${folder}/output.txt" 1)
+        set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/stage_direct_children")
+        add_test(NAME flashvm_swf9_reference_stage_mask
+            COMMAND flashvm_test_avm2_pixels "${folder}/Test-v9.swf" "${folder}/output.expected.png" 0)
         set_tests_properties(flashvm_swf9_reference_bitmapdata_draw_alpha_erase_trace
             PROPERTIES LABELS "swf9-reference;swf9-source-reference" TIMEOUT 30)
         set_tests_properties(flashvm_swf9_reference_bitmapdata_draw_colortransform
             flashvm_swf9_reference_bitmapdata_draw_alpha_erase
+            flashvm_swf9_reference_stage_mask
             PROPERTIES LABELS "swf9-reference;swf9-source-reference;swf9-pixels" TIMEOUT 30)
     endif()
 endif()

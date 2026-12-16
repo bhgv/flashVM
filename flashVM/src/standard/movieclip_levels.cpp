@@ -5,6 +5,7 @@
 #include "movieclip_levels.hpp"
 #include "movieclip_storage.hpp"
 #include "movieclip_content.hpp"
+#include "../avm2/stage.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../swf/format_constants.h"
 #include "flashvm/movieclip.h"
@@ -262,7 +263,8 @@ extern "C" FVM_Result fvm_avm1_movie_level_action(FVM_Context *context, const FV
 extern "C" FVM_Result fvm_movieclip_stage_attached(FVM_Context *context, FVM_Object *clip,
                                                    FVM_Object *root, int *out)
 {
-    FVM_Result result = fvm_movieclip_attached_to(context, clip, root, out);
+    FVM_Object *scene = context ? fvm_avm2::presented_scene(context, root) : root;
+    FVM_Result result = fvm_movieclip_attached_to(context, clip, scene, out);
     if (result != FVM_OK || *out || !context->swf_levels || root != fvm_movieclip_levels::lookup(context, 0))
     {
         return result;

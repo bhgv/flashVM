@@ -8,6 +8,7 @@
 #include "flashvm/jit.h"
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <iterator>
 
@@ -19,7 +20,7 @@ using namespace avm2_test;
 /* EN: Check the borrowed image and expected lines in a fresh execution context.
  * RU: Проверить заимствованные image и ожидаемые строки в новом контексте. */
 bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
-            const std::vector<std::string> &expected)
+            const std::vector<std::string> &expected, const char *thrown_text)
 {
     FVM_Context *context = 0;
     if (image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
@@ -35,7 +36,13 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
-    const bool passed = result == FVM_OK && output.lines == expected &&
+    FVM_Value thrown;
+    const bool expected_result = thrown_text ?
+        result == FVM_EXCEPTION && fvm_exception_get(context, &thrown) == FVM_OK &&
+            thrown.type == FVM_VALUE_STRING && fvm_value_string_size(&thrown) == std::strlen(thrown_text) &&
+            std::memcmp(thrown.string, thrown_text, std::strlen(thrown_text)) == 0 :
+        result == FVM_OK;
+    const bool passed = expected_result && output.lines == expected &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (native ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
                   !stats.native_entries && stats.interpreter_entries);
@@ -69,15 +76,17 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
 }
 
 
-/* EN: Read argv as ordered (trace text, movie) pairs and test each one.
- * RU: Прочитать argv как пары (трасса, фильм) и проверить каждую. */
+/* EN: Check ordered (trace, movie) pairs with an optional uncaught string value.
+ * RU: Проверить пары (трасса, фильм) с необязательной неперехваченной строкой. */
 int main(int argc, char **argv)
 {
     if (argc == 1)
     {
         return 77;
     }
-    if ((argc - 1) % 2)
+    const bool throwing = argc > 2 && std::strcmp(argv[1], "--throws") == 0;
+    const int first = throwing ? 3 : 1;
+    if (argc <= first || (argc - first) % 2)
     {
         return EXIT_FAILURE;
     }
@@ -88,7 +97,7 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
     bool passed = true;
-    for (int i = 1; i < argc && passed; i += 2)
+    for (int i = first; i < argc && passed; i += 2)
     {
         std::ifstream text(argv[i]);
         std::ifstream source(argv[i + 1], std::ios::binary);
@@ -99,8 +108,9 @@ int main(int argc, char **argv)
             expected.push_back(line);
         }
         const Bytes image((std::istreambuf_iterator<char>(source)), std::istreambuf_iterator<char>());
-        passed = text.eof() && verify(runtime, FVM_EXECUTION_INTERPRETER, image, expected) &&
-            verify(runtime, FVM_EXECUTION_JIT, image, expected);
+        const char *exception = throwing ? argv[2] : 0;
+        passed = text.eof() && verify(runtime, FVM_EXECUTION_INTERPRETER, image, expected, exception) &&
+            verify(runtime, FVM_EXECUTION_JIT, image, expected, exception);
     }
     fvm_runtime_destroy(runtime);
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;

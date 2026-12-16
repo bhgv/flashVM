@@ -21,7 +21,7 @@ using namespace avm2_test;
 const char *const TabTrace[] = {
     "tab|enabled|true|true|true",
     "tab|properties|true|70000|false",
-    "tab|stage|false|-1|true|false",
+    "tab|stage|false|-1|false|true",
     "tab|stage tabEnabled|2071", "tab|stage tabIndex|2071",
     "tab|blocked document|true", "tab|restored document|true",
     "tab|stage focus in|true|true|2", "tab|stage selected|true", "tab|stage keyboard|true|2",

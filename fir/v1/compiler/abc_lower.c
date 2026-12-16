@@ -381,6 +381,10 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
         case O_ABC_DEBUG_LOCAL:
             debug_local(program, ins);
             return 1;
+        case O_ABC_THROW:
+            local(program, ABC_LOAD, ins->a);
+            fir_abc_byte(code, ABC_THROW);
+            break;
         case O_RETURN:
             if (program->initializing_slot)
             {

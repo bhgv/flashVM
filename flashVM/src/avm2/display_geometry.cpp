@@ -60,11 +60,11 @@ Query find(const FVM_Value &name)
 }
 
 
-/* [GC:] EN: Borrow clip or its presented document while the caller retains Stage.
- * RU: Заимствовать clip или показываемый документ, пока вызывающий удерживает Stage. */
+/* [GC:] EN: Borrow the live clip, rejecting a Stage from a replaced movie.
+ * RU: Заимствовать действующий клип, отклоняя Stage заменённого фильма. */
 FVM_Object *visual(FVM_Object &clip)
 {
-    return is_stage(clip.owner, object(&clip)) ? stage_document(clip) : &clip;
+    return !is_stage(clip.owner, object(&clip)) || stage_document(clip) ? &clip : 0;
 }
 
 

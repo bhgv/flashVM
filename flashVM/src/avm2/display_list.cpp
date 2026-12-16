@@ -170,8 +170,6 @@ FVM_Result named(const FVM_Object &table, const Order &order, const FVM_Value &n
  * RU: Проверить принадлежность или цикл вставки в ограниченной цепочке родителей. */
 FVM_Result contains(FVM_Object &ancestor, FVM_Object *node, FVM_ExecutionWorkScope &work, bool &found, bool script = false)
 {
-    const bool stage = is_stage(ancestor.owner, fvm_movieclip_storage::object(&ancestor));
-    FVM_Object *document = stage ? stage_document(ancestor) : 0;
     unsigned int distance = 0;
     for (; node && node != &ancestor; node = script ? observable_display_parent(node) : parent(node))
     {
@@ -180,47 +178,9 @@ FVM_Result contains(FVM_Object &ancestor, FVM_Object *node, FVM_ExecutionWorkSco
         {
             return status != FVM_OK ? status : FVM_INVALID_ARGUMENT;
         }
-        if (node == document)
-        {
-            found = true;
-            return FVM_OK;
-        }
     }
     found = node == &ancestor;
     return FVM_OK;
-}
-
-
-/* EN: Query the single host-owned Stage child with the normal list contracts.
- * RU: Найти единственного потомка Stage хоста по обычным правилам списка. */
-FVM_Result stage_child(FVM_Object &stage, Operation op, const FVM_Value &value, FVM_Value &out)
-{
-    FVM_Object *document = stage_document(stage);
-    if (op == GetAt)
-    {
-        size_t index = 0;
-        const FVM_Result result = position(stage.owner, value, document ? 1 : 0, false, index);
-        if (result == FVM_OK)
-        {
-            out = fvm_movieclip_storage::object(document);
-        }
-        return result;
-    }
-    if (op == GetNamed)
-    {
-        FVM_Value name;
-        const bool found = document && field(document, "_name", name) == FVM_OK && name.type == FVM_VALUE_STRING &&
-            fvm_value_string_size(&value) == fvm_value_string_size(&name) &&
-            !std::memcmp(value.string, name.string, fvm_value_string_size(&name));
-        out = fvm_movieclip_storage::object(found ? document : 0);
-        return FVM_OK;
-    }
-    if (op == GetIndex && document && value.object == document)
-    {
-        fvm_value_number(&out, 0);
-        return FVM_OK;
-    }
-    return raise_error(stage.owner, NativeArgumentError, "DisplayObject is not a child of Stage", FVM_AVM2_DISPLAY_NOT_CHILD);
 }
 
 
@@ -272,7 +232,7 @@ FVM_Result add(FVM_Object &clip, FVM_Object &children, Order &order, FVM_Object 
         {
             return status;
         }
-        if (cycle || &child == clip.owner->swf_root)
+        if (cycle || is_stage(clip.owner, object(&child)))
         {
             return raise_error(clip.owner, NativeArgumentError, "Cannot add an ancestor as a child", FVM_AVM2_DISPLAY_CYCLE);
         }
@@ -377,9 +337,9 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
     {
         return raise_error(context, NativeError, "The Loader owns its display list", FVM_AVM2_DISPLAY_LOADER_MUTATION);
     }
-    if (method->mutation && stage)
+    if (stage && !stage_document(clip))
     {
-        return FVM_UNSUPPORTED;
+        return FVM_NOT_FOUND;
     }
     const Operation op = method->op;
     const Type types[] = {method->first, method->second};
@@ -410,10 +370,6 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
             fvm_value_boolean(&out, found);
         }
         return status;
-    }
-    if (stage)
-    {
-        return stage_child(clip, op, values[0], out);
     }
     if (op == Remove)
     {

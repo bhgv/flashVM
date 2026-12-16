@@ -67,11 +67,11 @@ FVM_Result read_dynamic(FVM_Object *storage, const FVM_Value &name, FVM_Value &o
 FVM_Result has_dynamic(FVM_Object *storage, const FVM_Value &name, bool &present);
 
 
-/* [GC:] EN: Capture the existing own public dynamic slot selected by the two
- * rooted args (authored receiver and key). Fixed storage is ineligible.
- * RU: Захватить собственное публичное динамическое поле из двух удерживаемых
- * args (авторский получатель и ключ). Фиксированные слоты недоступны. */
-FVM_Result capture_dynamic_reference(FVM_Context *context, const FVM_Value *args, FVM_Value &out);
+/* [GC:] EN: Capture a public mutable wildcard field or existing own dynamic property
+ * selected by the rooted receiver and key in args.
+ * RU: Захватить открытое изменяемое поле типа * или собственное динамическое
+ * свойство, заданное удерживаемыми получателем и ключом в args. */
+FVM_Result capture_instance_reference(FVM_Context *context, const FVM_Value *args, FVM_Value &out);
 
 
 /* [GC:] EN: Store a rooted value in the instance's separate counted property map.
@@ -113,6 +113,11 @@ FVM_Result allocate_class(FVM_AVM2Movie &movie, size_t index, size_t count, size
 /* [GC:] EN: Borrow an entered slot in rooted storage, or null before its first write.
  * RU: Заимствовать записанный слот из удерживаемого storage либо вернуть null до записи. */
 const FVM_Value *stored_field(const FVM_Object *storage, size_t slot);
+
+
+/* [GC:] EN: Capture a verified public wildcard instance field, materializing its initial value if needed.
+ * RU: Захватить проверенное открытое поле экземпляра типа *, при необходимости записав начальное значение. */
+FVM_Result capture_field(FVM_Object &storage, size_t slot, const Slot &field, FVM_Value &out);
 
 
 /* [GC:] EN: Restore one entered, previously checked slot in rooted storage.

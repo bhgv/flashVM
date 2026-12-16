@@ -2,6 +2,7 @@
 #include "flashvm/clip_actions.h"
 #include "../core/native_call_guard.hpp"
 #include "../avm2/domain_resource.hpp"
+#include "../avm2/stage.hpp"
 #include "../core/optional_method.hpp"
 #include "../standard/stage_update.hpp"
 #include "../core/execution_work_scope.hpp"
@@ -261,7 +262,8 @@ FVM_Result dispatch(
         const bool tab = key_press && key == FVM_CLIP_KEY_TAB;
         fvm_detail::vector<FVM_Object *> roots;
         fvm_movieclip_levels::snapshot(c, root, roots);
-        result = capture(c, root, 0, 0, batch, seen, work, visited, pointer || tab);
+        FVM_Object *scene = fvm_avm2::presented_scene(c, root);
+        result = capture(c, scene, 0, 0, batch, seen, work, visited, pointer || tab);
         for (size_t i = 0; i < roots.size() && result == FVM_OK; ++i)
         {
             result = capture(c, roots[i], batch.size(), 0, batch, seen, work, visited, pointer || tab);

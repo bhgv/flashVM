@@ -169,6 +169,15 @@ const unsigned long *fvm_variable_ref_index(const FVM_Object *ref)
 }
 
 
+/* [GC:] EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
+FVM_Result fvm_capture_index_ref(FVM_Context *context, FVM_Object *owner, unsigned long index, FVM_Value *out)
+{
+    FVM_ObjectRootScope keep(context, owner);
+    fvm_detail::string name;
+    return capture(context, owner, name, &index, out);
+}
+
+
 /* EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
 FVM_Result fvm_bind_variable_ref(FVM_Context *c, FVM_Object *owner, const char *key, size_t size, const FVM_Value *value)
 {

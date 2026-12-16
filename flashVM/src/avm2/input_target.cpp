@@ -247,13 +247,12 @@ bool double_click_enabled(FVM_Object &target)
 FVM_Result pointer_target(FVM_Object &stage, double x, double y, FVM_ExecutionWorkScope &work, FVM_Object *&out)
 {
     out = 0;
-    FVM_Object *document = stage_document(stage);
-    if (!document)
+    if (!stage_document(stage))
     {
         return FVM_NOT_FOUND;
     }
     FVM_NativeCallGuard guard(stage.owner);
-    const FVM_Result result = pick(*document, &stage, x, y, true, false, 0, work, out);
+    const FVM_Result result = pick(stage, &stage, x, y, true, false, 0, work, out);
     if (result == FVM_OK && (!out || (out != &stage && !attached_to_stage(out))))
     {
         out = &stage;
@@ -302,10 +301,11 @@ bool attached_to_stage(FVM_Object *clip)
     {
         return false;
     }
-    FVM_Object *document = clip->owner->swf_root;
+    FVM_Context *context = clip->owner;
+    FVM_Object *root = presented_scene(context, context->swf_root);
     for (unsigned int level = 0; clip && level <= FVM_MOVIECLIP_ADVANCE_MAX_DEPTH; ++level)
     {
-        if (clip == document)
+        if (clip == root)
         {
             return true;
         }

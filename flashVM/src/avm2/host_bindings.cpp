@@ -258,7 +258,7 @@ FVM_Result construct_reference(FVM_Context *context, size_t count, const FVM_Val
     }
     return data_object(context, args[0].object) ?
         fvm_capture_variable_ref(context, 0, static_cast<unsigned int>(count), args, &out, 0) :
-        capture_dynamic_reference(context, args, out);
+        capture_instance_reference(context, args, out);
 }
 
 

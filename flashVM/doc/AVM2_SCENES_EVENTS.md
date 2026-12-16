@@ -31,8 +31,11 @@ the object is on its display tree. A detached object returns `null`. A
 descendant's `root` identifies its movie root. The document's `parent` is the
 Stage. The host supplies `stageWidth`, `stageHeight` and `frameRate`.
 AS3 can set `scaleMode`, `align` and `showDefaultContextMenu`.
-`getChildAt`, `getChildByName`, `getChildIndex` and `contains` can see
-the document child. The host owns the Stage child list. [Stage binding](../src/avm2/stage.cpp)
+The document starts as the first Stage child. Stage supports direct reads,
+insertion, removal, reordering and transfer through the ordinary display-list
+methods. Host ticks, rasterization and input visit the same ordered tree.
+Reading `Stage.textSnapshot` raises IllegalOperationError #2071.
+[Stage binding](../src/avm2/stage.cpp) · [Display-list fixture](../tests/fixtures/avm2/demo/StageDirectChildren.as)
 
 | API | Behaviour |
 | --- | --- |
@@ -166,15 +169,15 @@ receives a cancellable `FocusEvent.MOUSE_FOCUS_CHANGE` with the proposed
 `relatedObject`. Calling `preventDefault()` keeps the current focus. Setting
 `Stage.focus` in the listener takes precedence.
 
-`Stage.tabChildren` reads as `true`. Assigning it changes
-`tabChildren` on the active document, so assigning `false` excludes the
-document's descendants from Tab traversal. Stage itself reads `false`
+`Stage.tabChildren` defaults to `true`. Assigning `false` excludes every
+Stage descendant from Tab traversal. The document retains its own
+`tabChildren` value. Stage itself reads `false`
 for `tabEnabled` and `-1` for `tabIndex`. Assigning either raises
 `Error` #2071. The SWF 9 fixture disables traversal through Stage,
 checks that Tab leaves focus empty and re-enables it from a keyboard event.
 [Stage properties](../src/avm2/stage.cpp) ·
 [Tab fixture](../tests/fixtures/avm2/demo/TabMovie.as) ·
-[Reference trace](https://github.com/ruffle-rs/ruffle/tree/a10a49fed1b75ad1bac00fc56726f44746950eb1/tests/tests/swfs/avm2/tab_ordering_stage_tab_children)
+[Player 9 API reference](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display/Stage.html#tabChildren)
 
 `Sprite.hitArea` accepts a Sprite from the same VM or null. Pointer picking
 uses the area's transformed geometry, including its descendant shapes and

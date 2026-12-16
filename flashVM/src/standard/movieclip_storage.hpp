@@ -37,7 +37,8 @@ inline FVM_Value number(double n)
 /* [GC:] Validate the managed private state edge of a native clip. */
 inline FVM_Result state(FVM_Object *o, FVM_Object *&out)
 {
-    if (!o || o->resource_kind != FVM_RESOURCE_MOVIECLIP || !o->resource_result_valid ||
+    if (!o || (o->resource_kind != FVM_RESOURCE_MOVIECLIP && o->resource_kind != FVM_RESOURCE_AVM2_STAGE) ||
+        !o->resource_result_valid ||
         o->resource_result.type != FVM_VALUE_OBJECT || !o->resource_result.object)
     {
         return FVM_INVALID_ARGUMENT;

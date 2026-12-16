@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Present the host-owned SWF stage to AS3 without modifying the native tree.
- * RU: Предоставить AS3 сцену хоста без изменения нативного дерева.
+ * [GC:] EN: Present the host-owned SWF stage with its native display list.
+ * RU: Предоставить сцену SWF хоста с нативным списком отображения.
  */
 #ifndef FVM_AVM2_STAGE_HPP
 #define FVM_AVM2_STAGE_HPP
@@ -17,9 +17,16 @@ namespace fvm_avm2
 bool is_stage(FVM_Context *context, const FVM_Value &value);
 
 
-/* EN: Borrow the root child of the active Stage, or null if replaced.
- * RU: Заимствовать корневого потомка активного Stage, иначе вернуть ноль. */
+/* EN: Borrow the active Stage's original document, or null after replacement.
+ * RU: Заимствовать исходный документ активной Stage либо вернуть ноль после замены. */
 FVM_Object *stage_document(FVM_Object &stage);
+
+
+/* [GC:] EN: Use the active Stage for host-wide operations on the document.
+ * An isolated clip and a document without a Stage keep their original roots.
+ * RU: Использовать активную Stage для операций хоста над документом.
+ * Отдельный клип и документ без Stage сохраняют свои корни. */
+FVM_Object *presented_scene(FVM_Context *context, FVM_Object *clip);
 
 
 /* [GC:] EN: Borrow an existing Stage, or create it for the rooted context movie.

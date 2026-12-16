@@ -7,7 +7,7 @@
 extern "C" FVM_Result fvm_exec_clip_detached(FVM_Context *c, FVM_Object *clip, FVM_Value *out)
 {
     if (!c || !out || c->destroying || c->gc_releasing || !clip || clip->owner != c ||
-        clip->resource_kind != FVM_RESOURCE_MOVIECLIP || fvm_movieclip_is_class_prototype(clip))
+        fvm_movieclip_is_class_prototype(clip))
     {
         return FVM_INVALID_ARGUMENT;
     }

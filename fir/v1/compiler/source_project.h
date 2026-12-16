@@ -127,6 +127,11 @@ void source_abc_method_result(const FirAbcType *type);
 void source_abc_return(int value);
 
 
+/* EN: Terminate the active branch by throwing the already evaluated AS3 value.
+ * RU: Завершить активную ветвь, бросив уже вычисленное значение AS3. */
+void source_abc_throw(int value);
+
+
 /* EN: Preserve a terminal void return or allow the source footer to append one.
  * RU: Сохранить завершающий возврат void или разрешить добавить его в конце. */
 void source_abc_void_end(void);

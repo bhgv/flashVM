@@ -42,6 +42,11 @@ FVM_Object *fvm_variable_ref_accessor(const FVM_AccessorEntry &entry);
 const unsigned long *fvm_variable_ref_index(const FVM_Object *ref);
 
 
+/* [GC:] EN: Wrap a raw index that the declaring VM has already authorized.
+ * RU: Обернуть нативный индекс, доступ к которому уже проверила объявившая VM. */
+FVM_Result fvm_capture_index_ref(FVM_Context *context, FVM_Object *owner, unsigned long index, FVM_Value *out);
+
+
 /* [GC:] EN: Capture an existing own slot of args[0]. Resolve the evaluated key in args[1]
  * as a native numeric index or a named property. With one argument, root it in
  * a private slot. Transfer the reference operand into out.

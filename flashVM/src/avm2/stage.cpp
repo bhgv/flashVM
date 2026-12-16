@@ -16,7 +16,10 @@
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_quality.hpp"
+#include "../standard/movieclip_order.hpp"
+#include "../standard/movieclip_scene.hpp"
 #include "../standard/text_edit.hpp"
+#include "flashvm/movieclip.h"
 #include "../swf/frame_rate.h"
 #include "flashvm/input.h"
 #include <new>
@@ -104,6 +107,15 @@ FVM_Object *stage_document(FVM_Object &stage)
 
 
 /* [GC:] EN/RU: See stage.hpp. / См. stage.hpp. */
+FVM_Object *presented_scene(FVM_Context *context, FVM_Object *clip)
+{
+    FVM_Object *data = 0, *stage = 0;
+    return clip == context->swf_root && state(clip, data) == FVM_OK &&
+        private_object(data, StageKey, stage) == FVM_OK ? stage : clip;
+}
+
+
+/* [GC:] EN/RU: See stage.hpp. / См. stage.hpp. */
 FVM_Result main_stage(FVM_Context *context, bool create, FVM_Object *&out)
 {
     out = 0;
@@ -117,13 +129,40 @@ FVM_Result main_stage(FVM_Context *context, bool create, FVM_Object *&out)
     {
         return FVM_OK;
     }
-    const FVM_Result result = fvm_object_create(context, &out);
+    FVM_Object *stage = 0;
+    FVM_Result result = fvm_movieclip_create(context, "", 1, &stage);
+    FVM_ObjectRootScope retained(context, stage);
+    FVM_Object *children = 0;
     if (result == FVM_OK)
     {
-        out->resource_kind = FVM_RESOURCE_AVM2_STAGE;
-        out->indexed[StageRoot] = object(root);
-        data->properties[StageKey] = object(out);
+        result = fvm_movieclip_scene_children(stage, &children);
     }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+
+    /* [GC:] Publish the reciprocal edges with the initial display-list attachment.
+     * RU: Опубликовать встречные ссылки вместе с размещением документа. */
+    try
+    {
+        stage->resource_kind = FVM_RESOURCE_AVM2_STAGE;
+        stage->indexed[StageRoot] = object(root);
+        data->properties[StageKey] = object(stage);
+        FVM_ExecutionWorkScope work(context, false);
+        fvm_scene_order::Order order;
+        result = fvm_scene_order::attach(*stage, *children, *root, order, 0, work);
+        if (result == FVM_OK)
+        {
+            out = stage;
+            return FVM_OK;
+        }
+    }
+    catch (const std::bad_alloc &)
+    {
+        result = FVM_OUT_OF_MEMORY;
+    }
+    data->properties.erase(StageKey);
     return result;
 }
 
@@ -132,7 +171,8 @@ FVM_Result main_stage(FVM_Context *context, bool create, FVM_Object *&out)
 FVM_Result display_parent(FVM_Object &display, FVM_Object *&out, bool script)
 {
     out = script ? observable_display_parent(&display) : parent(&display);
-    return !out && display.owner->swf_root == &display ? main_stage(display.owner, true, out) : FVM_OK;
+    return !out && display.owner->swf_root == &display && presented_scene(display.owner, &display) == &display ?
+        main_stage(display.owner, true, out) : FVM_OK;
 }
 
 
@@ -149,18 +189,24 @@ FVM_Result display_stage_link(FVM_Object &display, bool stage, FVM_Value &out)
     FVM_Object *node = &display;
     for (unsigned int depth = 0; node && depth <= FVM_MOVIECLIP_ADVANCE_MAX_DEPTH; ++depth)
     {
+        if (is_stage(context, object(node)))
+        {
+            out = object(stage && current_stage(*node) ? node : 0);
+            return FVM_OK;
+        }
         FVM_Object *data = 0;
         if (state(node, data) != FVM_OK)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (node == context->swf_root || (!stage && fvm_avm2_bound_domain(data)))
+        if (!stage && (node == context->swf_root || fvm_avm2_bound_domain(data)))
         {
-            FVM_Result result = FVM_OK;
-            if (stage)
-            {
-                result = main_stage(context, true, node);
-            }
+            out = object(node);
+            return FVM_OK;
+        }
+        if (stage && node == context->swf_root && presented_scene(context, node) == node)
+        {
+            const FVM_Result result = main_stage(context, true, node);
             out = object(node);
             return result;
         }
@@ -185,8 +231,13 @@ FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out)
     }
     if (load_name(name, "numChildren"))
     {
-        out = number(current_stage(stage) ? 1 : 0);
-        return FVM_OK;
+        FVM_Object *children = 0;
+        const FVM_Result result = fvm_movieclip_scene_children(&stage, &children);
+        if (result == FVM_OK)
+        {
+            out = number(current_stage(stage) ? static_cast<double>(children->indexed.size()) : 0);
+        }
+        return result;
     }
     if (!current_stage(stage))
     {
@@ -206,9 +257,13 @@ FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out)
         out = number(-1);
         return FVM_OK;
     }
-    if (load_name(name, "tabEnabled") || load_name(name, "tabChildren"))
+    if (load_name(name, "tabChildren"))
     {
-        fvm_value_boolean(&out, load_name(name, "tabChildren"));
+        return read_tab_property(stage, "tabChildren", out);
+    }
+    if (load_name(name, "tabEnabled"))
+    {
+        fvm_value_boolean(&out, 0);
         return FVM_OK;
     }
     if (load_name(name, "frameRate"))
@@ -274,11 +329,11 @@ FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value
     {
         return write_input_property(stage, input_property(name), value);
     }
-    if (FVM_Object *document = stage_document(stage))
+    if (current_stage(stage))
     {
         if (load_name(name, "tabChildren"))
         {
-            return write_tab_property(*document, "tabChildren", value);
+            return write_tab_property(stage, "tabChildren", value);
         }
         if (load_name(name, "tabEnabled") || load_name(name, "tabIndex"))
         {

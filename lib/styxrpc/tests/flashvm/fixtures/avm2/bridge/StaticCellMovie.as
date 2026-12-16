@@ -40,7 +40,7 @@ package bridge
             }
             StaticCellRelay.wire = wire;
             StaticCellRelay.localDisplay = this;
-            var ownState:DynamicCellOwner = new DynamicCellOwner();
+            var ownState:FixedCellOwner = new FixedCellOwner();
             ownState.amount = 4;
             var own:Ref = new Ref(ownState, "amount");
             var change:ICellChange = new CellChange();
@@ -49,7 +49,7 @@ package bridge
             wire.recv();
             if (ownState.amount !== 41 || !("amount" in ownState))
             {
-                throw "DisVM did not update the authored dynamic slot";
+                throw "DisVM did not update the declared wildcard field";
             }
             var updated:Ref = change.increase(own, 1);
             if (ownState.amount !== 42)

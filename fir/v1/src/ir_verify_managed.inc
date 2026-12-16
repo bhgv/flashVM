@@ -308,6 +308,12 @@
             }
             break;
         }
+        case O_ABC_THROW:
+            if (!abc || !fir_abc_accepts(0, 0, a))
+            {
+                goto bad_type;
+            }
+            break;
         case O_RETURN:
             if (a != T_VOID && !(abc && fir_abc_accepts(0, 0, a)) && (!m->avm1_frame || a > T_ANY))
             {

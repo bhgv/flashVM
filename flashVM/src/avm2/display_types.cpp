@@ -32,6 +32,10 @@ GlobalNative role(FVM_Object *clip)
     {
         return NoNative;
     }
+    if (clip->resource_kind == FVM_RESOURCE_AVM2_STAGE)
+    {
+        return NativeStage;
+    }
     FVM_Value value;
     if (field(data, DisplayRole, value) == FVM_OK)
     {
@@ -111,10 +115,10 @@ bool display_matches(FVM_Object *clip, Type type)
     case SimpleButtonType:
         return id == NativeSimpleButton;
     case DisplayContainerType:
-        return id == NativeSprite || id == NativeMovieClip || id == NativeLoader;
+        return id == NativeSprite || id == NativeMovieClip || id == NativeLoader || id == NativeStage;
     case InteractiveObjectType:
         return id == NativeSprite || id == NativeMovieClip || id == NativeLoader ||
-            id == NativeTextField || fvm_movieclip_is_button(clip);
+            id == NativeStage || id == NativeTextField || fvm_movieclip_is_button(clip);
     default:
         return false;
     }

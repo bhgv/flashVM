@@ -27,6 +27,17 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2216 · Stage children, live fields and throw / Потомки Stage, живые поля и throw
+
+The host presents the ordered Stage tree, including script-added children.
+Public wildcard instance fields can back a live `Ref`. Build and Debug
+compile source `throw` and preserve its payload in AVM2.
+Хост показывает упорядоченное дерево Stage, включая потомков из скрипта.
+Публичные поля экземпляра типа `*` могут хранить живую ячейку `Ref`.
+Build и Debug компилируют `throw` с сохранением значения исключения в AVM2.
+[SWF 9 status](SWF9_COMPLETION.md#current-series--v02216) ·
+[Статус SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02216)
+
 ### v0.2215 · Switch, Stage focus and bitmap references / Switch, фокус Stage и эталоны растра
 
 Native AS3 builds compile `switch` in source order. Stage keeps an
