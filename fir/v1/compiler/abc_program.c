@@ -324,7 +324,7 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
         (link && (!unit || (unit->base != FIR_ABC_NO_BASE) != (link->source != NULL) || !link->diagnostic)) ||
         (unit && (module->source_semantics != FIR_ABC_PROJECT || unit->parameters > FIR_AS_ARGUMENTS ||
             !memchr(unit->exported, 0, sizeof(unit->exported)) ||
-            ((unsigned)unit->base > FIR_ABC_PROGRESS_EVENT || unit->base == FIR_ABC_AUTHORED_BASE) ||
+            ((unsigned)unit->base > FIR_ABC_FOCUS_EVENT || unit->base == FIR_ABC_AUTHORED_BASE) ||
             (!link && (unit->interface_count || unit->base == FIR_ABC_INTERFACE)) ||
             (unit->base && (unit->parameters || !unit->exported[0])) ||
             (unit->exported[0] ? !fir_abc_name(unit->exported) : unit->parameters != 0))))

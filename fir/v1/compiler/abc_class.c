@@ -42,8 +42,9 @@ int fir_abc_class_names(FirAbcProgram *program, const FirAbcClassSource *source)
         {
             names[1] = "flash.events.Event";
         }
-        names[2] = "flash.events.ProgressEvent";
-        program->class_scope_count = program->base == FIR_ABC_PROGRESS_EVENT ? 3 : 2;
+        names[2] = program->base == FIR_ABC_TIMER_EVENT ? "flash.events.TimerEvent" :
+            program->base == FIR_ABC_FOCUS_EVENT ? "flash.events.FocusEvent" : "flash.events.ProgressEvent";
+        program->class_scope_count = program->base == FIR_ABC_EVENT || program->base == FIR_ABC_EVENT_DISPATCHER ? 2 : 3;
     }
     for (unsigned i = 0; i < program->class_scope_count; ++i)
     {
@@ -280,10 +281,12 @@ static int constructor_signature(FirAbcProgram *program, const FirModule *module
     }
     const FirAbcClassSource *source = link ? link->source : NULL;
     const FirAbcClassSource *parent = source ? source->parent : NULL;
-    const unsigned total = parent ? parent->constructor_parameters : program->base == FIR_ABC_EVENT ? 3 :
-        program->base == FIR_ABC_EVENT_DISPATCHER ? 1 : program->base == FIR_ABC_PROGRESS_EVENT ? 5 : 0;
+    const int event = fir_abc_event_base(program->base) && program->base != FIR_ABC_EVENT_DISPATCHER;
+    const unsigned total = parent ? parent->constructor_parameters :
+        program->base == FIR_ABC_EVENT_DISPATCHER ? 1 : program->base == FIR_ABC_PROGRESS_EVENT ? 5 :
+        program->base == FIR_ABC_FOCUS_EVENT ? 6 : event ? 3 : 0;
     const unsigned optional = parent ? parent->constructor_defaults.count :
-        program->base == FIR_ABC_EVENT || program->base == FIR_ABC_PROGRESS_EVENT ? total - 1 : total;
+        event ? total - 1 : total;
     const int variadic = parent ? parent->constructor_variadic : program->base == FIR_ABC_ARRAY;
     program->constructor_parameters = source ? source->constructor_parameters : 0;
     program->explicit_super = calls != 0;

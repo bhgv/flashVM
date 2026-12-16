@@ -182,7 +182,7 @@ static inline int fir_abc_allows(const FirAbcMember *member, FirAbcDisplayBase b
     {
         return (member->flags & FIR_ABC_ARRAY_MEMBER) != 0;
     }
-    if (base == FIR_ABC_EVENT || base == FIR_ABC_PROGRESS_EVENT)
+    if (fir_abc_event_base(base) && base != FIR_ABC_EVENT_DISPATCHER)
     {
         return (member->flags & FIR_ABC_EVENT_MEMBER) ||
             (base == FIR_ABC_PROGRESS_EVENT && (member->flags & FIR_ABC_PROGRESS_MEMBER));

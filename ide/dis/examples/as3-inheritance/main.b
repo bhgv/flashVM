@@ -213,6 +213,8 @@ events(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompil
     inputs := array[] of {
         ("/project/demo/NativeNotice.as3", read(sys, "NativeNotice.as3")),
         ("/project/demo/NativeProgress.as3", read(sys, "NativeProgress.as3")),
+        ("/project/demo/NativeTimer.as3", read(sys, "NativeTimer.as3")),
+        ("/project/demo/NativeFocus.as3", read(sys, "NativeFocus.as3")),
         ("/project/demo/NativeRelay.as3", read(sys, "NativeRelay.as3"))
     };
     for (debug := 0; debug <= 1; ++debug) {
@@ -227,6 +229,12 @@ events(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompil
         }
         write(sys, name, image);
     }
+    (focuspath, focusbody) := inputs[3];
+    inputs[3] = (focuspath, array of byte (
+        "package demo { import flash.events.FocusEvent; public class NativeFocus extends FocusEvent {\n"
+        + "public function NativeFocus() { super(\"focusIn\", true, false, null, true, 13, 1); } } }"));
+    reject(owner, worker, path, body, inputs, "wrong argument count for AS3 superclass constructor");
+    inputs[3] = (focuspath, focusbody);
     (noticepath, nil) := inputs[0];
     inputs[0] = (noticepath, array of byte (
         "package demo { import flash.events.Event; public class NativeNotice extends Event {\n"

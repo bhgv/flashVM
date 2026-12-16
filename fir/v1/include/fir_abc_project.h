@@ -26,7 +26,9 @@ typedef enum
     FIR_ABC_ARRAY,     /* Core Array with native indices and ordinary traits. */
     FIR_ABC_EVENT,     /* flash.events.Event */
     FIR_ABC_EVENT_DISPATCHER, /* flash.events.EventDispatcher */
-    FIR_ABC_PROGRESS_EVENT /* flash.events.ProgressEvent with its Player 9 payload. */
+    FIR_ABC_PROGRESS_EVENT, /* flash.events.ProgressEvent */
+    FIR_ABC_TIMER_EVENT, /* flash.events.TimerEvent */
+    FIR_ABC_FOCUS_EVENT /* flash.events.FocusEvent */
 } FirAbcDisplayBase;
 
 
@@ -253,6 +255,14 @@ static inline FirAbcDisplayBase fir_abc_display_base(const char *name)
     {
         return FIR_ABC_PROGRESS_EVENT;
     }
+    if (!strcmp(name, "flash.events.TimerEvent"))
+    {
+        return FIR_ABC_TIMER_EVENT;
+    }
+    if (!strcmp(name, "flash.events.FocusEvent"))
+    {
+        return FIR_ABC_FOCUS_EVENT;
+    }
     if (!strcmp(name, "flash.display.Sprite"))
     {
         return FIR_ABC_SPRITE;
@@ -273,7 +283,7 @@ static inline FirAbcDisplayBase fir_abc_display_base(const char *name)
  * RU: Проверить, содержит ли base нативные члены Event или EventDispatcher. */
 static inline int fir_abc_event_base(FirAbcDisplayBase base)
 {
-    return base == FIR_ABC_EVENT || base == FIR_ABC_EVENT_DISPATCHER || base == FIR_ABC_PROGRESS_EVENT;
+    return base >= FIR_ABC_EVENT && base <= FIR_ABC_FOCUS_EVENT;
 }
 
 

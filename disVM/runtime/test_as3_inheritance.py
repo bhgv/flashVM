@@ -82,7 +82,8 @@ def check_playback(player, directory):
     if (directory / "MixedBase.swf").is_file():
         films.extend((("MixedBase", "10\n"), ("MixedBase-debug", "10\n")))
     notice = '[NativeNotice type="demo" count=23]\n'
-    event_trace = notice + (notice + "undefined\nfalse\n") * 2 + "true\n9\n20\n"
+    event_trace = notice + (notice + "false\n") * 2 + "true\nfalse\ntrue\nfalse\ntrue\n"
+    event_trace += notice + "9\n20\ntick\ntrue\ntrue\n13\n"
     films.extend((("EventDocument", event_trace), ("EventDocument-debug", event_trace)))
     arguments = [player]
     for name, trace in films:
@@ -127,7 +128,7 @@ def main():
         "/project/shop/Quote.as3": args.sources / "swc/SwcQuote.as3",
     }
     events = {f"/project/demo/{name}.as3": args.sources / "inheritance" / f"{name}.as3"
-              for name in ("NativeNotice", "NativeProgress", "NativeRelay")}
+              for name in ("NativeNotice", "NativeProgress", "NativeTimer", "NativeFocus", "NativeRelay")}
     events["/project/EventDocument.as3"] = args.sources / "inheritance/EventDocument.as3"
     for source in (*paths.values(), *events.values(), args.sources / "StatefulDocument.swlp",
                    args.sources / "inheritance/Score.as3", args.sources / "inheritance/RuleBase.as3",

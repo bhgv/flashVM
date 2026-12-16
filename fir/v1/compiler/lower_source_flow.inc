@@ -321,6 +321,17 @@ int source_numeric_relation(int left, int right, SourceRelation relation)
         reject("numeric condition expressions require the Limbo int/real profile");
         return 0;
     }
+    if (relation == SOURCE_STRICT_EQUAL || relation == SOURCE_STRICT_NOT_EQUAL)
+    {
+        int result;
+        if (!source_project_active())
+        {
+            reject("strict equality requires an AS3 project");
+            return 0;
+        }
+        result = table_operation(T_BOOL, "as.strict_eq", left, right);
+        return relation == SOURCE_STRICT_NOT_EQUAL ? source_table_not(result) : result;
+    }
     if (source_project_active() &&
         (table_values[left] == T_ANY || table_values[right] == T_ANY ||
             table_values[left] == T_STRING || table_values[right] == T_STRING))

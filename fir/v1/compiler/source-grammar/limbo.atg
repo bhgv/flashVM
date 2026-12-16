@@ -142,6 +142,8 @@
         (
             "==" (. relation = SOURCE_EQUAL; .)
             | "!=" (. relation = SOURCE_NOT_EQUAL; .)
+            | "===" (. relation = SOURCE_STRICT_EQUAL; .)
+            | "!==" (. relation = SOURCE_STRICT_NOT_EQUAL; .)
         )
         (.
             capture();

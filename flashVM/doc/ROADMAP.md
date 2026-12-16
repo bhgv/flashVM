@@ -27,6 +27,15 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2232 · AS3 event calls / Вызовы методов событий AS3
+
+Dis IDE projects support strict equality, public method statements on locals
+and native TimerEvent and FocusEvent bases. [Tests](SWF9_COMPLETION.md#v02232)
+
+Проекты Dis IDE поддерживают строгие сравнения, вызовы открытых методов
+локальных объектов отдельным оператором и базы TimerEvent и FocusEvent.
+[Проверки](SWF9_COMPLETION.ru.md#v02232)
+
 ### v0.2231 · Native event inheritance / Наследование нативных событий
 
 Authored event classes retain their fields and use native dispatch. Reusing an

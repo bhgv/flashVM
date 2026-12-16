@@ -26,9 +26,10 @@ FlashVM v0.2067 связывает авторские классы AS3 в дом
 Через `super` доступны методы и поля базы того же получателя. Вызов через
 ссылку `IEventDispatcher` достигает авторского переопределения.
 
-Build и Debug в Dis IDE принимают нативные базы `Event`, `ProgressEvent`
-и `EventDispatcher`. Проект собирает все три класса и воспроизводит оба
-экспорта в интерпретаторе и JIT.
+В v0.2232 Build и Debug в Dis IDE принимают базы `Event`, `ProgressEvent`,
+`EventDispatcher`, `TimerEvent` и `FocusEvent`. В проекте вызов метода
+локального объекта может быть отдельным оператором, например
+`event.preventDefault();`. Сравнения `===` и `!==` сохраняют типы операндов.
 [Проверка Flex](../tests/fixtures/avm2/demo/EventSubclassMovie.as) ·
 [Проект Dis IDE](../tests/fixtures/avm2/project/inheritance/EventDocument.as3) ·
 [Нативные сигнатуры](../src/avm2/event_members.cpp) ·

@@ -31,7 +31,7 @@ package demo
         private function receive(event:Event):void
         {
             trace(event.toString());
-            trace(event.preventDefault());
+            event.preventDefault();
         }
     }
 }

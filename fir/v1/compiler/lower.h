@@ -20,6 +20,8 @@ typedef enum
     SOURCE_EQUAL,        /* lhs == rhs. */
     SOURCE_GREATER,      /* rhs < lhs. */
     SOURCE_NOT_EQUAL,    /* Invert equality when selecting source branches. */
+    SOURCE_STRICT_EQUAL, /* AS3 === */
+    SOURCE_STRICT_NOT_EQUAL, /* AS3 !== */
     SOURCE_LESS_EQUAL,   /* Invert rhs < lhs. */
     SOURCE_GREATER_EQUAL /* Invert lhs < rhs. */
 } SourceRelation;

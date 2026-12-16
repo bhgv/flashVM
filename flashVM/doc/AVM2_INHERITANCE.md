@@ -26,9 +26,10 @@ instance. An inherited native `clone()` produces the corresponding native
 event. `super` accesses native fields or methods on the same receiver.
 An `IEventDispatcher` reference dispatches to authored method overrides.
 
-Dis IDE Build and Debug accept the native bases `Event`, `ProgressEvent`
-and `EventDispatcher`. The native project builds all three classes and
-plays both exports in the interpreter and JIT.
+In v0.2232 Dis IDE Build and Debug accept the bases `Event`, `ProgressEvent`,
+`EventDispatcher`, `TimerEvent` and `FocusEvent`. A project can call a public
+method on a local as a statement, for example `event.preventDefault();`.
+The operators `===` and `!==` compare without converting operand types.
 [Flex playback](../tests/fixtures/avm2/demo/EventSubclassMovie.as) ·
 [Dis IDE project](../tests/fixtures/avm2/project/inheritance/EventDocument.as3) ·
 [Native signatures](../src/avm2/event_members.cpp) ·

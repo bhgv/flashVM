@@ -152,12 +152,20 @@
       (. *key = source_abc_xml_text(local, strlen(local)); .)
   .
 
-  /* EN: Stage a named or computed XML property assignment, preserving evaluation order.
-   * RU: Подготовить запись именованного или вычисляемого свойства XML по порядку вычисления. */
-  AbcXmlWrite<int receiver,SourceMark target> =
-    (. int key, value, space = -1; unsigned flags = 0; .)
-    AbcXmlTarget<&key,&space,&flags> "=" AbcArgument<&value,0>
-    (. source_restore(target); source_abc_xml_write(receiver, key, space, value, flags); .)
+  /* EN: Invoke a public method or assign a property on the saved local receiver.
+   * RU: Вызвать открытый метод или записать свойство сохранённого получателя. */
+  AbcLocalEffect<int receiver,SourceMark target> =
+    (.
+        int key, value, space = -1, values[FIR_AS_ARGUMENTS];
+        unsigned flags = 0, count = 0;
+        char member[FIR_TEXT] = "";
+    .)
+    AbcXmlTarget<&key,&space,&flags,member>
+    ( IF(Sym==LparenSym && depth<64 && !flags && space<0 && member[0])
+      AbcArguments<values,&count,target,0>
+      (. source_restore(target); source_abc_public_call(receiver, member, values, count); .)
+    | "=" AbcArgument<&value,0>
+      (. source_restore(target); source_abc_xml_write(receiver, key, space, value, flags); .) )
   .
 
   /* EN: Compile a delete expression using a local receiver and one writable property selector.
@@ -165,19 +173,24 @@
   AbcXmlDelete<int *result> =
     (. int name, receiver, key, space = -1; unsigned flags = 0; SourceMark at; .)
     "delete" (. capture(); at = source_mark(); .) Name<&name> (. receiver = source_read(name); .)
-    ( IF(Sym==LbrackSym) AbcXmlKey<&key> | AbcXmlTarget<&key,&space,&flags> )
+    ( IF(Sym==LbrackSym) AbcXmlKey<&key> | AbcXmlTarget<&key,&space,&flags,NULL> )
     (. source_restore(at); *result = source_abc_xml_delete(receiver, key, space, flags); .)
   .
 
-  /* EN: Read the key and namespace of a dotted XML write or delete target.
-   * RU: Прочитать имя и пространство после точки в цели записи или удаления XML. */
-  AbcXmlTarget<int *key,int *space,unsigned *flags> =
+  /* EN: Return a dotted key and namespace, or copy a plain call name into optional member.
+   * RU: Вернуть ключ и пространство или скопировать простое имя метода в заданный member. */
+  AbcXmlTarget<int *key,int *space,unsigned *flags,char *member> =
     (. char name[FIR_TEXT] = ""; .)
     "." [ "@" (. *flags = FIR_ABC_XML_ATTRIBUTE; .) ]
     ( IF((*flags & FIR_ABC_XML_ATTRIBUTE) && Sym==LbrackSym) AbcXmlKey<key>
       | AbcXmlName<name>
         ( AbcXmlQualifier<name,space,key,flags>
-          | IF(1) (. *key = source_abc_xml_text(name, strlen(name)); .) ) )
+          | IF(1) (.
+              if (member && Sym==LparenSym && !*flags && name[0] != '*')
+                  strcpy(member, name);
+              else
+                  *key = source_abc_xml_text(name, strlen(name));
+          .) ) )
   .
 
   /* EN: Bind a namespace URI so later selectors can use its lexical name.
@@ -237,7 +250,7 @@
           (. source_restore(target); source_abc_computed_write(receiver, key, value); .)
         | IF(source_project_active() && Sym==PointSym && depth<64)
           ( IF(source_abc_static_candidate(name)) AbcStaticEffect<name,target>
-            | (. receiver = source_read(name); .) AbcXmlWrite<receiver,target> )
+            | (. receiver = source_read(name); .) AbcLocalEffect<receiver,target> )
         | AssignmentOperator<&op>
         (.
             operation = source_mark();

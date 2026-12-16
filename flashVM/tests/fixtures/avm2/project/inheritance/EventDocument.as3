@@ -19,11 +19,22 @@ package demo
             trace(original.toString());
             trace(relay.dispatchEvent(original));
             trace(relay.dispatchEvent(original));
-            trace(original.target == relay);
+            trace(original.target === relay);
+            trace(original !== original);
+            trace("23" == 23);
+            trace("23" === 23);
+            trace("23" !== 23);
+            relay.dispatchEvent(original);
             var progress:ProgressEvent = new NativeProgress(5);
             progress.bytesLoaded = 8;
             trace(progress.bytesLoaded);
             trace(progress.bytesTotal);
+            var timer:Event = new NativeTimer();
+            trace(timer.type);
+            trace(timer.cancelable);
+            var focus:NativeFocus = new NativeFocus();
+            trace(focus.shiftKey);
+            trace(focus.keyCode);
         }
     }
 }
