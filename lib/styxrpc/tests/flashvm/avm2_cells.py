@@ -24,11 +24,15 @@ def main():
     parser.add_argument("--cancel", action="store_true", help="require the paired worker cancellation trace")
     parser.add_argument("--worker-classes", action="store_true",
                         help="require the class alias and owner isolation trace from the static cell fixture")
+    parser.add_argument("--typed-cells", action="store_true",
+                        help="require the typed Styx cell trace from the static cell fixture")
     parser.add_argument("--worker-arrays", action="store_true",
                         help="require the authored Object and Array graphs, bound workers and owner isolation traces")
     args = parser.parse_args()
     if args.worker_classes and not args.interface_movie:
         parser.error("--worker-classes requires --interface-movie")
+    if args.typed_cells and not args.interface_movie:
+        parser.error("--typed-cells requires --interface-movie")
     if args.worker_arrays and not args.interface_movie:
         parser.error("--worker-arrays requires --interface-movie")
     tests = Path(__file__).resolve().parent
@@ -45,6 +49,8 @@ def main():
                 trace += ("PASS AVM2 table iterator", "PASS AVM2 paired receive cancelled", "PASS AVM2 channel reopened")
             if args.worker_classes:
                 trace += ("PASS AVM2 public static slot lease", "PASS AVM2 built-in classes and owner isolation")
+            if args.typed_cells:
+                trace += ("PASS AVM2 typed Styx slot lease",)
             if args.worker_arrays:
                 trace += ("PASS AVM2 authored Object snapshot", "PASS AVM2 authored Array snapshot",
                           "PASS AVM2 bound method graph",

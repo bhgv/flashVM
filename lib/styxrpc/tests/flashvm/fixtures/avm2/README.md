@@ -98,7 +98,12 @@ session with an extracted `Channel.open`. It returns both original leases
 through the new enrollment. The fixture also calls extracted `send`, `recv`,
 `Async.run` and `Task.onDone` functions.
 
-Add `--worker-classes` to require the class alias and isolation check.
+Add `--typed-cells` with `--interface-movie` to require the typed Styx
+lease trace. The movie publishes a `uint` static field. Limbo rejects a
+fractional write without changing the value and writes 4,294,967,295.
+The owner's next write applies AS3 coercion and both leases see 4,294,967,294.
+
+Add `--worker-classes` to require the class alias and owner isolation checks.
 The worker reads `ColorTransform` from a static `Class` slot and `Ref` from
 [a package slot](bridge/bridgeClass.as). It checks class identity, constructs
 objects through the aliases and replaces its own aliases. The owner checks

@@ -1,5 +1,9 @@
-"""Verify actual SDL-bound PCM evidence, both VM modes, and StopSounds markers in a real player."""
+# Copyright (c) 2026 bhgv
+"""EN: Check PCM submitted to the selected SDL driver and StopSounds in both VM modes.
+RU: Проверить PCM, переданные выбранному драйверу SDL, и StopSounds в обоих режимах VM.
+"""
 
+import argparse
 import os
 from pathlib import Path
 import struct
@@ -23,17 +27,23 @@ def tone_amplitude(samples, frequency):
 
 
 def main():
-    executable = sys.argv[1]
+    """EN: Run both modes on the requested SDL playback driver.
+    RU: Запустить оба режима с выбранным драйвером воспроизведения SDL.
+    """
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("executable", type=Path)
+    parser.add_argument("--audio-driver", default="dummy", help="SDL playback driver (default: dummy)")
+    args = parser.parse_args()
     movies = Path(__file__).resolve().parents[2] / "examples/player/animation_audio"
     levels = {}
     with tempfile.TemporaryDirectory(prefix="flashvm-audio-evidence-") as directory:
         for movie in ("01-animation-audio", "02-input-audio", "03-stop-sounds"):
             for mode in ("--no-jit", "--jit"):
                 base = Path(directory) / (movie + mode)
-                environment = dict(os.environ, SDL_AUDIODRIVER="dummy", FVM_AUDIO_TRACE=str(base))
+                environment = dict(os.environ, SDL_AUDIODRIVER=args.audio_driver, FVM_AUDIO_TRACE=str(base))
                 result = subprocess.run(
                     [
-                        executable,
+                        args.executable,
                         mode,
                         "--frames",
                         "120",
@@ -48,18 +58,13 @@ def main():
                 if result.returncode:
                     raise RuntimeError(result.stderr)
                 with wave.open(str(base) + ".wav") as audio:
-                    if not (
-                        (audio.getnchannels(), audio.getframerate(), audio.getsampwidth())
-                        == (2, 48000, 2)
-                    ):
-                        raise AssertionError(
-                            "condition check failed: flashVM/frontend/tests/audio_trace.py:51"
-                        )
-                    if not (4 * 48000 < audio.getnframes() < 7 * 48000):
-                        raise AssertionError(
-                            "condition check failed: flashVM/frontend/tests/audio_trace.py:56"
-                        )
-                    raw = audio.readframes(audio.getnframes())
+                    pcm_format = (audio.getnchannels(), audio.getframerate(), audio.getsampwidth())
+                    frame_count = audio.getnframes()
+                    if pcm_format != (2, 48000, 2):
+                        raise AssertionError((movie, mode, "unexpected PCM format", pcm_format))
+                    if not (4 * 48000 < frame_count < 7 * 48000):
+                        raise AssertionError((movie, mode, "unexpected PCM frame count", frame_count))
+                    raw = audio.readframes(frame_count)
                 frames = list(struct.iter_unpack("<hh", raw))
                 if movie.startswith("01"):
                     # A sustained silent run must not begin with a large stop-by-ID sample jump.
@@ -75,27 +80,21 @@ def main():
                                     raise AssertionError(frames[run_start - 1])
                             run_start = None
                 report = Path(str(base) + ".txt").read_text()
-                if not ("truncated=0 dropped_events=0" in report):
-                    raise AssertionError(
-                        "condition check failed: flashVM/frontend/tests/audio_trace.py:74"
-                    )
+                if not any(line.startswith(f"driver={args.audio_driver} ") for line in report.splitlines()):
+                    raise AssertionError(f"SDL did not report the requested audio driver {args.audio_driver}")
+                if "truncated=0 dropped_events=0" not in report:
+                    raise AssertionError((movie, mode, "incomplete audio trace"))
                 events = [
                     line.split()
                     for line in report.splitlines()
                     if len(line.split()) == 5 and line.split()[0].isdigit()
                 ]
                 starts = [line for line in events if line[1] == "event"]
-                if not (len(starts) == 6):
-                    raise AssertionError(
-                        "condition check failed: flashVM/frontend/tests/audio_trace.py:81"
-                    )
-                if not (
-                    len([line for line in events if line[1] == "clear"])
-                    >= (3 if movie.startswith("03") else 1)
-                ):
-                    raise AssertionError(
-                        "condition check failed: flashVM/frontend/tests/audio_trace.py:82"
-                    )
+                if len(starts) != 6:
+                    raise AssertionError((movie, mode, "unexpected sound event count", len(starts)))
+                clears = [line for line in events if line[1] == "clear"]
+                if len(clears) < (3 if movie.startswith("03") else 1):
+                    raise AssertionError((movie, mode, "missing queue clears", len(clears)))
                 # Find a 200 ms tone window by scanning the captured stream, not wall-clock guesses.
                 best = [0.0, 0.0]
                 adpcm_windows = 0
@@ -119,12 +118,11 @@ def main():
                 if not (peak <= 6500):
                     raise AssertionError(peak)
                 levels[movie, mode] = peak
-                print(movie, mode, "frames", len(frames), "peak", peak, "stereo amplitude", best)
+                print(movie, mode, "driver", args.audio_driver, "frames", len(frames), "peak", peak,
+                      "stereo amplitude", best)
         for movie in ("01-animation-audio", "02-input-audio", "03-stop-sounds"):
-            if not (levels[movie, "--no-jit"] == levels[movie, "--jit"]):
-                raise AssertionError(
-                    "condition check failed: flashVM/frontend/tests/audio_trace.py:106"
-                )
+            if levels[movie, "--no-jit"] != levels[movie, "--jit"]:
+                raise AssertionError((movie, "peak differs by VM mode", levels[movie, "--no-jit"], levels[movie, "--jit"]))
     return 0
 
 

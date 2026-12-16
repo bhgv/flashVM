@@ -62,22 +62,30 @@ def movie(device=None, resize=None):
 
 
 def main():
-    """EN: Use a user-supplied test camera or skip the device case.
-    RU: Использовать указанную тестовую камеру или пропустить проверку устройства.
+    """EN: Test an empty camera list or capture on the selected V4L2 source.
+    RU: Проверить пустой список камер или захват на выбранном источнике V4L2.
     """
-    player, mode = sys.argv[1:]
+    player, mode, *options = sys.argv[1:]
+    if options not in ([], ["ungranted"]):
+        raise SystemExit("expected an optional ungranted scenario")
     if mode == "--jit" and b"jit_backend=available" not in subprocess.check_output([player, "--version"]):
         return 77
-    device = os.environ.get("FLASHVM_TEST_V4L2_DEVICE")
-    if device and not Path(device).exists():
-        return 77
     env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software")
+    if options == ["ungranted"]:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ungranted.swf"
+            path.write_bytes(movie())
+            subprocess.run([player, mode, "--mute", "--frames", "3", str(path)], env=env, timeout=10, check=True)
+        return 0
+
+    device = os.environ.get("FLASHVM_TEST_V4L2_DEVICE")
+    if not device:
+        print("Set FLASHVM_TEST_V4L2_DEVICE to run the capture case")
+        return 77
+    if not Path(device).exists():
+        raise SystemExit(f"Configured V4L2 test device is unavailable: {device}")
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "camera.swf"
-        path.write_bytes(movie())
-        subprocess.run([player, mode, "--mute", "--frames", "3", str(path)], env=env, timeout=10, check=True)
-        if not device:
-            return 77
         path.write_bytes(movie(device))
         subprocess.run([player, mode, "--mute", "--camera", device, "--frames", "120", str(path)],
                        env=env, timeout=12, check=True)

@@ -181,6 +181,7 @@ bool verifier(FVM_Context *context)
     const unsigned char bad_catch[] = {0x24, 42, 0x03, 0x5a, 1, 0x29, 0x29, 0x47};
     const unsigned char underflow[] = {0x24, 42, 0x03, 0x29, 0x29, 0x47};
     const unsigned char unnamed_catch_slot[] = {0x24, 42, 0x03, 0x5a, 0, 0x6c, 1, 0x29, 0x29, 0x47};
+    const unsigned char filtered_catch_slot[] = {0x24, 42, 0x03, 0x78, 0x6c, 1, 0x29, 0x47};
     const unsigned char handler[] = {0, 3, 3, 0, 0};
     const unsigned char bad_from[] = {1, 3, 3, 0, 0};
     const unsigned char bad_to[] = {0, 4, 3, 0, 0};
@@ -198,6 +199,7 @@ bool verifier(FVM_Context *context)
         rejected(context, eager(caught, sizeof(caught), bad_name), "handler name", output.root) &&
         rejected(context, eager(bad_catch, sizeof(bad_catch), handler), "newcatch index", output.root) &&
         rejected(context, eager(unnamed_catch_slot, sizeof(unnamed_catch_slot), handler), "unnamed catch has no slot", output.root) &&
+        rejected(context, eager(filtered_catch_slot, sizeof(filtered_catch_slot), handler), "filter result has no slot", output.root) &&
         rejected(context, eager(underflow, sizeof(underflow), handler), "handler underflow", output.root);
 }
 }

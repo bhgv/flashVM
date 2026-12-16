@@ -89,6 +89,12 @@ if(FVM_ENABLE_STYXRPC)
                 tests/styxrpc/avm2-loader-delay.c tests/styxrpc/movie-assets.c)
             target_link_libraries(flashvm_tests_styxrpc_avm2_movies PRIVATE flashvm_styxrpc Styx::bidir)
             set_property(TARGET flashvm_tests_styxrpc_avm2_movies PROPERTY C_STANDARD 99)
+            if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND TARGET styxrpc AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+                target_sources(flashvm_tests_styxrpc_avm2_movies PRIVATE tests/styxrpc/avm2-loader-iounit.c)
+                target_compile_definitions(flashvm_tests_styxrpc_avm2_movies PRIVATE FVM_TEST_LOADER_OPEN_UNIT)
+                set_property(TARGET flashvm_tests_styxrpc_avm2_movies
+                    APPEND_STRING PROPERTY LINK_FLAGS " -Wl,--wrap=convS2M")
+            endif()
             add_test(NAME flashvm_tests_styxrpc_avm2_movies COMMAND flashvm_tests_styxrpc_avm2_movies
                 ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/DomainMain.swf
                 ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/DomainSeparate.swf

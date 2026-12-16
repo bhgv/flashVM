@@ -5,6 +5,7 @@
 set(FVM_SWF9_PLAYERGLOBAL "" CACHE FILEPATH "Player 9 playerglobal.swc for native catalogue validation")
 set(FVM_SWF9_REFERENCE_FIXTURES "" CACHE PATH "Directory containing the pinned SWF 9 navigation fixtures")
 set(FVM_SWF9_SOURCE_REFERENCE_FIXTURES "" CACHE PATH "Pinned reference traces and PNGs with movies rebuilt as SWF 9")
+set(FVM_SWF9_MEDIA_REFERENCE_FIXTURES "" CACHE PATH "Pinned video color conversion movies adapted to SWF 9")
 if(FVM_BUILD_TESTS AND FVM_SWF9_PLAYERGLOBAL AND NOT CMAKE_CROSSCOMPILING)
     if(NOT TARGET flashvm_reference_swf OR NOT Python3_Interpreter_FOUND)
         message(FATAL_ERROR "The Player 9 catalogue check requires FVM_BUILD_REFERENCE_RUNNER and Python 3")
@@ -29,7 +30,8 @@ endif()
 if(FVM_BUILD_TESTS AND FVM_SWF9_SOURCE_REFERENCE_FIXTURES)
     add_custom_target(flashvm_swf9_source_reference DEPENDS flashvm_tests_avm2_timeline)
     foreach(fixture IN ITEMS try_catch_typed stage_direct_children focus_stage focus_root_movie
-                             bitmapdata_rectangle_rounding soundmixer_buffertime)
+                             bitmapdata_rectangle_rounding bitmapdata_colortransform_oob
+                             flash_media_video_constructor soundmixer_buffertime)
         set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/${fixture}")
         add_test(NAME "flashvm_swf9_reference_${fixture}"
             COMMAND flashvm_tests_avm2_timeline --reference "${folder}/Test-v9.swf" "${folder}/output.txt" 1)
@@ -38,7 +40,7 @@ if(FVM_BUILD_TESTS AND FVM_SWF9_SOURCE_REFERENCE_FIXTURES)
     endforeach()
     if(FVM_ENABLE_FONTS)
         add_dependencies(flashvm_swf9_source_reference flashvm_tests_avm2_text)
-        foreach(fixture IN ITEMS focus_remove edittext_paragraph_methods)
+        foreach(fixture IN ITEMS focus_remove focus_events_code edittext_paragraph_methods)
             set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/${fixture}")
             add_test(NAME "flashvm_swf9_reference_${fixture}"
                 COMMAND flashvm_tests_avm2_text --reference "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
@@ -73,6 +75,26 @@ if(FVM_BUILD_TESTS AND FVM_SWF9_SOURCE_REFERENCE_FIXTURES)
             flashvm_swf9_reference_bitmapdata_color_matrix_clip
             PROPERTIES LABELS "swf9-reference;swf9-source-reference;swf9-pixels" TIMEOUT 30)
     endif()
+endif()
+
+# EN: Register the video codec's full-frame comparison with its per-channel tolerance.
+# RU: Зарегистрировать сравнение целого кадра кодека с допуском на канал.
+function(fvm_add_swf9_video_reference codec tolerance)
+    set(case "flashvm_swf9_reference_video_colorconversion_${codec}")
+    set(folder "${FVM_SWF9_MEDIA_REFERENCE_FIXTURES}/video_colorconversion_${codec}")
+    add_test(NAME "${case}" COMMAND flashvm_test_avm2_pixels
+        "${folder}/Test-v9.swf" "${folder}/output.expected.png" "${tolerance}")
+    set_tests_properties("${case}"
+        PROPERTIES LABELS "swf9-reference;swf9-pixels;swf9-media-reference" TIMEOUT 30)
+endfunction()
+
+if(FVM_BUILD_TESTS AND FVM_SWF9_MEDIA_REFERENCE_FIXTURES)
+    if(NOT TARGET flashvm_test_avm2_pixels OR NOT FVM_ENABLE_MEDIA)
+        message(FATAL_ERROR "SWF 9 media references require source references, image codecs, a rasterizer and MEDIA")
+    endif()
+    fvm_add_swf9_video_reference(h263 4)
+    fvm_add_swf9_video_reference(vp6 3)
+    fvm_add_swf9_video_reference(vp6a 3)
 endif()
 
 if(NOT FVM_BUILD_TESTS OR NOT FVM_SWF9_REFERENCE_FIXTURES)

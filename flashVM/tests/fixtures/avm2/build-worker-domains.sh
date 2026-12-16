@@ -23,7 +23,7 @@ printf '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>\n' > "$outp
     -target-player=9.0.0 -swf-version=9 -output="$output/worker-base.swc"
 "$sdk/bin/compc" -load-config="$output/worker-flex.xml" \
     -compiler.external-library-path="$playerglobal/9.0/playerglobal.swc" \
-    -compiler.source-path=worker-api -include-classes flashvm.Async flashvm.Task flashvm.TaskResult \
+    -compiler.source-path=worker-api -include-classes flashvm.Async flashvm.Task flashvm.TaskResult flashvm.Channel \
     -target-player=9.0.0 -swf-version=9 -output="$output/worker-api.swc"
 "$sdk/bin/compc" -load-config="$output/worker-flex.xml" \
     -compiler.external-library-path="$playerglobal/9.0/playerglobal.swc" \
@@ -63,4 +63,11 @@ PY
     compile_worker_movie "$optimize" WorkerReturnedPlans WorkerReturnedPlansMovie \
         -compiler.external-library-path+="$output/worker-api.swc" \
         -compiler.external-library-path+="$output/worker-ref.swc" -compiler.source-path+="$output"
+    compile_worker_movie "$optimize" WorkerLifetimeBranch WorkerLifetimeBranch
+    compile_worker_movie "$optimize" WorkerLifetimeLeaf WorkerLifetimeLeaf \
+        -compiler.external-library-path+="$output/worker-api.swc" \
+        -compiler.external-library-path+="$output/worker-ref.swc"
+    compile_worker_movie "$optimize" WorkerLifetime WorkerLifetimeMovie \
+        -compiler.external-library-path+="$output/worker-api.swc" \
+        -compiler.external-library-path+="$output/worker-ref.swc"
 done

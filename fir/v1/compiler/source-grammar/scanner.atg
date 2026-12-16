@@ -10,6 +10,7 @@ COMPILER Src1
 #include "source_marked.h"
 #include "source_project.h"
 #include "source_abc_flow.h"
+#include "source_asinc.h"
 #include "source_enumeration.h"
 #include "source_switch.h"
 #include "fir_abc_display.h"
@@ -203,9 +204,8 @@ static int AbcEvaluatedTypeAhead(int token)
 }
 
 
-/* Contextual AS extension lookahead. Preserve ordinary bindings named asinc;
- * executable source profiles reject only its function/block prefix explicitly.
- * Scanner positions are borrowed; no tokens are consumed or reparsed. */
+/* EN: Distinguish the contextual block (1) or function (2) prefix from an identifier.
+ * RU: Отличить контекстный префикс блока (1) или функции (2) от имени. */
 static int AsincAhead(void)
 {
     char text[6] = "";
@@ -235,8 +235,8 @@ static int AsincAhead(void)
         }
     }
     next = S_CurrentCh(pos + 8);
-    return !((next >= 'a' && next <= 'z') || (next >= 'A' && next <= 'Z') ||
-             (next >= '0' && next <= '9') || next == '_' || next == '$' || next == 92 || next >= 128);
+    return ((next >= 'a' && next <= 'z') || (next >= 'A' && next <= 'Z') ||
+            (next >= '0' && next <= '9') || next == '_' || next == '$' || next == 92 || next >= 128) ? 0 : 2;
 }
 
 

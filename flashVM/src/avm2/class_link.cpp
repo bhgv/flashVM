@@ -231,7 +231,7 @@ FVM_Result link_class(Linker &linker, size_t index, unsigned int distance)
             return result;
         }
     }
-    if (!klass.interface_type && !ordinary_base(klass.base) && klass.base != NativeSprite &&
+    if (!klass.interface_type && !ordinary_base(klass.base) && klass.base != NativeShape && klass.base != NativeSprite &&
         klass.base != NativeMovieClip && klass.base != NativeSimpleButton && klass.base != NativeFont)
     {
         return FVM_UNSUPPORTED;

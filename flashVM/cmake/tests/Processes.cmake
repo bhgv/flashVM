@@ -32,7 +32,7 @@ if(FVM_BUILD_TESTS AND FVM_DISVM_AS3_RUNTIME)
     endif()
     add_custom_target(flashvm_avm2_native_project_checks DEPENDS
         flashvm_tests_avm2_scalar_build flashvm_tests_avm2_native_document
-        flashvm_tests_avm2_source_debug flashvm_tests_avm2_button)
+        flashvm_tests_avm2_source_debug flashvm_tests_avm2_button flashvm_tests_avm2_worker_domains)
     foreach(mode IN ITEMS interpreter jit)
         add_test(NAME flashvm_avm2_native_project_${mode}
             COMMAND "${Python3_EXECUTABLE}" "${disvm_as3_worker}"
@@ -41,7 +41,8 @@ if(FVM_BUILD_TESTS AND FVM_DISVM_AS3_RUNTIME)
                 --scalar "$<TARGET_FILE:flashvm_tests_avm2_scalar_build>"
                 --document "$<TARGET_FILE:flashvm_tests_avm2_native_document>"
                 --debugger "$<TARGET_FILE:flashvm_tests_avm2_source_debug>"
-                --button "$<TARGET_FILE:flashvm_tests_avm2_button>")
+                --button "$<TARGET_FILE:flashvm_tests_avm2_button>"
+                --worker "$<TARGET_FILE:flashvm_tests_avm2_worker_domains>")
         set_tests_properties(flashvm_avm2_native_project_${mode} PROPERTIES TIMEOUT 150)
     endforeach()
 endif()

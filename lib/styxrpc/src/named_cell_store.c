@@ -3,6 +3,7 @@
  * RU: Хранить кадры значений за живыми полномочиями ячеек сессии.
  */
 #include "named_cell_store.h"
+#include "named_value_wire.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -12,6 +13,7 @@ struct NamedCell
     size_t refs; /* Leases plus queued transfers. */
     uint64_t revision; /* Monotonic within this cell lease. */
     size_t size; /* Count of bytes in the owned frame. */
+    unsigned type; /* Declared primitive type, or unrestricted legacy cell. */
     unsigned char *frame; /* Current complete value frame. */
     unsigned char token[STYXRPC_CELL_TOKEN]; /* Exact identity until final release. */
 };
@@ -19,7 +21,7 @@ struct NamedCell
 
 /* EN/RU: See named_cell_store.h. / См. named_cell_store.h. */
 NamedCell *styxrpc_cells_create(NamedCells *cells, const unsigned char *nonce,
-    const void *frame, size_t size, unsigned char *token)
+    const void *frame, size_t size, unsigned type, unsigned char *token)
 {
     if (cells->latest == UINT64_MAX)
     {
@@ -45,6 +47,7 @@ NamedCell *styxrpc_cells_create(NamedCells *cells, const unsigned char *nonce,
     cell->revision = 1;
     cell->frame = copy;
     cell->size = size;
+    cell->type = type;
     cell->refs = 1;
     cell->next = cells->head;
     cells->head = cell;
@@ -143,7 +146,7 @@ static unsigned char *sample_value(const NamedCell *cell, size_t *size)
 static int commit_value(NamedCell *cell, unsigned char *request, size_t size)
 {
     size_t length = size - STYXRPC_CELL_REVISION;
-    if (!styxrpc_cell_value(request + STYXRPC_CELL_REVISION, length))
+    if (!styxrpc_cell_accepts(cell->type, request + STYXRPC_CELL_REVISION, length))
     {
         return -1;
     }
@@ -178,7 +181,7 @@ int styxrpc_cells_execute(NamedCell *cell, unsigned operation, unsigned char **r
         *reply = sample_value(cell, reply_size);
         return *reply != NULL;
     case STYXRPC_CELL_SET:
-        if (styxrpc_cell_value(*request, length) && replace_value(cell, *request, length))
+        if (styxrpc_cell_accepts(cell->type, *request, length) && replace_value(cell, *request, length))
         {
             *request = NULL;
             return 1;

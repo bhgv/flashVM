@@ -38,6 +38,8 @@ static int valid_body(const StyxRpcNamedEndpoint *endpoint, unsigned operation, 
         (operation == STYXRPC_CHANNEL_NEW && length == STYXRPC_CHANNEL_COUNT_BYTES) ||
         (operation == STYXRPC_CHANNEL_JOIN && length == STYXRPC_CHANNEL_TOKEN) ||
         (operation == STYXRPC_CELL_NEW && length && length <= STYXRPC_NAMED_MAX) ||
+        (operation == STYXRPC_CELL_NEW_TYPED && length > STYXRPC_CELL_TYPE_PREFIX &&
+            length <= STYXRPC_NAMED_MAX + STYXRPC_CELL_TYPE_PREFIX) ||
         (operation == STYXRPC_CELL_ATTACH && length == STYXRPC_CELL_TOKEN);
 }
 

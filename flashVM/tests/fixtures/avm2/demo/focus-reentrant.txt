@@ -1,0 +1,7 @@
+cursor defaults true true true
+cursor preferences false false false
+focusIn first null first
+focusOut proposed alternate alternate
+focusIn alternate proposed alternate
+focusOut first proposed alternate
+final focus alternate

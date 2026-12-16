@@ -4,9 +4,9 @@
 
 The goal is to play ordinary AS3 SWF 9 movies, build and debug them in Dis IDE, and make FlashVM extensions available from AS3. AS3 is the source language, ABC is the bytecode format, and AVM2 executes it. Player compatibility and extension parity have separate acceptance criteria. Each stage reuses FlashVM values and GC, the SWF timeline and renderer, and existing native resources and host services. [SWF 9 specification](https://www.mobilefish.com/download/flash/swf_file_format_spec_v9.pdf) · [Adobe AVM2 Overview](https://burgerlib.readthedocs.io/en/latest/avm2overview.pdf)
 
-The [v0.2216 completion view](SWF9_COMPLETION.md#current-series--v02216)
-records native Stage children and masks, live references to public wildcard
-instance fields, and source `throw` in Build and Debug.
+The [v0.2221 completion view](SWF9_COMPLETION.md#v02221) records typed Styx
+cells, conditional ABC breakpoints, static AS3 tasks and media reference
+checks.
 
 ## Starting point
 

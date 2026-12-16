@@ -234,9 +234,12 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
   if(NOT CMAKE_CROSSCOMPILING)
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
       foreach(mode interpreter jit)
+        add_test(NAME flashvm_native_camera_ungranted_${mode} COMMAND ${Python3_EXECUTABLE}
+          ${CMAKE_CURRENT_SOURCE_DIR}/tests/native_camera.py $<TARGET_FILE:flashvm_player> --${mode} ungranted)
+        set_tests_properties(flashvm_native_camera_ungranted_${mode} PROPERTIES TIMEOUT 15 SKIP_RETURN_CODE 77)
         add_test(NAME flashvm_native_camera_${mode} COMMAND ${Python3_EXECUTABLE}
           ${CMAKE_CURRENT_SOURCE_DIR}/tests/native_camera.py $<TARGET_FILE:flashvm_player> --${mode})
-        set_tests_properties(flashvm_native_camera_${mode} PROPERTIES TIMEOUT 25 SKIP_RETURN_CODE 77 RUN_SERIAL TRUE)
+        set_tests_properties(flashvm_native_camera_${mode} PROPERTIES TIMEOUT 30 SKIP_RETURN_CODE 77 RUN_SERIAL TRUE)
       endforeach()
     endif()
     if(FVM_PLAYER_RTMP_LOOPBACK AND CMAKE_SYSTEM_NAME STREQUAL "Linux")

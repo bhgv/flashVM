@@ -58,11 +58,12 @@ EventMethod member(FVM_Context *context, const FVM_Value &receiver, const FVM_Va
     {
         return UnknownMethod;
     }
-    if (event && payload_event_id(*receiver.object) != NoNative && load_name(name, Members[Format].name))
+    const FVM_Value id = event ? load_slot(receiver.object, EventClass) : number(NoNative);
+    const bool focus = id.type == FVM_VALUE_NUMBER && id.number == NativeFocusEvent;
+    if (event && load_name(name, Members[Format].name) && (focus || payload_event_id(*receiver.object) != NoNative))
     {
         return Format;
     }
-    const FVM_Value id = event ? load_slot(receiver.object, EventClass) : number(NoNative);
     const bool input = id.type == FVM_VALUE_NUMBER &&
         (id.number == NativeMouseEvent || id.number == NativeKeyboardEvent || id.number == NativeFocusEvent ||
          id.number == NativeTimerEvent);

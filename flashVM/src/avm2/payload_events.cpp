@@ -8,6 +8,7 @@
 #include "events.hpp"
 #include "host_bindings.hpp"
 #include "input_event_fields.hpp"
+#include "input_events.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include <new>
 
@@ -358,24 +359,41 @@ FVM_Result EventOperation::format(FVM_Object &event, FVM_Value &out)
     FVM_Context *context = event.owner;
     /* EN: The original Player 9 implementation uses this historical display name.
      * RU: Реализация Player 9 использует это историческое имя при форматировании. */
-    const char *local = entry->id == NativeNetFilterEvent ? "NetTransformEvent" : std::strchr(entry->qualified, ':') + 2;
+    const char *local = !entry ? "FocusEvent" : entry->id == NativeNetFilterEvent ? "NetTransformEvent" :
+        std::strchr(entry->qualified, ':') + 2;
     fvm_detail::vector<char> buffer;
     append(buffer, "[", 1);
     append(buffer, local, std::strlen(local));
     const unsigned int flags = event_flags(event);
-    fvm_detail::vector<FVM_Value> values(entry->second ? 6 : 5);
+    fvm_detail::vector<FVM_Value> values(!entry ? 7 : entry->second ? 6 : 5);
     FVM_ValueVectorRootScope roots(context, values);
     values[0] = load_slot(&event, EventName);
     fvm_value_boolean(&values[1], flags & FVM_AVM2_EVENT_BUBBLES);
     fvm_value_boolean(&values[2], flags & FVM_AVM2_EVENT_CANCELABLE);
     values[3] = load_slot(&event, EventPhase);
-    values[4] = field_value(event, *entry->first);
-    if (entry->second)
+    const char *const names[] = {"type", "bubbles", "cancelable", "eventPhase", entry ? entry->first->name : "relatedObject",
+        entry && entry->second ? entry->second->name : "shiftKey", "keyCode"};
+    if (entry)
     {
-        values[5] = field_value(event, *entry->second);
+        values[4] = field_value(event, *entry->first);
+        if (entry->second)
+        {
+            values[5] = field_value(event, *entry->second);
+        }
     }
-    const char *const names[] = {"type", "bubbles", "cancelable", "eventPhase",
-        entry->first->name, entry->second ? entry->second->name : 0};
+    else
+    {
+        for (size_t i = 4; i < values.size(); ++i)
+        {
+            FVM_Value name;
+            fvm_value_string(&name, names[i]);
+            const FVM_Result result = read_input_event(event, name, values[i]);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+    }
     for (size_t i = 0; i < values.size(); ++i)
     {
         const bool quoted = values[i].type == FVM_VALUE_STRING;

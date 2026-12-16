@@ -218,6 +218,7 @@ KindMask produced(const FVM_AVM2Movie &movie, const Instruction &op, InstanceKin
     case EscapeXmlElement:
     case EscapeXmlAttribute: return StringKind;
     case CoerceString: return StringKind | NullKind;
+    case CheckFilter:    /* A successful filter guard leaves an XML or XMLList value. */
     case NewObject:
     case NewArray:
     case NewFunction:

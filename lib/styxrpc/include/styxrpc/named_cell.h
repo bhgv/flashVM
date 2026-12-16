@@ -14,6 +14,15 @@
 #define STYXRPC_CELL_SET 7U /* Replace the value frame. */
 #define STYXRPC_CELL_SAMPLE 8U /* Read revision and value in one reply. */
 #define STYXRPC_CELL_COMMIT 9U /* Try to replace a value at the expected revision. */
+#define STYXRPC_HAS_TYPED_CELLS 1 /* SDK supplies typed cell creation and validation. */
+#define STYXRPC_CELL_NEW_TYPED 24U /* Create a checked cell from a type byte and a value frame. */
+#define STYXRPC_CELL_TYPE_PREFIX 1U /* Width of the declared type before the initial frame. */
+#define STYXRPC_CELL_ANY 0U /* Legacy untyped admission. */
+#define STYXRPC_CELL_BOOLEAN 1U /* Boolean frame. */
+#define STYXRPC_CELL_NUMBER 2U /* Binary64 number frame. */
+#define STYXRPC_CELL_INT32 3U /* Binary64 frame holding a signed Int32. */
+#define STYXRPC_CELL_UINT32 4U /* Binary64 frame holding an unsigned Int32. */
+#define STYXRPC_CELL_STRING 5U /* Text frame or null. */
 #define STYXRPC_CELL_REVISION 8U /* Opaque big-endian UInt64 revision, never zero. */
 #define STYXRPC_CELL_VERSIONED_MAX (STYXRPC_NAMED_MAX + STYXRPC_CELL_REVISION) /* Revision and full frame. */
 #define STYXRPC_NAMED_STRUCTURED 11U /* FVMG snapshot with separately retained live slots. */
@@ -158,6 +167,14 @@ StyxRpcIoOutcome styxrpc_cell_set(StyxRpcVfsFile *lease, const void *frame, size
  * Выдать собственный fid и STYXRPC_CELL_TOKEN байт только при успехе. */
 StyxRpcIoOutcome styxrpc_cell_create_until(struct StyxClient *session, const void *frame, size_t size,
     void *token, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state);
+
+
+/* EN: Create a primitive typed cell with the same cancellation, token and
+ * lease contract. The registry admits only values matching type on SET/COMMIT.
+ * RU: Создать типизированную примитивную ячейку с прежними правилами отмены,
+ * жетона и аренды. Реестр допускает в SET/COMMIT только значения типа type. */
+StyxRpcIoOutcome styxrpc_cell_create_typed_until(struct StyxClient *session, unsigned type, const void *frame,
+    size_t size, void *token, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state);
 
 
 /* EN: Acquire a lease from the borrowed token with optional stop(state).

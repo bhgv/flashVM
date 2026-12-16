@@ -5,6 +5,7 @@
 #include "avm2_fixture.hpp"
 #include "../../common/debug/abc_source.h"
 #include "../ports/thread_port.h"
+#include "../src/core/debug_snapshot.h"
 #include "../src/core/movie_debug/player_preview_debug_state.hpp"
 #include "../src/core/object_root_scope.hpp"
 #include "flashvm/crash.h"
@@ -206,6 +207,78 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bo
 }
 
 
+/* EN: Check line conditions and then inspect the coerced result of the same source line.
+ * RU: Проверить условия строки и прочитать приведённый результат на той же строке. */
+FVM_Result conditional_stop(FVM_Context *context, const FVM_DebugBreakpoint *point, void *data)
+{
+    Probe &probe = *static_cast<Probe *>(data);
+    FVM_DebugFrame frame;
+    if (fvm_debug_frame_at(context, 0, &frame) != FVM_OK || frame.engine != probe.engine)
+    {
+        return FVM_ERROR;
+    }
+    if (!probe.stops && !point->line)
+    {
+        return fvm_debug_step_source(context, 0);
+    }
+    if (++probe.stops == 1 && std::strstr(point->source, "DebugMovie.as"))
+    {
+        probe.source = point->source;
+        const char false_condition[] = "false";
+        const char local_condition[] = "doubled == 12 && input == 6";
+        const char invalid[] = "doubled ==";
+        return fvm_debug_set_abc_source_condition(context, point->source, 13,
+            false_condition, sizeof(false_condition) - 1) == FVM_OK &&
+            fvm_debug_set_abc_source_condition(context, point->source, 21,
+                local_condition, sizeof(local_condition) - 1) == FVM_OK &&
+            fvm_debug_set_abc_source_condition(context, point->source, 21,
+                invalid, sizeof(invalid) - 1) == FVM_INVALID_ARGUMENT ? FVM_OK : FVM_ERROR;
+    }
+    if (probe.source != point->source || point->line != 21 || frame.offset >= frame.bytecode_size)
+    {
+        return FVM_ERROR;
+    }
+    const unsigned char opcode = static_cast<const unsigned char *>(frame.bytecode)[frame.offset];
+    FVM_Value returned;
+    if (probe.stops == 2 && opcode == 0xf0 && !fvm_debug_snapshot_return(context, &returned))
+    {
+        const char condition[] = "$return == 12 && input == 6";
+        return fvm_debug_set_abc_source_condition(context, point->source, 21, condition, sizeof(condition) - 1);
+    }
+    if (probe.stops == 3 && opcode == 0x48 && fvm_debug_snapshot_return(context, &returned) &&
+        returned.type == FVM_VALUE_NUMBER && returned.number == 12)
+    {
+        return fvm_debug_set_abc_source_breakpoint(context, point->source, 21, 0);
+    }
+    return FVM_ERROR;
+}
+
+
+/* EN: Run the conditional Flex regression in mode without substituting a source map.
+ * RU: Выполнить проверку условий Flex в режиме mode со встроенной картой исходников. */
+bool verify_conditions(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
+{
+    FVM_Context *context = 0;
+    if (image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
+    {
+        return false;
+    }
+    Probe probe = {0, mode == FVM_EXECUTION_JIT && fvm_jit_available() ?
+        FVM_CRASH_ENGINE_JIT : FVM_CRASH_ENGINE_INTERPRETER, false, std::string()};
+    Trace output;
+    const bool ready = fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
+        fvm_debug_set_breakpoint_handler(context, conditional_stop, &probe) == FVM_OK &&
+        fvm_debug_step_action(context) == FVM_OK;
+    const FVM_Result result = ready ? first_frame(image, output, context) : FVM_ERROR;
+    const bool passed = result == FVM_EXCEPTION && probe.stops == 3 &&
+        output.lines.size() == 1 && output.lines[0] == "debug 12";
+    std::printf("ABC source conditions mode %d, %u stops, result %d, %s\n",
+        mode, probe.stops, result, passed ? "PASS" : "FAIL");
+    fvm_context_destroy(context);
+    return passed;
+}
+
+
 /* EN: Break on the first E4X predicate and step at source level in the linked movie.
  * RU: Остановиться на первом предикате E4X и сделать шаг по строкам связанного фильма. */
 FVM_Result filter_stop(FVM_Context *context, const FVM_DebugBreakpoint *point, void *data)
@@ -312,12 +385,15 @@ int main(int argc, char **argv)
     {
         return EXIT_FAILURE;
     }
-    if (argc == 3 && !std::strcmp(argv[1], "--locals"))
+    const bool conditions_only = !std::strcmp(argv[1], "--conditions");
+    if (argc == 3 && (conditions_only || !std::strcmp(argv[1], "--locals")))
     {
         std::ifstream input(argv[2], std::ios::binary);
         const Bytes image((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
-        const bool interpreted = verify_project_locals(runtime, FVM_EXECUTION_INTERPRETER, image);
-        const bool compiled = verify_project_locals(runtime, FVM_EXECUTION_JIT, image);
+        const bool interpreted = conditions_only ? verify_conditions(runtime, FVM_EXECUTION_INTERPRETER, image) :
+            verify_project_locals(runtime, FVM_EXECUTION_INTERPRETER, image);
+        const bool compiled = conditions_only ? verify_conditions(runtime, FVM_EXECUTION_JIT, image) :
+            verify_project_locals(runtime, FVM_EXECUTION_JIT, image);
         fvm_runtime_destroy(runtime);
         return interpreted && compiled ? EXIT_SUCCESS : EXIT_FAILURE;
     }
@@ -352,6 +428,11 @@ int main(int argc, char **argv)
         }
         const bool interpreted = verify(runtime, FVM_EXECUTION_INTERPRETER, image, i == 2);
         passed = verify(runtime, FVM_EXECUTION_JIT, image, i == 2) && interpreted && passed;
+        if (i == 1)
+        {
+            const bool conditions = verify_conditions(runtime, FVM_EXECUTION_INTERPRETER, image);
+            passed = verify_conditions(runtime, FVM_EXECUTION_JIT, image) && conditions && passed;
+        }
         if (i == 2)
         {
             FVM_Context *context = 0;

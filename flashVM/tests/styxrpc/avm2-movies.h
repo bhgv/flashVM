@@ -30,6 +30,7 @@ typedef struct HeldMovieRead
 #define LOADER_MSIZE_32_MIB (32U * 1024U * 1024U) /* Client offer for the 16 MiB profile. */
 #define LOADER_SMALL_CHILD_SIZE 2048U           /* Encoded child size for the 256-byte profile. */
 #define LOADER_MEDIUM_CHILD_SIZE 142000U        /* Encoded child size for the 500-byte and 128 KiB profiles. */
+#define LOADER_IOUNIT_333 333U                   /* Server limit within the 128 KiB session. */
 #define LOADER_SHORT_READ 57U                    /* Confirmed bytes in the deliberately short first reply. */
 #define LOADER_STYX_HEADER_RESERVE 24U           /* Expected libstyx reserve within the whole message size. */
 
@@ -54,7 +55,15 @@ typedef struct LoaderProfile
     size_t first_read_limit;       /* Short first reply size, or zero for an ordinary read. */
     unsigned int nested_completed; /* Number of nested loads expected to finish before replacement. */
     unsigned int client_offer;     /* Client's whole-message proposal, or zero to use msize. */
+    unsigned int server_iounit;    /* Optional smaller open reply data limit in bytes. */
 } LoaderProfile;
+
+#ifdef FVM_TEST_LOADER_OPEN_UNIT
+/* EN: Set the server's test Ropen limit in bytes, or zero to use the normal reply.
+ * RU: Задать проверяемый предел Ropen в байтах или ноль для штатного ответа. */
+void test_avm2_loader_iounit(unsigned int unit);
+#endif
+
 
 enum MovieNode
 {

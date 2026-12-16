@@ -96,10 +96,30 @@ void adopt(FVM_Object *holder, FVM_NamedCell *proxy)
 }
 
 
-/* [ASINC] EN: Create a proxy for initial. On success out owns the new cell lease.
- * RU: Создать прокси для initial. При успехе out владеет новой арендой ячейки. */
+#ifdef STYXRPC_HAS_TYPED_CELLS
+/* EN: Map the declaring VM's primitive kind to the shared registry's type byte.
+ * RU: Сопоставить тип примитива объявившей VM с байтом типа общего реестра. */
+unsigned cell_type(FVM_RefKind kind)
+{
+    switch (kind)
+    {
+    case FVM_REF_BOOLEAN: return STYXRPC_CELL_BOOLEAN;
+    case FVM_REF_NUMBER: return STYXRPC_CELL_NUMBER;
+    case FVM_REF_INT32: return STYXRPC_CELL_INT32;
+    case FVM_REF_UINT32: return STYXRPC_CELL_UINT32;
+    case FVM_REF_STRING: return STYXRPC_CELL_STRING;
+    default: return STYXRPC_CELL_ANY;
+    }
+}
+#endif
+
+
+/* [ASINC] EN: Create a proxy for initial with a registry type check when required.
+ * On success out owns the new cell lease.
+ * RU: Создать прокси для initial с проверкой типа реестром при необходимости.
+ * При успехе out владеет новой арендой ячейки. */
 FVM_Result create_proxy(FVM_Context *context, const FVM_NamedRoute &route, const FVM_Value *initial,
-    FVM_NamedCell **out)
+    FVM_RefKind kind, FVM_NamedCell **out)
 {
     FVM_NamedCell *proxy = new (std::nothrow) FVM_NamedCell;
     if (!proxy)
@@ -117,8 +137,19 @@ FVM_Result create_proxy(FVM_Context *context, const FVM_NamedRoute &route, const
     proxy->route = route;
     FVM_Worker *worker = NULL;
     fvm_worker_current(context, &worker);
-    StyxRpcIoOutcome outcome = styxrpc_cell_create_until(route.client, frame, size, proxy->token, &proxy->lease,
-        worker ? fvm_styxrpc_worker_stopped : NULL, worker);
+    const StyxRpcNamedStop stop = worker ? fvm_styxrpc_worker_stopped : NULL;
+    StyxRpcIoOutcome outcome = STYXRPC_IO_NOT_OPEN;
+    if (kind == FVM_REF_ANY)
+    {
+        outcome = styxrpc_cell_create_until(route.client, frame, size, proxy->token, &proxy->lease, stop, worker);
+    }
+#ifdef STYXRPC_HAS_TYPED_CELLS
+    else
+    {
+        outcome = styxrpc_cell_create_typed_until(route.client, cell_type(kind), frame, size, proxy->token,
+            &proxy->lease, stop, worker);
+    }
+#endif
     free(frame);
     if (outcome != STYXRPC_IO_OK)
     {
@@ -244,7 +275,7 @@ FVM_Result publish(FVM_Context *context, const FVM_NamedRoute &route, FVM_Object
     }
     FVM_ObjectRootScope keep(context, holder);
     FVM_NamedCell *proxy;
-    status = create_proxy(context, route, value, &proxy);
+    status = create_proxy(context, route, value, FVM_REF_ANY, &proxy);
     if (status != FVM_OK)
     {
         return status;
@@ -264,7 +295,7 @@ FVM_Result publish(FVM_Context *context, const FVM_NamedRoute &route, FVM_Object
 /* [ASINC] [GC:] EN: Publish a numeric entry in place without changing the string space.
  * RU: Опубликовать числовую запись на месте, сохранив пространство строковых имён. */
 FVM_Result publish_index(FVM_Context *context, const FVM_NamedRoute &route, FVM_Object *owner,
-    unsigned long index, unsigned char *token)
+    unsigned long index, FVM_RefKind kind, unsigned char *token)
 {
     FVM_ObjectRootScope keep_owner(context, owner);
     fvm_detail::map<unsigned long, FVM_Value>::iterator slot = owner->indexed.find(index);
@@ -286,7 +317,7 @@ FVM_Result publish_index(FVM_Context *context, const FVM_NamedRoute &route, FVM_
     }
     FVM_ObjectRootScope keep_holder(context, holder);
     FVM_NamedCell *proxy;
-    status = create_proxy(context, route, &slot->second, &proxy);
+    status = create_proxy(context, route, &slot->second, kind, &proxy);
     if (status == FVM_OK)
     {
         status = install_proxy(context, holder, proxy);
@@ -301,6 +332,7 @@ FVM_Result publish_index(FVM_Context *context, const FVM_NamedRoute &route, FVM_
     }
     return status;
 }
+
 
 }
 
@@ -337,16 +369,21 @@ FVM_Result fvm_named_ref_token(FVM_Context *context, const FVM_NamedRoute &route
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (fvm_variable_ref_conversion(ref->object))
-    {
-        return fvm_styxrpc_managed_fail(context, "typed Ref requires a local cell");
-    }
     FVM_Object *owner = ref->object->resource_result.object;
     const fvm_detail::string &key = ref->object->resource_path;
     const unsigned long *index = fvm_variable_ref_index(ref->object);
     if (index)
     {
-        return publish_index(context, route, owner, *index, token);
+        const FVM_RefKind kind = fvm_variable_ref_kind(ref->object);
+#ifdef STYXRPC_HAS_TYPED_CELLS
+        if (kind == FVM_REF_ANY && fvm_variable_ref_conversion(ref->object))
+#else
+        if (kind != FVM_REF_ANY || fvm_variable_ref_conversion(ref->object))
+#endif
+        {
+            return fvm_styxrpc_managed_fail(context, "typed Ref requires a compatible StyxRPC SDK");
+        }
+        return publish_index(context, route, owner, *index, kind, token);
     }
     FVM_NamedCell *proxy = existing(owner, key);
     return proxy ? forward_proxy(context, route, proxy, token) : publish(context, route, owner, key, token);

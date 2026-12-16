@@ -193,6 +193,17 @@ Both sessions cancel on root replacement and check fid cleanup in the
 interpreter and JIT.
 [Memory provider test](../tests/avm2_loader.cpp) · [Styx VFS test](../tests/styxrpc/avm2-movies.c)
 
+The Linux test with the bundled SDK also serves the 2,048-byte movie in a
+128 KiB session with `Ropen.iounit` set to 333 bytes. The same Loader receives
+six 333-byte replies and a 50-byte reply before its EOF probe in both engines
+and on both transports.
+
+The SWF 9 corpus loads a branch and leaf through two VFS requests inside one
+application. Unloading the branch cancels a task started in the leaf and
+suppresses that task's completion callback. A frame listener installed by
+the outer movie still receives an event from the retained detached leaf.
+[Lifetime fixture](../tests/fixtures/avm2/demo/WorkerLifetimeMovie.as)
+
 The [stream fixture](../tests/avm2_loader_stream.cpp) checks encoded counters,
 split headers and trailers, an early EOF, invalid declared lengths, corrupted
 trailers and trailing data. It also checks cancellation inside `PROGRESS` and replacing the root

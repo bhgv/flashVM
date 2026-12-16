@@ -13,4 +13,9 @@
  * Проверка поля записи и CRC графа выполняется без I/O. */
 int styxrpc_named_field_value(const void *frame, size_t size);
 
+
+/* EN: Test whether a complete named-cell frame is valid for type.
+ * RU: Проверить полный кадр именованной ячейки для типа type. */
+int styxrpc_cell_accepts(unsigned type, const void *frame, size_t size);
+
 #endif

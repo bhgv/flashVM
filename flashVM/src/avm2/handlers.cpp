@@ -66,7 +66,13 @@ FVM_Result execute(FVM_JitInvocation *frame, unsigned int index,
         {
             return result;
         }
-        return operation(state, ins);
+        result = operation(state, ins);
+        if (result == FVM_OK && state.returned && state.diagnostic)
+        {
+            result = fvm_debug_breakpoint_poll(state.context, &state.result);
+            state.returned = result == FVM_OK;
+        }
+        return result;
     }
     catch (const std::bad_alloc &)
     {

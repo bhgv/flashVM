@@ -92,6 +92,7 @@
     [ IF(AbcWordAhead("implements")) ident AbcInterfaceNames ]
     "{" { IF(AbcWordAhead("namespace") || AbcWordAhead("use")) AbcScopedNamespace<1>
           | AbcClassMember } "}"
+    (. source_class_asinc_finalize(name); .)
   .
 
   /* EN: Record interface names after implements or an interface's extends.
@@ -134,7 +135,7 @@
       | IF(AbcWordAhead("private")) ident (. visibility = FIR_ABC_PRIVATE; .)
       | IF(AbcWordAhead("protected")) ident (. visibility = FIR_ABC_PROTECTED; .)
       | IF(AbcWordAhead("internal")) ident
-      | IF(Sym == identSym && !AbcWordAhead("namespace")) AbcPart<qualifier>
+      | IF(Sym == identSym && !AbcWordAhead("namespace") && AsincAhead() != 2) AbcPart<qualifier>
         (. visibility = FIR_ABC_VISIBLE; .) ]
     AbcClassModifiers<&static_member,&override_member,&final_member>
     ( IF(visibility != FIR_ABC_PROTECTED && !override_member && !static_member && !final_member &&
@@ -161,7 +162,9 @@
    * RU: Подготовить локальные привязки и проверить возврат каждого метода.
    * Конструктор одноимёнен классу и может передавать числовые выражения. */
   AbcMemberFunction<const char *qualifier,FirAbcVisibility visibility,int static_member,int override_member,int final_member> =
-    (. char name[FIR_TEXT] = ""; int constructor; FirAbcAccessor accessor = FIR_ABC_ACCESSOR_NONE; .)
+    (. char name[FIR_TEXT] = ""; int constructor; SourceMark asinc = {0};
+       FirAbcAccessor accessor = FIR_ABC_ACCESSOR_NONE; .)
+    [ IF(AsincAhead() == 2) ident (. capture(); asinc = source_mark(); .) ]
     "function" AbcMemberName<name,&accessor>
     (.
         constructor = !qualifier[0] && accessor == FIR_ABC_ACCESSOR_NONE && source_project_is_constructor(name);
@@ -176,7 +179,13 @@
         | "(" [ AbcParameter { "," AbcParameter } ] ")" AbcResult<accessor>
           "{" { Statement } "}"
     )
-    (. source_class_end(); .)
+    (.
+        if (asinc.length)
+        {
+            source_class_asinc(asinc);
+        }
+        source_class_end();
+    .)
   .
 
   /* EN: Recognize contextual get and set only when followed by a property name.

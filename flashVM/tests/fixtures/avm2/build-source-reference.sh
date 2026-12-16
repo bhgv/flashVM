@@ -4,8 +4,8 @@
 # RU: Собрать SWF 9 из закреплённых внешних исходников с независимыми эталонами.
 set -eu
 
-if [ "$#" -ne 2 ]; then
-    echo "Usage: build-source-reference.sh PINNED_AVM2_DIRECTORY OUTPUT_DIRECTORY" >&2
+if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
+    echo "Usage: build-source-reference.sh PINNED_AVM2_DIRECTORY OUTPUT_DIRECTORY [PINNED_VIDEO_COLORCONVERSION_DIRECTORY]" >&2
     exit 2
 fi
 : "${FLEX_HOME:?Set FLEX_HOME to the Apache Flex SDK directory}"
@@ -63,7 +63,8 @@ package
 EOF
 }
 
-for fixture in focus_stage focus_root_movie focus_remove bitmapdata_draw_colortransform edittext_paragraph_methods; do
+for fixture in focus_stage focus_root_movie focus_remove focus_events_code bitmapdata_draw_colortransform edittext_paragraph_methods \
+               bitmapdata_colortransform_oob flash_media_video_constructor; do
     mkdir -p "$output/$fixture"
 done
 
@@ -73,10 +74,14 @@ compile_reference focus_root_movie "$fixtures/focus_root_movie/Test.as" 20 20
 cp "$fixtures/focus_root_movie/output.txt" "$output/focus_root_movie/output.txt"
 compile_reference focus_remove "$fixtures/focus_remove/Test.as" 50 50
 cp "$fixtures/focus_remove/output.txt" "$output/focus_remove/output.txt"
+compile_reference focus_events_code "$fixtures/focus_events_code/Test.as" 600 200
+cp "$fixtures/focus_events_code/output.txt" "$output/focus_events_code/output.txt"
 compile_reference edittext_paragraph_methods "$fixtures/edittext_paragraph_methods/Test.as" 550 400
 cp "$fixtures/edittext_paragraph_methods/output.txt" "$output/edittext_paragraph_methods/output.txt"
 compile_reference bitmapdata_draw_colortransform "$fixtures/bitmapdata_draw_colortransform/test.as" 500 375
 cp "$fixtures/bitmapdata_draw_colortransform/output.expected.png" "$output/bitmapdata_draw_colortransform/"
+compile_reference bitmapdata_colortransform_oob "$fixtures/bitmapdata_colortransform_oob/Test.as" 50 50
+cp "$fixtures/bitmapdata_colortransform_oob/output.txt" "$output/bitmapdata_colortransform_oob/"
 write_wrapper bitmapdata_draw_alpha_erase 'new Test(this);'
 compile_reference bitmapdata_draw_alpha_erase "$output/bitmapdata_draw_alpha_erase/ReferenceRoot.as" 550 400
 cp "$fixtures/bitmapdata_draw_alpha_erase/output.expected.png" "$output/bitmapdata_draw_alpha_erase/"
@@ -111,6 +116,33 @@ cp "$local_fixtures/demo/stage-direct-children.txt" "$output/stage_direct_childr
 
 mkdir -p "$output/bitmapdata_color_matrix_clip"
 compile_reference bitmapdata_color_matrix_clip "$local_fixtures/demo/ColorMatrixPixels.as" 24 24 "$local_fixtures/demo"
+
+# EN: Reuse the exact upstream lines for constructor cases with unchanged SWF 9 behavior.
+# RU: Использовать точные строки эталона для случаев с тем же поведением в SWF 9.
+video_source="$local_fixtures/demo/VideoConstructorReference.as"
+compile_reference flash_media_video_constructor "$video_source" 50 50 "$local_fixtures/demo"
+python3 - "$video_source" "$fixtures/flash_media_video_constructor/output.txt" \
+    "$output/flash_media_video_constructor/output.txt" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+labels = re.findall(rb'(?:check|report)\("(new Video[^"\n]+)"', Path(sys.argv[1]).read_bytes())
+source = Path(sys.argv[2]).read_bytes().splitlines(keepends=True)
+if not labels or len(set(labels)) != len(labels):
+    raise SystemExit("Expected unique Video constructor trace labels")
+expected = []
+for label in labels:
+    rows = [line for line in source if line.startswith(label + b" -> ") and b" bounds=" not in line]
+    if len(rows) != 1:
+        raise SystemExit(f"Expected a unique upstream Video constructor trace line for {label!r}")
+    expected.append(rows[0])
+Path(sys.argv[3]).write_bytes(b"".join(expected))
+PY
+
+if [ "$#" -eq 3 ]; then
+    python3 "$local_fixtures/build-video-reference.py" "$3" "$output"
+fi
 
 # EN: Write two expected frames directly from rectangle coordinates and RGBA colors.
 # RU: Записать два эталонных кадра непосредственно по координатам прямоугольников и цветам RGBA.

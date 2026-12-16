@@ -44,6 +44,7 @@ fvm_add_swf9_trace(RemovalReentry-authored removal-reentry 4 --reference)
 fvm_add_swf9_trace(LateSeek-authored late-seek 2 --reference)
 fvm_add_swf9_trace(LateSeek-chained late-seek-chained 2 --reference)
 fvm_add_swf9_trace(DispatcherTarget dispatcher-target 1 --reference)
+fvm_add_swf9_trace(FocusReentrant focus-reentrant 1 --reference)
 fvm_add_swf9_trace(ArrayInheritance array-inheritance 2 --reference)
 fvm_add_swf9_trace(SealedArray sealed-array 1 --reference)
 fvm_add_swf9_trace(ArrayMutation array-mutations 1 --reference)
@@ -95,6 +96,13 @@ fvm_add_swf9_pair(Scenes flashvm_tests_avm2_scenes)
 fvm_add_swf9_pair(Events flashvm_tests_avm2_display_events)
 fvm_add_swf9_pair(FocusSameTab flashvm_tests_avm2_focus_same_tab)
 fvm_add_swf9_pair(LoaderBytes flashvm_tests_avm2_loader_bytes)
+if(FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO)
+    add_dependencies(flashvm_swf9_corpus flashvm_tests_avm2_bitmaps)
+    fvm_add_swf9_pair(Bitmaps flashvm_tests_avm2_bitmaps)
+    add_test(NAME flashvm_swf9_Filters COMMAND flashvm_tests_avm2_bitmaps --filters
+        "${FVM_SWF9_FIXTURES}/Filters-true.swf" "${FVM_SWF9_FIXTURES}/Filters-false.swf")
+    set_tests_properties(flashvm_swf9_Filters PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+endif()
 add_test(NAME flashvm_swf9_Input COMMAND flashvm_tests_avm2_input "${FVM_SWF9_FIXTURES}")
 set_tests_properties(flashvm_swf9_Input PROPERTIES LABELS swf9-corpus TIMEOUT 30)
 foreach(optimized IN ITEMS false true)
@@ -107,6 +115,12 @@ foreach(optimized IN ITEMS false true)
     add_test(NAME "flashvm_swf9_WorkerReturnedPlans_${optimized}" COMMAND flashvm_tests_avm2_worker_domains
         "${FVM_SWF9_FIXTURES}/WorkerReturnedPlans-${optimized}.swf" "${swf9_traces}/worker-returned-plans.txt")
     set_tests_properties("flashvm_swf9_WorkerReturnedPlans_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    add_test(NAME "flashvm_swf9_WorkerLifetime_${optimized}" COMMAND flashvm_tests_avm2_worker_domains
+        "${FVM_SWF9_FIXTURES}/WorkerLifetime-${optimized}.swf"
+        "${FVM_SWF9_FIXTURES}/WorkerLifetimeBranch-${optimized}.swf"
+        "${FVM_SWF9_FIXTURES}/WorkerLifetimeLeaf-${optimized}.swf"
+        "${swf9_traces}/worker-lifetime.txt")
+    set_tests_properties("flashvm_swf9_WorkerLifetime_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
     if(FVM_ENABLE_IMAGE_CODECS)
         add_test(NAME "flashvm_swf9_StreamPNG_${optimized}" COMMAND flashvm_tests_avm2_tab_image --stream-png
             "${FVM_SWF9_FIXTURES}/LoaderImage-${optimized}.swf")

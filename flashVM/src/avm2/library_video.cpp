@@ -57,17 +57,32 @@ FVM_Result video_property(FVM_Object &data, FVM_Object &symbol, const FVM_Value 
 }
 
 
-/* [GC:] EN: Convert one constructor extent to a positive supported raster dimension.
- * RU: Привести размер из конструктора к положительному поддерживаемому размеру растра. */
-FVM_Result extent(FVM_Context *context, FVM_Value &value)
+/* [GC:] EN: Coerce both extents before applying Flash Player 9's paired defaults and bounds.
+ * RU: Привести оба размера перед применением общих значений и пределов Flash Player 9. */
+FVM_Result video_extents(FVM_Context *context, FVM_Value &width, FVM_Value &height)
 {
-    const FVM_Result result = coerce(context, value, IntType);
+    FVM_Result result = coerce(context, width, IntType);
+    if (result == FVM_OK)
+    {
+        result = coerce(context, height, IntType);
+    }
     if (result != FVM_OK)
     {
         return result;
     }
-    return value.number > 0 && value.number <= FVM_VIDEO_MAX_EXTENT ? FVM_OK :
-        raise_error(context, NativeArgumentError, "Invalid Video dimensions", 2004);
+    if (width.number >= 0 && height.number >= 0)
+    {
+        if (width.number == 0 || height.number == 0)
+        {
+            width = number(FVM_VIDEO_DEFAULT_WIDTH);
+            height = number(FVM_VIDEO_DEFAULT_HEIGHT);
+        }
+        if (width.number <= FVM_VIDEO_MAX_EXTENT && height.number <= FVM_VIDEO_MAX_EXTENT)
+        {
+            return FVM_OK;
+        }
+    }
+    return raise_error(context, NativeRangeError, "Invalid Video dimensions", FVM_AVM2_VIDEO_DIMENSION_RANGE);
 }
 }
 
@@ -81,13 +96,9 @@ FVM_Result construct_video(Script &script, size_t count, const FVM_Value *args, 
         return raise_error(context, NativeArgumentError, "Invalid Video constructor arity",
                            FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
-    FVM_Value width = count ? args[0] : number(320);
-    FVM_Value height = count > 1 ? args[1] : number(240);
-    FVM_Result result = extent(context, width);
-    if (result == FVM_OK)
-    {
-        result = extent(context, height);
-    }
+    FVM_Value width = count ? args[0] : number(FVM_VIDEO_DEFAULT_WIDTH);
+    FVM_Value height = count > 1 ? args[1] : number(FVM_VIDEO_DEFAULT_HEIGHT);
+    FVM_Result result = video_extents(context, width, height);
     if (result != FVM_OK)
     {
         return result;

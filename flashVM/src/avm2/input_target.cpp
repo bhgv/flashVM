@@ -28,6 +28,7 @@ using namespace fvm_movieclip_storage;
 const char MouseEnabled[] = "avm2_mouse_enabled";   /* Native switch for an individual target. */
 const char MouseChildren[] = "avm2_mouse_children"; /* Native switch for descendant targeting. */
 const char DoubleClickEnabled[] = "avm2_double_click"; /* Native switch for a paired click. */
+const char UseHandCursor[] = "avm2_use_hand_cursor"; /* Cursor preference of button-like objects. */
 const char HitArea[] = "avm2_hit_area"; /* Traced optional Sprite edge in private input state. */
 
 
@@ -200,15 +201,23 @@ FVM_Result write_hit_area(FVM_Object &target, FVM_Value value)
 
 
 /* EN/RU: See input_target.hpp. / См. input_target.hpp. */
-const char *input_property(const FVM_Value &name)
+const char *input_property(const FVM_Value &name, FVM_Object *clip)
 {
-    if (load_name(name, "mouseEnabled"))
+    if (load_name(name, "useHandCursor"))
     {
-        return MouseEnabled;
+        return !clip || display_matches(clip, SpriteType) || display_matches(clip, SimpleButtonType) ? UseHandCursor : 0;
     }
     if (load_name(name, "mouseChildren"))
     {
-        return MouseChildren;
+        return !clip || display_matches(clip, DisplayContainerType) ? MouseChildren : 0;
+    }
+    if (clip && !display_matches(clip, InteractiveObjectType))
+    {
+        return 0;
+    }
+    if (load_name(name, "mouseEnabled"))
+    {
+        return MouseEnabled;
     }
     return load_name(name, "doubleClickEnabled") ? DoubleClickEnabled : 0;
 }

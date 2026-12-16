@@ -14,6 +14,19 @@ struct FVM_AccessorEntry;
 typedef FVM_Result (*FVM_RefConvert)(FVM_Context *, FVM_Value &);
 
 
+/* EN: Primitive slot type preserved with a captured index.
+ * RU: Тип примитивного слота, сохранённый вместе с захваченным индексом. */
+enum FVM_RefKind
+{
+    FVM_REF_ANY,     /* Unrestricted slot. */
+    FVM_REF_BOOLEAN, /* AS3 Boolean. */
+    FVM_REF_NUMBER,  /* AS3 Number. */
+    FVM_REF_INT32,   /* AS3 int. */
+    FVM_REF_UINT32,  /* AS3 uint. */
+    FVM_REF_STRING   /* Nullable AS3 String. */
+};
+
+
 /* EN/RU: Is this a private reference operand? / Это внутренний ссылочный операнд? */
 bool fvm_is_variable_ref(const FVM_Value *);
 
@@ -50,7 +63,12 @@ const unsigned long *fvm_variable_ref_index(const FVM_Object *ref);
 /* [GC:] EN: Wrap a raw index that the declaring VM has already authorized.
  * RU: Обернуть нативный индекс, доступ к которому уже проверила объявившая VM. */
 FVM_Result fvm_capture_index_ref(FVM_Context *context, FVM_Object *owner, unsigned long index, FVM_Value *out,
-                                 FVM_RefConvert convert = NULL);
+                                 FVM_RefConvert convert = NULL, FVM_RefKind kind = FVM_REF_ANY);
+
+
+/* EN: Read ref's primitive slot type, if it was captured by the declaring VM.
+ * RU: Прочитать тип примитивного слота ref, сохранённый объявившей VM. */
+FVM_RefKind fvm_variable_ref_kind(const FVM_Object *ref);
 
 
 /* EN: Return ref's optional local slot coercion. Its function pointer owns no context state.

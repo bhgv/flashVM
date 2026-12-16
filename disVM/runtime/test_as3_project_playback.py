@@ -36,11 +36,44 @@ def verify_throw(runtime, directory, mode, scalar, defaults):
                         trace, "Defaults-debug.swf"), cwd=folder, check=True, timeout=30)
 
 
+# EN: Run detached static methods and reject unsupported receivers and parameters.
+# RU: Запустить отделённые статические методы и отклонить неподдерживаемые параметры.
+def verify_asinc(runtime, directory, mode, worker, fixtures):
+    source = (fixtures / "DefaultsDocument.as3").read_text(encoding="utf-8")
+    cases = (
+        (source, None),
+        (source.replace("public static asinc", "public asinc", 1),
+         "asinc requires an ordinary static AS3 method"),
+        (source.replace("scale:Number = 4):Number", "scale:Number = 4, ...more):Number", 1),
+         "asinc supports up to seven fixed parameters"),
+        (source.replace("seventh:int):Number", "seventh:int, eighth:int):Number", 1),
+         "asinc supports up to seven fixed parameters"),
+    )
+    for body, diagnostic in cases:
+        with TemporaryDirectory(prefix="native-as3-asinc-", dir=directory) as work:
+            folder = Path(work)
+            for path in directory.iterdir():
+                if path.suffix in (".as3", ".swlp"):
+                    shutil.copyfile(path, folder / path.name)
+            (folder / "DefaultsDocument.as3").write_text(body, encoding="utf-8")
+            compiled = run_worker(runtime, folder, mode)
+            report = compiled.stdout + compiled.stderr
+            films = (folder / "Defaults.swf", folder / "Defaults-debug.swf")
+            if diagnostic is not None:
+                if not compiled.returncode or diagnostic not in report or any(film.exists() for film in films):
+                    raise RuntimeError(f"AS3 asinc build accepted an unsupported signature\n{report}")
+                continue
+            if compiled.returncode:
+                raise RuntimeError(report)
+            for film in films:
+                subprocess.run((worker, film, fixtures / "trace.txt"), check=True, timeout=30)
+
+
 # EN: Compile project sources with runtime in the selected mode. Execute each
 # borrowed FlashVM test with the files from that build before removing them.
 # RU: Собрать исходники runtime в выбранном режиме. Запустить заимствованные
 # тесты FlashVM на файлах этой сборки и затем удалить временные файлы.
-def verify(runtime, sources, mode, scalar, document, debugger, button):
+def verify(runtime, sources, mode, scalar, document, debugger, button, worker):
     with TemporaryDirectory(prefix="native-as3-playback-") as work:
         directory = Path(work)
         check(runtime, sources, mode, directory)
@@ -65,6 +98,7 @@ def verify(runtime, sources, mode, scalar, document, debugger, button):
         for command in checks:
             subprocess.run(command, cwd=directory, check=True, timeout=30)
         verify_throw(runtime, directory, mode, scalar, defaults)
+        verify_asinc(runtime, directory, mode, worker, sources / "asinc")
         check_rejections(runtime, directory, mode)
 
 
@@ -72,13 +106,13 @@ def verify(runtime, sources, mode, scalar, document, debugger, button):
 # RU: Принять пути к собранным программам и тестовым исходникам и выбрать режим DisVM.
 def main():
     parser = argparse.ArgumentParser(description="Check Dis IDE AS3 exports in FlashVM")
-    for name in ("runtime", "sources", "scalar", "document", "debugger", "button"):
+    for name in ("runtime", "sources", "scalar", "document", "debugger", "button", "worker"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--mode", choices=("interpreter", "jit"), required=True)
     args = parser.parse_args()
     mode = "--jit" if args.mode == "jit" else "--no-jit"
     verify(args.runtime.resolve(), args.sources.resolve(), mode, args.scalar.resolve(),
-           args.document.resolve(), args.debugger.resolve(), args.button.resolve())
+           args.document.resolve(), args.debugger.resolve(), args.button.resolve(), args.worker.resolve())
 
 
 if __name__ == "__main__":

@@ -24,6 +24,7 @@ struct IndexReference
 {
     unsigned long index;   /* Numeric key in the captured owner. */
     FVM_RefConvert convert; /* Optional coercion required for every write. */
+    FVM_RefKind kind;       /* Declared primitive type for a checked shared cell. */
 };
 
 
@@ -145,7 +146,7 @@ FVM_Result capture(FVM_Context *context, FVM_Object *owner, fvm_detail::string &
 FVM_Result capture_plain_index(FVM_Context *context, FVM_Object *owner, fvm_detail::string &key,
                                unsigned long index, FVM_Value *out)
 {
-    const IndexReference target = {index, NULL};
+    const IndexReference target = {index, NULL, FVM_REF_ANY};
     return capture(context, owner, key, &target, out);
 }
 
@@ -210,13 +211,21 @@ FVM_RefConvert fvm_variable_ref_conversion(const FVM_Object *ref)
 }
 
 
+/* EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
+FVM_RefKind fvm_variable_ref_kind(const FVM_Object *ref)
+{
+    const IndexReference *index = static_cast<const IndexReference *>(ref->resource);
+    return index ? index->kind : FVM_REF_ANY;
+}
+
+
 /* [GC:] EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
 FVM_Result fvm_capture_index_ref(FVM_Context *context, FVM_Object *owner, unsigned long index, FVM_Value *out,
-                                 FVM_RefConvert convert)
+                                 FVM_RefConvert convert, FVM_RefKind kind)
 {
     FVM_ObjectRootScope keep(context, owner);
     fvm_detail::string name;
-    const IndexReference target = {index, convert};
+    const IndexReference target = {index, convert, kind};
     return capture(context, owner, name, &target, out);
 }
 

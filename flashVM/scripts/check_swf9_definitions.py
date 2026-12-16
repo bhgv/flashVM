@@ -17,6 +17,10 @@ import zlib
 # EN: Associate individual declarations with registered cases. CTest runs those cases separately.
 # RU: Сопоставить объявления с зарегистрированными проверками, которые CTest запускает отдельно.
 REFERENCE_CASES = {
+    ("flash.display::BitmapData", "instance", "method", "colorTransform", ""):
+        "flashvm_swf9_reference_bitmapdata_colortransform_oob",
+    ("flash.display::BitmapData", "instance", "method", "draw", ""):
+        "flashvm_swf9_reference_bitmapdata_draw_alpha_erase",
     ("flash.display::BitmapData", "instance", "method", "fillRect", ""):
         "flashvm_swf9_reference_bitmapdata_rectangle_rounding",
     ("flash.display::BitmapData", "instance", "method", "getPixel32", ""):
@@ -31,6 +35,14 @@ REFERENCE_CASES = {
         "flashvm_swf9_reference_focus_root_movie",
     ("flash.events::FocusEvent", "instance", "get", "relatedObject", ""):
         "flashvm_swf9_reference_focus_root_movie",
+    ("flash.events::FocusEvent", "instance", "method", "toString", ""):
+        "flashvm_swf9_reference_focus_events_code",
+    ("flash.media::Video", "instance", "constructor", "Video", ""):
+        "flashvm_swf9_reference_flash_media_video_constructor",
+    ("flash.media::Video", "instance", "get", "videoHeight", ""):
+        "flashvm_swf9_reference_flash_media_video_constructor",
+    ("flash.media::Video", "instance", "get", "videoWidth", ""):
+        "flashvm_swf9_reference_flash_media_video_constructor",
     ("flash.media::SoundMixer", "static", "get", "bufferTime", ""):
         "flashvm_swf9_reference_soundmixer_buffertime",
     ("flash.media::SoundMixer", "static", "set", "bufferTime", ""):
@@ -40,9 +52,64 @@ REFERENCE_CASES = {
 }
 
 
-# EN: Map each covered trait in the two movie families to the unoptimized CTest case.
-# RU: Сопоставить проверяемые объявления двух семейств фильмов с тестами CTest без оптимизации.
+# EN: Associate declarations with the named CTest corpus cases that exercise them.
+# RU: Сопоставить объявления с именованными проверками корпуса CTest, в которых они используются.
 CORPUS_CASES = {
+    "flashvm_swf9_Bitmaps": (
+        ("flash.display::Bitmap", "instance", "constructor", ("Bitmap",)),
+        ("flash.display::Bitmap", "instance", "get", ("bitmapData", "pixelSnapping", "smoothing")),
+        ("flash.display::Bitmap", "instance", "set", ("bitmapData", "smoothing")),
+        ("flash.display::BitmapData", "instance", "constructor", ("BitmapData",)),
+        ("flash.display::BitmapData", "instance", "get", ("rect", "transparent")),
+        ("flash.display::BitmapData", "instance", "method",
+         ("clone", "compare", "copyPixels", "dispose", "getColorBoundsRect", "getPixel", "hitTest",
+          "merge", "noise", "setPixel", "setPixel32", "setPixels", "threshold")),
+        ("flash.display::DisplayObject", "instance", "method",
+         ("getBounds", "globalToLocal", "hitTestObject", "hitTestPoint", "localToGlobal")),
+        ("flash.display::Graphics", "instance", "method", ("beginBitmapFill",)),
+        ("flash.display::PixelSnapping", "static", "const", ("NEVER",)),
+        ("flash.geom::ColorTransform", "instance", "constructor", ("ColorTransform",)),
+        ("flash.geom::ColorTransform", "instance", "slot",
+         ("alphaMultiplier", "alphaOffset", "blueMultiplier", "blueOffset", "greenMultiplier",
+          "greenOffset", "redMultiplier", "redOffset")),
+        ("flash.geom::ColorTransform", "instance", "get", ("color",)),
+        ("flash.geom::ColorTransform", "instance", "set", ("color",)),
+        ("flash.geom::ColorTransform", "instance", "method", ("concat",)),
+        ("flash.geom::Rectangle", "instance", "method", ("containsPoint",)),
+    ),
+    "flashvm_swf9_DispatcherTarget_false": (
+        ("flash.events::Event", "instance", "constructor", ("Event",)),
+        ("flash.events::Event", "instance", "get", ("currentTarget", "eventPhase", "target")),
+        ("flash.events::Event", "instance", "method", ("isDefaultPrevented", "preventDefault")),
+        ("flash.events::EventDispatcher", "instance", "constructor", ("EventDispatcher",)),
+        ("flash.events::EventDispatcher", "instance", "method",
+         ("addEventListener", "dispatchEvent", "hasEventListener", "willTrigger")),
+    ),
+    "flashvm_swf9_Filters": (
+        ("flash.display::BitmapData", "instance", "method", ("applyFilter", "generateFilterRect")),
+        ("flash.display::BitmapData", "instance", "get", ("width",)),
+        ("flash.display::DisplayObject", "instance", "get", ("cacheAsBitmap", "filters")),
+        ("flash.display::DisplayObject", "instance", "set", ("cacheAsBitmap", "filters")),
+        ("flash.filters::BevelFilter", "instance", "get", ("type",)),
+        ("flash.filters::BevelFilter", "instance", "set", ("type",)),
+        ("flash.filters::BlurFilter", "instance", "get", ("blurX", "quality")),
+        ("flash.filters::ColorMatrixFilter", "instance", "set", ("matrix",)),
+        ("flash.filters::DisplacementMapFilter", "instance", "get", ("mapBitmap", "mapPoint", "mode")),
+        ("flash.filters::DropShadowFilter", "instance", "get", ("color",)),
+        ("flash.filters::GradientBevelFilter", "instance", "get", ("quality",)),
+        ("flash.filters::GradientBevelFilter", "instance", "set", ("quality",)),
+        ("flash.filters::GradientGlowFilter", "instance", "get", ("ratios",)),
+    ),
+    "flashvm_swf9_FocusReentrant_false": (
+        ("flash.display::SimpleButton", "instance", "constructor", ("SimpleButton",)),
+        ("flash.display::SimpleButton", "instance", "get", ("useHandCursor",)),
+        ("flash.display::SimpleButton", "instance", "set", ("useHandCursor",)),
+        ("flash.display::Sprite", "instance", "get", ("useHandCursor",)),
+        ("flash.display::Sprite", "instance", "set", ("useHandCursor",)),
+        ("flash.display::Stage", "instance", "get", ("focus",)),
+        ("flash.events::Event", "instance", "get", ("type",)),
+        ("flash.events::FocusEvent", "static", "const", ("FOCUS_IN", "FOCUS_OUT")),
+    ),
     "flashvm_swf9_GeometryMethods_false": (
         ("flash.geom::Point", "instance", "constructor", ("Point",)),
         ("flash.geom::Point", "instance", "method", ("toString",)),
@@ -54,6 +121,14 @@ CORPUS_CASES = {
         ("flash.geom::Matrix", "instance", "constructor", ("Matrix",)),
         ("flash.geom::Matrix", "instance", "method",
          ("clone", "deltaTransformPoint", "invert", "toString", "transformPoint")),
+    ),
+    "flashvm_swf9_Player9Host_false": (
+        ("flash.system::ApplicationDomain", "instance", "constructor", ("ApplicationDomain",)),
+        ("flash.system::ApplicationDomain", "instance", "get", ("parentDomain",)),
+        ("flash.system::ApplicationDomain", "instance", "method", ("getDefinition", "hasDefinition")),
+        ("flash.system::ApplicationDomain", "static", "get", ("currentDomain",)),
+        ("flash.system::LoaderContext", "instance", "constructor", ("LoaderContext",)),
+        ("flash.system::LoaderContext", "instance", "slot", ("applicationDomain", "checkPolicyFile", "securityDomain")),
     ),
     "flashvm_swf9_Player9Library_false": (
         ("flash.accessibility::AccessibilityProperties", "instance", "constructor", ("AccessibilityProperties",)),
@@ -70,12 +145,25 @@ CORPUS_CASES = {
         ("flash.events::NetStatusEvent", "instance", "get", ("info",)),
         ("flash.events::SyncEvent", "instance", "get", ("changeList",)),
     ),
+    "flashvm_swf9_Player9MediaAMF-text_false": (
+        ("flash.display::DisplayObject", "instance", "get", ("height", "parent", "width")),
+        ("flash.display::DisplayObjectContainer", "instance", "get", ("textSnapshot",)),
+        ("flash.media::Video", "instance", "get", ("deblocking", "smoothing")),
+        ("flash.media::Video", "instance", "set", ("deblocking", "smoothing")),
+        ("flash.net::ObjectEncoding", "static", "get", ("dynamicPropertyWriter",)),
+        ("flash.net::ObjectEncoding", "static", "set", ("dynamicPropertyWriter",)),
+        ("flash.text::StaticText", "instance", "get", ("text",)),
+        ("flash.text::TextSnapshot", "instance", "get", ("charCount",)),
+        ("flash.text::TextSnapshot", "instance", "method",
+         ("findText", "getSelected", "getSelectedText", "getText", "setSelected")),
+        ("flash.utils::ByteArray", "instance", "method", ("readObject", "readUTF", "writeObject", "writeUTF")),
+    ),
 }
 
 for case, groups in CORPUS_CASES.items():
     for owner, side, kind, members in groups:
         for member in members:
-            REFERENCE_CASES[(owner, side, kind, member, "")] = case
+            REFERENCE_CASES.setdefault((owner, side, kind, member, ""), case)
 
 
 # EN: Read qualified definition names in stable order from the supplied SDK catalogue.
@@ -193,18 +281,21 @@ def write_matrix(work, args, definitions):
     if any(len(row) != 5 or not row[0] or not row[3] for row in members):
         raise ValueError("Invalid member records from the Player 9 library")
     lookup = dict(definitions)
-    rows = sorted({row for row in members if row[0] in lookup})
+    rows = {row for row in members if row[0] in lookup}
     if not rows:
         raise ValueError("None of the Player 9 library members match the catalogue")
+    missing = REFERENCE_CASES.keys() - rows
+    if missing:
+        raise ValueError(f"Reference cases for absent Player 9 declarations: {sorted(missing)}")
     with args.matrix.open("w", encoding="utf-8", newline="") as matrix:
         writer = csv.writer(matrix, delimiter="\t", lineterminator="\n")
         writer.writerow(("definition", "side", "kind", "member", "namespace", "lookup", "reference_case"))
         for name, result in definitions:
             writer.writerow((name, "", "definition", "", "", result, "unverified"))
-        for row in rows:
+        for row in sorted(rows):
             writer.writerow((*row, lookup[row[0]], REFERENCE_CASES.get(row, "unverified")))
     print(f"{len(rows)} statically declared members and constructors from "
-          f"{len({row[0] for row in rows})} definitions")
+          f"{len({row[0] for row in rows})} definitions; {len(REFERENCE_CASES)} linked to test cases")
 
 
 # EN: Print checked lookup results. A resolved definition alone says nothing about its members.

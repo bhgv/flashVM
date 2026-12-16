@@ -5,6 +5,7 @@
 #include "styxrpc/named_cell.h"
 #include "styxrpc/named_srecord.h"
 #include "styxrpc/diagnostics.h"
+#include "named_value_wire.h"
 #include "vfs_client_internal.h"
 #include <stdlib.h>
 #include <string.h>

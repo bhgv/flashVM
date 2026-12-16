@@ -1,0 +1,87 @@
+// Copyright (c) 2026 bhgv
+// EN: Launch a lowered static asinc method and observe its detached result.
+// RU: Запустить пониженный статический метод asinc и проверить результат задачи.
+package demo
+{
+    import flash.display.MovieClip;
+    import flashvm.Task;
+    import flashvm.TaskResult;
+
+
+    public class DefaultsDocument extends MovieClip
+    {
+        private static var retained:Object;
+        private static var ownerValue:int = 40;
+        private static var secondTask:Task = null;
+        private var task:Task = null;
+
+
+        // EN: Launch with a default parameter and keep the original argument and task live.
+        // RU: Запустить с параметром по умолчанию и удержать исходный аргумент и задачу.
+        public function DefaultsDocument()
+        {
+            super();
+            DefaultsDocument.retained = {amount: 40};
+            var handle:Task = DefaultsDocument.compute(DefaultsDocument.retained);
+            this.task = handle;
+            var callback:Function = DefaultsDocument.completed;
+            var subscription:* = handle.onDone(callback);
+            trace(DefaultsDocument.asinc());
+        }
+
+
+        // EN: Change the worker copy and return a Number using both default parameters.
+        // RU: Изменить копию задачи и вернуть Number с обоими параметрами по умолчанию.
+        public static asinc /* contextual prefix */ function compute(input:Object, step:int = 3, scale:Number = 4):Number
+        {
+            trace("worker copy");
+            input.amount = input.amount + step * 2 - scale;
+            DefaultsDocument.ownerValue = 99;
+            return input.amount;
+        }
+
+
+        // EN: Preserve the ordinary identifier asinc alongside the contextual modifier.
+        // RU: Сохранить обычное имя asinc одновременно с контекстным модификатором.
+        public static function asinc():String
+        {
+            return "owner launched";
+        }
+
+
+        // EN: Verify that all seven arguments reach a separate worker in order.
+        // RU: Проверить порядок передачи всех семи аргументов отдельной задаче.
+        public static asinc function weighted(first:int, second:Number, third:int, fourth:Number,
+                                              fifth:int, sixth:Number, seventh:int):Number
+        {
+            trace("worker copy");
+            return first + second * 2 + third * 3 + fourth * 4 + fifth * 5 + sixth * 6 + seventh * 7;
+        }
+
+
+        // EN: Report the completed task result and verify the owner kept its field and argument.
+        // RU: Вывести результат задачи и проверить сохранность поля и аргумента владельца.
+        private static function completed(reply:TaskResult):void
+        {
+            trace(reply.done);
+            trace(reply.status);
+            trace(reply.value);
+            trace(DefaultsDocument.ownerValue);
+            var original:Object = DefaultsDocument.retained;
+            trace(original.amount);
+            var handle:Task = DefaultsDocument.weighted(1, 2, 3, 4, 5, 6, 7);
+            DefaultsDocument.secondTask = handle;
+            var callback:Function = DefaultsDocument.finished;
+            var subscription:* = handle.onDone(callback);
+        }
+
+
+        // EN: Record the second task's result after the first task has been checked.
+        // RU: Записать результат второй задачи после проверки первой.
+        private static function finished(reply:TaskResult):void
+        {
+            trace(reply.status);
+            trace(reply.value);
+        }
+    }
+}

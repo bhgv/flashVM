@@ -43,7 +43,11 @@ FVM_Result capture_slot_ref(FVM_Object &storage, unsigned long index, Type type,
         convert_slot_ref<BooleanType>, convert_slot_ref<NumberType>, convert_slot_ref<IntType>,
         convert_slot_ref<UIntType>, convert_slot_ref<StringType>
     }; /* Indexed by the primitive type offset from BooleanType. */
-    return fvm_capture_index_ref(storage.owner, &storage, index, &out, Conversions[type - BooleanType]);
+    static const FVM_RefKind Kinds[] = {
+        FVM_REF_BOOLEAN, FVM_REF_NUMBER, FVM_REF_INT32, FVM_REF_UINT32, FVM_REF_STRING
+    }; /* Indexed by the same primitive type offset. */
+    return fvm_capture_index_ref(storage.owner, &storage, index, &out,
+        Conversions[type - BooleanType], Kinds[type - BooleanType]);
 }
 
 

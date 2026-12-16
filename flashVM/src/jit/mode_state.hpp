@@ -7,18 +7,21 @@
 #include "../details/hash_table.hpp"
 #include "../details/string.hpp"
 #include "../core/debug_origin.h"
+#include "../core/debug_condition.hpp"
 #include <cstring>
 
 /* Owner callback at a rooted action boundary. Return an error to cancel execution. */
 typedef FVM_Result (*FVM_DebugCheckpointProbe)(void *state, bool &pause);
 typedef fvm_detail::map<fvm_detail::string, fvm_detail::vector<unsigned long> > FVM_DebugPoints;
+typedef fvm_detail::map<unsigned long, FVM_DebugCondition> FVM_AbcDebugLines; /* Points in one exact ABC source path. */
+typedef fvm_detail::map<fvm_detail::string, FVM_AbcDebugLines> FVM_AbcDebugPoints; /* Owned ABC source paths. */
 
 
 /* No managed references: graph transfer retains the destination context's own policy. */
 struct FVM_ExecutionModeState
 {
     FVM_DebugPoints breakpoints;                   /* Owned body names and exact offsets. */
-    FVM_DebugPoints abc_source_points;             /* Owned ABC source paths and one-based lines. */
+    FVM_AbcDebugPoints abc_source_points;          /* Owned conditions by ABC source path and line. */
     FVM_DebugBreakpointHandler breakpoint_handler; /* Borrowed synchronous host debugger. */
     FVM_DebugCheckpointProbe breakpoint_probe;     /* Optional pause/cancel mailbox check. */
     void *breakpoint_probe_data;                    /* Borrowed host mailbox under its own synchronization. */

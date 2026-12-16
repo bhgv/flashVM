@@ -124,7 +124,6 @@ FVM_Result transfer(Linker &linker, const Method &method, const Record &record,
             cells[first + 1] = saved;
             cells[first] = top;
             break;
-        case CheckFilter:
         case CoerceAny:
             cells[first] = saved;
             break;

@@ -92,7 +92,8 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
         load_name(name, "transform") || load_name(name, "scale9Grid") ||
         (load_name(name, "contextMenu") && (!clip || display_matches(clip, InteractiveObjectType))) ||
         (load_name(name, "hitArea") && (!clip || display_matches(clip, SpriteType))) ||
-        load_name(name, "graphics") || input_property(name) || tab_property(name) || button_state_property(clip, name) ||
+        load_name(name, "graphics") || input_property(name, clip) || tab_property(name) ||
+        button_state_property(clip, name) ||
         (movieclip && has_timeline_property(name)) ||
         (load_name(name, "enabled") && (movieclip || fvm_movieclip_is_as3_button(clip))) ||
         display_property(name, movieclip) != FVM_AVM1_PROPERTY_COUNT;
@@ -180,13 +181,9 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
     {
         return read_tab_property(*clip, tab, out);
     }
-    const char *input = input_property(name);
+    const char *input = input_property(name, clip);
     if (input)
     {
-        if (!display_matches(clip, load_name(name, "mouseChildren") ? DisplayContainerType : InteractiveObjectType))
-        {
-            return FVM_NOT_FOUND;
-        }
         fvm_value_boolean(&out, input_enabled(clip, input));
         return FVM_OK;
     }
@@ -319,8 +316,8 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
     {
         return write_tab_property(*clip, tab, value);
     }
-    const char *input = input_property(name);
-    if (input && display_matches(clip, load_name(name, "mouseChildren") ? DisplayContainerType : InteractiveObjectType))
+    const char *input = input_property(name, clip);
+    if (input)
     {
         return write_input_property(*clip, input, value);
     }

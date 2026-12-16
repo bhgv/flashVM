@@ -150,7 +150,15 @@ An offstage `InteractiveObject` can be selected explicitly. It is returned
 by `Stage.focus` and becomes eligible for host key events when attached.
 Removing the selected subtree from the stage clears focus, including when
 the subtree is reinserted before the next focus query.
+`FocusEvent.toString()` includes the type, propagation flags, phase,
+related object, Shift state and key code. The independent `focus_events_code`
+fixture checks the full trace across Sprite, MovieClip, TextField and
+SimpleButton targets and their Stage listeners.
+If a `FOCUS_OUT` listener redirects focus, the pending `FOCUS_IN` is
+superseded by the nested assignment. The reentrant fixture checks the
+resulting event order and Boolean `useHandCursor` preferences.
 [Stage focus binding](../src/avm2/stage.cpp) ·
+[Reentrant focus fixture](../tests/fixtures/avm2/demo/FocusReentrantMovie.as) ·
 [Focus reference](SWF9_COMPLETION.md#reference-sources-rebuilt-as-swf-9)
 
 Tab and Shift+Tab use the native traversal

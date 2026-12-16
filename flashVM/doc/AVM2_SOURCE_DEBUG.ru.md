@@ -24,23 +24,31 @@
 Debug в Dis IDE собирает скалярный буфер AS3 в SWF 9 с позициями
 исходника. Изолированный гость сопоставляет встроенные позиции
 `editor.as3` с модулем 1 сохранённого снимка редактора. Он использует
-текущий режим исполнения и поддерживает точки останова, шаг в вызов
-и шаг через вызов. В работе условные точки и имена локальных переменных
-скалярного компилятора. [Вход компилятора](../../disVM/compiler/engine.c) ·
+текущий режим исполнения и поддерживает условные точки, шаг в вызов и шаг
+через вызов. Условия читают именованные регистры и существующие данные.
+Условие с `$return` проверяет фактический результат размеченной команды
+возврата ABC после приведения типа и до выхода из кадра.
+[API условий](FVM_DEBUG_SET_ABC_SOURCE_CONDITION.ru.md) · [Вход компилятора](../../disVM/compiler/engine.c) ·
 [Нативный гость](../src/core/movie_debug/player_preview_debug_run.cpp)
 
 [Исходники тестов](../tests/fixtures/avm2/README.ru.md#loader-из-памяти-и-отладка-исходников)
 проверяют конструктор, вложенный вызов и исключение Flex. Фильм Coco/R
 проверяет остановки при возврате к условию цикла. Тот же тест открывает
-фильм через гостевой вход IDE и сверяет модуль и строку остановки.
+фильм через гостевой вход IDE и сверяет модуль и строку остановки с ложным
+условием на одной строке и истинным на другой. Проверка Flex также
+проверяет отклонение неверной замены условия и остановки по локальным
+переменным и `$return`.
+Команда `flashvm_tests_avm2_source_debug --conditions DebugMovie.swf`
+проверяет условия в обоих режимах без запуска гостя предпросмотра.
 [Проверка воспроизведения](../tests/avm2_source_debug.cpp)
 
 ABC из Flex может содержать имена локальных регистров в `debug`.
-Во время остановки [fvm_crash_local](../include/flashvm/crash.h)
+Во время остановки [fvm_crash_local](../include/flashvm/crash.h#L107)
 читает имена и значения в текущем и приостановленных вызывающих кадрах.
-[fvm_debug_register_name](../include/flashvm/source_debug.h) находит имя
+[fvm_debug_register_name](../include/flashvm/source_debug.h#L93) находит имя
 регистра по смещению команды. Имена заимствуются на время остановки.
-Встроенные метки Coco/R пока содержат имена файлов и строки.
+Нативные сборки AS3 Debug могут записывать имена локальных переменных
+вместе с именами файлов и строками.
 [Имена регистров](../src/avm2/debug_frame.cpp) · [Проверка вложенного вызова](../tests/avm2_source_debug.cpp)
 
 <!-- source-links:start -->
@@ -52,6 +60,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_crash_local` | function | [include/flashvm/crash.h:107](../include/flashvm/crash.h#L107) |
+| `fvm_debug_register_name` | function | [include/flashvm/source_debug.h:93](../include/flashvm/source_debug.h#L93) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 <!-- source-links:end -->

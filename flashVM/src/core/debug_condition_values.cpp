@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Read raw AVM1 condition operands without invoking guest code.
- * RU: Читать данные AVM1 для условий без вызова кода гостя.
+ * EN: Read raw breakpoint operands without invoking guest code.
+ * RU: Читать данные для условий точек без вызова кода гостя.
  */
 #include "debug_condition.hpp"
 #include "crash_internal.hpp"
@@ -99,9 +99,19 @@ bool element(FVM_Object *object, const char *digits, size_t count, FVM_Value &va
 bool root(FVM_Context *context, const fvm_detail::string &name, FVM_Value &value)
 {
     FVM_CrashActivation *frame = context->crash.active;
+    const bool abc = frame && frame->embedded_source;
+    if (abc && name == "this")
+    {
+        if (!frame->registers || !frame->register_count)
+        {
+            return false;
+        }
+        value = frame->registers[0];
+        return true;
+    }
     FVM_Object *target = context->avm1_target_clip ? context->avm1_target_clip :
         context->avm1_base_clip ? context->avm1_base_clip : context->swf_root;
-    if (name == "this" || name == "_root" || name == "_global")
+    if (!abc && (name == "this" || name == "_root" || name == "_global"))
     {
         FVM_Object *owner = target;
         if (name == "this" && context->script_this)
@@ -127,7 +137,8 @@ bool root(FVM_Context *context, const fvm_detail::string &name, FVM_Value &value
     }
     if (frame && frame->registers)
     {
-        for (unsigned i = 1; i < frame->register_count; ++i)
+        const unsigned int limit = abc ? frame->embedded_register_limit : frame->register_count;
+        for (unsigned i = 1; i < limit; ++i)
         {
             const char *label = 0;
             size_t length = 0;
@@ -151,6 +162,10 @@ bool root(FVM_Context *context, const fvm_detail::string &name, FVM_Value &value
                 }
             }
         }
+    }
+    if (abc)
+    {
+        return false;
     }
     Lookup found = frame ? field(context, frame->activation, name, value) : Absent;
     for (size_t i = context->lexical_scopes.size(); found == Absent && i; --i)

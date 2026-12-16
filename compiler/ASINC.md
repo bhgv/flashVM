@@ -36,10 +36,16 @@ retains the definition scope of its lexical functions.
 [The task guide](../flashVM/doc/ASINC_TASK.md) covers capture publication,
 observing a binding with `onChangeVarAsinc`, polling and cancellation.
 
-The general numeric FIR profile reports an explicit semantic error at the
-five-byte prefix and preserves the previous output. AS3 currently provides
-syntax recognition for `asinc`. The [Limbo task service](runtime/ASINC-TASKS.md)
-implements an independent scalar task API.
+Native AS3 project Build and Debug lower `static asinc function` on ordinary
+class methods. Calls start a private worker method through `flashvm.Async.run`
+and return `flashvm.Task`. The body keeps its declared return type and receives
+up to seven typed or untyped fixed parameters, with defaults applied at launch.
+The [compiler service guide](../ide/COMPILER-SERVICE.md) describes the supported
+form and links to a runnable project. AS3 blocks and lexical closures with
+`asinc` remain syntax-only. The general numeric FIR profile reports an
+explicit semantic error at the five-byte prefix and preserves previous output.
+The [Limbo task service](runtime/ASINC-TASKS.md) implements an independent
+scalar task API.
 
 ## Actual drawing proof
 

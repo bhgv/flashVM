@@ -30,6 +30,26 @@ struct FVM_FFmpegVideo /* Define the per-instance decoder handle. */
 namespace /* Keep the parsing helpers local to this translation unit. */
 { /* Begin the local decoder helpers. */
 
+const unsigned ChannelMax = 255; /* Largest value in an eight-bit RGBA channel. */
+const size_t AlphaChannel = 3;    /* Index of alpha after the three RGB channels. */
+
+
+/* EN: Convert premultiplied VP6A color to the straight RGBA stored by the renderer.
+ * RU: Преобразовать предумноженный цвет VP6A в прямой RGBA, который хранит растеризатор. */
+void straight_alpha(fvm_detail::vector<unsigned char> &pixels)
+{
+    for (size_t offset = 0; offset < pixels.size(); offset += FVM_MEDIA_RGBA_BYTES_PER_PIXEL)
+    {
+        const unsigned alpha = pixels[offset + AlphaChannel];
+        for (size_t channel = 0; channel < AlphaChannel; ++channel)
+        {
+            unsigned char &color = pixels[offset + channel];
+            const unsigned straight = alpha ? (color * ChannelMax + alpha / 2) / alpha : 0;
+            color = static_cast<unsigned char>(straight > ChannelMax ? ChannelMax : straight);
+        }
+    }
+}
+
 
 /* EN: Resolve SWF codec selectors without an FLV demuxer.
  * RU: Сопоставить идентификаторы кодеков SWF без демультиплексора FLV. */
@@ -131,6 +151,10 @@ FVM_Result fvm_ffmpeg_video_pixels(FVM_FFmpegVideo *decoder, fvm_detail::vector<
     { /* Begin the bounded iteration. */
         std::memcpy(out.begin() + row * y, planes[0] + (size_t)strides[0] * y, row); /* Use the converter's pitch for the input and the visible pitch for output. */
     } /* End the bounded iteration. */
+    if (decoder->codec->codec_id == AV_CODEC_ID_VP6A)
+    {
+        straight_alpha(out);
+    }
     return FVM_OK; /* Return success for this native operation. */
 } /* End the native operation. */
 

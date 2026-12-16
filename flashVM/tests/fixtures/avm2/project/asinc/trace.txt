@@ -1,0 +1,8 @@
+owner launched
+true
+0
+42
+40
+40
+0
+140

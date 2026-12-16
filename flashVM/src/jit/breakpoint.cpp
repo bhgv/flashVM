@@ -5,6 +5,7 @@
 #include "mode_internal.hpp"
 #include "../core/crash_internal.hpp"
 #include "../core/source_debug_view.h"
+#include "flashvm/source_debug.h"
 #include <limits>
 
 
@@ -77,11 +78,73 @@ extern "C" FVM_Result fvm_debug_set_breakpoint(FVM_Context *c, const char *funct
 }
 
 
+/* EN: Install, replace or erase an ABC point after validating the complete condition.
+ * Path is copied. A parse or allocation failure leaves any previous point intact.
+ * RU: Установить, заменить либо удалить точку ABC после проверки всего условия.
+ * Путь копируется. Ошибка разбора или выделения оставляет прежнюю точку. */
+static FVM_Result put_abc_point(FVM_Context *c, const char *path, unsigned long line, int enabled,
+                              const char *expression, size_t size)
+{
+    if (!c || c->destroying || c->gc_releasing || c->crash.busy || !path || !*path || !line ||
+        (enabled != 0 && enabled != 1))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_DebugCondition condition;
+    if (size)
+    {
+        const FVM_Result parsed = fvm_debug_compile_condition(expression, size, condition);
+        if (parsed != FVM_OK)
+        {
+            return parsed;
+        }
+    }
+    try
+    {
+        const fvm_detail::string name(path);
+        FVM_AbcDebugPoints &points = c->execution_mode.abc_source_points;
+        const FVM_AbcDebugPoints::iterator found = points.find(name);
+        if (enabled)
+        {
+            FVM_AbcDebugLines lines;
+            FVM_DebugCondition &stored = (found == points.end() ? lines : found->second)[line];
+            stored.nodes.swap(condition.nodes);
+            stored.text.swap(condition.text);
+            stored.at_return = condition.at_return;
+            if (found == points.end())
+            {
+                points[name].swap(lines);
+            }
+        }
+        else if (found != points.end())
+        {
+            found->second.erase(line);
+            if (found->second.empty())
+            {
+                points.erase(name);
+            }
+        }
+        return FVM_OK;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
 /* EN/RU: See flashvm/source_debug.h. / См. flashvm/source_debug.h. */
 extern "C" FVM_Result fvm_debug_set_abc_source_breakpoint(FVM_Context *c, const char *path, unsigned long line, int enabled)
 {
-    return c && !c->destroying && !c->gc_releasing && path && *path && line ?
-        set_point(c->execution_mode.abc_source_points, path, line, enabled) : FVM_INVALID_ARGUMENT;
+    return put_abc_point(c, path, line, enabled, 0, 0);
+}
+
+
+/* EN/RU: See flashvm/source_debug.h. / См. flashvm/source_debug.h. */
+extern "C" FVM_Result fvm_debug_set_abc_source_condition(FVM_Context *c, const char *path,
+    unsigned long line, const char *expression, size_t size)
+{
+    return put_abc_point(c, path, line, 1, expression, size);
 }
 
 
@@ -185,8 +248,37 @@ static bool matching_point(const FVM_DebugPoints &points, const fvm_detail::stri
 }
 
 
-/* EN: Enter the owner callback before an action with rooted interpreter or native storage.
- * RU: Войти в колбэк владельца перед действием с корнями интерпретатора или JIT. */
+/* EN: Evaluate a mapped ABC line or return point against rooted data.
+ * A line condition is evaluated only at its source mark. Return conditions
+ * are evaluated only with the actual result, while its source line is active.
+ * RU: Проверить точку строки или возврата ABC по удерживаемым данным.
+ * Условие строки проверяется только у метки. Условие возврата проверяется
+ * только с фактическим результатом на активной строке исходника. */
+static bool matching_abc_point(FVM_Context *c, const FVM_Value *returned)
+{
+    const FVM_CrashActivation *frame = c->crash.active;
+    if (!frame || !frame->embedded_source || (!returned && !frame->source_mark))
+    {
+        return false;
+    }
+    const FVM_AbcDebugPoints &points = c->execution_mode.abc_source_points;
+    const FVM_AbcDebugPoints::const_iterator file = points.find(c->debug_source);
+    if (file == points.end())
+    {
+        return false;
+    }
+    const FVM_AbcDebugLines::const_iterator line = file->second.find(c->debug_line);
+    if (line == file->second.end() || line->second.at_return != (returned != 0))
+    {
+        return false;
+    }
+    const FVM_DebugCondition &condition = line->second;
+    return condition.nodes.empty() || fvm_debug_condition_matches(c, condition, returned);
+}
+
+
+/* EN: Dispatch ordinary stops or an ABC return-only point with rooted data.
+ * RU: Вызвать обычную точку либо точку возврата ABC с удерживаемыми данными. */
 FVM_Result fvm_debug_breakpoint_poll(FVM_Context *c, const FVM_Value *returned)
 {
     FVM_ExecutionModeState &state = c->execution_mode;
@@ -194,8 +286,9 @@ FVM_Result fvm_debug_breakpoint_poll(FVM_Context *c, const FVM_Value *returned)
     {
         return FVM_OK;
     }
+    const bool abc_return = returned && c->crash.active && c->crash.active->embedded_source;
     bool pause = false;
-    if (state.breakpoint_probe)
+    if (!abc_return && state.breakpoint_probe)
     {
         const FVM_Result checked = state.breakpoint_probe(state.breakpoint_probe_data, pause);
         if (checked != FVM_OK)
@@ -207,11 +300,11 @@ FVM_Result fvm_debug_breakpoint_poll(FVM_Context *c, const FVM_Value *returned)
     {
         return FVM_OK;
     }
-    bool stepping = pause || (state.breakpoint_step && c->script_depth <= state.breakpoint_depth);
-    const bool abc_point = c->crash.active && c->crash.active->source_mark &&
-        matching_point(state.abc_source_points, c->debug_source, c->debug_line);
-    if (!stepping && !abc_point && !matching_point(state.breakpoints, c->debug_function, c->debug_offset) &&
-        !fvm_debug_source_stop(c, returned))
+    const bool stepping = pause || (state.breakpoint_step && c->script_depth <= state.breakpoint_depth);
+    const bool stop = abc_return ? matching_abc_point(c, returned) :
+        stepping || matching_abc_point(c, returned) ||
+        matching_point(state.breakpoints, c->debug_function, c->debug_offset) || fvm_debug_source_stop(c, returned);
+    if (!stop)
     {
         return FVM_OK;
     }

@@ -353,6 +353,7 @@ static int cancellation(StyxClient *local, StyxClient *remote)
 #include "named_peer_carrier.inc"
 #include "named_peer_private.inc"
 #include "named_peer_wait_wire.inc"
+#include "named_peer_typed_cells.inc"
 
 /* EN: Use the library's real remote and local service fids on a connected stream.
  * RU: Использовать настоящие удалённые и локальные fid библиотеки на соединённом потоке. */
@@ -371,6 +372,7 @@ static int check(StyxRpcModuleSlot *slot, StyxRpcNamedRegistry *registry)
     int ok = local && remote && lifetime(slot, local, remote) &&
         replaced_parent(slot, local, remote) && stop_waits(slot, local, remote) &&
         versioned_cell(local, remote) && typed_path(local, remote) && typed_path(remote, local) &&
+        primitive_cells(local, remote) && primitive_cells(remote, local) &&
         buffered(local, remote) && buffered(remote, local) &&
         srecord_port(local, remote) && srecord_port(remote, local) &&
         container_port(local, remote) && container_port(remote, local) &&

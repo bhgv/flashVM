@@ -4,6 +4,7 @@
  */
 #include "source_project.h"
 #include "source_abc_flow.h"
+#include "source_asinc.h"
 #include "abc_class_lookup.h"
 #include "fir_abc_display.h"
 #include "fir_abc_names.h"
@@ -18,6 +19,11 @@ static FILE *entry;                /* Borrowed root stream while lowering a memb
 static int constructor_seen;       /* Set after accepting the single authored constructor. */
 static int interface_parameters[FIR_ABC_PARAMETER_REGISTERS]; /* Abstract parameter names, including rest. */
 static SourceMark member_mark;     /* Copied identifier of the active signature. */
+
+
+/* EN: Release pending parser-owned asinc marks before changing translation units.
+ * RU: Освободить метки asinc парсера перед переключением исходника. */
+static void dispose_asinc_methods(void);
 
 
 /* EN/RU: See fir_abc_class.h. / См. fir_abc_class.h. */
@@ -51,6 +57,7 @@ void fir_abc_class_dispose(FirAbcClassSource *source)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_class_use(FirAbcClassSource *declarations)
 {
+    dispose_asinc_methods();
     document = declarations;
     method = NULL;
     entry = NULL;
@@ -286,6 +293,9 @@ void source_class_end(void)
     entry = NULL;
     method = NULL;
 }
+
+
+#include "source_asinc.inc"
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */

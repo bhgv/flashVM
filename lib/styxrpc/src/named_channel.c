@@ -345,57 +345,7 @@ static int enroll(StyxRpcNamedEndpoint *endpoint)
 
 #include "named_channel_private.inc"
 
-/* EN: Apply one complete cell command under the registry's operation lock.
- * RU: Выполнить полную команду ячейки под блокировкой операций реестра. */
-static int cell_request(StyxRpcNamedEndpoint *endpoint)
-{
-    NamedCells *cells = &endpoint->registry->cells;
-    unsigned char *reply = NULL;
-    size_t reply_size = 0;
-    int accepted = 0;
-    pthread_mutex_lock(&endpoint->registry->lock);
-    switch (endpoint->header[0])
-    {
-    case STYXRPC_CELL_NEW:
-        if (styxrpc_cell_value(endpoint->frame.body, endpoint->frame.length))
-        {
-            unsigned char nonce[STYXRPC_CELL_NONCE];
-            StyxRpcNamedRegistry *registry = endpoint->registry;
-            if (registry->entropy && registry->entropy(registry->entropy_state, nonce, sizeof(nonce)))
-            {
-                reply = malloc(STYXRPC_CELL_TOKEN);
-                if (reply)
-                {
-                    endpoint->cell = styxrpc_cells_create(cells, nonce, endpoint->frame.body, endpoint->frame.length, reply);
-                    reply_size = STYXRPC_CELL_TOKEN;
-                    accepted = endpoint->cell != NULL;
-                }
-            }
-        }
-        break;
-    case STYXRPC_CELL_ATTACH:
-        endpoint->cell = styxrpc_cells_attach(cells, endpoint->frame.body);
-        accepted = endpoint->cell != NULL;
-        break;
-    default:
-        accepted = styxrpc_cells_execute(endpoint->cell, endpoint->header[0],
-            &endpoint->frame.body, endpoint->frame.length, &reply, &reply_size);
-        break;
-    }
-    free(endpoint->frame.body);
-    if (!accepted)
-    {
-        free(reply);
-        reply = NULL;
-        reply_size = 0;
-    }
-    endpoint->frame.body = reply;
-    endpoint->frame.length = reply_size;
-    endpoint->ready = reply != NULL;
-    pthread_mutex_unlock(&endpoint->registry->lock);
-    return accepted;
-}
-
+#include "named_channel_cells.inc"
 
 #include "named_channel_request.inc"
 

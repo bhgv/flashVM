@@ -40,6 +40,7 @@ package bridge
             }
             StaticCellRelay.wire = wire;
             StaticCellRelay.localDisplay = this;
+            checkTypedSlot(wire);
             checkStaticSlot(wire);
             var ownState:FixedCellOwner = new FixedCellOwner();
             ownState.amount = 4;
@@ -59,6 +60,28 @@ package bridge
             }
             wire.send(updated);
             setTimeout(queueReply, 1, wire.recv() as Ref);
+        }
+
+
+        // EN: Publish a uint field with its coercion and check remote writes through the original slot.
+        // RU: Опубликовать поле uint с его преобразованием и проверить записи через исходный слот.
+        private static function checkTypedSlot(wire:Channel):void
+        {
+            var typed:Ref = new Ref(StaticCellRelay, "typedShared");
+            typed.value = "4294967298";
+            wire.send("typed-avm2-cell");
+            wire.send(typed);
+            if (wire.recv() !== true || typed.value !== 4294967295 || StaticCellRelay.typedShared !== 4294967295)
+            {
+                throw "Limbo did not update the declared uint field";
+            }
+            typed.value = "-2";
+            wire.send(typed);
+            if (wire.recv() !== true || StaticCellRelay.typedShared !== 4294967294)
+            {
+                throw "originating uint conversion did not write the published cell";
+            }
+            trace("PASS AVM2 typed Styx slot lease");
         }
 
 

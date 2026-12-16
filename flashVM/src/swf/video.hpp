@@ -17,6 +17,8 @@
 #define FVM_VIDEO_VP6_ALPHA 5U            /* On2 VP6 coded color and alpha streams. */
 #define FVM_VIDEO_SCREEN2 6U              /* ScreenVideo version 2 coded image. */
 #define FVM_VIDEO_MAX_EXTENT 2880U        /* Maximum dimension of the backing VM bitmap. */
+#define FVM_VIDEO_DEFAULT_WIDTH 320U      /* Default width of a scripted Video in pixels. */
+#define FVM_VIDEO_DEFAULT_HEIGHT 240U     /* Default height of a scripted Video in pixels. */
 #define FVM_VIDEO_MAX_PACKET (8U * 1024U * 1024U) /* Bound one retained compressed record. */
 #define FVM_VIDEO_DEBLOCKING_MAX 7U       /* Highest assigned AVM1 deblocking selector. */
 #define FVM_VIDEO_DEBLOCKING_DISABLED 1U  /* Suppress codec deblocking. */

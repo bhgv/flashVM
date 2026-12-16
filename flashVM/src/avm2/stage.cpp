@@ -327,7 +327,7 @@ FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value
     }
     if (current_stage(stage) && load_name(name, "doubleClickEnabled"))
     {
-        return write_input_property(stage, input_property(name), value);
+        return write_input_property(stage, input_property(name, &stage), value);
     }
     if (current_stage(stage))
     {

@@ -4,17 +4,14 @@
  */
 
 
-/* EN/RU: See named_cell.h. / См. named_cell.h. */
-StyxRpcIoOutcome styxrpc_cell_create_until(StyxClient *session, const void *frame, size_t size,
+/* EN: Create one endpoint with its staged untyped or typed body and read its token.
+ * RU: Создать endpoint с подготовленным обычным или типизированным телом и прочитать жетон. */
+static StyxRpcIoOutcome create_cell_until(StyxClient *session, unsigned operation, const void *frame, size_t size,
     void *token, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state)
 {
-    if (!session || !out || !token || !styxrpc_cell_value(frame, size))
-    {
-        return STYXRPC_IO_NOT_OPEN;
-    }
     StyxRpcVfsWait control = {stop, state, 0};
     StyxRpcVfsFile *file = NULL;
-    StyxRpcIoOutcome status = bind_endpoint(session, STYXRPC_CELL_NEW, frame, size, &control, &file);
+    StyxRpcIoOutcome status = bind_endpoint(session, operation, frame, size, &control, &file);
     if (status == STYXRPC_IO_OK)
     {
         const NamedWait wait = {stop ? styxrpc_vfs_control_poll : NULL, &control, 0};
@@ -36,6 +33,40 @@ StyxRpcIoOutcome styxrpc_cell_create_until(StyxClient *session, const void *fram
     }
     styxrpc_vfs_control_close(file, &control);
     return status;
+}
+
+
+/* EN/RU: See named_cell.h. / См. named_cell.h. */
+StyxRpcIoOutcome styxrpc_cell_create_until(StyxClient *session, const void *frame, size_t size,
+    void *token, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state)
+{
+    if (!session || !out || !token || !styxrpc_cell_value(frame, size))
+    {
+        return STYXRPC_IO_NOT_OPEN;
+    }
+    return create_cell_until(session, STYXRPC_CELL_NEW, frame, size, token, out, stop, state);
+}
+
+
+/* EN/RU: See named_cell.h. / См. named_cell.h. */
+StyxRpcIoOutcome styxrpc_cell_create_typed_until(StyxClient *session, unsigned type, const void *frame,
+    size_t size, void *token, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state)
+{
+    if (!session || !out || !token || type == STYXRPC_CELL_ANY || !styxrpc_cell_accepts(type, frame, size))
+    {
+        return STYXRPC_IO_NOT_OPEN;
+    }
+    unsigned char *request = malloc(size + STYXRPC_CELL_TYPE_PREFIX);
+    if (!request)
+    {
+        return STYXRPC_IO_FAILED;
+    }
+    request[0] = (unsigned char)type;
+    memcpy(request + STYXRPC_CELL_TYPE_PREFIX, frame, size);
+    StyxRpcIoOutcome result = create_cell_until(session, STYXRPC_CELL_NEW_TYPED, request,
+        size + STYXRPC_CELL_TYPE_PREFIX, token, out, stop, state);
+    free(request);
+    return result;
 }
 
 

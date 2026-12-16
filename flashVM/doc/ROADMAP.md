@@ -27,6 +27,19 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2221 · Typed Styx cells, source tasks and media references / Ячейки Styx, задачи AS3 и эталоны медиа
+
+Live references to primitive fields retain their type through Styx.
+Build and Debug compile static source tasks. The playback checks cover
+nested Loader cancellation, reentrant focus, ABC conditions and full
+H.263, VP6 and VP6A frames.
+
+Живые ссылки на примитивные поля сохраняют тип при обмене через Styx.
+Build и Debug компилируют статические задачи из AS3. Проверки
+воспроизведения охватывают отмену вложенного Loader, вложенную смену
+фокуса, условия остановки ABC и полные кадры H.263, VP6 и VP6A.
+[SWF 9 status](SWF9_COMPLETION.md#v02221) · [Статус SWF 9](SWF9_COMPLETION.ru.md#v02221)
+
 ### v0.2220 · Nested closures, focus and local typed references / Вложенные замыкания, фокус и локальные типизированные ссылки
 
 The original SWF 9 root-focus and mixer-buffer traces pass in the interpreter

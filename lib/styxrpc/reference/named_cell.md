@@ -13,7 +13,8 @@ A cell accepts portable number, counted text, Boolean, null and undefined
 frames, plus the FlashVM graph snapshot used by ordinary named messages.
 A write replaces the complete frame atomically. Successive reads and writes
 are separate operations. Serialize operations on each fid. The value may
-change type on any assignment. Graph reads return a snapshot.
+change type on any assignment in an unrestricted cell. Graph reads return a
+snapshot. A typed cell fixes the admissible primitive values at creation.
 
 Use the [C and Limbo tutorial](../examples/shared-cell/README.md) to follow a live
 reference across two mounts, from creation through its last close. Calls using
@@ -30,6 +31,7 @@ use a separate operation fid for cancellation.
 | C call with cancellation | Contract |
 | --- | --- |
 | [Create with stop](cell_create_until.md) | Transfer the token and first lease only after a complete successful reply. |
+| [Create a typed cell with stop](cell_create_typed_until.md) | Check replacements against the declared primitive type on every lease. |
 | [Attach with stop](cell_attach_until.md) | Attach a fresh fid to a borrowed live token. |
 | [Read with stop](cell_read_until.md) | Fetch the value on a separate temporary fid, leaving the original lease available. |
 | [Write with stop](cell_write_until.md) | Replace the frame once and preserve uncertainty if an in-flight value write loses acknowledgement. |
@@ -45,7 +47,8 @@ with [`styxrpc_named_cells_enable`](named_cells_enable.md) before opening endpoi
 The [value frame validator](cell_value.md) checks the envelope and checksum of graph
 frames. The receiving VM validates and decodes the graph body.
 
-The wire extends [`/.channels`](named_channel.md) with operations 4 through 9.
+The wire extends [`/.channels`](named_channel.md) with operations 4 through 9
+and 24. [Typed creation](cell_create_typed_until.md) uses operation 24.
 Create takes a value frame and replies with a 24-byte token. Attach takes
 that token and acknowledges at completion of the request. Get takes an empty
 body and replies with the current value frame. Set takes a value frame and

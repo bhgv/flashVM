@@ -624,6 +624,17 @@ optimization settings. CTest verifies Loader event delivery inside a task,
 return of an instance with its class and bound method, and reuse of the
 graph in a second task. [Movie source](demo/WorkerReturnedPlansMovie.as)
 
+The same builder emits `WorkerLifetime-*.swf`,
+`WorkerLifetimeBranch-*.swf` and `WorkerLifetimeLeaf-*.swf`. The top movie
+loads the branch, which loads the leaf through a second VFS request. The
+leaf launches a worker on an empty local Channel. The owner waits for a
+live Ref to confirm that the worker entered its engine, then unloads the
+outer Loader. The test observes cancellation, checks that the retired
+movie's completion callback stays suppressed, and receives one host-owned
+frame event from the retained leaf. Run both Flex variants with
+`ctest -R '^flashvm_swf9_WorkerLifetime_' --output-on-failure`.
+[Owner fixture](demo/WorkerLifetimeMovie.as) · [Expected trace](demo/worker-lifetime.txt)
+
 ## Text and focus
 
 `build-graphics.sh` produces `Text-true.swf` and `Text-false.swf` from

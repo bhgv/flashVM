@@ -127,7 +127,9 @@ void apply_point(Session &session)
         }
         if (path)
         {
-            point.status = point.enabled && point.condition_size ? FVM_UNSUPPORTED :
+            point.status = point.enabled && point.condition_size ?
+                fvm_debug_set_abc_source_condition(session.guest.context, path, point.line, point.condition,
+                    point.condition_size) :
                 fvm_debug_set_abc_source_breakpoint(session.guest.context, path, point.line, point.enabled);
         }
         else if (!session.abc.paths.empty())

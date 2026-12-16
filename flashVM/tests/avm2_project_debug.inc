@@ -191,11 +191,17 @@ bool preview(FVM_Context *context, const Bytes &image, const Bytes *project = 0,
         return fvm_object_call(context, guest, "close", 0, 0, &result) == FVM_OK && passed;
     }
     fvm_value_number(&args[0], 1);
-    fvm_value_number(&args[1], 5);
+    fvm_value_number(&args[1], 4);
     fvm_value_number(&args[2], 1);
+    fvm_value_string(&args[3], "false");
     bool passed = await(context, guest, "debugLine", 3) && await(context, guest, "debugUnit", 1) &&
-        fvm_object_call(context, guest, "point", 3, args, &result) == FVM_OK && result.boolean &&
+        fvm_object_call(context, guest, "point", 4, args, &result) == FVM_OK && result.boolean &&
         await(context, guest, "debugPointAck", 1) &&
+        fvm_object_get(context, guest, "debugPointStatus", &status) == FVM_OK && status.number == FVM_OK;
+    fvm_value_number(&args[1], 5);
+    fvm_value_string(&args[3], "true");
+    passed = passed && fvm_object_call(context, guest, "point", 4, args, &result) == FVM_OK && result.boolean &&
+        await(context, guest, "debugPointAck", 2) &&
         fvm_object_get(context, guest, "debugPointStatus", &status) == FVM_OK && status.number == FVM_OK &&
         resume(context, guest, MovieContinue) && await(context, guest, "debugLine", 5) &&
         await(context, guest, "debugUnit", 1);

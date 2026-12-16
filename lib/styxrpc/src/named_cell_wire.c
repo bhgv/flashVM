@@ -4,6 +4,7 @@
  */
 #include "styxrpc/named_cell.h"
 #include "named_value_wire.h"
+#include <float.h>
 #include <string.h>
 
 
@@ -96,6 +97,59 @@ int styxrpc_named_field_value(const void *frame, size_t size)
 int styxrpc_cell_value(const void *frame, size_t size)
 {
     return size <= STYXRPC_NAMED_MAX && styxrpc_named_field_value(frame, size);
+}
+
+
+/* EN: Match an already normalized signed or unsigned Int32 in a readable binary64 frame.
+ * RU: Сверить уже приведённый знаковый или беззнаковый Int32 в доступном кадре binary64. */
+static int integer_frame(const unsigned char *bytes, unsigned type)
+{
+    uint64_t bits = 0;
+    for (size_t i = 0; i < STYXRPC_NAMED_NUMBER_BYTES; ++i)
+    {
+        bits = (bits << 8) | bytes[i];
+    }
+    double value;
+    if (sizeof(value) != sizeof(bits) || FLT_RADIX != 2 || DBL_MANT_DIG != 53 ||
+        bits == UINT64_C(0x8000000000000000))
+    {
+        return 0;
+    }
+    memcpy(&value, &bits, sizeof(value));
+    if (type == STYXRPC_CELL_INT32)
+    {
+        return value >= INT32_MIN && value <= INT32_MAX && value == (int32_t)value;
+    }
+    return value >= 0 && value <= UINT32_MAX && value == (uint32_t)value;
+}
+
+
+/* EN/RU: See named_value_wire.h. / См. named_value_wire.h. */
+int styxrpc_cell_accepts(unsigned type, const void *frame, size_t size)
+{
+    if (type == STYXRPC_CELL_ANY)
+    {
+        return styxrpc_cell_value(frame, size);
+    }
+    if (!styxrpc_cell_scalar(frame, size))
+    {
+        return 0;
+    }
+    const unsigned char *bytes = frame;
+    switch (type)
+    {
+    case STYXRPC_CELL_BOOLEAN:
+        return bytes[0] == STYXRPC_NAMED_BOOLEAN;
+    case STYXRPC_CELL_NUMBER:
+        return bytes[0] == STYXRPC_NAMED_NUMBER;
+    case STYXRPC_CELL_INT32:
+    case STYXRPC_CELL_UINT32:
+        return bytes[0] == STYXRPC_NAMED_NUMBER && integer_frame(bytes + 1, type);
+    case STYXRPC_CELL_STRING:
+        return bytes[0] == STYXRPC_NAMED_TEXT || bytes[0] == STYXRPC_NAMED_NULL;
+    default:
+        return 0;
+    }
 }
 
 

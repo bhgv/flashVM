@@ -66,6 +66,16 @@ FVM_API FVM_Result fvm_debug_set_abc_source_breakpoint(FVM_Context *, const char
 #define FVM_DEBUG_CONDITION_MAX 256U /* Maximum counted UTF-8 bytes in one expression. */
 
 
+/* EN: Set an owner-thread point for the exact ABC path and one-based source line.
+ * Parse the counted condition before replacing an existing point. Size zero
+ * installs an unconditional point. Clear with fvm_debug_set_abc_source_breakpoint.
+ * RU: Установить в потоке владельца точку по точному пути ABC и строке от единицы.
+ * Разобрать условие заданной длины до замены точки. Нулевой размер устанавливает
+ * обычную точку. Удалить через fvm_debug_set_abc_source_breakpoint. */
+FVM_API FVM_Result fvm_debug_set_abc_source_condition(FVM_Context *, const char *path, unsigned long line,
+    const char *expression, size_t size);
+
+
 /* EN: Set a source point restricted by a parsed data condition. An invalid expression
  * leaves any existing point unchanged. Size zero installs an unconditional point.
  * RU: Установить точку исходника с условием по данным. Ошибка разбора сохраняет

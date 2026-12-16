@@ -12,9 +12,11 @@ namespace fvm_avm2
 {
 
 
-/* EN: Match an interactive display property, returning its native storage key.
- * RU: Вернуть ключ хранения свойства интерактивного объекта. */
-const char *input_property(const FVM_Value &name);
+/* EN: Match an interactive display property and its native storage key.
+ * A null clip matches any receiver type for static lookup.
+ * RU: Вернуть ключ хранения свойства интерактивного объекта.
+ * При clip=null тип получателя не проверяется. */
+const char *input_property(const FVM_Value &name, FVM_Object *clip = 0);
 
 
 /* EN: Read key in clip or return the corresponding Flash default.

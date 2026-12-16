@@ -34,10 +34,10 @@ int styxrpc_cells_pin_frame(NamedCells *, const unsigned char *frame, size_t siz
 void styxrpc_cells_unpin(NamedCells *, NamedCellPins *);
 
 
-/* EN: Allocate one leased cell copied from nonce and a validated value frame.
- * RU: Выделить арендованную ячейку с копией nonce и проверенного кадра значения. */
+/* EN: Allocate one leased cell from nonce and a frame already validated for type.
+ * RU: Выделить арендованную ячейку из nonce и проверенного кадра типа type. */
 NamedCell *styxrpc_cells_create(NamedCells *, const unsigned char *nonce, const void *frame,
-    size_t size, unsigned char *token);
+    size_t size, unsigned type, unsigned char *token);
 
 /* EN: Acquire the exact live token. NULL for missing cells or overflow.
  * RU: Удержать точный живой жетон. NULL при отсутствии или переполнении. */

@@ -28,6 +28,38 @@ recvref(port: ref RecordPort): ref Table
 }
 
 
+# EN: Reject a fraction on an attached uint cell, then exchange valid boundary values.
+# RU: Отклонить дробь для полученной ячейки uint и обменяться допустимыми граничными значениями.
+checktyped(port: ref RecordPort)
+{
+    cell := recvref(port);
+    if (cell.asreal() != 2.0) {
+        raise "wrong initial AVM2 uint value";
+    }
+    attempt := cell.capture();
+    rejected := 0;
+    {
+        attempt.set(values->encode(ref Value.Numeric(2.5)));
+    } exception {
+    "*" =>
+        rejected = 1;
+    }
+    attempt.close();
+    if (!rejected || cell.asreal() != 2.0) {
+        raise "typed Styx cell admitted a fraction";
+    }
+    cell.putreal(4294967295.0);
+    port.send(ref RecordMessage.Boolval(1));
+    forwarded := recvref(port);
+    if (cell.asreal() != 4294967294.0 || forwarded.asreal() != 4294967294.0) {
+        raise "owner coercion did not preserve the typed lease";
+    }
+    forwarded.close();
+    cell.close();
+    port.send(ref RecordMessage.Boolval(1));
+}
+
+
 # EN: Receive the initial reference, optionally after a public static slot exchange.
 # RU: Принять начальную ссылку, при наличии сначала обменявшись публичным слотом класса.
 recvfirst(port: ref RecordPort): ref Table
@@ -36,6 +68,10 @@ recvfirst(port: ref RecordPort): ref Table
     Reference =>
         return msg.target;
     Textval =>
+        if (msg.value == "typed-avm2-cell") {
+            checktyped(port);
+            return recvfirst(port);
+        }
         if (msg.value == "static-avm2-cell") {
             cell := recvref(port);
             if (cell.asreal() != 6.0) {
