@@ -13,6 +13,7 @@
 #include "date.hpp"
 #include "host_bindings.hpp"
 #include "library_values.hpp"
+#include "reflection.hpp"
 #include "regexp.hpp"
 #include "scalar_classes.hpp"
 #include "../core/object_root_scope.hpp"
@@ -48,14 +49,26 @@ FVM_Result default_text(Script &script, const FVM_Value &receiver, const Instanc
         return fvm_value_string(&out, "function Function() {}");
     }
     const size_t index = target.storage ? target.index : class_index(script.movie, receiver);
+    FVM_Value name;
     if (index == FVM_AVM2_NO_CLASS)
     {
-        return fvm_value_string(&out, "[object Object]");
+        if (object->resource_kind != FVM_RESOURCE_MOVIECLIP && object->resource_kind != FVM_RESOURCE_AVM2_STAGE)
+        {
+            return fvm_value_string(&out, "[object Object]");
+        }
+        const FVM_Result result = object_class_name(script, receiver, name);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    else
+    {
+        name = script.movie.classes[index].name;
     }
 
-    const FVM_Value &name = script.movie.classes[index].name;
     const size_t size = fvm_value_string_size(&name);
-    const char *prefix = target.storage ? "[object " : "[class ";
+    const char *prefix = target.storage || index == FVM_AVM2_NO_CLASS ? "[object " : "[class ";
     const size_t start = std::strlen(prefix);
     fvm_detail::vector<char> text(start + size + 1);
     std::memcpy(text.begin(), prefix, start);

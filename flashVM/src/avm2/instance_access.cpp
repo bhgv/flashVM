@@ -12,12 +12,67 @@
 #include "host_bindings.hpp"
 #include "instance.hpp"
 #include "loader.hpp"
+#include "../capi/variable_refs.hpp"
+#include "../core/property_key.hpp"
 #include "../core/value_compare.hpp"
+#include "../core/value_vector_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include <cstring>
 
 namespace fvm_avm2
 {
+
+
+/* EN/RU: See instance.hpp. / См. instance.hpp. */
+FVM_Result has_dynamic(FVM_Object *storage, const FVM_Value &name, bool &present)
+{
+    fvm_detail::string key;
+    const FVM_Result status = fvm_property_key(name.string, fvm_value_string_size(&name), key);
+    if (status == FVM_OK)
+    {
+        present = storage->properties.find(key) != storage->properties.end() ||
+            (storage->resource_kind == FVM_RESOURCE_AVM2_INSTANCE && storage->accessors.find(key) != storage->accessors.end());
+    }
+    return status;
+}
+
+
+/* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
+FVM_Result capture_dynamic_reference(FVM_Context *context, const FVM_Value *args, FVM_Value &out)
+{
+    FVM_Object *object = args[0].object;
+    const FVM_AVM2Movie *domain = object->resource_kind == FVM_RESOURCE_AVM2_INSTANCE ?
+        instance_domain(context, args[0]) : 0;
+    const Instance target = domain ? instance(*domain, args[0]) : Instance();
+    if (!target.storage || domain->classes[target.index].sealed || domain->classes[target.index].base != NativeObject)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    fvm_detail::vector<FVM_Value> values(2);
+    FVM_ValueVectorRootScope roots(context, values);
+    values[0] = args[0];
+    values[1] = args[1];
+    const FVM_Result converted = coerce(context, values[1], StringType, true);
+    if (converted != FVM_OK)
+    {
+        return converted;
+    }
+    const FVM_Value &key = values[1];
+    const TraitKey trait = {domain->public_namespace, key.string, fvm_value_string_size(&key)};
+    if (inherited_public_member(*domain, target.index, trait, AnyMember))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    bool own = false;
+    const FVM_Result result = has_dynamic(target.storage, key, own);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    return own ? fvm_capture_variable_ref(context, 0, 2, values.begin(), &out, 0) : FVM_NOT_FOUND;
+}
+
+
 namespace
 {
 

@@ -22,6 +22,7 @@
 #include "../core/numeric_constants.h"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
+#include "flashvm/exception.h"
 #include <cmath>
 #include <cstring>
 
@@ -301,6 +302,38 @@ void split(const FVM_Value &name, FVM_Value &package, FVM_Value &local)
 }
 
 
+/* [GC:] EN: Raise ReferenceError 1065 for the unresolved rooted name. The
+ * diagnostic takes the same local spelling as the definition lookup.
+ * RU: Поднять ReferenceError 1065 для удерживаемого неразрешённого имени.
+ * Диагностика использует то же короткое имя, по которому выполнялся поиск. */
+FVM_Result missing_definition(FVM_Context *context, const FVM_Value &name)
+{
+    const char prefix[] = "Error #1065: Variable ";
+    const char suffix[] = " is not defined.";
+    const size_t prefix_size = sizeof(prefix) - 1;
+    const size_t suffix_size = sizeof(suffix) - 1;
+    FVM_Value package, local;
+    split(name, package, local);
+    const size_t length = fvm_value_string_size(&local);
+    if (length > static_cast<size_t>(-1) - prefix_size - suffix_size)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    fvm_detail::vector<char> message(prefix_size + length + suffix_size);
+    std::memcpy(message.begin(), prefix, prefix_size);
+    std::memcpy(message.begin() + prefix_size, local.string, length);
+    std::memcpy(message.begin() + prefix_size + length, suffix, suffix_size);
+    FVM_Value args[2], error;
+    FVM_Result result = fvm_value_string_bytes(args, message.begin(), message.size());
+    if (result == FVM_OK)
+    {
+        fvm_value_number(args + 1, DefinitionMissing);
+        result = construct_error(context, NativeReferenceError, 2, args, error);
+    }
+    return result == FVM_OK ? fvm_exception_raise(context, &error) : result;
+}
+
+
 /* EN: Compare complete strings, preserving counted namespace and identifier boundaries.
  * RU: Сравнить полные строки, сохраняя границы пространства и имени. */
 bool same(const FVM_Value &a, const FVM_Value &b)
@@ -416,8 +449,7 @@ FVM_Result ReflectionOperation::call(GlobalNative id, size_t count, const FVM_Va
     {
         result = lookup_application_definition(script, *values[1].object, values[0], false, frame_.available_, frame_.depth_ + 1, out);
     }
-    return result == FVM_NOT_FOUND ?
-        raise_error(context, NativeReferenceError, "Definition is not in this ApplicationDomain", DefinitionMissing) : result;
+    return result == FVM_NOT_FOUND ? missing_definition(context, values[0]) : result;
 }
 
 

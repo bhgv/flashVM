@@ -40,12 +40,23 @@ package bridge
             }
             StaticCellRelay.wire = wire;
             StaticCellRelay.localDisplay = this;
-            var own:Ref = new Ref(4);
+            var ownState:DynamicCellOwner = new DynamicCellOwner();
+            ownState.amount = 4;
+            var own:Ref = new Ref(ownState, "amount");
             var change:ICellChange = new CellChange();
             var send:Function = wire.send;
             send(own);
             wire.recv();
-            wire.send(change.increase(own, 1));
+            if (ownState.amount !== 41 || !("amount" in ownState))
+            {
+                throw "DisVM did not update the authored dynamic slot";
+            }
+            var updated:Ref = change.increase(own, 1);
+            if (ownState.amount !== 42)
+            {
+                throw "The exported slot did not retain the cell identity";
+            }
+            wire.send(updated);
             setTimeout(queueReply, 1, wire.recv() as Ref);
         }
 

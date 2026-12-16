@@ -4,8 +4,9 @@
  */
 package flashvm {
     public final class Ref {
-        // EN: Declare a cell constructor. RU: Объявить конструктор ячейки.
-        public function Ref(value:*) {
+        // EN: Declare construction from a value or owner and key.
+        // RU: Объявить конструктор со значением либо владельцем и ключом.
+        public function Ref(value:*, key:* = undefined) {
         }
 
         // EN: Declare a cell read. RU: Объявить чтение ячейки.

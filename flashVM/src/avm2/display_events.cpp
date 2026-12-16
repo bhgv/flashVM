@@ -3,6 +3,7 @@
  * RU: Общая доставка событий списка отображения и принадлежности Stage при обновлении сцены.
  */
 #include "display_events.hpp"
+#include "../core/keyboard_state.hpp"
 #include "input_target.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
@@ -204,6 +205,10 @@ FVM_Result DisplayEvents::before_remove(FVM_Object &child, FVM_Object *destinati
 /* [GC:] EN/RU: See display_events.hpp. / См. display_events.hpp. */
 FVM_Result DisplayEvents::after_add(FVM_Object &child, bool entering_stage, bool descendants)
 {
+    if (entering_stage)
+    {
+        fvm_stage_focus_attached(child.owner);
+    }
     FVM_ObjectRootScope root(child.owner, &child);
     FVM_Object *container = parent(&child);
     fvm_detail::vector<FVM_Value> nodes, path;
@@ -229,6 +234,10 @@ FVM_Result DisplayEvents::after_add(FVM_Object &child, bool entering_stage, bool
 FVM_Result DisplayEvents::projected_remove(FVM_Object &child, const fvm_detail::vector<FVM_Value> &path,
                                            bool leaving_stage)
 {
+    if (leaving_stage)
+    {
+        fvm_stage_focus_detached(child.owner, &child);
+    }
     FVM_ObjectRootScope root(child.owner, &child);
     fvm_detail::vector<FVM_Value> nodes;
     FVM_ValueVectorRootScope roots(child.owner, nodes);

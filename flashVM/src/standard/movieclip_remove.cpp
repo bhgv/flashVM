@@ -1,15 +1,22 @@
-/* FlashVM: transactional forced native MovieClip detachment, independent of Action encoding. */
+/* Copyright (c) 2026 bhgv
+ * EN: Commit forced native MovieClip detachment and retire scene links.
+ * RU: Применять отсоединение MovieClip и освобождать связи со сценой.
+ */
 #include "movieclip_scene.hpp"
 #include "movieclip_mask.hpp"
 #include "camera.hpp"
 #include "movieclip_storage.hpp"
 #include "text_edit.hpp"
+#include "../core/keyboard_state.hpp"
 #include <new>
 
 using namespace fvm_movieclip_storage;
 
 
-/* Prepare every ownership-map change before detaching a clip from its native parent. */
+/* [GC:] EN: Detach o from its parent in c after preparing all replacement maps.
+ * The owner thread alone may call this function. Allocation failure preserves the scene.
+ * RU: Отсоединить o от родителя в c после подготовки всех таблиц.
+ * Вызов только из потока владельца. Ошибка выделения памяти сохраняет сцену. */
 FVM_Result fvm_movieclip_scene_remove(FVM_Context *c, FVM_Object *o)
 {
     if (!c || !o || o->owner != c)
@@ -96,6 +103,7 @@ FVM_Result fvm_movieclip_scene_remove(FVM_Context *c, FVM_Object *o)
             p->properties.swap(next_bindings);
         }
         data->properties.swap(detached);
+        fvm_stage_focus_detached(c, o);
         fvm_movieclip_forget_mask(o);
         fvm_camera::prune(c);
         return FVM_OK;

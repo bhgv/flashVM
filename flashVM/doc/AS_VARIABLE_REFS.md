@@ -75,7 +75,10 @@ arrays, and objects as well. Use `ref` to forward a live slot itself.
 Import `flashvm.Ref` for ABC running on AVM2. `new Ref(value)` creates a
 private writable cell and initializes it with the supplied value.
 `new Ref(owner, key)` captures one own slot of a native Table, Array,
-Object or a shared cell view. The key is evaluated at construction.
+Object or a shared cell view. It also accepts an existing own public
+dynamic property of an authored dynamic class based on Object. The key
+is evaluated at construction. The declared storage of authored fields
+and ABC lexical scopes remains pending.
 Use `ref.value` to read or replace the current value. A slot of type
 `Ref` holds the reference object and can be reassigned to another cell.
 Assigning a `Ref` to an ordinary AS3 Object property or Array element keeps
@@ -107,6 +110,14 @@ An attached StyxRPC session carries named-cell leases for exchanges
 with Limbo and for task references issued by that session. Limbo uses
 the cell's revision to detect conflicting edits. A lease is valid while
 its issuing session is active.
+
+An exported dynamic property remains visible through `in` and
+`propertyIsEnumerable` with its existing attributes. Its assignments
+write through the published cell. Deleting the property drops that binding.
+After recreation, writes to the new property and to the received lease
+are independent. [Implementation](../src/avm2/instance_access.cpp) ·
+[Local task fixture](../tests/fixtures/avm2/demo/WorkerReturnedPlansMovie.as) ·
+[Paired fixture](../../lib/styxrpc/tests/flashvm/fixtures/avm2/bridge/StaticCellMovie.as)
 
 `value is Ref` checks for an actual live reference. `value as Ref` keeps
 the same lease on success and yields null for another value. The Flex

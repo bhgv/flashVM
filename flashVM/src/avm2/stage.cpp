@@ -3,6 +3,7 @@
  * RU: Удерживать постоянный Stage фильма контекста с нативной политикой размещения.
  */
 #include "stage.hpp"
+#include "../core/keyboard_state.hpp"
 #include "abc_ids.h"
 #include "domain_resource.hpp"
 #include "events.hpp"
@@ -220,7 +221,7 @@ FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out)
     if (load_name(name, "focus"))
     {
         FVM_Object *focus = 0;
-        const FVM_Result result = input_focus(stage, focus);
+        const FVM_Result result = fvm_stage_focus_get(context, &focus);
         out = object(focus);
         return result;
     }
@@ -293,19 +294,15 @@ FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value
         {
             return result;
         }
-        if (focus.type == FVM_VALUE_OBJECT && focus.object != &stage && !attached_to_stage(focus.object))
-        {
-            return raise_error(context, NativeArgumentError, "Focus target must be on Stage", FVM_AVM2_DISPLAY_NOT_CHILD);
-        }
         FVM_Object *previous = 0;
-        result = fvm_input_get_keyboard_focus(context, &previous);
+        result = fvm_stage_focus_get(context, &previous);
         if (result != FVM_OK)
         {
             return result;
         }
         FVM_Object *next = focus.type == FVM_VALUE_OBJECT ? focus.object : 0;
         FVM_ObjectRootScope old_root(context, previous), new_root(context, next);
-        result = fvm_input_set_keyboard_focus(context, next);
+        result = fvm_stage_focus_set(context, next);
         if (result == FVM_OK && previous != next)
         {
             result = fvm_textfield_focus_preview(context, fvm_movieclip_text_field(previous),

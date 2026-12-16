@@ -11,6 +11,7 @@
 #include "core_members.hpp"
 #include "object_properties.hpp"
 #include "filters.hpp"
+#include "instance.hpp"
 #include "scalar_classes.hpp"
 #include "channel_bindings.hpp"
 #include "timeline_scenes.hpp"
@@ -21,6 +22,7 @@
 #include "../standard/base_state.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/limbo_values.hpp"
+#include "../standard/movieclip_storage.hpp"
 #include "../standard/table_methods.hpp"
 #include "flashvm/async.h"
 #include "flashvm/extensions.h"
@@ -246,12 +248,17 @@ FVM_Result construct_native(FVM_Context *context, const FVM_Value &klass,
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 FVM_Result construct_reference(FVM_Context *context, size_t count, const FVM_Value *args, FVM_Value &out)
 {
-    if (count == 1 || (count == 2 && args[0].type == FVM_VALUE_OBJECT &&
-                      args[0].object && data_object(context, args[0].object)))
+    if (count == 1)
     {
         return fvm_capture_variable_ref(context, 0, static_cast<unsigned int>(count), args, &out, 0);
     }
-    return FVM_INVALID_ARGUMENT;
+    if (count != 2 || args[0].type != FVM_VALUE_OBJECT || !args[0].object || args[0].object->owner != context)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return data_object(context, args[0].object) ?
+        fvm_capture_variable_ref(context, 0, static_cast<unsigned int>(count), args, &out, 0) :
+        capture_dynamic_reference(context, args, out);
 }
 
 
@@ -447,9 +454,22 @@ FVM_Result call_native(FVM_Context *context, const FVM_Value &receiver, const FV
         return FVM_ERROR;
     }
     FVM_Object *object = receiver.object;
-    if (object->resource_kind == FVM_RESOURCE_ERROR && matches(name, "toString"))
+    if (object->resource_kind == FVM_RESOURCE_ERROR)
     {
-        return error_to_string(context, object, out);
+        if (matches(name, "toString"))
+        {
+            return error_to_string(context, object, out);
+        }
+        if (matches(name, "getStackTrace"))
+        {
+            if (count)
+            {
+                return raise_error(context, NativeArgumentError, "getStackTrace expects no arguments",
+                    FVM_AVM2_ARGUMENT_COUNT_ERROR);
+            }
+            out = fvm_movieclip_storage::object(0);
+            return FVM_OK;
+        }
     }
     bool synthetic;
     const size_t arity = extension_method_arity(context, object, name, synthetic);

@@ -191,9 +191,14 @@ FVM_Result link_slot(FVM_Object *owner, const fvm_detail::string &key, FVM_Objec
     entry.getter = get;
     entry.setter = set;
     entry.userdata = proxy;
+    const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator property = owner->properties.find(key);
     try
     {
         owner->accessors[key] = entry;
+        if (property != owner->properties.end())
+        {
+            owner->accessors.find(key)->insertion_order = property->insertion_order;
+        }
     }
     catch (...)
     {

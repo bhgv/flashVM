@@ -198,6 +198,14 @@ receiver and cursor for each loop.
 [Enumeration fixture](../flashVM/tests/fixtures/avm2/project/OptionalBase.as3)
 [Build and Debug example](../flashVM/tests/fixtures/avm2/project/DefaultsDocument.as3)
 
+`switch` evaluates its selector once, then tests case expressions in order
+with strict equality. The dispatch uses `default` only after a search
+without a match. Fallthrough enters the following body directly. A `break`
+exits the closest loop or switch, and `continue` uses the closest loop.
+Declare locals used by the cases before the switch, as for other control
+bodies in this source profile. [FIR source lowering](../fir/v1/compiler/lower_switch.inc) ·
+[Build and Debug fixture](../flashVM/tests/fixtures/avm2/project/OptionalBase.as3)
+
 A project with an absolute entry path can resolve unopened package sources
 through [compileproject](compileproject.md). The compiler resolves explicit
 imports, qualified names and names from the same package. That includes

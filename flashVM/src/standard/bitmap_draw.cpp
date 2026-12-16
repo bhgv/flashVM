@@ -1,7 +1,10 @@
-/* FlashVM: BitmapData draw matrices, source snapshots, destination clipping and pixel blend modes.
+/* Copyright (c) 2026 bhgv
+ * EN: Snapshot BitmapData.draw sources, clip the destination and blend pixels.
+ * RU: Снимать данные источника BitmapData.draw, обрезать и смешивать пиксели.
  */
 #include "bitmap_draw.hpp"
 #include "bitmap_state.hpp"
+#include "../avm2/bitmap.hpp"
 #include "../core/native_call_guard.hpp"
 #include "flashvm/standard.h"
 #include <cmath>
@@ -10,6 +13,9 @@
 namespace
 {
 using namespace fvm_geometry_detail;
+
+#define FVM_BITMAP_DRAW_ALPHA 11U /* Use display source geometry as an alpha mask. */
+#define FVM_BITMAP_DRAW_ERASE 12U /* Subtract display source alpha from destination alpha. */
 
 
 /* Round a finite color component into one saturated byte. */
@@ -154,17 +160,21 @@ double blend_channel(unsigned mode, double source, double dest)
 }
 
 
-/* Composite a flattened source pixel onto destination storage, enforcing opaque receiver alpha. */
-void composite(unsigned mode, const unsigned char *source, unsigned char *dest, bool transparent, unsigned coverage)
+/* EN: Blend straight RGBA source into dest. coverage comes from source geometry.
+ * avm2 applies Flash's premultiplied RGB round trip after an alpha edit.
+ * RU: Смешать прямые RGBA source и dest. coverage задаётся геометрией источника.
+ * avm2 учитывает округление RGB Flash после изменения альфы. */
+void composite(unsigned mode, const unsigned char *source, unsigned char *dest, bool transparent,
+               unsigned coverage, bool avm2)
 {
     double sa = source[3] / 255.0, da = dest[3] / 255.0;
-    if (mode == 11 || mode == 12)
+    if (mode == FVM_BITMAP_DRAW_ALPHA || mode == FVM_BITMAP_DRAW_ERASE)
     {
-        if (!transparent || (mode == 11 ? !coverage : !source[3]))
+        if (!transparent || (mode == FVM_BITMAP_DRAW_ALPHA ? !coverage : !source[3]))
         {
             return;
         }
-        double factor = mode == 11 ? 1 - coverage / 255.0 + sa : 1 - sa;
+        double factor = mode == FVM_BITMAP_DRAW_ALPHA ? 1 - coverage / 255.0 + sa : 1 - sa;
         if (factor > 1)
         {
             factor = 1;
@@ -173,10 +183,15 @@ void composite(unsigned mode, const unsigned char *source, unsigned char *dest, 
         {
             factor = 0;
         }
-        dest[3] = byte(dest[3] * factor);
+        const unsigned char prior_alpha = dest[3];
+        dest[3] = byte(prior_alpha * factor);
         if (!dest[3])
         {
             dest[0] = dest[1] = dest[2] = 0;
+        }
+        else if (avm2 && dest[3] != prior_alpha)
+        {
+            fvm_avm2::bitmap_flash_rgb(dest);
         }
         return;
     }
@@ -259,14 +274,16 @@ FVM_Result bitmap_source(FVM_BitmapState *source,
     }
     return r;
 }
-} // namespace
 
-
-/* [GC:] Snapshot source rendering before committing clipped pixels to the protected receiver. */
-FVM_Result fvm_bitmap_draw(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args, FVM_Value *out, void *)
+/* [GC:] EN: Validate args and snapshot the source before committing pixels to self.
+ * avm2 applies the Player 9 blend-source rules. c owns self and rooted args;
+ * out receives undefined on success, and failed preparation leaves the pixels untouched.
+ * RU: Проверить args и снять источник перед изменением пикселей self.
+ * avm2 задаёт правила источника Player 9. c владеет self и удерживаемыми args.
+ * При успехе out получает undefined, при ошибке подготовки пиксели сохраняются. */
+FVM_Result draw_bitmap(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args,
+    FVM_Value *out, bool avm2)
 {
-
-
     /* [GC:] Guard every borrowed source/class/receiver while public getter coercion can run. */
     FVM_NativeCallGuard guard(c);
     fvm_value_undefined(out);
@@ -332,6 +349,10 @@ FVM_Result fvm_bitmap_draw(FVM_Context *c, FVM_Object *self, unsigned n, const F
     {
         return FVM_INVALID_ARGUMENT;
     }
+    if (avm2 && bitmap && (mode == FVM_BITMAP_DRAW_ALPHA || mode == FVM_BITMAP_DRAW_ERASE))
+    {
+        return FVM_OK;
+    }
     paint.matrix.xx = matrix[0];
     paint.matrix.yx = matrix[1];
     paint.matrix.xy = matrix[2];
@@ -350,17 +371,18 @@ FVM_Result fvm_bitmap_draw(FVM_Context *c, FVM_Object *self, unsigned n, const F
     unsigned width = target->width, height = target->height;
     size_t bytes = (size_t)width * height * 4;
     unsigned long limit = c->runtime->config.memory_limit_bytes;
-    if (limit && bytes > limit / (mode == 11 ? 4 : 3))
+    const bool alpha_mask = mode == FVM_BITMAP_DRAW_ALPHA;
+    if (limit && bytes > limit / (alpha_mask ? 4 : 3))
     {
         return FVM_OUT_OF_MEMORY;
     }
     fvm_detail::vector<unsigned char> staged(bytes), covered;
-    if (mode == 11)
+    if (alpha_mask)
     {
         covered.resize(bytes);
     }
     FVM_RasterSurface geometry = {covered.begin(), width, height, (size_t)width * 4};
-    FVM_RasterSurface *coverage = mode == 11 ? &geometry : 0;
+    FVM_RasterSurface *coverage = alpha_mask ? &geometry : 0;
     FVM_RasterSurface surface = {staged.begin(), width, height, (size_t)width * 4};
     r = bitmap ? bitmap_source(bitmap, paint, &surface, coverage)
                : fvm_movieclip_render_bitmap(c, source, &surface, paint.matrix, paint.multiply, paint.add, coverage);
@@ -385,9 +407,28 @@ FVM_Result fvm_bitmap_draw(FVM_Context *c, FVM_Object *self, unsigned n, const F
                           staged.begin() + offset,
                           target->pixels.begin() + offset,
                           target->transparent,
-                          coverage ? covered[offset + 3] : 0);
+                          coverage ? covered[offset + 3] : 0,
+                          avm2);
             }
         }
     }
     return FVM_OK;
+}
+}
+
+
+/* [GC:] EN: Execute the legacy BitmapData.draw callback with its borrowed args.
+ * RU: Выполнить штатный вызов BitmapData.draw AVM1 с заимствованными args. */
+FVM_Result fvm_bitmap_draw(FVM_Context *context, FVM_Object *target, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *)
+{
+    return draw_bitmap(context, target, count, args, out, false);
+}
+
+
+/* EN/RU: See bitmap_draw.hpp. / См. bitmap_draw.hpp. */
+FVM_Result fvm_bitmap_draw_avm2(FVM_Context *context, FVM_Object *target, unsigned count,
+    const FVM_Value *args, FVM_Value *out)
+{
+    return draw_bitmap(context, target, count, args, out, true);
 }

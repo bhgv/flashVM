@@ -1,9 +1,10 @@
 # Copyright (c) 2026 bhgv
-# EN: Register independent SWF 9 navigation traces and Player 9 catalogue checks.
-# RU: Зарегистрировать независимые трассы SWF 9 и проверку каталога Player 9.
+# EN: Register independent SWF 9 traces and frames and verify the Player 9 catalogue.
+# RU: Зарегистрировать независимые трассы и кадры SWF 9 и проверить каталог Player 9.
 
 set(FVM_SWF9_PLAYERGLOBAL "" CACHE FILEPATH "Player 9 playerglobal.swc for native catalogue validation")
 set(FVM_SWF9_REFERENCE_FIXTURES "" CACHE PATH "Directory containing the pinned SWF 9 navigation fixtures")
+set(FVM_SWF9_SOURCE_REFERENCE_FIXTURES "" CACHE PATH "Pinned reference traces and PNGs with movies rebuilt as SWF 9")
 if(FVM_BUILD_TESTS AND FVM_SWF9_PLAYERGLOBAL AND NOT CMAKE_CROSSCOMPILING)
     if(NOT TARGET flashvm_reference_swf OR NOT Python3_Interpreter_FOUND)
         message(FATAL_ERROR "The Player 9 catalogue check requires FVM_BUILD_REFERENCE_RUNNER and Python 3")
@@ -19,6 +20,44 @@ if(FVM_BUILD_TESTS AND FVM_SWF9_PLAYERGLOBAL AND NOT CMAKE_CROSSCOMPILING)
         --runner "$<TARGET_FILE:flashvm_reference_swf>" --playback "$<TARGET_FILE:flashvm_tests_avm2_scalar_build>"
         --require-all)
     set_tests_properties(flashvm_swf9_player9_catalogue PROPERTIES LABELS swf9-reference TIMEOUT 150)
+endif()
+
+if(FVM_BUILD_TESTS AND FVM_SWF9_SOURCE_REFERENCE_FIXTURES)
+    add_custom_target(flashvm_swf9_source_reference DEPENDS flashvm_tests_avm2_timeline)
+    set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/try_catch_typed")
+    add_test(NAME flashvm_swf9_reference_try_catch_typed
+        COMMAND flashvm_tests_avm2_timeline --reference "${folder}/Test-v9.swf" "${folder}/output.txt" 1)
+    set_tests_properties(flashvm_swf9_reference_try_catch_typed
+        PROPERTIES LABELS "swf9-reference;swf9-source-reference" TIMEOUT 30)
+    if(FVM_ENABLE_FONTS)
+        add_dependencies(flashvm_swf9_source_reference flashvm_tests_avm2_text)
+        foreach(fixture IN ITEMS focus_remove_document edittext_paragraph_methods)
+            set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/${fixture}")
+            add_test(NAME "flashvm_swf9_reference_${fixture}"
+                COMMAND flashvm_tests_avm2_text --reference "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
+                    "${folder}/Test-v9.swf" "${folder}/output.txt")
+            set_tests_properties("flashvm_swf9_reference_${fixture}"
+                PROPERTIES LABELS "swf9-reference;swf9-source-reference" TIMEOUT 30)
+        endforeach()
+    endif()
+    if(FVM_ENABLE_IMAGE_CODECS AND (FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO))
+        add_executable(flashvm_test_avm2_pixels "${PROJECT_SOURCE_DIR}/tests/reference/avm2_pixels.cpp")
+        target_link_libraries(flashvm_test_avm2_pixels PRIVATE flashvm)
+        add_dependencies(flashvm_swf9_source_reference flashvm_test_avm2_pixels)
+        set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/bitmapdata_draw_colortransform")
+        add_test(NAME flashvm_swf9_reference_bitmapdata_draw_colortransform
+            COMMAND flashvm_test_avm2_pixels "${folder}/Test-v9.swf" "${folder}/output.expected.png" 1)
+        set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/bitmapdata_draw_alpha_erase")
+        add_test(NAME flashvm_swf9_reference_bitmapdata_draw_alpha_erase
+            COMMAND flashvm_test_avm2_pixels "${folder}/Test-v9.swf" "${folder}/output.expected.png" 0)
+        add_test(NAME flashvm_swf9_reference_bitmapdata_draw_alpha_erase_trace
+            COMMAND flashvm_tests_avm2_timeline --reference "${folder}/Test-v9.swf" "${folder}/output.txt" 1)
+        set_tests_properties(flashvm_swf9_reference_bitmapdata_draw_alpha_erase_trace
+            PROPERTIES LABELS "swf9-reference;swf9-source-reference" TIMEOUT 30)
+        set_tests_properties(flashvm_swf9_reference_bitmapdata_draw_colortransform
+            flashvm_swf9_reference_bitmapdata_draw_alpha_erase
+            PROPERTIES LABELS "swf9-reference;swf9-source-reference;swf9-pixels" TIMEOUT 30)
+    endif()
 endif()
 
 if(NOT FVM_BUILD_TESTS OR NOT FVM_SWF9_REFERENCE_FIXTURES)

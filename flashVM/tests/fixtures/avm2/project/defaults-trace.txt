@@ -147,4 +147,15 @@ enumeration receiver
 13
 empty
 2
+switch selector
+switch miss
+switch match
+switch body
+switch fallthrough
+switch default
+switch shared body
+16
+7
+9
+switch empty
 explicit resize connect close soundComplete progress socketData

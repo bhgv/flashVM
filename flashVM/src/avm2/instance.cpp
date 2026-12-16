@@ -238,6 +238,10 @@ FVM_Result read_dynamic(FVM_Object *storage, const FVM_Value &name, FVM_Value &o
     const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator member = storage->properties.find(key);
     if (member == storage->properties.end())
     {
+        if (storage->resource_kind == FVM_RESOURCE_AVM2_INSTANCE && storage->accessors.find(key) != storage->accessors.end())
+        {
+            return fvm_object_get_bytes(storage->owner, storage, key.data(), key.size(), &out);
+        }
         fvm_value_undefined(&out);
         return FVM_NOT_FOUND;
     }
@@ -251,6 +255,11 @@ FVM_Result write_dynamic(FVM_Context *context, FVM_Object *storage, const FVM_Va
 {
     fvm_detail::string key;
     FVM_Result status = fvm_property_key(name.string, fvm_value_string_size(&name), key);
+    if (status == FVM_OK && storage->resource_kind == FVM_RESOURCE_AVM2_INSTANCE &&
+        storage->accessors.find(key) != storage->accessors.end())
+    {
+        return fvm_object_set_bytes(context, storage, key.data(), key.size(), &value);
+    }
     FVM_Value retained = value;
     if (status == FVM_OK)
     {
@@ -272,6 +281,10 @@ FVM_Result delete_dynamic(FVM_Object *storage, const FVM_Value &name)
     if (status == FVM_OK)
     {
         storage->properties.erase(key);
+        if (storage->resource_kind == FVM_RESOURCE_AVM2_INSTANCE)
+        {
+            storage->accessors.erase(key);
+        }
         storage->attributes.erase(key);
     }
     return status;

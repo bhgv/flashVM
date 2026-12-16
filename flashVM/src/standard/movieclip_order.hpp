@@ -43,6 +43,13 @@ FVM_Result move(Order &order, size_t from, size_t to, FVM_ExecutionWorkScope &wo
 FVM_Result publish(FVM_Object &table, const Order &order, FVM_ExecutionWorkScope &work);
 
 
+/* [GC:] EN: Move a published child from one painter index to another, preserving
+ * native depth and sharing work. The table owns the existing child slots.
+ * RU: Перенести опубликованного потомка между индексами отрисовки, сохранив
+ * глубину и общий бюджет work. Слотами потомков владеет table. */
+FVM_Result reorder(FVM_Object &table, Order &order, size_t from, size_t to, FVM_ExecutionWorkScope &work);
+
+
 /* [GC:] EN: Attach or transfer child and place it at index in the destination order.
  * Borrow a validated destination table and current order. bind_name exposes the
  * child by its script name. placement, when supplied, selects an unused native slot.

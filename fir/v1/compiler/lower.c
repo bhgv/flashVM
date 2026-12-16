@@ -7,6 +7,7 @@
 #include "source_project.h"
 #include "source_enumeration.h"
 #include "source_marked.h"
+#include "source_switch.h"
 #include "fir_abc_display.h"
 #include <stdlib.h>
 #include <string.h>
@@ -87,6 +88,26 @@ static int loop_names[65];                      /* Binding prefix present before
 static int terminal; /* The last emitted arm already terminates and needs no footer return. */
 
 
+#define SOURCE_SWITCH_NESTING 64 /* Shared source statement nesting bound. */
+
+
+/* EN: Track one active switch and its strictly local break target.
+ * RU: Отслеживать активный switch и его собственную цель break. */
+typedef struct
+{
+    int id;               /* Unique FIR label prefix in the function. */
+    int selector;         /* SSA value evaluated before selection. */
+    int loop_level;       /* Loop depth when the selection opened. */
+    int clauses;          /* Number of admitted labels. */
+    int default_clause;   /* Zero-based default label, or -1. */
+    int breaks;           /* A reachable break edge targets the exit. */
+} SourceSwitch;
+
+static SourceSwitch switches[SOURCE_SWITCH_NESTING]; /* Active selections, outermost first. */
+static int switch_depth;  /* Number of current selections. */
+static int switch_serial; /* Counter for new selection labels. */
+
+
 /* Saved incoming/true-arm environments for a structured choice. No runtime
  * owners are held here: IDs name private SSA payloads/cells in staged FIR. */
 typedef struct
@@ -153,6 +174,7 @@ void source_config(FILE *out, int language)
     blocks_used = 1;
     result_real = 0;
     loop_serial = loop_depth = 0;
+    switch_serial = switch_depth = 0;
     path_closed = conditional_serial = conditional_depth = 0;
     memset(table_cells, -1, sizeof(table_cells));
     memset(for_contexts, 0, sizeof(for_contexts));
@@ -197,5 +219,6 @@ static void spelling(char *out)
 #include "lower_conditions.inc"
 #include "lower_table_values.inc"
 #include "lower_table_bindings.inc"
+#include "lower_switch.inc"
 #include "lower_loops.inc"
 #include "lower_branches.inc"

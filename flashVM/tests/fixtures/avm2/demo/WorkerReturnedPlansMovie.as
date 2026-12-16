@@ -20,6 +20,7 @@ package demo
         private var task:Task;          // Keep the worker alive through delivery. / Удерживать задачу до доставки.
         private var returnedType:Class; // Exact imported class token. / Точный импортированный класс.
         private var live:Ref;           // Retain the original writable cell. / Удерживать исходную ячейку.
+        private var ownerSlot:DynamicBag; // Own the named dynamic slot. / Владеть именованным динамическим полем.
 
 
         // EN: Decode the fixture, seed the original plan, and launch the worker.
@@ -40,7 +41,9 @@ package demo
                 bytes.writeByte(int("0x" + hex.substr(i, 2)));
             }
             trace("owner start", CrossWorkerBase.constructed);
-            live = new Ref(19);
+            ownerSlot = new DynamicBag();
+            ownerSlot.amount = 19;
+            live = new Ref(ownerSlot, "amount");
             task = Async.run(relayFromWorker, bytes, live);
             task.onDone(received);
         }
@@ -106,9 +109,16 @@ package demo
             trace("returned fields", graph[3](3), graph[0].total, graph[0].localValue, returnedType.copiedState);
             trace("owner scope", CrossWorkerBase.constructed, graph[6],
                 ApplicationDomain.currentDomain.hasDefinition("demo.CrossWorkerDerived"));
-            trace("returned lease", graph[8] === graph[9], live.value);
+            trace("returned lease", graph[8] === graph[9], live.value, ownerSlot.amount,
+                "amount" in ownerSlot, ownerSlot.propertyIsEnumerable("amount"));
             graph[8].value = 29;
-            trace("owner lease", live.value);
+            trace("owner lease", live.value, ownerSlot.amount);
+            ownerSlot.amount = 31;
+            trace("owner write", graph[8].value);
+            trace("slot deleted", delete ownerSlot.amount, "amount" in ownerSlot);
+            ownerSlot.amount = 37;
+            graph[8].value = 41;
+            trace("slot recreated", ownerSlot.amount, graph[8].value);
             task = Async.run(copyAgain, graph);
             task.onDone(receivedAgain);
         }

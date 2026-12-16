@@ -162,10 +162,9 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
             (display && (has_display_property(receiver.object, name, clip) || display_arity(receiver.object, name) != FVM_AVM2_NO_METHOD));
         if (!present)
         {
-            FVM_Value ignored;
-            result = read_dynamic(target.storage, name, ignored);
-            present = result == FVM_OK;
-            result = result == FVM_NOT_FOUND ? FVM_OK : result;
+            bool own = false;
+            result = has_dynamic(target.storage, name, own);
+            present = own;
         }
     }
     else if (klass != FVM_AVM2_NO_CLASS)

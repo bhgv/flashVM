@@ -357,20 +357,26 @@ void source_statement(void)
 }
 
 
-/* Close the current path with an innermost-loop jump. is_continue selects the
- * test (while) or cursor step (for-in); otherwise jump to loop exit. IDs remain
- * compiler-owned. Invalid context/closed path is a sticky source error. */
+/* EN: Close the path with break or continue. is_continue selects the nearest
+ * loop test or step. A break can also target the nearest switch exit.
+ * RU: Закрыть путь через break или continue. is_continue выбирает условие
+ * или шаг ближайшего цикла. break может завершить ближайший switch. */
 void source_loop_transfer(int is_continue)
 {
     int active_loop;
     const char *target;
     source_statement();
-    if (!loop_depth)
-    {
-        reject("break/continue requires an enclosing loop");
-    }
     if (failed)
     {
+        return;
+    }
+    if (!is_continue && source_switch_break())
+    {
+        return;
+    }
+    if (!loop_depth)
+    {
+        reject(is_continue ? "continue requires an enclosing loop" : "break requires an enclosing loop or switch");
         return;
     }
     active_loop = loop_depth - 1;

@@ -46,6 +46,10 @@ libstyxrpc с параметрами `STYXRPC_DISVM_SOURCE`, `STYXRPC_DISVM_BUIL
 
 ## Тест статического вызова
 
+[DynamicCellOwner](bridge/DynamicCellOwner.as) хранит начальную ячейку
+FlashVM в публичном динамическом поле. Запись Limbo видна при чтении поля.
+Интерфейс AS3 записывает в ячейку 42 через Ref и возвращает ту же аренду Limbo.
+
 [StaticCellMovie.as](bridge/StaticCellMovie.as) кладёт именованный `Channel`
 в поле класса [StaticCellRelay](bridge/StaticCellRelay.as). Полученный `Ref`
 передаётся как удерживаемый [аргумент setTimeout](../../../../../../flashVM/doc/AVM2_BITMAP_TIMER.ru.md#timer-и-отложенные-вызовы).

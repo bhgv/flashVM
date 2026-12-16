@@ -246,6 +246,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     std::memset(&context->keyboard, 0, sizeof(context->keyboard));
     context->keyboard.struct_size = sizeof(context->keyboard);
     context->keyboard_focus = 0; /* [GC:] No selected clip before host input setup. */
+    context->keyboard_focus_offstage = false;
     context->keyboard_focus_revision = 0;
     context->keyboard_dispatching = false;
     context->clip_input_dispatching = false;
@@ -497,6 +498,12 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
     context->swf_info = info;
     context->swf_loaded = true;
     context->swf_source_size = length;
+    if (context->keyboard_focus_offstage)
+    {
+        context->keyboard_focus = 0; /* [GC:] Retire the old Stage's unpublished selection. */
+        context->keyboard_focus_offstage = false;
+        ++context->keyboard_focus_revision;
+    }
     context->swf_root = 0;
     context->swf_levels = 0;
     context->swf_frame_fraction = 0;

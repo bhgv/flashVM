@@ -27,6 +27,19 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2215 · Switch, Stage focus and bitmap references / Switch, фокус Stage и эталоны растра
+
+Native AS3 builds compile `switch` in source order. Stage keeps an
+offstage selection and retires it after removal. `BitmapData.draw` applies
+Player 9 alpha and erase rules. An authored dynamic property can export
+its cell through `Ref`.
+Нативные сборки AS3 компилируют `switch` в порядке исходника. Stage хранит
+фокус вне сцены и сбрасывает его после удаления. `BitmapData.draw`
+применяет правила alpha и erase Player 9. Динамическое поле авторского
+класса может передать свою ячейку через `Ref`.
+[SWF 9 status](SWF9_COMPLETION.md#current-series--v02215) ·
+[Статус SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02215)
+
 ### v0.2214 · AS3 enumeration and TextField paragraphs / Обходы AS3 и абзацы TextField
 
 Build and Debug compile AS3 enumeration loops. TextField reports paragraph

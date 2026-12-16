@@ -3,6 +3,7 @@
  * RU: Удерживать фокус клавиатуры и подписки во время синхронной доставки.
  */
 #include "../avm2/input_events.hpp"
+#include "../avm2/input_target.hpp"
 #include "../avm2/stage.hpp"
 #include "../standard/stage_update.hpp"
 #include "../core/keyboard_state.hpp"
@@ -10,11 +11,14 @@
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/movieclip_scene.hpp"
 #include "../standard/movieclip_state.hpp"
+#include "../standard/movieclip_storage.hpp"
 #include "../core/listener_work.hpp"
 #include <new>
 
 namespace
 { /* Restore recursive-dispatch protection on every return and C++ unwind path. */
+
+const fvm_detail::string SceneParentKey("parent"); /* Borrow the scene link without allocating after detachment. */
 
 
 class DeliveryScope
@@ -77,9 +81,13 @@ extern "C" FVM_Result fvm_input_remove_key_listener(FVM_Context *context, FVM_Ob
 }
 
 
-/* [GC:] EN: Select clip in the live context or clear focus when clip is null.
- * RU: Выбрать clip в живом контексте или сбросить фокус при clip=null. */
-extern "C" FVM_Result fvm_input_set_keyboard_focus(FVM_Context *context, FVM_Object *clip)
+namespace
+{
+
+
+/* [GC:] EN: Publish clip as focus, allowing detached clips when selected by Stage.
+ * RU: Установить clip как цель фокуса, допуская выбор отсоединённого узла из Stage. */
+FVM_Result set_focus(FVM_Context *context, FVM_Object *clip, bool from_stage)
 {
     try
     {
@@ -87,6 +95,7 @@ extern "C" FVM_Result fvm_input_set_keyboard_focus(FVM_Context *context, FVM_Obj
         {
             return FVM_INVALID_ARGUMENT;
         }
+        bool offstage = false;
         if (clip)
         {
             if (clip->owner != context ||
@@ -95,21 +104,23 @@ extern "C" FVM_Result fvm_input_set_keyboard_focus(FVM_Context *context, FVM_Obj
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            bool removed = false;
-            FVM_Result result = removed_focus(context, clip, removed);
-            if (result != FVM_OK)
+            offstage = from_stage && clip->resource_kind != FVM_RESOURCE_AVM2_STAGE &&
+                !fvm_avm2::attached_to_stage(clip);
+            if (!offstage)
             {
-                return result;
-            }
-            if (removed)
-            {
-                return FVM_INVALID_ARGUMENT;
+                bool removed = false;
+                const FVM_Result result = removed_focus(context, clip, removed);
+                if (result != FVM_OK || removed)
+                {
+                    return result != FVM_OK ? result : FVM_INVALID_ARGUMENT;
+                }
             }
         }
         /* [GC:] Replacement publishes the new root without any allocating work afterwards. */
-        if (context->keyboard_focus != clip)
+        if (context->keyboard_focus != clip || context->keyboard_focus_offstage != offstage)
         {
             context->keyboard_focus = clip;
+            context->keyboard_focus_offstage = offstage;
             ++context->keyboard_focus_revision;
         }
         return FVM_OK;
@@ -125,9 +136,11 @@ extern "C" FVM_Result fvm_input_set_keyboard_focus(FVM_Context *context, FVM_Obj
 }
 
 
-/* [GC:] EN: Borrow the current selection in out, releasing stale objects. Preserve out on failure.
- * RU: Заимствовать текущий объект в out, освободив устаревший. При ошибке сохранить out. */
-extern "C" FVM_Result fvm_input_get_keyboard_focus(FVM_Context *context, FVM_Object **out)
+/* [GC:] EN: Borrow the current selection in out, removing stale staged objects.
+ * logical includes a Stage selection waiting offstage. Errors preserve out.
+ * RU: Заимствовать выбор в out и освободить ушедшие со сцены объекты.
+ * logical включает выбор Stage вне сцены. При ошибке сохранить out. */
+FVM_Result get_focus(FVM_Context *context, FVM_Object **out, bool logical)
 {
     try
     {
@@ -135,7 +148,8 @@ extern "C" FVM_Result fvm_input_get_keyboard_focus(FVM_Context *context, FVM_Obj
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (context->keyboard_focus)
+        fvm_stage_focus_attached(context);
+        if (context->keyboard_focus && !context->keyboard_focus_offstage)
         {
             bool removed = false;
             FVM_Result result = removed_focus(context, context->keyboard_focus, removed);
@@ -149,7 +163,17 @@ extern "C" FVM_Result fvm_input_get_keyboard_focus(FVM_Context *context, FVM_Obj
                 ++context->keyboard_focus_revision;
             }
         }
-        *out = context->keyboard_focus;
+        FVM_Object *focus = context->keyboard_focus;
+        if (context->keyboard_focus_offstage)
+        {
+            focus = logical ? focus : 0;
+        }
+        else if (logical && focus && focus->resource_kind != FVM_RESOURCE_AVM2_STAGE &&
+            !fvm_avm2::attached_to_stage(focus))
+        {
+            focus = 0;
+        }
+        *out = focus;
         return FVM_OK;
     }
     catch (const std::bad_alloc &)
@@ -160,6 +184,75 @@ extern "C" FVM_Result fvm_input_get_keyboard_focus(FVM_Context *context, FVM_Obj
     {
         return FVM_ERROR;
     }
+}
+}
+
+
+/* EN/RU: See keyboard_state.hpp. / См. keyboard_state.hpp. */
+void fvm_stage_focus_attached(FVM_Context *context)
+{
+    if (context->keyboard_focus_offstage && fvm_avm2::attached_to_stage(context->keyboard_focus))
+    {
+        context->keyboard_focus_offstage = false;
+    }
+}
+
+
+/* [GC:] EN/RU: See keyboard_state.hpp. / См. keyboard_state.hpp. */
+void fvm_stage_focus_detached(FVM_Context *context, FVM_Object *subtree)
+{
+    if (!context->avm2_domains || context->keyboard_focus_offstage)
+    {
+        return;
+    }
+    FVM_Object *selected = context->keyboard_focus;
+    for (unsigned int level = 0; selected && level <= FVM_MOVIECLIP_ADVANCE_MAX_DEPTH; ++level)
+    {
+        if (selected == subtree)
+        {
+            context->keyboard_focus = 0;
+            ++context->keyboard_focus_revision;
+            return;
+        }
+        FVM_Object *data = 0;
+        if (fvm_movieclip_storage::state(selected, data) != FVM_OK)
+        {
+            return;
+        }
+        const fvm_movieclip_storage::Properties::const_iterator parent = data->properties.find(SceneParentKey);
+        selected = parent != data->properties.end() && parent->second.type == FVM_VALUE_OBJECT ?
+            parent->second.object : 0;
+    }
+}
+
+
+/* [GC:] EN/RU: See keyboard_state.hpp. / См. keyboard_state.hpp. */
+FVM_Result fvm_stage_focus_set(FVM_Context *context, FVM_Object *target)
+{
+    return set_focus(context, target, true);
+}
+
+
+/* [GC:] EN/RU: See keyboard_state.hpp. / См. keyboard_state.hpp. */
+FVM_Result fvm_stage_focus_get(FVM_Context *context, FVM_Object **out)
+{
+    return get_focus(context, out, true);
+}
+
+
+/* [GC:] EN: Set clip as focus through the host input API. Null clears focus.
+ * RU: Установить clip как цель фокуса через API хоста. Null сбрасывает фокус. */
+extern "C" FVM_Result fvm_input_set_keyboard_focus(FVM_Context *context, FVM_Object *clip)
+{
+    return set_focus(context, clip, false);
+}
+
+
+/* [GC:] EN: Borrow the focus eligible for host key events in out.
+ * RU: Заимствовать в out цель фокуса, доступную для клавиатурных событий хоста. */
+extern "C" FVM_Result fvm_input_get_keyboard_focus(FVM_Context *context, FVM_Object **out)
+{
+    return get_focus(context, out, false);
 }
 
 

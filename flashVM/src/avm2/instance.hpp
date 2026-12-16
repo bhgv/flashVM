@@ -62,6 +62,18 @@ FVM_Result prototype_membership(const FVM_AVM2Movie &movie, const FVM_Value &val
 FVM_Result read_dynamic(FVM_Object *storage, const FVM_Value &name, FVM_Value &out);
 
 
+/* EN: Report the presence of a counted own dynamic name without reading its value.
+ * RU: Сообщить о наличии собственного динамического имени без чтения значения. */
+FVM_Result has_dynamic(FVM_Object *storage, const FVM_Value &name, bool &present);
+
+
+/* [GC:] EN: Capture the existing own public dynamic slot selected by the two
+ * rooted args (authored receiver and key). Fixed storage is ineligible.
+ * RU: Захватить собственное публичное динамическое поле из двух удерживаемых
+ * args (авторский получатель и ключ). Фиксированные слоты недоступны. */
+FVM_Result capture_dynamic_reference(FVM_Context *context, const FVM_Value *args, FVM_Value &out);
+
+
 /* [GC:] EN: Store a rooted value in the instance's separate counted property map.
  * RU: Сохранить удерживаемое значение отдельно от фиксированных слотов экземпляра. */
 FVM_Result write_dynamic(FVM_Context *context, FVM_Object *storage, const FVM_Value &name, const FVM_Value &value);

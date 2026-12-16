@@ -30,6 +30,8 @@ xml-name|true|true|false|false
 xml-qname|true|true|false|false
 global-functions|15|space%20here|true|flash.net::URLRequestHeader|true
 globals|true|true|true
+missing|1065|ReferenceError: Error #1065: Variable Fault is not defined.
+stack|true|true|0
 form|2|A B|C D|Я|0|one=two
 form-copy|third|two spaces here|two|Я|true|true
 form-error|true

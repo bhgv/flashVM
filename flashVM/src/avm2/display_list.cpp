@@ -6,6 +6,7 @@
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "display_list.hpp"
+#include "../core/keyboard_state.hpp"
 #include "display_events.hpp"
 #include "display_geometry.hpp"
 #include "input_events.hpp"
@@ -247,19 +248,6 @@ FVM_Result remove(FVM_Object &clip, FVM_Object *child, DisplayEvents &events, FV
 }
 
 
-/* EN: Move a published child to another painter index, preserving native depth.
- * RU: Перенести опубликованного потомка на другой индекс, сохранив нативную глубину. */
-FVM_Result reorder(FVM_Object &children, Order &order, size_t from, size_t to, FVM_ExecutionWorkScope &work)
-{
-    if (from == to)
-    {
-        return FVM_OK;
-    }
-    const FVM_Result status = fvm_scene_order::move(order, from, to, work);
-    return status == FVM_OK ? fvm_scene_order::publish(children, order, work) : status;
-}
-
-
 /* [GC:] EN: Insert child at a validated index or transfer it from its previous parent.
  * RU: Вставить потомка по допустимому индексу либо перенести из прежнего родителя. */
 FVM_Result add(FVM_Object &clip, FVM_Object &children, Order &order, FVM_Object &child, size_t index,
@@ -273,52 +261,57 @@ FVM_Result add(FVM_Object &clip, FVM_Object &children, Order &order, FVM_Object 
         if (status == FVM_OK)
         {
             const size_t destination = index == order.size() ? index - 1 : index;
-            status = reorder(children, order, prior, destination, work);
+            status = fvm_scene_order::reorder(children, order, prior, destination, work);
         }
     }
     else
     {
         bool cycle;
         status = contains(child, &clip, work, cycle);
-        if (status == FVM_OK && (cycle || &child == clip.owner->swf_root))
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        if (cycle || &child == clip.owner->swf_root)
         {
             return raise_error(clip.owner, NativeArgumentError, "Cannot add an ancestor as a child", FVM_AVM2_DISPLAY_CYCLE);
         }
-        if (status == FVM_OK)
+        FVM_Object *former = parent(&child);
+        const bool was_staged = attached_to_stage(&child);
+        if (former)
         {
-            FVM_Object *former = parent(&child);
-            const bool was_staged = attached_to_stage(&child);
-            if (former)
+            status = events.before_remove(child, &clip);
+            if (status != FVM_OK || parent(&child) != former)
             {
-                status = events.before_remove(child, &clip);
-                if (status != FVM_OK || parent(&child) != former)
-                {
-                    if (status == FVM_OK)
-                    {
-                        out = object(&child);
-                    }
-                    return status;
-                }
-                order.clear();
-                status = fvm_scene_order::read(children, order, work);
                 if (status == FVM_OK)
                 {
-                    status = position(clip.owner, number(append ? order.size() : index), order.size(), true, index);
+                    out = object(&child);
                 }
+                return status;
             }
+            order.clear();
+            status = fvm_scene_order::read(children, order, work);
             if (status == FVM_OK)
             {
-                status = fvm_scene_order::attach(clip, children, child, order, index, work);
+                status = position(clip.owner, number(append ? order.size() : index), order.size(), true, index);
             }
-            if (status == FVM_OK)
+            if (status != FVM_OK)
             {
-                if (was_staged && !attached_to_stage(&child))
-                {
-                    discard_detached_pointer(clip.owner);
-                }
-                status = events.after_add(child, !was_staged && attached_to_stage(&child), true);
+                return status;
             }
         }
+        status = fvm_scene_order::attach(clip, children, child, order, index, work);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        const bool staged = attached_to_stage(&child);
+        if (was_staged && !staged)
+        {
+            fvm_stage_focus_detached(clip.owner, &child);
+            discard_detached_pointer(clip.owner);
+        }
+        status = events.after_add(child, !was_staged && staged, true);
     }
     if (status == FVM_OK)
     {
@@ -486,7 +479,7 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
     fvm_value_undefined(&out);
     if (op == SetIndex)
     {
-        return reorder(*table, order, first, second, work);
+        return fvm_scene_order::reorder(*table, order, first, second, work);
     }
     if (first == second)
     {

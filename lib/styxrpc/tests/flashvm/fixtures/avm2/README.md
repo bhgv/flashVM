@@ -50,6 +50,11 @@ and the Limbo peer to finish the exchange.
 
 ## Static callback fixture
 
+[DynamicCellOwner](bridge/DynamicCellOwner.as) holds the initial FlashVM cell
+in a public dynamic property. The Limbo write is visible through that
+property. The AS3 interface then writes 42 through its Ref before sending
+the same lease back to Limbo.
+
 [StaticCellMovie.as](bridge/StaticCellMovie.as) stores its named `Channel`
 in [StaticCellRelay](bridge/StaticCellRelay.as). It passes the incoming `Ref`
 as a retained [setTimeout argument](../../../../../../flashVM/doc/AVM2_BITMAP_TIMER.md#timer-and-deferred-callbacks).

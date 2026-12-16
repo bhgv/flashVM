@@ -191,4 +191,16 @@ FVM_Result publish(FVM_Object &table, const Order &order, FVM_ExecutionWorkScope
     }
     return status;
 }
+
+
+/* [GC:] EN/RU: See movieclip_order.hpp. / См. movieclip_order.hpp. */
+FVM_Result reorder(FVM_Object &table, Order &order, size_t from, size_t to, FVM_ExecutionWorkScope &work)
+{
+    if (from == to)
+    {
+        return FVM_OK;
+    }
+    const FVM_Result status = move(order, from, to, work);
+    return status == FVM_OK ? publish(table, order, work) : status;
+}
 }

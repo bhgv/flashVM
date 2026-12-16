@@ -325,7 +325,8 @@
     .)
   .
 
-  /* Only the innermost active loop is targeted; named transfers are not added. */
+  /* EN: Compile a break to the closest switch or loop, or continue to a loop.
+   * RU: Выпустить break к ближайшему switch или циклу либо continue к циклу. */
   LoopTransfer =
     "break"
     (.
@@ -339,6 +340,31 @@
         source_loop_transfer(1);
     .)
     ";"
+  .
+
+  /* EN: Evaluate the AS3 selector once and keep cases in source order.
+   * RU: Вычислить селектор AS3 один раз и сохранить порядок ветвей. */
+  AbcSwitch =
+    IF(depth>=64) AbcWord<"switch"> (. source_scope_limit(); .)
+    | (. int selector = 0; .)
+    AbcWord<"switch"> (. ++depth; .)
+    "(" Expression<&selector> ")" "{"
+    (. source_switch_begin(selector); .)
+    [ IF(AbcSwitchLabelAhead()) AbcSwitchClause
+      { IF(AbcSwitchLabelAhead()) AbcSwitchClause | Statement } ]
+    "}" (. capture(); source_switch_end(); --depth; .)
+  .
+
+  /* EN: Compile one case test before its body. A default has no comparison.
+   * RU: Выпустить проверку case перед её телом. default обходится без сравнения. */
+  AbcSwitchClause =
+    (. int match = -1; .)
+    ( IF(AbcWordAhead("case")) AbcWord<"case">
+      (. source_switch_label(0); fir_source_statement_line(S_Line); .)
+      Expression<&match>
+    | AbcWord<"default"> (. source_switch_label(1); .)
+    )
+    ":" (. source_switch_body(match); .)
   .
 
   /* Structured conditionals work at function/block/loop scope. Empty false arms

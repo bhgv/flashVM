@@ -28,6 +28,7 @@ package demo
             checkRecords();
             checkEvents();
             checkFunctions();
+            checkError();
             checkForm();
         }
 
@@ -166,6 +167,22 @@ package demo
                 "|" + reflected(new URLRequestHeader()) + "|" + (parse === getDefinitionByName("parseInt")));
             trace("globals|" + (getDefinitionByName("Infinity") === Infinity) + "|" +
                 isNaN(Number(getDefinitionByName("NaN"))) + "|" + (getDefinitionByName("undefined") === undefined));
+        }
+
+        // EN: Check error identity, counted message and extraction of the release-mode method.
+        // RU: Проверить тип ошибки, сообщение с длиной и получение метода режима выпуска.
+        private function checkError():void
+        {
+            try
+            {
+                getDefinitionByName("missing.package::Fault");
+            }
+            catch (e:ReferenceError)
+            {
+                trace("missing|" + e.errorID + "|" + e.toString());
+                var read:Function = e.getStackTrace;
+                trace("stack|" + (e.getStackTrace() === null) + "|" + (read() === null) + "|" + read.length);
+            }
         }
 
         private function checkForm():void

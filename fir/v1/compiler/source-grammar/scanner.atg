@@ -10,6 +10,7 @@ COMPILER Src1
 #include "source_marked.h"
 #include "source_project.h"
 #include "source_enumeration.h"
+#include "source_switch.h"
 #include "fir_abc_display.h"
 #include "fir_abc_e4x.h"
 #include <string.h> /* Declare strcmp used by the generated asinc lookahead resolver. */
@@ -96,6 +97,15 @@ static long AfterTrivia(long pos)
             return pos;
         }
     }
+}
+
+
+/* EN: Distinguish an AS3 switch label from the default XML statement.
+ * RU: Отличить метку switch AS3 от оператора default XML. */
+static int AbcSwitchLabelAhead(void)
+{
+    return AbcWordAhead("case") || (AbcWordAhead("default") &&
+        S_CurrentCh(AfterTrivia(S_NextPos + S_NextLen)) == ':');
 }
 
 

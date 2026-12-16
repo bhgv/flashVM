@@ -141,8 +141,12 @@ Writing `Stage.focus` delivers `FocusEvent.FOCUS_OUT` and `FOCUS_IN`
 with the old and new endpoints. The active Stage can itself receive focus
 and keyboard events. Reassigning the already focused Stage has no extra
 effect. Tab can transfer that focus to an eligible document descendant.
+An offstage `InteractiveObject` can be selected explicitly. It is returned
+by `Stage.focus` and becomes eligible for host key events when attached.
+Removing the selected subtree from the stage clears focus, including when
+the subtree is reinserted before the next focus query.
 [Stage focus binding](../src/avm2/stage.cpp) ·
-[Reference trace](https://github.com/ruffle-rs/ruffle/tree/a10a49fed1b75ad1bac00fc56726f44746950eb1/tests/tests/swfs/avm2/focus_stage)
+[Focus reference](SWF9_COMPLETION.md#reference-sources-rebuilt-as-swf-9)
 
 Tab and Shift+Tab use the native traversal
 order and read `tabEnabled`, `tabIndex` and `tabChildren`. `MovieClip.enabled`

@@ -371,6 +371,7 @@ package demo
             this.checkCollectionLiterals();
             this.checkControlBodies();
             this.checkEnumeration();
+            this.checkSwitch();
         }
 
 

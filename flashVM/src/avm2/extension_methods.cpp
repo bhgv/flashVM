@@ -127,6 +127,11 @@ size_t extension_method_arity(FVM_Context *context, FVM_Object *object, const FV
     {
         return FVM_AVM2_NO_METHOD;
     }
+    if (object->resource_kind == FVM_RESOURCE_ERROR && core_name(name, "getStackTrace"))
+    {
+        synthetic = true;
+        return 0;
+    }
 #ifdef FVM_STYXRPC_CHANNEL_IDENTITY
     if (core_name(name, "open") && installed_extension_class(context, object) == NativeChannel)
     {

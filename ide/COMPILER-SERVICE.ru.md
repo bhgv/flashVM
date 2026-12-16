@@ -194,6 +194,15 @@ Build и Debug принимают одиночный оператор в тел�
 [Проверка обхода](../flashVM/tests/fixtures/avm2/project/OptionalBase.as3)
 [Пример для Build и Debug](../flashVM/tests/fixtures/avm2/project/DefaultsDocument.as3)
 
+`switch` вычисляет селектор один раз и сравнивает его с выражениями
+`case` по порядку, используя строгое равенство. При отсутствии
+совпадений выбирается `default`. Сквозной переход сразу входит в тело
+следующей ветви. `break` завершает ближайший цикл или `switch`,
+а `continue` переходит к ближайшему циклу. Локальные переменные
+для ветвей объявляйте перед `switch`, как и для других управляющих
+конструкций этого профиля. [Генерация FIR](../fir/v1/compiler/lower_switch.inc) ·
+[Проверка Build и Debug](../flashVM/tests/fixtures/avm2/project/OptionalBase.as3)
+
 При абсолютном пути входа [compileproject](compileproject.ru.md) может найти
 неоткрытые файлы пакетов. Компилятор разрешает явный импорт, полное имя или
 имя в том же пакете. Это касается интерфейсов из `implements`, их предков

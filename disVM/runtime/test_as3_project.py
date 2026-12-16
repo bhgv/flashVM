@@ -114,6 +114,11 @@ def check_rejections(runtime, directory, mode):
          "this.fromCall + weight + forward", "use an unqualified instance member", "Defaults-debug.swf"),
         ("DefaultsDocument.as3", "trace(Payload.Floor);", "trace(IValue.read());",
          "AS3 static receiver must be a class: read", "Defaults-debug.swf"),
+        ("OptionalBase.as3", 'case "2":', "default:",
+         "duplicate default clause in AS3 switch", "Defaults-debug.swf"),
+        ("OptionalBase.as3", 'trace("unexpected coercion");\n                    break;',
+         'trace("unexpected coercion");\n                    continue;',
+         "continue requires an enclosing loop", "Defaults-debug.swf"),
     )
     for filename, original, replacement, diagnostic, artifact in cases:
         with tempfile.TemporaryDirectory(prefix="native-as3-rejected-", dir=directory) as work:

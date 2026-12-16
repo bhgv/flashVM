@@ -353,6 +353,7 @@
         | IF(source_as3_profile() && Sym==whileSym) TableWhile
         | IF(source_as3_profile() && Sym==forSym) NumericFor
         | IF(source_as3_profile() && Sym==doSym) DoWhile
+        | IF(source_project_active() && AbcWordAhead("switch")) AbcSwitch
         | IF(source_as3_profile() && (Sym==breakSym || Sym==continueSym)) LoopTransfer
         | IF((source_project_function() || source_project_document()) && Sym==returnSym)
           AbcReturn

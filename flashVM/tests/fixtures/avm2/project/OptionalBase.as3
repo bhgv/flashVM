@@ -93,5 +93,94 @@ package demo
             }
             trace(visits);
         }
+
+
+        // EN: Return a case operand after tracing its evaluation order.
+        // RU: Вернуть операнд case, отметив порядок его вычисления.
+        private function switchOperand(label:String, value:Number):Number
+        {
+            trace(label);
+            return value;
+        }
+
+
+        // EN: Return from all paths, including an unmatched selector.
+        // RU: Вернуть значение на всех путях, включая отсутствие совпадения.
+        private function switchResult(value:*):uint
+        {
+            switch (value)
+            {
+                case 2:
+                    return 7;
+                default:
+                    return 9;
+            }
+        }
+
+
+        // EN: Verify strict ordered dispatch, default fallthrough and nested transfers.
+        // RU: Проверить строгий выбор по порядку, сквозной переход и вложенные выходы.
+        public function checkSwitch():void
+        {
+            switch (this.switchOperand("switch selector", 2))
+            {
+                case "2":
+                    trace("unexpected coercion");
+                    break;
+                default:
+                    trace("unexpected default");
+                    break;
+                case this.switchOperand("switch miss", 1):
+                    trace("unexpected body");
+                    break;
+                case this.switchOperand("switch match", 2):
+                    trace("switch body");
+                case this.switchOperand("unexpected case evaluation", 3):
+                    trace("switch fallthrough");
+                    break;
+            }
+            switch (99)
+            {
+                default:
+                    trace("switch default");
+                case 1:
+                    trace("switch shared body");
+            }
+            var index:Number = 0;
+            var score:Number = 0;
+            while (index < 4)
+            {
+                ++index;
+                switch (index)
+                {
+                    case 1:
+                        continue;
+                    case 2:
+                        switch (index)
+                        {
+                            case 2:
+                                break;
+                        }
+                        score += 2;
+                        break;
+                    case 3:
+                        while (true)
+                        {
+                            ++score;
+                            break;
+                        }
+                        break;
+                    default:
+                        score += 10;
+                }
+                ++score;
+            }
+            trace(score);
+            trace(this.switchResult(2));
+            trace(this.switchResult("2"));
+            switch (this.switchOperand("switch empty", 4))
+            {
+            }
+        }
     }
 }

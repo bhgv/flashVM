@@ -4,6 +4,30 @@
 #include "runtime.hpp"
 
 
+/* [GC:] EN: Set the Stage's logical focus on the owner thread. A detached target
+ * remains selected until it joins the current scene or the selection changes.
+ * RU: Установить логический фокус Stage в потоке владельца. Отсоединённая цель
+ * сохраняется до входа в сцену или смены фокуса. */
+FVM_Result fvm_stage_focus_set(FVM_Context *context, FVM_Object *target);
+
+
+/* [GC:] EN: Borrow the logical focus in out, including an offstage selection.
+ * RU: Заимствовать в out логический фокус, в том числе вне сцены. */
+FVM_Result fvm_stage_focus_get(FVM_Context *context, FVM_Object **out);
+
+
+/* EN: Acknowledge newly staged focus before ADDED callbacks can remove it.
+ * RU: Отметить вход цели фокуса в сцену до её возможного удаления в ADDED. */
+void fvm_stage_focus_attached(FVM_Context *context);
+
+
+/* [GC:] EN: Retire an attached selection inside the removed subtree, whose
+ * descendants still retain their local parent edges.
+ * RU: Снять фокус сцены в удалённом поддереве, чьи потомки сохраняют
+ * собственные связи с родителями. */
+void fvm_stage_focus_detached(FVM_Context *context, FVM_Object *subtree);
+
+
 /* Reject teardown/collector reentry before reading or publishing host input. */
 inline bool fvm_keyboard_context_usable(FVM_Context *context)
 {
