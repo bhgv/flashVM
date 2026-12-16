@@ -3,6 +3,7 @@
  * RU: Собрать скрипт ABC 46.16 после успешного понижения FIR.
  */
 #include "abc_internal.h"
+#include "abc_opcodes.h"
 #include "fir_abc_names.h"
 #include "fir_abc_project.h"
 #include "fir_abc_e4x.h"
@@ -283,6 +284,37 @@ static void pool(FirAbcBuffer *file, const FirAbcBuffer *entries, unsigned count
 #include "abc_body_wire.inc"
 
 
+/* EN: Stage the async package export in the script's lexical scope.
+ * RU: Подготовить асинхронный экспорт в лексической области скрипта. */
+static int package_launcher(FirAbcProgram *program)
+{
+    const unsigned forwarded = program->parameters + program->rest_parameter;
+    if (forwarded >= FIR_AS_ARGUMENTS)
+    {
+        return 0;
+    }
+    program->package_task = fir_abc_qname(program, "flashvm.Task");
+    if (program->rest_parameter)
+    {
+        program->package_rest = fir_abc_qname(program, "Array");
+    }
+    FirAbcBody *launcher = &program->root;
+    launcher->stack = forwarded + 2U;
+    launcher->locals = forwarded + 1U;
+    launcher->flags = program->rest_parameter ? ABC_METHOD_NEED_REST : 0U;
+    fir_abc_operand(&launcher->code, ABC_GET_LEX, fir_abc_qname(program, "flashvm.Async"));
+    fir_abc_operand(&launcher->code, ABC_NEW_FUNCTION, ABC_PACKAGE_WORKER);
+    for (unsigned i = 1; i <= forwarded; ++i)
+    {
+        fir_abc_operand(&launcher->code, ABC_LOAD, i);
+    }
+    fir_abc_operand(&launcher->code, ABC_CALL_PROPERTY, fir_abc_qname(program, "run"));
+    fir_abc_uint(&launcher->code, forwarded + 1U);
+    fir_abc_byte(&launcher->code, ABC_RETURN_VALUE);
+    return !launcher->code.failed;
+}
+
+
 /* EN: Verify, lower and write one complete block using optional document traits.
  * RU: Проверить, понизить и записать полный блок с необязательными членами документа. */
 static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *unit,
@@ -344,7 +376,7 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
             program->label = fir_abc_string(program, unit->exported);
             program->number = fir_abc_qname(program, "Number");
             fir_abc_parameters(program, unit->parameters, unit->parameter_types, unit->variadic);
-            program->value_result = !unit->result_is_void;
+            program->value_result = !(unit->result_is_void & FIR_ABC_RESULT_VOID);
             FirAbcType result = unit->result;
             if (result.kind == T_VOID && program->value_result)
             {
@@ -358,6 +390,10 @@ static int assemble(FILE *output, FirModule *module, const FirAbcSourceUnit *uni
                 fir_abc_formals(program, program->root_parameters, unit->parameter_types, unit->parameters) &&
                 fir_abc_defaults(program, &program->root_defaults, unit->parameter_types, unit->parameters,
                     unit->optional_parameters, unit->parameter_defaults);
+            if (options_ready && (unit->result_is_void & FIR_ABC_RESULT_ASINC))
+            {
+                options_ready = package_launcher(program);
+            }
         }
     }
     if (source && *source)

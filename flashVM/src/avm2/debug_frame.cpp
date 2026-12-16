@@ -3,12 +3,68 @@
  * RU: Использовать общие проверенные позиции ABC в отладчике и отчётах о сбоях.
  */
 #include "debug_frame.hpp"
+#include "debug_values.hpp"
+#include "class_layout.hpp"
+#include "domain_resource.hpp"
+#include "external_classes.hpp"
+#include "instance.hpp"
+#include "../capi/table_index_binding.hpp"
 #include "../core/runtime.hpp"
 #include "../jit/internal.hpp"
 #include <cstdio>
 
 namespace fvm_avm2
 {
+
+
+/* [GC:] EN/RU: See debug_values.hpp. / См. debug_values.hpp. */
+FVM_Result debug_declared_field(FVM_Object &receiver, const char *name, size_t size, FVM_Value &out)
+{
+    FVM_Value value;
+    fvm_value_undefined(&value);
+    value.type = FVM_VALUE_OBJECT;
+    value.object = &receiver;
+    const FVM_AVM2Movie *domain = fvm_avm2_class_domain(receiver.owner, value);
+    const bool statics = domain != 0;
+    if (!statics)
+    {
+        domain = instance_domain(receiver.owner, value);
+    }
+    if (!domain)
+    {
+        return FVM_NOT_FOUND;
+    }
+    const Instance target = statics ? Instance() : instance(*domain, value);
+    const size_t klass = statics ? class_index(*domain, value) : target.index;
+    if (klass == FVM_AVM2_NO_CLASS)
+    {
+        return FVM_NOT_FOUND;
+    }
+    const TraitKey key = {domain->public_namespace, name, size};
+    const ClassMember *member = statics ? static_member(*domain, klass, FVM_AVM2_NO_CLASS, key, AnyMember) :
+        inherited_public_member(*domain, klass, key, AnyMember);
+    if (!member)
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (member->binding != SlotBinding)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    FVM_Object *storage = statics ? &receiver : instance(*member->domain, value).storage;
+    if (!storage)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    const FVM_Value *stored = stored_field(storage, member->target);
+    if (stored && fvm_table_index_binding(*stored))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    return read_field(*member->domain, storage, member->target, out);
+}
+
+
 namespace
 {
 

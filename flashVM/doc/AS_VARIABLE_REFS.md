@@ -146,8 +146,22 @@ SWF 9 fixture uses both on a reference received from DisVM and invokes
 a typed interface method to update its cell.
 [Paired interface fixture](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
 
-Implicit binding of ABC lexical slots and the AS3 lexical source form remain
-in the roadmap.
+Native AS3 Build and Debug accept `ref name` for a mutable local declared
+with type `*`. The compiler allocates one live cell when the declaration is
+executed. Ordinary reads and writes to the local and every `Ref` made from
+it access that cell. A task can hold the cell after the source method returns.
+
+```actionscript
+var amount:* = 7;
+var shared:Ref = ref amount;
+shared.value = 42;
+trace(amount);
+```
+
+Typed local declarations and implicit binding of precompiled ABC lexical
+slots remain open.
+[Build and Debug regression](../tests/fixtures/avm2/project/asinc/DefaultsDocument.as3)
+
 [Tasks](ASINC_RUN.md#as3-in-swf-9) · [Named channels](AS3_CHANNEL_OPEN.md) ·
 [Local lease test](../tests/local_ref_cells.cpp) ·
 [Paired Limbo test](../../lib/styxrpc/tests/flashvm/avm2_cells.b) · [AVM2 roadmap](AVM2_ROADMAP.md#5-flashvm-extension-parity)

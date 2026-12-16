@@ -3,6 +3,7 @@
  * RU: Хранить копии заголовков пакетов AS3 для проверки при связывании.
  */
 #include "source_project.h"
+#include "source_asinc.h"
 #include "fir_abc_names.h"
 #include <string.h>
 
@@ -314,7 +315,19 @@ int source_project_is_constructor(const char *name)
 void source_project_result(const FirAbcType *type)
 {
     project->result = *type;
-    project->result_is_void = type->kind == T_VOID;
+    project->result_is_void = type->kind == T_VOID ? FIR_ABC_RESULT_VOID : 0;
+}
+
+
+/* EN/RU: See source_asinc.h. / См. source_asinc.h. */
+void source_package_asinc(SourceMark at)
+{
+    if (project->parameters + (project->variadic != 0) >= FIR_AS_ARGUMENTS)
+    {
+        reject(at, "asinc forwards up to seven parameters, including its rest Array");
+        return;
+    }
+    project->result_is_void |= FIR_ABC_RESULT_ASINC;
 }
 
 

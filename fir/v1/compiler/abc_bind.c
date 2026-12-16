@@ -340,8 +340,10 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
                     return problem(diagnostic, error, capacity, line, NULL,
                         "no matching parameter list for AS3 call", ins->text);
                 }
-                if (ins->op == O_ABC_CALL && (target->result_is_void ||
-                    (ins->type == T_F64 && target->result.kind != T_VOID && target->result.kind != T_F64)))
+                const int asynchronous = (target->result_is_void & FIR_ABC_RESULT_ASINC) != 0;
+                const int void_result = !asynchronous && (target->result_is_void & FIR_ABC_RESULT_VOID);
+                if (ins->op == O_ABC_CALL && (void_result || (ins->type == T_F64 && (asynchronous ||
+                    (target->result.kind != T_VOID && target->result.kind != T_F64)))))
                 {
                     return problem(diagnostic, error, capacity, line, NULL,
                         "AS3 package result does not match FIR operand", ins->text);

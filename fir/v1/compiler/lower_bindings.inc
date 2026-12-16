@@ -337,6 +337,20 @@ static void source_abc_declare_box(int name, int value, int constant, const FirA
 }
 
 
+/* EN/RU: See source_project.h. / См. source_project.h. */
+int source_abc_local_ref(int name, SourceMark mark)
+{
+    source_restore(mark);
+    if (failed || bindings[name] < 0 || immutable[name] || table_cells[name] < 0 ||
+        table_bindings[name] != T_ANY || abc_local_types[name].kind != T_ANY || abc_local_types[name].name[0])
+    {
+        reject("ref requires a mutable local declared with type *");
+        return 0;
+    }
+    return table_operation(T_ANY, "abc.local_ref", table_cells[name], -1);
+}
+
+
 /* Bind declarations in their lexical owner; initialization reads the outer binding.
  * Nondeclaration writes keep targeting the nearest active outer binding. */
 void source_bind(int name, int value, int declaration)

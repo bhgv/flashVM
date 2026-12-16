@@ -415,6 +415,17 @@
   .
 
 
+  /* EN: Bind the imported entry before evaluating arguments and launch it through Async.run.
+   * RU: Связать импортированную функцию до вычисления аргументов и запустить через Async.run. */
+  AbcAsyncCall =
+    (. int name, entry, values[FIR_AS_ARGUMENTS]; SourceMark at; unsigned count = 0; .)
+    ident (. capture(); at = source_mark(); .)
+    Name<&name> (. entry = source_abc_function(name); .)
+    AbcArguments<values,&count,at,0> ";"
+    (. source_restore(at); source_abc_launch(entry, values, count, at); .)
+  .
+
+
   /* EN: Compile is/as at relational precedence. A value operand uses the expression
    * tier above comparisons. A declared type retains its static QName.
    * RU: Скомпилировать is/as с приоритетом сравнений. Операнд-значение разбирается

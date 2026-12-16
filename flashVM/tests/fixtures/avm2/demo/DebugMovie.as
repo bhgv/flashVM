@@ -25,5 +25,16 @@ package demo
         {
             throw new Error("debug fixture");
         }
+
+        public const debugGuard:int = 7; // Read by the breakpoint. / Читается в условии остановки.
+
+
+        // EN: Detect execution of a getter during debugger inspection.
+        // RU: Обнаружить запуск геттера из условия остановки.
+        public function get debugGetter():int
+        {
+            trace("getter called by debugger");
+            return 1;
+        }
     }
 }

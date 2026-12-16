@@ -106,6 +106,13 @@
             }
             expected = T_ANY;
             break;
+        case O_ABC_LOCAL_REF:
+            if (!abc || a != T_AS_SLOT || m->instructions[m->values[in->a].definition].op != O_AS_LOCAL)
+            {
+                goto bad_type;
+            }
+            expected = T_ANY;
+            break;
         case O_AS_LT:
         case O_AS_GT:
         case O_AS_LE:

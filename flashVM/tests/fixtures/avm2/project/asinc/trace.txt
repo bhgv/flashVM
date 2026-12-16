@@ -11,3 +11,11 @@ true
 30
 0
 32
+0
+35
+30
+0
+42
+local to ref 2
+ref to local 3
+prefix 9

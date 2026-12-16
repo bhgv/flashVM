@@ -232,7 +232,13 @@ Its receiver must be portable under the existing `Async.run` rules.
 If an explicit argument is the receiver, both refer to the same worker copy.
 The launcher passes up to seven values. A rest Array occupies one position
 and can contain multiple arguments. Constructors and accessors are rejected.
-Package functions, anonymous functions and blocks with `asinc` remain open.
+A `public asinc function` at package scope has the same task result and
+parameter contract. Import it by name and call it in an expression to
+retain the `Task`. A separate statement `asinc observe(cell, 9);` launches
+the ordinary imported package function `observe` from the current project
+and discards the handle. It accepts up to seven explicit arguments and
+evaluates them in the owner. Anonymous functions and blocks with `asinc`
+remain open.
 [Worker API](../flashVM/doc/ASINC_RUN.md#as3-in-swf-9) ·
 [Build and Debug fixture](../flashVM/tests/fixtures/avm2/project/asinc/DefaultsDocument.as3)
 

@@ -4,8 +4,12 @@
 package demo
 {
     import flash.display.MovieClip;
+    import flash.events.Event;
+    import flashvm.Ref;
     import flashvm.Task;
     import flashvm.TaskResult;
+    import demo.transfer;
+    import demo.observe;
 
 
     public class DefaultsDocument extends MovieClip
@@ -14,7 +18,9 @@ package demo
         private static var receiver:Payload;
         private static var ownerValue:int = 40;
         private static var secondTask:Task = null;
+        private static var signal:Ref = null;
         private var task:Task = null;
+        private var observed:Boolean = false;
 
 
         // EN: Launch with a default parameter and keep the original argument and task live.
@@ -27,6 +33,7 @@ package demo
             this.task = handle;
             var callback:Function = DefaultsDocument.completed;
             var subscription:* = handle.onDone(callback);
+            this.addEventListener(Event.ENTER_FRAME, this.checkSignal);
             trace(DefaultsDocument.asinc());
         }
 
@@ -121,6 +128,57 @@ package demo
         {
             trace(reply.status);
             trace(reply.value);
+            var input:Payload = DefaultsDocument.receiver;
+            var handle:Task = transfer(input);
+            DefaultsDocument.secondTask = handle;
+            var callback:Function = DefaultsDocument.receivedPackage;
+            var subscription:* = handle.onDone(callback);
+        }
+
+
+        // EN: Compare the package task result with the original instance.
+        // RU: Сравнить результат задачи пакета с исходным экземпляром.
+        private static function receivedPackage(reply:TaskResult):void
+        {
+            trace(reply.status);
+            trace(reply.value);
+            var input:Payload = DefaultsDocument.receiver;
+            trace(input.amount);
+            var handle:Task = transfer(input, 10, true, "tail");
+            DefaultsDocument.secondTask = handle;
+            var callback:Function = DefaultsDocument.receivedPackageRest;
+            var subscription:* = handle.onDone(callback);
+        }
+
+
+        // EN: Record the package worker's result with a nonempty rest array.
+        // RU: Записать результат задачи пакета с непустым массивом rest.
+        private static function receivedPackageRest(reply:TaskResult):void
+        {
+            trace(reply.status);
+            trace(reply.value);
+            var number:* = 0;
+            var notice:Ref = ref /* local cell */ number;
+            var alias:Ref = ref number;
+            number = 2;
+            trace("local to ref " + alias.value);
+            notice.value = 3;
+            trace("ref to local " + number);
+            DefaultsDocument.signal = alias;
+            asinc observe(notice, 9);
+        }
+
+
+        // EN: Observe a detached invocation through a live cell on a later owner tick.
+        // RU: Увидеть результат отделённого вызова через ячейку на следующем такте владельца.
+        private function checkSignal(event:Event):void
+        {
+            var notice:Ref = DefaultsDocument.signal;
+            if (notice != null && !this.observed && notice.value == 9)
+            {
+                this.observed = true;
+                trace("prefix " + notice.value);
+            }
         }
     }
 }

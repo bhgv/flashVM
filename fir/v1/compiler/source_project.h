@@ -228,6 +228,11 @@ int source_abc_type_operation(int value, const FirAbcType *type, int test);
 int source_abc_local_value_named(const char *spelling);
 
 
+/* EN: Return the live Ref for a mutable wildcard local or report a source error at mark.
+ * RU: Вернуть живой Ref изменяемой локальной переменной типа * или сообщить ошибку в mark. */
+int source_abc_local_ref(int name, SourceMark mark);
+
+
 /* EN: Lower an is test or an as cast with the evaluated runtime type operand.
  * RU: Выпустить проверку is или приведение as с вычисленным операндом типа. */
 int source_abc_late_type_operation(int value, int type, int test);
@@ -271,6 +276,11 @@ unsigned source_abc_argument_flags(const char *path);
 /* EN: Read an unshadowed imported package function from its parser name index.
  * RU: Прочитать незатенённую импортированную функцию по индексу имени парсера. */
 int source_abc_function(int name);
+
+
+/* EN: Launch the resolved entry with evaluated arguments and discard its Task.
+ * RU: Запустить найденную функцию с вычисленными аргументами и отбросить Task. */
+void source_abc_launch(int entry, const int *arguments, unsigned count, SourceMark at);
 
 
 /* EN: Read a bound callback on this, using the declared member spelling.

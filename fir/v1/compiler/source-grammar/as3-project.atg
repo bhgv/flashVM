@@ -33,7 +33,7 @@
         IF(Sym==packageSym) "package" [ AbcName<package_name> ] "{"
         AbcPackagePreamble
         "public" { IF(AbcWordAhead("namespace")) AbcScopedNamespace<0> AbcPackagePreamble "public" }
-        ( AbcFunction<package_name>
+        ( IF(AbcWordAhead("function") || AsincAhead() == 2) AbcFunction<package_name>
             | IF(AbcWordAhead("interface")) AbcInterface<package_name>
             | AbcClass<package_name> )
         "}"
@@ -51,7 +51,8 @@
   /* EN: Compile a package function, using the wildcard for an omitted result.
    * RU: Скомпилировать функцию пакета. Пропущенный тип результата означает звёздочку. */
   AbcFunction<char *name> =
-    (. FirAbcType type = {T_ANY, ""}; .)
+    (. FirAbcType type = {T_ANY, ""}; SourceMark asinc = {0}; .)
+    [ IF(AsincAhead() == 2) ident (. capture(); asinc = source_mark(); .) ]
     "function" AbcExport<name>
     "(" [ AbcParameter { "," AbcParameter } ] ")" [ ":" AbcReturnType<&type> ]
     (. source_project_result(&type); .)
@@ -68,6 +69,10 @@
         else
         {
             source_flow_finish();
+        }
+        if (asinc.length)
+        {
+            source_package_asinc(asinc);
         }
     .)
   .
@@ -373,6 +378,7 @@
         | IF(source_project_active() && AbcWordAhead("default")) AbcDefaultXml
         | IF(source_project_active() && AbcWordAhead("use")) AbcUseNamespace
         | IF(source_project_active() && Sym==deleteSym) AbcXmlDelete<&value> ";"
+        | IF(source_project_active() && AsincAhead() == 3) AbcAsyncCall
         | IF(AsincAhead()) UnsupportedAsinc
         | IF(source_project_active() && Sym==identSym && S_CurrentCh(AfterToken())=='(')
           AbcCallStatement

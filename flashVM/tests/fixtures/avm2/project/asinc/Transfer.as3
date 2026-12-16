@@ -1,0 +1,14 @@
+// Copyright (c) 2026 bhgv
+// EN: Run an imported package entry with a typed result and a rest Array.
+// RU: Запустить импортированную функцию пакета с типом результата и массивом rest.
+package demo
+{
+    // EN: Mutate the worker's copy and count arguments after the optional delta.
+    // RU: Изменить копию задачи и сосчитать аргументы после необязательного delta.
+    public asinc function transfer(value:Payload, delta:int = 5, ...extra):int
+    {
+        trace("worker copy");
+        value.amount = value.amount + delta;
+        return value.amount + extra.length;
+    }
+}

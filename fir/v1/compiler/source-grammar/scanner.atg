@@ -139,6 +139,26 @@ static long AbcAfterName(long pos)
 }
 
 
+/* EN: Recognize the contextual ref prefix before a local name.
+ * RU: Распознать контекстный префикс ref перед именем локальной переменной. */
+static int AbcRefAhead(void)
+{
+    if (!AbcWordAhead("ref"))
+    {
+        return 0;
+    }
+    const long pos = AfterToken();
+    const int first = S_CurrentCh(pos);
+    const int second = S_CurrentCh(pos + 1);
+    if ((first == 'a' && second == 's') ||
+        (first == 'i' && (second == 's' || second == 'n')))
+    {
+        return AbcNameByte(S_CurrentCh(pos + 2));
+    }
+    return AbcNameByte(first) && !(first >= '0' && first <= '9');
+}
+
+
 /* EN: Select AS3 in-headers by their separator. The grammar still reads the binding and type.
  * RU: Выбрать заголовок AS3 по разделителю. Имя и тип по-прежнему разбирает грамматика. */
 static int AbcInAhead(int sym)
@@ -204,8 +224,8 @@ static int AbcEvaluatedTypeAhead(int token)
 }
 
 
-/* EN: Distinguish the contextual block (1) or function (2) prefix from an identifier.
- * RU: Отличить контекстный префикс блока (1) или функции (2) от имени. */
+/* EN: Distinguish block (1), declaration (2) and named launch (3) after asinc.
+ * RU: Отличить блок (1), объявление (2) и именованный запуск (3) после asinc. */
 static int AsincAhead(void)
 {
     char text[6] = "";
@@ -227,16 +247,26 @@ static int AsincAhead(void)
     {
         return 1;
     }
-    for (index = 0; index < 8; ++index)
+    for (index = 0; index < 8 && S_CurrentCh(pos + index) == word[index]; ++index)
     {
-        if (S_CurrentCh(pos + index) != word[index])
-        {
-            return 0;
-        }
     }
-    next = S_CurrentCh(pos + 8);
-    return ((next >= 'a' && next <= 'z') || (next >= 'A' && next <= 'Z') ||
-            (next >= '0' && next <= '9') || next == '_' || next == '$' || next == 92 || next >= 128) ? 0 : 2;
+    next = S_CurrentCh(pos + index);
+    if (index == 8 && !((next >= 'a' && next <= 'z') || (next >= 'A' && next <= 'Z') ||
+        (next >= '0' && next <= '9') || next == '_' || next == '$' || next == 92 || next >= 128))
+    {
+        return 2;
+    }
+    next = S_CurrentCh(pos);
+    if (!((next >= 'a' && next <= 'z') || (next >= 'A' && next <= 'Z') || next == '_'))
+    {
+        return 0;
+    }
+    do
+    {
+        next = S_CurrentCh(++pos);
+    } while ((next >= 'a' && next <= 'z') || (next >= 'A' && next <= 'Z') ||
+        (next >= '0' && next <= '9') || next == '_');
+    return S_CurrentCh(AfterTrivia(pos)) == '(' ? 3 : 0;
 }
 
 

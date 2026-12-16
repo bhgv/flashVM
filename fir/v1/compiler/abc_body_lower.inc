@@ -66,6 +66,15 @@ static void resolve(FirAbcProgram *program)
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
 int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, size_t capacity)
 {
+    memset(program->shared_local, 0, sizeof(program->shared_local));
+    for (int i = 0; i < module->count; ++i)
+    {
+        const FirInstruction *ins = &module->instructions[i];
+        if (!ins->removed && ins->op == O_ABC_LOCAL_REF)
+        {
+            program->shared_local[ins->a] = 1;
+        }
+    }
     program->body_flags = program->rest_parameter ? ABC_METHOD_NEED_REST : 0U;
     if (!program->initializing_slot && (!program->exported || program->class_scope_count))
     {
@@ -95,6 +104,16 @@ int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, 
         if (ins->removed)
         {
             continue;
+        }
+        if ((ins->op == O_ABC_HASNEXT2 || ins->op == O_ABC_NEXTNAME || ins->op == O_ABC_NEXTVALUE) &&
+            (program->shared_local[ins->a] || program->shared_local[ins->b]))
+        {
+            if (error && capacity)
+            {
+                snprintf(error, capacity, "FIR line %d: ABC enumeration requires private iterator registers",
+                         ins->line);
+            }
+            return 0;
         }
         if (ins->block != previous)
         {

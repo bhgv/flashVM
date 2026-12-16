@@ -261,6 +261,7 @@ PRODUCTIONS
     | "abc.nextvalue" (. fir_build_op(O_ABC_NEXTVALUE); .) A "," B
     | "as.local" (. fir_build_op(O_AS_LOCAL); .) A
     | "as.load" (. fir_build_op(O_AS_LOAD); .) A
+    | "abc.local_ref" (. fir_build_op(O_ABC_LOCAL_REF); .) A
     | "as.add"                                                          (. fir_build_op(O_ASADD); .)
     A "," B
     | ASBinary A "," B

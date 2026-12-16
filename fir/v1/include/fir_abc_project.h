@@ -188,6 +188,15 @@ static inline int fir_abc_default_number_fits(FirType type, double number)
 }
 
 
+/* EN: Package result metadata stored in the original result_is_void field.
+ * RU: Признаки результата пакета в существующем поле result_is_void. */
+enum FirAbcPackageResultFlags
+{
+    FIR_ABC_RESULT_VOID = 1U, /* Authored result is void. / Объявлен результат void. */
+    FIR_ABC_RESULT_ASINC = 2U /* Export a Task launcher. / Экспортировать запуск Task. */
+};
+
+
 /* EN: Bounded caller-owned declaration metadata accompanying the emitted FIR.
  * RU: Ограниченные метаданные деклараций, принадлежащие владельцу FIR. */
 typedef struct
@@ -195,7 +204,7 @@ typedef struct
     char exported[FIR_TEXT];                 /* Exported class/function QName, or empty for a script. */
     unsigned parameters;                     /* Number of formals of the exported function. */
     FirAbcType result;                           /* Package result type. Zero preserves legacy Number metadata. */
-    int result_is_void;                       /* Explicit void in a package function. / Явный результат void. */
+    int result_is_void;                       /* Package result flags, historically 0 or 1. / Признаки результата. */
     FirAbcType parameter_types[FIR_AS_ARGUMENTS]; /* Declared types in parameter order. */
     FirAbcDisplayBase base;                   /* Native base for a document. / База документа. */
     int constructor_known;                   /* Authored constructor arity is known. / Известна арность. */

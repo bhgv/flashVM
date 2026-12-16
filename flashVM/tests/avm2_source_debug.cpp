@@ -224,8 +224,8 @@ FVM_Result conditional_stop(FVM_Context *context, const FVM_DebugBreakpoint *poi
     if (++probe.stops == 1 && std::strstr(point->source, "DebugMovie.as"))
     {
         probe.source = point->source;
-        const char false_condition[] = "false";
-        const char local_condition[] = "doubled == 12 && input == 6";
+        const char false_condition[] = "this.debugGetter == 1";
+        const char local_condition[] = "doubled == 12 && input == 6 && this.debugGuard == 7";
         const char invalid[] = "doubled ==";
         return fvm_debug_set_abc_source_condition(context, point->source, 13,
             false_condition, sizeof(false_condition) - 1) == FVM_OK &&
@@ -242,7 +242,7 @@ FVM_Result conditional_stop(FVM_Context *context, const FVM_DebugBreakpoint *poi
     FVM_Value returned;
     if (probe.stops == 2 && opcode == 0xf0 && !fvm_debug_snapshot_return(context, &returned))
     {
-        const char condition[] = "$return == 12 && input == 6";
+        const char condition[] = "$return == 12 && input == 6 && this.debugGuard == 7";
         return fvm_debug_set_abc_source_condition(context, point->source, 21, condition, sizeof(condition) - 1);
     }
     if (probe.stops == 3 && opcode == 0x48 && fvm_debug_snapshot_return(context, &returned) &&

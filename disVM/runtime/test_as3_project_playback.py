@@ -36,8 +36,8 @@ def verify_throw(runtime, directory, mode, scalar, defaults):
                         trace, "Defaults-debug.swf"), cwd=folder, check=True, timeout=30)
 
 
-# EN: Run detached methods and reject unsupported declarations and parameters.
-# RU: Запустить отделённые методы и отклонить неподдерживаемые объявления и параметры.
+# EN: Run source tasks with live locals and reject unsupported signatures and captures.
+# RU: Запустить задачи с живыми переменными и отклонить неподдерживаемые сигнатуры и захваты.
 def verify_asinc(runtime, directory, mode, worker, fixtures):
     source = (fixtures / "DefaultsDocument.as3").read_text(encoding="utf-8")
     cases = (
@@ -48,6 +48,10 @@ def verify_asinc(runtime, directory, mode, worker, fixtures):
          "asinc forwards up to seven parameters"),
         (source.replace("seventh:int):Number", "seventh:int, eighth:int):Number", 1),
          "asinc forwards up to seven parameters"),
+        (source.replace("asinc observe(notice, 9);", "asinc observe(notice, 1, 2, 3, 4, 5, 6, 7);", 1),
+         "asinc forwards up to seven arguments"),
+        (source.replace("var number:* = 0;", "var number:int = 0;", 1),
+         "ref requires a mutable local declared with type *"),
     )
     for body, diagnostic in cases:
         with TemporaryDirectory(prefix="native-as3-asinc-", dir=directory) as work:
@@ -56,13 +60,15 @@ def verify_asinc(runtime, directory, mode, worker, fixtures):
                 if path.suffix in (".as3", ".swlp"):
                     shutil.copyfile(path, folder / path.name)
             shutil.copyfile(fixtures / "Payload.as3", folder / "Payload.as3")
+            shutil.copyfile(fixtures / "Transfer.as3", folder / "Transfer.as3")
+            shutil.copyfile(fixtures / "Observe.as3", folder / "Observe.as3")
             (folder / "DefaultsDocument.as3").write_text(body, encoding="utf-8")
             compiled = run_worker(runtime, folder, mode)
             report = compiled.stdout + compiled.stderr
             films = (folder / "Defaults.swf", folder / "Defaults-debug.swf")
             if diagnostic is not None:
                 if not compiled.returncode or diagnostic not in report or any(film.exists() for film in films):
-                    raise RuntimeError(f"AS3 asinc build accepted an unsupported signature\n{report}")
+                    raise RuntimeError(f"AS3 project did not reject the source with {diagnostic!r}\n{report}")
                 continue
             if compiled.returncode:
                 raise RuntimeError(report)

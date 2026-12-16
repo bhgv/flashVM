@@ -35,9 +35,11 @@ strings, Booleans, `null` and `undefined`. A data path can include
 `!=`, `<`, `<=`, `>` and `>=`. Use `!`, `&&`, `||` and
 parentheses to combine tests. Comparisons preserve types. Ordering requires
 numbers. The evaluator reads existing data without running script, calling
-accessors or converting operands. An unavailable operand can prevent a match.
+accessors or converting operands. For an authored ABC object, this includes
+public declared fields with directly stored values. Fields backed by live
+cells are unavailable. An unavailable operand can prevent a match.
 
-`doubled == 12 && input == 6` is evaluated at the marked line before its
+`doubled == 12 && input == 6 && this.debugGuard == 7` is evaluated at the marked line before its
 instructions run. `$return == 12 && input == 6` is evaluated on a return
 opcode mapped to that line. The value in `$return` has the method's
 declared result type. Step and Pause are independent of the condition.

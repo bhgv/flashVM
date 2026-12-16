@@ -318,6 +318,9 @@
     IF(Sym==LparenSym && depth<64) "("                                  (. ++depth; .)
     Expression<result> ")"                                              (. --depth; .)
     | IF(AsincAhead()) UnsupportedAsinc                                 (. *result = 0; .)
+    | IF(source_project_active() && AbcRefAhead()) AbcWord<"ref">
+      (. operation = source_mark(); .)
+      Name<&name> (. *result = source_abc_local_ref(name, operation); .)
     | IF(source_project_active() && depth<64 && AbcWordAhead("new")) AbcNew<result>
     | IF(source_project_active() && depth<64 && Sym==LbrackSym) AbcArrayLiteral<result>
     | IF(source_project_active() && depth<64 && Sym==LbraceSym) AbcObjectLiteral<result>

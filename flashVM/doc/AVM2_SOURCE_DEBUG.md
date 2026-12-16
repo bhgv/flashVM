@@ -25,7 +25,9 @@ Dis IDE Debug compiles a scalar AS3 editor buffer to SWF 9 with source
 marks. The isolated guest maps the embedded `editor.as3` positions to
 source unit 1 of the frozen editor snapshot. It uses the current execution
 mode and accepts conditional line breakpoints, source step and next.
-Conditions read named registers and existing data. A condition using
+Conditions read named registers and existing data, including public fields
+stored directly in authored ABC objects. Accessors are unavailable to the
+condition evaluator. A condition using
 `$return` evaluates the actual result at a mapped ABC return, after result
 coercion and before the frame unwinds.
 [Condition API](FVM_DEBUG_SET_ABC_SOURCE_CONDITION.md) · [Compiler entry](../../disVM/compiler/engine.c) ·

@@ -7,6 +7,11 @@
 #include "lower.h"
 
 
+/* EN: Check and mark a completed package function at the source prefix at.
+ * RU: Проверить и отметить завершённую функцию пакета по позиции префикса at. */
+void source_package_asinc(SourceMark at);
+
+
 /* EN: Validate and mark the active method at the copied source prefix at.
  * RU: Проверить и отметить текущий метод по позиции префикса at. */
 void source_class_asinc(SourceMark at);

@@ -248,6 +248,14 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             fir_abc_byte(code, ins->op == O_BOOL && ins->integer ? ABC_TRUE : ABC_FALSE);
             break;
         case O_AS_LOCAL:
+        case O_ABC_LOCAL_REF:
+            if (ins->op == O_AS_LOCAL && program->shared_local[ins->result])
+            {
+                fir_abc_operand(code, ABC_GET_LEX, fir_abc_qname(program, "flashvm.Ref"));
+                local(program, ABC_LOAD, ins->a);
+                fir_abc_operand(code, ABC_CONSTRUCT, 1);
+                break;
+            }
             local(program, ABC_LOAD, ins->a);
             break;
         case O_STRING:
@@ -275,13 +283,26 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
         case O_BOOL_LOAD:
         case O_AS_LOAD:
             local(program, ABC_LOAD, ins->a);
+            if (ins->op == O_AS_LOAD && program->shared_local[ins->a])
+            {
+                fir_abc_operand(code, ABC_GET_PROPERTY, fir_abc_qname(program, "value"));
+            }
             break;
         case O_I32_STORE:
         case O_F64_STORE:
         case O_BOOL_STORE:
         case O_AS_STORE:
-            local(program, ABC_LOAD, ins->b);
-            local(program, ABC_STORE, ins->a);
+            if (ins->op == O_AS_STORE && program->shared_local[ins->a])
+            {
+                local(program, ABC_LOAD, ins->a);
+                local(program, ABC_LOAD, ins->b);
+                fir_abc_operand(code, ABC_SET_PROPERTY, fir_abc_qname(program, "value"));
+            }
+            else
+            {
+                local(program, ABC_LOAD, ins->b);
+                local(program, ABC_STORE, ins->a);
+            }
             break;
         case O_NUMBER:
         case O_TO_INT:

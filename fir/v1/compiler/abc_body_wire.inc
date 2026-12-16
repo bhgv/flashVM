@@ -30,24 +30,58 @@ void fir_abc_body(FirAbcBuffer *file, unsigned method, unsigned stack, unsigned 
 }
 
 
+enum
+{
+    ABC_PACKAGE_EXPORT = 1U, /* Public package method. / Открытый метод пакета. */
+    ABC_PACKAGE_WORKER = 2U /* Closure body of a task. / Тело замыкания задачи. */
+};
+
+
+/* EN: Write the exported signature or its closed worker signature using the same fixed types.
+ * RU: Записать сигнатуру экспорта либо закрытого тела с теми же фиксированными типами. */
+static void package_signature(FirAbcBuffer *file, const FirAbcProgram *program, int worker)
+{
+    const unsigned packed = worker ? program->package_rest : 0U;
+    fir_abc_uint(file, program->parameters + (packed != 0));
+    fir_abc_uint(file, program->package_task && !worker ? program->package_task : program->root_result);
+    for (unsigned i = 0; i < program->parameters; ++i)
+    {
+        fir_abc_uint(file, program->root_parameters[i]);
+    }
+    if (packed)
+    {
+        fir_abc_uint(file, packed);
+    }
+    fir_abc_uint(file, program->label);
+    if (worker)
+    {
+        fir_abc_byte(file, program->body_flags & ~ABC_METHOD_NEED_REST);
+    }
+    else
+    {
+        fir_abc_method_options(file, &program->root_defaults,
+            program->package_task ? program->root.flags : program->body_flags);
+    }
+}
+
+
 /* EN: Append signatures, the optional method trait and the owned script bodies.
  * RU: Дописать сигнатуры, необязательный член метода и тела скрипта. */
 static void script(FirAbcBuffer *file, const FirAbcProgram *program, const FirModule *module)
 {
     const int function = program->exported != 0;
+    const int asynchronous = program->package_task != 0;
+    const unsigned methods = 1U + function + asynchronous;
     const unsigned char initializer[] = {0, 0, 0, (unsigned char)(function ? 0 : program->body_flags)};
-    fir_abc_byte(file, function ? 2 : 1);
+    fir_abc_byte(file, methods);
     fir_abc_bytes(file, initializer, sizeof(initializer));
     if (function)
     {
-        fir_abc_uint(file, program->parameters);
-        fir_abc_uint(file, program->root_result);
-        for (unsigned i = 0; i < program->parameters; ++i)
-        {
-            fir_abc_uint(file, program->root_parameters[i]);
-        }
-        fir_abc_uint(file, program->label);
-        fir_abc_method_options(file, &program->root_defaults, program->body_flags);
+        package_signature(file, program, 0);
+    }
+    if (asynchronous)
+    {
+        package_signature(file, program, 1);
     }
     const unsigned char header[] = {0, 0, 1, 0}; /* No metadata/classes, one script. */
     fir_abc_bytes(file, header, sizeof(header));
@@ -55,15 +89,22 @@ static void script(FirAbcBuffer *file, const FirAbcProgram *program, const FirMo
     if (function)
     {
         fir_abc_uint(file, program->exported);
-        const unsigned char method_trait[] = {1, 0, 1}; /* Method trait, auto dispatch id, method 1. */
+        const unsigned char method_trait[] = {1, 0, ABC_PACKAGE_EXPORT}; /* Method trait and auto dispatch id. */
         fir_abc_bytes(file, method_trait, sizeof(method_trait));
     }
-    fir_abc_byte(file, function ? 2 : 1);
+    fir_abc_byte(file, methods);
     if (function)
     {
         const unsigned char ready[] = {0x47}; /* The trait supplies the method. / Метод задан членом. */
         fir_abc_body(file, 0, 0, 1, 0, 0, ready, sizeof(ready), NULL);
     }
-    fir_abc_body(file, function ? 1 : 0, program->stack, fir_abc_local_start(program) + (unsigned)module->value_count,
+    if (asynchronous)
+    {
+        const FirAbcBody *launcher = &program->root;
+        fir_abc_body(file, ABC_PACKAGE_EXPORT, launcher->stack, launcher->locals, 1, 1,
+            launcher->code.data, launcher->code.size, NULL);
+    }
+    const unsigned body = asynchronous ? ABC_PACKAGE_WORKER : function ? ABC_PACKAGE_EXPORT : 0;
+    fir_abc_body(file, body, program->stack, fir_abc_local_start(program) + (unsigned)module->value_count,
         function ? 1 : 0, 1, program->code.data, program->code.size, &program->exceptions);
 }

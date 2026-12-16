@@ -5,6 +5,7 @@
 #include "debug_condition.hpp"
 #include "crash_internal.hpp"
 #include "property_lookup.hpp"
+#include "../avm2/debug_values.hpp"
 #include "../avm1/display_property_ids.h"
 #include "../standard/movieclip_state.hpp"
 #include "flashvm/source_debug.h"
@@ -46,6 +47,14 @@ enum Lookup
  * RU: Заимствовать данные объекта и его прототипов без вызова обработчиков. */
 Lookup field(FVM_Context *context, FVM_Object *object, const fvm_detail::string &name, FVM_Value &value)
 {
+    if (object && object->owner == context && context->crash.active && context->crash.active->embedded_source)
+    {
+        const FVM_Result declared = fvm_avm2::debug_declared_field(*object, name.data(), name.size(), value);
+        if (declared != FVM_NOT_FOUND)
+        {
+            return declared == FVM_OK ? Data : Opaque;
+        }
+    }
     size_t depth = 0;
     for (FVM_Object *owner = object; owner && owner->owner == context && depth < 256; owner = owner->prototype, ++depth)
     {

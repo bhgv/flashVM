@@ -27,6 +27,18 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2223 · AS3 package tasks and live locals / Задачи пакета AS3 и живые локальные переменные
+
+Build and Debug compile package tasks and detached calls. A mutable local
+of type `*` can back a live `Ref`. Source conditions read declared public
+ABC fields, and the Player 9 matrix links E4X members to corpus checks.
+
+Build и Debug компилируют пакетные задачи и отдельный запуск функций.
+Изменяемая локальная переменная типа `*` поддерживает живой `Ref`.
+Условия остановки читают открытые поля ABC, а матрица Player 9 связывает
+члены E4X с проверками корпуса.
+[SWF 9 status](SWF9_COMPLETION.md#v02223) · [Статус SWF 9](SWF9_COMPLETION.ru.md#v02223)
+
 ### v0.2222 · Bound AS3 tasks and class-typed references / Связанные задачи AS3 и ссылки на классовые поля
 
 Native projects compile instance tasks and rest parameters. Class-typed

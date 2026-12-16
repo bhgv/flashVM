@@ -28,6 +28,7 @@ enum
     ABC_DOUBLE = 0x2f,       /* Double pool entry. / Вещественное из пула. */
     ABC_PUSH_SCOPE = 0x30,   /* Publish the script receiver scope. / Опубликовать область скрипта. */
     ABC_HASNEXT2 = 0x32,     /* Advance an enumeration cursor in two locals. / Продвинуть курсор в двух регистрах. */
+    ABC_NEW_FUNCTION = 0x40, /* Bind a method to the current scopes. / Связать метод с областями. */
     ABC_CONSTRUCT = 0x42,    /* Construct a value with arguments. / Создать объект с аргументами. */
     ABC_CALL_PROPERTY = 0x46, /* Call an instance method and retain its result. / Вызвать метод с результатом. */
     ABC_RETURN = 0x47,       /* Return from the script. / Выйти из скрипта. */

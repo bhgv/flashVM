@@ -139,6 +139,8 @@ typedef struct
     unsigned constructor_parameters; /* Formal count of the instance initializer. */
     unsigned root_parameters[FIR_AS_ARGUMENTS]; /* Encoded formals of constructor or function. */
     unsigned root_result;        /* Encoded package result. / Тип результата функции пакета. */
+    unsigned package_task;       /* Task QName for an async package export. / QName результата задачи. */
+    unsigned package_rest;       /* Array QName for a packed worker tail. / QName массива для rest. */
     FirAbcEncodedDefaults root_defaults; /* Constructor or package function defaults. */
     int explicit_super;          /* Constructor FIR supplies the base dispatch. */
     FirAbcDisplayBase base;       /* Native superclass of this document. / Нативная база документа. */
@@ -163,6 +165,7 @@ typedef struct
     unsigned stack;       /* Maximum operand stack used by this body. / Ёмкость стека. */
     unsigned body_flags;  /* Method flags for the body being emitted. / Флаги текущего тела. */
     unsigned source_file; /* Optional debugfile pool entry. / Запись имени исходника. */
+    unsigned char shared_local[FIR_LIMIT]; /* Slots represented by a Ref. / Ячейки, представленные через Ref. */
     size_t offsets[FIR_BLOCKS];    /* Instruction starts indexed by verified block. / Начала блоков. */
     FirAbcBranch branches[2 * FIR_LIMIT]; /* At most two edges per instruction. / До двух рёбер на инструкцию. */
     size_t branch_count;          /* Populated relocation count. / Число ссылок. */
