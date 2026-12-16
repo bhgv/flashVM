@@ -23,13 +23,26 @@
   /* EN: Compile a constructor and its selectors without changing evaluation order.
    * RU: Скомпилировать конструктор и обращения к членам по порядку вычисления. */
   AbcNew<int *result> =
-    (. char name[FIR_TEXT] = ""; SourceMark at; int constructor; unsigned count = 0;
+    (. char name[FIR_TEXT] = ""; SourceMark at; int constructor = 0, local; unsigned count = 0;
        int values[FIR_AS_ARGUMENTS]; .)
-    AbcWord<"new"> AbcName<name>
-    (. at = source_mark(); constructor = source_abc_constructor(name); .)
+    AbcWord<"new"> (. at = source_mark(); .)
+    ( IF(Sym == LparenSym && depth<64) "(" (. ++depth; .) Expression<&constructor> ")" (. --depth; .)
+      { AbcConstructorSelector<&constructor> }
+    | IF(AbcLocalAhead(Sym)) Name<&local> (. constructor = source_read(local); .)
+      { AbcConstructorSelector<&constructor> }
+    | AbcName<name> (. at = source_mark(); constructor = source_abc_constructor(name); .) )
     AbcArguments<values,&count,at,0>
     (. source_restore(at); *result = source_abc_construct(constructor, values, count); .)
     { AbcSelector<result> }
+  .
+
+  /* EN: Select the constructor value before reading the construction argument list.
+   * RU: Выбрать значение конструктора до разбора списка его аргументов. */
+  AbcConstructorSelector<int *value> =
+    (. char name[FIR_TEXT] = ""; int key; SourceMark at; .)
+    "[" (. at = source_mark(); ++depth; .) AbcArgument<&key,0> "]"
+    (. --depth; source_restore(at); *value = source_abc_computed_read(*value, key); .)
+    | "." AbcPart<name> (. *value = source_abc_public_read(*value, name); .)
   .
 
   /* EN: Read one member or invoke a method. XML punctuation chooses the lookup kind.

@@ -23,7 +23,8 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
     {
         if (probe)
         {
-            require(probe->step() == FVM_OK, FVM_ERROR);
+            const FVM_Result step = probe->step();
+            require(step == FVM_OK, step);
         }
         FVM_Object *src = seen[i];
         if (reader && reader->arrays && reader->arrays->capture_class(*src, i))
@@ -85,7 +86,14 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
             (fvm_function_transfer_enabled(c) && (src->resource_kind == FVM_RESOURCE_NATIVE_FUNCTION ||
                                                   src->resource_kind == FVM_RESOURCE_SCRIPT_FUNCTION));
         const bool resource = src->resource_kind == FVM_RESOURCE_CHANNEL || src->resource_kind == FVM_RESOURCE_MUTEX;
-        if (probe)
+        if (probe && reader && reader->arrays && reader->arrays->discovered && (remote_function || resource))
+        {
+            // EN: Visit explicit arguments without exporting capability leases in the dry run.
+            // RU: Обойти явные аргументы без выдачи аренд при предварительной проверке.
+            graph.objects.push_back(dst);
+            continue;
+        }
+        if (probe && (!reader || !reader->arrays || !reader->arrays->discovered))
         {
             /* [GC:] Implicit slots admit detached data and cell references.
              * RU: Неявные слоты допускают копируемые данные и ссылки на ячейки. */

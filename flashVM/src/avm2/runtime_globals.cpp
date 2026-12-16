@@ -235,7 +235,7 @@ FVM_Result runtime_global_trait(Script &script, size_t entry, const Property *se
                                 const XmlName &name, const Property *&out)
 {
     out = 0;
-    if (name.attribute || name.local.type != FVM_VALUE_STRING || name.uri.type == FVM_VALUE_NULL)
+    if (name.attribute || name.protected_namespace || name.local.type != FVM_VALUE_STRING || name.uri.type == FVM_VALUE_NULL)
     {
         return FVM_OK;
     }

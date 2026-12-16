@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "class_layout.hpp"
 #include "core_members.hpp"
+#include "external_classes.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
 #include "library_values.hpp"
@@ -19,6 +20,7 @@
 
 namespace fvm_avm2
 {
+using namespace fvm_movieclip_storage;
 namespace
 {
 const unsigned int DescendantsError = 1016; /* Descendants requires XML, XMLList or a Proxy override. */
@@ -87,6 +89,15 @@ FVM_Result Activation::xml_namespace_instruction(const Instruction &ins)
         const FVM_Result result = namespace_constant(script_.context, ns);
         if (result == FVM_OK)
         {
+            if (ins.index)
+            {
+                const ClassLocation owner = protected_namespace_owner(script_.movie, method_.lexical_class, ins.index);
+                ns.object->indexed[LibraryFourth] = object(owner.movie ? owner.movie->resource : script_.movie.resource);
+                if (owner.movie)
+                {
+                    fvm_value_number(&ns.object->indexed[LibraryFifth], static_cast<double>(owner.index));
+                }
+            }
             stack_.push_back(ns);
         }
         return result;
@@ -142,6 +153,11 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
     const FVM_Value *key = binding.runtime_name ? operands + binding.runtime_namespace : 0;
     XmlName selector = binding.xml_name;
     const Property *set = binding.name_count ? &binding : 0;
+    ExternalBase start = {0, FVM_AVM2_NO_CLASS};
+    if (!statics && !super && !lexical && !script_.movie.protected_uris.empty())
+    {
+        start = runtime_instance_class(context, receiver);
+    }
     const bool qname = key && !dictionary_value(context, receiver) && xml_qname(context, *key, selector);
     if (qname)
     {
@@ -151,7 +167,7 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
     else if (key)
     {
         if (set && set->runtime_public && !super && !lexical && !deep && !build && !selector.attribute &&
-            !statics && !target.storage && owner_entry == FVM_AVM2_NO_ENTRY && (!xml_receiver || call))
+            !statics && !target.storage && !start.movie && owner_entry == FVM_AVM2_NO_ENTRY && (!xml_receiver || call))
         {
             if (call)
             {
@@ -183,6 +199,10 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
             return raise_error(context, NativeTypeError, "Expected Namespace for a runtime QName", FVM_AVM2_COERCION_ERROR);
         }
         selector.uri = load_slot(ns.object, LibraryFirst);
+        if (load_object(ns.object, LibraryFourth))
+        {
+            selector.protected_namespace = ns.object;
+        }
     }
     if (lexical)
     {
@@ -246,7 +266,7 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
         return xml_select(*receiver.object, xml, deep, script_.work, out);
     }
 
-    const bool proxy = !super && proxy_receiver(script_.movie, receiver);
+    const bool proxy = !super && !selector.protected_namespace && proxy_receiver(script_.movie, receiver);
     const bool public_name = runtime_public_name(selector, set);
     size_t first = statics ? klass : target.index;
     if (super)
@@ -256,13 +276,18 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
         {
             return result;
         }
+        start = parent_class(script_.movie, method_.klass);
+    }
+    else if (!statics && selector.protected_namespace && !start.movie)
+    {
+        start = runtime_instance_class(context, receiver);
     }
     const MemberAccess access = remove ? AnyMember : write ? WriteMember : ReadMember;
     const ClassMember *member = 0;
     if (!selector.attribute && !deep)
     {
         const FVM_Result result = resolve_runtime_trait(script_, first, method_.lexical_class,
-            statics, set, selector, access, member);
+            statics, start, set, selector, access, member);
         if (result == FVM_NOT_FOUND)
         {
             return raise_error(context, NativeReferenceError, "Property access is prohibited",
@@ -291,7 +316,7 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
         }
         if (super && call && member->binding == MethodBinding)
         {
-            return call_script(member->target, receiver, ins.arguments, args, out);
+            return call_member(*member, receiver, ins.arguments, args, out);
         }
         FVM_Value callable;
         const FVM_Result result = read_member(*member, receiver, storage, callable);

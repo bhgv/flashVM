@@ -180,6 +180,12 @@ Each class keeps its own private names. A class without `extends` uses
 `Object` and can be created by linked ABC, including a Flex library.
 The compiler emits its class without a document binding.
 
+Native Build and Debug accept constructor values from local variables,
+property selectors on those values and grouped expressions. They evaluate
+the constructor before its arguments. A statically named class still uses
+the project linker's constructor signature check.
+[Build and Debug example](../flashVM/tests/fixtures/avm2/project/DefaultsDocument.as3)
+
 A project with an absolute entry path can resolve unopened package sources
 through [compileproject](compileproject.md). The compiler resolves explicit
 imports, qualified names and names from the same package. That includes

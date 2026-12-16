@@ -6,13 +6,13 @@
 
 /* EN/RU: See transfer_resource.hpp. / См. transfer_resource.hpp. */
 FVM_Result fvm_worker_value_probe(FVM_Context *context, const FVM_Value &value, FVM_ExecutionWorkScope &work,
-                                  const fvm_avm2::WorkerGraphCapture *arrays)
+                                  const fvm_avm2::WorkerGraphCapture *arrays, const FVM_GraphSlotReader *slots)
 {
     try
     {
         FVM_NativeCallGuard guard(context);
         const FVM_GraphSlotReader reader = {NULL, NULL, NULL, false, false, arrays};
-        capture(context, value, &reader, &work);
+        capture(context, value, slots ? slots : &reader, &work);
         return FVM_OK;
     }
     catch (const Failure &failure)

@@ -4,6 +4,7 @@
  */
 #include "activation.hpp"
 #include "abc_ids.h"
+#include "bitmap.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "matrix.hpp"
@@ -44,7 +45,8 @@ struct MatrixMethod
 
 const MatrixMethod Methods[] = {{"clone", 0, 0}, {"identity", 0, 0}, {"concat", 1, 1}, {"rotate", 1, 1},
     {"scale", 2, 2}, {"translate", 2, 2}, {"createBox", 2, 5},
-    {"createGradientBox", 2, 5}}; /* Initial affine operations used to place gradient paint. */
+    {"createGradientBox", 2, 5}, {"transformPoint", 1, 1}, {"deltaTransformPoint", 1, 1},
+    {"invert", 0, 0}, {"toString", 0, 0}}; /* Player 9 affine operations. */
 
 
 /* EN: Find the coefficient with this exact public key.
@@ -85,6 +87,45 @@ void assign(FVM_Object &target, const FVM_Affine &values)
     {
         fvm_value_number(&target.indexed[static_cast<unsigned long>(i)], values.*Fields[i].member);
     }
+}
+
+
+/* [GC:] EN: Dispatch shared geometry on a temporary native matrix and commit a successful inverse.
+ * RU: Выполнить общую геометрическую операцию на временной матрице и сохранить успешное обращение. */
+FVM_Result native_geometry(FVM_Object &matrix, const char *name, size_t count, const FVM_Value *args,
+                           bool invert, FVM_Value &out)
+{
+    FVM_Context *context = matrix.owner;
+    if (count && bitmap_value_type(context, args[0]) != PointType)
+    {
+        const bool null_point = args[0].type == FVM_VALUE_NULL || args[0].type == FVM_VALUE_UNDEFINED;
+        return raise_error(context, NativeTypeError, "Matrix requires a Point",
+            null_point ? FVM_AVM2_NULL_PROPERTY_ERROR : FVM_AVM2_COERCION_ERROR);
+    }
+    FVM_Value adapted = fvm_movieclip_storage::object(&matrix);
+    FVM_Result result = bitmap_matrix(context, adapted);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope root(context, adapted.object);
+    result = fvm_object_call(context, adapted.object, name, static_cast<unsigned int>(count), args, &out);
+    if (result == FVM_OK && invert)
+    {
+        FVM_Affine values;
+        for (size_t i = 0; i < FieldCount; ++i)
+        {
+            FVM_Value value;
+            result = fvm_object_get(context, adapted.object, Fields[i].name, &value);
+            if (result != FVM_OK || value.type != FVM_VALUE_NUMBER)
+            {
+                return result == FVM_OK ? FVM_ERROR : result;
+            }
+            values.*Fields[i].member = value.number;
+        }
+        assign(matrix, values);
+    }
+    return result;
 }
 
 
@@ -253,6 +294,11 @@ FVM_Result MatrixOperation::method(FVM_Object &matrix, const FVM_Value &key, siz
         }
         assign(matrix, concatenate(matrix_snapshot(matrix), matrix_snapshot(*other)));
         return FVM_OK;
+    }
+    const bool invert = core_name(key, "invert");
+    if (invert || core_name(key, "transformPoint") || core_name(key, "deltaTransformPoint") || core_name(key, "toString"))
+    {
+        return native_geometry(matrix, method->name, count, args, invert, out);
     }
     double values[5] = {0};
     for (size_t i = 0; i < count; ++i)

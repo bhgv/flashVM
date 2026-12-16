@@ -367,6 +367,42 @@ package demo
             trace((this.instanceOperand(actual) as (this.constructorOperand())) == actual);
             trace(actual is (false ? String : Payload));
             trace((null as target) == null && !(null is target));
+            this.checkLateConstruction();
+        }
+
+
+        // EN: Construct from a local Class, a computed selector and a grouped call.
+        // RU: Создать экземпляры из локального Class, вычисляемой выборки и вызова в скобках.
+        private function checkLateConstruction():void
+        {
+            var factory:Class = Payload;
+            var direct:Payload = new factory(17);
+            var factories:Array = new Array(1);
+            factories[0] = factory;
+            var indexed:Payload = new factories[this.constructorIndex()](this.constructorArgument());
+            var grouped:Payload = new (this.constructorOperand())(39);
+            trace("constructed");
+            trace(direct.read());
+            trace(indexed.read());
+            trace(grouped.read());
+        }
+
+
+        // EN: Mark one evaluation of the index before the arguments are read.
+        // RU: Отметить однократное вычисление индекса перед чтением аргументов.
+        private function constructorIndex():int
+        {
+            trace("constructor index");
+            return 0;
+        }
+
+
+        // EN: Mark one argument evaluation and return the authored value.
+        // RU: Отметить однократное вычисление аргумента и вернуть заданное значение.
+        private function constructorArgument():int
+        {
+            trace("constructor argument");
+            return 27;
         }
 
 

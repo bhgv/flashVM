@@ -5,6 +5,7 @@
 #include "worker_input.hpp"
 #include "data_literals.hpp"
 #include "initializer.hpp"
+#include "../capi/local_cells.hpp"
 #include "../capi/variable_refs.hpp"
 #include "../core/transfer_resource.hpp"
 #include "../core/object_root_scope.hpp"
@@ -14,6 +15,22 @@
 
 namespace fvm_avm2
 {
+
+
+/* [GC:] EN/RU: See worker_input.hpp. / См. worker_input.hpp. */
+FVM_Result discover_worker_plans(const FVM_AVM2Movie &movie, const fvm_detail::vector<FVM_Value> &values,
+                                 FVM_ExecutionWorkScope &work, WorkerDiscoveredPlans &plans)
+{
+    FVM_Value packet;
+    const FVM_Result result = packed_array(movie.owner, work, values.size(), values.begin(), packet);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const FVM_ObjectRootScope root(movie.owner, packet.object);
+    const WorkerGraphCapture graph = {movie, 0, 0, 0, 0, &plans};
+    return fvm_local_worker_probe(movie.owner, packet, work, graph);
+}
 
 
 /* EN/RU: See worker_input.hpp. / См. worker_input.hpp. */
@@ -31,7 +48,7 @@ FVM_Result WorkerSlots::accepts(const FVM_Value &value, bool &portable)
         portable = match->second;
         return FVM_OK;
     }
-    const WorkerGraphCapture arrays = {movie_, 0, 0, 0, plans_};
+    const WorkerGraphCapture arrays = {movie_, 0, 0, 0, plans_, 0};
     const FVM_Result result = fvm_worker_value_probe(movie_.owner, value, work_, &arrays);
     if (result != FVM_OK && result != FVM_UNSUPPORTED)
     {
@@ -72,7 +89,7 @@ FVM_Result WorkerInput::write(const FVM_AVM2Movie &movie, const fvm_detail::vect
         return result;
     }
     const FVM_ObjectRootScope root(movie.owner, packet.object);
-    const WorkerGraphCapture arrays = {movie, &arrays_, &classes_, &methods_, &plans};
+    const WorkerGraphCapture arrays = {movie, &arrays_, &classes_, &methods_, &plans, 0};
     return fvm_worker_input_write(movie.owner, &packet, &bytes_, &size_, 0, &holds_, true, &arrays);
 }
 

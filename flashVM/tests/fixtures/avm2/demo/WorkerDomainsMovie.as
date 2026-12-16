@@ -18,12 +18,16 @@ package demo
     {
         private var baseMovie:Loader;
         private var derivedMovie:Loader;
+        private var isolatedMovie:Loader;
         private var baseDomain:ApplicationDomain;
         private var derivedDomain:ApplicationDomain;
+        private var isolatedDomain:ApplicationDomain;
         private var baseType:Class;
         private var derivedType:Class;
+        private var isolatedType:Class;
         private var originalBase:*;
         private var originalDerived:*;
+        private var originalIsolated:*;
         private var job:Task;
 
         // EN: Load the base and prepare a child scope for the separate derived SWF.
@@ -33,13 +37,24 @@ package demo
             stop();
             baseDomain = new ApplicationDomain(ApplicationDomain.currentDomain);
             derivedDomain = new ApplicationDomain(baseDomain);
+            isolatedDomain = new ApplicationDomain();
             baseMovie = new Loader();
             derivedMovie = new Loader();
+            isolatedMovie = new Loader();
             baseMovie.contentLoaderInfo.addEventListener(IOErrorEvent.IO_ERROR, failed);
             derivedMovie.contentLoaderInfo.addEventListener(IOErrorEvent.IO_ERROR, failed);
+            isolatedMovie.contentLoaderInfo.addEventListener(IOErrorEvent.IO_ERROR, failed);
             baseMovie.contentLoaderInfo.addEventListener(Event.COMPLETE, loadDerived);
-            derivedMovie.contentLoaderInfo.addEventListener(Event.COMPLETE, launch);
+            derivedMovie.contentLoaderInfo.addEventListener(Event.COMPLETE, loadIsolated);
+            isolatedMovie.contentLoaderInfo.addEventListener(Event.COMPLETE, launch);
             baseMovie.load(new URLRequest("worker-base.swf"), new LoaderContext(false, baseDomain));
+        }
+
+        // EN: Load the same class name into an independent application domain.
+        // RU: Загрузить класс с тем же именем в независимый домен приложений.
+        private function loadIsolated(event:Event):void
+        {
+            isolatedMovie.load(new URLRequest("worker-base.swf"), new LoaderContext(false, isolatedDomain));
         }
 
         // EN: Load the subclass after its parent definition becomes visible.
@@ -55,11 +70,15 @@ package demo
         {
             baseType = baseDomain.getDefinition("demo.CrossWorkerBase") as Class;
             derivedType = derivedDomain.getDefinition("demo.CrossWorkerDerived") as Class;
+            isolatedType = isolatedDomain.getDefinition("demo.CrossWorkerBase") as Class;
             originalBase = new baseType(7);
             originalDerived = new derivedType(20);
+            originalIsolated = new isolatedType(100);
             var inherited:Function = originalDerived.adjust;
             var graph:Array = [originalBase, originalDerived, originalBase, inherited, inherited, derivedType, baseType];
             graph.push(graph);
+            graph.push([originalIsolated, originalIsolated.adjust, isolatedType, originalIsolated]);
+            graph.push("measure");
             trace("owner ready", originalBase.total, originalDerived.total, originalDerived.localValue);
             job = Async.run(originalDerived.copyGraph, graph);
             job.onDone(complete);
@@ -84,13 +103,17 @@ package demo
                 graph[3](2), graph[1].total);
             trace("owner fields", originalBase.total, originalDerived.total,
                 originalDerived.localValue, baseType.constructed);
+            var unrelated:Array = graph[8] as Array;
+            trace("unrelated", value[5], value[6], unrelated[2] === isolatedType, unrelated[0] === unrelated[3],
+                unrelated[0] is isolatedType, unrelated[0] is baseType, unrelated[0].total, originalIsolated.total);
+            trace("protected names", value[7], value[8]);
         }
 
         // EN: Report a rejected fixture load before any task starts.
         // RU: Сообщить об отклонённой загрузке до запуска задачи.
         private function failed(event:IOErrorEvent):void
         {
-            trace("worker fixture load failed");
+            trace("worker fixture load failed", event.text);
         }
     }
 }

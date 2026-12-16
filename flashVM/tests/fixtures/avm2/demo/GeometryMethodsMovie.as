@@ -4,6 +4,7 @@
 package demo
 {
     import flash.display.Sprite;
+    import flash.geom.Matrix;
     import flash.geom.Point;
     import flash.geom.Rectangle;
 
@@ -57,6 +58,31 @@ package demo
             catch (missing:TypeError)
             {
                 trace("null", missing is TypeError, rectangle.x, rectangle.width);
+            }
+            checkMatrix(first);
+        }
+
+        // EN: Exercise affine coordinates, bound methods and inverse composition.
+        // RU: Проверить аффинные координаты, связанные методы и обратное преобразование.
+        private function checkMatrix(first:Point):void
+        {
+            var matrix:Matrix = new Matrix(2, 1, -1, 3, 10, -5);
+            var transform:Function = matrix.transformPoint;
+            var mapped:Point = transform(first);
+            var delta:Point = matrix.deltaTransformPoint(first);
+            trace("matrix", matrix.toString(), transform.length, first.x, first.y, mapped !== first);
+            trace("mapped", mapped.x, mapped.y, delta.x, delta.y);
+            var inverse:Matrix = matrix.clone();
+            inverse.invert();
+            var back:Point = inverse.transformPoint(mapped);
+            trace("round trip", Math.abs(back.x - first.x) < 0.00001, Math.abs(back.y - first.y) < 0.00001);
+            try
+            {
+                transform(null);
+            }
+            catch (err:TypeError)
+            {
+                trace("matrix type", err is TypeError);
             }
         }
     }

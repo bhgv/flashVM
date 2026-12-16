@@ -9,6 +9,7 @@
 
 namespace fvm_avm2
 {
+typedef fvm_detail::map<size_t, size_t> WorkerSourceGroups; /* Source facade identity to snapshot group. */
 
 
 /* [GC:] EN: Own heap-independent code and scope metadata until worker join.
@@ -17,7 +18,7 @@ class WorkerPlans
 {
     struct Image;
     fvm_detail::vector<Image *> images_; /* One owned code/state image per launch ordinal. */
-    size_t groups_;                      /* Visible group count, ordered by ancestry. */
+    fvm_detail::vector<size_t> parents_;  /* Parent ordinal or NO_SLOT for each independent scope. */
     size_t entry_;                       /* Launch ordinal of the entry function's plan. */
 
     WorkerPlans(const WorkerPlans &);              /* Code and snapshots have one owner. */
@@ -34,9 +35,12 @@ class WorkerPlans
     ~WorkerPlans();
 
 
-    /* [GC:] EN: Save visible groups and copied code. Caller roots table, which holds exact owner domains.
-     * RU: Сохранить видимые группы и копии кода. Вызывающий удерживает table с точными доменами владельца. */
-    FVM_Result capture_code(FVM_AVM2Movie &entry, FVM_Object &table, size_t limit, FVM_ExecutionWorkScope &work);
+    /* [GC:] EN: Append source and its visible groups in parent-first order. The first call selects the entry.
+     * The owner-side table roots the exact domains, including across later calls.
+     * RU: Добавить source и видимые группы в порядке от предка к потомку. Первый вызов задаёт точку входа.
+     * Таблица владельца удерживает точные домены и при последующих вызовах. */
+    FVM_Result capture_code(const FVM_AVM2Movie &source, FVM_Object &table, WorkerSourceGroups &known,
+                            size_t &limit, FVM_ExecutionWorkScope &work);
 
 
     /* [GC:] EN: Append initialized class and global values to the common rooted packet.

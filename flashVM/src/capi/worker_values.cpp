@@ -61,7 +61,7 @@ FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value, 
     }
     else if (source)
     {
-        const fvm_avm2::WorkerGraphCapture capture = {*source, &record->arrays, &record->classes, &record->methods, plans};
+        const fvm_avm2::WorkerGraphCapture capture = {*source, &record->arrays, &record->classes, &record->methods, plans, 0};
         result = fvm_worker_input_write(context, value, &record->bytes, &record->size, 0,
             &record->holds, use_session, &capture);
     }

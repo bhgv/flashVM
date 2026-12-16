@@ -123,4 +123,11 @@ prototype constructor
 true
 true
 true
+constructor index
+constructor argument
+prototype constructor
+constructed
+17
+27
+39
 explicit resize connect close soundComplete progress socketData

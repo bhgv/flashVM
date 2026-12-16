@@ -278,10 +278,12 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
             return FVM_INVALID_ARGUMENT;
         }
         const Namespace &space = names.spaces[value];
-        if (space.kind != FVM_ABC_NAMESPACE && space.kind != FVM_ABC_PACKAGE_NS && space.kind != FVM_ABC_EXPLICIT_NS)
+        if (space.kind != FVM_ABC_NAMESPACE && space.kind != FVM_ABC_PACKAGE_NS &&
+            space.kind != FVM_ABC_EXPLICIT_NS && space.kind != FVM_ABC_PROTECTED_NS)
         {
             return FVM_UNSUPPORTED;
         }
+        record.op.index = space.kind == FVM_ABC_PROTECTED_NS ? space.id : 0;
         if (space.uri)
         {
             record.op.literal = block.constants.strings[space.uri];

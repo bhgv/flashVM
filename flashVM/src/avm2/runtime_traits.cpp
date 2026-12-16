@@ -5,8 +5,11 @@
 #include "runtime_traits.hpp"
 #include "activation.hpp"
 #include "class_layout.hpp"
+#include "domain_resource.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
+#include "library_values.hpp"
+#include "loader_state.hpp"
 #include "runtime_globals.hpp"
 #include "xml_value.hpp"
 #include "../core/object_root_scope.hpp"
@@ -27,15 +30,19 @@ bool equal_uri(const FVM_Value &left, const FVM_Value &right)
 }
 
 
-/* EN: Lookup an exact key starting at klass. Optional distance receives the
- * number of base classes traversed. Static traits belong to the exact class.
- * RU: Найти точный ключ начиная с klass. В distance записать число переходов
- * к базовому классу. Статические трейты принадлежат конкретному классу. */
-const ClassMember *lookup(const FVM_AVM2Movie &movie, size_t klass, size_t lexical, bool statics,
-                          const TraitKey &key, MemberAccess access, size_t *distance = 0)
+/* EN: Decode the exact protected class carried by a Namespace or QName operand.
+ * RU: Извлечь точный защищённый класс операнда Namespace либо QName. */
+ClassLocation namespace_identity(const FVM_Object &value)
 {
-    return statics ? static_member(movie, klass, lexical, key, access) :
-        named_member(movie, klass, lexical, key, access, distance);
+    const FVM_AVM2Movie *plan = fvm_avm2_domain_plan(load_object(&value, LibraryFourth));
+    const FVM_Value index = load_slot(&value, LibraryFifth);
+    ClassLocation owner = {0, FVM_AVM2_NO_CLASS};
+    if (plan && index.type == FVM_VALUE_NUMBER && index.number >= 0 && index.number < plan->classes.size())
+    {
+        owner.movie = plan;
+        owner.index = static_cast<size_t>(index.number);
+    }
+    return owner;
 }
 
 
@@ -59,10 +66,11 @@ struct RuntimeMatch
 
     /* EN: Consider the visible trait for key in one authored class lineage.
      * RU: Учесть доступный трейт key в одной иерархии авторских классов. */
-    void consider(const FVM_AVM2Movie &movie, size_t klass, size_t lexical, bool statics, const TraitKey &key)
+    void consider(const FVM_AVM2Movie &movie, size_t klass, size_t lexical, bool statics,
+                  const ExternalBase *start, const TraitKey &key)
     {
         size_t depth = 0;
-        const ClassMember *candidate = lookup(movie, klass, lexical, statics, key, AnyMember, &depth);
+        const ClassMember *candidate = qualified_class_member(movie, klass, lexical, key, AnyMember, statics, depth, start);
         if (candidate && (!member || depth < distance))
         {
             member = candidate;
@@ -82,24 +90,47 @@ struct RuntimeMatch
 /* EN/RU: See runtime_traits.hpp. / См. runtime_traits.hpp. */
 bool runtime_public_name(const XmlName &selector, const Property *set)
 {
-    return set ? set->runtime_public : selector.uri.type == FVM_VALUE_UNDEFINED ||
-        (selector.uri.type == FVM_VALUE_STRING && !fvm_value_string_size(&selector.uri));
+    return !selector.protected_namespace && (set ? set->runtime_public :
+        (selector.uri.type == FVM_VALUE_UNDEFINED ||
+        (selector.uri.type == FVM_VALUE_STRING && !fvm_value_string_size(&selector.uri))));
 }
 
 
 /* EN/RU: See runtime_traits.hpp. / См. runtime_traits.hpp. */
-FVM_Result resolve_runtime_trait(Script &script, size_t klass, size_t lexical, bool statics,
+ExternalBase runtime_instance_class(FVM_Context *context, const FVM_Value &value)
+{
+    FVM_AVM2Movie *actual = instance_domain(context, value);
+    ExternalBase start = {actual, actual ? instance(*actual, value).index : FVM_AVM2_NO_CLASS};
+    return start;
+}
+
+
+/* EN/RU: See runtime_traits.hpp. / См. runtime_traits.hpp. */
+FVM_Result resolve_runtime_trait(Script &script, size_t klass, size_t lexical, bool statics, const ExternalBase &start,
                                  const Property *set, const XmlName &name, MemberAccess access,
                                  const ClassMember *&out)
 {
     out = 0;
-    if (klass == FVM_AVM2_NO_CLASS)
+    if (klass == FVM_AVM2_NO_CLASS && !start.movie)
     {
         return FVM_OK;
     }
     const FVM_AVM2Movie &movie = script.movie;
     TraitKey key = {movie.public_namespace, name.local.string, fvm_value_string_size(&name.local)};
+    if (name.protected_namespace)
+    {
+        if (statics || !start.movie)
+        {
+            return FVM_OK;
+        }
+        const ClassLocation owner = namespace_identity(*name.protected_namespace);
+        size_t distance = 0;
+        out = qualified_protected_member(movie, lexical, start, owner, key, access, distance);
+        return !out && access != AnyMember &&
+            qualified_protected_member(movie, lexical, start, owner, key, AnyMember, distance) ? FVM_NOT_FOUND : FVM_OK;
+    }
     RuntimeMatch match;
+    const ExternalBase *protected_start = start.movie ? &start : 0;
     if (set)
     {
         for (size_t i = 0; i < set->name_count; ++i)
@@ -110,12 +141,12 @@ FVM_Result resolve_runtime_trait(Script &script, size_t klass, size_t lexical, b
                 return budget;
             }
             key.space = movie.member_names[set->names + i].space;
-            match.consider(movie, klass, lexical, statics, key);
+            match.consider(movie, klass, lexical, statics, protected_start, key);
         }
     }
     else if (runtime_public_name(name, 0))
     {
-        match.consider(movie, klass, lexical, statics, key);
+        match.consider(movie, klass, lexical, statics, protected_start, key);
     }
     else if (name.uri.type == FVM_VALUE_STRING)
     {
@@ -130,7 +161,7 @@ FVM_Result resolve_runtime_trait(Script &script, size_t klass, size_t lexical, b
             if (equal_uri(name.uri, i->second))
             {
                 key.space = i->first;
-                match.consider(movie, klass, lexical, statics, key);
+                match.consider(movie, klass, lexical, statics, protected_start, key);
             }
         }
     }
@@ -141,7 +172,7 @@ FVM_Result resolve_runtime_trait(Script &script, size_t klass, size_t lexical, b
     if (match.member && access != AnyMember)
     {
         key.space = match.space;
-        out = lookup(movie, klass, lexical, statics, key, access);
+        out = qualified_class_member(movie, klass, lexical, key, access, statics, match.distance, protected_start);
         return out ? FVM_OK : FVM_NOT_FOUND;
     }
     out = match.member;
@@ -214,9 +245,12 @@ FVM_Result Activation::find_qualified_scope(const XmlName &selector, const Prope
         const size_t klass = class_index(script_.movie, scope);
         const bool statics = klass != FVM_AVM2_NO_CLASS;
         const Instance target = statics ? Instance() : instance(script_.movie, scope);
+        const ExternalBase absent = {0, FVM_AVM2_NO_CLASS};
+        const ExternalBase start = !statics && (set || selector.protected_namespace) ?
+            runtime_instance_class(context, scope) : absent;
         const ClassMember *member = 0;
         result = resolve_runtime_trait(script_, statics ? klass : target.index, method_.lexical_class,
-                                       statics, set, fixed, AnyMember, member);
+                                       statics, start, set, fixed, AnyMember, member);
         if (result != FVM_OK || member)
         {
             out = scope;

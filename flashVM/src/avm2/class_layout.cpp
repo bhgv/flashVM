@@ -40,15 +40,6 @@ bool static_visible(const FVM_AVM2Movie &movie, size_t owner, size_t lexical, Me
 }
 
 
-/* EN: Reference a class in its declaring plan without changing that plan.
- * RU: Сослаться на класс в объявившем его плане без изменения плана. */
-struct ClassLocation
-{
-    const FVM_AVM2Movie *movie; /* Declaring plan or null at the end of the chain. */
-    size_t index;              /* Class number within movie. */
-};
-
-
 /* EN: Advance current through verified local or external inheritance.
  * RU: Перейти от current к проверенному локальному или внешнему предку. */
 void advance_class(ClassLocation &current)
@@ -79,9 +70,11 @@ bool inherits_class(ClassLocation current, const ClassLocation &owner)
 }
 
 
-/* EN: Map a protected namespace to its class, using exact URI only on the lexical base chain.
- * RU: Найти класс защищённого пространства, сопоставляя URI только по цепочке лексических предков. */
-ClassLocation protected_owner(const FVM_AVM2Movie &movie, size_t lexical, size_t space)
+}
+
+
+/* EN/RU: See class_layout.hpp. / См. class_layout.hpp. */
+ClassLocation protected_namespace_owner(const FVM_AVM2Movie &movie, size_t lexical, size_t space)
 {
     const fvm_detail::map<size_t, size_t>::const_iterator local = movie.protected_spaces.find(space);
     if (local != movie.protected_spaces.end())
@@ -114,12 +107,11 @@ ClassLocation protected_owner(const FVM_AVM2Movie &movie, size_t lexical, size_t
 }
 
 
-/* EN: Check both lexical authority and receiver lineage before looking up a protected member.
- * RU: Проверить лексический доступ и родство получателя перед поиском защищённого члена. */
-const ClassMember *visible_protected_member(const FVM_AVM2Movie &movie, size_t lexical, const ExternalBase &first,
-                                           const TraitKey &key, MemberAccess access, size_t &distance)
+/* EN/RU: See class_layout.hpp. / См. class_layout.hpp. */
+const ClassMember *qualified_protected_member(const FVM_AVM2Movie &movie, size_t lexical, const ExternalBase &first,
+                                             const ClassLocation &owner, const TraitKey &key, MemberAccess access,
+                                             size_t &distance)
 {
-    const ClassLocation owner = protected_owner(movie, lexical, key.space);
     const ClassLocation caller = {&movie, lexical};
     const ClassLocation receiver = {first.movie, first.index};
     if (!first.movie || !owner.movie || !inherits_class(caller, owner) ||
@@ -128,7 +120,6 @@ const ClassMember *visible_protected_member(const FVM_AVM2Movie &movie, size_t l
         return 0;
     }
     return inherited_protected_member(*first.movie, first.index, key, access, &distance);
-}
 }
 
 
@@ -234,17 +225,10 @@ const ClassMember *static_member(const FVM_AVM2Movie &movie, size_t owner, size_
 }
 
 
-namespace
-{
-
-
-/* EN: Lookup an exact QName in the class layout or its verified interface
- * aliases. Record the distance from first to the declaration on success.
- * RU: Найти точный QName в классе или по проверенной связи интерфейса.
- * При совпадении записать расстояние от first до объявления. */
-const ClassMember *layout_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical,
-                                 TraitKey key, MemberAccess access, bool statics, size_t &distance,
-                                 const ExternalBase *protected_start)
+/* EN/RU: See class_layout.hpp. / См. class_layout.hpp. */
+const ClassMember *qualified_class_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical,
+                                          TraitKey key, MemberAccess access, bool statics, size_t &distance,
+                                          const ExternalBase *protected_start)
 {
     if (statics)
     {
@@ -252,7 +236,8 @@ const ClassMember *layout_member(const FVM_AVM2Movie &movie, size_t first, size_
     }
     if (protected_start && movie.protected_uris.find(key.space) != movie.protected_uris.end())
     {
-        return visible_protected_member(movie, lexical, *protected_start, key, access, distance);
+        const ClassLocation owner = protected_namespace_owner(movie, lexical, key.space);
+        return qualified_protected_member(movie, lexical, *protected_start, owner, key, access, distance);
     }
     if (first == FVM_AVM2_NO_CLASS)
     {
@@ -284,7 +269,6 @@ const ClassMember *layout_member(const FVM_AVM2Movie &movie, size_t first, size_
     }
     return member;
 }
-}
 
 
 /* EN/RU: See class_layout.hpp. / См. class_layout.hpp. */
@@ -300,7 +284,7 @@ FVM_Result find_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical,
     if (name.name_count == 1)
     {
         size_t distance = 0;
-        out = layout_member(movie, first, lexical, keys[0], access, statics, distance, protected_start);
+        out = qualified_class_member(movie, first, lexical, keys[0], access, statics, distance, protected_start);
         return FVM_OK;
     }
 
@@ -311,7 +295,7 @@ FVM_Result find_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical,
     for (size_t i = 0; i < name.name_count; ++i)
     {
         size_t distance = 0;
-        const ClassMember *member = layout_member(movie, first, lexical, keys[i], AnyMember, statics, distance, protected_start);
+        const ClassMember *member = qualified_class_member(movie, first, lexical, keys[i], AnyMember, statics, distance, protected_start);
         if (member && (!candidate || distance < nearest))
         {
             candidate = member;
@@ -329,7 +313,7 @@ FVM_Result find_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical,
         return FVM_ERROR;
     }
     out = candidate && access != AnyMember ?
-        layout_member(movie, first, lexical, keys[selected], access, statics, nearest, protected_start) : candidate;
+        qualified_class_member(movie, first, lexical, keys[selected], access, statics, nearest, protected_start) : candidate;
     return FVM_OK;
 }
 

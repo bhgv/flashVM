@@ -24,5 +24,12 @@ package demo
             total += delta;
             return total + ++calls;
         }
+
+        // EN: Expose a protected declaration used by the separately compiled derived movie.
+        // RU: Объявить защищённый метод для отдельно собранного фильма потомка.
+        protected function measure():int
+        {
+            return total;
+        }
     }
 }

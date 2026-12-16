@@ -53,18 +53,21 @@ session uses its lease. AS3 argument count follows the shared VM and graph
 budgets, including for rest parameters. To open a private StyxRPC channel in the worker,
 pass its `token` to `Channel(token)` while the issuing channel is alive.
 Use [`Channel.open`](AS3_CHANNEL_OPEN.md) to enroll by name.
-At launch the worker snapshots the plans in the callable's application
-domain and its visible parents, in registration order. Their copied code and
-state use the worker's memory budget. Ready package globals, entered static
-fields, captures and arguments share one graph and its identity map.
+At launch the worker snapshots the callable's application domain and its
+visible parents. It also discovers plans reached by explicitly passed
+instances, class tokens and bound methods, including inside nested graphs.
+The worker preserves the registration order and parent links of each domain.
+Independent domains can contain different classes with the same qualified name.
+Copied code and state use the worker's memory budget. Ready package globals,
+entered static fields, captures and arguments share one graph and its identity map.
 The worker rebuilds class identities and lexical scopes in its own heap.
 An authored Object or Array subclass from these plans can occur in the
 graph, including a subclass with a base declared in another loaded SWF.
 The receiver restores each plan's fields without running instance
 constructors. When it returns a graph, the owner resolves class identities
 through the exact domains retained by the task. Copies keep their own field
-values. This transfer profile excludes classes from unrelated application
-domains and native Proxy subclasses.
+values. A class defined in a plan first loaded inside the worker needs a
+return path for that new plan. Native Proxy subclasses remain isolated.
 Display objects and other owner-only values remain isolated. Pass channel and
 mutex capabilities explicitly. Reading an isolated slot reports
 [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) until the worker assigns its own value.

@@ -15,6 +15,13 @@ package demo
             localValue = 30;
         }
 
+        // EN: Keep the virtual and super results distinct for a computed name.
+        // RU: Различить виртуальный вызов и вызов предка по вычисляемому имени.
+        protected override function measure():int
+        {
+            return this.total + this.localValue;
+        }
+
         // EN: Verify aliasing, then mutate fields and return the graph to the owner.
         // RU: Проверить общие ссылки, изменить поля и вернуть граф владельцу.
         public function copyGraph(graph:Array):Array
@@ -27,7 +34,11 @@ package demo
             var changed:int = graph[0].adjust(5);
             var inherited:int = graph[3](9);
             localValue += 12;
-            return [graph, same, born, changed, inherited];
+            var unrelated:Array = graph[8] as Array;
+            var distinct:Boolean = unrelated[2] !== CrossWorkerBase && unrelated[0] is unrelated[2]
+                && !(unrelated[0] is CrossWorkerBase);
+            var name:String = graph[9];
+            return [graph, same, born, changed, inherited, distinct, unrelated[1](6), this[name](), super[name]()];
         }
     }
 }

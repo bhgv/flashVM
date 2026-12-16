@@ -94,7 +94,7 @@ FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &
             return FVM_OK;
         }
         const FVM_Value value = object(receiver);
-        const WorkerGraphCapture graph = {movie, 0, 0, 0, slots.plans()};
+        const WorkerGraphCapture graph = {movie, 0, 0, 0, slots.plans(), 0};
         FVM_Object *fields = 0;
         size_t klass = 0, plan = 0;
         if (!class_method_receiver(movie, program.method, value) ||
@@ -397,10 +397,28 @@ FVM_Result run_worker(FVM_Context *owner, const FVM_Config *config, FVM_Object *
         FVM_Object *table = 0;
         FVM_Result result = fvm_object_create(owner, &table);
         FVM_ObjectRootScope rooted_table(owner, table);
-        const size_t limit = config->memory_limit_bytes ? config->memory_limit_bytes : FVM_SWF_DEFAULT_LIMIT;
+        size_t limit = config->memory_limit_bytes ? config->memory_limit_bytes : FVM_SWF_DEFAULT_LIMIT;
+        WorkerSourceGroups groups;
         if (result == FVM_OK)
         {
-            result = program->plans.capture_code(movie, *table, limit, work);
+            result = program->plans.capture_code(movie, *table, groups, limit, work);
+        }
+        if (result == FVM_OK)
+        {
+            WorkerDiscoveredPlans discovered;
+            const Method &method = movie.methods[program->method];
+            FVM_Object *receiver = method.enclosing == FVM_AVM2_NO_METHOD && method.klass != FVM_AVM2_NO_CLASS &&
+                !method.static_member ? bound_receiver(function) : 0;
+            if (receiver)
+            {
+                values.push_back(object(receiver));
+            }
+            result = discover_worker_plans(movie, values, work, discovered);
+            values.resize(count);
+            for (WorkerDiscoveredPlans::const_iterator i = discovered.begin(); result == FVM_OK && i != discovered.end(); ++i)
+            {
+                result = program->plans.capture_code(*i->second, *table, groups, limit, work);
+            }
         }
         WorkerPlanLookup plans;
         WorkerSlots slots(movie, work, &plans);

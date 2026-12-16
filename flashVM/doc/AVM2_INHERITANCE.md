@@ -34,6 +34,14 @@ class. Virtual dispatch starts at the receiver's actual class. Protected
 Inherited protected fields keep the declaring SWF's storage.
 [Protected member lookup](../src/avm2/class_layout.cpp) · [Instance dispatch](../src/avm2/instance_access.cpp)
 
+Since v0.2211, a computed name can select a protected instance trait through
+a verified ABC namespace set, runtime Namespace or QName. The Namespace keeps
+the declaring class identity. The caller must still have lexical access to
+that class and use a receiver in the applicable lineage. A public Namespace
+with the same URI has its own identity. The runtime keeps the same lookup
+start for virtual dispatch and `super` as for statically linked names.
+[Runtime resolution](../src/avm2/runtime_traits.cpp) · [ABC playback](../tests/avm2_protected_names.cpp)
+
 ## Constructs and lookup
 
 | AS3 construct | Behavior in this profile |

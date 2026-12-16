@@ -61,4 +61,10 @@ FVM_Result fvm_local_snapshot(FVM_Context *context, const FVM_Value *value,
     unsigned char **bytes, size_t *size, bool data_only, const fvm_avm2::WorkerGraphCapture *arrays = 0);
 
 
+/* [GC:] EN: Inspect a rooted argument using the same local slot projection as worker serialization.
+ * RU: Обойти удерживаемый аргумент с тем же представлением локальных слотов, что и при записи потоку. */
+FVM_Result fvm_local_worker_probe(FVM_Context *context, const FVM_Value &value, class FVM_ExecutionWorkScope &work,
+                                 const fvm_avm2::WorkerGraphCapture &graph);
+
+
 #endif

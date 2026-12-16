@@ -10,6 +10,7 @@
 #include "../core/property_key.hpp"
 #include "../core/prototype_data.hpp"
 #include "../core/table_access.hpp"
+#include "../core/transfer_resource.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/base_state.hpp"
 #include "flashvm/property.h"
@@ -350,4 +351,15 @@ FVM_Result fvm_local_snapshot(FVM_Context *context, const FVM_Value *value,
     FVM_ValueVectorRootScope roots(context, samples.values);
     const FVM_GraphSlotReader reader = {sample_slot, NULL, &samples, false, data_only, arrays};
     return fvm_serialize_graph_slots(context, value, bytes, size, &reader);
+}
+
+
+/* [GC:] EN/RU: See local_cells.hpp. / См. local_cells.hpp. */
+FVM_Result fvm_local_worker_probe(FVM_Context *context, const FVM_Value &value, FVM_ExecutionWorkScope &work,
+                                 const fvm_avm2::WorkerGraphCapture &graph)
+{
+    Samples samples;
+    FVM_ValueVectorRootScope roots(context, samples.values);
+    const FVM_GraphSlotReader reader = {sample_slot, NULL, &samples, false, false, &graph};
+    return fvm_worker_value_probe(context, value, work, &graph, &reader);
 }

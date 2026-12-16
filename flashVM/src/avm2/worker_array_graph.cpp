@@ -27,12 +27,18 @@ FVM_AVM2Movie *receiving_plan(FVM_AVM2Movie &movie, const WorkerPlanLookup *plan
 }
 
 
-/* EN: Encode a defining plan without exporting a pointer out of the source heap.
- * RU: Закодировать объявивший план без передачи указателя из исходной кучи. */
-size_t sending_plan(const FVM_AVM2Movie &movie, const WorkerPlanLookup *plans, const FVM_AVM2Movie *origin)
-{
-    return plans ? plans->index(origin) : (origin == &movie ? 0 : FVM_AVM2_NO_SLOT);
 }
+
+
+/* EN/RU: See worker_array_graph.hpp. / См. worker_array_graph.hpp. */
+size_t WorkerGraphCapture::plan_index(const FVM_AVM2Movie *origin) const
+{
+    if (discovered && origin && origin != &movie && origin->owner == movie.owner)
+    {
+        (*discovered)[reinterpret_cast<size_t>(origin)] = origin;
+        return 0;
+    }
+    return plans ? plans->index(origin) : (origin == &movie ? 0 : FVM_AVM2_NO_SLOT);
 }
 
 
@@ -42,7 +48,7 @@ FVM_Result WorkerGraphCapture::describe(FVM_Object &object, FVM_Object *&fields,
     const bool array = object.resource_kind == FVM_RESOURCE_ARRAY;
     const FVM_Value receiver = fvm_movieclip_storage::object(&object);
     FVM_AVM2Movie *origin = instance_domain(movie.owner, receiver);
-    plan = sending_plan(movie, plans, origin);
+    plan = plan_index(origin);
     if (!origin || plan == FVM_AVM2_NO_SLOT)
     {
         return FVM_UNSUPPORTED;
@@ -57,7 +63,7 @@ FVM_Result WorkerGraphCapture::describe(FVM_Object &object, FVM_Object *&fields,
     for (ExternalBase base = foreign_ancestor(*origin, target.index); base.movie;
          base = foreign_ancestor(*base.movie, base.index))
     {
-        if (sending_plan(movie, plans, base.movie) == FVM_AVM2_NO_SLOT || !storage ||
+        if (plan_index(base.movie) == FVM_AVM2_NO_SLOT || !storage ||
             storage->owner != movie.owner || storage->resource_kind != FVM_RESOURCE_PLAIN_OBJECT ||
             !storage->resource_result_valid || class_index(*base.movie, storage->resource_result) != base.index)
         {
@@ -90,7 +96,7 @@ bool WorkerGraphCapture::capture_class(FVM_Object &object, size_t index) const
     {
         origin = &movie;
     }
-    const size_t plan = sending_plan(movie, plans, origin);
+    const size_t plan = plan_index(origin);
     if (plan == FVM_AVM2_NO_SLOT || !describe_worker_class(*origin, value, scope))
     {
         return false;
@@ -107,8 +113,8 @@ bool WorkerGraphCapture::capture_class(FVM_Object &object, size_t index) const
 /* [GC:] EN/RU: See worker_array_graph.hpp. / См. worker_array_graph.hpp. */
 FVM_Object *WorkerGraphCapture::method_receiver(FVM_Object &function, size_t &method, size_t &plan) const
 {
-    const FVM_AVM2Movie *origin = fvm_avm2_domain_plan(function_domain(&function));
-    plan = sending_plan(movie, plans, origin);
+    FVM_AVM2Movie *origin = fvm_avm2_domain_plan(function_domain(&function));
+    plan = plan_index(origin);
     if (!origin || plan == FVM_AVM2_NO_SLOT)
     {
         return 0;

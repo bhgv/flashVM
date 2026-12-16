@@ -41,6 +41,7 @@ struct WorkerMethodBinding
 };
 
 typedef fvm_detail::vector<WorkerMethodBinding> WorkerMethodBindings; /* Trusted bindings outside the graph bytes. */
+typedef fvm_detail::map<size_t, const FVM_AVM2Movie *> WorkerDiscoveredPlans; /* Plans in a rooted input graph. */
 
 
 /* [GC:] EN: Describe a rooted instance or class in the source domain. A probe omits bindings.
@@ -52,6 +53,12 @@ struct WorkerGraphCapture
     WorkerClassBindings *classes; /* Class metadata owned by the caller, null for a probe. */
     WorkerMethodBindings *methods; /* Method metadata owned by the caller, null for a probe. */
     const WorkerPlanLookup *plans; /* Borrowed plan map, or null for a single plan. */
+    WorkerDiscoveredPlans *discovered; /* Optional dry-run output, without writing bindings or leases. */
+
+
+    /* EN: Encode an admitted plan or record it during discovery.
+     * RU: Закодировать допущенный план либо учесть его при обходе графа. */
+    size_t plan_index(const FVM_AVM2Movie *origin) const;
 
 
     /* [GC:] EN: Return borrowed fields, class and launch plan of an authored Object or Array.

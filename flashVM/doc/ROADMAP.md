@@ -27,6 +27,19 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2211 · Runtime names and worker domains / Динамические имена и домены задач
+
+Computed protected names retain the declaring class identity. `Async.run`
+copies independent application domains reached by its explicit arguments.
+Build and Debug accept computed constructors. Player 9 Matrix values gain
+point transformations, inversion and string formatting.
+Вычисляемые защищённые имена сохраняют идентичность класса объявления.
+`Async.run` копирует независимые домены, на которые ссылаются явные аргументы.
+Build и Debug принимают вычисляемые конструкторы. Matrix поддерживает
+преобразование точек, обращение и строковое представление.
+[SWF 9 status](SWF9_COMPLETION.md#current-series--v02211) ·
+[Статус SWF 9](SWF9_COMPLETION.ru.md#текущая-серия--v02211)
+
 ### v0.2210 · Cross-movie dispatch and Player 9 playback / Вызовы между SWF и воспроизведение Player 9
 
 AVM2 links protected overrides, interface declarations and signature types

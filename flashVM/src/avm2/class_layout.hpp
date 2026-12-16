@@ -22,6 +22,33 @@ enum MemberAccess
 };
 
 
+/* EN: Borrow an exact class identity. / RU: Заимствовать точную идентичность класса. */
+struct ClassLocation
+{
+    const FVM_AVM2Movie *movie; /* Declaring plan or null. */
+    size_t index;              /* Class index in the declaring plan. */
+};
+
+
+/* EN: Map a verified protected namespace onto its local or lexical ancestor owner.
+ * RU: Сопоставить защищённое пространство его локальному либо лексическому владельцу. */
+ClassLocation protected_namespace_owner(const FVM_AVM2Movie &movie, size_t lexical, size_t space);
+
+
+/* EN: Resolve an exact protected declaration after checking lexical and receiving lineages.
+ * RU: Найти точное защищённое объявление после проверки лексической области и получателя. */
+const ClassMember *qualified_protected_member(const FVM_AVM2Movie &movie, size_t lexical, const ExternalBase &first,
+                                             const ClassLocation &owner, const TraitKey &key, MemberAccess access,
+                                             size_t &distance);
+
+
+/* EN: Resolve a qualified key and its declaring distance, including verified interface aliases.
+ * RU: Найти квалифицированный ключ и расстояние до объявления, учитывая проверенные имена интерфейсов. */
+const ClassMember *qualified_class_member(const FVM_AVM2Movie &movie, size_t first, size_t lexical,
+                                          TraitKey key, MemberAccess access, bool statics, size_t &distance,
+                                          const ExternalBase *protected_start);
+
+
 /* EN: Check whether actual is expected or an authored subclass in this movie.
  * RU: Проверить, является ли actual классом expected либо его подклассом в этом фильме. */
 bool is_subclass(const FVM_AVM2Movie &movie, size_t actual, size_t expected);

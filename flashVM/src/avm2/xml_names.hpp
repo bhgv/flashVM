@@ -17,10 +17,11 @@ struct XmlName
     bool attribute;     /* Select attributes independently of the default namespace. */
     bool indexed;       /* The caller admits canonical numeric list indices. */
     FVM_Object *alternates; /* [GC:] Borrowed, rooted object with additional counted URIs. */
+    const FVM_Object *protected_namespace; /* [GC:] Namespace operand retaining a verified class identity. */
 
 
     /* EN: Prepare an unqualified selector. / RU: Подготовить неквалифицированное имя. */
-    XmlName() : local(), uri(), attribute(false), indexed(false), alternates(0)
+    XmlName() : local(), uri(), attribute(false), indexed(false), alternates(0), protected_namespace(0)
     {
     }
 };

@@ -103,7 +103,7 @@ FVM_Result fvm_worker_value_write(FVM_Context *context, const FVM_Value *value,
 /* [GC:] EN: Check one rooted implicit slot using detached graph rules and no exports.
  * RU: Проверить удерживаемый неявный слот по правилам графа без экспорта. */
 FVM_Result fvm_worker_value_probe(FVM_Context *context, const FVM_Value &value, class FVM_ExecutionWorkScope &work,
-    const fvm_avm2::WorkerGraphCapture *arrays = 0);
+    const fvm_avm2::WorkerGraphCapture *arrays = 0, const FVM_GraphSlotReader *slots = 0);
 
 
 /* [GC:] EN: Read once in the receiving context, then release the record.

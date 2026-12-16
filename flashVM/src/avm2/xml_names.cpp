@@ -68,6 +68,7 @@ bool xml_qname(FVM_Context *context, const FVM_Value &value, XmlName &out)
     out.attribute = flag.type == FVM_VALUE_BOOLEAN && flag.boolean;
     out.indexed = false;
     out.alternates = 0;
+    out.protected_namespace = load_object(value.object, LibraryFourth);
     return true;
 }
 

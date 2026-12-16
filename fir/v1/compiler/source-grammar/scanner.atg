@@ -99,6 +99,20 @@ static long AfterToken(void)
 }
 
 
+/* EN: Recognize a bound local at the current unconsumed AS3 identifier.
+ * RU: Распознать связанную локальную переменную по ещё не прочитанному идентификатору AS3. */
+static int AbcLocalAhead(int token)
+{
+    if (token != identSym || S_NextLen >= FIR_TEXT)
+    {
+        return 0;
+    }
+    char name[FIR_TEXT] = "";
+    S_GetString(S_NextPos, S_NextLen, name, sizeof(name) - 1);
+    return source_abc_local_value_named(name);
+}
+
+
 /* EN: Choose an evaluated RHS for is/as. Locals, calls, indexing, contextual
  * value keywords and grouped expressions select the general expression rule.
  * Unqualified and dotted type names keep the static dependency path.

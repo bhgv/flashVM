@@ -260,6 +260,11 @@ FVM_Result LibraryOperation::construct(GlobalNative id, size_t count, const FVM_
         {
             out.object->indexed[LibraryFirst] = values[0];
             out.object->indexed[LibrarySecond] = values[1];
+            if (id == NativeQName && count == 2 && library_value_id(context, args[0]) == NativeNamespace &&
+                load_object(args[0].object, LibraryFourth))
+            {
+                out.object->indexed[LibraryFourth] = args[0];
+            }
         }
         return result;
     }

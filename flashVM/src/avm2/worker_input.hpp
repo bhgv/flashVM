@@ -15,6 +15,12 @@ namespace fvm_avm2
 {
 
 
+/* [GC:] EN: Find plans reached by explicit rooted inputs without exporting leases.
+ * RU: Найти планы явных удерживаемых аргументов без выдачи аренд. */
+FVM_Result discover_worker_plans(const FVM_AVM2Movie &movie, const fvm_detail::vector<FVM_Value> &values,
+                                 FVM_ExecutionWorkScope &work, WorkerDiscoveredPlans &plans);
+
+
 /* [GC:] EN: Cache portability of rooted slot graphs just during launch preparation.
  * RU: Кешировать переносимость удерживаемых слотов только при подготовке запуска. */
 class WorkerSlots

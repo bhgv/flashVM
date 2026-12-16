@@ -8,6 +8,7 @@
 #include "library_values.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
+#include "flashvm/execution.h"
 #include "flashvm/movieclip.h"
 
 namespace fvm_avm2
@@ -65,7 +66,7 @@ FVM_Result bind_root(FVM_Object &scope, FVM_AVM2Movie &plan, FVM_Object *&domain
 
 /* [GC:] EN: Keep the visible source facades rooted while following their parent chain.
  * RU: Удерживать видимые исходные представления во время обхода их родителей. */
-FVM_Result read_groups(FVM_AVM2Movie &mov, fvm_detail::vector<FVM_Value> &groups, FVM_ExecutionWorkScope &work)
+FVM_Result read_groups(const FVM_AVM2Movie &mov, fvm_detail::vector<FVM_Value> &groups, FVM_ExecutionWorkScope &work)
 {
     FVM_Value scope;
     FVM_Result result = application_domain(*mov.resource, scope);
@@ -228,7 +229,7 @@ struct WorkerPlans::Image
 
 
 /* EN/RU: See worker_plans.hpp. / См. worker_plans.hpp. */
-WorkerPlans::WorkerPlans() : groups_(0), entry_(FVM_AVM2_NO_SLOT)
+WorkerPlans::WorkerPlans() : entry_(FVM_AVM2_NO_SLOT)
 {
 }
 
@@ -244,19 +245,36 @@ WorkerPlans::~WorkerPlans()
 
 
 /* [GC:] EN/RU: See worker_plans.hpp. / См. worker_plans.hpp. */
-FVM_Result WorkerPlans::capture_code(FVM_AVM2Movie &entry, FVM_Object &table, size_t limit, FVM_ExecutionWorkScope &work)
+FVM_Result WorkerPlans::capture_code(const FVM_AVM2Movie &source, FVM_Object &table, WorkerSourceGroups &known,
+                                     size_t &limit, FVM_ExecutionWorkScope &work)
 {
     fvm_detail::vector<FVM_Value> groups;
-    FVM_ValueVectorRootScope rooted(entry.owner, groups);
-    FVM_Result result = read_groups(entry, groups, work);
+    FVM_ValueVectorRootScope rooted(source.owner, groups);
+    FVM_Result result = read_groups(source, groups, work);
     if (result != FVM_OK)
     {
         return result;
     }
-    groups_ = groups.size();
-    for (size_t group = 0; group < groups_; ++group)
+    size_t parent = FVM_AVM2_NO_SLOT;
+    for (size_t depth = groups.size(); depth; --depth)
     {
-        FVM_Object *scope = groups[groups_ - 1 - group].object;
+        FVM_Object *scope = groups[depth - 1].object;
+        const size_t identity = reinterpret_cast<size_t>(scope);
+        const WorkerSourceGroups::const_iterator prior = known.find(identity);
+        if (prior != known.end())
+        {
+            parent = prior->second;
+            continue;
+        }
+        if (limit < sizeof(size_t) || parents_.size() == FVM_EXEC_MAX_LITERAL_ENTRIES)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        const size_t group = parents_.size();
+        parents_.push_back(parent);
+        known[identity] = group;
+        parent = group;
+        limit -= sizeof(size_t);
         FVM_Object *primary = load_object(scope, LibraryFirst);
         FVM_Object *additional = load_object(scope, AdditionalPlans);
         const size_t count = (primary ? 1 : 0) + (additional ? additional->indexed.size() : 0);
@@ -269,7 +287,7 @@ FVM_Result WorkerPlans::capture_code(FVM_AVM2Movie &entry, FVM_Object &table, si
             }
             FVM_Object *domain = i ? load_object(additional, i - 1) : primary;
             FVM_AVM2Movie *plan = fvm_avm2_domain_plan(domain);
-            if (!plan || plan->owner != entry.owner)
+            if (!plan || plan->owner != source.owner)
             {
                 return FVM_INVALID_ARGUMENT;
             }
@@ -280,7 +298,7 @@ FVM_Result WorkerPlans::capture_code(FVM_AVM2Movie &entry, FVM_Object &table, si
             }
             limit -= code_size;
             const size_t ordinal = images_.size();
-            if (plan == &entry)
+            if (entry_ == FVM_AVM2_NO_SLOT && plan == &source)
             {
                 entry_ = ordinal;
             }
@@ -331,17 +349,27 @@ FVM_Result WorkerPlans::restore_code(FVM_Object &table, size_t &available, FVM_E
     FVM_Context *context = table.owner;
     fvm_detail::vector<FVM_Value> groups;
     FVM_ValueVectorRootScope rooted(context, groups);
-    groups.reserve(groups_);
-    for (size_t i = 0; i < groups_; ++i)
+    if (parents_.size() > available / sizeof(size_t))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    available -= parents_.size() * sizeof(size_t);
+    groups.reserve(parents_.size());
+    for (size_t i = 0; i < parents_.size(); ++i)
     {
         FVM_Value value;
-        const FVM_Result result = new_library_value(context, NativeApplicationDomain, value);
+        FVM_Result result = work.step();
+        if (result == FVM_OK)
+        {
+            result = new_library_value(context, NativeApplicationDomain, value);
+        }
         if (result != FVM_OK)
         {
             return result;
         }
         groups.push_back(value);
-        value.object->indexed[LibrarySecond] = i ? groups[i - 1] : object(0);
+        const size_t parent = parents_[i];
+        value.object->indexed[LibrarySecond] = parent == FVM_AVM2_NO_SLOT ? object(0) : groups[parent];
     }
     for (size_t i = 0; i < images_.size(); ++i)
     {

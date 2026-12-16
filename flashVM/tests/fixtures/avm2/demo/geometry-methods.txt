@@ -7,3 +7,7 @@ offset 9 15 34 46
 contain true false
 type true
 null true 9 34
+matrix (a=2, b=1, c=-1, d=3, tx=10, ty=-5) 1 3 4 true
+mapped 12 10 2 15
+round trip true true
+matrix type true

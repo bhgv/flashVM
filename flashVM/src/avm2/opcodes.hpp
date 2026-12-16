@@ -56,7 +56,7 @@ enum Opcode
     PushInt = 0x2d,       /* Push an ABC Int32 constant. */
     PushUInt = 0x2e,      /* Push an ABC UInt32 constant. */
     PushDouble = 0x2f,    /* Push an ABC binary64 constant. */
-    PushNamespace = 0x31, /* Load a public namespace constant. */
+    PushNamespace = 0x31, /* Materialize a verified namespace constant. */
     PushScope = 0x30,     /* Push an operand onto the scope stack. */
     HasNext2 = 0x32,      /* Advance an enumeration through two local registers. */
     NewFunction = 0x40,   /* Create a function with the current lexical scopes. */
