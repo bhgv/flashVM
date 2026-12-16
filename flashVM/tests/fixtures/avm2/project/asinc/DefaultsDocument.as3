@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Launch a lowered static asinc method and observe its detached result.
-// RU: Запустить пониженный статический метод asinc и проверить результат задачи.
+// EN: Launch lowered static and bound asinc methods and observe their results.
+// RU: Запустить статические и связанные методы asinc и проверить результаты задач.
 package demo
 {
     import flash.display.MovieClip;
@@ -11,6 +11,7 @@ package demo
     public class DefaultsDocument extends MovieClip
     {
         private static var retained:Object;
+        private static var receiver:Payload;
         private static var ownerValue:int = 40;
         private static var secondTask:Task = null;
         private var task:Task = null;
@@ -79,6 +80,44 @@ package demo
         // EN: Record the second task's result after the first task has been checked.
         // RU: Записать результат второй задачи после проверки первой.
         private static function finished(reply:TaskResult):void
+        {
+            trace(reply.status);
+            trace(reply.value);
+            var input:Payload = new Payload(30);
+            DefaultsDocument.receiver = input;
+            var handle:Task = input.grow(input);
+            DefaultsDocument.secondTask = handle;
+            var callback:Function = DefaultsDocument.received;
+            var subscription:* = handle.onDone(callback);
+        }
+
+
+        // EN: Check the result and the unchanged field of the original receiver.
+        // RU: Проверить результат и неизменившееся поле исходного получателя.
+        private static function received(reply:TaskResult):void
+        {
+            trace(reply.status);
+            trace(reply.value);
+            var source:Payload = DefaultsDocument.receiver;
+            trace(source.amount);
+            var handle:Task = DefaultsDocument.packed(3, 5, 7, 9, 11, 13, 15, 17);
+            DefaultsDocument.secondTask = handle;
+            var callback:Function = DefaultsDocument.receivedRest;
+            var subscription:* = handle.onDone(callback);
+        }
+
+
+        // EN: Read both ends of a rest array forwarded with its fixed argument.
+        // RU: Прочитать края массива rest, переданного вместе с фиксированным аргументом.
+        public static asinc function packed(seed:int, ...items):int
+        {
+            return seed + items.length + items[0] + items[6];
+        }
+
+
+        // EN: Check the result of reading the complete rest array.
+        // RU: Проверить результат чтения полного массива rest.
+        private static function receivedRest(reply:TaskResult):void
         {
             trace(reply.status);
             trace(reply.value);

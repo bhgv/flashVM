@@ -55,6 +55,12 @@ REFERENCE_CASES = {
 # EN: Associate declarations with the named CTest corpus cases that exercise them.
 # RU: Сопоставить объявления с именованными проверками корпуса CTest, в которых они используются.
 CORPUS_CASES = {
+    "flashvm_swf9_ArrayMutation_false": (
+        ("Array", "instance", "constructor", ("Array",)),
+        ("Array", "instance", "get", ("length",)),
+        ("Array", "instance", "set", ("length",)),
+        ("Array", "static", "const", ("DESCENDING",)),
+    ),
     "flashvm_swf9_Bitmaps": (
         ("flash.display::Bitmap", "instance", "constructor", ("Bitmap",)),
         ("flash.display::Bitmap", "instance", "get", ("bitmapData", "pixelSnapping", "smoothing")),
@@ -158,12 +164,50 @@ CORPUS_CASES = {
          ("findText", "getSelected", "getSelectedText", "getText", "setSelected")),
         ("flash.utils::ByteArray", "instance", "method", ("readObject", "readUTF", "writeObject", "writeUTF")),
     ),
+    "flashvm_swf9_Player9Services_false": (
+        ("flash.utils::Dictionary", "instance", "constructor", ("Dictionary",)),
+        ("flash.xml::XMLDocument", "instance", "constructor", ("XMLDocument",)),
+        ("flash.xml::XMLDocument", "instance", "method", ("parseXML",)),
+        ("flash.xml::XMLDocument", "instance", "slot", ("idMap", "ignoreWhite")),
+        ("flash.xml::XMLNode", "instance", "constructor", ("XMLNode",)),
+        ("flash.xml::XMLNode", "instance", "get", ("childNodes",)),
+        ("flash.xml::XMLNode", "instance", "method", ("appendChild", "cloneNode", "toString")),
+        ("flash.xml::XMLNode", "instance", "slot", ("firstChild", "nodeName", "parentNode")),
+        ("flash.text::StyleSheet", "instance", "constructor", ("StyleSheet",)),
+        ("flash.text::StyleSheet", "instance", "method", ("getStyle", "parseCSS")),
+        ("flash.text::StyleSheet", "instance", "get", ("styleNames",)),
+        ("flash.net::NetConnection", "instance", "get", ("connected",)),
+        ("flash.net::NetStream", "instance", "get", ("bufferTime", "time")),
+        ("flash.net::NetStream", "instance", "set", ("bufferTime",)),
+        ("flash.net::LocalConnection", "instance", "get", ("domain",)),
+        ("flash.net::FileReferenceList", "instance", "get", ("fileList",)),
+        ("flash.net::URLLoader", "instance", "constructor", ("URLLoader",)),
+        ("flash.net::URLLoader", "instance", "method", ("close", "load")),
+        ("flash.net::URLLoader", "instance", "slot", ("bytesLoaded", "data", "dataFormat")),
+        ("flash.net::URLStream", "instance", "constructor", ("URLStream",)),
+        ("flash.net::URLStream", "instance", "get", ("bytesAvailable", "connected", "endian")),
+        ("flash.net::URLStream", "instance", "method", ("load", "readMultiByte", "readUnsignedShort")),
+        ("flash.net::URLStream", "instance", "set", ("endian",)),
+        ("flash.external::ExternalInterface", "static", "get", ("available",)),
+        ("flash.media::Camera", "static", "get", ("names",)),
+        ("flash.media::Microphone", "static", "get", ("names",)),
+        ("flash.media::Sound", "instance", "get", ("bytesLoaded", "length")),
+        ("flash.media::Sound", "instance", "method", ("play",)),
+    ),
+    "flashvm_swf9_VideoSizing_false": (
+        ("flash.display::DisplayObject", "instance", "set", ("height", "width")),
+    ),
 }
 
 for case, groups in CORPUS_CASES.items():
     for owner, side, kind, members in groups:
         for member in members:
             REFERENCE_CASES.setdefault((owner, side, kind, member, ""), case)
+
+for member in ("concat", "join", "pop", "push", "reverse", "shift", "slice", "sort", "sortOn", "splice", "unshift"):
+    REFERENCE_CASES[("Array", "instance", "method", member, "http://adobe.com/AS3/2006/builtin")] = (
+        "flashvm_swf9_ArrayMutation_false"
+    )
 
 
 # EN: Read qualified definition names in stable order from the supplied SDK catalogue.

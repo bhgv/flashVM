@@ -271,13 +271,14 @@ struct ReflectiveLookup
 
 /* EN: Find a visible external export for which the runtime has a package binding.
  * RU: Найти видимый внешний экспорт с привязкой к пакету времени исполнения. */
-FVM_Result package_trait(Script &script, const Property &binding, FVM_AVM2Movie *plan, const Property *&target)
+FVM_Result package_trait(const FVM_AVM2Movie &caller, FVM_ExecutionWorkScope &work,
+                         const Property &binding, FVM_AVM2Movie *plan, const Property *&target)
 {
-    if (!plan || plan == &script.movie)
+    if (!plan || plan == &caller)
     {
         return FVM_NOT_FOUND;
     }
-    const FVM_Result result = public_global_trait(script.work, *plan, binding.xml_name.uri, binding.xml_name.local, target);
+    const FVM_Result result = public_global_trait(work, *plan, binding.xml_name.uri, binding.xml_name.local, target);
     if (result == FVM_OK && (!target ||
         (target->binding != SlotBinding && target->binding != MethodBinding && target->binding != ClassBinding)))
     {
@@ -304,7 +305,7 @@ struct PackageLookup
     FVM_Result operator()(FVM_AVM2Movie *plan) const
     {
         const Property *target = 0;
-        FVM_Result result = package_trait(script, binding, plan, target);
+        FVM_Result result = package_trait(script.movie, script.work, binding, plan, target);
         if (result != FVM_OK)
         {
             return result;
@@ -338,7 +339,8 @@ struct PackageLookup
  * RU: Сопоставить ожидающее исключение с метаданными связанного класса. */
 struct PackageClassMatch
 {
-    Script &script;         /* Caller and execution budget. */
+    const FVM_AVM2Movie &caller; /* Declaring plan of the qualified type. */
+    FVM_ExecutionWorkScope &work; /* Active execution budget. */
     const Property &binding; /* Exact external QName. */
     const FVM_Value &value; /* Borrowed rooted value. */
     bool &matched;          /* Result for the first visible export. */
@@ -349,7 +351,7 @@ struct PackageClassMatch
     FVM_Result operator()(FVM_AVM2Movie *plan) const
     {
         const Property *target = 0;
-        const FVM_Result result = package_trait(script, binding, plan, target);
+        const FVM_Result result = package_trait(caller, work, binding, plan, target);
         if (result == FVM_OK && target->binding == ClassBinding)
         {
             const size_t slot = plan->entries[target->entry].slots + target->target;
@@ -412,15 +414,16 @@ FVM_Result resolve_application_class(Script &script, size_t property, size_t ava
 
 
 /* [GC:] EN/RU: See library_values.hpp. / См. library_values.hpp. */
-FVM_Result match_application_class(Script &script, size_t property, const FVM_Value &value, bool &matched)
+FVM_Result match_application_class(const FVM_AVM2Movie &movie, FVM_ExecutionWorkScope &work,
+                                   size_t property, const FVM_Value &value, bool &matched)
 {
     matched = false;
     FVM_Value scope;
-    FVM_Result result = script.movie.resource ? application_domain(*script.movie.resource, scope) : FVM_NOT_FOUND;
+    FVM_Result result = movie.resource ? application_domain(*movie.resource, scope) : FVM_NOT_FOUND;
     if (result == FVM_OK)
     {
-        const PackageClassMatch lookup = {script, script.movie.properties[property], value, matched};
-        result = visit_domains(*scope.object, script.work, lookup);
+        const PackageClassMatch lookup = {movie, work, movie.properties[property], value, matched};
+        result = visit_domains(*scope.object, work, lookup);
     }
     return result == FVM_NOT_FOUND ? FVM_OK : result;
 }

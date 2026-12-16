@@ -6,7 +6,9 @@ package demo
     public class CrossWorkerDerived extends CrossWorkerBase
     {
         public static var copiedState:int = 5;
+        public static var rootLink:CrossWorkerBase;
         public var localValue:int;
+        public var externalLink:CrossWorkerBase;
 
         // EN: Initialize the base and derived tables before either is copied.
         // RU: Инициализировать таблицы базы и потомка до копирования.

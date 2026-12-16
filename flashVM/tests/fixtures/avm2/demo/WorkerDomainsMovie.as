@@ -11,6 +11,7 @@ package demo
     import flash.system.ApplicationDomain;
     import flash.system.LoaderContext;
     import flashvm.Async;
+    import flashvm.Ref;
     import flashvm.Task;
     import flashvm.TaskResult;
 
@@ -107,6 +108,24 @@ package demo
             trace("unrelated", value[5], value[6], unrelated[2] === isolatedType, unrelated[0] === unrelated[3],
                 unrelated[0] is isolatedType, unrelated[0] is baseType, unrelated[0].total, originalIsolated.total);
             trace("protected names", value[7], value[8]);
+            checkClassIdentity();
+        }
+
+        // EN: Reject the same qualified type name from an unrelated application domain.
+        // RU: Отклонить одноимённый тип из независимого домена приложений.
+        private function checkClassIdentity():void
+        {
+            var link:Ref = new Ref(originalDerived, "externalLink");
+            link.value = originalBase;
+            try
+            {
+                link.value = originalIsolated;
+                trace("same-name class accepted");
+            }
+            catch (error:*)
+            {
+                trace("same-name class rejected", link.value === originalBase, originalDerived.externalLink === originalBase);
+            }
         }
 
         // EN: Report a rejected fixture load before any task starts.

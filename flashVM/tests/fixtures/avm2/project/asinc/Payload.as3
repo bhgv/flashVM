@@ -1,0 +1,27 @@
+// Copyright (c) 2026 bhgv
+// EN: A portable receiver for a detached AS3 instance method.
+// RU: Переносимый получатель для отделённого метода экземпляра AS3.
+package demo
+{
+    public class Payload
+    {
+        public var amount:int; // Value copied with the receiver. / Значение в копии получателя.
+
+
+        // EN: Set the owner's initial amount.
+        // RU: Установить исходное значение владельца.
+        public function Payload(amount:int)
+        {
+            this.amount = amount;
+        }
+
+
+        // EN: Verify that the explicit argument aliases the copied receiver.
+        // RU: Проверить, что явный аргумент указывает на копию получателя.
+        public asinc function grow(expected:Payload, step:int = 12):int
+        {
+            this.amount = this.amount + step;
+            return expected.amount;
+        }
+    }
+}

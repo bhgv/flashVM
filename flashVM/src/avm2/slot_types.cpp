@@ -3,6 +3,7 @@
  * RU: Проверять значения перед записью в авторские и захваченные слоты.
  */
 #include "abc_ids.h"
+#include "domain_resource.hpp"
 #include "foreign_interfaces.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
@@ -25,15 +26,55 @@ FVM_Result convert_slot_ref(FVM_Context *context, FVM_Value &value)
 {
     return coerce(context, value, T);
 }
+
+
+/* EN: Coerce a rooted slot value using the declaration's application domain and owner's work budget.
+ * RU: Привести удерживаемое значение слота в домене объявления и бюджете владельца. */
+FVM_Result coerce_field_value(const FVM_AVM2Movie &movie, FVM_ExecutionWorkScope &work,
+                              const Slot &slot, FVM_Value &value)
+{
+    if (slot.type != ApplicationClassType || value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
+    {
+        return fvm_native_result(movie.owner, coerce_linked(movie, value, slot.type, slot.value_class), &value);
+    }
+    bool matched;
+    const FVM_Result result = match_application_class(movie, work, slot.value_class, value, matched);
+    if (result == FVM_OK && !matched)
+    {
+        return raise_error(movie.owner, NativeTypeError, "Incompatible value for linked slot", FVM_AVM2_COERCION_ERROR);
+    }
+    return result;
+}
+
+
+/* [GC:] EN: Validate a rooted write to ordinal in the domain held by a local reference.
+ * RU: Проверить удерживаемую запись в ordinal домена, который хранит локальная ссылка. */
+FVM_Result check_class_ref(FVM_Object &domain, unsigned long ordinal, FVM_Value &value)
+{
+    const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(&domain);
+    if (!movie || ordinal >= movie->fields.size())
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_ExecutionWorkScope work(movie->owner);
+    return coerce_field_value(*movie, work, movie->fields[ordinal].slot, value);
+}
 }
 
 
 /* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
-FVM_Result capture_slot_ref(FVM_Object &storage, unsigned long index, Type type, FVM_Value &out)
+FVM_Result capture_slot_ref(const FVM_AVM2Movie &movie, FVM_Object &storage,
+                            unsigned long index, size_t field, FVM_Value &out)
 {
+    const Type type = movie.fields[field].slot.type;
     if (type == AnyType)
     {
         return fvm_capture_index_ref(storage.owner, &storage, index, &out);
+    }
+    if (type == ClassInstanceType || type == ApplicationClassType)
+    {
+        const FVM_RefConstraint constraint = {check_class_ref, movie.resource, static_cast<unsigned long>(field)};
+        return fvm_capture_index_ref(storage.owner, &storage, index, &out, 0, FVM_REF_ANY, &constraint);
     }
     if (type < BooleanType || type > StringType)
     {
@@ -71,16 +112,6 @@ FVM_Result coerce_linked(const FVM_AVM2Movie &movie, FVM_Value &value, Type type
 /* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
 FVM_Result coerce_slot(Script &script, const Slot &slot, FVM_Value &value)
 {
-    if (slot.type != ApplicationClassType || value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
-    {
-        return fvm_native_result(script.context, coerce_linked(script.movie, value, slot.type, slot.value_class), &value);
-    }
-    bool matched;
-    const FVM_Result result = match_application_class(script, slot.value_class, value, matched);
-    if (result == FVM_OK && !matched)
-    {
-        return raise_error(script.context, NativeTypeError, "Incompatible value for linked slot", FVM_AVM2_COERCION_ERROR);
-    }
-    return result;
+    return coerce_field_value(script.movie, script.work, slot, value);
 }
 }

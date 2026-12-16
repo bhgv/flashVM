@@ -133,8 +133,37 @@ package demo
             ownerSlot.amount = 37;
             graph[8].value = 41;
             trace("slot recreated", ownerSlot.amount, graph[8].value);
+            checkClassRefs(graph[0], returnedType);
             task = Async.run(copyAgain, graph);
             task.onDone(receivedAgain);
+        }
+
+
+        // EN: Use checked references from both sides of the foreign inheritance edge.
+        // RU: Использовать проверяемые ссылки по обе стороны междоменного наследования.
+        private function checkClassRefs(value:*, kind:Class):void
+        {
+            var inherited:Ref = new Ref(value, "localLink");
+            var external:Ref = new Ref(value, "externalLink");
+            var statics:Ref = new Ref(kind, "rootLink");
+            trace("class ref defaults", inherited.value, external.value, statics.value);
+            inherited.value = value;
+            external.value = value;
+            statics.value = value;
+            trace("class ref identities", value.localLink === value, value.externalLink === value, kind.rootLink === value);
+            try
+            {
+                external.value = {};
+                trace("class ref invalid accepted");
+            }
+            catch (error:*)
+            {
+                trace("class ref rejected", external.value === value);
+            }
+            value.localLink = null;
+            external.value = undefined;
+            kind.rootLink = null;
+            trace("class ref cleared", inherited.value, value.externalLink, statics.value);
         }
 
 

@@ -369,6 +369,10 @@ FVM_Result fvm_named_ref_token(FVM_Context *context, const FVM_NamedRoute &route
     {
         return FVM_INVALID_ARGUMENT;
     }
+    if (fvm_variable_ref_domain(ref->object))
+    {
+        return fvm_styxrpc_managed_fail(context, "class-typed Ref belongs to its declaring VM");
+    }
     FVM_Object *owner = ref->object->resource_result.object;
     const fvm_detail::string &key = ref->object->resource_path;
     const unsigned long *index = fvm_variable_ref_index(ref->object);

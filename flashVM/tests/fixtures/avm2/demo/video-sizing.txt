@@ -1,0 +1,6 @@
+bounds 100 50 0 0
+width error 1074
+height error 1074
+invalid ignored 100 50
+zero 0 0
+restored 320 240 0 0

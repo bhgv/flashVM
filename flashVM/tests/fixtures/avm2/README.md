@@ -624,6 +624,13 @@ optimization settings. CTest verifies Loader event delivery inside a task,
 return of an instance with its class and bound method, and reuse of the
 graph in a second task. [Movie source](demo/WorkerReturnedPlansMovie.as)
 
+Both worker-domain movies exercise local class-typed references. The
+returned-plan fixture checks local and imported declarations, instance and
+static fields, and rejected writes. The domain fixture supplies objects
+with the same qualified class name from two unrelated domains and checks
+that only the correct identity can be stored.
+[Cross-domain movie](demo/WorkerDomainsMovie.as) · [Expected trace](demo/worker-domains.txt)
+
 The same builder emits `WorkerLifetime-*.swf`,
 `WorkerLifetimeBranch-*.swf` and `WorkerLifetimeLeaf-*.swf`. The top movie
 loads the branch, which loads the leaf through a second VFS request. The

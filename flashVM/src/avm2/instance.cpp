@@ -457,7 +457,7 @@ FVM_Result capture_field(const FVM_AVM2Movie &movie, FVM_Object &storage, size_t
     }
     FVM_ObjectRootScope retained(storage.owner, &storage);
     FVM_Value ref;
-    const FVM_Result result = capture_slot_ref(storage, field_key(&storage, slot), field.type, ref);
+    const FVM_Result result = capture_slot_ref(movie, storage, field_key(&storage, slot), slot, ref);
     if (result == FVM_OK)
     {
         if (!stored_field(&storage, slot))

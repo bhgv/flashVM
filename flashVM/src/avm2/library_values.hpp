@@ -6,6 +6,8 @@
 #define FVM_AVM2_LIBRARY_VALUES_HPP
 #include "native_library.hpp"
 
+class FVM_ExecutionWorkScope;
+
 namespace fvm_avm2
 {
 struct Property; /* Verified static access. */
@@ -82,6 +84,7 @@ FVM_Result resolve_application_class(Script &script, size_t property, size_t ava
  * An absent class or an incompatible value sets matched to false.
  * RU: Сопоставить удерживаемое значение с видимым классом без вызова инициализатора.
  * При отсутствии класса либо несовместимости вернуть matched = false. */
-FVM_Result match_application_class(Script &script, size_t property, const FVM_Value &value, bool &matched);
+FVM_Result match_application_class(const FVM_AVM2Movie &movie, FVM_ExecutionWorkScope &work,
+                                   size_t property, const FVM_Value &value, bool &matched);
 }
 #endif

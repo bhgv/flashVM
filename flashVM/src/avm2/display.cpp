@@ -335,6 +335,11 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
     {
         return result;
     }
+    if ((id == FVM_AVM1_PROPERTY_WIDTH || id == FVM_AVM1_PROPERTY_HEIGHT) &&
+        display_role(clip) == NativeVideo && !(converted.number >= 0))
+    {
+        return FVM_OK;
+    }
     if (id == FVM_AVM1_PROPERTY_VISIBLE)
     {
         fvm_value_number(&converted, converted.boolean ? 1 : 0);

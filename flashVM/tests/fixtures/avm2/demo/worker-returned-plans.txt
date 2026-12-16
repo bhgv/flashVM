@@ -14,5 +14,9 @@ owner lease 29 29
 owner write 31
 slot deleted true false
 slot recreated 37 41
+class ref defaults null null null
+class ref identities true true true
+class ref rejected true
+class ref cleared null null null
 copy status true 0
 copy again true true 16 42 true

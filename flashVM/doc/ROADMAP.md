@@ -27,6 +27,17 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2222 · Bound AS3 tasks and class-typed references / Связанные задачи AS3 и ссылки на классовые поля
+
+Native projects compile instance tasks and rest parameters. Class-typed
+references enforce the field's type in the declaring VM. The playback
+corpus checks authored navigation and Video dimensions.
+
+Нативные проекты компилируют задачи из методов экземпляра и параметры rest.
+Живые ссылки на классовые поля проверяют тип в объявляющей VM. Корпус
+воспроизведения сверяет авторские переходы таймлайна и габариты Video.
+[SWF 9 status](SWF9_COMPLETION.md#v02222) · [Статус SWF 9](SWF9_COMPLETION.ru.md#v02222)
+
 ### v0.2221 · Typed Styx cells, source tasks and media references / Ячейки Styx, задачи AS3 и эталоны медиа
 
 Live references to primitive fields retain their type through Styx.

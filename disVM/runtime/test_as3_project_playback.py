@@ -36,18 +36,18 @@ def verify_throw(runtime, directory, mode, scalar, defaults):
                         trace, "Defaults-debug.swf"), cwd=folder, check=True, timeout=30)
 
 
-# EN: Run detached static methods and reject unsupported receivers and parameters.
-# RU: Запустить отделённые статические методы и отклонить неподдерживаемые параметры.
+# EN: Run detached methods and reject unsupported declarations and parameters.
+# RU: Запустить отделённые методы и отклонить неподдерживаемые объявления и параметры.
 def verify_asinc(runtime, directory, mode, worker, fixtures):
     source = (fixtures / "DefaultsDocument.as3").read_text(encoding="utf-8")
     cases = (
         (source, None),
-        (source.replace("public static asinc", "public asinc", 1),
-         "asinc requires an ordinary static AS3 method"),
-        (source.replace("scale:Number = 4):Number", "scale:Number = 4, ...more):Number", 1),
-         "asinc supports up to seven fixed parameters"),
+        (source.replace("public function DefaultsDocument", "public asinc function DefaultsDocument", 1),
+         "asinc requires an ordinary AS3 method"),
+        (source.replace("seventh:int):Number", "seventh:int, ...more):Number", 1),
+         "asinc forwards up to seven parameters"),
         (source.replace("seventh:int):Number", "seventh:int, eighth:int):Number", 1),
-         "asinc supports up to seven fixed parameters"),
+         "asinc forwards up to seven parameters"),
     )
     for body, diagnostic in cases:
         with TemporaryDirectory(prefix="native-as3-asinc-", dir=directory) as work:
@@ -55,6 +55,7 @@ def verify_asinc(runtime, directory, mode, worker, fixtures):
             for path in directory.iterdir():
                 if path.suffix in (".as3", ".swlp"):
                     shutil.copyfile(path, folder / path.name)
+            shutil.copyfile(fixtures / "Payload.as3", folder / "Payload.as3")
             (folder / "DefaultsDocument.as3").write_text(body, encoding="utf-8")
             compiled = run_worker(runtime, folder, mode)
             report = compiled.stdout + compiled.stderr

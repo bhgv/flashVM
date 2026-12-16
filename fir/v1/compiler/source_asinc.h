@@ -7,8 +7,8 @@
 #include "lower.h"
 
 
-/* EN: Validate and mark the active static method at the copied source prefix at.
- * RU: Проверить и отметить текущий статический метод по позиции префикса at. */
+/* EN: Validate and mark the active method at the copied source prefix at.
+ * RU: Проверить и отметить текущий метод по позиции префикса at. */
 void source_class_asinc(SourceMark at);
 
 

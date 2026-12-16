@@ -220,16 +220,19 @@ exit from a cleanup clause supersedes the pending exit.
 [FIR lowering](../fir/v1/compiler/lower_exceptions.inc) ·
 [Build and Debug exception test](../disVM/runtime/test_as3_project_playback.py)
 
-Native AS3 Build and Debug accept `static asinc function` on ordinary class
+Native AS3 Build and Debug accept `asinc function` on ordinary class
 methods. For a method declared as `public static asinc function twice(n:Number):Number`
 in class `Scores`, `Scores.twice(21)` returns a `flashvm.Task`. The declared
 result type applies to the worker's return value. The call binds the typed
 parameters and their defaults before starting the private method body through
 `flashvm.Async.run`. Portable objects passed as arguments are copied into
 the worker's heap. The owner can observe completion through the task's
-`poll()` or `onDone()`. This source form accepts up to seven fixed parameters.
-Rest parameters, instance methods, package functions, anonymous functions
-and blocks with `asinc` remain unsupported in native project compilation.
+`poll()` or `onDone()`. An instance method uses a bound worker entry.
+Its receiver must be portable under the existing `Async.run` rules.
+If an explicit argument is the receiver, both refer to the same worker copy.
+The launcher passes up to seven values. A rest Array occupies one position
+and can contain multiple arguments. Constructors and accessors are rejected.
+Package functions, anonymous functions and blocks with `asinc` remain open.
 [Worker API](../flashVM/doc/ASINC_RUN.md#as3-in-swf-9) ·
 [Build and Debug fixture](../flashVM/tests/fixtures/avm2/project/asinc/DefaultsDocument.as3)
 

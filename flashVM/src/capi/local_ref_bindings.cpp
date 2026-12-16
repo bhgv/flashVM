@@ -264,7 +264,8 @@ FVM_Result fvm_local_ref_export(FVM_Context *context, FVM_Object *ref, FVM_Local
     try
     {
         const Slot slot = select_slot(ref);
-        if (slot.owner->resource_kind == FVM_RESOURCE_STYXRPC_CELL_VIEW || !writable(context, slot))
+        if (fvm_variable_ref_domain(ref) ||
+            slot.owner->resource_kind == FVM_RESOURCE_STYXRPC_CELL_VIEW || !writable(context, slot))
         {
             return FVM_UNSUPPORTED;
         }

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Split a static asinc method into a private worker entry and an Async.run launcher.
- * RU: Разделить статический метод asinc на закрытое тело задачи и запуск через Async.run.
+ * EN: Split an asinc method into a private worker entry and an Async.run launcher.
+ * RU: Разделить метод asinc на закрытое тело задачи и запуск через Async.run.
  */
 
 
@@ -33,14 +33,14 @@ static void dispose_asinc_methods(void)
  * RU: Проверить текущую сигнатуру по позиции asinc перед завершением её тела. */
 void source_class_asinc(SourceMark at)
 {
-    if (!method || !method->static_member || method->accessor != FIR_ABC_ACCESSOR_NONE)
+    if (!method || method->accessor != FIR_ABC_ACCESSOR_NONE)
     {
-        reject(at, "asinc requires an ordinary static AS3 method");
+        reject(at, "asinc requires an ordinary AS3 method");
         return;
     }
-    if (method->rest_parameter || method->parameters >= FIR_AS_ARGUMENTS)
+    if (method->parameters + (method->rest_parameter != 0) >= FIR_AS_ARGUMENTS)
     {
-        reject(at, "asinc supports up to seven fixed parameters");
+        reject(at, "asinc forwards up to seven parameters, including its rest Array");
         return;
     }
     AsincMethod *mark = malloc(sizeof(*mark));
@@ -70,24 +70,36 @@ static FILE *asinc_launcher(const char *owner, const char *worker, const FirAbcC
     fputs("FIR 1.0\nmodule @project\nsource_language as3\nsource_semantics abc_project\n"
           "func @main() -> void {\n^entry:\n"
           "    %async: any = as.global_get \"flashvm.Async\"\n", body);
-    fprintf(body, "    %%owner: any = as.global_get \"%s\"\n"
-                  "    %%worker: any = abc.static_get %%owner, \"%s\"\n", owner, worker);
+    if (signature->static_member)
+    {
+        fprintf(body, "    %%owner: any = as.global_get \"%s\"\n"
+                      "    %%worker: any = abc.static_get %%owner, \"%s\"\n", owner, worker);
+    }
+    else
+    {
+        fprintf(body, "    %%worker: any = abc.bound \"%s\"\n", worker);
+    }
     for (unsigned i = 0; i < signature->parameters; ++i)
     {
         const char *type = fir_abc_parameter_value(signature->parameter_types[i].kind) == T_F64 ? "f64" : "any";
         fprintf(body, "    %%p%u: %s = abc.param %u\n", i, type, i + 1U);
     }
-    for (unsigned i = signature->parameters; i > 0; --i)
+    const unsigned forwarded = signature->parameters + (signature->rest_parameter != 0);
+    if (signature->rest_parameter)
+    {
+        fprintf(body, "    %%p%u: any = abc.param %u\n", forwarded - 1U, forwarded);
+    }
+    for (unsigned i = forwarded; i > 0; --i)
     {
         fprintf(body, "    %%a%u: as.args = as.arg %%p%u", i, i - 1U);
-        if (i < signature->parameters)
+        if (i < forwarded)
         {
             fprintf(body, ", %%a%u", i + 1U);
         }
         fputc('\n', body);
     }
     fputs("    %a0: as.args = as.arg %worker", body);
-    if (signature->parameters)
+    if (forwarded)
     {
         fputs(", %a1", body);
     }
@@ -120,7 +132,7 @@ void source_class_asinc_finalize(const char *owner)
             source_error(FIR_DIAG_RESOURCE, 0, at.offset, at.length, "cannot stage AS3 asinc launcher");
             return;
         }
-        FirAbcClassMember *worker = declare(name, FIR_ABC_PRIVATE, 1, FIR_ABC_ACCESSOR_NONE, at);
+        FirAbcClassMember *worker = declare(name, FIR_ABC_PRIVATE, signature.static_member, FIR_ABC_ACCESSOR_NONE, at);
         if (!worker)
         {
             fclose(launcher);
@@ -130,6 +142,13 @@ void source_class_asinc_finalize(const char *owner)
         strcpy(worker->name, name);
         worker->visibility = FIR_ABC_PRIVATE;
         worker->final_member = 0;
+        worker->override_member = 0;
+        if (signature.rest_parameter)
+        {
+            /* The launcher has already packed the tail at this same register. */
+            worker->rest_parameter = 0;
+            worker->parameter_types[worker->parameters++] = (FirAbcType){T_ABC_CLASS, "Array"};
+        }
         FirAbcClassMember *original = &document->members[mark->index];
         original->body = launcher;
         original->type = (FirAbcType){T_ABC_CLASS, "flashvm.Task"};

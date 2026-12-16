@@ -64,7 +64,7 @@ FVM_Result Activation::handle_exception(Invocation &state)
         bool matched;
         if (handler.type == ApplicationClassType)
         {
-            const FVM_Result result = match_application_class(script_, handler.klass, thrown, matched);
+            const FVM_Result result = match_application_class(script_.movie, script_.work, handler.klass, thrown, matched);
             if (result != FVM_OK)
             {
                 return result;

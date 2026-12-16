@@ -8,6 +8,7 @@
 #include "../../standard/text_state.hpp"
 #include "../../avm2/domain_resource.hpp"
 #include "../../avm2/array_instance.hpp"
+#include "../../capi/variable_refs.hpp"
 
 
 /* [GC:] EN: Report only actual object edges, avoiding calls for empty slots.
@@ -172,6 +173,10 @@ void fvm_gc_visit_edges(const FVM_Object *object, const FVM_GCVisitor &visitor)
     if (object->resource_result_valid)
     {
         visitor.value(object->resource_result);
+    }
+    if (object->resource_kind == FVM_RESOURCE_VARIABLE_REF)
+    {
+        object_edge(visitor, fvm_variable_ref_domain(object));
     }
     object_edge(visitor, object->callable.root);
     object_edge(visitor, object->invocable.root);

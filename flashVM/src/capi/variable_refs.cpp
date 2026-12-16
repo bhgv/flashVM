@@ -25,6 +25,7 @@ struct IndexReference
     unsigned long index;   /* Numeric key in the captured owner. */
     FVM_RefConvert convert; /* Optional coercion required for every write. */
     FVM_RefKind kind;       /* Declared primitive type for a checked shared cell. */
+    FVM_RefConstraint constraint; /* Optional owner-local declaration and check. */
 };
 
 
@@ -71,8 +72,16 @@ FVM_Result write_ref(FVM_Context *c, FVM_Object *, unsigned argc, const FVM_Valu
     if (index)
     {
         FVM_Value converted = args[0];
-        const FVM_RefConvert convert = fvm_variable_ref_conversion(ref);
-        status = convert ? convert(c, converted) : FVM_OK;
+        const IndexReference &target = *static_cast<const IndexReference *>(ref->resource);
+        const FVM_RefConstraint &constraint = target.constraint;
+        if (constraint.check)
+        {
+            status = constraint.check(*constraint.domain, constraint.ordinal, converted);
+        }
+        else
+        {
+            status = target.convert ? target.convert(c, converted) : FVM_OK;
+        }
         if (status == FVM_OK)
         {
             status = fvm_table_set_index(c, owner, *index, &converted);
@@ -146,7 +155,7 @@ FVM_Result capture(FVM_Context *context, FVM_Object *owner, fvm_detail::string &
 FVM_Result capture_plain_index(FVM_Context *context, FVM_Object *owner, fvm_detail::string &key,
                                unsigned long index, FVM_Value *out)
 {
-    const IndexReference target = {index, NULL, FVM_REF_ANY};
+    const IndexReference target = {index, NULL, FVM_REF_ANY, FVM_RefConstraint()};
     return capture(context, owner, key, &target, out);
 }
 
@@ -220,12 +229,21 @@ FVM_RefKind fvm_variable_ref_kind(const FVM_Object *ref)
 
 
 /* [GC:] EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
+FVM_Object *fvm_variable_ref_domain(const FVM_Object *ref)
+{
+    const IndexReference *index = static_cast<const IndexReference *>(ref->resource);
+    return index ? index->constraint.domain : NULL;
+}
+
+
+/* [GC:] EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
 FVM_Result fvm_capture_index_ref(FVM_Context *context, FVM_Object *owner, unsigned long index, FVM_Value *out,
-                                 FVM_RefConvert convert, FVM_RefKind kind)
+                                 FVM_RefConvert convert, FVM_RefKind kind, const FVM_RefConstraint *constraint)
 {
     FVM_ObjectRootScope keep(context, owner);
+    FVM_ObjectRootScope keep_domain(context, constraint ? constraint->domain : NULL);
     fvm_detail::string name;
-    const IndexReference target = {index, convert, kind};
+    const IndexReference target = {index, convert, kind, constraint ? *constraint : FVM_RefConstraint()};
     return capture(context, owner, name, &target, out);
 }
 
