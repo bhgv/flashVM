@@ -76,6 +76,21 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         return result != FVM_OK ? result : assigned ?
             write_record(context, receiver, name, *assigned) : read_core_property(receiver, name, out);
     }
+    if (loader_instance(context, URLRequestType, receiver))
+    {
+        FVM_Value name = key;
+        const FVM_Result result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
+        return result != FVM_OK ? result : assigned ?
+            write_loader(context, receiver, name, *assigned) : read_loader(context, receiver, name, out);
+    }
+    if (loader_instance(context, TextFormatType, receiver))
+    {
+        FVM_Value name = key;
+        const FVM_Result result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
+        return result != FVM_OK ? result : assigned ?
+            TextOperation(*this).write_format(*receiver.object, name, *assigned) :
+            read_text_format(*receiver.object, name, out);
+    }
     FVM_Object *date = fvm_date_calendar::native(context, receiver);
     FVM_Object *matrix = matrix_value(context, receiver);
     FVM_Object *transform = transform_target(context, receiver);

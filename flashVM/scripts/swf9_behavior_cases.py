@@ -3,6 +3,7 @@
 # RU: Связать отдельные члены Player 9 с проверками поведения в SWF 9.
 
 from swf9_builtin_cases import BUILTIN_CASES
+from swf9_display_and_data_cases import DISPLAY_AND_DATA_CASES
 
 
 # EN: Associate individual declarations with registered cases. CTest runs those cases separately.
@@ -459,3 +460,4 @@ for dispatcher_method in ("addEventListener", "dispatchEvent", "hasEventListener
                      "flash.events:IEventDispatcher")] = "flashvm_swf9_EventSubclass_false"
 
 REFERENCE_CASES.update(BUILTIN_CASES)
+REFERENCE_CASES.update(DISPLAY_AND_DATA_CASES)

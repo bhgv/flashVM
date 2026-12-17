@@ -29,14 +29,20 @@ FlashVM читает корневой тег `DefineSceneAndFrameLabelData` (86)
 `DisplayObject.stage` возвращает устойчивый `Stage` корневого SWF, пока
 объект находится в его дереве. У отсоединённого объекта свойство равно
 `null`. `root` указывает на корневой объект своего фильма, а `parent`
-фильма контекста — на Stage. Существующий хост определяет
-`stageWidth`, `stageHeight` и `frameRate`. Из AS3 можно менять `scaleMode`,
-`align` и `showDefaultContextMenu`. Документ начинает работу первым
+фильма контекста — на Stage. Свойство `root` самого Stage возвращает Stage.
+Хост определяет `stageWidth`, `stageHeight` и `frameRate`, а `width` и
+`height` измеряют границы содержимого. Эти границы меняются при добавлении
+и удалении потомков. Из AS3 можно менять `scaleMode`, `align`, `quality`,
+`showDefaultContextMenu` и `mouseChildren`. При `mouseChildren = false`
+целью указателя становится Stage. Документ начинает работу первым
 потомком Stage. Обычные методы списка отображения читают, добавляют,
 удаляют, переставляют и переносят непосредственных потомков Stage.
 Такты хоста, отрисовка и ввод обходят то же упорядоченное дерево.
-Чтение `Stage.textSnapshot` вызывает IllegalOperationError #2071.
-[Привязка Stage](../src/avm2/stage.cpp) · [Проверка списка](../tests/fixtures/avm2/demo/StageDirectChildren.as)
+Чтение `Stage.textSnapshot` вызывает `IllegalOperationError #2071`.
+Та же ошибка возникает при записи в ограниченные сеттеры Stage.
+Среди них размеры, видимость, преобразования, маски, фильтры и другие
+унаследованные свойства, перечисленные в тесте Stage Player 9.
+[Привязка Stage](../src/avm2/stage.cpp) · [Тест Player 9](../tests/fixtures/avm2/demo/Player9StageMembersMovie.as)
 
 | API | Поведение |
 | --- | --- |

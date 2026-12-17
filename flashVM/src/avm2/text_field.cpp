@@ -33,7 +33,6 @@ using namespace fvm_movieclip_storage;
 const double DefaultExtent = 100; /* Initial TextField width and height in pixels. */
 const unsigned int OptionError = 2008; /* Invalid member of a public enumeration. */
 const unsigned int NullArgument = 2007; /* Required operand is null. */
-const size_t FormatArguments = 13; /* Formal argument count of TextFormat. */
 
 
 /* EN: Describe a public property and the corresponding native text binding.
@@ -168,33 +167,19 @@ bool valid_option(const PropertyName &member, const FVM_Value &value)
 
 
 /* [GC:] EN/RU: See text_field.hpp. / См. text_field.hpp. */
-FVM_Result construct_text(Script &script, GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
+FVM_Result construct_text(Script &script, GlobalNative id, size_t count, FVM_Value &out)
 {
     FVM_Context *context = script.context;
     if (id == NativeFont)
     {
         return construct_font(context, count, out);
     }
-    if (count > (id == NativeTextField ? 0 : FormatArguments))
+    if (count)
     {
         return raise_error(context, NativeArgumentError, "Wrong number of text constructor arguments",
                            FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
-    if (id == NativeTextField)
-    {
-        return make_text_field(script, out);
-    }
-    FVM_Object *format = 0;
-    FVM_Result result = fvm_standard_text_install(context);
-    if (result == FVM_OK)
-    {
-        result = fvm_construct(context, "TextFormat", static_cast<unsigned int>(count), args, &format);
-    }
-    if (result == FVM_OK)
-    {
-        out = object(format);
-    }
-    return result;
+    return make_text_field(script, out);
 }
 
 
@@ -202,23 +187,6 @@ FVM_Result construct_text(Script &script, GlobalNative id, size_t count, const F
 bool has_text_property(FVM_Object *clip, const FVM_Value &name)
 {
     return property(name) && fvm_movieclip_text_field(clip);
-}
-
-
-/* EN/RU: See text_field.hpp. / См. text_field.hpp. */
-bool text_format_property(const FVM_Value &name)
-{
-    const char *const keys[] = {"font", "size", "color", "bold", "italic", "underline", "url", "target",
-        "align", "leftMargin", "rightMargin", "indent", "leading", "blockIndent", "bullet", "kerning",
-        "letterSpacing", "tabStops"};
-    for (size_t i = 0; i < sizeof(keys) / sizeof(*keys); ++i)
-    {
-        if (core_name(name, keys[i]))
-        {
-            return true;
-        }
-    }
-    return false;
 }
 
 

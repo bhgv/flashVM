@@ -480,6 +480,15 @@ URLVariables, URI-кодеки и функции, полученные чере�
 контекстное меню, клавиатуру, мышь и учёт объектов профилировщика.
 Повторите команду с Player9Host и [его трассой](demo/player9-host.txt).
 
+[Player9StageMembersMovie.as](demo/Player9StageMembersMovie.as) проверяет
+размеры области показа и содержимого, порядок потомков, отмену события
+и ограниченные сеттеры Stage. [Player9URLRequestMovie.as](demo/Player9URLRequestMovie.as)
+проверяет начальные значения, допустимые методы и ошибки приёма в VFS.
+[Player9TextFormatMovie.as](demo/Player9TextFormatMovie.as) проверяет
+преобразования примитивов и объектов и независимость массива табуляций.
+[Тест символов](demo/TextCharactersMovie.as) со шрифтами проверяет,
+что TextField отражает нормированный стиль.
+
 [Player9ServicesMovie.as](demo/Player9ServicesMovie.as) проверяет старый
 XML, слабые ключи Dictionary, CSS, рефлексию, общие службы, данные VFS,
 начальное состояние медиа и диагностику. Запустите проверку таймлайна с

@@ -52,6 +52,11 @@ package demo
             trace("combining", bounds(0).equals(bounds(1)), center(hit, bounds(1)), center(hit, bounds(2)));
             field.text = "\u05d0\u05d1";
             trace("rtl", bounds(0).x > bounds(1).x, center(hit, bounds(0)), center(hit, bounds(1)));
+            var format:TextFormat = new TextFormat("swf9-test", 17.5, 0x123456);
+            format.align = "center";
+            field.defaultTextFormat = format;
+            var defaults:TextFormat = field.defaultTextFormat;
+            trace("format", defaults.size, defaults.color, defaults.align);
         }
 
 

@@ -292,6 +292,11 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
         if (result == FVM_NOT_FOUND)
         {
             if (!super && public_name && !call && !build && !remove &&
+                (loader_instance(context, TextFormatType, receiver) || loader_instance(context, URLRequestType, receiver)))
+            {
+                return access_late(receiver, selector.local, write ? args : 0, out);
+            }
+            if (!super && public_name && !call && !build && !remove &&
                 loader_instance(context, EventType, receiver))
             {
                 const FVM_Result intrinsic = write ? write_loader(context, receiver, selector.local, *args) :

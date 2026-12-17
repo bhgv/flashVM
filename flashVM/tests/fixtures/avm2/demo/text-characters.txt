@@ -10,3 +10,4 @@ horizontal true 15
 wrapped true true 4
 combining true 0 2
 rtl true 0 1
+format 18 1193046 center

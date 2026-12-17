@@ -29,13 +29,20 @@ looking up labels and invoking scripts share the current execution budget.
 `DisplayObject.stage` returns the stable `Stage` of the context movie while
 the object is on its display tree. A detached object returns `null`. A
 descendant's `root` identifies its movie root. The document's `parent` is the
-Stage. The host supplies `stageWidth`, `stageHeight` and `frameRate`.
-AS3 can set `scaleMode`, `align` and `showDefaultContextMenu`.
+Stage, and the Stage's own `root` is the Stage. The host supplies
+`stageWidth`, `stageHeight` and `frameRate`. The Stage's `width` and `height`
+measure content bounds. Adding and removing children changes those bounds.
+AS3 can set `scaleMode`, `align`, `quality`, `showDefaultContextMenu`
+and `mouseChildren`. With `mouseChildren` set to `false`, the Stage
+receives pointer targeting in place of its children.
 The document starts as the first Stage child. Stage supports direct reads,
 insertion, removal, reordering and transfer through the ordinary display-list
 methods. Host ticks, rasterization and input visit the same ordered tree.
-Reading `Stage.textSnapshot` raises IllegalOperationError #2071.
-[Stage binding](../src/avm2/stage.cpp) · [Display-list fixture](../tests/fixtures/avm2/demo/StageDirectChildren.as)
+Reading `Stage.textSnapshot` raises `IllegalOperationError #2071`.
+The restricted setters defined on Stage raise the same error.
+These include dimensions, visibility, transforms, masks, filters and
+the other inherited setters exercised by the Player 9 Stage fixture.
+[Stage binding](../src/avm2/stage.cpp) · [Player 9 fixture](../tests/fixtures/avm2/demo/Player9StageMembersMovie.as)
 
 | API | Behaviour |
 | --- | --- |

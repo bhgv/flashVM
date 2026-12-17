@@ -304,10 +304,36 @@ package demo
             trace("interrupted|" + (interrupted.data === null) + "|" + completed);
         }
 
+        // EN: Observe the loaded AVM1 movie and reuse the cancelled stream for typed records.
+        // RU: Проверить фильм AVM1 и повторно использовать отменённый поток для типизированных записей.
         private function legacyLoaded(event:Event):void
         {
             trace("legacy|" + (legacy.content is AVM1Movie) + "|" +
                 (getDefinitionByName("flash.display::MorphShape") === MorphShape));
+            stream.removeEventListener(ProgressEvent.PROGRESS, cancelStream);
+            stream.removeEventListener(Event.COMPLETE, unexpected);
+            stream.addEventListener(Event.COMPLETE, typedStream);
+            stream.endian = "bigEndian";
+            stream.objectEncoding = 0;
+            stream.load(new URLRequest("typed.bin"));
+        }
+
+
+        // EN: Decode the typed file using the stream's retained endian and AMF settings.
+        // RU: Прочитать типизированный файл с сохранённым порядком байтов и настройками AMF.
+        private function typedStream(event:Event):void
+        {
+            trace("typed numbers", stream.objectEncoding, stream.readBoolean(), stream.readByte(),
+                stream.readUnsignedByte(), stream.readShort(), stream.readInt(), stream.readFloat(), stream.readDouble());
+            trace("typed strings", stream.readUTF(), stream.readUTFBytes(2));
+            var dest:ByteArray = new ByteArray();
+            dest.writeByte(0x55);
+            stream.readBytes(dest, 1, 2);
+            dest.position = 0;
+            trace("typed copy", dest.length, dest.readUnsignedByte(), dest.readUnsignedByte(), dest.readUnsignedByte());
+            var amf0:* = stream.readObject();
+            stream.objectEncoding = 3;
+            trace("typed AMF", amf0, stream.readObject(), stream.objectEncoding, stream.bytesAvailable);
         }
 
         private function entered(file:String, line:int, name:String, argumentDump:String):void

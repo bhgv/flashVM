@@ -10,9 +10,9 @@ namespace fvm_avm2
 {
 
 
-/* [GC:] EN: Construct one text node or format in script's context from count rooted arguments.
- * RU: Создать узел текста или формат в контексте script из count удерживаемых аргументов. */
-FVM_Result construct_text(class Script &script, GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
+/* [GC:] EN: Construct a TextField or Font and validate the passed argument count.
+ * RU: Создать TextField или Font и проверить число переданных аргументов. */
+FVM_Result construct_text(class Script &script, GlobalNative id, size_t count, FVM_Value &out);
 
 
 /* EN: Match a public text property on clip, including authored editable text.
@@ -20,9 +20,9 @@ FVM_Result construct_text(class Script &script, GlobalNative id, size_t count, c
 bool has_text_property(FVM_Object *clip, const FVM_Value &name);
 
 
-/* EN: Match one of the public style properties stored by native TextFormat.
- * RU: Сопоставить публичное поле стиля, хранимое нативным TextFormat. */
-bool text_format_property(const FVM_Value &name);
+/* [GC:] EN: Read a public TextFormat property, detaching any returned tab-stops Array.
+ * RU: Прочитать открытое свойство TextFormat, отделяя возвращаемый массив позиций табуляции. */
+FVM_Result read_text_format(FVM_Object &format, const FVM_Value &name, FVM_Value &out);
 
 
 /* [GC:] EN: Read or write the identified text property under the owner's barrier.
@@ -52,6 +52,10 @@ class TextOperation
 {
     class Activation &frame_; /* Borrowed frame retaining the receiver and arguments. */
 
+    /* [GC:] EN: Convert source tab stops and publish the completed Array on format.
+     * RU: Преобразовать позиции из source и опубликовать готовый Array в format. */
+    FVM_Result write_stops(FVM_Object &format, FVM_Object &source);
+
   public:
 
 
@@ -64,6 +68,16 @@ class TextOperation
     /* [GC:] EN: Call name on clip, converting count args and returning out.
      * RU: Вызвать name у clip, привести count аргументов args и вернуть out. */
     FVM_Result call(FVM_Object &clip, const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Create the TextFormat from count rooted constructor arguments.
+     * RU: Создать TextFormat из count удерживаемых аргументов конструктора. */
+    FVM_Result construct_format(size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Apply Player 9 coercion to value and publish it as name on format.
+     * RU: Привести value по правилам Player 9 и записать свойство name в format. */
+    FVM_Result write_format(FVM_Object &format, const FVM_Value &name, FVM_Value value);
 };
 }
 #endif

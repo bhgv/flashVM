@@ -1,0 +1,18 @@
+stage true true true 1 0 1 1 true
+viewport 320 240 18
+policy true true true false
+input default true true true
+input disabled false true
+input restored true
+initial children 1 true 0 0
+add true true 3
+bounds 80 20 320 240
+swap true true
+move true true
+remove true true 2 40 10
+registered true true
+listener true true 2
+dispatch false
+removed false false
+restricted setters 25
+restricted snapshot 2071

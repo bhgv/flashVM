@@ -12,6 +12,7 @@
 #include "library_dictionary.hpp"
 #include "library_values.hpp"
 #include "loader.hpp"
+#include "url_request.hpp"
 #include "loader_job.hpp"
 #include "library_data_job.hpp"
 #include "loader_state.hpp"
@@ -336,7 +337,7 @@ FVM_Result ServiceOperation::load_data(FVM_Object &receiver, GlobalNative id, co
     }
     fvm_detail::vector<FVM_Value> roots(2);
     FVM_ValueVectorRootScope keep(context, roots);
-    FVM_Result result = fvm_object_get(context, request.object, "url", &roots[0]);
+    FVM_Result result = url_request_vfs_path(*request.object, roots[0]);
     if (result == FVM_OK)
     {
         result = new_byte_array(script, roots[1]);

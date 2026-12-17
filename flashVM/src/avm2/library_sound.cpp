@@ -9,6 +9,7 @@
 #include "library_services.hpp"
 #include "library_values.hpp"
 #include "loader.hpp"
+#include "url_request.hpp"
 #include "loader_state.hpp"
 #include "slot_records.hpp"
 #include "../core/object_root_scope.hpp"
@@ -235,7 +236,7 @@ FVM_Result ServiceOperation::call_sound(const FVM_Value &receiver, GlobalNative 
             return raise_error(context, NativeTypeError, "Expected URLRequest", FVM_AVM2_COERCION_ERROR);
         }
         FVM_Value url;
-        FVM_Result result = fvm_object_get(context, args[0].object, "url", &url);
+        FVM_Result result = url_request_vfs_path(*args[0].object, url);
         if (result == FVM_OK)
         {
             receiver.object->indexed[LibrarySecond] = url;

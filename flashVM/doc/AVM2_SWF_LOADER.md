@@ -31,6 +31,22 @@ interpreter and JIT. `addChild` accepts a detached native clip. Loaded
 content uses the Loader's own load and unload operations.
 [Request handling](../src/avm2/loader.cpp) · [Display bindings](../src/avm2/display.cpp)
 
+### URLRequest options
+
+A request starts with method `GET`, content type
+`application/x-www-form-urlencoded`, its own empty `requestHeaders` array
+and null `data` and `digest`. The `method` setter accepts `GET`, `get`,
+`POST` and `post` and preserves the spelling. Other values raise
+`ArgumentError #2008` before replacing the old value.
+
+The mounted VFS reader accepts `GET` and `get` with null `data` and
+`digest` and empty or null `requestHeaders`. `Loader.load`,
+`URLLoader.load`, `URLStream.load`, `Sound.load` and `sendToURL`
+check these options before starting file access. An incompatible request
+raises `ArgumentError #2008`.
+[Request implementation](../src/avm2/url_request.cpp) ·
+[Fixture](../tests/fixtures/avm2/demo/Player9URLRequestMovie.as)
+
 ## Explicit application domain
 
 Pass `new LoaderContext(false, new ApplicationDomain(ApplicationDomain.currentDomain))`

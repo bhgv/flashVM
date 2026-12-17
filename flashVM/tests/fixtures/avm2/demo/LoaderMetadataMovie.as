@@ -20,6 +20,8 @@ package demo
         public function LoaderMetadataMovie()
         {
             loader = new Loader();
+            var info:LoaderInfo = loader.contentLoaderInfo;
+            trace("owner", info.loader === loader, info === loader.contentLoaderInfo, loader.content === null);
             try
             {
                 trace("initial", loader.contentLoaderInfo.width);
@@ -55,6 +57,8 @@ package demo
         {
             var info:LoaderInfo = loader.contentLoaderInfo;
             trace(phase, info.width, info.height);
+            trace("content", info.loader === loader, info.content === loader.content,
+                info.content.loaderInfo === info);
             report(info, "frameRate");
             report(info, "swfVersion");
             report(info, "actionScriptVersion");
@@ -62,6 +66,7 @@ package demo
             {
                 info.content.scaleX = 2;
                 info.content.scaleY = 3;
+                trace("scale", info.content.scaleX, info.content.scaleY);
             }
             trace("intrinsic", info.width, info.height);
         }

@@ -13,6 +13,7 @@
 #include "instance.hpp"
 #include "library_services.hpp"
 #include "loader.hpp"
+#include "url_request.hpp"
 #include "reflection.hpp"
 #include "xml_value.hpp"
 #include "../core/object_root_scope.hpp"
@@ -172,19 +173,19 @@ FVM_Result ServiceOperation::global(GlobalNative id, size_t count, const FVM_Val
         {
             return raise_error(context, NativeTypeError, "Expected URLRequest", FVM_AVM2_COERCION_ERROR);
         }
+        FVM_Value url, ignored;
+        FVM_Result result = url_request_vfs_path(*args[0].object, url);
         FVM_Object *target = 0;
-        FVM_Result result = fvm_object_create(context, &target);
+        if (result == FVM_OK)
+        {
+            result = fvm_object_create(context, &target);
+        }
         if (result != FVM_OK)
         {
             return result;
         }
         FVM_ObjectRootScope root(context, target);
         result = fvm_data::initialize(context, target);
-        FVM_Value url, ignored;
-        if (result == FVM_OK)
-        {
-            result = fvm_object_get(context, args[0].object, "url", &url);
-        }
         if (result == FVM_OK)
         {
             result = fvm_data::request(context, target, url, &ignored);

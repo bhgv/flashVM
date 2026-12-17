@@ -471,6 +471,15 @@ and run in the default SWF 9 corpus.
 context menus, keyboard and mouse operations, and sampler accounting.
 Repeat that command with Player9Host and its [expected trace](demo/player9-host.txt).
 
+[Player9StageMembersMovie.as](demo/Player9StageMembersMovie.as) checks
+viewport and content dimensions, child order, cancellable dispatch and the
+restricted setters on Stage. [Player9URLRequestMovie.as](demo/Player9URLRequestMovie.as)
+checks property defaults, exact method validation and VFS admission errors.
+[Player9TextFormatMovie.as](demo/Player9TextFormatMovie.as) checks primitive
+and scripted conversions and detached tab positions. The font-enabled
+[character test](demo/TextCharactersMovie.as) also verifies that the
+TextField reflects the normalized style.
+
 [Player9ServicesMovie.as](demo/Player9ServicesMovie.as) tests legacy XML, a
 weak Dictionary, CSS, class aliases, shared services, VFS data, media
 defaults and diagnostics. Run the timeline harness with

@@ -56,6 +56,12 @@ using namespace fvm_movieclip_storage;
 
 const char StageKey[] = "avm2_stage"; /* Private edge from the root to its Stage. */
 const unsigned long StageRoot = 0;    /* Private Stage edge back to the presented root. */
+const char *const RestrictedSetters[] = {
+    "accessibilityImplementation", "accessibilityProperties", "alpha", "blendMode", "cacheAsBitmap",
+    "contextMenu", "filters", "focusRect", "height", "mask", "mouseEnabled", "name", "opaqueBackground",
+    "rotation", "scale9Grid", "scaleX", "scaleY", "scrollRect", "tabEnabled", "tabIndex", "transform",
+    "visible", "width", "x", "y"
+}; /* Inherited Player 9 properties whose Stage setters reject assignment. */
 
 
 /* EN: Test whether this Stage is still presenting the active context movie.
@@ -183,7 +189,7 @@ FVM_Result display_stage_link(FVM_Object &display, bool stage, FVM_Value &out)
     out = object(0);
     if (is_stage(context, object(&display)))
     {
-        out = object(stage ? &display : 0);
+        out = object(&display);
         return FVM_OK;
     }
     FVM_Object *node = &display;
@@ -304,10 +310,13 @@ FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value
                        FVM_ExecutionWorkScope &work, size_t available, unsigned int depth)
 {
     FVM_Context *context = stage.owner;
-    if (load_name(name, "scale9Grid"))
+    for (size_t i = 0; i < sizeof(RestrictedSetters) / sizeof(*RestrictedSetters); ++i)
     {
-        return raise_error(context, NativeIllegalOperationError, "Stage does not support a scaling grid",
-            FVM_AVM2_DISPLAY_STAGE_UNIMPLEMENTED);
+        if (load_name(name, RestrictedSetters[i]))
+        {
+            return raise_error(context, NativeIllegalOperationError, "Stage does not implement this setter",
+                FVM_AVM2_DISPLAY_STAGE_UNIMPLEMENTED);
+        }
     }
     if (current_stage(stage) && load_name(name, "quality"))
     {
@@ -325,21 +334,13 @@ FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value
         }
         return result;
     }
-    if (current_stage(stage) && load_name(name, "doubleClickEnabled"))
+    if (current_stage(stage) && (load_name(name, "doubleClickEnabled") || load_name(name, "mouseChildren")))
     {
         return write_input_property(stage, input_property(name, &stage), value);
     }
-    if (current_stage(stage))
+    if (current_stage(stage) && load_name(name, "tabChildren"))
     {
-        if (load_name(name, "tabChildren"))
-        {
-            return write_tab_property(stage, "tabChildren", value);
-        }
-        if (load_name(name, "tabEnabled") || load_name(name, "tabIndex"))
-        {
-            return raise_error(context, NativeError, "The Stage class does not implement this property or method",
-                FVM_AVM2_DISPLAY_STAGE_UNIMPLEMENTED);
-        }
+        return write_tab_property(stage, "tabChildren", value);
     }
     if (current_stage(stage) && load_name(name, "focus"))
     {

@@ -8,6 +8,7 @@
 #include "payload_events.hpp"
 #include "display_options.hpp"
 #include "loader.hpp"
+#include "url_request.hpp"
 #include "event_members.hpp"
 #include "display_transform.hpp"
 #include "abc_ids.h"
@@ -34,7 +35,6 @@ const char ContentInfoKey[] = "__avm2_content_info";
 
 namespace
 {
-const char URLKey[] = "url"; /* Counted string managed by the regular VM value layer. */
 const unsigned long ClassIdSlot = 0; /* Exact identity inside a built-in class token. */
 
 struct EventSpelling
@@ -100,16 +100,6 @@ GlobalNative event_class(LoaderEvent event)
 FVM_Result event_string(FVM_Context *context, FVM_Value &out, const char *text)
 {
     return fvm_native_result(context, fvm_value_string(&out, text), &out);
-}
-
-
-/* [GC:] EN: Store a coerced URL on a rooted request using ordinary string ownership.
- * RU: Хранить преобразованный адрес у удерживаемого запроса по обычным правилам владения строками. */
-FVM_Result set_url(FVM_Context *context, FVM_Object *request, const FVM_Value &value)
-{
-    FVM_Value url = value;
-    const FVM_Result result = coerce(context, url, StringType);
-    return result == FVM_OK ? fvm_object_set(context, request, URLKey, &url) : result;
 }
 
 
@@ -289,25 +279,7 @@ FVM_Result construct_loader(Script &script, GlobalNative id, size_t count, const
     {
         return count == 0 ? new_loader(script, out) : FVM_INVALID_ARGUMENT;
     }
-    if (id != NativeURLRequest || count > 1)
-    {
-        return FVM_UNSUPPORTED;
-    }
-    FVM_Context *context = script.context;
-    FVM_Object *request = 0;
-    FVM_Result result = fvm_object_create(context, &request);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    FVM_ObjectRootScope retained(context, request);
-    request->resource_kind = FVM_RESOURCE_AVM2_URL_REQUEST;
-    result = set_url(context, request, count ? args[0] : object(0));
-    if (result == FVM_OK)
-    {
-        out = object(request);
-    }
-    return result;
+    return id == NativeURLRequest ? construct_url_request(script.context, count, args, out) : FVM_UNSUPPORTED;
 }
 
 
@@ -356,9 +328,9 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
     {
         return read_event(value, name, out);
     }
-    if (value->resource_kind == FVM_RESOURCE_AVM2_URL_REQUEST && load_name(name, "url"))
+    if (value->resource_kind == FVM_RESOURCE_AVM2_URL_REQUEST)
     {
-        return field(value, URLKey, out);
+        return read_url_request(*value, name, out);
     }
     if (value->resource_kind == FVM_RESOURCE_AVM2_LOADER_INFO)
     {
@@ -444,10 +416,7 @@ FVM_Result write_loader(FVM_Context *context, const FVM_Value &receiver, const F
         }
         return result;
     }
-    if (!loader_instance(context, URLRequestType, receiver) || !load_name(name, "url"))
-    {
-        return FVM_NOT_FOUND;
-    }
-    return set_url(context, receiver.object, value);
+    return loader_instance(context, URLRequestType, receiver) ?
+        write_url_request(*receiver.object, name, value) : FVM_NOT_FOUND;
 }
 }

@@ -106,9 +106,13 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return construct_filter(builtin, count, args, out);
         }
-        if (builtin == NativeFont || builtin == NativeTextField || builtin == NativeTextFormat)
+        if (builtin == NativeTextFormat)
         {
-            return construct_text(script_, builtin, count, args, out);
+            return TextOperation(*this).construct_format(count, args, out);
+        }
+        if (builtin == NativeFont || builtin == NativeTextField)
+        {
+            return construct_text(script_, builtin, count, out);
         }
         if (event_constructor(builtin))
         {

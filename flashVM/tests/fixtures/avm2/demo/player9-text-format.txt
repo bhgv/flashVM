@@ -1,0 +1,12 @@
+default null null null null block null
+constructor _sans 12 1193046 true false true page.html _self center 2 2 -2 4
+computed 17
+object 20 1
+bounds -2147483648
+reset null
+tabs true true 2,0,4,-4
+clear tabs null
+display none
+unknown null
+display error 2007 inline
+align error 2008 right

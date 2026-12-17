@@ -31,6 +31,24 @@
 [Исходник проверки текста](../tests/fixtures/avm2/demo/TextMovie.as)
 
 
+### Свойства TextFormat
+
+`TextFormat` хранит значения стиля независимо от установленных шрифтов.
+Размеры, включая `size`, `leading` и поля, округляют половинные
+значения к ближайшему чётному числу. `color` хранит знаковое
+32-битное значение. В `letterSpacing` сохраняется дробная часть.
+`tabStops` копирует исходные позиции и выдаёт новый массив при каждом
+чтении. Присваивание null очищает позиции или допускающее null свойство.
+
+`display` начинается со значения `block` и принимает `block`, `inline`
+и `none`. Для неизвестной строки сохраняется null. При присваивании
+null или undefined возникает `TypeError #2007`. Неизвестная строка
+в `align` вызывает `ArgumentError #2008`. `TextField.defaultTextFormat`
+читает и применяет нормированные значения в общей реализации текста.
+[Реализация свойств](../src/avm2/text_format.cpp) ·
+[Тест свойств](../tests/fixtures/avm2/demo/Player9TextFormatMovie.as) ·
+[Тест TextField](../tests/fixtures/avm2/demo/TextCharactersMovie.as)
+
 ### Геометрия символов
 
 Начиная с v0.2236, `getCharBoundaries(index)` возвращает новый Rectangle

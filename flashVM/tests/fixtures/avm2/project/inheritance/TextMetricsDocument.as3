@@ -34,6 +34,12 @@ package demo
             trace(FontType.DEVICE);
             trace(metrics.width);
             trace(metrics.leading);
+            format = new TextFormat();
+            format.size = 17.5;
+            format.align = TextFormatAlign.CENTER;
+            trace(format.size);
+            trace(format.display);
+            trace(format.align);
         }
     }
 }

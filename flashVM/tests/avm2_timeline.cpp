@@ -164,6 +164,11 @@ Bytes with_frames(const Bytes &compiled)
 FVM_Result service_source(const char *, const char *path, FVM_SWFLibrarySource *source, void *)
 {
     static const unsigned char bytes[] = {16, 2, 3, 4};
+    static const unsigned char typed[] = {
+        1, 0xf9, 0xc8, 0xfe, 0xd4, 0xff, 0xfe, 0x1d, 0xc0, 0xbf, 0xc0, 0, 0,
+        0x40, 0x02, 0, 0, 0, 0, 0, 0, 0, 3, 0xc3, 0xa9, '!', 0xc3, 0xb1, 0x90, 0x20,
+        2, 0, 4, 'd', 'o', 'n', 'e', 3
+    }; /* Big-endian numbers, UTF-8, raw bytes and one value in each AMF encoding. */
     static const char fields[] = "q=one&q=two";
     static const unsigned char legacy[] = {'F', 'W', 'S', 8, 18, 0, 0, 0, 8, 0, 0, 12, 1, 0, 64, 0, 0, 0};
     if (!std::strcmp(path, "payload.bin"))
@@ -171,6 +176,12 @@ FVM_Result service_source(const char *, const char *path, FVM_SWFLibrarySource *
         source->bytes = bytes;
         source->size = sizeof(bytes);
         source->location = "/payload.bin";
+    }
+    else if (!std::strcmp(path, "typed.bin"))
+    {
+        source->bytes = typed;
+        source->size = sizeof(typed);
+        source->location = "/typed.bin";
     }
     else if (!std::strcmp(path, "fields.txt"))
     {

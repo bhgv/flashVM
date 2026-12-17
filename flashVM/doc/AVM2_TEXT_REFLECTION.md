@@ -30,6 +30,24 @@ a static import. [Text option bindings](../src/avm2/text_field.cpp) ·
 [Source-built text test](../tests/fixtures/avm2/demo/TextMovie.as)
 
 
+### TextFormat properties
+
+`TextFormat` stores its style values independently of installed fonts.
+Dimensions such as `size`, `leading` and margins round ties to even.
+`color` uses a signed 32-bit value and `letterSpacing` retains its numeric
+fraction. `tabStops` copies the input positions and returns a fresh
+array on each read. Assigning null clears a position list or a nullable
+style value.
+
+`display` starts as `block` and accepts `block`, `inline` and `none`.
+An unrecognized string sets its stored value to null. Passing null or
+undefined raises `TypeError #2007`. An unrecognized `align` string
+raises `ArgumentError #2008`. `TextField.defaultTextFormat` reads and applies
+the normalized style values through the shared text implementation.
+[Property implementation](../src/avm2/text_format.cpp) ·
+[Property fixture](../tests/fixtures/avm2/demo/Player9TextFormatMovie.as) ·
+[TextField fixture](../tests/fixtures/avm2/demo/TextCharactersMovie.as)
+
 ### Character geometry
 
 Since v0.2236, `getCharBoundaries(index)` returns a new Rectangle in

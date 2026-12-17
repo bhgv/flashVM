@@ -31,6 +31,23 @@ JIT. `addChild` принимает нативный клип без родите
 Loader меняется его операциями загрузки и выгрузки.
 [Обработка запросов](../src/avm2/loader.cpp) · [Привязки сцены](../src/avm2/display.cpp)
 
+### Параметры URLRequest
+
+У нового запроса метод `GET`, тип данных `application/x-www-form-urlencoded`,
+собственный пустой массив `requestHeaders` и значения `null` в
+`data` и `digest`. Сеттер `method` принимает `GET`, `get`, `POST` и
+`post` и сохраняет регистр. При другом значении возникает
+`ArgumentError #2008` до замены прежнего метода.
+
+Чтение из смонтированной VFS принимает `GET` и `get` со значениями
+`null` в `data` и `digest` и пустым массивом либо `null` в `requestHeaders`.
+`Loader.load`, `URLLoader.load`, `URLStream.load`, `Sound.load`
+и `sendToURL` проверяют параметры до обращения к файлу.
+Если параметры несовместимы с чтением из VFS, вызов даёт
+`ArgumentError #2008`.
+[Реализация запроса](../src/avm2/url_request.cpp) ·
+[Проверка](../tests/fixtures/avm2/demo/Player9URLRequestMovie.as)
+
 ## Явный домен приложения
 
 Если объект домена нужен до загрузки, передайте

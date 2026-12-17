@@ -1,0 +1,18 @@
+default sample.swf GET application/x-www-form-urlencoded null null 0 null true
+set second.swf true true text/plain 64 0
+method GET
+method get
+method POST
+method post
+invalid Get 2008 post
+invalid PoST 2008 post
+invalid PUT 2008 post
+invalid  2008 post
+invalid null 2008 post
+VFS Loader POST 2008
+VFS URLLoader data 2008
+VFS URLStream digest 2008
+VFS URLStream headers 2008
+VFS Sound headers 2008
+VFS sendToURL headers 2008
+null null null null

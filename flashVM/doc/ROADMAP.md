@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2239 · Stage, request and text coverage / Сцена, запросы и текст
+
+The Player 9 matrix records 1,361 declarations with passing tests.
+The new cases cover Stage, TextFormat, URLRequest, URLStream input,
+LoaderInfo and display order. Native project, QEMU and paired StyxRPC
+acceptance is recorded with the checkpoint.
+[Acceptance](SWF9_COMPLETION.md#v02239)
+
+В матрице Player 9 есть успешные проверки для 1 361 объявления.
+Новые случаи охватывают Stage, TextFormat, URLRequest, чтение через
+URLStream, LoaderInfo и порядок сцены. Опубликованы результаты прогонов
+проектов, портов QEMU и парных проверок StyxRPC.
+[Приёмка](SWF9_COMPLETION.ru.md#v02239)
+
 ### v0.2238 · Player 9 member coverage / Покрытие членов Player 9
 
 The matrix records 1,202 declarations with passing tests in the font-enabled

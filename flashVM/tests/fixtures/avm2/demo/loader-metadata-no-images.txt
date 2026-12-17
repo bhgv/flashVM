@@ -1,8 +1,11 @@
+owner true true true
 initial error 2099
 child
 swf 500 375
+content true true true
 frameRate 24
 swfVersion 9
 actionScriptVersion 3
+scale 2 3
 intrinsic 500 375
 png unavailable

@@ -3,6 +3,7 @@
  * RU: Исполнять отложенные загрузки AS3 из VFS или памяти и доставлять их события.
  */
 #include "loader.hpp"
+#include "url_request.hpp"
 #include "loader_content.hpp"
 #include "loader_job.hpp"
 #include "loader_scope.hpp"
@@ -212,7 +213,7 @@ FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Valu
             return FVM_INVALID_ARGUMENT;
         }
         FVM_Value url;
-        FVM_Result result = fvm_object_get(script.context, args[0].object, "url", &url);
+        FVM_Result result = url_request_vfs_path(*args[0].object, url);
         if (result == FVM_OK && url.type != FVM_VALUE_STRING)
         {
             result = FVM_INVALID_ARGUMENT;

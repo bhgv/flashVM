@@ -27,3 +27,7 @@ interrupted|true|3
 replace|2|4|true
 binary|4|4|4|4|268567300
 legacy|true|true
+typed numbers 0 true -7 200 -300 -123456 -1.5 2.25
+typed strings é! ñ
+typed copy 3 85 144 32
+typed AMF done true 3 0

@@ -313,7 +313,11 @@ FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM
         const fvm_detail::string key(name.string, fvm_value_string_size(&name));
         return own_value(object, key.c_str(), out);
     }
-    if (data_object(context, object) || (object->resource_kind == FVM_RESOURCE_TEXT_FORMAT && text_format_property(name)))
+    if (object->resource_kind == FVM_RESOURCE_TEXT_FORMAT)
+    {
+        return read_text_format(*object, name, out);
+    }
+    if (data_object(context, object))
     {
         return fvm_object_get_bytes(context, object, name.string, fvm_value_string_size(&name), &out);
     }
@@ -367,10 +371,6 @@ FVM_Result set_native(FVM_Context *context, const FVM_Value &receiver, const FVM
     if (receiver.type != FVM_VALUE_OBJECT || name.type != FVM_VALUE_STRING)
     {
         return FVM_UNSUPPORTED;
-    }
-    if (receiver.object && receiver.object->resource_kind == FVM_RESOURCE_TEXT_FORMAT && text_format_property(name))
-    {
-        return fvm_object_set_bytes(context, receiver.object, name.string, fvm_value_string_size(&name), &value);
     }
     const FVM_Result library = write_library_member(context, receiver, name, value);
     if (library != FVM_NOT_FOUND)

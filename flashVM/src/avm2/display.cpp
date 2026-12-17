@@ -385,6 +385,13 @@ FVM_Result read_display_member(Script &script, const FVM_Value &receiver, const 
         {
             return result;
         }
+        if (stage_document(*receiver.object) &&
+            (display_property(name, false) != FVM_AVM1_PROPERTY_COUNT || load_name(name, "blendMode") ||
+             load_name(name, "cacheAsBitmap") || load_name(name, "contextMenu") || load_name(name, "filters") ||
+             load_name(name, "mask") || load_name(name, "transform") || input_property(name, receiver.object)))
+        {
+            return get_display_property(script.context, receiver.object, name, false, script.work, out);
+        }
         const size_t arity = methods ? display_arity(receiver.object, name) : FVM_AVM2_NO_METHOD;
         return arity == FVM_AVM2_NO_METHOD ? FVM_NOT_FOUND : bind_core_method(script, receiver, name, arity, out);
     }

@@ -30,6 +30,7 @@
 #include "object_properties.hpp"
 #include "runtime_globals.hpp"
 #include "timer.hpp"
+#include "text_field.hpp"
 #include "xml_value.hpp"
 #include "../core/value_compare.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -400,6 +401,10 @@ FVM_Result Activation::property(const Instruction &ins)
         else if (!super && is_stage(script_.context, receiver))
         {
             result = write_stage(*receiver.object, binding.member, value, script_.work, available_, depth_ + 1);
+        }
+        else if (!super && loader_instance(script_.context, TextFormatType, receiver))
+        {
+            result = TextOperation(*this).write_format(*receiver.object, binding.member, value);
         }
         else if (loader_instance(script_.context, DisplayObjectType, receiver) &&
                  has_display_property(receiver.object, binding.member, display_matches(receiver.object, MovieClipType)))

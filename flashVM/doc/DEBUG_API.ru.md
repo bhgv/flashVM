@@ -60,6 +60,9 @@ Breakpoint-callback дополнительно допускает изменен
 - [fvm_debug_clear_symbols](#fvm_debug_clear_symbols) — Удаляет все подключённые карты символов и исходников.
 - [fvm_debug_source_count](#fvm_debug_source_count) — Возвращает число файлов исходников во всех подключённых SWD.
 - [fvm_debug_source_at](#fvm_debug_source_at) — Читает ID, имя и полный текст одного встроенного исходника.
+- [fvm_debug_set_abc_source_breakpoint](#fvm_debug_set_abc_source_breakpoint) — Ставит или снимает точку на строке AS3.
+- [fvm_debug_set_abc_source_condition](#fvm_debug_set_abc_source_condition) — Ставит точку AS3 с условием.
+- [fvm_debug_set_source_condition](#fvm_debug_set_source_condition) — Ставит точку AVM1 с условием.
 - [fvm_debug_source_position](#fvm_debug_source_position) — Сопоставляет копию AVM1-тела и относительное смещение с исходной строкой.
 - [fvm_debug_current_source](#fvm_debug_current_source) — Определяет исходную строку текущей выполняемой AVM1-инструкции.
 - [fvm_debug_set_source_breakpoint](#fvm_debug_set_source_breakpoint) — Ставит или снимает точку на строке из SWD.
@@ -307,7 +310,7 @@ Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug
 
 Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug.h).
 
-**Parameters / параметры.** `context`: owning VM. `index`: zero-based row below its current count. `out`: required [FVM_Object](../src/core/runtime.hpp#L218) ** object output.
+**Parameters / параметры.** `context`: owning VM. `index`: zero-based row below its current count. `out`: required [FVM_Object](../src/core/runtime.hpp#L226) ** object output.
 
 **Results / результаты.** `OK`; `INVALID_ARGUMENT` for null arguments or an out-of-range index (legacy APIs do not use NOT_FOUND for end).
 
@@ -678,6 +681,58 @@ Declaration / декларация: [`flashvm/source_debug.h`](../include/flashv
 очистка символов снимает их точки. Для остановки тело AVM1 должно
 однозначно сопоставляться с записью SWD.
 
+## fvm_debug_set_abc_source_breakpoint
+
+Вызов `fvm_debug_set_abc_source_breakpoint(context, path, line, enabled)`
+меняет точку по точному пути `debugfile` из ABC и номеру строки от единицы.
+Передайте непустую строку пути с завершающим нулём. Значение `1` ставит
+безусловную точку, `0` снимает точку вместе с условием. Контекст копирует
+путь установленной точки.
+
+Вызывайте в потоке владельца между активациями или в обработчике остановки.
+[`FVM_OK`](../include/flashvm/flashvm.h#L44) подтверждает обновление таблицы. Точку можно зарегистрировать
+до загрузки фильма. Снятие отсутствующей точки тоже успешно. Остановка
+происходит на размеченной инструкции с совпадающими путём и строкой.
+Неверные аргументы, уничтожение контекста, освобождение сборщиком
+мусора и обработка сбоя дают [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). Ошибка выделения
+памяти даёт [`FVM_OUT_OF_MEMORY`](../include/flashvm/flashvm.h#L46).
+[Объявление](../include/flashvm/source_debug.h#L63) ·
+[Реализация](../src/jit/breakpoint.cpp#L137)
+
+## fvm_debug_set_abc_source_condition
+
+Вызов `fvm_debug_set_abc_source_condition(context, path, line, expression, size)`
+ставит точку в потоке владельца по тем же правилам пути и строки.
+`expression` заимствует `size` байтов UTF-8, до 256 байтов. Нулевой
+размер ставит безусловную точку. Контекст разбирает и копирует условие
+до замены существующей точки. Для снятия используйте
+[fvm_debug_set_abc_source_breakpoint](#fvm_debug_set_abc_source_breakpoint).
+
+Условие может сравнивать значения из снимка остановки. Тест сравнивает
+локальные переменные и `this.debugGuard`, затем проверяет `$return` при
+возврате на той же строке. Ошибка разбора возвращает [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47)
+и сохраняет прежнюю точку. При [`FVM_OUT_OF_MEMORY`](../include/flashvm/flashvm.h#L46) она также сохраняется.
+[`FVM_OK`](../include/flashvm/flashvm.h#L44) подтверждает установку всей новой точки.
+[Объявление](../include/flashvm/source_debug.h#L75) ·
+[Тест интерпретатора и JIT](../tests/avm2_source_debug.cpp#L212)
+
+## fvm_debug_set_source_condition
+
+Вызов `fvm_debug_set_source_condition(context, module_id, line, expression, size)`
+ставит условную точку AVM1 в потоке владельца. Возьмите `module_id` из
+[fvm_debug_source_at](#fvm_debug_source_at) и укажите номер размеченной строки
+от единицы. Вызов заимствует UTF-8 длиной до 256 байтов. Нулевой размер
+ставит безусловную точку. Установленное условие принадлежит карте исходника.
+Для снятия используйте [fvm_debug_set_source_breakpoint](#fvm_debug_set_source_breakpoint).
+
+[`FVM_OK`](../include/flashvm/flashvm.h#L44) подтверждает установку. [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49) означает отсутствие
+модуля или записи для строки. Неверные аргументы, синтаксис, уничтожение
+контекста, освобождение сборщиком мусора и обработка сбоя дают
+[`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). Неверное условие и отказ выделения памяти
+сохраняют прежнюю точку. Замена или очистка карты удаляет её точки.
+[Объявление](../include/flashvm/source_debug.h#L83) ·
+[Тест независимых модулей SWD](../tests/swd_catalog.inc#L74)
+
 ## fvm_debug_step_source
 
 Вызов `fvm_debug_step_source(context, step_over)` ставит одну остановку
@@ -970,20 +1025,23 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_debug_next_action` | function | [include/flashvm/debug.h:87](../include/flashvm/debug.h#L87) |
 | `fvm_debug_object_at` | function | [include/flashvm/debug.h:230](../include/flashvm/debug.h#L230) |
 | `fvm_debug_object_count` | function | [include/flashvm/debug.h:226](../include/flashvm/debug.h#L226) |
-| `fvm_debug_register_name` | function | [include/flashvm/source_debug.h:79](../include/flashvm/source_debug.h#L79) |
+| `fvm_debug_register_name` | function | [include/flashvm/source_debug.h:93](../include/flashvm/source_debug.h#L93) |
 | `fvm_debug_resource_errors` | function | [include/flashvm/debug.h:220](../include/flashvm/debug.h#L220) |
 | `fvm_debug_script_function_at` | function | [include/flashvm/debug.h:246](../include/flashvm/debug.h#L246) |
 | `fvm_debug_script_function_at_bytes` | function | [include/flashvm/debug.h:255](../include/flashvm/debug.h#L255) |
 | `fvm_debug_script_function_count` | function | [include/flashvm/debug.h:242](../include/flashvm/debug.h#L242) |
+| `fvm_debug_set_abc_source_breakpoint` | function | [include/flashvm/source_debug.h:63](../include/flashvm/source_debug.h#L63) |
+| `fvm_debug_set_abc_source_condition` | function | [include/flashvm/source_debug.h:75](../include/flashvm/source_debug.h#L75) |
 | `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:68](../include/flashvm/debug.h#L68) |
 | `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:73](../include/flashvm/debug.h#L73) |
 | `fvm_debug_set_location` | function | [include/flashvm/debug.h:94](../include/flashvm/debug.h#L94) |
 | `fvm_debug_set_source_breakpoint` | function | [include/flashvm/source_debug.h:58](../include/flashvm/source_debug.h#L58) |
+| `fvm_debug_set_source_condition` | function | [include/flashvm/source_debug.h:83](../include/flashvm/source_debug.h#L83) |
 | `fvm_debug_source_at` | function | [include/flashvm/source_debug.h:38](../include/flashvm/source_debug.h#L38) |
 | `fvm_debug_source_count` | function | [include/flashvm/source_debug.h:34](../include/flashvm/source_debug.h#L34) |
 | `fvm_debug_source_position` | function | [include/flashvm/source_debug.h:46](../include/flashvm/source_debug.h#L46) |
 | `fvm_debug_step_action` | function | [include/flashvm/debug.h:81](../include/flashvm/debug.h#L81) |
-| `fvm_debug_step_source` | function | [include/flashvm/source_debug.h:75](../include/flashvm/source_debug.h#L75) |
+| `fvm_debug_step_source` | function | [include/flashvm/source_debug.h:89](../include/flashvm/source_debug.h#L89) |
 | `FVM_DebugChannel` | struct | [include/flashvm/debug.h:148](../include/flashvm/debug.h#L148) |
 | `FVM_DebugChannelWait` | struct | [include/flashvm/debug.h:184](../include/flashvm/debug.h#L184) |
 | `FVM_DebugFrame` | struct | [include/flashvm/debug.h:16](../include/flashvm/debug.h#L16) |
@@ -1010,7 +1068,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_jit_source` | function | [include/flashvm/jit.h:43](../include/flashvm/jit.h#L43) |
 | `FVM_JitCode` | struct | [src/jit/internal.hpp:84](../src/jit/internal.hpp#L84) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:218](../src/core/runtime.hpp#L218) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:226](../src/core/runtime.hpp#L226) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_ScriptBody` | callback typedef | [include/flashvm/function.h:40](../include/flashvm/function.h#L40) |
 <!-- source-links:end -->
