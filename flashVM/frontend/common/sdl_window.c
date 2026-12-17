@@ -3,6 +3,7 @@
 #include "window.h"
 #include "flashvm/clip_actions.h"
 #include "flashvm/stage.h"
+#include "flashvm/stage_fullscreen.h"
 #include "keyboard_sdl.h"
 #include <SDL.h>
 #if defined(_WIN32) && defined(SDL_VIDEO_DRIVER_WINDOWS)
@@ -77,6 +78,8 @@ struct FVM_DesktopWindow
     unsigned int stage_frame_width; /* Authored width kept when rendering a viewport-sized frame. */
     unsigned int stage_frame_height; /* Authored height kept when rendering a viewport-sized frame. */
     int stage_raster_viewport;      /* Texture covers the visible area rather than the authored rectangle. */
+    int stage_fullscreen_native;    /* Latest SDL-confirmed Stage mode, including during input dispatch. */
+    FVM_StageFullscreenView stage_fullscreen; /* Last confirmed window mode and native crop. */
     int stage_window_width;         /* Width corresponding to the cached layout. */
     int stage_window_height;        /* Height corresponding to the cached layout. */
     int started_text;               /* This window acquired SDL text input and must end it. */
@@ -202,6 +205,7 @@ FVM_DesktopWindow *fvm_desktop_window_open_offscreen(unsigned int width, unsigne
 }
 
 
+#include "sdl_window_fullscreen.inc"
 #include "sdl_window_stage.inc"
 
 
@@ -983,6 +987,23 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
     {
         return 1;
     }
+    if (view->stage_fullscreen_native && (SDL_GetWindowFlags(view->window) & SDL_WINDOW_FULLSCREEN) &&
+        (event->type == SDL_KEYDOWN || event->type == SDL_KEYUP || event->type == SDL_TEXTINPUT))
+    {
+        if (event->type == SDL_KEYDOWN &&
+            (event->key.keysym.sym == SDLK_ESCAPE || event->key.keysym.sym == SDLK_AC_BACK))
+        {
+            if (SDL_SetWindowFullscreen(view->window, 0) == 0)
+            {
+                view->stage_fullscreen_native = 0;
+            }
+            return 1;
+        }
+        if (event->type == SDL_TEXTINPUT || !fullscreen_navigation_key(fvm_desktop_key_code(event->key.keysym.sym)))
+        {
+            return 1;
+        }
+    }
     if (event->type == SDL_KEYDOWN && ((!view->direct_input && event->key.keysym.sym == SDLK_ESCAPE) ||
                                     event->key.keysym.sym == SDLK_AC_BACK))
     {
@@ -1198,6 +1219,11 @@ FVM_Result fvm_desktop_window_pump_clip_input(
         world_to_event.x0 = view->stage_layout.x;
         world_to_event.y0 = view->stage_layout.y;
     }
+    if (view->stage_fullscreen.cropped)
+    {
+        origin_x += view->stage_fullscreen.x;
+        origin_y += view->stage_fullscreen.y;
+    }
     world_to_event.x0 -= origin_x * world_to_event.xx;
     world_to_event.y0 -= origin_y * world_to_event.yy;
     view->pumping_events = 1;
@@ -1213,6 +1239,12 @@ FVM_Result fvm_desktop_window_pump_clip_input(
         if (result != FVM_OK)
         {
             break;
+        }
+        if (view->stage_fullscreen_native && (SDL_GetWindowFlags(view->window) & SDL_WINDOW_FULLSCREEN) &&
+            (event.kind == FVM_DESKTOP_EVENT_TEXT ||
+             (event.kind == FVM_DESKTOP_EVENT_KEY && !fullscreen_navigation_key(event.code))))
+        {
+            continue;
         }
         if (event.kind == FVM_DESKTOP_EVENT_TEXT)
         {

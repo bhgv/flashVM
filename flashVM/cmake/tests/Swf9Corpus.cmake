@@ -18,6 +18,16 @@ add_executable(flashvm_test_avm2_player9_publish "${PROJECT_SOURCE_DIR}/tests/re
 target_link_libraries(flashvm_test_avm2_player9_publish PRIVATE flashvm)
 add_executable(flashvm_test_avm2_player9_tracks "${PROJECT_SOURCE_DIR}/tests/reference/avm2_player9_tracks.cpp")
 target_link_libraries(flashvm_test_avm2_player9_tracks PRIVATE flashvm)
+add_executable(flashvm_test_avm2_player9_fullscreen "${PROJECT_SOURCE_DIR}/tests/reference/avm2_player9_fullscreen.cpp")
+target_link_libraries(flashvm_test_avm2_player9_fullscreen PRIVATE flashvm)
+if(TARGET flashvm_frontend_pointer)
+    add_executable(flashvm_frontend_fullscreen "${PROJECT_SOURCE_DIR}/frontend/tests/fullscreen.c")
+    target_link_libraries(flashvm_frontend_fullscreen PRIVATE flashvm SDL2::SDL2)
+    set_target_properties(flashvm_frontend_fullscreen PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
+    add_test(NAME flashvm_frontend_fullscreen COMMAND flashvm_frontend_fullscreen
+        "${FVM_SWF9_FIXTURES}/Player9Fullscreen-false.swf")
+    set_tests_properties(flashvm_frontend_fullscreen PROPERTIES TIMEOUT 30)
+endif()
 add_custom_target(flashvm_swf9_corpus DEPENDS
     flashvm_tests_avm2_timeline flashvm_tests_avm2_scenes flashvm_tests_avm2_display_events
     flashvm_tests_avm2_input flashvm_tests_avm2_loader_stream flashvm_tests_avm2_loader_bytes
@@ -27,8 +37,11 @@ add_custom_target(flashvm_swf9_corpus DEPENDS
     flashvm_tests_avm2_date flashvm_tests_avm2_timers flashvm_tests_avm2_stage_render
     flashvm_tests_avm2_simple_button flashvm_test_avm2_shared_object flashvm_tests_avm2_player9_host
     flashvm_test_avm2_player9_sources flashvm_test_avm2_player9_audio flashvm_test_avm2_player9_publish
-    flashvm_test_avm2_player9_tracks)
+    flashvm_test_avm2_player9_tracks flashvm_test_avm2_player9_fullscreen)
 foreach(optimized IN ITEMS false true)
+    add_test(NAME "flashvm_swf9_Player9Fullscreen_${optimized}" COMMAND flashvm_test_avm2_player9_fullscreen
+        "${FVM_SWF9_FIXTURES}/Player9Fullscreen-${optimized}.swf")
+    set_tests_properties("flashvm_swf9_Player9Fullscreen_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
     add_test(NAME "flashvm_swf9_Player9Publication_${optimized}" COMMAND flashvm_test_avm2_player9_publish
         "${FVM_SWF9_FIXTURES}/Player9Publication-${optimized}.swf")
     set_tests_properties("flashvm_swf9_Player9Publication_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)

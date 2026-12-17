@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2250 · Player 9 Stage fullscreen / Полноэкранный Stage Player 9
+
+The matrix verifies 2,032 of 2,179 declarations. The six remaining
+Stage fullscreen declarations run through the native window adapter.
+The remaining priority rows cover SharedObject, video security policy,
+camera cursor control, microphone echo suppression and mixer analysis.
+[Acceptance and remaining work](SWF9_COMPLETION.md#v02250)
+
+Матрица подтверждает 2 032 из 2 179 объявлений. Шесть свойств
+полноэкранного Stage работают через адаптер нативного окна. В приоритете
+остаются SharedObject, политика доступа к видео, курсор камеры,
+подавление эха микрофона и анализ звука.
+[Приёмка и оставшаяся работа](SWF9_COMPLETION.ru.md#v02250)
+
 ### v0.2249 · Display viewports and primitive methods / Области показа и методы примитивов
 
 The matrix verifies 2,026 of 2,179 declarations. Display objects clip

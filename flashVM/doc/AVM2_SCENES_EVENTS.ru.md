@@ -93,6 +93,25 @@ FlashVM читает корневой тег `DefineSceneAndFrameLabelData` (86)
 [API хоста](FVM_STAGE_PREPARE_RENDER.ru.md) ·
 [Исходник проверки](../tests/fixtures/avm2/demo/StageRenderMovie.as)
 
+### Полноэкранный режим
+
+Плеер SDL отдаёт размеры монитора через `fullScreenWidth` и
+`fullScreenHeight`. Присвойте `displayState` значение `"fullScreen"`
+в обработчике нативной мыши или клавиатуры. События от сценария
+не разрешают вход. Stage сообщает новый режим после подтверждения
+хоста. Escape и `displayState = "normal"` возвращают оконный режим.
+FullScreenEvent доставляется перед следующим показом. В полноэкранном
+режиме доступны клавиши навигации, ввод текста отключён.
+
+Задайте `fullScreenSourceRect` перед входом, чтобы увеличить часть Stage.
+Размеры Stage со стороны AS3 сохраняются, а указатель переводится
+в координаты исходной области. Каждый размер должен быть не меньше
+одного логического пикселя. При записи и чтении создаются копии.
+Присваивание null в оконном режиме выбирает обычное размещение.
+[Привязка окна](FVM_STAGE_SET_FULLSCREEN_HOST.ru.md) ·
+[Опрос показа](FVM_STAGE_SYNC_FULLSCREEN.ru.md) ·
+[Тест AS3](../tests/fixtures/avm2/demo/Player9FullscreenMovie.as)
+
 ### Частота Stage и кнопки меню
 
 `Stage.frameRate` задаёт частоту воспроизведения для Stage и его

@@ -72,6 +72,10 @@ CASES = {  # Registered CTest case and declarations actually exercised by it.
         ("flash.display::DisplayObject", "get", ("opaqueBackground", "scrollRect")),
         ("flash.display::DisplayObject", "set", ("opaqueBackground", "scrollRect")),
     ),
+    "flashvm_swf9_Player9Fullscreen_false": (
+        ("flash.display::Stage", "get", ("displayState", "fullScreenHeight", "fullScreenSourceRect", "fullScreenWidth")),
+        ("flash.display::Stage", "set", ("displayState", "fullScreenSourceRect")),
+    ),
     "flashvm_swf9_Player9StageMembers_false": (
         ("flash.display::Stage", "get", ("align", "frameRate", "height", "mouseChildren", "numChildren", "quality",
                                        "scaleMode", "showDefaultContextMenu", "stageHeight", "stageWidth",

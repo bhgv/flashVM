@@ -96,6 +96,25 @@ and Debug check resolves `stage` on an authored display subclass.
 [Host API](FVM_STAGE_PREPARE_RENDER.md) ·
 [Source-built test](../tests/fixtures/avm2/demo/StageRenderMovie.as)
 
+### Fullscreen
+
+The SDL player exposes the monitor dimensions through `fullScreenWidth`
+and `fullScreenHeight`. Set `displayState` to `"fullScreen"` from a
+native mouse or keyboard handler. Programmatic events do not grant entry.
+The host must confirm a mode change before Stage reports it. Escape and
+`displayState = "normal"` return to windowed mode. FullScreenEvent is
+delivered at the next presentation boundary. Navigation keys remain
+available in fullscreen and text input is disabled.
+
+Set `fullScreenSourceRect` before entering to scale part of Stage.
+It preserves the Stage dimensions visible to AS3 and maps the pointer
+back into the source rectangle. Each dimension must be at least one
+logical pixel. The value is copied on assignment and read. Setting it
+to null in windowed mode uses the usual Stage layout.
+[Bind the window](FVM_STAGE_SET_FULLSCREEN_HOST.md) ·
+[Poll the presentation](FVM_STAGE_SYNC_FULLSCREEN.md) ·
+[AS3 fixture](../tests/fixtures/avm2/demo/Player9FullscreenMovie.as)
+
 ### Stage clock and button menus
 
 `Stage.frameRate` sets the playback clock shared by the Stage and its

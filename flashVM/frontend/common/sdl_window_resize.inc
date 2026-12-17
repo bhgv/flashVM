@@ -138,10 +138,15 @@ int fvm_desktop_window_stage_raster(FVM_DesktopWindow *view, FVM_RasterSurface *
     {
         return 1;
     }
-    use_viewport = view->stage_layout.scale_mode == FVM_STAGE_NO_SCALE;
+    use_viewport = !view->stage_fullscreen.cropped && view->stage_layout.scale_mode == FVM_STAGE_NO_SCALE;
     width = view->stage_frame_width;
     height = view->stage_frame_height;
-    if (use_viewport)
+    if (view->stage_fullscreen.cropped)
+    {
+        width = fullscreen_raster_extent(view->stage_fullscreen.width);
+        height = fullscreen_raster_extent(view->stage_fullscreen.height);
+    }
+    else if (use_viewport)
     {
         width = (unsigned int)view->stage_window_width;
         height = (unsigned int)view->stage_window_height;
@@ -170,7 +175,18 @@ int fvm_desktop_window_stage_raster(FVM_DesktopWindow *view, FVM_RasterSurface *
         surface->stride = stride;
     }
     view->stage_raster_viewport = use_viewport;
-    if (use_viewport)
+    if (view->stage_fullscreen.cropped)
+    {
+        const double x = width / view->stage_fullscreen.width;
+        const double y = height / view->stage_fullscreen.height;
+        viewport->xx *= x;
+        viewport->xy *= x;
+        viewport->x0 = (viewport->x0 - view->stage_fullscreen.x) * x;
+        viewport->yx *= y;
+        viewport->yy *= y;
+        viewport->y0 = (viewport->y0 - view->stage_fullscreen.y) * y;
+    }
+    else if (use_viewport)
     {
         viewport->x0 += view->stage_layout.x;
         viewport->y0 += view->stage_layout.y;
