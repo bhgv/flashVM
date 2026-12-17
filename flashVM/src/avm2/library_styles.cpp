@@ -239,8 +239,23 @@ bool strip_comments(const char *text, size_t length, fvm_detail::vector<char> &c
 }
 
 
+/* [GC:] EN: Retain the converted paint values beside the rule's original properties.
+ * RU: Сохранить преобразованное оформление рядом с исходными свойствами правила. */
+FVM_Result cache_style_format(Activation &frame, Script &script, const FVM_Value &style)
+{
+    FVM_Value format;
+    const FVM_Result result = transform_style(frame, script, style, format);
+    if (result == FVM_OK)
+    {
+        style.object->resource_result = format;
+        style.object->resource_result_valid = true;
+    }
+    return result;
+}
+
+
 /* [GC:] EN: Parse into a rooted table and publish a complete update to the style sheet.
- * RU: Разобрать правила в удерживаемую таблицу и опубликовать целое обновление таблицы стилей. */
+ * RU: Разобрать правила в удерживаемую таблицу и опубликовать обновление таблицы. */
 FVM_Result parse(Activation &frame, Script &script, FVM_Object &sheet, const FVM_Value &text)
 {
     const size_t length = fvm_value_string_size(&text);
@@ -280,6 +295,7 @@ FVM_Result parse(Activation &frame, Script &script, FVM_Object &sheet, const FVM
             return result;
         }
         FVM_ObjectRootScope rule_root(script.context, rule);
+        rule->resource_kind = FVM_RESOURCE_OBJECT;
         result = declarations(*rule, css, start + 1, end);
         for (size_t at = first; result == FVM_OK && at < start;)
         {
@@ -288,10 +304,9 @@ FVM_Result parse(Activation &frame, Script &script, FVM_Object &sheet, const FVM
             if (!key.empty() && key[0] != '@')
             {
                 result = merge_rule(script, *staged, key, *rule);
-                if (result == FVM_OK && rule->properties.find("textAlign") != rule->properties.end())
+                if (result == FVM_OK)
                 {
-                    FVM_Value format;
-                    result = transform_style(frame, script, staged->properties[key], format);
+                    result = cache_style_format(frame, script, staged->properties[key]);
                 }
             }
             at = split + 1;
@@ -402,8 +417,7 @@ FVM_Result call_styles(Activation &frame, Script &script, FVM_Object &sheet, con
     if (copied == FVM_OK)
     {
         sheet.properties[key] = copy;
-        FVM_Value format;
-        return transform_style(frame, script, copy, format);
+        return cache_style_format(frame, script, copy);
     }
     return copied;
 }

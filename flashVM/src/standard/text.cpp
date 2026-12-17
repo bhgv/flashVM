@@ -2273,8 +2273,13 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
                 }
                 const FVM_TextHTMLBreaks breaks = !field->avm2_markup ? FVM_TEXT_HTML_LEGACY_BREAKS :
                     field->multiline ? FVM_TEXT_HTML_AS3_MULTILINE : FVM_TEXT_HTML_AS3_SINGLELINE;
+                FVM_Object *sheet = 0;
+                if (field->avm2_markup)
+                {
+                    fvm_movieclip_storage::private_object(self, FVM_TEXT_HTML_STYLESHEET, sheet);
+                }
                 parsed = fvm_text_html_prepare(c, args[0], contents, html, kerning, mode,
-                    static_cast<unsigned long>(markup_size), breaks);
+                    static_cast<unsigned long>(markup_size), breaks, sheet);
             }
             if (parsed != FVM_OK)
             {

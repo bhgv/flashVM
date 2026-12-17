@@ -27,6 +27,16 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2255 · Player 9 text, host bridge and Loader policy / Текст, мост хоста и политика Loader Player 9
+
+The corpus now checks inline styles, UTF-16 text runs, container calls in
+both directions, mouse and keyboard redraw requests, and rejection of AVM1
+movies when disabled. [Acceptance](SWF9_COMPLETION.md#v02255)
+
+Корпус проверяет встроенные стили, диапазоны текста в UTF-16, вызовы
+контейнера в обе стороны, запросы перерисовки от мыши и клавиатуры и отказ
+в загрузке AVM1 при включённом запрете. [Приёмка](SWF9_COMPLETION.ru.md#v02255)
+
 ### v0.2254 · Player 9 capture, text and construction / Захват, текст и конструкторы Player 9
 
 The font-enabled matrix verifies 2,120 of 2,179 declarations. All

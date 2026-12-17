@@ -9,6 +9,8 @@ context-menu replace true true Open
 keyboard|13|37|126|true|false|false
 system|true|true|true
 capabilities|true|StandAlone|true|false
+accessibility update 2014
+accessibility send 2014
 host-functions|true
 sampling|true|true|true|true|true
 sampler frames true

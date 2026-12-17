@@ -11,6 +11,8 @@
 #include "host_bindings.hpp"
 #include "instance.hpp"
 #include "library_services.hpp"
+#include "../standard/external_interface_policy.hpp"
+#include "flashvm/exception.h"
 #include "library_files.hpp"
 #include "library_net_options.hpp"
 #include "loader_state.hpp"
@@ -260,6 +262,33 @@ FVM_Result ServiceOperation::invoke_legacy(FVM_Object &target, const FVM_Value &
     FVM_Context *context = target.owner;
     const ServiceEventFrame delivery(context, frame_.available_, frame_.depth_ + 1);
     FVM_AVM1TargetScope origin(context, frame_.script_.root, false);
+    if (id == NativeExternalInterface)
+    {
+        if (!context->avm1_external.callback)
+        {
+            return raise_error(context, NativeError, "ExternalInterface has no native container", 2067);
+        }
+        if (core_name(name, "addCallback"))
+        {
+            FVM_Value values[] = {args[0], object(0), args[1]};
+            const FVM_Result converted = frame_.coerce_operand(values[2], FunctionType, FVM_AVM2_NO_CLASS);
+            if (converted != FVM_OK)
+            {
+                return converted;
+            }
+            FVM_Value accepted;
+            const FVM_Result result = fvm_object_call(context, &target, method, 3, values, &accepted);
+            fvm_value_undefined(&out);
+            return result;
+        }
+        const FVM_Result result = fvm_object_call(context, &target, method, count, args, &out);
+        if (result == FVM_EXCEPTION && !fvm_external_marshall_exceptions(context))
+        {
+            out = object(0);
+            return fvm_exception_clear(context);
+        }
+        return result;
+    }
     if (id == NativeFileReference && (core_name(name, "download") || core_name(name, "upload")))
     {
         return file_transfer(target, core_name(name, "upload"), count, args, out);

@@ -3,6 +3,11 @@
  * RU: Доставлять вызовы контейнера и хранить разрешённые обработчики ActionScript.
  */
 #include "host_services.hpp"
+#include "external_interface_policy.hpp"
+#include "../avm2/bound_method.hpp"
+#include "../core/execution_work_scope.hpp"
+#include "../core/object_root_scope.hpp"
+#include "flashvm/exception.h"
 #include "connection/connections.hpp"
 #include "flashvm/avm1_external.h"
 #include "flashvm/gc.h"
@@ -90,7 +95,9 @@ FVM_Result add_callback(FVM_Context *context, FVM_Object *, unsigned int count, 
     fvm_value_boolean(out, 0);
     if (!context->avm1_external.callback || count < 3 ||
         (args[1].type != FVM_VALUE_OBJECT && args[1].type != FVM_VALUE_NULL) ||
-        args[2].type != FVM_VALUE_OBJECT || !args[2].object->invocable.callback)
+        ((args[2].type != FVM_VALUE_OBJECT || (!args[2].object->invocable.callback &&
+            args[2].object->resource_kind != FVM_RESOURCE_AVM2_FUNCTION)) &&
+            !(context->avm2_running && args[2].type == FVM_VALUE_NULL)))
     {
         return FVM_OK;
     }
@@ -114,6 +121,15 @@ FVM_Result add_callback(FVM_Context *context, FVM_Object *, unsigned int count, 
     if (authorized != FVM_OK || generation != host.generation)
     {
         return authorized == FVM_NOT_FOUND || authorized == FVM_UNSUPPORTED ? FVM_OK : authorized;
+    }
+    if (args[2].type == FVM_VALUE_NULL)
+    {
+        if (host.registry)
+        {
+            host.registry->properties.erase(name);
+        }
+        fvm_value_boolean(out, 1);
+        return FVM_OK;
     }
     if (!host.registry)
     {
@@ -194,6 +210,19 @@ extern "C" FVM_Result fvm_avm1_external_invoke(FVM_Context *context, const char 
         FVM_Object *entry = found->second.object;
         const FVM_Value function = entry->properties.find("function")->second;
         const FVM_Value receiver = entry->properties.find("receiver")->second;
+        if (function.object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION)
+        {
+            FVM_ObjectRootScope retained(context, function.object);
+            FVM_ExecutionWorkScope work(context);
+            fvm_value_undefined(out);
+            const FVM_Result result = fvm_avm2::deliver_function(function.object, argc, args, work, &receiver, out);
+            if (result == FVM_EXCEPTION && !fvm_external_marshall_exceptions(context))
+            {
+                *out = object(0);
+                return fvm_exception_clear(context);
+            }
+            return result;
+        }
         return fvm_function_invoke(context, function.object, receiver.object, argc, args, out);
     }
     catch (const std::bad_alloc &)

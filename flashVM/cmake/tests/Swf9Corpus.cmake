@@ -64,6 +64,9 @@ foreach(optimized IN ITEMS false true)
     set_tests_properties("flashvm_swf9_Player9Audio_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
     add_test(NAME "flashvm_swf9_Player9Local_${optimized}" COMMAND flashvm_test_avm2_player9_sources
         --local "${FVM_SWF9_FIXTURES}/Player9Local-${optimized}.swf")
+    add_test(NAME "flashvm_swf9_Player9HostPolicy_${optimized}" COMMAND flashvm_test_avm2_player9_sources
+        --host-policy "${FVM_SWF9_FIXTURES}/Player9HostPolicy-${optimized}.swf")
+    set_tests_properties("flashvm_swf9_Player9HostPolicy_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
     add_test(NAME "flashvm_swf9_Player9Remoting_${optimized}" COMMAND flashvm_test_avm2_player9_sources
         --rpc "${FVM_SWF9_FIXTURES}/Player9Remoting-${optimized}.swf")
     add_test(NAME "flashvm_swf9_Player9ForeignHits_${optimized}" COMMAND flashvm_test_avm2_player9_sources
@@ -173,6 +176,10 @@ if(FVM_ENABLE_FONTS AND (FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO))
             "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
             "${FVM_SWF9_FIXTURES}/Player9TextField-${optimized}.swf" "${swf9_traces}/player9-text-field.txt")
         set_tests_properties("flashvm_swf9_Player9TextField_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+        add_test(NAME "flashvm_swf9_Player9TextOptions_${optimized}" COMMAND flashvm_tests_avm2_text --reference
+            "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
+            "${FVM_SWF9_FIXTURES}/Player9TextOptions-${optimized}.swf" "${swf9_traces}/player9-text-options.txt")
+        set_tests_properties("flashvm_swf9_Player9TextOptions_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
     endforeach()
 endif()
 

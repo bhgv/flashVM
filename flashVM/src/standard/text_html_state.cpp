@@ -206,7 +206,7 @@ unsigned int fvm_text_html_version(FVM_Context *context)
 
 /* [GC:] EN/RU: See text_html.hpp. / См. text_html.hpp. */
 FVM_Result fvm_text_html_prepare(FVM_Context *context, const FVM_Value &source, FVM_Value &plain, FVM_Object *&state,
-    bool &kerning, FVM_TextHTMLMode mode, unsigned long base_size, FVM_TextHTMLBreaks breaks)
+    bool &kerning, FVM_TextHTMLMode mode, unsigned long base_size, FVM_TextHTMLBreaks breaks, const FVM_Object *sheet)
 {
     if (source.type != FVM_VALUE_STRING)
     {
@@ -215,7 +215,7 @@ FVM_Result fvm_text_html_prepare(FVM_Context *context, const FVM_Value &source, 
     fvm_detail::vector<char> bytes;
     fvm_detail::vector<FVM_TextHTMLRun> runs;
     FVM_Result result = fvm_text_html_parse(source.string, fvm_value_string_size(&source), bytes, runs, kerning, mode,
-        base_size, breaks);
+        base_size, breaks, sheet);
     if (result == FVM_OK)
     {
         result = store(context, runs, state);

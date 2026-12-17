@@ -3,6 +3,7 @@
  * RU: Исполнять отложенные загрузки AS3 из VFS или памяти и доставлять их события.
  */
 #include "loader.hpp"
+#include "loader_security.hpp"
 #include "loader_info.hpp"
 #include "url_request.hpp"
 #include "loader_content.hpp"
@@ -145,8 +146,13 @@ FVM_Result enqueue_bytes(Script &script, FVM_Object *info, const FVM_Value &inpu
     {
         return raise_error(script.context, NativeArgumentError, "Loader.loadBytes requires a nonempty ByteArray", 0);
     }
+    FVM_Result result = check_loader_bytes_policy(script.context, bytes->data.begin(), bytes->data.size());
+    if (result != FVM_OK)
+    {
+        return result;
+    }
     FVM_Value snapshot;
-    FVM_Result result = new_byte_array(script.context, bytes->encoding, snapshot);
+    result = new_byte_array(script.context, bytes->encoding, snapshot);
     if (result != FVM_OK)
     {
         return result;

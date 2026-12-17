@@ -33,6 +33,17 @@ JIT. `addChild` принимает нативный клип без родите
 Loader меняется его операциями загрузки и выгрузки.
 [Обработка запросов](../src/avm2/loader.cpp) · [Привязки сцены](../src/avm2/display.cpp)
 
+### Ограничение загрузки AVM1
+
+`Security.disableAVM1Loading` по умолчанию равно false и действует на
+Loader в пределах текущего контекста VM. При включённом запрете
+`loadBytes` выдаёт `SecurityError #2111` для корректного SWF AVM1
+до постановки загрузки в очередь. `load` сообщает об отказе после
+получения SWF AVM1 через `IOErrorEvent.IO_ERROR` до присоединения и запуска
+фильма. Доступны прежние пути для AS3 и изображений.
+[Проверка байтов](../src/avm2/loader_security.cpp) ·
+[Полученный SWF](../src/avm2/loader_content.cpp)
+
 ### Параметры URLRequest
 
 У нового запроса метод `GET`, тип данных `application/x-www-form-urlencoded`,

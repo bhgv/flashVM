@@ -16,6 +16,7 @@
 #include "library_values.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
+#include "loader_security.hpp"
 #include "../standard/connection/connections.hpp"
 #include "../standard/xml/xml_internal.hpp"
 #include "../core/object_root_scope.hpp"
@@ -111,6 +112,11 @@ void mark_legacy(FVM_Object &value, GlobalNative id)
  * RU: Определить песочницу источника без предоставления новых прав. */
 FVM_Result security_property(FVM_Context *context, const FVM_Value &name, FVM_Value &out)
 {
+    if (core_name(name, "disableAVM1Loading"))
+    {
+        fvm_value_boolean(&out, avm1_loading_disabled(context));
+        return FVM_OK;
+    }
     if (core_name(name, "sandboxType"))
     {
         return fvm_value_string(&out, fvm_connections::origin(context).remote ? "remote" : "localWithFile");
@@ -291,6 +297,16 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
 FVM_Result write_service_member(FVM_Context *context, const FVM_Value &receiver, GlobalNative id,
                                 const FVM_Value &name, const FVM_Value &value)
 {
+    if (id == NativeSecurity && core_name(name, "disableAVM1Loading"))
+    {
+        FVM_Value flag = value;
+        const FVM_Result result = coerce(context, flag, BooleanType);
+        if (result == FVM_OK)
+        {
+            context->global->properties[FVM_AVM2_DISABLE_AVM1_KEY] = flag;
+        }
+        return result;
+    }
     if (id == NativeSocket)
     {
         return write_socket(*receiver.object, name, value);

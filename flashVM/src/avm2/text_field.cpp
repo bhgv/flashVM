@@ -11,17 +11,22 @@
 #include "loader_state.hpp"
 #include "slot_records.hpp"
 #include "../core/native_call_guard.hpp"
+#include "../core/numeric_constants.h"
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/movieclip_construction.hpp"
+#include "../standard/base_state.hpp"
+#include "../standard/array_generic.hpp"
 #include "../standard/text_edit.hpp"
 #include "../standard/text_display.hpp"
 #include "../standard/text_embedded_font.hpp"
 #include "../standard/text_constants.h"
+#include "../standard/text_html.hpp"
 #include "flashvm/property.h"
 #include "flashvm/keyboard.h"
 #include "flashvm/stage.h"
 #include "flashvm/standard_text.h"
+#include "flashvm/utf8.h"
 #include <cstring>
 
 namespace fvm_avm2
@@ -34,6 +39,9 @@ const double DefaultExtent = 100; /* Initial TextField width and height in pixel
 const unsigned int OptionError = 2008; /* Invalid member of a public enumeration. */
 const unsigned int NullArgument = 2007; /* Required operand is null. */
 const char WheelKey[] = "_text_wheel_enabled"; /* Missing on older fields and equivalent to true. */
+
+
+#include "text_field_options.inc"
 
 
 /* EN: Describe a public property and the corresponding native text binding.
@@ -72,7 +80,7 @@ const PropertyName Properties[] = {
     {"bottomScrollV", "bottomScroll", VoidType}, {"defaultTextFormat", 0, TextFormatType},
     {"caretIndex", 0, VoidType}, {"selectionBeginIndex", 0, VoidType}, {"selectionEndIndex", 0, VoidType},
     {"alwaysShowSelection", 0, BooleanType}, {"mouseWheelEnabled", 0, BooleanType},
-    {"selectedText", 0, VoidType}
+    {"selectedText", 0, VoidType}, {"styleSheet", 0, StyleSheetType}
 }; /* Shared native state without duplicated metrics or pixel buffers. */
 
 
@@ -188,13 +196,18 @@ FVM_Result construct_text(Script &script, GlobalNative id, size_t count, FVM_Val
 /* EN/RU: See text_field.hpp. / См. text_field.hpp. */
 bool has_text_property(FVM_Object *clip, const FVM_Value &name)
 {
-    return property(name) && fvm_movieclip_text_field(clip);
+    return (property(name) || field_option(name)) && fvm_movieclip_text_field(clip);
 }
 
 
 /* [GC:] EN/RU: See text_field.hpp. / См. text_field.hpp. */
 FVM_Result read_text_property(FVM_Object &clip, const FVM_Value &name, FVM_Value &out)
 {
+    if (const FieldOption *option = field_option(name))
+    {
+        FVM_Object *field = fvm_movieclip_text_field(&clip);
+        return field ? read_field_option(*field, *option, out) : FVM_NOT_FOUND;
+    }
     const PropertyName *member = property(name);
     FVM_Object *field = member ? fvm_movieclip_text_field(&clip) : 0;
     if (!field)
@@ -204,6 +217,13 @@ FVM_Result read_text_property(FVM_Object &clip, const FVM_Value &name, FVM_Value
     if (member->native)
     {
         return fvm_object_get(clip.owner, field, member->native, &out);
+    }
+    if (member->type == StyleSheetType)
+    {
+        FVM_Object *sheet = 0;
+        private_object(field, FVM_TEXT_HTML_STYLESHEET, sheet);
+        out = object(sheet);
+        return FVM_OK;
     }
     if (core_name(name, "numLines"))
     {
@@ -241,6 +261,11 @@ FVM_Result read_text_property(FVM_Object &clip, const FVM_Value &name, FVM_Value
 /* [GC:] EN/RU: See text_field.hpp. / См. text_field.hpp. */
 FVM_Result write_text_property(FVM_Object &clip, const FVM_Value &name, const FVM_Value &value)
 {
+    if (const FieldOption *option = field_option(name))
+    {
+        FVM_Object *field = fvm_movieclip_text_field(&clip);
+        return field ? write_field_option(*field, *option, value) : FVM_NOT_FOUND;
+    }
     const PropertyName *member = property(name);
     FVM_Object *field = member ? fvm_movieclip_text_field(&clip) : 0;
     if (!field)
@@ -263,6 +288,11 @@ FVM_Result write_text_property(FVM_Object &clip, const FVM_Value &name, const FV
         return raise_error(context, NativeArgumentError, "Invalid TextField option", OptionError);
     }
     FVM_Value ignored;
+    if (member->type == StyleSheetType)
+    {
+        field->properties[FVM_TEXT_HTML_STYLESHEET] = converted;
+        return FVM_OK;
+    }
     if (core_name(name, "htmlText"))
     {
         result = fvm_textfield_set_avm2_markup(*field, converted);
@@ -362,6 +392,10 @@ size_t text_arity(FVM_Object *clip, const FVM_Value &name)
     {
         return FVM_AVM2_NO_METHOD;
     }
+    if (core_name(name, "getRawText"))
+    {
+        return 0;
+    }
     if (core_name(name, "appendText") || core_name(name, "replaceSelectedText") ||
         core_name(name, "getLineMetrics") || core_name(name, "getCharBoundaries") || text_line_method(name) != FVM_TEXT_LINE_COUNT)
     {
@@ -371,10 +405,11 @@ size_t text_arity(FVM_Object *clip, const FVM_Value &name)
     {
         return 3;
     }
-    return core_name(name, "getTextFormat") || core_name(name, "setSelection") ||
+    return core_name(name, "getTextFormat") || core_name(name, "getTextRuns") || core_name(name, "setSelection") ||
         core_name(name, "getLineIndexAtPoint") || core_name(name, "getCharIndexAtPoint") ? 2 : FVM_AVM2_NO_METHOD;
 }
 
 
+#include "text_runs.inc"
 #include "text_calls.inc"
 }

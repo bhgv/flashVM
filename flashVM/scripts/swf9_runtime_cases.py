@@ -61,6 +61,7 @@ GROUPS = {  # Fixture names and the members whose behavior is checked.
         ("flash.events::SyncEvent", "instance", "set", ("changeList",)),
     ),
     "flashvm_swf9_Player9Host_false": (
+        ("flash.accessibility::Accessibility", "static", "method", ("sendEvent", "updateProperties")),
         ("flash.system::SecurityDomain", "static", "get", ("currentDomain",)),
         ("flash.system::System", "static", "get", ("useCodePage", "totalMemory", "vmVersion")),
         ("flash.system::System", "static", "set", ("useCodePage",)),
@@ -102,6 +103,9 @@ GROUPS = {  # Fixture names and the members whose behavior is checked.
         ("flash.trace::Trace", "static", "method", ("getLevel", "getListener", "setLevel", "setListener")),
     ),
     "flashvm_swf9_Input": (
+        ("flash.events::MouseEvent", "instance", "method", ("updateAfterEvent",)),
+        ("flash.events::MouseEvent", "instance", "set", ("relatedObject",)),
+        ("flash.events::KeyboardEvent", "instance", "method", ("updateAfterEvent",)),
         ("flash.display::DisplayObject", "instance", "get", ("mask", "mouseX")),
         ("flash.display::DisplayObject", "instance", "set", ("mask",)),
         ("flash.display::InteractiveObject", "instance", "get", ("doubleClickEnabled",)),
@@ -275,9 +279,27 @@ OWNER_CASES = {
         ("flash.media::Microphone", "instance", "method", ("setLoopBack",)),
     ),
     "FontLibrary": (
+        ("flash.text::TextField", "instance", "set", ("embedFonts",)),
         ("flash.text::Font", "instance", "get", ("fontName", "fontStyle", "fontType")),
         ("flash.text::Font", "instance", "method", ("hasGlyphs",)),
         ("flash.text::Font", "static", "method", ("enumerateFonts", "registerFont")),
+    ),
+    "TextOptions": (
+        ("flash.text::TextField", "instance", "get", ("antiAliasType", "gridFitType", "sharpness", "thickness",
+                                                      "styleSheet", "useRichTextClipboard")),
+        ("flash.text::TextField", "instance", "set", ("antiAliasType", "gridFitType", "sharpness", "thickness",
+                                                      "styleSheet", "useRichTextClipboard")),
+        ("flash.text::TextField", "instance", "method", ("getRawText", "getTextRuns")),
+    ),
+    "HostPolicy": (
+        ("flash.external::ExternalInterface", "static", "get", ("objectID",)),
+        ("flash.external::ExternalInterface", "static", "method", ("addCallback", "call")),
+        ("flash.external::ExternalInterface", "static", "slot", ("marshallExceptions",)),
+        ("flash.system::IME", "static", "get", ("conversionMode",)),
+        ("flash.system::IME", "static", "set", ("constructOK", "conversionMode", "enabled")),
+        ("flash.system::IME", "static", "method", ("doConversion", "setCompositionString")),
+        ("flash.system::Security", "static", "get", ("disableAVM1Loading",)),
+        ("flash.system::Security", "static", "set", ("disableAVM1Loading",)),
     ),
     "Constructors": tuple(
         (name, "instance", "constructor", (name.rsplit("::", 1)[-1],))
@@ -285,7 +307,7 @@ OWNER_CASES = {
             "flash.system::Security", "flash.system::IME",
             "flash.text::Font", "flash.system::System",
             "flash.external::ExternalInterface", "flash.text::TextSnapshot",
-            "flash.accessibility::Accessibility", "Class",
+            "flash.accessibility::Accessibility", "Class", "Function",
             "flash.system::Capabilities", "Math",
             "adobe.utils::CustomActions", "adobe.utils::XMLUI",
             "flash.events::EventPhase", "flash.events::TextEvent",
@@ -306,6 +328,10 @@ OWNER_CASES = {
             "flash.utils::Endian", "flash.utils::Proxy",
             "flash.xml::XMLNodeType"
         )
+    ) + (
+        ("Class", "instance", "get", ("prototype",)),
+        ("Function", "instance", "get", ("prototype",)),
+        ("Function", "instance", "set", ("prototype",)),
     ),
     "ClassLengths": tuple(
         (name, "static", "const", ("length",))

@@ -93,6 +93,9 @@ package demo
         private function probe(e:MouseEvent):void
         {
             trace("probe|" + e.stageX + "|" + e.stageY + "|" + (e.relatedObject === upper) + "|" + e.ctrlKey);
+            e.relatedObject = panel;
+            var cloned:MouseEvent = e.clone() as MouseEvent;
+            trace("related|" + (e.relatedObject === panel) + "|" + (cloned.relatedObject === panel));
             e.localX = 6;
             trace("local|" + e.stageX);
         }
@@ -156,6 +159,7 @@ package demo
 
         private function key(e:KeyboardEvent):void
         {
+            e.updateAfterEvent();
             trace(e.type + "|" + e.keyCode + "|" + e.charCode + "|" + e.ctrlKey + "|" + (e.target === lower) + "|" + e.eventPhase);
         }
     }

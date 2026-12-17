@@ -33,6 +33,16 @@ interpreter and JIT. `addChild` accepts a detached native clip. Loaded
 content uses the Loader's own load and unload operations.
 [Request handling](../src/avm2/loader.cpp) · [Display bindings](../src/avm2/display.cpp)
 
+### Restricting AVM1 loads
+
+`Security.disableAVM1Loading` defaults to false and applies to Loaders in
+the current VM context. With the restriction enabled, `loadBytes` raises
+`SecurityError #2111` for validated AVM1 bytes before queuing the load.
+`load` reports a rejected resolved AVM1 SWF through `IOErrorEvent.IO_ERROR`
+before the child is attached or started. The existing AS3 and image paths
+remain available. [Byte policy](../src/avm2/loader_security.cpp) ·
+[Resolved SWF](../src/avm2/loader_content.cpp)
+
 ### URLRequest options
 
 A request starts with method `GET`, content type

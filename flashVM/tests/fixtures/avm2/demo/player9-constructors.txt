@@ -44,3 +44,7 @@ construct flash.utils::Endian flash.utils::Endian Object
 construct flash.utils::Proxy flash.utils::Proxy Object
 construct flash.xml::XMLNodeType flash.xml::XMLNodeType Object
 text event input true true sample
+empty function true 0 true Function
+function instance 5 true
+class prototype true
+function source 1066

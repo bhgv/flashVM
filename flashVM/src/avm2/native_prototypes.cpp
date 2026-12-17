@@ -6,6 +6,7 @@
 #include "display_options.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
+#include "function_constructor.hpp"
 #include "class_layout.hpp"
 #include "domain_resource.hpp"
 #include "host_bindings.hpp"
@@ -102,7 +103,7 @@ FVM_Result install(Script &script, FVM_Object &klass, GlobalNative id, FVM_Value
         prototype->prototype = base.object;
     }
     const MethodSpec *methods = id == NativeObject ? ObjectMethods : XmlMethods;
-    const bool option = option_constructor_class(id);
+    const bool option = option_constructor_class(id) || id == NativeClass;
     const size_t count = id == NativeObject ? sizeof(ObjectMethods) / sizeof(*ObjectMethods) :
         option ? 0 : sizeof(XmlMethods) / sizeof(*XmlMethods);
     for (size_t i = 0; i < count; ++i)
@@ -206,6 +207,11 @@ FVM_Result read_native_prototype(Script &script, const FVM_Value &klass, const F
     {
         return FVM_NOT_FOUND;
     }
+    if (klass.type == FVM_VALUE_OBJECT && klass.object && klass.object->owner == script.context &&
+        klass.object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION)
+    {
+        return read_function_instance_prototype(script, *klass.object, out);
+    }
     const GlobalNative id = builtin_class_id(script.context, klass);
     if (id == NativeArray && script.context->array_builtin_prototype)
     {
@@ -221,7 +227,7 @@ FVM_Result read_native_prototype(Script &script, const FVM_Value &klass, const F
             return authored_prototype(script, *domain, index, *klass.object, out);
         }
     }
-    if (id != NativeObject && id != NativeXml && id != NativeXmlList && !option_constructor_class(id))
+    if (id != NativeObject && id != NativeClass && id != NativeXml && id != NativeXmlList && !option_constructor_class(id))
     {
         return FVM_NOT_FOUND;
     }

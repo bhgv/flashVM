@@ -23,6 +23,8 @@ namespace
 {
 using namespace fvm_movieclip_storage;
 const char TraceListener[] = "__avm2_trace_listener"; /* Context-global, traced Function root. */
+const char ImeEnabled[] = "_avm2IMEEnabled"; /* Requested IME state even if the host lacks a converter. */
+const char ImeConstructOK[] = "_avm2IMEConstructOK"; /* Internal IME construction preference. */
 
 
 #include "library_accessibility.inc"
@@ -98,7 +100,7 @@ FVM_Result trace_service_entry(Script &script, const Method &method, size_t avai
 
 /* EN: Read diagnostic state from its native owner, or the instance's sealed field.
  * RU: Прочитать нативное состояние диагностики или закрытое поле экземпляра. */
-FVM_Result read_diagnostic(FVM_Context *, const FVM_Value &receiver, GlobalNative id, const FVM_Value &name, FVM_Value &out)
+FVM_Result read_diagnostic(FVM_Context *context, const FVM_Value &receiver, GlobalNative id, const FVM_Value &name, FVM_Value &out)
 {
     if (id == NativeTraceClass)
     {
@@ -108,7 +110,16 @@ FVM_Result read_diagnostic(FVM_Context *, const FVM_Value &receiver, GlobalNativ
     {
         if (core_name(name, "enabled"))
         {
-            fvm_value_boolean(&out, 0);
+            FVM_Value enabled;
+            fvm_value_undefined(&enabled);
+            field(context->global, ImeEnabled, enabled);
+            fvm_value_boolean(&out, enabled.type == FVM_VALUE_BOOLEAN && enabled.boolean);
+            return FVM_OK;
+        }
+        if (core_name(name, "constructOK"))
+        {
+            fvm_value_undefined(&out);
+            field(context->global, ImeConstructOK, out);
             return FVM_OK;
         }
         if (core_name(name, "conversionMode"))
@@ -149,13 +160,21 @@ FVM_Result write_diagnostic(FVM_Context *context, const FVM_Value &receiver, Glo
         }
         return result;
     }
-    if (id == NativeIME && (core_name(name, "enabled") || core_name(name, "conversionMode")))
+    if (id == NativeIME && (core_name(name, "enabled") || core_name(name, "constructOK")))
     {
         FVM_Value active = value;
         const FVM_Result result = coerce(context, active, BooleanType);
-        if (core_name(name, "enabled") && result == FVM_OK && !active.boolean)
+        if (result == FVM_OK)
         {
-            return FVM_OK;
+            context->global->properties[core_name(name, "enabled") ? ImeEnabled : ImeConstructOK] = active;
+        }
+        return result;
+    }
+    if (id == NativeIME && core_name(name, "conversionMode"))
+    {
+        if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
+        {
+            return raise_error(context, NativeTypeError, "IME conversion mode is null", 2007);
         }
         return raise_error(context, NativeError, "IME input is unavailable in this owner", 2063);
     }
@@ -166,6 +185,10 @@ FVM_Result write_diagnostic(FVM_Context *context, const FVM_Value &receiver, Glo
 /* EN: Recognize diagnostic and internal timer methods. / RU: Распознать методы диагностики и таймера. */
 size_t diagnostic_arity(GlobalNative id, const FVM_Value &name)
 {
+    if (id == NativeIME && (core_name(name, "doConversion") || core_name(name, "setCompositionString")))
+    {
+        return core_name(name, "doConversion") ? 0 : 1;
+    }
     if (id == NativeAccessibilityImplementation)
     {
         const AccessibilityMethod *method = accessibility_method(name);
@@ -245,6 +268,19 @@ FVM_Result ServiceOperation::call_diagnostic(GlobalNative id, const FVM_Value &n
                                             const FVM_Value *args, FVM_Value &out)
 {
     FVM_Context *context = frame_.script_.context;
+    if (id == NativeIME)
+    {
+        const size_t arity = diagnostic_arity(id, name);
+        if (arity == FVM_AVM2_NO_METHOD)
+        {
+            return FVM_NOT_FOUND;
+        }
+        if (count != arity)
+        {
+            return raise_error(context, NativeArgumentError, "Invalid IME arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
+        }
+        return raise_error(context, NativeError, "IME input is unavailable in this owner", 2063);
+    }
     if (id == NativeAccessibilityImplementation)
     {
         return call_accessibility(context, name, count, args, out);

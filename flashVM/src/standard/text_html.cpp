@@ -4,6 +4,7 @@
  */
 #include "text_html.hpp"
 #include "text_constants.h"
+#include "movieclip_storage.hpp"
 #include "../core/numeric_constants.h"
 #include "flashvm/standard_text.h"
 #include "flashvm/utf8.h"
@@ -113,10 +114,13 @@ struct FontStyle
     bool kerning;      /* Whether adjacent character pairs may be adjusted. */
     unsigned long size; /* Absolute pixel size, zero to inherit. */
     fvm_detail::string face; /* Borrow no source storage after the tag is parsed. */
+    unsigned int variant; /* Bold and italic bits inherited from CSS. */
+    FVM_TextRangeUnderline underline; /* CSS decoration inherited by child tags. */
 };
 
 
 #include "text_html_font.inc"
+#include "text_html_stylesheet.inc"
 
 
 /* EN: Independent depths of the HTML tags that add inline decoration.
@@ -168,8 +172,8 @@ FVM_Result append(const char *bytes, size_t size, const FontStyle &style, const 
         plain.push_back(bytes[i]);
     }
     const FVM_TextRangeUnderline decoration =
-        inline_style.underline ? FVM_TEXT_UNDERLINE_ON : FVM_TEXT_UNDERLINE_INHERIT;
-    const unsigned int variant = (inline_style.bold ? FVM_TEXT_FONT_BOLD : 0U) |
+        inline_style.underline ? FVM_TEXT_UNDERLINE_ON : style.underline;
+    const unsigned int variant = style.variant | (inline_style.bold ? FVM_TEXT_FONT_BOLD : 0U) |
         (inline_style.italic ? FVM_TEXT_FONT_ITALIC : 0U);
     if (!runs.empty() && runs.back().rgb == style.rgb && runs.back().underline == decoration &&
         runs.back().size == style.size && runs.back().face == style.face && runs.back().variant == variant)
@@ -193,14 +197,16 @@ FVM_Result append(const char *bytes, size_t size, const FontStyle &style, const 
 /* EN/RU: See text_html.hpp. / См. text_html.hpp. */
 FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vector<char> &plain,
     fvm_detail::vector<FVM_TextHTMLRun> &runs, bool &kerning, FVM_TextHTMLMode mode,
-    unsigned long base_size, FVM_TextHTMLBreaks breaks)
+    unsigned long base_size, FVM_TextHTMLBreaks breaks, const FVM_Object *sheet)
 {
     if (size > FVM_TEXT_HTML_MAX_BYTES || fvm_utf8_validate(source, size, 0) != FVM_UTF8_OK)
     {
         return FVM_INVALID_ARGUMENT;
     }
     fvm_detail::vector<FontStyle> styles;
-    const FontStyle defaults = {FVM_TEXT_HTML_DEFAULT_RGB, kerning, 0, fvm_detail::string()};
+    fvm_detail::vector<fvm_detail::string> tags;
+    const FontStyle defaults = {FVM_TEXT_HTML_DEFAULT_RGB, kerning, 0, fvm_detail::string(), 0,
+        FVM_TEXT_UNDERLINE_INHERIT};
     styles.push_back(defaults);
     bool observed[2] = {false, false};
     InlineStyle decoration = {0, 0, 0};
@@ -244,6 +250,8 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
                 const bool as3_break = breaks == FVM_TEXT_HTML_AS3_MULTILINE &&
                     (explicit_break || (paragraph_tag && close && paragraph_open) ||
                      (list_tag && (close || (!plain.empty() && plain.back() != '\r'))));
+                const bool font = equal(source + name, source + after, "font");
+                const bool self_closed = end > name && source[end - 1] == '/';
                 unsigned int *depth = 0;
                 if (equal(source + name, source + after, "b"))
                 {
@@ -259,12 +267,12 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
                 }
                 if (depth)
                 {
-                    if (!change_depth(*depth, close, source[end - 1] == '/'))
+                    if (!change_depth(*depth, close, self_closed))
                     {
                         return FVM_UNSUPPORTED;
                     }
                 }
-                else if (equal(source + name, source + after, "font"))
+                else if (font && !sheet)
                 {
                     if (close && styles.size() > 1)
                     {
@@ -296,6 +304,15 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
                 if (paragraph_tag)
                 {
                     paragraph_open = !close;
+                }
+                if (sheet && name < after && !explicit_break && !self_closed &&
+                    !equal(source + name, source + after, "img") && source[name] != '!')
+                {
+                    if (!stylesheet_scope(*sheet, source + name, source + after, source + end,
+                        close, font, base_size, styles, tags))
+                    {
+                        return FVM_UNSUPPORTED;
+                    }
                 }
                 span_text = false;
                 offset = end + 1;

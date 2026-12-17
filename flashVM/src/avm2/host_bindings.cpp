@@ -7,6 +7,7 @@
 #include "host_bindings.hpp"
 #include "activation.hpp"
 #include "activation_slots.hpp"
+#include "function_constructor.hpp"
 #include "text_field.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -371,6 +372,10 @@ FVM_Result set_native(FVM_Context *context, const FVM_Value &receiver, const FVM
     if (receiver.type != FVM_VALUE_OBJECT || name.type != FVM_VALUE_STRING)
     {
         return FVM_UNSUPPORTED;
+    }
+    if (receiver.object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION && matches(name, "prototype"))
+    {
+        return write_function_instance_prototype(context, *receiver.object, value);
     }
     const FVM_Result library = write_library_member(context, receiver, name, value);
     if (library != FVM_NOT_FOUND)

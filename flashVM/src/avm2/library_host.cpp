@@ -157,6 +157,24 @@ FVM_Result LibraryOperation::host(GlobalNative id, const FVM_Value &name, size_t
     {
         return raise_error(context, NativeArgumentError, "Wrong number of host method arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
+    if (id == NativeAccessibility)
+    {
+        if (arity == 4)
+        {
+            const Type types[] = {DisplayObjectType, UIntType, UIntType, BooleanType};
+            for (size_t i = 0; i < count; ++i)
+            {
+                FVM_Value argument = args[i];
+                const FVM_Result result = frame_.coerce_operand(argument, types[i], FVM_AVM2_NO_CLASS);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+            }
+        }
+        const unsigned int unavailable = 2014; /* No accessibility provider in this profile. */
+        return raise_error(context, NativeError, "Feature is not available at this time.", unavailable);
+    }
     fvm_value_undefined(&out);
     if (id == NativeKeyboard)
     {

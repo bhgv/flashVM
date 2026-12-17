@@ -67,6 +67,29 @@ through the text field's existing format methods.
 [Implementation](../src/avm2/library_style_format.inc) ·
 [Fixture](../tests/fixtures/avm2/demo/Player9ServicesMovie.as)
 
+Assign a `StyleSheet` to an AS3 field before setting `htmlText`. Tag
+selectors and classes supply inline formatting, including color, size,
+font, weight, emphasis, underline and kerning. Nested spans inherit their
+outer formatting, and a class overrides the same property from a tag.
+Assign null to detach the stylesheet when parsing the next string.
+[Stylesheet application](../src/standard/text_html_stylesheet.inc)
+
+### Text runs and rendering preferences
+
+`getRawText()` reads the text after markup parsing. `getTextRuns(begin, end)`
+returns new TextRun objects with a TextFormat and exclusive end offsets.
+The requested range uses UTF-16 indices, including positions between the
+two code units of a supplementary character. The indices are clipped to
+that range while the character's formatting follows its complete glyph.
+
+`antiAliasType`, `gridFitType`, `sharpness`, `thickness` and
+`useRichTextClipboard` retain field-level options. Sharpness is bounded to
+−400 through 400, and thickness to −200 through 200. This version verifies
+the property values. Flash-specific raster effects and transfer of rich
+text to the system clipboard remain open.
+[Options](../src/avm2/text_field_options.inc) · [Runs](../src/avm2/text_runs.inc) ·
+[Fixture](../tests/fixtures/avm2/demo/Player9TextOptionsMovie.as)
+
 ### Character geometry
 
 Since v0.2236, `getCharBoundaries(index)` returns a new Rectangle in

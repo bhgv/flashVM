@@ -109,8 +109,22 @@ package demo
             System.useCodePage = old;
             trace("capabilities|" + Capabilities.isDebugger + "|" + Capabilities.playerType + "|" +
                 (Capabilities.version.length > 0) + "|" + Accessibility.active);
-            Accessibility.updateProperties();
-            Accessibility.sendEvent(this, 0, 0);
+            try
+            {
+                Accessibility.updateProperties();
+            }
+            catch (accessUpdate:Error)
+            {
+                trace("accessibility update", accessUpdate.errorID);
+            }
+            try
+            {
+                Accessibility.sendEvent(this, 0, 0);
+            }
+            catch (accessSend:Error)
+            {
+                trace("accessibility send", accessSend.errorID);
+            }
             fscommand("flashvm-library-test", "example");
             var navigate:Function = getDefinitionByName("flash.net::navigateToURL") as Function;
             navigate(new URLRequest("sample.swf"), "_self");

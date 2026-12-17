@@ -19,6 +19,7 @@
 #include "display_transform.hpp"
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
+#include "function_constructor.hpp"
 #include "core_members.hpp"
 #include "domain_resource.hpp"
 #include "host_bindings.hpp"
@@ -76,6 +77,10 @@ FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &re
                                   const FVM_Value *args, FVM_Value &out)
 {
     const GlobalNative builtin = builtin_class_id(script_.context, function);
+    if (builtin == NativeFunction)
+    {
+        return construct_empty_function(script_, count, out);
+    }
     if (builtin == NativeXml || builtin == NativeXmlList)
     {
         return XmlOperation(*this).construct(builtin, count, args, false, out);
@@ -156,6 +161,11 @@ FVM_Result Activation::call_data(const FVM_Value &owner, const FVM_Value &receiv
 FVM_Result Activation::invoke_core(Script &script, const FVM_Value &receiver, const FVM_Value &key, GlobalNative prototype,
                                    size_t count, const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out)
 {
+    if (prototype == NativeFunction && core_name(key, "Function"))
+    {
+        fvm_value_undefined(&out);
+        return FVM_OK;
+    }
     if (depth >= FVM_AVM1_MAX_SCRIPT_DEPTH)
     {
         return FVM_ERROR;

@@ -11,6 +11,7 @@
 #define FVM_TEXT_HTML_MAX_BYTES 65536U       /* Bound source markup before plain-text limits. */
 #define FVM_TEXT_HTML_STATE "_html_state"    /* Managed original markup and ordered spans. */
 #define FVM_TEXT_HTML_CONDENSE "_html_condense" /* Managed Boolean condenseWhite setting. */
+#define FVM_TEXT_HTML_STYLESHEET "_avm2StyleSheet" /* Managed StyleSheet used by AS3 markup parsing. */
 #define FVM_TEXT_HTML_KERNING_MIN_VERSION 8U  /* FONT kerning attribute on authored SWF text. */
 #define FVM_TEXT_HTML_TRIM_LEADING_MIN_VERSION 8U /* Condense leading whitespace in SWF 8. */
 #define FVM_TEXT_HTML_MAX_SIZE 4096U        /* Largest size accepted from existing retained text spans. */
@@ -99,7 +100,7 @@ inline bool fvm_text_range_underlined(FVM_TextRangeUnderline style, bool inherit
  * унаследованный кернинг, если он одинаков для всего текста. */
 FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vector<char> &plain,
     fvm_detail::vector<FVM_TextHTMLRun> &runs, bool &kerning, FVM_TextHTMLMode mode,
-    unsigned long base_size, FVM_TextHTMLBreaks breaks);
+    unsigned long base_size, FVM_TextHTMLBreaks breaks, const FVM_Object *sheet = 0);
 
 
 /* [GC:] EN: Read the field's whitespace switch and HTML mode on the context owner.
@@ -114,7 +115,8 @@ unsigned int fvm_text_html_version(FVM_Context *);
 /* [GC:] EN: Prepare counted plain text and managed HTML metadata before editing the field.
  * RU: Подготовить строку и управляемые параметры HTML до изменения поля. */
 FVM_Result fvm_text_html_prepare(FVM_Context *, const FVM_Value &source, FVM_Value &plain, FVM_Object *&state,
-    bool &kerning, FVM_TextHTMLMode mode, unsigned long base_size, FVM_TextHTMLBreaks breaks);
+    bool &kerning, FVM_TextHTMLMode mode, unsigned long base_size, FVM_TextHTMLBreaks breaks,
+    const FVM_Object *sheet = 0);
 
 
 /* [GC:] EN: Read validated paint runs from a field's managed HTML record.

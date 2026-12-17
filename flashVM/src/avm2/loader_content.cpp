@@ -3,6 +3,7 @@
  * RU: Декодировать SWF и отдельные изображения в потомков Loader.
  */
 #include "loader_content.hpp"
+#include "loader_security.hpp"
 #include "bitmap.hpp"
 #include "display_events.hpp"
 #include "domain_resource.hpp"
@@ -92,6 +93,16 @@ FVM_Result install_movie(FVM_Object &job, const FVM_SWFLibrarySource &source, FV
         return result;
     }
     FVM_ObjectRootScope retained(context, content);
+    if (avm1_loading_disabled(context))
+    {
+        FVM_SWFDocumentInfo document;
+        document.struct_size = sizeof(document);
+        result = fvm_movieclip_swf_document_info(context, content, &document);
+        if (result != FVM_OK || !(document.file_attributes & FVM_SWF_FILE_ATTRIBUTES_AS3))
+        {
+            return result == FVM_OK ? FVM_UNSUPPORTED : result;
+        }
+    }
     result = fvm_movieclip_scene_children(loader, &children);
     fvm_scene_order::Order order;
     if (result == FVM_OK)

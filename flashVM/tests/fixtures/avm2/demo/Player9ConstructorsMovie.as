@@ -54,6 +54,28 @@ package demo
             }
             var event:TextEvent = new TextEvent("input", true, true, "sample");
             trace("text event", event.type, event.bubbles, event.cancelable, event.text);
+            functions();
+        }
+
+        private function functions():void
+        {
+            var ctor:Class = getDefinitionByName("Function") as Class;
+            var kind:Class = getDefinitionByName("Class") as Class;
+            var empty:Function = new ctor();
+            var initial:Object = empty.prototype;
+            trace("empty function", empty() === undefined, empty.length, initial.constructor === empty,
+                getQualifiedClassName(empty));
+            empty.prototype = {id: 5};
+            trace("function instance", (new empty()).id, empty.prototype !== initial);
+            trace("class prototype", kind["prototype"].constructor === kind);
+            try
+            {
+                new ctor("return 3");
+            }
+            catch (error:EvalError)
+            {
+                trace("function source", error.errorID);
+            }
         }
     }
 }

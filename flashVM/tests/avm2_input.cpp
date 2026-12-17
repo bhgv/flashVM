@@ -28,7 +28,7 @@ const char *const InputTrace[] = {
     "class|demo::InputMovie|flash.display::MovieClip|true|true", "missing|1065",
     "mask|true", "focus-event|focusIn|true|false|3", "focus-event|focusOut|true|true|3",
     "focus-event|focusIn|false|false|3", "focus-event|focusOut|false|false|3", "focus-event|focusIn|true|true|3",
-    "focus|true", "probe|28|15|true|true", "local|32",
+    "focus|true", "probe|28|15|true|true", "related|true|true", "local|32",
     "keyDown|65|97|true|true|3", "masked|true", "over|true", "move|false|3", "focus-event|focusOut|true|false|3",
     "capture|1|true|true", "down|36|22|8|12|true|true|true", "wheel|-3|true", "up|false", "click|2",
     "bubble|3|true",
@@ -216,7 +216,10 @@ bool input(FVM_Context *context)
     state.last_ascii = 'a';
     state.down['A'] = state.down[FVM_KEY_CONTROL] = 1;
     int redraw = 0;
-    if (!input_ok(fvm_input_dispatch_key_listeners(context, &state, 1), "key down") ||
+    if (!input_ok(fvm_stage_take_update(context, &redraw), "clear startup redraw") ||
+        !input_ok(fvm_input_dispatch_key_listeners(context, &state, 1), "key down") ||
+        !input_ok(fvm_stage_take_update(context, &redraw), "keyboard redraw") ||
+        !input_ok(redraw ? FVM_OK : FVM_NOT_FOUND, "keyboard redraw request") ||
         !input_ok(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 190, 150), "move to Stage") ||
         !input_ok(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 63, 20), "move outside mask") ||
         !input_ok(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 30, 20), "move to Sprite") ||

@@ -1,0 +1,13 @@
+defaults normal pixel 0 0 false
+changed advanced subpixel 153.25 -48.5 true normal
+clamped normal none 400 -200
+nan true true
+option error 2007
+runs 2 2 3 true 3 5 true
+independent true 0
+range error 2005
+raw 3 10
+empty 0
+sheet true ABC 13369514 true 24
+sheet scopes 255 false
+sheet detached true false

@@ -10,6 +10,14 @@ FVM_Result fvm_avm1_set_external_host(FVM_Context *context, FVM_AVM1ExternalHost
 
 Возвращает [FVM_OK](../include/flashvm/flashvm.h#L44) после установки. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) означает неверное состояние контекста либо userdata без обработчика.
 
+AS3 `flash.external.ExternalInterface` использует тот же обработчик.
+В контексте без обработчика `available == false`, а `addCallback` и
+`call` выдают Error #2067. У нативного подключения нет идентификатора
+элемента браузера, поэтому `objectID` равно null. Значение null вместо
+функции AS3 удаляет регистрацию после согласия контейнера.
+[Подключение AS3](../src/avm2/library_connections.cpp) ·
+[Сквозной тест](../tests/fixtures/avm2/demo/Player9HostPolicyMovie.as)
+
 [C ABI](../include/flashvm/avm1_external.h) · [Source / Исходник](../src/standard/external_interface.cpp)
 
 <!-- source-links:start -->
@@ -23,7 +31,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_avm1_set_external_host` | function | [include/flashvm/avm1_external.h:35](../include/flashvm/avm1_external.h#L35) |
 | `FVM_AVM1ExternalHost` | callback typedef | [include/flashvm/avm1_external.h:27](../include/flashvm/avm1_external.h#L27) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:371](../src/core/runtime.hpp#L371) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

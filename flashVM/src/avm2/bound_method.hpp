@@ -89,7 +89,7 @@ FVM_Result deliver_method(FVM_Object *bound, const FVM_Value &event, FVM_Executi
  * RU: Вызвать обработчик у владельца с удерживаемыми args и необязательным
  * получателем непривязанной функции. Пропустить выгруженный домен. */
 FVM_Result deliver_function(FVM_Object *bound, size_t count, const FVM_Value *args, FVM_ExecutionWorkScope &work,
-                           const FVM_Value *client = 0);
+                           const FVM_Value *client = 0, FVM_Value *out = 0);
 
 
 }

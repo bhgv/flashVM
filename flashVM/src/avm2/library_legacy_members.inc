@@ -52,6 +52,7 @@ const Member LegacyMembers[] = {
     METHOD(NativeSharedObject, "setDirty", 1, 1), METHOD(NativeSharedObject, "send", 1, 64),
     STATIC(NativeSecurity, "loadPolicyFile", 1, 1),
     SREAD(NativeExternalInterface, "available"), STATIC(NativeExternalInterface, "call", 1, 255),
+    STATIC(NativeExternalInterface, "addCallback", 2, 2),
     SREAD(NativeCamera, "names"), STATIC(NativeCamera, "getCamera", 0, 1),
     READ(NativeCamera, "width"), READ(NativeCamera, "height"), READ(NativeCamera, "muted"), READ(NativeCamera, "name"),
     READ(NativeCamera, "index"), READ(NativeCamera, "fps"), READ(NativeCamera, "currentFPS"),

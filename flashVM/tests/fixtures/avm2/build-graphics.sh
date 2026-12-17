@@ -21,13 +21,13 @@ cd "$(dirname "$0")"
 movies="Graphics ArrayInheritance SealedArray ArrayMutation PropertyEnumeration PrototypeMembership \
              DisplayOptions Player9Definitions GeometryMethods GeometryEdges Transform Player9Library Player9FilterMembers Player9PrimitiveMembers Player9ClassLengths Player9Constructors \
              Player9StageMembers Player9Fullscreen Player9Viewport StageRender StageFrameRate Player9ButtonMenu Player9URLRequest \
-             Player9TextFormat Player9Host Player9Capabilities Player9Services Player9XMLTree Player9DataInterfaces \
+             Player9TextFormat Player9Host Player9HostPolicy Player9Capabilities Player9Services Player9XMLTree Player9DataInterfaces \
              Player9SharedObject Player9SharedObjectEncoding Player9ValueMembers Player9SceneMembers Player9Files URLStreamStyx \
              Player9DisplayContract Player9Local Player9Devices Player9Stream Player9VideoPolicy Player9StreamTracks Player9Audio Player9Spectrum Player9SpectrumDesktop Player9Remoting Player9RemoteShared Player9Publication \
              Player9MediaAMF VideoSizing Player9Proxy Player9Weak Player9Optional Order Timeline Playhead \
              BroadcastOrder WrapPlayback SeekPlacement NamedPlacement RemovalReentry LateSeek Scenes Events \
              DispatcherTarget EventSubclass EventAccessor Input SpriteDrag Focus FocusSameTab FocusReentrant Roll DoubleClick HitArea \
-             ScaleGrid ScaleGridPixels Lifecycle AuthoredEvents LoaderEvents Timers Bitmaps Palette Filters \
+             ScaleGrid ScaleGridPixels Lifecycle AuthoredEvents LoaderEvents Timers Bitmaps Palette Filters Player9TextOptions \
              Number Prototype ClassCast Text TextSelection TextCharacters Player9TextField Xml E4XNamespace E4XSettings E4XTreeEdit E4XSelection \
              E4XOrigin E4XBinding E4XPrototype E4XNamespaceSet E4XListMembers RuntimeGlobal Tab LoaderImage LoaderCodec \
              ByteArray AMF RegExp Date BitmapDissolve"

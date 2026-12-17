@@ -9,6 +9,7 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "library_services.hpp"
+#include "../standard/external_interface_policy.hpp"
 #include "library_mixer.hpp"
 #include "library_scene_values.hpp"
 #include "library_dictionary.hpp"
@@ -145,6 +146,19 @@ FVM_Result read_service_data(FVM_Context *context, const FVM_Value &receiver, Gl
     {
         return read_sound_service(context, receiver, id, name, out);
     }
+    if (id == NativeExternalInterface)
+    {
+        if (core_name(name, "objectID"))
+        {
+            out = object(0);
+            return FVM_OK;
+        }
+        if (core_name(name, "marshallExceptions"))
+        {
+            fvm_value_boolean(&out, fvm_external_marshall_exceptions(context));
+            return FVM_OK;
+        }
+    }
     return read_diagnostic(context, receiver, id, name, out);
 }
 
@@ -154,6 +168,16 @@ FVM_Result read_service_data(FVM_Context *context, const FVM_Value &receiver, Gl
 FVM_Result write_service_data(FVM_Context *context, const FVM_Value &receiver, GlobalNative id,
                               const FVM_Value &name, const FVM_Value &value)
 {
+    if (id == NativeExternalInterface && core_name(name, "marshallExceptions"))
+    {
+        FVM_Value flag = value;
+        const FVM_Result result = coerce(context, flag, BooleanType);
+        if (result == FVM_OK)
+        {
+            context->global->properties[FVM_EXTERNAL_MARSHALL_KEY] = flag;
+        }
+        return result;
+    }
     if (id == NativeDictionary)
     {
         return dictionary_write(*receiver.object, name, value);
