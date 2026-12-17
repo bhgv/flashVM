@@ -1,0 +1,165 @@
+# Copyright (c) 2026 bhgv
+# EN: Associate checked runtime results with their exact Player 9 declarations.
+# RU: Сопоставить проверенные результаты выполнения с точными объявлениями Player 9.
+from pathlib import Path
+
+
+AS3 = "http://adobe.com/AS3/2006/builtin"  # Namespace used by native primitive methods.
+VALUES = "flashvm_swf9_Player9ValueMembers_false"  # Value and constructor fixture in both Flex variants.
+
+GROUPS = {  # Fixture names and the members whose behavior is checked.
+    VALUES: (
+        ("Error", "instance", "slot", ("name", "message")),
+        ("Error", "instance", "method", ("getStackTrace",)),
+        ("Number", "static", "const", ("MIN_VALUE", "MAX_VALUE", "NaN", "POSITIVE_INFINITY", "NEGATIVE_INFINITY")),
+        ("int", "static", "const", ("MIN_VALUE", "MAX_VALUE")),
+        ("uint", "static", "const", ("MIN_VALUE", "MAX_VALUE")),
+        ("int", "instance", "constructor", ("int",)),
+        ("uint", "instance", "constructor", ("uint",)),
+        ("Array", "static", "const", ("CASEINSENSITIVE", "NUMERIC", "RETURNINDEXEDARRAY", "UNIQUESORT")),
+        ("Function", "instance", "get", ("length",)),
+    ),
+    "flashvm_swf9_Player9SceneMembers_false": (
+        ("flash.display::DisplayObject", "instance", "method", ("getRect",)),
+        ("flash.display::DisplayObject", "instance", "set", ("alpha", "rotation")),
+        ("flash.display::Sprite", "instance", "get", ("buttonMode", "graphics", "hitArea")),
+        ("flash.display::Sprite", "instance", "set", ("hitArea",)),
+        ("flash.display::InteractiveObject", "instance", "get", ("focusRect", "mouseEnabled")),
+        ("flash.display::InteractiveObject", "instance", "set", ("focusRect", "mouseEnabled")),
+        ("flash.display::DisplayObjectContainer", "instance", "get", ("mouseChildren",)),
+        ("flash.display::DisplayObjectContainer", "instance", "set", ("mouseChildren",)),
+        ("flash.display::Loader", "instance", "constructor", ("Loader",)),
+        ("flash.display::Loader", "instance", "method", ("addChild", "addChildAt", "removeChild",
+                                                       "removeChildAt", "setChildIndex")),
+        ("flash.display::Bitmap", "instance", "set", ("pixelSnapping",)),
+        ("flash.display::BitmapData", "instance", "get", ("height",)),
+    ),
+    "flashvm_swf9_Player9Files_false": (
+        ("flash.net::FileReference", "instance", "constructor", ("FileReference",)),
+        ("flash.net::FileReference", "instance", "method", ("browse", "cancel")),
+        ("flash.net::FileReference", "instance", "get", ("creationDate", "modificationDate", "creator",
+                                                        "name", "size", "type")),
+        ("flash.net::FileReferenceList", "instance", "constructor", ("FileReferenceList",)),
+        ("flash.net::FileReferenceList", "instance", "method", ("browse",)),
+    ),
+    "flashvm_swf9_Player9Library_false": (
+        ("flash.accessibility::AccessibilityProperties", "instance", "slot",
+         ("description", "forceSimple", "noAutoLabeling", "shortcut")),
+        ("flash.media::ID3Info", "instance", "slot", ("comment", "genre", "songName", "track", "year")),
+        ("flash.media::SoundTransform", "instance", "get", ("rightToLeft",)),
+        ("flash.media::SoundTransform", "instance", "set", ("leftToLeft", "rightToLeft", "rightToRight", "volume")),
+        ("flash.text::TextExtent", "instance", "slot", ("ascent", "height", "textFieldWidth")),
+        ("flash.net::FileFilter", "instance", "get", ("description",)),
+        ("flash.net::FileFilter", "instance", "set", ("description", "extension", "macType")),
+        ("flash.ui::ContextMenuBuiltInItems", "instance", "slot", ("forwardAndBack", "loop", "play",
+                                                                "quality", "rewind", "save")),
+        ("flash.ui::ContextMenuItem", "instance", "set", ("enabled", "separatorBefore", "visible")),
+        ("flash.events::ErrorEvent", "instance", "constructor", ("ErrorEvent",)),
+        ("flash.events::SecurityErrorEvent", "instance", "constructor", ("SecurityErrorEvent",)),
+        ("flash.events::ContextMenuEvent", "instance", "set", ("mouseTarget",)),
+        ("flash.events::NetStatusEvent", "instance", "set", ("info",)),
+        ("flash.events::SyncEvent", "instance", "set", ("changeList",)),
+    ),
+    "flashvm_swf9_Player9Host_false": (
+        ("flash.system::SecurityDomain", "static", "get", ("currentDomain",)),
+        ("flash.system::System", "static", "get", ("useCodePage", "totalMemory", "vmVersion")),
+        ("flash.system::System", "static", "set", ("useCodePage",)),
+        ("flash.accessibility::Accessibility", "static", "get", ("active",)),
+        ("flash.display::InteractiveObject", "instance", "get", ("contextMenu",)),
+        ("flash.display::InteractiveObject", "instance", "set", ("contextMenu",)),
+        ("flash.ui::ContextMenu", "instance", "constructor", ("ContextMenu",)),
+        ("flash.ui::ContextMenu", "instance", "get", ("builtInItems", "customItems")),
+        ("flash.ui::ContextMenu", "instance", "set", ("builtInItems", "customItems")),
+        ("flash.ui::ContextMenu", "instance", "method", ("clone", "hideBuiltInItems")),
+        ("flash.ui::ContextMenuItem", "instance", "set", ("caption",)),
+        ("flash.sampler::StackFrame", "instance", "method", ("toString",)),
+        ("flash.sampler::StackFrame", "instance", "const", ("name", "file", "line")),
+        ("flash.sampler::Sample", "instance", "const", ("stack", "time")),
+        ("flash.sampler::NewObjectSample", "instance", "const", ("id", "type")),
+        ("flash.sampler::NewObjectSample", "instance", "get", ("object",)),
+        ("flash.sampler::DeleteObjectSample", "instance", "const", ("id", "size")),
+    ),
+    "flashvm_swf9_Player9Capabilities_false": (
+        ("flash.ui::Keyboard", "static", "get", ("capsLock", "numLock")),
+        ("flash.ui::Keyboard", "static", "method", ("isAccessible",)),
+    ),
+    "flashvm_swf9_Player9Services_false": (
+        ("flash.net::NetConnection", "instance", "constructor", ("NetConnection",)),
+        ("flash.net::NetConnection", "instance", "get", ("uri",)),
+        ("flash.net::NetConnection", "instance", "method", ("connect", "close")),
+        ("flash.net::NetStream", "instance", "constructor", ("NetStream",)),
+        ("flash.net::XMLSocket", "instance", "constructor", ("XMLSocket",)),
+        ("flash.net::Responder", "instance", "constructor", ("Responder",)),
+        ("flash.system::Security", "static", "get", ("sandboxType",)),
+        ("flash.system::IME", "static", "get", ("enabled",)),
+        ("flash.accessibility::AccessibilityImplementation", "instance", "constructor",
+         ("AccessibilityImplementation",)),
+        ("flash.accessibility::AccessibilityImplementation", "instance", "slot", ("errno", "stub")),
+        ("flash.trace::Trace", "static", "method", ("getLevel", "getListener", "setLevel", "setListener")),
+    ),
+    "flashvm_swf9_Input": (
+        ("flash.display::DisplayObject", "instance", "get", ("mask", "mouseX")),
+        ("flash.display::DisplayObject", "instance", "set", ("mask",)),
+        ("flash.display::InteractiveObject", "instance", "get", ("doubleClickEnabled",)),
+        ("flash.display::InteractiveObject", "instance", "set", ("doubleClickEnabled",)),
+    ),
+    "flashvm_swf9_TabImage_false": (
+        ("flash.display::DisplayObjectContainer", "instance", "get", ("tabChildren",)),
+        ("flash.display::DisplayObjectContainer", "instance", "set", ("tabChildren",)),
+        ("flash.display::InteractiveObject", "instance", "get", ("tabEnabled", "tabIndex")),
+        ("flash.display::InteractiveObject", "instance", "set", ("tabEnabled", "tabIndex")),
+        ("flash.display::MovieClip", "instance", "get", ("enabled",)),
+        ("flash.display::MovieClip", "instance", "set", ("enabled",)),
+        ("flash.display::Stage", "instance", "set", ("tabChildren",)),
+    ),
+    "flashvm_swf9_ScaleGrid_false": (
+        ("flash.display::DisplayObject", "instance", "get", ("scale9Grid",)),
+        ("flash.display::DisplayObject", "instance", "set", ("scale9Grid",)),
+    ),
+    "flashvm_swf9_Timeline": (
+        ("flash.display::MovieClip", "instance", "method", ("gotoAndPlay", "nextFrame", "prevFrame")),
+    ),
+    "flashvm_swf9_SpriteDrag": (
+        ("flash.display::Sprite", "instance", "method", ("startDrag", "stopDrag")),
+    ),
+    "flashvm_swf9_Palette_false": (
+        ("flash.display::BitmapData", "instance", "method", ("paletteMap",)),
+    ),
+}
+
+RUNTIME_CASES = {}  # Exact keys merged into the SDK member catalogue.
+for case, groups in GROUPS.items():
+    for owner, side, kind, members in groups:
+        for member in members:
+            RUNTIME_CASES[(owner, side, kind, member, "")] = case
+
+# EN: Derive constructor keys from the exact type names checked by the value fixture.
+# RU: Получить ключи конструкторов из имён типов, проверяемых фильмом значений.
+trace = Path(__file__).resolve().parents[1] / "tests/fixtures/avm2/demo/player9-value-members.txt"
+for line in trace.read_text(encoding="utf-8").splitlines():
+    if line.startswith("error "):
+        _, owner, message, identifier = line.split()
+        if (message, identifier) != ("expected", "41"):
+            raise ValueError(f"Invalid error constructor expectation: {line}")
+        RUNTIME_CASES[(owner, "instance", "constructor", owner.split("::")[-1], "")] = VALUES
+
+for owner in ("Namespace", "QName", "XML"):
+    member = "length" if owner == "XML" else "toString"
+    for name in (member, "valueOf"):
+        RUNTIME_CASES[(owner, "instance", "method", name, AS3)] = VALUES
+for name in ("attributes", "contains", "hasComplexContent", "hasSimpleContent"):
+    RUNTIME_CASES[("XML", "instance", "method", name, AS3)] = "flashvm_swf9_Xml"
+
+for event in ("TextEvent", "ErrorEvent", "IOErrorEvent", "SecurityErrorEvent", "ContextMenuEvent", "NetStatusEvent",
+              "SyncEvent", "DataEvent", "IMEEvent", "AsyncErrorEvent"):
+    RUNTIME_CASES[(f"flash.events::{event}", "instance", "method", "toString", "")] = "flashvm_swf9_Player9Library_false"
+for event in ("TextEvent", "ErrorEvent", "IOErrorEvent", "SecurityErrorEvent"):
+    RUNTIME_CASES[(f"flash.events::{event}", "instance", "method", "clone", "")] = "flashvm_swf9_Player9Library_false"
+
+for owner, namespace, methods in (
+    ("flash.net::IDynamicPropertyOutput", "flash.net:IDynamicPropertyOutput", ("writeDynamicProperty",)),
+    ("flash.net::IDynamicPropertyWriter", "flash.net:IDynamicPropertyWriter", ("writeDynamicProperties",)),
+    ("flash.utils::IExternalizable", "flash.utils:IExternalizable", ("readExternal", "writeExternal")),
+):
+    for name in methods:
+        RUNTIME_CASES[(owner, "instance", "method", name, namespace)] = "flashvm_swf9_Player9MediaAMF-text_false"

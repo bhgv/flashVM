@@ -12,6 +12,7 @@ package demo
     import flash.sampler.*;
     import flash.system.*;
     import flash.ui.ContextMenu;
+    import flash.ui.ContextMenuBuiltInItems;
     import flash.ui.ContextMenuItem;
     import flash.ui.Keyboard;
     import flash.ui.Mouse;
@@ -92,6 +93,12 @@ package demo
             copy.customItems[0].caption = "Copy";
             trace("context-menu|" + (contextMenu === menu) + "|" + (menu is EventDispatcher) + "|" +
                 menu.builtInItems.print + "|" + copy.builtInItems.print + "|" + menu.customItems[0].caption + "|" + copy.customItems[0].caption);
+            var builtIn:ContextMenuBuiltInItems = menu.builtInItems.clone();
+            var items:Array = [new ContextMenuItem("New")];
+            copy.builtInItems = builtIn;
+            copy.customItems = items;
+            trace("context-menu replace", copy.builtInItems === builtIn, copy.customItems === items,
+                menu.customItems[0].caption);
             Mouse.hide();
             Mouse.show();
             trace("keyboard|" + Keyboard.ENTER + "|" + Keyboard.LEFT + "|" + Keyboard.F15 + "|" +
@@ -134,6 +141,7 @@ package demo
             var id:Number = 0;
             var retained:NewObjectSample;
             var calls:Boolean = false;
+            var frames:Boolean = false;
             var live:Boolean = false;
             for each (var sample:Sample in getSamples())
             {
@@ -151,11 +159,14 @@ package demo
                 {
                     var stackEntry:StackFrame = sample.stack[0] as StackFrame;
                     calls = calls || (stackEntry !== null && stackEntry.toString().length > 2);
+                    frames = frames || (stackEntry !== null && stackEntry.name.length > 0 &&
+                        stackEntry.file === null && stackEntry.line === 0);
                 }
             }
             var counter:Function = getDefinitionByName("flash.sampler::_getInvocationCount") as Function;
             trace("sampling|" + live + "|" + calls + "|" + (id > 0) + "|" + (getSampleCount() > 0) +
                 "|" + (getSize(value) > 0));
+            trace("sampler frames", frames);
             trace("profiles|" + named + "|" + getInvocationCount(saved, null) + "|" + isGetterSetter(this, name) +
                 "|" + getGetterInvocationCount(this, name) + "|" + getSetterInvocationCount(this, name) + "|" + counter(this, name, 1));
             value = null;

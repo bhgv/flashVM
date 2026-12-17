@@ -4,6 +4,7 @@
 
 from swf9_builtin_cases import BUILTIN_CASES
 from swf9_display_and_data_cases import DISPLAY_AND_DATA_CASES
+from swf9_runtime_cases import RUNTIME_CASES
 
 
 # EN: Associate individual declarations with registered cases. CTest runs those cases separately.
@@ -486,3 +487,5 @@ for dispatcher_method in ("addEventListener", "dispatchEvent", "hasEventListener
 
 REFERENCE_CASES.update(BUILTIN_CASES)
 REFERENCE_CASES.update(DISPLAY_AND_DATA_CASES)
+for key, case in RUNTIME_CASES.items():
+    REFERENCE_CASES.setdefault(key, case)

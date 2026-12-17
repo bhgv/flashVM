@@ -44,6 +44,7 @@ package demo
             trace(world.ty);
             trace(point.x);
             trace(point.y);
+            trace(child.getRect(null).width);
 
             var second:Sprite = new Sprite();
             second.name = "second";

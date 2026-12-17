@@ -13,8 +13,9 @@ target_link_libraries(flashvm_test_avm2_shared_object PRIVATE flashvm)
 add_custom_target(flashvm_swf9_corpus DEPENDS
     flashvm_tests_avm2_timeline flashvm_tests_avm2_scenes flashvm_tests_avm2_display_events
     flashvm_tests_avm2_input flashvm_tests_avm2_loader_stream flashvm_tests_avm2_loader_bytes
+    flashvm_tests_avm2_sprite_drag
     flashvm_tests_avm2_tab_image flashvm_tests_avm2_focus_same_tab flashvm_tests_avm2_worker_domains
-    flashvm_tests_avm2_byte_array flashvm_tests_avm2_amf flashvm_tests_avm2_regexp
+    flashvm_tests_avm2_byte_array flashvm_tests_avm2_amf flashvm_tests_avm2_regexp flashvm_tests_avm2_xml
     flashvm_tests_avm2_date flashvm_tests_avm2_timers flashvm_tests_avm2_stage_render
     flashvm_tests_avm2_simple_button flashvm_test_avm2_shared_object flashvm_tests_avm2_player9_host)
 foreach(optimized IN ITEMS false true)
@@ -37,7 +38,10 @@ foreach(optimized IN ITEMS false true)
         --capabilities "${FVM_SWF9_FIXTURES}/Player9Capabilities-${optimized}.swf")
     add_test(NAME "flashvm_swf9_Player9Optional_${optimized}" COMMAND flashvm_tests_avm2_player9_host
         "${FVM_SWF9_FIXTURES}/Player9Optional-${optimized}.swf")
+    add_test(NAME "flashvm_swf9_Player9Files_${optimized}" COMMAND flashvm_tests_avm2_player9_host
+        --files "${FVM_SWF9_FIXTURES}/Player9Files-${optimized}.swf")
     set_tests_properties("flashvm_swf9_Player9Capabilities_${optimized}" "flashvm_swf9_Player9Optional_${optimized}"
+        "flashvm_swf9_Player9Files_${optimized}"
         PROPERTIES LABELS swf9-corpus TIMEOUT 30)
 endforeach()
 if(FVM_ENABLE_IMAGE_CODECS)
@@ -114,6 +118,9 @@ fvm_add_swf9_trace(GeometryEdges geometry-edges 1 --reference)
 fvm_add_swf9_trace(Transform transform 1 --reference)
 fvm_add_swf9_trace(BitmapDissolve bitmap-dissolve 1 --reference)
 fvm_add_swf9_trace(Player9Library player9-library 1 --reference)
+fvm_add_swf9_trace(Player9ValueMembers player9-value-members 1 --reference)
+fvm_add_swf9_trace(Player9SceneMembers player9-scene-members 1 --reference)
+fvm_add_swf9_trace(Palette palette-trace 1 --reference)
 fvm_add_swf9_trace(Player9FilterMembers player9-filter-members 1 --reference)
 fvm_add_swf9_trace(Player9PrimitiveMembers player9-primitive-members 1 --reference)
 fvm_add_swf9_trace(Player9StageMembers player9-stage-members 1 --reference)
@@ -160,10 +167,12 @@ endfunction()
 fvm_add_swf9_pair(Timeline flashvm_tests_avm2_timeline)
 fvm_add_swf9_pair(Scenes flashvm_tests_avm2_scenes)
 fvm_add_swf9_pair(Events flashvm_tests_avm2_display_events)
+fvm_add_swf9_pair(SpriteDrag flashvm_tests_avm2_sprite_drag)
 fvm_add_swf9_pair(FocusSameTab flashvm_tests_avm2_focus_same_tab)
 fvm_add_swf9_pair(LoaderBytes flashvm_tests_avm2_loader_bytes)
 fvm_add_swf9_pair(ByteArray flashvm_tests_avm2_byte_array)
 fvm_add_swf9_pair(AMF flashvm_tests_avm2_amf)
+fvm_add_swf9_pair(Xml flashvm_tests_avm2_xml)
 fvm_add_swf9_pair(RegExp flashvm_tests_avm2_regexp)
 fvm_add_swf9_pair(Date flashvm_tests_avm2_date)
 set_tests_properties(flashvm_swf9_Date PROPERTIES ENVIRONMENT "TZ=UTC0")

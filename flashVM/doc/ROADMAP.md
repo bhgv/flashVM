@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2243 · Player 9 test coverage and selected builds / Покрытие Player 9 и выборочная сборка
+
+The matrix verifies 1,821 of 2,179 declarations. Selected fixture builds
+compile both Flex variants. The summary lists unlinked declarations and
+reports lost passes against an earlier run of the same profile.
+The corpus covers more event, display, value and file chooser APIs.
+[Acceptance and remaining work](SWF9_COMPLETION.md#v02243)
+
+Проверки Player 9 охватывают 1 821 из 2 179 объявлений. Выборочная
+сборка готовит обе версии Flex. Сводка выгружает объявления без связанной
+проверки и выявляет потери относительно предыдущего прогона того же профиля.
+Добавлены проверки событий, сцены, значений и выбора файлов.
+[Приёмка и оставшаяся работа](SWF9_COMPLETION.ru.md#v02243)
+
 ### v0.2242 · Loader metadata, local AMF3 and host APIs / Метаданные Loader, локальный AMF3 и API хоста
 
 The Player 9 matrix verifies 1,621 of 2,179 declarations. The root

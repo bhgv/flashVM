@@ -240,6 +240,21 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
         }
     }
     const FVM_Result result = fvm_object_get(context, source, legacy_name(id, member->name), &out);
+    if (result == FVM_OK && id == NativeNetConnection && out.type == FVM_VALUE_NULL && core_name(name, "uri"))
+    {
+        /* EN: AS3 exposes the admitted local endpoint as a counted string.
+         * RU: AS3 выдаёт открытый локальный адрес как строку известной длины. */
+        FVM_Value connected;
+        const FVM_Result state = fvm_object_get(context, source, "connected", &connected);
+        if (state != FVM_OK)
+        {
+            return state;
+        }
+        if (connected.type == FVM_VALUE_BOOLEAN && connected.boolean)
+        {
+            return fvm_value_string(&out, "null");
+        }
+    }
     if (result == FVM_OK && id == NativeXmlDocument && out.type == FVM_VALUE_UNDEFINED &&
         (core_name(name, "xmlDecl") || core_name(name, "docTypeDecl")))
     {

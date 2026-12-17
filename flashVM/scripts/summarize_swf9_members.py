@@ -6,10 +6,12 @@ import argparse
 from collections import Counter, defaultdict
 import csv
 from pathlib import Path
+import sys
 from xml.etree import ElementTree
 
 
 STATES = ("passed", "failed", "skipped", "not-run", "unmapped")  # Stable output order for evidence states.
+MEMBER = ("definition", "side", "kind", "member", "namespace")  # Exact identity across profile runs.
 
 
 # EN: Read named cases and outcomes from one CTest JUnit file.
@@ -53,16 +55,38 @@ def evidence_status(row, cases):
     return next(state for state in ("failed", "passed", "skipped", "not-run") if state in observed)
 
 
-# EN: Print a package breakdown and optionally write the original rows with their observed states.
-# RU: Вывести сводку по пакетам и при необходимости записать строки с наблюдаемыми состояниями.
-def summarize(matrix, junit, annotated):
-    cases = results(junit)
-    with matrix.open(encoding="utf-8", newline="") as stream:
+# EN: Read TSV rows and verify the columns needed by the selected operation.
+# RU: Прочитать строки TSV и проверить столбцы, нужные для выбранной операции.
+def read_matrix(path, required):
+    with path.open(encoding="utf-8", newline="") as stream:
         reader = csv.DictReader(stream, delimiter="\t")
         columns = reader.fieldnames or []
-        if not {"definition", "kind", "reference_case"}.issubset(columns):
-            raise ValueError(f"Invalid Player 9 matrix header in {matrix}")
-        rows = list(reader)
+        if not set(required).issubset(columns):
+            raise ValueError(f"Invalid Player 9 matrix header in {path}")
+        return columns, list(reader)
+
+
+# EN: Save a reusable TSV with the original keys and their evidence status.
+# RU: Сохранить TSV с исходными ключами и состоянием проверок.
+def write_rows(path, columns, rows):
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=columns, delimiter="\t", lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+# EN: Return exact declarations with passing evidence for a profile.
+# RU: Вернуть точные объявления с успешной проверкой для профиля.
+def passed(rows):
+    return {tuple(row[field] for field in MEMBER) for row in rows if row["result"] == "passed"}
+
+
+# EN: Print the package breakdown and save selected views of one profile's checked declarations.
+# RU: Вывести сводку по пакетам и сохранить выбранные представления объявлений профиля.
+def summarize(matrix, junit, annotated, unmapped, baseline):
+    cases = results(junit)
+    columns, rows = read_matrix(matrix, (*MEMBER, "reference_case"))
+    prior = passed(read_matrix(baseline, (*MEMBER, "result"))[1]) if baseline else None
     packages = defaultdict(Counter)
     total = Counter()
     for row in rows:
@@ -77,11 +101,22 @@ def summarize(matrix, junit, annotated):
     for package, counts in sorted(packages.items()):
         print(package, sum(counts.values()), *(counts[state] for state in STATES), sep="\t")
     print("total", sum(total.values()), *(total[state] for state in STATES), sep="\t")
+    columns = [*columns, "result"]
     if annotated:
-        with annotated.open("w", encoding="utf-8", newline="") as stream:
-            writer = csv.DictWriter(stream, fieldnames=[*columns, "result"], delimiter="\t", lineterminator="\n")
-            writer.writeheader()
-            writer.writerows(rows)
+        write_rows(annotated, columns, rows)
+    if unmapped:
+        gaps = [row for row in rows if row["result"] == "unmapped"]
+        counts = Counter(row["definition"] for row in gaps)
+        gaps.sort(key=lambda row: (-counts[row["definition"]], *(row[field] for field in MEMBER)))
+        write_rows(unmapped, columns, gaps)
+    if prior is not None:
+        current = passed(rows)
+        lost = prior - current
+        print(f"New passes: {len(current - prior)}, lost passes: {len(lost)}", file=sys.stderr)
+        for key in sorted(lost):
+            print("Lost pass: " + "\t".join(key), file=sys.stderr)
+        return 1 if lost else 0
+    return 0
 
 
 # EN: Use a matrix and JUnit results from the same configured build.
@@ -91,9 +126,11 @@ def main():
     parser.add_argument("--matrix", type=Path, required=True)
     parser.add_argument("--junit", type=Path, required=True)
     parser.add_argument("--annotated", type=Path, help="Optional TSV output with an added result column")
+    parser.add_argument("--unmapped", type=Path, help="Optional TSV of gaps ordered by pending members per definition")
+    parser.add_argument("--baseline", type=Path, help="Fail if a passed member from this profile's prior annotated TSV is lost")
     args = parser.parse_args()
-    summarize(args.matrix, args.junit, args.annotated)
+    return summarize(args.matrix, args.junit, args.annotated, args.unmapped, args.baseline)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

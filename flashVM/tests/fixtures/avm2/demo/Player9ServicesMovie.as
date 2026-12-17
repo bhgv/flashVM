@@ -141,13 +141,16 @@ package demo
         private function host():void
         {
             var connection:NetConnection = new NetConnection();
+            trace("connection initial", connection.connected, connection.uri === null);
             connection.connect(null);
+            trace("connection local", connection.connected, connection.uri === "null");
             var stream:NetStream = new NetStream(connection);
             stream.bufferTime = 3;
             trace("stream|" + connection.connected + "|" + stream.bufferTime + "|" + stream.time +
                 "|" + (stream is EventDispatcher));
             stream.close();
             connection.close();
+            trace("connection closed", connection.connected, connection.uri === null);
             var local:LocalConnection = new LocalConnection();
             local.connect("player9-services");
             trace("connections|" + (local.domain.length > 0) + "|" + (new XMLSocket() is EventDispatcher) +

@@ -26,7 +26,9 @@ package demo
         public function Player9LibraryMovie()
         {
             checkRecords();
+            checkRecordUpdates();
             checkEvents();
+            checkEventUpdates();
             checkFunctions();
             checkError();
             checkForm();
@@ -86,6 +88,62 @@ package demo
             trace("tag|" + tag.type + "|" + tag.value + "|" + tag.attrs.name);
         }
 
+
+        /* EN: Assign distinct typed field values and check that all fields survive native reads.
+         * RU: Присвоить разные значения типизированным полям и сверить их при нативном чтении. */
+        private function checkRecordUpdates():void
+        {
+            var access:AccessibilityProperties = new AccessibilityProperties();
+            access.description = "information";
+            access.forceSimple = true;
+            access.noAutoLabeling = true;
+            access.shortcut = "Ctrl+F";
+            trace("access fields", access.description, access.forceSimple, access.noAutoLabeling, access.shortcut);
+
+            var id3:ID3Info = new ID3Info();
+            id3.comment = "note";
+            id3.genre = "style";
+            id3.songName = "song";
+            id3.track = "5";
+            id3.year = "2007";
+            trace("id3 fields", id3.comment, id3.genre, id3.songName, id3.track, id3.year);
+
+            var filter:FileFilter = new FileFilter("Text", "*.txt");
+            filter.description = "Picture";
+            filter.extension = "*.png";
+            filter.macType = "PNGf";
+            trace("filter fields", filter.description, filter.extension, filter.macType);
+
+            var extent:TextExtent = new TextExtent(1, 2, 3, 4, 5, 6);
+            trace("extent fields", extent.height, extent.ascent, extent.textFieldWidth);
+
+            var matrix:SoundTransform = new SoundTransform();
+            matrix.volume = 0.125;
+            matrix.leftToLeft = 0.25;
+            matrix.rightToRight = 0.5;
+            matrix.rightToLeft = 0.75;
+            trace("sound fields", matrix.volume, matrix.leftToLeft, matrix.rightToRight, matrix.rightToLeft);
+
+            var item:ContextMenuItem = new ContextMenuItem("entry");
+            var copy:ContextMenuItem = item.clone();
+            copy.enabled = false;
+            copy.separatorBefore = true;
+            copy.visible = false;
+            trace("item fields", item.enabled, item.separatorBefore, item.visible, copy.enabled,
+                copy.separatorBefore, copy.visible);
+
+            var builtIn:ContextMenuBuiltInItems = new ContextMenuBuiltInItems();
+            builtIn.forwardAndBack = false;
+            builtIn.loop = false;
+            builtIn.play = false;
+            builtIn.quality = false;
+            builtIn.rewind = false;
+            builtIn.save = false;
+            var builtInCopy:ContextMenuBuiltInItems = builtIn.clone();
+            trace("menu flags", builtInCopy.forwardAndBack, builtInCopy.loop, builtInCopy.play,
+                builtInCopy.quality, builtInCopy.rewind, builtInCopy.save, builtInCopy.zoom);
+        }
+
         private function checkEvents():void
         {
             var error:ArgumentError = new ArgumentError("problem", 14);
@@ -125,6 +183,51 @@ package demo
             var sync:SyncEvent = new SyncEvent(SyncEvent.SYNC, false, false, updates);
             trace("net-status|" + (NetStatusEvent(status.clone()).info === info) + "|" + status.info.code);
             trace("sync|" + (SyncEvent(sync.clone()).changeList === updates) + "|" + sync.changeList[0].name);
+        }
+
+
+        /* EN: Check that native clones preserve subclass, flags and a counted text payload.
+         * RU: Сверить подкласс, флаги и текст известной длины в нативных копиях событий. */
+        private function checkEventUpdates():void
+        {
+            var events:Array = [
+                new TextEvent("text", true, true, "payload"),
+                new ErrorEvent("error", true, true, "payload"),
+                new IOErrorEvent("ioError", true, true, "payload"),
+                new SecurityErrorEvent("securityError", true, true, "payload")
+            ];
+            for each (var original:TextEvent in events)
+            {
+                var name:String = getQualifiedClassName(original);
+                var clone:TextEvent = original.clone() as TextEvent;
+                var shortName:String = name.substring(name.lastIndexOf("::") + 2);
+                trace("text event", name, clone !== original && getQualifiedClassName(clone) === name &&
+                    clone.type === original.type && clone.text === "payload" && clone.bubbles && clone.cancelable,
+                    clone.toString().indexOf("[" + shortName + " type=\"" + original.type + "\"") === 0 &&
+                    clone.toString().indexOf("text=\"payload\"") >= 0);
+            }
+
+            var target:Sprite = new Sprite();
+            var menu:ContextMenuEvent = new ContextMenuEvent("menuSelect");
+            menu.mouseTarget = target;
+            var status:NetStatusEvent = new NetStatusEvent("netStatus");
+            var sync:SyncEvent = new SyncEvent("sync");
+            status.info = {code: "Net.Fixture"};
+            sync.changeList = [{name: "term", code: "change"}];
+            trace("event updates", ContextMenuEvent(menu.clone()).mouseTarget === target,
+                NetStatusEvent(status.clone()).info.code, SyncEvent(sync.clone()).changeList[0].name);
+            trace("event labels", label(menu, "ContextMenuEvent"), label(status, "NetStatusEvent"),
+                label(sync, "SyncEvent"), label(new DataEvent("data"), "DataEvent"),
+                label(new IMEEvent("imeComposition"), "IMEEvent"),
+                label(new AsyncErrorEvent("asyncError"), "AsyncErrorEvent"));
+        }
+
+
+        /* EN: Compare the formatted class and event type using the native event's runtime type.
+         * RU: Сверить класс и тип в строковом представлении нативного события. */
+        private function label(event:Event, className:String):Boolean
+        {
+            return event.toString().indexOf("[" + className + " type=\"" + event.type + "\"") === 0;
         }
 
         private function checkFunctions():void

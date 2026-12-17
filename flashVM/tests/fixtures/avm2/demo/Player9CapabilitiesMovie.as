@@ -7,6 +7,7 @@ package demo
     import flash.display.MovieClip;
     import flash.net.URLVariables;
     import flash.system.Capabilities;
+    import flash.ui.Keyboard;
 
     public class Player9CapabilitiesMovie extends MovieClip
     {
@@ -31,6 +32,7 @@ package demo
                 raw.indexOf("%20") >= 0, raw.indexOf("%2C") >= 0);
             trace("settings", flags(fields), Number(fields.DP) === Capabilities.screenDPI,
                 Number(fields.AR) === Capabilities.pixelAspectRatio, fields.COL === Capabilities.screenColor);
+            trace("keyboard", Keyboard.capsLock, Keyboard.numLock, Keyboard.isAccessible());
         }
 
 

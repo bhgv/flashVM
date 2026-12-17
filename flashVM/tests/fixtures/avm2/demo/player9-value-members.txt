@@ -1,0 +1,27 @@
+error Error expected 41
+error ArgumentError expected 41
+error DefinitionError expected 41
+error EvalError expected 41
+error RangeError expected 41
+error ReferenceError expected 41
+error SecurityError expected 41
+error SyntaxError expected 41
+error TypeError expected 41
+error URIError expected 41
+error UninitializedError expected 41
+error VerifyError expected 41
+error flash.errors::EOFError expected 41
+error flash.errors::IOError expected 41
+error flash.errors::IllegalOperationError expected 41
+error flash.errors::InvalidSWFError expected 41
+error flash.errors::MemoryError expected 41
+error flash.errors::ScriptTimeoutError expected 41
+error flash.errors::StackOverflowError expected 41
+default Error 0 0 true
+edited FixtureError changed FixtureError: changed
+limits true true true true true
+integers -2147483648 2147483647 0 4294967295 -1 4294967295
+sort flags 1 16 8 4
+function 2 11
+names urn:fixture urn:fixture urn:fixture::name true *::all
+xml identity 1 true

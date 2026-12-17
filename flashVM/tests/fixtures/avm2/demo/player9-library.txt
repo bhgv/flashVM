@@ -14,6 +14,13 @@ extent|1|4|6
 run|2|5|true
 menu-base|true|false|true|false
 tag|1|item|value
+access fields information true true Ctrl+F
+id3 fields note style song 5 2007
+filter fields Picture *.png PNGf
+extent fields 2 5 3
+sound fields 0.125 0.25 0.5 0.75
+item fields true false true false true false
+menu flags false false false false false false true
 async|true|true|details
 ime|true|composition
 menu-event|true|true|true
@@ -21,6 +28,12 @@ menu-item|run|true|false|true|true|false
 net-filter|true|true|true
 net-status|true|Net.Test
 sync|true|x
+text event flash.events::TextEvent true true
+text event flash.events::ErrorEvent true true
+text event flash.events::IOErrorEvent true true
+text event flash.events::SecurityErrorEvent true true
+event updates true Net.Fixture term
+event labels true true true true true true
 uri|a:/b?x=%E2%98%83|a%3A%2Fb%3Fx%3D%E2%98%83
 decode|%2f☃|3
 uri-error|true|true

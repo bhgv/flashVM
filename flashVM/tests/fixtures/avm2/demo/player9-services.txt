@@ -6,7 +6,10 @@ weak|9|0
 styles|2|#ff0000|15|true
 style-merge|2|#0000ff|15|#ff0000|15|true|true
 reflect|true|demo::Player9ServicesMovie|labelled
+connection initial false true
+connection local true true
 stream|true|3|0|true
+connection closed false true
 connections|true|true|true
 files|true|true|true|true
 host|false|localWithFile|true|true

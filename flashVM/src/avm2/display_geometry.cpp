@@ -285,7 +285,8 @@ FVM_Result DisplayGeometry::call(FVM_Object &clip, const FVM_Value &name, size_t
     {
         return result;
     }
-    if (query != HitPoint && value.type != FVM_VALUE_OBJECT)
+    const bool own_space = (query == Bounds || query == Rect) && value.type == FVM_VALUE_NULL;
+    if (query != HitPoint && value.type != FVM_VALUE_OBJECT && !own_space)
     {
         return raise_error(clip.owner, NativeTypeError, "Geometry argument cannot be null", NullArgument);
     }
@@ -311,6 +312,6 @@ FVM_Result DisplayGeometry::call(FVM_Object &clip, const FVM_Value &name, size_t
     {
         return hit(clip, value.object, 0, 0, false, out);
     }
-    return rectangle(clip, *value.object, query == Bounds, out);
+    return rectangle(clip, own_space ? clip : *value.object, query == Bounds, out);
 }
 }

@@ -3,6 +3,8 @@
  * RU: Проверить успешные вызовы служб хоста Player 9 из SWF, собранного из исходника.
  */
 #include "avm2_fixture.hpp"
+#include "flashvm/avm1_file_reference.h"
+#include "flashvm/keyboard.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/jit.h"
 #include "flashvm/player9.h"
@@ -211,6 +213,14 @@ bool verify_capabilities(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Byt
     {
         result = fvm_stage_set_viewport(context, configured ? 640 : 800, configured ? 360 : 600);
     }
+    if (result == FVM_OK)
+    {
+        FVM_KeyboardState state = {};
+        state.struct_size = sizeof(state);
+        state.caps_lock = configured;
+        state.num_lock = !configured;
+        result = fvm_input_set_keyboard(context, &state);
+    }
     Trace output;
     if (result == FVM_OK)
     {
@@ -220,7 +230,8 @@ bool verify_capabilities(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Byt
         configured ? "viewport 640 360 640x360 96 1 color" : "viewport 800 600 800x600 96 1 color",
         configured ? "host true true true true true false" : "host false false true true true false",
         "availability false false false false false false false false false false false",
-        "identity true true true true true true true", "settings true true true true"
+        "identity true true true true true true true", "settings true true true true",
+        configured ? "keyboard true false true" : "keyboard false true true"
     };
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
@@ -241,6 +252,109 @@ bool verify_capabilities(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Byt
     fvm_context_destroy(context);
     return passed;
 }
+
+
+/* [GC:] EN: Keep the three borrowed choosers and their serials while the rooted movie runs.
+ * RU: Держать три заимствованных объекта выбора и номера запросов при выполнении фильма. */
+struct FileRequests
+{
+    FVM_Object *object[3];    /* Borrowed receivers retained by the fixture. */
+    unsigned long serial[3]; /* Host request IDs assigned by the VM. */
+    size_t count;            /* Number of accepted opens in sequence. */
+    bool cancelled;          /* Third request was cancelled with its original serial. */
+
+
+    /* EN: Start a fresh selection session. RU: Начать новый сеанс выбора. */
+    FileRequests() : count(0), cancelled(false) {}
+};
+
+
+/* [GC:] EN: Accept only the expected chooser requests and record cancellation by identity.
+ * RU: Принять ожидаемые запросы выбора и проверить идентичность отменённого запроса. */
+FVM_Result file_request(FVM_Context *, FVM_Object *receiver, const FVM_AVM1FileRequest *request, void *userdata)
+{
+    FileRequests &host = *static_cast<FileRequests *>(userdata);
+    if (request->operation == FVM_AVM1_FILE_CANCEL)
+    {
+        host.cancelled = host.count == 3 && receiver == host.object[2] && request->serial == host.serial[2];
+        return host.cancelled ? FVM_OK : FVM_INVALID_ARGUMENT;
+    }
+    const unsigned int operations[] = {FVM_AVM1_FILE_BROWSE, FVM_AVM1_FILE_BROWSE_LIST, FVM_AVM1_FILE_BROWSE};
+    if (host.count >= sizeof(operations) / sizeof(*operations) || request->operation != operations[host.count] ||
+        !request->serial)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    host.object[host.count] = receiver;
+    host.serial[host.count] = request->serial;
+    ++host.count;
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Complete the two requests outside the callback and reject a late cancelled result.
+ * RU: Завершить два запроса вне callback и отклонить запоздалый результат отменённого. */
+FVM_Result select_files(FVM_Context *context, const FileRequests &host)
+{
+    const unsigned int dates = FVM_AVM1_FILE_HAS_CREATION_DATE | FVM_AVM1_FILE_HAS_MODIFICATION_DATE;
+    const FVM_AVM1FileSelection entries[] = {
+        {71, "icon.png", ".png", "TEST", 173, dates, 86400000, 172800000},
+        {72, "frame.jpg", ".jpg", 0, 257, 0, 0, 0}
+    };
+    if (host.count != 3 || !host.cancelled ||
+        fvm_avm1_file_select(context, host.object[2], host.serial[2], entries) != FVM_NOT_FOUND)
+    {
+        return FVM_ERROR;
+    }
+    const FVM_Result result = fvm_avm1_file_select(context, host.object[0], host.serial[0], entries);
+    return result == FVM_OK ? fvm_avm1_file_list_select(context, host.object[1], host.serial[1], entries, 2) : result;
+}
+
+
+/* [GC:] EN: Run the chooser fixture with a deterministic owner, then compare the SWF's metadata trace.
+ * RU: Запустить проверку выбора с заданным обработчиком и сверить метаданные из SWF. */
+bool verify_files(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
+{
+    FVM_Context *context = 0;
+    if (image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
+    {
+        return false;
+    }
+    FileRequests host;
+    FVM_Result result = fvm_execution_set_mode(context, mode, 0);
+    if (result == FVM_OK)
+    {
+        result = fvm_avm1_set_file_host(context, file_request, &host);
+    }
+    Trace output;
+    if (result == FVM_OK)
+    {
+        result = first_frame(image, output, context);
+    }
+    if (result == FVM_OK)
+    {
+        result = select_files(context, host);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_movieclip_advance(context, output.root, 1);
+    }
+    const char *const expected[] = {"browse true true true",
+        "metadata icon.png .png 173 TEST 86400000 172800000", "list 2 true icon.png 173 frame.jpg 257"};
+    const bool passed = result == FVM_OK &&
+        output.lines == std::vector<std::string>(expected, expected + sizeof(expected) / sizeof(*expected));
+    if (!passed)
+    {
+        std::fprintf(stderr, "Player 9 file chooser mode %d status %d requests %lu cancelled %d\n",
+            mode, result, static_cast<unsigned long>(host.count), host.cancelled);
+        for (size_t i = 0; i < output.lines.size(); ++i)
+        {
+            std::fprintf(stderr, "%s\n", output.lines[i].c_str());
+        }
+    }
+    fvm_context_destroy(context);
+    return passed;
+}
 }
 
 
@@ -253,9 +367,10 @@ int main(int argc, char **argv)
         return 77;
     }
     const bool capabilities = argc == 3 && std::strcmp(argv[1], "--capabilities") == 0;
-    if (argc != 2 && !capabilities)
+    const bool files = argc == 3 && std::strcmp(argv[1], "--files") == 0;
+    if (argc != 2 && !capabilities && !files)
     {
-        std::fprintf(stderr, "Usage: flashvm_tests_avm2_player9_host [--capabilities] MOVIE.swf\n");
+        std::fprintf(stderr, "Usage: flashvm_tests_avm2_player9_host [--capabilities|--files] MOVIE.swf\n");
         return EXIT_FAILURE;
     }
     std::ifstream file(argv[argc - 1], std::ios::binary);
@@ -270,11 +385,12 @@ int main(int argc, char **argv)
     const bool interpreted = capabilities ?
         verify_capabilities(runtime, FVM_EXECUTION_INTERPRETER, movie, false) &&
         verify_capabilities(runtime, FVM_EXECUTION_INTERPRETER, movie, true) :
+        files ? verify_files(runtime, FVM_EXECUTION_INTERPRETER, movie) :
         verify(runtime, FVM_EXECUTION_INTERPRETER, movie);
     const bool compiled = capabilities ?
         verify_capabilities(runtime, FVM_EXECUTION_JIT, movie, false) &&
         verify_capabilities(runtime, FVM_EXECUTION_JIT, movie, true) :
-        verify(runtime, FVM_EXECUTION_JIT, movie);
+        files ? verify_files(runtime, FVM_EXECUTION_JIT, movie) : verify(runtime, FVM_EXECUTION_JIT, movie);
     fvm_runtime_destroy(runtime);
     if (interpreted && compiled)
     {

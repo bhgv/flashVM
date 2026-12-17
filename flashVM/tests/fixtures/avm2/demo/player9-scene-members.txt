@@ -1,0 +1,13 @@
+rect true 5 6 20 10 35 46 24 14 true true
+null hit 2007
+transformed 0.5 90 10 20
+input default true false true true true true
+input changed false true false false true true
+input reset true true
+loader denied 2069
+loader denied 2069
+loader denied 2069
+loader denied 2069
+loader denied 2069
+loader 0 true true true
+bitmap 2 3 never true
