@@ -2994,6 +2994,7 @@ static double field_line_shift(const Field *field, const FVM_TextLayoutLine &lin
 
 #include "text_display.inc"
 #include "text_line_queries.inc"
+#include "text_character_queries.inc"
 
 namespace
 {

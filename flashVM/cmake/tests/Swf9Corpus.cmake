@@ -23,6 +23,16 @@ if(FVM_ENABLE_FONTS AND (FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO))
         "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
         "${FVM_SWF9_FIXTURES}/Text-true.swf" "${FVM_SWF9_FIXTURES}/Text-false.swf")
     set_tests_properties(flashvm_swf9_Text PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    add_test(NAME flashvm_swf9_TextSelection COMMAND flashvm_tests_avm2_text --selection
+        "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
+        "${FVM_SWF9_FIXTURES}/TextSelection-false.swf" "${FVM_SWF9_FIXTURES}/TextSelection-true.swf")
+    set_tests_properties(flashvm_swf9_TextSelection PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    foreach(optimized IN ITEMS false true)
+        add_test(NAME "flashvm_swf9_TextCharacters_${optimized}" COMMAND flashvm_tests_avm2_text --reference
+            "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
+            "${FVM_SWF9_FIXTURES}/TextCharacters-${optimized}.swf" "${swf9_traces}/text-characters.txt")
+        set_tests_properties("flashvm_swf9_TextCharacters_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    endforeach()
 endif()
 
 

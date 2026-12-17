@@ -124,6 +124,16 @@ static FVM_Result text_paragraph_query(const Field &field, FVM_TextLineQuery que
             return FVM_INVALID_ARGUMENT;
         }
         units += scalar > 0xffffUL ? 2 : 1;
+        if (scalar == '\r' && byte < field.text_size && field.text[byte] == '\n')
+        {
+            const FVM_Result next = work.step();
+            if (next != FVM_OK)
+            {
+                return next;
+            }
+            ++byte;
+            ++units;
+        }
         const bool delimiter = scalar == '\r' || scalar == '\n';
         if (requested < units)
         {

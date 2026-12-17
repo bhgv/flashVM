@@ -319,6 +319,7 @@ init()
         ("/project/demo/NativeGeometryRoot.as3", read(sys, "NativeGeometryRoot.as3"))
     };
     projectfilms(sys, owner, worker, "GeometryDocument", geometry);
+    projectfilms(sys, owner, worker, "TextMetricsDocument", nil);
     reject(owner, worker, "/project/BadContainer.as3",
         "package demo { public class BadContainer extends flash.display.Sprite {\n"
         + "public function BadContainer() { super(); this.addChildAt(null); } } }",

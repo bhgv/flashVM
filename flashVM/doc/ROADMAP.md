@@ -27,6 +27,16 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2236 · Text character geometry / Геометрия символов текста
+
+TextField supports character bounds and point hits in the shaped layout.
+Dis IDE builds typed text metrics and option constants.
+[Tests](SWF9_COMPLETION.md#v02236)
+
+TextField выдаёт границы символов и ищет символ под точкой по раскладке.
+Dis IDE собирает типизированные метрики строк и константы текста.
+[Проверки](SWF9_COMPLETION.ru.md#v02236)
+
 ### v0.2235 · Player 9 geometry and display lists / Геометрия и списки сцены Player 9
 
 AVM2 follows Player 9 for rotated boxes and NaN rectangle queries.

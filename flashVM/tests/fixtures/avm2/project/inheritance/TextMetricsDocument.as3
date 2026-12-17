@@ -1,0 +1,39 @@
+// Copyright (c) 2026 bhgv
+// EN: Compile native text types, option constants and TextLineMetrics slots.
+// RU: Скомпилировать нативные типы текста, константы и поля TextLineMetrics.
+package demo
+{
+    import flash.display.Sprite;
+    import flash.text.FontStyle;
+    import flash.text.FontType;
+    import flash.text.TextField;
+    import flash.text.TextFieldAutoSize;
+    import flash.text.TextFieldType;
+    import flash.text.TextFormat;
+    import flash.text.TextFormatAlign;
+    import flash.text.TextLineMetrics;
+
+
+    public final class TextMetricsDocument extends Sprite
+    {
+        // EN: Exercise typed metrics and options without requiring a system font.
+        // RU: Проверить типизированные метрики и константы без системного шрифта.
+        public function TextMetricsDocument()
+        {
+            super();
+            var format:TextFormat = null;
+            var field:TextField = null;
+            var metrics:TextLineMetrics = new TextLineMetrics(1, 2, 3, 4, 5, 6);
+            metrics.width = 9;
+            trace(field === null);
+            trace(format === null);
+            trace(TextFieldType.INPUT);
+            trace(TextFieldAutoSize.LEFT);
+            trace(TextFormatAlign.CENTER);
+            trace(FontStyle.BOLD);
+            trace(FontType.DEVICE);
+            trace(metrics.width);
+            trace(metrics.leading);
+        }
+    }
+}

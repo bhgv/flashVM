@@ -160,6 +160,8 @@ static inline int fir_abc_platform_class(const char *name)
         "flash.geom.Point", "flash.geom.Rectangle", "flash.geom.Matrix", "flash.geom.ColorTransform", "flash.geom.Transform",
         "flash.net.URLRequest", "flash.net.URLLoader", "flash.net.URLVariables", "flash.net.Socket",
         "flash.system.ApplicationDomain", "flash.system.System", "flash.text.TextField", "flash.text.TextFormat",
+        "flash.text.TextLineMetrics", "flash.text.TextFieldAutoSize", "flash.text.TextFieldType",
+        "flash.text.TextFormatAlign", "flash.text.Font", "flash.text.FontStyle", "flash.text.FontType",
         "flash.utils.ByteArray", "flash.utils.Dictionary", "flash.utils.Timer",
         "flashvm.Channel", "flashvm.Mutex", "flashvm.Ref", "flashvm.Table", "flashvm.Task", "flashvm.TaskResult"
     };

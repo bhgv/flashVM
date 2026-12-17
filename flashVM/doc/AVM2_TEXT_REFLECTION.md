@@ -29,6 +29,20 @@ name. `getDefinitionByName` returns the same built-in class object used by
 a static import. [Text option bindings](../src/avm2/text_field.cpp) ·
 [Source-built text test](../tests/fixtures/avm2/demo/TextMovie.as)
 
+
+### Character geometry
+
+Since v0.2236, `getCharBoundaries(index)` returns a new Rectangle in
+scrolled field-local coordinates. The rectangle covers the cluster advance
+and the line body. Indices use UTF-16, so surrogate halves and characters
+in one cluster share a cell. An out-of-range index or a delimiter without
+a glyph returns `null`. `getCharIndexAtPoint(x, y)` searches the visible
+viewport and returns the first UTF-16 index of the hit cluster, or −1.
+Pixel bounds depend on the font and layout. CRLF counts as one paragraph
+delimiter.
+[Implementation](../src/standard/text_character_queries.inc) ·
+[Flex movie](../tests/fixtures/avm2/demo/TextCharactersMovie.as)
+
 ### Paragraph markup and reference playback
 
 Multiline AVM2 fields insert carriage returns for `<br>` and at paragraph

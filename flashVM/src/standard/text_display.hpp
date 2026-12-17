@@ -34,6 +34,27 @@ FVM_Result fvm_textfield_line_metrics(FVM_Object &object, long index, double (&o
 FVM_Result fvm_textfield_line_at(FVM_Object &object, double x, double y, FVM_Value &out);
 
 
+/* EN: Snapshot of a shaped cell in field-local pixels.
+ * RU: Снимок сформированной ячейки в локальных пикселях поля. */
+struct FVM_TextCharacterBox
+{
+    double x;      /* Left edge including viewport offset. / Левая граница с прокруткой. */
+    double y;      /* Top of the line body. / Верх области строки. */
+    double width;  /* Combined cluster advance. / Суммарный шаг кластера. */
+    double height; /* Ascent plus descent. / Подъём и спуск. */
+};
+
+
+/* [GC:] EN: Copy the cell at a UTF-16 index. Missing cells return NOT_FOUND.
+ * RU: Скопировать ячейку по индексу UTF-16. При отсутствии вернуть NOT_FOUND. */
+FVM_Result fvm_textfield_character_bounds(FVM_Object &object, long index, FVM_TextCharacterBox &out);
+
+
+/* [GC:] EN: Resolve a visible cell to its first UTF-16 index, or -1 on a miss.
+ * RU: Найти первый индекс UTF-16 видимой ячейки или вернуть -1 при промахе. */
+FVM_Result fvm_textfield_character_at(FVM_Object &object, double x, double y, long &index);
+
+
 /* [GC:] EN: Set markup through the ordinary field binding with AVM2 paragraph rules.
  * RU: Задать разметку обычной привязкой поля с правилами абзацев AVM2. */
 FVM_Result fvm_textfield_set_avm2_markup(FVM_Object &object, const FVM_Value &value);

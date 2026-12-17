@@ -24,7 +24,7 @@ for movie in Graphics ArrayInheritance SealedArray ArrayMutation PropertyEnumera
              BroadcastOrder WrapPlayback SeekPlacement NamedPlacement RemovalReentry LateSeek Scenes Events \
              DispatcherTarget EventSubclass EventAccessor Input SpriteDrag Focus FocusSameTab FocusReentrant Roll DoubleClick HitArea \
              ScaleGrid ScaleGridPixels Lifecycle AuthoredEvents LoaderEvents Timers Bitmaps Palette Filters \
-             Number Prototype ClassCast Text TextSelection Xml E4XNamespace E4XSettings E4XTreeEdit E4XSelection \
+             Number Prototype ClassCast Text TextSelection TextCharacters Xml E4XNamespace E4XSettings E4XTreeEdit E4XSelection \
              E4XOrigin E4XBinding E4XPrototype E4XNamespaceSet RuntimeGlobal Tab LoaderImage LoaderCodec \
              ByteArray AMF RegExp Date BitmapDissolve; do
     for optimize in true false; do

@@ -1,0 +1,12 @@
+signature 1 2
+cluster true true true true true true
+index 0 1 3 7
+miss true true true true -1 -1 -1
+paragraph 2 0 7 7
+snapshot true
+vertical 7 true -1
+password 1 7
+horizontal true 15
+wrapped true true 4
+combining true 0 2
+rtl true 0 1
