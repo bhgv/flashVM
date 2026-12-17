@@ -5,6 +5,7 @@
 package demo
 {
     import flash.display.MovieClip;
+    import flash.events.ActivityEvent;
     import flash.events.Event;
     import flash.events.StatusEvent;
     import flash.media.Camera;
@@ -33,6 +34,9 @@ package demo
             trace("mic", Microphone.getMicrophone() === mic, Microphone.getMicrophone(1) === null,
                 mic.name, mic.index, mic.muted, mic.activityLevel);
             camera.setMode(8, 6, 25, false);
+            trace("motion defaults", camera.activityLevel, camera.motionLevel, camera.motionTimeout);
+            camera.setMotionLevel(20, 20);
+            trace("motion controls", camera.motionLevel, camera.motionTimeout);
             mic.gain = 72;
             mic.rate = 22;
             mic.setSilenceLevel(37, 875);
@@ -41,7 +45,16 @@ package demo
             addChild(video);
             video.attachCamera(camera);
             camera.addEventListener(StatusEvent.STATUS, status);
+            camera.addEventListener(ActivityEvent.ACTIVITY, motion);
             addEventListener(Event.ENTER_FRAME, sample);
+        }
+
+
+        /* EN: Read normalized motion from the same camera that dispatched the event.
+         * RU: Прочитать нормализованное движение с камеры, отправившей событие. */
+        private function motion(event:ActivityEvent):void
+        {
+            trace("motion event", event.activating, Math.round(camera.activityLevel), event.target === camera);
         }
 
 

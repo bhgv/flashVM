@@ -16,14 +16,19 @@ struct FVM_BitmapState
     FVM_DeferredRaster *deferred; /* Native raster recording on private snapshot bitmaps. */
     bool disposed;                            /* Whether pixel operations are invalid. */
     fvm_detail::vector<unsigned char> pixels; /* Straight RGBA bytes owned independently of script strings. */
+    FVM_BitmapState *locked_picture;           /* Owned read-only picture displayed during a lock. */
 
 
     /* Initialize an invalid empty allocation before construction or restoration. */
-    FVM_BitmapState() : width(0), height(0), transparent(true), deferred(0), disposed(true)
+    FVM_BitmapState() : width(0), height(0), transparent(true), deferred(0), disposed(true), locked_picture(0)
     {
     }
     /* EN: Retire the private recording with its bitmap. / RU: Освободить запись вместе с изображением. */
-    ~FVM_BitmapState() { fvm_deferred_raster_release(deferred); }
+    ~FVM_BitmapState()
+    {
+        delete locked_picture;
+        fvm_deferred_raster_release(deferred);
+    }
 };
 
 
@@ -35,6 +40,18 @@ FVM_BitmapState *fvm_bitmap_pixels(FVM_Object *);
 /* EN: Borrow a renderable bitmap resource from the protected owner object.
  * RU: Заимствовать изображение для отрисовки из защищённого объекта владельца. */
 FVM_BitmapState *fvm_bitmap_paint_source(FVM_Object *);
+
+
+/* EN: Freeze or publish the bitmap's visible picture on its owner. Pixel methods
+ * keep addressing the writable allocation. An unsuccessful lock changes nothing.
+ * RU: Удержать или опубликовать видимый растр в потоке владельца. Методы пикселей
+ * работают с изменяемым растром. Неудачная блокировка оставляет состояние прежним. */
+FVM_Result fvm_bitmap_lock_picture(FVM_Object &bitmap, bool lock);
+
+
+/* EN: Request host presentation after a pixel write unless its picture is locked.
+ * RU: Запросить вывод после изменения пикселей, если видимый растр открыт. */
+FVM_Result fvm_bitmap_publish_write(FVM_Object &bitmap);
 
 
 /* [GC:] Copy source and optional mask pixels under a native barrier, preserving receiver ownership.

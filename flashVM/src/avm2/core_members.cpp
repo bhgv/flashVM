@@ -370,6 +370,10 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     {
         return bind_core_method(script_, receiver, key, library, out);
     }
+    if (id == NativeLoaderInfo && core_name(key, "getLoaderInfoByDefinition"))
+    {
+        return bind_core_method(script_, receiver, key, 1, out);
+    }
     const bool array = array_receiver(script_.context, receiver);
     const Type bitmap = bitmap_value_type(script_.context, receiver);
     const size_t arity = array ? array_member_arity(key) :

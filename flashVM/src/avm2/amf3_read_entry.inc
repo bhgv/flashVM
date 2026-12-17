@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Reader entry points for ByteArray and SOL with independent reference tables.
- * RU: Входы чтения ByteArray и SOL с отдельными таблицами ссылок.
+ * [GC:] EN: Read ByteArray, remoting values and SOL with independent reference tables.
+ * RU: Читать ByteArray, удалённые значения и SOL с отдельными таблицами ссылок.
  */
 
 /* [GC:] EN/RU: See amf3.hpp. / См. amf3.hpp. */
@@ -10,6 +10,31 @@ FVM_Result read_amf3(Script &script, const unsigned char *data, size_t size, uns
     try
     {
         Reader reader(script.context, script.work, &script, data, size, encoding, limit, depth);
+        out = reader.value(0);
+        used = reader.consumed();
+        return FVM_OK;
+    }
+    catch (const fvm_sol::Failure &failure)
+    {
+        return failure.result;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
+/* [GC:] EN/RU: See amf3.hpp. / См. amf3.hpp. */
+FVM_Result read_amf3_transport(FVM_Context *context, const unsigned char *data, size_t size,
+                               FVM_Value &out, size_t &used)
+{
+    try
+    {
+        FVM_ExecutionWorkScope work(context);
+        const size_t configured = context->runtime->config.memory_limit_bytes;
+        Reader reader(context, work, 0, data, size, FVM_AMF_ENCODING_3,
+                      configured ? configured : FVM_SWF_DEFAULT_LIMIT, 0);
         out = reader.value(0);
         used = reader.consumed();
         return FVM_OK;

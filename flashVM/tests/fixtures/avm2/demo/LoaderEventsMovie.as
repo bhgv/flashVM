@@ -6,6 +6,7 @@ package demo
 {
     import flash.display.DisplayObject;
     import flash.display.Loader;
+    import flash.display.LoaderInfo;
     import flash.display.MovieClip;
     import flash.events.Event;
     import flash.net.URLRequest;
@@ -34,6 +35,11 @@ package demo
         private function initialized(e:Event):void
         {
             former = loader.content;
+            var info:LoaderInfo = loader.contentLoaderInfo;
+            if (!(info.sameDomain && info.parentAllowsChild && info.childAllowsParent))
+            {
+                throw new Error("Loaded movie domains");
+            }
             former.addEventListener(Event.REMOVED_FROM_STAGE, leaving);
             trace("loader-init|" + loader.numChildren);
             loader.unload();

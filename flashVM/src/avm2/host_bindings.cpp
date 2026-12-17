@@ -277,7 +277,7 @@ FVM_Result get_native(FVM_Context *context, const FVM_Value &receiver, const FVM
     FVM_Object *object = receiver.object;
     if (is_stage(context, receiver))
     {
-        return read_stage(*object, name, out);
+        return read_stage(*object, 0, name, out);
     }
     if (read_scene_object(context, receiver, name, out) == FVM_OK)
     {

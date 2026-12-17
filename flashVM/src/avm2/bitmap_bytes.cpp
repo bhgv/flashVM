@@ -108,7 +108,7 @@ FVM_Result read_pixels(Script &script, const FVM_BitmapState &bitmap, const FVM_
  * RU: Записать region в bitmap полными словами от курсора bytes. Учесть работу
  * в script до записи. Короткий буфер записывает доступные пиксели и вызывает
  * EOFError. При завершении вернуть undefined в out. */
-FVM_Result write_pixels(Script &script, FVM_BitmapState &bitmap, const FVM_BitmapRegion &region,
+FVM_Result write_pixels(Script &script, FVM_Object &target, FVM_BitmapState &bitmap, const FVM_BitmapRegion &region,
                          ByteArray &bytes, FVM_Value &out)
 {
     const size_t area = static_cast<size_t>(region.width) * region.height;
@@ -140,7 +140,7 @@ FVM_Result write_pixels(Script &script, FVM_BitmapState &bitmap, const FVM_Bitma
     }
     if (count)
     {
-        result = fvm_stage_request_update(script.context);
+        result = fvm_bitmap_publish_write(target);
         if (result != FVM_OK)
         {
             return result;
@@ -167,7 +167,7 @@ FVM_Result bitmap_pixels_bytes(Script &script, FVM_Object &bitmap, FVM_Object &r
     {
         return result;
     }
-    return input ? write_pixels(script, *pixels, region, *input, out) :
+    return input ? write_pixels(script, bitmap, *pixels, region, *input, out) :
         read_pixels(script, *pixels, region, out);
 }
 
@@ -198,6 +198,6 @@ FVM_Result bitmap_fill_rectangle(FVM_Object &bitmap, FVM_Object &rectangle, uint
         }
     }
     fvm_value_undefined(&out);
-    return fvm_stage_request_update(bitmap.owner);
+    return fvm_bitmap_publish_write(bitmap);
 }
 }

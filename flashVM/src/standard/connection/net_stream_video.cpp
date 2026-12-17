@@ -35,7 +35,8 @@ Picture picture(FVM_Context *context, FVM_Object *source)
 {
     if (FVM_NetStreamState *stream = fvm_net::state(context, source))
     {
-        const Picture result = {stream->targets, &stream->media.pixels, stream->media.width, stream->media.height};
+        const Picture result = {stream->targets, stream->receive_video ? &stream->media.pixels : 0,
+                                stream->media.width, stream->media.height};
         return result;
     }
     if (fvm_camera::State *camera = fvm_camera::state(context, source))
@@ -141,6 +142,11 @@ FVM_Result attach(FVM_Context *context, FVM_Object *clip, unsigned count, const 
 /* [GC:] EN/RU: See net_stream.hpp. / См. net_stream.hpp. */
 FVM_Result present(FVM_Context *context, FVM_NetStreamState &stream)
 {
+    if (!stream.receive_video)
+    {
+        const fvm_detail::vector<unsigned char> hidden;
+        return present_live(context, stream.object, stream.targets, stream.media.width, stream.media.height, hidden);
+    }
     return present_live(context, stream.object, stream.targets, stream.media.width, stream.media.height,
         stream.media.pixels);
 }

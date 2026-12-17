@@ -27,6 +27,22 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2245 · Player 9 remoting and presentation / Удалённые вызовы и вывод Player 9
+
+The matrix verifies 1,945 of 2,179 declarations. The corpus checks
+both AMF envelopes, decoded FLV tracks and stereo voice
+peaks. Display tests verify LoaderInfo provenance, focus across source
+domains and the picture shown during BitmapData.lock. Timed camera
+frames exercise motion thresholds and quiet intervals.
+[Acceptance and remaining work](SWF9_COMPLETION.md#v02245)
+
+Матрица подтверждает 1 945 из 2 179 объявлений. Корпус сверяет оба
+формата AMF, дорожки FLV и пики звуковых каналов.
+Проверки сцены охватывают происхождение LoaderInfo, видимость фокуса
+между доменами и изображение при BitmapData.lock. Кадры камеры с метками
+времени проверяют порог движения и интервал покоя.
+[Приёмка и оставшаяся работа](SWF9_COMPLETION.ru.md#v02245)
+
 ### v0.2244 · Player 9 networking, display and media / Сеть, сцена и медиа Player 9
 
 The matrix verifies 1,905 of 2,179 declarations. The corpus checks

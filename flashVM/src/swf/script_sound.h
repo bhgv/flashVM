@@ -13,6 +13,7 @@
 #define FVM_SCRIPT_SOUND_POLL 5U      /* Observe the latest playback's completion. */
 #define FVM_SCRIPT_SOUND_APPEND 6U    /* Add decoded PCM to the current progressive voice. */
 #define FVM_SCRIPT_SOUND_TIMELINE 7U  /* Adopt PCM belonging to an entered child timeline frame. */
+#define FVM_SCRIPT_SOUND_LEVELS 8U    /* Read the latest mixed stereo peaks for one voice. */
 #define FVM_SCRIPT_SOUND_INACTIVE 0U /* No tracked playback or a cancelled ticket. */
 #define FVM_SCRIPT_SOUND_PENDING 1U  /* The owner must poll this playback again. */
 #define FVM_SCRIPT_SOUND_COMPLETE 2U /* Natural completion, acknowledged once. */
@@ -68,6 +69,8 @@ typedef struct FVM_ScriptSoundRequest
     const FVM_ScriptSoundRouting *routing; /* Borrowed targeted updates through callback return. */
     size_t routing_count;       /* Number of entries in routing. */
     unsigned int compact_pcm; /* Allow a progressive voice to discard samples already consumed by the mixer. */
+    double left_peak;          /* LEVELS output as a normalized value from 0 to 1. */
+    double right_peak;         /* LEVELS output as a normalized value from 0 to 1. */
 } FVM_ScriptSoundRequest;
 
 /* Synchronous owner callback. May prepare native PCM, never borrow a managed object after return. */

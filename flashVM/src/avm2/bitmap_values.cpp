@@ -28,7 +28,7 @@ using namespace fvm_movieclip_storage;
 const unsigned int BitmapError = 2015; /* Invalid/disposed bitmap data. */
 const unsigned int NullArgument = 2007; /* A required geometry or bitmap parameter is null. */
 const unsigned long White = 0xffffffffUL; /* Default ARGB BitmapData fill. */
-const unsigned int ArgLimit = 8; /* Maximum formal arguments for a supported pixel operation. */
+const unsigned int ArgLimit = 9; /* Maximum formal arguments, including perlinNoise offsets. */
 const size_t HitTestOperand = 2; /* The hit operand reports a method-specific error for null. */
 const char PointFactory[] = "flash.geom.Point"; /* Registered native Point constructor and class receiver. */
 
@@ -65,6 +65,10 @@ const AssetMethod Methods[] = {
     {"merge", BitmapDataType, 7, 7, {BitmapDataType, RectangleType, PointType, UIntType, UIntType, UIntType, UIntType}, true},
     {"paletteMap", BitmapDataType, 3, 7, {BitmapDataType, RectangleType, PointType, ArrayType, ArrayType, ArrayType, ArrayType}, true},
     {"noise", BitmapDataType, 1, 5, {IntType, UIntType, UIntType, UIntType, BooleanType}, true},
+    {"perlinNoise", BitmapDataType, 6, 9,
+        {NumberType, NumberType, UIntType, IntType, BooleanType, BooleanType, UIntType, BooleanType, ArrayType}, true},
+    {"lock", BitmapDataType, 0, 0, {AnyType}, false},
+    {"unlock", BitmapDataType, 0, 1, {RectangleType}, false},
     {"pixelDissolve", BitmapDataType, 3, 6, {BitmapDataType, RectangleType, PointType, IntType, IntType, UIntType}, true},
     {"applyFilter", BitmapDataType, 4, 4, {BitmapDataType, RectangleType, PointType, BitmapFilterType}, true},
     {"generateFilterRect", BitmapDataType, 2, 2, {RectangleType, BitmapFilterType}, false},
@@ -412,7 +416,12 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
         }
         const FVM_Result result = fvm_bitmap_draw_avm2(context, &target,
             static_cast<unsigned int>(count), values.begin(), &out);
-        return result == FVM_OK ? fvm_stage_request_update(context) : result;
+        return result == FVM_OK ? fvm_bitmap_publish_write(target) : result;
+    }
+    if (type == BitmapDataType && (core_name(name, "lock") || core_name(name, "unlock")))
+    {
+        fvm_value_undefined(&out);
+        return fvm_bitmap_lock_picture(target, core_name(name, "lock"));
     }
     if (type == BitmapDataType && core_name(name, "fillRect"))
     {
@@ -475,7 +484,7 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
     {
         return coerce(context, out, UIntType);
     }
-    return result == FVM_OK && method->writes_pixels ? fvm_stage_request_update(context) : result;
+    return result == FVM_OK && method->writes_pixels ? fvm_bitmap_publish_write(target) : result;
 }
 
 

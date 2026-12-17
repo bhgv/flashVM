@@ -9,6 +9,7 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "library_connections.hpp"
+#include "library_net_options.hpp"
 #include "graphics.hpp"
 #include "library_scene_values.hpp"
 #include "library_services.hpp"
@@ -185,9 +186,17 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
     {
         return read_socket(*receiver.object, name, out);
     }
-    if (id == NativeXmlSocket || id == NativeNetStream || id == NativeLocalConnection)
+    if (id == NativeXmlSocket || id == NativeNetStream || id == NativeLocalConnection || id == NativeNetConnection)
     {
         const FVM_Result result = read_connection_field(*receiver.object, id, name, out);
+        if (result != FVM_NOT_FOUND)
+        {
+            return result;
+        }
+    }
+    if (id == NativeNetConnection || klass == NativeNetConnection || id == NativeNetStream)
+    {
+        const FVM_Result result = read_net_option(*receiver.object, id, klass, name, out);
         if (result != FVM_NOT_FOUND)
         {
             return result;
@@ -281,9 +290,18 @@ FVM_Result write_service_member(FVM_Context *context, const FVM_Value &receiver,
     {
         return write_socket(*receiver.object, name, value);
     }
-    if ((id == NativeLocalConnection || id == NativeNetStream) && core_name(name, "client"))
+    if ((id == NativeLocalConnection || id == NativeNetStream || id == NativeNetConnection) &&
+        builtin_class_id(context, receiver) == NoNative && core_name(name, "client"))
     {
         return set_connection_client(*receiver.object, value);
+    }
+    if (id == NativeNetConnection || id == NativeNetStream)
+    {
+        const FVM_Result result = write_net_option(*receiver.object, id, name, value);
+        if (result != FVM_NOT_FOUND)
+        {
+            return result;
+        }
     }
     if (id == NativeSharedObject)
     {
@@ -348,23 +366,6 @@ size_t service_method_arity(FVM_Context *context, const FVM_Value &receiver, Glo
 }
 
 
-/* [GC:] EN: Construct through the installed standard class, or allocate a managed service.
- * RU: Создать через стандартный класс либо выделить управляемую службу. */
-FVM_Result ServiceOperation::construct(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
-{
-    if (id == NativeSocket)
-    {
-        return SocketOperation(frame_).construct(count, args, out);
-    }
-    if (id == NativeVideo)
-    {
-        return construct_video(frame_.script_, count, args, out);
-    }
-    return id <= NativeMicrophone && id != NativeXmlParser ? legacy_construct(id, count, args, out) :
-        data_construct(id, count, args, out);
-}
-
-
 /* [GC:] EN: Share the standard constructor on the owner thread.
  * RU: Вызвать общий конструктор в потоке владельца. */
 FVM_Result ServiceOperation::legacy_construct(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
@@ -389,6 +390,10 @@ FVM_Result ServiceOperation::legacy_construct(GlobalNative id, size_t count, con
     }
     FVM_ObjectRootScope root(context, instance);
     mark_legacy(*instance, id);
+    if (id == NativeNetConnection)
+    {
+        initialize_net_encoding(*instance);
+    }
     out = object(instance);
     if (id == NativeXmlSocket && count == 2 && args[0].type != FVM_VALUE_NULL)
     {

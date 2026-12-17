@@ -11,6 +11,7 @@
 #include "host_bindings.hpp"
 #include "instance.hpp"
 #include "library_services.hpp"
+#include "library_net_options.hpp"
 #include "loader_state.hpp"
 #include "service_events.hpp"
 #include "xml_value.hpp"
@@ -246,6 +247,14 @@ FVM_Result ServiceOperation::invoke_legacy(FVM_Object &target, const FVM_Value &
     if (id == NativeSharedObject && (core_name(name, "getLocal") || core_name(name, "setProperty")))
     {
         return call_shared_local(target, receiver, is_static, count, args, out);
+    }
+    if (id == NativeNetStream && count == 1)
+    {
+        const FVM_Result result = call_net_receive(target, name, args, out);
+        if (result != FVM_NOT_FOUND)
+        {
+            return result;
+        }
     }
     if (id == NativeLocalConnection && (core_name(name, "allowDomain") || core_name(name, "allowInsecureDomain")))
     {

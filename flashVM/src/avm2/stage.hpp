@@ -49,9 +49,14 @@ FVM_Result display_parent(FVM_Object &display, FVM_Object *&out, bool script = f
 FVM_Result display_stage_link(FVM_Object &display, bool stage, FVM_Value &out);
 
 
-/* EN: Read a supported Stage property using the current host state.
- * RU: Прочитать поддерживаемое свойство Stage из состояния хоста. */
-FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out);
+/* [GC:] EN: Read a Stage property using host state and the calling movie's source.
+ * RU: Прочитать свойство Stage по состоянию хоста и источнику вызывающего фильма. */
+FVM_Result read_stage(FVM_Object &stage, FVM_Object *caller, const FVM_Value &name, FVM_Value &out);
+
+
+/* [GC:] EN: Report when the actual focus has been hidden from the calling movie.
+ * RU: Сообщить, когда действительная цель фокуса скрыта от вызывающего фильма. */
+FVM_Result stage_focus_inaccessible(FVM_Object &stage, FVM_Object *caller, FVM_Value &out);
 
 
 /* EN: Request one RENDER broadcast for the current stage's next host presentation.

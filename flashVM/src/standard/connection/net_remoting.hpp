@@ -23,6 +23,7 @@ struct Connection
     unsigned long generation; /* Fences requests on close or reconnect. */
     unsigned long rtmp_session; /* Host transport ticket, zero for HTTP and legacy RTMP. */
     unsigned long rtmp_call;    /* Last call transaction allocated within this application. */
+    unsigned int encoding;      /* Object encoding selected before connect. */
     bool local;               /* File and HTTP NetStream enabled by connect(null). */
     bool rtmp;                /* Admitted RTMP application awaiting a media request. */
     bool rtmp_open;           /* Confirmed RTMP transfer during one stream's playback. */
@@ -32,7 +33,7 @@ struct Connection
     /* EN: Prepare disconnected state with the borrowed managed fields.
      * RU: Подготовить отключённое состояние с управляемыми полями. */
     Connection(FVM_Object *owner, FVM_Object *fields) : next(0), object(owner), storage(fields),
-        generation(0), rtmp_session(0), rtmp_call(FVM_AVM1_RTMP_RPC_BASE - 1UL),
+        generation(0), rtmp_session(0), rtmp_call(FVM_AVM1_RTMP_RPC_BASE - 1UL), encoding(FVM_AMF_ENCODING_0),
         local(false), rtmp(false), rtmp_open(false)
     {
     }

@@ -32,5 +32,17 @@ FVM_Result read_loader_parameters(FVM_Object &info, FVM_Value &out);
 /* [GC:] EN: Return the stable script-dispatchable channel owned by rooted info.
  * RU: Вернуть постоянный канал скриптовых событий удерживаемого info. */
 FVM_Result read_loader_shared_events(FVM_Object &info, FVM_Value &out);
+
+
+/* [GC:] EN: Read the domain relation of already published native content.
+ * RU: Прочитать отношение доменов уже опубликованного нативного содержимого. */
+FVM_Result read_loader_relationship(FVM_Object &info, const FVM_Value &name, FVM_Value &out);
+
+
+/* [GC:] EN: Resolve LoaderInfo using the defining movie of a rooted authored
+ * class or instance. Built-ins without their own movie yield null.
+ * RU: Найти LoaderInfo по фильму, определившему удерживаемый класс или экземпляр.
+ * Встроенные классы без собственного фильма возвращают null. */
+FVM_Result loader_info_for_definition(FVM_Context *context, const FVM_Value &value, FVM_Value &out);
 }
 #endif

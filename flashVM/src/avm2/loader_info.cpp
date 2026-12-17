@@ -4,11 +4,14 @@
  */
 #include "loader_info.hpp"
 #include "abc_ids.h"
+#include "domain_resource.hpp"
 #include "host_bindings.hpp"
+#include "instance.hpp"
 #include "loader_source.hpp"
 #include "loader_state.hpp"
 #include "stage.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../standard/connection/connections.hpp"
 #include "../standard/data/data_internal.hpp"
 #include "../standard/movieclip_provenance_constants.h"
 #include "flashvm/swf.h"
@@ -191,5 +194,43 @@ FVM_Result read_loader_shared_events(FVM_Object &info, FVM_Value &out)
     }
     out = object(channel);
     return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See loader_info.hpp. / См. loader_info.hpp. */
+FVM_Result read_loader_relationship(FVM_Object &info, const FVM_Value &name, FVM_Value &out)
+{
+    if (!(load_name(name, "sameDomain") || load_name(name, "childAllowsParent") ||
+          load_name(name, "parentAllowsChild")))
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (!load_object(&info, InfoContent))
+    {
+        return raise_error(info.owner, NativeError, "LoaderInfo relationship is unavailable",
+                           FVM_AVM2_LOADER_INFO_PENDING_ERROR);
+    }
+    const fvm_connections::Origin child = fvm_connections::origin(load_slot(&info, InfoURL), 0);
+    const fvm_connections::Origin parent = fvm_connections::origin(load_slot(&info, InfoLoaderURL), 0);
+    fvm_value_boolean(&out, fvm_connections::same_origin(child, parent));
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See loader_info.hpp. / См. loader_info.hpp. */
+FVM_Result loader_info_for_definition(FVM_Context *context, const FVM_Value &value, FVM_Value &out)
+{
+    FVM_AVM2Movie *domain = fvm_avm2_class_domain(context, value);
+    if (!domain)
+    {
+        domain = instance_domain(context, value);
+    }
+    FVM_Object *root = 0;
+    if (!domain || private_object(domain->library, "root", root) != FVM_OK)
+    {
+        out = object(0);
+        return FVM_OK;
+    }
+    return read_display_loader_info(*root, out);
 }
 }

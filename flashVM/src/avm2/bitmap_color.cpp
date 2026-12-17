@@ -165,6 +165,6 @@ FVM_Result transform_bitmap_colors(Script &script, FVM_Object &bitmap, FVM_Objec
             bitmap_flash_rgb(pixel);
         }
     }
-    return fvm_stage_request_update(script.context);
+    return fvm_bitmap_publish_write(bitmap);
 }
 }

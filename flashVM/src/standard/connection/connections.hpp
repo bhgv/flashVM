@@ -45,6 +45,16 @@ struct Origin
 Origin origin(FVM_Context *context, FVM_Object *clip = 0);
 
 
+/* EN: Classify a counted native source URL without reading mutable script properties.
+ * RU: Классифицировать нативный URL с длиной без чтения изменяемых свойств сценария. */
+Origin origin(const FVM_Value &source, unsigned int version);
+
+
+/* EN: Compare the effective domain and its transport sandbox.
+ * RU: Сравнить домен и его транспортную песочницу. */
+bool same_origin(const Origin &first, const Origin &second);
+
+
 /* EN: Parse a counted hostname or IPv6 literal; return its canonical ASCII text or empty.
  * RU: Разобрать имя или IPv6-адрес заданной длины; вернуть каноническое имя или пустую строку. */
 fvm_detail::string hostname(const char *, size_t);

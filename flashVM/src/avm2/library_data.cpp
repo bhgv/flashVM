@@ -9,6 +9,7 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "library_services.hpp"
+#include "library_scene_values.hpp"
 #include "library_dictionary.hpp"
 #include "library_values.hpp"
 #include "loader.hpp"
@@ -17,6 +18,7 @@
 #include "library_data_job.hpp"
 #include "loader_state.hpp"
 #include "slot_records.hpp"
+#include "socket.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/stop_all_sounds.hpp"
@@ -254,6 +256,29 @@ size_t service_data_arity(FVM_Context *, const FVM_Value &, GlobalNative id, con
 }
 
 
+/* [GC:] EN: Dispatch a public constructor, guarding classes supplied by a native owner.
+ * RU: Выполнить открытый конструктор, защищая классы, выдаваемые нативным владельцем. */
+FVM_Result ServiceOperation::construct(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    if (id == NativeCamera || id == NativeMicrophone || id == NativeSharedObject || id == NativeSoundChannel ||
+        id == NativeSoundMixer || id == NativeMorphShape || id == NativeAVM1Movie)
+    {
+        return raise_error(frame_.script_.context, NativeArgumentError, "Class has no public constructor",
+                           FVM_AVM2_NONCONSTRUCTIBLE_CLASS_ERROR);
+    }
+    if (id == NativeSocket)
+    {
+        return SocketOperation(frame_).construct(count, args, out);
+    }
+    if (id == NativeVideo)
+    {
+        return construct_video(frame_.script_, count, args, out);
+    }
+    return id <= NativeMicrophone && id != NativeXmlParser ? legacy_construct(id, count, args, out) :
+        data_construct(id, count, args, out);
+}
+
+
 /* [GC:] EN: Construct a data service with rooted defaults before starting optional I/O.
  * RU: Создать службу с удерживаемыми значениями перед необязательной загрузкой. */
 FVM_Result ServiceOperation::data_construct(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
@@ -268,7 +293,7 @@ FVM_Result ServiceOperation::data_construct(GlobalNative id, size_t count, const
         return construct_diagnostic(id, count, args, out);
     }
     const size_t maximum = id == NativeResponder ? 2 : id == NativeURLLoader || id == NativeDictionary ? 1 : 0;
-    if (count > maximum || (id == NativeResponder && !count) || id == NativeSoundMixer)
+    if (count > maximum || (id == NativeResponder && !count))
     {
         return raise_error(context, NativeArgumentError, "Invalid data service constructor", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Batch AVM1 calls, submit AMF0 bodies through the host, and route replies on the owner.
- * RU: Собирать вызовы AVM1 в пакеты, передавать AMF0 хосту и доставлять результаты владельцу.
+ * EN: Batch NetConnection calls, submit AMF bodies through the host, and route replies on the owner.
+ * RU: Собирать вызовы NetConnection, передавать AMF хосту и доставлять ответы владельцу.
  */
 #include "net_remoting.hpp"
 #include "rtmp_session.hpp"
@@ -190,7 +190,7 @@ FVM_Result submit(FVM_Context *context, FVM_RemotingBatch &batch)
         return unavailable(context, batch);
     }
     fvm_sol::Bytes body;
-    const FVM_Result encoded = fvm_amf::encode(state->headers, batch.calls, body);
+    const FVM_Result encoded = fvm_amf::encode(state->headers, batch.calls, body, state->encoding);
     if (encoded == FVM_OUT_OF_MEMORY)
     {
         return encoded;
@@ -251,8 +251,8 @@ FVM_Result remoting_call(FVM_Context *context, FVM_Object *self, unsigned int co
     fvm_amf::Record record;
     record.name = fvm_detail::string(name.string, length);
     record.required = false;
-    result = fvm_sol::write_remoting(context, count > 2 ? count - 2 : 0, count > 2 ? args + 2 : 0,
-        FVM_AMF_PACKET_MAX_BYTES, true, record.body);
+    result = fvm_amf::encode_arguments(context, state->encoding, count > 2 ? count - 2 : 0, count > 2 ? args + 2 : 0,
+                                      FVM_AMF_PACKET_MAX_BYTES, true, record.body);
     if (result != FVM_OK || state->generation != generation)
     {
         return result == FVM_UNSUPPORTED ? FVM_OK : result;
@@ -331,8 +331,8 @@ FVM_Result remoting_header(FVM_Context *context, FVM_Object *self, unsigned int 
     record.required = flag.boolean != 0;
     fvm_value_undefined(&value);
     value.type = FVM_VALUE_NULL;
-    result = fvm_sol::write_remoting(context, 1, count > 2 ? args + 2 : &value, FVM_NET_REMOTING_MAX_HEADERS_BYTES,
-        false, record.body);
+    result = fvm_amf::encode_arguments(context, state->encoding, 1, count > 2 ? args + 2 : &value,
+                                      FVM_NET_REMOTING_MAX_HEADERS_BYTES, false, record.body);
     if (result != FVM_OK || state->generation != generation)
     {
         return result == FVM_UNSUPPORTED ? FVM_OK : result;

@@ -149,6 +149,6 @@ FVM_Result BitmapOperation::palette_map(FVM_Object &target, size_t count, const 
             remap_pixel(input, output, tables, destination->transparent);
         }
     }
-    return fvm_stage_request_update(context);
+    return fvm_bitmap_publish_write(target);
 }
 }

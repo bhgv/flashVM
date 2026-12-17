@@ -39,9 +39,18 @@ struct Reply
 typedef fvm_detail::vector<Reply> Replies; /* Staged decoded replies in server order. */
 
 
-/* EN: Encode headers and calls into a fresh bounded AMF0 envelope. Output only on success.
- * RU: Записать заголовки и вызовы в ограниченный конверт AMF0. Выход только при успехе. */
-FVM_Result encode(const Records &headers, const Records &calls, fvm_sol::Bytes &out);
+/* [GC:] EN: Encode count rooted arguments as one transport value with the selected
+ * encoding. A call wraps them in an Array, while a header carries one value.
+ * RU: Закодировать count удерживаемых аргументов в выбранном формате.
+ * Вызов оборачивает их в Array, заголовок несёт одно значение. */
+FVM_Result encode_arguments(FVM_Context *context, unsigned int encoding, size_t count,
+                            const FVM_Value *args, size_t limit, bool array, fvm_sol::Bytes &out);
+
+
+/* EN: Encode records into a fresh bounded HTTP envelope. Output only on success.
+ * RU: Записать записи в ограниченный HTTP-конверт. Выход только при успехе. */
+FVM_Result encode(const Records &headers, const Records &calls, fvm_sol::Bytes &out,
+                  unsigned int encoding = FVM_AMF_ENCODING_0);
 
 
 /* [GC:] EN: Parse a complete bounded packet in context. Borrow factories for native Date/XML.

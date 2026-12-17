@@ -194,7 +194,8 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
     }
     const char *const expected[] = {"audio pending true tone.mp3 0 true", "audio cancelled false 2029",
         "audio loaded true true true false tone.mp3", "voices true 0.5 1", "voice transform 0.75 0.25 0",
-        "voice position true true", "voice stopped true true"};
+        "voice position true true", "voice peaks true true true true", "voice stopped true true",
+        "voice silent true true true"};
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     const bool passed = result == FVM_OK && host.starts == 2 && host.stops == 1 && host.stop_all == 1 &&

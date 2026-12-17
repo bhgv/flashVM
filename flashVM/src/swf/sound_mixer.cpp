@@ -36,6 +36,8 @@ struct FVM_SWFSoundMixerSlot
     bool right_valid;             /* The next source frame exists; sealed voices hold left at EOF. */
     long left[FVM_SWF_SOUND_MIXER_CHANNELS];  /* Channel-mapped current styled source frame. */
     long right[FVM_SWF_SOUND_MIXER_CHANNELS]; /* Channel-mapped next styled source frame. */
+    double left_peak;              /* Loudest rendered left contribution in the latest mixer read. */
+    double right_peak;             /* Loudest rendered right contribution in the latest mixer read. */
 
 
     /* Make construction/partial allocation cleanup safe before accepting any events. */
@@ -43,7 +45,7 @@ struct FVM_SWFSoundMixerSlot
         : voice(0), sound_id(0), source_rate(0), source_channels(0), phase(0), release_frames(0), release_left(0),
           source_id(0), source(0), clip_scope(0), script_instance(0), converted(false), streaming(false),
           timeline(false), held(false), ready(false), left_valid(false),
-          right_valid(false)
+          right_valid(false), left_peak(0), right_peak(0)
     {
         gains[FVM_SCRIPT_SOUND_LL] = gains[FVM_SCRIPT_SOUND_RR] = 1;
         gains[FVM_SCRIPT_SOUND_LR] = gains[FVM_SCRIPT_SOUND_RL] = 0;
@@ -111,16 +113,21 @@ extern "C" void fvm_script_sound_gains(int volume, const int *transform, double 
 /* EN/RU: See script_sound.h. / См. script_sound.h. */
 extern "C" FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *mixer, FVM_ScriptSoundRequest *request)
 {
+    const bool levels = request && request->operation == FVM_SCRIPT_SOUND_LEVELS;
     const bool source_stop = request && request->operation == FVM_SCRIPT_SOUND_STOP && request->source;
     if (!mixer || !request ||
         (request->operation != FVM_SCRIPT_SOUND_TRANSFORM && request->operation != FVM_SCRIPT_SOUND_POSITION &&
-         request->operation != FVM_SCRIPT_SOUND_STOP) ||
-        (!request->instance && (request->operation == FVM_SCRIPT_SOUND_POSITION || (!request->scope && !source_stop))) ||
+         request->operation != FVM_SCRIPT_SOUND_STOP && !levels) ||
+        (!request->instance && (levels || request->operation == FVM_SCRIPT_SOUND_POSITION || (!request->scope && !source_stop))) ||
         (request->routing_count && !request->routing))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const bool scoped = request->operation != FVM_SCRIPT_SOUND_POSITION && request->scope;
+    if (levels)
+    {
+        request->left_peak = request->right_peak = 0;
+    }
+    const bool scoped = !levels && request->operation != FVM_SCRIPT_SOUND_POSITION && request->scope;
     for (size_t i = 0; i < mixer->slots.size(); ++i)
     {
         FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
@@ -150,7 +157,14 @@ extern "C" FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *mixer, F
         }
         if (request->operation == FVM_SCRIPT_SOUND_TRANSFORM)
         {
-            fvm_script_sound_gains(request->volume, request->transform, slot.gains);
+            if (request->has_effective_gains)
+            {
+                std::memcpy(slot.gains, request->effective_gains, sizeof(slot.gains));
+            }
+            else
+            {
+                fvm_script_sound_gains(request->volume, request->transform, slot.gains);
+            }
         }
         else if (request->operation == FVM_SCRIPT_SOUND_STOP)
         {
@@ -158,6 +172,12 @@ extern "C" FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *mixer, F
             {
                 release_slot(mixer, i);
             }
+        }
+        else if (levels)
+        {
+            request->left_peak = slot.left_peak;
+            request->right_peak = slot.right_peak;
+            break;
         }
         else
         {

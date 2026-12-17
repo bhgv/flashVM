@@ -6,6 +6,9 @@ package demo
 {
     import flash.accessibility.AccessibilityImplementation;
     import flash.accessibility.AccessibilityProperties;
+    import flash.display.AVM1Movie;
+    import flash.display.Bitmap;
+    import flash.display.BitmapData;
     import flash.display.DisplayObject;
     import flash.display.DisplayObjectContainer;
     import flash.display.FrameLabel;
@@ -13,6 +16,7 @@ package demo
     import flash.display.InteractiveObject;
     import flash.display.Loader;
     import flash.display.LoaderInfo;
+    import flash.display.MorphShape;
     import flash.display.MovieClip;
     import flash.display.Scene;
     import flash.display.Sprite;
@@ -20,12 +24,14 @@ package demo
     import flash.events.Event;
     import flash.events.EventDispatcher;
     import flash.geom.Point;
+    import flash.geom.Rectangle;
     import flash.utils.getQualifiedClassName;
 
     public final class Player9DisplayContractMovie extends MovieClip
     {
         private var messages:int;
         private var plate:Sprite;
+        private var texture:BitmapData;
 
 
         /* EN: Exercise each contract on actual display and event objects.
@@ -35,11 +41,12 @@ package demo
             metadata();
             loading();
             hits();
+            pixelOperations();
             var labels:Array = [new FrameLabel("opening", 2)];
             var scene:Scene = new Scene("chapter", labels, 5);
             trace("scene", scene.name, scene.numFrames, scene.labels === labels, scene.labels[0].frame);
             for each (var kind:Class in [DisplayObject, DisplayObjectContainer, InteractiveObject,
-                                        Graphics, LoaderInfo, Stage])
+                                        Graphics, LoaderInfo, Stage, AVM1Movie, MorphShape])
             {
                 var errorID:int = 0;
                 try
@@ -110,6 +117,18 @@ package demo
             trace("loader events", channel === info.sharedEvents, channel !== other, denied, messages);
             var vars:Object = loaderInfo.parameters;
             trace("root params", vars !== null, vars.hasOwnProperty("absent"));
+            var lookup:Function = LoaderInfo.getLoaderInfoByDefinition;
+            trace("definitions", LoaderInfo.getLoaderInfoByDefinition(Player9DisplayContractMovie) === loaderInfo,
+                lookup(this) === loaderInfo, lookup(Sprite) === null);
+            trace("domains", loaderInfo.sameDomain, loaderInfo.childAllowsParent, loaderInfo.parentAllowsChild);
+            try
+            {
+                trace(info.sameDomain);
+            }
+            catch (error:Error)
+            {
+                trace("pending relation", error.errorID);
+            }
         }
 
 
@@ -133,6 +152,8 @@ package demo
             front.graphics.drawRect(0, 0, 12, 12);
             front.mouseEnabled = false;
             plate.addChild(front);
+            stage.focus = front;
+            trace("focus", stage.focus === front, stage.isFocusInaccessible());
             var overlap:Point = new Point(57, 30);
             var found:Array = plate.getObjectsUnderPoint(overlap);
             trace("hits", found.length, found[0] === back, found[1] === front,
@@ -142,6 +163,29 @@ package demo
             {
                 addEventListener(Event.ENTER_FRAME, afterOrigin);
             }
+        }
+
+
+        /* EN: Modify the hidden image and compare Perlin output with the established native oracle.
+         * RU: Изменить скрытый растр и сверить результат Perlin с установленным эталоном. */
+        private function pixelOperations():void
+        {
+            texture = new BitmapData(4, 3, true, 0xff2864b4);
+            addChild(new Bitmap(texture));
+            texture.lock();
+            texture.setPixel32(0, 0, 0);
+            trace("locked pixels", texture.getPixel32(0, 0));
+            if (loaderInfo.parameters.origin !== "foreign")
+            {
+                texture.unlock(new Rectangle(0, 0, 1, 1));
+            }
+            var generated:BitmapData = new BitmapData(4, 3, true, 0);
+            var shifted:BitmapData = new BitmapData(4, 3, true, 0);
+            generated.perlinNoise(3, 5, 3, 1, false, false);
+            shifted.perlinNoise(3, 5, 3, 1, false, false, 7, false,
+                [new Point(1, 0), new Point(1, 0), new Point(1, 0)]);
+            trace("perlin", generated.getPixel32(1, 0).toString(16), generated.getPixel32(2, 1).toString(16),
+                shifted.getPixel32(0, 0) === generated.getPixel32(1, 0));
         }
 
 
@@ -157,6 +201,8 @@ package demo
             removeEventListener(Event.ENTER_FRAME, afterOrigin);
             trace("origin hits", plate.getObjectsUnderPoint(overlap).length,
                 plate.areInaccessibleObjectsUnderPoint(overlap));
+            trace("origin focus", stage.focus === null, stage.isFocusInaccessible());
+            texture.unlock();
         }
     }
 }

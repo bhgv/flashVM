@@ -7,6 +7,8 @@ package demo
     import flash.display.MovieClip;
     import flash.errors.IOError;
     import flash.events.Event;
+    import flash.media.Camera;
+    import flash.media.Microphone;
     import flash.media.Sound;
     import flash.media.SoundChannel;
     import flash.media.SoundMixer;
@@ -26,6 +28,22 @@ package demo
          * RU: Сверить принятый запрос загрузки и отмену отдельного запроса. */
         public function Player9AudioMovie()
         {
+            for each (var kind:Class in [Camera, Microphone, SoundMixer, SoundChannel])
+            {
+                var code:int = 0;
+                try
+                {
+                    new kind();
+                }
+                catch (error:ArgumentError)
+                {
+                    code = error.errorID;
+                }
+                if (code != 2012)
+                {
+                    throw new Error("Expected a factory-only media class");
+                }
+            }
             sound = new Sound();
             cancelled = new Sound();
             sound.addEventListener(Event.COMPLETE, loaded);
@@ -79,12 +97,15 @@ package demo
             if (!stopped)
             {
                 trace("voice position", first.position > 0, second.position > 0);
+                trace("voice peaks", first.leftPeak > 0, first.rightPeak > first.leftPeak,
+                    second.leftPeak > 0, second.leftPeak == second.rightPeak);
                 first.stop();
                 stopped = true;
             }
             else
             {
                 trace("voice stopped", first.position === 0, second.position > 0);
+                trace("voice silent", first.leftPeak === 0, first.rightPeak === 0, second.rightPeak > 0);
                 SoundMixer.stopAll();
                 removeEventListener(Event.ENTER_FRAME, tick);
             }

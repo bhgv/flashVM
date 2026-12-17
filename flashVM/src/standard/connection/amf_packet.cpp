@@ -1,12 +1,16 @@
 /* Copyright (c) 2026 bhgv
- * EN: Encode and validate AMF0 HTTP envelopes independently of delivery callbacks.
- * RU: Кодирование и проверка HTTP-конвертов AMF0 независимо от вызовов скрипта.
+ * EN: Encode HTTP remoting envelopes and validate each AMF0 or AMF3 record independently.
+ * RU: Кодировать конверты HTTP и проверять каждую запись AMF0 или AMF3 независимо.
  */
 #include "amf_packet.hpp"
+#include "../../avm2/amf3.hpp"
+#include "../../core/object_root_scope.hpp"
+#include "../base_state.hpp"
+#include "../movieclip_storage.hpp"
 #include <cstdio>
 #include <cstring>
 
-#define FVM_AMF_PACKET_VERSION 0U            /* Legacy remoting envelope version. */
+#define FVM_AMF_PACKET_AVMPLUS 0x11U         /* AMF0 value introducing one AMF3 value. */
 #define FVM_AMF_PACKET_UNKNOWN 0xffffffffUL  /* Record length determined by parsing its value. */
 #define FVM_AMF_PACKET_URI_BUFFER 12U        /* Slash, ten decimal digits and terminator. */
 #define FVM_AMF_PACKET_SHORT_BYTES 2U        /* Network-order width of short integers and text sizes. */
@@ -102,24 +106,42 @@ class PacketReader
     }
 
 
-    /* [GC:] EN: Decode the next value with its own references, accepting the uncounted marker.
-     * RU: Прочитать значение со своей таблицей ссылок, включая запись неизвестной длины. */
+    /* [GC:] EN: Decode a borrowed value with fresh references and return its exact size.
+     * RU: Декодировать заимствованное значение с новой таблицей ссылок и вернуть его длину. */
+    FVM_Result decode(const unsigned char *bytes, size_t count, FVM_Value &decoded, size_t &used)
+    {
+        if (count && bytes[0] == FVM_AMF_PACKET_AVMPLUS)
+        {
+            const FVM_Result result = fvm_avm2::read_amf3_transport(context_, bytes + 1, count - 1, decoded, used);
+            if (result == FVM_OK)
+            {
+                ++used;
+            }
+            return result;
+        }
+        return fvm_sol::read_value(context_, factories_, bytes, count, &decoded, &used);
+    }
+
+
+    /* [GC:] EN: Decode the next value, accepting an envelope record of unknown length.
+     * RU: Прочитать следующее значение, включая запись неизвестной длины. */
     FVM_Value value()
     {
         const unsigned long count = number(FVM_AMF_PACKET_LENGTH_BYTES);
-        size_t used = count;
+        size_t used = 0;
         FVM_Value decoded;
         if (count == FVM_AMF_PACKET_UNKNOWN)
         {
-            const FVM_Result result = fvm_sol::read_value(context_, factories_, next_, remaining_, &decoded, &used);
+            const FVM_Result result = decode(next_, remaining_, decoded, used);
             require(result == FVM_OK, result);
             take(used);
         }
         else
         {
             const unsigned char *bytes = take(count);
-            const FVM_Result result = fvm_sol::read_value(context_, factories_, bytes, count, &decoded);
+            const FVM_Result result = decode(bytes, count, decoded, used);
             require(result == FVM_OK, result);
+            require(used == count);
         }
         return decoded;
     }
@@ -160,11 +182,12 @@ class PacketReader
     }
 
 
-    /* [GC:] EN: Validate the whole AMF0 envelope before emitting a staged reply list.
-     * RU: Проверить весь конверт AMF0 перед выдачей подготовленных ответов. */
+    /* [GC:] EN: Validate the whole envelope before emitting a staged reply list.
+     * RU: Проверить весь конверт перед выдачей подготовленных ответов. */
     void packet(Replies &replies)
     {
-        require(number(FVM_AMF_PACKET_SHORT_BYTES) == FVM_AMF_PACKET_VERSION, FVM_UNSUPPORTED);
+        const unsigned long version = number(FVM_AMF_PACKET_SHORT_BYTES);
+        require(version == FVM_AMF_ENCODING_0 || version == FVM_AMF_ENCODING_3, FVM_UNSUPPORTED);
         const size_t headers = number(FVM_AMF_PACKET_SHORT_BYTES);
         require(headers <= FVM_AMF_PACKET_MAX_HEADERS, FVM_UNSUPPORTED);
         for (size_t i = 0; i < headers; ++i)
@@ -193,15 +216,51 @@ class PacketReader
 }
 
 
+/* [GC:] EN/RU: See amf_packet.hpp. / См. amf_packet.hpp. */
+FVM_Result encode_arguments(FVM_Context *context, unsigned int encoding, size_t count,
+                            const FVM_Value *args, size_t limit, bool array, Bytes &out)
+{
+    if (encoding == FVM_AMF_ENCODING_0)
+    {
+        return fvm_sol::write_remoting(context, count, args, limit, array, out);
+    }
+    if (!limit || (!array && count != 1))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Object *items = 0;
+    FVM_Result status = array ? fvm_array_create_like(context, 0, static_cast<unsigned long>(count), &items, true) : FVM_OK;
+    FVM_ObjectRootScope retained(context, items);
+    for (size_t i = 0; array && status == FVM_OK && i < count; ++i)
+    {
+        status = fvm_array_store_own(context, items, static_cast<unsigned long>(i), args[i]);
+    }
+    Bytes amf3;
+    if (status == FVM_OK)
+    {
+        status = fvm_avm2::write_amf3_transport(context, array ? fvm_movieclip_storage::object(items) : args[0],
+                                              limit - 1, amf3);
+    }
+    if (status == FVM_OK)
+    {
+        Bytes value;
+        value.push_back(FVM_AMF_PACKET_AVMPLUS);
+        append(value, amf3.begin(), amf3.size());
+        out.swap(value);
+    }
+    return status;
+}
+
+
 /* EN/RU: See amf_packet.hpp. / См. amf_packet.hpp. */
-FVM_Result encode(const Records &headers, const Records &calls, Bytes &out)
+FVM_Result encode(const Records &headers, const Records &calls, Bytes &out, unsigned int encoding)
 {
     try
     {
         require(!calls.empty() && calls.size() <= FVM_AMF_PACKET_MAX_CALLS &&
             headers.size() <= FVM_AMF_PACKET_MAX_HEADERS, FVM_UNSUPPORTED);
         Bytes bytes;
-        integer(bytes, FVM_AMF_PACKET_VERSION, FVM_AMF_PACKET_SHORT_BYTES);
+        integer(bytes, encoding, FVM_AMF_PACKET_SHORT_BYTES);
         integer(bytes, headers.size(), FVM_AMF_PACKET_SHORT_BYTES);
         for (size_t i = 0; i < headers.size(); ++i)
         {

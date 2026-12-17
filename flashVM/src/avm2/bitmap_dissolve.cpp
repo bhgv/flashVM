@@ -6,7 +6,7 @@
 #include "abc_ids.h"
 #include "host_bindings.hpp"
 #include "../standard/bitmap_dissolve.hpp"
-#include "flashvm/stage.h"
+#include "../standard/bitmap_state.hpp"
 
 namespace fvm_avm2
 {
@@ -23,6 +23,6 @@ FVM_Result dissolve_bitmap(FVM_Object &target, size_t count, const FVM_Value *ar
     }
     const FVM_Result result = fvm_bitmap_pixel_dissolve_avm2(context, &target,
         static_cast<unsigned>(count), args, &out);
-    return result == FVM_OK ? fvm_stage_request_update(context) : result;
+    return result == FVM_OK ? fvm_bitmap_publish_write(target) : result;
 }
 }

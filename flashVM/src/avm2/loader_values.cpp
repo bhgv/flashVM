@@ -374,7 +374,8 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
         }
         else
         {
-            return read_loader_metadata(*value, name, out);
+            const FVM_Result relationship = read_loader_relationship(*value, name, out);
+            return relationship == FVM_NOT_FOUND ? read_loader_metadata(*value, name, out) : relationship;
         }
         return FVM_OK;
     }

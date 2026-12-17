@@ -12,6 +12,9 @@
 #define FVM_CAMERA_RATE_HISTORY 16U    /* Fixed recent sample count for the capture rate. */
 #define FVM_CAMERA_RATE_IDLE_MS 1000.0 /* Expire the estimate after one second without frames. */
 #define FVM_CAMERA_RATE_MIN_MS 1.0     /* Shortest elapsed window used to estimate a rate. */
+#define FVM_CAMERA_MOTION_DEFAULT 50   /* Initial motion threshold on the 0–100 scale. */
+#define FVM_CAMERA_MOTION_TIMEOUT 2000 /* Initial quiet interval in milliseconds. */
+#define FVM_CAMERA_MOTION_MAX 100      /* Full motion on the public activity scale. */
 
 namespace fvm_camera
 {
@@ -32,6 +35,11 @@ struct State
     unsigned int capture_next;  /* Ring slot for the next accepted frame. */
     double capture_receipt;     /* Latest owner receipt time, used to expire stale estimates. */
     bool capture_timestamped;   /* True while history uses source timestamps. */
+    int motion_level;           /* Threshold set by the script on the 0–100 scale. */
+    int motion_timeout;         /* Quiet interval before sending an inactive event. */
+    double activity_level;      /* Measured colour change, or -1 without capture. */
+    double motion_at;           /* Camera timestamp of the last above-threshold picture, in milliseconds. */
+    bool motion_active;         /* Last motion state made visible to the script. */
     const fvm_detail::string attachment_key; /* Allocated at registration for infallible revocation. */
     const fvm_detail::string scene_key; /* Authored symbol on the Video state. */
     const fvm_detail::string video_key; /* Marks a video descriptor. */
@@ -54,6 +62,18 @@ FVM_Result stage(FVM_Context *, fvm_movieclip_storage::Properties &);
 /* [GC:] EN: Borrow any camera receiver on context, including a revoked source.
  * RU: Заимствовать экземпляр камеры в контексте, включая отключённый источник. */
 State *state(FVM_Context *, FVM_Object *);
+
+
+/* EN: Measure comparable RGB pixels and update the motion state on this owner.
+ * Passing null frame resets the motion monitor. Return whether activity changed.
+ * RU: Сравнить пиксели RGB и обновить активность в потоке владельца.
+ * Null вместо frame сбрасывает контроль движения. Вернуть изменение активности. */
+bool sample_motion(State &source, const FVM_MediaFrame *frame, const fvm_detail::vector<unsigned char> &next);
+
+
+/* [GC:] EN: Deliver an owner's motion transition on a still-rooted Camera.
+ * RU: Доставить изменение активности на удерживаемой камере в потоке владельца. */
+FVM_Result notify_motion(FVM_Object &camera, bool active);
 
 
 /* [GC:] EN: Release the camera's edges to detached clips without allocating.

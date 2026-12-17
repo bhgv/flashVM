@@ -6,6 +6,7 @@
 #define FVM_FLV_AUDIO_HPP /* Guard the private FLV audio owner state. */
 
 #include "../../details/vector.hpp"
+#include "../../swf/script_sound.h"
 #include "flashvm/flashvm.h"
 
 struct FVM_SWFMP3Decoder;
@@ -31,6 +32,7 @@ class FVM_FLVAudio
     double seek_time_;               /* Requested absolute source time, or negative until an explicit seek. */
     unsigned int rate_;              /* Effective sample rate at first accepted supported tag. */
     unsigned int channels_;          /* Fixed source channel count, zero before the first supported tag. */
+    double gains_[FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* Current owner-side audio routing, kept across replay. */
     unsigned int format_;            /* FLV codec of the accepted track. */
     bool positioned_;                /* The requested source frame has reached the decoded buffer. */
     bool aac_unavailable_;           /* A valid sequence header could not find an AAC decoder. */
@@ -94,6 +96,11 @@ class FVM_FLVAudio
      * RU: Пополнять голос микшера до конца общего буфера и выравнивать позицию после голодания. */
     FVM_Result play_stream(FVM_Context *context, FVM_Object *root, size_t cursor, size_t boundary, bool complete);
 
+
+    /* EN: Copy the current routing to a request without touching its PCM lifetime.
+     * RU: Скопировать текущую матрицу в запрос без изменения времени жизни PCM. */
+    void route(FVM_ScriptSoundRequest &request) const;
+
   public:
 
 
@@ -120,6 +127,11 @@ class FVM_FLVAudio
 
     /* EN: Test whether one supported audio frame is ready. / RU: Проверить наличие хотя бы одного аудиокадра. */
     bool has_samples() const;
+
+
+    /* EN: Return the descriptor format of the accepted track, or zero before audio.
+     * RU: Вернуть формат принятой дорожки либо ноль до получения звука. */
+    unsigned int codec() const;
 
 
     /* EN: Publish the first audio timestamp in milliseconds. / RU: Вернуть время начала звука в миллисекундах. */
@@ -151,6 +163,11 @@ class FVM_FLVAudio
     /* [GC:] EN: Stop the submitted voice on the owner thread. Context and target are borrowed.
      * RU: Остановить выданный голос в потоке владельца. Context и target заимствованы. */
     FVM_Result stop(FVM_Context *context, FVM_Object *target);
+
+
+    /* [GC:] EN: Update the stereo matrix for future output and any still-open voice.
+     * RU: Изменить стереоматрицу будущего вывода и действующего голоса. */
+    FVM_Result set_gains(FVM_Context *context, FVM_Object *target, const double *gains);
 
 
     /* EN: Check submitted coverage and, if drain is set, retirement of the current voice.

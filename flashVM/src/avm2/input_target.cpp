@@ -224,7 +224,7 @@ FVM_Result collect_hits(FVM_Object &clip, const fvm_connections::Origin &source,
         if (hit)
         {
             const fvm_connections::Origin target = fvm_connections::origin(clip.owner, &clip);
-            if (source.remote == target.remote && source.secure == target.secure && source.domain == target.domain)
+            if (fvm_connections::same_origin(source, target))
             {
                 hits.push_back(object(&clip));
             }

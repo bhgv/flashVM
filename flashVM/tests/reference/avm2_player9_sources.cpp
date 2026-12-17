@@ -143,14 +143,28 @@ bool devices(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
     {
         result = pixel(movie, true) ? movie.advance() : FVM_ERROR;
     }
+    const unsigned char still[sizeof(rgba)] = {0};
+    frame.data = still;
+    frame.seconds = 1.12;
     if (result == FVM_OK)
     {
-        result = pixel(movie, false) ? fvm_avm1_camera_frame(movie.context, 0) : FVM_ERROR;
+        result = pixel(movie, false) ? fvm_avm1_camera_frame(movie.context, &frame) : FVM_ERROR;
+    }
+    frame.seconds = 1.16;
+    if (result == FVM_OK)
+    {
+        result = fvm_avm1_camera_frame(movie.context, &frame);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_avm1_camera_frame(movie.context, 0);
     }
     const char *const expected[] = {"camera true true Fixture Video 0 true 0",
-        "mic true true Fixture PCM 0 true -1", "settings 25 72 22 37 875",
+        "mic true true Fixture PCM 0 true -1", "motion defaults -1 50 2000", "motion controls 20 20",
+        "settings 25 72 22 37 875",
         "capture Camera.Unmuted true false 2 3 2 3", "capture rate 25",
-        "detached false", "capture Camera.Muted true true 2 3 2 3"};
+        "detached false", "motion event true 42 true", "motion event false 0 true",
+        "capture Camera.Muted true true 2 3 2 3"};
     return movie.match(mode, expected, sizeof(expected) / sizeof(*expected), result);
 }
 
@@ -184,6 +198,7 @@ struct Request
 {
     FVM_Object *target;    /* Retained by the VM until completion or cancel. */
     unsigned long serial; /* Ticket returned by the regular GET queue. */
+    unsigned int calls;   /* Accepted remoting bodies in their delivery order. */
 };
 
 
@@ -262,12 +277,19 @@ FVM_Result acquire_rpc(FVM_Context *context, FVM_Object *target, const FVM_AVM1D
         0, 1, 0, 4, 'e', 'c', 'h', 'o', 0, 2, '/', '1', 0, 0, 0, 20, 10, 0, 0, 0, 2,
         0, 0x40, 0x1c, 0, 0, 0, 0, 0, 0, 2, 0, 3, 'a', 's', 'k'
     }; /* Envelope, required string header and strict array of Number and String. */
-    const char endpoint[] = "http://gateway.test/echo";
+    const unsigned char modern[] = {
+        0, 3, 0, 1, 0, 7, 'f', 'i', 'x', 't', 'u', 'r', 'e', 1, 0, 0, 0, 6, 0x11, 6, 7, 't', 'a', 'g',
+        0, 1, 0, 4, 'e', 'c', 'h', 'o', 0, 2, '/', '1', 0, 0, 0, 11, 0x11, 9, 5, 1, 4, 7, 6, 7, 'a', 's', 'k'
+    }; /* Version 3, an AVMPlus header and a dense AMF3 argument Array. */
+    const char *endpoint = request.calls ? "http://gateway.test/amf3" : "http://gateway.test/echo";
+    const unsigned char *body = request.calls ? modern : expected;
+    const size_t size = request.calls ? sizeof(modern) : sizeof(expected);
+    const size_t url_size = std::strlen(endpoint);
     if (request.serial || !serial || info->method != FVM_AVM1_DATA_POST ||
-        info->url_size != sizeof(endpoint) - 1 || std::memcmp(info->url, endpoint, sizeof(endpoint) - 1) ||
+        request.calls > 1 || info->url_size != url_size || std::memcmp(info->url, endpoint, url_size) ||
         info->header_count != 1 || std::strcmp(info->headers[0].name, "Content-Type") ||
-        std::strcmp(info->headers[0].value, "application/x-amf") || info->body_size != sizeof(expected) ||
-        std::memcmp(info->body, expected, sizeof(expected)))
+        std::strcmp(info->headers[0].value, "application/x-amf") || info->body_size != size ||
+        std::memcmp(info->body, body, size))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -276,6 +298,7 @@ FVM_Result acquire_rpc(FVM_Context *context, FVM_Object *target, const FVM_AVM1D
     {
         request.target = target;
         request.serial = serial;
+        ++request.calls;
     }
     return result;
 }
@@ -310,21 +333,47 @@ bool remoting(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
     if (request.target)
     {
         fvm_gc_unpin(movie.context, request.target);
+        request.target = 0;
+        request.serial = 0;
     }
-    const char *const expected[] = {"rpc queued http://gateway.test/echo", "rpc result returned", "rpc closed true"};
+    if (result == FVM_OK)
+    {
+        result = movie.poll();
+    }
+    const unsigned char modern[] = {0, 3, 0, 0, 0, 1, 0, 11, '/', '1', '/', 'o', 'n', 'R', 'e', 's', 'u', 'l', 't',
+        0, 0, 0, 0, 0, 11, 0x11, 6, 17, 'r', 'e', 't', 'u', 'r', 'n', 'e', 'd'};
+    if (result == FVM_OK)
+    {
+        result = request.calls == 2 ? fvm_avm1_data_update(movie.context, request.target, request.serial,
+            FVM_AVM1_DATA_COMPLETE, modern, sizeof(modern)) : FVM_ERROR;
+    }
+    if (request.target)
+    {
+        fvm_gc_unpin(movie.context, request.target);
+    }
+    const char *const expected[] = {"shared factory 2012", "rpc modes 3 0 0", "rpc copies 0 3 true", "rpc client true none",
+        "rpc proxy CONNECT", "rpc idle TLS", "rpc direct none false 3", "rpc frozen 3", "rpc idle proxy",
+        "rpc stream closed", "rpc queued http://gateway.test/echo", "rpc result returned",
+        "rpc closed true", "rpc amf3 returned"};
     return movie.match(mode, expected, sizeof(expected) / sizeof(*expected), result);
 }
 
 
-/* EN: Assign a foreign source to one already placed child and verify the host-independent hit filter.
- * RU: Назначить другой источник одному помещённому потомку и проверить фильтр попаданий. */
-bool foreign_hit(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
+/* EN: Assign a foreign source to a placed child and check focus and hits.
+ * With render enabled, also check the bitmap before and after unlock.
+ * RU: Назначить другой источник помещённому потомку и проверить фокус и попадания.
+ * При render=true также сверить растр до и после разблокировки. */
+bool foreign_hit(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bool render)
 {
     Movie movie;
     FVM_Result result = movie.load(runtime, mode, image, "https://same.test/fixture.swf?origin=foreign");
     if (result == FVM_OK)
     {
         result = movie.advance();
+    }
+    if (result == FVM_OK && render && !pixel(movie, true))
+    {
+        result = FVM_ERROR;
     }
     FVM_Value plate, front;
     if (result == FVM_OK)
@@ -347,8 +396,8 @@ bool foreign_hit(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &imag
     {
         result = movie.advance();
     }
-    const char *const expected[] = {"origin hits 1 true"};
-    return movie.match(mode, expected, 1, result);
+    const char *const expected[] = {"origin hits 1 true", "origin focus true true"};
+    return movie.match(mode, expected, 2, result) && (!render || pixel(movie, false));
 }
 }
 
@@ -374,12 +423,13 @@ int main(int argc, char **argv)
     const bool streamed = std::strcmp(argv[1], "--stream") == 0;
     const bool rpc = std::strcmp(argv[1], "--rpc") == 0;
     const bool scene = std::strcmp(argv[1], "--scene") == 0;
+    const bool bitmap_lock = std::strcmp(argv[1], "--bitmap-lock") == 0;
     const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
     bool passed = true;
     for (size_t i = 0; i < (fvm_jit_available() ? 2U : 1U); ++i)
     {
         const bool mode_ok = capture ? devices(runtime, modes[i], data) : streamed ? playback(runtime, modes[i], data) :
-            rpc ? remoting(runtime, modes[i], data) : scene ? foreign_hit(runtime, modes[i], data) :
+            rpc ? remoting(runtime, modes[i], data) : (scene || bitmap_lock) ? foreign_hit(runtime, modes[i], data, bitmap_lock) :
             local(runtime, modes[i], data, false) && local(runtime, modes[i], data, true);
         passed = passed && mode_ok;
     }

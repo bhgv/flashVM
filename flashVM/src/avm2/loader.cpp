@@ -3,6 +3,7 @@
  * RU: Исполнять отложенные загрузки AS3 из VFS или памяти и доставлять их события.
  */
 #include "loader.hpp"
+#include "loader_info.hpp"
 #include "url_request.hpp"
 #include "loader_content.hpp"
 #include "loader_job.hpp"
@@ -197,6 +198,12 @@ FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Valu
     if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.object->owner != script.context)
     {
         return FVM_NOT_FOUND;
+    }
+    if (builtin_class_id(script.context, receiver) == NativeLoaderInfo && load_name(name, "getLoaderInfoByDefinition"))
+    {
+        return count == 1 ? loader_info_for_definition(script.context, args[0], out) :
+            raise_error(script.context, NativeArgumentError, "LoaderInfo requires one definition",
+                        FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
     FVM_Object *info = loader_info(receiver.object);
     if (!info)

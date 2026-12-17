@@ -289,7 +289,8 @@ FVM_Result add(FVM_Object &clip, FVM_Object &children, Order &order, FVM_Object 
 /* EN/RU: See display_list.hpp. / См. display_list.hpp. */
 size_t display_arity(FVM_Object *clip, const FVM_Value &name)
 {
-    if (clip && clip->resource_kind == FVM_RESOURCE_AVM2_STAGE && core_name(name, "invalidate"))
+    if (clip && clip->resource_kind == FVM_RESOURCE_AVM2_STAGE &&
+        (core_name(name, "invalidate") || core_name(name, "isFocusInaccessible")))
     {
         return 0;
     }
@@ -310,7 +311,8 @@ bool has_display_method(FVM_Object *clip, const FVM_Value &name)
 {
     return find_method(name) != 0 || display_geometry_arity(name, clip) != FVM_AVM2_NO_METHOD ||
         timeline_arity(name, true) != FVM_AVM2_NO_METHOD || dispatcher_method_name(name) ||
-        (clip && clip->resource_kind == FVM_RESOURCE_AVM2_STAGE && core_name(name, "invalidate")) ||
+        (clip && clip->resource_kind == FVM_RESOURCE_AVM2_STAGE &&
+            (core_name(name, "invalidate") || core_name(name, "isFocusInaccessible"))) ||
         (clip && text_arity(clip, name) != FVM_AVM2_NO_METHOD);
 }
 
@@ -320,15 +322,16 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
                                  const FVM_Value *args, FVM_Value &out)
 {
     FVM_Context *context = clip.owner;
-    if (clip.resource_kind == FVM_RESOURCE_AVM2_STAGE && core_name(name, "invalidate"))
+    const bool focus = core_name(name, "isFocusInaccessible");
+    if (clip.resource_kind == FVM_RESOURCE_AVM2_STAGE && (focus || core_name(name, "invalidate")))
     {
         if (count)
         {
-            return raise_error(context, NativeArgumentError, "Stage.invalidate takes no arguments",
+            return raise_error(context, NativeArgumentError, "Stage method takes no arguments",
                                FVM_AVM2_ARGUMENT_COUNT_ERROR);
         }
         fvm_value_undefined(&out);
-        return invalidate_stage(clip);
+        return focus ? stage_focus_inaccessible(clip, frame_.script_.root, out) : invalidate_stage(clip);
     }
     const DisplayMethod *method = find_method(name);
     if (!method)

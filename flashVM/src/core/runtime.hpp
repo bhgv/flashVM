@@ -16,6 +16,7 @@
 #include "resource_kinds.h"
 #include "flashvm/player9.h"
 #include "numeric_constants.h"
+#include "../avm2/amf3_ids.h"
 #include "../swf/format_constants.h"
 #include "flashvm/function.h"
 #include "flashvm/exception.h"
@@ -121,11 +122,12 @@ struct FVM_AVM1DataHost
     FVM_AVM1RTMPTransport rtmp_transport; /* Optional persistent RTMP request queue. */
     void *rtmp_userdata;              /* Borrowed state for the RTMP queue. */
     unsigned long rtmp_ticket;        /* Most recent persistent connection or play ticket. */
+    unsigned int net_encoding;       /* Default for subsequently constructed AS3 NetConnection objects. */
 
 
     /* EN: Start without a host or pending serial. / RU: Начать без транспорта и номера запроса. */
     FVM_AVM1DataHost() : request(0), request_ex(0), userdata(0), serial(0), local_rtmp_root(0),
-        connections(0), rtmp_transport(0), rtmp_userdata(0), rtmp_ticket(0)
+        connections(0), rtmp_transport(0), rtmp_userdata(0), rtmp_ticket(0), net_encoding(FVM_AMF_ENCODING_3)
     {
     }
 };

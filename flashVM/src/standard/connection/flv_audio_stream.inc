@@ -81,6 +81,7 @@ FVM_Result FVM_FLVAudio::play_stream(FVM_Context *context, FVM_Object *root, siz
     request.plays = 1;
     request.volume = FVM_SCRIPT_SOUND_GAIN_MAX;
     request.transform[FVM_SCRIPT_SOUND_LL] = request.transform[FVM_SCRIPT_SOUND_RR] = FVM_SCRIPT_SOUND_GAIN_MAX;
+    route(request);
     request.pcm = appended ? pcm_.begin() + scheduled_ * channels_ : 0;
     request.pcm_frames = appended;
     request.pcm_rate = rate_;

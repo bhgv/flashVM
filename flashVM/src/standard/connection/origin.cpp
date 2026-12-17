@@ -72,10 +72,7 @@ fvm_detail::string hostname(const char *text, size_t size)
 /* [GC:] EN/RU: See connections.hpp. / См. connections.hpp. */
 Origin origin(FVM_Context *context, FVM_Object *clip)
 {
-    Origin result;
-    result.domain = "localhost";
-    result.version = context->swf_loaded ? context->swf_info.version : FVM_SWF_VERSION_8;
-    result.remote = result.secure = false;
+    const unsigned int fallback = context->swf_loaded ? context->swf_info.version : FVM_SWF_VERSION_8;
     if (!clip)
     {
         clip = context->avm1_base_clip ? context->avm1_base_clip : context->swf_root;
@@ -83,12 +80,27 @@ Origin origin(FVM_Context *context, FVM_Object *clip)
     FVM_Value url;
     if (!clip || fvm_movieclip_get_source(context, clip, &url) != FVM_OK)
     {
-        return result;
+        fvm_value_undefined(&url);
     }
     unsigned int version = 0;
-    if (fvm_movieclip_movie_version(context, clip, &version) == FVM_OK && version)
+    if (clip && fvm_movieclip_movie_version(context, clip, &version) != FVM_OK)
     {
-        result.version = version;
+        version = 0;
+    }
+    return origin(url, version ? version : fallback);
+}
+
+
+/* EN/RU: See connections.hpp. / См. connections.hpp. */
+Origin origin(const FVM_Value &url, unsigned int version)
+{
+    Origin result;
+    result.domain = "localhost";
+    result.version = version;
+    result.remote = result.secure = false;
+    if (url.type != FVM_VALUE_STRING || !url.string)
+    {
+        return result;
     }
     const char *const end = url.string + fvm_string_size(url);
     result.source = fvm_detail::string(url.string, static_cast<size_t>(end - url.string));
@@ -131,5 +143,12 @@ Origin origin(FVM_Context *context, FVM_Object *clip)
         result.secure = secure;
     }
     return result;
+}
+
+
+/* EN/RU: See connections.hpp. / См. connections.hpp. */
+bool same_origin(const Origin &first, const Origin &second)
+{
+    return first.remote == second.remote && first.secure == second.secure && first.domain == second.domain;
 }
 }

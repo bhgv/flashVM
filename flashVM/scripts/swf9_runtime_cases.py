@@ -169,6 +169,9 @@ for owner, namespace, methods in (
 # RU: Связать новые объявления с проверками данных, состояния или ошибок у владельца.
 OWNER_CASES = {
     "DisplayContract": (
+        ("flash.display::AVM1Movie", "instance", "constructor", ("AVM1Movie",)),
+        ("flash.display::MorphShape", "instance", "constructor", ("MorphShape",)),
+        ("flash.display::BitmapData", "instance", "method", ("perlinNoise",)),
         ("flash.display::DisplayObject", "instance", "constructor", ("DisplayObject",)),
         ("flash.display::DisplayObject", "instance", "get", ("accessibilityProperties", "mouseY")),
         ("flash.display::DisplayObject", "instance", "set", ("accessibilityProperties",)),
@@ -183,11 +186,17 @@ OWNER_CASES = {
         ("flash.display::Stage", "instance", "set", ("stageFocusRect",)),
         ("flash.display::Scene", "instance", "constructor", ("Scene",)),
         ("flash.display::LoaderInfo", "instance", "constructor", ("LoaderInfo",)),
-        ("flash.display::LoaderInfo", "instance", "get", ("sharedEvents",)),
+        ("flash.display::LoaderInfo", "instance", "get", ("sharedEvents", "sameDomain", "childAllowsParent",
+                                                          "parentAllowsChild")),
         ("flash.display::LoaderInfo", "instance", "method", ("dispatchEvent",)),
+        ("flash.display::LoaderInfo", "static", "method", ("getLoaderInfoByDefinition",)),
     ),
     "ForeignHits": (
         ("flash.display::DisplayObjectContainer", "instance", "method", ("areInaccessibleObjectsUnderPoint",)),
+        ("flash.display::Stage", "instance", "method", ("isFocusInaccessible",)),
+    ),
+    "BitmapLock": (
+        ("flash.display::BitmapData", "instance", "method", ("lock", "unlock")),
     ),
     "Local": (
         ("flash.display::LoaderInfo", "instance", "get", ("parameters",)),
@@ -203,6 +212,13 @@ OWNER_CASES = {
     ),
     "Remoting": (
         ("flash.net::NetConnection", "instance", "method", ("addHeader", "call")),
+        ("flash.net::NetConnection", "instance", "get", ("client", "connectedProxyType", "objectEncoding",
+                                                        "proxyType", "usingTLS")),
+        ("flash.net::NetConnection", "instance", "set", ("client", "objectEncoding", "proxyType")),
+        ("flash.net::NetConnection", "static", "get", ("defaultObjectEncoding",)),
+        ("flash.net::NetConnection", "static", "set", ("defaultObjectEncoding",)),
+        ("flash.net::NetStream", "instance", "get", ("objectEncoding",)),
+        ("flash.net::SharedObject", "instance", "constructor", ("SharedObject",)),
     ),
     "Stream": (
         ("flash.net::NetStream", "instance", "get", ("bufferLength", "bytesLoaded", "bytesTotal", "client", "videoCodec")),
@@ -210,10 +226,16 @@ OWNER_CASES = {
         ("flash.net::NetStream", "instance", "method", ("pause", "play", "resume", "seek", "togglePause")),
         ("flash.media::Video", "instance", "method", ("attachNetStream",)),
     ),
+    "StreamTracks": (
+        ("flash.net::NetStream", "instance", "get", ("audioCodec", "currentFPS", "decodedFrames", "soundTransform")),
+        ("flash.net::NetStream", "instance", "set", ("soundTransform",)),
+        ("flash.net::NetStream", "instance", "method", ("receiveAudio", "receiveVideo", "receiveVideoFPS")),
+    ),
     "Devices": (
         ("flash.media::Camera", "static", "method", ("getCamera",)),
-        ("flash.media::Camera", "instance", "get", ("currentFPS", "fps", "height", "index", "muted", "name", "width")),
-        ("flash.media::Camera", "instance", "method", ("setMode",)),
+        ("flash.media::Camera", "instance", "get", ("activityLevel", "currentFPS", "fps", "height", "index", "motionLevel",
+                                                   "motionTimeout", "muted", "name", "width")),
+        ("flash.media::Camera", "instance", "method", ("setMode", "setMotionLevel")),
         ("flash.media::Microphone", "static", "method", ("getMicrophone",)),
         ("flash.media::Microphone", "instance", "get", ("gain", "index", "name", "rate", "silenceLevel", "silenceTimeout")),
         ("flash.media::Microphone", "instance", "set", ("gain", "rate")),
@@ -225,12 +247,16 @@ OWNER_CASES = {
         ("flash.media::Microphone", "instance", "get", ("activityLevel", "muted")),
     ),
     "Audio": (
+        ("flash.media::Camera", "instance", "constructor", ("Camera",)),
+        ("flash.media::Microphone", "instance", "constructor", ("Microphone",)),
         ("flash.media::Sound", "instance", "constructor", ("Sound",)),
         ("flash.media::Sound", "instance", "get", ("bytesTotal", "isBuffering", "url")),
         ("flash.media::Sound", "instance", "method", ("close", "load")),
-        ("flash.media::SoundChannel", "instance", "get", ("position", "soundTransform")),
+        ("flash.media::SoundChannel", "instance", "constructor", ("SoundChannel",)),
+        ("flash.media::SoundChannel", "instance", "get", ("leftPeak", "position", "rightPeak", "soundTransform")),
         ("flash.media::SoundChannel", "instance", "set", ("soundTransform",)),
         ("flash.media::SoundChannel", "instance", "method", ("stop",)),
+        ("flash.media::SoundMixer", "instance", "constructor", ("SoundMixer",)),
         ("flash.media::SoundMixer", "static", "method", ("stopAll",)),
     ),
 }

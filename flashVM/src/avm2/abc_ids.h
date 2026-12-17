@@ -75,6 +75,7 @@
 #define FVM_ABC_SHORT_MODULUS 65536L /* Width of that field for sign extension. */
 
 #define FVM_AVM2_ARGUMENT_COUNT_ERROR 1063 /* Actual count differs from the method signature. */
+#define FVM_AVM2_NONCONSTRUCTIBLE_CLASS_ERROR 2012 /* Native class has no public construction path. */
 #define FVM_AVM2_APPLY_ARRAY_ERROR 1116 /* Function.apply received a non-Array argument list. */
 #define FVM_AVM2_ARRAY_LENGTH_ERROR 1005 /* Invalid numeric Array constructor length. */
 #define FVM_AVM2_NONCALLABLE_ERROR 1006 /* A selected conversion member is not callable. */

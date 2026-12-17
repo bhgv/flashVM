@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Value selection and encoder entry points for ByteArray and local SOL files.
- * RU: Выбор значений и входы кодировщика ByteArray и локальных SOL.
+ * [GC:] EN: Encode ByteArray, remoting values and local SOL fields.
+ * RU: Кодировать ByteArray, удалённые значения и локальные поля SOL.
  */
 
     /* EN: Write one primitive or compound value within depth and execution budgets.
@@ -49,6 +49,30 @@ FVM_Result write_amf3(Script &script, const FVM_Value &value, size_t limit, size
     try
     {
         Writer writer(script.context, script.work, &script, limit, capacity, depth);
+        writer.value(value, 0);
+        writer.publish(out);
+        return FVM_OK;
+    }
+    catch (const fvm_sol::Failure &failure)
+    {
+        return failure.result;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
+/* [GC:] EN/RU: See amf3.hpp. / См. amf3.hpp. */
+FVM_Result write_amf3_transport(FVM_Context *context, const FVM_Value &value, size_t capacity, Bytes &out)
+{
+    try
+    {
+        FVM_ExecutionWorkScope work(context);
+        const size_t configured = context->runtime->config.memory_limit_bytes;
+        const size_t limit = configured ? configured : FVM_SWF_DEFAULT_LIMIT;
+        Writer writer(context, work, 0, limit, std::min(limit, capacity), 0);
         writer.value(value, 0);
         writer.publish(out);
         return FVM_OK;

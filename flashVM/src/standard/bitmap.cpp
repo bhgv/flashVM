@@ -27,10 +27,19 @@ void release(void *pointer)
 }
 
 
+/* [GC:] EN: Borrow the canonical bitmap resource, ignoring its presentation snapshot.
+ * RU: Заимствовать канонический ресурс изображения без учёта снимка для вывода. */
+FVM_BitmapState *storage(FVM_Object *object)
+{
+    return object && object->resource_kind == bitmap_kind && object->release_resource == release ?
+        static_cast<FVM_BitmapState *>(object->resource) : 0;
+}
+
+
 /* [GC:] Resolve writable pixel storage. Private snapshots only participate in drawing. */
 FVM_BitmapState *state(FVM_Object *o)
 {
-    FVM_BitmapState *bitmap = fvm_bitmap_paint_source(o);
+    FVM_BitmapState *bitmap = storage(o);
     return bitmap && !bitmap->deferred ? bitmap : 0;
 }
 
@@ -347,6 +356,8 @@ FVM_Result method(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value 
         s->pixels.swap(empty);
         s->width = s->height = 0;
         s->disposed = true;
+        delete s->locked_picture;
+        s->locked_picture = 0;
         return FVM_OK;
     }
     if (Operation == 9)
@@ -737,8 +748,8 @@ FVM_BitmapState *fvm_bitmap_pixels(FVM_Object *object)
  * RU: Заимствовать пиксели или команды растера для отрисовки и сериализации. */
 FVM_BitmapState *fvm_bitmap_paint_source(FVM_Object *object)
 {
-    return object && object->resource_kind == bitmap_kind && object->release_resource == release
-        ? static_cast<FVM_BitmapState *>(object->resource) : 0;
+    FVM_BitmapState *bitmap = storage(object);
+    return bitmap && bitmap->locked_picture ? bitmap->locked_picture : bitmap;
 }
 
 
@@ -1008,7 +1019,7 @@ FVM_NativeFunction fvm_bitmap_callback_from_id(unsigned long id)
 /* Snapshot dimensions/flags and arbitrary pixel bytes without encoding them as script text. */
 FVM_Result fvm_bitmap_snapshot(FVM_Object *o, fvm_detail::string &out)
 {
-    FVM_BitmapState *s = fvm_bitmap_paint_source(o);
+    FVM_BitmapState *s = storage(o);
     if (!s)
     {
         return FVM_UNSUPPORTED;

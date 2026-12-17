@@ -147,16 +147,23 @@ FVM_Result read_sound_service(FVM_Context *context, const FVM_Value &receiver, G
         {
             return clone_record(*load_object(receiver.object, LibrarySecond), 0, out);
         }
-        if (core_name(name, "position"))
+        const bool left = core_name(name, "leftPeak"), right = core_name(name, "rightPeak");
+        if (left || right || core_name(name, "position"))
         {
             FVM_ScriptSoundRequest request = {};
-            request.operation = FVM_SCRIPT_SOUND_POSITION;
+            request.operation = left || right ? FVM_SCRIPT_SOUND_LEVELS : FVM_SCRIPT_SOUND_POSITION;
             request.instance = static_cast<unsigned long>(
                 load_slot(fvm_linked_sound::sound_state(voice), fvm_linked_sound::INSTANCE).number);
-            const FVM_Result result = fvm_linked_sound_deliver(context, 0, request);
-            if (result == FVM_OK)
+            if (!request.instance)
             {
-                out = number(request.seconds * 1000);
+                out = number(0);
+                return FVM_OK;
+            }
+            const FVM_Result result = fvm_linked_sound_deliver(context, 0, request);
+            if (result == FVM_OK || ((left || right) && result == FVM_UNSUPPORTED))
+            {
+                out = number(left ? request.left_peak : right ? request.right_peak : request.seconds * 1000);
+                return FVM_OK;
             }
             return result;
         }
@@ -192,9 +199,9 @@ size_t sound_service_arity(GlobalNative id, const FVM_Value &name)
 FVM_Result ServiceOperation::construct_sound(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
 {
     FVM_Context *context = frame_.script_.context;
-    if (id != NativeSound || count > 2)
+    if (count > 2)
     {
-        return raise_error(context, NativeArgumentError, "No public SoundChannel constructor", 1112);
+        return raise_error(context, NativeArgumentError, "Invalid Sound constructor arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
     FVM_Result result = new_library_value(context, id, out);
     if (result != FVM_OK)

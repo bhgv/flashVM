@@ -18,6 +18,7 @@
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/movieclip_quality.hpp"
+#include "../standard/connection/connections.hpp"
 #include "../standard/movieclip_order.hpp"
 #include "../standard/movieclip_scene.hpp"
 #include "../standard/text_edit.hpp"
@@ -73,6 +74,19 @@ const char *const RestrictedSetters[] = {
 bool current_stage(FVM_Object &stage)
 {
     return load_object(&stage, StageRoot) == stage.owner->swf_root;
+}
+
+
+/* [GC:] EN: Borrow focus and verify the source of the rooted caller, without changing focus.
+ * RU: Заимствовать цель фокуса и сверить источник удерживаемого вызывающего фильма. */
+FVM_Result focus_visible(FVM_Object &stage, FVM_Object *caller, FVM_Object *&focus, bool &visible)
+{
+    FVM_Context *context = stage.owner;
+    focus = 0;
+    const FVM_Result result = current_stage(stage) ? fvm_stage_focus_get(context, &focus) : FVM_OK;
+    visible = !focus || fvm_connections::same_origin(fvm_connections::origin(context, caller),
+                                                      fvm_connections::origin(context, focus));
+    return result;
 }
 
 
@@ -271,7 +285,7 @@ FVM_Result display_stage_link(FVM_Object &display, bool stage, FVM_Value &out)
 
 
 /* EN/RU: See stage.hpp. / См. stage.hpp. */
-FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out)
+FVM_Result read_stage(FVM_Object &stage, FVM_Object *caller, const FVM_Value &name, FVM_Value &out)
 {
     FVM_Context *context = stage.owner;
     if (load_name(name, "stage") || load_name(name, "root"))
@@ -338,8 +352,9 @@ FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out)
     if (load_name(name, "focus"))
     {
         FVM_Object *focus = 0;
-        const FVM_Result result = fvm_stage_focus_get(context, &focus);
-        out = object(focus);
+        bool visible = false;
+        const FVM_Result result = focus_visible(stage, caller, focus, visible);
+        out = object(visible ? focus : 0);
         return result;
     }
     if (load_name(name, "mouseX") || load_name(name, "mouseY"))
@@ -358,6 +373,20 @@ FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out)
     const FVM_Result result = fvm_get_global(context, "Stage", &native);
     return result == FVM_OK && native.type == FVM_VALUE_OBJECT ?
         fvm_object_get(context, native.object, property, &out) : FVM_NOT_FOUND;
+}
+
+
+/* [GC:] EN/RU: See stage.hpp. / См. stage.hpp. */
+FVM_Result stage_focus_inaccessible(FVM_Object &stage, FVM_Object *caller, FVM_Value &out)
+{
+    FVM_Object *focus = 0;
+    bool visible = false;
+    const FVM_Result result = focus_visible(stage, caller, focus, visible);
+    if (result == FVM_OK)
+    {
+        fvm_value_boolean(&out, !visible);
+    }
+    return result;
 }
 
 

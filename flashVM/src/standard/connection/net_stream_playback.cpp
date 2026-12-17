@@ -18,11 +18,13 @@
 FVM_NetStreamState::FVM_NetStreamState(FVM_Object *owner, FVM_Object *source, FVM_Object *clips)
     : next(0), object(owner), connection(source), targets(clips), time(0), generation(0), rtmp_play(0), rtmp_published_at(0),
       rtmp_audio_at(0),
-      buffer_ms(FVM_NET_INITIAL_BUFFER_MS), sampled(0), report_at(0), seek_time(0), version(0),
+      buffer_ms(FVM_NET_INITIAL_BUFFER_MS), sampled(0), report_at(0), seek_time(0), receive_fps(0),
+      last_picture(-1), picture_interval(0), version(0),
       buffer_notices(0), ticking(false), paused(false), rtmp(false), rtmp_publishing(false), rtmp_published(false),
       source_complete(false),
       buffering(FVM_NET_BUFFER_INITIAL), metadata_sent(false), seeking(false), seek_pending(false),
-      seek_buffer(FVM_NET_SEEK_BUFFER_NONE), buffer_reported_full(false), buffer_was_flushing(false), ending(false)
+      seek_buffer(FVM_NET_SEEK_BUFFER_NONE), buffer_reported_full(false), buffer_was_flushing(false), ending(false),
+      receive_audio(true), receive_video(true), pending_picture(false)
 {
 }
 
@@ -246,6 +248,9 @@ void close(FVM_NetStreamState &stream)
     stream.buffer_notices = 0;
     stream.metadata_sent = false;
     stream.time = stream.sampled = stream.report_at = stream.seek_time = 0;
+    stream.last_picture = -1;
+    stream.picture_interval = 0;
+    stream.pending_picture = false;
     stream.media.reset();
 }
 
@@ -401,7 +406,13 @@ FVM_Result poll(FVM_Context *context, int &pending)
                 continue;
             }
         }
-        if (!stream->paused && !stream->seeking && stream->buffering == FVM_NET_BUFFER_READY &&
+        const bool seeking = stream->seeking;
+        if (!seeking && !can_present(*stream))
+        {
+            stream->sampled = now;
+            continue;
+        }
+        if (!stream->paused && !seeking && stream->buffering == FVM_NET_BUFFER_READY &&
             now > stream->sampled && last > stream->time)
         {
             const double advance = stream->time + (now - stream->sampled);
@@ -425,12 +436,10 @@ FVM_Result poll(FVM_Context *context, int &pending)
             {
                 stream->seeking = false;
             }
-            if (changed)
-            {
-                result = present(context, *stream);
-            }
+            result = present_received(*stream, now, changed, seeking || (complete && stream->source_complete));
             const bool draining_buffer = mixed && stream->buffering == FVM_NET_BUFFER_STARVED;
-            if (result == FVM_OK && !stream->paused && (stream->buffering == FVM_NET_BUFFER_READY || draining_buffer))
+            if (result == FVM_OK && stream->receive_audio && !stream->paused &&
+                (stream->buffering == FVM_NET_BUFFER_READY || draining_buffer))
             {
                 const double audio_end = draining_buffer && stream->time < last ? stream->time : last;
                 result = stream->media.audio.play(context, stream->object, stream->time,
@@ -440,7 +449,8 @@ FVM_Result poll(FVM_Context *context, int &pending)
                 !stream->paused && stream->buffering == FVM_NET_BUFFER_READY &&
                 stream->time >= last)
             {
-                if (stream->source_complete && stream->media.audio.finished(mixed))
+                if (stream->source_complete && !stream->pending_picture &&
+                    (!stream->receive_audio || stream->media.audio.finished(mixed)))
                 {
                     stream->ticking = false;
                     stream->ending = true;

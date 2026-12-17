@@ -10,6 +10,7 @@
 #define FVM_FLV_MAX_SOURCE (16UL * 1024UL * 1024UL) /* Maximum buffered FLV size per stream. */
 #define FVM_FLV_MAX_FRAMES 65535U                   /* Maximum video records in a retained file. */
 #define FVM_FLV_FRAMES_PER_POLL 8U                  /* Bound decoding and seek work per owner turn. */
+#define FVM_FLV_DECODED_FRAMES_MAX 0xffffffffUL    /* Maximum public decodedFrames count. */
 #define FVM_FLV_TIME_SCALE 1000.0                   /* Milliseconds per ActionScript time unit. */
 
 /* EN: Index one payload, including the preceding independent keyframe.
@@ -31,6 +32,7 @@ struct FVM_FLVPlayback
     fvm_detail::vector<unsigned char> pixels; /* Latest visible RGBA picture. */
     FVM_VideoDecoder *decoder;                /* Decoder history since the preceding keyframe. */
     size_t next;                              /* Index of the next packet to feed. */
+    unsigned long decoded_frames;              /* Successfully decoded pictures for the current source. */
     size_t parsed;                            /* First unparsed byte after the FLV header and complete tags. */
     unsigned long origin;                     /* Shared time base chosen when progressive playback starts. */
     unsigned codec;                          /* Selected FLV codec, zero before the first video tag. */

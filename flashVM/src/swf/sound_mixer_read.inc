@@ -47,9 +47,21 @@ static long bounded_contribution(double value)
 }
 
 
+/* EN: Track a contribution's absolute PCM peak on the normalized script scale.
+ * RU: Сохранить абсолютный пик вклада PCM на нормированной шкале сценария. */
+static void measure_peak(double value, double &peak)
+{
+    const double level = (value < 0 ? -value : value) / -FVM_SWF_SOUND_SHORT_MIN;
+    if (level > peak)
+    {
+        peak = level > 1 ? 1 : level;
+    }
+}
+
+
 /* EN: Route a styled frame through the stereo matrix before final mix saturation.
  * RU: Направить подготовленный кадр через матрицу стерео до ограничения суммы. */
-static void add_frame(const FVM_SWFSoundMixerSlot &slot, unsigned int channels, double left, double right,
+static void add_frame(FVM_SWFSoundMixerSlot &slot, unsigned int channels, double left, double right,
     double release, long *sum)
 {
     if (slot.script_instance || slot.clip_scope)
@@ -57,6 +69,11 @@ static void add_frame(const FVM_SWFSoundMixerSlot &slot, unsigned int channels, 
         const double left_in = left;
         left = left_in * slot.gains[FVM_SCRIPT_SOUND_LL] + right * slot.gains[FVM_SCRIPT_SOUND_LR];
         right = left_in * slot.gains[FVM_SCRIPT_SOUND_RL] + right * slot.gains[FVM_SCRIPT_SOUND_RR];
+        if (slot.script_instance)
+        {
+            measure_peak(left * release, slot.left_peak);
+            measure_peak(right * release, slot.right_peak);
+        }
         if (channels == FVM_SWF_SOUND_MONO_CHANNELS)
         {
             left = (left + right) * 0.5;
@@ -155,6 +172,13 @@ mixer_read(FVM_SWFSoundMixer *mixer, size_t frames, short *out, size_t capacity,
     if (!mixer || frames > capacity / mixer->info.channels || (frames && !out))
     {
         return FVM_INVALID_ARGUMENT;
+    }
+    if (frames)
+    {
+        for (size_t i = 0; i < mixer->slots.size(); ++i)
+        {
+            mixer->slots[i].left_peak = mixer->slots[i].right_peak = 0;
+        }
     }
     size_t at = 0;
     while (at < frames)

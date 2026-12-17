@@ -119,7 +119,7 @@ void metadata(FVM_FLVPlayback &media, const unsigned char *body, size_t size)
 
 
 /* EN: Start without source or decoder. / RU: Начать без источника и декодера. */
-FVM_FLVPlayback::FVM_FLVPlayback() : decoder(0), next(0), parsed(0), origin(0), codec(0), adjustment(0),
+FVM_FLVPlayback::FVM_FLVPlayback() : decoder(0), next(0), decoded_frames(0), parsed(0), origin(0), codec(0), adjustment(0),
     metadata_offset(0), metadata_size(0), width(0), height(0), clear_frame(false)
 {
 }
@@ -138,6 +138,7 @@ void FVM_FLVPlayback::reset()
     fvm_video_decoder_destroy(decoder);
     decoder = 0;
     next = parsed = 0;
+    decoded_frames = 0;
     origin = codec = adjustment = 0;
     metadata_offset = metadata_size = 0;
     clear_frame = false;
@@ -366,6 +367,10 @@ FVM_Result FVM_FLVPlayback::advance(FVM_Context *context, double time_ms, bool &
             return result;
         }
         changed = changed || decoded;
+        if (decoded && decoded_frames < FVM_FLV_DECODED_FRAMES_MAX)
+        {
+            ++decoded_frames;
+        }
         ++next;
     }
     if (!changed)

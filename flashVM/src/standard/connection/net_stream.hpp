@@ -64,6 +64,9 @@ struct FVM_NetStreamState
     double sampled;                /* Last monotonic system-clock sample in milliseconds. */
     double report_at;              /* Next monotonic buffer notification sample in milliseconds. */
     double seek_time;              /* Requested position in milliseconds before keyframe alignment. */
+    double receive_fps;            /* Maximum displayed rate, zero for the source cadence. */
+    double last_picture;           /* Monotonic time of the last presented picture, or negative. */
+    double picture_interval;       /* Last measured interval between actual presentations. */
     unsigned int version;          /* FlashVM playback profile selected by the calling SWF. */
     unsigned int buffer_notices;   /* Pending FVM_NetStreamBufferNotice bits. */
     bool ticking;                  /* Clock can advance until paused or the last packet is shown. */
@@ -80,6 +83,9 @@ struct FVM_NetStreamState
     bool buffer_reported_full;     /* An initial Buffer.Full has already reached the script. */
     bool buffer_was_flushing;      /* A sampled EOF buffer still held the requested lead. */
     bool ending;                   /* Play.Stop was dispatched and a final buffer report is due. */
+    bool receive_audio;            /* Submit decoded audio to the local mixer. */
+    bool receive_video;            /* Present decoded pictures to attached Video objects. */
+    bool pending_picture;          /* The newest decoded picture is waiting for its presentation slot. */
 
     FVM_NetStreamState(FVM_Object *owner, FVM_Object *connection, FVM_Object *targets);
 };
@@ -128,6 +134,28 @@ FVM_Result attach(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, 
 /* [GC:] EN: Deliver the cached picture to the stream's currently attached Video clips.
  * RU: Вывести сохранённый кадр в связанные экземпляры Video. */
 FVM_Result present(FVM_Context *context, FVM_NetStreamState &stream);
+
+
+/* [GC:] EN: Toggle local track output. A nonnegative rate selects video cadence,
+ * where zero disables video. A negative rate keeps the existing limit.
+ * RU: Переключить локальный вывод дорожки. Неотрицательный rate выбирает частоту
+ * видео, ноль отключает вывод. Отрицательный rate сохраняет прежний предел. */
+FVM_Result receive_track(FVM_NetStreamState &stream, bool audio, bool enable, double rate);
+
+
+/* EN: Report whether currently buffered media has a selected output track.
+ * RU: Проверить, есть ли включённая дорожка в текущем буфере. */
+bool can_present(const FVM_NetStreamState &stream);
+
+
+/* [GC:] EN: Present a new decoded picture or coalesce it until the next allowed slot.
+ * RU: Показать новый декодированный кадр либо отложить его до разрешённой позиции. */
+FVM_Result present_received(FVM_NetStreamState &stream, double now, bool changed, bool seek);
+
+
+/* EN: Return the measured presentation cadence, zero if paused or stale.
+ * RU: Вернуть измеренную частоту вывода либо ноль на паузе или после простоя. */
+double current_fps(const FVM_NetStreamState &stream);
 
 /* [GC:] EN: Update a traced Video list from one native source and borrowed RGBA pixels.
  * RU: Обновить список Video от одного нативного источника и заимствованных пикселей RGBA. */

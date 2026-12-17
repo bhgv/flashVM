@@ -16,6 +16,8 @@ add_executable(flashvm_test_avm2_player9_audio "${PROJECT_SOURCE_DIR}/tests/refe
 target_link_libraries(flashvm_test_avm2_player9_audio PRIVATE flashvm)
 add_executable(flashvm_test_avm2_player9_publish "${PROJECT_SOURCE_DIR}/tests/reference/avm2_player9_publish.cpp")
 target_link_libraries(flashvm_test_avm2_player9_publish PRIVATE flashvm)
+add_executable(flashvm_test_avm2_player9_tracks "${PROJECT_SOURCE_DIR}/tests/reference/avm2_player9_tracks.cpp")
+target_link_libraries(flashvm_test_avm2_player9_tracks PRIVATE flashvm)
 add_custom_target(flashvm_swf9_corpus DEPENDS
     flashvm_tests_avm2_timeline flashvm_tests_avm2_scenes flashvm_tests_avm2_display_events
     flashvm_tests_avm2_input flashvm_tests_avm2_loader_stream flashvm_tests_avm2_loader_bytes
@@ -24,7 +26,8 @@ add_custom_target(flashvm_swf9_corpus DEPENDS
     flashvm_tests_avm2_byte_array flashvm_tests_avm2_amf flashvm_tests_avm2_regexp flashvm_tests_avm2_xml
     flashvm_tests_avm2_date flashvm_tests_avm2_timers flashvm_tests_avm2_stage_render
     flashvm_tests_avm2_simple_button flashvm_test_avm2_shared_object flashvm_tests_avm2_player9_host
-    flashvm_test_avm2_player9_sources flashvm_test_avm2_player9_audio flashvm_test_avm2_player9_publish)
+    flashvm_test_avm2_player9_sources flashvm_test_avm2_player9_audio flashvm_test_avm2_player9_publish
+    flashvm_test_avm2_player9_tracks)
 foreach(optimized IN ITEMS false true)
     add_test(NAME "flashvm_swf9_Player9Publication_${optimized}" COMMAND flashvm_test_avm2_player9_publish
         "${FVM_SWF9_FIXTURES}/Player9Publication-${optimized}.swf")
@@ -41,11 +44,16 @@ foreach(optimized IN ITEMS false true)
     set_tests_properties("flashvm_swf9_Player9Local_${optimized}" "flashvm_swf9_Player9Remoting_${optimized}"
         "flashvm_swf9_Player9ForeignHits_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
     if(FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO)
+        add_test(NAME "flashvm_swf9_Player9BitmapLock_${optimized}" COMMAND flashvm_test_avm2_player9_sources
+            --bitmap-lock "${FVM_SWF9_FIXTURES}/Player9DisplayContract-${optimized}.swf")
         add_test(NAME "flashvm_swf9_Player9Devices_${optimized}" COMMAND flashvm_test_avm2_player9_sources
             --devices "${FVM_SWF9_FIXTURES}/Player9Devices-${optimized}.swf")
         add_test(NAME "flashvm_swf9_Player9Stream_${optimized}" COMMAND flashvm_test_avm2_player9_sources
             --stream "${FVM_SWF9_FIXTURES}/Player9Stream-${optimized}.swf")
+        add_test(NAME "flashvm_swf9_Player9StreamTracks_${optimized}" COMMAND flashvm_test_avm2_player9_tracks
+            "${FVM_SWF9_FIXTURES}/Player9StreamTracks-${optimized}.swf")
         set_tests_properties("flashvm_swf9_Player9Devices_${optimized}" "flashvm_swf9_Player9Stream_${optimized}"
+            "flashvm_swf9_Player9StreamTracks_${optimized}" "flashvm_swf9_Player9BitmapLock_${optimized}"
             PROPERTIES LABELS swf9-corpus TIMEOUT 30)
     endif()
     add_test(NAME "flashvm_swf9_StageRender_${optimized}" COMMAND flashvm_tests_avm2_stage_render

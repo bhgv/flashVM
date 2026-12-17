@@ -61,6 +61,8 @@ FVM_FLVAudio::FVM_FLVAudio()
       instance_(0), seek_time_(-1), rate_(0), channels_(0), format_(0), positioned_(false),
       aac_unavailable_(false), active_(false), stream_open_(false)
 {
+    gains_[FVM_SCRIPT_SOUND_LL] = gains_[FVM_SCRIPT_SOUND_RR] = 1;
+    gains_[FVM_SCRIPT_SOUND_LR] = gains_[FVM_SCRIPT_SOUND_RL] = 0;
 }
 
 
@@ -302,6 +304,13 @@ bool FVM_FLVAudio::has_samples() const
 
 
 /* EN/RU: See flv_audio.hpp. / См. flv_audio.hpp. */
+unsigned int FVM_FLVAudio::codec() const
+{
+    return format_;
+}
+
+
+/* EN/RU: See flv_audio.hpp. / См. flv_audio.hpp. */
 unsigned long FVM_FLVAudio::first_time() const
 {
     return first_;
@@ -415,6 +424,7 @@ FVM_Result FVM_FLVAudio::play(FVM_Context *context, FVM_Object *target, double t
     request.plays = 1;
     request.volume = FVM_SCRIPT_SOUND_GAIN_MAX;
     request.transform[FVM_SCRIPT_SOUND_LL] = request.transform[FVM_SCRIPT_SOUND_RR] = FVM_SCRIPT_SOUND_GAIN_MAX;
+    route(request);
     request.pcm = pcm_.begin() + scheduled_ * channels_;
     request.pcm_frames = available < limit ? available : limit;
     request.pcm_rate = rate_;
@@ -448,6 +458,35 @@ FVM_Result FVM_FLVAudio::stop(FVM_Context *context, FVM_Object *target)
         result = FVM_OK;
     }
     return result;
+}
+
+
+/* EN/RU: See flv_audio.hpp. / См. flv_audio.hpp. */
+void FVM_FLVAudio::route(FVM_ScriptSoundRequest &request) const
+{
+    request.has_effective_gains = 1;
+    std::memcpy(request.effective_gains, gains_, sizeof(gains_));
+}
+
+
+/* [GC:] EN/RU: See flv_audio.hpp. / См. flv_audio.hpp. */
+FVM_Result FVM_FLVAudio::set_gains(FVM_Context *context, FVM_Object *target, const double *gains)
+{
+    if (active_)
+    {
+        FVM_ScriptSoundRequest request = {};
+        request.operation = FVM_SCRIPT_SOUND_TRANSFORM;
+        request.instance = instance_;
+        request.has_effective_gains = 1;
+        std::memcpy(request.effective_gains, gains, sizeof(gains_));
+        const FVM_Result result = fvm_linked_sound_deliver(context, context->swf_root ? context->swf_root : target, request);
+        if (result != FVM_OK && result != FVM_UNSUPPORTED)
+        {
+            return result;
+        }
+    }
+    std::memcpy(gains_, gains, sizeof(gains_));
+    return FVM_OK;
 }
 
 
