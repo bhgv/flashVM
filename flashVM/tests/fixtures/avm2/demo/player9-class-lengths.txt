@@ -1,0 +1,22 @@
+Error 1
+ArgumentError 1
+Array 1
+Boolean 1
+DefinitionError 1
+EvalError 1
+Namespace 2
+QName 2
+RangeError 1
+ReferenceError 1
+RegExp 1
+SecurityError 1
+SyntaxError 1
+TypeError 1
+URIError 1
+UninitializedError 1
+VerifyError 1
+read-only 1074 1
+read-only 1074 1
+read-only 1074 2
+read-only 1074 1
+read-only 1074 1

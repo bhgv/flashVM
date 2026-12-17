@@ -7,10 +7,13 @@
 #include <SDL.h>
 #include "audio_trace.h"
 #include "audio_memory.h"
+#include "../../src/swf/sound_analysis.h"
 
 #define FVM_DESKTOP_AUDIO_RELEASE_DIVISOR 200U /* Five-millisecond native stop release. */
 #define FVM_DESKTOP_AUDIO_RATE 48000U          /* Native frame clock, independent of movie FPS. */
 #define FVM_DESKTOP_AUDIO_CHANNELS 2U          /* Stereo native S16. */
+#define FVM_DESKTOP_AUDIO_ANALYSIS_INPUT \
+    ((FVM_SOUND_ANALYSIS_FRAMES * FVM_DESKTOP_AUDIO_RATE + FVM_SOUND_ANALYSIS_RATE - 1U) / FVM_SOUND_ANALYSIS_RATE)
 #define FVM_DESKTOP_AUDIO_VOICES 32U           /* Maximum overlapping prepared voices. */
 #define FVM_DESKTOP_AUDIO_COMPLETIONS 64U      /* Active and queued latest linked Sound tickets. */
 #define FVM_DESKTOP_AUDIO_BLOCK 1024U          /* Bounded preparation buffer in frames. */
@@ -101,6 +104,10 @@ typedef struct FVM_DesktopAudio
     FVM_SDLAudioQueue *device;           /* Owned native output, closed after joining the worker. */
     FVM_AudioStopBinding *stop_binding;  /* Context registration; detach before releasing userdata. */
     FVM_DesktopAudioTrace *trace;        /* Optional bounded evidence; saved only after worker shutdown. */
+    FVM_Object *analysis_root; /* Borrowed main sound root, compared only on the VM owner. */
+    short analysis_pcm[FVM_DESKTOP_AUDIO_ANALYSIS_INPUT * FVM_DESKTOP_AUDIO_CHANNELS]; /* Retained accepted output. */
+    int analysis_nonempty;    /* PCM has reached the queue in this producer epoch. */
+    int analysis_restricted;  /* The current producer may mix unattributed sound. */
     FVM_AudioQueueBackend queue_backend; /* Real backend behind the optional PCM evidence wrapper. */
     SDL_Thread *thread;                  /* Owned native-only producer thread; never touches a VM/context. */
     SDL_mutex *mutex;                    /* Serialize source submission, producer pumping, stops and pause. */

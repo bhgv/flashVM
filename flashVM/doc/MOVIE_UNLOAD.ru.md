@@ -33,7 +33,7 @@ lockroot и сохранённые обработчики клипа. Новое
 семантики `_lockroot`. Все указатели обязательны; оба экземпляра принадлежат
 контексту. Живой экземпляр включает себя. Отсоединённый узел на выбранном пути
 или завершение пути до предка дают ноль. Успех записывает ноль либо единицу.
-Ошибки состояния, выделения памяти и превышение [`FVM_MOVIECLIP_QUERY_MAX_DEPTH`](../include/flashvm/movieclip.h#L274)
+Ошибки состояния, выделения памяти и превышение [`FVM_MOVIECLIP_QUERY_MAX_DEPTH`](../include/flashvm/movieclip.h#L277)
 не изменяют выход. Ограничение также останавливает циклы. Поток владельца,
 вне GC/уничтожения; оба объекта удерживаются вызывающей стороной до возврата.
 Это моментальная проверка, а не подписка на изменения.
@@ -113,7 +113,7 @@ onEnterFrame продолжает вызываться: это не закрыт
 старых PCM worker, mixer, queue и device до потенциально долгого join сети.
 Счётчики events/stops/underruns остаются накопительными. Обычный close затем
 безопасен. При mute аудиоустройство не нужно. Приватный helper
-[fvm_desktop_audio_clear](../frontend/common/audio.h#L225) не меняет экспортируемый ABI
+[fvm_desktop_audio_clear](../frontend/common/audio.h#L232) не меняет экспортируемый ABI
 хоста и самостоятельный C API очистки.
 
 Отказ памяти до публикации сохраняет содержимое и native producers. Ошибка после
@@ -210,12 +210,12 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_desktop_audio_clear` | function | [frontend/common/audio.h:225](../frontend/common/audio.h#L225) |
+| `fvm_desktop_audio_clear` | function | [frontend/common/audio.h:232](../frontend/common/audio.h#L232) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_attached_to` | function | [include/flashvm/movieclip.h:281](../include/flashvm/movieclip.h#L281) |
-| `FVM_MOVIECLIP_QUERY_MAX_DEPTH` | macro / define | [include/flashvm/movieclip.h:274](../include/flashvm/movieclip.h#L274) |
-| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:299](../include/flashvm/movieclip.h#L299) |
+| `fvm_movieclip_attached_to` | function | [include/flashvm/movieclip.h:284](../include/flashvm/movieclip.h#L284) |
+| `FVM_MOVIECLIP_QUERY_MAX_DEPTH` | macro / define | [include/flashvm/movieclip.h:277](../include/flashvm/movieclip.h#L277) |
+| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:302](../include/flashvm/movieclip.h#L302) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 <!-- source-links:end -->

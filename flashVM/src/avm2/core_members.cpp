@@ -167,13 +167,27 @@ static FVM_Result read_event_constant(FVM_Context *context, const FVM_Value &rec
 }
 
 
-/* EN: Identify SDK classes with a one-argument constructor length constant.
- * RU: Найти классы SDK с константой длины конструктора, равной единице. */
-static bool object_class_length(GlobalNative id, const FVM_Value &key)
+/* EN: Report the SDK length of an exact class constructor, or zero for other traits.
+ * RU: Вернуть длину конструктора конкретного класса SDK либо ноль для других свойств. */
+static unsigned int constructor_length(GlobalNative id, const FVM_Value &key)
 {
-    return (id == NativeObject || id == NativeClass || id == NativeXml || id == NativeXmlList ||
-        id == NativeFunction || id == NativeNumber || id == NativeInt || id == NativeUInt || id == NativeString) &&
-        core_name(key, "length");
+    if (!core_name(key, "length"))
+    {
+        return 0;
+    }
+    if (id == NativeNamespace || id == NativeQName)
+    {
+        return 2;
+    }
+    if (id == NativeDate)
+    {
+        return FVM_DATE_ARGUMENT_LIMIT;
+    }
+    const bool global_error = (id >= NativeError && id <= NativeVerifyError) ||
+        id == NativeDefinitionError || id == NativeUninitializedError;
+    return global_error || id == NativeObject || id == NativeClass || id == NativeXml || id == NativeXmlList ||
+        id == NativeFunction || id == NativeNumber || id == NativeInt || id == NativeUInt || id == NativeString ||
+        id == NativeArray || id == NativeBoolean || id == NativeRegExp ? 1U : 0U;
 }
 
 
@@ -184,10 +198,9 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
     FVM_Value constant;
     if ((url_variables(context, receiver) && url_variables_arity(key) != FVM_AVM2_NO_METHOD) ||
         (id == NativeArray && read_array_option(key, constant) == FVM_OK) ||
-        (id == NativeDate && core_name(key, "length")) ||
         (id == NativeEndian && read_endian(key, constant) == FVM_OK) ||
         (id == NativeObjectEncoding && read_object_encoding_constant(key, constant) == FVM_OK) ||
-        object_class_length(id, key) ||
+        constructor_length(id, key) ||
         (event_constructor(id) && read_event_constant(context, receiver, id, key, constant) == FVM_OK) ||
         (id == NativeEventPhase && read_event_phase(key, constant) == FVM_OK) ||
         (id == NativePixelSnapping && read_pixel_snapping(context, key, constant) == FVM_OK) ||
@@ -268,6 +281,12 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
         return status;
     }
     const GlobalNative id = builtin_class_id(context, receiver);
+    const unsigned int length = constructor_length(id, key);
+    if (length)
+    {
+        fvm_value_number(&out, length);
+        return FVM_OK;
+    }
     if (filter_option_class(id))
     {
         return read_filter_constant(id, key, out);
@@ -321,16 +340,6 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     if (id == NativeArray)
     {
         return read_array_option(key, out);
-    }
-    if (id == NativeDate && core_name(key, "length"))
-    {
-        fvm_value_number(&out, FVM_DATE_ARGUMENT_LIMIT);
-        return FVM_OK;
-    }
-    if (object_class_length(id, key))
-    {
-        fvm_value_number(&out, 1);
-        return FVM_OK;
     }
     return read_number_constant(id, key, out);
 }

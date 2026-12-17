@@ -108,10 +108,20 @@ must allow network use. The [fixture](../tests/fixtures/avm2/demo/Player9RemoteS
 shows the connection, synchronization, explicit flush and client callback.
 The [loopback test](../frontend/tests/rtmp_remote_shared.py) supplies an independent
 application peer and verifies the bytes sent by the player. Local offline
-persistence for remote objects, additional connect parameters and the
-per-URL storage administration APIs are open.
+persistence for remote objects, additional connect parameters remain open.
 [Host transport](FVM_AVM1_SET_RTMP_TRANSPORT.md) ·
 [Owner event delivery](FVM_AVM1_RTMP_UPDATE.md)
+
+
+## Profile-wide storage calls
+
+`SharedObject.getDiskUsage(url)` and `SharedObject.deleteAll(url)` coerce their
+required argument to String. With null they raise `TypeError #2007`. With
+a string they raise `Error #2014`, as observed in Adobe Projector using SWF 9.
+These calls leave open objects and stored records intact. Use `size` to
+measure an open object and `clear()` to clear that record.
+[Runtime](../src/avm2/library_shared_object.cpp) ·
+[Hosted regression](../tests/reference/avm2_shared_object.cpp)
 
 
 ## Open records saved by Flash Player

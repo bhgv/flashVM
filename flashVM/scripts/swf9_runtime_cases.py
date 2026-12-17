@@ -255,6 +255,9 @@ OWNER_CASES = {
         ("flash.media::Microphone", "instance", "method", ("setSilenceLevel",)),
         ("flash.media::Video", "instance", "method", ("attachCamera", "clear")),
     ),
+    "SharedObject": (
+        ("flash.net::SharedObject", "static", "method", ("deleteAll", "getDiskUsage")),
+    ),
     "RemoteShared": (
         ("flash.net::SharedObject", "static", "method", ("getRemote",)),
         ("flash.net::SharedObject", "instance", "method", ("close", "connect", "send", "setDirty")),
@@ -268,6 +271,15 @@ OWNER_CASES = {
         ("flash.media::Microphone", "instance", "get", ("activityLevel", "muted", "soundTransform")),
         ("flash.media::Microphone", "instance", "set", ("soundTransform",)),
         ("flash.media::Microphone", "instance", "method", ("setLoopBack",)),
+    ),
+    "ClassLengths": tuple(
+        (name, "static", "const", ("length",))
+        for name in ("Error", "ArgumentError", "Array", "Boolean", "DefinitionError", "EvalError", "Namespace",
+                     "QName", "RangeError", "ReferenceError", "RegExp", "SecurityError", "SyntaxError", "TypeError",
+                     "URIError", "UninitializedError", "VerifyError")
+    ),
+    "Spectrum": (
+        ("flash.media::SoundMixer", "static", "method", ("areSoundsInaccessible", "computeSpectrum")),
     ),
     "Audio": (
         ("flash.display::Sprite", "instance", "get", ("soundTransform",)),

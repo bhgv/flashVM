@@ -33,7 +33,7 @@ All pointers are required and both objects must be same-context instances. A liv
 instance includes itself. Any detached node on the selected chain yields zero;
 a chain ending before the ancestor also yields zero. Success writes zero or one.
 Invalid state, allocation failure and chains exceeding
-[`FVM_MOVIECLIP_QUERY_MAX_DEPTH`](../include/flashvm/movieclip.h#L274) preserve the caller's output. The depth bound
+[`FVM_MOVIECLIP_QUERY_MAX_DEPTH`](../include/flashvm/movieclip.h#L277) preserve the caller's output. The depth bound
 also rejects cycles. Use on the owner thread outside GC/teardown, retaining both
 borrowed objects through the call. This is a snapshot, not a retained subscription.
 
@@ -117,7 +117,7 @@ After successful content publication, the owner detaches root sound delivery and
 joins/releases the old PCM worker, mixer, queue and device. This happens before a
 possibly slow network cancellation join. Audio event/stop/underrun counters stay
 cumulative. Close is still safe afterwards. A muted source needs no audio device.
-The helper [fvm_desktop_audio_clear](../frontend/common/audio.h#L225) is private player
+The helper [fvm_desktop_audio_clear](../frontend/common/audio.h#L232) is private player
 integration, not a new exported host ABI or a change to independent C API unload.
 
 Core allocation failure leaves contents and native producers unchanged. An error
@@ -212,12 +212,12 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_desktop_audio_clear` | function | [frontend/common/audio.h:225](../frontend/common/audio.h#L225) |
+| `fvm_desktop_audio_clear` | function | [frontend/common/audio.h:232](../frontend/common/audio.h#L232) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_attached_to` | function | [include/flashvm/movieclip.h:281](../include/flashvm/movieclip.h#L281) |
-| `FVM_MOVIECLIP_QUERY_MAX_DEPTH` | macro / define | [include/flashvm/movieclip.h:274](../include/flashvm/movieclip.h#L274) |
-| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:299](../include/flashvm/movieclip.h#L299) |
+| `fvm_movieclip_attached_to` | function | [include/flashvm/movieclip.h:284](../include/flashvm/movieclip.h#L284) |
+| `FVM_MOVIECLIP_QUERY_MAX_DEPTH` | macro / define | [include/flashvm/movieclip.h:277](../include/flashvm/movieclip.h#L277) |
+| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:302](../include/flashvm/movieclip.h#L302) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 <!-- source-links:end -->

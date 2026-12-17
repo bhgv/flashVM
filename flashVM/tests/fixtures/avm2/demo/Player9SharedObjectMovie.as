@@ -43,10 +43,41 @@ package demo
                     local.data["ключ"], local.data.alias === local.data.nested,
                     "omitted" in local.data, "nullValue" in local.data, local.size > 0);
                 trace("xml", local.data.xml.toString());
+                checkAdmin(local);
                 local.clear();
                 trace("cleared", "nested" in local.data, local.size);
             }
         }
+
+        /* EN: Check movie-level refusal with an existing persisted record.
+         * RU: Проверить отказ на уровне фильма при наличии сохранённой записи. */
+        private function checkAdmin(local:SharedObject):void
+        {
+            var bytes:uint = local.size;
+            for each (var url:String in ["", "/", null])
+            {
+                try
+                {
+                    SharedObject.getDiskUsage(url);
+                    trace("unexpected usage");
+                }
+                catch (usage:Error)
+                {
+                    trace("usage", usage.name, usage.errorID);
+                }
+                try
+                {
+                    SharedObject.deleteAll(url);
+                    trace("unexpected delete");
+                }
+                catch (deletion:Error)
+                {
+                    trace("delete", deletion.name, deletion.errorID);
+                }
+            }
+            trace("retained", local.size == bytes, local.data.nested.count);
+        }
+
 
         /* EN/RU: Persist a graph and leave a nested change for session-end writeback. / Сохранить граф и изменить вложение. */
         private function write(local:SharedObject):void

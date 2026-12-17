@@ -30,6 +30,7 @@ cleanup:
     {
         fvm_movieclip_set_sound_callback(context, 0, 0);
         fvm_script_sound_set_callback(context, 0, 0);
+        fvm_sound_analysis_set(context, 0, 0);
     }
     fvm_desktop_audio_close(&audio);
     fvm_desktop_window_close(window);

@@ -253,9 +253,16 @@ size_t service_data_arity(FVM_Context *, const FVM_Value &, GlobalNative id, con
     {
         return core_name(name, "startParse") ? 2 : core_name(name, "getNext") ? 1 : FVM_AVM2_NO_METHOD;
     }
-    if (id == NativeSoundMixer && core_name(name, "stopAll"))
+    if (id == NativeSoundMixer)
     {
-        return 0;
+        if (core_name(name, "computeSpectrum"))
+        {
+            return 3;
+        }
+        if (core_name(name, "stopAll") || core_name(name, "areSoundsInaccessible"))
+        {
+            return 0;
+        }
     }
     if (id == NativeStyleSheet)
     {
@@ -428,6 +435,17 @@ FVM_Result ServiceOperation::data_call(const FVM_Value &receiver, GlobalNative i
     if (id == NativeSoundMixer && core_name(name, "stopAll") && !count)
     {
         return fvm_stop_all_sounds(context, 0, 0, 0, &out, 0);
+    }
+    if (id == NativeSoundMixer)
+    {
+        if (core_name(name, "computeSpectrum"))
+        {
+            return call_spectrum(true, count, args, out);
+        }
+        if (core_name(name, "areSoundsInaccessible"))
+        {
+            return call_spectrum(false, count, args, out);
+        }
     }
     if (id == NativeStyleSheet)
     {

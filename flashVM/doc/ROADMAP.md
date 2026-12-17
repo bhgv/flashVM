@@ -27,6 +27,22 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2253 · Player 9 storage diagnostics and audio analysis / Диагностика хранилища и анализ звука Player 9
+
+The font-enabled matrix verifies 2,061 of 2,179 declarations. Both
+profile-wide SharedObject calls give the errors observed in Adobe's
+desktop player. SoundMixer reads admitted stereo output, and 17 more
+global classes expose their constructor lengths. Three priority rows
+remain in `flash.media`.
+[Acceptance](SWF9_COMPLETION.md#v02253)
+
+Матрица со шрифтами подтверждает 2 061 из 2 179 объявлений. Оба
+вызова SharedObject для всего профиля дают ошибки, полученные в
+настольном плеере Adobe. SoundMixer анализирует разрешённый стереовывод,
+ещё 17 глобальных классов возвращают длину конструктора. В приоритетной
+группе остались три объявления `flash.media`.
+[Приёмка](SWF9_COMPLETION.ru.md#v02253)
+
 ### v0.2252 · Remote AS3 SharedObject / Удалённый SharedObject AS3
 
 The font-enabled matrix verifies 2,040 of 2,179 declarations. SharedObject

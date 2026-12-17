@@ -47,6 +47,10 @@ class ServiceOperation
     FVM_Result invoke_legacy(FVM_Object &target, const FVM_Value &receiver, GlobalNative id, bool is_static,
                              const FVM_Value &name, const char *method, size_t count, const FVM_Value *args, FVM_Value &out);
 
+    /* EN: Coerce the URL for the unavailable profile-wide SharedObject operations.
+     * RU: Привести URL для недоступных операций со всем профилем SharedObject. */
+    FVM_Result call_shared_admin(const FVM_Value &url);
+
     /* [GC:] EN: Open or update a local record with typed operands from the active frame.
      * RU: Открыть или изменить локальную запись типизированными аргументами активного кадра. */
     FVM_Result call_shared_local(FVM_Object &target, const FVM_Value &receiver, bool open, size_t count,
@@ -66,6 +70,11 @@ class ServiceOperation
     FVM_Result construct_diagnostic(GlobalNative, size_t, const FVM_Value *, FVM_Value &);
     FVM_Result call_diagnostic(GlobalNative, const FVM_Value &, size_t, const FVM_Value *, FVM_Value &);
     FVM_Result construct_sound(GlobalNative, size_t, const FVM_Value *, FVM_Value &);
+
+    /* EN: Query the current mix or write its waveform or frequency bins.
+     * RU: Проверить доступ к миксу или записать осциллограмму либо спектр. */
+    FVM_Result call_spectrum(bool measure, size_t count, const FVM_Value *args, FVM_Value &out);
+
     FVM_Result call_sound(const FVM_Value &, GlobalNative, const FVM_Value &, size_t, const FVM_Value *, FVM_Value &);
 
   public:

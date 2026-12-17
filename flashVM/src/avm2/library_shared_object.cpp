@@ -21,6 +21,7 @@ namespace fvm_avm2
 {
 namespace
 {
+const unsigned int AdminUnavailable = 2014; /* Profile-wide query or deletion unavailable to a movie. */
 const unsigned int OpenError = 2134;    /* SharedObject could not be opened. */
 const unsigned int ConnectError = 2139; /* Remote SharedObject could not use the supplied application. */
 const unsigned int FlushError = 2130;   /* SharedObject changes could not be queued. */
@@ -193,6 +194,24 @@ FVM_Result read_shared_size(FVM_Object &value, FVM_Value &out)
         fvm_value_number(&out, static_cast<double>(bytes.size()));
     }
     return result;
+}
+
+
+/* [GC:] EN/RU: See library_services.hpp. / См. library_services.hpp. */
+FVM_Result ServiceOperation::call_shared_admin(const FVM_Value &url)
+{
+    FVM_Context *context = frame_.script_.context;
+    FVM_Value typed = url;
+    const FVM_Result result = frame_.coerce_operand(typed, StringType, FVM_AVM2_NO_CLASS);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (typed.type == FVM_VALUE_NULL)
+    {
+        return raise_error(context, NativeTypeError, "SharedObject URL is null", FVM_AVM2_DISPLAY_NULL_ARGUMENT);
+    }
+    return raise_error(context, NativeError, "Feature is not available at this time.", AdminUnavailable);
 }
 
 

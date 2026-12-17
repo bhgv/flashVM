@@ -122,6 +122,30 @@ describes producer progress and can lead the audio reaching the device.
 
 [Sound class and linkage](../src/standard/linked_sound.cpp) · [Completion delivery](../src/standard/linked_sound_completion.cpp) · [Desktop PCM test](../frontend/tests/linked_sound.py)
 
+## Analyze the desktop mix from AS3
+
+Pass a ByteArray to `SoundMixer.computeSpectrum(bytes, FFTMode, stretchFactor)`.
+The call replaces the bytes with 256 floats for the left channel followed by
+256 for the right, using the array's byte order. It sets `position` to zero.
+`FFTMode = false` gives a waveform. With `true` the padded transform returns
+the Player 9 logarithmic response. The default stretch factor of zero selects
+every other result. One and two use contiguous results, and greater factors
+repeat entries.
+
+The desktop provider uses the last stereo samples accepted by the SDL
+queue and converts them to the analysis sample rate of 44.1 kHz. A movie
+with silent output starts with zero samples. The main movie can read a
+mix of its own admitted timeline audio. If the producer may have mixed
+unattributed input or audio from another movie, `areSoundsInaccessible()`
+returns true and `computeSpectrum()` raises `SecurityError #2122` before
+changing the array. The desktop holds that protection until it recreates
+the producer. Per-source grants for externally loaded audio and mixed
+movies remain in progress. The sampled window follows the software
+queue rather than a device's exact presentation position.
+[Spectrum binding](../src/avm2/library_spectrum.cpp) ·
+[Desktop sample window](../frontend/common/audio_analysis.inc) ·
+[SDL regression](../frontend/tests/sound_spectrum.py)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

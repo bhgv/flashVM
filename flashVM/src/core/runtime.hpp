@@ -518,6 +518,8 @@ struct FVM_Context
     void *movieclip_sound_userdata;   /* Borrowed until callback replacement or context destruction. */
     bool movieclip_sound_busy;        /* Reject recursive delivery/source replacement during a
                                       notification. */
+    FVM_SoundAnalysisCallback sound_analysis; /* Owner-only provider for audio samples and access. */
+    void *sound_analysis_userdata; /* Borrowed until the output provider is detached. */
     FVM_ScriptSoundCallback script_sound_callback; /* Borrowed owner-thread linked-audio provider. */
     bool script_sound_progressive; /* The provider can append PCM without retiring the current voice. */
     double script_sound_master[5]; /* Overall volume followed by LL, LR, RL and RR coefficients. */

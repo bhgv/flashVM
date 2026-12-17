@@ -5,6 +5,7 @@
 #ifndef FVM_SWF_SCRIPT_SOUND_H
 #define FVM_SWF_SCRIPT_SOUND_H /* Private C host contract. */
 #include "flashvm/swf_sound_mixer.h"
+#include "sound_analysis.h"
 
 #define FVM_SCRIPT_SOUND_START 1U     /* Prepare and adopt a linked sound voice. */
 #define FVM_SCRIPT_SOUND_STOP 2U      /* Stop a linkage ID or every active voice. */

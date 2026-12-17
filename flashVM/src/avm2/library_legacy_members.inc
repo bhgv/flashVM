@@ -47,6 +47,7 @@ const Member LegacyMembers[] = {
     READ(NativeSharedObject, "data"), READ(NativeSharedObject, "size"), METHOD(NativeSharedObject, "flush", 0, 1),
     METHOD(NativeSharedObject, "clear", 0, 0), METHOD(NativeSharedObject, "setProperty", 1, 2),
     STATIC(NativeSharedObject, "getLocal", 1, 3), STATIC(NativeSharedObject, "getRemote", 1, 4),
+    STATIC(NativeSharedObject, "deleteAll", 1, 1), STATIC(NativeSharedObject, "getDiskUsage", 1, 1),
     METHOD(NativeSharedObject, "connect", 1, 2), METHOD(NativeSharedObject, "close", 0, 0),
     METHOD(NativeSharedObject, "setDirty", 1, 1), METHOD(NativeSharedObject, "send", 1, 64),
     STATIC(NativeSecurity, "loadPolicyFile", 1, 1),

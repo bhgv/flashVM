@@ -2,6 +2,7 @@
 #include "audio.h"
 #include "flashvm/gc.h"
 #include "flashvm/movieclip.h"
+#include "flashvm/swf.h"
 #include "../../src/swf/script_sound.h"
 #include <string.h>
 #include <stdlib.h>
@@ -222,6 +223,9 @@ FVM_Result fvm_desktop_audio_validate(FVM_Context *context)
 }
 
 
+#include "audio_analysis.inc"
+
+
 /* Forward the actual write, recording only blocks accepted by the real SDL adapter. */
 static FVM_Result traced_write(void *raw, const short *pcm, size_t frames)
 {
@@ -230,6 +234,7 @@ static FVM_Result traced_write(void *raw, const short *pcm, size_t frames)
     fvm_desktop_trace_event(audio->trace, "write", (unsigned long)frames, result);
     if (result == FVM_OK)
     {
+        remember_analysis(audio, pcm, frames);
         fvm_desktop_trace_pcm(audio->trace, pcm, frames);
     }
     return result;
@@ -431,6 +436,10 @@ static FVM_Result sound_event(FVM_Context *context, FVM_Object *clip, size_t ord
     if (!handled && result == FVM_OK)
     {
         result = submit_event_voice(audio, &voice);
+        if (result == FVM_OK && (profile.source || root != audio->analysis_root))
+        {
+            audio->analysis_restricted = 1;
+        }
     }
     fvm_desktop_trace_event(audio->trace, "event", (unsigned long)ordinal, result);
     if (result == FVM_OK)
@@ -453,7 +462,17 @@ static FVM_Result script_sound(FVM_Context *context, FVM_Object *clip, FVM_Scrip
     size_t remaining = 0;
     if (request->operation == FVM_SCRIPT_SOUND_TIMELINE)
     {
-        return child_stream(context, clip, request, audio);
+        result = child_stream(context, clip, request, audio);
+        if (result == FVM_OK && audio->mutex && request->pcm_frames)
+        {
+            if (SDL_LockMutex(audio->mutex) != 0)
+            {
+                return FVM_ERROR;
+            }
+            audio->analysis_restricted = 1;
+            SDL_UnlockMutex(audio->mutex);
+        }
+        return result;
     }
     if (!audio->device)
     {
@@ -530,6 +549,10 @@ static FVM_Result script_sound(FVM_Context *context, FVM_Object *clip, FVM_Scrip
     result = submit_linked_voice(audio, &voice, request);
     if (result == FVM_OK)
     {
+        if (request->pcm || request->source || fvm_clip_sound_root(clip) != audio->analysis_root)
+        {
+            audio->analysis_restricted = 1;
+        }
         ++audio->events;
     }
     SDL_UnlockMutex(audio->mutex);
@@ -1071,15 +1094,12 @@ static FVM_Result open_audio(FVM_Context *context, FVM_Object *clip, FVM_Desktop
         audio->resume_frames = FVM_DESKTOP_AUDIO_BLOCK;
     }
     audio->trace = fvm_desktop_trace_open(&device_info, audio->target_frames, audio->resume_frames);
-    if (audio->trace)
-    {
-        audio->queue_backend = backend;
-        backend.userdata = audio;
-        backend.write = traced_write;
-        backend.queued = traced_queued;
-        backend.pause = traced_pause;
-        backend.clear = traced_clear;
-    }
+    audio->queue_backend = backend;
+    backend.userdata = audio;
+    backend.write = traced_write;
+    backend.queued = traced_queued;
+    backend.pause = traced_pause;
+    backend.clear = traced_clear;
     if (mix_budget)
     {
         FVM_AudioQueueBackend adapted;
@@ -1146,6 +1166,7 @@ static FVM_Result open_audio(FVM_Context *context, FVM_Object *clip, FVM_Desktop
     {
         return FVM_OUT_OF_MEMORY;
     }
+    fvm_swf_root(context, &audio->analysis_root);
     result = fvm_audio_stop_binding_create(context, stop_context_audio, audio, &audio->stop_binding);
     if (result == FVM_OK && !external && (!audio->stream_source || audio->composition))
     {
@@ -1179,7 +1200,7 @@ static FVM_Result open_audio(FVM_Context *context, FVM_Object *clip, FVM_Desktop
             (unsigned long)audio->resume_frames,
             device_info.sample_rate,
             device_info.channels);
-    return FVM_OK;
+    return fvm_sound_analysis_set(context, snapshot_analysis, audio);
 }
 
 
@@ -1588,6 +1609,10 @@ FVM_Result fvm_desktop_audio_clear(FVM_Context *context, FVM_DesktopAudio *audio
     if (result == FVM_OK)
     {
         result = fvm_script_sound_set_callback(context, 0, 0);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_sound_analysis_set(context, 0, 0);
     }
     if (result != FVM_OK)
     {

@@ -66,8 +66,12 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     {
         FVM_Value name = key;
         const FVM_Result result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
-        return result != FVM_OK ? result : assigned ?
-            write_library_member(context, receiver, name, *assigned) : read_core_property(receiver, name, out);
+        if (result != FVM_OK || !assigned)
+        {
+            return result == FVM_OK ? read_core_property(receiver, name, out) : result;
+        }
+        const FVM_Result written = write_library_member(context, receiver, name, *assigned);
+        return written == FVM_NOT_FOUND ? protect_core_constant(context, receiver, name) : written;
     }
     if (record_value_id(context, receiver) != NoNative)
     {

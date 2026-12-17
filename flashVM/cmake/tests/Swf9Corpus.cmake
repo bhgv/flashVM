@@ -12,6 +12,8 @@ add_executable(flashvm_test_avm2_shared_object "${PROJECT_SOURCE_DIR}/tests/refe
 target_link_libraries(flashvm_test_avm2_shared_object PRIVATE flashvm)
 add_executable(flashvm_test_avm2_player9_sources "${PROJECT_SOURCE_DIR}/tests/reference/avm2_player9_sources.cpp")
 target_link_libraries(flashvm_test_avm2_player9_sources PRIVATE flashvm)
+add_executable(flashvm_test_avm2_player9_spectrum "${PROJECT_SOURCE_DIR}/tests/reference/avm2_player9_spectrum.cpp")
+target_link_libraries(flashvm_test_avm2_player9_spectrum PRIVATE flashvm)
 add_executable(flashvm_test_avm2_player9_audio "${PROJECT_SOURCE_DIR}/tests/reference/avm2_player9_audio.cpp")
 target_link_libraries(flashvm_test_avm2_player9_audio PRIVATE flashvm)
 add_executable(flashvm_test_avm2_player9_publish "${PROJECT_SOURCE_DIR}/tests/reference/avm2_player9_publish.cpp")
@@ -42,7 +44,7 @@ add_custom_target(flashvm_swf9_corpus DEPENDS
     flashvm_tests_avm2_byte_array flashvm_tests_avm2_amf flashvm_tests_avm2_regexp flashvm_tests_avm2_xml
     flashvm_tests_avm2_date flashvm_tests_avm2_timers flashvm_tests_avm2_stage_render
     flashvm_tests_avm2_simple_button flashvm_test_avm2_shared_object flashvm_tests_avm2_player9_host
-    flashvm_test_avm2_player9_sources flashvm_test_avm2_player9_audio flashvm_test_avm2_player9_publish
+    flashvm_test_avm2_player9_sources flashvm_test_avm2_player9_spectrum flashvm_test_avm2_player9_audio flashvm_test_avm2_player9_publish
     flashvm_test_avm2_player9_remote_shared flashvm_test_avm2_player9_tracks flashvm_test_avm2_player9_fullscreen)
 foreach(optimized IN ITEMS false true)
     add_test(NAME "flashvm_swf9_Player9Fullscreen_${optimized}" COMMAND flashvm_test_avm2_player9_fullscreen
@@ -54,6 +56,9 @@ foreach(optimized IN ITEMS false true)
     add_test(NAME "flashvm_swf9_Player9RemoteShared_${optimized}" COMMAND flashvm_test_avm2_player9_remote_shared
         "${FVM_SWF9_FIXTURES}/Player9RemoteShared-${optimized}.swf")
     set_tests_properties("flashvm_swf9_Player9RemoteShared_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    add_test(NAME "flashvm_swf9_Player9Spectrum_${optimized}" COMMAND flashvm_test_avm2_player9_spectrum
+        "${FVM_SWF9_FIXTURES}/Player9Spectrum-${optimized}.swf")
+    set_tests_properties("flashvm_swf9_Player9Spectrum_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
     add_test(NAME "flashvm_swf9_Player9Audio_${optimized}" COMMAND flashvm_test_avm2_player9_audio
         "${FVM_SWF9_FIXTURES}/Player9Audio-${optimized}.swf")
     set_tests_properties("flashvm_swf9_Player9Audio_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
@@ -212,6 +217,7 @@ fvm_add_swf9_trace(Player9DisplayContract player9-display-contract 1 --reference
 fvm_add_swf9_trace(Palette palette-trace 1 --reference)
 fvm_add_swf9_trace(Player9FilterMembers player9-filter-members 1 --reference)
 fvm_add_swf9_trace(Player9PrimitiveMembers player9-primitive-members 1 --reference)
+fvm_add_swf9_trace(Player9ClassLengths player9-class-lengths 1 --reference)
 fvm_add_swf9_trace(Player9StageMembers player9-stage-members 1 --reference)
 fvm_add_swf9_trace(Player9URLRequest player9-url-request 1 --reference)
 fvm_add_swf9_trace(Player9TextFormat player9-text-format 1 --reference)

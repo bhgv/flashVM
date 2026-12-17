@@ -268,6 +268,10 @@ FVM_Result ServiceOperation::invoke_legacy(FVM_Object &target, const FVM_Value &
     {
         return call_shared_local(target, receiver, is_static, count, args, out);
     }
+    if (id == NativeSharedObject && is_static && (core_name(name, "deleteAll") || core_name(name, "getDiskUsage")))
+    {
+        return call_shared_admin(args[0]);
+    }
     if (id == NativeSharedObject)
     {
         const FVM_Result shared = call_shared_remote(target, receiver, name, count, args, out);

@@ -135,7 +135,9 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &swf)
         "same true true", "client true true true true true", "inserted true 7 0 false", "deleted false false true", "retry 2130 true"
     };
     const char *const read[] = {
-        "same true true", "client true true true true true", "restored 3 saved 2 9 7 true false false true", "xml <legacy />", "cleared false 0"
+        "same true true", "client true true true true true", "restored 3 saved 2 9 7 true false false true", "xml <legacy />",
+        "usage Error 2014", "delete Error 2014", "usage Error 2014", "delete Error 2014",
+        "usage TypeError 2007", "delete TypeError 2007", "retained true 2", "cleared false 0"
     };
     Store store(0);
     return play(runtime, mode, swf, store, write, sizeof(write) / sizeof(*write)) &&

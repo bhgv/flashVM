@@ -694,6 +694,14 @@ if(FVM_BUILD_TESTS AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
   add_test(NAME flashvm_player_stream_audio COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/stream_audio.py $<TARGET_FILE:flashvm_player>)
   set_tests_properties(flashvm_player_stream_audio PROPERTIES TIMEOUT 30)
+  if(FVM_ENABLE_SDL_AUDIO AND FVM_SWF9_FIXTURES)
+    foreach(mode interpreter jit)
+      add_test(NAME flashvm_player_sound_spectrum_${mode} COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/sound_spectrum.py $<TARGET_FILE:flashvm_player> --${mode}
+        "${FVM_SWF9_FIXTURES}/Player9SpectrumDesktop-false.swf")
+      set_tests_properties(flashvm_player_sound_spectrum_${mode} PROPERTIES TIMEOUT 20 SKIP_RETURN_CODE 77)
+    endforeach()
+  endif()
   foreach(mode interpreter jit)
     add_test(NAME flashvm_player_stream_preflight_${mode} COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/stream_preflight.py $<TARGET_FILE:flashvm_player> --${mode})
