@@ -3,6 +3,7 @@
  * RU: Разделять события RTMP по контексту, сессии приложения и номеру потока.
  */
 #include "rtmp_session.hpp"
+#include "../shared/remote_shared.hpp"
 #include "../../core/native_call_guard.hpp"
 #include "../../core/object_root_scope.hpp"
 #include <climits>
@@ -47,6 +48,7 @@ FVM_Result transport_closed(FVM_Context *context, fvm_net::Connection &connectio
     FVM_NetStreamState *stream = active_play(context, connection, 0);
     const bool publishing = stream && stream->rtmp_publishing;
     FVM_ObjectRootScope stream_root(context, stream ? stream->object : 0);
+    fvm_remote_shared::retire(connection);
     connection.rtmp_session = 0;
     connection.storage->indexed.clear(); /* Retire all responders before status handlers can reconnect. */
     connection.rtmp = connection.rtmp_open = false;
@@ -109,6 +111,7 @@ void close_rtmp_session(FVM_Context *context, Connection &connection)
     {
         if (!context->destroying && !context->gc_collecting && !context->gc_releasing)
         {
+            fvm_remote_shared::retire(connection);
             connection.storage->indexed.clear();
         }
         send(context, FVM_AVM1_RTMP_CLOSE, session, 0, 0);
@@ -210,12 +213,14 @@ extern "C" FVM_Result fvm_avm1_rtmp_update(FVM_Context *context, unsigned long s
     unsigned int event, const void *bytes, size_t size)
 {
     const bool rpc = event >= FVM_AVM1_RTMP_CALL_RESULT && event <= FVM_AVM1_RTMP_UNSUBSCRIBED;
+    const bool shared = event == FVM_AVM1_RTMP_SHARED || event == FVM_AVM1_RTMP_SHARED_FLEX;
     const bool needs_ticket = (event >= FVM_AVM1_RTMP_DATA && event <= FVM_AVM1_RTMP_CALL_ERROR) ||
-        event >= FVM_AVM1_RTMP_PUBLISH_STARTED;
+        (event >= FVM_AVM1_RTMP_PUBLISH_STARTED && event <= FVM_AVM1_RTMP_PUBLISH_BAD_NAME);
     if (!context || context->destroying || context->gc_collecting || context->gc_releasing || !session ||
-        event < FVM_AVM1_RTMP_OPENED || event > FVM_AVM1_RTMP_PUBLISH_BAD_NAME ||
+        event < FVM_AVM1_RTMP_OPENED || event > FVM_AVM1_RTMP_SHARED_FLEX ||
         (play != 0) != needs_ticket || (bytes != 0) != (size != 0) ||
-        (rpc ? size > FVM_AVM1_RTMP_MAX_COMMAND : (size != 0) != (event == FVM_AVM1_RTMP_DATA)))
+        ((rpc || shared) ? size > FVM_AVM1_RTMP_MAX_COMMAND : (size != 0) != (event == FVM_AVM1_RTMP_DATA)) ||
+        (shared && !size))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -232,6 +237,11 @@ extern "C" FVM_Result fvm_avm1_rtmp_update(FVM_Context *context, unsigned long s
             return FVM_NOT_FOUND;
         }
         FVM_ObjectRootScope root(context, remote->object);
+        if (shared)
+        {
+            return remote->rtmp_open ? fvm_remote_shared::recv(*remote, event == FVM_AVM1_RTMP_SHARED_FLEX,
+                bytes, size) : FVM_NOT_FOUND;
+        }
         if (rpc)
         {
             return remote->rtmp_open ? fvm_net::rtmp_reply(context, *remote, play, event, bytes, size) : FVM_NOT_FOUND;

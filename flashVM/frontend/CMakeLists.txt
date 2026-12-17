@@ -259,6 +259,12 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
         add_test(NAME flashvm_rtmp_sessions_${mode} COMMAND ${Python3_EXECUTABLE}
           ${CMAKE_CURRENT_SOURCE_DIR}/tests/rtmp_sessions.py $<TARGET_FILE:flashvm_player> --${mode})
         set_tests_properties(flashvm_rtmp_sessions_${mode} PROPERTIES TIMEOUT 30 SKIP_RETURN_CODE 77)
+        if(FVM_SWF9_FIXTURES)
+          add_test(NAME flashvm_rtmp_remote_shared_${mode} COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/rtmp_remote_shared.py $<TARGET_FILE:flashvm_player> --${mode}
+            "${FVM_SWF9_FIXTURES}/Player9RemoteShared-false.swf")
+          set_tests_properties(flashvm_rtmp_remote_shared_${mode} PROPERTIES TIMEOUT 30 SKIP_RETURN_CODE 77)
+        endif()
         foreach(transport ipv6 camera)
           add_test(NAME flashvm_rtmp_${transport}_${mode} COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/rtmp_commands.py $<TARGET_FILE:flashvm_player> --${mode} ${transport})

@@ -24,6 +24,7 @@ extern "C" {
 #define FVM_AVM1_RTMP_SEND_AUDIO 11U    /* Send an FLV audio payload prefixed by its 32-bit big-endian timestamp. */
 #define FVM_AVM1_RTMP_PLAY_LIVE 13U /* Subscribe only to a live stream (play start -1). */
 #define FVM_AVM1_RTMP_STOP_AUDIO 12U    /* Discard queued audio on the publication without closing its stream. */
+#define FVM_AVM1_RTMP_SEND_SHARED 14U   /* Send one complete type-19 SharedObject message on the application. */
 
 #define FVM_AVM1_RTMP_OPENED 1U        /* Server accepted the application. */
 #define FVM_AVM1_RTMP_CONNECT_FAILED 2U /* Application connection rejected before success. */
@@ -38,6 +39,8 @@ extern "C" {
 #define FVM_AVM1_RTMP_PUBLISH_STARTED 11U /* The server accepted the publish request. */
 #define FVM_AVM1_RTMP_PUBLISH_FAILED 12U  /* The server or transport refused publication. */
 #define FVM_AVM1_RTMP_PUBLISH_BAD_NAME 13U /* The server rejected the selected stream name. */
+#define FVM_AVM1_RTMP_SHARED 14U        /* Type-19 SharedObject response on the application. */
+#define FVM_AVM1_RTMP_SHARED_FLEX 15U   /* Type-16 SharedObject response, including its format byte. */
 
 #define FVM_AVM1_RTMP_MAX_COMMAND 32768U /* Maximum encoded AMF0 command or notification bytes. */
 #define FVM_AVM1_RTMP_RPC_BASE 2147483648UL /* First wire transaction reserved for correlated calls. */

@@ -44,7 +44,7 @@ read failure returns null. A missing file starts with empty data.
 `getSize()` measures the current encoded record in bytes. `clear()` removes
 the saved record and creates an empty data object. `flush(minDiskSpace)`
 requests a minimum amount of available space in bytes. The desktop returns
-a Boolean result. The quota dialog and remote SharedObject APIs remain open.
+a Boolean result. The quota dialog remains open.
 
 SOL support covers AMF0 scalars, anonymous objects, sparse arrays, dense
 array input, dates, XML documents and complex-object references. The writer
@@ -62,8 +62,7 @@ The initial default is AMF3. Each open instance has its own writable
 `ArgumentError #2008`. Use AMF0 for records shared with AVM1. AMF3
 preserves ordinary objects, arrays, dates, ByteArray and shared references.
 Save a record containing a legacy XMLDocument with AMF0. Support for AMF3
-class aliases, XML values and serialization hooks in SOL files, plus remote
-synchronization, remains open.
+class aliases, XML values and serialization hooks in SOL files remains open.
 
 `setProperty(name, value)` updates the live `data` object.
 `setProperty(name)` and `setProperty(name, null)` remove the field.
@@ -75,6 +74,44 @@ default and checks the restored field values, XMLDocument and shared references.
 [AMF0 fixture](../tests/fixtures/avm2/demo/Player9SharedObjectMovie.as) ·
 [AMF3 fixture](../tests/fixtures/avm2/demo/Player9SharedObjectEncodingMovie.as) ·
 [Hosted round trip](../tests/reference/avm2_shared_object.cpp)
+
+
+## Synchronize an AS3 object over RTMP
+
+Create a remote object within an admitted application and attach it to the
+same NetConnection used for calls and streams. A Boolean persistence argument
+of `true` requests server-side storage. A matching explicit application URL
+or a null URL selects the connection's application. With the secure argument
+set, the application must use RTMPS.
+
+Listen for `SyncEvent.SYNC` to observe the initial data and subsequent changes.
+Change entries carry a code such as `change`, `delete`, `success` or `clear`.
+The corresponding data changes are visible when the event runs.
+`setProperty()` schedules a change. After assigning directly to a field of
+`data`, use `setDirty(name)` to schedule its value. The default automatic
+rate is ten updates per second. Set `fps = 0` and call `flush()` for manual
+delivery. A flush queues one bounded message. `pending` means some changes
+still need another flush or the initial subscription confirmation. The
+session may remain open after `SharedObject.close()` releases the object.
+
+Set `client` to the object containing the methods a server can call and use
+`send(method, ...args)` for a message back to the server. AMF0 values share a
+reference table within each argument list. AMF3 uses an AVMPlus wrapper for
+each value, with references scoped to that value. FlashVM queues RTMP type
+19 and accepts types 19 and 16. The owner processes the complete message
+before delivering any changes. The current transport accepts up to 32 KiB
+per message and 32 subscriptions per application session.
+
+Pass `--rtmp-sessions --rtmp-endpoint rtmp://127.0.0.1:19350/live` for a disk SWF
+using native desktop RTMP with a local application on that port. The movie
+must allow network use. The [fixture](../tests/fixtures/avm2/demo/Player9RemoteSharedMovie.as)
+shows the connection, synchronization, explicit flush and client callback.
+The [loopback test](../frontend/tests/rtmp_remote_shared.py) supplies an independent
+application peer and verifies the bytes sent by the player. Local offline
+persistence for remote objects, additional connect parameters and the
+per-URL storage administration APIs are open.
+[Host transport](FVM_AVM1_SET_RTMP_TRANSPORT.md) ·
+[Owner event delivery](FVM_AVM1_RTMP_UPDATE.md)
 
 
 ## Open records saved by Flash Player

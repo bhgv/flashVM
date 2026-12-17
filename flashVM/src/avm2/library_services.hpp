@@ -27,6 +27,8 @@ size_t service_method_arity(FVM_Context *, const FVM_Value &, GlobalNative, Glob
  * RU: Прочитать или записать режим локального SharedObject класса или открытого экземпляра. */
 FVM_Result read_shared_encoding(FVM_Object &, bool class_default, FVM_Value &);
 FVM_Result write_shared_encoding(FVM_Object &, bool class_default, const FVM_Value &);
+FVM_Result write_shared_fps(FVM_Object &, const FVM_Value &);
+FVM_Result read_shared_size(FVM_Object &, FVM_Value &);
 
 
 /* [GC:] EN: Construct and call service objects with the active frame's roots and budget.
@@ -49,6 +51,8 @@ class ServiceOperation
      * RU: Открыть или изменить локальную запись типизированными аргументами активного кадра. */
     FVM_Result call_shared_local(FVM_Object &target, const FVM_Value &receiver, bool open, size_t count,
                                 const FVM_Value *args, FVM_Value &out);
+    FVM_Result call_shared_remote(FVM_Object &target, const FVM_Value &receiver, const FVM_Value &name,
+                                 size_t count, const FVM_Value *args, FVM_Value &out);
 
     /* EN: Initialize or call a managed data service. / RU: Инициализировать или вызвать службу данных. */
     FVM_Result data_construct(GlobalNative, size_t, const FVM_Value *, FVM_Value &);

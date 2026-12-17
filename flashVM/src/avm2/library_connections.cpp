@@ -268,6 +268,14 @@ FVM_Result ServiceOperation::invoke_legacy(FVM_Object &target, const FVM_Value &
     {
         return call_shared_local(target, receiver, is_static, count, args, out);
     }
+    if (id == NativeSharedObject)
+    {
+        const FVM_Result shared = call_shared_remote(target, receiver, name, count, args, out);
+        if (shared != FVM_NOT_FOUND)
+        {
+            return shared;
+        }
+    }
     if (id == NativeNetStream && count == 1)
     {
         const FVM_Result result = call_net_receive(target, name, args, out);

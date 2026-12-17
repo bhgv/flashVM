@@ -236,6 +236,10 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
     }
     if (id == NativeLocalConnection || id == NativeSharedObject)
     {
+        if (id == NativeSharedObject && core_name(name, "size"))
+        {
+            return read_shared_size(*source, out);
+        }
         if (core_name(name, "domain") || core_name(name, "size"))
         {
             return fvm_object_call(context, source, id == NativeLocalConnection ? "domain" : "getSize", 0, 0, &out);
@@ -307,6 +311,10 @@ FVM_Result write_service_member(FVM_Context *context, const FVM_Value &receiver,
     if (id == NativeSharedObject)
     {
         const bool class_default = builtin_class_id(context, receiver) == NativeSharedObject;
+        if (!class_default && core_name(name, "fps"))
+        {
+            return write_shared_fps(*receiver.object, value);
+        }
         if (core_name(name, class_default ? "defaultObjectEncoding" : "objectEncoding"))
         {
             return write_shared_encoding(*receiver.object, class_default, value);

@@ -255,6 +255,11 @@ OWNER_CASES = {
         ("flash.media::Microphone", "instance", "method", ("setSilenceLevel",)),
         ("flash.media::Video", "instance", "method", ("attachCamera", "clear")),
     ),
+    "RemoteShared": (
+        ("flash.net::SharedObject", "static", "method", ("getRemote",)),
+        ("flash.net::SharedObject", "instance", "method", ("close", "connect", "send", "setDirty")),
+        ("flash.net::SharedObject", "instance", "set", ("fps",)),
+    ),
     "Publication": (
         ("flash.media::Camera", "instance", "get", ("bandwidth", "keyFrameInterval", "loopback", "quality")),
         ("flash.media::Camera", "instance", "method", ("setKeyFrameInterval", "setLoopback", "setQuality")),

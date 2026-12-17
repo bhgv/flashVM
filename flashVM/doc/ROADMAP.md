@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2252 · Remote AS3 SharedObject / Удалённый SharedObject AS3
+
+The font-enabled matrix verifies 2,040 of 2,179 declarations. SharedObject
+uses the admitted NetConnection session for subscriptions, synchronization
+and client messages. Two `flash.net` and five `flash.media` entries remain
+without linked tests.
+[Acceptance and remaining work](SWF9_COMPLETION.md#v02252)
+
+Матрица со шрифтами подтверждает 2 040 из 2 179 объявлений. SharedObject
+использует разрешённое соединение NetConnection для подписок, синхронизации
+и вызовов клиента. Без связанных проверок остаются два объявления
+`flash.net` и пять в `flash.media`.
+[Приёмка и оставшаяся работа](SWF9_COMPLETION.ru.md#v02252)
+
 ### v0.2251 · Progressive video pixel access / Доступ к пикселям порционного видео
 
 The matrix verifies 2,034 of 2,179 declarations. NetStream retains

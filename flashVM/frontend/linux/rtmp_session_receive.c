@@ -311,6 +311,26 @@ static int control_message(FVM_RTMPReceiver *receiver, const RTMPPacket *packet)
 }
 
 
+/* EN: Queue a bounded application packet for the VM owner after the handshake.
+ * RU: Поставить ограниченный пакет приложения в очередь ВМ после подтверждения соединения. */
+static int recv_shared(FVM_RTMPReceiver *receiver, const RTMPPacket *packet)
+{
+    FVM_RTMPSlot *slot = receiver->slot;
+    FVM_Result queued;
+    unsigned int event = packet->m_packetType == FVM_RTMP_SESSION_SHARED_AMF0 ?
+        FVM_AVM1_RTMP_SHARED : FVM_AVM1_RTMP_SHARED_FLEX;
+    if (!receiver->opened || packet->m_nInfoField2 != FVM_RTMP_SESSION_CONN_MESSAGE_ID ||
+        !packet->m_nBodySize || packet->m_nBodySize > FVM_AVM1_RTMP_MAX_COMMAND)
+    {
+        return 1;
+    }
+    SDL_LockMutex(slot->owner->lock);
+    queued = fvm_rtmp_queue_push(&slot->incoming, event, 0, packet->m_body, packet->m_nBodySize);
+    SDL_UnlockMutex(slot->owner->lock);
+    return queued == FVM_OK;
+}
+
+
 /* EN: Handle one complete RTMP packet after the chunk budget has been checked.
  * RU: Обработать полный пакет RTMP после проверки бюджета порций. */
 static int receive_message(FVM_RTMPReceiver *receiver, const RTMPPacket *packet)
@@ -343,6 +363,9 @@ static int receive_message(FVM_RTMPReceiver *receiver, const RTMPPacket *packet)
     case RTMP_PACKET_TYPE_INVOKE:
     case RTMP_PACKET_TYPE_FLEX_MESSAGE:
         return response(receiver, packet);
+    case FVM_RTMP_SESSION_SHARED_AMF0:
+    case FVM_RTMP_SESSION_SHARED_FLEX:
+        return recv_shared(receiver, packet);
     case RTMP_PACKET_TYPE_AUDIO:
     case RTMP_PACKET_TYPE_VIDEO:
     case RTMP_PACKET_TYPE_INFO:

@@ -38,6 +38,8 @@
 #define FVM_RTMP_SESSION_FLV_TIME_HIGH 7U /* High timestamp byte after 24-bit low field. */
 #define FVM_RTMP_SESSION_QUEUE_MAX_BYTES (4UL * 1024UL * 1024UL) /* Limit copied command/media storage. */
 #define FVM_RTMP_SESSION_QUEUE_MAX_ITEMS 64U /* Limit pending requests or responses per session. */
+#define FVM_RTMP_SESSION_SHARED_AMF0 19U /* RTMP application SharedObject packet. */
+#define FVM_RTMP_SESSION_SHARED_FLEX 16U /* RTMP application Flex SharedObject packet. */
 
 
 /* EN: Own one mailbox message with extra storage for the SDK packet header.

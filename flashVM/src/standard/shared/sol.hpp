@@ -36,7 +36,8 @@ enum Marker
     LONG_STRING = 0x0c, /* UTF-8 length with 32-bit prefix. */
     UNSUPPORTED = 0x0d, /* AMF0 placeholder for an unsupported value. */
     XML = 0x0f,         /* Counted XML document text. */
-    TYPED_OBJECT = 0x10 /* Registered class alias followed by named properties. */
+    TYPED_OBJECT = 0x10, /* Registered class alias followed by named properties. */
+    AVMPLUS = 0x11      /* One embedded AMF3 transport value. */
 };
 
 typedef fvm_detail::vector<unsigned char> Bytes; /* Owned native buffer, independent of the managed heap. */
@@ -143,5 +144,10 @@ FVM_Result read_arguments(FVM_Context *, FVM_Object *factories, const Bytes &, f
  * правила AS3 и возвращать FVM_NOT_FOUND при нехватке данных. */
 FVM_Result read_value(FVM_Context *, FVM_Object *factories, const void *, size_t, FVM_Value *,
     size_t *consumed = 0, FVM_ExecutionWorkScope *work = 0);
+
+
+/* [GC:] EN: Read uncounted transport arguments with one AMF0 identity table and bound count.
+ * RU: Прочитать аргументы транспорта без счётчика с общей таблицей ссылок AMF0 и ограничением числа. */
+FVM_Result read_sequence(FVM_Context *, const void *, size_t, size_t limit, fvm_detail::vector<FVM_Value> &);
 }
 #endif

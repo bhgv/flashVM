@@ -81,6 +81,10 @@ int fvm_rtmp_send_pending(FVM_RTMPReceiver *receiver)
         {
             okay = fvm_rtmp_send_packet(receiver->link, RTMP_PACKET_TYPE_INVOKE, 0, 0, body, entry->size);
         }
+        else if (entry->kind == FVM_AVM1_RTMP_SEND_SHARED)
+        {
+            okay = fvm_rtmp_send_packet(receiver->link, FVM_RTMP_SESSION_SHARED_AMF0, 0, 0, body, entry->size);
+        }
         else if (active == entry->ticket && receiver->play == active && receiver->published &&
             entry->size > FVM_RTMP_SESSION_TIMESTAMP_BYTES)
         {

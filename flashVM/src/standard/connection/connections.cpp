@@ -6,6 +6,7 @@
 #include "../host_services.hpp"
 #include "net_stream.hpp"
 #include "net_remoting.hpp"
+#include "../shared/remote_shared.hpp"
 #include "../../core/native_call_guard.hpp"
 #include "../xml/xml_internal.hpp"
 
@@ -120,7 +121,8 @@ extern "C" FVM_Result fvm_avm1_poll_connections(FVM_Context *context, int *pendi
         return FVM_INVALID_ARGUMENT;
     }
     if (context->avm1_connections_dispatching || context->avm1_target_active || context->script_depth ||
-        (!context->xml_sockets && !context->local_connections && !context->net_streams && !context->remoting_head))
+        (!context->xml_sockets && !context->local_connections && !context->net_streams && !context->remoting_head &&
+         !context->avm1_data.connections))
     {
         return FVM_OK;
     }
@@ -142,6 +144,10 @@ extern "C" FVM_Result fvm_avm1_poll_connections(FVM_Context *context, int *pendi
         if (result == FVM_OK && context->remoting_head)
         {
             result = fvm_net::poll_remoting(context, active);
+        }
+        if (result == FVM_OK && context->avm1_data.connections)
+        {
+            result = fvm_remote_shared::poll(context, active);
         }
         if (pending)
         {

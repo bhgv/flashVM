@@ -150,7 +150,10 @@ static FVM_Result change_slot(FVM_RTMPSlot *slot, const FVM_AVM1RTMPRequest *req
         fvm_rtmp_queue_discard(&slot->outgoing, FVM_AVM1_RTMP_SEND_AUDIO, request->play);
     }
     else if (!slot->cancel && !slot->finished && request->name && request->size &&
-        (request->operation == FVM_AVM1_RTMP_CALL || ((request->operation == FVM_AVM1_RTMP_SEND_DATA ||
+        (request->operation == FVM_AVM1_RTMP_CALL ||
+         (request->operation == FVM_AVM1_RTMP_SEND_SHARED && !request->play &&
+          request->size <= FVM_AVM1_RTMP_MAX_COMMAND) ||
+         ((request->operation == FVM_AVM1_RTMP_SEND_DATA ||
          request->operation == FVM_AVM1_RTMP_SEND_VIDEO || request->operation == FVM_AVM1_RTMP_SEND_AUDIO) &&
          slot->play == request->play &&
          slot->mode != FVM_AVM1_RTMP_PLAY && slot->mode != FVM_AVM1_RTMP_PLAY_LIVE)))
