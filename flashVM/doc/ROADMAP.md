@@ -27,6 +27,18 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2249 · Display viewports and primitive methods / Области показа и методы примитивов
+
+The matrix verifies 2,026 of 2,179 declarations. Display objects clip
+their subtrees to scroll rectangles and can paint opaque backing colors.
+The native Dis IDE compiler accepts calls on primitive receivers.
+[Acceptance and remaining work](SWF9_COMPLETION.md#v02249)
+
+Матрица подтверждает 2 026 из 2 179 объявлений. Объекты сцены отсекают
+поддеревья по области прокрутки и могут рисовать непрозрачный фон.
+Нативный компилятор Dis IDE поддерживает вызовы у примитивов.
+[Приёмка и оставшаяся работа](SWF9_COMPLETION.ru.md#v02249)
+
 ### v0.2248 · Player 9 capture, sound and Loader bytes / Захват, звук и байты Loader в Player 9
 
 The matrix verifies 1,992 of 2,179 declarations. Camera controls affect

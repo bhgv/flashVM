@@ -1,0 +1,10 @@
+default viewport true true
+viewport copy 4 9 65280
+clipped pixels ffff0000 ff00ff00 ff0000ff 0
+clipped hits true false false
+projected origin 10 3
+nested pixels ffff0000 ff00ff00 ff0000ff 0 0
+nested hits true false
+rotated pixels ffff0000 ff00ff00 ff0000ff 0
+background pixels ffff0000 ff00ff00 ff0000ff 0
+cleared pixels ffff0000 0 ff0000ff

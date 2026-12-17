@@ -33,8 +33,10 @@
                 goto bad_type;
             }
             break;
+        /* EN: ABC selects a method on primitive values as well as object values.
+         * RU: В ABC выбор метода доступен у примитивов и объектов. */
         case O_AS_MEMBER_CALL:
-            if (a != T_ANY || (in->b >= 0 && (!c || c > T_ANY)))
+            if ((a != T_ANY && !(abc && (a == T_F64 || a == T_STRING || a == T_BOOL))) || (in->b >= 0 && (!c || c > T_ANY)))
             {
                 goto bad_type;
             }
@@ -50,7 +52,8 @@
             expected = T_AS_ARGS;
             break;
         case O_AS_MEMBER_ARGS:
-            if (a != T_ANY || c != T_AS_ARGS || argument_count(m, in->b) < 1)
+            if ((a != T_ANY && !(abc && (a == T_F64 || a == T_STRING || a == T_BOOL))) ||
+                 c != T_AS_ARGS || argument_count(m, in->b) < 1)
             {
                 goto bad_type;
             }

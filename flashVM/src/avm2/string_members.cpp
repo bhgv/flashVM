@@ -108,6 +108,14 @@ TextMethod string_method(const FVM_Value &key)
             return static_cast<TextMethod>(i);
         }
     }
+    if (core_name(key, "toLocaleLowerCase"))
+    {
+        return LowerCase;
+    }
+    if (core_name(key, "toLocaleUpperCase"))
+    {
+        return UpperCase;
+    }
     return core_name(key, "valueOf") ? StringValue : UnknownText;
 }
 

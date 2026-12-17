@@ -182,3 +182,6 @@ from cleanup
 switch cleanup
 normal cleanup
 explicit resize connect close soundComplete progress socketData
+3
+-9.5e+2
+4.295e+9

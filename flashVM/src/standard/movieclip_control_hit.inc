@@ -19,6 +19,12 @@ FVM_Result fvm_movieclip_point_in_masks(FVM_Context *context, FVM_Object *clip, 
     {
         return result;
     }
+    bool visible = false;
+    result = fvm_movieclip_viewport_hit(context, clip, data, x, y, visible);
+    if (result != FVM_OK || !visible)
+    {
+        return result;
+    }
     FVM_Object *container = parent(clip);
     if (!container)
     {

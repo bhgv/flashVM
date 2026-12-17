@@ -10,11 +10,12 @@ BUILTIN_METHOD_CASES = {
         ("Array", "instance", ("every", "filter", "forEach", "indexOf", "lastIndexOf", "map", "some")),
         ("Boolean", "instance", ("toString", "valueOf")),
         ("String", "instance", ("charAt", "charCodeAt", "concat", "indexOf", "lastIndexOf", "slice",
-                                "substr", "substring", "toLowerCase", "toString", "toUpperCase", "valueOf")),
+                                "substr", "substring", "toLocaleLowerCase", "toLocaleUpperCase",
+                                "toLowerCase", "toString", "toUpperCase", "valueOf")),
         ("String", "static", ("fromCharCode",)),
-        ("Number", "instance", ("toString", "valueOf")),
-        ("int", "instance", ("toString", "valueOf")),
-        ("uint", "instance", ("toString", "valueOf")),
+        ("Number", "instance", ("toExponential", "toFixed", "toPrecision", "toString", "valueOf")),
+        ("int", "instance", ("toExponential", "toFixed", "toPrecision", "toString", "valueOf")),
+        ("uint", "instance", ("toExponential", "toFixed", "toPrecision", "toString", "valueOf")),
     ),
     "flashvm_swf9_Date": (
         ("Date", "instance", ("getDate", "getDay", "getFullYear", "getHours", "getMilliseconds", "getMinutes", "getMonth",
@@ -83,6 +84,8 @@ PRIMITIVES = "flashvm_swf9_Player9PrimitiveMembers_false"  # Numeric, String, Bo
 for owner in ("Array", "Boolean", "Number", "Object", "String"):
     BUILTIN_CASES[(owner, "instance", "constructor", owner, "")] = PRIMITIVES
 BUILTIN_CASES[("String", "instance", "get", "length", "")] = PRIMITIVES
+for owner in ("Function", "Number", "String", "int", "uint"):
+    BUILTIN_CASES[(owner, "static", "const", "length", "")] = PRIMITIVES
 for owner in ("XML", "XMLList"):
     BUILTIN_CASES[(owner, "static", "const", "length", "")] = "flashvm_swf9_E4XListMembers_false"
 for member in ("abs", "acos", "asin", "atan", "atan2", "ceil", "cos", "exp", "floor", "log",

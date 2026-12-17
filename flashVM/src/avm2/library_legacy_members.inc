@@ -43,6 +43,7 @@ const Member LegacyMembers[] = {
     METHOD(NativeLocalConnection, "allowDomain", 0, 255), METHOD(NativeLocalConnection, "allowInsecureDomain", 0, 255),
     READ(NativeLocalConnection, "domain"), METHOD(NativeLocalConnection, "connect", 1, 1),
     METHOD(NativeLocalConnection, "close", 0, 0), METHOD(NativeLocalConnection, "send", 2, 255),
+    METHOD(NativeAVM1Movie, "call", 1, 255), METHOD(NativeAVM1Movie, "addCallback", 2, 2),
     READ(NativeSharedObject, "data"), READ(NativeSharedObject, "size"), METHOD(NativeSharedObject, "flush", 0, 1),
     METHOD(NativeSharedObject, "clear", 0, 0), METHOD(NativeSharedObject, "setProperty", 1, 2),
     STATIC(NativeSharedObject, "getLocal", 1, 3),

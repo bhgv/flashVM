@@ -68,6 +68,10 @@ CASES = {  # Registered CTest case and declarations actually exercised by it.
                                         "writeBytes", "writeDouble", "writeFloat", "writeInt", "writeMultiByte",
                                         "writeObject", "writeShort", "writeUTF", "writeUTFBytes", "writeUnsignedInt")),
     ),
+    "flashvm_swf9_Player9Viewport_false": (
+        ("flash.display::DisplayObject", "get", ("opaqueBackground", "scrollRect")),
+        ("flash.display::DisplayObject", "set", ("opaqueBackground", "scrollRect")),
+    ),
     "flashvm_swf9_Player9StageMembers_false": (
         ("flash.display::Stage", "get", ("align", "frameRate", "height", "mouseChildren", "numChildren", "quality",
                                        "scaleMode", "showDefaultContextMenu", "stageHeight", "stageWidth",

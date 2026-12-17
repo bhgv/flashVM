@@ -420,6 +420,13 @@ FVM_Result ServiceOperation::legacy_call(const FVM_Value &receiver, GlobalNative
     {
         return raise_error(context, NativeArgumentError, "Invalid service method arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
+    if (id == NativeAVM1Movie)
+    {
+        /* Player 9 checks its optional AVM1 interoperability capability before dispatch.
+         * Player 9 проверяет доступность особого режима AVM1 до вызова. */
+        const unsigned int unavailable = 2014; /* Feature is unavailable for this movie. */
+        return raise_error(context, NativeIllegalOperationError, "AVM1Movie interoperability is unavailable", unavailable);
+    }
     FVM_Object *target = is_static ? legacy_class(context, id) : receiver.object;
     if (!target)
     {

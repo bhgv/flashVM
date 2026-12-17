@@ -15,6 +15,8 @@ package demo
             math();
             strings();
             numbers();
+            formatting();
+            constructorLengths();
             arrays();
         }
 
@@ -60,6 +62,8 @@ package demo
             var word:String = new String("aBz");
             trace("string", word.concat("!", 3), word.toLowerCase(), word.toUpperCase(),
                 word.toString() === word.valueOf(), word.valueOf() === "aBz");
+            trace("locale case", "ЁжA\u0000".toLocaleLowerCase() === "ёжa\u0000",
+                "ЁжA\u0000".toLocaleUpperCase() === "ЁЖA\u0000");
         }
 
 
@@ -77,6 +81,77 @@ package demo
             var key:String = "toString";
             var describe:Function = false[key];
             trace("boolean method", describe(), describe.length);
+        }
+
+
+        // EN: Verify digits, carry across the decimal point, signed and unsigned receivers and RangeError.
+        // RU: Сверить цифры, перенос через десятичную точку, знаковый и беззнаковый типы и RangeError.
+        private function formatting():void
+        {
+            var n:Number = 2.5;
+            var negative:Number = -2.5;
+            var fraction:Number = 0.0000001234;
+            var below:Number = 0.125;
+            var signed:int = -950;
+            var unsigned:uint = 4294967295;
+            trace("fixed", n.toFixed(0), negative.toFixed(0), below.toFixed(2), n.toFixed(20));
+            trace("exponent", signed.toExponential(1), unsigned.toExponential(3), n.toExponential(2));
+            trace("precision", fraction.toPrecision(3), n.toPrecision(3), signed.toPrecision(2), unsigned.toPrecision(4));
+            trace("typed fixed", signed.toFixed(2), unsigned.toFixed(2));
+            var ten:Number = 9.96875;
+            var negativeZero:Number = -0.0;
+            var small:Number = Number.MIN_VALUE;
+            trace("carry", ten.toFixed(1), ten.toPrecision(2), ten.toExponential(1), negativeZero.toFixed(2));
+            trace("extremes", small.toExponential(3), small.toFixed(20), Infinity.toExponential(2),
+                NaN.toPrecision(2));
+            var failures:int = 0;
+            try
+            {
+                n.toFixed(21);
+            }
+            catch (fixedError:RangeError)
+            {
+                failures += fixedError.errorID === 1002 ? 1 : 0;
+            }
+            try
+            {
+                n.toPrecision(0);
+            }
+            catch (precisionError:RangeError)
+            {
+                failures += precisionError.errorID === 1002 ? 1 : 0;
+            }
+            try
+            {
+                n.toExponential(-1);
+            }
+            catch (exponentError:RangeError)
+            {
+                failures += exponentError.errorID === 1002 ? 1 : 0;
+            }
+            trace("decimal ranges", failures);
+        }
+
+
+        // EN: Use dynamic reads to check constructor constants without Flex folding them.
+        // RU: Прочитать константы динамически, чтобы Flex не подставлял их при сборке.
+        private function constructorLengths():void
+        {
+            var constructors:Array = [Function, Number, int, uint, String];
+            var lengths:Array = [];
+            for each (var klass:Class in constructors)
+            {
+                lengths.push(klass["length"]);
+            }
+            trace("constructor lengths", lengths.join(","));
+            try
+            {
+                constructors[0]["length"] = 7;
+            }
+            catch (error:ReferenceError)
+            {
+                trace("constant write", error.errorID);
+            }
         }
 
 

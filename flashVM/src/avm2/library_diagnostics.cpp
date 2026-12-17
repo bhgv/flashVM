@@ -25,6 +25,9 @@ using namespace fvm_movieclip_storage;
 const char TraceListener[] = "__avm2_trace_listener"; /* Context-global, traced Function root. */
 
 
+#include "library_accessibility.inc"
+
+
 /* EN: Prevent recursive trace delivery while a listener or its callees execute.
  * RU: Исключить рекурсивную доставку трассы из обработчика и его вызовов. */
 class TraceGuard
@@ -163,6 +166,11 @@ FVM_Result write_diagnostic(FVM_Context *context, const FVM_Value &receiver, Glo
 /* EN: Recognize diagnostic and internal timer methods. / RU: Распознать методы диагностики и таймера. */
 size_t diagnostic_arity(GlobalNative id, const FVM_Value &name)
 {
+    if (id == NativeAccessibilityImplementation)
+    {
+        const AccessibilityMethod *method = accessibility_method(name);
+        return method ? method->arity : FVM_AVM2_NO_METHOD;
+    }
     if (id == NativeTraceClass)
     {
         if (core_name(name, "getListener"))
@@ -236,6 +244,10 @@ FVM_Result ServiceOperation::call_diagnostic(GlobalNative id, const FVM_Value &n
                                             const FVM_Value *args, FVM_Value &out)
 {
     FVM_Context *context = frame_.script_.context;
+    if (id == NativeAccessibilityImplementation)
+    {
+        return call_accessibility(context, name, count, args, out);
+    }
     if (id == NativeSetIntervalTimer && core_name(name, "clearInterval"))
     {
         return TimerOperation(frame_).utility(NativeClearInterval, count, args, out);

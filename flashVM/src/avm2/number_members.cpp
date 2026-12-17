@@ -18,6 +18,9 @@ namespace
 {
 
 
+#include "number_format.inc"
+
+
 /* EN: Format the integer part of a finite value in a checked nondecimal radix.
  * Copy the counted stack buffer into managed string storage before returning.
  * RU: Вывести целую часть конечного числа в проверенном недесятичном основании.
@@ -91,7 +94,11 @@ FVM_Result read_number_constant(GlobalNative id, const FVM_Value &key, FVM_Value
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
 size_t number_member_arity(const FVM_Value &key)
 {
-    return core_name(key, "toString") ? 1 : core_name(key, "valueOf") ? 0 : FVM_AVM2_NO_METHOD;
+    if (core_name(key, "toString") || decimal_format(key) != NoDecimalFormat)
+    {
+        return 1;
+    }
+    return core_name(key, "valueOf") ? 0 : FVM_AVM2_NO_METHOD;
 }
 
 
@@ -114,6 +121,34 @@ FVM_Result Activation::call_number_member(const FVM_Value &receiver, const FVM_V
     {
         out = receiver;
         return FVM_OK;
+    }
+    const DecimalFormat format = decimal_format(key);
+    if (format != NoDecimalFormat)
+    {
+        /* Omitting the argument uses decimal conversion for toPrecision and
+         * zero fractional digits for the other two methods. */
+        if (format == SignificantDecimal && (!count || args[0].type == FVM_VALUE_UNDEFINED))
+        {
+            return fvm_value_to_string(context, &receiver, &out);
+        }
+        FVM_Value digits;
+        fvm_value_number(&digits, 0);
+        if (count)
+        {
+            digits = args[0];
+        }
+        const FVM_Result result = coerce_operand(digits, IntType, FVM_AVM2_NO_CLASS);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const bool precision = format == SignificantDecimal;
+        if (digits.number < (precision ? 1 : 0) ||
+            digits.number > (precision ? FVM_AVM2_SIGNIFICANT_DIGITS_MAX : FVM_AVM2_FRACTION_DIGITS_MAX))
+        {
+            return raise_error(context, NativeRangeError, "Invalid number of decimal digits", FVM_AVM2_NUMBER_FORMAT_RANGE);
+        }
+        return format_decimal(context, receiver, format, static_cast<unsigned int>(digits.number), out);
     }
     unsigned int radix = FVM_PARSING_RADIX_DECIMAL;
     if (count)

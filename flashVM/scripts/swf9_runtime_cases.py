@@ -84,6 +84,7 @@ GROUPS = {  # Fixture names and the members whose behavior is checked.
         ("flash.ui::Keyboard", "static", "method", ("isAccessible",)),
     ),
     "flashvm_swf9_Player9Services_false": (
+        ("flash.display::AVM1Movie", "instance", "method", ("addCallback", "call")),
         ("flash.net::NetConnection", "instance", "constructor", ("NetConnection",)),
         ("flash.net::NetConnection", "instance", "get", ("uri",)),
         ("flash.net::NetConnection", "instance", "method", ("connect", "close")),
@@ -95,6 +96,9 @@ GROUPS = {  # Fixture names and the members whose behavior is checked.
         ("flash.accessibility::AccessibilityImplementation", "instance", "constructor",
          ("AccessibilityImplementation",)),
         ("flash.accessibility::AccessibilityImplementation", "instance", "slot", ("errno", "stub")),
+        ("flash.accessibility::AccessibilityImplementation", "instance", "method",
+         ("accDoDefaultAction", "accLocation", "accSelect", "getChildIDArray", "get_accDefaultAction",
+          "get_accFocus", "get_accName", "get_accRole", "get_accSelection", "get_accState", "get_accValue", "isLabeledBy")),
         ("flash.trace::Trace", "static", "method", ("getLevel", "getListener", "setLevel", "setListener")),
     ),
     "flashvm_swf9_Input": (

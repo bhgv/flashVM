@@ -171,7 +171,8 @@ static FVM_Result read_event_constant(FVM_Context *context, const FVM_Value &rec
  * RU: Найти классы SDK с константой длины конструктора, равной единице. */
 static bool object_class_length(GlobalNative id, const FVM_Value &key)
 {
-    return (id == NativeObject || id == NativeClass || id == NativeXml || id == NativeXmlList) &&
+    return (id == NativeObject || id == NativeClass || id == NativeXml || id == NativeXmlList ||
+        id == NativeFunction || id == NativeNumber || id == NativeInt || id == NativeUInt || id == NativeString) &&
         core_name(key, "length");
 }
 

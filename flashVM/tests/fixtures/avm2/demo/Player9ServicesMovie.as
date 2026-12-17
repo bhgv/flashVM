@@ -12,6 +12,7 @@ package demo
     import flash.events.IOErrorEvent;
     import flash.events.ProgressEvent;
     import flash.errors.EOFError;
+    import flash.errors.IllegalOperationError;
     import flash.external.ExternalInterface;
     import flash.media.Camera;
     import flash.media.Microphone;
@@ -313,6 +314,24 @@ package demo
         {
             trace("legacy|" + (legacy.content is AVM1Movie) + "|" +
                 (getDefinitionByName("flash.display::MorphShape") === MorphShape));
+            var imported:AVM1Movie = AVM1Movie(legacy.content);
+            try
+            {
+                imported.call("missing", 42);
+            }
+            catch (callError:IllegalOperationError)
+            {
+                trace("legacy call", callError.errorID);
+            }
+            var invoked:Boolean = false;
+            try
+            {
+                imported.addCallback("probe", function():void { invoked = true; });
+            }
+            catch (callbackError:IllegalOperationError)
+            {
+                trace("legacy callback", callbackError.errorID, invoked);
+            }
             stream.removeEventListener(ProgressEvent.PROGRESS, cancelStream);
             stream.removeEventListener(Event.COMPLETE, unexpected);
             stream.addEventListener(Event.COMPLETE, typedStream);
@@ -369,8 +388,38 @@ package demo
             var sound:Sound = new Sound();
             trace("diagnostics|" + active + "|" + (entries > 0) + "|" + (TraceAPI.getListener() === null) +
                 "|" + accessibility.stub + "|" + accessibility.errno + "|" + (timer.id > 0) + "|" + IME.enabled);
+            checkAccessibility(accessibility);
             trace("sound|" + sound.length + "|" + sound.bytesLoaded + "|" + (sound.play() === null));
         }
+
+        // EN: Check all base accessibility results and the two required override diagnostics.
+        // RU: Сверить результаты базовых методов и две ошибки обязательного переопределения.
+        private function checkAccessibility(base:AccessibilityImplementation):void
+        {
+            trace("accessibility defaults", base.get_accName(0) === null, base.get_accValue(1) === null,
+                base.get_accDefaultAction(1) === null, base.get_accSelection() === null, base.getChildIDArray() === null,
+                base.accLocation(0) === null, base.get_accFocus(), base.isLabeledBy(null));
+            base.accDoDefaultAction(1);
+            base.accSelect(1, 0);
+            trace("accessibility action", base.errno, base.stub);
+            try
+            {
+                base.get_accRole(1);
+            }
+            catch (roleError:Error)
+            {
+                trace("accessibility role", roleError.errorID);
+            }
+            try
+            {
+                base.get_accState(1);
+            }
+            catch (stateError:Error)
+            {
+                trace("accessibility state", stateError.errorID);
+            }
+        }
+
 
         private function noop():void
         {

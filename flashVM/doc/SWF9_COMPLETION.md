@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2248 |
+| Stage | Work | Completion check | v0.2249 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 1,992 of 2,179 declarations pass in the font-enabled profile. |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 2,026 of 2,179 declarations pass in the font-enabled profile. |
 | 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Recorded cases cover timeline transitions, event clones, and input policies. |
 | 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | The corpus checks LoaderInfo provenance, locked bitmap pixels and decoded FLV tracks. |
 | 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | The corpus checks the LocalConnection client and domain policy, XMLSocket framing and NetConnection remoting. |
 | 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | The standalone SDK verifies paired transfers. Loader and URLStream verify their negotiated VFS reads. |
 | 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug exercise typed getRect(null) in both engines. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Player 9 acceptance and coverage](#v02248) |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Player 9 acceptance and coverage](#v02249) |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -132,6 +132,55 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2249
+
+Both native profiles added 34 passes and retained every previous pass.
+
+| Package | Unmapped in v0.2248 | Newly verified | Unmapped in v0.2249 |
+| --- | ---: | ---: | ---: |
+| `flash.display` | 12 | 6 | 6 |
+| `flash.accessibility` | 15 | 12 | 3 |
+| `flash.net` | 10 | 0 | 10 |
+| `flash.media` | 5 | 0 | 5 |
+| Whole matrix | 187 | 34 | 153 |
+
+| Linux x86-64 profile | SWF 9 CTest cases passed | Declarations passed | Linked tests absent |
+| --- | ---: | ---: | ---: |
+| AGG, image codecs, fonts, without StyxRPC | 226 | 2,026 | 0 |
+| AGG, image codecs, StyxRPC, without fonts | 217 | 1,952 | 74 |
+
+`DisplayObject.scrollRect` keeps a private Rectangle copy. Its offset affects
+content transforms and point hits. The raster compositor clips a subtree
+through the projected rectangle, including rotating and nested viewports.
+`opaqueBackground` paints the specified RGB within the display envelope.
+The background alone does not count as a shape hit. Null clears either
+setting. A scroll rectangle requires raster composition. Direct vector
+path export and `BitmapData.draw` with ALPHA remain unavailable with
+scroll rectangles.
+[Pixel and hit test](../tests/fixtures/avm2/demo/Player9ViewportMovie.as)
+
+`Number`, `int` and `uint` support `toFixed`, `toExponential` and
+`toPrecision`. Formatting rounds the binary value to decimal digits and
+checks the permitted precision. The Player 9 locale case methods share
+ordinary String case conversion. Dynamic reads verify five constructor
+length constants. Dis IDE Build and Debug call the numeric methods on
+typed locals. The FIR verifier admits primitive method receivers for ABC.
+[Primitive tests](../tests/fixtures/avm2/demo/Player9PrimitiveMembersMovie.as) ·
+[Native compiler project](../tests/fixtures/avm2/project/DefaultsDocument.as3)
+
+A loaded AVM1Movie reports `IllegalOperationError #2014` from `call` and
+`addCallback` when interoperability is unavailable. The tests cover this
+refusal. Calling between VMs remains open. Twelve methods of the base
+`AccessibilityImplementation` match the SDK defaults, including errors
+2143 and 2144 for role and state. Connecting those methods to operating
+system accessibility remains separate.
+[Service tests](../tests/fixtures/avm2/demo/Player9ServicesMovie.as)
+
+The six remaining `flash.display` rows cover Stage full screen.
+`flash.net` still has remote SharedObject, local storage accounting and
+deletion, and video policy access. `flash.media` has camera cursor control,
+microphone echo suppression and mixer analysis left.
 
 ## v0.2248
 

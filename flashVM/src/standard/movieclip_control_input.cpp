@@ -8,6 +8,7 @@
 #include "movieclip_scene.hpp"
 #include "movieclip_state.hpp"
 #include "movieclip_storage.hpp"
+#include "movieclip_viewport.hpp"
 #include "text_edit.hpp"
 #include "text_display.hpp"
 #include "flashvm/keyboard.h"

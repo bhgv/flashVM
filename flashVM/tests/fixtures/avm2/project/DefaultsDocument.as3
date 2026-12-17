@@ -209,8 +209,8 @@ package demo
             this.checkFocusDefaults();
             this.checkServiceDefaults();
             this.checkWindowDefaults("explicit");
+            this.checkNumberFormatting();
         }
-
 
         // EN: Check built-in numeric constants and explicit replacements in a single signature.
         // RU: Проверить встроенные числовые константы и явные замены в одной сигнатуре.
@@ -495,6 +495,19 @@ package demo
         public override function restSize(...items):uint
         {
             return items.length + items[0];
+        }
+
+
+        // EN: Dispatch decimal formatting on native compiler output through typed locals.
+        // RU: Вызвать десятичное форматирование из нативной сборки на типизированных переменных.
+        private function checkNumberFormatting():void
+        {
+            var magnitude:Number = 2.5;
+            var count:int = -950;
+            var mask:uint = 0xffffffff;
+            trace(magnitude.toFixed());
+            trace(count.toExponential(1));
+            trace(mask.toPrecision(4));
         }
     }
 }

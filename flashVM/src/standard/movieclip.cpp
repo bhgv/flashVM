@@ -22,6 +22,7 @@
 
 #include "../core/string_internal.hpp"
 #include "movieclip_state.hpp"
+#include "movieclip_viewport.hpp"
 #include "movieclip_construction.hpp"
 #include "constructor_identity.hpp"
 #include "movieclip_lockroot.hpp"
@@ -1613,6 +1614,9 @@ FVM_Result apply_matrix(FVM_Object *o, const FVM_Affine &matrix)
 }
 
 
+#include "movieclip_viewport_geometry.inc"
+
+
 /* Compose a clip's local transform with every ancestor, rejecting cyclic parent chains. */
 FVM_Result matrix(FVM_Context *c, FVM_Object *o, FVM_Affine &out)
 {
@@ -1621,7 +1625,7 @@ FVM_Result matrix(FVM_Context *c, FVM_Object *o, FVM_Affine &out)
     while (o && levels++ < FVM_MOVIECLIP_MATRIX_MAX_ANCESTORS)
     {
         FVM_Affine local;
-        FVM_Result r = local_matrix(c, o, local);
+        FVM_Result r = visual_matrix(c, o, local);
         if (r != FVM_OK)
         {
             return r;
@@ -2587,7 +2591,7 @@ FVM_Result bounds(FVM_Context *c,
     FVM_Affine world;
     if (transform_self)
     {
-        r = parent_space ? local_matrix(c, o, world) : matrix(c, o, world);
+        r = parent_space ? visual_matrix(c, o, world) : matrix(c, o, world);
     }
     else
     {
@@ -2598,6 +2602,17 @@ FVM_Result bounds(FVM_Context *c,
         return r;
     }
     world = multiply(target, world);
+    double scroll[4];
+    if (fvm_movieclip_viewport::rectangle(*data, scroll))
+    {
+        if (scroll[2] > 0 && scroll[3] > 0)
+        {
+            const FVM_PathBounds box = {scroll[0], scroll[1], scroll[0] + scroll[2], scroll[1] + scroll[3]};
+            include_bounds(out, any, project_box(box, world));
+        }
+        return FVM_OK;
+    }
+
     /* EN: An axis-aligned nonuniform transform projects the authored envelope.
      * RU: При неравномерном масштабе по осям преобразуются авторские границы. */
     const bool project_authored = !authored_box && stroke && !world.xy && !world.yx && world.xx && world.yy &&
@@ -2973,6 +2988,12 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
         {
             return r;
         }
+    }
+    bool visible = false;
+    r = fvm_movieclip_viewport_hit(c, o, data, x, y, visible);
+    if (r != FVM_OK || !visible)
+    {
+        return r;
     }
     r = fvm_movieclip_grid_point(c, o, x, y);
     if (r != FVM_OK)
@@ -3401,6 +3422,7 @@ FVM_Result bitmap_snap(FVM_Object *data, FVM_Affine &world)
 #include "movieclip_render_children.inc"
 #include "movieclip_script_mask_render.inc"
 #include "movieclip_scale_grid.inc"
+#include "movieclip_viewport_render.inc"
 
 /* Render the current value. */
 FVM_Result render_clip(FVM_Context *c,
@@ -3471,6 +3493,12 @@ FVM_Result render_clip(FVM_Context *c,
     {
         return FVM_INVALID_ARGUMENT;
     }
+    double scroll[4];
+    const bool cropped = fvm_movieclip_viewport::rectangle(*data, scroll);
+    if (cropped && !(scroll[2] > 0 && scroll[3] > 0))
+    {
+        return FVM_OK;
+    }
     FVM_Affine world;
     if (drawing_base)
     {
@@ -3478,12 +3506,16 @@ FVM_Result render_clip(FVM_Context *c,
         if (depth)
         {
             FVM_Affine local;
-            r = local_matrix(c, o, local);
+            r = visual_matrix(c, o, local);
             if (r != FVM_OK)
             {
                 return r;
             }
             world = multiply(world, local);
+        }
+        else if (cropped)
+        {
+            offset_viewport(world, scroll[0], scroll[1]);
         }
     }
     else
@@ -3531,11 +3563,33 @@ FVM_Result render_clip(FVM_Context *c,
     }
     FVM_MovieRaster *parent_recording = recording;
     const size_t first_paint = fvm_movie_raster_count(parent_recording);
+    MaskRecording temporary;
+    if (cropped)
+    {
+        if (coverage || sink)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        const FVM_PathBounds box = {scroll[0], scroll[1], scroll[0] + scroll[2], scroll[1] + scroll[3]};
+        r = viewport_group(surface, box, world, temporary, recording);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
+    }
     FVM_MovieEffectLayer effects;
     r = inside_grid || silhouette ? FVM_OK : effects.begin(data, surface, coverage != 0 || sink != 0, recording, viewport);
     if (r != FVM_OK)
     {
         return r;
+    }
+    if (!silhouette)
+    {
+        r = viewport_background(c, o, data, surface, coverage, sink, sink_data, recording, world, transform);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
     }
     FVM_Object *published = display_value(o);
     if (published != o)
@@ -3549,7 +3603,7 @@ FVM_Result render_clip(FVM_Context *c,
             return FVM_UNSUPPORTED;
         }
         r = render_text(c, published, world, transform, surface, coverage, recording);
-        return r == FVM_OK ? effects.finish(surface) : r;
+        return finish_viewport(temporary, surface, r == FVM_OK ? effects.finish(surface) : r);
     }
     for (Slots::iterator i = paths->indexed.begin(); i != paths->indexed.end(); ++i)
     {
@@ -3765,7 +3819,7 @@ FVM_Result render_clip(FVM_Context *c,
             fvm_movie_raster_mark(parent_recording, (int)tag->second.number, first_paint, world, width, height, header);
         }
     }
-    return effects.finish(surface);
+    return finish_viewport(temporary, surface, effects.finish(surface));
 }
 
 
@@ -4742,6 +4796,9 @@ FVM_Result fvm_movieclip_grid_point(FVM_Context *c, FVM_Object *clip, double &x,
     y = world.yx * local_x + world.yy * local_y + world.y0;
     return FVM_OK;
 }
+
+
+#include "movieclip_viewport_hit.inc"
 
 
 /* Read world-space geometry; callers retain the instance and block collection. */
