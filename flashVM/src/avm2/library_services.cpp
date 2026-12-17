@@ -186,7 +186,7 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
     {
         return read_socket(*receiver.object, name, out);
     }
-    if (id == NativeXmlSocket || id == NativeNetStream || id == NativeLocalConnection || id == NativeNetConnection)
+    if (id == NativeXmlSocket || id == NativeNetStream || id == NativeLocalConnection || id == NativeNetConnection || id == NativeSharedObject)
     {
         const FVM_Result result = read_connection_field(*receiver.object, id, name, out);
         if (result != FVM_NOT_FOUND)
@@ -290,7 +290,7 @@ FVM_Result write_service_member(FVM_Context *context, const FVM_Value &receiver,
     {
         return write_socket(*receiver.object, name, value);
     }
-    if ((id == NativeLocalConnection || id == NativeNetStream || id == NativeNetConnection) &&
+    if ((id == NativeLocalConnection || id == NativeNetStream || id == NativeNetConnection || id == NativeSharedObject) &&
         builtin_class_id(context, receiver) == NoNative && core_name(name, "client"))
     {
         return set_connection_client(*receiver.object, value);

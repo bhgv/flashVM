@@ -66,11 +66,11 @@ SWF 7 profile and `Buffer.Flush` in the SWF 8 profile. Each status object
 contains `code` and `level`. A handler that replaces the source or queues
 a seek cancels the rest of the previous report.
 
-An embedding host installs its existing [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L78)
+An embedding host installs its existing [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L79)
 sink. The sink pins its destination and later reports a raw FLV body at
-[`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L123) with [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) and the issued
+[`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L130) with [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) and the issued
 serial on the same thread. The body is borrowed through the completion call.
-The VM owns the retained copy. For a request with [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L20),
+The VM owns the retained copy. For a request with [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L21),
 the host can also deliver consecutive nonempty parts via [`FVM_AVM1_DATA_CHUNK`](../include/flashvm/avm1_data.h#L17).
 The final completion carries the full body, including those parts. A
 count-only progress update remains available. Poll [`fvm_avm1_poll_connections`](../include/flashvm/avm1_connections.h#L51) on the owner
@@ -332,8 +332,8 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_AVM1_DATA_CHUNK` | macro / define | [include/flashvm/avm1_data.h:17](../include/flashvm/avm1_data.h#L17) |
 | `FVM_AVM1_DATA_COMPLETE` | macro / define | [include/flashvm/avm1_data.h:14](../include/flashvm/avm1_data.h#L14) |
-| `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:20](../include/flashvm/avm1_data.h#L20) |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:123](../include/flashvm/avm1_data.h#L123) |
+| `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:21](../include/flashvm/avm1_data.h#L21) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:130](../include/flashvm/avm1_data.h#L130) |
 | `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../include/flashvm/avm1_connections.h#L51) |
-| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:78](../include/flashvm/avm1_data.h#L78) |
+| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:79](../include/flashvm/avm1_data.h#L79) |
 <!-- source-links:end -->

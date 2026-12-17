@@ -3,6 +3,7 @@
  * RU: Удерживать нативные и авторские прототипы AVM2 и проверять их цепочки.
  */
 #include "native_prototypes.hpp"
+#include "display_options.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
 #include "class_layout.hpp"
@@ -102,7 +103,7 @@ FVM_Result install(Script &script, FVM_Object &klass, GlobalNative id, FVM_Value
     }
     const MethodSpec *methods = id == NativeObject ? ObjectMethods : XmlMethods;
     const size_t count = id == NativeObject ? sizeof(ObjectMethods) / sizeof(*ObjectMethods) :
-        sizeof(XmlMethods) / sizeof(*XmlMethods);
+        option_reference_type(id) == AnyType ? sizeof(XmlMethods) / sizeof(*XmlMethods) : 0;
     for (size_t i = 0; i < count; ++i)
     {
         FVM_Value name, function, unbound;
@@ -122,6 +123,11 @@ FVM_Result install(Script &script, FVM_Object &klass, GlobalNative id, FVM_Value
         }
         prototype->properties[methods[i].name] = function;
         prototype->attributes[methods[i].name] = FVM_PROPERTY_DONT_ENUM;
+    }
+    if (option_reference_type(id) != AnyType)
+    {
+        prototype->properties["constructor"] = object(&klass);
+        prototype->attributes["constructor"] = FVM_PROPERTY_DONT_ENUM;
     }
     out = object(prototype);
     klass.properties[PrototypeKey] = out;
@@ -214,7 +220,7 @@ FVM_Result read_native_prototype(Script &script, const FVM_Value &klass, const F
             return authored_prototype(script, *domain, index, *klass.object, out);
         }
     }
-    if (id != NativeObject && id != NativeXml && id != NativeXmlList)
+    if (id != NativeObject && id != NativeXml && id != NativeXmlList && option_reference_type(id) == AnyType)
     {
         return FVM_NOT_FOUND;
     }

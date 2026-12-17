@@ -13,6 +13,7 @@
 #include "byte_array.hpp"
 #include "date.hpp"
 #include "display_list.hpp"
+#include "display_options.hpp"
 #include "domain_resource.hpp"
 #include "events.hpp"
 #include "graphics.hpp"
@@ -89,6 +90,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return count ? raise_error(script_.context, NativeArgumentError, "Proxy takes no arguments",
                 FVM_AVM2_ARGUMENT_COUNT_ERROR) : new_library_value(script_.context, NativeProxy, out);
+        }
+        if (option_reference_type(builtin) != AnyType)
+        {
+            return construct_option(script_, value, builtin, count, out);
         }
         if (library_class(builtin))
         {

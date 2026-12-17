@@ -6,6 +6,7 @@
 #include "amf_contracts.hpp"
 #include "native_library.hpp"
 #include "builtin_names.hpp"
+#include "display_options.hpp"
 #include "core_members.hpp"
 #include "library_values.hpp"
 #include "library_services.hpp"
@@ -116,7 +117,7 @@ bool library_class(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 Type library_type(GlobalNative id)
 {
-    return library_class(id) ? class_entry(id).type : AnyType;
+    return library_class(id) ? class_entry(id).type : option_reference_type(id);
 }
 
 
@@ -174,7 +175,8 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return type >= NamespaceValueType && type <= ProductManagerType;
+    return (type >= NamespaceValueType && type <= ProductManagerType) ||
+        (type >= ActionScriptVersionType && type <= ObjectEncodingType);
 }
 
 

@@ -8,6 +8,7 @@
 #include "data/data_internal.hpp"
 #include "flashvm/avm1_data.h"
 #include "../core/optional_method.hpp"
+#include "../avm2/library_sound_id3.hpp"
 #include "../swf/external_sound_pcm.hpp"
 #include "../swf/sound_constants.h"
 #include <cmath>
@@ -454,5 +455,6 @@ FVM_Result fvm_external_sound_received(FVM_Context *context, FVM_Object *self, c
         cancel_output(*source, state, data);
         return started;
     }
-    return loaded(context, self, true);
+    const FVM_Result tags = fvm_avm2::prepare_sound_id3(*self, bytes, size);
+    return tags == FVM_OK ? loaded(context, self, true) : tags;
 }

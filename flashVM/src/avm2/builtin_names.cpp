@@ -247,9 +247,9 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {DisplayPackage, "DisplayObjectContainer", NativeDisplayContainer, DisplayContainerType},
         {DisplayPackage, "Shape", NativeShape, ShapeType},
         {DisplayPackage, "Graphics", NativeGraphics, GraphicsType},
-        {DisplayPackage, "GradientType", NativeGradientType, AnyType},
-        {DisplayPackage, "SpreadMethod", NativeSpreadMethod, AnyType},
-        {DisplayPackage, "InterpolationMethod", NativeInterpolationMethod, AnyType},
+        {DisplayPackage, "GradientType", NativeGradientType, GradientTypeType},
+        {DisplayPackage, "SpreadMethod", NativeSpreadMethod, SpreadMethodType},
+        {DisplayPackage, "InterpolationMethod", NativeInterpolationMethod, InterpolationMethodType},
         {GeomPackage, "Matrix", NativeMatrix, MatrixType},
         {GeomPackage, "ColorTransform", NativeColorTransform, ColorTransformType},
         {GeomPackage, "Transform", NativeTransform, TransformType},
@@ -265,7 +265,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {TextPackage, "Font", NativeFont, FontType},
         {DisplayPackage, "BitmapData", NativeBitmapData, BitmapDataType},
         {DisplayPackage, "Bitmap", NativeBitmap, BitmapType},
-        {DisplayPackage, "PixelSnapping", NativePixelSnapping, AnyType},
+        {DisplayPackage, "PixelSnapping", NativePixelSnapping, PixelSnappingType},
         {DisplayPackage, "IBitmapDrawable", NativeBitmapDrawable, BitmapDrawableType},
         {DisplayPackage, "Sprite", NativeSprite, SpriteType},
         {DisplayPackage, "MovieClip", NativeMovieClip, MovieClipType},
@@ -276,7 +276,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {DisplayPackage, "Loader", NativeLoader, LoaderType},
         {DisplayPackage, "LoaderInfo", NativeLoaderInfo, LoaderInfoType},
         {NetPackage, "URLRequest", NativeURLRequest, URLRequestType},
-        {NetPackage, "ObjectEncoding", NativeObjectEncoding, AnyType},
+        {NetPackage, "ObjectEncoding", NativeObjectEncoding, ObjectEncodingType},
         {EventsPackage, "Event", NativeEvent, EventType},
         {EventsPackage, "TextEvent", NativeTextEvent, TextEventType},
         {EventsPackage, "ErrorEvent", NativeErrorEvent, ErrorEventType},
@@ -330,6 +330,8 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
     if (option != NoNative)
     {
         out.native = option;
+        out.type = option_reference_type(option);
+        out.builtin_type = out.type != AnyType;
         return;
     }
     if (library_name(text, packages, out))

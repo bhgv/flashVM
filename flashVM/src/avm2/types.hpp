@@ -178,7 +178,26 @@ enum Type
     WeakMethodClosureType, /* Internal weak receiver listener reference or null. */
     PrintJobType, /* Native PrintJob reference or null. */
     ProductManagerType, /* Native ProductManager reference or null. */
-    ApplicationClassType /* Class type named by a Property index in an application domain. */
+    ApplicationClassType /* Class type named by a Property index in an application domain. */,
+    ActionScriptVersionType /* Native ActionScriptVersion reference or null. */,
+    BitmapDataChannelType /* Native BitmapDataChannel reference or null. */,
+    BlendModeType /* Native BlendMode reference or null. */,
+    CapsStyleType /* Native CapsStyle reference or null. */,
+    JointStyleType /* Native JointStyle reference or null. */,
+    LineScaleModeType /* Native LineScaleMode reference or null. */,
+    StageAlignType /* Native StageAlign reference or null. */,
+    StageDisplayStateType /* Native StageDisplayState reference or null. */,
+    StageQualityType /* Native StageQuality reference or null. */,
+    StageScaleModeType /* Native StageScaleMode reference or null. */,
+    SWFVersionType /* Native SWFVersion reference or null. */,
+    URLLoaderDataFormatType /* Native URLLoaderDataFormat reference or null. */,
+    URLRequestMethodType /* Native URLRequestMethod reference or null. */,
+    SharedObjectFlushStatusType /* Native SharedObjectFlushStatus reference or null. */,
+    GradientTypeType /* Native GradientType reference or null. */,
+    InterpolationMethodType /* Native InterpolationMethod reference or null. */,
+    SpreadMethodType /* Native SpreadMethod reference or null. */,
+    PixelSnappingType /* Native PixelSnapping reference or null. */,
+    ObjectEncodingType /* Native ObjectEncoding reference or null. */
 };
 
 

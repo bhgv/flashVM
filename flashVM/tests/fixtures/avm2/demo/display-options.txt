@@ -8,6 +8,26 @@ StageAlign|true
 StageDisplayState|true
 StageQuality|true
 StageScaleMode|true
+option instance|flash.display::ActionScriptVersion|Object|true|true|true|1063
+option instance|flash.display::BitmapDataChannel|Object|true|true|true|1063
+option instance|flash.display::BlendMode|Object|true|true|true|1063
+option instance|flash.display::CapsStyle|Object|true|true|true|1063
+option instance|flash.display::GradientType|Object|true|true|true|1063
+option instance|flash.display::InterpolationMethod|Object|true|true|true|1063
+option instance|flash.display::JointStyle|Object|true|true|true|1063
+option instance|flash.display::LineScaleMode|Object|true|true|true|1063
+option instance|flash.display::PixelSnapping|Object|true|true|true|1063
+option instance|flash.display::SWFVersion|Object|true|true|true|1063
+option instance|flash.display::SpreadMethod|Object|true|true|true|1063
+option instance|flash.display::StageAlign|Object|true|true|true|1063
+option instance|flash.display::StageDisplayState|Object|true|true|true|1063
+option instance|flash.display::StageQuality|Object|true|true|true|1063
+option instance|flash.display::StageScaleMode|Object|true|true|true|1063
+option instance|flash.net::ObjectEncoding|Object|true|true|true|1063
+option instance|flash.net::SharedObjectFlushStatus|Object|true|true|true|1063
+option instance|flash.net::URLLoaderDataFormat|Object|true|true|true|1063
+option instance|flash.net::URLRequestMethod|Object|true|true|true|1063
+option types|true|true|true|1034
 stage|TL|noScale
 blend|multiply|true
 channel|true

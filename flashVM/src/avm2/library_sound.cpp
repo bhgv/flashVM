@@ -7,6 +7,8 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "library_services.hpp"
+#include "library_sound_id3.hpp"
+#include "service_events.hpp"
 #include "library_values.hpp"
 #include "loader.hpp"
 #include "url_request.hpp"
@@ -68,6 +70,19 @@ FVM_Result sound_event(FVM_Context *context, FVM_Object *, unsigned count, const
         target->indexed[LibraryFourth] = number(event);
         return FVM_OK;
     }
+    if (!channel && event == LoadComplete)
+    {
+        FVM_Object *metadata = load_object(target, LibraryFifth);
+        if (metadata)
+        {
+            FVM_ObjectRootScope retained(context, metadata);
+            const FVM_Result result = service_event(*target, NativeEvent, "id3");
+            if (result != FVM_OK || load_object(target, LibraryFifth) != metadata)
+            {
+                return result;
+            }
+        }
+    }
     return loader_dispatch(target, event, 0, event == LoadError ? "Cannot load sound" : 0, work);
 }
 
@@ -116,6 +131,10 @@ FVM_Result read_sound_service(FVM_Context *context, const FVM_Value &receiver, G
     FVM_Object *voice = backing(receiver);
     if (id == NativeSound)
     {
+        if (core_name(name, "id3"))
+        {
+            return read_sound_id3(*voice, load_slot(receiver.object, LibraryFifth), out);
+        }
         if (core_name(name, "isBuffering"))
         {
             fvm_value_boolean(&out, fvm_linked_sound::external_loading(context, voice));
@@ -213,6 +232,7 @@ FVM_Result ServiceOperation::construct_sound(GlobalNative id, size_t count, cons
     result = initialize_sound(context, *receiver.object);
     if (result == FVM_OK)
     {
+        bind_sound_id3(*backing(receiver), *receiver.object);
         result = fvm_object_define_method_rooted(context, backing(receiver), "onLoad", sound_event<false>,
                                                  receiver.object, receiver.object);
     }
@@ -261,7 +281,12 @@ FVM_Result ServiceOperation::call_sound(const FVM_Value &receiver, GlobalNative 
         FVM_Result result = url_request_vfs_path(*args[0].object, url);
         if (result == FVM_OK)
         {
+            result = reset_sound_id3(*native, frame_.script_.root);
+        }
+        if (result == FVM_OK)
+        {
             receiver.object->indexed[LibrarySecond] = url;
+            receiver.object->indexed[LibraryFifth] = object(0);
             fvm_value_boolean(&receiver.object->indexed[LibraryThird], 1);
             receiver.object->indexed[LibraryFourth] = number(LoadUnknown);
             result = fvm_linked_sound::load_external(context, native, 1, &url, &out, 0);

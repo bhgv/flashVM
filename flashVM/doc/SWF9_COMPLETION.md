@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2246 |
+| Stage | Work | Completion check | v0.2247 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 1,954 of 2,179 declarations pass in the font-enabled profile. |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 1,976 of 2,179 declarations pass in the font-enabled profile. |
 | 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Recorded cases cover timeline transitions, event clones, and input policies. |
 | 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | The corpus checks LoaderInfo provenance, locked bitmap pixels and decoded FLV tracks. |
 | 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | The corpus checks the LocalConnection client and domain policy, XMLSocket framing and NetConnection remoting. |
 | 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | The standalone SDK verifies paired transfers. Loader and URLStream verify their negotiated VFS reads. |
 | 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug exercise typed getRect(null) in both engines. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Player 9 acceptance and coverage](#v02246) |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Player 9 acceptance and coverage](#v02247) |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -132,6 +132,51 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2247
+
+Both native profiles added 22 passes and retained every previous pass.
+
+| Package | Unmapped in v0.2246 | Newly verified | Unmapped in v0.2247 |
+| --- | ---: | ---: | ---: |
+| `flash.net` | 17 | 6 | 11 |
+| `flash.display` | 32 | 15 | 17 |
+| `flash.media` | 16 | 1 | 15 |
+| Whole matrix | 225 | 22 | 203 |
+
+| Linux x86-64 profile | SWF 9 CTest cases passed | Declarations passed | Linked tests absent |
+| --- | ---: | ---: | ---: |
+| AGG, image codecs, fonts, without StyxRPC | 224 | 1,976 | 0 |
+| AGG, image codecs, StyxRPC, without fonts | 215 | 1,902 | 74 |
+
+The Flash Player 9 SDK declares zero-argument constructors for all 19
+option classes covered here. The corpus checks instance identity, class
+and superclass names, prototype membership, argument count and strict
+casts. Existing static values still feed the same display and network
+operations. A local SharedObject defaults its callback client to itself,
+retains a replacement for the active session and rejects null. The SOL
+writeback fixture checks the client and the stored data in separate
+playback contexts.
+[Option classes](../src/avm2/display_options.cpp) ·
+[Constructor movie](../tests/fixtures/avm2/demo/DisplayOptionsMovie.as) ·
+[Storage movie](../tests/fixtures/avm2/demo/Player9SharedObjectMovie.as)
+
+Sound.id3 reads the standard plain text fields in ID3v2.3/v2.4 and
+the text and track fields of ID3v1. The owner publishes the typed
+metadata and the id3 event before Sound completion. The native desktop
+data service reports the canonical response location using
+[`FVM_AVM1_DATA_FINAL_URL`](../include/flashvm/avm1_data.h#L18) before [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14).
+An attempt to read metadata from an unverified or foreign response raises
+SecurityError. Audio playback is tested in both cases. Text encodings
+include Latin-1, UTF-8 and UTF-16. Compressed and unsynchronised
+frames, ID3v1 genre indexes and cross-origin policy grants remain open.
+[Data transport](../include/flashvm/avm1_data.h) ·
+[ID3 reader](../src/avm2/library_sound_id3.cpp) ·
+[MP3 fixture](../tests/reference/avm2_player9_audio.cpp)
+
+The three priority packages still have 43 unmapped declarations,
+including remote SharedObject, live NetStream and file policy,
+Stage full screen, display clipping, capture controls and mixer spectra.
 
 ## v0.2246
 
@@ -4644,6 +4689,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `FVM_AVM1_DATA_COMPLETE` | macro / define | [include/flashvm/avm1_data.h:14](../include/flashvm/avm1_data.h#L14) |
+| `FVM_AVM1_DATA_FINAL_URL` | macro / define | [include/flashvm/avm1_data.h:18](../include/flashvm/avm1_data.h#L18) |
 | `fvm_debug_set_abc_source_condition` | function | [include/flashvm/source_debug.h:75](../include/flashvm/source_debug.h#L75) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

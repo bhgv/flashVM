@@ -9,6 +9,7 @@ package demo
     import flash.events.Event;
     import flash.media.Camera;
     import flash.media.Microphone;
+    import flash.media.ID3Info;
     import flash.media.Sound;
     import flash.media.SoundChannel;
     import flash.media.SoundMixer;
@@ -52,7 +53,10 @@ package demo
             sound = new Sound();
             cancelled = new Sound();
             sound.addEventListener(Event.COMPLETE, loaded);
+            sound.addEventListener(Event.ID3, id3Available);
+            trace("id3 pending", sound.id3 === null);
             cancelled.addEventListener(Event.COMPLETE, unexpected);
+            cancelled.addEventListener(Event.ID3, unexpected);
             sound.load(new URLRequest("tone.mp3"));
             cancelled.load(new URLRequest("cancel.mp3"));
             trace("audio pending", sound.isBuffering, sound.url, sound.bytesTotal, cancelled.isBuffering);
@@ -78,10 +82,31 @@ package demo
         }
 
 
+        /* EN: Test typed ID3 fields during the availability event, before completion.
+         * RU: Проверить поля ID3 во время события доступности до завершения загрузки. */
+        private function id3Available(event:Event):void
+        {
+            var info:ID3Info = sound.id3;
+            trace("id3", event.target === sound, info.songName, info.artist, info.album,
+                info.year, info.track, info.comment, cancelled.id3 === null);
+            var frames:Object = info;
+            trace("id3 aliases", frames["TIT2"] === info.songName, frames["TDRC"] === info.year,
+                frames["COMM"] === info.comment);
+        }
+
+
         /* EN: Play two voices and verify that the returned transform is a snapshot.
          * RU: Запустить два голоса и сверить независимость снимка преобразования. */
         private function loaded(event:Event):void
         {
+            try
+            {
+                trace("audio metadata", sound.id3 !== null);
+            }
+            catch (error:SecurityError)
+            {
+                trace("audio metadata denied", error.errorID);
+            }
             trace("audio loaded", event.target === sound, sound.bytesLoaded === sound.bytesTotal,
                 sound.bytesTotal > 0, sound.isBuffering, sound.url);
             first = sound.play(0, 0, new SoundTransform(0.5, 0));

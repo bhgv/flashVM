@@ -132,10 +132,10 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &swf, Store 
 bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &swf)
 {
     const char *const write[] = {
-        "same true true", "inserted true 7 0 false", "deleted false false true", "retry 2130 true"
+        "same true true", "client true true true true true", "inserted true 7 0 false", "deleted false false true", "retry 2130 true"
     };
     const char *const read[] = {
-        "same true true", "restored 3 saved 2 9 7 true false false true", "xml <legacy />", "cleared false 0"
+        "same true true", "client true true true true true", "restored 3 saved 2 9 7 true false false true", "xml <legacy />", "cleared false 0"
     };
     Store store(0);
     return play(runtime, mode, swf, store, write, sizeof(write) / sizeof(*write)) &&

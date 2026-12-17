@@ -37,6 +37,9 @@ const Field ID3Fields[] = {
     {"track", StringType, 0, 0}, {"album", StringType, 0, 0}, {"year", StringType, 0, 0},
     {"comment", StringType, 0, 0}
 };
+const char *const ID3FrameNames[] = {"TIT2", "TCON", "TPE1", "TRCK", "TALB", "TYER", "COMM"};
+    /* ID3v2 aliases in the same order as ID3Fields. */
+const size_t ID3YearField = 5; /* Year field, named TYER or TDRC. */
 const Field SoundLoaderFields[] = {
     {"bufferTime", NumberType, 1000, 0}, {"checkPolicyFile", BooleanType, 0, 0}
 };
@@ -154,6 +157,20 @@ size_t field_index(const Record &def, const FVM_Value &name)
         if (core_name(name, def.fields[i].name))
         {
             return i;
+        }
+    }
+    if (def.fields == ID3Fields)
+    {
+        for (size_t i = 0; i < sizeof(ID3FrameNames) / sizeof(*ID3FrameNames); ++i)
+        {
+            if (core_name(name, ID3FrameNames[i]))
+            {
+                return i;
+            }
+        }
+        if (core_name(name, "TDRC"))
+        {
+            return ID3YearField;
         }
     }
     return def.size;

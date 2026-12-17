@@ -8,6 +8,7 @@
 
 namespace fvm_avm2
 {
+class Script; /* Calling movie and owner work scope. */
 
 
 /* EN: Match a counted local name in the approved package set.
@@ -18,6 +19,16 @@ GlobalNative option_class_id(const FVM_Value &name, unsigned int packages);
 /* EN: Return the static qualified spelling for id, or null for other classes.
  * RU: Вернуть статическое полное имя id либо null для остальных классов. */
 const char *option_class_name(GlobalNative id);
+
+
+/* EN: Match supported option instances to their sealed reference types.
+ * RU: Сопоставить экземпляры классов констант с их закрытыми типами ссылок. */
+Type option_reference_type(GlobalNative id);
+
+
+/* [GC:] EN: Construct an empty option instance with its native class prototype.
+ * RU: Создать пустой экземпляр класса констант с его нативным прототипом. */
+FVM_Result construct_option(Script &script, const FVM_Value &klass, GlobalNative id, size_t count, FVM_Value &out);
 
 
 /* EN: Read the constant selected by key on id. Unknown members return NOT_FOUND.

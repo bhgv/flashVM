@@ -130,7 +130,73 @@ bool mixed(Host &host, bool audible)
 
 /* EN: Drive the cancellation, decode and two stop phases on one VM engine.
  * RU: Выполнить отмену, декодирование и две фазы остановки в одном движке VM. */
-bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
+enum MetadataFixture
+{
+    TaggedV23,       /* Classic sizes and UTF-16 BOM. */
+    TaggedV24,       /* Synchsafe sizes and ID3v2.4 year. */
+    TaggedV1,        /* Fixed trailer and ID3v1.1 track. */
+    Untagged,        /* Valid audio without metadata. */
+    MalformedFrame,  /* Valid tag boundary despite a frame claiming a larger size. */
+    ForeignResponse, /* Tagged MP3 fetched after an external redirect. */
+    MissingLocation  /* Tagged MP3 delivered without confirmed response provenance. */
+};
+
+
+/* EN: Prepend independent ID3v2.3 text frames to the fixture without changing MPEG bytes.
+ * RU: Добавить независимые кадры ID3v2.3 перед байтами MPEG без их изменения. */
+Bytes tagged(const mp3_fixture::Fixture &file, MetadataFixture kind)
+{
+    unsigned char metadata[] = {
+        'I', 'D', '3', 3, 0, 0, 0, 0, 0, 82,
+        'T', 'I', 'T', '2', 0, 0, 0, 5, 0, 0, 3, 'T', 'o', 'n', 'e',
+        'T', 'P', 'E', '1', 0, 0, 0, 9, 0, 0, 1, 0xff, 0xfe, 0x16, 0x04, 0x43, 0x04, 0, 0,
+        'T', 'A', 'L', 'B', 0, 0, 0, 5, 0, 0, 0, 'T', 'e', 's', 't',
+        'T', 'R', 'C', 'K', 0, 0, 0, 2, 0, 0, 0, '7',
+        'C', 'O', 'M', 'M', 0, 0, 0, 11, 0, 0, 3, 'e', 'n', 'g', 'l', 'a', 'b', 0, 'y', 'e', 's'
+    };
+    Bytes out;
+    if (kind == TaggedV1 || kind == Untagged)
+    {
+        out.insert(out.end(), file.data, file.data + file.size);
+        if (kind == TaggedV1)
+        {
+            unsigned char tail[128] = {};
+            std::memcpy(tail, "TAGOld Song", 11);
+            std::memcpy(tail + 33, "Reader", 6);
+            std::memcpy(tail + 63, "Record", 6);
+            std::memcpy(tail + 93, "1999", 4);
+            std::memcpy(tail + 97, "memo", 4);
+            tail[126] = 217;
+            tail[127] = 255;
+            out.insert(out.end(), tail, tail + sizeof(tail));
+        }
+        return out;
+    }
+    if (kind == TaggedV24)
+    {
+        metadata[3] = 4;
+        const unsigned int body = metadata[9] + 140 + 15;
+        metadata[8] = static_cast<unsigned char>(body >> 7);
+        metadata[9] = static_cast<unsigned char>(body & 127);
+    }
+    if (kind == MalformedFrame)
+    {
+        metadata[17] = 127;
+    }
+    out.insert(out.end(), metadata, metadata + sizeof(metadata));
+    if (kind == TaggedV24)
+    {
+        const unsigned char user_frame[140] = {'T', 'X', 'X', 'X', 0, 0, 1, 2, 0, 0};
+        const unsigned char year[] = {'T', 'D', 'R', 'C', 0, 0, 0, 5, 0, 0, 3, '2', '0', '0', '7'};
+        out.insert(out.end(), user_frame, user_frame + sizeof(user_frame));
+        out.insert(out.end(), year, year + sizeof(year));
+    }
+    out.insert(out.end(), file.data, file.data + file.size);
+    return out;
+}
+
+
+bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, MetadataFixture kind)
 {
     FVM_Context *context = 0;
     if (fvm_context_create(runtime, &context) != FVM_OK)
@@ -186,27 +252,56 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
     }
     if (result == FVM_OK)
     {
-        result = fvm_avm1_data_update(context, host.sounds[0], host.serial[0], FVM_AVM1_DATA_COMPLETE, file.data, file.size);
+        const Bytes bytes = tagged(file, kind);
+        if (kind != MissingLocation)
+        {
+            const char *location = kind == ForeignResponse ? "https://audio.example/tone.mp3" :
+                kind == TaggedV24 ? "../fixtures/tone.mp3" : "/fixtures/tone.mp3";
+            result = fvm_avm1_data_update(context, host.sounds[0], host.serial[0], FVM_AVM1_DATA_FINAL_URL,
+                                        location, std::strlen(location));
+        }
+        if (result == FVM_OK)
+        {
+            result = fvm_avm1_data_update(context, host.sounds[0], host.serial[0], FVM_AVM1_DATA_COMPLETE,
+                                        &bytes[0], bytes.size());
+        }
     }
     for (unsigned int step = 0; step < 2 && result == FVM_OK; ++step)
     {
         result = mixed(host, step == 0) ? fvm_movieclip_advance(context, output.root, 1) : FVM_ERROR;
     }
-    const char *const expected[] = {"master default 1 1 1", "master initial 0.5", "audio pending true tone.mp3 0 true", "audio cancelled false 2029",
+    const char *const startup[] = {"master default 1 1 1", "master initial 0.5", "id3 pending true",
+        "audio pending true tone.mp3 0 true", "audio cancelled false 2029"};
+    std::vector<std::string> expected(startup, startup + sizeof(startup) / sizeof(*startup));
+    if (kind == TaggedV23 || kind == TaggedV24 || kind == TaggedV1)
+    {
+        expected.push_back(kind == TaggedV23 ? "id3 true Tone Жу Test null 7 yes true" :
+            kind == TaggedV24 ? "id3 true Tone Жу Test 2007 7 yes true" :
+            "id3 true Old Song Reader Record 1999 217 memo true");
+        expected.push_back("id3 aliases true true true");
+        expected.push_back("audio metadata true");
+    }
+    else
+    {
+        expected.push_back(kind == ForeignResponse || kind == MissingLocation ?
+            "audio metadata denied 2122" : "audio metadata false");
+    }
+    const char *const playback[] = {
         "audio loaded true true true false tone.mp3", "voices true 0.5 1", "voice transform 0.75 0.25 0",
         "voice position true true", "voice peaks true true true true", "master mute 0 0", "voice stopped true true",
         "voice silent true true true"};
+    expected.insert(expected.end(), playback, playback + sizeof(playback) / sizeof(*playback));
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     const bool passed = result == FVM_OK && host.starts == 2 && host.stops == 1 && host.stop_all == 1 &&
-        mixed(host, false) && output.lines == std::vector<std::string>(expected, expected + sizeof(expected) / sizeof(*expected)) &&
+        mixed(host, false) && output.lines == expected &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (mode == FVM_EXECUTION_JIT ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
          stats.interpreter_entries && !stats.native_entries);
     if (!passed)
     {
-        std::fprintf(stderr, "Player 9 audio mode %d status %d, requests %u, starts %u, stops %u, stopAll %u\n",
-            mode, result, host.requests, host.starts, host.stops, host.stop_all);
+        std::fprintf(stderr, "Player 9 audio mode %d, metadata %d, status %d, requests %u, starts %u, stops %u, stopAll %u\n",
+            mode, kind, result, host.requests, host.starts, host.stops, host.stop_all);
         for (size_t i = 0; i < output.lines.size(); ++i)
         {
             std::fprintf(stderr, "%s\n", output.lines[i].c_str());
@@ -243,8 +338,14 @@ int main(int argc, char **argv)
     {
         return EXIT_FAILURE;
     }
-    const bool interpreted = verify(runtime, FVM_EXECUTION_INTERPRETER, image);
-    const bool compiled = !fvm_jit_available() || verify(runtime, FVM_EXECUTION_JIT, image);
+    const MetadataFixture cases[] = {TaggedV23, TaggedV24, TaggedV1, Untagged, MalformedFrame, ForeignResponse, MissingLocation};
+    bool passed = true;
+    for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); ++i)
+    {
+        const bool interpreted = verify(runtime, FVM_EXECUTION_INTERPRETER, image, cases[i]);
+        const bool compiled = !fvm_jit_available() || verify(runtime, FVM_EXECUTION_JIT, image, cases[i]);
+        passed = passed && interpreted && compiled;
+    }
     fvm_runtime_destroy(runtime);
-    return interpreted && compiled ? EXIT_SUCCESS : EXIT_FAILURE;
+    return passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }

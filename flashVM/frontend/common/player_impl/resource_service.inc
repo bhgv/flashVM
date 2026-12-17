@@ -31,7 +31,7 @@ static FVM_Result deliver_chunk(FVM_Context *context, FVM_DesktopRequest *reques
 /* [GC:] EN: Report success or failure to a retained data receiver outside the provider thread.
  * RU: Сообщить о результате закреплённому объекту в потоке владельца. */
 static FVM_Result deliver_data(FVM_Context *context, FVM_DesktopRequest *request, FVM_Result status,
-                               const void *bytes, size_t size)
+                               const void *bytes, size_t size, const char *location)
 {
     int success = status == FVM_OK;
     FVM_Result delivered = FVM_OK;
@@ -39,6 +39,11 @@ static FVM_Result deliver_data(FVM_Context *context, FVM_DesktopRequest *request
     {
         delivered = fvm_avm1_data_update(context, request->target, request->serial,
             FVM_AVM1_DATA_HTTP_STATUS, 0, request->response_status);
+    }
+    if (delivered == FVM_OK && success && location && *location)
+    {
+        delivered = fvm_avm1_data_update(context, request->target, request->serial,
+            FVM_AVM1_DATA_FINAL_URL, location, strlen(location));
     }
     if (delivered == FVM_OK)
     {
@@ -273,7 +278,8 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
             request->cancelled);
         if (request->serial)
         {
-            status = deliver_data(context, request, status, view.bytes, status == FVM_OK ? view.size : view.received);
+            status = deliver_data(context, request, status, view.bytes, status == FVM_OK ? view.size : view.received,
+                                  view.location);
         }
         else if (request->observer)
         {
@@ -396,7 +402,7 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
             }
             if (request->serial)
             {
-                status = deliver_data(context, request, status, 0, 0);
+                status = deliver_data(context, request, status, 0, 0, 0);
             }
             else if (request->observer)
             {
@@ -463,7 +469,7 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
             }
             else if (request->serial)
             {
-                status = deliver_data(context, request, status, bytes, size);
+                status = deliver_data(context, request, status, bytes, size, resolved);
             }
             else if (request->observer)
             {
@@ -478,7 +484,7 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
         }
         else if (request->serial)
         {
-            status = deliver_data(context, request, status, 0, 0);
+            status = deliver_data(context, request, status, 0, 0, 0);
         }
         else if (request->observer)
         {

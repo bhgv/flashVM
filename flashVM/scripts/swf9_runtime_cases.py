@@ -255,7 +255,7 @@ OWNER_CASES = {
         ("flash.media::Camera", "instance", "constructor", ("Camera",)),
         ("flash.media::Microphone", "instance", "constructor", ("Microphone",)),
         ("flash.media::Sound", "instance", "constructor", ("Sound",)),
-        ("flash.media::Sound", "instance", "get", ("bytesTotal", "isBuffering", "url")),
+        ("flash.media::Sound", "instance", "get", ("bytesTotal", "id3", "isBuffering", "url")),
         ("flash.media::Sound", "instance", "method", ("close", "load")),
         ("flash.media::SoundChannel", "instance", "constructor", ("SoundChannel",)),
         ("flash.media::SoundChannel", "instance", "get", ("leftPeak", "position", "rightPeak", "soundTransform")),

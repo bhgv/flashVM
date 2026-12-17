@@ -9,6 +9,7 @@
 #include "host_bindings.hpp"
 #include "library_host.hpp"
 #include "library_services.hpp"
+#include "display_options.hpp"
 #include "library_values.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
@@ -153,6 +154,10 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
     if (service_class(id) || service_class(klass))
     {
         return read_service_member(context, receiver, id, klass, name, out);
+    }
+    if (option_reference_type(id) != AnyType && core_name(name, "constructor"))
+    {
+        return fvm_object_get(context, receiver.object, "constructor", &out);
     }
     if (id != NoNative)
     {

@@ -11,6 +11,8 @@
 #include "../linked_sound.hpp"
 #include "../xml/xml_internal.hpp"
 #include "../../core/native_call_guard.hpp"
+#include "../../avm2/library_sound_id3.hpp"
+#include "../../swf/import_assets.hpp"
 #include "../../core/optional_method.hpp"
 #include "../../core/string_internal.hpp"
 #include "flashvm/property.h"
@@ -348,8 +350,10 @@ extern "C" FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *tar
     unsigned int phase, const void *bytes, size_t size)
 {
     if (!context || context->destroying || context->gc_collecting || context->gc_releasing || !serial ||
-        phase > FVM_AVM1_DATA_CHUNK ||
-        (phase != FVM_AVM1_DATA_COMPLETE && phase != FVM_AVM1_DATA_CHUNK && bytes) ||
+        phase > FVM_AVM1_DATA_FINAL_URL ||
+        (phase != FVM_AVM1_DATA_COMPLETE && phase != FVM_AVM1_DATA_CHUNK && phase != FVM_AVM1_DATA_FINAL_URL && bytes) ||
+        (phase == FVM_AVM1_DATA_FINAL_URL &&
+         (!bytes || !size || size > FVM_SWF_IMPORT_LOCATION_MAX || std::memchr(bytes, 0, size))) ||
         (phase == FVM_AVM1_DATA_CHUNK && (!bytes || !size)) ||
         (phase == FVM_AVM1_DATA_COMPLETE && !bytes && size) ||
         (phase == FVM_AVM1_DATA_HTTP_STATUS && size && (size < http_status_min || size > FVM_AVM1_DATA_MAX_HTTP_STATUS)))
@@ -369,6 +373,11 @@ extern "C" FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *tar
             pending->second.number != (double)serial)
         {
             return FVM_NOT_FOUND;
+        }
+        if (phase == FVM_AVM1_DATA_FINAL_URL)
+        {
+            return target->resource_kind == FVM_RESOURCE_LINKED_SOUND ?
+                fvm_avm2::set_sound_response_location(*target, static_cast<const char *>(bytes), size) : FVM_OK;
         }
         if (phase == FVM_AVM1_DATA_HTTP_STATUS)
         {

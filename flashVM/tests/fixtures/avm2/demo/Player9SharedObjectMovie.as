@@ -17,6 +17,20 @@ package demo
         {
             var local:SharedObject = SharedObject.getLocal("player9-storage");
             trace("same", local === SharedObject.getLocal("player9-storage"), local.data is Object);
+            var defaultClient:Boolean = local.client === local;
+            var client:Object = {transientName:"callback"};
+            local.client = client;
+            var rejected:Boolean = false;
+            try
+            {
+                local.client = null;
+            }
+            catch (error:TypeError)
+            {
+                rejected = error.errorID == 2007;
+            }
+            trace("client", defaultClient, local.client === client, rejected,
+                SharedObject.getLocal("player9-storage").client === client, !("client" in local.data));
             if (local.data.nested === undefined)
             {
                 write(local);

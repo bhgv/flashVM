@@ -6,6 +6,10 @@ package demo
 {
     import flash.display.*;
     import flash.geom.Point;
+    import flash.net.ObjectEncoding;
+    import flash.net.SharedObjectFlushStatus;
+    import flash.net.URLLoaderDataFormat;
+    import flash.net.URLRequestMethod;
     import flash.utils.getDefinitionByName;
     import flash.utils.getQualifiedClassName;
     import flash.utils.getQualifiedSuperclassName;
@@ -46,6 +50,7 @@ package demo
             check(StageScaleMode, "StageScaleMode",
                 ["EXACT_FIT", "NO_BORDER", "NO_SCALE", "SHOW_ALL"],
                 [StageScaleMode.EXACT_FIT, StageScaleMode.NO_BORDER, StageScaleMode.NO_SCALE, StageScaleMode.SHOW_ALL]);
+            checkConstruction();
             stage.align = StageAlign.TOP_LEFT;
             stage.scaleMode = StageScaleMode.NO_SCALE;
             trace("stage|" + stage.align + "|" + stage.scaleMode);
@@ -84,6 +89,47 @@ package demo
                 readOnly = error.errorID == 1074;
             }
             trace("const|" + readOnly + "|" + reflected[key]);
+        }
+
+
+        /* EN: Exercise the zero-argument SDK constructors through the class tokens.
+         * RU: Проверить конструкторы SDK без аргументов через маркеры классов. */
+        private function checkConstruction():void
+        {
+            var classes:Array = [ActionScriptVersion, BitmapDataChannel, BlendMode, CapsStyle,
+                GradientType, InterpolationMethod, JointStyle, LineScaleMode, PixelSnapping,
+                SWFVersion, SpreadMethod, StageAlign, StageDisplayState, StageQuality, StageScaleMode,
+                ObjectEncoding, SharedObjectFlushStatus, URLLoaderDataFormat, URLRequestMethod];
+            for each (var kind:Class in classes)
+            {
+                var value:Object = new kind();
+                var wrongArity:uint = 0;
+                try
+                {
+                    new kind(1);
+                }
+                catch (error:ArgumentError)
+                {
+                    wrongArity = error.errorID;
+                }
+                trace("option instance|" + getQualifiedClassName(value) + "|" + getQualifiedSuperclassName(value) +
+                      "|" + (value instanceof kind) + "|" + (value.constructor === kind) +
+                      "|" + kind.prototype.isPrototypeOf(value) + "|" + wrongArity);
+            }
+
+            var mode:BlendMode = new BlendMode();
+            var other:StageAlign = new StageAlign();
+            var wrongType:uint = 0;
+            try
+            {
+                BlendMode(other);
+            }
+            catch (castError:TypeError)
+            {
+                wrongType = castError.errorID;
+            }
+            trace("option types|" + (mode is BlendMode) + "|" + ((other as BlendMode) === null) +
+                  "|" + (BlendMode(mode) === mode) + "|" + wrongType);
         }
 
 

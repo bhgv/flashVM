@@ -5,6 +5,12 @@
 #include "display_options.hpp"
 #include "builtin_names.hpp"
 #include "core_members.hpp"
+#include "activation.hpp"
+#include "abc_ids.h"
+#include "host_bindings.hpp"
+#include "library_values.hpp"
+#include "native_prototypes.hpp"
+#include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_effects.hpp"
 #include "../render/display_effects.hpp"
 #include <cstring>
@@ -190,6 +196,55 @@ const char *option_class_name(GlobalNative id)
 {
     return id >= NativeActionScriptVersion && id <= NativePrintJobOrientation ?
         Classes[id - NativeActionScriptVersion].qualified : 0;
+}
+
+
+/* EN/RU: See display_options.hpp. / См. display_options.hpp. */
+Type option_reference_type(GlobalNative id)
+{
+    if (id >= NativeActionScriptVersion && id <= NativeSharedObjectFlushStatus)
+    {
+        return static_cast<Type>(ActionScriptVersionType + id - NativeActionScriptVersion);
+    }
+    switch (id)
+    {
+    case NativeGradientType:
+        return GradientTypeType;
+    case NativeInterpolationMethod:
+        return InterpolationMethodType;
+    case NativeSpreadMethod:
+        return SpreadMethodType;
+    case NativePixelSnapping:
+        return PixelSnappingType;
+    case NativeObjectEncoding:
+        return ObjectEncodingType;
+    default:
+        return AnyType;
+    }
+}
+
+
+/* [GC:] EN/RU: See display_options.hpp. / См. display_options.hpp. */
+FVM_Result construct_option(Script &script, const FVM_Value &klass, GlobalNative id, size_t count, FVM_Value &out)
+{
+    if (count)
+    {
+        return raise_error(script.context, NativeArgumentError, "Option class takes no constructor arguments",
+                           FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    FVM_Value key, prototype;
+    fvm_value_string(&key, "prototype");
+    FVM_Result result = read_native_prototype(script, klass, key, prototype);
+    if (result == FVM_OK)
+    {
+        FVM_ObjectRootScope retained(script.context, prototype.object);
+        result = new_library_value(script.context, id, out);
+        if (result == FVM_OK)
+        {
+            out.object->prototype = prototype.object;
+        }
+    }
+    return result;
 }
 
 

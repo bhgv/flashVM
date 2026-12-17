@@ -15,6 +15,7 @@ extern "C"
 #define FVM_AVM1_DATA_FAILED 2U   /* Deliver undefined to the destination's onData handler. */
 #define FVM_AVM1_DATA_HTTP_STATUS 3U /* Deliver an HTTP status before the terminal body event. */
 #define FVM_AVM1_DATA_CHUNK 4U       /* Deliver the next consecutive binary chunk before completion. */
+#define FVM_AVM1_DATA_FINAL_URL 5U   /* Deliver the host's canonical response location before COMPLETE. */
 #define FVM_AVM1_DATA_GET 0U          /* Fetch without a body or custom request headers. */
 #define FVM_AVM1_DATA_POST 1U         /* Submit a counted body and its headers. */
 #define FVM_AVM1_DATA_STREAM_BODY 1U /* Host may deliver raw body chunks while a GET is pending. */
@@ -112,6 +113,9 @@ FVM_API FVM_Result fvm_avm1_encode_movie_variables(FVM_Context *, FVM_Object *, 
  * is the received count. For HTTP_STATUS, bytes is null and size is the status code.
  * For CHUNK, bytes and size are the next nonempty part of a STREAM_BODY response.
  * COMPLETE still carries the full body, including every previously delivered byte.
+ * FINAL_URL supplies a nonempty counted location without NUL. The trusted owner
+ * reports the final URL or local path after resolution and redirects. A Sound's
+ * metadata is accessible only when its admitted origin allows the read.
  * Stale or completed serials return FVM_NOT_FOUND without calling script.
  * RU: Обновить закреплённый destination и serial из потока-владельца вне callback транспорта.
  * Для COMPLETE bytes и size задают заимствованный UTF-8 для XML и LoadVars
@@ -119,6 +123,9 @@ FVM_API FVM_Result fvm_avm1_encode_movie_variables(FVM_Context *, FVM_Object *, 
  * null, size задаёт число принятых байтов. Для HTTP_STATUS size задаёт код при null bytes.
  * Для CHUNK bytes и size задают очередную непустую часть ответа STREAM_BODY.
  * COMPLETE по-прежнему передаёт всё тело, включая уже переданные байты.
+ * FINAL_URL передаёт непустой адрес с длиной без NUL. Доверенный владелец сообщает
+ * конечный URL или локальный путь после разрешения адреса и перенаправлений.
+ * Метаданные Sound доступны только при разрешённом происхождении.
  * Просроченный serial возвращает FVM_NOT_FOUND. */
 FVM_API FVM_Result fvm_avm1_data_update(FVM_Context *, FVM_Object *, unsigned long, unsigned int, const void *, size_t);
 #ifdef __cplusplus

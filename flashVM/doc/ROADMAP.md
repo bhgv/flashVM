@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2247 · Player 9 native constructors and MP3 tags / Конструкторы и метаданные MP3 Player 9
+
+The matrix verifies 1,976 of 2,179 declarations. Nineteen display
+and network option constructors retain their own types and
+prototypes. Local SharedObject keeps a session callback client.
+Sound publishes ID3 fields for an admitted MP3 response.
+[Acceptance and remaining work](SWF9_COMPLETION.md#v02247)
+
+Матрица подтверждает 1 976 из 2 179 объявлений. У девятнадцати классов
+констант сцены и сети работают конструкторы, собственные типы и прототипы.
+Локальный SharedObject удерживает получателя обратных вызовов в сеансе.
+Sound выдаёт поля ID3 для разрешённого ответа MP3.
+[Приёмка и оставшаяся работа](SWF9_COMPLETION.ru.md#v02247)
+
 ### v0.2246 · Player 9 file transfers, display input and audio / Передачи файлов, ввод и звук Player 9
 
 The matrix verifies 1,954 of 2,179 declarations. FileReference

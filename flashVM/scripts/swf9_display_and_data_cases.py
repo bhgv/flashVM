@@ -30,6 +30,8 @@ CASES = {  # Registered CTest case and declarations actually exercised by it.
         ("flash.display::SimpleButton", "set", BUTTON_FIELDS),
     ),
     "flashvm_swf9_Player9SharedObject_false": (
+        ("flash.net::SharedObject", "get", ("client",)),
+        ("flash.net::SharedObject", "set", ("client",)),
         ("flash.net::SharedObject", "get", ("data", "size")),
         ("flash.net::SharedObject", "method", ("clear", "flush", "setProperty")),
     ),
@@ -108,6 +110,14 @@ CASES = {  # Registered CTest case and declarations actually exercised by it.
     "flashvm_swf9_DisplayOptions_false": (
         ("flash.display::DisplayObject", "get", ("blendMode",)),
         ("flash.display::DisplayObject", "set", ("blendMode",)),
+    ) + tuple(
+        ("flash.display::" + name, "constructor", (name,))
+        for name in ("ActionScriptVersion", "BitmapDataChannel", "BlendMode", "CapsStyle", "GradientType",
+                     "InterpolationMethod", "JointStyle", "LineScaleMode", "PixelSnapping", "SWFVersion",
+                     "SpreadMethod", "StageAlign", "StageDisplayState", "StageQuality", "StageScaleMode")
+    ) + tuple(
+        ("flash.net::" + name, "constructor", (name,))
+        for name in ("ObjectEncoding", "SharedObjectFlushStatus", "URLLoaderDataFormat", "URLRequestMethod")
     ),
     "flashvm_swf9_LoaderMetadata_false": (
         ("flash.display::LoaderInfo", "get", ("actionScriptVersion", "content", "frameRate", "height", "loader",

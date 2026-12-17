@@ -156,8 +156,11 @@ Type core_class_type(GlobalNative id)
     case NativeClass:
         return ClassType;
     default:
+    {
+        const Type library = library_type(id);
         return payload_event_class(id) ? payload_event_type(id) : record_class(id) ? record_type(id) :
-            library_class(id) ? library_type(id) : error_type(id);
+            library != AnyType ? library : error_type(id);
+    }
     }
 }
 
