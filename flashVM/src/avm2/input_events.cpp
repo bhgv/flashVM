@@ -321,8 +321,8 @@ FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, doub
     const Properties::const_iterator held = stage->properties.find(ButtonKey);
     const bool was_down = held != stage->properties.end() && held->second.boolean;
     const bool moving_press = !wheel && !down && was_down && press != target;
-    const bool menu_out = moving_press && button_tracks_menu(press);
-    const bool menu_in = moving_press && (menu_out || !press || press == stage) && button_tracks_menu(target);
+    const bool menu_out = moving_press && tracks_menu(press);
+    const bool menu_in = moving_press && (menu_out || !press || press == stage) && tracks_menu(target);
     FVM_Object *original_press = press;
     if (menu_out || menu_in)
     {

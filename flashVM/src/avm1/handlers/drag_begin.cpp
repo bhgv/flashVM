@@ -1,6 +1,9 @@
 /* FlashVM: explicit native drag selection without argument coercion or bytecode. */
 #include "support.hpp"
 #include "drag_constants.h"
+#include "../../avm2/graphics.hpp"
+#include "../../avm2/input_target.hpp"
+#include "../../core/execution_work_scope.hpp"
 
 
 /* Normalize optional limits, capture the pointer and publish the new context-owned target. */
@@ -36,6 +39,17 @@ fvm_exec_drag_begin(FVM_Context *c, FVM_Object *clip, int center, const FVM_Exec
             double temporary = normalized.y_max;
             normalized.y_max = normalized.y_min;
             normalized.y_min = temporary;
+        }
+    }
+    if (c->avm2_domains && !c->drag_updating && c->drag_clip && c->drag_clip != clip &&
+        fvm_avm2::display_matches(c->drag_clip, fvm_avm2::SpriteType))
+    {
+        FVM_ExecutionWorkScope work(c);
+        FVM_Value target;
+        const FVM_Result status = fvm_avm2::read_drop_target(*c->drag_clip, work, target, true);
+        if (status != FVM_OK)
+        {
+            return status;
         }
     }
     c->drag_bounds = normalized;

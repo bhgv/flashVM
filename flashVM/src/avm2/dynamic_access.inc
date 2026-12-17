@@ -233,7 +233,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
             }
             else if (is_stage(context, receiver))
             {
-                return write_stage(*receiver.object, name, *assigned, script_.work, available_, depth_ + 1);
+                return write_stage(*receiver.object, script_.root, name, *assigned, script_.work, available_, depth_ + 1);
             }
             else if (has_display_property(receiver.object, name, timeline))
             {

@@ -3,6 +3,8 @@
  * RU: Общие запросы выбора и транзакции метаданных FileReference.
  */
 #include "file_reference_state.hpp"
+#include "../avm2/library_files.hpp"
+#include "../avm2/library_services.hpp"
 #include "../core/optional_method.hpp"
 #include "flashvm/broadcaster.h"
 #include <climits>
@@ -169,6 +171,11 @@ FVM_Result queue(FVM_Context *context, FVM_Object *self, State &file, FVM_AVM1Fi
 /* [GC:] EN/RU: See file_reference_state.hpp. / См. file_reference_state.hpp. */
 FVM_Result notify(FVM_Context *context, FVM_Object *self, const char *event, unsigned int count, double a, double b)
 {
+    const fvm_avm2::GlobalNative id = fvm_avm2::service_value_id(context, self);
+    if (id == fvm_avm2::NativeFileReference || id == fvm_avm2::NativeFileReferenceList)
+    {
+        return fvm_avm2::file_event(*self, event, a, b);
+    }
     FVM_Value values[4];
     FVM_Result result = fvm_value_string(&values[0], event);
     if (result == FVM_OK)

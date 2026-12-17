@@ -38,7 +38,7 @@ typedef struct FVM_AVM1FileRequest
     unsigned long selection; /* Opaque host selection for an upload, otherwise zero. */
     const char *source;      /* Source SWF URL, empty if unknown. */
     const char *url;         /* Raw script URL for transfer, resolved by the host. */
-    const char *name;        /* Optional requested download basename, never a path. */
+    const char *name;        /* Optional download basename or multipart upload field. */
     const FVM_Value *filters; /* Borrowed browse filter list, or null. */
 } FVM_AVM1FileRequest;
 

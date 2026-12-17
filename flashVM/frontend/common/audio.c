@@ -942,6 +942,7 @@ static FVM_Result open_audio(FVM_Context *context, FVM_Object *clip, FVM_Desktop
     FVM_Result result;
     size_t count = 0, streams = 0, mix_budget = 0;
     int linked = 0;
+    int master = 0;
     if (!audio || (paused != 0 && paused != 1) || (finite_mixed_tails != 0 && finite_mixed_tails != 1) ||
         (finite_event_tails != 0 && finite_event_tails != 1) || (mix_children != 0 && mix_children != 1))
     {
@@ -963,6 +964,7 @@ static FVM_Result open_audio(FVM_Context *context, FVM_Object *clip, FVM_Desktop
     {
         result = fvm_clip_pcm_sprite_streams(clip, &linked);
     }
+    master = fvm_script_sound_has_master(context);
     linked = linked || external || (streams && mix_children) || fvm_script_sound_has_exports(clip);
 #endif
     if (result != FVM_OK)
@@ -1024,7 +1026,7 @@ static FVM_Result open_audio(FVM_Context *context, FVM_Object *clip, FVM_Desktop
             }
         }
     }
-    if (!streams || count || linked)
+    if (!streams || count || linked || master)
     {
         geometry.struct_size = sizeof(geometry);
         geometry.sample_rate = FVM_DESKTOP_AUDIO_RATE;
@@ -1037,7 +1039,11 @@ static FVM_Result open_audio(FVM_Context *context, FVM_Object *clip, FVM_Desktop
             return result;
         }
     }
-    result = composition_budget(streams, count || linked, &mix_budget);
+    if (audio->mixer)
+    {
+        fvm_script_sound_init_master(context, audio->mixer);
+    }
+    result = composition_budget(streams, count || linked || master, &mix_budget);
     if (result != FVM_OK)
     {
         return result;

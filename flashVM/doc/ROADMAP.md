@@ -27,6 +27,22 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2246 · Player 9 file transfers, display input and audio / Передачи файлов, ввод и звук Player 9
+
+The matrix verifies 1,954 of 2,179 declarations. FileReference
+uses the owner chooser and transfer queue with typed AS3 events.
+The display corpus checks the last drop target, MovieClip menu
+tracking and host-controlled Stage size. The audio corpus verifies
+the global SoundMixer transform against the mixed PCM.
+[Acceptance and remaining work](SWF9_COMPLETION.md#v02246)
+
+Матрица подтверждает 1 954 из 2 179 объявлений. FileReference
+использует выбор файла и очередь передачи у владельца с типизированными
+событиями AS3. Проверки сцены охватывают цель сброса, режим меню
+MovieClip и размеры Stage под управлением хоста. Звуковая проверка
+сверяет общее преобразование SoundMixer с выходным PCM.
+[Приёмка и оставшаяся работа](SWF9_COMPLETION.ru.md#v02246)
+
 ### v0.2245 · Player 9 remoting and presentation / Удалённые вызовы и вывод Player 9
 
 The matrix verifies 1,945 of 2,179 declarations. The corpus checks

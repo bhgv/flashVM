@@ -242,6 +242,8 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->script_sound_callback = 0;
     context->script_sound_progressive = false;
     context->script_sound_userdata = 0;
+    context->script_sound_master[0] = context->script_sound_master[1] = context->script_sound_master[4] = 1;
+    context->script_sound_master[2] = context->script_sound_master[3] = 0;
     context->script_sound_sequence = 0;
     context->external_sound_bytes = 0;
     context->script_sound_pending = 0;

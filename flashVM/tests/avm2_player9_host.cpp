@@ -258,8 +258,8 @@ bool verify_capabilities(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Byt
  * RU: Держать три заимствованных объекта выбора и номера запросов при выполнении фильма. */
 struct FileRequests
 {
-    FVM_Object *object[3];    /* Borrowed receivers retained by the fixture. */
-    unsigned long serial[3]; /* Host request IDs assigned by the VM. */
+    FVM_Object *object[5];    /* Borrowed receivers retained by the fixture. */
+    unsigned long serial[5]; /* Host request IDs assigned by the VM. */
     size_t count;            /* Number of accepted opens in sequence. */
     bool cancelled;          /* Third request was cancelled with its original serial. */
 
@@ -279,9 +279,17 @@ FVM_Result file_request(FVM_Context *, FVM_Object *receiver, const FVM_AVM1FileR
         host.cancelled = host.count == 3 && receiver == host.object[2] && request->serial == host.serial[2];
         return host.cancelled ? FVM_OK : FVM_INVALID_ARGUMENT;
     }
-    const unsigned int operations[] = {FVM_AVM1_FILE_BROWSE, FVM_AVM1_FILE_BROWSE_LIST, FVM_AVM1_FILE_BROWSE};
+    const unsigned int operations[] = {FVM_AVM1_FILE_BROWSE, FVM_AVM1_FILE_BROWSE_LIST, FVM_AVM1_FILE_BROWSE,
+        FVM_AVM1_FILE_UPLOAD, FVM_AVM1_FILE_DOWNLOAD};
     if (host.count >= sizeof(operations) / sizeof(*operations) || request->operation != operations[host.count] ||
         !request->serial)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if ((host.count == 3 && (receiver != host.object[0] || request->selection != 71 ||
+            std::strcmp(request->name, "artwork") || std::strcmp(request->url, "https://media.example/upload"))) ||
+        (host.count == 4 && (receiver == host.object[0] || request->selection ||
+            std::strcmp(request->name, "asset.png") || std::strcmp(request->url, "https://media.example/download"))))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -339,8 +347,26 @@ bool verify_files(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &ima
     {
         result = fvm_movieclip_advance(context, output.root, 1);
     }
+    if (result == FVM_OK && host.count != 5)
+    {
+        result = FVM_ERROR;
+    }
+    const FVM_AVM1FileUpdate updates[] = {
+        {FVM_AVM1_FILE_OPENED, 0, 0, 0, 0, 0, 0},
+        {FVM_AVM1_FILE_PROGRESS, 0, 0, 0, 50, 173, 0},
+        {FVM_AVM1_FILE_COMPLETED, 0, 0, 0, 173, 173, 0},
+        {FVM_AVM1_FILE_SELECTED, 73, "asset.png", ".png", 0, 0, 0},
+        {FVM_AVM1_FILE_COMPLETED, 0, 0, 0, 41, 41, 0}
+    };
+    for (size_t i = 0; result == FVM_OK && i < sizeof(updates) / sizeof(*updates); ++i)
+    {
+        const size_t j = i < 3 ? 3 : 4;
+        result = fvm_avm1_file_update(context, host.object[j], host.serial[j], &updates[i]);
+    }
     const char *const expected[] = {"browse true true true",
-        "metadata icon.png .png 173 TEST 86400000 172800000", "list 2 true icon.png 173 frame.jpg 257"};
+        "metadata icon.png .png 173 TEST 86400000 172800000", "list 2 true icon.png 173 frame.jpg 257",
+        "upload requires selection true", "open upload", "progress true 50 173", "complete upload icon.png 173",
+        "select download", "complete download asset.png 41"};
     const bool passed = result == FVM_OK &&
         output.lines == std::vector<std::string>(expected, expected + sizeof(expected) / sizeof(*expected));
     if (!passed)

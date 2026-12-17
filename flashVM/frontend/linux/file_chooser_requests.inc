@@ -147,6 +147,26 @@ static FVM_Result queue_transfer(FVM_DesktopFiles *files, FVM_Object *object, co
         strcpy(entry->job.name, length && length <= FVM_FILE_NAME_BYTES &&
             fvm_utf8_validate(name, length, 0) == FVM_UTF8_OK ? name : "download");
     }
+    else if (view->name)
+    {
+        size_t length = strlen(view->name);
+        size_t i;
+        if (length > FVM_FILE_NAME_BYTES || strpbrk(view->name, "\"\\"))
+        {
+            release_queued(files, entry);
+            return FVM_INVALID_ARGUMENT;
+        }
+        for (i = 0; i < length; ++i)
+        {
+            const unsigned char ch = (unsigned char)view->name[i];
+            if (ch < 32U || ch == 127U)
+            {
+                release_queued(files, entry);
+                return FVM_INVALID_ARGUMENT;
+            }
+        }
+        memcpy(entry->job.field, view->name, length + 1U);
+    }
     result = fvm_gc_pin(files->context, object);
     if (result != FVM_OK)
     {

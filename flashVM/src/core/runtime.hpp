@@ -520,6 +520,7 @@ struct FVM_Context
                                       notification. */
     FVM_ScriptSoundCallback script_sound_callback; /* Borrowed owner-thread linked-audio provider. */
     bool script_sound_progressive; /* The provider can append PCM without retiring the current voice. */
+    double script_sound_master[5]; /* Overall volume followed by LL, LR, RL and RR coefficients. */
     void *script_sound_userdata;                  /* Borrowed until provider replacement or teardown. */
     unsigned long script_sound_sequence;          /* Monotonic Sound instance and playback identities. */
     size_t external_sound_bytes;      /* Owner-local retained decoded Sound.loadSound source budget. */

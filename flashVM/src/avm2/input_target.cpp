@@ -97,8 +97,12 @@ FVM_Result own_hit(FVM_Object &clip, double x, double y, bool &hit)
  * RU: Искать от передних объектов к задним. fallback получает неинтерактивную графику.
  * При targets=false вся найденная графика относится к fallback. Work и level ограничивают обход. */
 FVM_Result pick(FVM_Object &clip, FVM_Object *fallback, double x, double y, bool targets, bool sibling_masks,
-                unsigned int level, FVM_ExecutionWorkScope &work, FVM_Object *&out)
+                unsigned int level, FVM_ExecutionWorkScope &work, FVM_Object *&out, FVM_Object *excluded = 0)
 {
+    if (&clip == excluded)
+    {
+        return FVM_OK;
+    }
     if (level > FVM_MOVIECLIP_GEOMETRY_MAX_DEPTH)
     {
         return FVM_INVALID_ARGUMENT;
@@ -161,7 +165,7 @@ FVM_Result pick(FVM_Object &clip, FVM_Object *fallback, double x, double y, bool
             FVM_Object *child = entries.find(order[i - 1])->second.object;
             if (parent(child) == &clip)
             {
-                result = pick(*child, fallback, child_x, child_y, targets, masks, level + 1, work, out);
+                result = pick(*child, fallback, child_x, child_y, targets, masks, level + 1, work, out, excluded);
             }
         }
     }
@@ -387,6 +391,55 @@ FVM_Result pointer_target(FVM_Object &stage, double x, double y, FVM_ExecutionWo
         out = &stage;
     }
     return result;
+}
+
+
+/* [GC:] EN/RU: See input_target.hpp. / См. input_target.hpp. */
+FVM_Result read_drop_target(FVM_Object &sprite, FVM_ExecutionWorkScope &work, FVM_Value &out, bool remember)
+try
+{
+    static const char key[] = "$avm2DropTarget";
+    FVM_Context *context = sprite.owner;
+    FVM_Object *hit = 0;
+    FVM_Result result = FVM_OK;
+    if (context->drag_clip == &sprite)
+    {
+        FVM_NativeCallGuard guard(context);
+        FVM_Object *stage = 0;
+        result = main_stage(context, false, stage);
+        if (result == FVM_OK && stage && attached_to_stage(&sprite))
+        {
+            result = pick(*stage, stage, context->pointer_world_x, context->pointer_world_y, true, false,
+                          0, work, hit, &sprite);
+            if (hit && (hit == stage || !attached_to_stage(hit) ||
+                !fvm_connections::same_origin(fvm_connections::origin(context, &sprite),
+                                              fvm_connections::origin(context, hit))))
+            {
+                hit = 0;
+            }
+        }
+        if (result == FVM_OK && remember)
+        {
+            if (hit)
+            {
+                sprite.properties[key] = object(hit);
+            }
+            else
+            {
+                sprite.properties.erase(key);
+            }
+        }
+    }
+    else
+    {
+        private_object(&sprite, key, hit);
+    }
+    out = object(hit);
+    return result;
+}
+catch (const std::bad_alloc &)
+{
+    return FVM_OUT_OF_MEMORY;
 }
 
 

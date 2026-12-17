@@ -25,7 +25,7 @@ bool exercise(FVM_Context *context, FVM_ExecutionMode mode, const avm2_test::Byt
     FVM_Affine position;
     return !image.empty() && fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
         avm2_test::first_frame(image, output, context) == FVM_OK &&
-        output.lines.size() == 1 && output.lines[0] == "methods 2 0" &&
+        output.lines.size() == 1 && output.lines[0] == "methods 2 0 true" &&
         fvm_exec_drag_target(context, &active) == FVM_OK && active.type == FVM_VALUE_OBJECT &&
         fvm_gc_collect(context, 0) == FVM_OK &&
         fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 100, 100) == FVM_OK &&
@@ -35,7 +35,9 @@ bool exercise(FVM_Context *context, FVM_ExecutionMode mode, const avm2_test::Byt
         fvm_exec_drag_target(context, &stopped) == FVM_OK && stopped.type == FVM_VALUE_UNDEFINED &&
         fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 15, 25) == FVM_OK &&
         fvm_movieclip_get_matrix(context, active.object, &position) == FVM_OK &&
-        position.x0 == 30 && position.y0 == 40;
+        position.x0 == 30 && position.y0 == 40 && output.lines.size() == 4 &&
+        output.lines[1] == "over true" && output.lines[2] == "stopped 30 40 true" &&
+        output.lines[3] == "last drop true";
 }
 }
 

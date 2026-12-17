@@ -6,6 +6,7 @@
 #include "sound_voice_pcm.hpp"
 #include "../details/vector.hpp"
 #include <climits>
+#include <cfloat>
 #include <cstring>
 #include <new>
 
@@ -60,6 +61,7 @@ struct FVM_SWFSoundMixer
     FVM_SWFSoundMixerConfig config; /* Immutable copied output policy, independent of legacy info ABI. */
     fvm_detail::vector<FVM_SWFSoundMixerSlot> slots; /* Allocate the complete slot table on create. */
     short source[FVM_SWF_SOUND_MIXER_CHUNK * FVM_SWF_SOUND_MIXER_CHANNELS]; /* One sequential voice slice. */
+    double master[FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* Overall routing before final saturation. */
     long sum[FVM_SWF_SOUND_MIXER_CHUNK * FVM_SWF_SOUND_MIXER_CHANNELS];     /* Unclipped sum of all active slices. */
 
 
@@ -70,6 +72,8 @@ struct FVM_SWFSoundMixer
         info.struct_size = sizeof(info);
         std::memset(&config, 0, sizeof(config));
         config.struct_size = sizeof(config);
+        master[FVM_SCRIPT_SOUND_LL] = master[FVM_SCRIPT_SOUND_RR] = 1;
+        master[FVM_SCRIPT_SOUND_LR] = master[FVM_SCRIPT_SOUND_RL] = 0;
     }
 
 
@@ -113,6 +117,19 @@ extern "C" void fvm_script_sound_gains(int volume, const int *transform, double 
 /* EN/RU: See script_sound.h. / См. script_sound.h. */
 extern "C" FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *mixer, FVM_ScriptSoundRequest *request)
 {
+    if (mixer && request && request->operation == FVM_SCRIPT_SOUND_MASTER)
+    {
+        for (size_t i = 0; i < FVM_SCRIPT_SOUND_MATRIX_SIZE; ++i)
+        {
+            const double gain = request->effective_gains[i];
+            if (!(gain >= -DBL_MAX && gain <= DBL_MAX))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+        }
+        std::memcpy(mixer->master, request->effective_gains, sizeof(mixer->master));
+        return FVM_OK;
+    }
     const bool levels = request && request->operation == FVM_SCRIPT_SOUND_LEVELS;
     const bool source_stop = request && request->operation == FVM_SCRIPT_SOUND_STOP && request->source;
     if (!mixer || !request ||

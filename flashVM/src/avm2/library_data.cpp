@@ -9,6 +9,7 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "library_services.hpp"
+#include "library_mixer.hpp"
 #include "library_scene_values.hpp"
 #include "library_dictionary.hpp"
 #include "library_values.hpp"
@@ -127,6 +128,10 @@ FVM_Result read_service_data(FVM_Context *context, const FVM_Value &receiver, Gl
             return read_byte_array(*stream_bytes(context, *receiver.object), name, out);
         }
     }
+    if (id == NativeSoundMixer && core_name(name, "soundTransform"))
+    {
+        return read_master_transform(*context, out);
+    }
     if (id == NativeSoundMixer && core_name(name, "bufferTime"))
     {
         out = number(static_cast<double>(context->avm1_sound_buffer_seconds));
@@ -202,6 +207,10 @@ FVM_Result write_service_data(FVM_Context *context, const FVM_Value &receiver, G
         }
         stream_bytes(context, *receiver.object)->encoding = static_cast<unsigned int>(encoding.number);
         return FVM_OK;
+    }
+    if (id == NativeSoundMixer && core_name(name, "soundTransform"))
+    {
+        return write_master_transform(*context, value);
     }
     if (id == NativeSoundMixer && core_name(name, "bufferTime"))
     {

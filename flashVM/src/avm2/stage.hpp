@@ -73,7 +73,7 @@ FVM_Result stage_render_event(FVM_Context *context);
  * available bytes and next call depth. Propagate conversion and handler failures.
  * RU: Изменить фокус или политику области stage. Обработчики фокуса используют общий
  * бюджет работы, доступные байты и глубину следующего вызова. Передать ошибки преобразования и обработчиков. */
-FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value &value,
+FVM_Result write_stage(FVM_Object &stage, FVM_Object *caller, const FVM_Value &name, const FVM_Value &value,
                        FVM_ExecutionWorkScope &work, size_t available, unsigned int depth);
 }
 #endif

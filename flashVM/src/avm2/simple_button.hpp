@@ -38,13 +38,13 @@ FVM_Result read_button_state(FVM_Object &clip, unsigned int slot, FVM_Value &out
 FVM_Result write_button_state(FVM_Object &clip, unsigned int slot, FVM_Value value);
 
 
-/* EN: Inspect the native menu flag of a live button. Missing flags default to false.
- * RU: Прочитать нативный флаг меню кнопки. Отсутствующий флаг равен false. */
-bool button_tracks_menu(FVM_Object *clip);
+/* EN: Inspect the native menu flag of a live button or MovieClip. Missing flags default to false.
+ * RU: Прочитать нативный флаг меню кнопки или MovieClip. Отсутствующий флаг равен false. */
+bool tracks_menu(FVM_Object *clip);
 
 
-/* [GC:] EN: Convert value to Boolean and set the menu policy on the button.
- * RU: Привести value к Boolean и задать режим меню кнопки. */
-FVM_Result write_button_menu(FVM_Object &clip, FVM_Value value);
+/* [GC:] EN: Convert value to Boolean and set the menu policy on the target.
+ * RU: Привести value к Boolean и задать режим меню цели. */
+FVM_Result write_menu_tracking(FVM_Object &clip, FVM_Value value);
 }
 #endif

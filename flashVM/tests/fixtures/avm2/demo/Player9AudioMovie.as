@@ -44,6 +44,11 @@ package demo
                     throw new Error("Expected a factory-only media class");
                 }
             }
+            var master:SoundTransform = SoundMixer.soundTransform;
+            trace("master default", master.volume, master.leftToLeft, master.rightToRight);
+            SoundMixer.soundTransform = new SoundTransform(0.5);
+            master.volume = 0;
+            trace("master initial", SoundMixer.soundTransform.volume);
             sound = new Sound();
             cancelled = new Sound();
             sound.addEventListener(Event.COMPLETE, loaded);
@@ -100,12 +105,18 @@ package demo
                 trace("voice peaks", first.leftPeak > 0, first.rightPeak > first.leftPeak,
                     second.leftPeak > 0, second.leftPeak == second.rightPeak);
                 first.stop();
+                var silence:SoundTransform = new SoundTransform(1);
+                silence.leftToLeft = silence.rightToRight = 0;
+                SoundMixer.soundTransform = silence;
+                silence.leftToLeft = 1;
+                trace("master mute", SoundMixer.soundTransform.leftToLeft, SoundMixer.soundTransform.rightToRight);
                 stopped = true;
             }
             else
             {
                 trace("voice stopped", first.position === 0, second.position > 0);
                 trace("voice silent", first.leftPeak === 0, first.rightPeak === 0, second.rightPeak > 0);
+                SoundMixer.soundTransform = new SoundTransform(1);
                 SoundMixer.stopAll();
                 removeEventListener(Event.ENTER_FRAME, tick);
             }

@@ -190,11 +190,11 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
     }
     for (unsigned int step = 0; step < 2 && result == FVM_OK; ++step)
     {
-        result = mixed(host, true) ? fvm_movieclip_advance(context, output.root, 1) : FVM_ERROR;
+        result = mixed(host, step == 0) ? fvm_movieclip_advance(context, output.root, 1) : FVM_ERROR;
     }
-    const char *const expected[] = {"audio pending true tone.mp3 0 true", "audio cancelled false 2029",
+    const char *const expected[] = {"master default 1 1 1", "master initial 0.5", "audio pending true tone.mp3 0 true", "audio cancelled false 2029",
         "audio loaded true true true false tone.mp3", "voices true 0.5 1", "voice transform 0.75 0.25 0",
-        "voice position true true", "voice peaks true true true true", "voice stopped true true",
+        "voice position true true", "voice peaks true true true true", "master mute 0 0", "voice stopped true true",
         "voice silent true true true"};
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);

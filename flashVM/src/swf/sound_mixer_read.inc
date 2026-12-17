@@ -159,6 +159,22 @@ static bool converted_slice(FVM_SWFSoundMixer *mixer, FVM_SWFSoundMixerSlot &slo
 }
 
 
+/* EN: Saturate the routed output before narrowing to one signed sample.
+ * RU: Ограничить результат матрицы перед преобразованием в отсчёт. */
+static short saturate_master(double value)
+{
+    if (value >= FVM_SWF_SOUND_SHORT_MAX)
+    {
+        return FVM_SWF_SOUND_SHORT_MAX;
+    }
+    if (value <= FVM_SWF_SOUND_SHORT_MIN)
+    {
+        return FVM_SWF_SOUND_SHORT_MIN;
+    }
+    return value == value ? static_cast<short>(value) : 0;
+}
+
+
 /* Mix in bounded passes: wide addition precedes one final saturation, independent of voice order.
  */
 static FVM_Result
@@ -235,18 +251,20 @@ mixer_read(FVM_SWFSoundMixer *mixer, size_t frames, short *out, size_t capacity,
                 retire(mixer, i);
             }
         }
-        for (size_t j = 0; j < values; ++j)
+        short *dest = out + at * mixer->info.channels;
+        for (size_t j = 0; j < values; j += mixer->info.channels)
         {
-            long value = mixer->sum[j];
-            if (value < FVM_SWF_SOUND_SHORT_MIN)
+            const bool stereo = mixer->info.channels == FVM_SWF_SOUND_STEREO_CHANNELS;
+            const double left = mixer->sum[j], right = stereo ? mixer->sum[j + 1] : left;
+            const double routed_left = left * mixer->master[FVM_SCRIPT_SOUND_LL] +
+                right * mixer->master[FVM_SCRIPT_SOUND_LR];
+            const double routed_right = left * mixer->master[FVM_SCRIPT_SOUND_RL] +
+                right * mixer->master[FVM_SCRIPT_SOUND_RR];
+            dest[j] = saturate_master(stereo ? routed_left : (routed_left + routed_right) * 0.5);
+            if (stereo)
             {
-                value = FVM_SWF_SOUND_SHORT_MIN;
+                dest[j + 1] = saturate_master(routed_right);
             }
-            if (value > FVM_SWF_SOUND_SHORT_MAX)
-            {
-                value = FVM_SWF_SOUND_SHORT_MAX;
-            }
-            out[at * mixer->info.channels + j] = (short)value;
         }
         at += count;
     }

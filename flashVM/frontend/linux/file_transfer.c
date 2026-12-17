@@ -244,8 +244,8 @@ static FVM_Result upload(FVM_FileTransfer *job, FVM_DesktopWrite sink, void *use
         return FVM_OUT_OF_MEMORY;
     }
     head = (size_t)sprintf(body, "--%s\r\nContent-Disposition: form-data; name=\"Filename\"\r\n\r\n%s\r\n"
-        "--%s\r\nContent-Disposition: form-data; name=\"Filedata\"; filename=\"%s\"\r\n"
-        "Content-Type: application/octet-stream\r\n\r\n", boundary, name, boundary, name);
+        "--%s\r\nContent-Disposition: form-data; name=\"%s\"; filename=\"%s\"\r\n"
+        "Content-Type: application/octet-stream\r\n\r\n", boundary, name, boundary, job->field[0] ? job->field : "Filedata", name);
     if (read_approved(job, body + head, size, control))
     {
         tail = (size_t)sprintf(body + head + size, "\r\n--%s\r\nContent-Disposition: form-data; name=\"Upload\"\r\n"

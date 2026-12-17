@@ -36,7 +36,7 @@ GROUPS = {  # Fixture names and the members whose behavior is checked.
     ),
     "flashvm_swf9_Player9Files_false": (
         ("flash.net::FileReference", "instance", "constructor", ("FileReference",)),
-        ("flash.net::FileReference", "instance", "method", ("browse", "cancel")),
+        ("flash.net::FileReference", "instance", "method", ("browse", "cancel", "download", "upload")),
         ("flash.net::FileReference", "instance", "get", ("creationDate", "modificationDate", "creator",
                                                         "name", "size", "type")),
         ("flash.net::FileReferenceList", "instance", "constructor", ("FileReferenceList",)),
@@ -119,8 +119,13 @@ GROUPS = {  # Fixture names and the members whose behavior is checked.
     "flashvm_swf9_Timeline": (
         ("flash.display::MovieClip", "instance", "method", ("gotoAndPlay", "nextFrame", "prevFrame")),
     ),
+    "flashvm_swf9_Player9ButtonMenu_false": (
+        ("flash.display::MovieClip", "instance", "get", ("trackAsMenu",)),
+        ("flash.display::MovieClip", "instance", "set", ("trackAsMenu",)),
+    ),
     "flashvm_swf9_SpriteDrag": (
         ("flash.display::Sprite", "instance", "method", ("startDrag", "stopDrag")),
+        ("flash.display::Sprite", "instance", "get", ("dropTarget",)),
     ),
     "flashvm_swf9_Palette_false": (
         ("flash.display::BitmapData", "instance", "method", ("paletteMap",)),
@@ -258,6 +263,8 @@ OWNER_CASES = {
         ("flash.media::SoundChannel", "instance", "method", ("stop",)),
         ("flash.media::SoundMixer", "instance", "constructor", ("SoundMixer",)),
         ("flash.media::SoundMixer", "static", "method", ("stopAll",)),
+        ("flash.media::SoundMixer", "static", "get", ("soundTransform",)),
+        ("flash.media::SoundMixer", "static", "set", ("soundTransform",)),
     ),
 }
 for movie, groups in OWNER_CASES.items():

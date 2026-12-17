@@ -6,6 +6,7 @@
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
+#include "graphics.hpp"
 #include "host_bindings.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_button.hpp"
@@ -144,16 +145,17 @@ FVM_Result write_button_state(FVM_Object &clip, unsigned int slot, FVM_Value val
 
 
 /* EN/RU: See simple_button.hpp. / См. simple_button.hpp. */
-bool button_tracks_menu(FVM_Object *clip)
+bool tracks_menu(FVM_Object *clip)
 {
     FVM_Value flag;
-    return fvm_movieclip_is_as3_button(clip) && field(clip, "trackAsMenu", flag) == FVM_OK &&
+    return (fvm_movieclip_is_as3_button(clip) || display_matches(clip, MovieClipType)) &&
+        field(clip, "trackAsMenu", flag) == FVM_OK &&
         flag.type == FVM_VALUE_BOOLEAN && flag.boolean;
 }
 
 
 /* [GC:] EN/RU: See simple_button.hpp. / См. simple_button.hpp. */
-FVM_Result write_button_menu(FVM_Object &clip, FVM_Value value)
+FVM_Result write_menu_tracking(FVM_Object &clip, FVM_Value value)
 {
     const FVM_Result result = coerce(clip.owner, value, BooleanType);
     return result == FVM_OK ? fvm_object_set(clip.owner, &clip, "trackAsMenu", &value) : result;

@@ -391,10 +391,22 @@ FVM_Result stage_focus_inaccessible(FVM_Object &stage, FVM_Object *caller, FVM_V
 
 
 /* EN/RU: See stage.hpp. / См. stage.hpp. */
-FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value &value,
+FVM_Result write_stage(FVM_Object &stage, FVM_Object *caller, const FVM_Value &name, const FVM_Value &value,
                        FVM_ExecutionWorkScope &work, size_t available, unsigned int depth)
 {
     FVM_Context *context = stage.owner;
+    if (current_stage(stage) && (load_name(name, "stageWidth") || load_name(name, "stageHeight")))
+    {
+        if (!fvm_connections::same_origin(fvm_connections::origin(context, caller),
+                                           fvm_connections::origin(context, stage_document(stage))))
+        {
+            return raise_error(context, NativeSecurityError, "Stage dimensions belong to a different sandbox", 2121);
+        }
+        /* EN: Player window dimensions are controlled by the host. Still coerce the typed assignment.
+         * RU: Размеры окна Flash Player задаёт хост. Выполнить преобразование типизированного присваивания. */
+        FVM_Value pixels = value;
+        return coerce(context, pixels, IntType);
+    }
     if (current_stage(stage) && load_name(name, "stageFocusRect"))
     {
         FVM_Value enabled = value;

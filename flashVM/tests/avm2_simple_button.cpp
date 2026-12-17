@@ -306,6 +306,12 @@ bool menu_gesture(FVM_Context *context, FVM_Object *root)
             return false;
         }
     }
+    if (fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_DOWN, 12, 12) != FVM_OK ||
+        fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 34, 12) != FVM_OK ||
+        fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_UP, 34, 12) != FVM_OK)
+    {
+        return false;
+    }
     return true;
 }
 
@@ -329,9 +335,11 @@ bool verify_menu(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &swf)
         "A false true true", "true true true true true false",
         "B false true true", "true true true true true false",
         "C false true true", "true true true true false false",
+        "D false", "D true", "E false", "E true",
         "A mouseDown true true", "B mouseUp true false", "B click true false",
         "A mouseUp true false", "A click true false",
-        "C mouseDown true true", "B mouseUp true false"
+        "C mouseDown true true", "B mouseUp true false",
+        "D mouseDown true true", "E mouseUp true false", "E click true false"
     };
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
     FVM_ExecutionStats stats;

@@ -400,7 +400,7 @@ FVM_Result Activation::property(const Instruction &ins)
         }
         else if (!super && is_stage(script_.context, receiver))
         {
-            result = write_stage(*receiver.object, binding.member, value, script_.work, available_, depth_ + 1);
+            result = write_stage(*receiver.object, script_.root, binding.member, value, script_.work, available_, depth_ + 1);
         }
         else if (!super && loader_instance(script_.context, TextFormatType, receiver))
         {

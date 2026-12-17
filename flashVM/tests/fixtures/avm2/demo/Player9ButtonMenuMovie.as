@@ -15,6 +15,8 @@ package demo {
             addButton("A", 4, true);
             addButton("B", 26, true);
             addButton("C", 48, false);
+            addMenuClip("D", 10);
+            addMenuClip("E", 32);
         }
 
         /* EN/RU: Separate visible art and offset hit rectangles. / Раздельная графика и область попадания. */
@@ -51,9 +53,26 @@ package demo {
             addChild(button);
         }
 
+        /* EN: Exercise MovieClip capture separately from the native SimpleButton states.
+         * RU: Проверить захват MovieClip отдельно от нативных состояний SimpleButton. */
+        private function addMenuClip(label:String, left:Number):void {
+            var clip:MovieClip = new MovieClip();
+            clip.name = label;
+            clip.x = left;
+            clip.y = 10;
+            clip.addChild(tile(0xffffff, 0));
+            trace(label, clip.trackAsMenu);
+            clip.trackAsMenu = true;
+            trace(label, clip.trackAsMenu);
+            clip.addEventListener(MouseEvent.MOUSE_DOWN, record);
+            clip.addEventListener(MouseEvent.MOUSE_UP, record);
+            clip.addEventListener(MouseEvent.CLICK, record);
+            addChild(clip);
+        }
+
         /* EN/RU: Report the actual typed input target. / Сообщить о фактической цели ввода. */
         private function record(event:MouseEvent):void {
-            var button:SimpleButton = SimpleButton(event.currentTarget);
+            var button:flash.display.DisplayObject = flash.display.DisplayObject(event.currentTarget);
             trace(button.name, event.type, event.target === button, event.buttonDown);
         }
     }

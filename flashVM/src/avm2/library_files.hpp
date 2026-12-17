@@ -1,0 +1,20 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Connect typed FileReference transfers to the owner file service.
+ * RU: Подключить передачи FileReference AS3 к файловой службе владельца.
+ */
+#ifndef FVM_AVM2_LIBRARY_FILES_HPP
+#define FVM_AVM2_LIBRARY_FILES_HPP
+#include "names.hpp"
+
+namespace fvm_avm2
+{
+
+/* [GC:] EN: Queue a transfer using the caller's rooted URLRequest and optional name.
+ * RU: Поставить передачу в очередь с удерживаемыми URLRequest и необязательным именем. */
+FVM_Result file_transfer(FVM_Object &target, bool upload, size_t count, const FVM_Value *args, FVM_Value &out);
+
+/* [GC:] EN: Translate a file owner notification into a typed AS3 event.
+ * RU: Преобразовать уведомление файловой службы в типизированное событие AS3. */
+FVM_Result file_event(FVM_Object &target, const char *event, double a, double b);
+}
+#endif

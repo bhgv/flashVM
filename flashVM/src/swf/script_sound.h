@@ -14,6 +14,7 @@
 #define FVM_SCRIPT_SOUND_APPEND 6U    /* Add decoded PCM to the current progressive voice. */
 #define FVM_SCRIPT_SOUND_TIMELINE 7U  /* Adopt PCM belonging to an entered child timeline frame. */
 #define FVM_SCRIPT_SOUND_LEVELS 8U    /* Read the latest mixed stereo peaks for one voice. */
+#define FVM_SCRIPT_SOUND_MASTER 9U    /* Replace the overall output matrix. */
 #define FVM_SCRIPT_SOUND_INACTIVE 0U /* No tracked playback or a cancelled ticket. */
 #define FVM_SCRIPT_SOUND_PENDING 1U  /* The owner must poll this playback again. */
 #define FVM_SCRIPT_SOUND_COMPLETE 2U /* Natural completion, acknowledged once. */
@@ -97,6 +98,13 @@ FVM_Result fvm_clip_pcm_seek_voice(FVM_Context *, FVM_Object *, unsigned int sel
     const FVM_ScriptSoundRequest *, size_t budget, FVM_SWFSoundVoice **);
 /* Route a prepared mixer command while the host owns the mixer lock. */
 FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *, FVM_ScriptSoundRequest *);
+
+
+/* EN: Identify AS3 movie audio and initialize a new mixer from its owner profile.
+ * RU: Определить звук фильма AS3 и настроить новый микшер по профилю владельца. */
+int fvm_script_sound_has_master(const FVM_Context *);
+void fvm_script_sound_init_master(const FVM_Context *, FVM_SWFSoundMixer *);
+
 
 
 /* EN: Copy request PCM into its mixer voice under the host's mixer lock. Budget

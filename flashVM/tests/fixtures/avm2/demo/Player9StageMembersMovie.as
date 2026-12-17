@@ -36,6 +36,12 @@ package demo
         private function policy(screen:Stage):void
         {
             trace("viewport", screen.stageWidth, screen.stageHeight, screen.frameRate);
+            screen.scaleMode = StageScaleMode.NO_SCALE;
+            var w:int = screen.stageWidth;
+            var h:int = screen.stageHeight;
+            screen.stageWidth = w + 23;
+            screen.stageHeight = h + 47;
+            trace("host dimensions", screen.stageWidth === w, screen.stageHeight === h);
             screen.align = StageAlign.BOTTOM_RIGHT;
             screen.scaleMode = StageScaleMode.EXACT_FIT;
             screen.quality = StageQuality.LOW;

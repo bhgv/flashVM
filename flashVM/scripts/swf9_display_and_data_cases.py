@@ -7,6 +7,7 @@ STAGE_SETTERS = (
     "contextMenu", "filters", "focusRect", "height", "mask", "mouseEnabled", "name", "opaqueBackground",
     "rotation", "scale9Grid", "scaleX", "scaleY", "scrollRect", "tabEnabled", "tabIndex", "transform",
     "visible", "width", "x", "y", "align", "scaleMode", "quality", "showDefaultContextMenu", "mouseChildren",
+    "stageWidth", "stageHeight",
 )  # Rejected inherited setters and writable Stage settings in the same fixture.
 FORMAT_FIELDS = (
     "align", "blockIndent", "bold", "bullet", "color", "display", "font", "indent", "italic", "kerning",

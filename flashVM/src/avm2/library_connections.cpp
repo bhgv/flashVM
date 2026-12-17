@@ -11,6 +11,7 @@
 #include "host_bindings.hpp"
 #include "instance.hpp"
 #include "library_services.hpp"
+#include "library_files.hpp"
 #include "library_net_options.hpp"
 #include "loader_state.hpp"
 #include "service_events.hpp"
@@ -244,6 +245,10 @@ FVM_Result ServiceOperation::invoke_legacy(FVM_Object &target, const FVM_Value &
     FVM_Context *context = target.owner;
     const ServiceEventFrame delivery(context, frame_.available_, frame_.depth_ + 1);
     FVM_AVM1TargetScope origin(context, frame_.script_.root, false);
+    if (id == NativeFileReference && (core_name(name, "download") || core_name(name, "upload")))
+    {
+        return file_transfer(target, core_name(name, "upload"), count, args, out);
+    }
     if (id == NativeSharedObject && (core_name(name, "getLocal") || core_name(name, "setProperty")))
     {
         return call_shared_local(target, receiver, is_static, count, args, out);

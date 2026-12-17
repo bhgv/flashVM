@@ -1,5 +1,6 @@
 stage true true true 1 0 1 1 true
 viewport 320 240 18
+host dimensions true true
 policy true true true false
 input default true true true
 input disabled false true

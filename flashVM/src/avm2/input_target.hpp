@@ -58,6 +58,13 @@ bool double_click_enabled(FVM_Object &target);
 FVM_Result pointer_target(FVM_Object &stage, double x, double y, FVM_ExecutionWorkScope &work, FVM_Object *&out);
 
 
+/* [GC:] EN: Pick beneath a dragged Sprite, excluding its own subtree, or read its last drop.
+ * With remember, retain the result on the Sprite before clearing the live drag.
+ * RU: Найти объект под Sprite вне его поддерева либо прочитать результат сброса.
+ * С remember сохранить результат у Sprite до завершения перетаскивания. */
+FVM_Result read_drop_target(FVM_Object &sprite, FVM_ExecutionWorkScope &work, FVM_Value &out, bool remember = false);
+
+
 /* [GC:] EN: Borrow the nearest clickable ancestor that accepts focus, or null.
  * RU: Заимствовать ближайшего предка, принимающего фокус, либо вернуть null. */
 FVM_Result pointer_focus_target(FVM_Object &stage, FVM_Object *hit, FVM_ExecutionWorkScope &work, FVM_Object *&out);

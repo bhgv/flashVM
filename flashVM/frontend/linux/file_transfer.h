@@ -40,6 +40,7 @@ typedef struct FVM_FileTransfer
     char source[FVM_DESKTOP_MAX_LOCATION + 1U]; /* Copied authenticated movie URL. */
     char target[FVM_DESKTOP_MAX_LOCATION + 1U]; /* Copied canonical transfer URL without fragment. */
     char authority[FVM_DESKTOP_MAX_LOCATION + 1U]; /* Host shown in the confirmation. */
+    char field[FVM_FILE_NAME_BYTES + 1U]; /* Optional multipart upload field. */
     char name[FVM_FILE_NAME_BYTES + 1U];  /* Uploaded display name or selected destination basename. */
 } FVM_FileTransfer;
 

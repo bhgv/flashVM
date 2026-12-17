@@ -110,11 +110,11 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
         bitmap_display_property(name) || has_text_property(clip, name) ||
         load_name(name, "transform") || load_name(name, "scale9Grid") ||
         (load_name(name, "contextMenu") && (!clip || display_matches(clip, InteractiveObjectType))) ||
-        (load_name(name, "hitArea") && (!clip || display_matches(clip, SpriteType))) ||
+        ((load_name(name, "hitArea") || load_name(name, "dropTarget")) && (!clip || display_matches(clip, SpriteType))) ||
         load_name(name, "graphics") || input_property(name, clip) || tab_property(name) ||
         button_state_property(clip, name) ||
         accessibility_field(clip, name, accessibility) != AnyType ||
-        (load_name(name, "trackAsMenu") && (!clip || fvm_movieclip_is_as3_button(clip))) ||
+        (load_name(name, "trackAsMenu") && (!clip || movieclip || fvm_movieclip_is_as3_button(clip))) ||
         (movieclip && has_timeline_property(name)) ||
         (load_name(name, "enabled") && (movieclip || fvm_movieclip_is_as3_button(clip))) ||
         display_property(name, movieclip) != FVM_AVM1_PROPERTY_COUNT;
@@ -133,6 +133,10 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
         out = fvm_movieclip_storage::object(value);
         return FVM_OK;
     }
+    if (load_name(name, "dropTarget") && display_matches(clip, SpriteType))
+    {
+        return read_drop_target(*clip, work, out);
+    }
     if (load_name(name, "textSnapshot"))
     {
         return text_snapshot(*clip, work, out);
@@ -146,9 +150,9 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
     {
         return read_button_state(*clip, button_slot, out);
     }
-    if (load_name(name, "trackAsMenu") && fvm_movieclip_is_as3_button(clip))
+    if (load_name(name, "trackAsMenu") && (movieclip || fvm_movieclip_is_as3_button(clip)))
     {
-        fvm_value_boolean(&out, button_tracks_menu(clip));
+        fvm_value_boolean(&out, tracks_menu(clip));
         return FVM_OK;
     }
     if (load_name(name, "transform"))
@@ -286,9 +290,9 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
     {
         return write_button_state(*clip, button_slot, value);
     }
-    if (load_name(name, "trackAsMenu") && fvm_movieclip_is_as3_button(clip))
+    if (load_name(name, "trackAsMenu") && (movieclip || fvm_movieclip_is_as3_button(clip)))
     {
-        return write_button_menu(*clip, value);
+        return write_menu_tracking(*clip, value);
     }
     if (load_name(name, "transform"))
     {
