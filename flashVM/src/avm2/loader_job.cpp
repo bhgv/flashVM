@@ -4,6 +4,7 @@
  */
 #include "loader_job.hpp"
 #include "loader_content.hpp"
+#include "library_data_job.hpp"
 #include "loader_scope.hpp"
 #include "loader_source.hpp"
 #include "loader_state.hpp"
@@ -16,9 +17,16 @@ using namespace fvm_movieclip_storage;
 
 
 /* EN/RU: See loader_job.hpp. / См. loader_job.hpp. */
+unsigned long load_job_slot(LoadKind kind)
+{
+    return kind == DisplayLoad ? static_cast<unsigned long>(InfoJob) : static_cast<unsigned long>(DataOperation);
+}
+
+
+/* EN/RU: See loader_job.hpp. / См. loader_job.hpp. */
 bool current_load_job(FVM_Object *job)
 {
-    return load_object(load_object(job, JobInfo), InfoJob) == job &&
+    return load_object(load_object(job, JobInfo), load_job_slot(load_job_kind(*job))) == job &&
         loader_scope_active(load_object(job, JobDomain));
 }
 
@@ -27,13 +35,23 @@ bool current_load_job(FVM_Object *job)
 void release_load_job(FVM_Object *job)
 {
     FVM_Object *info = load_object(job, JobInfo);
-    if (load_object(info, InfoJob) == job)
+    const LoadKind kind = load_job_kind(*job);
+    const unsigned long slot = load_job_slot(kind);
+    if (load_object(info, slot) == job)
     {
-        info->indexed[InfoJob] = object(0);
+        info->indexed[slot] = object(0);
+        if (kind == URLStreamLoad)
+        {
+            fvm_value_boolean(&info->indexed[DataConnected], false);
+        }
     }
     if (!load_slot(job, JobActive).boolean)
     {
         close_load_stream(*job);
+        if (kind == URLStreamLoad)
+        {
+            trim_data_job(*job);
+        }
     }
 }
 
@@ -143,7 +161,11 @@ FVM_Result advance_stream(FVM_Object *job, FVM_ExecutionWorkScope &work, LoadTur
     std::memset(&source, 0, sizeof(source));
     size_t loaded = 0;
     size_t encoded = 0;
-    result = read_load_stream(*job, loaded, encoded, source);
+    result = prepare_load_stream(*job, work, encoded);
+    if (result == FVM_OK)
+    {
+        result = read_load_stream(*job, loaded, encoded, source);
+    }
     if (result == FVM_SWF_STREAM_PENDING)
     {
         turn.pending = current_load_job(job);
@@ -168,6 +190,10 @@ FVM_Result advance_load_job(FVM_Object *job, FVM_ExecutionWorkScope &work)
     if (!current_load_job(job))
     {
         return FVM_OK;
+    }
+    if (load_job_kind(*job) != DisplayLoad)
+    {
+        return advance_data_job(*job, work, turn.pending);
     }
     if (job->resource)
     {

@@ -44,11 +44,11 @@ size_t byte_array_limit(Script &script)
 
 
 /* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
-FVM_Result charge_byte_array(Script &script, size_t size)
+FVM_Result charge_byte_array(FVM_ExecutionWorkScope &work, size_t size)
 {
     while (size)
     {
-        const FVM_Result status = script.work.step();
+        const FVM_Result status = work.step();
         if (status != FVM_OK)
         {
             return status;
@@ -56,6 +56,13 @@ FVM_Result charge_byte_array(Script &script, size_t size)
         size -= std::min(size, static_cast<size_t>(FVM_AVM2_BYTE_WORK_CHUNK));
     }
     return FVM_OK;
+}
+
+
+/* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
+FVM_Result charge_byte_array(Script &script, size_t size)
+{
+    return charge_byte_array(script.work, size);
 }
 
 

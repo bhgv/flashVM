@@ -4,6 +4,7 @@
 package demo
 {
     import flash.display.Sprite;
+    import flash.display.Shape;
     import flash.geom.Matrix;
     import flash.geom.Point;
     import flash.geom.Rectangle;
@@ -60,10 +61,26 @@ package demo
                 trace("null", missing is TypeError, rectangle.x, rectangle.width);
             }
             checkMatrix(first);
+            corners();
         }
 
         // EN: Exercise affine coordinates, bound methods and inverse composition.
         // RU: Проверить аффинные координаты, связанные методы и обратное преобразование.
+        // EN: Distinguish all four corners and check that clamping keeps the rectangle extent.
+        // RU: Различить четыре угла и подтвердить размер прямоугольника при ограничении радиусов.
+        private function corners():void
+        {
+            var shape:Shape = new Shape();
+            addChild(shape);
+            shape.graphics.beginFill(0x20a050);
+            shape.graphics.drawRoundRectComplex(10, 10, 100, 60, 0, 15, 25, 45);
+            shape.graphics.endFill();
+            trace("corners", shape.width, shape.height, shape.hitTestPoint(11, 11, true),
+                shape.hitTestPoint(109, 11, true), shape.hitTestPoint(11, 69, true),
+                shape.hitTestPoint(109, 69, true), shape.hitTestPoint(99, 60, true),
+                shape.hitTestPoint(20, 59, true), shape.hitTestPoint(50, 40, true));
+        }
+
         private function checkMatrix(first:Point):void
         {
             var matrix:Matrix = new Matrix(2, 1, -1, 3, 10, -5);

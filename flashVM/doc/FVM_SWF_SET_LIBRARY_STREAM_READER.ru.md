@@ -2,10 +2,9 @@
 
 [English](FVM_SWF_SET_LIBRARY_STREAM_READER.md) · [Загрузка SWF и изображений из AS3](AVM2_SWF_LOADER.ru.md)
 
-Устанавливает провайдера для AVM2 `Loader.load` с известным размером
-закодированных данных. Провайдер работает с очередью Loader и выдаёт одну
-порцию за доступный такт владельца. Подключите `<flashvm/swf.h>` и библиотеку
-`flashvm`.
+Устанавливает провайдера для AVM2 `Loader.load`, `URLLoader.load` и
+`URLStream.load`. Очередь выдаёт до одной подтверждённой порции по запросу
+за такт владельца. Подключите `<flashvm/swf.h>` и библиотеку `flashvm`.
 
 ```c
 FVM_Result fvm_swf_set_library_stream_reader(FVM_Context *context,
@@ -30,7 +29,8 @@ FVM_Result fvm_swf_set_library_stream_reader(FVM_Context *context,
 фильма или значение, установленное через [`fvm_swf_set_library_reader`](../include/flashvm/swf.h#L80).
 `reference` содержит относительный или абсолютный путь VFS. При успехе
 запишите в `out->location` канонический непустой путь длиной до 4 096 байтов,
-а в `out->size` точный ненулевой размер закодированных данных. Заполните
+а в `out->size` точный размер закодированных данных. Для URLLoader и URLStream источник
+может быть пустым. Заполните
 `out->read`, `out->state` и при необходимости `out->release`. Строка
 `location` доступна до освобождения потока.
 
@@ -47,7 +47,8 @@ FVM_Result fvm_swf_set_library_stream_reader(FVM_Context *context,
 Асинхронный провайдер заполняет поле `poll_size`. Если длина ещё
 неизвестна, обработчик открытия оставляет `out->size` равным нулю и
 возвращает [`FVM_OK`](../include/flashvm/flashvm.h#L44) после принятия запроса. VM вызывает
-`poll_size(state, &size)` до получения точного ненулевого размера.
+`poll_size(state, &size)` до получения точного размера. Пустой результат
+завершает загрузку без вызова `read`.
 `poll_size` и `read` могут вернуть [`FVM_SWF_STREAM_PENDING`](../include/flashvm/swf.h#L84) во время
 ожидания и сохраняют выходные параметры прежними. VM повторяет вызов на
 следующем такте и сообщает прогресс после получения подтверждённых байтов.
@@ -61,9 +62,10 @@ FVM_Result fvm_swf_set_library_stream_reader(FVM_Context *context,
 Настроенный предел памяти ограничивает суммарный размер закодированных и
 распакованных буферов ожидающих запросов. Loader распаковывает CWS по мере
 получения порций и сообщает прогресс в закодированных байтах.
-API действует для `Loader.load` из VFS. `Loader.loadBytes` использует снимок
-памяти, а `URLLoader` и импорт библиотек SWF читают полный буфер. Функция
-доступна на портах FlashVM с поддержкой AVM2 Loader.
+`URLStream` выдаёт только подтверждённый префикс. `URLLoader` публикует
+текст, бинарные данные или разобранные переменные после завершения.
+`Loader.loadBytes` использует снимок памяти. Импорт библиотек SWF
+читает полный буфер. API доступен на портах FlashVM с поддержкой AVM2 Loader.
 
 ## Пример
 
@@ -89,8 +91,8 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `fvm_swf_set_library_reader` | function | [include/flashvm/swf.h:80](../include/flashvm/swf.h#L80) |
-| `fvm_swf_set_library_stream_reader` | function | [include/flashvm/swf.h:134](../include/flashvm/swf.h#L134) |
+| `fvm_swf_set_library_stream_reader` | function | [include/flashvm/swf.h:136](../include/flashvm/swf.h#L136) |
 | `FVM_SWF_STREAM_PENDING` | macro / define | [include/flashvm/swf.h:84](../include/flashvm/swf.h#L84) |
-| `FVM_SWFLibraryOpenStream` | callback typedef | [include/flashvm/swf.h:124](../include/flashvm/swf.h#L124) |
+| `FVM_SWFLibraryOpenStream` | callback typedef | [include/flashvm/swf.h:126](../include/flashvm/swf.h#L126) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

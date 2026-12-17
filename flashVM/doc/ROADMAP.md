@@ -27,6 +27,18 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2237 · VFS data and rounded corners / Данные VFS и скругления
+
+URLLoader and URLStream use the owner VFS queue. URLStream exposes confirmed
+bytes while the transfer is active. The native AS3 compiler supports chained
+local member statements and both rounded rectangle calls.
+[Acceptance](SWF9_COMPLETION.md#v02237)
+
+URLLoader и URLStream используют очередь VFS у владельца. URLStream выдаёт
+подтверждённые байты во время передачи. Компилятор AS3 поддерживает операторы
+с цепочками членов локального объекта и оба вызова скругления.
+[Приёмка](SWF9_COMPLETION.ru.md#v02237)
+
 ### v0.2236 · Text character geometry / Геометрия символов текста
 
 TextField supports character bounds and point hits in the shaped layout.

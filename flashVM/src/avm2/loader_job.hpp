@@ -4,12 +4,34 @@
  */
 #ifndef FVM_AVM2_LOADER_JOB_HPP
 #define FVM_AVM2_LOADER_JOB_HPP
-#include "flashvm/flashvm.h"
+#include "loader_state.hpp"
 
 class FVM_ExecutionWorkScope;
 
 namespace fvm_avm2
 {
+class Script; /* Calling movie. */
+
+
+/* [GC:] EN: Queue a load for receiver from the rooted script. Capture input and
+ * the optional target before replacing the previous operation.
+ * RU: Поставить загрузку receiver в очередь из удерживаемого скрипта.
+ * Сохранить input и необязательный target до замены прежнего запроса. */
+FVM_Result enqueue_load(Script &script, FVM_Object *receiver, const FVM_Value &input,
+                       FVM_Object *target = 0, LoadKind kind = DisplayLoad);
+
+
+/* EN: Select the slot retaining the latest request for this kind of receiver.
+ * RU: Выбрать слот последнего запроса для получателя этого вида. */
+unsigned long load_job_slot(LoadKind kind);
+
+
+/* EN: Read the validated operation kind from a rooted job.
+ * RU: Прочитать проверенный вид операции удерживаемого job. */
+inline LoadKind load_job_kind(const FVM_Object &job)
+{
+    return static_cast<LoadKind>(static_cast<unsigned int>(load_slot(&job, JobKind).number));
+}
 
 
 /* EN: Report whether the Loader and its live movie still own job.

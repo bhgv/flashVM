@@ -432,6 +432,20 @@ GlobalNative uri_utility(const FVM_Value &name, unsigned int packages)
 }
 
 
+/* [GC:] EN/RU: See uri_utilities.hpp. / См. uri_utilities.hpp. */
+FVM_Result unescape_multibyte(FVM_Context *context, FVM_ExecutionWorkScope &work,
+                             const FVM_Value &text, FVM_Value &out)
+{
+    fvm_detail::vector<char> bytes;
+    FVM_Result result = multibyte(text, true, work, bytes);
+    if (result == FVM_OK)
+    {
+        result = fvm_value_string_bytes(&out, bytes.empty() ? "" : bytes.begin(), bytes.size());
+    }
+    return fvm_native_result(context, result, &out);
+}
+
+
 /* [GC:] EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::call_uri_utility(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
 {
@@ -461,6 +475,10 @@ FVM_Result Activation::call_uri_utility(GlobalNative id, size_t count, const FVM
     {
         return check_xml_name(values[0], script_.work, out);
     }
+    if (id == NativeUnescapeMultiByte)
+    {
+        return unescape_multibyte(script_.context, script_.work, values[0], out);
+    }
     fvm_detail::vector<char> bytes;
     if (id <= NativeEncodeURIComponent)
     {
@@ -476,7 +494,7 @@ FVM_Result Activation::call_uri_utility(GlobalNative id, size_t count, const FVM
     }
     else
     {
-        result = multibyte(values[0], id == NativeUnescapeMultiByte, script_.work, bytes);
+        result = multibyte(values[0], false, script_.work, bytes);
     }
     if (result == FVM_OK)
     {

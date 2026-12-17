@@ -103,6 +103,15 @@ if(FVM_ENABLE_STYXRPC)
                 ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/LoadChild.swf
                 ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Main.swf)
             set_tests_properties(flashvm_tests_styxrpc_avm2_movies PROPERTIES TIMEOUT 30)
+            if(FVM_SWF9_FIXTURES AND EXISTS "${FVM_SWF9_FIXTURES}/URLStreamStyx-false.swf")
+                add_executable(flashvm_tests_styxrpc_avm2_url_stream tests/styxrpc/avm2-url-stream.c
+                    tests/styxrpc/movie-assets.c)
+                target_link_libraries(flashvm_tests_styxrpc_avm2_url_stream PRIVATE flashvm_styxrpc Styx::bidir)
+                set_property(TARGET flashvm_tests_styxrpc_avm2_url_stream PROPERTY C_STANDARD 99)
+                add_test(NAME flashvm_tests_styxrpc_avm2_url_stream COMMAND flashvm_tests_styxrpc_avm2_url_stream
+                    "${FVM_SWF9_FIXTURES}/URLStreamStyx-false.swf")
+                set_tests_properties(flashvm_tests_styxrpc_avm2_url_stream PROPERTIES TIMEOUT 30)
+            endif()
             add_executable(flashvm_tests_styxrpc_variable_ref tests/styxrpc/variable-ref.c tests/styxrpc/named-ref.cpp)
             target_link_libraries(flashvm_tests_styxrpc_variable_ref PRIVATE flashvm_styxrpc Styx::bidir)
             set_property(TARGET flashvm_tests_styxrpc_variable_ref PROPERTY C_STANDARD 99)

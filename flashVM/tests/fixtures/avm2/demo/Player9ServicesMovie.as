@@ -10,6 +10,8 @@ package demo
     import flash.events.Event;
     import flash.events.EventDispatcher;
     import flash.events.IOErrorEvent;
+    import flash.events.ProgressEvent;
+    import flash.errors.EOFError;
     import flash.external.ExternalInterface;
     import flash.media.Camera;
     import flash.media.Microphone;
@@ -35,6 +37,7 @@ package demo
     import flash.text.StyleSheet;
     import flash.accessibility.AccessibilityImplementation;
     import flash.utils.Dictionary;
+    import flash.utils.ByteArray;
     import flash.utils.clearTimeout;
     import flash.utils.describeType;
     import flash.utils.getDefinitionByName;
@@ -48,17 +51,16 @@ package demo
         private var completed:int;
         private var entries:int;
         private var legacy:Loader;
+        private var loader:URLLoader;
+        private var stream:URLStream;
 
         public function Player9ServicesMovie()
         {
             xml();
             storage();
             host();
-            data();
             diagnostics();
-            legacy = new Loader();
-            legacy.contentLoaderInfo.addEventListener(Event.COMPLETE, legacyLoaded);
-            legacy.load(new URLRequest("legacy.swf"));
+            data();
         }
 
         private function xml():void
@@ -162,58 +164,150 @@ package demo
             trace("mixer|ok");
         }
 
-        private function ioError(event:IOErrorEvent):void
-        {
-            ++errors;
-        }
-
+        // EN: Start both reads in the constructor and verify that load returns before events.
+        // RU: Начать оба чтения в конструкторе и проверить возврат load до событий.
         private function data():void
         {
-            var loader:URLLoader = new URLLoader();
-            var stream:URLStream = new URLStream();
+            loader = new URLLoader();
+            stream = new URLStream();
             loader.addEventListener(IOErrorEvent.IO_ERROR, ioError);
             stream.addEventListener(IOErrorEvent.IO_ERROR, ioError);
             loader.load(new URLRequest("missing.txt"));
             stream.load(new URLRequest("missing.bin"));
             stream.endian = "littleEndian";
-            trace("data|" + errors + "|" + (loader.data === null) + "|" + loader.dataFormat +
-                "|" + stream.connected + "|" + stream.endian + "|" + stream.bytesAvailable);
-            loader.addEventListener(Event.COMPLETE, complete);
-            stream.addEventListener(Event.COMPLETE, complete);
-            loader.dataFormat = "variables";
-            loader.load(new URLRequest("fields.txt"));
-            trace("variables|" + loader.data.q[0] + "|" + loader.data.q[1] + "|" + loader.bytesLoaded);
+            trace("queued|" + errors + "|" + loader.bytesLoaded + "|" + loader.bytesTotal +
+                "|" + stream.connected + "|" + stream.bytesAvailable);
+            sendToURL(new URLRequest("missing.txt"));
+        }
+
+        // EN: Once both failed requests retire, reuse the URLLoader for query data.
+        // RU: После завершения двух запросов с ошибкой повторно использовать URLLoader для формы.
+        private function ioError(event:IOErrorEvent):void
+        {
+            if (++errors == 2)
+            {
+                trace("data|" + errors + "|" + (loader.data === null) + "|" + loader.dataFormat +
+                    "|" + stream.connected + "|" + stream.endian + "|" + stream.bytesAvailable);
+                loader.removeEventListener(IOErrorEvent.IO_ERROR, ioError);
+                stream.removeEventListener(IOErrorEvent.IO_ERROR, ioError);
+                loader.dataFormat = "variables";
+                loader.addEventListener(Event.COMPLETE, variables);
+                loader.load(new URLRequest("fields.txt"));
+            }
+        }
+
+        // EN: Keep the buffered-reader coverage and chain an empty text request.
+        // RU: Проверить обработчик полного буфера и запрос пустого текста.
+        private function variables(event:Event):void
+        {
+            ++completed;
+            trace("variables|" + loader.data.q[0] + "|" + loader.data.q[1] + "|" + loader.bytesLoaded +
+                "|" + loader.bytesTotal);
+            loader.removeEventListener(Event.COMPLETE, variables);
+            loader.addEventListener(Event.COMPLETE, empty);
             loader.dataFormat = "text";
             loader.load(new URLRequest("empty.txt"));
+        }
+
+        // EN: The raw provider yields two pieces; read each once as it becomes available.
+        // RU: Источник отдаёт две части. Прочитать каждую один раз при поступлении.
+        private function empty(event:Event):void
+        {
+            ++completed;
+            trace("empty|" + (loader.data === "") + "|" + loader.bytesLoaded + "|" + loader.bytesTotal);
+            loader.removeEventListener(Event.COMPLETE, empty);
+            stream.addEventListener(Event.OPEN, streamOpen);
+            stream.addEventListener(ProgressEvent.PROGRESS, streamProgress);
+            stream.addEventListener(Event.COMPLETE, streamComplete);
             stream.load(new URLRequest("payload.bin"));
-            trace("loaded|" + completed + "|" + (loader.data === "") + "|" + stream.readUnsignedShort() +
-                "|" + stream.bytesAvailable);
+        }
+
+        private function streamOpen(event:Event):void
+        {
+            trace("open|" + stream.connected + "|" + stream.bytesAvailable);
+        }
+
+        private function streamProgress(event:ProgressEvent):void
+        {
+            trace("progress|" + event.bytesLoaded + "|" + event.bytesTotal + "|" + stream.bytesAvailable);
+            if (event.bytesLoaded == 2)
+            {
+                try
+                {
+                    stream.readUnsignedInt();
+                    throw new Error("Unconfirmed URLStream bytes");
+                }
+                catch (end:EOFError)
+                {
+                    trace("prefix|" + stream.readUnsignedShort() + "|" + stream.bytesAvailable);
+                }
+            }
+        }
+
+        private function streamComplete(event:Event):void
+        {
+            trace("loaded|" + (++completed) + "|" + stream.connected + "|" + stream.bytesAvailable);
             if (stream.readMultiByte(2, "iso-8859-1") != "\u0003\u0004" || stream.bytesAvailable != 0)
             {
                 throw new Error("URLStream charset");
             }
+            stream.removeEventListener(Event.OPEN, streamOpen);
+            stream.removeEventListener(ProgressEvent.PROGRESS, streamProgress);
+            stream.removeEventListener(Event.COMPLETE, streamComplete);
+            stream.addEventListener(ProgressEvent.PROGRESS, cancelStream);
+            stream.addEventListener(Event.COMPLETE, unexpected);
+            stream.load(new URLRequest("payload.bin"));
+        }
+
+        // EN: Cancel during progress, then replace a binary request from its callback.
+        // RU: Отменить в обработчике прогресса и заменить бинарный запрос из его обработчика.
+        private function cancelStream(event:ProgressEvent):void
+        {
+            stream.close();
+            trace("closed|" + event.bytesLoaded + "|" + stream.connected + "|" + stream.bytesAvailable);
             var interrupted:URLLoader = new URLLoader();
             interrupted.addEventListener(Event.OPEN, interrupt);
-            interrupted.addEventListener(Event.COMPLETE, complete);
+            interrupted.addEventListener(Event.COMPLETE, unexpected);
             interrupted.load(new URLRequest("fields.txt"));
-            trace("interrupted|" + (interrupted.data === null) + "|" + completed);
-            sendToURL(new URLRequest("missing.txt"));
+            loader.dataFormat = "binary";
+            loader.addEventListener(ProgressEvent.PROGRESS, replaceBinary);
+            loader.addEventListener(Event.COMPLETE, binaryComplete);
+            loader.load(new URLRequest("payload.bin"));
+        }
+
+        private function replaceBinary(event:ProgressEvent):void
+        {
+            trace("replace|" + event.bytesLoaded + "|" + event.bytesTotal + "|" + (loader.data === null));
+            loader.removeEventListener(ProgressEvent.PROGRESS, replaceBinary);
+            loader.load(new URLRequest("payload.bin"));
+        }
+
+        private function binaryComplete(event:Event):void
+        {
+            var bytes:ByteArray = ByteArray(loader.data);
+            trace("binary|" + (++completed) + "|" + loader.bytesLoaded + "|" + loader.bytesTotal +
+                "|" + bytes.length + "|" + bytes.readInt());
+            legacy = new Loader();
+            legacy.contentLoaderInfo.addEventListener(Event.COMPLETE, legacyLoaded);
+            legacy.load(new URLRequest("legacy.swf"));
+        }
+
+        private function unexpected(event:Event):void
+        {
+            throw new Error("Cancelled URL request completed");
         }
 
         private function interrupt(event:Event):void
         {
-            URLLoader(event.currentTarget).close();
+            var interrupted:URLLoader = URLLoader(event.currentTarget);
+            interrupted.close();
+            trace("interrupted|" + (interrupted.data === null) + "|" + completed);
         }
 
         private function legacyLoaded(event:Event):void
         {
             trace("legacy|" + (legacy.content is AVM1Movie) + "|" +
                 (getDefinitionByName("flash.display::MorphShape") === MorphShape));
-        }
-
-        private function complete(event:Event):void
-        {
-            ++completed;
         }
 
         private function entered(file:String, line:int, name:String, argumentDump:String):void

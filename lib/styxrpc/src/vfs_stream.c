@@ -84,6 +84,17 @@ static int stopped(void *opaque)
 }
 
 
+/* EN: Confirm the declared end on the same fid, including an empty file.
+ * RU: Подтвердить объявленный конец тем же дескриптором, включая пустой файл. */
+static int at_eof(StyxRpcVfsStream *stream, StyxRpcVfsFile *file, size_t offset)
+{
+    unsigned char extra;
+    StyxTransfer tail;
+    styxclientreaduntil(file, offset, &extra, sizeof(extra), stopped, stream, &tail);
+    return tail.success && !tail.count;
+}
+
+
 /* EN: Load the exact path and validate the stat of its open fid. Worker
  * owns file on both success and failure; publish size/unit only on success.
  * RU: Открыть точный путь и проверить метаданные открытого fid. Работник
@@ -101,9 +112,13 @@ static StyxRpcStreamResult open_file(StyxRpcVfsStream *stream, StyxRpcVfsFile **
     {
         return STYXRPC_STREAM_ERROR;
     }
-    if (info.directory || !info.length || info.length > stream->limit || info.length > STYXRPC_VFS_OFFSET_MAX)
+    if (info.directory || info.length > stream->limit || info.length > STYXRPC_VFS_OFFSET_MAX)
     {
         return STYXRPC_STREAM_INVALID;
+    }
+    if (!info.length && !at_eof(stream, *file, 0))
+    {
+        return STYXRPC_STREAM_ERROR;
     }
     *size = (size_t)info.length;
     *unit = styxclientfidiounit(*file);
@@ -136,15 +151,9 @@ static StyxRpcStreamResult read_chunk(StyxRpcVfsStream *stream, StyxRpcVfsFile *
     {
         return STYXRPC_STREAM_ERROR;
     }
-    if (reply.count == stream->size - offset)
+    if (reply.count == stream->size - offset && !at_eof(stream, file, stream->size))
     {
-        unsigned char extra;
-        StyxTransfer tail;
-        styxclientreaduntil(file, stream->size, &extra, sizeof(extra), stopped, stream, &tail);
-        if (!tail.success || tail.count)
-        {
-            return STYXRPC_STREAM_ERROR;
-        }
+        return STYXRPC_STREAM_ERROR;
     }
     *used = reply.count;
     return STYXRPC_STREAM_OK;
@@ -157,7 +166,7 @@ static StyxRpcStreamResult read_chunk(StyxRpcVfsStream *stream, StyxRpcVfsFile *
  * только на время передачи состояния. Вызывающий получает копии байтов. */
 static void serve_reads(StyxRpcVfsStream *stream, StyxRpcVfsFile *file)
 {
-    while (!stream->closing && stream->status == STYXRPC_STREAM_OK)
+    while (!stream->closing && stream->status == STYXRPC_STREAM_OK && stream->size)
     {
         if (!stream->requested)
         {

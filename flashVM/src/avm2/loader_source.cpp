@@ -41,7 +41,7 @@ FVM_Result load_reference(FVM_Object *domain, const FVM_Value &url, fvm_detail::
                           fvm_detail::string &reference)
 {
     const size_t size = fvm_value_string_size(&url);
-    if (!size || size > FVM_SWF_IMPORT_LOCATION_MAX || std::memchr(url.string, 0, size))
+    if (url.type != FVM_VALUE_STRING || !size || size > FVM_SWF_IMPORT_LOCATION_MAX || std::memchr(url.string, 0, size))
     {
         return FVM_INVALID_ARGUMENT;
     }

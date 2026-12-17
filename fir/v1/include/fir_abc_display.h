@@ -147,7 +147,9 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
         {"graphics.curveTo", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 4, 4, T_VOID},
         {"graphics.drawRect", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 4, 4, T_VOID},
         {"graphics.drawCircle", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 3, 3, T_VOID},
-        {"graphics.drawEllipse", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 4, 4, T_VOID}
+        {"graphics.drawEllipse", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 4, 4, T_VOID},
+        {"graphics.drawRoundRect", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 5, 6, T_VOID},
+        {"graphics.drawRoundRectComplex", FIR_ABC_INVOKE | FIR_ABC_GRAPHICS, 8, 8, T_VOID}
     }; /* Keep in step with the player members admitted by this profile. */
     name = fir_abc_reference_name(name, NULL);
     if (!name)

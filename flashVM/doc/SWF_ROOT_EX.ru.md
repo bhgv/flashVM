@@ -16,7 +16,7 @@ FVM_Result fvm_swf_root_ex(FVM_Context *context, unsigned long flags, FVM_Object
 замены, хост закрепляет его заранее.
 
 Передайте ноль для обычного воспроизведения или
-[`FVM_SWF_IMPORT_MUTE_ROOT_STREAMS`](../include/flashvm/movieclip.h#L211), когда хост сам обрабатывает либо заглушает
+[`FVM_SWF_IMPORT_MUTE_ROOT_STREAMS`](../include/flashvm/movieclip.h#L214), когда хост сам обрабатывает либо заглушает
 корневой поток звука. Флаг включает проверку потока загруженного фильма и
 пропускает его управляющие записи на шкале. Звуки событий и исходные байты
 остаются доступны хосту. Флаги действуют при первом создании корня.
@@ -45,12 +45,12 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:357](../src/core/runtime.hpp#L357) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:368](../src/core/runtime.hpp#L368) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../include/flashvm/flashvm.h#L90) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:218](../src/core/runtime.hpp#L218) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:226](../src/core/runtime.hpp#L226) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `FVM_SWF_IMPORT_MUTE_ROOT_STREAMS` | macro / define | [include/flashvm/movieclip.h:211](../include/flashvm/movieclip.h#L211) |
-| `fvm_swf_root_ex` | function | [include/flashvm/swf.h:97](../include/flashvm/swf.h#L97) |
+| `FVM_SWF_IMPORT_MUTE_ROOT_STREAMS` | macro / define | [include/flashvm/movieclip.h:214](../include/flashvm/movieclip.h#L214) |
+| `fvm_swf_root_ex` | function | [include/flashvm/swf.h:153](../include/flashvm/swf.h#L153) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

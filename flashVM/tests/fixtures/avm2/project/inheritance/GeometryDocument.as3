@@ -17,6 +17,12 @@ package demo
         {
             super();
             var child:Sprite = new Sprite();
+            child.graphics.beginFill(0x20a050);
+            child.graphics.drawRoundRect(0, 0, 20, 10, 4);
+            child.graphics.drawRoundRectComplex(25, 0, 30, 20, 0, 4, 6, 8);
+            child.graphics.endFill();
+            trace(child.width);
+            trace(child.height);
             this.attach(child);
             trace(this.contains(child));
             trace(this.numChildren);

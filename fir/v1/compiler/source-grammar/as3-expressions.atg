@@ -152,15 +152,24 @@
       (. *key = source_abc_xml_text(local, strlen(local)); .)
   .
 
-  /* EN: Invoke a public method or assign a property on the saved local receiver.
-   * RU: Вызвать открытый метод или записать свойство сохранённого получателя. */
+  /* EN: Resolve a local receiver's member chain before the terminal call or assignment.
+   * RU: Разрешить цепочку членов локального получателя до вызова или присваивания. */
   AbcLocalEffect<int receiver,SourceMark target> =
     (.
-        int key, value, space = -1, values[FIR_ABC_CALL_ARGUMENTS];
+        int key = -1, value, space = -1, values[FIR_ABC_CALL_ARGUMENTS];
         unsigned flags = 0, count = 0;
         char member[FIR_TEXT] = "";
     .)
     AbcXmlTarget<&key,&space,&flags,member>
+    { (.
+          source_restore(target);
+          receiver = !flags && space < 0 ? source_abc_computed_read(receiver, key) :
+              source_abc_xml_select(receiver, key, space, flags);
+          key = -1;
+          space = -1;
+          flags = 0;
+          member[0] = 0;
+      .) AbcXmlTarget<&key,&space,&flags,member> }
     ( IF(Sym==LparenSym && depth<64 && !flags && space<0 && member[0])
       AbcArguments<values,&count,target,0>
       (. source_restore(target); source_abc_public_call(receiver, member, values, count); .)

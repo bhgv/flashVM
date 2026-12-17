@@ -68,6 +68,17 @@ static void release_movie_stream(void *state)
 }
 
 
+/* EN: Confirm the open fid's declared end, including an empty file.
+ * RU: Подтвердить объявленный конец открытого файла, включая пустой. */
+static int movie_stream_eof(StyxRpcVfsFile *file, size_t size)
+{
+    unsigned char extra;
+    StyxTransfer tail;
+    styxclientread(file, size, &extra, sizeof(extra), &tail);
+    return tail.success && !tail.count;
+}
+
+
 /* EN: Read one native Styx chunk at offset into bytes, which holds capacity
  * bytes. The opened fid in state bounds the request to its effective iounit.
  * On success report the confirmed count in used. Probe EOF after the final
@@ -93,15 +104,9 @@ static FVM_Result read_movie_chunk(void *state, size_t offset, void *bytes, size
     {
         return FVM_ERROR;
     }
-    if (chunk.count == stream->size - offset)
+    if (chunk.count == stream->size - offset && !movie_stream_eof(stream->file, stream->size))
     {
-        unsigned char extra;
-        StyxTransfer tail;
-        styxclientread(stream->file, stream->size, &extra, sizeof(extra), &tail);
-        if (!tail.success || tail.count)
-        {
-            return FVM_ERROR;
-        }
+        return FVM_ERROR;
     }
     *used = chunk.count;
     return FVM_OK;
@@ -152,9 +157,13 @@ FVM_Result fvm_styxrpc_movie_stream(const char *base, const char *reference, FVM
         return FVM_NOT_FOUND;
     }
     if (styxrpc_vfs_file_stat(stream->file, &info) != STYXRPC_IO_OK || info.directory ||
-        !info.length || info.length > movies->limit)
+        info.length > movies->limit)
     {
         return FVM_INVALID_ARGUMENT;
+    }
+    if (!info.length && !movie_stream_eof(stream->file, 0))
+    {
+        return FVM_ERROR;
     }
     stream->size = (size_t)info.length;
     out->size = stream->size;

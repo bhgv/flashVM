@@ -5,16 +5,17 @@
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "bound_method.hpp"
+#include "byte_array.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "library_services.hpp"
 #include "library_dictionary.hpp"
 #include "library_values.hpp"
 #include "loader.hpp"
-#include "loader_source.hpp"
+#include "loader_job.hpp"
+#include "library_data_job.hpp"
 #include "loader_state.hpp"
 #include "slot_records.hpp"
-#include "url_variables.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/stop_all_sounds.hpp"
@@ -24,18 +25,6 @@ namespace fvm_avm2
 namespace
 {
 using namespace fvm_movieclip_storage;
-
-
-/* EN: Select the data loader's result, format and completion state.
- * RU: Поля результата, формата и состояния загрузчика данных. */
-enum DataSlot
-{
-    DataValue = LibraryFirst,    /* Loaded data or the stream's ByteArray. */
-    DataFormat = LibrarySecond,  /* Output format of URLLoader. */
-    DataCount = LibraryThird,    /* Number of bytes received from the provider. */
-    DataOperation = LibraryFourth, /* Identity of the request, or null if closed. */
-    DataConnected = LibraryFifth /* True while a stream owns its current buffer. */
-};
 
 
 /* [GC:] EN: Dispatch a supported AMF result or status to the owner's action function.
@@ -72,12 +61,31 @@ ByteArray *stream_bytes(FVM_Context *context, FVM_Object &stream)
 }
 
 
-/* EN: Check whether source events can still modify receiver after a callback.
- * RU: Проверить право менять состояние получателя после вызова обработчика. */
-bool current(FVM_Object &receiver, FVM_Object *operation)
-{
-    return load_object(&receiver, DataOperation) == operation;
 }
+
+
+/* [GC:] EN: Cancel the current request and stop exposing buffered bytes.
+ * Only the active job may discard a buffer still borrowed by its provider.
+ * RU: Отменить запрос и закрыть доступ к байтам. Буфер, заимствованный
+ * поставщиком, освобождает только активный запрос. */
+static void close_data(FVM_Object &receiver, GlobalNative id)
+{
+    FVM_Object *job = load_object(&receiver, DataOperation);
+    if (id == NativeURLStream)
+    {
+        ByteArray &buffer = *stream_bytes(receiver.owner, receiver);
+        buffer.read_end = 0;
+        buffer.position = 0;
+        if (!job)
+        {
+            Bytes empty;
+            buffer.data.swap(empty);
+        }
+    }
+    if (job)
+    {
+        release_load_job(job);
+    }
 }
 
 
@@ -100,7 +108,7 @@ FVM_Result read_service_data(FVM_Context *context, const FVM_Value &receiver, Gl
         }
         if (core_name(name, "bytesLoaded") || core_name(name, "bytesTotal"))
         {
-            out = load_slot(receiver.object, DataCount);
+            out = load_slot(receiver.object, core_name(name, "bytesLoaded") ? DataCount : DataTotal);
             return FVM_OK;
         }
     }
@@ -275,6 +283,8 @@ FVM_Result ServiceOperation::data_construct(GlobalNative id, size_t count, const
         receiver.indexed[DataValue] = object(0);
         fvm_value_string(&receiver.indexed[DataFormat], "text");
         receiver.indexed[DataCount] = number(0);
+        receiver.indexed[DataTotal] = number(0);
+        receiver.indexed[DataOperation] = object(0);
         fvm_value_boolean(&receiver.indexed[DataConnected], 0);
         if (id == NativeURLStream)
         {
@@ -314,8 +324,8 @@ FVM_Result ServiceOperation::data_construct(GlobalNative id, size_t count, const
 }
 
 
-/* [GC:] EN: Obtain VFS bytes using the originating domain and deliver ordered events.
- * RU: Получить байты из VFS относительно исходного домена и доставить события по порядку. */
+/* [GC:] EN: Capture the URL and lifetime in the owner queue without reading VFS.
+ * RU: Зафиксировать URL и срок жизни в очереди владельца без чтения VFS. */
 FVM_Result ServiceOperation::load_data(FVM_Object &receiver, GlobalNative id, const FVM_Value &request, FVM_Value &out)
 {
     Script &script = frame_.script_;
@@ -324,97 +334,36 @@ FVM_Result ServiceOperation::load_data(FVM_Object &receiver, GlobalNative id, co
     {
         return raise_error(context, NativeTypeError, "Expected URLRequest", FVM_AVM2_COERCION_ERROR);
     }
-    fvm_detail::vector<FVM_Value> roots(3);
+    fvm_detail::vector<FVM_Value> roots(2);
     FVM_ValueVectorRootScope keep(context, roots);
     FVM_Result result = fvm_object_get(context, request.object, "url", &roots[0]);
-    FVM_Object *operation = 0;
     if (result == FVM_OK)
     {
-        result = fvm_object_create(context, &operation);
+        result = new_byte_array(script, roots[1]);
     }
     if (result != FVM_OK)
     {
         return result;
     }
-    roots[1] = object(operation);
-    receiver.indexed[DataOperation] = roots[1];
-    receiver.indexed[DataCount] = number(0);
-    fvm_value_boolean(&receiver.indexed[DataConnected], 0);
-    fvm_value_undefined(&out);
-    LoadSource source;
-    result = read_source(script.movie.resource, roots[0], 0, source, true);
-    if (!current(receiver, operation))
+    const bool streaming = id == NativeURLStream;
+    if (streaming)
     {
-        return FVM_OK;
+        const ByteArray &prior = *stream_bytes(context, receiver);
+        ByteArray &buffer = *byte_array(context, roots[1]);
+        buffer.little = prior.little;
+        buffer.encoding = prior.encoding;
+        buffer.read_end = 0;
     }
-    if (result != FVM_OK)
+    result = enqueue_load(script, &receiver, roots[0], roots[1].object, streaming ? URLStreamLoad : URLDataLoad);
+    if (result == FVM_OK)
     {
-        receiver.indexed[DataOperation] = object(0);
-        return loader_dispatch(&receiver, LoadError, 0, "Cannot read URL from VFS", script.work, frame_.available_, frame_.depth_ + 1);
+        receiver.indexed[DataCount] = number(0);
+        receiver.indexed[DataTotal] = number(0);
+        receiver.indexed[DataValue] = streaming ? roots[1] : object(0);
+        fvm_value_boolean(&receiver.indexed[DataConnected], false);
+        fvm_value_undefined(&out);
     }
-    result = loader_dispatch(&receiver, LoadOpen, 0, 0, script.work, frame_.available_, frame_.depth_ + 1);
-    if (result != FVM_OK || !current(receiver, operation))
-    {
-        return result;
-    }
-    const FVM_Value format = load_slot(&receiver, DataFormat);
-    const size_t size = source.value.size;
-    if (id == NativeURLStream || core_name(format, "binary"))
-    {
-        if (id == NativeURLLoader)
-        {
-            result = new_byte_array(script, roots[2]);
-        }
-        else
-        {
-            roots[2] = load_slot(&receiver, DataValue);
-        }
-        if (result == FVM_OK)
-        {
-            ByteArray &buffer = *byte_array(context, roots[2]);
-            Bytes data;
-            result = resize_byte_array(script, data, size);
-            if (result == FVM_OK)
-            {
-                if (size)
-                {
-                    std::memcpy(data.begin(), source.value.bytes, size);
-                }
-                buffer.data.swap(data);
-                buffer.position = 0;
-            }
-        }
-    }
-    else
-    {
-        result = charge_byte_array(script, size);
-        if (result == FVM_OK)
-        {
-            const char *text = size ? static_cast<const char *>(source.value.bytes) : "";
-            result = fvm_native_result(context, fvm_value_string_bytes(&roots[2], text, size), &roots[2]);
-        }
-        if (result == FVM_OK && core_name(format, "variables"))
-        {
-            FVM_Value parsed;
-            fvm_value_undefined(&parsed);
-            result = QueryOperation(frame_).construct(1, &roots[2], parsed);
-            roots[2] = parsed;
-        }
-    }
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    receiver.indexed[DataValue] = roots[2];
-    receiver.indexed[DataCount] = number(static_cast<double>(size));
-    fvm_value_boolean(&receiver.indexed[DataConnected], id == NativeURLStream);
-    result = loader_dispatch(&receiver, LoadProgress, size, 0, script.work, frame_.available_, frame_.depth_ + 1);
-    if (!current(receiver, operation))
-    {
-        return result;
-    }
-    receiver.indexed[DataOperation] = object(0);
-    return result == FVM_OK ? loader_dispatch(&receiver, LoadComplete, size, 0, script.work, frame_.available_, frame_.depth_ + 1) : result;
+    return result;
 }
 
 
@@ -432,8 +381,7 @@ FVM_Result ServiceOperation::data_call(const FVM_Value &receiver, GlobalNative i
         }
         if (core_name(name, "close") && !count)
         {
-            receiver.object->indexed[DataOperation] = object(0);
-            fvm_value_boolean(&receiver.object->indexed[DataConnected], 0);
+            close_data(*receiver.object, id);
             fvm_value_undefined(&out);
             return FVM_OK;
         }

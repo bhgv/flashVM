@@ -166,6 +166,29 @@ A listener registered with `useWeakReference` leaves its callback collectible.
 [Native image import](../src/avm2/loader_content.cpp) · [Image regression](../tests/avm2_tab_image.cpp)
 [AVM2 roadmap](AVM2_ROADMAP.md)
 
+## URL data from VFS
+
+`URLLoader.load(request)` and `URLStream.load(request)` capture the calling
+movie's VFS base and queue the request. After the provider confirms the size,
+listeners receive `open`, then one `progress` per confirmed nonempty read.
+`bytesTotal` is the announced extent. `bytesLoaded` grows by the acknowledged
+count. The transport selects the effective I/O unit from the negotiated
+`msize` and the opened fid. The context accounts pending buffers against its
+memory budget. An empty file completes after confirming EOF.
+
+`URLLoader` supports text, binary and URL-encoded variables. Its `data` is
+published for `complete`. `URLStream.bytesAvailable` counts unread confirmed
+bytes, and reads beyond that prefix raise EOFError. `connected` becomes true
+at `open` and false at completion or failure. After completion the unread
+bytes remain available. `close()` cancels the queued request and clears an
+open stream's buffer. Another call to `load` replaces the pending request
+and starts with a new buffer. Endian and object encoding survive a reload.
+A retired movie domain cancels the requests it started.
+
+[Transfer implementation](../src/avm2/library_data_job.cpp) ·
+[Callback regression](../tests/fixtures/avm2/demo/Player9ServicesMovie.as) ·
+[Mounted Styx regression](../tests/styxrpc/avm2-url-stream.c)
+
 ## Reproduce the playback test
 
 The Flex document queues two requests for one Loader, changes the request

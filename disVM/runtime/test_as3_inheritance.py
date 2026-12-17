@@ -89,7 +89,7 @@ def check_playback(player, directory):
                             ("TextDocument", "textInput\nmessage\nbad\nasync\nio!\nchanged!\nsecurity\nvalue\nime\ntrue\n"),
                             ("PayloadDocument", "true\n201\ninfo\nnull\nnull\nnull\nnull\n"),
                             ("TextMetricsDocument", "true\ntrue\ninput\nleft\ncenter\nbold\ndevice\n9\n6\n"),
-                            ("GeometryDocument", "true\ntrue\n1\n7\n24\n47\n28\n65\n"
+                            ("GeometryDocument", "55\n20\ntrue\ntrue\n1\n7\n24\n47\n28\n65\n"
                              "true\ntrue\n0\ntrue\n0\n1\ntrue\ntrue\n0\nfalse\n")):
         films.extend(((title, expected), (title + "-debug", expected)))
     arguments = [player]

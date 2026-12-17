@@ -26,11 +26,11 @@ typedef enum StyxRpcStreamResult
 
 
 /* EN: Copy relative and admit an asynchronous open on the retained session.
- * The file must have a positive extent within limit bytes. Publish an owned
+ * The file must have an extent within limit bytes. Verify EOF on empty files. Publish an owned
  * stream only on OK. Accept native multiplexed and sequential sessions.
  * Queueing never waits for protocol I/O or a vacant worker.
  * RU: Скопировать relative и запустить асинхронное открытие в удержанной сессии.
- * Размер файла должен быть положительным и не больше limit байтов. Выдать
+ * Размер файла ограничен limit байтами. Для пустого файла подтвердить EOF. Выдать
  * собственный поток только при OK. Допускаются мультиплексные и последовательные
  * сессии. Постановка не ждёт обмена или работника. */
 StyxRpcStreamResult styxrpc_vfs_stream_open(struct StyxClient *session, const char *relative,

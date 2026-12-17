@@ -13,6 +13,7 @@
 #include <ctime>
 #include <fstream>
 #include <iterator>
+#include <new>
 
 namespace
 {
@@ -195,6 +196,88 @@ FVM_Result service_source(const char *, const char *path, FVM_SWFLibrarySource *
 }
 
 
+/* EN: Model a mounted stream that yields a metadata wait and one wait per read.
+ * RU: Смоделировать поток VFS с ожиданием метаданных и каждого чтения. */
+struct ServiceLease
+{
+    unsigned *released; /* Counter owned by verify until the context is destroyed. */
+    size_t offset;      /* Next valid byte offset. */
+    bool waiting;       /* The next query at this position returns PENDING. */
+};
+
+
+/* EN: Confirm the payload length on the second poll. RU: Подтвердить длину вторым опросом. */
+FVM_Result service_size(void *opaque, size_t *size)
+{
+    ServiceLease &lease = *static_cast<ServiceLease *>(opaque);
+    if (lease.waiting)
+    {
+        lease.waiting = false;
+        return FVM_SWF_STREAM_PENDING;
+    }
+    lease.waiting = true;
+    *size = 4;
+    return FVM_OK;
+}
+
+
+/* EN: Deliver two acknowledged bytes, checking the exact requested extent.
+ * RU: Выдать два подтверждённых байта и проверить запрошенный размер. */
+FVM_Result service_chunk(void *opaque, size_t offset, void *bytes, size_t capacity, size_t *used)
+{
+    ServiceLease &lease = *static_cast<ServiceLease *>(opaque);
+    static const unsigned char body[] = {16, 2, 3, 4};
+    if (offset != lease.offset || offset >= sizeof(body) || capacity != sizeof(body) - offset)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (lease.waiting)
+    {
+        lease.waiting = false;
+        return FVM_SWF_STREAM_PENDING;
+    }
+    std::memcpy(bytes, body + offset, 2);
+    *used = 2;
+    lease.offset += 2;
+    lease.waiting = true;
+    return FVM_OK;
+}
+
+
+/* EN: Count retirement of each issued lease. RU: Посчитать завершение каждого потока. */
+void service_release(void *opaque)
+{
+    ServiceLease *lease = static_cast<ServiceLease *>(opaque);
+    ++*lease->released;
+    delete lease;
+}
+
+
+/* EN: Stream the payload and fall back to the buffered reader for other references.
+ * RU: Открыть поток для payload, для остальных файлов выбрать полный буфер. */
+FVM_Result service_stream(const char *, const char *path, FVM_SWFLibraryStream *source, void *opaque)
+{
+    if (std::strcmp(path, "payload.bin"))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    ServiceLease *lease = new (std::nothrow) ServiceLease;
+    if (!lease)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    lease->released = static_cast<unsigned *>(opaque);
+    lease->offset = 0;
+    lease->waiting = true;
+    source->location = "/payload.bin";
+    source->poll_size = service_size;
+    source->read = service_chunk;
+    source->release = service_release;
+    source->state = lease;
+    return FVM_OK;
+}
+
+
 /* EN: Capture the fixture's response-free host request, including method and URL.
  * RU: Перехватить запрос проверки к хосту, включая метод и URL. */
 FVM_Result service_request(FVM_Context *, FVM_Object *, const FVM_AVM1DataRequestInfo *request,
@@ -251,8 +334,9 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
         return false;
     }
     Trace output;
-    unsigned int sent = 0;
+    unsigned int sent = 0, released = 0;
     const bool ready = (!services || (fvm_swf_set_library_reader(context, "/", service_source, 0) == FVM_OK &&
+        fvm_swf_set_library_stream_reader(context, service_stream, &released) == FVM_OK &&
         fvm_avm1_set_data_request_ex(context, service_request, &sent) == FVM_OK)) &&
         fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
         fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK;
@@ -275,7 +359,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
     stats.struct_size = sizeof(stats);
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
     const bool matches = reference_lines ? matches_lines(output.lines, expected) : output.lines == expected;
-    const bool passed = measured && result == FVM_OK && matches && (!services || sent == 1) &&
+    const bool passed = measured && result == FVM_OK && matches && (!services || (sent == 1 && released == 4)) &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (native ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
                   !stats.native_entries && stats.interpreter_entries);

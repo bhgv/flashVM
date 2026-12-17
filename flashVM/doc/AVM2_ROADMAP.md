@@ -8,6 +8,10 @@ The [v0.2231 completion view](SWF9_COMPLETION.md#v02231) records native event
 inheritance in playback and Dis IDE builds, virtual redispatch and the
 updated Player 9 behavior matrix.
 
+[v0.2237](SWF9_COMPLETION.md#v02237) advances VFS data loading and native
+drawing with independent corner radii. Build and Debug accept calls through
+a local object's property chain.
+
 ## Starting point
 
 | Area | Verified in v0.2067 |

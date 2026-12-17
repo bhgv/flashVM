@@ -71,9 +71,12 @@ void prune(LoadQueue &queue)
 }
 
 
-/* [GC:] EN: Stage the next operation without altering the earlier job on allocation failure.
- * RU: Подготовить следующую операцию, сохранив прежний запрос при ошибке выделения. */
-FVM_Result enqueue(Script &script, FVM_Object *info, const FVM_Value &input, FVM_Object *target = 0)
+}
+
+
+/* [GC:] EN/RU: See loader_job.hpp. / См. loader_job.hpp. */
+FVM_Result enqueue_load(Script &script, FVM_Object *info, const FVM_Value &input, FVM_Object *target,
+                       LoadKind kind)
 {
     LoadQueue &queue = script.context->avm2_loads;
     prune(queue);
@@ -81,7 +84,8 @@ FVM_Result enqueue(Script &script, FVM_Object *info, const FVM_Value &input, FVM
     {
         return FVM_ERROR;
     }
-    FVM_Object *previous = load_object(info, InfoJob);
+    const unsigned long slot = load_job_slot(kind);
+    FVM_Object *previous = load_object(info, slot);
     size_t position = 0;
     while (position < queue.size() && queue[position] != previous)
     {
@@ -97,11 +101,15 @@ FVM_Result enqueue(Script &script, FVM_Object *info, const FVM_Value &input, FVM
     {
         return result;
     }
+    FVM_ObjectRootScope keep_job(script.context, job);
+    job->indexed[JobKind] = number(kind);
+    fvm_value_boolean(&job->indexed[JobOpened], false);
     job->indexed[JobDomain] = object(script.movie.resource);
     job->indexed[JobInfo] = object(info);
     job->indexed[JobInput] = input;
     job->indexed[JobTarget] = object(target);
     fvm_value_boolean(&job->indexed[JobActive], false);
+    FVM_ObjectRootScope keep_previous(script.context, previous);
     if (position == queue.size())
     {
         queue.push_back(job);
@@ -114,9 +122,16 @@ FVM_Result enqueue(Script &script, FVM_Object *info, const FVM_Value &input, FVM
         }
         queue.back() = job;
     }
-    info->indexed[InfoJob] = object(job);
+    info->indexed[slot] = object(job);
+    if (previous)
+    {
+        release_load_job(previous);
+    }
     return FVM_OK;
 }
+
+namespace
+{
 
 
 /* [GC:] EN: Queue a snapshot of the entire ByteArray with the caller's work limit.
@@ -142,7 +157,7 @@ FVM_Result enqueue_bytes(Script &script, FVM_Object *info, const FVM_Value &inpu
         return result;
     }
     std::memcpy(data.begin(), bytes->data.begin(), data.size());
-    return enqueue(script, info, snapshot, target);
+    return enqueue_load(script, info, snapshot, target);
 }
 
 
@@ -202,11 +217,11 @@ FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Valu
         {
             result = FVM_INVALID_ARGUMENT;
         }
-        return result == FVM_OK ? enqueue(script, info, url, target) : result;
+        return result == FVM_OK ? enqueue_load(script, info, url, target) : result;
     }
     if (load_name(name, "unload"))
     {
-        return count == 0 ? enqueue(script, info, object(0)) : FVM_INVALID_ARGUMENT;
+        return count == 0 ? enqueue_load(script, info, object(0)) : FVM_INVALID_ARGUMENT;
     }
     if (load_name(name, "loadBytes"))
     {

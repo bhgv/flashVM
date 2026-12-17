@@ -12,7 +12,7 @@ StyxRpcStreamResult styxrpc_vfs_stream_open(struct StyxClient *session, const ch
 Admit one background open on a mounted multiplexed or sequential `session`. Borrow the
 session and `relative` through the call. The path is relative to the attached
 root and must pass ordinary VFS checks. `limit` is the maximum file size in
-bytes and must be positive. On `STYXRPC_STREAM_OK`, `out` receives an owned
+bytes and must be positive. For an empty file the worker confirms EOF on the opened fid. On `STYXRPC_STREAM_OK`, `out` receives an owned
 stream handle. The worker retains the session and copied path.
 
 Use `poll_size` to learn the result of the open and acquire its size. Call

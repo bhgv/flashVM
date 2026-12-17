@@ -30,13 +30,22 @@ enum InfoSlot
     InfoVMVersion  /* ActionScript generation of the SWF. */
 };
 
+enum LoadKind
+{
+    DisplayLoad, /* Install a movie or image in a Loader. */
+    URLDataLoad, /* Publish a complete URLLoader value. */
+    URLStreamLoad /* Expose the confirmed prefix as URLStream bytes. */
+};
+
 enum JobSlot
 {
-    JobInfo,   /* LoaderInfo that owns the request. */
+    JobInfo,   /* LoaderInfo, URLLoader or URLStream that owns the request. */
     JobDomain, /* Originating movie domain and path base. */
     JobInput,  /* VFS URL, privately copied ByteArray, or null for unload. */
-    JobTarget, /* Explicit application domain facade, or null for the default child. */
-    JobActive  /* Current tick owns this job and any stream used by its handlers. */
+    JobTarget, /* Explicit application domain for display, private ByteArray for data. */
+    JobActive, /* Current tick owns this job and any stream used by its handlers. */
+    JobKind,   /* LoadKind selects the receiver slots and publication path. */
+    JobOpened  /* A data source has dispatched Event.OPEN. */
 };
 
 enum EventSlot

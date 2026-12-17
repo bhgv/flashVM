@@ -116,6 +116,45 @@ class Plan
         }
     }
 
+    /* EN: Draw four independent corners. Clip each radius along each axis and
+     * start and end at the diagonal of the bottom-right corner as Player 9 does.
+     * RU: Построить четыре независимых скругления. Ограничить радиус по каждой
+     * оси и замкнуть контур на диагонали правого нижнего угла, как Player 9. */
+    void complex_round_rect(double left, double top, double width, double height, const FVM_Value *radii)
+    {
+        const double right = left + width, bottom = top + height;
+        const double radius[] = {radii[3].number, radii[2].number, radii[0].number, radii[1].number};
+        double x[4], y[4], rx[4], ry[4];
+        for (size_t corner = 0; corner < 4; ++corner)
+        {
+            rx[corner] = std::min(radius[corner], width / 2);
+            ry[corner] = std::min(radius[corner], height / 2);
+            const bool on_right = corner == 0 || corner == 3;
+            const bool on_bottom = corner < 2;
+            x[corner] = on_right ? right - rx[corner] : left + rx[corner];
+            y[corner] = on_bottom ? bottom - ry[corner] : top + ry[corner];
+        }
+        const double start_x = x[0] + rx[0] * std::cos(PiOverFour);
+        const double start_y = y[0] + ry[0] * std::sin(PiOverFour);
+        point(start_x, start_y, true);
+        arc(x[0], y[0], rx[0], ry[0], 2, x[0], bottom);
+        const double side_x[] = {0, x[1], left, x[3]};
+        const double side_y[] = {0, bottom, y[2], top};
+        const double end_x[] = {0, left, x[2], right};
+        const double end_y[] = {0, y[1], top, y[3]};
+        for (unsigned int corner = 1; corner < 4; ++corner)
+        {
+            point(side_x[corner], side_y[corner]);
+            const unsigned int step = 2 * corner + 1;
+            const double angle = PiOverFour * step;
+            arc(x[corner], y[corner], rx[corner], ry[corner], step,
+                x[corner] + rx[corner] * std::cos(angle), y[corner] + ry[corner] * std::sin(angle));
+            arc(x[corner], y[corner], rx[corner], ry[corner], step + 1, end_x[corner], end_y[corner]);
+        }
+        point(right, y[0]);
+        arc(x[0], y[0], rx[0], ry[0], 9, start_x, start_y);
+    }
+
     /* EN: Check all planned points before any clip mutation.
      * RU: Проверить все точки плана до первого изменения клипа. */
     bool valid() const
@@ -218,6 +257,10 @@ FVM_Result draw_graphics_shape(FVM_Object &clip, const FVM_Value &key, const FVM
         if (core_name(key, "drawEllipse"))
         {
             plan.ellipse(x + width / 2, y + height / 2, std::fabs(width) / 2, std::fabs(height) / 2);
+        }
+        else if (core_name(key, "drawRoundRectComplex"))
+        {
+            plan.complex_round_rect(x, y, width, height, args + 4);
         }
         else if (core_name(key, "drawRoundRect"))
         {

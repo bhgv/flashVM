@@ -8,6 +8,8 @@
 #include "flashvm/value.h"
 #include <stdint.h>
 
+class FVM_ExecutionWorkScope; /* Shared budget of a tick. */
+
 namespace fvm_avm2
 {
 class Activation; /* Calling frame. */
@@ -17,18 +19,23 @@ typedef fvm_detail::vector<unsigned char> Bytes; /* Contiguous native byte stora
 struct ByteArray
 {
     Bytes data;          /* Owned bytes, including zero-filled gaps. */
+    size_t read_end;     /* Visible prefix of the private URLStream buffer or SIZE_MAX. */
     size_t position;     /* Unsigned AS3 cursor, possibly beyond data. */
     bool little;        /* Selected order of multi-byte numbers. */
     unsigned int encoding; /* Object encoding independent of endian. */
 
     /* EN: Start an empty big-endian buffer with enc as its object encoding.
      * RU: Создать пустой буфер big-endian с кодировкой объектов enc. */
-    explicit ByteArray(unsigned int enc) : position(0), little(false), encoding(enc)
+    explicit ByteArray(unsigned int enc) : read_end(static_cast<size_t>(-1)), position(0), little(false), encoding(enc)
     {
     }
 
     /* EN: Return bytes readable from position. / RU: Вернуть число доступных байт от position. */
-    size_t available() const { return position < data.size() ? data.size() - position : 0; }
+    size_t available() const
+    {
+        const size_t end = read_end < data.size() ? read_end : data.size();
+        return position < end ? end - position : 0;
+    }
 };
 
 
@@ -70,6 +77,7 @@ void write_byte_word(unsigned char *data, size_t width, bool little, uint64_t bi
 /* EN: Bound native allocation and charge work in chunks.
  * RU: Ограничить нативные выделения и учитывать работу блоками. */
 size_t byte_array_limit(Script &script);
+FVM_Result charge_byte_array(FVM_ExecutionWorkScope &work, size_t size);
 FVM_Result charge_byte_array(Script &script, size_t size);
 FVM_Result resize_byte_array(Script &script, Bytes &data, size_t size);
 

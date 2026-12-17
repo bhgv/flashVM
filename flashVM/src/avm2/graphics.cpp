@@ -33,7 +33,7 @@ const PenMethod Methods[] = {
     {"clear", 0, 0, false}, {"beginFill", 1, 2, false}, {"endFill", 0, 0, false},
     {"lineStyle", 0, 8, false}, {"moveTo", 2, 2, false}, {"lineTo", 2, 2, false},
     {"curveTo", 4, 4, false}, {"drawRect", 4, 4, true}, {"drawCircle", 3, 3, true},
-    {"drawEllipse", 4, 4, true}, {"drawRoundRect", 5, 6, true},
+    {"drawEllipse", 4, 4, true}, {"drawRoundRect", 5, 6, true}, {"drawRoundRectComplex", 8, 8, true},
     {"beginGradientFill", 4, 8, false}, {"lineGradientStyle", 4, 8, false}, {"beginBitmapFill", 1, 4, false}
 }; /* Flash 9 paint and path-building methods. */
 

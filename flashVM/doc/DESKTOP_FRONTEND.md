@@ -157,7 +157,7 @@ render callbacks; invoke only on the owning VM thread outside terminal GC phases
 | --- | --- |
 | [options.c](../frontend/common/options.c) | [`decimal`](../frontend/common/options.c#L11), [`frame_limit`](../frontend/common/options.c#L88): checked numeric syntax; [`fvm_desktop_parse`](../frontend/common/options.h#L67): atomic option publication with caller-owned file scratch array; [`fvm_desktop_rate`](../frontend/common/options.h#L71): checked timing; [`fvm_desktop_help`](../frontend/common/options.h#L75): complete help |
 | [player.c](../frontend/common/player.c) | [`read_movie`](../frontend/common/player.c#L60): bounded UTF-8 file adapter; [`checked`](../frontend/common/player.c#L111): operation/status diagnostics; [`clear_stage`](../frontend/common/player.c#L120): background initialization; [`play`](../frontend/common/player.c#L211): VM/window lifecycle and deadlines; [`fvm_desktop_main`](../frontend/common/player.h#L74): parser and playlist entry |
-| [sdl_window.c](../frontend/common/sdl_window.c) | [`fvm_desktop_window_open`](../frontend/common/window.h#L126) / [`fvm_desktop_window_present`](../frontend/common/window.h#L136) / [`fvm_desktop_window_events`](../frontend/common/window.h#L141) / [`fvm_desktop_window_close`](../frontend/common/window.h#L193): native resource boundary; [`draw_texture`](../frontend/common/sdl_window.c#L109)/[`handle_event`](../frontend/common/sdl_window.c#L331): retained repaint and close processing; [`fvm_desktop_now`](../frontend/common/window.h#L184): monotonic time; [`fvm_desktop_window_error`](../frontend/common/window.h#L188): borrowed diagnostic |
+| [sdl_window.c](../frontend/common/sdl_window.c) | [`fvm_desktop_window_open`](../frontend/common/window.h#L167) / [`fvm_desktop_window_present`](../frontend/common/window.h#L177) / [`fvm_desktop_window_events`](../frontend/common/window.h#L190) / [`fvm_desktop_window_close`](../frontend/common/window.h#L242): native resource boundary; [`draw_texture`](../frontend/common/sdl_window.c#L109)/[`handle_event`](../frontend/common/sdl_window.c#L331): retained repaint and close processing; [`fvm_desktop_now`](../frontend/common/window.h#L233): monotonic time; [`fvm_desktop_window_error`](../frontend/common/window.h#L237): borrowed diagnostic |
 | [options.h](../frontend/common/options.h), [window.h](../frontend/common/window.h) | Internal structures, timing/format constants and ownership contracts; not a stable public VM ABI |
 
 ## Checks and remaining work
@@ -213,16 +213,16 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Affine` | struct | [include/flashvm/path.h:39](../include/flashvm/path.h#L39) |
 | `fvm_desktop_help` | function | [frontend/common/options.h:75](../frontend/common/options.h#L75) |
 | `fvm_desktop_main` | function | [frontend/common/player.h:74](../frontend/common/player.h#L74) |
-| `fvm_desktop_now` | function | [frontend/common/window.h:184](../frontend/common/window.h#L184) |
+| `fvm_desktop_now` | function | [frontend/common/window.h:233](../frontend/common/window.h#L233) |
 | `fvm_desktop_parse` | function | [frontend/common/options.h:67](../frontend/common/options.h#L67) |
 | `fvm_desktop_rate` | function | [frontend/common/options.h:71](../frontend/common/options.h#L71) |
-| `fvm_desktop_window_close` | function | [frontend/common/window.h:193](../frontend/common/window.h#L193) |
-| `fvm_desktop_window_error` | function | [frontend/common/window.h:188](../frontend/common/window.h#L188) |
-| `fvm_desktop_window_events` | function | [frontend/common/window.h:141](../frontend/common/window.h#L141) |
-| `fvm_desktop_window_open` | function | [frontend/common/window.h:126](../frontend/common/window.h#L126) |
-| `fvm_desktop_window_present` | function | [frontend/common/window.h:136](../frontend/common/window.h#L136) |
+| `fvm_desktop_window_close` | function | [frontend/common/window.h:242](../frontend/common/window.h#L242) |
+| `fvm_desktop_window_error` | function | [frontend/common/window.h:237](../frontend/common/window.h#L237) |
+| `fvm_desktop_window_events` | function | [frontend/common/window.h:190](../frontend/common/window.h#L190) |
+| `fvm_desktop_window_open` | function | [frontend/common/window.h:167](../frontend/common/window.h#L167) |
+| `fvm_desktop_window_present` | function | [frontend/common/window.h:177](../frontend/common/window.h#L177) |
 | `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
-| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:186](../include/flashvm/movieclip.h#L186) |
+| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:189](../include/flashvm/movieclip.h#L189) |
 | `FVM_SWF_DEFAULT_LIMIT` | macro / define | [include/flashvm/swf.h:15](../include/flashvm/swf.h#L15) |
 | `fvm_swf_stage_bounds` | function | [include/flashvm/swf.h:45](../include/flashvm/swf.h#L45) |
 | `fvm_swf_stream_sound_snapshot_open_pcm_inferred` | function | [include/flashvm/swf_stream_sound.h:168](../include/flashvm/swf_stream_sound.h#L168) |

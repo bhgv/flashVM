@@ -23,6 +23,8 @@
 typedef enum Case
 {
     Complete,    /* Short replies and final EOF succeed. */
+    Empty,       /* Confirm EOF at offset zero. */
+    EmptyGrew,   /* Reject a zero-length stat when the same fid has data. */
     HoldOpen,    /* Stop while awaiting the remote open on the stream fid. */
     HoldStat,    /* Stop at the second, open-fid metadata request. */
     HoldRead,    /* Stop while awaiting the first data reply. */
@@ -65,12 +67,20 @@ static int pressure(const Peer *peer)
 }
 
 
+/* EN: Get the source size announced by this peer.
+ * RU: Получить объявленный размер источника этого провайдера. */
+static size_t source_size(const Peer *peer)
+{
+    return peer->scenario == Empty || peer->scenario == EmptyGrew ? 0 : FILE_BYTES;
+}
+
+
 /* EN: Encode one ordinary readable file's stat in extra. Return wire length.
  * RU: Закодировать метаданные обычного файла в extra. Вернуть длину записи. */
-static unsigned encode_stat(uchar *extra, unsigned capacity)
+static unsigned encode_stat(uchar *extra, unsigned capacity, size_t size)
 {
     Dir stat = {.name = "file", .uid = "test", .gid = "test", .muid = "test",
-        .mode = 0444, .length = FILE_BYTES, .qid = {.path = 1}};
+        .mode = 0444, .length = size, .qid = {.path = 1}};
     return convD2M(&stat, extra, capacity);
 }
 
@@ -110,7 +120,7 @@ static int answer(Peer *peer, const Fcall *request, Fcall *reply, uchar *extra)
         return 0;
     case Tstat:
         peer->stats += request->fid == peer->source;
-        reply->nstat = encode_stat(extra, FRAME_BYTES);
+        reply->nstat = encode_stat(extra, FRAME_BYTES, request->fid == peer->source ? source_size(peer) : FILE_BYTES);
         reply->stat = extra;
         return reply->nstat > 2;
     case Topen:
@@ -125,14 +135,14 @@ static int answer(Peer *peer, const Fcall *request, Fcall *reply, uchar *extra)
             reply->data = "q";
             return request->offset == 0 && request->count == 1;
         }
-        if (request->fid != peer->source || request->offset > FILE_BYTES)
+        if (request->fid != peer->source || request->offset > source_size(peer))
         {
             return 0;
         }
-        if (request->offset == FILE_BYTES)
+        if (request->offset == source_size(peer))
         {
             ++peer->tail;
-            reply->count = peer->scenario == TrailingData;
+            reply->count = peer->scenario == TrailingData || peer->scenario == EmptyGrew;
             reply->data = "!";
             return request->count == 1;
         }
@@ -263,7 +273,11 @@ static int open_ready(StyxRpcVfsStream *stream, Peer *peer)
         }
         interval();
     }
-    return status == STYXRPC_STREAM_OK && size == FILE_BYTES;
+    if (peer->scenario == EmptyGrew)
+    {
+        return status == STYXRPC_STREAM_ERROR && size == 123;
+    }
+    return status == STYXRPC_STREAM_OK && size == source_size(peer);
 }
 
 
@@ -299,9 +313,14 @@ static int playback(StyxRpcVfsStream *stream, Peer *peer)
     {
         return 0;
     }
-    if (peer->scenario == HoldOpen || peer->scenario == HoldStat)
+    if (peer->scenario == HoldOpen || peer->scenario == HoldStat || peer->scenario == EmptyGrew)
     {
         return 1;
+    }
+    if (peer->scenario == Empty)
+    {
+        size_t used = 123;
+        return styxrpc_vfs_stream_read(stream, 0, NULL, 0, &used) == STYXRPC_STREAM_OK && used == 0;
     }
     for (size_t offset = 0; offset < FILE_BYTES; offset += 3)
     {
@@ -390,7 +409,8 @@ static int exercise(Case scenario, int serial)
     pthread_join(provider, NULL);
     passed = passed && peer.clean && peer.flushes == (unsigned)(held && !serial) &&
         peer.writes == (unsigned)(scenario == WaitWriteTag || scenario == CancelWriteTag) &&
-        peer.tail == (unsigned)(scenario == Complete || scenario == TrailingData || scenario == HoldEnd);
+        peer.tail == (unsigned)(scenario == Complete || scenario == Empty || scenario == EmptyGrew ||
+            scenario == TrailingData || scenario == HoldEnd);
     if (!passed)
     {
         fprintf(stderr, "VFS stream %d failed: metadata=%u data=%u eof=%u controls=%u flushes=%u clunk=%d clean=%d\n",

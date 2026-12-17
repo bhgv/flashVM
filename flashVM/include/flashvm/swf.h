@@ -96,9 +96,11 @@ typedef FVM_Result (*FVM_SWFLibraryReadChunk)(void *state, size_t offset, void *
 
 
 /* EN: Poll metadata for an asynchronous stream on the VM owner. Return OK
- * with the nonzero encoded size, PENDING while unresolved, or a terminal error.
+ * with the exact encoded size, PENDING while unresolved, or a terminal error.
+ * A zero-length data source is valid; a SWF or image must be nonempty.
  * RU: Опросить метаданные асинхронного потока у владельца VM. Вернуть OK
- * с ненулевой длиной файла, PENDING во время ожидания или ошибку. */
+ * с точной длиной файла, PENDING во время ожидания или ошибку.
+ * Пустой источник данных допустим. SWF и изображение требуют байты. */
 typedef FVM_Result (*FVM_SWFLibraryPollSize)(void *state, size_t *size);
 
 

@@ -6,6 +6,8 @@
 #define FVM_AVM2_URL_VARIABLES_HPP
 #include "names.hpp"
 
+class FVM_ExecutionWorkScope; /* Shared budget of a tick. */
+
 namespace fvm_avm2
 {
 /* EN: Recognize a managed URLVariables value and its method arity.
@@ -14,15 +16,19 @@ bool url_variables(FVM_Context *context, const FVM_Value &value);
 size_t url_variables_arity(const FVM_Value &name);
 
 
+/* [GC:] EN: Create URLVariables from a counted string or null. Report
+ * malformed pairs as INVALID_ARGUMENT to the data or script caller.
+ * RU: Создать URLVariables из строки с длиной либо null. Сообщить
+ * вызывающему о неверной паре кодом INVALID_ARGUMENT. */
+FVM_Result new_url_variables(FVM_Context *context, FVM_ExecutionWorkScope &work,
+                             const FVM_Value &text, FVM_Value &out);
+
+
 /* [GC:] EN: Run query operations with the active script's coercion and budget.
  * RU: Выполнять операции запроса с приведением типов и бюджетом текущего скрипта. */
 class QueryOperation
 {
     class Activation &frame_; /* Active caller retaining operands. */
-
-    /* [GC:] EN: Decode the borrowed input into a rooted object, in source order.
-     * RU: Декодировать заимствованный ввод в удерживаемый объект в порядке источника. */
-    FVM_Result decode(FVM_Object &variables, const FVM_Value &text);
 
     /* [GC:] EN: Encode a snapshot of the own keys of variables.
      * RU: Закодировать снимок собственных ключей variables. */

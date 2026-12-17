@@ -6,6 +6,8 @@
 #include "abc_ids.h"
 #include "activation.hpp"
 #include "core_members.hpp"
+#include "data_literals.hpp"
+#include "uri_utilities.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
 #include "loader_state.hpp"
@@ -64,14 +66,11 @@ size_t url_variables_arity(const FVM_Value &name)
 }
 
 
-/* [GC:] EN/RU: See url_variables.hpp. / См. url_variables.hpp. */
-FVM_Result QueryOperation::decode(FVM_Object &variables, const FVM_Value &text)
+/* [GC:] EN: Decode text into the rooted receiver in order.
+ * RU: Декодировать text по порядку в удерживаемого получателя. */
+static FVM_Result decode_query(FVM_Object &variables, const FVM_Value &text, FVM_ExecutionWorkScope &work)
 {
-    if (text.type == FVM_VALUE_NULL)
-    {
-        return raise_error(frame_.script_.context, NativeTypeError, "URLVariables.decode requires a string", FVM_AVM2_NULL_PROPERTY_ERROR);
-    }
-    FVM_Context *context = frame_.script_.context;
+    FVM_Context *context = variables.owner;
     fvm_detail::vector<FVM_Value> values(4);
     FVM_ValueVectorRootScope roots(context, values);
     values[0] = text;
@@ -79,7 +78,7 @@ FVM_Result QueryOperation::decode(FVM_Object &variables, const FVM_Value &text)
     size_t start = 0;
     for (size_t i = 0;; ++i)
     {
-        FVM_Result result = frame_.script_.work.step();
+        FVM_Result result = work.step();
         if (result != FVM_OK)
         {
             return result;
@@ -91,13 +90,13 @@ FVM_Result QueryOperation::decode(FVM_Object &variables, const FVM_Value &text)
         const char *separator = static_cast<const char *>(std::memchr(text.string + start, '=', i - start));
         if (!separator)
         {
-            return raise_error(context, NativeError, "URLVariables expects URL-encoded name/value pairs", BadPair);
+            return FVM_INVALID_ARGUMENT;
         }
         const size_t middle = separator - text.string;
         result = form_component(context, text.string + start, middle - start, values[1]);
         if (result == FVM_OK)
         {
-            result = frame_.call_uri_utility(NativeUnescapeMultiByte, 1, &values[1], values[2]);
+            result = unescape_multibyte(context, work, values[1], values[2]);
         }
         if (result == FVM_OK)
         {
@@ -105,7 +104,7 @@ FVM_Result QueryOperation::decode(FVM_Object &variables, const FVM_Value &text)
         }
         if (result == FVM_OK)
         {
-            result = frame_.call_uri_utility(NativeUnescapeMultiByte, 1, &values[1], values[3]);
+            result = unescape_multibyte(context, work, values[1], values[3]);
         }
         if (result != FVM_OK)
         {
@@ -125,7 +124,7 @@ FVM_Result QueryOperation::decode(FVM_Object &variables, const FVM_Value &text)
         else if (result == FVM_OK)
         {
             const FVM_Value pair[] = {values[1], values[3]};
-            result = frame_.construct_array(2, pair, values[1]);
+            result = packed_array(context, work, 2, pair, values[1]);
             if (result == FVM_OK)
             {
                 result = write_dynamic(context, &variables, values[2], values[1]);
@@ -137,6 +136,15 @@ FVM_Result QueryOperation::decode(FVM_Object &variables, const FVM_Value &text)
         }
         start = i + 1;
     }
+}
+
+
+/* [GC:] EN: Translate an invalid query to the public script error.
+ * RU: Преобразовать неверный запрос в публичную ошибку скрипта. */
+static FVM_Result query_script_result(FVM_Context *context, FVM_Result result)
+{
+    return result == FVM_INVALID_ARGUMENT ?
+        raise_error(context, NativeError, "URLVariables expects URL-encoded name/value pairs", BadPair) : result;
 }
 
 
@@ -235,20 +243,30 @@ FVM_Result QueryOperation::construct(size_t count, const FVM_Value *args, FVM_Va
         values[0] = args[0];
         result = frame_.coerce_operand(values[0], StringType, FVM_AVM2_NO_CLASS);
     }
-    FVM_Object *variables = 0;
-    if (result == FVM_OK)
+    if (!count)
     {
-        result = fvm_object_create(context, &variables);
+        values[0] = object(0);
     }
+    return result == FVM_OK ?
+        query_script_result(context, new_url_variables(context, frame_.script_.work, values[0], out)) : result;
+}
+
+
+/* [GC:] EN/RU: See url_variables.hpp. / См. url_variables.hpp. */
+FVM_Result new_url_variables(FVM_Context *context, FVM_ExecutionWorkScope &work,
+                             const FVM_Value &text, FVM_Value &out)
+{
+    FVM_Object *variables = 0;
+    FVM_Result result = fvm_object_create(context, &variables);
     if (result != FVM_OK)
     {
         return result;
     }
     FVM_ObjectRootScope root(context, variables);
     variables->resource_kind = FVM_RESOURCE_AVM2_URL_VARIABLES;
-    if (count && values[0].type == FVM_VALUE_STRING && fvm_value_string_size(&values[0]))
+    if (text.type == FVM_VALUE_STRING && fvm_value_string_size(&text))
     {
-        result = decode(*variables, values[0]);
+        result = decode_query(*variables, text, work);
     }
     if (result == FVM_OK)
     {
@@ -276,6 +294,15 @@ FVM_Result QueryOperation::call(FVM_Object &variables, size_t arity, size_t coun
     FVM_ValueVectorRootScope roots(frame_.script_.context, values);
     const FVM_Result result = frame_.coerce_operand(values[0], StringType, FVM_AVM2_NO_CLASS);
     fvm_value_undefined(&out);
-    return result == FVM_OK ? decode(variables, values[0]) : result;
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (values[0].type == FVM_VALUE_NULL)
+    {
+        return raise_error(variables.owner, NativeTypeError, "URLVariables.decode requires a string",
+                           FVM_AVM2_NULL_PROPERTY_ERROR);
+    }
+    return query_script_result(variables.owner, decode_query(variables, values[0], frame_.script_.work));
 }
 }
