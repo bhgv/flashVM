@@ -9,6 +9,7 @@
 #include "../core/property_key.hpp"
 #include "../core/string_internal.hpp"
 #include "../core/value_vector_root_scope.hpp"
+#include "../core/object_root_scope.hpp"
 #include "../standard/base_state.hpp"
 #include "../standard/date_calendar.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -37,7 +38,9 @@ struct Trait
  * RU: Владеть таблицами ссылок AMF3, заимствуя диапазон чтения из ByteArray. */
 class Reader
 {
-    Script &script_;               /* Owner context and shared instruction count. */
+    FVM_Context *context_;         /* Borrowed owner of decoded fields. */
+    FVM_ExecutionWorkScope &work_; /* Shared budget for value and byte traversal. */
+    Script *script_;               /* Borrowed activation, available for ByteArray callbacks. */
     const unsigned char *data_;   /* Borrowed immutable AMF3 source. */
     size_t size_;                  /* Available bytes at data_. */
     size_t at_;                    /* Bytes read in this value. */
@@ -111,11 +114,11 @@ class Reader
         const char *text = reinterpret_cast<const char *>(take(count));
         reserve(sizeof(FVM_Value));
         reserve(count);
-        const FVM_Result charged = charge_byte_array(script_, count);
+        const FVM_Result charged = charge_byte_array(work_, count);
         require(charged == FVM_OK, charged);
         require(fvm_utf8_validate(text, count, 0) == FVM_UTF8_OK);
         const FVM_Result status = fvm_value_string_bytes(&out, text, count);
-        const FVM_Result owned = fvm_native_result(script_.context, status, &out);
+        const FVM_Result owned = fvm_native_result(context_, status, &out);
         require(owned == FVM_OK, owned);
         strings_.push_back(out);
         return out;
@@ -189,7 +192,7 @@ class Reader
         require(count < size_ - at_, FVM_NOT_FOUND); /* A terminator and at least one byte per item. */
         reserve(sizeof(FVM_Object) + sizeof(FVM_Value));
         FVM_Object *object = 0;
-        const FVM_Result status = fvm_array_create_like(script_.context, 0, static_cast<unsigned long>(count), &object, true);
+        const FVM_Result status = fvm_array_create_like(context_, 0, static_cast<unsigned long>(count), &object, true);
         require(status == FVM_OK, status);
         const FVM_Value out = fvm_movieclip_storage::object(object);
         objects_.push_back(out);
@@ -262,21 +265,22 @@ class Reader
      * RU: Скопировать источник до вызова конструктора или десериализатора, способного его изменить. */
     FVM_Value external(const FVM_Value &alias, unsigned int depth)
     {
+        require(script_ != 0, FVM_UNSUPPORTED);
         if (snapshot_.data.empty())
         {
             reserve(size_);
-            const FVM_Result resized = resize_byte_array(script_, snapshot_.data, size_);
+            const FVM_Result resized = resize_amf_bytes(work_, snapshot_.data, size_, byte_array_limit(*script_));
             require(resized == FVM_OK, resized);
             std::memcpy(snapshot_.data.begin(), data_, size_);
             data_ = snapshot_.data.begin();
         }
         FVM_Value out;
-        const FVM_Result created = new_external_value(script_, alias, limit_, call_depth_ + depth, out);
+        const FVM_Result created = new_external_value(*script_, alias, limit_, call_depth_ + depth, out);
         require(created == FVM_OK, created);
         objects_.push_back(out);
         snapshot_.position = at_;
         AmfStream stream = {snapshot_, this, depth, external_read};
-        const FVM_Result status = call_external_method(script_, out, stream, true, limit_, call_depth_ + depth);
+        const FVM_Result status = call_external_method(*script_, out, stream, true, limit_, call_depth_ + depth);
         require(status == FVM_OK, status);
         require(nested_status_ == FVM_OK, nested_status_);
         at_ = snapshot_.position;
@@ -299,10 +303,10 @@ class Reader
             return external(traits_[index].alias, depth);
         }
         FVM_Object *node = 0;
-        const FVM_Result status = fvm_object_create(script_.context, &node);
+        const FVM_Result status = fvm_object_create(context_, &node);
         require(status == FVM_OK, status);
         node->resource_kind = FVM_RESOURCE_OBJECT;
-        node->prototype = script_.context->object_builtin_prototype;
+        node->prototype = context_->object_builtin_prototype;
         const FVM_Value out = fvm_movieclip_storage::object(node);
         objects_.push_back(out);
         const size_t count = traits_[index].names.size();
@@ -343,7 +347,7 @@ class Reader
         const double time = real();
         reserve(sizeof(FVM_Object) + sizeof(FVM_Value));
         FVM_Value out;
-        const FVM_Result status = fvm_date_calendar::timestamp(script_.context, time, out);
+        const FVM_Result status = fvm_date_calendar::timestamp(context_, time, out);
         require(status == FVM_OK, status);
         objects_.push_back(out);
         return out;
@@ -364,11 +368,12 @@ class Reader
         reserve(sizeof(FVM_Object) + sizeof(ByteArray) + sizeof(FVM_Value));
         reserve(count);
         FVM_Value out;
-        const FVM_Result allocated = new_byte_array(script_.context, encoding_, out);
+        const FVM_Result allocated = new_byte_array(context_, encoding_, out);
         require(allocated == FVM_OK, allocated);
         objects_.push_back(out);
-        ByteArray &buffer = *byte_array(script_.context, out);
-        const FVM_Result resized = resize_byte_array(script_, buffer.data, count);
+        ByteArray &buffer = *byte_array(context_, out);
+        const FVM_Result resized = resize_amf_bytes(work_, buffer.data, count,
+                                                  script_ ? byte_array_limit(*script_) : size_);
         require(resized == FVM_OK, resized);
         if (count)
         {
@@ -382,11 +387,11 @@ class Reader
 
     /* [GC:] EN: Borrow input and link reference tables to the owner collector.
      * RU: Заимствовать входные байты и связать таблицы ссылок со сборщиком владельца. */
-    Reader(Script &script, const unsigned char *input, size_t size, unsigned int encoding,
-           size_t limit, unsigned int depth)
-        : script_(script), data_(input), size_(size), at_(0), limit_(limit), snapshot_(FVM_AMF_ENCODING_3),
-          call_depth_(depth), nested_status_(FVM_OK), encoding_(encoding),
-          object_roots_(script.context, objects_), string_roots_(script.context, strings_)
+    Reader(FVM_Context *context, FVM_ExecutionWorkScope &work, Script *script,
+           const unsigned char *input, size_t size, unsigned int encoding, size_t limit, unsigned int depth)
+        : context_(context), work_(work), script_(script), data_(input), size_(size), at_(0), limit_(limit),
+          snapshot_(FVM_AMF_ENCODING_3), call_depth_(depth), nested_status_(FVM_OK), encoding_(encoding),
+          object_roots_(script ? context : 0, objects_), string_roots_(script ? context : 0, strings_)
     {
     }
 
@@ -396,7 +401,7 @@ class Reader
     FVM_Value value(unsigned int depth)
     {
         require(depth <= FVM_AMF3_DEPTH_LIMIT, FVM_UNSUPPORTED);
-        const FVM_Result status = script_.work.step();
+        const FVM_Result status = work_.step();
         require(status == FVM_OK, status);
         FVM_Value out;
         const unsigned int marker = *take(1);
@@ -443,28 +448,23 @@ class Reader
     {
         return at_;
     }
+
+
+    /* [GC:] EN: Decode the SOL fields and require each field's trailing separator.
+     * RU: Прочитать поля SOL, проверив завершающий разделитель каждого поля. */
+    void record(FVM_Object &owner)
+    {
+        while (at_ < size_)
+        {
+            const FVM_Value name = string();
+            const FVM_Value child = value(0);
+            require(*take(1) == 0);
+            field(owner, name, child, false);
+        }
+    }
 };
 }
 
 
-/* [GC:] EN/RU: See amf3.hpp. / См. amf3.hpp. */
-FVM_Result read_amf3(Script &script, const unsigned char *data, size_t size, unsigned int encoding,
-                     size_t limit, unsigned int depth, FVM_Value &out, size_t &used)
-{
-    try
-    {
-        Reader reader(script, data, size, encoding, limit, depth);
-        out = reader.value(0);
-        used = reader.consumed();
-        return FVM_OK;
-    }
-    catch (const fvm_sol::Failure &failure)
-    {
-        return failure.result;
-    }
-    catch (const std::bad_alloc &)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-}
+#include "amf3_read_entry.inc"
 }

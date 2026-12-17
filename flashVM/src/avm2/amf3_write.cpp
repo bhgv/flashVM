@@ -13,7 +13,9 @@
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/date_calendar.hpp"
 #include "../standard/shared/sol.hpp"
+#include "../standard/xml/xml_internal.hpp"
 #include "flashvm/property.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -49,7 +51,9 @@ fvm_detail::string named_index(unsigned long index)
  * RU: Подготовить одно значение AMF3 и его пространство ссылок. */
 class Writer
 {
-    Script &script_;    /* Work budget and owner of the borrowed value graph. */
+    FVM_Context *context_; /* Owner of the borrowed value graph. */
+    FVM_ExecutionWorkScope &work_; /* Shared byte and value budget. */
+    Script *script_;    /* Borrowed activation, available for ByteArray callbacks. */
     size_t limit_;      /* Remaining memory budget for retained reference tables. */
     size_t capacity_;   /* Maximum wire length at the destination cursor. */
     ByteArray output_;  /* Staged wire bytes and cursor shared with externalizable objects. */
@@ -79,7 +83,7 @@ class Writer
     {
         const size_t start = output_.position;
         require(start <= capacity_ && count <= capacity_ - start, FVM_OUT_OF_MEMORY);
-        const FVM_Result status = resize_byte_array(script_, output_.data, start + count);
+        const FVM_Result status = resize_amf_bytes(work_, output_.data, start + count, capacity_);
         require(status == FVM_OK, status);
         output_.position += count;
         return output_.data.begin() + start;
@@ -244,7 +248,7 @@ class Writer
     {
         reserve(sizeof(fvm_detail::string) + sizeof(FVM_Value));
         reserve(key.size());
-        const FVM_Result status = script_.work.step();
+        const FVM_Result status = work_.step();
         require(status == FVM_OK, status);
         keys.push_back(key);
         values.push_back(value);
@@ -274,15 +278,15 @@ class Writer
         while (dense < length && object.indexed.find(static_cast<unsigned long>(dense)) != object.indexed.end() &&
                enumerable(object, named_index(static_cast<unsigned long>(dense))))
         {
-            const FVM_Result status = script_.work.step();
+            const FVM_Result status = work_.step();
             require(status == FVM_OK, status);
             ++dense;
         }
         inline_header(dense);
         fvm_detail::vector<fvm_detail::string> keys;
         fvm_detail::vector<FVM_Value> fields, items;
-        FVM_ValueVectorRootScope field_roots(script_.context, fields);
-        FVM_ValueVectorRootScope item_roots(script_.context, items);
+        FVM_ValueVectorRootScope field_roots(context_, fields);
+        FVM_ValueVectorRootScope item_roots(context_, items);
         collect_fields(object, dense, true, keys, fields);
         require(dense <= limit_ / sizeof(FVM_Value), FVM_OUT_OF_MEMORY);
         reserve(dense * sizeof(FVM_Value));
@@ -333,12 +337,13 @@ class Writer
     void object(const FVM_Value &item, unsigned int depth)
     {
         FVM_Object *object = item.object;
-        require(object && object->owner == script_.context);
-        const ByteArray *bytes = byte_array(script_.context, item);
+        require(object && object->owner == context_);
+        require(script_ || !fvm_xml::state(context_, object), FVM_UNSUPPORTED);
+        const ByteArray *bytes = byte_array(context_, item);
         const bool indexed = object->resource_kind == FVM_RESOURCE_ARRAY;
-        const bool date = fvm_date_calendar::native(script_.context, item) != 0;
-        const bool external = object->resource_kind == FVM_RESOURCE_AVM2_INSTANCE &&
-            amf_implements(script_.context, item, IExternalizableType);
+        const bool date = fvm_date_calendar::native(context_, item) != 0;
+        const bool external = script_ && object->resource_kind == FVM_RESOURCE_AVM2_INSTANCE &&
+            amf_implements(context_, item, IExternalizableType);
         require(bytes || indexed || date || external || ((object->resource_kind == FVM_RESOURCE_OBJECT ||
             object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT) &&
             !object->constructable.callback && !object->invocable.callback), FVM_UNSUPPORTED);
@@ -368,13 +373,13 @@ class Writer
         else if (external)
         {
             FVM_Value alias;
-            const FVM_Result registered = external_alias(script_, item, alias);
+            const FVM_Result registered = external_alias(*script_, item, alias);
             require(registered == FVM_OK, registered);
             u29(FVM_AMF3_INLINE | FVM_AMF3_INLINE_TRAITS | FVM_AMF3_EXTERNALIZABLE);
             string(alias.string, fvm_string_size(alias));
             ++trait_count_;
             AmfStream stream = {output_, this, depth, external_write};
-            const FVM_Result status = call_external_method(script_, item, stream, false, limit_, call_depth_ + depth);
+            const FVM_Result status = call_external_method(*script_, item, stream, false, limit_, call_depth_ + depth);
             require(status == FVM_OK, status);
             require(nested_status_ == FVM_OK, nested_status_);
             require(output_.position <= capacity_, FVM_OUT_OF_MEMORY);
@@ -396,15 +401,15 @@ class Writer
             if (writer_.type == FVM_VALUE_OBJECT)
             {
                 size_t used = 0;
-                const FVM_Result status = collect_amf_properties(script_, writer_, item, limit_, call_depth_, custom, used);
+                const FVM_Result status = collect_amf_properties(*script_, writer_, item, limit_, call_depth_, custom, used);
                 require(status == FVM_OK, status);
                 reserve(used);
                 object = custom.object;
             }
-            FVM_ObjectRootScope root(script_.context, object);
+            FVM_ObjectRootScope root(context_, object);
             fvm_detail::vector<fvm_detail::string> keys;
             fvm_detail::vector<FVM_Value> fields;
-            FVM_ValueVectorRootScope field_roots(script_.context, fields);
+            FVM_ValueVectorRootScope field_roots(context_, fields);
             collect_fields(*object, 0, false, keys, fields);
             emit_fields(keys, fields, depth + 1);
             inline_header(0);
@@ -416,75 +421,43 @@ class Writer
 
     /* EN: Borrow the script and configure metadata and output limits for one value.
      * RU: Заимствовать скрипт и задать пределы метаданных и записи одного значения. */
-    Writer(Script &script, size_t limit, size_t capacity, unsigned int depth)
-        : script_(script), limit_(limit), capacity_(capacity), output_(FVM_AMF_ENCODING_3), call_depth_(depth),
-          roots_(script.context, retained_), dynamic_trait_(static_cast<size_t>(-1)), trait_count_(0), nested_status_(FVM_OK)
+    Writer(FVM_Context *context, FVM_ExecutionWorkScope &work, Script *script,
+           size_t limit, size_t capacity, unsigned int depth)
+        : context_(context), work_(work), script_(script), limit_(limit), capacity_(capacity),
+          output_(FVM_AMF_ENCODING_3), call_depth_(depth), roots_(context, retained_),
+          dynamic_trait_(static_cast<size_t>(-1)), trait_count_(0), nested_status_(FVM_OK)
     {
-        FVM_Value encoding;
-        const FVM_Result status = builtin_class(script.movie, NativeObjectEncoding, encoding);
-        require(status == FVM_OK, status);
-        writer_ = dynamic_property_writer(*encoding.object);
-        retained_.push_back(writer_);
-    }
-
-
-    /* EN: Write one primitive or compound value within depth and execution budgets.
-     * RU: Записать одно простое или составное значение в пределах глубины и бюджета. */
-    void value(const FVM_Value &item, unsigned int depth)
-    {
-        require(depth <= FVM_AMF3_DEPTH_LIMIT, FVM_UNSUPPORTED);
-        const FVM_Result status = script_.work.step();
-        require(status == FVM_OK, status);
-        switch (item.type)
+        fvm_value_undefined(&writer_);
+        if (script_)
         {
-        case FVM_VALUE_NUMBER:
-            number(item.number);
-            break;
-        case FVM_VALUE_STRING:
-            *append(1) = AmfString;
-            string(item.string, fvm_string_size(item));
-            break;
-        case FVM_VALUE_OBJECT:
-            object(item, depth);
-            break;
-        case FVM_VALUE_BOOLEAN:
-            *append(1) = item.boolean ? AmfTrue : AmfFalse;
-            break;
-        case FVM_VALUE_NULL:
-            *append(1) = AmfNull;
-            break;
-        default:
-            *append(1) = AmfUndefined;
+            FVM_Value encoding;
+            const FVM_Result status = builtin_class(script_->movie, NativeObjectEncoding, encoding);
+            require(status == FVM_OK, status);
+            writer_ = dynamic_property_writer(*encoding.object);
+            retained_.push_back(writer_);
         }
     }
 
 
-    /* EN: Transfer the completed buffer to its caller. / RU: Передать готовый буфер вызывающей стороне. */
-    void publish(Bytes &out)
+    /* [GC:] EN: Continue after a SOL header, sharing reference tables among the named values.
+     * RU: Дописать к заголовку SOL именованные значения с общими таблицами ссылок. */
+    void record(const FVM_Object &owner, Bytes &header)
     {
-        out.swap(output_.data);
+        output_.data.swap(header);
+        output_.position = output_.data.size();
+        fvm_detail::vector<fvm_detail::string> keys;
+        fvm_detail::vector<FVM_Value> values;
+        FVM_ValueVectorRootScope roots(context_, values);
+        collect_fields(owner, 0, false, keys, values);
+        for (size_t i = 0; i < keys.size(); ++i)
+        {
+            string(keys[i].data(), keys[i].size());
+            value(values[i], 0);
+            *append(1) = 0;
+        }
+        publish(header);
     }
-};
-}
 
 
-/* EN/RU: See amf3.hpp. / См. amf3.hpp. */
-FVM_Result write_amf3(Script &script, const FVM_Value &value, size_t limit, size_t capacity, unsigned int depth, Bytes &out)
-{
-    try
-    {
-        Writer writer(script, limit, capacity, depth);
-        writer.value(value, 0);
-        writer.publish(out);
-        return FVM_OK;
-    }
-    catch (const fvm_sol::Failure &failure)
-    {
-        return failure.result;
-    }
-    catch (const std::bad_alloc &)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-}
+#include "amf3_write_entry.inc"
 }

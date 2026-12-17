@@ -27,6 +27,22 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2242 · Loader metadata, local AMF3 and host APIs / Метаданные Loader, локальный AMF3 и API хоста
+
+The Player 9 matrix verifies 1,621 of 2,179 declarations. The root
+LoaderInfo reports authored SWF metadata. SharedObject handles local
+AMF3 graphs alongside AMF0 files. The corpus checks Graphics pixels,
+Capabilities and optional host callbacks, and Build and Debug read
+typed LoaderInfo.
+[Acceptance and remaining work](SWF9_COMPLETION.md#v02242)
+
+Проверки Player 9 охватывают 1 621 из 2 179 объявлений. У главного SWF
+появился LoaderInfo с исходными метаданными. SharedObject сохраняет
+локальные графы с AMF3 и читает SOL с AMF0. Корпус сверяет пиксели
+Graphics, Capabilities и вызовы служб хоста. Build и Debug читают
+типизированный LoaderInfo.
+[Приёмка и оставшаяся работа](SWF9_COMPLETION.ru.md#v02242)
+
 ### v0.2241 · Stage clock, button menus and typed libraries / Часы Stage, меню и типизированные библиотеки
 
 The Player 9 matrix verifies 1,542 of 2,179 declarations. Stage

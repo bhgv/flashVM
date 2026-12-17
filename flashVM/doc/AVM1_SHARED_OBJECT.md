@@ -48,21 +48,32 @@ a Boolean result. The quota dialog and remote SharedObject APIs remain open.
 
 SOL support covers AMF0 scalars, anonymous objects, sparse arrays, dense
 array input, dates, XML documents and complex-object references. The writer
-uses ECMA Array records and skips functions and native handles. The maximum file size is 1 MiB. AMF3 remains open. An embedder without
-a storage callback keeps local objects for the lifetime of the context.
+uses ECMA Array records and skips functions and native handles. Local SOL
+files are limited to 1 MiB. An embedder without a storage callback keeps
+local objects for the lifetime of the context.
 
 ## Use the local record from AS3
 
-`flash.net.SharedObject.getLocal()` uses the same host store and AMF0 SOL
-format. `setProperty(name, value)` updates the live `data` object.
+`flash.net.SharedObject.getLocal()` uses the same host store. AS3 reads
+AMF0 and AMF3 SOL files. Set `SharedObject.defaultObjectEncoding` to
+`ObjectEncoding.AMF0` or `ObjectEncoding.AMF3` before opening a record.
+The initial default is AMF3. Each open instance has its own writable
+`objectEncoding` for subsequent saves. An invalid encoding raises
+`ArgumentError #2008`. Use AMF0 for records shared with AVM1. AMF3
+preserves ordinary objects, arrays, dates, ByteArray and shared references.
+Save a record containing a legacy XMLDocument with AMF0. Support for AMF3
+class aliases, XML values and serialization hooks in SOL files, plus remote
+synchronization, remains open.
+
+`setProperty(name, value)` updates the live `data` object.
 `setProperty(name)` and `setProperty(name, null)` remove the field.
 `flush(minDiskSpace)` returns `SharedObjectFlushStatus.FLUSHED` after
 the host commits the record. A failed write reports error 2130 in AS3
 and a later flush can retry the same data. The owner saves changed graphs
-when the context closes. The restored record preserves ordinary objects,
-shared references and numeric keys. Remote synchronization and AMF3 SOL
-remain open.
-[AS3 source fixture](../tests/fixtures/avm2/demo/Player9SharedObjectMovie.as) ·
+when the context closes. The AS3 test opens an AMF0 record under the AMF3
+default and checks the restored field values, XMLDocument and shared references.
+[AMF0 fixture](../tests/fixtures/avm2/demo/Player9SharedObjectMovie.as) ·
+[AMF3 fixture](../tests/fixtures/avm2/demo/Player9SharedObjectEncodingMovie.as) ·
 [Hosted round trip](../tests/reference/avm2_shared_object.cpp)
 
 

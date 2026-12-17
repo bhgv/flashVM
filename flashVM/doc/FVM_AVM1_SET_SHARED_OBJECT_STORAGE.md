@@ -2,10 +2,12 @@
 
 [Русский](FVM_AVM1_SET_SHARED_OBJECT_STORAGE.ru.md) · [Local SharedObject](AVM1_SHARED_OBJECT.md)
 
-Register the storage callback for local AMF0 SharedObject files. Include
-`flashvm/avm1_shared_object.h` and link FlashVM.
+Register the storage callback for local SharedObject files. Include
+`flashvm/avm1_shared_object.h` and link FlashVM. The store passes the complete
+SOL bytes through. AVM1 opens AMF0 records. AS3 also opens AMF3 records and
+selects the format for each save through `SharedObject.objectEncoding`.
 
-This registration uses historical FlashVM reference numbering. To open files
+This registration uses historical FlashVM reference numbering for AMF0. To open files
 with known Adobe numbering, use [fvm_avm1_set_shared_object_storage_ex](FVM_AVM1_SET_SHARED_OBJECT_STORAGE_EX.md).
 
 ```c
@@ -57,7 +59,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1_SHARED_WRITE` | macro / define | [include/flashvm/avm1_shared_object.h:14](../include/flashvm/avm1_shared_object.h#L14) |
 | `FVM_AVM1SharedObjectRequest` | struct | [include/flashvm/avm1_shared_object.h:28](../include/flashvm/avm1_shared_object.h#L28) |
 | `FVM_AVM1SharedObjectStorage` | callback typedef | [include/flashvm/avm1_shared_object.h:46](../include/flashvm/avm1_shared_object.h#L46) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:368](../src/core/runtime.hpp#L368) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

@@ -43,6 +43,7 @@ typedef fvm_detail::vector<unsigned char> Bytes; /* Owned native buffer, indepen
 extern const unsigned char magic[10];            /* TCSO signature and fixed Flash local-file fields. */
 const unsigned long signature = 0x00bfU;         /* Leading local-object file identifier. */
 const unsigned long encoding = 0;                /* AMF0 local-object payload. */
+const unsigned long encoding_amf3 = 3;           /* AMF3 local-object payload. */
 const size_t length_offset = 2;                   /* Payload length field follows the identifier. */
 const size_t envelope_size = 6;                   /* Identifier and 32-bit payload length. */
 
@@ -76,17 +77,17 @@ struct Initializer
 typedef fvm_detail::vector<Initializer> Initializers; /* Constructors queued in decode order. */
 
 
-/* [GC:] EN: Read AMF0 local data and prepare its loaded class initializers.
- * RU: Прочитать локальные данные AMF0 и подготовить инициализацию классов. */
+/* [GC:] EN: Read local data and prepare AMF0 class initializers. AS3 also accepts AMF3.
+ * RU: Прочитать локальные данные и подготовить инициализацию классов AMF0. AS3 читает и AMF3. */
 FVM_Result read(FVM_Context *, FVM_Object *factories, FVM_Object *registry,
                 unsigned int version, const void *, size_t,
-                FVM_Object **, Initializers &);
+                FVM_Object **, Initializers &, bool accept_amf3 = false);
 
 
 /* [GC:] EN: Write enumerable user data and registered aliases for the source movie version.
  * RU: Записать перечислимые данные и зарегистрированные имена версии исходного SWF. */
 FVM_Result write(FVM_Context *, FVM_Object *data, FVM_Object *registry, const fvm_detail::string &name,
-                 unsigned int version, Bytes &output);
+                 unsigned int version, Bytes &output, unsigned int mode = encoding);
 
 
 typedef fvm_detail::map<unsigned long, fvm_detail::string> Aliases; /* Owned alias names by constructor slot. */

@@ -10,7 +10,7 @@ extern "C"
 {
 #endif
 
-#define FVM_AVM1_SHARED_READ 0U    /* Read a complete AMF0 SOL record. */
+#define FVM_AVM1_SHARED_READ 0U    /* Read a complete SOL record for the caller's VM profile. */
 #define FVM_AVM1_SHARED_WRITE 1U   /* Replace a record atomically. */
 #define FVM_AVM1_SHARED_REMOVE 2U  /* Remove a record. */
 #define FVM_AVM1_SHARED_MAX_BYTES (1024UL * 1024UL) /* Maximum complete file size. */

@@ -32,6 +32,10 @@ CASES = {  # Registered CTest case and declarations actually exercised by it.
         ("flash.net::SharedObject", "get", ("data", "size")),
         ("flash.net::SharedObject", "method", ("clear", "flush", "setProperty")),
     ),
+    "flashvm_swf9_Player9SharedObjectEncoding_false": (
+        ("flash.net::SharedObject", "get", ("objectEncoding",)),
+        ("flash.net::SharedObject", "set", ("objectEncoding",)),
+    ),
     "flashvm_swf9_Player9XMLTree_false": (
         ("flash.xml::XMLDocument", "method", ("createElement", "createTextNode", "toString")),
         ("flash.xml::XMLDocument", "slot", ("docTypeDecl", "xmlDecl")),
@@ -92,6 +96,18 @@ CASES = {  # Registered CTest case and declarations actually exercised by it.
     "flashvm_swf9_Events": (
         ("flash.display::DisplayObjectContainer", "method", ("removeChild",)),
     ),
+    "flashvm_swf9_Graphics_false": (
+        ("flash.display::DisplayObject", "set", ("visible",)),
+        ("flash.display::DisplayObjectContainer", "method", ("removeChildAt",)),
+        ("flash.display::MovieClip", "constructor", ("MovieClip",)),
+        ("flash.display::Sprite", "constructor", ("Sprite",)),
+        ("flash.display::Graphics", "method", ("beginGradientFill", "clear", "curveTo", "drawCircle", "drawEllipse",
+                                              "drawRoundRect", "lineGradientStyle", "lineStyle", "lineTo", "moveTo")),
+    ),
+    "flashvm_swf9_DisplayOptions_false": (
+        ("flash.display::DisplayObject", "get", ("blendMode",)),
+        ("flash.display::DisplayObject", "set", ("blendMode",)),
+    ),
     "flashvm_swf9_LoaderMetadata_false": (
         ("flash.display::LoaderInfo", "get", ("actionScriptVersion", "content", "frameRate", "height", "loader",
                                             "swfVersion", "width")),
@@ -105,7 +121,7 @@ CASES = {  # Registered CTest case and declarations actually exercised by it.
     ),
     "flashvm_swf9_LoaderStream_false": (
         ("flash.display::Loader", "method", ("close", "load", "unload")),
-        ("flash.display::LoaderInfo", "get", ("bytesLoaded", "bytesTotal")),
+        ("flash.display::LoaderInfo", "get", ("bytesLoaded", "bytesTotal", "loaderURL")),
     ),
     "flashvm_swf9_Transform_false": (
         ("flash.display::DisplayObject", "get", ("transform", "y")),
@@ -128,6 +144,10 @@ for case, groups in CASES.items():
 DISPLAY_AND_DATA_CASES[("flash.net::SharedObject", "static", "method", "getLocal", "")] = (
     "flashvm_swf9_Player9SharedObject_false"
 )
+for kind in ("get", "set"):
+    DISPLAY_AND_DATA_CASES[("flash.net::SharedObject", "static", kind, "defaultObjectEncoding", "")] = (
+        "flashvm_swf9_Player9SharedObjectEncoding_false"
+    )
 
 # EN: Keep the namespaced interface declarations distinct from the classes implementing them.
 # RU: Различать объявления в пространствах имён интерфейса и реализующих классов.

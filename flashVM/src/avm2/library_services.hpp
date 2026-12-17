@@ -23,6 +23,12 @@ FVM_Result write_service_member(FVM_Context *, const FVM_Value &, GlobalNative, 
 size_t service_method_arity(FVM_Context *, const FVM_Value &, GlobalNative, GlobalNative, const FVM_Value &);
 
 
+/* EN: Select the local SharedObject writing mode on its class or live instance.
+ * RU: Прочитать или записать режим локального SharedObject класса или открытого экземпляра. */
+FVM_Result read_shared_encoding(FVM_Object &, bool class_default, FVM_Value &);
+FVM_Result write_shared_encoding(FVM_Object &, bool class_default, const FVM_Value &);
+
+
 /* [GC:] EN: Construct and call service objects with the active frame's roots and budget.
  * RU: Создать и вызвать объекты служб с корнями и бюджетом активного кадра. */
 class ServiceOperation
@@ -33,6 +39,11 @@ class ServiceOperation
      * RU: Использовать существующие адаптеры и дерево XML владельца. */
     FVM_Result legacy_construct(GlobalNative, size_t, const FVM_Value *, FVM_Value &);
     FVM_Result legacy_call(const FVM_Value &, GlobalNative, bool, const FVM_Value &, size_t, const FVM_Value *, FVM_Value &);
+
+    /* [GC:] EN: Open or update a local record with typed operands from the active frame.
+     * RU: Открыть или изменить локальную запись типизированными аргументами активного кадра. */
+    FVM_Result call_shared_local(FVM_Object &target, const FVM_Value &receiver, bool open, size_t count,
+                                const FVM_Value *args, FVM_Value &out);
 
     /* EN: Initialize or call a managed data service. / RU: Инициализировать или вызвать службу данных. */
     FVM_Result data_construct(GlobalNative, size_t, const FVM_Value *, FVM_Value &);

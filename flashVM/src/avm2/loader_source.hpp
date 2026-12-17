@@ -38,6 +38,18 @@ class LoadSource
 };
 
 
+/* [GC:] EN: Return the movie's trusted source or the configured VFS base. With no source,
+ * return null. The managed result must be rooted before further allocations.
+ * RU: Вернуть исходный адрес фильма или базовый путь VFS. При отсутствии адреса
+ * вернуть null. Управляемый итог нужно удержать до следующих выделений памяти. */
+FVM_Result read_movie_origin(FVM_Context *context, FVM_Object *root, FVM_Value &out);
+
+
+/* [GC:] EN: Resolve the movie origin for a rooted load domain.
+ * RU: Определить исходный адрес фильма для удерживаемого домена загрузки. */
+FVM_Result read_load_origin(FVM_Object *domain, FVM_Value &out);
+
+
 /* EN: Resolve the movie base and validate a counted VFS reference. On success
  * both output strings belong to the caller. RU: Найти базовый путь фильма и
  * проверить путь VFS с заданной длиной. При успехе обе строки принадлежат вызывающему. */

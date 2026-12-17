@@ -3,14 +3,17 @@
 // RU: Проверить поэтапный прогресс Loader, отмену, короткое чтение и восстановление.
 package demo
 {
+    import flash.display.DisplayObjectContainer;
     import flash.display.Loader;
     import flash.display.LoaderInfo;
     import flash.display.MovieClip;
+    import flash.display.Sprite;
     import flash.events.Event;
     import flash.events.IOErrorEvent;
     import flash.events.ProgressEvent;
     import flash.net.URLRequest;
 
+    [SWF(width="366", height="210", frameRate="18")]
     public class LoaderStreamMovie extends MovieClip
     {
         private var loader:Loader;         // One receiver reused by all requests.
@@ -22,6 +25,17 @@ package demo
         // RU: Подключить слушателей до запуска первого запроса VFS.
         public function LoaderStreamMovie()
         {
+            var main:LoaderInfo = loaderInfo;
+            trace("root", main.content === this && main.loader === null && main === loaderInfo,
+                main.url, main.loaderURL, main.width, main.height, main.frameRate,
+                main.swfVersion, main.actionScriptVersion, main.contentType,
+                main.bytesLoaded + "/" + main.bytesTotal);
+            var child:Sprite = new Sprite();
+            var detached:Boolean = child.loaderInfo === null;
+            addChild(child);
+            var attached:Boolean = child.loaderInfo === main;
+            removeChild(child);
+            trace("root life", detached, attached, child.loaderInfo === null);
             loader = new Loader();
             var info:LoaderInfo = loader.contentLoaderInfo;
             info.addEventListener(Event.OPEN, opened);
@@ -48,7 +62,7 @@ package demo
         private function opened(event:Event):void
         {
             var info:LoaderInfo = loader.contentLoaderInfo;
-            trace("open " + phase + " " + info.bytesLoaded + "/" + info.bytesTotal);
+            trace("open " + phase + " " + info.bytesLoaded + "/" + info.bytesTotal + " " + info.loaderURL);
         }
 
 
@@ -93,7 +107,11 @@ package demo
         private function initialized(event:Event):void
         {
             var info:LoaderInfo = loader.contentLoaderInfo;
-            trace("init " + (info.content !== null && info.swfVersion === 9));
+            var content:DisplayObjectContainer = info.content as DisplayObjectContainer;
+            var child:Sprite = new Sprite();
+            content.addChild(child);
+            trace("init", info.swfVersion === 9, child.loaderInfo === info && content.loaderInfo === info,
+                info.loaderURL === loaderInfo.url, info.url === "/stream/good.swf");
         }
 
 

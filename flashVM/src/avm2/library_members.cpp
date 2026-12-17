@@ -178,7 +178,7 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
     {
         return write_xml_setting(context, name, value);
     }
-    if (service_class(id) || klass == NativeIME || klass == NativeSoundMixer)
+    if (service_class(id) || klass == NativeIME || klass == NativeSoundMixer || klass == NativeSharedObject)
     {
         return write_service_member(context, receiver, id == NoNative ? klass : id, name, value);
     }

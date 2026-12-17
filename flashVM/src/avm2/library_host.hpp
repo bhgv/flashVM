@@ -11,6 +11,12 @@ namespace fvm_avm2
 /* EN: Read a host property and recognize supported static methods.
  * RU: Прочитать системное свойство и распознать поддерживаемый статический метод. */
 FVM_Result read_host_member(FVM_Context *context, GlobalNative id, const FVM_Value &name, FVM_Value &out);
+
+
+
+/* [GC:] EN: Read Player 9 capabilities or encode their live values as a server query.
+ * RU: Прочитать возможности Player 9 или собрать запрос из текущих значений. */
+FVM_Result read_capabilities(FVM_Context *, const FVM_Value &, FVM_Value &);
 size_t host_method_arity(GlobalNative id, const FVM_Value &name);
 }
 #endif

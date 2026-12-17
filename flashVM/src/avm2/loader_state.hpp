@@ -27,7 +27,8 @@ enum InfoSlot
     InfoHeight,    /* Intrinsic content height in pixels. */
     InfoRate,      /* Intrinsic SWF frames per second. */
     InfoVersion,   /* SWF header version, or zero for an image. */
-    InfoVMVersion  /* ActionScript generation of the SWF. */
+    InfoVMVersion, /* ActionScript generation of the SWF. */
+    InfoLoaderURL  /* Source of the SWF that started the current load, or null. */
 };
 
 enum LoadKind

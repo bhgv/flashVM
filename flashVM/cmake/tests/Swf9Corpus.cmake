@@ -16,7 +16,7 @@ add_custom_target(flashvm_swf9_corpus DEPENDS
     flashvm_tests_avm2_tab_image flashvm_tests_avm2_focus_same_tab flashvm_tests_avm2_worker_domains
     flashvm_tests_avm2_byte_array flashvm_tests_avm2_amf flashvm_tests_avm2_regexp
     flashvm_tests_avm2_date flashvm_tests_avm2_timers flashvm_tests_avm2_stage_render
-    flashvm_tests_avm2_simple_button flashvm_test_avm2_shared_object)
+    flashvm_tests_avm2_simple_button flashvm_test_avm2_shared_object flashvm_tests_avm2_player9_host)
 foreach(optimized IN ITEMS false true)
     add_test(NAME "flashvm_swf9_StageRender_${optimized}" COMMAND flashvm_tests_avm2_stage_render
         "${FVM_SWF9_FIXTURES}/StageRender-${optimized}.swf")
@@ -30,9 +30,26 @@ foreach(optimized IN ITEMS false true)
     add_test(NAME "flashvm_swf9_Player9SharedObject_${optimized}" COMMAND flashvm_test_avm2_shared_object
         "${FVM_SWF9_FIXTURES}/Player9SharedObject-${optimized}.swf")
     set_tests_properties("flashvm_swf9_Player9SharedObject_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    add_test(NAME "flashvm_swf9_Player9SharedObjectEncoding_${optimized}" COMMAND flashvm_test_avm2_shared_object
+        --amf3 "${FVM_SWF9_FIXTURES}/Player9SharedObjectEncoding-${optimized}.swf")
+    set_tests_properties("flashvm_swf9_Player9SharedObjectEncoding_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    add_test(NAME "flashvm_swf9_Player9Capabilities_${optimized}" COMMAND flashvm_tests_avm2_player9_host
+        --capabilities "${FVM_SWF9_FIXTURES}/Player9Capabilities-${optimized}.swf")
+    add_test(NAME "flashvm_swf9_Player9Optional_${optimized}" COMMAND flashvm_tests_avm2_player9_host
+        "${FVM_SWF9_FIXTURES}/Player9Optional-${optimized}.swf")
+    set_tests_properties("flashvm_swf9_Player9Capabilities_${optimized}" "flashvm_swf9_Player9Optional_${optimized}"
+        PROPERTIES LABELS swf9-corpus TIMEOUT 30)
 endforeach()
 if(FVM_ENABLE_IMAGE_CODECS)
     add_dependencies(flashvm_swf9_corpus flashvm_tests_image_codecs_avm2_stream)
+endif()
+if(FVM_ENABLE_AGG)
+    add_dependencies(flashvm_swf9_corpus flashvm_tests_avm2_graphics)
+    foreach(optimized IN ITEMS false true)
+        add_test(NAME "flashvm_swf9_Graphics_${optimized}" COMMAND flashvm_tests_avm2_graphics
+            "${FVM_SWF9_FIXTURES}/Graphics-${optimized}.swf")
+        set_tests_properties("flashvm_swf9_Graphics_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    endforeach()
 endif()
 if(FVM_ENABLE_FONTS AND (FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO))
     add_dependencies(flashvm_swf9_corpus flashvm_tests_avm2_text)
@@ -91,6 +108,7 @@ if(FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO)
     fvm_add_swf9_trace(ScaleGridPixels scale-grid-pixels 1 --reference)
 endif()
 fvm_add_swf9_trace(Player9Definitions player9-definitions 1 --reference)
+fvm_add_swf9_trace(DisplayOptions display-options 1 --reference)
 fvm_add_swf9_trace(GeometryMethods geometry-methods 1 --reference)
 fvm_add_swf9_trace(GeometryEdges geometry-edges 1 --reference)
 fvm_add_swf9_trace(Transform transform 1 --reference)

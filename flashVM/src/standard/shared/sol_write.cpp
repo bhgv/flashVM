@@ -3,6 +3,7 @@
  * RU: Кодирование данных локального объекта Flash как снимка SOL с AMF0.
  */
 #include "sol.hpp"
+#include "../../avm2/amf3.hpp"
 #include "../base_state.hpp"
 #include "../xml/xml_internal.hpp"
 #include "../../core/execution_work_scope.hpp"
@@ -381,20 +382,28 @@ class Writer
 
     /* [GC:] EN: Build the header and record. Publish only the complete snapshot or an empty result.
      * RU: Собрать заголовок и данные. Вернуть только полный снимок или пустой результат. */
-    void record(FVM_Object *object, const fvm_detail::string &name, Bytes &out)
+    void record(FVM_Object *object, const fvm_detail::string &name, unsigned int mode, Bytes &out)
     {
         integer(signature, 2);
         integer(0, 4);
         append(magic, sizeof(magic));
         text(name.data(), name.size(), 2);
-        integer(encoding, 4);
+        integer(mode, 4);
         const size_t header_size = bytes_.size();
-        if (adobe_)
+        if (mode == encoding_amf3)
         {
-            record_root_ = object;
-            reserved_refs_ = 1;
+            const FVM_Result result = fvm_avm2::write_amf3_sol_fields(context_, *object, bytes_);
+            require(result == FVM_OK, result);
         }
-        properties(object, 0, true);
+        else
+        {
+            if (adobe_)
+            {
+                record_root_ = object;
+                reserved_refs_ = 1;
+            }
+            properties(object, 0, true);
+        }
         if (bytes_.size() == header_size)
         {
             bytes_.clear();
@@ -456,17 +465,17 @@ class Writer
 
 /* [GC:] EN/RU: See sol.hpp. / См. sol.hpp. */
 FVM_Result write(FVM_Context *context, FVM_Object *data, FVM_Object *registry, const fvm_detail::string &name,
-                 unsigned int version, Bytes &output)
+                 unsigned int version, Bytes &output, unsigned int mode)
 {
-    if (!context || !data || data->owner != context)
+    if (!context || !data || data->owner != context || (mode != encoding && mode != encoding_amf3))
     {
         return FVM_INVALID_ARGUMENT;
     }
     try
     {
         FVM_NativeCallGuard guard(context);
-        Writer writer(context, FVM_SOL_MAX_BYTES, false, version, registry);
-        writer.record(data, name, output);
+        Writer writer(context, FVM_SOL_MAX_BYTES, false, version, mode == encoding ? registry : 0);
+        writer.record(data, name, mode, output);
         return FVM_OK;
     }
     catch (const Failure &error)

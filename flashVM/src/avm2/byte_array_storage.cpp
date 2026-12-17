@@ -69,13 +69,19 @@ FVM_Result charge_byte_array(Script &script, size_t size)
 /* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
 FVM_Result resize_byte_array(Script &script, Bytes &data, size_t size)
 {
-    const size_t limit = byte_array_limit(script);
+    return resize_amf_bytes(script.work, data, size, byte_array_limit(script));
+}
+
+
+/* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
+FVM_Result resize_amf_bytes(FVM_ExecutionWorkScope &work, Bytes &data, size_t size, size_t limit)
+{
     if (size > limit)
     {
         return FVM_OUT_OF_MEMORY;
     }
     const size_t prior = data.size();
-    const FVM_Result status = charge_byte_array(script, size > data.capacity() ? size :
+    const FVM_Result status = charge_byte_array(work, size > data.capacity() ? size :
         (size > prior ? size - prior : prior - size));
     if (status == FVM_OK)
     {

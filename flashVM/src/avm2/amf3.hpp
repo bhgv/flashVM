@@ -50,5 +50,17 @@ FVM_Result read_amf3(Script &script, const unsigned char *data, size_t size, uns
 /* EN: Encode one AMF3 value and publish its complete wire bytes on success.
  * RU: Закодировать одно значение AMF3 и вернуть полную запись при успехе. */
 FVM_Result write_amf3(Script &script, const FVM_Value &value, size_t limit, size_t capacity, unsigned int depth, Bytes &out);
+
+
+/* [GC:] EN: Read a complete AMF3 SOL body into an owned Object, sharing references across fields.
+ * RU: Прочитать тело SOL с AMF3 в объект владельца с общими ссылками между полями. */
+FVM_Result read_amf3_sol_fields(FVM_Context *, const unsigned char *, size_t, FVM_Object **);
+
+
+/* [GC:] EN: Append AMF3 SOL fields to the prepared header within the host storage limit.
+ * No guest callbacks run, including during automatic writeback at teardown.
+ * RU: Добавить поля SOL с AMF3 к готовому заголовку в пределах лимита хоста.
+ * Код гостя не запускается, в том числе при автосохранении при завершении. */
+FVM_Result write_amf3_sol_fields(FVM_Context *, FVM_Object &, Bytes &);
 }
 #endif

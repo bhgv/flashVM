@@ -5,8 +5,10 @@
 package demo
 {
     import flash.display.MovieClip;
+    import flash.net.ObjectEncoding;
     import flash.net.SharedObject;
     import flash.net.SharedObjectFlushStatus;
+    import flash.xml.XMLDocument;
 
     public class Player9SharedObjectMovie extends MovieClip
     {
@@ -21,9 +23,12 @@ package demo
             }
             else
             {
-                trace("restored", local.data.nested.label, local.data.nested.count, local.data.nested[3],
+                var mode:uint = local.objectEncoding;
+                local.objectEncoding = ObjectEncoding.AMF0;
+                trace("restored", mode, local.data.nested.label, local.data.nested.count, local.data.nested[3],
                     local.data["ключ"], local.data.alias === local.data.nested,
                     "omitted" in local.data, "nullValue" in local.data, local.size > 0);
+                trace("xml", local.data.xml.toString());
                 local.clear();
                 trace("cleared", "nested" in local.data, local.size);
             }
@@ -32,6 +37,7 @@ package demo
         /* EN/RU: Persist a graph and leave a nested change for session-end writeback. / Сохранить граф и изменить вложение. */
         private function write(local:SharedObject):void
         {
+            local.objectEncoding = ObjectEncoding.AMF0;
             var nested:Object = {label:"saved", count:1};
             nested[3] = 9;
             local.setProperty("nested", nested);
@@ -55,6 +61,7 @@ package demo
             }
             trace("retry", error, local.flush(256) === SharedObjectFlushStatus.FLUSHED);
             nested.count = 2;
+            local.data.xml = new XMLDocument("<legacy/>");
         }
     }
 }

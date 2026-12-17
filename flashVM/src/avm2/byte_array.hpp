@@ -82,6 +82,11 @@ FVM_Result charge_byte_array(Script &script, size_t size);
 FVM_Result resize_byte_array(Script &script, Bytes &data, size_t size);
 
 
+/* EN: Resize detached bytes under the caller's limit and shared work budget.
+ * RU: Изменить размер отдельных байтов с лимитом и бюджетом работы вызывающего. */
+FVM_Result resize_amf_bytes(FVM_ExecutionWorkScope &work, Bytes &data, size_t size, size_t limit);
+
+
 class ByteArrayOperation
 {
     Activation &frame_; /* Rooted operands and coercion in the active AVM2 call. */

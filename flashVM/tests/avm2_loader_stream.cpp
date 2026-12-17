@@ -168,9 +168,10 @@ std::string count(size_t bytes)
 }
 
 
-/* EN: Compare exact lifecycle, byte snapshots and provider reads after unload.
- * RU: Сверить события, снимки байтов и чтение после выгрузки. */
-bool completed(const Mount &mount, const Trace &trace)
+/* EN: Compare exact lifecycle, byte snapshots including the root's encoded size,
+ * and provider reads after unload. RU: Сверить события, снимки байтов, включая
+ * размер входного файла корня, и чтение после выгрузки. */
+bool completed(const Mount &mount, const Trace &trace, size_t root_size)
 {
     const std::string full = count(mount.image.size());
     const std::string partial = count(PrefixBytes) + "/" + full;
@@ -178,12 +179,16 @@ bool completed(const Mount &mount, const Trace &trace)
     const std::string short_partial = count(PrefixBytes) + "/" + short_total;
     const std::string header = count(PrefixBytes + HeaderReply) + "/" + full;
     const std::string before_tail = count(mount.image.size() - 1) + "/" + full;
+    const std::string source = count(root_size);
     const std::string expected[] = {
-        "open cancel 0/0", "progress cancel " + partial, "closed 0/0",
-        "open short 0/0", "progress short " + short_partial, "error short " + short_partial,
-        "open good 0/0", "progress good " + partial, "progress good " + header,
+        "root true /stream/main.swf /stream/main.swf 366 210 18 9 3 application/x-shockwave-flash " +
+            source + "/" + source,
+        "root life true true true",
+        "open cancel 0/0 /stream/main.swf", "progress cancel " + partial, "closed 0/0",
+        "open short 0/0 /stream/main.swf", "progress short " + short_partial, "error short " + short_partial,
+        "open good 0/0 /stream/main.swf", "progress good " + partial, "progress good " + header,
         "progress good " + before_tail, "progress good " + full + "/" + full,
-        "child", "init true", "complete true", "unload true"
+        "child", "init true true true true", "complete true", "unload true"
     };
     const char *const opens[] = {"cancel.swf", "short.swf", "good.swf"};
     const size_t reads[] = {0, 0, PrefixBytes, 0, PrefixBytes, PrefixBytes + HeaderReply, mount.image.size() - 1};
@@ -248,7 +253,8 @@ bool playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &main, c
     }
     const bool passed = result == FVM_OK && (replace ?
         mount.opens.size() == 2 && mount.offsets.size() == 3 && mount.released == 1 &&
-        fvm_load_memory(context, &child[0], child.size()) == FVM_OK && mount.released == 2 : completed(mount, output));
+        fvm_load_memory(context, &child[0], child.size()) == FVM_OK && mount.released == 2 :
+        completed(mount, output, main.size()));
     fvm_context_destroy(context);
     if (!passed)
     {

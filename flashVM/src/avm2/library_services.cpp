@@ -12,6 +12,7 @@
 #include "library_scene_values.hpp"
 #include "library_services.hpp"
 #include "library_values.hpp"
+#include "loader.hpp"
 #include "loader_state.hpp"
 #include "../standard/connection/connections.hpp"
 #include "../standard/xml/xml_internal.hpp"
@@ -200,6 +201,11 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
     {
         return read_socket(*receiver.object, name, out);
     }
+    if ((klass == NativeSharedObject && core_name(name, "defaultObjectEncoding")) ||
+        (id == NativeSharedObject && core_name(name, "objectEncoding")))
+    {
+        return read_shared_encoding(*receiver.object, id == NoNative, out);
+    }
     if (id == NativeObjectInput || id == NativeObjectOutput)
     {
         return read_amf_stream(*receiver.object, id, name, out);
@@ -267,6 +273,14 @@ FVM_Result write_service_member(FVM_Context *context, const FVM_Value &receiver,
     if (id == NativeSocket)
     {
         return write_socket(*receiver.object, name, value);
+    }
+    if (id == NativeSharedObject)
+    {
+        const bool class_default = builtin_class_id(context, receiver) == NativeSharedObject;
+        if (core_name(name, class_default ? "defaultObjectEncoding" : "objectEncoding"))
+        {
+            return write_shared_encoding(*receiver.object, class_default, value);
+        }
     }
     const Member *member = find_member(id, false, name);
     if (!member)
@@ -394,32 +408,6 @@ FVM_Result ServiceOperation::legacy_call(const FVM_Value &receiver, GlobalNative
     {
         return FVM_UNSUPPORTED;
     }
-    if (id == NativeSharedObject && core_name(name, "setProperty"))
-    {
-        /* [GC:] EN: Coerce the counted name before borrowing data, since coercion can run script.
-         * RU: Привести имя до чтения data, поскольку преобразование может исполнить скрипт. */
-        FVM_Value property = args[0];
-        const FVM_Result result = frame_.coerce_operand(property, StringType, FVM_AVM2_NO_CLASS);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        if (property.type != FVM_VALUE_STRING)
-        {
-            return raise_error(context, NativeTypeError, "SharedObject property name is null", 2007);
-        }
-        FVM_Object *data = fvm_xml::edge(target, "data");
-        if (!data)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        FVM_ObjectRootScope data_root(context, data);
-        FVM_Value ignored;
-        fvm_value_undefined(&out);
-        return count == 1 || args[1].type == FVM_VALUE_NULL || args[1].type == FVM_VALUE_UNDEFINED ?
-            frame_.delete_late_property(object(data), property, ignored) :
-            frame_.access_late(object(data), property, args + 1, ignored);
-    }
     const char *method = legacy_name(id, member->name);
     FVM_Value adjusted;
     if (id == NativeNetStream && (core_name(name, "pause") || core_name(name, "resume") || core_name(name, "togglePause")))
@@ -429,7 +417,9 @@ FVM_Result ServiceOperation::legacy_call(const FVM_Value &receiver, GlobalNative
         args = &adjusted;
         count = core_name(name, "togglePause") ? 0 : 1;
     }
-    const FVM_Result result = fvm_object_call(context, target, method, count, args, &out);
+    const bool local = id == NativeSharedObject && (core_name(name, "getLocal") || core_name(name, "setProperty"));
+    const FVM_Result result = local ? call_shared_local(*target, receiver, is_static, count, args, out) :
+        fvm_object_call(context, target, method, count, args, &out);
     if (result == FVM_OK && is_static && out.type == FVM_VALUE_OBJECT && out.object &&
         (id == NativeCamera || id == NativeMicrophone || id == NativeSharedObject))
     {

@@ -23,6 +23,7 @@ ABC domain and instance state. [Native display binding](../src/avm2/loader_value
 | `unload()` | Queues removal and returns void. It supersedes any pending load. The content is detached at the owner's next opportunity to handle the operation. |
 | `content`, `contentLoaderInfo` | Read the loaded display object or null, and the stable LoaderInfo. A loaded root's `loaderInfo` points to the same dispatcher while loaded. |
 | `LoaderInfo.content`, `loader`, `url`, `bytesLoaded`, `bytesTotal` | Read the current display object, its Loader, the requested or resolved path, and the byte counts. A stream publishes received bytes and its announced total. A complete VFS buffer gives both counters its size. |
+| `LoaderInfo.loaderURL` | Source of the SWF that started the active load, available to `OPEN` listeners. The main SWF reports its own source. A source may be absent in an in-memory host. |
 | `LoaderInfo.contentType` | Media type of the loaded object, or null until publication and after unload. |
 | `LoaderInfo.applicationDomain` | Domain of the loaded ABC plan, or null when the load has no AS3 content. It returns the supplied domain object for an explicit selection. |
 
@@ -111,6 +112,15 @@ PNG, JPEG, GIF and AVM1 loads leave the supplied domain available for AS3.
 Reading these properties before publishing content raises Error #2099.
 PNG, JPEG and GIF expose their dimensions. Their three SWF-specific
 properties raise Error #2098. The fields are available to `INIT` listeners.
+
+The main SWF has its own stable `LoaderInfo` with `loader == null` and
+`content` set to the document root. Its byte counts use the input file
+size, including when a CWS was decompressed in memory. An attached child
+uses the `LoaderInfo` from its nearest loaded root. Detaching an ordinary
+child from that tree returns its `loaderInfo` to null.
+[Root metadata](../src/avm2/loader_info.cpp) ·
+[FWS and CWS lifecycle test](../tests/avm2_loader_stream.cpp)
+
 [Metadata dispatch](../src/avm2/loader_values.cpp) · [SWF header storage](../src/swf/stage_header.hpp) · [Reference fixture](../tests/fixtures/avm2/demo/LoaderMetadataMovie.as)
 
 ## Events

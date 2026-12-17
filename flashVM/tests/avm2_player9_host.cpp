@@ -4,11 +4,14 @@
  */
 #include "avm2_fixture.hpp"
 #include "flashvm/execution_mode.h"
+#include "flashvm/jit.h"
 #include "flashvm/player9.h"
+#include "flashvm/stage.h"
 #include "../src/avm2/loader_state.hpp"
 #include "../src/standard/base_state.hpp"
 #include "../src/standard/array_generic.hpp"
 #include "../src/standard/movieclip_storage.hpp"
+#include "../src/swf/script_sound.h"
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
@@ -180,6 +183,64 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
     fvm_context_destroy(context);
     return passed;
 }
+
+
+/* EN: Provide an installed audio host. The capability query sends no audio commands.
+ * RU: Подключить звуковой хост. Чтение возможностей не отправляет звуковых команд. */
+FVM_Result audio(FVM_Context *, FVM_Object *, FVM_ScriptSoundRequest *, void *)
+{
+    return FVM_UNSUPPORTED;
+}
+
+
+/* EN: Verify resolved server fields at two owner viewports with and without an audio callback.
+ * RU: Сверить поля запроса при двух размерах области владельца со звуковым обработчиком и без него. */
+bool verify_capabilities(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bool configured)
+{
+    FVM_Context *context = 0;
+    if (image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
+    {
+        return false;
+    }
+    FVM_Result result = fvm_execution_set_mode(context, mode, 0);
+    if (result == FVM_OK && configured)
+    {
+        result = fvm_script_sound_set_streaming_callback(context, audio, 0);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_stage_set_viewport(context, configured ? 640 : 800, configured ? 360 : 600);
+    }
+    Trace output;
+    if (result == FVM_OK)
+    {
+        result = first_frame(image, output, context);
+    }
+    const char *const expected[] = {
+        configured ? "viewport 640 360 640x360 96 1 color" : "viewport 800 600 800x600 96 1 color",
+        configured ? "host true true true true true false" : "host false false true true true false",
+        "availability false false false false false false false false false false false",
+        "identity true true true true true true true", "settings true true true true"
+    };
+    FVM_ExecutionStats stats;
+    stats.struct_size = sizeof(stats);
+    const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
+    const bool passed = result == FVM_OK &&
+        output.lines == std::vector<std::string>(expected, expected + sizeof(expected) / sizeof(*expected)) &&
+        fvm_execution_get_stats(context, &stats) == FVM_OK &&
+        (native ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
+                  stats.interpreter_entries && !stats.native_entries);
+    if (!passed)
+    {
+        std::fprintf(stderr, "Player 9 capabilities mode %d status %d, audio %d\n", mode, result, configured);
+        for (size_t i = 0; i < output.lines.size(); ++i)
+        {
+            std::fprintf(stderr, "%s\n", output.lines[i].c_str());
+        }
+    }
+    fvm_context_destroy(context);
+    return passed;
+}
 }
 
 
@@ -191,12 +252,13 @@ int main(int argc, char **argv)
     {
         return 77;
     }
-    if (argc != 2)
+    const bool capabilities = argc == 3 && std::strcmp(argv[1], "--capabilities") == 0;
+    if (argc != 2 && !capabilities)
     {
-        std::fprintf(stderr, "Usage: flashvm_tests_avm2_player9_host Player9Optional.swf\n");
+        std::fprintf(stderr, "Usage: flashvm_tests_avm2_player9_host [--capabilities] MOVIE.swf\n");
         return EXIT_FAILURE;
     }
-    std::ifstream file(argv[1], std::ios::binary);
+    std::ifstream file(argv[argc - 1], std::ios::binary);
     const std::istreambuf_iterator<char> start(file);
     const Bytes movie(start, (std::istreambuf_iterator<char>()));
     FVM_Config config;
@@ -205,8 +267,14 @@ int main(int argc, char **argv)
     {
         return EXIT_FAILURE;
     }
-    const bool interpreted = verify(runtime, FVM_EXECUTION_INTERPRETER, movie);
-    const bool compiled = verify(runtime, FVM_EXECUTION_JIT, movie);
+    const bool interpreted = capabilities ?
+        verify_capabilities(runtime, FVM_EXECUTION_INTERPRETER, movie, false) &&
+        verify_capabilities(runtime, FVM_EXECUTION_INTERPRETER, movie, true) :
+        verify(runtime, FVM_EXECUTION_INTERPRETER, movie);
+    const bool compiled = capabilities ?
+        verify_capabilities(runtime, FVM_EXECUTION_JIT, movie, false) &&
+        verify_capabilities(runtime, FVM_EXECUTION_JIT, movie, true) :
+        verify(runtime, FVM_EXECUTION_JIT, movie);
     fvm_runtime_destroy(runtime);
     if (interpreted && compiled)
     {

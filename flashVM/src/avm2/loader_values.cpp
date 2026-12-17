@@ -8,6 +8,7 @@
 #include "payload_events.hpp"
 #include "display_options.hpp"
 #include "loader.hpp"
+#include "loader_info.hpp"
 #include "url_request.hpp"
 #include "event_members.hpp"
 #include "display_transform.hpp"
@@ -145,28 +146,12 @@ FVM_Result new_loader(Script &script, FVM_Value &out)
     }
     FVM_ObjectRootScope retained(context, clip);
     FVM_Object *info = 0;
-    result = fvm_object_create(context, &info);
+    result = new_loader_info(context, clip, info);
     if (result != FVM_OK)
     {
         return result;
     }
     FVM_ObjectRootScope info_root(context, info);
-    FVM_Object *listeners = 0;
-    result = fvm_object_create(context, &listeners);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    info->resource_kind = FVM_RESOURCE_AVM2_LOADER_INFO;
-    info->indexed[InfoLoader] = object(clip);
-    info->indexed[InfoContent] = object(0);
-    info->indexed[InfoJob] = object(0);
-    info->indexed[InfoListeners] = object(listeners);
-    info->indexed[InfoSequence] = number(0);
-    info->indexed[InfoURL] = object(0);
-    info->indexed[InfoBytes] = number(0);
-    info->indexed[InfoBytesTotal] = number(0);
-    info->indexed[InfoType] = object(0);
     clip->resource_result.object->properties[LoaderInfoKey] = object(info);
     out = object(clip);
     return FVM_OK;
@@ -358,6 +343,10 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
         {
             out = load_slot(value, InfoURL);
         }
+        else if (load_name(name, "loaderURL"))
+        {
+            out = load_slot(value, InfoLoaderURL);
+        }
         else if (load_name(name, "bytesLoaded"))
         {
             out = load_slot(value, InfoBytes);
@@ -387,12 +376,7 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
     }
     else if (load_name(name, "loaderInfo"))
     {
-        FVM_Object *data = 0;
-        if (state(value, data) != FVM_OK)
-        {
-            return FVM_NOT_FOUND;
-        }
-        out = private_object(data, ContentInfoKey, info) == FVM_OK ? object(info) : object(0);
+        return read_display_loader_info(*value, out);
     }
     else
     {

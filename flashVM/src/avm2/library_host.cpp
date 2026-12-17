@@ -68,91 +68,6 @@ FVM_Result keyboard(FVM_Context *context, const FVM_Value &name, FVM_Value &out)
 }
 
 
-/* EN: Report the build platform using the naming of the Player 9 API.
- * RU: Вернуть название платформы сборки в форме API Player 9. */
-const char *platform()
-{
-#if defined(_WIN32)
-    return "Windows";
-#elif defined(__APPLE__)
-    return "Mac OS";
-#elif defined(__linux__)
-    return "Linux";
-#else
-    return "Unknown";
-#endif
-}
-
-
-/* EN: Report known host capabilities without probing the OS from a guest read.
- * RU: Вернуть известные возможности хоста без опроса ОС из гостевого чтения. */
-FVM_Result capabilities(FVM_Context *context, const FVM_Value &name, FVM_Value &out)
-{
-    if (core_name(name, "os"))
-    {
-        return fvm_value_string(&out, platform());
-    }
-    if (core_name(name, "manufacturer"))
-    {
-        return fvm_value_string(&out, "FlashVM");
-    }
-    if (core_name(name, "playerType"))
-    {
-        return fvm_value_string(&out, "StandAlone");
-    }
-    if (core_name(name, "screenColor"))
-    {
-        return fvm_value_string(&out, "color");
-    }
-    if (core_name(name, "language"))
-    {
-        return fvm_value_string(&out, "en");
-    }
-    if (core_name(name, "version"))
-    {
-#if defined(_WIN32)
-        return fvm_value_string(&out, "WIN 9,0,115,0");
-#elif defined(__APPLE__)
-        return fvm_value_string(&out, "MAC 9,0,115,0");
-#else
-        return fvm_value_string(&out, "LNX 9,0,115,0");
-#endif
-    }
-    if (core_name(name, "screenResolutionX") || core_name(name, "screenResolutionY"))
-    {
-        fvm_value_number(&out, core_name(name, "screenResolutionX") ? context->stage_view_width : context->stage_view_height);
-        return FVM_OK;
-    }
-    if (core_name(name, "pixelAspectRatio") || core_name(name, "screenDPI"))
-    {
-        fvm_value_number(&out, core_name(name, "screenDPI") ? 96 : 1);
-        return FVM_OK;
-    }
-    if (core_name(name, "isDebugger"))
-    {
-        fvm_value_boolean(&out, 1);
-        return FVM_OK;
-    }
-    if (core_name(name, "hasAudio") || core_name(name, "hasStreamingAudio"))
-    {
-        fvm_value_boolean(&out, context->script_sound_callback != 0);
-        return FVM_OK;
-    }
-    const char *const disabled[] = {"hasTLS", "hasScreenBroadcast", "hasIME", "hasPrinting", "hasAccessibility",
-        "hasAudioEncoder", "hasScreenPlayback", "hasVideoEncoder", "avHardwareDisable", "isEmbeddedInAcrobat",
-        "hasMP3", "hasStreamingVideo", "hasEmbeddedVideo", "localFileReadDisable"};
-    for (size_t i = 0; i < sizeof(disabled) / sizeof(*disabled); ++i)
-    {
-        if (core_name(name, disabled[i]))
-        {
-            fvm_value_boolean(&out, 0);
-            return FVM_OK;
-        }
-    }
-    return FVM_NOT_FOUND;
-}
-
-
 /* EN: Report known per-owner memory and encoding preference.
  * RU: Вернуть известный объём памяти владельца и выбранную кодировку. */
 FVM_Result system(FVM_Context *context, const FVM_Value &name, FVM_Value &out)
@@ -185,7 +100,7 @@ FVM_Result read_host_member(FVM_Context *context, GlobalNative id, const FVM_Val
     case NativeKeyboard:
         return keyboard(context, name, out);
     case NativeCapabilities:
-        return capabilities(context, name, out);
+        return read_capabilities(context, name, out);
     case NativeSystem:
         return system(context, name, out);
     case NativeAccessibility:

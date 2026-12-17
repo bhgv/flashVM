@@ -84,7 +84,7 @@ PY
         compile "$optimize" false "SharedLoaderDomain-$optimize.swf" SharedLoaderDomainMovie \
             -includes=demo.LoaderSignatureValue,demo.LoaderSignatureContract
         compile "$optimize" false "LoaderMetadata-$optimize.swf" LoaderMetadataMovie
-        compile "$optimize" false "LoaderStream-$optimize.swf" LoaderStreamMovie
+        compile "$optimize" "$optimize" "LoaderStream-$optimize.swf" LoaderStreamMovie
     fi
 done
 if [ -z "$project" ]; then

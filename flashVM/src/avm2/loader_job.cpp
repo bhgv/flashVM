@@ -211,6 +211,13 @@ FVM_Result advance_load_job(FVM_Object *job, FVM_ExecutionWorkScope &work)
     {
         return result;
     }
+    FVM_Value origin;
+    result = read_load_origin(load_object(job, JobDomain), origin);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    info->indexed[InfoLoaderURL] = origin;
     const ByteArray *memory = byte_array(info->owner, input);
     if (!memory)
     {

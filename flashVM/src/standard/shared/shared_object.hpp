@@ -14,6 +14,19 @@
 FVM_Result fvm_shared_object_stage(FVM_Context *, fvm_detail::map<fvm_detail::string, FVM_Value> &);
 
 
+/* [GC:] EN: Open a cached local instance. Borrow klass and argv. The mode sets the writing format
+ * for a newly opened instance. accept_amf3 enables decoding AMF3 SOL for AVM2.
+ * RU: Открыть локальный экземпляр из кэша. Заимствовать klass и argv. mode задаёт формат
+ * записи нового экземпляра. accept_amf3 включает чтение AMF3 SOL для AVM2. */
+FVM_Result fvm_shared_object_local(FVM_Context *, FVM_Object *klass, unsigned int argc, const FVM_Value *argv,
+    unsigned int mode, bool accept_amf3, FVM_Value *out);
+
+
+/* EN: Read or assign the writing mode of an existing local record using mode.
+ * RU: Прочитать или установить через mode формат записи открытого локального объекта. */
+FVM_Result fvm_shared_object_encoding(FVM_Context *, FVM_Object *instance, unsigned int *mode, bool assign);
+
+
 /* [GC:] EN: Flush changed records through the live host and release all native records.
  * RU: Записать изменённые записи через живой хост и освободить нативные записи. */
 void fvm_shared_objects_close(FVM_Context *);

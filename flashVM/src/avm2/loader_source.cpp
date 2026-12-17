@@ -14,6 +14,39 @@
 namespace fvm_avm2
 {
 using namespace fvm_movieclip_storage;
+
+
+/* [GC:] EN/RU: See loader_source.hpp. / См. loader_source.hpp. */
+FVM_Result read_movie_origin(FVM_Context *context, FVM_Object *root, FVM_Value &out)
+{
+    const FVM_Result result = fvm_movieclip_get_source(context, root, &out);
+    if (result != FVM_NOT_FOUND)
+    {
+        return result;
+    }
+    if (context->swf_library_base.empty())
+    {
+        out = object(0);
+        return FVM_OK;
+    }
+    const fvm_detail::string &base = context->swf_library_base;
+    return fvm_native_result(context, fvm_value_string_bytes(&out, base.data(), base.size()), &out);
+}
+
+
+/* [GC:] EN/RU: See loader_source.hpp. / См. loader_source.hpp. */
+FVM_Result read_load_origin(FVM_Object *domain, FVM_Value &out)
+{
+    FVM_AVM2Movie *movie = fvm_avm2_domain_plan(domain);
+    FVM_Object *root = 0;
+    if (!movie || private_object(movie->library, "root", root) != FVM_OK)
+    {
+        return FVM_NOT_FOUND;
+    }
+    return read_movie_origin(domain->owner, root, out);
+}
+
+
 /* EN: Use the originating movie's base for nested relative imports.
  * RU: Использовать базовый адрес исходного фильма для вложенных относительных импортов. */
 static FVM_Result load_base(FVM_Object *domain, fvm_detail::string &location)

@@ -3,6 +3,7 @@
 // RU: Собрать нативный Transform у типизированного потомка в Build и Debug Dis IDE.
 package demo
 {
+    import flash.display.LoaderInfo;
     import flash.display.Sprite;
     import flash.display.Stage;
     import flash.events.Event;
@@ -62,6 +63,8 @@ package demo
             var shown:Stage = this.stage;
             shown.frameRate = 50;
             trace(shown.frameRate);
+            var origin:LoaderInfo = this.loaderInfo;
+            trace(origin.content === this && origin.loader === null && origin.frameRate !== shown.frameRate);
             this.addEventListener(Event.RENDER, this.rendered);
             shown.invalidate();
             shown.invalidate();

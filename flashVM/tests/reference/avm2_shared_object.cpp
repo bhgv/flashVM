@@ -25,9 +25,11 @@ struct Store
     unsigned int reads;   /* Reads across independently created contexts. */
     unsigned int writes;  /* Write attempts, including the first rejected flush. */
     unsigned int removes; /* Successful clear operations. */
+    unsigned int encoding; /* Expected format of saved SOL bodies. */
 
-    /* EN/RU: Start empty. / Начать с пустого хранилища. */
-    Store() : reads(0), writes(0), removes(0) {}
+    /* EN: Start an empty store and check its writes against mode.
+     * RU: Создать пустое хранилище, проверяющее формат mode при записи. */
+    explicit Store(unsigned int mode) : reads(0), writes(0), removes(0), encoding(mode) {}
 };
 
 
@@ -54,7 +56,7 @@ FVM_Result storage(const FVM_AVM1SharedObjectRequest *request, void *userdata)
     if (request->operation == FVM_AVM1_SHARED_WRITE)
     {
         ++store.writes;
-        if (request->reserve != (store.writes <= 2 ? 256U : 0U) || request->size < 16)
+        if (request->reserve != (store.writes <= 2 ? 256U : 0U) || request->size < 22)
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -63,7 +65,9 @@ FVM_Result storage(const FVM_AVM1SharedObjectRequest *request, void *userdata)
             return FVM_ERROR;
         }
         const unsigned char *data = static_cast<const unsigned char *>(request->bytes);
-        if (std::memcmp(data + 6, "TCSO", 4) != 0)
+        const size_t format = 18U + data[16] * 256U + data[17];
+        if (std::memcmp(data + 6, "TCSO", 4) != 0 || format > request->size - 4U ||
+            data[format] || data[format + 1U] || data[format + 2U] || data[format + 3U] != store.encoding)
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -131,11 +135,42 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &swf)
         "same true true", "inserted true 7 0 false", "deleted false false true", "retry 2130 true"
     };
     const char *const read[] = {
-        "same true true", "restored saved 2 9 7 true false false true", "cleared false 0"
+        "same true true", "restored 3 saved 2 9 7 true false false true", "xml <legacy />", "cleared false 0"
     };
-    Store store;
+    Store store(0);
     return play(runtime, mode, swf, store, write, sizeof(write) / sizeof(*write)) &&
         store.reads == 1 && store.writes == 3 && !store.removes && !store.bytes.empty() &&
+        play(runtime, mode, swf, store, read, sizeof(read) / sizeof(*read)) &&
+        store.reads == 2 && store.writes == 3 && store.removes == 1 && store.bytes.empty();
+}
+
+
+/* EN: Start from an independently specified SOL with nested cycles and cross-field references.
+ * RU: Начать с независимо заданного SOL с циклами и ссылками между полями. */
+bool verify_amf3(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &swf)
+{
+    const unsigned char seed[] = {
+        0x00, 0xbf, 0, 0, 0, 0x48, 'T', 'C', 'S', 'O', 0, 4, 0, 0, 0, 0,
+        0, 12, 'p', 'l', 'a', 'y', 'e', 'r', '9', '-', 'a', 'm', 'f', '3', 0, 0, 0, 3,
+        0x03, 'a', 0x0a, 0x0b, 0x01,                /* First dynamic Object with empty alias. */
+        0x03, 'b', 0x0c, 0x05, 0xff, 0x00,          /* ByteArray at object reference index 1. */
+        0x09, 'p', 'e', 'e', 'r', 0x0a, 0x00,        /* Object at reference index 0. */
+        0x0b, 'l', 'a', 'b', 'e', 'l', 0x06, 0x04,   /* String key "peer" reused as a value. */
+        0x01, 0x00,                                  /* End the Object, then the SOL field. */
+        0x0b, 'a', 'l', 'i', 'a', 's', 0x0a, 0, 0,  /* Refer to the same Object in another field. */
+        0x07, 'b', 'i', 'n', 0x0c, 0x02, 0           /* Refer to the same ByteArray. */
+    };
+    const char *const write[] = {
+        "default 3 3", "graph true true true peer 255 0 true", "AMF0 0 0",
+        "independent 0 true 3", "errors 2008 2008 2134 3", "retry 2130 true"
+    };
+    const char *const read[] = {
+        "default 3 3", "graph true true true peer 255 0 true", "writeback 2", "cleared false 0"
+    };
+    Store store(3);
+    store.bytes.assign(seed, seed + sizeof(seed));
+    return play(runtime, mode, swf, store, write, sizeof(write) / sizeof(*write)) &&
+        store.reads == 1 && store.writes == 3 && !store.removes && store.bytes.size() > sizeof(seed) &&
         play(runtime, mode, swf, store, read, sizeof(read) / sizeof(*read)) &&
         store.reads == 2 && store.writes == 3 && store.removes == 1 && store.bytes.empty();
 }
@@ -145,11 +180,12 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &swf)
 /* EN/RU: Run each engine with an independent store. / Запустить каждый движок со своим хранилищем. */
 int main(int argc, char **argv)
 {
-    if (argc != 2)
+    const bool amf3 = argc == 3 && std::strcmp(argv[1], "--amf3") == 0;
+    if (argc != 2 && !amf3)
     {
         return EXIT_FAILURE;
     }
-    std::ifstream input(argv[1], std::ios::binary);
+    std::ifstream input(argv[argc - 1], std::ios::binary);
     Bytes swf;
     swf.assign(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
     FVM_Config config;
@@ -158,8 +194,9 @@ int main(int argc, char **argv)
     {
         return EXIT_FAILURE;
     }
-    const bool interpreter = verify(runtime, FVM_EXECUTION_INTERPRETER, swf);
-    const bool native = verify(runtime, FVM_EXECUTION_JIT, swf);
+    const bool interpreter = amf3 ? verify_amf3(runtime, FVM_EXECUTION_INTERPRETER, swf) :
+        verify(runtime, FVM_EXECUTION_INTERPRETER, swf);
+    const bool native = amf3 ? verify_amf3(runtime, FVM_EXECUTION_JIT, swf) : verify(runtime, FVM_EXECUTION_JIT, swf);
     fvm_runtime_destroy(runtime);
     return interpreter && native ? EXIT_SUCCESS : EXIT_FAILURE;
 }
