@@ -92,7 +92,7 @@
 #ifdef FVM_DESKTOP_RTMP_SESSIONS
         if (microphone)
         {
-            FVM_Result captured = fvm_sdl_microphone_poll(microphone, context);
+            FVM_Result captured = fvm_sdl_microphone_poll(microphone, context, fvm_desktop_audio_echo_reference, &audio);
             if (captured == FVM_NOT_FOUND)
             {
                 fprintf(stderr, "%s: SDL microphone unavailable\n", path);

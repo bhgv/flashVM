@@ -194,7 +194,8 @@ FVM_Result fvm_sdl_microphone_open(FVM_Context *context, const char *device, FVM
 
 
 /* [GC:] EN/RU: See sdl_microphone.h. / См. sdl_microphone.h. */
-FVM_Result fvm_sdl_microphone_poll(FVM_SdlMicrophone *capture, FVM_Context *context)
+FVM_Result fvm_sdl_microphone_poll(FVM_SdlMicrophone *capture, FVM_Context *context,
+    FVM_MicrophoneReferenceQuery playback, void *userdata)
 {
     FVM_Result result;
     unsigned int desired;
@@ -236,6 +237,13 @@ FVM_Result fvm_sdl_microphone_poll(FVM_SdlMicrophone *capture, FVM_Context *cont
     }
     memset(&frame, 0, sizeof(frame));
     take_block(capture, samples, &frame);
+    if (frame.samples && playback && fvm_microphone_echo_enabled(context))
+    {
+        FVM_MicrophoneReference reference;
+        reference.count = 0;
+        playback(userdata, &reference);
+        return fvm_microphone_echo_frame(context, &frame, &reference);
+    }
     return frame.samples ? fvm_avm1_microphone_frame(context, &frame) : FVM_OK;
 }
 

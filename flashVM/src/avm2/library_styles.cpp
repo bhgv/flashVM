@@ -2,13 +2,16 @@
  * [GC:] EN: Keep an owner-local CSS rule table with copied ActionScript style objects.
  * RU: Хранить таблицу CSS владельца с копиями объектов стилей ActionScript.
  */
+#include "activation.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "library_services.hpp"
 #include "library_values.hpp"
 #include "loader_state.hpp"
 #include "script.hpp"
+#include "text_field.hpp"
 #include "../standard/base_state.hpp"
+#include "../standard/global_parsing.hpp"
 #include "../core/object_root_scope.hpp"
 
 namespace fvm_avm2
@@ -72,7 +75,10 @@ FVM_Result copy_style(FVM_Context *context, FVM_Object *source, FVM_Value &out)
     if (result == FVM_OK)
     {
         copy->resource_kind = FVM_RESOURCE_OBJECT;
-        copy->properties = source->properties;
+        if (source)
+        {
+            copy->properties = source->properties;
+        }
         out = object(copy);
     }
     return result;
@@ -118,6 +124,9 @@ size_t separator(const char *text, size_t at, size_t end, const char *tokens)
     }
     return at;
 }
+
+
+#include "library_style_format.inc"
 
 
 /* [GC:] EN: Parse all declarations of one rule into a private rooted table.
@@ -232,7 +241,7 @@ bool strip_comments(const char *text, size_t length, fvm_detail::vector<char> &c
 
 /* [GC:] EN: Parse into a rooted table and publish a complete update to the style sheet.
  * RU: Разобрать правила в удерживаемую таблицу и опубликовать целое обновление таблицы стилей. */
-FVM_Result parse(Script &script, FVM_Object &sheet, const FVM_Value &text)
+FVM_Result parse(Activation &frame, Script &script, FVM_Object &sheet, const FVM_Value &text)
 {
     const size_t length = fvm_value_string_size(&text);
     if (length > 1024UL * 1024UL)
@@ -279,12 +288,17 @@ FVM_Result parse(Script &script, FVM_Object &sheet, const FVM_Value &text)
             if (!key.empty() && key[0] != '@')
             {
                 result = merge_rule(script, *staged, key, *rule);
+                if (result == FVM_OK && rule->properties.find("textAlign") != rule->properties.end())
+                {
+                    FVM_Value format;
+                    result = transform_style(frame, script, staged->properties[key], format);
+                }
             }
             at = split + 1;
         }
         first = end + 1;
     }
-    if (result == FVM_OK)
+    if (result == FVM_OK || result == FVM_EXCEPTION)
     {
         sheet.properties.swap(staged->properties);
     }
@@ -339,13 +353,14 @@ size_t styles_arity(const FVM_Value &name)
     {
         return 2;
     }
-    return core_name(name, "getStyle") || core_name(name, "parseCSS") ? 1 : FVM_AVM2_NO_METHOD;
+    return core_name(name, "getStyle") || core_name(name, "parseCSS") || core_name(name, "transform") ?
+        1 : FVM_AVM2_NO_METHOD;
 }
 
 
 /* [GC:] EN: Read or change the CSS table, keeping script-owned objects separate from stored rules.
  * RU: Прочитать или изменить таблицу CSS, отделяя объекты скрипта от сохранённых правил. */
-FVM_Result call_styles(Script &script, FVM_Object &sheet, const FVM_Value &name, size_t count,
+FVM_Result call_styles(Activation &frame, Script &script, FVM_Object &sheet, const FVM_Value &name, size_t count,
                        const FVM_Value *args, FVM_Value &out)
 {
     if (count != styles_arity(name))
@@ -358,7 +373,15 @@ FVM_Result call_styles(Script &script, FVM_Object &sheet, const FVM_Value &name,
         sheet.properties.clear();
         return FVM_OK;
     }
+    if (core_name(name, "transform"))
+    {
+        return transform_style(frame, script, args[0], out);
+    }
     FVM_Value text = args[0];
+    if ((text.type == FVM_VALUE_NULL || text.type == FVM_VALUE_UNDEFINED) && !core_name(name, "parseCSS"))
+    {
+        return raise_error(script.context, NativeTypeError, "Style selector is null", FVM_AVM2_NULL_PROPERTY_ERROR);
+    }
     const FVM_Result result = coerce(script.context, text, StringType, true);
     if (result != FVM_OK)
     {
@@ -366,33 +389,21 @@ FVM_Result call_styles(Script &script, FVM_Object &sheet, const FVM_Value &name,
     }
     if (core_name(name, "parseCSS"))
     {
-        return parse(script, sheet, text);
+        return parse(frame, script, sheet, text);
     }
     const fvm_detail::string key = normalize(fvm_detail::string(text.string, fvm_value_string_size(&text)), false);
     if (count == 1)
     {
         const Properties::const_iterator style = sheet.properties.find(key);
-        if (style == sheet.properties.end())
-        {
-            out = object(0);
-            return FVM_OK;
-        }
-        return copy_style(script.context, style->second.object, out);
-    }
-    if (args[1].type == FVM_VALUE_NULL)
-    {
-        sheet.properties.erase(key);
-        return FVM_OK;
-    }
-    if (args[1].type != FVM_VALUE_OBJECT)
-    {
-        return raise_error(script.context, NativeTypeError, "Expected a style object", 1034);
+        return copy_style(script.context, style == sheet.properties.end() ? 0 : style->second.object, out);
     }
     FVM_Value copy;
-    const FVM_Result copied = copy_style(script.context, args[1].object, copy);
+    const FVM_Result copied = copy_style(script.context, args[1].type == FVM_VALUE_OBJECT ? args[1].object : 0, copy);
     if (copied == FVM_OK)
     {
         sheet.properties[key] = copy;
+        FVM_Value format;
+        return transform_style(frame, script, copy, format);
     }
     return copied;
 }

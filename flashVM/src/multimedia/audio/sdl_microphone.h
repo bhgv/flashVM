@@ -4,7 +4,7 @@
  */
 #ifndef FVM_SDL_MICROPHONE_H
 #define FVM_SDL_MICROPHONE_H /* Private desktop host capture boundary. */
-#include "flashvm/avm1_microphone.h"
+#include "../../standard/microphone_echo.h"
 
 #define FVM_SDL_MICROPHONE_WAIT_MS 10     /* Bound the owner poll interval while capture is granted. */
 #define FVM_SDL_MICROPHONE_SWF_MIN 6U     /* Earliest SWF profile with the Microphone class. */
@@ -25,10 +25,13 @@ FVM_Result fvm_sdl_microphone_open(FVM_Context *context, const char *device, FVM
 
 
 /* [GC:] EN: Read demand, reconfigure capture if needed and deliver one bounded block on the owner.
+ * The optional playback query borrows userdata while echo suppression is enabled.
  * NULL capture is a no-op. NOT_FOUND indicates a device failure and ends this capture grant.
  * RU: Проверить запрос, настроить захват и передать один ограниченный блок у владельца.
+ * При включённом подавлении эха необязательный запрос звука получает заимствованный userdata.
  * NULL ничего не делает. NOT_FOUND завершает разрешение при отказе устройства. */
-FVM_Result fvm_sdl_microphone_poll(FVM_SdlMicrophone *capture, FVM_Context *context);
+FVM_Result fvm_sdl_microphone_poll(FVM_SdlMicrophone *capture, FVM_Context *context,
+    FVM_MicrophoneReferenceQuery playback, void *userdata);
 
 
 /* EN: Stop native capture and discard buffered samples; a later poll may reopen it.

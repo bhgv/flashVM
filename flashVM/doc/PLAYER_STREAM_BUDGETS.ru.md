@@ -9,7 +9,7 @@
 печатает значение из того же заголовка. Публичные структуры player-host/VM не
 изменяются; новой консольной опции нет.
 
-В бюджет входят таблица [FVM_DesktopStreamSegment](../frontend/common/audio.h#L35), все удерживаемые объекты/индексы/
+В бюджет входят таблица [FVM_DesktopStreamSegment](../frontend/common/audio.h#L36), все удерживаемые объекты/индексы/
 payload снимков и временное одновременное владение encoded+decoded следующего
 ADPCM-снимка. Перед источником `i` проверяется
 `таблица + retained(предыдущих) + peak(i) <= потолок`. После успеха вычитается
@@ -19,7 +19,7 @@ ADPCM-снимка. Перед источником `i` проверяется
 
 ## Предварительная проверка, получение и освобождение
 
-До открытия окна/устройства [fvm_desktop_audio_validate](../frontend/common/audio.h#L136) повторяет ту же арифметику
+До открытия окна/устройства [fvm_desktop_audio_validate](../frontend/common/audio.h#L148) повторяет ту же арифметику
 в порядке источников. Временно подготавливаются **и PCM, и ADPCM**, запрашиваются
 размеры, временный снимок закрывается, его retained виртуально вычитается из остатка.
 Поэтому последовательность, помещающаяся после полного раскрытия, но превышающая
@@ -109,6 +109,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_DESKTOP_AUDIO_PREPARED_BYTES` | macro / define | [frontend/common/audio_memory.h:5](../frontend/common/audio_memory.h#L5) |
-| `fvm_desktop_audio_validate` | function | [frontend/common/audio.h:136](../frontend/common/audio.h#L136) |
-| `FVM_DesktopStreamSegment` | struct | [frontend/common/audio.h:35](../frontend/common/audio.h#L35) |
+| `fvm_desktop_audio_validate` | function | [frontend/common/audio.h:148](../frontend/common/audio.h#L148) |
+| `FVM_DesktopStreamSegment` | struct | [frontend/common/audio.h:36](../frontend/common/audio.h#L36) |
 <!-- source-links:end -->

@@ -5,6 +5,14 @@ dictionary|false|true|second|number|string|name|2
 weak|9|0
 styles|2|#ff0000|15|true
 style-merge|2|#0000ff|15|#ff0000|15|true|true
+style copy 3 #123456 19px
+style transform 1193046 19 _sans,Arial true true true center -5 8 inline 5 -3 true 2.5
+style numeric 2748 null _typewriter false false block -4 0 true false true
+style option 2008
+style stored 2008 bad
+style empty 3 true
+style selector 1009
+style clear 0 true true
 reflect|true|demo::Player9ServicesMovie|labelled
 connection initial false true
 connection local true true

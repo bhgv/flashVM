@@ -76,6 +76,8 @@
 
 #define FVM_AVM2_ARGUMENT_COUNT_ERROR 1063 /* Actual count differs from the method signature. */
 #define FVM_AVM2_NONCONSTRUCTIBLE_CLASS_ERROR 2012 /* Native class has no public construction path. */
+#define FVM_AVM2_MATH_CONSTRUCTOR_ERROR 1076 /* Math cannot be constructed. */
+#define FVM_AVM2_CLASS_CONSTRUCTOR_ERROR 1115 /* Class values are created by loaded definitions. */
 #define FVM_AVM2_APPLY_ARRAY_ERROR 1116 /* Function.apply received a non-Array argument list. */
 #define FVM_AVM2_ARRAY_LENGTH_ERROR 1005 /* Invalid numeric Array constructor length. */
 #define FVM_AVM2_NONCALLABLE_ERROR 1006 /* A selected conversion member is not callable. */

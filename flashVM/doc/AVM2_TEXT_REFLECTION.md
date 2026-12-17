@@ -50,6 +50,23 @@ the normalized style values through the shared text implementation.
 [Property fixture](../tests/fixtures/avm2/demo/Player9TextFormatMovie.as) ·
 [TextField fixture](../tests/fixtures/avm2/demo/TextCharactersMovie.as)
 
+### StyleSheet values
+
+`StyleSheet.setStyle()` copies the supplied properties under a case-insensitive
+selector. Passing null stores an empty style under that selector. A lookup
+returns a fresh object, including for an absent selector, and `clear()` removes
+all selectors. A null selector raises TypeError #1009.
+
+`StyleSheet.transform()` converts a style object into an independent
+TextFormat. The conversion covers RGB colors, font fallbacks, sizes,
+emphasis, decoration, spacing, paragraph alignment and display. For example,
+`fontFamily: "sans-serif, Arial"` produces `font: "_sans,Arial"`.
+An invalid alignment raises ArgumentError #2008. The stylesheet fixture
+checks the object values, and applications can apply the resulting TextFormat
+through the text field's existing format methods.
+[Implementation](../src/avm2/library_style_format.inc) ·
+[Fixture](../tests/fixtures/avm2/demo/Player9ServicesMovie.as)
+
 ### Character geometry
 
 Since v0.2236, `getCharBoundaries(index)` returns a new Rectangle in

@@ -45,8 +45,9 @@ FVM_Result configure_capture(FVM_Object &camera, const FVM_Value &name, size_t c
                              const FVM_Value *args, FVM_Value &out)
 {
     const bool loop = core_name(name, "setLoopback");
+    const bool cursor = core_name(name, "setCursor");
     const bool quality = core_name(name, "setQuality");
-    if (!loop && !quality && !core_name(name, "setKeyFrameInterval"))
+    if (!loop && !cursor && !quality && !core_name(name, "setKeyFrameInterval"))
     {
         return FVM_NOT_FOUND;
     }
@@ -54,7 +55,7 @@ FVM_Result configure_capture(FVM_Object &camera, const FVM_Value &name, size_t c
     for (size_t i = 0; i < count; ++i)
     {
         values[i] = args[i];
-        const FVM_Result result = coerce(camera.owner, values[i], loop ? BooleanType : IntType);
+        const FVM_Result result = coerce(camera.owner, values[i], loop || cursor ? BooleanType : IntType);
         if (result != FVM_OK)
         {
             return result;
@@ -69,6 +70,11 @@ FVM_Result configure_capture(FVM_Object &camera, const FVM_Value &name, size_t c
     if (loop)
     {
         source->loopback = count && values[0].boolean;
+    }
+    else if (cursor)
+    {
+        source->cursor = values[0].boolean;
+        source->cursor_pending = true;
     }
     else if (quality)
     {

@@ -51,6 +51,23 @@ null или undefined возникает `TypeError #2007`. Неизвестна
 [Тест свойств](../tests/fixtures/avm2/demo/Player9TextFormatMovie.as) ·
 [Тест TextField](../tests/fixtures/avm2/demo/TextCharactersMovie.as)
 
+### Значения StyleSheet
+
+`StyleSheet.setStyle()` копирует свойства под именем селектора без учёта
+регистра. Передача null сохраняет пустой стиль под этим именем. Чтение
+возвращает новый объект, в том числе для отсутствующего селектора.
+`clear()` удаляет все селекторы. Селектор null вызывает TypeError #1009.
+
+`StyleSheet.transform()` преобразует объект стиля в отдельный TextFormat.
+Преобразуются цвета RGB, списки шрифтов, размеры, начертания,
+подчёркивание, отступы, выравнивание и режим отображения. Значение
+`fontFamily: "sans-serif, Arial"` даёт `font: "_sans,Arial"`.
+Неизвестное выравнивание вызывает ArgumentError #2008. Тест сверяет
+свойства результата. Полученный TextFormat можно применить
+существующими методами текстового поля.
+[Реализация](../src/avm2/library_style_format.inc) ·
+[Тест](../tests/fixtures/avm2/demo/Player9ServicesMovie.as)
+
 ### Геометрия символов
 
 Начиная с v0.2236, `getCharBoundaries(index)` возвращает новый Rectangle

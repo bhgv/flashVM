@@ -224,6 +224,7 @@ FVM_Result fvm_desktop_audio_validate(FVM_Context *context)
 
 
 #include "audio_analysis.inc"
+#include "audio_echo.inc"
 
 
 /* Forward the actual write, recording only blocks accepted by the real SDL adapter. */
@@ -235,6 +236,7 @@ static FVM_Result traced_write(void *raw, const short *pcm, size_t frames)
     if (result == FVM_OK)
     {
         remember_analysis(audio, pcm, frames);
+        remember_echo(audio, pcm, frames);
         fvm_desktop_trace_pcm(audio->trace, pcm, frames);
     }
     return result;
@@ -254,6 +256,10 @@ static FVM_Result traced_pause(void *raw, int paused)
 {
     FVM_DesktopAudio *audio = (FVM_DesktopAudio *)raw;
     FVM_Result result = audio->queue_backend.pause(audio->queue_backend.userdata, paused);
+    if (result == FVM_OK)
+    {
+        audio->echo_paused = paused;
+    }
     fvm_desktop_trace_event(audio->trace, "pause", (unsigned long)paused, result);
     return result;
 }
@@ -264,6 +270,11 @@ static FVM_Result traced_clear(void *raw)
 {
     FVM_DesktopAudio *audio = (FVM_DesktopAudio *)raw;
     FVM_Result result = audio->queue_backend.clear(audio->queue_backend.userdata);
+    if (result == FVM_OK)
+    {
+        audio->echo.count = audio->echo_cursor = audio->echo_phase = 0;
+        audio->echo_sum = 0;
+    }
     fvm_desktop_trace_event(audio->trace, "clear", 0, result);
     return result;
 }
@@ -976,6 +987,7 @@ static FVM_Result open_audio(FVM_Context *context, FVM_Object *clip, FVM_Desktop
     audio->finite_event_tails = finite_event_tails; /* Immutable event-only policy before publication. */
     audio->finite_mixed_tails = finite_mixed_tails; /* Publish once before any worker exists. */
     audio->suspended = paused; /* Publish the initial policy before the worker can prime/unpause. */
+    audio->echo_paused = 1;    /* SDL starts the new output paused. */
     result = fvm_swf_sound_event_count(context, &count);
     if (result != FVM_OK)
     {

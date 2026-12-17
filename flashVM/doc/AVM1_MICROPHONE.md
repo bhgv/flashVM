@@ -70,13 +70,27 @@ Capture uses signed 16-bit mono samples. The SDL callback copies samples
 into a ring that holds up to 250 ms. Its monotonic anchor is estimated from
 block arrival and sample count. The VM owner sends bounded blocks with
 timestamps relative to publication start. Camera timestamps use the same
-monotonic clock at frame delivery. This profile covers capture and upload.
-Echo suppression and the Flash Player microphone settings panel remain open.
+monotonic clock at frame delivery. The Flash Player microphone settings panel
+remains open.
 
 The [RTMP test](../frontend/tests/rtmp_microphone.py) checks gain, PCM bytes,
 sample timestamps, detachment and resume. With the Linux vivid test driver
 it checks overlapping audio and video on the same message stream. Physical
 input and output latency depend on the selected devices.
+
+## Echo suppression
+
+`mic.setUseEchoSuppression(true)` enables suppression for the current
+capture source. `mic.useEchoSuppression` reports the setting and starts
+at false. The SDL player compares microphone audio against up to 256 ms of
+recent playback. When a captured block is highly correlated with the
+playback, it smoothly reduces its amplitude by up to 12 dB before activity
+measurement, publication and monitoring. Hosts using the PCM-only input
+API supply no playback reference. Those input blocks retain their regular
+gain. The AS3 capture fixture checks attenuation, release and disabling
+with known PCM samples.
+[Suppressor](../src/standard/microphone_echo.cpp) ·
+[Capture assertions](../tests/reference/player9_capture_controls.inc)
 
 ## Local monitoring in AS3
 

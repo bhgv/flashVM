@@ -21,6 +21,11 @@ GlobalNative option_class_id(const FVM_Value &name, unsigned int packages);
 const char *option_class_name(GlobalNative id);
 
 
+/* EN: Recognize option classes whose instance has an ordinary native prototype.
+ * RU: Распознать классы параметров с обычным нативным прототипом экземпляра. */
+bool option_constructor_class(GlobalNative id);
+
+
 /* EN: Match supported option instances to their sealed reference types.
  * RU: Сопоставить экземпляры классов констант с их закрытыми типами ссылок. */
 Type option_reference_type(GlobalNative id);

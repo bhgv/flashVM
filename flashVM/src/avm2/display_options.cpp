@@ -3,6 +3,8 @@
  * RU: Использовать общие классы параметров в ABC, рефлексии и доступе к свойствам.
  */
 #include "display_options.hpp"
+#include "filters.hpp"
+#include "text_field.hpp"
 #include "builtin_names.hpp"
 #include "core_members.hpp"
 #include "activation.hpp"
@@ -196,6 +198,15 @@ const char *option_class_name(GlobalNative id)
 {
     return id >= NativeActionScriptVersion && id <= NativePrintJobOrientation ?
         Classes[id - NativeActionScriptVersion].qualified : 0;
+}
+
+
+/* EN/RU: See display_options.hpp. / См. display_options.hpp. */
+bool option_constructor_class(GlobalNative id)
+{
+    return option_class_name(id) || option_reference_type(id) != AnyType ||
+        text_option_class(id) || filter_option_class(id) ||
+        id == NativeEventPhase || id == NativeEndian || id == NativeTextRenderer;
 }
 
 

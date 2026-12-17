@@ -234,7 +234,8 @@ FVM_Result ServiceOperation::construct_diagnostic(GlobalNative id, size_t count,
         return TimerOperation(frame_).utility(repeat.boolean ? NativeSetInterval : NativeSetTimeout,
                                                actual.size(), actual.begin(), value.indexed[LibraryFirst]);
     }
-    return raise_error(context, NativeArgumentError, "Diagnostic class cannot be constructed", 1112);
+    return raise_error(context, NativeArgumentError, "Diagnostic class cannot be constructed",
+        FVM_AVM2_NONCONSTRUCTIBLE_CLASS_ERROR);
 }
 
 

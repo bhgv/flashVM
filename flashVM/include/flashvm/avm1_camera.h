@@ -50,6 +50,15 @@ FVM_API FVM_Result fvm_avm1_camera_frame(FVM_Context *, const FVM_MediaFrame *);
  * вызовами сценария в потоке владельца. При успехе снять запрос. При ошибке
  * out не меняется. Без захвата, выделения памяти и вызова сценария. */
 FVM_API FVM_Result fvm_avm1_camera_take_mode(FVM_Context *, FVM_AVM1CameraMode *out);
+
+
+/* [GC:] EN: Take the current source's latest Camera.setCursor request between owner
+ * callbacks. Write 0 or 1 only on success. NOT_FOUND means no pending request.
+ * Capture providers that include a cursor can apply this preference to future pictures.
+ * RU: Забрать последний запрос Camera.setCursor текущего источника между вызовами
+ * сценария в потоке владельца. Записать 0 или 1 только при успехе.
+ * NOT_FOUND означает отсутствие запроса. Источник захвата может учесть запрос в следующих кадрах. */
+FVM_API FVM_Result fvm_avm1_camera_take_cursor(FVM_Context *, int *visible);
 #ifdef __cplusplus
 }
 #endif

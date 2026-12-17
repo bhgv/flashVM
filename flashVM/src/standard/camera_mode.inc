@@ -21,6 +21,26 @@ FVM_Result requested_fps(FVM_Context *context, FVM_Object *self, unsigned int, c
 }
 
 
+/* [GC:] EN: Queue a capture cursor preference without changing the desktop pointer.
+ * RU: Сохранить параметр курсора в захвате, оставив указатель рабочего стола прежним. */
+FVM_Result set_cursor(FVM_Context *context, FVM_Object *self, unsigned int count, const FVM_Value *args,
+    FVM_Value *, void *)
+{
+    FVM_Value visible;
+    fvm_value_boolean(&visible, 0);
+    const FVM_Result result = count ? fvm_exec_to_boolean(context, args, &visible) : FVM_OK;
+    if (result == FVM_OK)
+    {
+        if (State *camera = state(context, context->avm1_camera == self ? self : 0))
+        {
+            camera->cursor = visible.boolean;
+            camera->cursor_pending = true;
+        }
+    }
+    return result;
+}
+
+
 /* [GC:] EN: Read the optional AS2 arguments. Publish the entire request only
  * after all coercions succeed and self still denotes the current source.
  * RU: Прочитать необязательные аргументы AS2. Сохранить запрос после

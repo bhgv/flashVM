@@ -36,6 +36,7 @@ package demo
     import flash.system.IME;
     import flash.system.System;
     import flash.text.StyleSheet;
+    import flash.text.TextFormat;
     import flash.accessibility.AccessibilityImplementation;
     import flash.utils.Dictionary;
     import flash.utils.ByteArray;
@@ -133,6 +134,7 @@ package demo
             trace("style-merge|" + css.styleNames.length + "|" + title.color + "|" + title.fontSize + "|" +
                 paragraph.color + "|" + paragraph.fontSize + "|" +
                 (title.fontFamily.indexOf("/*B*/C;D") >= 0) + "|" + (title.fontFamily === paragraph.fontFamily));
+            styleProperties(css);
             registerClassAlias("fixture", Player9ServicesMovie);
             var shape:XML = describeType(this);
             trace("reflect|" + (getClassByAlias("fixture") === Player9ServicesMovie) + "|" +
@@ -338,6 +340,56 @@ package demo
             stream.endian = "bigEndian";
             stream.objectEncoding = 0;
             stream.load(new URLRequest("typed.bin"));
+        }
+
+
+        private function styleProperties(css:StyleSheet):void
+        {
+            var authored:Object = {color:"#123456", fontSize:"19px", fontStyle:"italic", fontWeight:"bold",
+                marginLeft:"-5px", marginRight:"8px", fontFamily:"sans-serif, Arial", textDecoration:"underline",
+                display:"inline", textAlign:"center", leading:"5.9", textIndent:"-3.1", kerning:"true",
+                letterSpacing:"2.5"};
+            css.setStyle(".ExTrA", authored);
+            authored.color = "black";
+            var style:Object = css.getStyle(".EXTRA");
+            trace("style copy", css.styleNames.length, style.color, style.fontSize);
+            var format:TextFormat = css.transform(style);
+            trace("style transform", format.color, format.size, format.font, format.italic, format.bold,
+                format.underline, format.align, format.leftMargin, format.rightMargin, format.display,
+                format.leading, format.indent, format.kerning, format.letterSpacing);
+            format = css.transform({color:"#abc", fontSize:"-12", fontFamily:"mono", fontWeight:"normal",
+                textDecoration:"none", leading:"-4", marginRight:"bad", letterSpacing:"bad"});
+            trace("style numeric", format.color, format.size, format.font, format.bold, format.underline,
+                format.display, format.leading, format.rightMargin, isNaN(Number(format.letterSpacing)),
+                format.kerning, css.transform(null) === null);
+            try
+            {
+                css.transform({textAlign:"LEFT"});
+            }
+            catch (e:ArgumentError)
+            {
+                trace("style option", e.errorID);
+            }
+            try
+            {
+                css.setStyle(".extra", {textAlign:"bad"});
+            }
+            catch (e:ArgumentError)
+            {
+                trace("style stored", e.errorID, css.getStyle(".extra").textAlign);
+            }
+            css.setStyle(".extra", null);
+            trace("style empty", css.styleNames.length, css.getStyle(".extra").color === undefined);
+            try
+            {
+                css.setStyle(null, {});
+            }
+            catch (e:TypeError)
+            {
+                trace("style selector", e.errorID);
+            }
+            css.clear();
+            trace("style clear", css.styleNames.length, css.getStyle("p") !== null, css.getStyle("p").fontSize === undefined);
         }
 
 

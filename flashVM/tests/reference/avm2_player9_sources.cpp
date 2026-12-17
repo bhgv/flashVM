@@ -10,7 +10,10 @@
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
 #include "flashvm/jit.h"
+#include "flashvm/mouse.h"
 #include "../../ports/thread_port.h"
+#include "../../src/standard/microphone_echo.h"
+#include "../../src/swf/script_sound.h"
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -76,10 +79,14 @@ bool pixel(Movie &movie, bool solid)
 }
 
 
+#include "player9_capture_controls.inc"
+
+
 /* EN: Deliver three timed frames, read the requested mode and verify clear/detach visually.
  * RU: Доставить три кадра с метками времени, считать запрос режима и сверить очистку и отвязку. */
 bool devices(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
 {
+    CaptureMonitor monitor = {};
     Movie movie;
     FVM_Result result = movie.load(runtime, mode, image, "devices.swf");
     if (result == FVM_OK)
@@ -89,6 +96,10 @@ bool devices(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
     if (result == FVM_OK)
     {
         result = fvm_avm1_set_microphone_source(movie.context, "Fixture PCM");
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_script_sound_set_streaming_callback(movie.context, capture_pcm, &monitor);
     }
     if (result == FVM_OK)
     {
@@ -104,6 +115,11 @@ bool devices(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
                             requested.fps != 25 || requested.favor_area))
     {
         result = FVM_ERROR;
+    }
+    if (result == FVM_OK)
+    {
+        result = cursor_request(movie.context, 1) ?
+            check_echo_capture(movie.context, monitor, true) : FVM_ERROR;
     }
     const unsigned char rgba[] = {40, 100, 180, 255, 40, 100, 180, 255,
                                   40, 100, 180, 255, 40, 100, 180, 255,
@@ -159,12 +175,17 @@ bool devices(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
     {
         result = fvm_avm1_camera_frame(movie.context, 0);
     }
+    if (result == FVM_OK)
+    {
+        result = cursor_request(movie.context, 0) ?
+            check_echo_capture(movie.context, monitor, false) : FVM_ERROR;
+    }
     const char *const expected[] = {"camera true true Fixture Video 0 true 0",
         "mic true true Fixture PCM 0 true -1", "motion defaults -1 50 2000", "motion controls 20 20",
-        "settings 25 72 22 37 875",
+        "settings 25 72 22 37 875", "echo default false", "echo enabled true",
         "capture Camera.Unmuted true false 2 3 2 3", "capture rate 25",
         "detached false", "motion event true 42 true", "motion event false 0 true",
-        "capture Camera.Muted true true 2 3 2 3"};
+        "capture Camera.Muted true true 2 3 2 3", "echo disabled false"};
     return movie.match(mode, expected, sizeof(expected) / sizeof(*expected), result);
 }
 

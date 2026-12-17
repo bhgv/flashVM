@@ -38,6 +38,13 @@ NetStream или отсоединить его через `preview.attachVideo(n
 размеров кадра. `fps` сообщает запрошенную частоту. Хост применяет запрос
 к разрешённой камере между вызовами сценария. [API запроса режима](FVM_AVM1_CAMERA_TAKE_MODE.ru.md)
 
+`camera.setCursor(visible)` запрашивает видимость курсора в следующих
+кадрах источника, способного включать курсор в захват. Хост может забрать
+последний запрос между вызовами сценария. Кадры Linux V4L2 сохраняют
+пиксели, которые выдало устройство. Указатель рабочего стола независимо
+управляется вызовами AS3 `Mouse.hide()` и `Mouse.show()`.
+[API запроса курсора](FVM_AVM1_CAMERA_TAKE_CURSOR.ru.md)
+
 `currentFps` возвращает частоту получения кадров за интервал до 16 последних
 кадров. До получения хотя бы двух кадров с метками времени, при отключённой
 камере или после секунды без кадров возвращается ноль. Смена режима,
@@ -120,7 +127,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1_CAMERA_NAME_MAX_BYTES` | macro / define | [include/flashvm/avm1_camera.h:13](../include/flashvm/avm1_camera.h#L13) |
 | `fvm_avm1_set_camera_source` | function | [include/flashvm/avm1_camera.h:34](../include/flashvm/avm1_camera.h#L34) |
 | `fvm_camera_open` | function | [include/flashvm/multimedia.h:156](../include/flashvm/multimedia.h#L156) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:371](../src/core/runtime.hpp#L371) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_media_read` | function | [include/flashvm/multimedia.h:161](../include/flashvm/multimedia.h#L161) |
 | `FVM_MEDIA_VIDEO` | macro / define | [include/flashvm/multimedia.h:21](../include/flashvm/multimedia.h#L21) |

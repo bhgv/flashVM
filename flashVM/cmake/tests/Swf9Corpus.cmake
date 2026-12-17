@@ -158,6 +158,13 @@ if(FVM_ENABLE_FONTS AND (FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO))
         "${FVM_SWF9_FIXTURES}/TextSelection-false.swf" "${FVM_SWF9_FIXTURES}/TextSelection-true.swf")
     set_tests_properties(flashvm_swf9_TextSelection PROPERTIES LABELS swf9-corpus TIMEOUT 30)
     foreach(optimized IN ITEMS false true)
+        if(EXISTS "${FVM_SWF9_FIXTURES}/Font-${optimized}.swf" AND
+           EXISTS "${FVM_SWF9_FIXTURES}/FontLibrary-${optimized}.swf")
+            add_test(NAME "flashvm_swf9_Player9FontLibrary_${optimized}" COMMAND flashvm_tests_avm2_text --registered-fonts
+                "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
+                "${FVM_SWF9_FIXTURES}/Font-${optimized}.swf" "${FVM_SWF9_FIXTURES}/FontLibrary-${optimized}.swf")
+            set_tests_properties("flashvm_swf9_Player9FontLibrary_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+        endif()
         add_test(NAME "flashvm_swf9_TextCharacters_${optimized}" COMMAND flashvm_tests_avm2_text --reference
             "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
             "${FVM_SWF9_FIXTURES}/TextCharacters-${optimized}.swf" "${swf9_traces}/text-characters.txt")
@@ -218,6 +225,7 @@ fvm_add_swf9_trace(Palette palette-trace 1 --reference)
 fvm_add_swf9_trace(Player9FilterMembers player9-filter-members 1 --reference)
 fvm_add_swf9_trace(Player9PrimitiveMembers player9-primitive-members 1 --reference)
 fvm_add_swf9_trace(Player9ClassLengths player9-class-lengths 1 --reference)
+fvm_add_swf9_trace(Player9Constructors player9-constructors 1 --reference)
 fvm_add_swf9_trace(Player9StageMembers player9-stage-members 1 --reference)
 fvm_add_swf9_trace(Player9URLRequest player9-url-request 1 --reference)
 fvm_add_swf9_trace(Player9TextFormat player9-text-format 1 --reference)

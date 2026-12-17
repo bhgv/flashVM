@@ -37,6 +37,8 @@ struct State
     int quality;        /* Requested RGB precision, zero selects adaptive encoding. */
     int interval;       /* Keyframe period measured in accepted frames. */
     bool loopback;      /* Preview the reference retained by the active publisher. */
+    bool cursor;        /* Requested visibility of the cursor in captured pictures. */
+    bool cursor_pending; /* Cursor preference changed since the host's last take. */
     bool mode_pending; /* A script requested another mode since the host's last take. */
     FVM_AVM1CameraMode mode; /* Most recent validated request for this camera. */
     double capture_ms[FVM_CAMERA_RATE_HISTORY]; /* Recent capture times in their common clock. */

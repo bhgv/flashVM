@@ -436,7 +436,7 @@ CORPUS_CASES = {
         ("flash.xml::XMLNode", "instance", "method", ("appendChild", "cloneNode", "toString")),
         ("flash.xml::XMLNode", "instance", "slot", ("firstChild", "nodeName", "parentNode")),
         ("flash.text::StyleSheet", "instance", "constructor", ("StyleSheet",)),
-        ("flash.text::StyleSheet", "instance", "method", ("getStyle", "parseCSS")),
+        ("flash.text::StyleSheet", "instance", "method", ("clear", "getStyle", "parseCSS", "setStyle", "transform")),
         ("flash.text::StyleSheet", "instance", "get", ("styleNames",)),
         ("flash.net::NetConnection", "instance", "get", ("connected",)),
         ("flash.net::NetStream", "instance", "get", ("bufferTime", "time")),

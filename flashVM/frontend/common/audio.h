@@ -8,6 +8,7 @@
 #include "audio_trace.h"
 #include "audio_memory.h"
 #include "../../src/swf/sound_analysis.h"
+#include "../../src/standard/microphone_echo.h"
 
 #define FVM_DESKTOP_AUDIO_RELEASE_DIVISOR 200U /* Five-millisecond native stop release. */
 #define FVM_DESKTOP_AUDIO_RATE 48000U          /* Native frame clock, independent of movie FPS. */
@@ -108,6 +109,12 @@ typedef struct FVM_DesktopAudio
     short analysis_pcm[FVM_DESKTOP_AUDIO_ANALYSIS_INPUT * FVM_DESKTOP_AUDIO_CHANNELS]; /* Retained accepted output. */
     int analysis_nonempty;    /* PCM has reached the queue in this producer epoch. */
     int analysis_restricted;  /* The current producer may mix unattributed sound. */
+    FVM_MicrophoneReference echo; /* Downsampled native reference ring under the output mutex. */
+    size_t echo_cursor;     /* Index of the next retained reference sample. */
+    unsigned int echo_phase; /* Number of output frames in the unfinished average. */
+    long echo_sum;          /* Stereo sum contributing to that average. */
+    Uint32 echo_written;    /* Last accepted PCM timestamp on the SDL clock. */
+    int echo_paused;        /* Software device is holding playback. */
     FVM_AudioQueueBackend queue_backend; /* Real backend behind the optional PCM evidence wrapper. */
     SDL_Thread *thread;                  /* Owned native-only producer thread; never touches a VM/context. */
     SDL_mutex *mutex;                    /* Serialize source submission, producer pumping, stops and pause. */
@@ -125,6 +132,11 @@ typedef struct FVM_DesktopAudio
 extern "C"
 {
 #endif
+
+
+/* EN: Copy recent consumed PCM for one microphone poll on the owner thread.
+ * RU: Скопировать недавний проигранный PCM для опроса микрофона у владельца. */
+void fvm_desktop_audio_echo_reference(void *userdata, FVM_MicrophoneReference *out);
 
 
 /* Validate supported unmuted root stream policy before native presentation/device acquisition.

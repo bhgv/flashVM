@@ -103,7 +103,7 @@ size_t service_data_arity(FVM_Context *, const FVM_Value &, GlobalNative, const 
  * RU: Разобрать CSS или старый XML в контексте владельца. */
 FVM_Result read_styles(FVM_Context *, FVM_Object &, const FVM_Value &, FVM_Value &);
 size_t styles_arity(const FVM_Value &);
-FVM_Result call_styles(Script &, FVM_Object &, const FVM_Value &, size_t, const FVM_Value *, FVM_Value &);
+FVM_Result call_styles(Activation &, Script &, FVM_Object &, const FVM_Value &, size_t, const FVM_Value *, FVM_Value &);
 FVM_Result parse_tokens(FVM_Object &, const FVM_Value &, size_t, const FVM_Value *, FVM_Value &);
 
 

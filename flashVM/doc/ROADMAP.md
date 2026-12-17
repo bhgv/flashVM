@@ -27,6 +27,22 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2254 · Player 9 capture, text and construction / Захват, текст и конструкторы Player 9
+
+The font-enabled matrix verifies 2,120 of 2,179 declarations. All
+declarations in `flash.net`, `flash.display` and `flash.media` have
+linked passing tests. This checkpoint adds capture controls, stylesheet
+conversion, font library playback and direct constructor checks.
+The matrix still has 59 declarations without a linked test.
+[Acceptance](SWF9_COMPLETION.md#v02254)
+
+Матрица со шрифтами подтверждает 2 120 из 2 179 объявлений. Для всех
+объявлений `flash.net`, `flash.display` и `flash.media` есть
+пройденные тесты. В этой версии проверены управление захватом,
+преобразование стилей, загрузка шрифтов и конструкторы.
+У 59 объявлений матрицы пока нет связанной проверки.
+[Приёмка](SWF9_COMPLETION.ru.md#v02254)
+
 ### v0.2253 · Player 9 storage diagnostics and audio analysis / Диагностика хранилища и анализ звука Player 9
 
 The font-enabled matrix verifies 2,061 of 2,179 declarations. Both

@@ -91,9 +91,14 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
             return count ? raise_error(script_.context, NativeArgumentError, "Proxy takes no arguments",
                 FVM_AVM2_ARGUMENT_COUNT_ERROR) : new_library_value(script_.context, NativeProxy, out);
         }
-        if (option_reference_type(builtin) != AnyType)
+        if (option_constructor_class(builtin))
         {
             return construct_option(script_, value, builtin, count, out);
+        }
+        if (builtin == NativeClass || builtin == NativeMath)
+        {
+            return raise_error(script_.context, NativeTypeError, "Native type cannot be constructed",
+                builtin == NativeClass ? FVM_AVM2_CLASS_CONSTRUCTOR_ERROR : FVM_AVM2_MATH_CONSTRUCTOR_ERROR);
         }
         if (library_class(builtin))
         {
@@ -107,7 +112,12 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return construct_record(script_.context, builtin, count, args, out);
         }
-        if (builtin >= NativeBitmapFilter && builtin <= NativeDisplacementMapFilter)
+        if (builtin == NativeBitmapFilter)
+        {
+            return raise_error(script_.context, NativeArgumentError, "BitmapFilter has no public constructor",
+                FVM_AVM2_NONCONSTRUCTIBLE_CLASS_ERROR);
+        }
+        if (builtin > NativeBitmapFilter && builtin <= NativeDisplacementMapFilter)
         {
             return construct_filter(builtin, count, args, out);
         }

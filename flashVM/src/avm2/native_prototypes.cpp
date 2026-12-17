@@ -102,8 +102,9 @@ FVM_Result install(Script &script, FVM_Object &klass, GlobalNative id, FVM_Value
         prototype->prototype = base.object;
     }
     const MethodSpec *methods = id == NativeObject ? ObjectMethods : XmlMethods;
+    const bool option = option_constructor_class(id);
     const size_t count = id == NativeObject ? sizeof(ObjectMethods) / sizeof(*ObjectMethods) :
-        option_reference_type(id) == AnyType ? sizeof(XmlMethods) / sizeof(*XmlMethods) : 0;
+        option ? 0 : sizeof(XmlMethods) / sizeof(*XmlMethods);
     for (size_t i = 0; i < count; ++i)
     {
         FVM_Value name, function, unbound;
@@ -124,7 +125,7 @@ FVM_Result install(Script &script, FVM_Object &klass, GlobalNative id, FVM_Value
         prototype->properties[methods[i].name] = function;
         prototype->attributes[methods[i].name] = FVM_PROPERTY_DONT_ENUM;
     }
-    if (option_reference_type(id) != AnyType)
+    if (option)
     {
         prototype->properties["constructor"] = object(&klass);
         prototype->attributes["constructor"] = FVM_PROPERTY_DONT_ENUM;
@@ -220,7 +221,7 @@ FVM_Result read_native_prototype(Script &script, const FVM_Value &klass, const F
             return authored_prototype(script, *domain, index, *klass.object, out);
         }
     }
-    if (id != NativeObject && id != NativeXml && id != NativeXmlList && option_reference_type(id) == AnyType)
+    if (id != NativeObject && id != NativeXml && id != NativeXmlList && !option_constructor_class(id))
     {
         return FVM_NOT_FOUND;
     }

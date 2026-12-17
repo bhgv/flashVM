@@ -277,7 +277,8 @@ size_t service_data_arity(FVM_Context *, const FVM_Value &, GlobalNative id, con
 FVM_Result ServiceOperation::construct(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out)
 {
     if (id == NativeCamera || id == NativeMicrophone || id == NativeSharedObject || id == NativeSoundChannel ||
-        id == NativeSoundMixer || id == NativeMorphShape || id == NativeAVM1Movie)
+        id == NativeSoundMixer || id == NativeMorphShape || id == NativeAVM1Movie || id == NativeTextSnapshot ||
+        id == NativeStaticText || id == NativeSecurity || id == NativeIME || id == NativeExternalInterface)
     {
         return raise_error(frame_.script_.context, NativeArgumentError, "Class has no public constructor",
                            FVM_AVM2_NONCONSTRUCTIBLE_CLASS_ERROR);
@@ -449,7 +450,7 @@ FVM_Result ServiceOperation::data_call(const FVM_Value &receiver, GlobalNative i
     }
     if (id == NativeStyleSheet)
     {
-        return call_styles(frame_.script_, *receiver.object, name, count, args, out);
+        return call_styles(frame_, frame_.script_, *receiver.object, name, count, args, out);
     }
     if (id == NativeXmlParser)
     {

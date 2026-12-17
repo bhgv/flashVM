@@ -11,10 +11,12 @@ package demo
     import flash.media.Camera;
     import flash.media.Microphone;
     import flash.media.Video;
+    import flash.ui.Mouse;
 
     public final class Player9DevicesMovie extends MovieClip
     {
         private var camera:Camera;
+        private var mic:Microphone;
         private var video:Video;
         private var samples:int;
 
@@ -24,7 +26,7 @@ package demo
         public function Player9DevicesMovie()
         {
             camera = Camera.getCamera("Fixture Video");
-            var mic:Microphone = Microphone.getMicrophone(-1);
+            mic = Microphone.getMicrophone(-1);
             if (camera === null || mic === null)
             {
                 throw new Error("Missing host capture sources");
@@ -34,6 +36,9 @@ package demo
             trace("mic", Microphone.getMicrophone() === mic, Microphone.getMicrophone(1) === null,
                 mic.name, mic.index, mic.muted, mic.activityLevel);
             camera.setMode(8, 6, 25, false);
+            Mouse.hide();
+            camera.setCursor(false);
+            camera.setCursor(true);
             trace("motion defaults", camera.activityLevel, camera.motionLevel, camera.motionTimeout);
             camera.setMotionLevel(20, 20);
             trace("motion controls", camera.motionLevel, camera.motionTimeout);
@@ -41,6 +46,12 @@ package demo
             mic.rate = 22;
             mic.setSilenceLevel(37, 875);
             trace("settings", camera.fps, mic.gain, mic.rate, mic.silenceLevel, mic.silenceTimeout);
+            mic.gain = 50;
+            mic.rate = 44;
+            trace("echo default", mic.useEchoSuppression);
+            mic.setUseEchoSuppression(true);
+            trace("echo enabled", mic.useEchoSuppression);
+            mic.setLoopBack(true);
             video = new Video(8, 6);
             addChild(video);
             video.attachCamera(camera);
@@ -64,6 +75,13 @@ package demo
         {
             trace("capture", event.code, event.target === camera, camera.muted, camera.width, camera.height,
                 video.videoWidth, video.videoHeight);
+            if (camera.muted)
+            {
+                Mouse.show();
+                camera.setCursor(false);
+                mic.setUseEchoSuppression(false);
+                trace("echo disabled", mic.useEchoSuppression);
+            }
         }
 
 

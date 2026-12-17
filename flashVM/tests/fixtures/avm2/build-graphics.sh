@@ -19,7 +19,7 @@ shift
 cd "$(dirname "$0")"
 
 movies="Graphics ArrayInheritance SealedArray ArrayMutation PropertyEnumeration PrototypeMembership \
-             DisplayOptions Player9Definitions GeometryMethods GeometryEdges Transform Player9Library Player9FilterMembers Player9PrimitiveMembers Player9ClassLengths \
+             DisplayOptions Player9Definitions GeometryMethods GeometryEdges Transform Player9Library Player9FilterMembers Player9PrimitiveMembers Player9ClassLengths Player9Constructors \
              Player9StageMembers Player9Fullscreen Player9Viewport StageRender StageFrameRate Player9ButtonMenu Player9URLRequest \
              Player9TextFormat Player9Host Player9Capabilities Player9Services Player9XMLTree Player9DataInterfaces \
              Player9SharedObject Player9SharedObjectEncoding Player9ValueMembers Player9SceneMembers Player9Files URLStreamStyx \
@@ -35,6 +35,7 @@ movies="Graphics ArrayInheritance SealedArray ArrayMutation PropertyEnumeration 
 # EN: Validate every selection before replacing generated fixtures.
 # RU: Проверить все выбранные имена перед заменой сгенерированных SWF.
 if [ "$#" -eq 0 ]; then
+    sh ./build-fonts.sh "$output"
     set -- $movies
 fi
 for movie do

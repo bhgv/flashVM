@@ -3,6 +3,7 @@
  * RU: Предоставить один разрешённый хостом Microphone и передавать PCM у владельца VM.
  */
 #include "microphone.hpp"
+#include "microphone_echo.h"
 #include "linked_sound_completion.hpp"
 #include <cfloat>
 #include "base_state.hpp"
@@ -50,6 +51,8 @@ struct State
     double last_loud; /* Monotonic end time of the latest active block, in milliseconds. */
     double profile[1 + FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* Volume, LL, LR, RL, RR for local monitoring. */
     unsigned long voice; /* Active local mixer identity, zero when inactive. */
+    double echo_gain; /* Current smoothed capture gain from the suppressor. */
+    bool echo;        /* Script requests playback echo suppression. */
     bool monitor;        /* Request capture independently of RTMP publication. */
     bool muted;       /* Capture currently has no native samples. */
     bool active;      /* Last reported onActivity state. */
@@ -58,7 +61,7 @@ struct State
     /* EN: Prepare inactive capture at the default supported rate.
      * RU: Подготовить отключённый захват с частотой по умолчанию. */
     State() : hz(FVM_AVM1_MICROPHONE_DEFAULT_HZ), gain(unit_gain), level(-1), silence(default_silence),
-        timeout(default_timeout), last_loud(0), voice(0), monitor(false), muted(true), active(false)
+        timeout(default_timeout), last_loud(0), voice(0), echo_gain(1), echo(false), monitor(false), muted(true), active(false)
     {
         profile[0] = 1;
         profile[1 + FVM_SCRIPT_SOUND_LL] = 1;
@@ -221,12 +224,13 @@ FVM_Result rate(FVM_Context *context, FVM_Object *self, unsigned int, const FVM_
 }
 
 
-/* EN: Return whether capture has stopped. / RU: Вернуть признак остановки захвата. */
-FVM_Result muted(FVM_Context *context, FVM_Object *self, unsigned int, const FVM_Value *, FVM_Value *out, void *)
+/* EN: Return a current Boolean control or status. / RU: Прочитать логическое состояние. */
+template <bool State::*field>
+FVM_Result flag(FVM_Context *context, FVM_Object *self, unsigned int, const FVM_Value *, FVM_Value *out, void *)
 {
     if (State *source = state(context, self))
     {
-        fvm_value_boolean(out, source->muted);
+        fvm_value_boolean(out, source->*field);
     }
     return FVM_OK;
 }
@@ -319,6 +323,29 @@ FVM_Result set_silence(FVM_Context *context, FVM_Object *self, unsigned int coun
 }
 
 
+/* [GC:] EN: Set the codec's suppression request and restore unity gain when disabled.
+ * RU: Задать подавление эха и восстановить единичное усиление при отключении. */
+FVM_Result set_echo(FVM_Context *context, FVM_Object *self, unsigned int count, const FVM_Value *args, FVM_Value *, void *)
+{
+    State *source = state(context, self);
+    FVM_Value enabled;
+    if (!source)
+    {
+        return FVM_OK;
+    }
+    const FVM_Result result = count ? fvm_exec_to_boolean(context, args, &enabled) : FVM_OK;
+    if (result == FVM_OK)
+    {
+        source->echo = count && enabled.boolean;
+        if (!source->echo)
+        {
+            source->echo_gain = 1;
+        }
+    }
+    return result;
+}
+
+
 /* EN: Associate a prototype property with its stable callback and accessor kind.
  * RU: Связать свойство прототипа с постоянным обработчиком и видом доступа. */
 struct Binding
@@ -329,10 +356,11 @@ struct Binding
 };
 
 const Binding members[] = { /* Order determines graph IDs after the two static callbacks. */
-    {"name", name, true}, {"index", index, true}, {"muted", muted, true}, {"rate", rate, true},
+    {"name", name, true}, {"index", index, true}, {"muted", flag<&State::muted>, true}, {"rate", rate, true},
     {"gain", control<&State::gain>, true}, {"activityLevel", control<&State::level>, true},
     {"silenceLevel", control<&State::silence>, true}, {"silenceTimeOut", control<&State::timeout>, true},
-    {"setGain", set_gain, false}, {"setRate", set_rate, false}, {"setSilenceLevel", set_silence, false}};
+    {"setGain", set_gain, false}, {"setRate", set_rate, false}, {"setSilenceLevel", set_silence, false},
+    {"useEchoSuppression", flag<&State::echo>, true}, {"setUseEchoSuppression", set_echo, false}};
 const size_t member_count = sizeof(members) / sizeof(*members); /* Number of instance callbacks. */
 
 
@@ -357,26 +385,7 @@ FVM_Result notify(FVM_Context *context, FVM_Object *microphone, State &source, b
 }
 
 
-/* EN: Apply an integer gain and saturate the copied host samples, returning their peak.
- * RU: Применить целочисленное усиление и насыщение к копии отсчётов, вернуть пик. */
-double adjusted(const FVM_MediaFrame &frame, int gain, short *out)
-{
-    int peak = 0;
-    for (size_t i = 0; i < frame.samples; ++i)
-    {
-        short input;
-        std::memcpy(&input, frame.data + i * sizeof(input), sizeof(input));
-        const int amplified = static_cast<int>(input) * gain / static_cast<int>(unit_gain);
-        const int sample = amplified < s16_min ? s16_min : amplified > s16_max ? s16_max : amplified;
-        out[i] = static_cast<short>(sample);
-        const int magnitude = sample < 0 ? -sample : sample;
-        if (magnitude > peak)
-        {
-            peak = magnitude;
-        }
-    }
-    return peak * max_level / -s16_min;
-}
+#include "microphone_gain.inc"
 }
 
 namespace fvm_microphone

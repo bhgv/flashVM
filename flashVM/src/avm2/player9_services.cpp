@@ -289,7 +289,8 @@ FVM_Result Player9Operation::construct(GlobalNative id, size_t count, const FVM_
         const FVM_Result result = frame_.coerce_operand(product, StringType, FVM_AVM2_NO_CLASS);
         return result == FVM_OK ? new_library_value(context, id, out) : result;
     }
-    return raise_error(context, NativeArgumentError, "Player 9 static class cannot be constructed", 1112);
+    return raise_error(context, NativeArgumentError, "Player 9 static class cannot be constructed",
+        FVM_AVM2_NONCONSTRUCTIBLE_CLASS_ERROR);
 }
 
 

@@ -248,12 +248,14 @@ OWNER_CASES = {
         ("flash.media::Camera", "static", "method", ("getCamera",)),
         ("flash.media::Camera", "instance", "get", ("activityLevel", "currentFPS", "fps", "height", "index", "motionLevel",
                                                    "motionTimeout", "muted", "name", "width")),
-        ("flash.media::Camera", "instance", "method", ("setMode", "setMotionLevel")),
+        ("flash.media::Camera", "instance", "method", ("setCursor", "setMode", "setMotionLevel")),
         ("flash.media::Microphone", "static", "method", ("getMicrophone",)),
-        ("flash.media::Microphone", "instance", "get", ("gain", "index", "name", "rate", "silenceLevel", "silenceTimeout")),
+        ("flash.media::Microphone", "instance", "get", ("gain", "index", "name", "rate", "silenceLevel", "silenceTimeout",
+                                                       "useEchoSuppression")),
         ("flash.media::Microphone", "instance", "set", ("gain", "rate")),
-        ("flash.media::Microphone", "instance", "method", ("setSilenceLevel",)),
+        ("flash.media::Microphone", "instance", "method", ("setSilenceLevel", "setUseEchoSuppression")),
         ("flash.media::Video", "instance", "method", ("attachCamera", "clear")),
+        ("flash.ui::Mouse", "static", "method", ("hide", "show")),
     ),
     "SharedObject": (
         ("flash.net::SharedObject", "static", "method", ("deleteAll", "getDiskUsage")),
@@ -271,6 +273,39 @@ OWNER_CASES = {
         ("flash.media::Microphone", "instance", "get", ("activityLevel", "muted", "soundTransform")),
         ("flash.media::Microphone", "instance", "set", ("soundTransform",)),
         ("flash.media::Microphone", "instance", "method", ("setLoopBack",)),
+    ),
+    "FontLibrary": (
+        ("flash.text::Font", "instance", "get", ("fontName", "fontStyle", "fontType")),
+        ("flash.text::Font", "instance", "method", ("hasGlyphs",)),
+        ("flash.text::Font", "static", "method", ("enumerateFonts", "registerFont")),
+    ),
+    "Constructors": tuple(
+        (name, "instance", "constructor", (name.rsplit("::", 1)[-1],))
+        for name in (
+            "flash.system::Security", "flash.system::IME",
+            "flash.text::Font", "flash.system::System",
+            "flash.external::ExternalInterface", "flash.text::TextSnapshot",
+            "flash.accessibility::Accessibility", "Class",
+            "flash.system::Capabilities", "Math",
+            "adobe.utils::CustomActions", "adobe.utils::XMLUI",
+            "flash.events::EventPhase", "flash.events::TextEvent",
+            "flash.filters::BitmapFilter", "flash.filters::BitmapFilterQuality",
+            "flash.filters::BitmapFilterType", "flash.filters::DisplacementMapFilterMode",
+            "flash.printing::PrintJobOrientation", "flash.sampler::DeleteObjectSample",
+            "flash.sampler::NewObjectSample", "flash.sampler::Sample",
+            "flash.sampler::StackFrame", "flash.system::IMEConversionMode",
+            "flash.system::SecurityDomain", "flash.system::SecurityPanel",
+            "flash.text::AntiAliasType", "flash.text::FontStyle",
+            "flash.text::FontType", "flash.text::GridFitType",
+            "flash.text::StaticText", "flash.text::TextColorType",
+            "flash.text::TextDisplayMode", "flash.text::TextFieldAutoSize",
+            "flash.text::TextFieldType", "flash.text::TextFormatAlign",
+            "flash.text::TextFormatDisplay", "flash.text::TextRenderer",
+            "flash.trace::Trace", "flash.ui::KeyLocation",
+            "flash.ui::Keyboard", "flash.ui::Mouse",
+            "flash.utils::Endian", "flash.utils::Proxy",
+            "flash.xml::XMLNodeType"
+        )
     ),
     "ClassLengths": tuple(
         (name, "static", "const", ("length",))

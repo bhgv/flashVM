@@ -19,7 +19,6 @@
 #include <cfloat>
 #include <cstring>
 #include <new>
-
 namespace
 {
 using namespace fvm_movieclip_storage;
@@ -189,7 +188,7 @@ FVM_Result index(FVM_Context *context, FVM_Object *self, unsigned int, const FVM
 const FVM_NativeFunction callbacks[] = { /* Stable append-only Camera class entries. */
     get, names, extent<true>, extent<false>, muted, name, index, set_mode, requested_fps, measured_fps,
     motion_property<int, &State::motion_level>, motion_property<int, &State::motion_timeout>,
-    motion_property<double, &State::activity_level>, set_motion};
+    motion_property<double, &State::activity_level>, set_motion, set_cursor};
 
 
 #include "camera_targets.inc"
@@ -241,7 +240,7 @@ namespace fvm_camera
 /* [GC:] EN/RU: See camera.hpp. / См. camera.hpp. */
 State::State(FVM_Object *attached) : targets(attached), width(0), height(0),
     bandwidth(FVM_CAMERA_DEFAULT_BANDWIDTH), quality(0), interval(FVM_CAMERA_DEFAULT_INTERVAL),
-    loopback(false), mode_pending(false), mode(),
+    loopback(false), cursor(false), cursor_pending(false), mode_pending(false), mode(),
     capture_count(0), capture_next(0), capture_receipt(0), capture_timestamped(false),
     motion_level(FVM_CAMERA_MOTION_DEFAULT), motion_timeout(FVM_CAMERA_MOTION_TIMEOUT),
     activity_level(-1), motion_at(0), motion_active(false),
@@ -304,6 +303,8 @@ FVM_Result stage(FVM_Context *context, Properties &globals)
     }
     instance->methods["setMode"].callback = set_mode;
     instance->attributes["setMode"] = FVM_PROPERTY_BUILTIN_FLAGS;
+    instance->methods["setCursor"].callback = set_cursor;
+    instance->attributes["setCursor"] = FVM_PROPERTY_BUILTIN_FLAGS;
     instance->accessors["fps"].getter = requested_fps;
     instance->attributes["fps"] = flags;
     instance->accessors["currentFps"].getter = measured_fps;
@@ -477,5 +478,23 @@ extern "C" FVM_Result fvm_avm1_camera_take_mode(FVM_Context *context, FVM_AVM1Ca
     *out = camera->mode;
     camera->mode_pending = false;
     reset_rate(*camera);
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See avm1_camera.h. / См. avm1_camera.h. */
+extern "C" FVM_Result fvm_avm1_camera_take_cursor(FVM_Context *context, int *visible)
+{
+    if (!available(context) || !visible)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    State *camera = state(context, context->avm1_camera);
+    if (!camera || !camera->cursor_pending)
+    {
+        return FVM_NOT_FOUND;
+    }
+    *visible = camera->cursor;
+    camera->cursor_pending = false;
     return FVM_OK;
 }
