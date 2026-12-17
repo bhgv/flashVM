@@ -122,23 +122,29 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return TimerOperation(*this).construct(count, args, out);
         }
-        if (builtin == NativeFrameLabel)
+        if (builtin == NativeFrameLabel || builtin == NativeScene)
         {
-            if (count != 2)
+            const bool scene = builtin == NativeScene;
+            if (count != (scene ? 3U : 2U))
             {
-                return raise_error(script_.context, NativeArgumentError, "FrameLabel takes a name and a frame",
+                return raise_error(script_.context, NativeArgumentError, "Invalid timeline metadata constructor",
                     FVM_AVM2_ARGUMENT_COUNT_ERROR);
             }
-            fvm_detail::vector<FVM_Value> values(2);
-            values[0] = args[0];
-            values[1] = args[1];
+            const Type types[] = {StringType, scene ? ArrayType : IntType, IntType};
+            fvm_detail::vector<FVM_Value> values(count);
             FVM_ValueVectorRootScope roots(script_.context, values);
-            FVM_Result status = coerce_operand(values[0], StringType, FVM_AVM2_NO_CLASS);
-            if (status == FVM_OK)
+            for (size_t i = 0; i < count; ++i)
             {
-                status = coerce_operand(values[1], IntType, FVM_AVM2_NO_CLASS);
+                values[i] = args[i];
+                const FVM_Result result = coerce_operand(values[i], types[i], FVM_AVM2_NO_CLASS);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
             }
-            return status == FVM_OK ? make_frame_label(script_.context, values[0], values[1], out) : status;
+            return scene ? make_scene(script_.context, values[0], values[2].number,
+                                      values[1].type == FVM_VALUE_OBJECT ? values[1].object : 0, out) :
+                make_frame_label(script_.context, values[0], values[1], out);
         }
         if (builtin == NativeByteArray)
         {

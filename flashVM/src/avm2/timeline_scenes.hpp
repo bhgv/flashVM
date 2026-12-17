@@ -37,7 +37,7 @@ FVM_Result adjacent_scene_frame(FVM_Object &clip, FVM_Object &data, bool forward
 
 /* [GC:] EN: Construct a Scene retaining the supplied label snapshot.
  * RU: Создать Scene с переданным снимком меток. */
-FVM_Result make_scene(FVM_Context *context, const FVM_Value &name, unsigned long frames, FVM_Object *labels,
+FVM_Result make_scene(FVM_Context *context, const FVM_Value &name, double frames, FVM_Object *labels,
                       FVM_Value &out);
 
 

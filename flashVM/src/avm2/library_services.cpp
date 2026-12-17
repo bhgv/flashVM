@@ -8,6 +8,7 @@
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
+#include "library_connections.hpp"
 #include "graphics.hpp"
 #include "library_scene_values.hpp"
 #include "library_services.hpp"
@@ -105,23 +106,6 @@ void mark_legacy(FVM_Object &value, GlobalNative id)
 }
 
 
-/* EN: Convert selected public spellings to the existing native callback names.
- * RU: Сопоставить открытые имена с существующими обработчиками. */
-const char *legacy_name(GlobalNative id, const char *name)
-{
-    if ((id == NativeCamera && !std::strcmp(name, "getCamera")) ||
-        (id == NativeMicrophone && !std::strcmp(name, "getMicrophone")))
-    {
-        return "get";
-    }
-    if (id == NativeCamera && !std::strcmp(name, "currentFPS"))
-    {
-        return "currentFps";
-    }
-    return name;
-}
-
-
 /* EN: Select the live source sandbox without granting any new host permissions.
  * RU: Определить песочницу источника без предоставления новых прав. */
 FVM_Result security_property(FVM_Context *context, const FVM_Value &name, FVM_Value &out)
@@ -201,6 +185,14 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
     {
         return read_socket(*receiver.object, name, out);
     }
+    if (id == NativeXmlSocket || id == NativeNetStream || id == NativeLocalConnection)
+    {
+        const FVM_Result result = read_connection_field(*receiver.object, id, name, out);
+        if (result != FVM_NOT_FOUND)
+        {
+            return result;
+        }
+    }
     if ((klass == NativeSharedObject && core_name(name, "defaultObjectEncoding")) ||
         (id == NativeSharedObject && core_name(name, "objectEncoding")))
     {
@@ -239,7 +231,7 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
             return fvm_object_call(context, source, id == NativeLocalConnection ? "domain" : "getSize", 0, 0, &out);
         }
     }
-    const FVM_Result result = fvm_object_get(context, source, legacy_name(id, member->name), &out);
+    const FVM_Result result = fvm_object_get(context, source, legacy_service_name(id, member->name), &out);
     if (result == FVM_OK && id == NativeNetConnection && out.type == FVM_VALUE_NULL && core_name(name, "uri"))
     {
         /* EN: AS3 exposes the admitted local endpoint as a counted string.
@@ -288,6 +280,10 @@ FVM_Result write_service_member(FVM_Context *context, const FVM_Value &receiver,
     if (id == NativeSocket)
     {
         return write_socket(*receiver.object, name, value);
+    }
+    if ((id == NativeLocalConnection || id == NativeNetStream) && core_name(name, "client"))
+    {
+        return set_connection_client(*receiver.object, value);
     }
     if (id == NativeSharedObject)
     {
@@ -423,7 +419,7 @@ FVM_Result ServiceOperation::legacy_call(const FVM_Value &receiver, GlobalNative
     {
         return FVM_UNSUPPORTED;
     }
-    const char *method = legacy_name(id, member->name);
+    const char *method = legacy_service_name(id, member->name);
     FVM_Value adjusted;
     if (id == NativeNetStream && (core_name(name, "pause") || core_name(name, "resume") || core_name(name, "togglePause")))
     {
@@ -432,9 +428,7 @@ FVM_Result ServiceOperation::legacy_call(const FVM_Value &receiver, GlobalNative
         args = &adjusted;
         count = core_name(name, "togglePause") ? 0 : 1;
     }
-    const bool local = id == NativeSharedObject && (core_name(name, "getLocal") || core_name(name, "setProperty"));
-    const FVM_Result result = local ? call_shared_local(*target, receiver, is_static, count, args, out) :
-        fvm_object_call(context, target, method, count, args, &out);
+    const FVM_Result result = invoke_legacy(*target, receiver, id, is_static, name, method, count, args, out);
     if (result == FVM_OK && is_static && out.type == FVM_VALUE_OBJECT && out.object &&
         (id == NativeCamera || id == NativeMicrophone || id == NativeSharedObject))
     {

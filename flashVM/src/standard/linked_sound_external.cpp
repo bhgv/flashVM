@@ -278,6 +278,15 @@ FVM_Result total_bytes(FVM_Context *context, FVM_Object *self, unsigned int, con
 }
 
 
+/* EN/RU: See linked_sound_external.hpp. / См. linked_sound_external.hpp. */
+bool external_loading(FVM_Context *context, FVM_Object *self)
+{
+    FVM_Object *data = fvm_data::state(context, self);
+    FVM_Value serial;
+    return data && field(data, "serial", serial) == FVM_OK && serial.type == FVM_VALUE_NUMBER && serial.number != 0;
+}
+
+
 /* [GC:] EN/RU: See linked_sound_external.hpp. / См. linked_sound_external.hpp. */
 void detach_external(FVM_Context *context, FVM_Object *self)
 {

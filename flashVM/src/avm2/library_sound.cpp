@@ -23,6 +23,7 @@ namespace fvm_avm2
 namespace
 {
 using namespace fvm_movieclip_storage;
+const int NoOpenSoundStream = 2029; /* Sound.close requires an active load. */
 
 
 /* EN: Borrow the shared native Sound backing object.
@@ -115,6 +116,11 @@ FVM_Result read_sound_service(FVM_Context *context, const FVM_Value &receiver, G
     FVM_Object *voice = backing(receiver);
     if (id == NativeSound)
     {
+        if (core_name(name, "isBuffering"))
+        {
+            fvm_value_boolean(&out, fvm_linked_sound::external_loading(context, voice));
+            return FVM_OK;
+        }
         if (core_name(name, "url"))
         {
             out = load_slot(receiver.object, LibrarySecond);
@@ -173,7 +179,7 @@ FVM_Result write_sound_service(FVM_Context *context, const FVM_Value &receiver, 
  * RU: Распознать поддерживаемые методы Sound и SoundChannel. */
 size_t sound_service_arity(GlobalNative id, const FVM_Value &name)
 {
-    if (id == NativeSound && (core_name(name, "load") || core_name(name, "play")))
+    if (id == NativeSound && (core_name(name, "load") || core_name(name, "play") || core_name(name, "close")))
     {
         return core_name(name, "load") ? 1 : 0;
     }
@@ -222,6 +228,15 @@ FVM_Result ServiceOperation::call_sound(const FVM_Value &receiver, GlobalNative 
     FVM_Context *context = frame_.script_.context;
     FVM_Object *native = backing(receiver);
     fvm_value_undefined(&out);
+    if (id == NativeSound && core_name(name, "close") && !count)
+    {
+        if (!fvm_linked_sound::external_loading(context, native))
+        {
+            return raise_error(context, NativeIOError, "Sound has no open stream", NoOpenSoundStream);
+        }
+        fvm_linked_sound::detach_external(context, native);
+        return FVM_OK;
+    }
     if (id == NativeSoundChannel && core_name(name, "stop") && !count)
     {
         FVM_ScriptSoundRequest request = {};

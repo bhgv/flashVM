@@ -8,6 +8,8 @@
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/optional_method.hpp"
+#include "../avm2/library_services.hpp"
+#include "../avm2/service_events.hpp"
 #include "../multimedia/common/session.hpp"
 #include "flashvm/avm1_microphone.h"
 #include "flashvm/execution.h"
@@ -322,7 +324,9 @@ FVM_Result notify(FVM_Context *context, FVM_Object *microphone, State &source, b
     {
         FVM_Value event;
         fvm_value_boolean(&event, active);
-        result = fvm_object_call_optional_args(context, microphone, "onActivity", 1, &event);
+        result = fvm_avm2::service_value_id(context, microphone) == fvm_avm2::NativeMicrophone ?
+            fvm_avm2::service_event(*microphone, fvm_avm2::NativeActivityEvent, "activity", &event) :
+            fvm_object_call_optional_args(context, microphone, "onActivity", 1, &event);
     }
     return result;
 }

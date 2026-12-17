@@ -33,6 +33,11 @@ if(FVM_BUILD_TESTS AND FVM_SWF9_PLAYERGLOBAL AND NOT CMAKE_CROSSCOMPILING)
                 --mxmlc "${FVM_SWF9_MXMLC}" --playerglobal "${FVM_SWF9_PLAYERGLOBAL}" --optimized "${optimized}"
                 "$<TARGET_FILE:flashvm_tests_avm2_socket_os_ports>")
             set_tests_properties("flashvm_swf9_Player9Socket_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 90)
+            add_test(NAME "flashvm_swf9_Player9XMLSocket_${optimized}" COMMAND "${Python3_EXECUTABLE}"
+                "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/run_socket_fixture.py"
+                --xml --mxmlc "${FVM_SWF9_MXMLC}" --playerglobal "${FVM_SWF9_PLAYERGLOBAL}" --optimized "${optimized}"
+                "$<TARGET_FILE:flashvm_tests_avm2_socket_os_ports>")
+            set_tests_properties("flashvm_swf9_Player9XMLSocket_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 90)
         endforeach()
     endif()
 endif()

@@ -463,7 +463,8 @@ FVM_Result deliver_method(FVM_Object *bound, const FVM_Value &event, FVM_Executi
 
 
 /* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
-FVM_Result deliver_function(FVM_Object *bound, size_t count, const FVM_Value *args, FVM_ExecutionWorkScope &work)
+FVM_Result deliver_function(FVM_Object *bound, size_t count, const FVM_Value *args, FVM_ExecutionWorkScope &work,
+                           const FVM_Value *client)
 {
     FVM_Object *domain = function_domain(bound);
     FVM_AVM2Movie *movie = fvm_avm2_domain_plan(domain);
@@ -482,6 +483,6 @@ FVM_Result deliver_function(FVM_Object *bound, size_t count, const FVM_Value *ar
     FVM_Value receiver;
     default_value(ObjectType, receiver);
     CallbackEntry active(context);
-    return invoke_function(context, bound, receiver, count, args, limit, 0, work, ignored);
+    return invoke_function(context, bound, client ? *client : receiver, count, args, limit, 0, work, ignored);
 }
 }

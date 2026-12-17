@@ -3,12 +3,16 @@
  * RU: Переиспользовать LoaderInfo в дереве сцены с нативными корнями загруженных ресурсов.
  */
 #include "loader_info.hpp"
+#include "abc_ids.h"
+#include "host_bindings.hpp"
 #include "loader_source.hpp"
 #include "loader_state.hpp"
 #include "stage.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../standard/data/data_internal.hpp"
 #include "../standard/movieclip_provenance_constants.h"
 #include "flashvm/swf.h"
+#include <cstring>
 
 namespace fvm_avm2
 {
@@ -129,5 +133,63 @@ FVM_Result read_display_loader_info(FVM_Object &display, FVM_Value &out)
         node = observable_display_parent(node);
     }
     return node ? FVM_INVALID_ARGUMENT : FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See loader_info.hpp. / См. loader_info.hpp. */
+FVM_Result read_loader_parameters(FVM_Object &info, FVM_Value &out)
+{
+    FVM_Context *context = info.owner;
+    if (!load_object(&info, InfoContent))
+    {
+        return raise_error(context, NativeError, "LoaderInfo parameters are unavailable",
+                           FVM_AVM2_LOADER_INFO_PENDING_ERROR);
+    }
+    FVM_Object *parameters = 0;
+    FVM_Result result = fvm_object_create(context, &parameters);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained(context, parameters);
+    parameters->prototype = context->object_builtin_prototype;
+    parameters->resource_kind = FVM_RESOURCE_OBJECT;
+    const FVM_Value url = load_slot(&info, InfoURL);
+    if (url.type == FVM_VALUE_STRING)
+    {
+        const size_t size = fvm_value_string_size(&url);
+        const char *fragment = static_cast<const char *>(std::memchr(url.string, '#', size));
+        const char *end = fragment ? fragment : url.string + size;
+        const char *query = static_cast<const char *>(std::memchr(url.string, '?', end - url.string));
+        if (query && ++query != end)
+        {
+            result = fvm_data::decode_form(context, parameters, query, end - query);
+        }
+    }
+    if (result == FVM_OK)
+    {
+        out = object(parameters);
+    }
+    return result;
+}
+
+
+/* [GC:] EN/RU: See loader_info.hpp. / См. loader_info.hpp. */
+FVM_Result read_loader_shared_events(FVM_Object &info, FVM_Value &out)
+{
+    FVM_Object *channel = load_object(&info, InfoSharedEvents);
+    if (!channel)
+    {
+        const FVM_Result result = fvm_object_create(info.owner, &channel);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_ObjectRootScope retained(info.owner, channel);
+        channel->resource_kind = FVM_RESOURCE_AVM2_EVENT_DISPATCHER;
+        info.indexed[InfoSharedEvents] = object(channel);
+    }
+    out = object(channel);
+    return FVM_OK;
 }
 }

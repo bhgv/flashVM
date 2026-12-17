@@ -11,6 +11,9 @@
 #include "../core/execution_work_scope.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../core/value_vector_root_scope.hpp"
+#include "../standard/base_state.hpp"
+#include "../standard/connection/connections.hpp"
 #include "../standard/movieclip_button.hpp"
 #include "../standard/movieclip_control_input.hpp"
 #include "../standard/movieclip_mask.hpp"
@@ -174,6 +177,113 @@ FVM_Result pick(FVM_Object &clip, FVM_Object *fallback, double x, double y, bool
     }
     return result;
 }
+
+
+/* [GC:] EN: Accumulate painted accessible descendants. Set inaccessible for
+ * a hit with different source provenance. Bound the traversal by depth and work.
+ * RU: Собрать доступных закрашенных потомков. Отметить недоступное попадание
+ * с другим происхождением. Ограничить обход по depth и work. */
+FVM_Result collect_hits(FVM_Object &clip, const fvm_connections::Origin &source, double x, double y,
+                        unsigned int depth, FVM_ExecutionWorkScope &work,
+                        fvm_detail::vector<FVM_Value> &hits, bool &inaccessible)
+{
+    if (depth > FVM_MOVIECLIP_GEOMETRY_MAX_DEPTH)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Result result = work.step();
+    FVM_Object *data = 0, *children = 0;
+    if (result != FVM_OK || state(&clip, data) != FVM_OK || private_object(data, "children", children) != FVM_OK)
+    {
+        return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
+    }
+    if (data->properties.find("clip_depth") != data->properties.end())
+    {
+        return FVM_OK;
+    }
+    FVM_Value visible;
+    result = fvm_movieclip_get_action_property(clip.owner, &clip, FVM_AVM1_PROPERTY_VISIBLE, &visible);
+    if (result != FVM_OK || !visible.boolean)
+    {
+        return result;
+    }
+    bool allowed = false;
+    result = fvm_movieclip_point_in_masks(clip.owner, &clip, x, y, allowed);
+    if (result != FVM_OK || !allowed)
+    {
+        return result;
+    }
+    if (depth)
+    {
+        bool hit = false;
+        result = own_hit(clip, x, y, hit);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (hit)
+        {
+            const fvm_connections::Origin target = fvm_connections::origin(clip.owner, &clip);
+            if (source.remote == target.remote && source.secure == target.secure && source.domain == target.domain)
+            {
+                hits.push_back(object(&clip));
+            }
+            else
+            {
+                inaccessible = true;
+            }
+        }
+    }
+    if (children->indexed.empty() || fvm_movieclip_is_button(&clip))
+    {
+        return FVM_OK;
+    }
+    result = fvm_movieclip_grid_point(clip.owner, &clip, x, y);
+    fvm_scene_order::Order order;
+    if (result == FVM_OK)
+    {
+        result = fvm_scene_order::read(*children, order, work);
+    }
+    for (size_t i = 0; result == FVM_OK && i < order.size(); ++i)
+    {
+        const Slots::const_iterator placed = children->indexed.find(order[i]);
+        if (placed != children->indexed.end() && placed->second.type == FVM_VALUE_OBJECT &&
+            parent(placed->second.object) == &clip)
+        {
+            result = collect_hits(*placed->second.object, source, x, y, depth + 1, work, hits, inaccessible);
+        }
+    }
+    return result;
+}
+}
+
+
+/* [GC:] EN/RU: See input_target.hpp. / См. input_target.hpp. */
+FVM_Result objects_at_point(FVM_Object &container, FVM_Object *caller, double x, double y, bool restricted,
+                           FVM_ExecutionWorkScope &work, FVM_Value &out)
+{
+    FVM_Context *context = container.owner;
+    fvm_detail::vector<FVM_Value> hits;
+    FVM_ValueVectorRootScope retained(context, hits);
+    bool inaccessible = false;
+    FVM_Result result = collect_hits(container, fvm_connections::origin(context, caller), x, y, 0, work, hits, inaccessible);
+    if (result != FVM_OK || restricted)
+    {
+        fvm_value_boolean(&out, inaccessible);
+        return result;
+    }
+    FVM_Object *array = 0;
+    result = fvm_array_create_like(context, 0, hits.size(), &array, true);
+    FVM_ObjectRootScope array_root(context, array);
+    for (size_t i = 0; result == FVM_OK && i < hits.size(); ++i)
+    {
+        result = fvm_array_store_own(context, array, i, hits[i]);
+    }
+    if (result == FVM_OK)
+    {
+        out = object(array);
+    }
+    return result;
 }
 
 

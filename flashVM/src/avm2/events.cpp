@@ -347,6 +347,11 @@ FVM_Result EventOperation::call(FVM_Object &receiver, const FVM_Value &name, siz
     }
     if (method == Dispatch)
     {
+        if (receiver.resource_kind == FVM_RESOURCE_AVM2_LOADER_INFO)
+        {
+            return raise_error(context, NativeIllegalOperationError, "LoaderInfo cannot dispatch script events",
+                               FVM_AVM2_LOADER_INFO_DISPATCH_ERROR);
+        }
         if (!loader_instance(context, EventType, args[0]))
         {
             return FVM_INVALID_ARGUMENT;

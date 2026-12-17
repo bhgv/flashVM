@@ -84,9 +84,12 @@ FVM_Result invoke_function(FVM_Context *context, FVM_Object *function, const FVM
 FVM_Result deliver_method(FVM_Object *bound, const FVM_Value &event, FVM_ExecutionWorkScope &work);
 
 
-/* [GC:] EN: Invoke an owner-loop callback with arguments. Ignore a retired movie domain.
- * RU: Вызвать обработчик с аргументами в цикле владельца. Пропустить выгруженный домен. */
-FVM_Result deliver_function(FVM_Object *bound, size_t count, const FVM_Value *args, FVM_ExecutionWorkScope &work);
+/* [GC:] EN: Invoke an owner-loop callback with rooted args and an optional receiver
+ * for an unbound closure. Ignore a retired movie domain.
+ * RU: Вызвать обработчик у владельца с удерживаемыми args и необязательным
+ * получателем непривязанной функции. Пропустить выгруженный домен. */
+FVM_Result deliver_function(FVM_Object *bound, size_t count, const FVM_Value *args, FVM_ExecutionWorkScope &work,
+                           const FVM_Value *client = 0);
 
 
 }

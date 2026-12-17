@@ -40,6 +40,8 @@ enum Operation
     GetIndex,    /* Return the index of a direct child. */
     GetNamed,    /* Find the bottommost direct child with a name. */
     Contains,    /* Test ancestry including the receiver itself. */
+    GetHits,     /* Collect accessible objects below a stage point. */
+    RestrictedHits, /* Test whether a hit is omitted for its origin. */
     Remove,      /* Detach a direct child. */
     RemoveAt,    /* Detach a child selected by index. */
     AppendChild,         /* Attach or move to the front of the list. */
@@ -66,6 +68,8 @@ const DisplayMethod Methods[] = {
     {"getChildIndex", GetIndex, DisplayObjectType, VoidType, false},
     {"getChildByName", GetNamed, StringType, VoidType, false},
     {"contains", Contains, DisplayObjectType, VoidType, false},
+    {"getObjectsUnderPoint", GetHits, PointType, VoidType, false},
+    {"areInaccessibleObjectsUnderPoint", RestrictedHits, PointType, VoidType, false},
     {"removeChild", Remove, DisplayObjectType, VoidType, true},
     {"removeChildAt", RemoveAt, IntType, VoidType, true},
     {"addChild", AppendChild, DisplayObjectType, VoidType, true},
@@ -374,6 +378,20 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
         }
     }
     FVM_ExecutionWorkScope &work = frame_.script_.work;
+    if (op == GetHits || op == RestrictedHits)
+    {
+        FVM_Value x, y;
+        FVM_Result result = fvm_object_get(context, values[0].object, "x", &x);
+        if (result == FVM_OK)
+        {
+            result = fvm_object_get(context, values[0].object, "y", &y);
+        }
+        if (result != FVM_OK || x.type != FVM_VALUE_NUMBER || y.type != FVM_VALUE_NUMBER)
+        {
+            return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
+        }
+        return objects_at_point(clip, frame_.script_.root, x.number, y.number, op == RestrictedHits, work, out);
+    }
     DisplayEvents events(work, frame_.available_, frame_.depth_ + 1);
     FVM_Object *child = types[0] == DisplayObjectType && values[0].type == FVM_VALUE_OBJECT ? values[0].object : 0;
     if (op == Contains)

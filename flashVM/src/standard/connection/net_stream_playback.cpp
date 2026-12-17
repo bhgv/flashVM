@@ -64,34 +64,6 @@ FVM_Result rtmp_eof(FVM_Context *context, FVM_NetStreamState &stream, Connection
 }
 
 
-/* [GC:] EN: Decode the indexed metadata payload once, then call this stream's
- * handler on context. Unsupported auxiliary data leaves playback available.
- * RU: Прочитать ожидающие метаданные и вызвать обработчик потока. Неподдерживаемые
- * вспомогательные данные не мешают воспроизведению. */
-FVM_Result send_metadata(FVM_Context *context, FVM_NetStreamState &stream)
-{
-    if (stream.metadata_sent || !stream.media.metadata_size)
-    {
-        return FVM_OK;
-    }
-    const FVM_FLVPlayback &media = stream.media;
-    const Connection *source = connection(context, stream.connection);
-    FVM_Value metadata;
-    const FVM_Result read = fvm_sol::read_value(context, source ? source->storage : 0,
-        media.bytes.begin() + media.metadata_offset, media.metadata_size, &metadata);
-    if (read == FVM_OUT_OF_MEMORY)
-    {
-        return read;
-    }
-    stream.metadata_sent = true;
-    if (read != FVM_OK)
-    {
-        return FVM_OK;
-    }
-    return fvm_object_call_optional_args(context, stream.object, "onMetaData", 1, &metadata);
-}
-
-
 /* EN: Check whether buffered media up to last can advance the stream.
  * RU: Проверить, достаточно ли данных до last для продвижения потока. */
 bool playable_lead(const FVM_NetStreamState &stream, double last)

@@ -1,0 +1,13 @@
+default true true true -15
+metadata true item true true false
+reset true true true
+loader events true true 2118 1
+root params true false
+hits 2 true true 0 false
+scene chapter 5 true 2
+abstract flash.display::DisplayObject 2012
+abstract flash.display::DisplayObjectContainer 2012
+abstract flash.display::InteractiveObject 2012
+abstract flash.display::Graphics 2012
+abstract flash.display::LoaderInfo 2012
+abstract flash.display::Stage 2012

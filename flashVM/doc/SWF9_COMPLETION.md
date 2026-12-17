@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2243 |
+| Stage | Work | Completion check | v0.2244 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 1,821 of 2,179 declarations pass in the font-enabled profile. |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 1,905 of 2,179 declarations pass in the font-enabled profile. |
 | 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Recorded cases cover timeline transitions, event clones, and input policies. |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | Bounds queries accept null coordinate space. The corpus checks palette mapping and bounded drag. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | The corpus covers more primitive, event, file selection and local connection behavior. |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | The corpus checks stage-space hit results, LoaderInfo events, Video pixels and PCM mixing. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | The corpus checks the LocalConnection client and domain policy, XMLSocket framing and NetConnection remoting. |
 | 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | The standalone SDK verifies paired transfers. Loader and URLStream verify their negotiated VFS reads. |
 | 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug exercise typed getRect(null) in both engines. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Player 9 acceptance and coverage](#v02243) |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Player 9 acceptance and coverage](#v02244) |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -88,7 +88,7 @@ python3 flashVM/scripts/summarize_swf9_members.py \
 
 Append each changed movie's base name to the fixture build command.
 The script compiles both Flex variants and updates the authored derivatives
-of each selected movie. A full rebuild compiles 93 sources twice.
+of each selected movie. A full rebuild compiles 100 sources twice.
 
 ```sh
 sh flashVM/tests/fixtures/avm2/build-graphics.sh "$fixtures" Player9SceneMembers
@@ -132,6 +132,63 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2244
+
+The font-enabled profile verifies 1,905 of 2,179 Player 9 declarations.
+Both native profiles added 84 passes and retained every previous pass.
+
+| Package | Unmapped in v0.2243 | Newly verified | Unmapped in v0.2244 |
+| --- | ---: | ---: | ---: |
+| `flash.net` | 69 | 30 | 39 |
+| `flash.display` | 66 | 19 | 47 |
+| `flash.media` | 63 | 35 | 28 |
+| Whole matrix | 358 | 84 | 274 |
+
+Two LocalConnection owners use HTTP and HTTPS source identities. The
+fixtures check granted, denied and closed routes, the receiving client
+and typed receipts. The XMLSocket peer checks counted UTF-8 output,
+zero terminators, two incoming messages, authorization and local and
+remote closes. The NetConnection fixture compares the complete AMF0
+request and routes its independently encoded reply to the Responder.
+[LocalConnection](../tests/fixtures/avm2/demo/Player9LocalMovie.as) ·
+[XMLSocket peer](../tests/fixtures/avm2/run_socket_fixture.py) ·
+[AMF0 request and display-origin fixture](../tests/reference/avm2_player9_sources.cpp)
+
+Display queries walk painted descendants in stage coordinates and filter by
+the executing movie's origin. The test reassigns one child's native source
+and checks its omission. Other cases check accessibility objects,
+Stage focus-outline policy, Scene construction, decoded URL parameters
+and the event channel on LoaderInfo. Script dispatch on LoaderInfo itself
+raises error 2118.
+[Display fixture](../tests/fixtures/avm2/demo/Player9DisplayContractMovie.as) ·
+[Point query](../src/avm2/input_target.cpp) ·
+[LoaderInfo](../src/avm2/loader_info.cpp)
+
+NetStream consumes a 99-byte prefix and then a complete 165-byte FLV.
+The test verifies the metadata client, buffer accounting, seek, pause,
+togglePause and resume. The RTMP host fixture checks a data message,
+a decoded ScreenVideo tile, two PCM samples and the retired publication
+ticket. Camera mode and cadence are exercised with owner-supplied frames.
+Sound cancellation rejects a late response. Two MP3 voices advance in a
+native mixer, and stopAll silences the remaining output.
+[FLV playback](../tests/fixtures/avm2/demo/Player9StreamMovie.as) ·
+[RTMP host](../tests/reference/avm2_player9_publish.cpp) ·
+[Native audio fixture](../tests/reference/avm2_player9_audio.cpp)
+
+| Linux x86-64 profile | SWF 9 CTest cases | Declarations passed | Linked tests absent |
+| --- | ---: | ---: | ---: |
+| AGG, image codecs, fonts, without StyxRPC | 220 | 1,905 | 0 |
+| AGG, image codecs, StyxRPC, without fonts | 211 | 1,831 | 74 |
+
+The new movies run in both Flex variants and both engines. The QEMU suite
+passed 97 tests each on x86, ARMv7, AArch64, RV32 and RV64. It includes
+the new display, audio, RTMP, LocalConnection and AMF0 cases that run
+in these profiles. The StyxRPC suite passed 252 tests. Ten additional
+native regression cases passed, including loading through Styx VFS and
+Build and Debug in Dis IDE. The native AVM1 cross-process LocalConnection
+check was skipped because this host did not support the abstract socket.
+Physical display, input and capture device acceptance remains open.
 
 ## v0.2243
 

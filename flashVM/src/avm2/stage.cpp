@@ -301,6 +301,11 @@ FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out)
     {
         return fvm_movieclip_quality_read(context, false, &out);
     }
+    if (load_name(name, "stageFocusRect"))
+    {
+        fvm_value_boolean(&out, context->avm1_stage_focus_rect);
+        return FVM_OK;
+    }
     if (load_name(name, "doubleClickEnabled"))
     {
         fvm_value_boolean(&out, double_click_enabled(stage));
@@ -361,6 +366,16 @@ FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value
                        FVM_ExecutionWorkScope &work, size_t available, unsigned int depth)
 {
     FVM_Context *context = stage.owner;
+    if (current_stage(stage) && load_name(name, "stageFocusRect"))
+    {
+        FVM_Value enabled = value;
+        const FVM_Result result = coerce(context, enabled, BooleanType);
+        if (result == FVM_OK)
+        {
+            context->avm1_stage_focus_rect = enabled.boolean != 0;
+        }
+        return result;
+    }
     if (current_stage(stage) && load_name(name, "frameRate"))
     {
         FVM_Value rate = value;

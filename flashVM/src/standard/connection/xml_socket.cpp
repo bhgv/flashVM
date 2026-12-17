@@ -9,6 +9,7 @@
 #include "../../core/optional_method.hpp"
 #include "../xml/xml_internal.hpp"
 #include "xml_socket_job.hpp"
+#include "../../avm2/library_services.hpp"
 #include <cstdlib>
 
 
@@ -301,7 +302,7 @@ FVM_Result dispatch(FVM_Context *context, FVM_XmlSocketConnection *entry)
         FVM_ObjectRootScope root(context, object);
         FVM_Result result;
         FVM_Value value;
-        if (entry->binary)
+        if (entry->binary || fvm_avm2::service_value_id(context, object) == fvm_avm2::NativeXmlSocket)
         {
             const FVM_BinarySocketEvent id = event == FVM_XML_SOCKET_DATA ? FVM_BINARY_SOCKET_DATA :
                 event == FVM_XML_SOCKET_CONNECTED ? FVM_BINARY_SOCKET_CONNECTED :
@@ -315,7 +316,7 @@ FVM_Result dispatch(FVM_Context *context, FVM_XmlSocketConnection *entry)
             {
                 entry->connected = true;
             }
-            result = fvm_avm2::binary_socket_event(*object, id,
+            result = (entry->binary ? fvm_avm2::binary_socket_event : fvm_avm2::xml_socket_event)(*object, id,
                 packet ? reinterpret_cast<const unsigned char *>(packet + 1) : 0, packet ? packet->size : 0);
         }
         else if (event == FVM_XML_SOCKET_DATA)

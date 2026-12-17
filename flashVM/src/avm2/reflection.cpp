@@ -83,6 +83,8 @@ const NativeName Names[] = {
     {NativeSimpleButton, "flash.display::SimpleButton", NativeInteractiveObject},
     {NativeStage, "flash.display::Stage", NativeDisplayContainer},
     {NativeLoader, "flash.display::Loader", NativeDisplayContainer},
+    {NativeLoaderInfo, "flash.display::LoaderInfo", NativeEventDispatcher},
+    {NativeGraphics, "flash.display::Graphics", NativeObject},
     {NativeGradientType, "flash.display::GradientType", NativeObject},
     {NativeInterpolationMethod, "flash.display::InterpolationMethod", NativeObject},
     {NativeSpreadMethod, "flash.display::SpreadMethod", NativeObject},

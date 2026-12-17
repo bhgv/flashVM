@@ -40,6 +40,11 @@ class ServiceOperation
     FVM_Result legacy_construct(GlobalNative, size_t, const FVM_Value *, FVM_Value &);
     FVM_Result legacy_call(const FVM_Value &, GlobalNative, bool, const FVM_Value &, size_t, const FVM_Value *, FVM_Value &);
 
+    /* [GC:] EN: Adapt typed operations before or after calling the native method on rooted target.
+     * RU: Согласовать типизированную операцию с вызовом нативного метода удерживаемой цели. */
+    FVM_Result invoke_legacy(FVM_Object &target, const FVM_Value &receiver, GlobalNative id, bool is_static,
+                             const FVM_Value &name, const char *method, size_t count, const FVM_Value *args, FVM_Value &out);
+
     /* [GC:] EN: Open or update a local record with typed operands from the active frame.
      * RU: Открыть или изменить локальную запись типизированными аргументами активного кадра. */
     FVM_Result call_shared_local(FVM_Object &target, const FVM_Value &receiver, bool open, size_t count,

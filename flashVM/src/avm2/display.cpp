@@ -78,12 +78,31 @@ unsigned int display_property(const FVM_Value &name, bool movieclip)
     }
     return FVM_AVM1_PROPERTY_COUNT;
 }
+
+
+/* EN: Match native accessibility metadata for a display base and return its managed slot type.
+ * RU: Сопоставить метаданные доступности объекта сцены с типом управляемого поля. */
+Type accessibility_field(FVM_Object *clip, const FVM_Value &name, const char *&key)
+{
+    if (load_name(name, "accessibilityProperties"))
+    {
+        key = "$avm2AccessibilityProperties";
+        return AccessibilityPropertiesType;
+    }
+    if (load_name(name, "accessibilityImplementation") && (!clip || display_matches(clip, InteractiveObjectType)))
+    {
+        key = "$avm2AccessibilityImplementation";
+        return AccessibilityImplementationType;
+    }
+    return AnyType;
+}
 }
 
 
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool movieclip)
 {
+    const char *accessibility = 0;
     return load_name(name, "parent") || load_name(name, "root") || load_name(name, "stage") ||
         load_name(name, "numChildren") || load_name(name, "loaderInfo") || load_name(name, "mask") ||
         (load_name(name, "textSnapshot") && (!clip || display_matches(clip, DisplayContainerType))) ||
@@ -94,6 +113,7 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
         (load_name(name, "hitArea") && (!clip || display_matches(clip, SpriteType))) ||
         load_name(name, "graphics") || input_property(name, clip) || tab_property(name) ||
         button_state_property(clip, name) ||
+        accessibility_field(clip, name, accessibility) != AnyType ||
         (load_name(name, "trackAsMenu") && (!clip || fvm_movieclip_is_as3_button(clip))) ||
         (movieclip && has_timeline_property(name)) ||
         (load_name(name, "enabled") && (movieclip || fvm_movieclip_is_as3_button(clip))) ||
@@ -105,6 +125,14 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
 FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
+    const char *accessibility = 0;
+    if (accessibility_field(clip, name, accessibility) != AnyType)
+    {
+        FVM_Object *value = 0;
+        fvm_movieclip_storage::private_object(clip, accessibility, value);
+        out = fvm_movieclip_storage::object(value);
+        return FVM_OK;
+    }
     if (load_name(name, "textSnapshot"))
     {
         return text_snapshot(*clip, work, out);
@@ -237,6 +265,18 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
 FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  const FVM_Value &value)
 {
+    const char *accessibility = 0;
+    const Type accessibility_type = accessibility_field(clip, name, accessibility);
+    if (accessibility_type != AnyType)
+    {
+        FVM_Value field = value;
+        const FVM_Result result = coerce(context, field, accessibility_type);
+        if (result == FVM_OK)
+        {
+            clip->properties[accessibility] = field;
+        }
+        return result;
+    }
     if (load_name(name, "contextMenu"))
     {
         return write_library_member(context, fvm_movieclip_storage::object(clip), name, value);

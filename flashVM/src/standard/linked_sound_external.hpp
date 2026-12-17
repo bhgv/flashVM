@@ -23,6 +23,10 @@ FVM_Result loaded_bytes(FVM_Context *, FVM_Object *, unsigned int, const FVM_Val
 FVM_Result total_bytes(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);
 
 
+/* EN: Report whether the Sound currently owns a pending data request.
+ * RU: Проверить, ожидает ли Sound ответ на текущий запрос данных. */
+bool external_loading(FVM_Context *context, FVM_Object *self);
+
 /* [GC:] EN: Cancel a pending external load, stop a progressive voice and release
  * the Sound-owned PCM. The native mixer owns independently submitted samples.
  * RU: Отменить ожидающую загрузку, остановить потоковый голос и освободить PCM.

@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 
 
-def compile_movie(work, port, mxmlc, playerglobal, optimized):
+def compile_movie(work, port, mxmlc, playerglobal, optimized, xml):
     """Build the fixture against Player 9 with the selected port.
     Собрать проверку с выбранным портом и каталогом Player 9.
     """
@@ -36,7 +36,7 @@ def compile_movie(work, port, mxmlc, playerglobal, optimized):
             "-target-player=9.0.0",
             "-swf-version=9",
             "-output=" + str(movie),
-            fixtures / "demo/Player9SocketMovie.as",
+            fixtures / ("demo/Player9XMLSocketMovie.as" if xml else "demo/Player9SocketMovie.as"),
         ],
         env=env,
         check=True,
@@ -82,7 +82,23 @@ def exchange(peer, remote_close):
             raise ValueError("Socket wrote unexpected data while closing locally")
 
 
-def run(runner, mxmlc, playerglobal, optimized, sessions):
+def exchange_xml(peer, remote_close):
+    """Check zero terminators and reply in split and coalesced writes.
+    Сверить нулевые разделители и ответить раздельными и объединёнными записями.
+    """
+    with peer:
+        peer.settimeout(3)
+        expect(peer, "<data>é</data>".encode() + b"\0")
+        peer.sendall(b"fi")
+        peer.sendall(b"rst\0second\0")
+        if remote_close:
+            expect(peer, b"done\0")
+            peer.shutdown(socket.SHUT_WR)
+        elif peer.recv(1):
+            raise ValueError("XMLSocket wrote unexpected data while closing locally")
+
+
+def run(runner, mxmlc, playerglobal, optimized, sessions, xml):
     """Serve the accepted attempts and propagate the VM runner's status.
     Обслужить разрешённые подключения и передать статус проверки VM.
     """
@@ -93,8 +109,9 @@ def run(runner, mxmlc, playerglobal, optimized, sessions):
         listener.listen(sessions)
         listener.settimeout(0.1)
         port = listener.getsockname()[1]
-        movie = compile_movie(Path(work), port, mxmlc, playerglobal, optimized)
-        with subprocess.Popen([*runner, str(movie), str(port)]) as process:
+        movie = compile_movie(Path(work), port, mxmlc, playerglobal, optimized, xml)
+        mode = ["--xml"] if xml else []
+        with subprocess.Popen([*runner, str(movie), str(port), *mode]) as process:
             try:
                 for connection in range(sessions * 2):
                     for _ in range(50):
@@ -104,7 +121,8 @@ def run(runner, mxmlc, playerglobal, optimized, sessions):
                             if process.poll() is not None:
                                 raise RuntimeError(f"VM stopped with exit code {process.returncode}")
                         else:
-                            exchange(peer, remote_close=connection % 2 == 1)
+                            check = exchange_xml if xml else exchange
+                            check(peer, remote_close=connection % 2 == 1)
                             break
                     else:
                         raise TimeoutError("VM did not connect")
@@ -123,7 +141,8 @@ if __name__ == "__main__":
     parser.add_argument("--playerglobal", type=Path, required=True)
     parser.add_argument("--optimized", choices=("false", "true"), default="true")
     parser.add_argument("--sessions", type=int, choices=(1, 2))
+    parser.add_argument("--xml", action="store_true")
     parser.add_argument("runner", nargs="+")
     args = parser.parse_args()
     mxmlc = args.mxmlc or args.sdk / "bin/mxmlc"
-    run(args.runner, mxmlc.resolve(), args.playerglobal.resolve(), args.optimized, args.sessions)
+    run(args.runner, mxmlc.resolve(), args.playerglobal.resolve(), args.optimized, args.sessions, args.xml)

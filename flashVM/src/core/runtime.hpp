@@ -52,6 +52,7 @@ namespace fvm_avm2
 {
 class FramePhases;        /* Owner-side frame phase coordination. */
 class FrameSubscription;  /* Non-owning broadcast receiver registration. */
+class ServiceEventFrame;  /* Borrowed frame for synchronous native AS3 notifications. */
 }
 
 
@@ -488,6 +489,7 @@ struct FVM_Context
     size_t avm2_domains;                         /* Live native domains in this heap. */
     fvm_avm2::FramePhases *avm2_frame_phases;      /* Borrowed owner-thread tick coordinator, or null. */
     fvm_avm2::FrameSubscription *avm2_frame_subscriptions; /* Owner-thread list of frame subscriptions. */
+    const fvm_avm2::ServiceEventFrame *avm2_service_frame;  /* Active legacy service call, or null. */
     unsigned long avm2_display_sequence;         /* Owner-local anonymous AS3 display names. */
     bool avm2_running;                           /* One of this context's AVM2 movies is executing. */
     bool avm2_loading;                           /* Owner is applying a deferred Loader batch. */

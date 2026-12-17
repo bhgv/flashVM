@@ -36,7 +36,7 @@ int permit(void *opaque, const char *, const char *host, unsigned int port)
 
 /* EN: Drive one accepted or denied attempt on the owner thread.
  * RU: Обслужить одну разрешённую или запрещённую попытку в потоке-владельце. */
-bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsigned int port, bool allow)
+bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, unsigned int port, bool allow, bool xml)
 {
     FVM_Context *context = 0;
     if (image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
@@ -70,6 +70,18 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, un
     else
     {
         expected.push_back("socket-denied|true|false");
+    }
+    if (xml)
+    {
+        const char *const frames[] = {"xml-idle false 2002", "xml-connect 1 true true",
+            "xml-data first true true true", "xml-data second true true true", "xml-local-close false",
+            "xml-connect 2 true true", "xml-data first true true true", "xml-data second true true true",
+            "xml-closed true false"};
+        expected.assign(frames, frames + (allow ? sizeof(frames) / sizeof(*frames) : 1));
+        if (!allow)
+        {
+            expected.push_back("xml-denied true false");
+        }
     }
     int pending = 1;
     for (size_t step = 0; status == FVM_OK && pending &&
@@ -166,7 +178,8 @@ int main(int argc, char **argv)
         std::printf("%d\n", fvm_jit_available() ? 2 : 1);
         return 0;
     }
-    if (argc != 3)
+    const bool xml = argc == 4 && std::strcmp(argv[3], "--xml") == 0;
+    if (argc != 3 && !xml)
     {
         return 77;
     }
@@ -190,13 +203,14 @@ int main(int argc, char **argv)
     for (size_t i = 0; i < sizeof(modes) / sizeof(*modes) && (i == 0 || fvm_jit_available()); ++i)
     {
         const bool outcome = redraw ? verify_outline(runtime, modes[i], image) :
-            verify(runtime, modes[i], image, port, false) && verify(runtime, modes[i], image, port, true);
+            verify(runtime, modes[i], image, port, false, xml) && verify(runtime, modes[i], image, port, true, xml);
         passed = outcome && passed;
     }
     fvm_runtime_destroy(runtime);
     if (passed)
     {
-        std::printf("AVM2 %s passed on %s\n", redraw ? "weak callbacks and redraw" : "Socket policy and byte exchange",
+        std::printf("AVM2 %s passed on %s\n", redraw ? "weak callbacks and redraw" :
+            xml ? "XMLSocket policy and text exchange" : "Socket policy and byte exchange",
             fvm_jit_backend_name());
     }
     return passed ? 0 : 1;

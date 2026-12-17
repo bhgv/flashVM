@@ -12,6 +12,15 @@ namespace fvm_avm2
 {
 
 
+/* [GC:] EN: Query painted descendants at stage coordinates using rooted caller's origin.
+ * When restricted is true, report inaccessible hits. Otherwise return an Array
+ * of accessible hits in painter order. Charge work for traversal.
+ * RU: Найти закрашенных потомков в координатах Stage с учётом источника caller. При restricted=true
+ * сообщить о недоступных объектах, иначе вернуть Array доступных объектов
+ * в порядке отрисовки. Учесть обход в work. */
+FVM_Result objects_at_point(FVM_Object &container, FVM_Object *caller, double x, double y, bool restricted,
+                           FVM_ExecutionWorkScope &work, FVM_Value &out);
+
 /* EN: Match an interactive display property and its native storage key.
  * A null clip matches any receiver type for static lookup.
  * RU: Вернуть ключ хранения свойства интерактивного объекта.

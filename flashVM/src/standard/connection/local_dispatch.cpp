@@ -3,7 +3,11 @@
  * RU: Обслуживать очереди LocalConnection и вызывать разрешённые обработчики у владельцев.
  */
 #include "local_connection.hpp"
+#include "../../avm2/library_connections.hpp"
+#include "../../avm2/library_services.hpp"
+#include "../../avm2/service_events.hpp"
 #include "../../core/optional_method.hpp"
+#include "../../core/value_vector_root_scope.hpp"
 #include "../xml/xml_internal.hpp"
 #include "flashvm/exception.h"
 #include <cstring>
@@ -37,6 +41,11 @@ FVM_Result authorize(FVM_Context *context, Binding *binding, const Message &mess
     const bool default_allow = !insecure && binding->origin.remote == message.source_remote &&
         !std::strcmp(receiver_domain, sender_domain);
     FVM_Object *object = binding->object;
+    if (fvm_avm2::service_value_id(context, object) == fvm_avm2::NativeLocalConnection)
+    {
+        allowed = default_allow || fvm_avm2::local_domain_granted(*object, insecure, sender_domain);
+        return FVM_OK;
+    }
     FVM_Value method;
     FVM_Result result =
         fvm_object_get(context, object, insecure && !legacy ? "allowInsecureDomain" : "allowDomain", &method);
@@ -69,6 +78,7 @@ FVM_Result authorize(FVM_Context *context, Binding *binding, const Message &mess
 FVM_Result invoke(FVM_Context *context, Binding *binding, const Message &message, bool &delivered)
 {
     fvm_detail::vector<FVM_Value> values;
+    FVM_ValueVectorRootScope retained(context, values);
     FVM_Object *object = binding->object;
     FVM_Result result = fvm_sol::read_arguments(context, binding->factories, message.bytes, values);
     if (message.route_id && (result == FVM_INVALID_ARGUMENT || result == FVM_UNSUPPORTED))
@@ -78,8 +88,11 @@ FVM_Result invoke(FVM_Context *context, Binding *binding, const Message &message
     }
     if (result == FVM_OK)
     {
-        result = fvm_object_call_optional_bytes(context, object, message.method.data(), message.method.size(),
-            static_cast<unsigned int>(values.size()), values.begin());
+        result = fvm_avm2::service_value_id(context, object) == fvm_avm2::NativeLocalConnection ?
+            fvm_avm2::call_connection_client(*object, message.method.data(), message.method.size(),
+                                             values.size(), values.begin()) :
+            fvm_object_call_optional_bytes(context, object, message.method.data(), message.method.size(),
+                                            static_cast<unsigned int>(values.size()), values.begin());
     }
     return listener_result(context, result);
 }
@@ -138,6 +151,14 @@ FVM_Result notify(FVM_Context *context, FVM_Object *sender, bool delivered)
     if (!sender)
     {
         return FVM_OK;
+    }
+    if (fvm_avm2::service_value_id(context, sender) == fvm_avm2::NativeLocalConnection)
+    {
+        FVM_Value code, level;
+        fvm_value_string(&code, "");
+        fvm_value_string(&level, delivered ? "status" : "error");
+        return listener_result(context, fvm_avm2::service_event(*sender, fvm_avm2::NativeStatusEvent,
+                                                                "status", &code, &level));
     }
     FVM_Object *status = 0;
     FVM_Result result = fvm_object_create(context, &status);

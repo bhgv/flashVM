@@ -40,9 +40,9 @@ struct Origin
 };
 
 
-/* [GC:] EN: Copy the active movie's origin while native roots are protected.
- * RU: Скопировать происхождение активного фильма при защите нативных корней. */
-Origin origin(FVM_Context *);
+/* [GC:] EN: Copy the origin of a rooted clip, or the active movie when clip is null.
+ * RU: Скопировать происхождение удерживаемого клипа либо активного фильма при clip=null. */
+Origin origin(FVM_Context *context, FVM_Object *clip = 0);
 
 
 /* EN: Parse a counted hostname or IPv6 literal; return its canonical ASCII text or empty.

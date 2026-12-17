@@ -214,6 +214,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->avm2_font_registry = 0;
     context->avm2_domains = 0;
     context->avm2_frame_phases = 0;
+    context->avm2_service_frame = 0;
     context->avm2_frame_subscriptions = 0;
     context->gc_weak_objects = 0;
     context->avm2_display_sequence = 0;

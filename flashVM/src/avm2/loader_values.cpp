@@ -265,6 +265,11 @@ FVM_Result construct_loader(Script &script, GlobalNative id, size_t count, const
     {
         return count == 0 ? new_loader(script, out) : FVM_INVALID_ARGUMENT;
     }
+    if (id == NativeLoaderInfo || id == NativeStage || id == NativeDisplayObject ||
+        id == NativeDisplayContainer || id == NativeInteractiveObject || id == NativeGraphics)
+    {
+        return raise_error(script.context, NativeArgumentError, "Cannot instantiate this display class", 2012);
+    }
     return id == NativeURLRequest ? construct_url_request(script.context, count, args, out) : FVM_UNSUPPORTED;
 }
 
@@ -358,6 +363,14 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
         else if (load_name(name, "contentType"))
         {
             out = load_slot(value, InfoType);
+        }
+        else if (load_name(name, "parameters"))
+        {
+            return read_loader_parameters(*value, out);
+        }
+        else if (load_name(name, "sharedEvents"))
+        {
+            return read_loader_shared_events(*value, out);
         }
         else
         {

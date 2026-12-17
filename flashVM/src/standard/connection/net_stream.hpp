@@ -116,6 +116,11 @@ FVM_Result received(FVM_Context *context, FVM_Object *target, const void *bytes,
  * RU: Вывести готовые кадры и передать события остановки в цикле владельца. */
 FVM_Result poll(FVM_Context *context, int &pending);
 
+
+/* [GC:] EN: Decode and deliver the stream's indexed metadata once on the owner.
+ * RU: Декодировать и доставить метаданные потока один раз в потоке владельца. */
+FVM_Result send_metadata(FVM_Context *context, FVM_NetStreamState &stream);
+
 /* [GC:] EN: Bind or detach a stream through the AVM1 Video prototype method.
  * RU: Связать или отвязать поток методом прототипа Video. */
 FVM_Result attach(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);

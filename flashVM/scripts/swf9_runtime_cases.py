@@ -163,3 +163,78 @@ for owner, namespace, methods in (
 ):
     for name in methods:
         RUNTIME_CASES[(owner, "instance", "method", name, namespace)] = "flashvm_swf9_Player9MediaAMF-text_false"
+
+
+# EN: Associate new declarations with cases that exercise data, state or errors on the owner.
+# RU: Связать новые объявления с проверками данных, состояния или ошибок у владельца.
+OWNER_CASES = {
+    "DisplayContract": (
+        ("flash.display::DisplayObject", "instance", "constructor", ("DisplayObject",)),
+        ("flash.display::DisplayObject", "instance", "get", ("accessibilityProperties", "mouseY")),
+        ("flash.display::DisplayObject", "instance", "set", ("accessibilityProperties",)),
+        ("flash.display::InteractiveObject", "instance", "constructor", ("InteractiveObject",)),
+        ("flash.display::InteractiveObject", "instance", "get", ("accessibilityImplementation",)),
+        ("flash.display::InteractiveObject", "instance", "set", ("accessibilityImplementation",)),
+        ("flash.display::DisplayObjectContainer", "instance", "constructor", ("DisplayObjectContainer",)),
+        ("flash.display::DisplayObjectContainer", "instance", "method", ("getObjectsUnderPoint",)),
+        ("flash.display::Graphics", "instance", "constructor", ("Graphics",)),
+        ("flash.display::Stage", "instance", "constructor", ("Stage",)),
+        ("flash.display::Stage", "instance", "get", ("stageFocusRect",)),
+        ("flash.display::Stage", "instance", "set", ("stageFocusRect",)),
+        ("flash.display::Scene", "instance", "constructor", ("Scene",)),
+        ("flash.display::LoaderInfo", "instance", "constructor", ("LoaderInfo",)),
+        ("flash.display::LoaderInfo", "instance", "get", ("sharedEvents",)),
+        ("flash.display::LoaderInfo", "instance", "method", ("dispatchEvent",)),
+    ),
+    "ForeignHits": (
+        ("flash.display::DisplayObjectContainer", "instance", "method", ("areInaccessibleObjectsUnderPoint",)),
+    ),
+    "Local": (
+        ("flash.display::LoaderInfo", "instance", "get", ("parameters",)),
+        ("flash.net::LocalConnection", "instance", "constructor", ("LocalConnection",)),
+        ("flash.net::LocalConnection", "instance", "get", ("client",)),
+        ("flash.net::LocalConnection", "instance", "set", ("client",)),
+        ("flash.net::LocalConnection", "instance", "method", ("allowDomain", "allowInsecureDomain",
+                                                           "close", "connect", "send")),
+    ),
+    "XMLSocket": (
+        ("flash.net::XMLSocket", "instance", "get", ("connected",)),
+        ("flash.net::XMLSocket", "instance", "method", ("close", "connect", "send")),
+    ),
+    "Remoting": (
+        ("flash.net::NetConnection", "instance", "method", ("addHeader", "call")),
+    ),
+    "Stream": (
+        ("flash.net::NetStream", "instance", "get", ("bufferLength", "bytesLoaded", "bytesTotal", "client", "videoCodec")),
+        ("flash.net::NetStream", "instance", "set", ("client",)),
+        ("flash.net::NetStream", "instance", "method", ("pause", "play", "resume", "seek", "togglePause")),
+        ("flash.media::Video", "instance", "method", ("attachNetStream",)),
+    ),
+    "Devices": (
+        ("flash.media::Camera", "static", "method", ("getCamera",)),
+        ("flash.media::Camera", "instance", "get", ("currentFPS", "fps", "height", "index", "muted", "name", "width")),
+        ("flash.media::Camera", "instance", "method", ("setMode",)),
+        ("flash.media::Microphone", "static", "method", ("getMicrophone",)),
+        ("flash.media::Microphone", "instance", "get", ("gain", "index", "name", "rate", "silenceLevel", "silenceTimeout")),
+        ("flash.media::Microphone", "instance", "set", ("gain", "rate")),
+        ("flash.media::Microphone", "instance", "method", ("setSilenceLevel",)),
+        ("flash.media::Video", "instance", "method", ("attachCamera", "clear")),
+    ),
+    "Publication": (
+        ("flash.net::NetStream", "instance", "method", ("attachAudio", "attachCamera", "close", "publish", "send")),
+        ("flash.media::Microphone", "instance", "get", ("activityLevel", "muted")),
+    ),
+    "Audio": (
+        ("flash.media::Sound", "instance", "constructor", ("Sound",)),
+        ("flash.media::Sound", "instance", "get", ("bytesTotal", "isBuffering", "url")),
+        ("flash.media::Sound", "instance", "method", ("close", "load")),
+        ("flash.media::SoundChannel", "instance", "get", ("position", "soundTransform")),
+        ("flash.media::SoundChannel", "instance", "set", ("soundTransform",)),
+        ("flash.media::SoundChannel", "instance", "method", ("stop",)),
+        ("flash.media::SoundMixer", "static", "method", ("stopAll",)),
+    ),
+}
+for movie, groups in OWNER_CASES.items():
+    for owner, side, kind, members in groups:
+        for member in members:
+            RUNTIME_CASES[(owner, side, kind, member, "")] = f"flashvm_swf9_Player9{movie}_false"

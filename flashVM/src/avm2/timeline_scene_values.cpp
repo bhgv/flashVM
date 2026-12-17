@@ -53,7 +53,7 @@ FVM_Result snapshot(FVM_Context *context, int kind, const FVM_Value &name, const
 
 
 /* [GC:] EN/RU: See timeline_scenes.hpp. / См. timeline_scenes.hpp. */
-FVM_Result make_scene(FVM_Context *context, const FVM_Value &name, unsigned long frames, FVM_Object *labels,
+FVM_Result make_scene(FVM_Context *context, const FVM_Value &name, double frames, FVM_Object *labels,
                       FVM_Value &out)
 {
     return snapshot(context, FVM_RESOURCE_AVM2_SCENE, name, number(frames), labels, out);

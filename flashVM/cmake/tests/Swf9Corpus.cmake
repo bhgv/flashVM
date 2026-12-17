@@ -10,6 +10,12 @@ endif()
 set(swf9_traces "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/demo")
 add_executable(flashvm_test_avm2_shared_object "${PROJECT_SOURCE_DIR}/tests/reference/avm2_shared_object.cpp")
 target_link_libraries(flashvm_test_avm2_shared_object PRIVATE flashvm)
+add_executable(flashvm_test_avm2_player9_sources "${PROJECT_SOURCE_DIR}/tests/reference/avm2_player9_sources.cpp")
+target_link_libraries(flashvm_test_avm2_player9_sources PRIVATE flashvm)
+add_executable(flashvm_test_avm2_player9_audio "${PROJECT_SOURCE_DIR}/tests/reference/avm2_player9_audio.cpp")
+target_link_libraries(flashvm_test_avm2_player9_audio PRIVATE flashvm)
+add_executable(flashvm_test_avm2_player9_publish "${PROJECT_SOURCE_DIR}/tests/reference/avm2_player9_publish.cpp")
+target_link_libraries(flashvm_test_avm2_player9_publish PRIVATE flashvm)
 add_custom_target(flashvm_swf9_corpus DEPENDS
     flashvm_tests_avm2_timeline flashvm_tests_avm2_scenes flashvm_tests_avm2_display_events
     flashvm_tests_avm2_input flashvm_tests_avm2_loader_stream flashvm_tests_avm2_loader_bytes
@@ -17,8 +23,31 @@ add_custom_target(flashvm_swf9_corpus DEPENDS
     flashvm_tests_avm2_tab_image flashvm_tests_avm2_focus_same_tab flashvm_tests_avm2_worker_domains
     flashvm_tests_avm2_byte_array flashvm_tests_avm2_amf flashvm_tests_avm2_regexp flashvm_tests_avm2_xml
     flashvm_tests_avm2_date flashvm_tests_avm2_timers flashvm_tests_avm2_stage_render
-    flashvm_tests_avm2_simple_button flashvm_test_avm2_shared_object flashvm_tests_avm2_player9_host)
+    flashvm_tests_avm2_simple_button flashvm_test_avm2_shared_object flashvm_tests_avm2_player9_host
+    flashvm_test_avm2_player9_sources flashvm_test_avm2_player9_audio flashvm_test_avm2_player9_publish)
 foreach(optimized IN ITEMS false true)
+    add_test(NAME "flashvm_swf9_Player9Publication_${optimized}" COMMAND flashvm_test_avm2_player9_publish
+        "${FVM_SWF9_FIXTURES}/Player9Publication-${optimized}.swf")
+    set_tests_properties("flashvm_swf9_Player9Publication_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    add_test(NAME "flashvm_swf9_Player9Audio_${optimized}" COMMAND flashvm_test_avm2_player9_audio
+        "${FVM_SWF9_FIXTURES}/Player9Audio-${optimized}.swf")
+    set_tests_properties("flashvm_swf9_Player9Audio_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    add_test(NAME "flashvm_swf9_Player9Local_${optimized}" COMMAND flashvm_test_avm2_player9_sources
+        --local "${FVM_SWF9_FIXTURES}/Player9Local-${optimized}.swf")
+    add_test(NAME "flashvm_swf9_Player9Remoting_${optimized}" COMMAND flashvm_test_avm2_player9_sources
+        --rpc "${FVM_SWF9_FIXTURES}/Player9Remoting-${optimized}.swf")
+    add_test(NAME "flashvm_swf9_Player9ForeignHits_${optimized}" COMMAND flashvm_test_avm2_player9_sources
+        --scene "${FVM_SWF9_FIXTURES}/Player9DisplayContract-${optimized}.swf")
+    set_tests_properties("flashvm_swf9_Player9Local_${optimized}" "flashvm_swf9_Player9Remoting_${optimized}"
+        "flashvm_swf9_Player9ForeignHits_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    if(FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO)
+        add_test(NAME "flashvm_swf9_Player9Devices_${optimized}" COMMAND flashvm_test_avm2_player9_sources
+            --devices "${FVM_SWF9_FIXTURES}/Player9Devices-${optimized}.swf")
+        add_test(NAME "flashvm_swf9_Player9Stream_${optimized}" COMMAND flashvm_test_avm2_player9_sources
+            --stream "${FVM_SWF9_FIXTURES}/Player9Stream-${optimized}.swf")
+        set_tests_properties("flashvm_swf9_Player9Devices_${optimized}" "flashvm_swf9_Player9Stream_${optimized}"
+            PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    endif()
     add_test(NAME "flashvm_swf9_StageRender_${optimized}" COMMAND flashvm_tests_avm2_stage_render
         "${FVM_SWF9_FIXTURES}/StageRender-${optimized}.swf")
     set_tests_properties("flashvm_swf9_StageRender_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
@@ -120,6 +149,7 @@ fvm_add_swf9_trace(BitmapDissolve bitmap-dissolve 1 --reference)
 fvm_add_swf9_trace(Player9Library player9-library 1 --reference)
 fvm_add_swf9_trace(Player9ValueMembers player9-value-members 1 --reference)
 fvm_add_swf9_trace(Player9SceneMembers player9-scene-members 1 --reference)
+fvm_add_swf9_trace(Player9DisplayContract player9-display-contract 1 --reference)
 fvm_add_swf9_trace(Palette palette-trace 1 --reference)
 fvm_add_swf9_trace(Player9FilterMembers player9-filter-members 1 --reference)
 fvm_add_swf9_trace(Player9PrimitiveMembers player9-primitive-members 1 --reference)

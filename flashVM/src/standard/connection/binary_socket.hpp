@@ -36,5 +36,9 @@ namespace fvm_avm2
 /* [GC:] EN: Deliver a native attempt's event and copy its borrowed bytes before running a listener.
  * RU: Доставить событие соединения и скопировать заимствованные байты до вызова обработчика. */
 FVM_Result binary_socket_event(FVM_Object &, FVM_BinarySocketEvent, const unsigned char *, size_t);
+
+/* [GC:] EN: Deliver a text-socket control event or counted XMLSocket message on its owner.
+ * RU: Доставить событие соединения или строку XMLSocket известной длины в его потоке. */
+FVM_Result xml_socket_event(FVM_Object &, FVM_BinarySocketEvent, const unsigned char *, size_t);
 }
 #endif

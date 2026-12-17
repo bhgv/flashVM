@@ -22,5 +22,15 @@ FVM_Result new_loader_info(FVM_Context *context, FVM_Object *loader, FVM_Object 
  * RU: Найти общие метаданные для display или вернуть null вне загруженного фильма.
  * Корень фильма удерживает результат. Для объектов вне сцены вернуть FVM_NOT_FOUND. */
 FVM_Result read_display_loader_info(FVM_Object &display, FVM_Value &out);
+
+
+/* [GC:] EN: Read parameters from rooted info's source and return a new Object.
+ * RU: Прочитать параметры источника удерживаемого info и вернуть новый Object. */
+FVM_Result read_loader_parameters(FVM_Object &info, FVM_Value &out);
+
+
+/* [GC:] EN: Return the stable script-dispatchable channel owned by rooted info.
+ * RU: Вернуть постоянный канал скриптовых событий удерживаемого info. */
+FVM_Result read_loader_shared_events(FVM_Object &info, FVM_Value &out);
 }
 #endif

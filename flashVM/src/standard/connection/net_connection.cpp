@@ -6,6 +6,9 @@
 #include "net_remoting.hpp"
 #include "rtmp_uri.h"
 #include "rtmp_session.hpp"
+#include "../../avm2/library_services.hpp"
+#include "../../avm2/service_events.hpp"
+#include "../../core/object_root_scope.hpp"
 #include "../../swf/format_constants.h"
 #include "flashvm/movieclip.h"
 #include "../super.hpp"
@@ -337,6 +340,7 @@ FVM_Result status(FVM_Context *context, FVM_Object *target, const char *code, bo
     FVM_Object *event = 0;
     FVM_Result result = fvm_object_create(context, &event);
     FVM_Value name, level;
+    FVM_ObjectRootScope retained(context, event);
     if (result == FVM_OK)
     {
         result = fvm_value_string(&name, code);
@@ -364,6 +368,16 @@ FVM_Result status(FVM_Context *context, FVM_Object *target, const char *code, bo
         return result;
     }
     const FVM_Value input = object(event);
+    const fvm_avm2::GlobalNative id = fvm_avm2::service_value_id(context, target);
+    if (id == fvm_avm2::NativeNetConnection || id == fvm_avm2::NativeNetStream)
+    {
+        event->resource_kind = FVM_RESOURCE_OBJECT;
+        return fvm_avm2::service_event(*target, fvm_avm2::NativeNetStatusEvent, "netStatus", &input);
+    }
+    if (id == fvm_avm2::NativeCamera || id == fvm_avm2::NativeMicrophone)
+    {
+        return fvm_avm2::service_event(*target, fvm_avm2::NativeStatusEvent, "status", &name, &level);
+    }
     return fvm_object_call_optional_args(context, target, "onStatus", 1, &input);
 }
 }

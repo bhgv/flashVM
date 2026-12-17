@@ -70,13 +70,16 @@ fvm_detail::string hostname(const char *text, size_t size)
 
 
 /* [GC:] EN/RU: See connections.hpp. / См. connections.hpp. */
-Origin origin(FVM_Context *context)
+Origin origin(FVM_Context *context, FVM_Object *clip)
 {
     Origin result;
     result.domain = "localhost";
     result.version = context->swf_loaded ? context->swf_info.version : FVM_SWF_VERSION_8;
     result.remote = result.secure = false;
-    FVM_Object *clip = context->avm1_base_clip ? context->avm1_base_clip : context->swf_root;
+    if (!clip)
+    {
+        clip = context->avm1_base_clip ? context->avm1_base_clip : context->swf_root;
+    }
     FVM_Value url;
     if (!clip || fvm_movieclip_get_source(context, clip, &url) != FVM_OK)
     {

@@ -27,6 +27,22 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2244 · Player 9 networking, display and media / Сеть, сцена и медиа Player 9
+
+The matrix verifies 1,905 of 2,179 declarations. The corpus checks
+AMF0 calls, LocalConnection permissions, XMLSocket framing, FLV playback
+and publication through the RTMP host interface. Display hit queries
+filter by the caller's origin. Sound downloads and independent voices
+are exercised through the owner queue and native PCM mixer.
+[Acceptance and remaining work](SWF9_COMPLETION.md#v02244)
+
+Проверки Player 9 охватывают 1 905 из 2 179 объявлений. Корпус сверяет
+вызовы AMF0, допуск LocalConnection, сообщения XMLSocket, воспроизведение
+FLV и публикацию через интерфейс хоста RTMP. Поиск объектов сцены
+учитывает источник вызывающего фильма. Загрузка Sound и независимые
+голоса проверяются через очередь владельца и нативный PCM-микшер.
+[Приёмка и оставшаяся работа](SWF9_COMPLETION.ru.md#v02244)
+
 ### v0.2243 · Player 9 test coverage and selected builds / Покрытие Player 9 и выборочная сборка
 
 The matrix verifies 1,821 of 2,179 declarations. Selected fixture builds
