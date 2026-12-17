@@ -322,10 +322,13 @@ FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out)
     }
     if (load_name(name, "frameRate"))
     {
-        const unsigned int rate = context->swf_info.frame_rate_fixed8 ? context->swf_info.frame_rate_fixed8 :
-            FVM_SWF_FALLBACK_RATE_FIXED8;
-        out = number(static_cast<double>(rate) / FVM_SWF_RATE_SCALE);
-        return FVM_OK;
+        double rate = 0;
+        const FVM_Result result = fvm_stage_get_frame_rate(context, &rate);
+        if (result == FVM_OK)
+        {
+            out = number(rate);
+        }
+        return result;
     }
     if (load_name(name, "focus"))
     {
@@ -358,6 +361,17 @@ FVM_Result write_stage(FVM_Object &stage, const FVM_Value &name, const FVM_Value
                        FVM_ExecutionWorkScope &work, size_t available, unsigned int depth)
 {
     FVM_Context *context = stage.owner;
+    if (current_stage(stage) && load_name(name, "frameRate"))
+    {
+        FVM_Value rate = value;
+        const FVM_Result result = coerce(context, rate, NumberType);
+        if (result == FVM_OK && rate.number == rate.number)
+        {
+            context->swf_rate_override = rate.number < FVM_SWF_STAGE_MIN_RATE ? FVM_SWF_STAGE_MIN_RATE :
+                rate.number > FVM_SWF_STAGE_MAX_RATE ? FVM_SWF_STAGE_MAX_RATE : rate.number;
+        }
+        return result;
+    }
     for (size_t i = 0; i < sizeof(RestrictedSetters) / sizeof(*RestrictedSetters); ++i)
     {
         if (load_name(name, RestrictedSetters[i]))

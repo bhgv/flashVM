@@ -167,7 +167,7 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
 
 /* EN: Keep ordinary movie advancement on its monotonic deadline with no catch-up burst.
  * RU: Продвигать обычный фильм по монотонному сроку без серии догоняющих кадров. */
-static int advance(FVM_StyxRpcPlayback *playback, double *deadline, unsigned long *previous,
+static int advance(FVM_StyxRpcPlayback *playback, double *deadline, double *scheduled_period, unsigned long *previous,
     int *wait_ms, int *advanced)
 {
     FVM_Context *context = NULL;
@@ -190,6 +190,10 @@ static int advance(FVM_StyxRpcPlayback *playback, double *deadline, unsigned lon
         *deadline = now;
         *previous = schedule;
     }
+    else
+    {
+        *deadline += period - *scheduled_period;
+    }
     if (now >= *deadline)
     {
         FVM_Result result;
@@ -207,8 +211,9 @@ static int advance(FVM_StyxRpcPlayback *playback, double *deadline, unsigned lon
             }
             fprintf(stderr, "flashvm_styx_player: movie tick failed with status %d\n", (int)result);
         }
-        if (fvm_styxrpc_playback_scene(playback, &context, &root) &&
-            fvm_styxrpc_player_terminal_enabled(context))
+        if (!fvm_styxrpc_playback_clock(playback, &period, &schedule) ||
+            (fvm_styxrpc_playback_scene(playback, &context, &root) &&
+             fvm_styxrpc_player_terminal_enabled(context)))
         {
             *deadline = 0;
             return 1;
@@ -223,6 +228,7 @@ static int advance(FVM_StyxRpcPlayback *playback, double *deadline, unsigned lon
             *deadline = now + period;
         }
     }
+    *scheduled_period = period;
     remaining = *deadline - now;
     *wait_ms = (int)remaining;
     *wait_ms += *wait_ms < remaining;
@@ -236,6 +242,7 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
 {
     unsigned long previous = 0;
     double deadline = 0;
+    double scheduled_period = 0;
     PlayerEvents events;
     memset(&events, 0, sizeof(events));
     events.view = view;
@@ -246,14 +253,16 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
         int wait_ms = -1;
         int advanced = 0;
         int presentation;
-        double period;
+        double period = 0;
+        double current_period;
+        unsigned long current_schedule;
         FVM_Context *context;
         FVM_Object *root;
         if (stopping && __atomic_load_n(stopping, __ATOMIC_ACQUIRE))
         {
             return 0;
         }
-        if (!advance(playback, &deadline, &previous, &wait_ms, &advanced))
+        if (!advance(playback, &deadline, &scheduled_period, &previous, &wait_ms, &advanced))
         {
             return 1;
         }
@@ -275,6 +284,11 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
                 fputs("flashvm_styx_player: owner dispatch failed\n", stderr);
             }
             return presentation < 0;
+        }
+        if (fvm_styxrpc_playback_clock(playback, &current_period, &current_schedule) &&
+            (current_period != period || current_schedule != events.schedule))
+        {
+            wait_ms = 0;
         }
         presentation = fvm_paired_view_wait(view, wait_ms);
         if (presentation <= 0)

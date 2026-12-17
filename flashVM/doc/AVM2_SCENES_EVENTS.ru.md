@@ -86,12 +86,31 @@ FlashVM читает корневой тег `DefineSceneAndFrameLabelData` (86)
 и неотменяемое событие, включая удерживаемые объекты вне дерева сцены.
 Повторный запрос из обработчика относится к следующему выводу.
 
-Хост вызывает [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L104) перед отрисовкой или получением
+Хост вызывает [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L111) перед отрисовкой или получением
 снимка действующей Stage, после обработчиков кадра и ввода. Хост может
 сдвигать готовые пиксели без запуска AS3. Нативная проверка Build и Debug
 использует `stage` в классе сцены с авторским предком.
 [API хоста](FVM_STAGE_PREPARE_RENDER.ru.md) ·
 [Исходник проверки](../tests/fixtures/avm2/demo/StageRenderMovie.as)
+
+### Частота Stage и кнопки меню
+
+`Stage.frameRate` задаёт частоту воспроизведения для Stage и его
+дочерних объектов. Допустимая частота составляет от 0,01 до 1000
+кадров в секунду. При присваивании NaN действует прежняя частота.
+Проигрыватели SDL и парный Styx перечитывают частоту после
+обработчиков в потоке владельца. Параметр настольного проигрывателя
+`--fps` задаёт фиксированную частоту.
+[Часы хоста](FVM_STAGE_GET_FRAME_RATE.ru.md) ·
+[Проверка часов](../tests/fixtures/avm2/demo/StageFrameRateMovie.as)
+
+Кнопка `SimpleButton` с включённым `trackAsMenu` может принять
+захват при перетаскивании указателя со Stage или другой кнопки
+меню. Она показывает нажатое состояние и получает click при
+отпускании указателя в своей области ввода. Обычная кнопка
+сохраняет захват при таком перемещении. Тест проверяет пиксели
+трёх видимых состояний и отдельную область ввода.
+[Проверка кнопок](../tests/fixtures/avm2/demo/Player9ButtonMenuMovie.as)
 
 ## Константы сцены Player 9
 
@@ -266,5 +285,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:104](../include/flashvm/stage.h#L104) |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:111](../include/flashvm/stage.h#L111) |
 <!-- source-links:end -->

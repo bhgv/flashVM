@@ -94,6 +94,7 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
         (load_name(name, "hitArea") && (!clip || display_matches(clip, SpriteType))) ||
         load_name(name, "graphics") || input_property(name, clip) || tab_property(name) ||
         button_state_property(clip, name) ||
+        (load_name(name, "trackAsMenu") && (!clip || fvm_movieclip_is_as3_button(clip))) ||
         (movieclip && has_timeline_property(name)) ||
         (load_name(name, "enabled") && (movieclip || fvm_movieclip_is_as3_button(clip))) ||
         display_property(name, movieclip) != FVM_AVM1_PROPERTY_COUNT;
@@ -116,6 +117,11 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
     if (button_slot)
     {
         return read_button_state(*clip, button_slot, out);
+    }
+    if (load_name(name, "trackAsMenu") && fvm_movieclip_is_as3_button(clip))
+    {
+        fvm_value_boolean(&out, button_tracks_menu(clip));
+        return FVM_OK;
     }
     if (load_name(name, "transform"))
     {
@@ -239,6 +245,10 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
     if (button_slot)
     {
         return write_button_state(*clip, button_slot, value);
+    }
+    if (load_name(name, "trackAsMenu") && fvm_movieclip_is_as3_button(clip))
+    {
+        return write_button_menu(*clip, value);
     }
     if (load_name(name, "transform"))
     {

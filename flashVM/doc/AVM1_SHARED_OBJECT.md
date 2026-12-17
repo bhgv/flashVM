@@ -51,6 +51,20 @@ array input, dates, XML documents and complex-object references. The writer
 uses ECMA Array records and skips functions and native handles. The maximum file size is 1 MiB. AMF3 remains open. An embedder without
 a storage callback keeps local objects for the lifetime of the context.
 
+## Use the local record from AS3
+
+`flash.net.SharedObject.getLocal()` uses the same host store and AMF0 SOL
+format. `setProperty(name, value)` updates the live `data` object.
+`setProperty(name)` and `setProperty(name, null)` remove the field.
+`flush(minDiskSpace)` returns `SharedObjectFlushStatus.FLUSHED` after
+the host commits the record. A failed write reports error 2130 in AS3
+and a later flush can retry the same data. The owner saves changed graphs
+when the context closes. The restored record preserves ordinary objects,
+shared references and numeric keys. Remote synchronization and AMF3 SOL
+remain open.
+[AS3 source fixture](../tests/fixtures/avm2/demo/Player9SharedObjectMovie.as) ·
+[Hosted round trip](../tests/reference/avm2_shared_object.cpp)
+
 
 ## Open records saved by Flash Player
 

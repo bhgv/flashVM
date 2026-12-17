@@ -499,6 +499,7 @@ struct FVM_Context
     FVM_Object *swf_root;                        /* [GC:] Cached root of the current context movie. */
     unsigned long debug_clip_sequence;           /* Non-recycled MovieClip identities on this context. */
     FVM_Object *swf_levels;                      /* [GC:] Retains the additional numbered stage roots. */
+    double swf_rate_override;                    /* Stage's frames per second, or zero to use the file rate. */
     double swf_frame_fraction;                   /* Fractional frame credit after the last clock advance. */
     bool swf_advancing;                          /* Prevents nested clock advances and reloads from frame callbacks. */
     FVM_SWFLibraryReader swf_library_reader;       /* Borrowed host policy for resolving ImportAssets. */

@@ -54,6 +54,21 @@ SOL поддерживает скаляры AMF0, обычные объекты,
 Встраиваемая VM без обработчика хранилища держит объекты на время сеанса.
 
 
+## Использовать локальную запись из AS3
+
+`flash.net.SharedObject.getLocal()` использует то же хранилище хоста
+и формат SOL с AMF0. `setProperty(name, value)` записывает поле в
+живой объект `data`. Вызовы `setProperty(name)` и
+`setProperty(name, null)` удаляют поле. `flush(minDiskSpace)`
+возвращает `SharedObjectFlushStatus.FLUSHED` после записи у хоста.
+Отказ записи выдаёт ошибку 2130 в AS3. Следующий flush может
+повторить её с теми же данными. При завершении контекста владелец
+записывает изменённые графы. После загрузки доступны обычные
+объекты, общие ссылки и числовые ключи. Удалённая синхронизация
+и SOL с AMF3 остаются открытыми.
+[Исходник AS3](../tests/fixtures/avm2/demo/Player9SharedObjectMovie.as) ·
+[Проверка хранилища](../tests/reference/avm2_shared_object.cpp)
+
 ## Открыть записи из Flash Player
 
 Перед запуском настольного плеера задайте `FLASHVM_SHARED_OBJECTS_FORMAT=adobe`

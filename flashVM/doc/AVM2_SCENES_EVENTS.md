@@ -89,12 +89,29 @@ nonbubbling, noncancelable event, including retained objects outside the
 display tree. If a listener invalidates the Stage again, the next
 presentation handles that request.
 
-The host calls [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L104) before it draws or captures the
+The host calls [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L111) before it draws or captures the
 live Stage. Frame and input callbacks have finished by that point. A
 presenter can move cached pixels without running AS3. The native Build
 and Debug check resolves `stage` on an authored display subclass.
 [Host API](FVM_STAGE_PREPARE_RENDER.md) ·
 [Source-built test](../tests/fixtures/avm2/demo/StageRenderMovie.as)
+
+### Stage clock and button menus
+
+`Stage.frameRate` sets the playback clock shared by the Stage and its
+children. The parameter accepts 0.01–1000 frames per second and an assignment
+of NaN leaves the current rate in effect. The SDL and paired Styx players read
+the clock after owner callbacks. Hosts can choose a fixed rate with the
+desktop player's `--fps` option.
+[Host clock](FVM_STAGE_GET_FRAME_RATE.md) ·
+[Clock fixture](../tests/fixtures/avm2/demo/StageFrameRateMovie.as)
+
+A `SimpleButton` with `trackAsMenu` enabled can take a held pointer as
+it enters its hit area from Stage or another menu button. It paints its
+pressed state and can receive the click when the pointer is released there.
+A normal button keeps its capture during the same drag. The fixture checks
+visible up, over and down art using a separate hit state.
+[Button fixture](../tests/fixtures/avm2/demo/Player9ButtonMenuMovie.as)
 
 ## Player 9 display constants
 
@@ -266,6 +283,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:104](../include/flashvm/stage.h#L104) |
-| `fvm_stage_set_quality` | function | [include/flashvm/stage.h:60](../include/flashvm/stage.h#L60) |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:111](../include/flashvm/stage.h#L111) |
+| `fvm_stage_set_quality` | function | [include/flashvm/stage.h:67](../include/flashvm/stage.h#L67) |
 <!-- source-links:end -->

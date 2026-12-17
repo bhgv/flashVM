@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2241 · Stage clock, button menus and typed libraries / Часы Stage, меню и типизированные библиотеки
+
+The Player 9 matrix verifies 1,542 of 2,179 declarations. Stage
+clock changes reach the playback hosts. Menu buttons transfer
+pointer capture. The tests cover the typed XML tree, binary
+data interfaces and the local SharedObject round trip.
+[Acceptance and remaining work](SWF9_COMPLETION.md#v02241)
+
+Проверки Player 9 охватывают 1 542 из 2 179 объявлений. Проигрыватели
+используют текущую частоту Stage. Кнопки меню передают захват
+указателя. Проверки охватывают типизированное дерево XML,
+интерфейсы двоичных данных и перезапуск с локальным SharedObject.
+[Приёмка и оставшаяся работа](SWF9_COMPLETION.ru.md#v02241)
+
 ### v0.2240 · Stage rendering, text, Socket and E4X / Вывод, текст, Socket и E4X
 
 The Player 9 matrix verifies 1,479 of 2,179 declarations. Stage render
@@ -6279,7 +6293,7 @@ unregistered snapshots, add codecs or certify physical/foreign-OS playback.
 ### v0.557 — native ToggleQuality with shared stage policy
 
 Implemented / реализовано: ToggleQuality lowers through [fvm_jit_toggle_quality](../src/jit/display.cpp#L9)
-to the existing allocation-free [fvm_stage_toggle_quality](../include/flashvm/stage.h#L65) service. It preserves
+to the existing allocation-free [fvm_stage_toggle_quality](../include/flashvm/stage.h#L72) service. It preserves
 stack operands, context isolation and the remembered BEST/reset policy. Normal
 source checkpoints still gate delivery and later failures do not roll back the
 scalar transition. Unknown-record rejection and independent nested fallback
@@ -6941,7 +6955,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_jit_toggle_quality` | function | [src/jit/display.cpp:9](../src/jit/display.cpp#L9) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage_toggle_quality` | function | [include/flashvm/stage.h:65](../include/flashvm/stage.h#L65) |
+| `fvm_stage_toggle_quality` | function | [include/flashvm/stage.h:72](../include/flashvm/stage.h#L72) |
 | `fvm_swf_sound_event_submit` | function | [include/flashvm/swf_sound.h:195](../include/flashvm/swf_sound.h#L195) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 | `FVM_WatchWriteScope` | class | [src/core/watch_write_scope.hpp:9](../src/core/watch_write_scope.hpp#L9) |

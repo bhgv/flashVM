@@ -13,10 +13,33 @@ FORMAT_FIELDS = (
     "leading", "leftMargin", "letterSpacing", "rightMargin", "size", "tabStops", "target", "underline", "url",
 )  # Read and written by Player9TextFormat.
 REQUEST_FIELDS = ("contentType", "data", "digest", "method", "requestHeaders", "url")  # Writable URLRequest fields.
+BUTTON_FIELDS = (
+    "downState", "enabled", "hitTestState", "overState", "trackAsMenu", "upState",
+)  # Typed state selectors and input policy checked by the host gesture.
 
 CASES = {  # Registered CTest case and declarations actually exercised by it.
     "flashvm_swf9_StageRender_false": (
         ("flash.display::Stage", "method", ("invalidate",)),
+    ),
+    "flashvm_swf9_StageFrameRate_false": (
+        ("flash.display::Stage", "set", ("frameRate",)),
+    ),
+    "flashvm_swf9_Player9ButtonMenu_false": (
+        ("flash.display::SimpleButton", "get", BUTTON_FIELDS),
+        ("flash.display::SimpleButton", "set", BUTTON_FIELDS),
+    ),
+    "flashvm_swf9_Player9SharedObject_false": (
+        ("flash.net::SharedObject", "get", ("data", "size")),
+        ("flash.net::SharedObject", "method", ("clear", "flush", "setProperty")),
+    ),
+    "flashvm_swf9_Player9XMLTree_false": (
+        ("flash.xml::XMLDocument", "method", ("createElement", "createTextNode", "toString")),
+        ("flash.xml::XMLDocument", "slot", ("docTypeDecl", "xmlDecl")),
+        ("flash.xml::XMLNode", "get", ("attributes", "localName", "namespaceURI", "prefix")),
+        ("flash.xml::XMLNode", "set", ("attributes",)),
+        ("flash.xml::XMLNode", "method", ("getNamespaceForPrefix", "getPrefixForNamespace", "hasChildNodes",
+                                        "insertBefore", "removeNode")),
+        ("flash.xml::XMLNode", "slot", ("lastChild", "nextSibling", "nodeType", "nodeValue", "previousSibling")),
     ),
     "flashvm_swf9_Player9TextField_false": (
         ("flash.text::TextField", "get", ("autoSize", "background", "backgroundColor", "border", "borderColor",
@@ -101,3 +124,23 @@ for case, groups in CASES.items():
     for owner, kind, members in groups:
         for member in members:
             DISPLAY_AND_DATA_CASES[(owner, "instance", kind, member, "")] = case
+
+DISPLAY_AND_DATA_CASES[("flash.net::SharedObject", "static", "method", "getLocal", "")] = (
+    "flashvm_swf9_Player9SharedObject_false"
+)
+
+# EN: Keep the namespaced interface declarations distinct from the classes implementing them.
+# RU: Различать объявления в пространствах имён интерфейса и реализующих классов.
+DATA_INTERFACES = (
+    ("IDataInput", "get", ("bytesAvailable", "objectEncoding")),
+    ("IDataInput", "set", ("endian", "objectEncoding")),
+    ("IDataInput", "method", ("readByte", "readBytes", "readDouble", "readFloat", "readInt", "readShort",
+                              "readUTF", "readUTFBytes", "readUnsignedByte", "readUnsignedInt", "readUnsignedShort")),
+    ("IDataOutput", "method", ("writeByte", "writeBytes", "writeDouble", "writeFloat", "writeInt", "writeShort",
+                               "writeUTF", "writeUTFBytes", "writeUnsignedInt")),
+)
+for interface, kind, members in DATA_INTERFACES:
+    for member in members:
+        DISPLAY_AND_DATA_CASES[(f"flash.utils::{interface}", "instance", kind, member, f"flash.utils:{interface}")] = (
+            "flashvm_swf9_Player9DataInterfaces_false"
+        )

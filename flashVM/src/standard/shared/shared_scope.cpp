@@ -31,8 +31,12 @@ void append(fvm_detail::vector<char> &bytes, const char *data, size_t count)
  * RU: Принять непустые байты заданной длины без управляющих символов и внутренних нулей. */
 bool path_text(const FVM_Value &value)
 {
+    if (value.type != FVM_VALUE_STRING || !value.string)
+    {
+        return false;
+    }
     const size_t size = fvm_string_size(value);
-    if (value.type != FVM_VALUE_STRING || !size)
+    if (!size)
     {
         return false;
     }

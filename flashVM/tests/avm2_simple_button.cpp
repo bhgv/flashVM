@@ -14,6 +14,8 @@
 #include "flashvm/raster.h"
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
+#include <iterator>
 
 namespace
 {
@@ -238,22 +240,151 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &swf)
     fvm_context_destroy(context);
     return passed;
 }
+
+
+/* EN: Check the visible state of each button at its left edge, independently of its hit area.
+ * RU: Проверить видимое состояние каждой кнопки отдельно от её области попадания. */
+bool menu_pixels(FVM_Context *context, FVM_Object *root, unsigned int a, unsigned int b, unsigned int c)
+{
+    const unsigned int width = 80, height = 16;
+    unsigned char rgba[4 * width * height] = {0};
+    FVM_RasterSurface surface = {rgba, width, height, 4 * width};
+    const FVM_Result result = fvm_movieclip_render(context, root, &surface);
+#if !defined(FVM_HAS_AGG) && !defined(FVM_HAS_CAIRO)
+    if (result == FVM_UNSUPPORTED)
+    {
+        return true;
+    }
+#endif
+    const unsigned int channels[] = {a, b, c};
+    if (result != FVM_OK)
+    {
+        return false;
+    }
+    for (unsigned int i = 0; i < 3; ++i)
+    {
+        const unsigned char *pixel = rgba + 4 * (4 * width + 5 + i * 22);
+        if (pixel[channels[i]] != 255 || pixel[3] != 255 ||
+            pixel[(channels[i] + 1) % 3] || pixel[(channels[i] + 2) % 3])
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 
-/* EN: Run the in-memory SWF with interpreter and native code.
- * RU: Запустить SWF из памяти в интерпретаторе и машинном коде. */
-int main()
+/* EN: Move a press through two menu buttons, into a menu from the stage and from a normal button.
+ * RU: Перенести нажатие между кнопками меню, со сцены и с обычной кнопки. */
+bool menu_gesture(FVM_Context *context, FVM_Object *root)
 {
+    struct Step
+    {
+        FVM_MouseEventType event;  /* Pointer transition. */
+        int x;                     /* Point at y=4, inside or outside hit rectangles. */
+        unsigned int a, b, c;      /* Active art at each location, by RGB channel. */
+    };
+    const Step steps[] = {
+        {FVM_MOUSE_EVENT_MOVE, 14, 1, 0, 0},
+        {FVM_MOUSE_EVENT_DOWN, 14, 2, 0, 0},
+        {FVM_MOUSE_EVENT_MOVE, 36, 0, 2, 0},
+        {FVM_MOUSE_EVENT_UP,   36, 0, 1, 0},
+        {FVM_MOUSE_EVENT_DOWN, 72, 0, 0, 0},
+        {FVM_MOUSE_EVENT_MOVE, 14, 2, 0, 0},
+        {FVM_MOUSE_EVENT_UP,   14, 1, 0, 0},
+        {FVM_MOUSE_EVENT_DOWN, 58, 0, 0, 2},
+        {FVM_MOUSE_EVENT_MOVE, 36, 0, 0, 0},
+        {FVM_MOUSE_EVENT_UP,   36, 0, 1, 0}
+    };
+    for (size_t i = 0; i < sizeof(steps) / sizeof(*steps); ++i)
+    {
+        const Step &step = steps[i];
+        const FVM_Result result = fvm_input_dispatch_mouse(context, step.event, step.x, 4);
+        if (result != FVM_OK || !menu_pixels(context, root, step.a, step.b, step.c))
+        {
+            std::fprintf(stderr, "SimpleButton menu step %lu: %d\n", static_cast<unsigned long>(i), result);
+            return false;
+        }
+    }
+    return true;
+}
+
+
+/* EN: Run typed menu input and verify event target, buttonDown, visible art and native entry.
+ * RU: Проверить типизированное меню, цель, buttonDown, графику и вход в машинный код. */
+bool verify_menu(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &swf)
+{
+    FVM_Context *context = 0;
+    if (fvm_context_create(runtime, &context) != FVM_OK)
+    {
+        return false;
+    }
+    Trace output;
+    FVM_Result result = fvm_execution_set_mode(context, mode, 0);
+    if (result == FVM_OK)
+    {
+        result = first_frame(swf, output, context);
+    }
+    const char *expected[] = {
+        "A false true true", "true true true true true false",
+        "B false true true", "true true true true true false",
+        "C false true true", "true true true true false false",
+        "A mouseDown true true", "B mouseUp true false", "B click true false",
+        "A mouseUp true false", "A click true false",
+        "C mouseDown true true", "B mouseUp true false"
+    };
+    const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
+    FVM_ExecutionStats stats;
+    stats.struct_size = sizeof(stats);
+    const bool passed = result == FVM_OK && fvm_gc_collect(context, 0) == FVM_OK &&
+        menu_gesture(context, output.root) &&
+        output.lines == std::vector<std::string>(expected, expected + sizeof(expected) / sizeof(*expected)) &&
+        fvm_execution_get_stats(context, &stats) == FVM_OK &&
+        (native ? stats.native_entries >= 8 && !stats.interpreter_entries && !stats.fallbacks :
+            !stats.native_entries && stats.interpreter_entries >= 8);
+    std::printf("AS3 SimpleButton menu mode %d on %s: %s (%d)\n", mode, fvm_jit_backend_name(),
+        passed ? "PASS" : "FAIL", result);
+    if (!passed)
+    {
+        for (size_t i = 0; i < output.lines.size(); ++i)
+        {
+            std::fprintf(stderr, "%s\n", output.lines[i].c_str());
+        }
+    }
+    fvm_context_destroy(context);
+    return passed;
+}
+}
+
+
+/* EN: Run the independent SWF or typed menu fixture with both engines.
+ * RU: Запустить независимый SWF или типизированное меню в обоих движках. */
+int main(int argc, char **argv)
+{
+    Bytes swf;
+    if (argc == 1)
+    {
+        swf = image();
+    }
+    else if (argc == 2)
+    {
+        std::ifstream input(argv[1], std::ios::binary);
+        swf.assign(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
+    }
+    if (swf.empty())
+    {
+        return EXIT_FAILURE;
+    }
     FVM_Config config;
     FVM_Runtime *runtime = 0;
     if (fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return EXIT_FAILURE;
     }
-    const Bytes swf = image();
-    const bool passed = verify(runtime, FVM_EXECUTION_INTERPRETER, swf) &&
-        verify(runtime, FVM_EXECUTION_JIT, swf);
+    const bool interpreter = argc == 1 ? verify(runtime, FVM_EXECUTION_INTERPRETER, swf) :
+        verify_menu(runtime, FVM_EXECUTION_INTERPRETER, swf);
+    const bool jit = argc == 1 ? verify(runtime, FVM_EXECUTION_JIT, swf) :
+        verify_menu(runtime, FVM_EXECUTION_JIT, swf);
     fvm_runtime_destroy(runtime);
-    return passed ? EXIT_SUCCESS : EXIT_FAILURE;
+    return interpreter && jit ? EXIT_SUCCESS : EXIT_FAILURE;
 }

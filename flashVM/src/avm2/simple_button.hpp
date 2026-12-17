@@ -36,5 +36,15 @@ FVM_Result read_button_state(FVM_Object &clip, unsigned int slot, FVM_Value &out
 /* [GC:] EN: Coerce value and set slot on clip, raising on type or ancestry errors.
  * RU: Привести value и установить slot в clip, выдавая исключение типа или цикла. */
 FVM_Result write_button_state(FVM_Object &clip, unsigned int slot, FVM_Value value);
+
+
+/* EN: Inspect the native menu flag of a live button. Missing flags default to false.
+ * RU: Прочитать нативный флаг меню кнопки. Отсутствующий флаг равен false. */
+bool button_tracks_menu(FVM_Object *clip);
+
+
+/* [GC:] EN: Convert value to Boolean and set the menu policy on the button.
+ * RU: Привести value к Boolean и задать режим меню кнопки. */
+FVM_Result write_button_menu(FVM_Object &clip, FVM_Value value);
 }
 #endif

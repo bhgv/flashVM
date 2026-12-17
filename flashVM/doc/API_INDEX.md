@@ -22,8 +22,9 @@
 - `include/flashvm/function.h`: first-class native/AVM1 functions, invoke/construct.
 - `include/flashvm/avm1.h`: actions, rooted trace/URL sinks and borrowed active-target introspection.
 - [avm1_data.h](../include/flashvm/avm1_data.h) defines the [GET request sink](FVM_AVM1_SET_DATA_REQUEST.md) and [owner-thread delivery](FVM_AVM1_DATA_UPDATE.md) for XML and LoadVars.
-- [stage.h](../include/flashvm/stage.h): host background/quality plus [fvm_stage_request_update](../include/flashvm/stage.h#L86), [fvm_stage_get_update](../include/flashvm/stage.h#L91) and [fvm_stage_take_update](../include/flashvm/stage.h#L97) ([EN](UPDATE_AFTER_EVENT.md) / [RU](UPDATE_AFTER_EVENT.ru.md)).
-- [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L104) delivers pending AS3 render events before a fresh stage capture ([EN](FVM_STAGE_PREPARE_RENDER.md) / [RU](FVM_STAGE_PREPARE_RENDER.ru.md)).
+- [stage.h](../include/flashvm/stage.h): host background/quality plus [fvm_stage_request_update](../include/flashvm/stage.h#L93), [fvm_stage_get_update](../include/flashvm/stage.h#L98) and [fvm_stage_take_update](../include/flashvm/stage.h#L104) ([EN](UPDATE_AFTER_EVENT.md) / [RU](UPDATE_AFTER_EVENT.ru.md)).
+- [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L111) delivers pending AS3 render events before a fresh stage capture ([EN](FVM_STAGE_PREPARE_RENDER.md) / [RU](FVM_STAGE_PREPARE_RENDER.ru.md)).
+- [`fvm_stage_get_frame_rate`](FVM_STAGE_GET_FRAME_RATE.md) reads the effective playback clock in frames per second. [Русский](FVM_STAGE_GET_FRAME_RATE.ru.md)
 - [clip_actions.h](../include/flashvm/clip_actions.h): [fvm_movieclip_dispatch_clip_actions](../include/flashvm/clip_actions.h#L58), [`fvm_movieclip_dispatch_clip_input`](../include/flashvm/clip_actions.h#L76) for retained scene records, [`fvm_movieclip_dispatch_input`](../include/flashvm/clip_actions.h#L93) for records plus methods ([EN](CLIP_INPUT_METHODS.md) / [RU](CLIP_INPUT_METHODS.ru.md)), and individual FVM_CLIP_EVENT_* selectors ([EN](CLIP_ACTIONS.md) / [RU](CLIP_ACTIONS.ru.md)).
 - [movieclip.h](../include/flashvm/movieclip.h): host-authored clip frames, vector rendering and [fvm_movieclip_advance](../include/flashvm/movieclip.h#L167) ([EN ticks](MOVIECLIP_TICKS.md) / [RU](MOVIECLIP_TICKS.ru.md)).
 - `include/flashvm/standard.h`: standard installation and primitive conversion.
@@ -89,7 +90,7 @@ implicit AVM1 closure dispatch. See [meta_call.h](../include/flashvm/meta_call.h
 одного соглашения на другое. Stack callbacks описаны отдельно в [STACK_API.md](STACK_API.md).
 Documentation maintenance / Ведение документации: [rules and workflow](DOCUMENTATION_GUIDELINES.md).
 
-Stage policy: [`fvm_stage_get_quality`](../include/flashvm/stage.h#L55), [`fvm_stage_set_quality`](../include/flashvm/stage.h#L60), [`fvm_stage_toggle_quality`](../include/flashvm/stage.h#L65)
+Stage policy: [`fvm_stage_get_quality`](../include/flashvm/stage.h#L62), [`fvm_stage_set_quality`](../include/flashvm/stage.h#L67), [`fvm_stage_toggle_quality`](../include/flashvm/stage.h#L72)
 — [STAGE_QUALITY.md](STAGE_QUALITY.md), including parameters, statuses, lifetime,
 ToggleQuality transitions and renderer limits.
 ## Multimedia and devices / Мультимедиа и устройства
@@ -309,13 +310,14 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../include/flashvm/flashvm.h#L78) |
-| `fvm_stage_get_quality` | function | [include/flashvm/stage.h:55](../include/flashvm/stage.h#L55) |
-| `fvm_stage_get_update` | function | [include/flashvm/stage.h:91](../include/flashvm/stage.h#L91) |
-| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:104](../include/flashvm/stage.h#L104) |
-| `fvm_stage_request_update` | function | [include/flashvm/stage.h:86](../include/flashvm/stage.h#L86) |
-| `fvm_stage_set_quality` | function | [include/flashvm/stage.h:60](../include/flashvm/stage.h#L60) |
-| `fvm_stage_take_update` | function | [include/flashvm/stage.h:97](../include/flashvm/stage.h#L97) |
-| `fvm_stage_toggle_quality` | function | [include/flashvm/stage.h:65](../include/flashvm/stage.h#L65) |
+| `fvm_stage_get_frame_rate` | function | [include/flashvm/stage.h:51](../include/flashvm/stage.h#L51) |
+| `fvm_stage_get_quality` | function | [include/flashvm/stage.h:62](../include/flashvm/stage.h#L62) |
+| `fvm_stage_get_update` | function | [include/flashvm/stage.h:98](../include/flashvm/stage.h#L98) |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:111](../include/flashvm/stage.h#L111) |
+| `fvm_stage_request_update` | function | [include/flashvm/stage.h:93](../include/flashvm/stage.h#L93) |
+| `fvm_stage_set_quality` | function | [include/flashvm/stage.h:67](../include/flashvm/stage.h#L67) |
+| `fvm_stage_take_update` | function | [include/flashvm/stage.h:104](../include/flashvm/stage.h#L104) |
+| `fvm_stage_toggle_quality` | function | [include/flashvm/stage.h:72](../include/flashvm/stage.h#L72) |
 | `fvm_standard_keyboard_install` | function | [include/flashvm/keyboard.h:127](../include/flashvm/keyboard.h#L127) |
 | `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |
 | `fvm_swf_sound_at` | function | [include/flashvm/swf_sound.h:169](../include/flashvm/swf_sound.h#L169) |

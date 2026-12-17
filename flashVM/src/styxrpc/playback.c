@@ -9,6 +9,7 @@
 #include "../standard/movieclip_constants.h"
 #include "../swf/frame_rate.h"
 #include "flashvm/swf.h"
+#include "flashvm/stage.h"
 #include "../core/source_debug_view.h"
 #include "flashvm/source_debug.h"
 #include "flashvm/gc.h"
@@ -57,7 +58,6 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     FVM_Object *root = NULL;
     FVM_StyxRpcMovies *movies = NULL;
     FVM_StyxRpcPlayerServices *script = NULL;
-    FVM_SWFInfo info;
     unsigned int i;
     int symbol_state = 0;
     FVM_Result status = fvm_context_create(playback->spec.runtime, &context);
@@ -75,11 +75,6 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     {
         FVM_Result read = fvm_debug_load_swd(context, bytes, size, playback->symbols, playback->symbol_size);
         symbol_state = read == FVM_OK ? 1 : -1;
-    }
-    if (status == FVM_OK)
-    {
-        info.struct_size = sizeof(info);
-        status = fvm_swf_info(context, &info);
     }
     if (status == FVM_OK)
     {
@@ -212,8 +207,6 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     playback->debug.resume = 0;
     playback->debug.enter_source = 0;
     playback->debug.pause_pending = 0;
-    playback->period = FVM_SWF_MILLISECONDS_PER_SECOND * FVM_SWF_RATE_SCALE / (info.frame_rate_fixed8 ?
-        info.frame_rate_fixed8 : FVM_SWF_FALLBACK_RATE_FIXED8);
     playback->ticks = 0;
     playback->state = PLAYBACK_READY;
     return FVM_OK;
@@ -436,11 +429,12 @@ static int command(void *data, StyxRpcControlCommand what)
 /* EN/RU: See playback_clock.h. / См. playback_clock.h. */
 int fvm_styxrpc_playback_clock(FVM_StyxRpcPlayback *playback, double *period, unsigned long *schedule)
 {
-    if (playback->state != PLAYBACK_RUNNING)
+    double rate;
+    if (playback->state != PLAYBACK_RUNNING || fvm_stage_get_frame_rate(playback->context, &rate) != FVM_OK)
     {
         return 0;
     }
-    *period = playback->period;
+    *period = FVM_SWF_MILLISECONDS_PER_SECOND / rate;
     *schedule = playback->schedule;
     return 1;
 }

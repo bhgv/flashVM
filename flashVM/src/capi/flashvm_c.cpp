@@ -231,6 +231,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->swf_stream_userdata = 0;
     context->swf_stream_bytes = 0;
     context->swf_importing = false;
+    context->swf_rate_override = 0;
     context->swf_frame_fraction = 0;
     context->swf_advancing = false;
     context->swf_sound_source = 0;
@@ -508,6 +509,7 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
     }
     context->swf_root = 0;
     context->swf_levels = 0;
+    context->swf_rate_override = 0;
     context->swf_frame_fraction = 0;
     return FVM_OK;
 }

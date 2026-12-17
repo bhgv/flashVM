@@ -1,0 +1,12 @@
+declarations true <!DOCTYPE root> true
+decl-edit true
+names 1 0 default p:leaf p leaf inner outer
+bindings inner default true p 0 true
+reset true true true 1 yes
+links true new true true true true true
+text 3 true A & B true
+edited renamed a&b R < S true true
+copies true true true true true true R < S a&b
+invalid-sibling true true
+moved true true true true outer
+removed true true true true 0

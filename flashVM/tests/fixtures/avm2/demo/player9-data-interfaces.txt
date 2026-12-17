@@ -1,0 +1,6 @@
+wire 01f981fdfedcfe7929edffefcdab890000c0bf0000000000000a400200c3a941005adfff585912340101
+properties littleEndian 0 littleEndian 0 42
+numbers true -7 129 -259 65244 -1234567 89abcdef -1.5 3.25
+strings 233 1 65 1071 1103 3 85 88 89
+tail 4660 true 0
+eof 2030 42 0

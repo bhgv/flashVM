@@ -60,6 +60,8 @@ package demo
             trace(this.numChildren);
             trace(this.contains(child));
             var shown:Stage = this.stage;
+            shown.frameRate = 50;
+            trace(shown.frameRate);
             this.addEventListener(Event.RENDER, this.rendered);
             shown.invalidate();
             shown.invalidate();

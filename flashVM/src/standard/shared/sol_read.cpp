@@ -145,7 +145,7 @@ class Reader
         FVM_Object *out = 0;
         const FVM_Result result = fvm_object_create(context_, &out);
         require(result == FVM_OK, result);
-        if (work_)
+        if (work_ || initializers_)
         {
             out->resource_kind = FVM_RESOURCE_OBJECT;
         }
@@ -176,7 +176,8 @@ class Reader
             return; /* Keep the Array length from the AMF array header. */
         }
         const bool array = owner->resource_kind == FVM_RESOURCE_ARRAY;
-        if ((array || work_) && !std::memchr(key.data(), 0, key.size()) && fvm_as_index(key.c_str(), &index))
+        if ((array || owner->resource_kind == FVM_RESOURCE_OBJECT) &&
+            !std::memchr(key.data(), 0, key.size()) && fvm_as_index(key.c_str(), &index))
         {
             if (array)
             {

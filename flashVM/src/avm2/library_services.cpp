@@ -234,9 +234,14 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
         }
     }
     const FVM_Result result = fvm_object_get(context, source, legacy_name(id, member->name), &out);
+    if (result == FVM_OK && id == NativeXmlDocument && out.type == FVM_VALUE_UNDEFINED &&
+        (core_name(name, "xmlDecl") || core_name(name, "docTypeDecl")))
+    {
+        /* EN: AS3 declaration slots default to null. RU: Слоты объявлений AS3 по умолчанию равны null. */
+        out = object(0);
+    }
     if (result == FVM_OK && out.type == FVM_VALUE_OBJECT &&
-        (core_name(name, "attributes") || core_name(name, "idMap") ||
-         (id == NativeSharedObject && core_name(name, "data"))) &&
+        (core_name(name, "attributes") || core_name(name, "idMap")) &&
         out.object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT)
     {
         out.object->resource_kind = FVM_RESOURCE_OBJECT;
@@ -388,6 +393,32 @@ FVM_Result ServiceOperation::legacy_call(const FVM_Value &receiver, GlobalNative
     if (!target)
     {
         return FVM_UNSUPPORTED;
+    }
+    if (id == NativeSharedObject && core_name(name, "setProperty"))
+    {
+        /* [GC:] EN: Coerce the counted name before borrowing data, since coercion can run script.
+         * RU: Привести имя до чтения data, поскольку преобразование может исполнить скрипт. */
+        FVM_Value property = args[0];
+        const FVM_Result result = frame_.coerce_operand(property, StringType, FVM_AVM2_NO_CLASS);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (property.type != FVM_VALUE_STRING)
+        {
+            return raise_error(context, NativeTypeError, "SharedObject property name is null", 2007);
+        }
+        FVM_Object *data = fvm_xml::edge(target, "data");
+        if (!data)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        FVM_ObjectRootScope data_root(context, data);
+        FVM_Value ignored;
+        fvm_value_undefined(&out);
+        return count == 1 || args[1].type == FVM_VALUE_NULL || args[1].type == FVM_VALUE_UNDEFINED ?
+            frame_.delete_late_property(object(data), property, ignored) :
+            frame_.access_late(object(data), property, args + 1, ignored);
     }
     const char *method = legacy_name(id, member->name);
     FVM_Value adjusted;

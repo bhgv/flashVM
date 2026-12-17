@@ -9,11 +9,12 @@ FVM_Result fvm_advance(FVM_Context *context, double milliseconds);
 ```
 
 Передайте контекст с фильмом, загруженным через [`fvm_load_memory`](../include/flashvm/flashvm.h#L90), и конечное
-неотрицательное время с предыдущего вызова в миллисекундах. Целые такты
-продвигают корень и дочерние клипы с частотой из заголовка фильма. При нулевой
-частоте используется 12 кадров в секунду. Доля кадра переходит в следующий
-вызов. Первый целый такт входит в кадр 1. Звуковые уведомления, действия
-кадра и `onEnterFrame` следуют правилам шкалы MovieClip.
+неотрицательное время с предыдущего вызова в миллисекундах. Функция
+переводит время в такты по [текущей частоте Stage](FVM_STAGE_GET_FRAME_RATE.ru.md)
+на входе. Частота, изменённая в обработчике кадра, применяется при следующем
+вызове. Доля кадра переносится в него. Первый целый такт входит в кадр 1.
+Звуковые уведомления, действия кадра и `onEnterFrame` следуют правилам
+шкалы MovieClip.
 
 Время передаёт хост в потоке владельца контекста. После продвижения рисуйте
 тот же корень. Таймеры, ввод и отрисовка имеют свои вызовы хоста. [Корень](SWF_ROOT.ru.md) · [Шкала MovieClip](SWF_MOVIECLIP_TIMELINE.md) · [Таймеры](TIMERS.ru.md)
@@ -39,7 +40,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:368](../src/core/runtime.hpp#L368) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../include/flashvm/flashvm.h#L90) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

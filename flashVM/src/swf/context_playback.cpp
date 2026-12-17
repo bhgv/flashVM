@@ -8,6 +8,7 @@
 #include "frame_rate.h"
 #include "import_assets.hpp"
 #include "flashvm/movieclip.h"
+#include "flashvm/stage.h"
 #include <cfloat>
 
 
@@ -82,6 +83,24 @@ extern "C" FVM_Result fvm_swf_root_ex(FVM_Context *context, unsigned long flags,
 }
 
 
+/* EN/RU: See flashvm/stage.h. / См. flashvm/stage.h. */
+extern "C" FVM_Result fvm_stage_get_frame_rate(FVM_Context *context, double *out)
+{
+    if (!context || !out || context->destroying || context->gc_collecting || context->gc_releasing)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (context->swf_bytes.empty())
+    {
+        return FVM_NOT_FOUND;
+    }
+    const unsigned int authored = context->swf_info.frame_rate_fixed8 ? context->swf_info.frame_rate_fixed8 :
+        FVM_SWF_FALLBACK_RATE_FIXED8;
+    *out = context->swf_rate_override ? context->swf_rate_override : authored / FVM_SWF_RATE_SCALE;
+    return FVM_OK;
+}
+
+
 /* EN/RU: See flashvm/flashvm.h. / См. flashvm/flashvm.h. */
 extern "C" FVM_Result fvm_advance(FVM_Context *context, double milliseconds)
 {
@@ -95,9 +114,13 @@ extern "C" FVM_Result fvm_advance(FVM_Context *context, double milliseconds)
     {
         return FVM_UNSUPPORTED;
     }
-    const unsigned int rate = context->swf_info.frame_rate_fixed8 ? context->swf_info.frame_rate_fixed8 :
-        FVM_SWF_FALLBACK_RATE_FIXED8;
-    const double period = FVM_SWF_MILLISECONDS_PER_SECOND * FVM_SWF_RATE_SCALE / rate;
+    double rate = 0;
+    const FVM_Result clock = fvm_stage_get_frame_rate(context, &rate);
+    if (clock != FVM_OK)
+    {
+        return clock;
+    }
+    const double period = FVM_SWF_MILLISECONDS_PER_SECOND / rate;
     const double frames = context->swf_frame_fraction + milliseconds / period;
     if (frames >= FVM_MOVIECLIP_MAX_TICKS_PER_CALL + 1.0)
     {

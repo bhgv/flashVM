@@ -8,16 +8,28 @@ if(NOT FVM_BUILD_TESTS OR NOT FVM_SWF9_FIXTURES)
 endif()
 
 set(swf9_traces "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/demo")
+add_executable(flashvm_test_avm2_shared_object "${PROJECT_SOURCE_DIR}/tests/reference/avm2_shared_object.cpp")
+target_link_libraries(flashvm_test_avm2_shared_object PRIVATE flashvm)
 add_custom_target(flashvm_swf9_corpus DEPENDS
     flashvm_tests_avm2_timeline flashvm_tests_avm2_scenes flashvm_tests_avm2_display_events
     flashvm_tests_avm2_input flashvm_tests_avm2_loader_stream flashvm_tests_avm2_loader_bytes
     flashvm_tests_avm2_tab_image flashvm_tests_avm2_focus_same_tab flashvm_tests_avm2_worker_domains
     flashvm_tests_avm2_byte_array flashvm_tests_avm2_amf flashvm_tests_avm2_regexp
-    flashvm_tests_avm2_date flashvm_tests_avm2_timers flashvm_tests_avm2_stage_render)
+    flashvm_tests_avm2_date flashvm_tests_avm2_timers flashvm_tests_avm2_stage_render
+    flashvm_tests_avm2_simple_button flashvm_test_avm2_shared_object)
 foreach(optimized IN ITEMS false true)
     add_test(NAME "flashvm_swf9_StageRender_${optimized}" COMMAND flashvm_tests_avm2_stage_render
         "${FVM_SWF9_FIXTURES}/StageRender-${optimized}.swf")
     set_tests_properties("flashvm_swf9_StageRender_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    add_test(NAME "flashvm_swf9_StageFrameRate_${optimized}" COMMAND flashvm_tests_avm2_stage_render --clock
+        "${FVM_SWF9_FIXTURES}/StageFrameRate-${optimized}.swf")
+    set_tests_properties("flashvm_swf9_StageFrameRate_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    add_test(NAME "flashvm_swf9_Player9ButtonMenu_${optimized}" COMMAND flashvm_tests_avm2_simple_button
+        "${FVM_SWF9_FIXTURES}/Player9ButtonMenu-${optimized}.swf")
+    set_tests_properties("flashvm_swf9_Player9ButtonMenu_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    add_test(NAME "flashvm_swf9_Player9SharedObject_${optimized}" COMMAND flashvm_test_avm2_shared_object
+        "${FVM_SWF9_FIXTURES}/Player9SharedObject-${optimized}.swf")
+    set_tests_properties("flashvm_swf9_Player9SharedObject_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
 endforeach()
 if(FVM_ENABLE_IMAGE_CODECS)
     add_dependencies(flashvm_swf9_corpus flashvm_tests_image_codecs_avm2_stream)
@@ -91,6 +103,8 @@ fvm_add_swf9_trace(Player9URLRequest player9-url-request 1 --reference)
 fvm_add_swf9_trace(Player9TextFormat player9-text-format 1 --reference)
 fvm_add_swf9_trace(Player9Host player9-host 1 --reference)
 fvm_add_swf9_trace(Player9Services player9-services 36 --service-reference)
+fvm_add_swf9_trace(Player9XMLTree player9-xml-tree 1 --reference)
+fvm_add_swf9_trace(Player9DataInterfaces player9-data-interfaces 1 --reference)
 fvm_add_swf9_trace(Player9MediaAMF-text player9-media-amf 1 --reference)
 fvm_add_swf9_trace(VideoSizing video-sizing 1 --reference)
 fvm_add_swf9_trace(Player9Proxy player9-proxy 1 --reference)

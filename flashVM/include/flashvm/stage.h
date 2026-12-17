@@ -44,6 +44,13 @@ typedef struct FVM_StageLayout
 FVM_API FVM_Result fvm_stage_set_viewport(FVM_Context *, unsigned int width, unsigned int height);
 
 
+/* EN: Read the current stage clock rate in frames per second. Owner thread only.
+ * Until a SWF is loaded, return FVM_NOT_FOUND. Leave out unchanged on error.
+ * RU: Прочитать текущую частоту Stage в кадрах в секунду в потоке владельца.
+ * До загрузки SWF вернуть FVM_NOT_FOUND. При ошибке сохранить out. */
+FVM_API FVM_Result fvm_stage_get_frame_rate(FVM_Context *, double *out);
+
+
 /* EN: Compute the desktop layout for positive frame and viewport extents, in logical pixels.
  * The output owns no data. No script is called and errors leave the output unchanged.
  * RU: Вычислить размещение по положительным размерам кадра и области в логических пикселях.

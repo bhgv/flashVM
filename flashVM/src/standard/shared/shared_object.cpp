@@ -129,6 +129,7 @@ FVM_Result open(FVM_Context *context, FVM_Object *factories, const fvm_detail::s
     const FVM_Result result = fvm_object_create(context, out);
     if (result == FVM_OK)
     {
+        (*out)->resource_kind = FVM_RESOURCE_OBJECT;
         (*out)->prototype = context->object_builtin_prototype;
     }
     return result;
@@ -339,6 +340,7 @@ FVM_Result clear(FVM_Context *context, FVM_Object *self, unsigned int, const FVM
         }
     }
     data->prototype = context->object_builtin_prototype;
+    data->resource_kind = FVM_RESOURCE_OBJECT;
     field->second = fvm_xml::object(data);
     record->second->committed.clear();
     return FVM_OK;

@@ -14,6 +14,7 @@
 #include "../standard/movieclip_state.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "../swf/button_constants.h"
+#include "flashvm/property.h"
 
 namespace fvm_avm2
 {
@@ -139,5 +140,22 @@ FVM_Result write_button_state(FVM_Object &clip, unsigned int slot, FVM_Value val
         result = fvm_movieclip_prepare_button_states(clip);
     }
     return result == FVM_OK ? fvm_button_write_state(clip, slot, child) : result;
+}
+
+
+/* EN/RU: See simple_button.hpp. / См. simple_button.hpp. */
+bool button_tracks_menu(FVM_Object *clip)
+{
+    FVM_Value flag;
+    return fvm_movieclip_is_as3_button(clip) && field(clip, "trackAsMenu", flag) == FVM_OK &&
+        flag.type == FVM_VALUE_BOOLEAN && flag.boolean;
+}
+
+
+/* [GC:] EN/RU: See simple_button.hpp. / См. simple_button.hpp. */
+FVM_Result write_button_menu(FVM_Object &clip, FVM_Value value)
+{
+    const FVM_Result result = coerce(clip.owner, value, BooleanType);
+    return result == FVM_OK ? fvm_object_set(clip.owner, &clip, "trackAsMenu", &value) : result;
 }
 }

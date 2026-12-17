@@ -7,6 +7,7 @@
 #include "input_target.hpp"
 #include "domain_resource.hpp"
 #include "stage.hpp"
+#include "simple_button.hpp"
 #include "text_field.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
@@ -317,6 +318,20 @@ FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, doub
     FVM_ObjectRootScope target_root(context, target);
     const bool down = !wheel && type == FVM_MOUSE_EVENT_DOWN;
     const bool up = !wheel && type == FVM_MOUSE_EVENT_UP;
+    const Properties::const_iterator held = stage->properties.find(ButtonKey);
+    const bool was_down = held != stage->properties.end() && held->second.boolean;
+    const bool moving_press = !wheel && !down && was_down && press != target;
+    const bool menu_out = moving_press && button_tracks_menu(press);
+    const bool menu_in = moving_press && (menu_out || !press || press == stage) && button_tracks_menu(target);
+    FVM_Object *original_press = press;
+    if (menu_out || menu_in)
+    {
+        press = menu_in ? target : 0;
+        if (!up)
+        {
+            stage->properties[PressKey] = object(press);
+        }
+    }
     const bool click = up && press == target;
     double released_at = -1;
     if (click)
@@ -332,20 +347,19 @@ FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, doub
         stage->properties[PressKey] = object(down ? target : 0);
         fvm_value_boolean(&stage->properties[ButtonKey], down);
     }
-    const Properties::const_iterator held = stage->properties.find(ButtonKey);
-    const Pointer pointer = {x, y, delta, held != stage->properties.end() && held->second.boolean, context->keyboard};
+    const Pointer pointer = {x, y, delta, down || (!up && was_down), context->keyboard};
     FVM_StageUpdateEventScope redraw(context, true);
     if (old != target && fvm_movieclip_is_as3_button(old) && attached_to_stage(old))
     {
         result = fvm_movieclip_button_frame(context, old, FVM_BUTTON_UP_FRAME,
-            press == old ? 0 : FVM_SWF_BUTTON_OVER_IDLE);
+            original_press == old ? (menu_out ? FVM_SWF_BUTTON_MENU_OUT : 0) : FVM_SWF_BUTTON_OVER_IDLE);
     }
-    if (result == FVM_OK && (old != target || down || up) && fvm_movieclip_is_as3_button(target))
+    if (result == FVM_OK && (old != target || down || up || menu_in) && fvm_movieclip_is_as3_button(target))
     {
         const unsigned int frame = !pointer.down ? FVM_BUTTON_OVER_FRAME :
             (down || press == target) ? FVM_BUTTON_DOWN_FRAME : FVM_BUTTON_UP_FRAME;
         const unsigned int sound = down ? FVM_SWF_BUTTON_PRESS : click ? FVM_SWF_BUTTON_RELEASE :
-            pointer.down ? 0 : FVM_SWF_BUTTON_IDLE_OVER;
+            menu_in ? FVM_SWF_BUTTON_MENU_IN : pointer.down ? 0 : FVM_SWF_BUTTON_IDLE_OVER;
         result = fvm_movieclip_button_frame(context, target, frame, sound);
     }
     if (result == FVM_OK && old != target)

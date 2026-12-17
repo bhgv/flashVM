@@ -44,9 +44,9 @@ They do not require standard installation or an ActionScript event scope.
 
 | API | Contract |
 | --- | --- |
-| [fvm_stage_request_update](../include/flashvm/stage.h#L52) | Set the coalesced flag, including an explicit host request outside script events. No timeline/render/device work is performed. |
-| [fvm_stage_get_update](../include/flashvm/stage.h#L57) | Read the pending flag as 0/1 into a required `int *`; no consumption or ownership transfer. |
-| [fvm_stage_take_update](../include/flashvm/stage.h#L63) | Read and clear into a required `int *`. Consume before drawing, so a later request remains pending. If a failed presentation is retried, request again. |
+| [fvm_stage_request_update](../include/flashvm/stage.h#L59) | Set the coalesced flag, including an explicit host request outside script events. No timeline/render/device work is performed. |
+| [fvm_stage_get_update](../include/flashvm/stage.h#L64) | Read the pending flag as 0/1 into a required `int *`; no consumption or ownership transfer. |
+| [fvm_stage_take_update](../include/flashvm/stage.h#L70) | Read and clear into a required `int *`. Consume before drawing, so a later request remains pending. If a failed presentation is retried, request again. |
 
 A renderer owns presentation and its error policy. Reading/consuming the flag
 does not by itself prove that pixels reached a window. Standalone VM hosts may
@@ -118,9 +118,9 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:186](../include/flashvm/movieclip.h#L186) |
-| `fvm_stage_get_update` | function | [include/flashvm/stage.h:57](../include/flashvm/stage.h#L57) |
-| `fvm_stage_request_update` | function | [include/flashvm/stage.h:52](../include/flashvm/stage.h#L52) |
-| `fvm_stage_take_update` | function | [include/flashvm/stage.h:63](../include/flashvm/stage.h#L63) |
+| `fvm_stage_get_update` | function | [include/flashvm/stage.h:64](../include/flashvm/stage.h#L64) |
+| `fvm_stage_request_update` | function | [include/flashvm/stage.h:59](../include/flashvm/stage.h#L59) |
+| `fvm_stage_take_update` | function | [include/flashvm/stage.h:70](../include/flashvm/stage.h#L70) |
 | `FVM_STAGE_UPDATE_CALLBACK` | macro / define | [src/standard/stage_update_constants.h:5](../src/standard/stage_update_constants.h#L5) |
 | `FVM_StageUpdateEventScope` | class | [src/standard/stage_update.hpp:12](../src/standard/stage_update.hpp#L12) |
 | `fvm_standard_install` | function | [include/flashvm/standard.h:22](../include/flashvm/standard.h#L22) |
