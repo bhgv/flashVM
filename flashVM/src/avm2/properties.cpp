@@ -128,6 +128,14 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
         }
         if (fixed)
         {
+            if (event_constructor(script_.movie.classes[target.index].base))
+            {
+                const FVM_Result native = read_loader(script_.context, receiver, binding.member, out);
+                if (native != FVM_NOT_FOUND)
+                {
+                    return native;
+                }
+            }
             return raise_error(script_.context, NativeReferenceError, "Cannot read write-only property", FVM_AVM2_WRITE_ONLY_ERROR);
         }
         const FVM_Result own = array ? FVM_NOT_FOUND : read_dynamic(target.storage, binding.member, out);

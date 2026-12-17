@@ -239,7 +239,8 @@ events(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompil
         ("/project/demo/NativeFocus.as3", read(sys, "NativeFocus.as3")),
         ("/project/demo/NativeMouse.as3", read(sys, "NativeMouse.as3")),
         ("/project/demo/NativeKeyboard.as3", read(sys, "NativeKeyboard.as3")),
-        ("/project/demo/NativeRelay.as3", read(sys, "NativeRelay.as3"))
+        ("/project/demo/NativeRelay.as3", read(sys, "NativeRelay.as3")),
+        ("/project/demo/NativeMouseChild.as3", read(sys, "NativeMouseChild.as3"))
     };
     eventfilms(sys, owner, worker, "EventDocument", inputs);
     eventfilms(sys, owner, worker, "TextDocument", array[] of {
@@ -266,6 +267,16 @@ events(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompil
         "package demo { import flash.events.MouseEvent; public class NativeMouse extends MouseEvent {\n"
         + "public function NativeMouse() { super(\"sample\", true, false, 2, 4, null, true, false, true, true, 17, 1); } } }"));
     reject(owner, worker, path, body, inputs, "too many arguments in the scalar AS3 call");
+    inputs[4] = (mousepath, array of byte (
+        "package demo { import flash.events.MouseEvent; public class NativeMouse extends MouseEvent {\n"
+        + "public function NativeMouse() { super(\"sample\"); }\n"
+        + "override public function get delta():Number { return 1; } } }"));
+    reject(owner, worker, path, body, inputs, "invalid AS3 override: delta");
+    inputs[4] = (mousepath, array of byte (
+        "package demo { import flash.events.MouseEvent; public class NativeMouse extends MouseEvent {\n"
+        + "public function NativeMouse() { super(\"sample\"); }\n"
+        + "override public function set stageX(value:Number):void {} } }"));
+    reject(owner, worker, path, body, inputs, "invalid AS3 override: stageX");
     inputs[4] = (mousepath, mousebody);
     (focuspath, focusbody) := inputs[3];
     inputs[3] = (focuspath, array of byte (

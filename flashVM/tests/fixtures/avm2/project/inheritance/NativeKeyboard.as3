@@ -14,5 +14,13 @@ package demo
         {
             super("sample", true, false, 65, 66, 1, true, false, true);
         }
+
+
+        // EN: Invert the assigned Boolean while retaining the native getter.
+        // RU: Инвертировать записываемое значение, сохраняя нативный геттер.
+        override public function set shiftKey(value:Boolean):void
+        {
+            super.shiftKey = !value;
+        }
     }
 }

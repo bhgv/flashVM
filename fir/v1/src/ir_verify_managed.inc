@@ -311,7 +311,8 @@
             const unsigned operation = in->op == O_ABC_GET ? FIR_ABC_READ : FIR_ABC_WRITE;
             const FirType type = member ? member->result : in->type == T_F64 ? T_F64 : T_ANY;
             if (!abc || !(member ? (member->flags & operation) != 0 : fir_abc_member_reference(in->text)) ||
-                (in->op == O_ABC_SET && (member ? a != type : !fir_abc_accepts(0, 0, a))))
+                (in->op == O_ABC_SET && (member && !(member->flags & FIR_ABC_EVENT_PAYLOAD && type == T_ANY) ?
+                    a != type : !fir_abc_accepts(0, 0, a))))
             {
                 goto bad_type;
             }

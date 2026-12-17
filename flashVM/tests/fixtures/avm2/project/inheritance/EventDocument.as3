@@ -32,12 +32,23 @@ package demo
             var timer:Event = new NativeTimer();
             trace(timer.type);
             trace(timer.cancelable);
+            var timerChild:NativeTimer = new NativeTimer();
+            timerChild.updateAfterEvent();
             var focus:NativeFocus = new NativeFocus();
             trace(focus.shiftKey);
             trace(focus.keyCode);
+            trace(focus.relatedObject);
             var sampleMouse:NativeMouse = new NativeMouse();
             trace(sampleMouse.delta);
+            var deltaKey:String = "delta";
+            sampleMouse[deltaKey] = 4;
+            trace(sampleMouse.currentDelta());
+            var mouseChild:NativeMouseChild = new NativeMouseChild();
+            mouseChild[deltaKey] = 9;
+            trace(mouseChild.baseDelta());
             var sampleKeyboard:NativeKeyboard = new NativeKeyboard();
+            trace(sampleKeyboard.shiftKey);
+            sampleKeyboard.shiftKey = true;
             trace(sampleKeyboard.shiftKey);
         }
     }

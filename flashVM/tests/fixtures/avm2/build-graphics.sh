@@ -22,7 +22,7 @@ for movie in Graphics ArrayInheritance SealedArray ArrayMutation PropertyEnumera
              DisplayOptions Player9Definitions GeometryMethods Player9Library Player9Host Player9Services \
              Player9MediaAMF VideoSizing Player9Proxy Player9Weak Player9Optional Order Timeline Playhead \
              BroadcastOrder WrapPlayback SeekPlacement NamedPlacement RemovalReentry LateSeek Scenes Events \
-             DispatcherTarget EventSubclass Input SpriteDrag Focus FocusSameTab FocusReentrant Roll DoubleClick HitArea \
+             DispatcherTarget EventSubclass EventAccessor Input SpriteDrag Focus FocusSameTab FocusReentrant Roll DoubleClick HitArea \
              ScaleGrid ScaleGridPixels Lifecycle AuthoredEvents LoaderEvents Timers Bitmaps Palette Filters \
              Number Prototype ClassCast Text TextSelection Xml E4XNamespace E4XSettings E4XTreeEdit E4XSelection \
              E4XOrigin E4XBinding E4XPrototype E4XNamespaceSet RuntimeGlobal Tab LoaderImage LoaderCodec \

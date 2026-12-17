@@ -14,5 +14,14 @@ package demo
         {
             super("tick", false, true);
         }
+
+
+        // EN: Invoke the native redraw method through the lexical base.
+        // RU: Вызвать нативный метод перерисовки через лексическую базу.
+        override public function updateAfterEvent():void
+        {
+            super.updateAfterEvent();
+            trace("redraw");
+        }
     }
 }

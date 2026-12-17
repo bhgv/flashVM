@@ -1,0 +1,14 @@
+bare 3
+getter 14 14
+pair 28 28
+initial true
+setter false false
+inherited after!
+text original original
+data replacement replacement
+activity true
+activityCopy false true true true
+fullscreen true true false true
+http 206 206 true
+status start status
+statusCopy done warning true

@@ -83,10 +83,10 @@ def check_playback(player, directory):
         films.extend((("MixedBase", "10\n"), ("MixedBase-debug", "10\n")))
     notice = '[NativeNotice type="demo" count=23]\n'
     event_trace = notice + (notice + "false\n") * 2 + "true\nfalse\ntrue\nfalse\ntrue\n"
-    event_trace += notice + "9\n20\ntick\ntrue\ntrue\n13\n"
-    event_trace += "17\ntrue\n"
+    event_trace += notice + "9\n20\ntick\ntrue\nredraw\ntrue\n13\nnull\n"
+    event_trace += "27\n14\n28\ntrue\nfalse\n"
     for title, expected in (("EventDocument", event_trace),
-                            ("TextDocument", "textInput\nmessage\nbad\nasync\nio\nsecurity\nvalue\nime\ntrue\n"),
+                            ("TextDocument", "textInput\nmessage\nbad\nasync\nio!\nchanged!\nsecurity\nvalue\nime\ntrue\n"),
                             ("PayloadDocument", "true\n201\ninfo\nnull\nnull\nnull\nnull\n")):
         films.extend(((title, expected), (title + "-debug", expected)))
     arguments = [player]
@@ -132,7 +132,7 @@ def main():
         "/project/shop/Quote.as3": args.sources / "swc/SwcQuote.as3",
     }
     projects = {
-        "EventDocument": ("Notice", "Progress", "Timer", "Focus", "Mouse", "Keyboard", "Relay"),
+        "EventDocument": ("Notice", "Progress", "Timer", "Focus", "Mouse", "Keyboard", "Relay", "MouseChild"),
         "TextDocument": ("Text", "Error", "AsyncError", "IOError", "SecurityError", "Data", "IME", "FullScreen"),
         "PayloadDocument": ("Activity", "HTTPStatus", "Status", "ContextMenu", "NetFilter", "NetStatus", "Sync"),
     }

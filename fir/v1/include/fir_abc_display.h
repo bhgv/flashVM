@@ -22,7 +22,7 @@
 #define FIR_ABC_ARRAY_MEMBER 2048U /* Requires Array. / Требуется Array. */
 #define FIR_ABC_EVENT_MEMBER 4096U /* Requires an Event. / Требуется Event. */
 #define FIR_ABC_DISPATCHER_MEMBER 8192U /* Requires an EventDispatcher. / Требуется EventDispatcher. */
-#define FIR_ABC_PROGRESS_MEMBER 0x8000U /* Requires a ProgressEvent. / Требуется ProgressEvent. */
+#define FIR_ABC_EVENT_PAYLOAD 0x8000U /* Uses event class metadata. / Член класса события. */
 #define FIR_ABC_NATIVE_PREFIX '@' /* Private operand prefix. / Префикс внутреннего операнда. */
 #define FIR_ABC_SUPER_OPERAND "@super" /* Constructor dispatch, outside the AS3 identifier grammar. */
 #define FIR_ABC_THIS_OPERAND "@this" /* Instance receiver, outside the source identifier grammar. / Получатель экземпляра. */
@@ -38,6 +38,9 @@ typedef struct
     unsigned maximum;  /* Maximum accepted argument count. / Максимум аргументов. */
     FirType result;    /* Property or method result kind. / Тип свойства или результата метода. */
 } FirAbcMember;
+
+
+#include "fir_abc_event_members.h"
 
 
 /* EN: Look up a borrowed member path. The returned immutable signature has
@@ -77,8 +80,6 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
         {"@target", FIR_ABC_EVENT_MEMBER | FIR_ABC_READ, 0, 0, T_ANY},
         {"@currentTarget", FIR_ABC_EVENT_MEMBER | FIR_ABC_READ, 0, 0, T_ANY},
         {"@eventPhase", FIR_ABC_EVENT_MEMBER | FIR_ABC_READ, 0, 0, T_ANY},
-        {"@bytesLoaded", FIR_ABC_PROGRESS_MEMBER | FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_ANY},
-        {"@bytesTotal", FIR_ABC_PROGRESS_MEMBER | FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_ANY},
         {"@clone", FIR_ABC_EVENT_MEMBER | FIR_ABC_INVOKE, 0, 0, T_ANY},
         {"@formatToString", FIR_ABC_EVENT_MEMBER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, FIR_AS_ARGUMENTS, T_STRING},
         {"@preventDefault", FIR_ABC_EVENT_MEMBER | FIR_ABC_INVOKE, 0, 0, T_VOID},
@@ -148,7 +149,8 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
             return &members[i];
         }
     }
-    return NULL;
+    const FirAbcEventMember *event = fir_abc_event_member(name);
+    return event ? &event->member : NULL;
 }
 
 
@@ -156,7 +158,7 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
  * RU: Определить нативный метод Array или события с результатом. */
 static inline int fir_abc_native_result(const FirAbcMember *member)
 {
-    const unsigned kinds = FIR_ABC_ARRAY_MEMBER | FIR_ABC_EVENT_MEMBER | FIR_ABC_DISPATCHER_MEMBER;
+    const unsigned kinds = FIR_ABC_ARRAY_MEMBER | FIR_ABC_EVENT_MEMBER | FIR_ABC_DISPATCHER_MEMBER | FIR_ABC_EVENT_PAYLOAD;
     return member && (member->flags & kinds) && (member->flags & FIR_ABC_INVOKE) && member->result != T_VOID;
 }
 
@@ -185,14 +187,15 @@ static inline int fir_abc_allows(const FirAbcMember *member, FirAbcDisplayBase b
     if (fir_abc_event_base(base) && base != FIR_ABC_EVENT_DISPATCHER)
     {
         return (member->flags & FIR_ABC_EVENT_MEMBER) ||
-            (base == FIR_ABC_PROGRESS_EVENT && (member->flags & FIR_ABC_PROGRESS_MEMBER));
+            ((member->flags & FIR_ABC_EVENT_PAYLOAD) &&
+             fir_abc_event_has_base(fir_abc_event_member(member->name), base));
     }
     if (base == FIR_ABC_EVENT_DISPATCHER)
     {
         return (member->flags & (FIR_ABC_DISPATCHER_MEMBER | FIR_ABC_EVENT_LISTENER)) != 0;
     }
     return !(member->flags & (FIR_ABC_ARRAY_MEMBER | FIR_ABC_EVENT_MEMBER |
-        FIR_ABC_DISPATCHER_MEMBER | FIR_ABC_PROGRESS_MEMBER)) &&
+        FIR_ABC_DISPATCHER_MEMBER | FIR_ABC_EVENT_PAYLOAD)) &&
         (base != FIR_ABC_SIMPLEBUTTON || !(member->flags & FIR_ABC_GRAPHICS)) &&
         (!(member->flags & FIR_ABC_CONTAINER) || base == FIR_ABC_SPRITE || base == FIR_ABC_MOVIECLIP) &&
         (!(member->flags & FIR_ABC_BUTTON_STATE) || base == FIR_ABC_SIMPLEBUTTON) &&

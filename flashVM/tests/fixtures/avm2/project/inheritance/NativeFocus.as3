@@ -14,5 +14,13 @@ package demo
         {
             super("focusIn", true, false, null, true, 13);
         }
+
+
+        // EN: Read the original InteractiveObject reference through the native getter.
+        // RU: Прочитать исходную ссылку InteractiveObject через нативный геттер.
+        override public function get relatedObject():flash.display.InteractiveObject
+        {
+            return super.relatedObject;
+        }
     }
 }

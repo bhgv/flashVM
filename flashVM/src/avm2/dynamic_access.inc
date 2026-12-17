@@ -205,9 +205,13 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
                     return read;
                 }
             }
-            else if (receiver.object && payload_event_id(*receiver.object) != NoNative)
+            else if (loader_instance(context, EventType, receiver))
             {
-                return write_loader(context, receiver, name, *assigned);
+                const FVM_Result written = write_loader(context, receiver, name, *assigned);
+                if (written != FVM_NOT_FOUND)
+                {
+                    return written;
+                }
             }
             else if (is_stage(context, receiver))
             {
@@ -273,10 +277,6 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     {
         return set_display_property(context, receiver.object, name, clip, *assigned);
     }
-    if (inherited_public_member(movie, target.index, public_key, AnyMember))
-    {
-        return raise_error(context, NativeReferenceError, "Property access is prohibited", assigned ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_WRITE_ONLY_ERROR);
-    }
     if (assigned && loader_instance(context, EventType, receiver))
     {
         status = write_loader(context, receiver, name, *assigned);
@@ -284,6 +284,10 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         {
             return status;
         }
+    }
+    if (inherited_public_member(movie, target.index, public_key, AnyMember))
+    {
+        return raise_error(context, NativeReferenceError, "Property access is prohibited", assigned ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_WRITE_ONLY_ERROR);
     }
     if (movie.classes[target.index].base == NativeProxy)
     {

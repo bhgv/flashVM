@@ -26,12 +26,18 @@ instance. An inherited native `clone()` produces the corresponding native
 event. `super` accesses native fields or methods on the same receiver.
 An `IEventDispatcher` reference dispatches to authored method overrides.
 
+In v0.2234 the compiler checks the exact Player 9 accessor types and
+allows subclasses to override the getter and setter at different levels.
+Literal and computed names retain the inherited side. A lexical `super`
+call uses the nearest implementation of that side. The compiler rejects
+a setter override for a getter-only property. `AsyncErrorEvent.error`,
+`NetFilterEvent.header` and `NetFilterEvent.data` are readable and writable slots.
+
 As of v0.2233 the compiler accepts 22 native flash.events bases including
 EventDispatcher. Scope order follows the native ancestry, for example
 `Object → Event → TextEvent → ErrorEvent → IOErrorEvent`.
 A project call accepts up to 11 arguments. A function declaration still
-accepts eight fixed parameters. Tests cover construction and reading fields
-through locals. Individual accessor overrides require separate verification.
+accepts eight fixed parameters.
 
 In v0.2232 Dis IDE Build and Debug accept the bases `Event`, `ProgressEvent`,
 `EventDispatcher`, `TimerEvent` and `FocusEvent`. A project can call a public

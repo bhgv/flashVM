@@ -6,13 +6,29 @@ package demo
     import flash.events.MouseEvent;
 
 
-    public final class NativeMouse extends MouseEvent
+    public class NativeMouse extends MouseEvent
     {
         // EN: Initialize the inherited event with known field values.
         // RU: Инициализировать наследуемое событие заданными значениями полей.
         public function NativeMouse()
         {
             super("sample", true, false, 2, 4, null, true, false, true, true, 17);
+        }
+
+
+        // EN: Offset the native wheel delta, leaving the inherited setter intact.
+        // RU: Смещать значение колеса, сохраняя унаследованный сеттер.
+        override public function get delta():int
+        {
+            return super.delta + 10;
+        }
+
+
+        // EN: Read delta using a lexical property reference on this.
+        // RU: Прочитать delta лексической ссылкой на свойство this.
+        public function currentDelta():int
+        {
+            return this.delta;
         }
     }
 }

@@ -27,6 +27,16 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2234 · Native event accessors / Нативные аксессоры событий
+
+Event subclasses can override one accessor and inherit the complementary
+side. New Flex and Dis IDE checks cover both lookup paths.
+[Tests](SWF9_COMPLETION.md#v02234)
+
+Подклассы событий могут переопределять одну сторону свойства и наследовать
+вторую. Оба пути поиска проверяются в фильмах Flex и Dis IDE.
+[Проверки](SWF9_COMPLETION.ru.md#v02234)
+
 ### v0.2233 · Player 9 event constructors / Конструкторы событий Player 9
 
 Native AS3 projects now derive from 17 more event classes, including mouse,

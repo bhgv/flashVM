@@ -14,5 +14,13 @@ package demo
         {
             super("sample", true, false, "io");
         }
+
+
+        // EN: Read text through the inherited TextEvent getter.
+        // RU: Прочитать text через унаследованный геттер TextEvent.
+        override public function get text():String
+        {
+            return super.text + "!";
+        }
     }
 }

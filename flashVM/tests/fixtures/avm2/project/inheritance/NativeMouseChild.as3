@@ -1,0 +1,31 @@
+// Copyright (c) 2026 bhgv
+// EN: Override the inherited setter alongside the parent's authored getter.
+// RU: Переопределить унаследованный сеттер рядом с авторским геттером предка.
+package demo
+{
+    public final class NativeMouseChild extends NativeMouse
+    {
+        // EN: Initialize the parent and its native input state.
+        // RU: Инициализировать предка и его нативное состояние ввода.
+        public function NativeMouseChild()
+        {
+            super();
+        }
+
+
+        // EN: Double value on assignment through the native setter.
+        // RU: Удвоить value при записи через нативный сеттер.
+        override public function set delta(value:int):void
+        {
+            super.delta = value * 2;
+        }
+
+
+        // EN: Read via the nearest authored getter in the lexical base.
+        // RU: Прочитать через ближайший авторский геттер лексической базы.
+        public function baseDelta():int
+        {
+            return super.delta;
+        }
+    }
+}

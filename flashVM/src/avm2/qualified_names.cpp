@@ -10,6 +10,7 @@
 #include "instance.hpp"
 #include "library_values.hpp"
 #include "library_dictionary.hpp"
+#include "loader.hpp"
 #include "loader_state.hpp"
 #include "proxy.hpp"
 #include "runtime_traits.hpp"
@@ -290,6 +291,16 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
             statics, start, set, selector, access, member);
         if (result == FVM_NOT_FOUND)
         {
+            if (!super && public_name && !call && !build && !remove &&
+                loader_instance(context, EventType, receiver))
+            {
+                const FVM_Result intrinsic = write ? write_loader(context, receiver, selector.local, *args) :
+                    read_loader(context, receiver, selector.local, out);
+                if (intrinsic != FVM_NOT_FOUND)
+                {
+                    return intrinsic;
+                }
+            }
             return raise_error(context, NativeReferenceError, "Property access is prohibited",
                                write ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_WRITE_ONLY_ERROR);
         }

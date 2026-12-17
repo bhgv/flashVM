@@ -300,6 +300,15 @@ FVM_Result access_foreign_member(Script &caller, const FVM_Value &receiver, cons
         inherited_public_member(*domain, klass, public_key, access);
     if (!member)
     {
+        if (target.storage && loader_instance(caller.context, EventType, receiver))
+        {
+            const FVM_Result intrinsic = assigned ? write_loader(caller.context, receiver, key, *assigned) :
+                read_loader(caller.context, receiver, key, out);
+            if (intrinsic != FVM_NOT_FOUND)
+            {
+                return intrinsic;
+            }
+        }
         const ClassMember *fixed = statics ?
             static_member(*domain, klass, FVM_AVM2_NO_CLASS, public_key, AnyMember) :
             inherited_public_member(*domain, klass, public_key, AnyMember);

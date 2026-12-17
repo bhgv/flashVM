@@ -27,10 +27,6 @@ static const FirAbcEventSignature event_signatures[] = {
     {"target", FIR_ABC_ACCESSOR_GET, {T_ABC_CLASS, "Object"}, 0, 0, 0, {{T_VOID, ""}}},
     {"currentTarget", FIR_ABC_ACCESSOR_GET, {T_ABC_CLASS, "Object"}, 0, 0, 0, {{T_VOID, ""}}},
     {"eventPhase", FIR_ABC_ACCESSOR_GET, {T_ABC_UINT, ""}, 0, 0, 0, {{T_VOID, ""}}},
-    {"bytesLoaded", FIR_ABC_ACCESSOR_GET, {T_ABC_UINT, ""}, 0, 0, 0, {{T_VOID, ""}}},
-    {"bytesLoaded", FIR_ABC_ACCESSOR_SET, {T_VOID, ""}, 1, 0, 0, {{T_ABC_UINT, ""}}},
-    {"bytesTotal", FIR_ABC_ACCESSOR_GET, {T_ABC_UINT, ""}, 0, 0, 0, {{T_VOID, ""}}},
-    {"bytesTotal", FIR_ABC_ACCESSOR_SET, {T_VOID, ""}, 1, 0, 0, {{T_ABC_UINT, ""}}},
     {"clone", FIR_ABC_ACCESSOR_NONE, {T_ABC_CLASS, "flash.events.Event"}, 0, 0, 0, {{T_VOID, ""}}},
     {"toString", FIR_ABC_ACCESSOR_NONE, {T_STRING, ""}, 0, 0, 0, {{T_VOID, ""}}},
     {"formatToString", FIR_ABC_ACCESSOR_NONE, {T_STRING, ""}, 1, 0, 1, {{T_STRING, ""}}},
@@ -52,11 +48,31 @@ static const FirAbcEventSignature event_signatures[] = {
  * argument types and the accessor side. A slot cannot replace a method or getter.
  * RU: Сверить типы параметров и вид аксессора нативного члена. Поле не может
  * подменить метод или getter. */
-static int event_override(const FirAbcClassMember *member)
+static int event_override(const FirAbcClassMember *member, const FirAbcMember *native, FirAbcDisplayBase base)
 {
     if (!member->override_member || !member->body)
     {
         return 0;
+    }
+    if (native->flags & FIR_ABC_EVENT_PAYLOAD)
+    {
+        const FirAbcEventMember *event = fir_abc_event_member(native->name);
+        const FirAbcDisplayBase owner = fir_abc_event_declaring(event, base);
+        if (!owner || (event->slots & (1UL << (owner - FIR_ABC_EVENT))) ||
+            member->defaults.count || fir_abc_member_variadic(member))
+        {
+            return 0;
+        }
+        if (native->flags & FIR_ABC_INVOKE)
+        {
+            return member->accessor == FIR_ABC_ACCESSOR_NONE && !member->parameters && member->type.kind == T_VOID;
+        }
+        const int setter = member->accessor == FIR_ABC_ACCESSOR_SET;
+        const FirAbcType *property = setter ? member->parameter_types : &member->type;
+        return (setter ? (native->flags & FIR_ABC_WRITE) && member->type.kind == T_VOID :
+                    member->accessor == FIR_ABC_ACCESSOR_GET) && member->parameters == (unsigned)setter &&
+                property->kind == event->type &&
+                (property->kind != T_ABC_CLASS || !strcmp(property->name, event->name));
     }
     for (size_t i = 0; i < sizeof(event_signatures) / sizeof(*event_signatures); ++i)
     {
@@ -87,7 +103,7 @@ static int overrides(const FirAbcClassSource *source, FirAbcDisplayBase base, Fi
         const int write = member->accessor == FIR_ABC_ACCESSOR_SET;
         const FirAbcClassMember *parent = fir_abc_inherited_member(source, member->name, write, &member->visibility, NULL);
         const FirAbcClassMember *other = fir_abc_inherited_member(source, member->name, !write, &member->visibility, NULL);
-        const FirAbcMember *native = !parent && !other && fir_abc_event_base(base) &&
+        const FirAbcMember *native = !parent && fir_abc_event_base(base) &&
             member->visibility == FIR_ABC_VISIBLE ? fir_abc_source_member(member->name, base) : NULL;
         const int native_member = fir_abc_allows(native, base, FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_INVOKE);
         const int accessors_match = parent == other ||
@@ -98,7 +114,7 @@ static int overrides(const FirAbcClassSource *source, FirAbcDisplayBase base, Fi
                 fir_abc_same_type(&member->type, &parent->type) && member->parameters == parent->parameters &&
                 member->defaults.count >= parent->defaults.count && member->accessor == parent->accessor &&
                 fir_abc_same_formals(member->parameter_types, parent->parameter_types, member->parameters) : parent == NULL;
-        if (!(native_member ? event_override(member) : authored_match && accessors_match))
+        if (!(native_member ? accessors_match && event_override(member, native, base) : authored_match && accessors_match))
         {
             diagnostic->kind = FIR_DIAG_SEMANTIC;
             diagnostic->has_location = member->line != 0;

@@ -20,6 +20,8 @@ package demo
             trace(sampleAsyncError.text);
             var sampleIOError:NativeIOError = new NativeIOError();
             trace(sampleIOError.text);
+            sampleIOError.text = "changed";
+            trace(sampleIOError.text);
             var sampleSecurityError:NativeSecurityError = new NativeSecurityError();
             trace(sampleSecurityError.text);
             var sampleData:NativeData = new NativeData();

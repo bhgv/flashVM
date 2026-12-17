@@ -172,7 +172,9 @@ FVM_Result check_event_override(Linker &linker, GlobalNative id, const TraitKey 
     {
         return FVM_NOT_FOUND;
     }
-    if (!(member.flags & FVM_ABC_TRAIT_OVERRIDE))
+    const bool native_slot = (id == NativeAsyncErrorEvent && load_name(name, "error")) ||
+        (id == NativeNetFilterEvent && (load_name(name, "header") || load_name(name, "data")));
+    if (native_slot || !(member.flags & FVM_ABC_TRAIT_OVERRIDE))
     {
         return FVM_INVALID_ARGUMENT;
     }
