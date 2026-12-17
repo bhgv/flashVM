@@ -3,6 +3,7 @@
  * RU: Доставлять завершение последнего запуска Sound в потоке владельца.
  */
 #include "linked_sound_completion.hpp"
+#include "microphone.hpp"
 #include "linked_sound_state.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/optional_method.hpp"
@@ -144,6 +145,7 @@ FVM_Result fvm_linked_sound_start(FVM_Context *context, FVM_Object *self, FVM_Ob
 /* [GC:] EN/RU: See linked_sound_completion.hpp. / См. linked_sound_completion.hpp. */
 void fvm_linked_sound_clear(FVM_Context *context)
 {
+    fvm_microphone::reset_monitor(context);
     while (context->script_sound_pending)
     {
         remove(context, &context->script_sound_pending);

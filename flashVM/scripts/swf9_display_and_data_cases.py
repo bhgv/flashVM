@@ -132,7 +132,7 @@ CASES = {  # Registered CTest case and declarations actually exercised by it.
     ),
     "flashvm_swf9_LoaderStream_false": (
         ("flash.display::Loader", "method", ("close", "load", "unload")),
-        ("flash.display::LoaderInfo", "get", ("bytesLoaded", "bytesTotal", "loaderURL")),
+        ("flash.display::LoaderInfo", "get", ("bytes", "bytesLoaded", "bytesTotal", "loaderURL")),
     ),
     "flashvm_swf9_Transform_false": (
         ("flash.display::DisplayObject", "get", ("transform", "y")),

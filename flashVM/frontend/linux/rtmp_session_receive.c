@@ -124,7 +124,8 @@ static int apply_play(FVM_RTMPReceiver *receiver)
         return 0;
     }
     receiver->play = play;
-    receiver->mode = mode;
+    receiver->live_only = mode == FVM_AVM1_RTMP_PLAY_LIVE;
+    receiver->mode = receiver->live_only ? FVM_AVM1_RTMP_PLAY : mode;
     receiver->transferred = 0;
     if (!play)
     {
@@ -163,7 +164,8 @@ static int created(FVM_RTMPReceiver *receiver, double stream)
         return fvm_rtmp_send_publish(receiver, name);
     }
     return RTMP_SendCtrl(receiver->link, FVM_RTMP_CONTROL_SET_BUFFER, receiver->stream, FVM_RTMP_CONTROL_BUFFER_MS) &&
-        fvm_rtmp_send_command(receiver->link, "play", 0, receiver->stream, name, FVM_RTMP_SESSION_ANY_START);
+        fvm_rtmp_send_command(receiver->link, "play", 0, receiver->stream, name,
+            receiver->live_only ? FVM_RTMP_SESSION_LIVE_START : FVM_RTMP_SESSION_ANY_START);
 }
 
 

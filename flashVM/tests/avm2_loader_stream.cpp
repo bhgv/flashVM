@@ -27,6 +27,7 @@ const size_t RunTicks = 10;                  /* Includes idle ticks after unload
 enum Fault
 {
     ValidData,  /* Keep the second lease active until root replacement. */
+    Foreign,    /* Resolved child location is outside the main movie's sandbox. */
     EarlyEOF,   /* Provider returns zero before its promised extent. */
     BadLength,  /* Canonical FileLength in the header is zero. */
     BadTrailer, /* CWS checksum or FWS End tag is corrupted. */
@@ -80,7 +81,7 @@ FVM_Result read_chunk(void *state, size_t offset, void *target, size_t capacity,
     }
     else if (lease.short_read && lease.mount->fault != ValidData)
     {
-        *used = lease.mount->fault == EarlyEOF ? 0 : capacity;
+        *used = lease.mount->fault == EarlyEOF || lease.mount->fault == Foreign ? 0 : capacity;
     }
     else if (offset == PrefixBytes)
     {
@@ -142,7 +143,8 @@ FVM_Result open_stream(const char *base, const char *path, FVM_SWFLibraryStream 
     lease->next = 0;
     lease->extent = mount.image.size() + (short_read && mount.fault == TrailingData ? 1 : 0);
     source->location = short_read ? "/stream/short.swf" :
-        !std::strcmp(path, "good.swf") ? "/stream/good.swf" : "/stream/cancel.swf";
+        !std::strcmp(path, "cancel.swf") ? "/stream/cancel.swf" :
+        mount.fault == Foreign ? "https://foreign.example/good.swf" : "/stream/good.swf";
     source->size = lease->extent;
     source->read = read_chunk;
     source->release = release_lease;
@@ -183,12 +185,14 @@ bool completed(const Mount &mount, const Trace &trace, size_t root_size)
     const std::string expected[] = {
         "root true /stream/main.swf /stream/main.swf 366 210 18 9 3 application/x-shockwave-flash " +
             source + "/" + source,
-        "root life true true true",
+        "root bytes 0 FWS 0", "root life true true true",
         "open cancel 0/0 /stream/main.swf", "progress cancel " + partial, "closed 0/0",
         "open short 0/0 /stream/main.swf", "progress short " + short_partial, "error short " + short_partial,
         "open good 0/0 /stream/main.swf", "progress good " + partial, "progress good " + header,
         "progress good " + before_tail, "progress good " + full + "/" + full,
-        "child", "init true true true true", "complete true", "unload true"
+        "child", mount.fault == Foreign ? "denied 2122" :
+            mount.image[0] == 'C' ? "child bytes CWS 0 true true" : "child bytes FWS 0 true true",
+        mount.fault == Foreign ? "init true true true false" : "init true true true true", "complete true", "unload true"
     };
     const char *const opens[] = {"cancel.swf", "short.swf", "good.swf"};
     const size_t reads[] = {0, 0, PrefixBytes, 0, PrefixBytes, PrefixBytes + HeaderReply, mount.image.size() - 1};
@@ -295,6 +299,7 @@ int main(int argc, char **argv)
             playback(runtime, modes[i], main, child, false, BadLength) &&
             playback(runtime, modes[i], main, child, false, BadTrailer) &&
             playback(runtime, modes[i], main, child, false, TrailingData) &&
+            playback(runtime, modes[i], main, child, false, Foreign) &&
             playback(runtime, modes[i], main, child, true, ValidData) && passed;
     }
     fvm_runtime_destroy(runtime);

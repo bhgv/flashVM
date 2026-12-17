@@ -25,6 +25,12 @@ enum Slot
     SOURCE_LIBRARY /* Retained independent dictionary identity. */
 };
 
+/* [GC:] EN: Read or replace a clip's five local AS3 scalars on its owner thread.
+ * RU: Прочитать или заменить пять локальных параметров AS3 в потоке владельца. */
+void read_clip_transform(FVM_Object &clip, double *values);
+FVM_Result write_clip_transform(FVM_Object &clip, const double *values);
+
+
 /* [GC:] Borrow internal state only from an actual Sound receiver. */
 FVM_Object *sound_state(FVM_Object *);
 /* Copy one complete transform into a start or update request after coercion. */

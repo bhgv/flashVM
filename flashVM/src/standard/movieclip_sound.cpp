@@ -56,6 +56,8 @@ FVM_ClipSoundSource::FVM_ClipSoundSource()
 {
     source_.bytes = 0;
     source_.info = 0;
+    source_.button = 0;
+    source_.root = 0;
 }
 
 
@@ -340,9 +342,10 @@ FVM_Result fvm_movieclip_sound_run(FVM_Context *context, FVM_Object *clip, FVM_O
 
 
 /* [GC:] EN/RU: See movieclip_sound.hpp. / См. movieclip_sound.hpp. */
-FVM_Result fvm_movieclip_button_sound(FVM_Context *context, FVM_Object *data, unsigned int event)
+FVM_Result fvm_movieclip_button_sound(FVM_Context *context, FVM_Object *clip, unsigned int event)
 {
     using namespace fvm_movieclip_storage;
+    FVM_Object *data = clip->resource_result.object;
     const unsigned int transitions[] = {FVM_SWF_BUTTON_OVER_IDLE, FVM_SWF_BUTTON_IDLE_OVER,
         FVM_SWF_BUTTON_PRESS, FVM_SWF_BUTTON_RELEASE};
     size_t slot = 0;
@@ -405,6 +408,9 @@ FVM_Result fvm_movieclip_button_sound(FVM_Context *context, FVM_Object *data, un
         {
             return result == FVM_OK ? FVM_UNSUPPORTED : result;
         }
+        const FVM_SWFSoundSource route = {&fvm_swf_sound_source_bytes(context), clip, root,
+            &fvm_swf_sound_source_info(context)};
+        FVM_SWFSoundSourceScope routing(context, &route);
         DeliveryScope scope(context);
         return context->movieclip_sound_callback(context, root, ordinal, context->movieclip_sound_userdata);
     }

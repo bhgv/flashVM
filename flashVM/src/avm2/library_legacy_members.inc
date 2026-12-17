@@ -27,7 +27,7 @@ const Member LegacyMembers[] = {
     METHOD(NativeNetConnection, "addHeader", 1, 3),
     METHOD(NativeNetConnection, "call", 2, 255), METHOD(NativeNetConnection, "connect", 1, 1), METHOD(NativeNetConnection, "close", 0, 0),
     READ(NativeNetStream, "time"), READ(NativeNetStream, "bytesLoaded"), READ(NativeNetStream, "bytesTotal"),
-    READ(NativeNetStream, "bufferLength"), FIELD(NativeNetStream, "bufferTime", NumberType),
+    READ(NativeNetStream, "liveDelay"), READ(NativeNetStream, "bufferLength"), FIELD(NativeNetStream, "bufferTime", NumberType),
     FIELD(NativeNetStream, "client", ObjectType), READ(NativeNetStream, "videoCodec"),
     READ(NativeNetStream, "audioCodec"), READ(NativeNetStream, "decodedFrames"), READ(NativeNetStream, "currentFPS"),
     METHOD(NativeNetStream, "play", 1, 4), METHOD(NativeNetStream, "pause", 0, 0),
@@ -51,6 +51,10 @@ const Member LegacyMembers[] = {
     SREAD(NativeCamera, "names"), STATIC(NativeCamera, "getCamera", 0, 1),
     READ(NativeCamera, "width"), READ(NativeCamera, "height"), READ(NativeCamera, "muted"), READ(NativeCamera, "name"),
     READ(NativeCamera, "index"), READ(NativeCamera, "fps"), READ(NativeCamera, "currentFPS"),
+    READ(NativeCamera, "bandwidth"), READ(NativeCamera, "quality"),
+    READ(NativeCamera, "keyFrameInterval"), READ(NativeCamera, "loopback"),
+    METHOD(NativeCamera, "setQuality", 2, 2), METHOD(NativeCamera, "setKeyFrameInterval", 1, 1),
+    METHOD(NativeCamera, "setLoopback", 0, 1),
     METHOD(NativeCamera, "setMode", 3, 4),
     READ(NativeCamera, "activityLevel"), READ(NativeCamera, "motionLevel"), READ(NativeCamera, "motionTimeout"),
     METHOD(NativeCamera, "setMotionLevel", 1, 2),
@@ -58,6 +62,7 @@ const Member LegacyMembers[] = {
     READ(NativeMicrophone, "name"), READ(NativeMicrophone, "index"), READ(NativeMicrophone, "muted"),
     FIELD(NativeMicrophone, "gain", NumberType), FIELD(NativeMicrophone, "rate", IntType),
     READ(NativeMicrophone, "silenceLevel"), READ(NativeMicrophone, "silenceTimeout"), READ(NativeMicrophone, "activityLevel"),
+    METHOD(NativeMicrophone, "setLoopBack", 0, 1),
     METHOD(NativeMicrophone, "setSilenceLevel", 1, 2),
     {NoNative, 0, false, false, AnyType, 0, 0}
 };

@@ -5,6 +5,8 @@
 package demo
 {
     import flash.display.MovieClip;
+    import flash.display.SimpleButton;
+    import flash.display.Sprite;
     import flash.errors.IOError;
     import flash.events.Event;
     import flash.media.Camera;
@@ -45,6 +47,7 @@ package demo
                     throw new Error("Expected a factory-only media class");
                 }
             }
+            localSound();
             var master:SoundTransform = SoundMixer.soundTransform;
             trace("master default", master.volume, master.leftToLeft, master.rightToRight);
             SoundMixer.soundTransform = new SoundTransform(0.5);
@@ -71,6 +74,37 @@ package demo
                 errorID = error.errorID;
             }
             trace("audio cancelled", cancelled.isBuffering, errorID);
+        }
+
+
+        /* EN: Change a playing child's routing through its parent and check value copies.
+         * RU: Изменить маршрутизацию звучащего потомка через предка и проверить копии. */
+        private function localSound():void
+        {
+            var group:Sprite = new Sprite();
+            var button:SimpleButton = new SimpleButton();
+            addChild(group);
+            group.addChild(button);
+            trace("local defaults", group.soundTransform.volume, button.soundTransform.rightToRight);
+            var route:SoundTransform = new SoundTransform(0.5);
+            route.rightToLeft = 0.25;
+            route.leftToRight = -0.125;
+            button.soundTransform = route;
+            route.volume = 0;
+            var copy:SoundTransform = button.soundTransform;
+            copy.rightToLeft = 0;
+            group.soundTransform = new SoundTransform(0.375);
+            trace("local routing", group.soundTransform.volume, button.soundTransform.volume,
+                  button.soundTransform.rightToLeft, button.soundTransform.leftToRight);
+            try
+            {
+                group.soundTransform = null;
+            }
+            catch (error:TypeError)
+            {
+                trace("local rejected", error.errorID, group.soundTransform.volume);
+            }
+            removeChild(group);
         }
 
 

@@ -12,6 +12,8 @@
 struct FVM_SWFSoundSource
 {
     const fvm_detail::vector<unsigned char> *bytes; /* Canonical FWS bytes owned by the caller. */
+    FVM_Object *button; /* [GC:] Borrowed transition owner for the duration of a button callback. */
+    FVM_Object *root;   /* [GC:] Dictionary root passed to the public callback for that button. */
     const FVM_SWFInfo *info;                        /* Validated header matching bytes. */
 };
 

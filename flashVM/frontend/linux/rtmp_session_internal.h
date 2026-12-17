@@ -27,6 +27,7 @@
 #define FVM_RTMP_SESSION_CONN_TRANSACTION 1U /* Transaction assigned to the SDK's connect command. */
 #define FVM_RTMP_SESSION_CONN_MESSAGE_ID 0 /* Connection-level message stream ID. */
 #define FVM_RTMP_SESSION_UNNUMBERED 0.0    /* Transaction number for messages with no response. */
+#define FVM_RTMP_SESSION_LIVE_START (-1.0) /* Never fall back to a recorded stream. */
 #define FVM_RTMP_SESSION_ANY_START (-2.0) /* Receive a live stream or a recorded file from its beginning. */
 #define FVM_RTMP_SESSION_CONTROL_EOF 1U   /* User Control event identifying exhausted stream data. */
 #define FVM_RTMP_SESSION_CONTROL_PING 6U  /* Server ping request. */
@@ -118,6 +119,7 @@ typedef struct FVM_RTMPReceiver
     struct FVM_RTMPTLS *tls; /* Own a verified TLS bridge and its remote TCP socket. */
 #endif
     unsigned long play;      /* Most recently started logical play. */
+    int live_only;           /* A PLAY request with an explicit live start. */
     unsigned int mode;       /* PLAY or one PUBLISH operation for the current ticket. */
     int published;           /* Server acknowledged publication on the active stream ID. */
     unsigned long txn;       /* Last command transaction issued by this worker. */

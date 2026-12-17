@@ -9,6 +9,11 @@
 #include "flashvm/avm1_camera.h"
 
 #define FVM_CAMERA_CLASS_VERSION 0x0080U /* Global Camera first visible in SWF 6. */
+#define FVM_CAMERA_DEFAULT_BANDWIDTH 16384 /* Initial video payload budget, bytes per second. */
+#define FVM_CAMERA_DEFAULT_FPS 15.0       /* Requested frame rate when omitted. */
+#define FVM_CAMERA_DEFAULT_INTERVAL 15    /* Default number of frames per keyframe group. */
+#define FVM_CAMERA_MAX_INTERVAL 48        /* Player 9 publication interval upper bound. */
+#define FVM_CAMERA_MAX_QUALITY 100        /* Preserve all input RGB bits. */
 #define FVM_CAMERA_RATE_HISTORY 16U    /* Fixed recent sample count for the capture rate. */
 #define FVM_CAMERA_RATE_IDLE_MS 1000.0 /* Expire the estimate after one second without frames. */
 #define FVM_CAMERA_RATE_MIN_MS 1.0     /* Shortest elapsed window used to estimate a rate. */
@@ -28,6 +33,10 @@ struct State
     fvm_detail::vector<unsigned char> pixels; /* Owned tightly packed RGBA8 pixels. */
     unsigned int width; /* Width of the most recently accepted frame. */
     unsigned int height; /* Height of the most recently accepted frame. */
+    int bandwidth;      /* Outgoing bytes per second, zero removes pacing. */
+    int quality;        /* Requested RGB precision, zero selects adaptive encoding. */
+    int interval;       /* Keyframe period measured in accepted frames. */
+    bool loopback;      /* Preview the reference retained by the active publisher. */
     bool mode_pending; /* A script requested another mode since the host's last take. */
     FVM_AVM1CameraMode mode; /* Most recent validated request for this camera. */
     double capture_ms[FVM_CAMERA_RATE_HISTORY]; /* Recent capture times in their common clock. */

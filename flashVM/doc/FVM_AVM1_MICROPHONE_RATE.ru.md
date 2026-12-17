@@ -12,8 +12,8 @@ FVM_Result fvm_avm1_microphone_rate(FVM_Context *context, unsigned int *rate);
 `context` и выход `rate` заимствуются. При [`FVM_OK`](../include/flashvm/flashvm.h#L44) в `rate` записывается
 ноль при выключенном захвате или частота PCM моно в Гц. Возможные частоты
 5512, 11025, 22050 и 44100. При нуле хост может остановить устройство.
-Ненулевая частота означает, что подтверждённая публикация RTMP присоединила
-зарегистрированный Microphone.
+Ненулевая частота означает, что источник нужен подтверждённой публикации RTMP
+или локальному прослушиванию AS3 с потоковым звуковым выходом.
 
 Нулевой аргумент, исполнение сценария, сборка мусора и уничтожение
 контекста дают [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). При ошибке `rate` сохраняет значение.
@@ -36,7 +36,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:45](../include/flashvm/avm1_microphone.h#L45) |
 | `fvm_avm1_microphone_rate` | function | [include/flashvm/avm1_microphone.h:32](../include/flashvm/avm1_microphone.h#L32) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:371](../src/core/runtime.hpp#L371) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

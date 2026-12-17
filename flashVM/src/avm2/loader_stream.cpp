@@ -5,6 +5,10 @@
 #include "loader_stream.hpp"
 #include "../standard/bitmap_stream.hpp"
 #include "loader_source.hpp"
+#include "script.hpp"
+#include "host_bindings.hpp"
+#include "media_origin.hpp"
+#include "../core/object_root_scope.hpp"
 #include "loader_job.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../swf/format_constants.h"
@@ -244,6 +248,9 @@ void release_stream(void *state)
     delete static_cast<LoadStream *>(state);
 }
 }
+
+
+#include "loader_bytes.inc"
 
 
 /* [GC:] EN/RU: See loader_stream.hpp. / См. loader_stream.hpp. */

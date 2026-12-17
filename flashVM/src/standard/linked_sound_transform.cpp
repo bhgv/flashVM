@@ -4,6 +4,8 @@
  */
 #include "linked_sound_state.hpp"
 #include "linked_sound_completion.hpp"
+#include "../core/native_call_guard.hpp"
+#include "../swf/sound_source.hpp"
 #include "../core/resource_kinds.h"
 #include "movieclip_constants.h"
 #include "../swf/sound_constants.h"
@@ -124,6 +126,18 @@ void read_transform(FVM_Object *profile, FVM_ScriptSoundRequest &request)
     }
 }
 
+const unsigned long ExactActive = SOURCE_LIBRARY + 1; /* Select unrounded AS3 profile values. */
+const unsigned long ExactVolume = ExactActive + 1;     /* Volume followed by LL, LR, RL, RR. */
+
+
+/* [GC:] EN: Test whether this is an unmodified AS3 profile.
+ * RU: Проверить, действует ли исходный точный профиль AS3. */
+bool exact_profile(FVM_Object *profile)
+{
+    const fvm_movieclip_storage::Slots::const_iterator mark = profile->indexed.find(ExactActive);
+    return mark != profile->indexed.end() && mark->second.number == 1;
+}
+
 #include "linked_sound_routing.inc"
 
 
@@ -182,9 +196,18 @@ FVM_Result apply_profile(FVM_Context *context, FVM_Object *data, const FVM_Scrip
     {
         profile->indexed[MATRIX + i] = number(next.transform[i]);
     }
+    const bool precise = exact_profile(profile);
+    if (precise)
+    {
+        profile->indexed[ExactActive] = number(0);
+    }
     const FVM_Result result = update(context, data);
     if (result != FVM_OK)
     {
+        if (precise)
+        {
+            profile->indexed[ExactActive] = number(1);
+        }
         profile->indexed[VOLUME] = number(before.volume);
         for (unsigned int i = 0; i < FVM_SCRIPT_SOUND_MATRIX_SIZE; ++i)
         {
@@ -194,6 +217,8 @@ FVM_Result apply_profile(FVM_Context *context, FVM_Object *data, const FVM_Scrip
     return result;
 }
 }
+
+#include "clip_sound_transform.inc"
 
 
 /* [GC:] EN/RU: See linked_sound_state.hpp. / См. linked_sound_state.hpp. */
@@ -268,12 +293,17 @@ extern "C" FVM_Object *fvm_clip_sound_root(FVM_Object *clip)
 /* EN/RU: See script_sound.h. / См. script_sound.h. */
 extern "C" FVM_Result fvm_clip_sound_profile(FVM_Context *context, FVM_Object *clip, FVM_ScriptSoundRequest *out)
 {
+    const FVM_SWFSoundSource *source = context->swf_sound_source;
+    if (source && source->button && clip == source->root)
+    {
+        clip = source->button;
+    }
     const FVM_Result result = scope(context, clip, *out);
     if (result != FVM_OK)
     {
         return result;
     }
-    if (context->swf_sound_source)
+    if (source && source->bytes != &context->swf_bytes)
     {
         using namespace fvm_movieclip_storage;
         FVM_Object *data = 0, *library = 0;

@@ -17,12 +17,14 @@
 #include "input_target.hpp"
 #include "tab_navigation.hpp"
 #include "loader.hpp"
+#include "loader_stream.hpp"
 #include "loader_state.hpp"
 #include "timeline_scenes.hpp"
 #include "stage.hpp"
 #include "text_field.hpp"
 #include "display_transform.hpp"
 #include "library_scene_values.hpp"
+#include "library_mixer.hpp"
 #include "flashvm/property.h"
 #include "../avm1/display_property_ids.h"
 #include "../core/native_call_guard.hpp"
@@ -37,6 +39,15 @@ namespace fvm_avm2
 {
 namespace
 {
+
+
+/* [GC:] EN: Restrict local audio routing to Sprite descendants and SimpleButton.
+ * RU: Разрешать локальную маршрутизацию только потомкам Sprite и SimpleButton. */
+bool sound_property(FVM_Object *clip, const FVM_Value &name)
+{
+    return load_name(name, "soundTransform") &&
+        (!clip || display_matches(clip, SpriteType) || fvm_movieclip_is_as3_button(clip));
+}
 
 
 /* EN: Match counted public display names. Only MovieClip exposes timeline fields.
@@ -111,7 +122,7 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
         load_name(name, "transform") || load_name(name, "scale9Grid") ||
         (load_name(name, "contextMenu") && (!clip || display_matches(clip, InteractiveObjectType))) ||
         ((load_name(name, "hitArea") || load_name(name, "dropTarget")) && (!clip || display_matches(clip, SpriteType))) ||
-        load_name(name, "graphics") || input_property(name, clip) || tab_property(name) ||
+        sound_property(clip, name) || load_name(name, "graphics") || input_property(name, clip) || tab_property(name) ||
         button_state_property(clip, name) ||
         accessibility_field(clip, name, accessibility) != AnyType ||
         (load_name(name, "trackAsMenu") && (!clip || movieclip || fvm_movieclip_is_as3_button(clip))) ||
@@ -132,6 +143,10 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
         fvm_movieclip_storage::private_object(clip, accessibility, value);
         out = fvm_movieclip_storage::object(value);
         return FVM_OK;
+    }
+    if (sound_property(clip, name))
+    {
+        return read_sound_transform(*context, clip, out);
     }
     if (load_name(name, "dropTarget") && display_matches(clip, SpriteType))
     {
@@ -290,6 +305,10 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
     {
         return write_button_state(*clip, button_slot, value);
     }
+    if (sound_property(clip, name))
+    {
+        return write_sound_transform(*context, clip, value);
+    }
     if (load_name(name, "trackAsMenu") && (movieclip || fvm_movieclip_is_as3_button(clip)))
     {
         return write_menu_tracking(*clip, value);
@@ -410,6 +429,10 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
 FVM_Result read_display_member(Script &script, const FVM_Value &receiver, const FVM_Value &name,
                                bool methods, FVM_Value &out)
 {
+    if (load_name(name, "bytes") && loader_instance(script.context, LoaderInfoType, receiver))
+    {
+        return read_loader_bytes(script, *receiver.object, out);
+    }
     const FVM_Result builtin = read_loader(script.context, receiver, name, out);
     if (builtin != FVM_NOT_FOUND)
     {

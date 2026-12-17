@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Apply the ActionScript master transform to the owner's mixed PCM.
- * RU: Применить общее преобразование ActionScript к PCM микшера владельца.
+ * [GC:] EN: Apply ActionScript transforms to the mixer, display subtrees and microphone.
+ * RU: Применить преобразования ActionScript к микшеру, ветвям сцены и микрофону.
  */
 #include "library_mixer.hpp"
 #include "abc_ids.h"
@@ -10,6 +10,8 @@
 #include "slot_records.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/linked_sound_completion.hpp"
+#include "../standard/linked_sound_state.hpp"
+#include "../standard/microphone.hpp"
 #include <cfloat>
 #include <cstring>
 
@@ -51,22 +53,36 @@ extern "C" void fvm_script_sound_init_master(const FVM_Context *context, FVM_SWF
 namespace fvm_avm2
 {
 /* [GC:] EN/RU: See library_mixer.hpp. / См. library_mixer.hpp. */
-FVM_Result read_master_transform(FVM_Context &context, FVM_Value &out)
+FVM_Result read_sound_transform(FVM_Context &context, FVM_Object *target, FVM_Value &out)
 {
+    double local[sizeof(Fields) / sizeof(*Fields)];
+    if (fvm_microphone::is_source(&context, target))
+    {
+        const FVM_Result result = fvm_microphone::monitor_transform(*target, local, false);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    else if (target)
+    {
+        fvm_linked_sound::read_clip_transform(*target, local);
+    }
+    const double *profile = target ? local : context.script_sound_master;
     FVM_Result result = construct_record(&context, NativeSoundTransform, 0, 0, out);
     FVM_ObjectRootScope retained(&context, result == FVM_OK ? out.object : 0);
     for (size_t i = 0; result == FVM_OK && i < sizeof(Fields) / sizeof(*Fields); ++i)
     {
         FVM_Value key;
         fvm_value_string(&key, Fields[i]);
-        result = write_record(&context, out, key, fvm_movieclip_storage::number(context.script_sound_master[i]));
+        result = write_record(&context, out, key, fvm_movieclip_storage::number(profile[i]));
     }
     return result;
 }
 
 
 /* [GC:] EN/RU: See library_mixer.hpp. / См. library_mixer.hpp. */
-FVM_Result write_master_transform(FVM_Context &context, const FVM_Value &value)
+FVM_Result write_sound_transform(FVM_Context &context, FVM_Object *target, const FVM_Value &value)
 {
     if (record_value_id(&context, value) != NativeSoundTransform)
     {
@@ -84,6 +100,14 @@ FVM_Result write_master_transform(FVM_Context &context, const FVM_Value &value)
             return result;
         }
         profile[i] = scalar.number;
+    }
+    if (fvm_microphone::is_source(&context, target))
+    {
+        return fvm_microphone::monitor_transform(*target, profile, true);
+    }
+    if (target)
+    {
+        return fvm_linked_sound::write_clip_transform(*target, profile);
     }
     FVM_ScriptSoundRequest request = {};
     master_request(profile, request);

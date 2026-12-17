@@ -3,6 +3,9 @@
  * RU: Проверить типизированную публикацию Player 9 по независимым командам транспорта.
  */
 #include "player9_movie.hpp"
+#include "../../src/swf/script_sound.h"
+#include "../../src/standard/bitmap_state.hpp"
+#include "../../src/standard/camera.hpp"
 #include "../../src/standard/connection/net_stream.hpp"
 #include "flashvm/avm1_camera.h"
 #include "flashvm/avm1_microphone.h"
@@ -16,6 +19,8 @@
 namespace
 {
 using namespace avm2_test;
+#include "player9_video.inc"
+#include "player9_monitor.inc"
 
 
 /* EN: Track admitted commands and active tickets. No real network or device is used.
@@ -24,6 +29,10 @@ struct Transport
 {
     unsigned long session; /* Application session ticket. */
     unsigned long play;    /* Publication ticket on session. */
+    unsigned long incoming; /* Separate live subscription ticket. */
+    unsigned int pictures;  /* Number of accepted ScreenVideo pictures. */
+    bool backpressure;      /* One changed frame rejected by the host queue. */
+    bool retired;           /* Subscription closed after the publication. */
     unsigned int commands; /* Valid metadata, audio, video, stop and close bits. */
     bool invalid;          /* At least one unexpected command was delivered. */
 };
@@ -45,9 +54,18 @@ bool named(const FVM_AVM1RTMPRequest &request, const char *name)
 
 /* EN: Check a 2×2 ScreenVideo keyframe and inflate its BGR tile independently.
  * RU: Проверить ключевой кадр ScreenVideo 2×2 и независимо распаковать плитку BGR. */
-bool picture(const unsigned char *bytes, size_t count)
+bool picture(const unsigned char *bytes, size_t count, unsigned int index)
 {
-    const unsigned char header[] = {0x13, 0x10, 2, 0x10, 2}; /* 32-pixel tile mode, coded 2×2 extent. */
+    if (index == 1)
+    {
+        const unsigned char repeat[] = {0x23, 0x10, 2, 0x10, 2, 0, 0};
+        return count == sizeof(repeat) && !std::memcmp(bytes, repeat, count);
+    }
+    unsigned char header[] = {0x13, 0x10, 2, 0x10, 2}; /* 32-pixel tile mode, coded 2×2 extent. */
+    if (index == 2 || index == 4)
+    {
+        header[0] = 0x23;
+    }
     if (count < 7 || std::memcmp(bytes, header, sizeof(header)) ||
         (static_cast<size_t>(bytes[5]) * 256 + bytes[6]) != count - 7)
     {
@@ -55,7 +73,16 @@ bool picture(const unsigned char *bytes, size_t count)
     }
     unsigned char pixels[12];
     unsigned long size = sizeof(pixels);
-    const unsigned char expected[] = {90, 60, 30, 90, 60, 30, 90, 60, 30, 90, 60, 30};
+    unsigned char expected[] = {88, 56, 24, 88, 56, 24, 88, 56, 24, 88, 56, 24};
+    if (index == 2)
+    {
+        expected[8] = 96;
+    }
+    if (index == 4)
+    {
+        const unsigned char raw[] = {90, 60, 30, 90, 60, 30, 90, 60, 30, 90, 60, 30};
+        std::memcpy(expected, raw, sizeof(raw));
+    }
     return uncompress(pixels, &size, bytes + 7, count - 7) == Z_OK && size == sizeof(expected) &&
         !std::memcmp(pixels, expected, sizeof(expected));
 }
@@ -84,6 +111,17 @@ bool accept(Transport &host, const FVM_AVM1RTMPRequest &request)
     if (request.operation == FVM_AVM1_RTMP_CLOSE && !request.play && !(host.commands & Close))
     {
         host.commands |= Close;
+        return true;
+    }
+    if (request.operation == FVM_AVM1_RTMP_PLAY_LIVE && (host.commands & Stop) && !host.incoming &&
+        request.play && request.play != host.play && named(request, "incoming"))
+    {
+        host.incoming = request.play;
+        return true;
+    }
+    if (request.operation == FVM_AVM1_RTMP_STOP && host.incoming && request.play == host.incoming && !host.retired)
+    {
+        host.retired = true;
         return true;
     }
     if (!host.play || request.play != host.play)
@@ -119,8 +157,9 @@ bool accept(Transport &host, const FVM_AVM1RTMPRequest &request)
         host.commands |= PCM;
         return true;
     }
-    if (request.operation == FVM_AVM1_RTMP_SEND_VIDEO && !(host.commands & Video) && picture(bytes, count))
+    if (request.operation == FVM_AVM1_RTMP_SEND_VIDEO && host.pictures < 5 && picture(bytes, count, host.pictures))
     {
+        ++host.pictures;
         host.commands |= Video;
         return true;
     }
@@ -133,6 +172,13 @@ bool accept(Transport &host, const FVM_AVM1RTMPRequest &request)
 FVM_Result transport(const FVM_AVM1RTMPRequest *request, void *userdata)
 {
     Transport &host = *static_cast<Transport *>(userdata);
+    if (request->operation == FVM_AVM1_RTMP_SEND_VIDEO && host.pictures == 1 && !host.backpressure &&
+        request->session == host.session && request->play == host.play && request->size > 4 &&
+        picture(reinterpret_cast<const unsigned char *>(request->name) + 4, request->size - 4, 2))
+    {
+        host.backpressure = true;
+        return FVM_UNSUPPORTED;
+    }
     if (!accept(host, *request))
     {
         host.invalid = true;
@@ -144,10 +190,36 @@ FVM_Result transport(const FVM_AVM1RTMPRequest *request, void *userdata)
 }
 
 
-/* EN: Supply timed audio and one camera frame from the owner's actual capture APIs.
- * RU: Подать PCM с меткой времени и один кадр через штатные API захвата владельца. */
-FVM_Result feed(FVM_Context *context)
+/* [GC:] EN: Inspect the attached Video's actual RGBA surface even on targets without AGG.
+ * RU: Сверить RGBA на поверхности присоединённого Video и на платформах без AGG. */
+bool preview(FVM_Context *context, unsigned int index)
 {
+    using namespace fvm_movieclip_storage;
+    fvm_camera::State *camera = fvm_camera::state(context, context->avm1_camera);
+    if (!camera || camera->targets->indexed.size() != 1)
+    {
+        return false;
+    }
+    FVM_Object *data = 0, *surface = 0;
+    if (state(camera->targets->indexed.begin()->second.object, data) != FVM_OK ||
+        private_object(data, "swf_video_surface", surface) != FVM_OK)
+    {
+        return false;
+    }
+    const FVM_BitmapState *image = fvm_bitmap_pixels(surface);
+    const unsigned char expected[][4] = {
+        {24, 56, 88, 255}, {24, 56, 88, 255}, {96, 56, 88, 255},
+        {24, 56, 88, 255}, {30, 60, 90, 255}, {63, 60, 90, 255}
+    };
+    return image && image->pixels.size() == 16 && !std::memcmp(image->pixels.begin(), expected[index], 4);
+}
+
+
+/* EN: Supply timed audio, then compressed and raw previews through the capture APIs.
+ * RU: Подать PCM, затем сжатые и исходные кадры через штатные API захвата. */
+FVM_Result feed(Movie &movie, Monitor &monitor)
+{
+    FVM_Context *context = movie.context;
     unsigned int rate = 0;
     FVM_Result result = fvm_avm1_microphone_rate(context, &rate);
     if (result != FVM_OK || rate != FVM_AVM1_MICROPHONE_MEDIUM_HZ)
@@ -167,14 +239,53 @@ FVM_Result feed(FVM_Context *context)
     result = fvm_avm1_microphone_frame(context, &frame);
     if (result == FVM_OK)
     {
-        const unsigned char rgba[] = {30, 60, 90, 255, 30, 60, 90, 255, 30, 60, 90, 255, 30, 60, 90, 255};
+        result = check_sample(monitor, 4096, 1024);
+    }
+    if (result == FVM_OK)
+    {
+        unsigned char rgba[] = {30, 60, 90, 255, 30, 60, 90, 255, 30, 60, 90, 255, 30, 60, 90, 255};
         frame.kind = FVM_MEDIA_VIDEO;
         frame.data = rgba;
         frame.size = sizeof(rgba);
         frame.width = 2;
         frame.height = 2;
         frame.stride = 8;
-        result = fvm_avm1_camera_frame(context, &frame);
+        for (unsigned int i = 0; i < 6 && result == FVM_OK; ++i)
+        {
+            if (i == 1)
+            {
+                rgba[0] = 99;
+                if (fvm_avm1_camera_frame(context, &frame) != FVM_OK || !preview(context, 0))
+                {
+                    std::fprintf(stderr, "Rejected packet changed the camera reference\n");
+                    return FVM_ERROR;
+                }
+            }
+            if (i == 4)
+            {
+                result = movie.advance();
+            }
+            rgba[0] = i == 2 ? 99 : i == 5 ? 63 : 30;
+            if (result == FVM_OK)
+            {
+                result = fvm_avm1_camera_frame(context, &frame);
+                if (result == FVM_OK && !preview(context, i))
+                {
+                    std::fprintf(stderr, "Invalid local Video frame %u\n", i);
+                    return FVM_ERROR;
+                }
+            }
+        }
+    }
+    if (result == FVM_OK)
+    {
+        FVM_NetStreamState *stream = context->net_streams;
+        if (!stream || stream->sent_pixels.empty() || fvm_avm1_camera_frame(context, 0) != FVM_OK ||
+            !stream->sent_pixels.empty() || stream->video_due || stream->sent_frames)
+        {
+            std::fprintf(stderr, "Camera mute did not discard the reference frame\n");
+            return FVM_ERROR;
+        }
     }
     return result;
 }
@@ -185,8 +296,19 @@ FVM_Result feed(FVM_Context *context)
 bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
 {
     Transport host = {};
+    Monitor monitor;
     Movie movie;
     FVM_Result result = movie.load(runtime, mode, image, "publication.swf");
+    if (result == FVM_OK)
+    {
+        const FVM_SWFSoundMixerConfig config = {sizeof(config), FVM_AVM1_MICROPHONE_MEDIUM_HZ,
+                                                2, 1, FVM_SWF_SOUND_MIXER_CONVERT};
+        result = fvm_swf_sound_mixer_create_configured(&config, &monitor.mixer);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_script_sound_set_streaming_callback(movie.context, monitor_audio, &monitor);
+    }
     if (result == FVM_OK)
     {
         result = fvm_avm1_set_rtmp_transport(movie.context, transport, &host);
@@ -217,7 +339,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
     }
     if (result == FVM_OK)
     {
-        result = feed(movie.context);
+        result = feed(movie, monitor);
     }
     if (result == FVM_OK)
     {
@@ -225,13 +347,35 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
     }
     if (result == FVM_OK)
     {
+        result = monitor_only(movie.context, monitor);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_avm1_rtmp_update(movie.context, host.session, host.incoming,
+            FVM_AVM1_RTMP_DATA, VideoFile, sizeof(VideoFile));
+    }
+    if (result == FVM_OK)
+    {
+        result = movie.advance();
+    }
+    if (result == FVM_OK)
+    {
+        unsigned int rate = 0;
+        if (monitor.commands != 4 || fvm_avm1_microphone_rate(movie.context, &rate) != FVM_OK || rate)
+        {
+            std::fprintf(stderr, "Unexpected monitor state after disable\n");
+            return false;
+        }
         result = fvm_avm1_microphone_frame(movie.context, 0);
     }
-    const char *const expected[] = {"session NetConnection.Connect.Success true", "publication NetStream.Publish.Start true",
-        "microphone status Microphone.Unmuted false", "activity true true 25", "session NetConnection.Connect.Closed false",
+    const char *const expected[] = {"session NetConnection.Connect.Success true",
+        "monitor default 1", "monitor mix 0.5 0.25",
+        "defaults 16384 0 15 false", "encoding 0 50 3 true", "publication NetStream.Publish.Start true",
+        "microphone status Microphone.Unmuted false", "activity true true 25",
+        "raw false 1 100", "live 2", "buffered 0", "closed 0", "session NetConnection.Connect.Closed false",
         "microphone status Microphone.Muted true", "activity false true -1"};
     const bool success = movie.match(mode, expected, sizeof(expected) / sizeof(*expected), result);
-    if (host.invalid || host.commands != (Metadata | PCM | Video | Stop | Close))
+    if (host.invalid || !host.backpressure || host.pictures != 5 || !host.retired || host.commands != (Metadata | PCM | Video | Stop | Close))
     {
         std::fprintf(stderr, "RTMP transport command bits %u; rejected %d\n", host.commands, host.invalid);
         return false;

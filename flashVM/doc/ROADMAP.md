@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2248 · Player 9 capture, sound and Loader bytes / Захват, звук и байты Loader в Player 9
+
+The matrix verifies 1,992 of 2,179 declarations. Camera controls affect
+ScreenVideo packets and preview. Live subscriptions report buffered lead.
+Microphone monitoring and display transforms change the mixed PCM.
+LoaderInfo returns independent source snapshots.
+[Acceptance and remaining work](SWF9_COMPLETION.md#v02248)
+
+Матрица подтверждает 1 992 из 2 179 объявлений. Настройки камеры влияют
+на пакеты ScreenVideo и предпросмотр. Прямой эфир сообщает запас данных.
+Прослушивание микрофона и настройки объектов сцены меняют выходной PCM.
+LoaderInfo возвращает независимые копии исходных данных.
+[Приёмка и оставшаяся работа](SWF9_COMPLETION.ru.md#v02248)
+
 ### v0.2247 · Player 9 native constructors and MP3 tags / Конструкторы и метаданные MP3 Player 9
 
 The matrix verifies 1,976 of 2,179 declarations. Nineteen display

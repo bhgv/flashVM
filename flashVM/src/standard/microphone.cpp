@@ -3,6 +3,8 @@
  * RU: Предоставить один разрешённый хостом Microphone и передавать PCM у владельца VM.
  */
 #include "microphone.hpp"
+#include "linked_sound_completion.hpp"
+#include <cfloat>
 #include "base_state.hpp"
 #include "connection/rtmp_session.hpp"
 #include "../core/native_call_guard.hpp"
@@ -46,6 +48,9 @@ struct State
     double silence; /* Activity threshold on the 0–100 scale. */
     double timeout; /* Quiet time required to end activity, in milliseconds. */
     double last_loud; /* Monotonic end time of the latest active block, in milliseconds. */
+    double profile[1 + FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* Volume, LL, LR, RL, RR for local monitoring. */
+    unsigned long voice; /* Active local mixer identity, zero when inactive. */
+    bool monitor;        /* Request capture independently of RTMP publication. */
     bool muted;       /* Capture currently has no native samples. */
     bool active;      /* Last reported onActivity state. */
 
@@ -53,8 +58,13 @@ struct State
     /* EN: Prepare inactive capture at the default supported rate.
      * RU: Подготовить отключённый захват с частотой по умолчанию. */
     State() : hz(FVM_AVM1_MICROPHONE_DEFAULT_HZ), gain(unit_gain), level(-1), silence(default_silence),
-        timeout(default_timeout), last_loud(0), muted(true), active(false)
+        timeout(default_timeout), last_loud(0), voice(0), monitor(false), muted(true), active(false)
     {
+        profile[0] = 1;
+        profile[1 + FVM_SCRIPT_SOUND_LL] = 1;
+        profile[1 + FVM_SCRIPT_SOUND_LR] = 0;
+        profile[1 + FVM_SCRIPT_SOUND_RL] = 0;
+        profile[1 + FVM_SCRIPT_SOUND_RR] = 1;
     }
 };
 
@@ -242,6 +252,12 @@ FVM_Result set_gain(FVM_Context *context, FVM_Object *self, unsigned int count, 
 }
 
 
+}
+#include "microphone_monitor.inc"
+namespace
+{
+
+
 /* [GC:] EN: Select an FLV PCM rate; 8 kHz uses the next supported tier.
  * RU: Выбрать частоту PCM для FLV. Запрос 8 кГц выбирает следующую доступную ступень. */
 FVM_Result set_rate(FVM_Context *context, FVM_Object *self, unsigned int count, const FVM_Value *args,
@@ -259,8 +275,17 @@ FVM_Result set_rate(FVM_Context *context, FVM_Object *self, unsigned int count, 
         const double kHz = value.number;
         if (kHz == 5 || kHz == 8 || kHz == 11 || kHz == 22 || kHz == 44)
         {
-            source->hz = kHz == 5 ? FVM_AVM1_MICROPHONE_LOW_HZ : kHz == 22 ? FVM_AVM1_MICROPHONE_MEDIUM_HZ :
+            const unsigned int next = kHz == 5 ? FVM_AVM1_MICROPHONE_LOW_HZ : kHz == 22 ? FVM_AVM1_MICROPHONE_MEDIUM_HZ :
                 kHz == 44 ? FVM_AVM1_MICROPHONE_HIGH_HZ : FVM_AVM1_MICROPHONE_DEFAULT_HZ;
+            if (next != source->hz)
+            {
+                const FVM_Result stopped = stop_monitor(context, *source);
+                if (stopped != FVM_OK)
+                {
+                    return stopped;
+                }
+                source->hz = next;
+            }
         }
     }
     return result;

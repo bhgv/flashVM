@@ -134,7 +134,8 @@ static FVM_Result change_slot(FVM_RTMPSlot *slot, const FVM_AVM1RTMPRequest *req
             clear_media(slot);
         }
     }
-    else if ((request->operation == FVM_AVM1_RTMP_PLAY || (request->operation >= FVM_AVM1_RTMP_PUBLISH_LIVE &&
+    else if ((request->operation == FVM_AVM1_RTMP_PLAY || request->operation == FVM_AVM1_RTMP_PLAY_LIVE ||
+         (request->operation >= FVM_AVM1_RTMP_PUBLISH_LIVE &&
         request->operation <= FVM_AVM1_RTMP_PUBLISH_APPEND)) && request->play && !slot->cancel && !slot->finished &&
         fvm_rtmp_segment(request->name, request->size))
     {
@@ -152,7 +153,7 @@ static FVM_Result change_slot(FVM_RTMPSlot *slot, const FVM_AVM1RTMPRequest *req
         (request->operation == FVM_AVM1_RTMP_CALL || ((request->operation == FVM_AVM1_RTMP_SEND_DATA ||
          request->operation == FVM_AVM1_RTMP_SEND_VIDEO || request->operation == FVM_AVM1_RTMP_SEND_AUDIO) &&
          slot->play == request->play &&
-         slot->mode != FVM_AVM1_RTMP_PLAY)))
+         slot->mode != FVM_AVM1_RTMP_PLAY && slot->mode != FVM_AVM1_RTMP_PLAY_LIVE)))
     {
         return fvm_rtmp_queue_push(&slot->outgoing, request->operation, request->play, request->name, request->size);
     }

@@ -23,6 +23,7 @@ ABC domain and instance state. [Native display binding](../src/avm2/loader_value
 | `unload()` | Queues removal and returns void. It supersedes any pending load. The content is detached at the owner's next opportunity to handle the operation. |
 | `content`, `contentLoaderInfo` | Read the loaded display object or null, and the stable LoaderInfo. A loaded root's `loaderInfo` points to the same dispatcher while loaded. |
 | `LoaderInfo.content`, `loader`, `url`, `bytesLoaded`, `bytesTotal` | Read the current display object, its Loader, the requested or resolved path, and the byte counts. A stream publishes received bytes and its announced total. A complete VFS buffer gives both counters its size. |
+| [`LoaderInfo.bytes`](../src/avm2/loader_bytes.inc) | Returns a new ByteArray at position 0. The main movie exposes FWS. Children expose original SWF or image bytes without a second VFS read. Returns null before installation and after unload. A foreign origin raises SecurityError #2122. Retained input counts against the loader budget until release. |
 | `LoaderInfo.loaderURL` | Source of the SWF that started the active load, available to `OPEN` listeners. The main SWF reports its own source. A source may be absent in an in-memory host. |
 | `LoaderInfo.contentType` | Media type of the loaded object, or null until publication and after unload. |
 | `LoaderInfo.applicationDomain` | Domain of the loaded ABC plan, or null when the load has no AS3 content. It returns the supplied domain object for an explicit selection. |

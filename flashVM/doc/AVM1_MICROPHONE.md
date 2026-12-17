@@ -78,6 +78,17 @@ sample timestamps, detachment and resume. With the Linux vivid test driver
 it checks overlapping audio and video on the same message stream. Physical
 input and output latency depend on the selected devices.
 
+## Local monitoring in AS3
+
+After a capture grant call `mic.setLoopBack()` or pass true. A streaming
+audio output keeps capture active even without a publication.
+`mic.soundTransform` copies volume and the stereo matrix. Changes apply
+to the playing voice. RTMP receives input gain without the local matrix.
+Call `mic.setLoopBack(false)` to stop monitoring while keeping a publication.
+A rate change or capture mute releases the current voice.
+[Implementation](../src/standard/microphone_monitor.inc) ·
+[Sample checks](../tests/reference/player9_monitor.inc)
+
 ## Embed a capture source
 
 Include [avm1_microphone.h](../include/flashvm/avm1_microphone.h) and link

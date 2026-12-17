@@ -8,9 +8,9 @@
 
 namespace fvm_avm2
 {
-/* [GC:] EN: Read a detached transform or apply a copy at the owner mixer.
- * RU: Прочитать независимое преобразование или применить копию в микшере владельца. */
-FVM_Result read_master_transform(FVM_Context &context, FVM_Value &out);
-FVM_Result write_master_transform(FVM_Context &context, const FVM_Value &value);
+/* [GC:] EN: Read or replace the transform of a display object or microphone. A null target selects the master mixer.
+ * RU: Прочитать или заменить матрицу объекта сцены или микрофона. Null выбирает общий микшер. */
+FVM_Result read_sound_transform(FVM_Context &context, FVM_Object *target, FVM_Value &out);
+FVM_Result write_sound_transform(FVM_Context &context, FVM_Object *target, const FVM_Value &value);
 }
 #endif

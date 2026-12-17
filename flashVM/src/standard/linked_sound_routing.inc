@@ -21,7 +21,8 @@ void multiply_routing(const double *upper, double *lower)
     const double limit = DBL_MAX / (4.0 * FVM_SWF_SOUND_SIGN_RANGE);
     for (unsigned int i = 0; i < FVM_SCRIPT_SOUND_MATRIX_SIZE; ++i)
     {
-        lower[i] = coefficients[i] > limit ? limit : coefficients[i];
+        const double value = coefficients[i];
+        lower[i] = value > limit ? limit : value < -limit ? -limit : value == value ? value : 0;
     }
 }
 
@@ -30,18 +31,27 @@ void multiply_routing(const double *upper, double *lower)
  * RU: Вычислить матрицу микшера по сохранённому профилю без вызова сценария. */
 void profile_gains(FVM_Object *profile, double *gains)
 {
+    if (exact_profile(profile))
+    {
+        const double volume = profile->indexed[ExactVolume].number;
+        const double limit = DBL_MAX / (4.0 * FVM_SWF_SOUND_SIGN_RANGE);
+        for (unsigned int i = 0; i < FVM_SCRIPT_SOUND_MATRIX_SIZE; ++i)
+        {
+            const double gain = volume * profile->indexed[ExactVolume + 1 + i].number;
+            gains[i] = gain >= -limit && gain <= limit ? gain : 0;
+        }
+        return;
+    }
     FVM_ScriptSoundRequest request = {};
     read_transform(profile, request);
     fvm_script_sound_gains(request.volume, request.transform, gains);
 }
 
 
-/* [GC:] EN: Start with request's local routing and apply the enclosing MovieClip profiles.
- * RU: Применить профили предков MovieClip к локальной матрице запроса. */
-void effective_routing(FVM_Object *clip, FVM_ScriptSoundRequest &request)
+/* [GC:] EN: Apply enclosing clip matrices to four in-place gains from leaf to root.
+ * RU: Применить к четырём коэффициентам матрицы предков от листа к корню. */
+void apply_parents(FVM_Object *clip, double *gains)
 {
-    request.has_effective_gains = 1;
-    fvm_script_sound_gains(request.volume, request.transform, request.effective_gains);
     FVM_Object *owner = fvm_movieclip_storage::parent(clip);
     for (unsigned int depth = 1; owner && owner->owner == clip->owner &&
          depth < FVM_MOVIECLIP_ROOT_MAX_ANCESTORS; ++depth)
@@ -50,11 +60,29 @@ void effective_routing(FVM_Object *clip, FVM_ScriptSoundRequest &request)
         {
             double upper[FVM_SCRIPT_SOUND_MATRIX_SIZE];
             profile_gains(profile, upper);
-            multiply_routing(upper, request.effective_gains);
+            multiply_routing(upper, gains);
         }
         owner = fvm_movieclip_storage::parent(owner);
     }
 }
+
+
+/* [GC:] EN: Start with request's local routing and apply the enclosing MovieClip profiles.
+ * RU: Применить профили предков MovieClip к локальной матрице запроса. */
+void effective_routing(FVM_Object *clip, FVM_ScriptSoundRequest &request)
+{
+    request.has_effective_gains = 1;
+    if (FVM_Object *local = clip_profile(clip))
+    {
+        profile_gains(local, request.effective_gains);
+    }
+    else
+    {
+        fvm_script_sound_gains(request.volume, request.transform, request.effective_gains);
+    }
+    apply_parents(clip, request.effective_gains);
+}
+
 
 
 /* [GC:] EN: Collect numeric updates for active scope identities in the clip

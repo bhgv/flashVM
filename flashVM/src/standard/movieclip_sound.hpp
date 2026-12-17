@@ -1,4 +1,7 @@
-/* FlashVM: actual frame-entry sound delivery, kept separate from visual seek reconstruction. */
+/* Copyright (c) 2026 bhgv
+ * EN: Deliver actual frame-entry audio independently of visual seek reconstruction.
+ * RU: Доставлять звук при входе в кадр независимо от восстановления изображения при перемотке.
+ */
 #ifndef FVM_MOVIECLIP_SOUND_HPP
 #define FVM_MOVIECLIP_SOUND_HPP /* Guard the internal frame-to-host bridge. */
 #include "../core/runtime.hpp"
@@ -50,5 +53,5 @@ FVM_Result fvm_movieclip_stream_run(FVM_Context *, FVM_Object *, FVM_Object *fra
 
 /* [GC:] EN: Deliver one button transition to the loaded root's sound callback.
  * RU: Доставить звук перехода кнопки в колбэк загруженного корня. */
-FVM_Result fvm_movieclip_button_sound(FVM_Context *context, FVM_Object *data, unsigned int event);
+FVM_Result fvm_movieclip_button_sound(FVM_Context *context, FVM_Object *clip, unsigned int event);
 #endif

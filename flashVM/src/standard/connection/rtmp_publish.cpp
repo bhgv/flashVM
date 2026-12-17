@@ -45,56 +45,7 @@ fvm_net::Connection *permitted(FVM_Context *context, FVM_NetStreamState &stream)
 }
 
 
-/* EN: Append a big-endian ScreenVideo extent or compressed tile length.
- * RU: Добавить размер ScreenVideo или длину блока старшим байтом вперёд. */
-void word(fvm_sol::Bytes &bytes, unsigned int value)
-{
-    bytes.push_back(static_cast<unsigned char>(value >> 8));
-    bytes.push_back(static_cast<unsigned char>(value));
-}
-
-
-/* EN: Encode one complete ScreenVideo keyframe from a validated top-down RGBA image.
- * RU: Кодировать полный ключевой кадр ScreenVideo из проверенного RGBA. */
-FVM_Result screen_frame(unsigned int width, unsigned int height, const fvm_sol::Bytes &pixels, fvm_sol::Bytes &packet)
-{
-    unsigned char tile[max_tile_bytes];
-    fvm_sol::Bytes compressed(compressBound(sizeof(tile)));
-    packet.resize(stamp_bytes);
-    packet.push_back(key_frame_header);
-    word(packet, tile_code | width);
-    word(packet, tile_code | height);
-    for (unsigned int y = 0; y < height; y += tile_edge)
-    {
-        const unsigned int rows = height - y < tile_edge ? height - y : tile_edge;
-        for (unsigned int x = 0; x < width; x += tile_edge)
-        {
-            const unsigned int cols = width - x < tile_edge ? width - x : tile_edge;
-            unsigned char *destination = tile;
-            for (unsigned int row = 0; row < rows; ++row)
-            {
-                const unsigned char *source = pixels.begin() + ((height - 1U - y - row) * width + x) * rgba_bytes;
-                for (unsigned int col = 0; col < cols; ++col, source += rgba_bytes, destination += rgb_bytes)
-                {
-                    destination[0] = source[2];
-                    destination[1] = source[1];
-                    destination[2] = source[0];
-                }
-            }
-            unsigned long used = compressed.size();
-            const int result = compress2(compressed.begin(), &used, tile, cols * rows * rgb_bytes, Z_BEST_SPEED);
-            if (result != Z_OK)
-            {
-                return result == Z_MEM_ERROR ? FVM_OUT_OF_MEMORY : FVM_UNSUPPORTED;
-            }
-            word(packet, static_cast<unsigned int>(used));
-            const size_t start = packet.size();
-            packet.resize(start + used);
-            std::memcpy(packet.begin() + start, compressed.begin(), used);
-        }
-    }
-    return packet.size() > video_header_size ? FVM_OK : FVM_UNSUPPORTED;
-}
+#include "rtmp_screen_encoder.inc"
 }
 
 namespace fvm_net
@@ -192,6 +143,36 @@ FVM_Result publish(FVM_Context *context, FVM_Object *self, unsigned int count, c
 
 
 /* [GC:] EN/RU: See rtmp_session.hpp. / См. rtmp_session.hpp. */
+void reset_encoder(FVM_NetStreamState &stream)
+{
+    stream.sent_width = 0;
+    stream.sent_frames = 0;
+    stream.paced_bandwidth = 0;
+    stream.video_due = 0;
+    fvm_sol::Bytes().swap(stream.sent_pixels);
+}
+
+
+/* [GC:] EN/RU: See rtmp_session.hpp. / См. rtmp_session.hpp. */
+void reset_camera(FVM_Object *camera)
+{
+    for (FVM_NetStreamState *stream = camera->owner->net_streams; stream; stream = stream->next)
+    {
+        if (stream->sent_pixels.empty())
+        {
+            continue;
+        }
+        const fvm_detail::map<unsigned long, FVM_Value>::const_iterator capture =
+            storage(*stream)->indexed.find(camera_edge);
+        if (capture != storage(*stream)->indexed.end() && capture->second.object == camera)
+        {
+            reset_encoder(*stream);
+        }
+    }
+}
+
+
+/* [GC:] EN/RU: See rtmp_session.hpp. / См. rtmp_session.hpp. */
 FVM_Result publish_camera(FVM_Context *context, FVM_Object *self, unsigned int count, const FVM_Value *args,
     FVM_Value *, void *)
 {
@@ -208,6 +189,11 @@ FVM_Result publish_camera(FVM_Context *context, FVM_Object *self, unsigned int c
     {
         storage(*stream)->indexed.erase(camera_edge);
     }
+    else
+    {
+        return FVM_OK;
+    }
+    reset_encoder(*stream);
     return FVM_OK;
 }
 
@@ -240,14 +226,22 @@ FVM_Result publish_data(FVM_Context *context, FVM_Object *self, unsigned int cou
 
 
 /* [GC:] EN/RU: See rtmp_session.hpp. / См. rtmp_session.hpp. */
-FVM_Result publish_frame(FVM_Context *context, FVM_Object *camera, unsigned int width, unsigned int height,
-    const fvm_sol::Bytes &pixels)
+FVM_Result publish_frame(FVM_Context *context, FVM_Object *camera)
 {
+    const fvm_camera::State *capture_source = fvm_camera::state(context, camera);
+    if (!capture_source)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const fvm_camera::State &source = *capture_source;
+    const unsigned int width = source.width, height = source.height;
+    const fvm_sol::Bytes &pixels = source.pixels;
     if (!width || !height || width > max_extent || height > max_extent || pixels.size() != width * height * rgba_bytes)
     {
         return FVM_OK;
     }
-    fvm_sol::Bytes packet;
+    const bool player9 = context->avm2_domains != 0;
+    fvm_sol::Bytes packet, encoded;
     const double now = clock();
     for (FVM_NetStreamState *stream = context->net_streams; stream; stream = stream->next)
     {
@@ -261,13 +255,18 @@ FVM_Result publish_frame(FVM_Context *context, FVM_Object *camera, unsigned int 
         {
             continue;
         }
-        if (packet.empty())
+        if (player9 && source.bandwidth && stream->paced_bandwidth == source.bandwidth && now < stream->video_due)
         {
-            const FVM_Result result = screen_frame(width, height, pixels, packet);
-            if (result != FVM_OK)
-            {
-                return result;
-            }
+            continue;
+        }
+        const bool key = stream->sent_width != width || stream->sent_pixels.size() != pixels.size() ||
+            stream->sent_frames >= static_cast<unsigned int>(source.interval);
+        const FVM_Result prepared = player9 ?
+            encode_picture(source, key ? 0 : &stream->sent_pixels, encoded, packet) :
+            screen_frame(width, height, pixels, 0, packet);
+        if (prepared != FVM_OK)
+        {
+            return prepared;
         }
         if (!write_publish_timestamp(packet.begin(), now - stream->rtmp_published_at))
         {
@@ -275,11 +274,44 @@ FVM_Result publish_frame(FVM_Context *context, FVM_Object *camera, unsigned int 
         }
         const FVM_Result result = rtmp_request(context, FVM_AVM1_RTMP_SEND_VIDEO, remote->rtmp_session, stream->rtmp_play,
             packet.begin(), packet.size());
+        if (result == FVM_OK && player9)
+        {
+            stream->sent_pixels.swap(encoded);
+            stream->sent_width = width;
+            stream->sent_frames = key ? 1 : stream->sent_frames + 1;
+            stream->paced_bandwidth = source.bandwidth;
+            stream->video_due = source.bandwidth ?
+                now + (packet.size() - stamp_bytes) * FVM_FLV_TIME_SCALE / source.bandwidth : now;
+        }
         if (result == FVM_OUT_OF_MEMORY)
         {
             return result;
         }
     }
     return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See net_stream.hpp. / См. net_stream.hpp. */
+const fvm_sol::Bytes &camera_preview(FVM_Object *camera)
+{
+    const fvm_camera::State &source = *fvm_camera::state(camera->owner, camera);
+    if (source.loopback && !source.pixels.empty())
+    {
+        for (FVM_NetStreamState *stream = camera->owner->net_streams; stream; stream = stream->next)
+        {
+            if (stream->rtmp_published && stream->sent_width == source.width &&
+                stream->sent_pixels.size() == source.pixels.size())
+            {
+                const fvm_detail::map<unsigned long, FVM_Value>::const_iterator capture =
+                    storage(*stream)->indexed.find(camera_edge);
+                if (capture != storage(*stream)->indexed.end() && capture->second.object == camera)
+                {
+                    return stream->sent_pixels;
+                }
+            }
+        }
+    }
+    return source.pixels;
 }
 }

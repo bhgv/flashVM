@@ -26,9 +26,9 @@ FVM_API FVM_Result fvm_avm1_set_microphone_source(FVM_Context *context, const ch
 
 
 /* EN: Report the requested mono sample rate in Hz on the owner thread.
- * Zero means no active publication needs capture. No device or script work.
+ * Zero means neither a publication nor local monitoring needs capture.
  * RU: Вернуть запрошенную частоту моно в Гц в потоке-владельце.
- * Ноль означает, что захват для публикации не нужен. Без доступа к устройству и вызовов сценария. */
+ * Ноль означает, что захват не нужен ни для публикации, ни для локального прослушивания. */
 FVM_API FVM_Result fvm_avm1_microphone_rate(FVM_Context *context, unsigned int *rate);
 
 

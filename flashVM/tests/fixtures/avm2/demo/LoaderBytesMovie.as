@@ -86,6 +86,13 @@ package demo
         private function initialized(e:Event):void
         {
             var good:Boolean = loader.content.loaderInfo === loader.contentLoaderInfo && loader.numChildren == 1;
+            var source:ByteArray = loader.contentLoaderInfo.bytes;
+            var expected:ByteArray = bytes(phase == "png" ? LoaderBytesData.png : LoaderBytesData.swf);
+            good = good && source.position == 0 && source.length == expected.length;
+            for (var i:int = 0; i < expected.length && good; ++i)
+            {
+                good = source[i] == expected[i];
+            }
             if (phase == "png")
             {
                 var image:Bitmap = loader.content as Bitmap;

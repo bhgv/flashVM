@@ -182,7 +182,9 @@ FVM_Result play(FVM_Context *context, FVM_Object *self, unsigned count, const FV
     stream->report_at = fvm_net::clock() + FVM_NET_BUFFER_REPORT_MS;
     if (rtmp && connection->rtmp_session)
     {
-        result = fvm_net::open_rtmp_play(context, *stream, *connection, url);
+        const bool live = count > 1 && args[1].type == FVM_VALUE_NUMBER && args[1].number == -1;
+        result = fvm_net::open_rtmp_play(context, *stream, *connection, url,
+            live ? FVM_AVM1_RTMP_PLAY_LIVE : FVM_AVM1_RTMP_PLAY);
         return result == FVM_OK || result == FVM_OUT_OF_MEMORY ? result :
             fvm_net::status(context, self, "NetStream.Play.StreamNotFound", true);
     }

@@ -348,7 +348,7 @@ FVM_Result fvm_movieclip_button_frame(FVM_Context *context, FVM_Object *clip, un
         context->stage_update_pending = true;
         if (sound)
         {
-            return fvm_movieclip_button_sound(context, data, sound);
+            return fvm_movieclip_button_sound(context, clip, sound);
         }
     }
     return FVM_OK;
@@ -369,7 +369,7 @@ FVM_Result fvm_movieclip_button_transition(FVM_Context *context, FVM_Object *cli
     {
         return FVM_OK;
     }
-    result = fvm_movieclip_button_sound(context, data, event);
+    result = fvm_movieclip_button_sound(context, clip, event);
     if (result == FVM_OK)
     {
         result = deliver(context, clip, event, 0, work);

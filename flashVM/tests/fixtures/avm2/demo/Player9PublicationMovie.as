@@ -11,6 +11,8 @@ package demo
     import flash.events.StatusEvent;
     import flash.media.Camera;
     import flash.media.Microphone;
+    import flash.media.SoundTransform;
+    import flash.media.Video;
     import flash.net.NetConnection;
     import flash.net.NetStream;
 
@@ -20,6 +22,10 @@ package demo
         private var stream:NetStream;
         private var microphone:Microphone;
         private var active:Boolean;
+        private var camera:Camera;
+        private var view:Video;
+        private var receiving:Boolean;
+        private var paced:Boolean;
 
 
         /* EN: Connect to the test host through the owner transport.
@@ -42,10 +48,28 @@ package demo
                 stream = new NetStream(session);
                 microphone = Microphone.getMicrophone();
                 microphone.rate = 22;
+                trace("monitor default", microphone.soundTransform.volume);
+                var mix:SoundTransform = new SoundTransform(0.5);
+                mix.rightToRight = 0.25;
+                microphone.soundTransform = mix;
+                mix.volume = 0;
+                var detached:SoundTransform = microphone.soundTransform;
+                detached.rightToRight = 0;
+                trace("monitor mix", microphone.soundTransform.volume, microphone.soundTransform.rightToRight);
+                microphone.setLoopBack();
                 microphone.addEventListener(ActivityEvent.ACTIVITY, activity);
                 microphone.addEventListener(StatusEvent.STATUS, microphoneStatus);
                 stream.attachAudio(microphone);
-                stream.attachCamera(Camera.getCamera());
+                camera = Camera.getCamera();
+                trace("defaults", camera.bandwidth, camera.quality, camera.keyFrameInterval, camera.loopback);
+                camera.setKeyFrameInterval(3);
+                camera.setQuality(0, 50);
+                camera.setLoopback(true);
+                trace("encoding", camera.bandwidth, camera.quality, camera.keyFrameInterval, camera.loopback);
+                view = new Video(2, 2);
+                view.attachCamera(camera);
+                addChild(view);
+                stream.attachCamera(camera);
                 stream.addEventListener(NetStatusEvent.NET_STATUS, published);
                 stream.publish("fixture", "live");
             }
@@ -56,6 +80,17 @@ package demo
          * RU: Передать именованное сообщение AMF0 только после принятия публикации. */
         private function published(event:NetStatusEvent):void
         {
+            if (receiving)
+            {
+                if (event.info.code == "NetStream.Play.Start")
+                {
+                    stream.pause();
+                    trace("live", stream.liveDelay);
+                    stream.bufferTime = 1;
+                    trace("buffered", stream.liveDelay);
+                }
+                return;
+            }
             trace("publication", event.info.code, event.target === stream);
             if (event.info.code == "NetStream.Publish.Start")
             {
@@ -85,11 +120,28 @@ package demo
          * RU: Закрыть публикацию после обслуживания обоих источников владельцем. */
         private function tick(event:Event):void
         {
-            if (active)
+            if (paced)
             {
+                microphone.setLoopBack(false);
                 stream.close();
+                trace("closed", stream.liveDelay);
                 session.close();
                 removeEventListener(Event.ENTER_FRAME, tick);
+            }
+            else if (receiving)
+            {
+                stream.close();
+                stream.bufferTime = 0;
+                stream.play("incoming", -1);
+                paced = true;
+            }
+            else if (active)
+            {
+                microphone.soundTransform = new SoundTransform(0.25);
+                camera.setLoopback();
+                camera.setQuality(1, 100);
+                trace("raw", camera.loopback, camera.bandwidth, camera.quality);
+                receiving = true;
             }
         }
     }

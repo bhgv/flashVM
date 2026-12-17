@@ -11,7 +11,7 @@
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/linked_sound_state.hpp"
-#include "../standard/connection/connections.hpp"
+#include "media_origin.hpp"
 #include "flashvm/utf8.h"
 #include <cstring>
 
@@ -153,33 +153,6 @@ FVM_Result set_text(FVM_Value &record, const Field &field, unsigned int encoding
         any = any || result == FVM_OK;
     }
     return result;
-}
-
-
-/* EN: Accept resolved local paths and HTTP(S) origins supplied by the host.
- * RU: Принимать разрешённые локальные пути и источники HTTP(S) от хоста. */
-bool verified_location(const FVM_Value &value, const fvm_connections::Origin &origin)
-{
-    if (origin.remote)
-    {
-        return true;
-    }
-    if (value.type != FVM_VALUE_STRING)
-    {
-        return false;
-    }
-    const size_t size = fvm_value_string_size(&value);
-    const char *path = value.string;
-    if (!size || (size > 1 && (path[0] == '/' || path[0] == '\\') && (path[1] == '/' || path[1] == '\\')))
-    {
-        return false;
-    }
-    if (!std::memchr(path, ':', size))
-    {
-        return true;
-    }
-    return size > 2 && ((path[0] >= 'a' && path[0] <= 'z') || (path[0] >= 'A' && path[0] <= 'Z')) &&
-        path[1] == ':' && (path[2] == '/' || path[2] == '\\');
 }
 
 

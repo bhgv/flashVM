@@ -152,7 +152,8 @@ FVM_Result open_rtmp_play(FVM_Context *context, FVM_NetStreamState &stream, cons
     {
         stream.rtmp_play = play;
         stream.rtmp = true;
-        stream.rtmp_publishing = operation != FVM_AVM1_RTMP_PLAY;
+        stream.live_only = operation == FVM_AVM1_RTMP_PLAY_LIVE;
+        stream.rtmp_publishing = !stream.live_only && operation != FVM_AVM1_RTMP_PLAY;
     }
     return queued;
 }
@@ -166,6 +167,8 @@ void close_rtmp_play(FVM_NetStreamState &stream)
     stream.rtmp_publishing = stream.rtmp_published = false;
     stream.rtmp_published_at = 0;
     stream.rtmp_audio_at = 0;
+    stream.live_only = false;
+    reset_encoder(stream);
     if (play)
     {
         FVM_Context *context = stream.object->owner;

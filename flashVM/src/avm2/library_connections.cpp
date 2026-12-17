@@ -22,6 +22,8 @@
 #include "../standard/connection/local_connection.hpp"
 #include "../standard/connection/binary_socket.hpp"
 #include "../standard/connection/net_stream.hpp"
+#include "../standard/camera.hpp"
+#include "../standard/microphone.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "flashvm/function.h"
 #include <cstring>
@@ -31,6 +33,7 @@ namespace fvm_avm2
 namespace
 {
 using namespace fvm_movieclip_storage;
+#include "library_camera.inc"
 
 enum ConnectionSlot
 {
@@ -157,6 +160,10 @@ FVM_Result set_connection_client(FVM_Object &receiver, const FVM_Value &value)
 /* [GC:] EN/RU: See library_connections.hpp. / См. library_connections.hpp. */
 FVM_Result read_connection_field(FVM_Object &receiver, GlobalNative id, const FVM_Value &name, FVM_Value &out)
 {
+    if (id == NativeCamera)
+    {
+        return read_capture(receiver, name, out);
+    }
     if (id == NativeXmlSocket && core_name(name, "connected"))
     {
         fvm_value_boolean(&out, fvm_connections::binary_socket_connected(receiver));
@@ -165,6 +172,14 @@ FVM_Result read_connection_field(FVM_Object &receiver, GlobalNative id, const FV
     if (id != NativeXmlSocket && core_name(name, "client"))
     {
         out = object(connection_client(receiver));
+        return FVM_OK;
+    }
+    if (id == NativeNetStream && core_name(name, "liveDelay"))
+    {
+        const FVM_NetStreamState *stream = fvm_net::state(receiver.owner, &receiver);
+        const double lead = stream && stream->live_only && stream->rtmp_play && !stream->source_complete &&
+            !stream->buffer_ms && !stream->seek_pending ? stream->media.end_time(false) - stream->time : 0;
+        out = number(lead > 0 ? lead / FVM_FLV_TIME_SCALE : 0);
         return FVM_OK;
     }
     if (id == NativeNetStream && core_name(name, "videoCodec"))
@@ -265,6 +280,30 @@ FVM_Result ServiceOperation::invoke_legacy(FVM_Object &target, const FVM_Value &
     {
         fvm_value_undefined(&out);
         return grant_local_domains(target, core_name(name, "allowInsecureDomain"), count, args);
+    }
+    if (id == NativeMicrophone && core_name(name, "setLoopBack"))
+    {
+        FVM_Value enabled;
+        fvm_value_boolean(&enabled, true);
+        if (count)
+        {
+            enabled = args[0];
+            const FVM_Result result = coerce(context, enabled, BooleanType);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        fvm_value_undefined(&out);
+        return fvm_microphone::set_monitor(target, enabled.boolean != 0);
+    }
+    if (!is_static && id == NativeCamera)
+    {
+        const FVM_Result result = configure_capture(target, name, count, args, out);
+        if (result != FVM_NOT_FOUND)
+        {
+            return result;
+        }
     }
     if (is_static && id == NativeCamera && count)
     {

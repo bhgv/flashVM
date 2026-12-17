@@ -12,6 +12,17 @@ class FVM_ExecutionWorkScope;
 
 namespace fvm_avm2
 {
+class Script;
+
+
+/* [GC:] EN: Transfer a completed job's input to LoaderInfo, copying borrowed input under work.
+ * RU: Передать завершённый ввод в LoaderInfo. Копирование заимствованных данных учитывается в work. */
+FVM_Result keep_loader_bytes(FVM_Object &job, const FVM_SWFLibrarySource &source, FVM_ExecutionWorkScope &work);
+
+
+/* [GC:] EN: Return an isolated ByteArray for the calling script or null before initialization.
+ * RU: Вернуть независимый ByteArray для вызывающего скрипта либо null до инициализации. */
+FVM_Result read_loader_bytes(Script &script, FVM_Object &info, FVM_Value &out);
 
 
 /* EN: Open the counted URL on the owner. UNSUPPORTED selects the legacy reader.

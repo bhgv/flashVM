@@ -13,6 +13,7 @@
 #include "library_values.hpp"
 #include "loader_scope.hpp"
 #include "loader_state.hpp"
+#include "loader_stream.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
@@ -198,6 +199,7 @@ const char *content_type(FVM_BitmapImageFormat format)
  * RU: Сбросить метаданные содержимого, сохранив слушателей и более новый запрос. */
 void clear_load_content(FVM_Object *info)
 {
+    fvm_release_object_resource(info->owner, info);
     info->indexed[InfoContent] = object(0);
     info->indexed[InfoURL] = object(0);
     info->indexed[InfoBytes] = number(0);
@@ -299,6 +301,10 @@ FVM_Result install_load_content(FVM_Object &job, const FVM_SWFLibrarySource &sou
             }
         }
         result = movie ? link_load_scope(content, load_object(&job, JobDomain), load_object(&job, JobTarget)) : FVM_OK;
+        if (result == FVM_OK)
+        {
+            result = keep_loader_bytes(job, source, work);
+        }
         if (result == FVM_OK)
         {
             content->resource_result.object->properties[ContentInfoKey] = object(info);

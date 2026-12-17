@@ -16,7 +16,8 @@
 /* [GC:] EN: Prepare native state for a live graph object and its traced references.
  * RU: Подготовить нативное состояние объекта графа с отслеживаемыми ссылками. */
 FVM_NetStreamState::FVM_NetStreamState(FVM_Object *owner, FVM_Object *source, FVM_Object *clips)
-    : next(0), object(owner), connection(source), targets(clips), time(0), generation(0), rtmp_play(0), rtmp_published_at(0),
+    : sent_width(0), sent_frames(0), paced_bandwidth(0), video_due(0), live_only(false),
+      next(0), object(owner), connection(source), targets(clips), time(0), generation(0), rtmp_play(0), rtmp_published_at(0),
       rtmp_audio_at(0),
       buffer_ms(FVM_NET_INITIAL_BUFFER_MS), sampled(0), report_at(0), seek_time(0), receive_fps(0),
       last_picture(-1), picture_interval(0), version(0),

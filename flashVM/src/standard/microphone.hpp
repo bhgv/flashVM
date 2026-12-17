@@ -20,6 +20,17 @@ FVM_Result stage(FVM_Context *, fvm_movieclip_storage::Properties &);
  * RU: Проверить, что заимствованный объект — нативный микрофон этого контекста. */
 bool is_source(FVM_Context *context, FVM_Object *object);
 
+/* [GC:] EN: Request or end local monitoring on the granted source. Disable on owner replacement.
+ * RU: Включить или выключить местное прослушивание выданного источника. Сбросить при замене владельца. */
+FVM_Result set_monitor(FVM_Object &microphone, bool enable);
+void reset_monitor(FVM_Context *context);
+
+
+/* [GC:] EN: Read or replace the five local routing scalars and update an active monitor voice.
+ * RU: Прочитать либо заменить пять коэффициентов и обновить активный голос прослушивания. */
+FVM_Result monitor_transform(FVM_Object &microphone, double *profile, bool write);
+
+
 /* EN: Translate stable builtin method IDs for portable graphs.
  * RU: Преобразовать постоянные номера встроенных методов для переносимых графов. */
 unsigned long callback_id(FVM_NativeFunction);

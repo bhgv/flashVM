@@ -50,6 +50,12 @@ enum FVM_NetStreamSeekBuffer
  * RU: Владеть воспроизведением файла. Список слабый и доступен только владельцу VM. */
 struct FVM_NetStreamState
 {
+    fvm_detail::vector<unsigned char> sent_pixels; /* Last accepted ScreenVideo reference in RGBA order. */
+    unsigned int sent_width;     /* Width of that reference, zero before the first keyframe. */
+    unsigned int sent_frames;    /* Accepted frames since the last keyframe, inclusive. */
+    int paced_bandwidth;         /* Byte rate used to set the current deadline. */
+    double video_due;            /* Next transmission time in monotonic milliseconds. */
+    bool live_only;              /* Explicit live RTMP subscription, excluding recorded fallback. */
     FVM_NetStreamState *next;      /* Next surviving native stream on this context. */
     FVM_Object *object;            /* [GC:] Borrowed owning script object; list does not retain it. */
     FVM_Object *connection;        /* [GC:] Also retained by the object's private connection property. */
@@ -165,6 +171,10 @@ FVM_Result present_live(FVM_Context *, FVM_Object *source, FVM_Object *targets,
 /* EN: Report whether the clip uses external playback instead of authored ratios.
  * RU: Проверить, использует ли экземпляр внешний поток вместо кадров SWF. */
 bool attached(FVM_Object *video_state);
+
+/* [GC:] EN: Borrow the latest accepted camera preview at matching dimensions, or the raw frame.
+ * RU: Заимствовать последний отправленный кадр подходящего размера либо исходный кадр. */
+const fvm_detail::vector<unsigned char> &camera_preview(FVM_Object *camera);
 
 extern const char video_source_key[]; /* Historical private edge from Video to its live source. */
 

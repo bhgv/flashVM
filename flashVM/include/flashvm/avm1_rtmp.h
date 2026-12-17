@@ -22,6 +22,7 @@ extern "C" {
 #define FVM_AVM1_RTMP_SEND_DATA 9U      /* Send AMF0 data prefixed by its 32-bit big-endian timestamp. */
 #define FVM_AVM1_RTMP_SEND_VIDEO 10U    /* Send an FLV video payload prefixed by its 32-bit big-endian timestamp. */
 #define FVM_AVM1_RTMP_SEND_AUDIO 11U    /* Send an FLV audio payload prefixed by its 32-bit big-endian timestamp. */
+#define FVM_AVM1_RTMP_PLAY_LIVE 13U /* Subscribe only to a live stream (play start -1). */
 #define FVM_AVM1_RTMP_STOP_AUDIO 12U    /* Discard queued audio on the publication without closing its stream. */
 
 #define FVM_AVM1_RTMP_OPENED 1U        /* Server accepted the application. */

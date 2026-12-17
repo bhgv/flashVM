@@ -110,14 +110,14 @@ class Peer:
                 at = len(prefix) + 1
                 return struct.unpack(">d", body[at:at + 8])[0], body[at + 8:]
 
-    def play(self, stream, name, aggregate=False):
+    def play(self, stream, name, aggregate=False, start=-2):
         """Create, present and exhaust one media stream without closing the socket."""
         txn, args = self.command("createStream")
         if txn <= 1 or args != b"\x05":
             raise AssertionError((txn, args))
         send(self.sock, 20, amf_string("_result") + amf_number(txn) + b"\x05" + amf_number(stream))
         txn, args = self.command("play", stream)
-        if txn != 0 or args != b"\x05" + amf_string(name) + amf_number(-2):
+        if txn != 0 or args != b"\x05" + amf_string(name) + amf_number(start):
             raise AssertionError(("unexpected play arguments", txn, args))
         send(self.sock, 4, struct.pack(">HI", 0, stream))
         red, green = picture(b"\0\0\xff", 10), picture(b"\0\xff\0", 50)
@@ -153,7 +153,7 @@ def movie(address, allowed=True):
     stream_events = store("_root.streamCode", code)
     stopped = require_flag("_root.connection.isConnected", 1) + require("_root.display.width", 1)
     stopped += store("_root.done", get("_root.done") + push(1) + b"\x47")
-    stopped += when(equal("_root.done", 1), method_call("_root.stream", "play", "second"))
+    stopped += when(equal("_root.done", 1), method_call("_root.stream", "play", "second", -1))
     stopped += when(equal("_root.done", 2), method_call("_root.stream", "close") +
                     require_flag("_root.connection.isConnected", 1) + method_call("_root.connection", "close"))
     stream_events += when(equal("_root.streamCode", "NetStream.Play.Stop"), stopped)
@@ -199,7 +199,7 @@ def main():
                     send(accepted, 20, amf_string("_result") + amf_number(txn) + b"\x05\x03" +
                          b"\0\x04code" + amf_string("NetConnection.Connect.Success") + b"\0\0\x09")
                     peer.play(1, "first", aggregate=True)
-                    peer.play(2, "second")
+                    peer.play(2, "second", start=-1)
                     if accepted.recv(1):
                         raise AssertionError("the application socket survived explicit close")
             except Exception as error:

@@ -41,6 +41,7 @@ extern "C" FVM_Result fvm_avm1_set_microphone_source(FVM_Context *context, const
         }
         FVM_Object *previous = context->avm1_microphone;
         FVM_ObjectRootScope root(context, previous);
+        fvm_microphone::reset_monitor(context);
         context->avm1_microphone = next;
         if (State *old = state(context, previous))
         {
@@ -67,7 +68,8 @@ extern "C" FVM_Result fvm_avm1_microphone_rate(FVM_Context *context, unsigned in
     }
     FVM_Object *microphone = context->avm1_microphone;
     const State *source = state(context, microphone);
-    *out = source && fvm_net::uses_microphone(context, microphone) ? source->hz : 0;
+    *out = source && ((source->monitor && context->script_sound_progressive) ||
+        fvm_net::uses_microphone(context, microphone)) ? source->hz : 0;
     return FVM_OK;
 }
 
@@ -97,10 +99,15 @@ extern "C" FVM_Result fvm_avm1_microphone_frame(FVM_Context *context, const FVM_
         FVM_ObjectRootScope root(context, microphone);
         if (!frame)
         {
+            const FVM_Result stopped = stop_monitor(context, *source);
+            if (stopped != FVM_OK)
+            {
+                return stopped;
+            }
             source->level = -1;
             return notify(context, microphone, *source, true, false);
         }
-        if (!fvm_net::uses_microphone(context, microphone))
+        if (!(source->monitor && context->script_sound_progressive) && !fvm_net::uses_microphone(context, microphone))
         {
             return FVM_OK;
         }
@@ -118,8 +125,12 @@ extern "C" FVM_Result fvm_avm1_microphone_frame(FVM_Context *context, const FVM_
         }
         const bool active = loud || (source->active && end - source->last_loud < source->timeout);
         const FVM_Result result = notify(context, microphone, *source, false, active);
-        return result == FVM_OK && frame->sample_rate == source->hz ?
-            fvm_net::publish_pcm(context, microphone, samples, frame->samples, frame->sample_rate, start) : result;
+        if (result != FVM_OK || frame->sample_rate != source->hz || microphone != context->avm1_microphone)
+        {
+            return result;
+        }
+        const FVM_Result sent = fvm_net::publish_pcm(context, microphone, samples, frame->samples, frame->sample_rate, start);
+        return sent == FVM_OK ? monitor_pcm(context, *source, samples, frame->samples) : sent;
     }
     catch (const std::bad_alloc &)
     {

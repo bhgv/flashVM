@@ -24,6 +24,8 @@ using namespace avm2_test;
  * RU: Владеть микшером и удерживать последовательность принятых GET Sound. */
 struct Host
 {
+    FVM_SWFSoundMixer *local; /* Isolated stereo voice receiving parent and child routing. */
+    unsigned int routes;      /* Verified clip updates. */
     FVM_SWFSoundMixer *mixer; /* Owned PCM voices. */
     FVM_Object *sounds[2];   /* Host pins released after context completion. */
     unsigned long serial[2]; /* Exact tickets issued by the VM. */
@@ -59,11 +61,65 @@ FVM_Result acquire(FVM_Context *context, FVM_Object *object, const FVM_AVM1DataR
 }
 
 
+/* EN: Submit a stereo voice at the button's scope, then verify the next sample
+ * of that same voice after changing only the parent Sprite.
+ * RU: Запустить стереоголос кнопки и проверить следующий отсчёт того же
+ * голоса после изменения только родительского Sprite. */
+FVM_Result route_sample(FVM_Context *context, Host &host, FVM_ScriptSoundRequest &command)
+{
+    if (!command.scope || host.routes > 1 || command.routing_count != host.routes + 1)
+    {
+        return FVM_ERROR;
+    }
+    FVM_Result result = FVM_OK;
+    if (!host.routes)
+    {
+        const short pcm[] = {1024, 512, 1024, 512, 1024, 512, 1024, 512};
+        FVM_ScriptSoundRequest start = command;
+        start.operation = FVM_SCRIPT_SOUND_START;
+        start.instance = 1;
+        start.plays = 1;
+        start.pcm_rate = 44100;
+        start.pcm_channels = 2;
+        start.pcm_frames = 4;
+        start.pcm = pcm;
+        FVM_SWFSoundVoice *voice = 0;
+        result = fvm_script_sound_open(context, &start, 65536, &voice);
+        if (result == FVM_OK)
+        {
+            result = fvm_swf_sound_mixer_submit_prepared(host.local, &voice);
+        }
+        if (voice)
+        {
+            fvm_swf_sound_voice_close(voice);
+        }
+    }
+    else
+    {
+        result = fvm_script_sound_mixer_control(host.local, &command);
+    }
+    short sample[2] = {};
+    size_t written = 0;
+    if (result != FVM_OK || fvm_swf_sound_mixer_read(host.local, 1, sample, 2, &written) != FVM_OK ||
+        written != 2 || sample[0] != (host.routes ? 216 : 576) || sample[1] != (host.routes ? 72 : 192))
+    {
+        std::fprintf(stderr, "Clip update %u yielded %d %d\n", host.routes, sample[0], sample[1]);
+        return FVM_ERROR;
+    }
+    ++host.routes;
+    return FVM_OK;
+}
+
+
 /* EN: Validate PCM geometry, transfer a native voice, or delegate its live control.
  * RU: Сверить параметры PCM, передать нативный голос либо выполнить его управление. */
 FVM_Result audio(FVM_Context *context, FVM_Object *, FVM_ScriptSoundRequest *command, void *userdata)
 {
     Host &host = *static_cast<Host *>(userdata);
+    if (command->operation == FVM_SCRIPT_SOUND_TRANSFORM && command->scope)
+    {
+        return route_sample(context, host, *command);
+    }
     if (command->operation == FVM_SCRIPT_SOUND_START)
     {
         const mp3_fixture::Fixture &file = mp3_fixture::fixtures[0];
@@ -209,6 +265,10 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, Me
     FVM_Result result = fvm_swf_sound_mixer_create(file.rate, file.channels, 4, &host.mixer);
     if (result == FVM_OK)
     {
+        result = fvm_swf_sound_mixer_create(44100, 2, 1, &host.local);
+    }
+    if (result == FVM_OK)
+    {
         result = fvm_load_memory(context, &image[0], image.size());
     }
     if (result == FVM_OK)
@@ -270,7 +330,8 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, Me
     {
         result = mixed(host, step == 0) ? fvm_movieclip_advance(context, output.root, 1) : FVM_ERROR;
     }
-    const char *const startup[] = {"master default 1 1 1", "master initial 0.5", "id3 pending true",
+    const char *const startup[] = {"local defaults 1 1", "local routing 0.375 0.5 0.25 -0.125",
+        "local rejected 2007 0.375", "master default 1 1 1", "master initial 0.5", "id3 pending true",
         "audio pending true tone.mp3 0 true", "audio cancelled false 2029"};
     std::vector<std::string> expected(startup, startup + sizeof(startup) / sizeof(*startup));
     if (kind == TaggedV23 || kind == TaggedV24 || kind == TaggedV1)
@@ -293,7 +354,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, Me
     expected.insert(expected.end(), playback, playback + sizeof(playback) / sizeof(*playback));
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
-    const bool passed = result == FVM_OK && host.starts == 2 && host.stops == 1 && host.stop_all == 1 &&
+    const bool passed = result == FVM_OK && host.routes == 2 && host.starts == 2 && host.stops == 1 && host.stop_all == 1 &&
         mixed(host, false) && output.lines == expected &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (mode == FVM_EXECUTION_JIT ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
@@ -312,6 +373,10 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, Me
         fvm_gc_unpin(context, host.sounds[i]);
     }
     fvm_context_destroy(context);
+    if (host.local)
+    {
+        fvm_swf_sound_mixer_close(host.local);
+    }
     if (host.mixer)
     {
         fvm_swf_sound_mixer_close(host.mixer);

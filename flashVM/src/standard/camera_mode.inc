@@ -5,7 +5,6 @@
 
 #define FVM_CAMERA_DEFAULT_WIDTH 160U  /* Requested width when the argument is omitted. */
 #define FVM_CAMERA_DEFAULT_HEIGHT 120U /* Requested height when the argument is omitted. */
-#define FVM_CAMERA_DEFAULT_FPS 15.0    /* Requested frame rate when omitted. */
 #define FVM_CAMERA_MAX_REQUEST_FPS 240.0 /* Bound requested host frame cadence. */
 
 

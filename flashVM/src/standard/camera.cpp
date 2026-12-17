@@ -203,7 +203,8 @@ FVM_Result show(FVM_Context *context, FVM_Object *camera, State &source, bool wa
     FVM_Result result = update_targets(context, camera, source, now_muted, false);
     if (result == FVM_OK && !now_muted)
     {
-        result = fvm_net::present_live(context, camera, source.targets, source.width, source.height, source.pixels);
+        result = fvm_net::present_live(context, camera, source.targets, source.width, source.height,
+            fvm_net::camera_preview(camera));
     }
     return result == FVM_OK && now_muted != was_muted ?
         fvm_net::status(context, camera, now_muted ? "Camera.Muted" : "Camera.Unmuted", false) : result;
@@ -223,6 +224,7 @@ FVM_Result revoke(FVM_Context *context, FVM_Object *camera)
     const bool motion_changed = sample_motion(*source, 0, source->pixels);
     fvm_detail::vector<unsigned char>().swap(source->pixels);
     reset_rate(*source);
+    fvm_net::reset_camera(camera);
     const FVM_Result result = update_targets(context, camera, *source, true, true);
     /* [GC:] The caller's native barrier retains the unpinned camera through event delivery. */
     fvm_gc_unpin(context, camera);
@@ -237,7 +239,9 @@ namespace fvm_camera
 
 
 /* [GC:] EN/RU: See camera.hpp. / См. camera.hpp. */
-State::State(FVM_Object *attached) : targets(attached), width(0), height(0), mode_pending(false), mode(),
+State::State(FVM_Object *attached) : targets(attached), width(0), height(0),
+    bandwidth(FVM_CAMERA_DEFAULT_BANDWIDTH), quality(0), interval(FVM_CAMERA_DEFAULT_INTERVAL),
+    loopback(false), mode_pending(false), mode(),
     capture_count(0), capture_next(0), capture_receipt(0), capture_timestamped(false),
     motion_level(FVM_CAMERA_MOTION_DEFAULT), motion_timeout(FVM_CAMERA_MOTION_TIMEOUT),
     activity_level(-1), motion_at(0), motion_active(false),
@@ -426,6 +430,7 @@ extern "C" FVM_Result fvm_avm1_camera_frame(FVM_Context *context, const FVM_Medi
         else
         {
             reset_rate(*source);
+            fvm_net::reset_camera(camera);
         }
         const bool was_muted = source->pixels.empty();
         const bool motion_changed = sample_motion(*source, frame, pixels);
@@ -435,13 +440,20 @@ extern "C" FVM_Result fvm_avm1_camera_frame(FVM_Context *context, const FVM_Medi
             source->height = frame->height;
         }
         source->pixels.swap(pixels);
+        if (frame)
+        {
+            const FVM_Result sent = fvm_net::publish_frame(context, camera);
+            if (sent != FVM_OK)
+            {
+                return sent;
+            }
+        }
         FVM_Result shown = show(context, camera, *source, was_muted);
         if (shown == FVM_OK && motion_changed)
         {
             shown = notify_motion(*camera, source->motion_active);
         }
-        return shown == FVM_OK && frame ? fvm_net::publish_frame(context, camera, source->width, source->height,
-            source->pixels) : shown;
+        return shown;
     }
     catch (const std::bad_alloc &)
     {

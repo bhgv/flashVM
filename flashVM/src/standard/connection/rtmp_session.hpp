@@ -78,9 +78,18 @@ FVM_Result publish_pcm(FVM_Context *, FVM_Object *microphone, const short *sampl
  * RU: Записать четыре байта метки RTMP старшим байтом вперёд при допустимом времени в мс. */
 bool write_publish_timestamp(unsigned char *bytes, double elapsed);
 
+/* EN: Drop the reference image and pacing deadline for this stream.
+ * RU: Сбросить опорный кадр и срок отправки для потока. */
+void reset_encoder(FVM_NetStreamState &stream);
+
+
+/* [GC:] EN: Reset all attached encoders on mute or permanent revocation.
+ * RU: Сбросить кодеры всех подключённых потоков при остановке или отзыве камеры. */
+void reset_camera(FVM_Object *camera);
+
+
 /* [GC:] EN: Encode one frame from the explicitly granted Camera for each publishing subscriber.
  * RU: Кодировать кадр явно разрешённой Camera для активных публикаций. */
-FVM_Result publish_frame(FVM_Context *, FVM_Object *camera, unsigned int width, unsigned int height,
-    const fvm_detail::vector<unsigned char> &pixels);
+FVM_Result publish_frame(FVM_Context *, FVM_Object *camera);
 }
 #endif

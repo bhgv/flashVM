@@ -186,7 +186,8 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
     {
         return read_socket(*receiver.object, name, out);
     }
-    if (id == NativeXmlSocket || id == NativeNetStream || id == NativeLocalConnection || id == NativeNetConnection || id == NativeSharedObject)
+    if (id == NativeCamera || id == NativeXmlSocket || id == NativeNetStream || id == NativeLocalConnection ||
+        id == NativeNetConnection || id == NativeSharedObject)
     {
         const FVM_Result result = read_connection_field(*receiver.object, id, name, out);
         if (result != FVM_NOT_FOUND)

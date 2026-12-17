@@ -41,7 +41,7 @@ Picture picture(FVM_Context *context, FVM_Object *source)
     }
     if (fvm_camera::State *camera = fvm_camera::state(context, source))
     {
-        const Picture result = {camera->targets, &camera->pixels, camera->width, camera->height};
+        const Picture result = {camera->targets, &fvm_net::camera_preview(source), camera->width, camera->height};
         return result;
     }
     const Picture empty = {0, 0, 0, 0};

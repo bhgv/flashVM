@@ -12,6 +12,7 @@ package demo
     import flash.events.IOErrorEvent;
     import flash.events.ProgressEvent;
     import flash.net.URLRequest;
+    import flash.utils.ByteArray;
 
     [SWF(width="366", height="210", frameRate="18")]
     public class LoaderStreamMovie extends MovieClip
@@ -30,6 +31,8 @@ package demo
                 main.url, main.loaderURL, main.width, main.height, main.frameRate,
                 main.swfVersion, main.actionScriptVersion, main.contentType,
                 main.bytesLoaded + "/" + main.bytesTotal);
+            var source:ByteArray = main.bytes;
+            trace("root bytes", source.position, source.readUTFBytes(3), main.bytes.position);
             var child:Sprite = new Sprite();
             var detached:Boolean = child.loaderInfo === null;
             addChild(child);
@@ -62,6 +65,10 @@ package demo
         private function opened(event:Event):void
         {
             var info:LoaderInfo = loader.contentLoaderInfo;
+            if (info.bytes !== null)
+            {
+                throw "stale source before initialization";
+            }
             trace("open " + phase + " " + info.bytesLoaded + "/" + info.bytesTotal + " " + info.loaderURL);
         }
 
@@ -110,6 +117,19 @@ package demo
             var content:DisplayObjectContainer = info.content as DisplayObjectContainer;
             var child:Sprite = new Sprite();
             content.addChild(child);
+            try
+            {
+                var bytes:ByteArray = info.bytes;
+                var signature:String = bytes.readUTFBytes(3);
+                bytes[0] = 0;
+                var copy:ByteArray = info.bytes;
+                trace("child bytes", signature, copy.position, copy.length === info.bytesLoaded,
+                      copy.readUTFBytes(3) === signature);
+            }
+            catch (denied:SecurityError)
+            {
+                trace("denied", denied.errorID);
+            }
             trace("init", info.swfVersion === 9, child.loaderInfo === info && content.loaderInfo === info,
                 info.loaderURL === loaderInfo.url, info.url === "/stream/good.swf");
         }
@@ -130,7 +150,7 @@ package demo
         // RU: Закончить сценарий после отсоединения загруженного содержимого.
         private function unloaded(event:Event):void
         {
-            trace("unload " + (loader.contentLoaderInfo.content === null));
+            trace("unload " + (loader.contentLoaderInfo.content === null && loader.contentLoaderInfo.bytes === null));
             stop();
         }
     }

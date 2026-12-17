@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2247 |
+| Stage | Work | Completion check | v0.2248 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 1,976 of 2,179 declarations pass in the font-enabled profile. |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 1,992 of 2,179 declarations pass in the font-enabled profile. |
 | 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Recorded cases cover timeline transitions, event clones, and input policies. |
 | 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | The corpus checks LoaderInfo provenance, locked bitmap pixels and decoded FLV tracks. |
 | 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | The corpus checks the LocalConnection client and domain policy, XMLSocket framing and NetConnection remoting. |
 | 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | The standalone SDK verifies paired transfers. Loader and URLStream verify their negotiated VFS reads. |
 | 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug exercise typed getRect(null) in both engines. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Player 9 acceptance and coverage](#v02247) |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Player 9 acceptance and coverage](#v02248) |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -132,6 +132,54 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2248
+
+Both native profiles added 16 passes and retained every previous pass.
+
+| Package | Unmapped in v0.2247 | Newly verified | Unmapped in v0.2248 |
+| --- | ---: | ---: | ---: |
+| `flash.net` | 11 | 1 | 10 |
+| `flash.display` | 17 | 5 | 12 |
+| `flash.media` | 15 | 10 | 5 |
+| Whole matrix | 203 | 16 | 187 |
+
+| Linux x86-64 profile | SWF 9 CTest cases passed | Declarations passed | Linked tests absent |
+| --- | ---: | ---: | ---: |
+| AGG, image codecs, fonts, without StyxRPC | 224 | 1,992 | 0 |
+| AGG, image codecs, StyxRPC, without fonts | 215 | 1,918 | 74 |
+
+The [publication test](../tests/reference/avm2_player9_publish.cpp) inflates
+ScreenVideo tiles and checks the Video surface. Each publication retains
+its own reference. A queue rejection preserves the preceding picture.
+`setKeyFrameInterval` selects 1–48 accepted frames per period, default 15.
+`setQuality` selects bytes per second and RGB precision on a 0–100 scale.
+The default is 16,384 bytes per second with automatic precision. A zero
+byte rate removes pacing. Each accepted packet sets the next deadline
+from its encoded size. `setLoopback(true)` previews the last accepted
+picture when a matching reference of the same size exists.
+[Encoder](../src/standard/connection/rtmp_screen_encoder.inc) ·
+[Transport](FVM_AVM1_SET_RTMP_TRANSPORT.md)
+
+With `play(name, -1)` and zero `bufferTime`, `NetStream.liveDelay` measures
+the received media lead to the end of the last packet in seconds. The
+test observes 2 seconds, then zero with buffering and after close.
+Automatic live or recorded selection at start −2 leaves the type unknown
+and reports zero.
+
+[Microphone monitoring](AVM1_MICROPHONE.md) uses its own voice.
+The [audio test](../tests/reference/avm2_player9_audio.cpp) changes
+`Sprite.soundTransform` while a nested SimpleButton voice plays and
+checks both output channels. [LoaderInfo.bytes](AVM2_SWF_LOADER.md)
+returns independent copies. The root SWF exposes FWS and children
+retain the original input, including CWS and images.
+
+Both Flex variants of Player9Publication, Player9Audio and LoaderStream
+passed under QEMU on x86, ARMv7, AArch64, RV32 and RV64. The three
+packages have 27 remaining declarations without linked tests. These
+include remote SharedObject, NetStream file policy, Stage full screen,
+DisplayObject clipping and background, AVM1Movie calls, camera cursor,
+echo suppression and mixer analysis.
 
 ## v0.2247
 

@@ -128,9 +128,9 @@ FVM_Result read_service_data(FVM_Context *context, const FVM_Value &receiver, Gl
             return read_byte_array(*stream_bytes(context, *receiver.object), name, out);
         }
     }
-    if (id == NativeSoundMixer && core_name(name, "soundTransform"))
+    if ((id == NativeSoundMixer || id == NativeMicrophone) && core_name(name, "soundTransform"))
     {
-        return read_master_transform(*context, out);
+        return read_sound_transform(*context, id == NativeMicrophone ? receiver.object : 0, out);
     }
     if (id == NativeSoundMixer && core_name(name, "bufferTime"))
     {
@@ -208,9 +208,9 @@ FVM_Result write_service_data(FVM_Context *context, const FVM_Value &receiver, G
         stream_bytes(context, *receiver.object)->encoding = static_cast<unsigned int>(encoding.number);
         return FVM_OK;
     }
-    if (id == NativeSoundMixer && core_name(name, "soundTransform"))
+    if ((id == NativeSoundMixer || id == NativeMicrophone) && core_name(name, "soundTransform"))
     {
-        return write_master_transform(*context, value);
+        return write_sound_transform(*context, id == NativeMicrophone ? receiver.object : 0, value);
     }
     if (id == NativeSoundMixer && core_name(name, "bufferTime"))
     {

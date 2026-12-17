@@ -275,7 +275,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         FVM_SWFMorphs morphs;
         FVM_SWFButtonResources buttons;
         {
-            const FVM_SWFSoundSource source = {&parsed, &info};
+            const FVM_SWFSoundSource source = {&parsed, 0, 0, &info};
             FVM_SWFSoundSourceScope sound(c, detached_audio ? &source : 0);
             r = inspect_timeline(c,
                                  parsed,

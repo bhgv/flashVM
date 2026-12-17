@@ -253,7 +253,7 @@ connection.onStatus = function(info) {
 connection.connect("rtmp://127.0.0.1:19350/live");
 ```
 
-Each accepted camera frame of up to 1024 by 1024 pixels is encoded as a
+In AVM1 each accepted camera frame of up to 1024 by 1024 pixels is encoded as a
 ScreenVideo keyframe with a timestamp relative to publication start. The
 bounded worker queue can drop frames when full. A data-only publisher can
 omit `--camera` and `attachVideo`. `publish(false)` or `close()` retires the
