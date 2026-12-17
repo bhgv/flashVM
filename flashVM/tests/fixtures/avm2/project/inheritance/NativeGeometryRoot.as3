@@ -1,0 +1,26 @@
+// Copyright (c) 2026 bhgv
+// EN: Exercise native container calls emitted for a direct Sprite subclass.
+// RU: Проверить вызовы методов контейнера у прямого подкласса Sprite.
+package demo
+{
+    import flash.display.Sprite;
+
+
+    public class NativeGeometryRoot extends Sprite
+    {
+        // EN: Initialize the native Sprite.
+        // RU: Инициализировать нативный Sprite.
+        public function NativeGeometryRoot()
+        {
+            super();
+        }
+
+
+        // EN: Attach child and verify that the native method returns it.
+        // RU: Вставить child и сверить результат нативного метода с child.
+        public function attach(child:Sprite):void
+        {
+            trace(this.addChild(child) === child);
+        }
+    }
+}

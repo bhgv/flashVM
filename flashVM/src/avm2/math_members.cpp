@@ -6,12 +6,31 @@
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
+#include "math_values.hpp"
 #include "../core/random.hpp"
 #include <cmath>
 #include <limits>
 
 namespace fvm_avm2
 {
+/* EN: Select the extremum, preferring the correct sign when zeros compare equal.
+ * RU: Выбрать экстремум с нужным знаком при равенстве двух нулей. */
+double math_extremum(double current, double value, bool minimum)
+{
+    if (current != current || value != value)
+    {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+    if (value == 0 && current == 0)
+    {
+        const bool negative = minimum ? std::signbit(current) || std::signbit(value) :
+            std::signbit(current) && std::signbit(value);
+        return negative ? -0.0 : 0.0;
+    }
+    return (minimum ? value < current : value > current) ? value : current;
+}
+
+
 namespace
 {
 
@@ -43,24 +62,6 @@ double power_number(double base, double exponent)
         return std::numeric_limits<double>::quiet_NaN();
     }
     return exponent == 0 ? 1 : std::pow(base, exponent);
-}
-
-
-/* EN: Select the extremum, preferring the correct sign when zeros compare equal.
- * RU: Выбрать экстремум с нужным знаком при равенстве двух нулей. */
-double extremum(double current, double value, bool minimum)
-{
-    if (current != current || value != value)
-    {
-        return std::numeric_limits<double>::quiet_NaN();
-    }
-    if (value == 0 && current == 0)
-    {
-        const bool negative = minimum ? std::signbit(current) || std::signbit(value) :
-            std::signbit(current) && std::signbit(value);
-        return negative ? -0.0 : 0.0;
-    }
-    return (minimum ? value < current : value > current) ? value : current;
 }
 
 
@@ -127,7 +128,7 @@ FVM_Result Activation::call_math(const FVM_Value &key, size_t count, const FVM_V
             {
                 return status;
             }
-            result = extremum(result, argument.number, minimum);
+            result = math_extremum(result, argument.number, minimum);
         }
         fvm_value_number(&out, result);
         return FVM_OK;

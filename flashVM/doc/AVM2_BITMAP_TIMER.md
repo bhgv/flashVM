@@ -165,6 +165,14 @@ rectangle operations. `inflatePoint(point)` changes the bounds by the two
 coordinates around the existing center. `offsetPoint(point)` translates
 the rectangle by those coordinates. Both operate on the receiver, as do
 `inflate` and `offset`.
+In v0.2235 Rectangle queries honor unordered comparisons and half-open
+bounds. `intersection` and `intersects` can return early on an empty
+receiver without reading the argument. Matrices use Player 9 rotation
+and scaling order. Point, Rectangle, Matrix and ColorTransform use
+their native string representation during String conversion.
+[Edge cases](../tests/fixtures/avm2/demo/GeometryEdgesMovie.as) ·
+[Transform](../tests/fixtures/avm2/demo/TransformMovie.as)
+
 [Geometry queries](../src/avm2/display_geometry.cpp) ·
 [Point and Rectangle binding](../src/avm2/bitmap_values.cpp) ·
 [Geometry replay](../tests/fixtures/avm2/demo/GeometryMethodsMovie.as)

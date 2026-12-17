@@ -133,11 +133,17 @@ FVM_Result native_geometry(FVM_Object &matrix, const char *name, size_t count, c
  * RU: Применить вторую матрицу после первой с учётом переноса. */
 FVM_Affine concatenate(const FVM_Affine &first, const FVM_Affine &second)
 {
-    const FVM_Affine result = {
-        second.xx * first.xx + second.xy * first.yx, second.yx * first.xx + second.yy * first.yx,
-        second.xx * first.xy + second.xy * first.yy, second.yx * first.xy + second.yy * first.yy,
-        second.xx * first.x0 + second.xy * first.y0 + second.x0,
-        second.yx * first.x0 + second.yy * first.y0 + second.y0};
+    FVM_Affine result = {first.xx * second.xx, 0, 0, first.yy * second.yy,
+        first.x0 * second.xx + second.x0, first.y0 * second.yy + second.y0};
+    if (first.yx != 0 || first.xy != 0 || second.yx != 0 || second.xy != 0)
+    {
+        result.xx += first.yx * second.xy;
+        result.yy += first.xy * second.yx;
+        result.yx = first.xx * second.yx + first.yx * second.yy;
+        result.xy = first.xy * second.xx + first.yy * second.xy;
+        result.x0 += first.y0 * second.xy;
+        result.y0 += first.x0 * second.yx;
+    }
     return result;
 }
 
@@ -327,12 +333,9 @@ FVM_Result MatrixOperation::method(FVM_Object &matrix, const FVM_Value &key, siz
     }
     else if (core_name(key, "scale"))
     {
-        current.xx *= values[0];
-        current.xy *= values[0];
-        current.x0 *= values[0];
-        current.yx *= values[1];
-        current.yy *= values[1];
-        current.y0 *= values[1];
+        transform.xx = values[0];
+        transform.yy = values[1];
+        current = concatenate(current, transform);
     }
     else
     {

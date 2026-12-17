@@ -27,6 +27,16 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2235 · Player 9 geometry and display lists / Геометрия и списки сцены Player 9
+
+AVM2 follows Player 9 for rotated boxes and NaN rectangle queries.
+Dis IDE builds typed Transform and display-list operations.
+[Tests](SWF9_COMPLETION.md#v02235)
+
+AVM2 повторяет поведение Player 9 при повороте матриц и запросах
+Rectangle с NaN. Dis IDE собирает типизированный Transform и методы
+списка сцены. [Проверки](SWF9_COMPLETION.ru.md#v02235)
+
 ### v0.2234 · Native event accessors / Нативные аксессоры событий
 
 Event subclasses can override one accessor and inherit the complementary

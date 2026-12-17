@@ -19,7 +19,7 @@ cd "$(dirname "$0")"
 
 printf '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>\n' > "$output/graphics-flex.xml"
 for movie in Graphics ArrayInheritance SealedArray ArrayMutation PropertyEnumeration PrototypeMembership \
-             DisplayOptions Player9Definitions GeometryMethods Player9Library Player9Host Player9Services \
+             DisplayOptions Player9Definitions GeometryMethods GeometryEdges Transform Player9Library Player9Host Player9Services \
              Player9MediaAMF VideoSizing Player9Proxy Player9Weak Player9Optional Order Timeline Playhead \
              BroadcastOrder WrapPlayback SeekPlacement NamedPlacement RemovalReentry LateSeek Scenes Events \
              DispatcherTarget EventSubclass EventAccessor Input SpriteDrag Focus FocusSameTab FocusReentrant Roll DoubleClick HitArea \

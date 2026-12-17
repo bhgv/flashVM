@@ -255,6 +255,25 @@ CORPUS_CASES = {
         ("flash.events::Event", "instance", "get", ("type",)),
         ("flash.events::FocusEvent", "static", "const", ("FOCUS_IN", "FOCUS_OUT")),
     ),
+    "flashvm_swf9_GeometryEdges_false": (
+        ("flash.geom::Point", "instance", "get", ("length",)),
+        ("flash.geom::Point", "instance", "method", ("add", "clone", "equals", "normalize", "offset", "subtract")),
+        ("flash.geom::Rectangle", "instance", "get", ("left", "right", "top", "bottom", "topLeft", "bottomRight", "size")),
+        ("flash.geom::Rectangle", "instance", "set", ("left", "right", "top", "bottom", "topLeft", "bottomRight", "size")),
+        ("flash.geom::Rectangle", "instance", "method", (
+            "clone", "contains", "equals", "inflate", "intersection", "intersects", "isEmpty",
+            "offset", "setEmpty", "toString", "union")),
+        ("flash.geom::Matrix", "instance", "method", (
+            "concat", "createBox", "createGradientBox", "identity", "rotate", "scale", "translate")),
+        ("flash.geom::Matrix", "instance", "slot", ("a", "b", "c", "d", "tx", "ty")),
+        ("flash.geom::ColorTransform", "instance", "method", ("toString",)),
+    ),
+    "flashvm_swf9_Transform_false": (
+        ("flash.geom::Transform", "instance", "constructor", ("Transform",)),
+        ("flash.geom::Transform", "instance", "get", (
+            "matrix", "concatenatedMatrix", "colorTransform", "concatenatedColorTransform", "pixelBounds")),
+        ("flash.geom::Transform", "instance", "set", ("matrix", "colorTransform")),
+    ),
     "flashvm_swf9_GeometryMethods_false": (
         ("flash.geom::Point", "instance", "constructor", ("Point",)),
         ("flash.geom::Point", "instance", "method", ("toString",)),

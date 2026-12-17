@@ -87,7 +87,9 @@ def check_playback(player, directory):
     event_trace += "27\n14\n28\ntrue\nfalse\n"
     for title, expected in (("EventDocument", event_trace),
                             ("TextDocument", "textInput\nmessage\nbad\nasync\nio!\nchanged!\nsecurity\nvalue\nime\ntrue\n"),
-                            ("PayloadDocument", "true\n201\ninfo\nnull\nnull\nnull\nnull\n")):
+                            ("PayloadDocument", "true\n201\ninfo\nnull\nnull\nnull\nnull\n"),
+                            ("GeometryDocument", "true\ntrue\n1\n7\n24\n47\n28\n65\n"
+                             "true\ntrue\n0\ntrue\n0\n1\ntrue\ntrue\n0\nfalse\n")):
         films.extend(((title, expected), (title + "-debug", expected)))
     arguments = [player]
     for name, trace in films:
@@ -132,6 +134,7 @@ def main():
         "/project/shop/Quote.as3": args.sources / "swc/SwcQuote.as3",
     }
     projects = {
+        "GeometryDocument": ("GeometryRoot",),
         "EventDocument": ("Notice", "Progress", "Timer", "Focus", "Mouse", "Keyboard", "Relay", "MouseChild"),
         "TextDocument": ("Text", "Error", "AsyncError", "IOError", "SecurityError", "Data", "IME", "FullScreen"),
         "PayloadDocument": ("Activity", "HTTPStatus", "Status", "ContextMenu", "NetFilter", "NetStatus", "Sync"),
@@ -184,7 +187,7 @@ def main():
         selected = [f"/project/{title}.as3"] + [f"/project/demo/Native{name}.as3" for name in names]
         if event_index[0] != "ABC1" or set(event_index[1:]) != {
                 path.encode().hex() + " " + events[path].read_bytes().hex() for path in selected}:
-            raise RuntimeError(f"source index lost an authored event class in {title}")
+            raise RuntimeError(f"source index lost an authored class in {title}")
     abstract_index = (args.output / "Constructors-debug.sources").read_text(encoding="ascii").splitlines()
     for name in ("IReading.as3", "IScore.as3"):
         encoded_path = f"/project/rules/{name}".encode().hex()

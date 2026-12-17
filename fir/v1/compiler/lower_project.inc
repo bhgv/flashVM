@@ -246,6 +246,15 @@ static int source_abc_authored(const char *name)
 }
 
 
+/* EN: Report arity at the saved method name rather than the last parsed argument.
+ * RU: Сообщить о числе аргументов у сохранённого имени метода. */
+static void source_abc_arity_error(void)
+{
+    const SourceMark at = source_mark();
+    source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, "wrong argument count for AS3 document method");
+}
+
+
 /* EN/RU: See source_project.h. / См. source_project.h. */
 int source_abc_method(const char *name, const int *arguments, unsigned count)
 {
@@ -253,9 +262,14 @@ int source_abc_method(const char *name, const int *arguments, unsigned count)
     const FirAbcMember *native = fir_abc_source_member(name, base);
     if (fir_abc_native_result(native) && fir_abc_allows(native, base, FIR_ABC_INVOKE))
     {
-        if (!source_class_use_receiver() || !fir_abc_arity(native, count))
+        if (!source_class_use_receiver())
         {
-            reject("invalid receiver or argument count for inherited native method");
+            reject("this requires an AS3 instance method");
+            return 0;
+        }
+        if (!fir_abc_arity(native, count))
+        {
+            source_abc_arity_error();
             return 0;
         }
         return source_abc_emit_call("abc.method", *name == FIR_ABC_BASE_REFERENCE ? name : native->name,
@@ -434,7 +448,7 @@ void source_abc_invoke(const char *path, int receiver, const int *arguments, uns
     }
     if (member && !fir_abc_arity(member, count))
     {
-        reject("wrong argument count for AS3 document method");
+        source_abc_arity_error();
         return;
     }
     const int chain = source_abc_chain(arguments, count, member ? member->flags : 0);

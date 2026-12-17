@@ -1,0 +1,56 @@
+// Copyright (c) 2026 bhgv
+// EN: Build and Debug a native Transform on a typed child in Dis IDE.
+// RU: Собрать нативный Transform у типизированного потомка в Build и Debug Dis IDE.
+package demo
+{
+    import flash.display.Sprite;
+    import flash.geom.Matrix;
+    import flash.geom.Point;
+    import flash.geom.Transform;
+
+
+    public final class GeometryDocument extends NativeGeometryRoot
+    {
+        // EN: Set the child transform and verify localized and concatenated snapshots.
+        // RU: Задать преобразование потомка и проверить локальный и составной снимки.
+        public function GeometryDocument()
+        {
+            super();
+            var child:Sprite = new Sprite();
+            this.attach(child);
+            trace(this.contains(child));
+            trace(this.numChildren);
+            var parentTransform:Transform = new Transform(this);
+            parentTransform.matrix = new Matrix(2, 0, 0, 3, 10, 20);
+            var transform:Transform = new Transform(child);
+            var matrix:Matrix = new Matrix();
+            matrix.createBox(2, 3, 0, 7, 9);
+            transform.matrix = matrix;
+            matrix.tx = 80;
+            var local:Matrix = transform.matrix;
+            var world:Matrix = transform.concatenatedMatrix;
+            var point:Point = world.transformPoint(new Point(1, 2));
+            trace(local.tx);
+            trace(world.tx);
+            trace(world.ty);
+            trace(point.x);
+            trace(point.y);
+
+            var second:Sprite = new Sprite();
+            second.name = "second";
+            trace(super.addChildAt(second, 0) === second);
+            trace(this.getChildAt(0) === second);
+            trace(this.getChildIndex(second));
+            trace(this.getChildByName("second") === second);
+            this.swapChildren(child, second);
+            trace(this.getChildIndex(child));
+            this.swapChildrenAt(0, 1);
+            trace(this.getChildIndex(child));
+            this.setChildIndex(child, 0);
+            trace(this.removeChildAt(0) === child);
+            trace(this.removeChild(second) === second);
+            trace(this.numChildren);
+            trace(this.contains(child));
+        }
+    }
+}

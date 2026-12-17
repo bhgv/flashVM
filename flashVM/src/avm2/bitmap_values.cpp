@@ -8,6 +8,7 @@
 #include "byte_array.hpp"
 #include "core_members.hpp"
 #include "graphics.hpp"
+#include "geometry_queries.hpp"
 #include "host_bindings.hpp"
 #include "matrix.hpp"
 #include "../core/numeric_words.hpp"
@@ -380,7 +381,12 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
         }
         if (i < method->minimum && values[i].type == FVM_VALUE_NULL && !(hit_test && i == HitTestOperand))
         {
-            return raise_error(context, NativeTypeError, "Asset method argument cannot be null", NullArgument);
+            if (type == RectangleType && (core_name(name, "intersection") || core_name(name, "intersects")))
+            {
+                return rectangle_query(target, name, values.begin(), out);
+            }
+            return raise_error(context, NativeTypeError, "Asset method argument cannot be null",
+                type == PointType || type == RectangleType ? FVM_AVM2_NULL_PROPERTY_ERROR : NullArgument);
         }
         if (method->arguments[i] == BitmapDataType && values[i].type == FVM_VALUE_OBJECT &&
             !live_bitmap(values[i].object))
@@ -440,6 +446,18 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
     {
         return dissolve_bitmap(target, count, values.begin(), out);
     }
+    if (type == PointType && core_name(name, "normalize"))
+    {
+        return normalize_point(target, values[0].number, out);
+    }
+    if (type == RectangleType)
+    {
+        const FVM_Result query = rectangle_query(target, name, values.begin(), out);
+        if (query != FVM_NOT_FOUND)
+        {
+            return query;
+        }
+    }
     FVM_Object *receiver = &target;
     if (class_side)
     {
@@ -451,8 +469,7 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
         }
         receiver = factory->second.root;
     }
-    const char *entry = type == RectangleType && core_name(name, "containsRect") ? "containsRectangle" : method->name;
-    const FVM_Result result = fvm_object_call(context, receiver, entry, static_cast<unsigned int>(count),
+    const FVM_Result result = fvm_object_call(context, receiver, method->name, static_cast<unsigned int>(count),
         values.begin(), &out);
     if (result == FVM_OK && type == BitmapDataType && core_name(name, "getPixel32"))
     {
@@ -462,37 +479,5 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
 }
 
 
-/* [GC:] EN/RU: See bitmap.hpp. / См. bitmap.hpp. */
-FVM_Result BitmapOperation::write(FVM_Object &target, const FVM_Value &name, const FVM_Value &value)
-{
-    FVM_Context *context = target.owner;
-    if (display_matches(&target, BitmapType) && bitmap_display_property(name))
-    {
-        const Type field = core_name(name, "bitmapData") ? BitmapDataType : core_name(name, "pixelSnapping") ?
-            StringType : BooleanType;
-        FVM_Value converted = value;
-        const FVM_Result result = frame_.coerce_operand(converted, field, FVM_AVM2_NO_CLASS);
-        return result == FVM_OK ? write_bitmap_display(target, name, converted) : result;
-    }
-    const Type type = bitmap_value_type(context, object(&target));
-    if (type == BitmapDataType)
-    {
-        return core_name(name, "width") || core_name(name, "height") || core_name(name, "transparent") ||
-            core_name(name, "rect") ? raise_error(context, NativeReferenceError, "BitmapData property is read-only",
-                FVM_AVM2_READ_ONLY_ERROR) : FVM_NOT_FOUND;
-    }
-    Type field;
-    const char *key = type != AnyType ? property(type, name, field) : 0;
-    if (!key)
-    {
-        return FVM_NOT_FOUND;
-    }
-    if (core_name(name, "length"))
-    {
-        return raise_error(context, NativeReferenceError, "Asset property is read-only", FVM_AVM2_READ_ONLY_ERROR);
-    }
-    FVM_Value converted = value;
-    const FVM_Result result = frame_.coerce_operand(converted, field, FVM_AVM2_NO_CLASS);
-    return result == FVM_OK ? fvm_object_set(context, &target, key, &converted) : result;
-}
+#include "bitmap_write.inc"
 }

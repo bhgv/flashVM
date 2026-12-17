@@ -9,6 +9,8 @@
 #include "abc_ids.h"
 #include "array_instance.hpp"
 #include "byte_array.hpp"
+#include "bitmap.hpp"
+#include "matrix.hpp"
 #include "core_members.hpp"
 #include "date.hpp"
 #include "host_bindings.hpp"
@@ -112,7 +114,9 @@ FVM_Result Activation::primitive_member(const FVM_Value &receiver, const Instanc
     {
         return call_script(member->target, receiver, 0, 0, out);
     }
-    if (!member && core_name(name, "toString") && loader_instance(script_.context, EventType, receiver))
+    if (!member && core_name(name, "toString") &&
+        (loader_instance(script_.context, EventType, receiver) || matrix_value(script_.context, receiver) ||
+         bitmap_arity(bitmap_value_type(script_.context, receiver), name) != FVM_AVM2_NO_METHOD))
     {
         found = true;
         return call_late_property(receiver, name, 0, 0, out);

@@ -169,6 +169,15 @@ Stage и проверяет габариты, а с флагом true прове
 прямоугольником. `inflatePoint(point)` меняет границы по двум координатам
 вокруг текущего центра. `offsetPoint(point)` смещает прямоугольник на эти
 координаты. Оба метода, как `inflate` и `offset`, изменяют получателя.
+В v0.2235 операции Rectangle учитывают неупорядоченные сравнения с NaN
+и полуоткрытые границы. `intersection` и `intersects` могут вернуть
+результат для пустого получателя без обращения к аргументу. Матрицы
+используют порядок поворота и масштаба Player 9. Результаты Point, Rectangle,
+Matrix и ColorTransform используют нативное строковое представление при
+приведении к String.
+[Граничные случаи](../tests/fixtures/avm2/demo/GeometryEdgesMovie.as) ·
+[Transform](../tests/fixtures/avm2/demo/TransformMovie.as)
+
 [Геометрические запросы](../src/avm2/display_geometry.cpp) ·
 [Привязка Point и Rectangle](../src/avm2/bitmap_values.cpp) ·
 [Фильм проверки геометрии](../tests/fixtures/avm2/demo/GeometryMethodsMovie.as)

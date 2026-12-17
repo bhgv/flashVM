@@ -204,9 +204,9 @@ binarybases(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idec
 }
 
 
-# EN: Publish both movies and the source index for one event project.
-# RU: Выпустить оба фильма и индекс исходников одного проекта событий.
-eventfilms(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Request,
+# EN: Publish both movies and the source index for one native project.
+# RU: Выпустить оба фильма и индекс исходников одного нативного проекта.
+projectfilms(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompiler->Request,
     title: string, inputs: array of (string, array of byte))
 {
     path := "/project/" + title + ".as3";
@@ -214,7 +214,7 @@ eventfilms(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Ideco
     for (debug := 0; debug <= 1; ++debug) {
         (result, image) := build(owner, worker, path, body, inputs, debug);
         if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok) {
-            raise "fail: AS3 native event inheritance " + result.diagnostic;
+            raise "fail: AS3 native project " + title + " " + result.diagnostic;
         }
         name := title + ".swf";
         if (debug) {
@@ -242,8 +242,8 @@ events(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompil
         ("/project/demo/NativeRelay.as3", read(sys, "NativeRelay.as3")),
         ("/project/demo/NativeMouseChild.as3", read(sys, "NativeMouseChild.as3"))
     };
-    eventfilms(sys, owner, worker, "EventDocument", inputs);
-    eventfilms(sys, owner, worker, "TextDocument", array[] of {
+    projectfilms(sys, owner, worker, "EventDocument", inputs);
+    projectfilms(sys, owner, worker, "TextDocument", array[] of {
         ("/project/demo/NativeText.as3", read(sys, "NativeText.as3")),
         ("/project/demo/NativeError.as3", read(sys, "NativeError.as3")),
         ("/project/demo/NativeAsyncError.as3", read(sys, "NativeAsyncError.as3")),
@@ -253,7 +253,7 @@ events(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompil
         ("/project/demo/NativeIME.as3", read(sys, "NativeIME.as3")),
         ("/project/demo/NativeFullScreen.as3", read(sys, "NativeFullScreen.as3"))
     });
-    eventfilms(sys, owner, worker, "PayloadDocument", array[] of {
+    projectfilms(sys, owner, worker, "PayloadDocument", array[] of {
         ("/project/demo/NativeActivity.as3", read(sys, "NativeActivity.as3")),
         ("/project/demo/NativeHTTPStatus.as3", read(sys, "NativeHTTPStatus.as3")),
         ("/project/demo/NativeStatus.as3", read(sys, "NativeStatus.as3")),
@@ -315,6 +315,14 @@ init()
     }
     discovery(sys, owner, worker);
     events(sys, owner, worker);
+    geometry := array[] of {
+        ("/project/demo/NativeGeometryRoot.as3", read(sys, "NativeGeometryRoot.as3"))
+    };
+    projectfilms(sys, owner, worker, "GeometryDocument", geometry);
+    reject(owner, worker, "/project/BadContainer.as3",
+        "package demo { public class BadContainer extends flash.display.Sprite {\n"
+        + "public function BadContainer() { super(); this.addChildAt(null); } } }",
+        nil, "wrong argument count for AS3 document method");
 
     reject(owner, worker, "/project/MissingBase.as3",
         "package scene {\n public class MissingBase extends Missing {} }", nil, "missing AS3 superclass source");

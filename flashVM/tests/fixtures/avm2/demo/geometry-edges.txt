@@ -1,0 +1,20 @@
+point 5 true true 5 7 1 1
+normalized 6 8 10 4 1
+normalize edges 0 0 true 4
+point null 1009
+rect true true 2 3 10 9
+contains true false false false
+overlap false true (x=0, y=0, w=0, h=0) (x=8, y=7, w=2, h=2) (x=2, y=3, w=10, h=8)
+sides (x=1, y=2) (x=9, y=7) (x=8, y=5)
+mutated (x=4, y=1, w=9, h=9) snapshot (x=9, y=7) (x=8, y=5)
+empty true (x=0, y=0, w=0, h=0) (x=4, y=1, w=9, h=9)
+short circuit (x=0, y=0, w=0, h=0) false
+unordered false true true true false
+concat 5 8 8 10 24 34
+compose 0 2 -4 0 -20 6
+box 0 3 -2 0 11 13
+gradient 0 2 -1 0 0 0
+axis infinity Infinity 0 0 6 0 15
+singular 1 1 0 0
+zero scale Infinity 0.5 -Infinity -4
+color (redMultiplier=1, greenMultiplier=2, blueMultiplier=3, alphaMultiplier=4, redOffset=5, greenOffset=6, blueOffset=7, alphaOffset=8)

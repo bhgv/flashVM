@@ -366,6 +366,11 @@ the updated text through the original lease.
 
 ## 6. Compiler, linker and Dis IDE
 
+**In v0.2235** Build and Debug support `Transform` and display list
+methods on Sprite and MovieClip subclasses. The linker resolves `this`
+and `super` references through authored ancestors.
+[Checks](SWF9_COMPLETION.md#v02235)
+
 **In v0.2234** the compiler validates exact event accessor types. The VM
 resolves the inherited getter or setter for both literal and computed
 property names. [Checks](SWF9_COMPLETION.md#v02234)

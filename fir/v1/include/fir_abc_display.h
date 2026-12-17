@@ -97,6 +97,18 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
         {"@doubleClickEnabled", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_BOOL},
         {"@tabEnabled", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_BOOL},
         {"@tabIndex", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
+        {"@numChildren", FIR_ABC_CONTAINER | FIR_ABC_READ, 0, 0, T_ANY},
+        {"@addChild", FIR_ABC_CONTAINER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 1, T_ANY},
+        {"@addChildAt", FIR_ABC_CONTAINER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 2, 2, T_ANY},
+        {"@contains", FIR_ABC_CONTAINER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 1, T_BOOL},
+        {"@getChildAt", FIR_ABC_CONTAINER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 1, T_ANY},
+        {"@getChildByName", FIR_ABC_CONTAINER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 1, T_ANY},
+        {"@getChildIndex", FIR_ABC_CONTAINER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 1, T_ANY},
+        {"@removeChild", FIR_ABC_CONTAINER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 1, T_ANY},
+        {"@removeChildAt", FIR_ABC_CONTAINER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 1, 1, T_ANY},
+        {"@setChildIndex", FIR_ABC_CONTAINER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 2, 2, T_VOID},
+        {"@swapChildren", FIR_ABC_CONTAINER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 2, 2, T_VOID},
+        {"@swapChildrenAt", FIR_ABC_CONTAINER | FIR_ABC_INVOKE | FIR_ABC_NATIVE_VALUES, 2, 2, T_VOID},
         {"@mouseChildren", FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_CONTAINER, 0, 0, T_BOOL},
         {"@tabChildren", FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_CONTAINER, 0, 0, T_BOOL},
         {"@upState", FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_BUTTON_STATE, 0, 0, T_ANY},
@@ -154,11 +166,11 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
 }
 
 
-/* EN: Identify a native Array or event method that can produce a value.
- * RU: Определить нативный метод Array или события с результатом. */
+/* EN: Identify a native Array, event or display-list method that can produce a value.
+ * RU: Определить нативный метод Array, события или списка сцены с результатом. */
 static inline int fir_abc_native_result(const FirAbcMember *member)
 {
-    const unsigned kinds = FIR_ABC_ARRAY_MEMBER | FIR_ABC_EVENT_MEMBER | FIR_ABC_DISPATCHER_MEMBER | FIR_ABC_EVENT_PAYLOAD;
+    const unsigned kinds = FIR_ABC_ARRAY_MEMBER | FIR_ABC_EVENT_MEMBER | FIR_ABC_DISPATCHER_MEMBER | FIR_ABC_EVENT_PAYLOAD | FIR_ABC_CONTAINER;
     return member && (member->flags & kinds) && (member->flags & FIR_ABC_INVOKE) && member->result != T_VOID;
 }
 
