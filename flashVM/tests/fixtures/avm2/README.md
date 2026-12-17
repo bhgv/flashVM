@@ -526,14 +526,22 @@ done
 
 The [Socket fixture](demo/Player9SocketMovie.as) requires the OS ports profile.
 The runner binds a temporary loopback port and compiles that port into the movie.
-The VM checks a policy veto and an allowed byte exchange in each execution mode.
-Use `--sessions 1` for a profile without JIT.
+The VM checks a policy veto and two accepted connections in each available
+execution mode. The server verifies the exact request bytes, sends one
+byte and waits for the VM to confirm the short read before sending the
+rest. The guest closes the first connection and the peer closes the
+second. The response covers numbers in little-endian order, counted UTF,
+Windows-1251 and values in AMF0 and AMF3.
 
 ```sh
 python3 flashVM/tests/fixtures/avm2/run_socket_fixture.py \
   --sdk "$FLEX_HOME" --playerglobal "$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
-  /path/to/flashvm_tests_avm2_socket_os_ports
+  --optimized false /path/to/flashvm_tests_avm2_socket_os_ports
 ```
+
+CTest registers both Flex configurations in the SWF 9 corpus for a native
+OS-ports build configured with the Player 9 catalogue. The test binary
+reports its available execution modes to the loopback runner.
 
 ## Building the timeline tests
 

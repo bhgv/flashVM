@@ -38,6 +38,11 @@ FVM_Result fvm_textfield_select_scalar(FVM_Context *context, FVM_Object *field, 
 FVM_Result fvm_textfield_selection(FVM_Context *context, FVM_Object *field, size_t &anchor, size_t &caret);
 
 
+/* [GC:] EN: Copy the selected plain text into the owner's string storage.
+ * RU: Скопировать выделенный простой текст в хранилище строк владельца. */
+FVM_Result fvm_textfield_selected_text(FVM_Object &field, FVM_Value &out);
+
+
 /* [GC:] EN: Handle one navigation/edit key for the focused field.
  * RU: Обработать клавишу навигации или редактирования в активном поле. */
 FVM_Result fvm_textfield_input_key(FVM_Context *context, unsigned key);

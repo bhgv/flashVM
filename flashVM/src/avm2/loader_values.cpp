@@ -55,13 +55,14 @@ const EventSpelling Events[] = {
     {"keyFocusChange", "KEY_FOCUS_CHANGE"}, {"mouseFocusChange", "MOUSE_FOCUS_CHANGE"},
     {"rollOut", "ROLL_OUT"}, {"rollOver", "ROLL_OVER"}, {"doubleClick", "DOUBLE_CLICK"},
     {"frameConstructed", "FRAME_CONSTRUCTED"}, {"exitFrame", "EXIT_FRAME"}, {"soundComplete", "SOUND_COMPLETE"},
-    {"connect", "CONNECT"}, {"close", "CLOSE"}, {"socketData", "SOCKET_DATA"}, {"securityError", "SECURITY_ERROR"}
+    {"connect", "CONNECT"}, {"close", "CLOSE"}, {"socketData", "SOCKET_DATA"}, {"securityError", "SECURITY_ERROR"},
+    {"scroll", "SCROLL"}, {"render", "RENDER"}
 }; /* Same order as LoaderEvent. */
 
 const EventSpelling BaseEventConstants[] = {
     {"activate", "ACTIVATE"}, {"cancel", "CANCEL"}, {"change", "CHANGE"},
     {"deactivate", "DEACTIVATE"}, {"fullScreen", "FULLSCREEN"}, {"id3", "ID3"},
-    {"mouseLeave", "MOUSE_LEAVE"}, {"render", "RENDER"}, {"scroll", "SCROLL"},
+    {"mouseLeave", "MOUSE_LEAVE"},
     {"select", "SELECT"}, {"tabChildrenChange", "TAB_CHILDREN_CHANGE"},
     {"tabEnabledChange", "TAB_ENABLED_CHANGE"}, {"tabIndexChange", "TAB_INDEX_CHANGE"}
 }; /* Player 9 Event constants without a LoaderEvent identifier. */

@@ -7,6 +7,7 @@
 #include "input_target.hpp"
 #include "domain_resource.hpp"
 #include "stage.hpp"
+#include "text_field.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/timer.hpp"
@@ -359,6 +360,10 @@ FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, doub
     if (result == FVM_OK)
     {
         result = deliver_mouse(*target, id, pointer, work);
+    }
+    if (result == FVM_OK && wheel && attached_to_stage(target))
+    {
+        result = scroll_text_wheel(*target, delta);
     }
     if (up)
     {

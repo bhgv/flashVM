@@ -31,6 +31,11 @@ FVM_Result read_text_property(FVM_Object &clip, const FVM_Value &name, FVM_Value
 FVM_Result write_text_property(FVM_Object &clip, const FVM_Value &name, const FVM_Value &value);
 
 
+/* [GC:] EN: Apply a host wheel delta to clip when it has a scrollable text field.
+ * RU: Применить смещение колеса к clip, если в нём есть прокручиваемое текстовое поле. */
+FVM_Result scroll_text_wheel(FVM_Object &clip, double delta);
+
+
 /* EN: Identify one of the classes whose public members are text option constants.
  * RU: Определить класс, открытые члены которого являются текстовыми константами. */
 bool text_option_class(GlobalNative id);

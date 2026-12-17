@@ -23,6 +23,7 @@
 #define FIR_ABC_EVENT_MEMBER 4096U /* Requires an Event. / Требуется Event. */
 #define FIR_ABC_DISPATCHER_MEMBER 8192U /* Requires an EventDispatcher. / Требуется EventDispatcher. */
 #define FIR_ABC_EVENT_PAYLOAD 0x8000U /* Uses event class metadata. / Член класса события. */
+#define FIR_ABC_DISPLAY_LINK 0x10000U /* Inherited display-list relation. / Унаследованная связь списка сцены. */
 #define FIR_ABC_NATIVE_PREFIX '@' /* Private operand prefix. / Префикс внутреннего операнда. */
 #define FIR_ABC_SUPER_OPERAND "@super" /* Constructor dispatch, outside the AS3 identifier grammar. */
 #define FIR_ABC_THIS_OPERAND "@this" /* Instance receiver, outside the source identifier grammar. / Получатель экземпляра. */
@@ -122,6 +123,7 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
         {"scaleX", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
         {"scaleY", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
         {"alpha", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
+        {"@stage", FIR_ABC_READ | FIR_ABC_DISPLAY_LINK, 0, 0, T_ANY},
         {"graphics", FIR_ABC_READ | FIR_ABC_GRAPHICS, 0, 0, T_ANY},
         {"currentFrame", FIR_ABC_READ | FIR_ABC_TIMELINE, 0, 0, T_F64},
         {"@currentLabel", FIR_ABC_READ | FIR_ABC_TIMELINE, 0, 0, T_STRING},

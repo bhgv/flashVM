@@ -15,6 +15,29 @@ FORMAT_FIELDS = (
 REQUEST_FIELDS = ("contentType", "data", "digest", "method", "requestHeaders", "url")  # Writable URLRequest fields.
 
 CASES = {  # Registered CTest case and declarations actually exercised by it.
+    "flashvm_swf9_StageRender_false": (
+        ("flash.display::Stage", "method", ("invalidate",)),
+    ),
+    "flashvm_swf9_Player9TextField_false": (
+        ("flash.text::TextField", "get", ("autoSize", "background", "backgroundColor", "border", "borderColor",
+                                        "bottomScrollV", "condenseWhite", "displayAsPassword", "embedFonts",
+                                        "htmlText", "maxChars", "maxScrollH", "maxScrollV", "mouseWheelEnabled",
+                                        "multiline", "restrict", "scrollH", "scrollV", "selectable", "selectedText",
+                                        "textColor", "type", "wordWrap")),
+        ("flash.text::TextField", "set", ("border", "borderColor", "condenseWhite", "maxChars",
+                                        "mouseWheelEnabled", "restrict", "scrollH", "selectable", "textColor")),
+    ),
+    "flashvm_swf9_Player9Socket_false": (
+        ("flash.net::Socket", "constructor", ("Socket",)),
+        ("flash.net::Socket", "get", ("bytesAvailable", "connected", "endian", "objectEncoding")),
+        ("flash.net::Socket", "set", ("endian", "objectEncoding")),
+        ("flash.net::Socket", "method", ("close", "connect", "flush", "readBoolean", "readByte", "readBytes",
+                                        "readDouble", "readFloat", "readInt", "readMultiByte", "readObject",
+                                        "readShort", "readUTF", "readUTFBytes", "readUnsignedByte",
+                                        "readUnsignedInt", "readUnsignedShort", "writeBoolean", "writeByte",
+                                        "writeBytes", "writeDouble", "writeFloat", "writeInt", "writeMultiByte",
+                                        "writeObject", "writeShort", "writeUTF", "writeUTFBytes", "writeUnsignedInt")),
+    ),
     "flashvm_swf9_Player9StageMembers_false": (
         ("flash.display::Stage", "get", ("align", "frameRate", "height", "mouseChildren", "numChildren", "quality",
                                        "scaleMode", "showDefaultContextMenu", "stageHeight", "stageWidth",

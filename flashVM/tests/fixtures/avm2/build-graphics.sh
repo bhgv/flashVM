@@ -20,13 +20,13 @@ cd "$(dirname "$0")"
 printf '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>\n' > "$output/graphics-flex.xml"
 for movie in Graphics ArrayInheritance SealedArray ArrayMutation PropertyEnumeration PrototypeMembership \
              DisplayOptions Player9Definitions GeometryMethods GeometryEdges Transform Player9Library Player9FilterMembers Player9PrimitiveMembers \
-             Player9StageMembers Player9URLRequest Player9TextFormat Player9Host Player9Services URLStreamStyx \
+             Player9StageMembers StageRender Player9URLRequest Player9TextFormat Player9Host Player9Services URLStreamStyx \
              Player9MediaAMF VideoSizing Player9Proxy Player9Weak Player9Optional Order Timeline Playhead \
              BroadcastOrder WrapPlayback SeekPlacement NamedPlacement RemovalReentry LateSeek Scenes Events \
              DispatcherTarget EventSubclass EventAccessor Input SpriteDrag Focus FocusSameTab FocusReentrant Roll DoubleClick HitArea \
              ScaleGrid ScaleGridPixels Lifecycle AuthoredEvents LoaderEvents Timers Bitmaps Palette Filters \
-             Number Prototype ClassCast Text TextSelection TextCharacters Xml E4XNamespace E4XSettings E4XTreeEdit E4XSelection \
-             E4XOrigin E4XBinding E4XPrototype E4XNamespaceSet RuntimeGlobal Tab LoaderImage LoaderCodec \
+             Number Prototype ClassCast Text TextSelection TextCharacters Player9TextField Xml E4XNamespace E4XSettings E4XTreeEdit E4XSelection \
+             E4XOrigin E4XBinding E4XPrototype E4XNamespaceSet E4XListMembers RuntimeGlobal Tab LoaderImage LoaderCodec \
              ByteArray AMF RegExp Date BitmapDissolve; do
     for optimize in true false; do
         "$sdk/bin/mxmlc" -load-config="$output/graphics-flex.xml" \

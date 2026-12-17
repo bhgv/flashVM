@@ -66,13 +66,23 @@ FVM_Result own_hit(FVM_Object &clip, double x, double y, bool &hit)
     {
         return fvm_movieclip_button_hit(context, &clip, x, y, hit);
     }
-    if (fvm_movieclip_text_field(&clip))
+    if (FVM_Object *field = fvm_movieclip_text_field(&clip))
     {
-        bool any = false;
-        FVM_PathBounds bounds;
-        const FVM_Result result = fvm_movieclip_world_bounds(context, &clip, bounds, any);
-        hit = result == FVM_OK && any && x >= bounds.x_min && x <= bounds.x_max &&
-            y >= bounds.y_min && y <= bounds.y_max;
+        const char *const keys[] = {"_x", "_y", "_width", "_height"}; /* Native field viewport in clip coordinates. */
+        double box[4];
+        FVM_Result result = target_local(clip, x, y);
+        for (size_t i = 0; result == FVM_OK && i < sizeof(keys) / sizeof(*keys); ++i)
+        {
+            FVM_Value value;
+            result = fvm_object_get(context, field, keys[i], &value);
+            if (result == FVM_OK && value.type != FVM_VALUE_NUMBER)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            box[i] = result == FVM_OK ? value.number : 0;
+        }
+        hit = result == FVM_OK && box[2] > 0 && box[3] > 0 && x >= box[0] && y >= box[1] &&
+            x < box[0] + box[2] && y < box[1] + box[3];
         return result;
     }
     return fvm_movieclip_own_shape_hit(context, &clip, x, y, hit);

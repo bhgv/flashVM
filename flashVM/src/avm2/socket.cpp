@@ -21,6 +21,7 @@ namespace fvm_avm2
 namespace
 {
 const size_t ReceiveLimit = 2UL * 1024UL * 1024UL; /* Bound data waiting for the guest to read it. */
+const unsigned int SocketNotOpen = 2002; /* Player 9 Socket I/O requires an established connection. */
 
 struct SocketBuffers
 {
@@ -260,17 +261,34 @@ FVM_Result SocketOperation::call(FVM_Object &socket, const FVM_Value &name,
         return FVM_NOT_FOUND;
     }
     fvm_value_undefined(&out);
-    if (core_name(name, "connect") && count == 2)
+    if (core_name(name, "connect"))
     {
-        return connect(socket, args[0], args[1]);
+        return count == 2 ? connect(socket, args[0], args[1]) :
+            raise_error(socket.owner, NativeArgumentError, "Socket.connect takes two arguments",
+                        FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
-    if (core_name(name, "close") && !count)
+    const bool close = core_name(name, "close");
+    const bool flush = core_name(name, "flush");
+    if ((close || flush) && count)
     {
-        fvm_connections::close_binary_socket(socket);
-        return FVM_OK;
+        return raise_error(socket.owner, NativeArgumentError, "Wrong Socket method arity",
+                           FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    if (!fvm_connections::binary_socket_connected(socket))
+    {
+        return raise_error(socket.owner, NativeIOError, "Socket is not connected", SocketNotOpen);
     }
     SocketBuffers &state = buffers(socket);
-    if (core_name(name, "flush") && !count)
+    if (close)
+    {
+        fvm_connections::close_binary_socket(socket);
+        state.input.data.clear();
+        state.output.data.clear();
+        state.input.position = 0;
+        state.output.position = 0;
+        return FVM_OK;
+    }
+    if (flush)
     {
         const FVM_Result status = fvm_connections::send_binary_socket(socket, state.output.data.begin(), state.output.data.size());
         if (status != FVM_OK)
@@ -281,14 +299,6 @@ FVM_Result SocketOperation::call(FVM_Object &socket, const FVM_Value &name,
         state.output.position = 0;
         return FVM_OK;
     }
-    if (output || amf_stream_arity(NativeObjectInput, name) != FVM_AVM2_NO_METHOD)
-    {
-        if (output && !fvm_connections::binary_socket_connected(socket))
-        {
-            return raise_error(socket.owner, NativeIOError, "Socket is not connected", 2031);
-        }
-        return ByteArrayOperation(frame_).method(output ? state.output : state.input, name, count, args, out);
-    }
-    return raise_error(socket.owner, NativeArgumentError, "Wrong Socket method arity", FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    return ByteArrayOperation(frame_).method(output ? state.output : state.input, name, count, args, out);
 }
 }

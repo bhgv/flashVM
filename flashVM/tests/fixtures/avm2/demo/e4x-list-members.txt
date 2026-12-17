@@ -1,0 +1,12 @@
+list-select|a,b|2|two|group|true
+list-deep|<x>one</x>,<x>nested</x>,<x>two</x>|true|false
+list-copy|independent|a|changed|one|false
+list-content|1|1|onetwo|true|false|false|true|true|false
+list-edit|true|true|3
+list-order|<row id="b"><left/><after/><center/><before/><right/></row>
+list-reset|1|fresh
+list-ns-add|urn:unused|q|true
+list-ns-remove|true|0
+list-local|changed|1|element|true
+list-name|renamed|urn:final|n|urn:final
+list-errors|1086|1086|0

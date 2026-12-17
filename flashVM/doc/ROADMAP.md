@@ -27,6 +27,20 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2240 · Stage rendering, text, Socket and E4X / Вывод, текст, Socket и E4X
+
+The Player 9 matrix verifies 1,479 of 2,179 declarations. Stage render
+broadcasts run at the host presentation boundary. TextField delivers
+selected text and wheel scrolling. Source-built tests cover every
+declared Socket, XMLList and Date member in the matrix.
+[Acceptance and remaining work](SWF9_COMPLETION.md#v02240)
+
+Проверки Player 9 охватывают 1 479 из 2 179 объявлений. Рассылка render
+работает на границе вывода сцены. TextField возвращает текст выделения
+и прокручивается колесом. Проверки SWF из исходников охватили все
+объявленные члены Socket, XMLList и Date в матрице.
+[Приёмка и оставшаяся работа](SWF9_COMPLETION.ru.md#v02240)
+
 ### v0.2239 · Stage, request and text coverage / Сцена, запросы и текст
 
 The Player 9 matrix records 1,361 declarations with passing tests.

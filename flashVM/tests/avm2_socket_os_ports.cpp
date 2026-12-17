@@ -54,9 +54,26 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, un
     {
         status = first_frame(image, trace_output, context);
     }
+    const char *const exchange[] = {
+        "socket-connect|true|true|littleEndian|0", "socket-prefix|true|1|2030",
+        "socket-numbers|false|-17|254|-301|22819|-123456|f0123456|-1.25|0.125",
+        "socket-data|OK|1|65|Да|85|160|0|177", "socket-amf|79|9.5|0|0"
+    }; /* Exact values from the host's independently encoded response. */
+    std::vector<std::string> expected(1, "socket-idle|false|0|bigEndian|3|2002|2002|2002");
+    if (allow)
+    {
+        expected.insert(expected.end(), exchange, exchange + sizeof(exchange) / sizeof(*exchange));
+        expected.push_back("socket-local-close|false|0|2002|2002|2002");
+        expected.insert(expected.end(), exchange, exchange + sizeof(exchange) / sizeof(*exchange));
+        expected.push_back("socket-close|true|false");
+    }
+    else
+    {
+        expected.push_back("socket-denied|true|false");
+    }
     int pending = 1;
-    const size_t lines = allow ? 3 : 1;
-    for (size_t step = 0; status == FVM_OK && pending && trace_output.lines.size() < lines && step < 3000; ++step)
+    for (size_t step = 0; status == FVM_OK && pending &&
+         trace_output.lines.size() < expected.size() && step < 3000; ++step)
     {
         status = fvm_avm1_poll_connections(context, &pending);
         if (pending)
@@ -64,20 +81,12 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, un
             fvm_port_thread_sleep_us(1000);
         }
     }
-    static const char *const delivered[] = {
-        "socket-connect|true|true", "socket-data|true|22136|Да|0|0", "socket-close|false"
-    };
-    bool passed = status == FVM_OK && trace_output.lines.size() == lines && policy.attempts == 1;
-    if (passed)
-    {
-        for (size_t i = 0; i < lines; ++i)
-        {
-            if (trace_output.lines[i] != (allow ? delivered[i] : "socket-denied|true|false"))
-            {
-                passed = false;
-            }
-        }
-    }
+    FVM_ExecutionStats stats;
+    stats.struct_size = sizeof(stats);
+    const bool passed = status == FVM_OK && trace_output.lines == expected && policy.attempts == (allow ? 2U : 1U) &&
+        fvm_execution_get_stats(context, &stats) == FVM_OK &&
+        (mode == FVM_EXECUTION_JIT ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
+                                    !stats.native_entries && stats.interpreter_entries);
     if (!passed)
     {
         std::fprintf(stderr, "Socket mode %d allow %d failed with %d\n", mode, allow, status);
@@ -152,6 +161,11 @@ bool verify_outline(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &i
  * RU: Загрузить собранный SWF и проверить оба решения политики в потоке владельца. */
 int main(int argc, char **argv)
 {
+    if (argc == 2 && !std::strcmp(argv[1], "--modes"))
+    {
+        std::printf("%d\n", fvm_jit_available() ? 2 : 1);
+        return 0;
+    }
     if (argc != 3)
     {
         return 77;

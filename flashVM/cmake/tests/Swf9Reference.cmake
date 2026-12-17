@@ -25,6 +25,16 @@ if(FVM_BUILD_TESTS AND FVM_SWF9_PLAYERGLOBAL AND NOT CMAKE_CROSSCOMPILING)
         --members "$<TARGET_FILE:flashvm_player9_members>"
         --matrix "${CMAKE_CURRENT_BINARY_DIR}/player9-members.tsv" --require-all)
     set_tests_properties(flashvm_swf9_player9_catalogue PROPERTIES LABELS swf9-reference TIMEOUT 150)
+    if(TARGET flashvm_swf9_corpus AND TARGET flashvm_tests_avm2_socket_os_ports)
+        add_dependencies(flashvm_swf9_corpus flashvm_tests_avm2_socket_os_ports)
+        foreach(optimized IN ITEMS false true)
+            add_test(NAME "flashvm_swf9_Player9Socket_${optimized}" COMMAND "${Python3_EXECUTABLE}"
+                "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/run_socket_fixture.py"
+                --mxmlc "${FVM_SWF9_MXMLC}" --playerglobal "${FVM_SWF9_PLAYERGLOBAL}" --optimized "${optimized}"
+                "$<TARGET_FILE:flashvm_tests_avm2_socket_os_ports>")
+            set_tests_properties("flashvm_swf9_Player9Socket_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 90)
+        endforeach()
+    endif()
 endif()
 
 if(FVM_BUILD_TESTS AND FVM_SWF9_SOURCE_REFERENCE_FIXTURES)

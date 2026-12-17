@@ -7,6 +7,7 @@
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
 #include "flashvm/jit.h"
+#include "flashvm/mouse.h"
 #include "flashvm/raster.h"
 #include "flashvm/standard_text.h"
 #include <cstdio>
@@ -107,7 +108,7 @@ bool inspect_pixels(FVM_Context *context, FVM_Object *root)
 /* EN: Set the same registered font in each context and verify trace, collection and execution.
  * RU: Зарегистрировать один шрифт в каждом контексте и проверить трассу, GC и исполнение. */
 bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &font, const Bytes &image, bool selection,
-            const std::vector<std::string> *reference = 0)
+            const std::vector<std::string> *reference = 0, bool wheel = false)
 {
     FVM_Context *context = 0;
     if (font.empty() || image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
@@ -123,6 +124,18 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &font, con
     if (status == FVM_OK)
     {
         status = first_frame(image, output, context);
+    }
+    if (status == FVM_OK && wheel)
+    {
+        status = fvm_input_dispatch_mouse_wheel(context, -2, 8, 8);
+        if (status == FVM_OK)
+        {
+            status = fvm_input_dispatch_mouse_wheel(context, -2, 128, 8);
+        }
+        if (status == FVM_OK)
+        {
+            status = fvm_input_dispatch_mouse_wheel(context, 100, 8, 8);
+        }
     }
     if (status == FVM_OK)
     {
@@ -159,7 +172,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &font, con
 
 /* EN: Compare a source-built reference movie to its counted text trace in both engines.
  * RU: Сравнить фильм из исходника с его текстовой трассой в обоих движках. */
-bool verify_reference(FVM_Runtime *runtime, const Bytes &font, const char *movie, const char *trace)
+bool verify_reference(FVM_Runtime *runtime, const Bytes &font, const char *movie, const char *trace, bool wheel)
 {
     const Bytes image = read_file(movie);
     std::ifstream input(trace);
@@ -173,8 +186,8 @@ bool verify_reference(FVM_Runtime *runtime, const Bytes &font, const char *movie
     {
         return false;
     }
-    const bool interpreted = verify(runtime, FVM_EXECUTION_INTERPRETER, font, image, false, &expected);
-    const bool compiled = verify(runtime, FVM_EXECUTION_JIT, font, image, false, &expected);
+    const bool interpreted = verify(runtime, FVM_EXECUTION_INTERPRETER, font, image, false, &expected, wheel);
+    const bool compiled = verify(runtime, FVM_EXECUTION_JIT, font, image, false, &expected, wheel);
     return interpreted && compiled;
 }
 
@@ -263,10 +276,11 @@ int main(int argc, char **argv)
     }
     const bool registered = !std::strcmp(argv[1], "--registered-fonts");
     const bool selection = !std::strcmp(argv[1], "--selection");
-    const bool reference = !std::strcmp(argv[1], "--reference");
+    const bool wheel = !std::strcmp(argv[1], "--wheel");
+    const bool reference = wheel || !std::strcmp(argv[1], "--reference");
     if (reference && argc != 5)
     {
-        std::fprintf(stderr, "Usage: --reference HOST_FONT MOVIE TRACE\n");
+        std::fprintf(stderr, "Usage: --reference|--wheel HOST_FONT MOVIE TRACE\n");
         return EXIT_FAILURE;
     }
     if (registered && (argc < 5 || argc % 2 == 0))
@@ -289,7 +303,7 @@ int main(int argc, char **argv)
     const Bytes font = read_file(argv[font_path]);
     if (reference)
     {
-        const bool passed = verify_reference(runtime, font, argv[3], argv[4]);
+        const bool passed = verify_reference(runtime, font, argv[3], argv[4], wheel);
         fvm_runtime_destroy(runtime);
         return passed ? EXIT_SUCCESS : EXIT_FAILURE;
     }

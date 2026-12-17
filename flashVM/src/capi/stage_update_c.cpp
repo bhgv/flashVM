@@ -1,6 +1,11 @@
-/* FlashVM: allocation-free, context-local redraw requests for independently hosted event loops. */
+/* Copyright (c) 2026 bhgv
+ * EN: Keep redraw requests and the render-event boundary for host event loops.
+ * RU: Хранить запросы вывода и обслуживать границу события render для циклов хоста.
+ */
 #include "../core/runtime.hpp"
+#include "../avm2/stage.hpp"
 #include "flashvm/stage.h"
+#include <new>
 
 namespace
 {
@@ -47,4 +52,26 @@ extern "C" FVM_Result fvm_stage_take_update(FVM_Context *c, int *requested)
         c->stage_update_pending = false;
     }
     return result;
+}
+
+
+/* [GC:] EN/RU: See flashvm/stage.h. / См. flashvm/stage.h. */
+extern "C" FVM_Result fvm_stage_prepare_render(FVM_Context *c)
+{
+    if (!usable(c) || c->script_depth || c->avm2_running || c->swf_advancing)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!c->swf_is_avm2)
+    {
+        return FVM_OK;
+    }
+    try
+    {
+        return fvm_avm2::stage_render_event(c);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
 }

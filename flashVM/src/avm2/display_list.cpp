@@ -285,6 +285,10 @@ FVM_Result add(FVM_Object &clip, FVM_Object &children, Order &order, FVM_Object 
 /* EN/RU: See display_list.hpp. / См. display_list.hpp. */
 size_t display_arity(FVM_Object *clip, const FVM_Value &name)
 {
+    if (clip && clip->resource_kind == FVM_RESOURCE_AVM2_STAGE && core_name(name, "invalidate"))
+    {
+        return 0;
+    }
     const DisplayMethod *method = find_method(name);
     if (method && clip && loader_instance(clip->owner, DisplayContainerType, fvm_movieclip_storage::object(clip)))
     {
@@ -302,6 +306,7 @@ bool has_display_method(FVM_Object *clip, const FVM_Value &name)
 {
     return find_method(name) != 0 || display_geometry_arity(name, clip) != FVM_AVM2_NO_METHOD ||
         timeline_arity(name, true) != FVM_AVM2_NO_METHOD || dispatcher_method_name(name) ||
+        (clip && clip->resource_kind == FVM_RESOURCE_AVM2_STAGE && core_name(name, "invalidate")) ||
         (clip && text_arity(clip, name) != FVM_AVM2_NO_METHOD);
 }
 
@@ -311,6 +316,16 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
                                  const FVM_Value *args, FVM_Value &out)
 {
     FVM_Context *context = clip.owner;
+    if (clip.resource_kind == FVM_RESOURCE_AVM2_STAGE && core_name(name, "invalidate"))
+    {
+        if (count)
+        {
+            return raise_error(context, NativeArgumentError, "Stage.invalidate takes no arguments",
+                               FVM_AVM2_ARGUMENT_COUNT_ERROR);
+        }
+        fvm_value_undefined(&out);
+        return invalidate_stage(clip);
+    }
     const DisplayMethod *method = find_method(name);
     if (!method)
     {

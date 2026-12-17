@@ -417,7 +417,7 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
         if ((!revision && (!view->painted || advanced || before_input != view->seen_input)) ||
             (revision && revision != view->painted_revision))
         {
-            if (!stage_surface(view, context, &viewport) ||
+            if (fvm_stage_prepare_render(context) != FVM_OK || !stage_surface(view, context, &viewport) ||
                 (resize_policy(context, bounds) && !fvm_desktop_window_canvas(view->window,
                     view->surface.width, view->surface.height)) ||
                 !render(&view->surface, context, root, &viewport) ||

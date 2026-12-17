@@ -24,6 +24,7 @@ enum Broadcast
     EnterBroadcast,       /* ENTER_FRAME registration. */
     ConstructedBroadcast, /* FRAME_CONSTRUCTED registration. */
     ExitBroadcast,        /* EXIT_FRAME registration. */
+    RenderBroadcast,      /* RENDER registration, visited by the host presenter. */
     NotBroadcast          /* No registration, also the size of the record array. */
 };
 
@@ -37,6 +38,7 @@ Broadcast broadcast_slot(LoaderEvent id)
     case EnterFrame: return EnterBroadcast;
     case FrameConstructed: return ConstructedBroadcast;
     case ExitFrame: return ExitBroadcast;
+    case StageRender: return RenderBroadcast;
     default: return NotBroadcast;
     }
 }

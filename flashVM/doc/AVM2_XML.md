@@ -122,6 +122,15 @@ Insertion preserves an unparented XML wrapper when its name bindings fit the
 destination. Inserting a parented node keeps an independent copy. Cycles
 raise TypeError #1118 before any child or parent edges are published.
 
+On `XMLList`, the selector methods concatenate results in list order.
+Methods such as `appendChild`, `setName` and `namespace()` operate on a
+single XML item. An empty list or a list with several items raises
+`TypeError #1086` for those methods. `copy()` provides independent copies
+of the list's items. The static `XML.length` and `XMLList.length` constants
+give the constructor arity, one. The instance `length()` method returns the
+item count.
+[XMLList fixture](../tests/fixtures/avm2/demo/E4XListMembersMovie.as)
+
 [Child order](../src/avm2/xml_child_methods.cpp) ·
 [Renaming](../src/avm2/xml_rename.cpp) ·
 [XMLList indices](../src/avm2/xml_list_edit.cpp) ·

@@ -7,6 +7,7 @@
 #include "abc_ids.h"
 #include "domain_resource.hpp"
 #include "events.hpp"
+#include "frame_subscriptions.hpp"
 #include "host_bindings.hpp"
 #include "input_events.hpp"
 #include "input_target.hpp"
@@ -15,6 +16,7 @@
 #include "tab_navigation.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../core/value_vector_root_scope.hpp"
 #include "../standard/movieclip_quality.hpp"
 #include "../standard/movieclip_order.hpp"
 #include "../standard/movieclip_scene.hpp"
@@ -22,6 +24,7 @@
 #include "flashvm/movieclip.h"
 #include "../swf/frame_rate.h"
 #include "flashvm/input.h"
+#include "flashvm/stage.h"
 #include <new>
 
 namespace fvm_avm2
@@ -56,6 +59,7 @@ using namespace fvm_movieclip_storage;
 
 const char StageKey[] = "avm2_stage"; /* Private edge from the root to its Stage. */
 const unsigned long StageRoot = 0;    /* Private Stage edge back to the presented root. */
+const unsigned long StageRenderPending = 1; /* Coalesced request on this stage only. */
 const char *const RestrictedSetters[] = {
     "accessibilityImplementation", "accessibilityProperties", "alpha", "blendMode", "cacheAsBitmap",
     "contextMenu", "filters", "focusRect", "height", "mask", "mouseEnabled", "name", "opaqueBackground",
@@ -154,6 +158,7 @@ FVM_Result main_stage(FVM_Context *context, bool create, FVM_Object *&out)
     {
         stage->resource_kind = FVM_RESOURCE_AVM2_STAGE;
         stage->indexed[StageRoot] = object(root);
+        fvm_value_boolean(&stage->indexed[StageRenderPending], false);
         data->properties[StageKey] = object(stage);
         FVM_ExecutionWorkScope work(context, false);
         fvm_scene_order::Order order;
@@ -169,6 +174,49 @@ FVM_Result main_stage(FVM_Context *context, bool create, FVM_Object *&out)
         result = FVM_OUT_OF_MEMORY;
     }
     data->properties.erase(StageKey);
+    return result;
+}
+
+
+/* EN/RU: See stage.hpp. / См. stage.hpp. */
+FVM_Result invalidate_stage(FVM_Object &stage)
+{
+    if (!stage_document(stage))
+    {
+        return FVM_OK;
+    }
+    fvm_value_boolean(&stage.indexed[StageRenderPending], true);
+    return fvm_stage_request_update(stage.owner);
+}
+
+
+/* [GC:] EN/RU: See stage.hpp. / См. stage.hpp. */
+FVM_Result stage_render_event(FVM_Context *context)
+{
+    FVM_Object *stage = 0;
+    FVM_Result result = main_stage(context, false, stage);
+    if (result != FVM_OK || !stage)
+    {
+        return result;
+    }
+    Slots::iterator pending = stage->indexed.find(StageRenderPending);
+    if (pending == stage->indexed.end() || !pending->second.boolean)
+    {
+        return FVM_OK;
+    }
+    FVM_ObjectRootScope root(context, stage);
+    FVM_ExecutionWorkScope work(context);
+    fvm_detail::vector<FVM_Value> receivers;
+    FVM_ValueVectorRootScope retained(context, receivers);
+    result = collect_frame_subscribers(*context, StageRender, 0, receivers, work);
+    if (result == FVM_OK)
+    {
+        fvm_value_boolean(&pending->second, false);
+        for (size_t i = receivers.size(); result == FVM_OK && i > 0; --i)
+        {
+            result = dispatch_native_event(*receivers[i - 1].object, StageRender, work);
+        }
+    }
     return result;
 }
 

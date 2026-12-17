@@ -78,6 +78,21 @@ FlashVM читает корневой тег `DefineSceneAndFrameLabelData` (86)
 [Кадровые подписки](../src/avm2/frame_subscriptions.cpp) ·
 [Слабые ссылки](../src/gc/common/weak_object.cpp)
 
+### Подготовка изображения сцены
+
+`Stage.invalidate()` запрашивает рассылку `RENDER` при следующем выводе
+нового изображения сцены. Повторные запросы перед выводом дают одно событие
+на подписчика. Каждый живой подписанный объект получает своё невсплывающее
+и неотменяемое событие, включая удерживаемые объекты вне дерева сцены.
+Повторный запрос из обработчика относится к следующему выводу.
+
+Хост вызывает [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L104) перед отрисовкой или получением
+снимка действующей Stage, после обработчиков кадра и ввода. Хост может
+сдвигать готовые пиксели без запуска AS3. Нативная проверка Build и Debug
+использует `stage` в классе сцены с авторским предком.
+[API хоста](FVM_STAGE_PREPARE_RENDER.ru.md) ·
+[Исходник проверки](../tests/fixtures/avm2/demo/StageRenderMovie.as)
+
 ## Константы сцены Player 9
 
 48 констант доступны через `ActionScriptVersion`, `BitmapDataChannel`,
@@ -241,3 +256,15 @@ Tab и Shift+Tab используют нативный порядок
 [Приём тегов](../src/swf/avm2_profile.cpp) · [Проверка bitmap-заливки](../tests/avm2_authored_bitmap.cpp)
 
 [Сборка тестовых фильмов](../tests/fixtures/avm2/README.ru.md#сцены-и-события)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:104](../include/flashvm/stage.h#L104) |
+<!-- source-links:end -->

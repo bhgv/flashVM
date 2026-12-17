@@ -23,6 +23,7 @@
 - `include/flashvm/avm1.h`: actions, rooted trace/URL sinks and borrowed active-target introspection.
 - [avm1_data.h](../include/flashvm/avm1_data.h) defines the [GET request sink](FVM_AVM1_SET_DATA_REQUEST.md) and [owner-thread delivery](FVM_AVM1_DATA_UPDATE.md) for XML and LoadVars.
 - [stage.h](../include/flashvm/stage.h): host background/quality plus [fvm_stage_request_update](../include/flashvm/stage.h#L86), [fvm_stage_get_update](../include/flashvm/stage.h#L91) and [fvm_stage_take_update](../include/flashvm/stage.h#L97) ([EN](UPDATE_AFTER_EVENT.md) / [RU](UPDATE_AFTER_EVENT.ru.md)).
+- [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L104) delivers pending AS3 render events before a fresh stage capture ([EN](FVM_STAGE_PREPARE_RENDER.md) / [RU](FVM_STAGE_PREPARE_RENDER.ru.md)).
 - [clip_actions.h](../include/flashvm/clip_actions.h): [fvm_movieclip_dispatch_clip_actions](../include/flashvm/clip_actions.h#L58), [`fvm_movieclip_dispatch_clip_input`](../include/flashvm/clip_actions.h#L76) for retained scene records, [`fvm_movieclip_dispatch_input`](../include/flashvm/clip_actions.h#L93) for records plus methods ([EN](CLIP_INPUT_METHODS.md) / [RU](CLIP_INPUT_METHODS.ru.md)), and individual FVM_CLIP_EVENT_* selectors ([EN](CLIP_ACTIONS.md) / [RU](CLIP_ACTIONS.ru.md)).
 - [movieclip.h](../include/flashvm/movieclip.h): host-authored clip frames, vector rendering and [fvm_movieclip_advance](../include/flashvm/movieclip.h#L167) ([EN ticks](MOVIECLIP_TICKS.md) / [RU](MOVIECLIP_TICKS.ru.md)).
 - `include/flashvm/standard.h`: standard installation and primitive conversion.
@@ -310,6 +311,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../include/flashvm/flashvm.h#L78) |
 | `fvm_stage_get_quality` | function | [include/flashvm/stage.h:55](../include/flashvm/stage.h#L55) |
 | `fvm_stage_get_update` | function | [include/flashvm/stage.h:91](../include/flashvm/stage.h#L91) |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:104](../include/flashvm/stage.h#L104) |
 | `fvm_stage_request_update` | function | [include/flashvm/stage.h:86](../include/flashvm/stage.h#L86) |
 | `fvm_stage_set_quality` | function | [include/flashvm/stage.h:60](../include/flashvm/stage.h#L60) |
 | `fvm_stage_take_update` | function | [include/flashvm/stage.h:97](../include/flashvm/stage.h#L97) |

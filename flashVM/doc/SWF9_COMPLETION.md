@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2239 |
+| Stage | Work | Completion check | v0.2240 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 1,361 of 2,179 declarations link to passing cases in the font-enabled profile. |
-| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Stage measures its display-list bounds, routes pointer targeting through mouseChildren and reports the Player 9 errors for restricted setters. |
-| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | Player 9 TextFormat values are normalized before reaching the shared text engine. Display-list and LoaderInfo checks cover ordering and stable ownership. |
-| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | URLRequest admits compatible VFS reads before queuing work. URLStream checks typed byte reads and both AMF encodings. |
-| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | The standalone SDK and real DisVM passed the paired socket and TCP cases. |
-| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug emit an AS3 document that constructs, writes and reads TextFormat. The conditional-breakpoint contracts are documented. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Player 9 acceptance and coverage](#v02239) |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 1,479 of 2,179 declarations pass in the font-enabled profile. |
+| 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Stage.invalidate schedules a render broadcast at the next fresh host presentation. |
+| 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | TextField exposes selected text and scrolls the hit field with the wheel when enabled. |
+| 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | Socket, XMLList and Date pass the complete set of mapped Player 9 member checks for those classes. |
+| 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | The standalone SDK exercises DisVM and FlashVM over Unix sockets and TCP. |
+| 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug resolve stage through an authored class and deliver a render broadcast. |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Player 9 acceptance and coverage](#v02240) |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -105,6 +105,52 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2240
+
+The font-enabled profile verifies 1,479 of 2,179 Player 9 declarations,
+an increase of 118. The new cases cover `Stage.invalidate()`,
+`TextField.selectedText` and wheel input, all 41 `XMLList` declarations,
+all 78 `Date` declarations and all 36 `Socket` declarations. Date tests
+run in UTC and a timezone with seasonal transitions.
+[Stage](AVM2_SCENES_EVENTS.md#preparing-a-stage-image) ·
+[TextField](AVM2_TEXT_REFLECTION.md) · [XMLList](AVM2_XML.md#tree-edits) ·
+[Socket](AVM2_SOCKET.md)
+
+| Linux x86-64 Release profile | Passed SWF 9 tests | Declarations with a pass | Linked but absent | Unmapped |
+| --- | ---: | ---: | ---: | ---: |
+| AGG, image codecs, fonts, StyxRPC disabled | 172 | 1,479 | 0 | 700 |
+| AGG, image codecs, StyxRPC, fonts disabled | 163 | 1,405 | 74 | 700 |
+
+Both profiles exercised the interpreter and JIT. Each Linux/musl
+`minimal-jit` QEMU target passed 45 tests on x86, ARMv7, ARM64, RV32 and
+RV64. The native compiler emits `stage` on a display object with an
+authored superclass. The DisVM interpreter and JIT built both the
+Build and Debug exports, and both FlashVM engines delivered their
+render event. The source debugger also checked linked code in both modes.
+[Build and Debug fixture](../tests/fixtures/avm2/project/inheritance/GeometryDocument.as3) ·
+[Cross-build configuration](CROSS_LINUX_ZIG.md#run-avm2-and-background-gc-under-qemu)
+
+The standalone SDK passed 252 tests, including Unix and TCP pairs and four
+SDL dummy-driver presentation tests. The SDL desktop player also ran the
+Stage fixture in both modes, with four authored ticks and one additional
+presentation. The existing AVM1/AVM2 input, redraw and text-scroll
+regressions passed 25 native cases. Loader and URLStream passed their
+Styx VFS regression cases. Loader checked 256-byte, 8 MiB and 16 MiB
+negotiated messages as well as an explicit `iounit` and short replies.
+[Stage host boundary](FVM_STAGE_PREPARE_RENDER.md) ·
+[Loader cases](../tests/styxrpc/avm2-movies.c) ·
+[URLStream cases](../tests/styxrpc/avm2-url-stream.c)
+
+Three runs of the native timeline benchmark measured 646–738 µs of CPU
+time to open, 35–37 µs to advance and 21–24 µs for collection in the
+interpreter. JIT measured 765–1,118 µs, 44–83 µs and 24–29 µs
+respectively. Each run opened 200 movies and advanced 1,400 ticks per
+engine. [Benchmark command](#timeline-benchmark-and-external-corpus)
+
+The largest remaining groups in the member matrix are `flash.display`
+(140), `flash.net` (103), global declarations (85) and `flash.media`
+(73). Physical display and device testing remains open.
 
 ## v0.2239
 

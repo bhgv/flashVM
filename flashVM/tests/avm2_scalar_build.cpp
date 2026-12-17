@@ -6,6 +6,7 @@
 #include "flashvm/execution_mode.h"
 #include "flashvm/exception.h"
 #include "flashvm/jit.h"
+#include "flashvm/stage.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -32,6 +33,10 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
     if (result == FVM_OK)
     {
         result = first_frame(image, output, context);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_stage_prepare_render(context);
     }
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);

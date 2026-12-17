@@ -181,15 +181,16 @@ static inline int fir_abc_accessor_signature(const FirAbcClassMember *member)
     return 0;
 }
 
-/* EN: Resolve an inherited event or container trait when the parser only knew the
+/* EN: Resolve an inherited event or display-list trait when the parser only knew the
  * authored parent. An authored implementation takes precedence, including for super.
- * RU: Разрешить нативный член события или контейнера, если парсер знал только авторского предка.
+ * RU: Разрешить нативный член события или списка сцены, если парсер знал только авторского предка.
  * Авторская реализация имеет приоритет, в том числе при вызове super. */
 static inline const FirAbcMember *fir_abc_linked_member(FirAbcDisplayBase base, const FirAbcClassSource *source,
     const char *operand, int write)
 {
     const FirAbcMember *native = fir_abc_member(operand);
-    if (native || (!fir_abc_event_base(base) && base != FIR_ABC_SPRITE && base != FIR_ABC_MOVIECLIP))
+    if (native || (!fir_abc_event_base(base) && base != FIR_ABC_SPRITE &&
+                   base != FIR_ABC_MOVIECLIP && base != FIR_ABC_SIMPLEBUTTON))
     {
         return native;
     }
@@ -199,7 +200,7 @@ static inline const FirAbcMember *fir_abc_linked_member(FirAbcDisplayBase base, 
         return NULL;
     }
     native = fir_abc_source_member(operand, base);
-    return (fir_abc_event_base(base) || (native && (native->flags & FIR_ABC_CONTAINER))) &&
+    return (fir_abc_event_base(base) || (native && (native->flags & (FIR_ABC_CONTAINER | FIR_ABC_DISPLAY_LINK)))) &&
         fir_abc_allows(native, base, FIR_ABC_READ | FIR_ABC_WRITE | FIR_ABC_INVOKE) ? native : NULL;
 }
 #endif

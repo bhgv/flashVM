@@ -7,11 +7,12 @@ import argparse
 import os
 from pathlib import Path
 import socket
+import struct
 import subprocess
 import tempfile
 
 
-def compile_movie(work, port, sdk, playerglobal):
+def compile_movie(work, port, mxmlc, playerglobal, optimized):
     """Build the fixture against Player 9 with the selected port.
     Собрать проверку с выбранным портом и каталогом Player 9.
     """
@@ -19,14 +20,15 @@ def compile_movie(work, port, sdk, playerglobal):
     config = work / "flex.xml"
     config.write_text('<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>\n')
     movie = work / "Socket.swf"
-    env = dict(os.environ, FLEX_HOME=str(sdk))
+    env = dict(os.environ, FLEX_HOME=str(mxmlc.parent.parent))
     subprocess.run(
         [
-            sdk / "bin/mxmlc",
+            mxmlc,
             "-load-config=" + str(config),
             "-compiler.external-library-path=" + str(playerglobal),
             "-compiler.source-path=" + str(fixtures),
             f"-define=CONFIG::socketPort,{port}",
+            f"-compiler.optimize={optimized}",
             "-compiler.compress=false",
             "-compiler.omit-trace-statements=false",
             "-static-link-runtime-shared-libraries=true",
@@ -43,38 +45,58 @@ def compile_movie(work, port, sdk, playerglobal):
     return movie
 
 
-def exchange(peer):
-    """Read the complete request with an embedded NUL, then reply and close.
-    Прочитать запрос со встроенным NUL, затем ответить и закрыть соединение.
+REQUEST = (struct.pack("<BbhiIfdH", 1, -7, 0x1234, -7654321, 0xFEDCBA98, 1.5, -9.25, 2)
+           + b"HiN\x00\xdf\xffXY\x04\x25\x01\x01")  # Socket output with AMF3 int 37 and AMF0 true.
+REPLY = (struct.pack("<BbBhHiIfdH", 0, -17, 254, -301, 0x5923, -123456, 0xF0123456, -1.25, 0.125, 2)
+         + b"OKA\x00\xc4\xe0\xa0\x00\xb1\x04\x4f\x00" + struct.pack(">d", 9.5))  # Peer data, fixed-order AMF0.
+
+
+def expect(peer, expected):
+    """Read exactly the expected bytes from peer or report the mismatch.
+    Прочитать ожидаемые байты из peer либо сообщить о несовпадении.
+    """
+    received = bytearray()
+    while len(received) < len(expected):
+        chunk = peer.recv(len(expected) - len(received))
+        if not chunk:
+            break
+        received.extend(chunk)
+    if received != expected:
+        raise ValueError(f"Expected Socket request {expected!r}, received {bytes(received)!r}")
+
+
+def exchange(peer, remote_close):
+    """Wait for the guest to observe the partial packet before completing the response.
+    Дождаться проверки неполного пакета в госте и отправить остаток ответа.
     """
     with peer:
         peer.settimeout(3)
-        request = b""
-        while len(request) < 5:
-            chunk = peer.recv(5 - len(request))
-            if not chunk:
-                break
-            request += chunk
-        if request != b"4\x12\x00\xdf\xff":
-            raise ValueError(f"Unexpected Socket request {request!r}")
-        peer.sendall(b"xV")
-        peer.sendall(b"\xc4\xe0")
-        peer.shutdown(socket.SHUT_WR)
+        expect(peer, REQUEST)
+        peer.sendall(REPLY[:1])
+        expect(peer, b"p")
+        peer.sendall(REPLY[1:])
+        if remote_close:
+            expect(peer, b"q")
+            peer.shutdown(socket.SHUT_WR)
+        elif peer.recv(1):
+            raise ValueError("Socket wrote unexpected data while closing locally")
 
 
-def run(runner, sdk, playerglobal, sessions):
+def run(runner, mxmlc, playerglobal, optimized, sessions):
     """Serve the accepted attempts and propagate the VM runner's status.
     Обслужить разрешённые подключения и передать статус проверки VM.
     """
+    if sessions is None:
+        sessions = int(subprocess.check_output([*runner, "--modes"], text=True, timeout=5))
     with socket.socket() as listener, tempfile.TemporaryDirectory() as work:
         listener.bind(("127.0.0.1", 0))
         listener.listen(sessions)
         listener.settimeout(0.1)
         port = listener.getsockname()[1]
-        movie = compile_movie(Path(work), port, sdk, playerglobal)
+        movie = compile_movie(Path(work), port, mxmlc, playerglobal, optimized)
         with subprocess.Popen([*runner, str(movie), str(port)]) as process:
             try:
-                for _ in range(sessions):
+                for connection in range(sessions * 2):
                     for _ in range(50):
                         try:
                             peer, _ = listener.accept()
@@ -82,7 +104,7 @@ def run(runner, sdk, playerglobal, sessions):
                             if process.poll() is not None:
                                 raise RuntimeError(f"VM stopped with exit code {process.returncode}")
                         else:
-                            exchange(peer)
+                            exchange(peer, remote_close=connection % 2 == 1)
                             break
                     else:
                         raise TimeoutError("VM did not connect")
@@ -95,9 +117,13 @@ def run(runner, sdk, playerglobal, sessions):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sdk", type=Path, required=True)
+    compiler = parser.add_mutually_exclusive_group(required=True)
+    compiler.add_argument("--sdk", type=Path)
+    compiler.add_argument("--mxmlc", type=Path)
     parser.add_argument("--playerglobal", type=Path, required=True)
-    parser.add_argument("--sessions", type=int, default=2)
+    parser.add_argument("--optimized", choices=("false", "true"), default="true")
+    parser.add_argument("--sessions", type=int, choices=(1, 2))
     parser.add_argument("runner", nargs="+")
     args = parser.parse_args()
-    run(args.runner, args.sdk.resolve(), args.playerglobal.resolve(), args.sessions)
+    mxmlc = args.mxmlc or args.sdk / "bin/mxmlc"
+    run(args.runner, mxmlc.resolve(), args.playerglobal.resolve(), args.optimized, args.sessions)

@@ -71,8 +71,8 @@ static int clear_stage(FVM_Context *context, FVM_RasterSurface *surface)
 }
 
 
-/* Render the current scene without advancing timeline, input, timers or the authored frame count.
- */
+/* EN: Run the pending render event before drawing one fresh stage image.
+ * RU: Доставить ожидающее render перед отрисовкой нового изображения сцены. */
 static int present_stage(FVM_Context *context,
                          FVM_Object *clip,
                          FVM_DesktopWindow *window,
@@ -81,6 +81,10 @@ static int present_stage(FVM_Context *context,
                          const char *path)
 {
     FVM_Affine visible = *viewport;
+    if (!checked(fvm_stage_prepare_render(context), "stage render event", path))
+    {
+        return 0;
+    }
     if (!fvm_desktop_window_stage_raster(window, surface, &visible) || !clear_stage(context, surface))
     {
         return 0;

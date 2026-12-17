@@ -16,8 +16,33 @@ package demo
             chronology();
             setters();
             clocks();
+            properties();
             parsing();
             serialization();
+        }
+
+        // EN: Set calendar properties across carry boundaries, both locally and in UTC.
+        // RU: Установить календарные свойства с переносом в местном времени и UTC.
+        private function properties():void
+        {
+            var local:Date = new Date(2000, 0, 1, 0);
+            local.fullYear = 2004;
+            local.month = 1;
+            local.date = 29;
+            local.hours = 25;
+            local.minutes = -2;
+            local.seconds = 61;
+            local.milliseconds = -1;
+            trace("local properties", local.fullYear, local.month, local.date,
+                local.day, local.hours, local.minutes, local.seconds, local.milliseconds);
+            var utc:Date = new Date(Date.UTC(2000, 0, 1));
+            utc.fullYearUTC = 1999;
+            utc.dateUTC = 0;
+            utc.minutesUTC = 60;
+            utc.secondsUTC = -1;
+            utc.millisecondsUTC = 1001;
+            trace("UTC properties", utc.fullYearUTC, utc.monthUTC, utc.dateUTC,
+                utc.hoursUTC, utc.minutesUTC, utc.secondsUTC, utc.millisecondsUTC);
         }
 
         // EN: Check UTC projections, local timezone consistency and method binding.
@@ -131,6 +156,9 @@ package demo
             var local:Date = new Date("Sat Nov 30 1974");
             trace("local-text", local.fullYear, local.month, local.date, local.hours,
                 local.toDateString(), local.toLocaleDateString());
+            var afternoon:Date = new Date(2000, 1, 29, 13, 4, 5);
+            trace("time-text", afternoon.toTimeString().substr(0, 12),
+                afternoon.toLocaleString(), afternoon.toLocaleTimeString());
         }
 
         // EN: Copy counted bytes to a comma-separated expected wire sequence.

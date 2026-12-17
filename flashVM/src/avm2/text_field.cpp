@@ -33,6 +33,7 @@ using namespace fvm_movieclip_storage;
 const double DefaultExtent = 100; /* Initial TextField width and height in pixels. */
 const unsigned int OptionError = 2008; /* Invalid member of a public enumeration. */
 const unsigned int NullArgument = 2007; /* Required operand is null. */
+const char WheelKey[] = "_text_wheel_enabled"; /* Missing on older fields and equivalent to true. */
 
 
 /* EN: Describe a public property and the corresponding native text binding.
@@ -70,7 +71,8 @@ const PropertyName Properties[] = {
     {"maxScrollV", "maxscroll", VoidType}, {"maxScrollH", "maxhscroll", VoidType},
     {"bottomScrollV", "bottomScroll", VoidType}, {"defaultTextFormat", 0, TextFormatType},
     {"caretIndex", 0, VoidType}, {"selectionBeginIndex", 0, VoidType}, {"selectionEndIndex", 0, VoidType},
-    {"alwaysShowSelection", 0, BooleanType}
+    {"alwaysShowSelection", 0, BooleanType}, {"mouseWheelEnabled", 0, BooleanType},
+    {"selectedText", 0, VoidType}
 }; /* Shared native state without duplicated metrics or pixel buffers. */
 
 
@@ -207,15 +209,20 @@ FVM_Result read_text_property(FVM_Object &clip, const FVM_Value &name, FVM_Value
     {
         return fvm_textfield_line_query(*field, FVM_TEXT_LINE_COUNT, 0, out);
     }
+    if (core_name(name, "selectedText"))
+    {
+        return fvm_textfield_selected_text(*field, out);
+    }
     if (member->type == TextFormatType)
     {
         return fvm_object_call(clip.owner, field, "getNewTextFormat", 0, 0, &out);
     }
     if (member->type == BooleanType)
     {
-        const fvm_movieclip_storage::Properties::const_iterator stored = field->properties.find(FVM_TEXT_KEEP_SELECTION);
-        fvm_value_boolean(&out, stored != field->properties.end() && stored->second.type == FVM_VALUE_BOOLEAN &&
-            stored->second.boolean);
+        const bool wheel = core_name(name, "mouseWheelEnabled");
+        const Properties::const_iterator stored = field->properties.find(wheel ? WheelKey : FVM_TEXT_KEEP_SELECTION);
+        fvm_value_boolean(&out, stored == field->properties.end() ? wheel :
+            stored->second.type == FVM_VALUE_BOOLEAN && stored->second.boolean);
         return FVM_OK;
     }
     size_t anchor = 0, caret = 0;
@@ -264,6 +271,11 @@ FVM_Result write_text_property(FVM_Object &clip, const FVM_Value &name, const FV
     {
         result = fvm_object_set(context, field, member->native, &converted);
     }
+    else if (core_name(name, "mouseWheelEnabled"))
+    {
+        field->properties[WheelKey] = converted;
+        return FVM_OK;
+    }
     else if (member->type == BooleanType)
     {
         field->properties[FVM_TEXT_KEEP_SELECTION] = converted;
@@ -275,6 +287,31 @@ FVM_Result write_text_property(FVM_Object &clip, const FVM_Value &name, const FV
             fvm_object_call(context, field, "setNewTextFormat", 1, &converted, &ignored);
     }
     return result == FVM_OK ? fvm_stage_request_update(context) : result;
+}
+
+
+/* [GC:] EN/RU: See text_field.hpp. / См. text_field.hpp. */
+FVM_Result scroll_text_wheel(FVM_Object &clip, double delta)
+{
+    FVM_Object *field = fvm_movieclip_text_field(&clip);
+    if (!field || delta == 0)
+    {
+        return FVM_OK;
+    }
+    const Properties::const_iterator wheel = field->properties.find(WheelKey);
+    if (wheel != field->properties.end() && !wheel->second.boolean)
+    {
+        return FVM_OK;
+    }
+    FVM_TextFieldScrollInfo info;
+    info.struct_size = sizeof(info);
+    const FVM_Result result = fvm_textfield_scroll_info(clip.owner, field, &info);
+    if (result != FVM_OK || info.maxscroll <= 1)
+    {
+        return result == FVM_UNSUPPORTED ? FVM_OK : result;
+    }
+    const FVM_Value offset = number(info.scroll - delta);
+    return fvm_object_set(clip.owner, field, "scroll", &offset);
 }
 
 

@@ -13,7 +13,12 @@ add_custom_target(flashvm_swf9_corpus DEPENDS
     flashvm_tests_avm2_input flashvm_tests_avm2_loader_stream flashvm_tests_avm2_loader_bytes
     flashvm_tests_avm2_tab_image flashvm_tests_avm2_focus_same_tab flashvm_tests_avm2_worker_domains
     flashvm_tests_avm2_byte_array flashvm_tests_avm2_amf flashvm_tests_avm2_regexp
-    flashvm_tests_avm2_date flashvm_tests_avm2_timers)
+    flashvm_tests_avm2_date flashvm_tests_avm2_timers flashvm_tests_avm2_stage_render)
+foreach(optimized IN ITEMS false true)
+    add_test(NAME "flashvm_swf9_StageRender_${optimized}" COMMAND flashvm_tests_avm2_stage_render
+        "${FVM_SWF9_FIXTURES}/StageRender-${optimized}.swf")
+    set_tests_properties("flashvm_swf9_StageRender_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+endforeach()
 if(FVM_ENABLE_IMAGE_CODECS)
     add_dependencies(flashvm_swf9_corpus flashvm_tests_image_codecs_avm2_stream)
 endif()
@@ -32,6 +37,10 @@ if(FVM_ENABLE_FONTS AND (FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO))
             "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
             "${FVM_SWF9_FIXTURES}/TextCharacters-${optimized}.swf" "${swf9_traces}/text-characters.txt")
         set_tests_properties("flashvm_swf9_TextCharacters_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+        add_test(NAME "flashvm_swf9_Player9TextField_${optimized}" COMMAND flashvm_tests_avm2_text --wheel
+            "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
+            "${FVM_SWF9_FIXTURES}/Player9TextField-${optimized}.swf" "${swf9_traces}/player9-text-field.txt")
+        set_tests_properties("flashvm_swf9_Player9TextField_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
     endforeach()
 endif()
 
@@ -93,6 +102,7 @@ fvm_add_swf9_trace(E4XOrigin e4x-origin 1 --reference)
 fvm_add_swf9_trace(E4XBinding e4x-binding 1 --reference)
 fvm_add_swf9_trace(E4XPrototype e4x-prototype 1 --reference)
 fvm_add_swf9_trace(E4XNamespaceSet e4x-set 1 --reference)
+fvm_add_swf9_trace(E4XListMembers e4x-list-members 1 --reference)
 fvm_add_swf9_trace(RuntimeGlobal runtime-global 1 --reference)
 fvm_add_swf9_trace(LoaderDomain loader-domain 4 --reference)
 fvm_add_swf9_trace(SharedLoaderDomain shared-loader-domain 4 --reference)

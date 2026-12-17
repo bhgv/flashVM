@@ -1,0 +1,25 @@
+# Player 9 Socket
+
+[Русский](AVM2_SOCKET.ru.md) · [Player 9 coverage](SWF9_COMPLETION.md)
+
+`flash.net.Socket` exchanges binary data over a policy-authorized TCP
+connection in the OS ports profile. Native jobs service the transport.
+The VM owner delivers `connect`, `socketData`, `close`, `ioError` and
+`securityError`. Wait for `connect` before calling I/O methods.
+
+| API | Behaviour |
+| --- | --- |
+| `connected`, `bytesAvailable` | Read the connection state and number of unread bytes. A packet can be split across data events. |
+| `endian`, `objectEncoding` | Select the byte order for numeric and length fields and the AMF version for object reads and writes. Defaults are big endian and AMF3. |
+| `IDataInput` reads | Decode from the unread prefix. A fixed-size read that needs more bytes raises `EOFError #2030` and leaves the prefix intact. `readUTFBytes` consumes the requested count and stops the returned string at a zero byte. |
+| `IDataOutput` writes, `flush()` | Encode to the pending output. `flush()` hands those bytes to the native job for transmission. |
+| `close()` | Retire the active connection and discard its buffers. The same Socket can connect again. The peer's closure generates `close`. Script reads, writes, flushes or closes on a disconnected Socket raise `IOError #2002`. |
+
+Use the loopback test to check both execution engines and Flex
+configurations. Its server checks the request bytes before responding,
+then supplies one byte and waits for confirmation of the short read
+before sending the remainder. The movie then checks local close, reuse
+and peer close. Another run verifies the host policy veto.
+[Fixture and test command](../tests/fixtures/avm2/README.md#player-9-proxy-socket-and-weak-listeners) ·
+[Binary method binding](../src/avm2/socket.cpp) ·
+[Transport and policy](../src/standard/connection/xml_socket.cpp)

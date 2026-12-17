@@ -95,6 +95,13 @@ FVM_API FVM_Result fvm_stage_get_update(FVM_Context *, int *requested);
      * Consume before drawing: a request made during presentation then survives for a later render.
      * A host which retries a failed presentation must request_update again. No rendering occurs here. */
 FVM_API FVM_Result fvm_stage_take_update(FVM_Context *, int *requested);
+
+
+/* EN: Deliver a pending AS3 render broadcast before making a fresh stage image on the
+ * owner thread. May run listeners. Call outside VM execution and skip cached blits.
+ * RU: Доставить ожидающее событие render AS3 перед съёмкой нового изображения сцены
+ * в потоке владельца. Может вызвать слушателей. Вызывать вне ВМ, пропускать копии кэша. */
+FVM_API FVM_Result fvm_stage_prepare_render(FVM_Context *);
 #ifdef __cplusplus
 }
 #endif

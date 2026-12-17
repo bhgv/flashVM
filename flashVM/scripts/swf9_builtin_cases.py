@@ -23,7 +23,8 @@ BUILTIN_METHOD_CASES = {
                               "setDate", "setFullYear", "setHours", "setMilliseconds", "setMinutes", "setMonth",
                               "setSeconds", "setTime", "setUTCDate", "setUTCFullYear", "setUTCHours", "setUTCMilliseconds",
                               "setUTCMinutes", "setUTCMonth", "setUTCSeconds", "toDateString", "toLocaleDateString",
-                              "toString", "toUTCString", "valueOf")),
+                              "toLocaleString", "toLocaleTimeString", "toString", "toTimeString", "toUTCString",
+                              "valueOf")),
     ),
     "flashvm_swf9_RegExp": (
         ("RegExp", "instance", ("exec", "test")),
@@ -39,6 +40,14 @@ BUILTIN_METHOD_CASES = {
     "flashvm_swf9_E4XSelection_false": (
         ("XML", "instance", ("childIndex", "copy", "parent", "toString")),
         ("XMLList", "instance", ("length", "normalize", "parent", "toString")),
+    ),
+    "flashvm_swf9_E4XListMembers_false": (
+        ("XMLList", "instance", ("addNamespace", "appendChild", "attribute", "attributes", "child", "childIndex",
+                                 "children", "contains", "copy", "descendants", "elements", "hasComplexContent",
+                                 "hasSimpleContent", "inScopeNamespaces", "insertChildAfter", "insertChildBefore",
+                                 "localName", "name", "namespace", "namespaceDeclarations", "nodeKind",
+                                 "prependChild", "removeNamespace", "replace", "setChildren", "setLocalName",
+                                 "setName", "setNamespace", "text")),
     ),
     "flashvm_swf9_E4XSettings_false": (
         ("XML", "instance", ("addNamespace", "comments", "inScopeNamespaces", "namespaceDeclarations", "nodeKind",
@@ -74,6 +83,8 @@ PRIMITIVES = "flashvm_swf9_Player9PrimitiveMembers_false"  # Numeric, String, Bo
 for owner in ("Array", "Boolean", "Number", "Object", "String"):
     BUILTIN_CASES[(owner, "instance", "constructor", owner, "")] = PRIMITIVES
 BUILTIN_CASES[("String", "instance", "get", "length", "")] = PRIMITIVES
+for owner in ("XML", "XMLList"):
+    BUILTIN_CASES[(owner, "static", "const", "length", "")] = "flashvm_swf9_E4XListMembers_false"
 for member in ("abs", "acos", "asin", "atan", "atan2", "ceil", "cos", "exp", "floor", "log",
                "max", "min", "pow", "random", "round", "sin", "sqrt", "tan"):
     BUILTIN_CASES[("Math", "static", "method", member, "")] = PRIMITIVES

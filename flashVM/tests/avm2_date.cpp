@@ -142,8 +142,11 @@ int main(int argc, char **argv)
         "setters 2000 2 2 9 30 45 50", "rollover 2001 0 31 29 59 500",
         "set-time -1 999", "readonly 1074", "recover true true 951782400000",
         "invalid Invalid Date Invalid Date", "local carry 2001 11 2 0 2 4 1 999 true",
-        "UTC carry 2000 0 1 6 1 7", "Date length 1074 7", "parse true true true 0 true true 0",
+        "UTC carry 2000 0 1 6 1 7", "Date length 1074 7",
+        "local properties 2004 2 1 1 0 59 0 999", "UTC properties 1998 11 31 1 0 0 1",
+        "parse true true true 0 true true 0",
         "local-text 1974 10 30 0 Sat Nov 30 1974 Sat Nov 30 1974",
+        "time-text 13:04:05 GMT Tue Feb 29 2000 01:04:05 PM 01:04:05 PM",
         "amf3-wire 9,5,1,8,1,0,0,0,0,0,0,0,0,8,2", "amf3-date true true 0",
         "amf0-wire 11,0,0,0,0,0,0,0,0,0,0", "amf0-date true 1970 0",
         "amf0-date-copy true 0 0", "amf3-ref-error 2004 0"

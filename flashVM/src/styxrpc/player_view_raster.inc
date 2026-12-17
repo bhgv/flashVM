@@ -87,8 +87,13 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
 {
     FVM_Affine viewport;
     FVM_RasterColor background = {255, 255, 255, 255};
-    FVM_Result result = fvm_stage_get_background(context, &background);
+    FVM_Result result = fvm_stage_prepare_render(context);
     PairedRasterFrame *frame;
+    if (result != FVM_OK)
+    {
+        return 0;
+    }
+    result = fvm_stage_get_background(context, &background);
     if ((result != FVM_OK && result != FVM_NOT_FOUND) || !stage_surface(view, context, &viewport))
     {
         return 0;

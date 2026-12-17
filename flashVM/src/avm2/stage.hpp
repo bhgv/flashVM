@@ -54,6 +54,16 @@ FVM_Result display_stage_link(FVM_Object &display, bool stage, FVM_Value &out);
 FVM_Result read_stage(FVM_Object &stage, const FVM_Value &name, FVM_Value &out);
 
 
+/* EN: Request one RENDER broadcast for the current stage's next host presentation.
+ * RU: Запросить одну рассылку RENDER при следующем выводе текущей сцены. */
+FVM_Result invalidate_stage(FVM_Object &stage);
+
+
+/* [GC:] EN: Deliver a pending render broadcast on the context owner.
+ * RU: Доставить ожидающую рассылку перед выводом в потоке владельца. */
+FVM_Result stage_render_event(FVM_Context *context);
+
+
 /* [GC:] EN: Set the focus or viewport policy of stage. Focus handlers share the writer's work,
  * available bytes and next call depth. Propagate conversion and handler failures.
  * RU: Изменить фокус или политику области stage. Обработчики фокуса используют общий

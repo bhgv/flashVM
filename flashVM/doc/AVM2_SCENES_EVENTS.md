@@ -80,6 +80,22 @@ the listener function collectible.
 [Frame subscriptions](../src/avm2/frame_subscriptions.cpp) ·
 [Weak edges](../src/gc/common/weak_object.cpp)
 
+### Preparing a stage image
+
+`Stage.invalidate()` requests a `RENDER` broadcast at the next fresh stage
+presentation. Repeated calls before presentation produce one event per
+subscriber. Live display objects with subscriptions receive their own
+nonbubbling, noncancelable event, including retained objects outside the
+display tree. If a listener invalidates the Stage again, the next
+presentation handles that request.
+
+The host calls [`fvm_stage_prepare_render`](../include/flashvm/stage.h#L104) before it draws or captures the
+live Stage. Frame and input callbacks have finished by that point. A
+presenter can move cached pixels without running AS3. The native Build
+and Debug check resolves `stage` on an authored display subclass.
+[Host API](FVM_STAGE_PREPARE_RENDER.md) ·
+[Source-built test](../tests/fixtures/avm2/demo/StageRenderMovie.as)
+
 ## Player 9 display constants
 
 The 48 constants belong to `ActionScriptVersion`, `BitmapDataChannel`,
@@ -250,5 +266,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:104](../include/flashvm/stage.h#L104) |
 | `fvm_stage_set_quality` | function | [include/flashvm/stage.h:60](../include/flashvm/stage.h#L60) |
 <!-- source-links:end -->

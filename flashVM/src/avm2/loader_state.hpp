@@ -102,6 +102,8 @@ enum LoaderEvent
     SocketClose, /* The peer closed an established socket. */
     SocketData, /* Counted bytes are available to read. */
     SocketSecurityError, /* A binary socket attempt was denied. */
+    TextScroll,   /* A TextField's effective viewport offset changed. */
+    StageRender,  /* Last script phase before a host's fresh scene presentation. */
     LoadUnknown   /* No supported event matches. */
 };
 

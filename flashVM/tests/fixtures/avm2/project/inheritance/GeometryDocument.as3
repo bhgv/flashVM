@@ -4,6 +4,8 @@
 package demo
 {
     import flash.display.Sprite;
+    import flash.display.Stage;
+    import flash.events.Event;
     import flash.geom.Matrix;
     import flash.geom.Point;
     import flash.geom.Transform;
@@ -57,6 +59,19 @@ package demo
             trace(this.removeChild(second) === second);
             trace(this.numChildren);
             trace(this.contains(child));
+            var shown:Stage = this.stage;
+            this.addEventListener(Event.RENDER, this.rendered);
+            shown.invalidate();
+            shown.invalidate();
+            trace("stage queued");
+        }
+
+        // EN: Observe the render event sent to this document during Build and Debug playback.
+        // RU: Проверить событие render у документа при запуске результатов Build и Debug.
+        private function rendered(event:Event):void
+        {
+            trace(event.type);
+            trace(event.currentTarget === this);
         }
     }
 }

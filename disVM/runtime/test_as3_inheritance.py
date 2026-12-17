@@ -91,7 +91,7 @@ def check_playback(player, directory):
                             ("TextMetricsDocument",
                              "true\ntrue\ninput\nleft\ncenter\nbold\ndevice\n9\n6\n18\nblock\ncenter\n"),
                             ("GeometryDocument", "55\n20\ntrue\ntrue\n1\n7\n24\n47\n28\n65\n"
-                             "true\ntrue\n0\ntrue\n0\n1\ntrue\ntrue\n0\nfalse\n")):
+                             "true\ntrue\n0\ntrue\n0\n1\ntrue\ntrue\n0\nfalse\nstage queued\nrender\ntrue\n")):
         films.extend(((title, expected), (title + "-debug", expected)))
     arguments = [player]
     for name, trace in films:

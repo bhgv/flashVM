@@ -1,0 +1,16 @@
+text-defaults|dynamic|none|true|false|false|false|true
+text-selection|true|🙂 |3|1|4
+text-caret|0
+text-markup|true|a <b>|true
+text-input|input|A-Z|3|false|ABCD
+text-unrestricted|true
+text-paint|true|abcdef|true|123456|203040
+text-limits|true|true|true|true|1
+text-scroll-start|0|1
+text-limits|true|true|true|true|1
+text-scroll-start|0|1
+text-wheel|true|-2|1
+text-scrolled|true|3|false
+text-wheel|false|-2|1
+text-wheel|true|100|3
+text-scrolled|true|1|false
