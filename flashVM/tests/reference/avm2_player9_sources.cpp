@@ -16,6 +16,8 @@
 #include "flashvm/property.h"
 #include "../../ports/thread_port.h"
 #include "../../src/standard/microphone_echo.h"
+#include "../../src/standard/connection/connections.hpp"
+#include "../../src/standard/connection/xml_socket_policy.hpp"
 #include "../../src/swf/script_sound.h"
 #include <cstdio>
 #include <cstdlib>

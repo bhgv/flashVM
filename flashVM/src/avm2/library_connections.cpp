@@ -262,6 +262,20 @@ FVM_Result ServiceOperation::invoke_legacy(FVM_Object &target, const FVM_Value &
     FVM_Context *context = target.owner;
     const ServiceEventFrame delivery(context, frame_.available_, frame_.depth_ + 1);
     FVM_AVM1TargetScope origin(context, frame_.script_.root, false);
+    if (id == NativeSecurity && core_name(name, "loadPolicyFile"))
+    {
+        FVM_Value url = args[0];
+        const FVM_Result converted = frame_.coerce_operand(url, StringType, FVM_AVM2_NO_CLASS);
+        if (converted != FVM_OK)
+        {
+            return converted;
+        }
+        if (url.type == FVM_VALUE_NULL)
+        {
+            return raise_error(context, NativeTypeError, "Parameter url must be non-null.", 2007);
+        }
+        return fvm_object_call(context, &target, method, 1, &url, &out);
+    }
     if (id == NativeExternalInterface)
     {
         if (!context->avm1_external.callback)

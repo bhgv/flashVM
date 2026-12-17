@@ -9,6 +9,7 @@
 #include "loader.hpp"
 #include "native_prototypes.hpp"
 #include "xml_value.hpp"
+#include "xml_notification.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/value_compare.hpp"
@@ -116,10 +117,10 @@ FVM_Result XmlOperation::linked_selection(FVM_Object &value, const Property &bin
     if (!remove && !deep && !assigned && binding.as3_member && binding.member.type != FVM_VALUE_STRING)
     {
         const FVM_Value name = core_member_key(script.movie, binding);
-        const size_t arity = xml_method_arity(name);
+        const GlobalNative type = value.resource_kind == FVM_RESOURCE_AVM2_XML ? NativeXml : NativeXmlList;
+        const size_t arity = xml_method_arity(type, name);
         if (arity != FVM_AVM2_NO_METHOD)
         {
-            const GlobalNative type = value.resource_kind == FVM_RESOURCE_AVM2_XML ? NativeXml : NativeXmlList;
             return bind_core_method(script, fvm_movieclip_storage::object(&value), name, arity, out, type);
         }
     }
@@ -167,6 +168,10 @@ FVM_Result XmlOperation::call_member(FVM_Object &value, const FVM_Value &name, s
     }
     if (method.type == FVM_VALUE_UNDEFINED)
     {
+        if (value.resource_kind == FVM_RESOURCE_AVM2_XML_LIST && xml_notification_method(name))
+        {
+            return raise_error(script.context, NativeTypeError, "XMLList property is not callable", FVM_AVM2_NONCALLABLE_ERROR);
+        }
         if (value.resource_kind == FVM_RESOURCE_AVM2_XML_LIST && value.indexed.size() == 1)
         {
             XmlName key = XmlName();

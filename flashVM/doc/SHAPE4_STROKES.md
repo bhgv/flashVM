@@ -22,7 +22,7 @@ to its first point, leaving the ends capped. Explicit moves and style breaks
 still start separate contours. The flag is compiled into owned path commands;
 no extra managed flag is necessary. It does not affect fill contours.
 
-[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L137) binds gradient strokes to lineGradient instead of gradient,
+[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L222) binds gradient strokes to lineGradient instead of gradient,
 keeping fill and stroke descriptors separate. The graph owns every stop and
 command. Raw file bytes and backend pointers are never retained. Existing native
 barriers protect construction; serialization/channel/GC use ordinary graph edges.
@@ -57,6 +57,6 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_swf_read_shape` | function | [src/swf/shape.cpp:325](../src/swf/shape.cpp#L325) |
-| `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:137](../src/swf/shape_graph.cpp#L137) |
+| `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:222](../src/swf/shape_graph.cpp#L222) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

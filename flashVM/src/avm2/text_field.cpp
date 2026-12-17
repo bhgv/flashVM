@@ -22,9 +22,11 @@
 #include "../standard/text_embedded_font.hpp"
 #include "../standard/text_constants.h"
 #include "../standard/text_html.hpp"
+#include "../standard/xml/xml_internal.hpp"
 #include "flashvm/property.h"
 #include "flashvm/keyboard.h"
 #include "flashvm/stage.h"
+#include "flashvm/standard.h"
 #include "flashvm/standard_text.h"
 #include "flashvm/utf8.h"
 #include <cstring>
@@ -401,15 +403,18 @@ size_t text_arity(FVM_Object *clip, const FVM_Value &name)
     {
         return 1;
     }
-    if (core_name(name, "replaceText") || core_name(name, "setTextFormat"))
+    if (core_name(name, "replaceText") || core_name(name, "setTextFormat") || core_name(name, "insertXMLText"))
     {
         return 3;
     }
-    return core_name(name, "getTextFormat") || core_name(name, "getTextRuns") || core_name(name, "setSelection") ||
+    return core_name(name, "getTextFormat") || core_name(name, "getTextRuns") || core_name(name, "getXMLText") ||
+        core_name(name, "setSelection") ||
         core_name(name, "getLineIndexAtPoint") || core_name(name, "getCharIndexAtPoint") ? 2 : FVM_AVM2_NO_METHOD;
 }
 
 
 #include "text_runs.inc"
+#include "text_rich_xml.inc"
+#include "text_rich_xml_import.inc"
 #include "text_calls.inc"
 }

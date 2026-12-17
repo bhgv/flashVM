@@ -22,7 +22,7 @@ NoClose подавляет автоматическую команду CLOSE п�
 Флаг преобразуется в собственные команды пути и не требует нового поля
 управляемого графа. Контуры заливки он не изменяет.
 
-[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L137) связывает градиент обводки с lineGradient вместо gradient.
+[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L222) связывает градиент обводки с lineGradient вместо gradient.
 Описания заливки и обводки независимы; граф владеет точками и командами. Байты
 файла и указатели бэкенда не сохраняются. Нативные барьеры защищают построение;
 сериализация, каналы и GC используют обычные рёбра графа. Ошибка декодирования
@@ -57,6 +57,6 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_swf_read_shape` | function | [src/swf/shape.cpp:325](../src/swf/shape.cpp#L325) |
-| `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:137](../src/swf/shape_graph.cpp#L137) |
+| `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:222](../src/swf/shape_graph.cpp#L222) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

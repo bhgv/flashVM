@@ -33,6 +33,7 @@ struct FVM_SWFFont
     fvm_detail::string name; /* Counted font family from DefineFont2/3. */
     fvm_detail::vector<unsigned int> codes; /* Character code paired with each glyph. */
     fvm_detail::vector<long> advances; /* Optional signed advances in glyph order. */
+    fvm_detail::vector<FVM_PathBounds> bounds; /* Optional authored layout rectangles in glyph order. */
     fvm_detail::vector<FVM_SWFFontPair> pairs; /* Optional adjustment table in source order. */
     fvm_detail::vector<fvm_detail::vector<FVM_PathCommand> > glyphs; /* Cached outlines in units divided by 20. */
 
@@ -55,6 +56,7 @@ struct FVM_SWFFont
         name.swap(from.name);
         codes.swap(from.codes);
         advances.swap(from.advances);
+        bounds.swap(from.bounds);
         pairs.swap(from.pairs);
         glyphs.swap(from.glyphs);
     }

@@ -14,7 +14,7 @@ previously defined bitmap character. Missing/zero IDs, malformed matrices,
 truncation and old SWF versions return [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). Decoder failure
 retains the caller's previous result; failed scene loading publishes no root.
 
-[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L137) binds stroke images under lineBitmap and fill images under
+[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L222) binds stroke images under lineBitmap and fill images under
 bitmap, retaining the dictionary's existing BitmapData identity. These descriptors
 own scalar matrix/flags and a traced source edge, never a backend pointer. Generic
 binary/channel transfer retains bitmap resources and aliases. The native render
@@ -78,6 +78,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_path_bitmap_paint_quality` | function | [src/capi/bitmap_paint_c.cpp:230](../src/capi/bitmap_paint_c.cpp#L230) |
 | `fvm_path_draw_bitmap` | function | [include/flashvm/bitmap_paint.h:30](../include/flashvm/bitmap_paint.h#L30) |
 | `fvm_swf_read_shape` | function | [src/swf/shape.cpp:325](../src/swf/shape.cpp#L325) |
-| `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:137](../src/swf/shape_graph.cpp#L137) |
+| `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:222](../src/swf/shape_graph.cpp#L222) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

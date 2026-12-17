@@ -90,6 +90,18 @@ text to the system clipboard remain open.
 [Options](../src/avm2/text_field_options.inc) · [Runs](../src/avm2/text_runs.inc) ·
 [Fixture](../tests/fixtures/avm2/demo/Player9TextOptionsMovie.as)
 
+### FlashRichText interchange
+
+`getXMLText(begin, end)` exports a half-open UTF-16 range and its effective
+formats as FlashRichText version 1. Omitting both limits exports the field.
+`insertXMLText(begin, end, xml)` checks the root and all text runs before
+replacing the range. The native layout applies imported family, size, RGB,
+bold, italic and underline while retaining the surrounding spans. A malformed
+document raises Error #2138. Paragraph-level attributes, links and inline
+images remain open for import.
+[Export](../src/avm2/text_rich_xml.inc) · [Import](../src/avm2/text_rich_xml_import.inc) ·
+[Fixture](../tests/fixtures/avm2/demo/Player9TextOptionsMovie.as)
+
 ### Character geometry
 
 Since v0.2236, `getCharBoundaries(index)` returns a new Rectangle in

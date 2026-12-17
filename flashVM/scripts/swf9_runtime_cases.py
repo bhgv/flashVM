@@ -162,6 +162,12 @@ for owner in ("Namespace", "QName", "XML"):
         RUNTIME_CASES[(owner, "instance", "method", name, AS3)] = VALUES
 for name in ("attributes", "contains", "hasComplexContent", "hasSimpleContent"):
     RUNTIME_CASES[("XML", "instance", "method", name, AS3)] = "flashvm_swf9_Xml"
+for name in ("notification", "setNotification"):
+    RUNTIME_CASES[("XML", "instance", "method", name, AS3)] = "flashvm_swf9_E4XTreeEdit_false"
+for name in ("getErrorMessage", "throwError"):
+    RUNTIME_CASES[("Error", "static", "method", name, "")] = "flashvm_swf9_Player9PrimitiveMembers_false"
+for name in ("getTextRunInfo", "hitTestTextNearPos"):
+    RUNTIME_CASES[("flash.text::TextSnapshot", "instance", "method", name, "")] = "flashvm_swf9_Player9MediaAMF-text_false"
 
 for event in ("TextEvent", "ErrorEvent", "IOErrorEvent", "SecurityErrorEvent", "ContextMenuEvent", "NetStatusEvent",
               "SyncEvent", "DataEvent", "IMEEvent", "AsyncErrorEvent"):
@@ -289,7 +295,7 @@ OWNER_CASES = {
                                                       "styleSheet", "useRichTextClipboard")),
         ("flash.text::TextField", "instance", "set", ("antiAliasType", "gridFitType", "sharpness", "thickness",
                                                       "styleSheet", "useRichTextClipboard")),
-        ("flash.text::TextField", "instance", "method", ("getRawText", "getTextRuns")),
+        ("flash.text::TextField", "instance", "method", ("getRawText", "getTextRuns", "getXMLText", "insertXMLText")),
     ),
     "HostPolicy": (
         ("flash.external::ExternalInterface", "static", "get", ("objectID",)),
@@ -300,6 +306,7 @@ OWNER_CASES = {
         ("flash.system::IME", "static", "method", ("doConversion", "setCompositionString")),
         ("flash.system::Security", "static", "get", ("disableAVM1Loading",)),
         ("flash.system::Security", "static", "set", ("disableAVM1Loading",)),
+        ("flash.system::Security", "static", "method", ("loadPolicyFile",)),
     ),
     "Constructors": tuple(
         (name, "instance", "constructor", (name.rsplit("::", 1)[-1],))

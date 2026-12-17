@@ -137,6 +137,18 @@ item count.
 [Selection origin](../src/avm2/xml_list_origin.cpp) ·
 [Normalization](../src/avm2/xml_normalize.cpp)
 
+### Mutation notifications
+
+`XML.setNotification(callback)` registers a callback on one XML identity.
+`notification()` returns it, and `setNotification(null)` removes it. Copies
+start without an observer. The callback receives the current observer node, the
+command, the target, a value and a command-specific detail. It runs after the
+edit is published, first at the target and then at its current ancestors.
+Child edits, named attributes, simple text changes and renames are covered.
+Namespace declaration changes, normalization and some XMLList edit paths still
+need notifications. [Dispatch](../src/avm2/xml_notification.cpp) ·
+[Fixture](../tests/fixtures/avm2/demo/E4XTreeEditMovie.as)
+
 ## Namespace editing and remaining coverage
 
 Rebinding a prefix updates the visible declarations returned by

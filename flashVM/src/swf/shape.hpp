@@ -5,6 +5,8 @@
 #include "format_constants.h"
 #include "../render/stroke_constants.h"
 #include "../details/vector.hpp"
+#include "../details/hash_table.hpp"
+#include "../details/string.hpp"
 
 
 /* One SWF gradient control point retaining its original byte ratio and straight RGBA. */
@@ -66,6 +68,23 @@ struct FVM_SWFShapePaint
 };
 
 
+/* EN: Retain the source coordinates and optional layout extents of one drawn character.
+ * RU: Сохранить исходные координаты и необязательные границы одного символа. */
+struct FVM_SWFStaticGlyph
+{
+    unsigned int font;      /* Source font id, resolved through the shape's family table. */
+    unsigned int index;     /* Index in the original authored text record. */
+    unsigned long color;    /* Packed ARGB of the source record. */
+    double x;               /* Pen position before the text matrix. */
+    double y;               /* Baseline before the text matrix. */
+    double height;          /* Authored text height in pixels. */
+    double advance;         /* Signed pen movement in pixels. */
+    bool has_bounds;        /* Font provided layout extents for this glyph. */
+    double top;             /* Top relative to the baseline in pixels. */
+    double bottom;          /* Bottom relative to the baseline in pixels. */
+};
+
+
 /* One immutable decoded character before its managed graph representation is constructed. */
 struct FVM_SWFShape
 {
@@ -73,11 +92,14 @@ struct FVM_SWFShape
     FVM_PathBounds bounds;                        /* Declared SWF bounds in pixels, retained for inspection. */
     fvm_detail::vector<FVM_SWFShapePaint> paints; /* Ordered fills followed by ordered strokes. */
     fvm_detail::vector<unsigned short> text; /* UTF-16 for authored text, with optional line breaks. */
+    fvm_detail::vector<FVM_SWFStaticGlyph> text_glyphs; /* Glyphs in character order without breaks. */
+    fvm_detail::map<unsigned int, fvm_detail::string> text_fonts; /* Face names shared by all authored runs. */
+    FVM_Affine text_matrix; /* Transform between authored text space and shape space. */
     bool static_text; /* The shape came from DefineText or DefineText2. */
 
 
     /* Start an unidentified resource with empty bounds. */
-    FVM_SWFShape() : id(0), static_text(false)
+    FVM_SWFShape() : id(0), text_matrix(), static_text(false)
     {
         bounds.x_min = bounds.y_min = bounds.x_max = bounds.y_max = 0;
     }

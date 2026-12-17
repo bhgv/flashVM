@@ -4,12 +4,14 @@
  */
 #include "xml_value.hpp"
 #include "xml_edit.hpp"
+#include "xml_notification.hpp"
 #include "activation.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/value_compare.hpp"
+#include "../core/value_vector_root_scope.hpp"
 #include "../standard/xml/xml_internal.hpp"
 #include <cstdio>
 #include <cstring>
@@ -20,6 +22,27 @@ namespace fvm_avm2
 {
 namespace
 {
+
+
+/* [GC:] EN: Keep a counted attribute name and its text managed until after publication.
+ * RU: Удержать длину имени атрибута и его текст до завершения публикации. */
+FVM_Result stage_attribute_event(FVM_Context *context, const fvm_detail::string &key,
+                                 const char *command, const FVM_Value &text,
+                                 fvm_detail::vector<FVM_Value> &events)
+{
+    FVM_Value name;
+    FVM_Result result = fvm_value_string_bytes(&name, key.c_str(), key.size());
+    result = fvm_native_result(context, result, &name);
+    if (result == FVM_OK)
+    {
+        FVM_Value operation;
+        fvm_value_string(&operation, command);
+        events.push_back(operation);
+        events.push_back(name);
+        events.push_back(text);
+    }
+    return result;
+}
 
 
 const unsigned int PrefixAttempts = 1024; /* Bound prefix generation on a conflicting tree. */
@@ -227,6 +250,9 @@ FVM_Result XmlOperation::update_attribute(FVM_Object &value, const XmlName &name
     }
     fvm_xml::Properties &live = fvm_xml::edge(node, "attributes")->properties;
     fvm_xml::Properties staged;
+    fvm_detail::vector<FVM_Value> events;
+    FVM_ValueVectorRootScope event_roots(context, events);
+    const bool observed = xml_notifications_observed(*node);
     bool changed = false;
     for (fvm_xml::Properties::const_iterator i = live.begin(); i != live.end(); ++i)
     {
@@ -246,9 +272,19 @@ FVM_Result XmlOperation::update_attribute(FVM_Object &value, const XmlName &name
         }
         else
         {
-            if (assigned && !changed)
+            const bool replace = assigned && !changed;
+            if (replace)
             {
                 staged[i->first] = text;
+            }
+            if (observed)
+            {
+                result = stage_attribute_event(context, i->first, replace ? "attributeChanged" : "attributeRemoved",
+                                               i->second, events);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
             }
             changed = true;
         }
@@ -262,6 +298,14 @@ FVM_Result XmlOperation::update_attribute(FVM_Object &value, const XmlName &name
             return result;
         }
         staged[key] = text;
+        if (observed)
+        {
+            const FVM_Result staged_event = stage_attribute_event(context, key, "attributeAdded", text, events);
+            if (staged_event != FVM_OK)
+            {
+                return staged_event;
+            }
+        }
         changed = true;
     }
     if (staged.size() > FVM_XML_MAX_NODES)
@@ -272,6 +316,14 @@ FVM_Result XmlOperation::update_attribute(FVM_Object &value, const XmlName &name
     {
         live.swap(staged);
         xml_sync_attributes(*node);
+    }
+    for (size_t i = 0; i < events.size(); i += 3)
+    {
+        const FVM_Result result = notify(*node, events[i].string, events[i + 1], events[i + 2]);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
     }
     return FVM_OK;
 }

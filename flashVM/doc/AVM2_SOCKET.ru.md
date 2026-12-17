@@ -8,6 +8,13 @@
 `close`, `ioError` и `securityError`. Перед вызовом методов ввода-вывода
 дождитесь `connect`.
 
+В профиле системных портов `Security.loadPolicyFile(url)` в AS3 принимает
+явные адреса политики `xmlsocket://host:port` для XMLSocket. Регистрация
+действует для имени хоста и схемы исходного SWF. Установленная политика
+хоста имеет приоритет. Нулевой URL вызывает `TypeError #2007`.
+[Подключение AS3](../src/avm2/library_connections.cpp) ·
+[Выбор адреса политики](../src/standard/connection/xml_socket_security.cpp)
+
 | API | Поведение |
 | --- | --- |
 | `connected`, `bytesAvailable` | Состояние соединения и число непрочитанных байтов. Пакет может поступить в нескольких событиях. |

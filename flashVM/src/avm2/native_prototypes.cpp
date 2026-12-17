@@ -3,6 +3,7 @@
  * RU: Удерживать нативные и авторские прототипы AVM2 и проверять их цепочки.
  */
 #include "native_prototypes.hpp"
+#include "xml_notification.hpp"
 #include "display_options.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
@@ -51,9 +52,9 @@ const MethodSpec XmlMethods[] = {
     {"hasOwnProperty", 1}, {"hasSimpleContent", 0}, {"inScopeNamespaces", 0},
     {"insertChildAfter", 2}, {"insertChildBefore", 2}, {"length", 0}, {"localName", 0},
     {"name", 0}, {"namespace", 1}, {"namespaceDeclarations", 0}, {"nodeKind", 0},
-    {"normalize", 0}, {"parent", 0}, {"prependChild", 1}, {"processingInstructions", 1},
+    {"normalize", 0}, {"notification", 0}, {"parent", 0}, {"prependChild", 1}, {"processingInstructions", 1},
     {"propertyIsEnumerable", 1}, {"removeNamespace", 1}, {"replace", 2},
-    {"setChildren", 1}, {"setLocalName", 1}, {"setName", 1}, {"setNamespace", 1},
+    {"setChildren", 1}, {"setLocalName", 1}, {"setName", 1}, {"setNamespace", 1}, {"setNotification", 1},
     {"text", 0}, {"toString", 0}, {"toXMLString", 0}, {"valueOf", 0}
 }; /* Intrinsic XML and XMLList calls backed by XmlOperation. */
 
@@ -110,6 +111,10 @@ FVM_Result install(Script &script, FVM_Object &klass, GlobalNative id, FVM_Value
     {
         FVM_Value name, function, unbound;
         fvm_value_string(&name, methods[i].name);
+        if (id == NativeXmlList && xml_notification_method(name))
+        {
+            continue;
+        }
         fvm_value_undefined(&unbound);
         if (id == NativeObject && core_name(name, "toLocaleString"))
         {
@@ -289,8 +294,12 @@ FVM_Result object_is_prototype(Script &script, const FVM_Value &receiver, const 
 
 
 /* EN/RU: See native_prototypes.hpp. / См. native_prototypes.hpp. */
-size_t xml_method_arity(const FVM_Value &name)
+size_t xml_method_arity(GlobalNative id, const FVM_Value &name)
 {
+    if (id == NativeXmlList && xml_notification_method(name))
+    {
+        return FVM_AVM2_NO_METHOD;
+    }
     for (size_t i = 0; i < sizeof(XmlMethods) / sizeof(*XmlMethods); ++i)
     {
         if (core_name(name, XmlMethods[i].name))
@@ -309,7 +318,7 @@ FVM_Result read_xml_prototype_method(Script &script, FVM_Object &value, const FV
     const GlobalNative id = value.resource_kind == FVM_RESOURCE_AVM2_XML ? NativeXml : NativeXmlList;
     FVM_Object *prototype = installed_prototype(load_object(script.movie.resource, id));
     fvm_value_undefined(&out);
-    intrinsic = !prototype && xml_method_arity(name) != FVM_AVM2_NO_METHOD;
+    intrinsic = !prototype && xml_method_arity(id, name) != FVM_AVM2_NO_METHOD;
     if (intrinsic)
     {
         return FVM_OK;
@@ -342,7 +351,7 @@ FVM_Result xml_prototype_has(Script &script, const FVM_Value &receiver, const FV
     FVM_Object *prototype = installed_prototype(load_object(script.movie.resource, id));
     if (!prototype)
     {
-        present = xml_method_arity(name) != FVM_AVM2_NO_METHOD || core_name(name, "toLocaleString");
+        present = xml_method_arity(id, name) != FVM_AVM2_NO_METHOD || core_name(name, "toLocaleString");
         prototype = installed_prototype(load_object(script.movie.resource, NativeObject));
         if (present || !prototype)
         {

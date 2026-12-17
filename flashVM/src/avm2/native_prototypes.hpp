@@ -25,7 +25,7 @@ FVM_Result object_is_prototype(Script &script, const FVM_Value &receiver, const 
 
 /* EN: Report the length of an implemented XML method, or NO_METHOD for an unknown name.
  * RU: Вернуть длину сигнатуры реализованного метода XML либо NO_METHOD для неизвестного имени. */
-size_t xml_method_arity(const FVM_Value &name);
+size_t xml_method_arity(GlobalNative id, const FVM_Value &name);
 
 
 /* [GC:] EN: Resolve a counted public method against the XML receiver's prototype.

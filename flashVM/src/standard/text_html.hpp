@@ -155,10 +155,11 @@ FVM_Result fvm_text_range_paint(FVM_Context *, FVM_Object *field, size_t bytes, 
 void fvm_text_range_publish(FVM_Object *field, FVM_Object *state);
 
 
-/* [GC:] EN: Stage paint range adjustment for one plain-text replacement.
- * RU: Подготовить обновление диапазонов для одной замены текста. */
+/* [GC:] EN: Stage paint ranges for a replacement, using supplied insertion runs when present.
+ * RU: Подготовить диапазоны замены с переданным оформлением вставки при его наличии. */
 FVM_Result fvm_text_html_replace(FVM_Context *, FVM_Object *field, size_t bytes,
-    size_t first, size_t last, size_t inserted, FVM_Object *&state);
+    size_t first, size_t last, size_t inserted, FVM_Object *&state,
+    const fvm_detail::vector<FVM_TextHTMLRun> *insert_runs = 0);
 
 
 /* [GC:] EN: Return authored markup, or reconstruct escaped text and surviving styles.

@@ -4,3 +4,7 @@ dynamic-closed|2015
 external|flash.utils::ObjectOutput|flash.utils::ObjectInput|257|hello|true|42|43|tail
 input-closed|2015
 static|Ab/Cd|4|Ab/Cd|b/C|1|true|false
+static runs 2 Demo 15 1 4.5 18 4278190080 true 0 36 28.5 true
+static hit 0 1 2 0 -1 3
+static limits 0 1
+static moved 0 12 23 0

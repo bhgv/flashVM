@@ -19,7 +19,7 @@ PixelHintingFlag enables [the same raster alignment as lineStyle](SCRIPT_STROKE_
 records remain invalid, and decoder failure preserves the previous result.
 
 [fvm_swf_read_shape](../src/swf/shape.cpp#L325) copies the style selectors and limit into owned paint metadata.
-[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L137) publishes optional lineCap, lineEndCap, lineJoin, lineMiterLimit, lineScaleMode and linePixelHinting scalars.
+[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L222) publishes optional lineCap, lineEndCap, lineJoin, lineMiterLimit, lineScaleMode and linePixelHinting scalars.
 An absent lineEndCap inherits lineCap, preserving older graphs and script paths. The renderer reads own
 numeric metadata without getters. Cap and join require integers. Invalid, non-finite or
 out-of-range selectors return [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) before that stroke writes any
@@ -87,6 +87,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_path_gradient_focal_quality` | function | [src/capi/gradient_c.cpp:315](../src/capi/gradient_c.cpp#L315) |
 | `fvm_path_mask_width_quality` | function | [src/capi/path_c.cpp:386](../src/capi/path_c.cpp#L386) |
 | `fvm_swf_read_shape` | function | [src/swf/shape.cpp:325](../src/swf/shape.cpp#L325) |
-| `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:137](../src/swf/shape_graph.cpp#L137) |
+| `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:222](../src/swf/shape_graph.cpp#L222) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

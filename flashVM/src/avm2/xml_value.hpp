@@ -190,6 +190,21 @@ class XmlOperation
     FVM_Result call(FVM_Object &value, const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
+    /* [GC:] EN: Read or install an XML notification callback on the receiver.
+     * RU: Прочитать или установить обработчик уведомлений получателя XML. */
+    FVM_Result notification_call(FVM_Object &, const FVM_Value &, size_t, const FVM_Value *, FVM_Value &);
+
+
+    /* [GC:] EN: Notify a rooted target and its ancestors about a committed edit.
+     * RU: Сообщить удерживаемому узлу и предкам об опубликованной правке. */
+    FVM_Result notify(FVM_Object &target, const char *command, const FVM_Value &value, const FVM_Value &detail);
+
+
+    /* [GC:] EN: Report direct child differences from a rooted pre-edit slot list.
+     * RU: Сообщить об изменениях списка детей относительно удерживаемого списка до правки. */
+    FVM_Result notify_children(FVM_Object &, const fvm_detail::vector<FVM_Value> &before);
+
+
     /* [GC:] EN: Call a public member through the XML prototype, with fallback for a missing method.
      * RU: Вызвать открытый член через прототип XML с подстановкой при отсутствии метода. */
     FVM_Result call_member(FVM_Object &value, const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out);

@@ -12,6 +12,16 @@ ArgumentError #1063. A call runs on the script's owner thread, returns a scalar
 and leaves the Error's message and ID intact. The call does not wait on I/O.
 The Adobe debugger player's stack capture and formatting remain open.
 
+### Error message templates
+
+`Error.getErrorMessage(id:int)` returns the English AVMplus core template
+with its `Error #id` prefix. A number absent from the bundled table returns
+the prefix alone. `Error.throwError(type:Class, id:uint, ...values)` expands
+the template's numbered placeholders, constructs the selected class with
+the message and ID, and throws its value. Missing substitution values expand
+to empty strings.
+[Implementation](../src/avm2/error_messages.cpp) · [Bundled templates](../external/avmplus_errors/README.md)
+
 ```actionscript
 try
 {

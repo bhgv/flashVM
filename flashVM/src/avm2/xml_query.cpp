@@ -3,6 +3,7 @@
  * RU: Обходить детей и атрибуты XML, возвращая упорядоченные результаты AS3.
  */
 #include "xml_value.hpp"
+#include "xml_notification.hpp"
 #include "activation.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
@@ -360,6 +361,10 @@ FVM_Result xml_select(FVM_Object &value, const XmlName &key, bool deep,
 FVM_Result XmlOperation::call(FVM_Object &value, const FVM_Value &name, size_t count,
                               const FVM_Value *args, FVM_Value &out)
 {
+    if (xml_notification_method(name))
+    {
+        return notification_call(value, name, count, args, out);
+    }
     if (core_name(name, "contains"))
     {
         return contains(value, count, args, out);

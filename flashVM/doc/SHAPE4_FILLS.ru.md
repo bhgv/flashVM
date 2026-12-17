@@ -23,7 +23,7 @@ ShapeBounds и EdgeBounds проверяются на порядок и пред
 заливки и масштабирование обводок требуют отдельной реализации.
 
 Сплошные и bitmap-заливки используют существующие пути и проверку словаря.
-[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L137) создаёт собственный управляемый дескриптор градиента с
+[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L222) создаёт собственный управляемый дескриптор градиента с
 необязательными скалярными свойствами spread/interpolation/focal. Указатели
 бэкенда и исходные байты не сохраняются. Нативный барьер защищает построение,
 рёбра графа удерживают точки и команды. Ошибка декодирования сохраняет прежний
@@ -74,6 +74,6 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_swf_read_shape` | function | [src/swf/shape.cpp:325](../src/swf/shape.cpp#L325) |
-| `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:137](../src/swf/shape_graph.cpp#L137) |
+| `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:222](../src/swf/shape_graph.cpp#L222) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

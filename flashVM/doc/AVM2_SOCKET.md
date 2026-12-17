@@ -7,6 +7,13 @@ connection in the OS ports profile. Native jobs service the transport.
 The VM owner delivers `connect`, `socketData`, `close`, `ioError` and
 `securityError`. Wait for `connect` before calling I/O methods.
 
+The AS3 `Security.loadPolicyFile(url)` binding accepts explicit
+`xmlsocket://host:port` policy endpoints for XMLSocket in the OS ports profile.
+The registration belongs to the originating hostname and scheme. An installed
+host policy takes precedence. A null URL raises `TypeError #2007`.
+[AS3 binding](../src/avm2/library_connections.cpp) ·
+[Endpoint selection](../src/standard/connection/xml_socket_security.cpp)
+
 | API | Behaviour |
 | --- | --- |
 | `connected`, `bytesAvailable` | Read the connection state and number of unread bytes. A packet can be split across data events. |

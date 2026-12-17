@@ -12,6 +12,7 @@ add_executable(flashvm_test_avm2_shared_object "${PROJECT_SOURCE_DIR}/tests/refe
 target_link_libraries(flashvm_test_avm2_shared_object PRIVATE flashvm)
 add_executable(flashvm_test_avm2_player9_sources "${PROJECT_SOURCE_DIR}/tests/reference/avm2_player9_sources.cpp")
 target_link_libraries(flashvm_test_avm2_player9_sources PRIVATE flashvm)
+target_include_directories(flashvm_test_avm2_player9_sources PRIVATE "${PROJECT_SOURCE_DIR}/ports")
 add_executable(flashvm_test_avm2_player9_spectrum "${PROJECT_SOURCE_DIR}/tests/reference/avm2_player9_spectrum.cpp")
 target_link_libraries(flashvm_test_avm2_player9_spectrum PRIVATE flashvm)
 add_executable(flashvm_test_avm2_player9_audio "${PROJECT_SOURCE_DIR}/tests/reference/avm2_player9_audio.cpp")

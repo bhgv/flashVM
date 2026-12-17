@@ -3,6 +3,7 @@
  * RU: Переименовывать элементы, атрибуты и инструкции с сохранением их идентичности.
  */
 #include "xml_value.hpp"
+#include "xml_notification.hpp"
 #include "activation.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
@@ -351,6 +352,13 @@ FVM_Result XmlOperation::rename_call(FVM_Object &value, const FVM_Value &method,
         }
     }
     const Text name = join(prefix.c_str(), prefix.size(), ":", !prefix.empty(), local.string, fvm_value_string_size(&local));
+    const bool observed = xml_notifications_observed(*node);
+    FVM_Value old_local;
+    if (observed && !namespace_only)
+    {
+        Text ignored;
+        name_parts(fvm_xml::label(data), ignored, old_local);
+    }
     FVM_Value managed;
     FVM_Result result = fvm_value_string_bytes(&managed, name.c_str(), name.size());
     result = fvm_native_result(context, result, &managed);
@@ -363,6 +371,17 @@ FVM_Result XmlOperation::rename_call(FVM_Object &value, const FVM_Value &method,
             edit.attributes->attributes.swap(edit.flags);
         }
         data->properties.find("label")->second = managed;
+        if (observed)
+        {
+            if (!namespace_only)
+            {
+                return notify(*node, "nameSet", local, old_local);
+            }
+            FVM_Value space, empty;
+            fvm_value_undefined(&empty);
+            result = xml_namespace_value(context, uri, preferred, space);
+            return result == FVM_OK ? notify(*node, "namespaceSet", space, empty) : result;
+        }
     }
     return result;
 }

@@ -70,6 +70,28 @@ bool fixture_callback_fault(FVM_Context *context)
 }
 
 
+/* EN: Inspect the endpoint selection for two origins and both matching and unrelated destinations.
+ * RU: Сверить выбор адреса для двух источников и подходящего либо другого назначения. */
+bool fixture_socket_policy(FVM_Context *context)
+{
+#ifdef OS_PORTS
+    fvm_connections::Origin source;
+    source.domain = "container.test";
+    source.remote = true;
+    source.secure = true;
+    source.version = 9;
+    const FVM_XmlSocketPolicyProbe registered = fvm_connections::xml_socket_policy_probes(context, source, "policy.test");
+    const FVM_XmlSocketPolicyProbe other = fvm_connections::xml_socket_policy_probes(context, source, "other.test");
+    source.secure = false;
+    const FVM_XmlSocketPolicyProbe insecure = fvm_connections::xml_socket_policy_probes(context, source, "policy.test");
+    return registered.count == 1 && registered.ports[0] == 4321 && !other.count && !insecure.count;
+#else
+    (void)context;
+    return true;
+#endif
+}
+
+
 /* EN: Check both directions of the bridge and compare a completely unbound context.
  * RU: Сверить оба направления моста и сравнить с контекстом без контейнера. */
 bool host_policy(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, bool bound)
@@ -117,11 +139,13 @@ bool host_policy(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &imag
     const char *const common[] = {
         "ime default UNKNOWN true", "ime requested true true", "ime disabled false",
         "ime mode 2063 UNKNOWN", "ime null 2007", "ime composition 2063", "ime convert 2063",
-        "legacy default false", "legacy blocked 2111 true true", "legacy VFS blocked true true",
+        "legacy default false", "legacy blocked 2111 true true", "policy null 2007", "policy queued",
+        "legacy VFS blocked true true",
         "legacy allowed true false"};
     const char *const *prefix = bound ? connected : absent;
     const size_t count = bound ? sizeof(connected) / sizeof(*connected) : sizeof(absent) / sizeof(*absent);
     std::vector<const char *> expected(prefix, prefix + count);
     expected.insert(expected.end(), common, common + sizeof(common) / sizeof(*common));
-    return movie.match(mode, &expected[0], expected.size(), requests == 1 ? result : FVM_ERROR);
+    return movie.match(mode, &expected[0], expected.size(),
+        requests == 1 && fixture_socket_policy(movie.context) ? result : FVM_ERROR);
 }

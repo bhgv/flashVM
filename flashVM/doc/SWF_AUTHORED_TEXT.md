@@ -10,6 +10,17 @@ using the text matrix, font resolution, offsets, advances and RGB or RGBA color.
 The resulting fills take part in normal placement, transforms and captured
 raster replay. Embedded outlines render without a registered system font.
 
+`DisplayObjectContainer.textSnapshot` captures the authored text and its
+transforms. `getTextRunInfo(begin, end)` returns one independent record
+per glyph in an inclusive, clamped range. A record includes the font,
+height, color, index within the source run, selection flag and stage matrix.
+Fonts with authored layout bounds also provide four corners, which
+`hitTestTextNearPos(x, y, maxDistance)` uses to find the nearest character.
+An unmatched query returns −1. Later display transforms affect new snapshots.
+Painting the selection with `setSelectColor` remains open.
+[Snapshot queries](../src/avm2/text_snapshot_metrics.cpp) ·
+[Authored fixture](../tests/fixtures/avm2/demo/insert_player9_text.py)
+
 Font information, alignment zones and `CSMTextSettings` are validated during
 import. The vector renderer uses the outlines with ordinary coverage. Advanced
 CSM antialiasing and font hinting remain open.

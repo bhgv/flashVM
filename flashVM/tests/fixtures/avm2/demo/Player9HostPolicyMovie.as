@@ -67,6 +67,25 @@ package demo
             trace("marshalling", ExternalInterface.marshallExceptions);
             ime();
             legacyLoader();
+            socketPolicy();
+        }
+
+        /* EN: Exercise typed policy arguments and scope a duplicate endpoint registration.
+         * RU: Проверить типы аргументов политики и повторную регистрацию адреса. */
+        private function socketPolicy():void
+        {
+            try
+            {
+                Security.loadPolicyFile(null);
+            }
+            catch (invalid:TypeError)
+            {
+                trace("policy null", invalid.errorID);
+            }
+            Security.loadPolicyFile("xmlsocket://policy.test:4321/");
+            Security.loadPolicyFile("xmlsocket://policy.test:4321");
+            Security.loadPolicyFile("xmlsocket://policy.test:0");
+            trace("policy queued");
         }
 
 

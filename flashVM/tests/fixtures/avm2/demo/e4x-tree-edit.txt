@@ -16,3 +16,26 @@ indexed-list|3|<r><a/><b/><three>written</three></r>|true
 properties|true|true|false|true|true
 detached|2|appended|true
 normalize|true|true|1|1|0|<r>left+right<a> onetwo</a><b/></r>
+observe default true
+observe registered true true
+observe a nodeAdded a b undefined
+observe r nodeAdded a b undefined
+observe a nodeChanged a d e
+observe r nodeChanged a d e
+observe a attributeChanged a n old
+observe r attributeChanged a n old
+observe a attributeAdded a m added
+observe r attributeAdded a m added
+observe a attributeRemoved a n new
+observe r attributeRemoved a n new
+observe a textSet null text undefined
+observe r textSet null text undefined
+observe a textSet null changed text
+observe r textSet null changed text
+observe a nodeRemoved a x undefined
+observe r nodeRemoved a x undefined
+observe a nameSet renamed renamed d
+observe r nameSet renamed renamed d
+observe removed true true
+observe r nodeAdded a out undefined
+observe list 1006

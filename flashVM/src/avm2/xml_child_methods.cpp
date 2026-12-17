@@ -3,6 +3,7 @@
  * RU: Вставлять и заменять упорядоченных детей E4X и проверять их свойства.
  */
 #include "xml_edit.hpp"
+#include "xml_notification.hpp"
 #include "xml_value.hpp"
 #include "activation.hpp"
 #include "core_members.hpp"
@@ -336,12 +337,20 @@ FVM_Result XmlOperation::child_call(FVM_Object &value, const FVM_Value &method, 
     }
     Values incoming;
     FVM_ValueVectorRootScope roots(context, incoming);
-    const FVM_Result result = xml_prepare_children(*assigned.object, *node, replace, work, incoming);
+    FVM_Result result = xml_prepare_children(*assigned.object, *node, replace, work, incoming);
     if (result != FVM_OK)
     {
         return result;
     }
-    return replace && !ordinal ? xml_replace_named_children(*node, selector, incoming, false, work, false) :
+    Values before_edit;
+    FVM_ValueVectorRootScope prior(context, before_edit);
+    result = xml_capture_notification_children(*node, work, before_edit);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    result = replace && !ordinal ? xml_replace_named_children(*node, selector, incoming, false, work, false) :
         xml_splice_children(*node, position, replace, incoming, work);
+    return result == FVM_OK ? notify_children(*node, before_edit) : result;
 }
 }

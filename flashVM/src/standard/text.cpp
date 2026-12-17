@@ -1555,9 +1555,10 @@ static FVM_Result text_range(FVM_Context *c,
 }
 
 
-/* Compute and return replace text. */
-static FVM_Result
-replace_text(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *args, FVM_Value *out, void *)
+/* [GC:] EN: Replace a UTF-16 range and stage its geometry, text and optional formatted insertion together.
+ * RU: Заменить диапазон UTF-16, одновременно подготовив раскладку, текст и оформление вставки. */
+static FVM_Result replace_field_text(FVM_Context *c, FVM_Object *self, unsigned int n,
+    const FVM_Value *args, FVM_Value *out, const fvm_detail::vector<FVM_TextHTMLRun> *insert_runs)
 {
     if (!self || self->resource_kind != TEXT_FIELD || !self->resource)
     {
@@ -1620,7 +1621,7 @@ replace_text(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *
 
 
         PreparedGeometry geometry(*field);
-        result = fvm_text_html_replace(c, self, bytes, begin, end, inserted, geometry.html);
+        result = fvm_text_html_replace(c, self, bytes, begin, end, inserted, geometry.html, insert_runs);
         if (result != FVM_OK)
         {
             return result;
@@ -1676,6 +1677,14 @@ replace_text(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *
     {
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* [GC:] EN: Apply a plain native replaceText call. / RU: Выполнить нативный replaceText без оформления. */
+static FVM_Result replace_text(FVM_Context *context, FVM_Object *field,
+    unsigned int count, const FVM_Value *args, FVM_Value *out, void *)
+{
+    return replace_field_text(context, field, count, args, out, 0);
 }
 
 
@@ -2509,6 +2518,14 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
     return FVM_OK;
 }
 } // namespace
+
+
+/* [GC:] EN/RU: See text_edit.hpp. / См. text_edit.hpp. */
+FVM_Result fvm_textfield_replace_rich(FVM_Object &field, const FVM_Value *args,
+    const fvm_detail::vector<FVM_TextHTMLRun> &runs, FVM_Value &out)
+{
+    return replace_field_text(field.owner, &field, 3, args, &out, &runs);
+}
 
 
 /* Map a native text callback to its stable serialization identifier. */

@@ -403,10 +403,11 @@ void fvm_text_range_publish(FVM_Object *field, FVM_Object *state)
 
 /* [GC:] EN/RU: See text_html.hpp. / См. text_html.hpp. */
 FVM_Result fvm_text_html_replace(FVM_Context *context, FVM_Object *field, size_t bytes,
-    size_t first, size_t last, size_t inserted, FVM_Object *&state)
+    size_t first, size_t last, size_t inserted, FVM_Object *&state,
+    const fvm_detail::vector<FVM_TextHTMLRun> *insert_runs)
 {
     state = 0;
-    if (field->properties.find(FVM_TEXT_HTML_STATE) == field->properties.end())
+    if (!insert_runs && field->properties.find(FVM_TEXT_HTML_STATE) == field->properties.end())
     {
         return FVM_OK;
     }
@@ -416,8 +417,12 @@ FVM_Result fvm_text_html_replace(FVM_Context *context, FVM_Object *field, size_t
     {
         return result;
     }
-    const FVM_TextHTMLRun plain = {0, 0, FVM_TEXT_HTML_DEFAULT_RGB, FVM_TEXT_UNDERLINE_INHERIT, 0,
+    const FVM_TextHTMLRun plain = {0, bytes, FVM_TEXT_HTML_DEFAULT_RGB, FVM_TEXT_UNDERLINE_INHERIT, 0,
         fvm_detail::string(), 0};
+    if (insert_runs && old.empty() && bytes)
+    {
+        old.push_back(plain);
+    }
     const FVM_TextHTMLRun *inherited = old.empty() ? &plain : &old.back();
     size_t i = 0;
     for (; i < old.size() && old[i].last <= first; ++i)
@@ -430,7 +435,18 @@ FVM_Result fvm_text_html_replace(FVM_Context *context, FVM_Object *field, size_t
         range(next, part.first, first, part);
         inherited = &part;
     }
-    range(next, first, first + inserted, *inherited);
+    if (insert_runs)
+    {
+        for (size_t j = 0; j < insert_runs->size(); ++j)
+        {
+            const FVM_TextHTMLRun &part = (*insert_runs)[j];
+            range(next, first + part.first, first + part.last, part);
+        }
+    }
+    else
+    {
+        range(next, first, first + inserted, *inherited);
+    }
     for (size_t i = 0; i < old.size(); ++i)
     {
         if (old[i].last > last)

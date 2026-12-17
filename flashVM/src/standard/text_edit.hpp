@@ -6,7 +6,13 @@
 #define FVM_TEXT_EDIT_HPP /* Guard text focus and edit declarations. */
 #include "../core/runtime.hpp"
 
+struct FVM_TextHTMLRun; /* Paint metadata for a validated UTF-8 insertion. */
 
+
+/* [GC:] EN: Publish a prepared insertion in args with paint spans relative to the inserted text.
+ * RU: Выполнить подготовленную замену из args с диапазонами относительно вставки. */
+FVM_Result fvm_textfield_replace_rich(FVM_Object &, const FVM_Value *args,
+    const fvm_detail::vector<FVM_TextHTMLRun> &, FVM_Value &out);
 /* [GC:] EN: Borrow the field behind a native display wrapper.
  * RU: Заимствовать поле из нативной обёртки списка отображения. */
 FVM_Object *fvm_movieclip_text_field(FVM_Object *clip);

@@ -27,6 +27,16 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2256 · Player 9 rich text, XML changes and error messages / Форматированный текст, изменения XML и сообщения Player 9
+
+The corpus verifies FlashRichText interchange, glyph geometry in TextSnapshot,
+E4X mutation callbacks, Error templates and XMLSocket policy registration.
+[Acceptance](SWF9_COMPLETION.md#v02256)
+
+Корпус проверяет обмен FlashRichText, геометрию глифов TextSnapshot,
+уведомления E4X, шаблоны Error и регистрацию политики XMLSocket.
+[Приёмка](SWF9_COMPLETION.ru.md#v02256)
+
 ### v0.2255 · Player 9 text, host bridge and Loader policy / Текст, мост хоста и политика Loader Player 9
 
 The corpus now checks inline styles, UTF-16 text runs, container calls in

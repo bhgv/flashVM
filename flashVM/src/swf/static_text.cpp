@@ -78,7 +78,10 @@ FVM_Result fvm_swf_read_static_text(const unsigned char *bytes, size_t size, uns
     bool seen_text = false;
     double baseline = 0;
     out.static_text = true;
+    out.text_matrix = matrix;
     FVM_SWFShapePaint style;
+    unsigned long alpha = 255;
+    double height = 0;
     double x = 0, y = 0, scale = 0;
     size_t commands = 0;
     while (reader.good())
@@ -123,6 +126,12 @@ FVM_Result fvm_swf_read_static_text(const unsigned char *bytes, size_t size, uns
                 waiting = true;
                 out.paints.clear();
                 out.text.clear();
+                out.text_glyphs.clear();
+                out.text_fonts.clear();
+            }
+            else if (!waiting)
+            {
+                out.text_fonts[font_id] = font->name;
             }
         }
         if (flags & FVM_SWF_TEXT_HAS_COLOR)
@@ -131,7 +140,8 @@ FVM_Result fvm_swf_read_static_text(const unsigned char *bytes, size_t size, uns
             const unsigned long green = reader.integer(1);
             const unsigned long blue = reader.integer(1);
             style.rgb = (red << 16) | (green << 8) | blue;
-            style.alpha = tag == FVM_SWF_TAG_DEFINE_TEXT2 ? reader.integer(1) * 100.0 / 255.0 : 100.0;
+            alpha = tag == FVM_SWF_TAG_DEFINE_TEXT2 ? reader.integer(1) : 255;
+            style.alpha = alpha * 100.0 / 255.0;
         }
         if (flags & FVM_SWF_TEXT_HAS_X)
         {
@@ -145,7 +155,9 @@ FVM_Result fvm_swf_read_static_text(const unsigned char *bytes, size_t size, uns
         {
             const double units = font && font->tag == FVM_SWF_TAG_DEFINE_FONT3 ?
                 FVM_SWF_FONT3_EM_UNITS : FVM_SWF_FONT_EM_UNITS;
-            scale = reader.integer(2) / units;
+            const unsigned long twips = reader.integer(2);
+            height = twips / static_cast<double>(FVM_SWF_TWIPS_PER_PIXEL);
+            scale = twips / units;
         }
         const unsigned int count = (unsigned int)reader.integer(1);
         if (!reader.good() || (!font_id && count))
@@ -179,6 +191,11 @@ FVM_Result fvm_swf_read_static_text(const unsigned char *bytes, size_t size, uns
             }
             const unsigned int code = glyph_id < font->codes.size() ? font->codes[glyph_id] : 0xfffd;
             out.text.push_back(static_cast<unsigned short>(code <= 0xffff ? code : 0xfffd));
+            const bool layout = glyph_id < font->bounds.size();
+            const FVM_SWFStaticGlyph metrics = {font_id, index, (alpha << 24) | style.rgb, x, y, height, advance,
+                layout, layout ? font->bounds[glyph_id].y_min * scale : 0,
+                layout ? font->bounds[glyph_id].y_max * scale : 0};
+            out.text_glyphs.push_back(metrics);
             const fvm_detail::vector<FVM_PathCommand> &glyph = font->glyphs[glyph_id];
             if (glyph.size() > FVM_SWF_TEXT_INSTANCE_COMMAND_LIMIT - commands ||
                 glyph.size() > FVM_SWF_TEXT_GLYPH_COMMAND_LIMIT - resources.text_commands - commands)

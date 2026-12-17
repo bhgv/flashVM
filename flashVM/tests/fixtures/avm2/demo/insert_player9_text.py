@@ -35,10 +35,17 @@ def add_text(swf):
         raise ValueError("Expected uncompressed SWF 9")
     first = 8 + (5 + 4 * (swf[8] >> 3) + 7) // 8 + 4
     font_id, text_id = 8100, 8101
-    glyphs = [b"\x00\x00"] * 4
-    table = struct.pack("<5H", 10, 12, 14, 16, 18)
-    font = struct.pack("<HBBB", font_id, 0, 0, 4) + b"Demo" + struct.pack("<H", 4)
+    shape = bits((1, 4), (0, 4), (5, 6), (1, 5), (0, 1), (0, 1), (1, 1),
+                 (3, 2), (9, 4), (0, 1), (1, 1), (-512, 11),
+                 (3, 2), (9, 4), (0, 1), (0, 1), (256, 11),
+                 (3, 2), (9, 4), (0, 1), (1, 1), (512, 11),
+                 (3, 2), (9, 4), (0, 1), (0, 1), (-256, 11), (0, 6))
+    glyphs = [shape] * 4
+    table = struct.pack("<5H", *(10 + len(shape) * i for i in range(5)))
+    font = struct.pack("<HBBB", font_id, 128, 0, 4) + b"Demo" + struct.pack("<H", 4)
     font += table + b"".join(glyphs) + b"AbCd"
+    glyph_rect = bits((11, 5), (0, 11), (256, 11), (-512, 11), (0, 11))
+    font += struct.pack("<3h4h", 512, 0, 0, 307, 307, 307, 307) + glyph_rect * 4 + b"\x00\x00"
     rect = bits((12, 5), (0, 12), (1100, 12), (0, 12), (1000, 12))
     matrix = b"\x00"
     text = struct.pack("<H", text_id) + rect + matrix + b"\x02\x08"

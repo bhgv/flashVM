@@ -24,7 +24,7 @@ stroke fills and scaling require a later implementation.
 
 Solid and bitmap fills reuse the existing shape paths and bitmap dictionary
 validation. Each gradient becomes an owned scalar-only managed descriptor through
-[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L137), using optional spread/interpolation/focal properties.
+[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L222), using optional spread/interpolation/focal properties.
 No backend pointer or source byte storage survives decoding. The loader's native
 barrier protects construction; normal graph edges retain stops and commands.
 Decoder failure leaves the caller's previous decoded shape intact.
@@ -75,6 +75,6 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_swf_read_shape` | function | [src/swf/shape.cpp:325](../src/swf/shape.cpp#L325) |
-| `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:137](../src/swf/shape_graph.cpp#L137) |
+| `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:222](../src/swf/shape_graph.cpp#L222) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

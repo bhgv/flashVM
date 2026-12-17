@@ -2,6 +2,8 @@
 #include "shape_graph.hpp"
 #include "format_constants.h"
 #include "../core/native_call_guard.hpp"
+#include "../standard/static_text_metrics.h"
+#include "flashvm/standard.h"
 
 namespace
 {
@@ -24,6 +26,89 @@ FVM_Value object(FVM_Object *o)
     value.type = FVM_VALUE_OBJECT;
     value.object = o;
     return value;
+}
+
+
+/* [GC:] EN: Retain immutable glyph geometry and shared face strings on a text definition.
+ * RU: Сохранить неизменяемые метрики глифов и общие имена шрифтов в определении текста. */
+FVM_Result text_metrics(FVM_Context *context, FVM_Object &definition, const FVM_SWFShape &shape)
+{
+    FVM_Object *record = 0, *matrix = 0, *glyphs = 0;
+    FVM_Result result = fvm_object_create(context, &record);
+    if (result == FVM_OK)
+    {
+        result = fvm_object_create(context, &matrix);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_object_create(context, &glyphs);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    definition.properties[FVM_STATIC_TEXT_METRICS] = object(record);
+    record->indexed[FVM_STATIC_TEXT_MATRIX] = object(matrix);
+    record->indexed[FVM_STATIC_TEXT_GLYPHS] = object(glyphs);
+    const FVM_Affine &m = shape.text_matrix;
+    const double components[] = {m.xx, m.yx, m.xy, m.yy, m.x0, m.y0};
+    for (size_t i = 0; i < sizeof(components) / sizeof(*components); ++i)
+    {
+        matrix->indexed[i] = number(components[i]);
+    }
+    typedef fvm_detail::map<unsigned int, fvm_detail::string> FaceNames;
+    fvm_detail::map<unsigned int, FVM_Value> fonts;
+    for (FaceNames::const_iterator i = shape.text_fonts.begin(); i != shape.text_fonts.end(); ++i)
+    {
+        FVM_Value raw;
+        result = fvm_value_string_bytes(&raw, i->second.c_str(), i->second.size());
+        if (result == FVM_INVALID_ARGUMENT)
+        {
+            fvm_detail::vector<unsigned short> units(i->second.size());
+            for (size_t j = 0; j < units.size(); ++j)
+            {
+                units[j] = static_cast<unsigned char>(i->second[j]);
+            }
+            result = fvm_value_string_utf16(context, units.begin(), units.size(), &fonts[i->first]);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            continue;
+        }
+        if (result == FVM_OK)
+        {
+            result = fvm_value_to_string(context, &raw, &fonts[i->first]);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    for (size_t i = 0; i < shape.text_glyphs.size(); ++i)
+    {
+        FVM_Object *glyph = 0;
+        result = fvm_object_create(context, &glyph);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const FVM_SWFStaticGlyph &source = shape.text_glyphs[i];
+        glyphs->indexed[i] = object(glyph);
+        glyph->indexed[FVM_STATIC_TEXT_GLYPH_X] = number(source.x);
+        glyph->indexed[FVM_STATIC_TEXT_GLYPH_Y] = number(source.y);
+        glyph->indexed[FVM_STATIC_TEXT_GLYPH_HEIGHT] = number(source.height);
+        glyph->indexed[FVM_STATIC_TEXT_GLYPH_ADVANCE] = number(source.advance);
+        glyph->indexed[FVM_STATIC_TEXT_GLYPH_COLOR] = number(source.color);
+        glyph->indexed[FVM_STATIC_TEXT_GLYPH_INDEX] = number(source.index);
+        glyph->indexed[FVM_STATIC_TEXT_GLYPH_FONT] = fonts.find(source.font)->second;
+        if (source.has_bounds)
+        {
+            glyph->indexed[FVM_STATIC_TEXT_GLYPH_TOP] = number(source.top);
+            glyph->indexed[FVM_STATIC_TEXT_GLYPH_BOTTOM] = number(source.bottom);
+        }
+    }
+    return FVM_OK;
 }
 
 
@@ -181,6 +266,11 @@ fvm_swf_shape_build(FVM_Context *c, const FVM_SWFShape &shape, FVM_Object **out,
             return r;
         }
         definition->properties["static_text"] = text;
+        r = text_metrics(c, *definition, shape);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
     }
     for (size_t i = 0; i < shape.paints.size(); ++i)
     {

@@ -4,6 +4,7 @@
  */
 #include "xml_value.hpp"
 #include "xml_edit.hpp"
+#include "xml_notification.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -370,11 +371,17 @@ FVM_Result XmlOperation::update_selection(FVM_Object &value, const XmlName &name
                 return copied;
             }
         }
-        return xml_replace_named_children(*node, name, incoming, false, work);
     }
-    if (!assigned)
+    if (!assigned || xml_value(context, *assigned))
     {
-        return xml_replace_named_children(*node, name, incoming, false, work);
+        fvm_detail::vector<FVM_Value> before;
+        FVM_ValueVectorRootScope prior(context, before);
+        FVM_Result result = xml_capture_notification_children(*node, work, before);
+        if (result == FVM_OK)
+        {
+            result = xml_replace_named_children(*node, name, incoming, false, work);
+        }
+        return result == FVM_OK ? notify_children(*node, before) : result;
     }
     FVM_Value text = *assigned;
     FVM_Result result = frame_.coerce_operand(text, StringType, FVM_AVM2_NO_CLASS, true);
@@ -388,6 +395,27 @@ FVM_Result XmlOperation::update_selection(FVM_Object &value, const XmlName &name
         return FVM_OUT_OF_MEMORY;
     }
     FVM_Object *content = 0;
+    FVM_Object *previous = 0;
+    const bool observed = xml_notifications_observed(*node);
+    if (observed && !wildcard)
+    {
+        for (Slots::const_iterator i = data->indexed.begin(); i != data->indexed.end(); ++i)
+        {
+            bool matches;
+            const FVM_Result tested = xml_child_matches(*i->second.object, name, work, matches);
+            if (tested != FVM_OK)
+            {
+                return tested;
+            }
+            if (matches)
+            {
+                const Slots &entries = fvm_xml::state(context, i->second.object)->indexed;
+                previous = entries.empty() ? 0 : entries.begin()->second.object;
+                break;
+            }
+        }
+    }
+    FVM_ObjectRootScope previous_root(context, previous);
     if (size)
     {
         result = fvm_xml::make_node(context, 0, 0, FVM_XML_TEXT, text, &content);
@@ -401,6 +429,18 @@ FVM_Result XmlOperation::update_selection(FVM_Object &value, const XmlName &name
     result = xml_replace_named_children(*node, name, incoming, !wildcard, work);
     if (result != FVM_NOT_FOUND)
     {
+        if (observed && content && result == FVM_OK)
+        {
+            FVM_Value detail;
+            fvm_value_undefined(&detail);
+            FVM_Object *wrapper = 0;
+            if (previous)
+            {
+                result = xml_wrap_node(context, previous, wrapper);
+                detail = object(wrapper);
+            }
+            return result == FVM_OK ? notify(*content, "textSet", text, detail) : result;
+        }
         return result;
     }
     FVM_Value element;
@@ -421,6 +461,13 @@ FVM_Result XmlOperation::update_selection(FVM_Object &value, const XmlName &name
     }
     incoming.resize(1);
     incoming[0] = element;
-    return xml_replace_named_children(*node, name, incoming, false, work);
+    result = xml_replace_named_children(*node, name, incoming, false, work);
+    if (observed && content && result == FVM_OK)
+    {
+        FVM_Value empty;
+        fvm_value_undefined(&empty);
+        return notify(*content, "textSet", text, empty);
+    }
+    return result;
 }
 }

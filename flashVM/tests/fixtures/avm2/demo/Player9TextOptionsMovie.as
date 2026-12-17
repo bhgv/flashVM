@@ -74,6 +74,47 @@ package demo
             field.styleSheet = null;
             field.htmlText = '<span class="em">A</span>';
             trace("sheet detached", field.styleSheet === null, field.getTextFormat().bold);
+            richText();
+        }
+
+        /* EN: Exercise the counted FlashRichText interchange and keep neighbouring formatting.
+         * RU: Проверить обмен FlashRichText с сохранением оформления соседних символов. */
+        private function richText():void
+        {
+            var source:TextField = new TextField();
+            source.multiline = true;
+            source.htmlText = '<font face="Arial" size="18" color="#ff0000"><b>A&amp;B</b><i>C</i></font><br>D';
+            var read:Object = source;
+            var markup:String = read.getXMLText(0, 4);
+            var xml:XML = new XML(markup);
+            trace("rich export", xml.localName(), xml.@version, xml.textformat.length(), xml.textformat[0].@font,
+                xml.textformat[0].@color, xml.textformat[0].toString(), xml.textformat[1].@italic);
+            trace("rich empty", read.getXMLText(1, 1));
+            try
+            {
+                read.getXMLText(4, 1);
+            }
+            catch (range:ArgumentError)
+            {
+                trace("rich range", range.errorID);
+            }
+            var target:TextField = new TextField();
+            target.htmlText = '<u>before</u><i>after</i>';
+            var edit:Object = target;
+            edit.insertXMLText(2, 7, markup);
+            trace("rich inserted", target.text, target.getTextFormat(0, 1).underline,
+                target.getTextFormat(2, 3).bold, target.getTextFormat(2, 3).color,
+                target.getTextFormat(5, 6).italic, target.getTextFormat(6, 7).italic);
+            try
+            {
+                edit.insertXMLText(0, 1, "<b>invalid</b>");
+            }
+            catch (invalid:Error)
+            {
+                trace("rich invalid", invalid.errorID, target.text);
+            }
+            edit.insertXMLText(0, 1, '<flashrichtext version="1"/>');
+            trace("rich deletion", target.text);
         }
     }
 }

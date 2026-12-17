@@ -74,10 +74,10 @@ bool read_layout(FVM_SWFReader &reader, size_t glyph_count, FVM_SWFFont &font)
         {
             font.advances[index] = reader.signed_integer16();
         }
+        font.bounds.resize(glyph_count);
         for (size_t index = 0; index < glyph_count; ++index)
         {
-            FVM_PathBounds bounds;
-            if (!fvm_swf_read_rect(reader, bounds))
+            if (!fvm_swf_read_rect(reader, font.bounds[index]))
             {
                 return false;
             }

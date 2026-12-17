@@ -16,7 +16,55 @@ package demo
             labels();
             listEdits();
             normalizeText();
+            observeEdits();
             XML.setSettings();
+        }
+
+        // EN: Verify callback identity, event payloads, bubbling order and unregistration.
+        // RU: Проверить идентичность обработчика, данные события, порядок и отмену регистрации.
+        private function observeEdits():void
+        {
+            var root:XML = <r><a n="old"><e/>previous</a></r>;
+            var a:XML = root.a[0];
+            trace("observe default", a.notification() === null);
+            root.setNotification(notice);
+            a.setNotification(notice);
+            trace("observe registered", a.notification() === notice, root.copy().notification() === null);
+            a.appendChild(<b/>);
+            a.replace(0, <d/>);
+            a.@n = "new";
+            a.@m = "added";
+            delete a.@n;
+            a.x = "text";
+            a.x = "changed";
+            delete a.x;
+            a.d[0].setLocalName("renamed");
+            a.setNotification(null);
+            trace("observe removed", a.notification() === null, root.notification() === notice);
+            a.appendChild(<out/>);
+            try
+            {
+                var list:Object = root.a;
+                list.notification();
+            }
+            catch (nonCallable:TypeError)
+            {
+                trace("observe list", nonCallable.errorID);
+            }
+        }
+
+        private function notice(current:XML, command:String, target:XML, value:*, detail:*):void
+        {
+            trace("observe", current.localName(), command, target.localName(), label(value), label(detail));
+        }
+
+        private function label(value:*):String
+        {
+            if (value is XML)
+            {
+                return value.nodeKind() == "element" ? value.localName() : String(value);
+            }
+            return String(value);
         }
 
         // EN: Check insertion anchors, identity, raw SWF 9 markup and rejected cycles.

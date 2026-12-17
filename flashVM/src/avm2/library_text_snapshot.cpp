@@ -11,6 +11,7 @@
 #include "host_bindings.hpp"
 #include "library_values.hpp"
 #include "loader_state.hpp"
+#include "text_snapshot_metrics.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_order.hpp"
 #include "../standard/movieclip_scene.hpp"
@@ -26,7 +27,8 @@ const size_t SnapshotLimit = 1024UL * 1024UL; /* Bound temporary text and select
 
 /* EN: Accumulate static text in painter order, bounded by the work budget and scene depth.
  * RU: Собрать статический текст в порядке отрисовки, учитывая бюджет и глубину сцены. */
-FVM_Result capture(FVM_Object &clip, FVM_ExecutionWorkScope &work, unsigned depth, Units &text, size_t &count)
+FVM_Result capture(FVM_Object &clip, FVM_Object &fragments, FVM_ExecutionWorkScope &work,
+                   unsigned depth, Units &text, size_t &count)
 {
     const FVM_Result charged = work.step();
     if (charged != FVM_OK || depth > 128)
@@ -65,6 +67,11 @@ FVM_Result capture(FVM_Object &clip, FVM_ExecutionWorkScope &work, unsigned dept
         {
             return copied;
         }
+        const FVM_Result captured = capture_text_metrics(clip, fragments, count);
+        if (captured != FVM_OK)
+        {
+            return captured;
+        }
         for (size_t i = start; i < text.size(); ++i)
         {
             if (text[i] != 10)
@@ -90,7 +97,7 @@ FVM_Result capture(FVM_Object &clip, FVM_ExecutionWorkScope &work, unsigned dept
         FVM_Object *child = load_object(children, order[i]);
         if (child)
         {
-            result = capture(*child, work, depth + 1, text, count);
+            result = capture(*child, fragments, work, depth + 1, text, count);
         }
     }
     return result;
@@ -184,20 +191,25 @@ FVM_Result text_snapshot(FVM_Object &clip, FVM_ExecutionWorkScope &work, FVM_Val
 {
     Units text;
     size_t count = 0;
-    FVM_Result result = capture(clip, work, 0, text, count);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    result = new_library_value(clip.owner, NativeTextSnapshot, out);
+    FVM_Result result = new_library_value(clip.owner, NativeTextSnapshot, out);
     if (result != FVM_OK)
     {
         return result;
     }
     FVM_Object &snapshot = *out.object;
     FVM_ObjectRootScope root(clip.owner, &snapshot);
-    result = fvm_value_string_utf16(clip.owner, text.size() ? text.begin() : 0, text.size(),
-                                    &snapshot.indexed[LibraryFirst]);
+    FVM_Object *fragments = 0;
+    result = fvm_object_create(clip.owner, &fragments);
+    if (result == FVM_OK)
+    {
+        snapshot.indexed[LibraryFifth] = object(fragments);
+        result = capture(clip, *fragments, work, 0, text, count);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_value_string_utf16(clip.owner, text.size() ? text.begin() : 0, text.size(),
+                                       &snapshot.indexed[LibraryFirst]);
+    }
     if (result == FVM_OK)
     {
         result = new_byte_array(clip.owner, 3, snapshot.indexed[LibrarySecond]);
@@ -236,7 +248,7 @@ size_t scene_value_arity(GlobalNative id, const FVM_Value &name)
     {
         return 1;
     }
-    if (core_name(name, "getSelected"))
+    if (core_name(name, "getSelected") || core_name(name, "getTextRunInfo") || core_name(name, "hitTestTextNearPos"))
     {
         return 2;
     }
@@ -250,6 +262,10 @@ FVM_Result call_text_snapshot(FVM_Object &snapshot, const FVM_Value &name, size_
                              FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
     FVM_Context *context = snapshot.owner;
+    if (core_name(name, "getTextRunInfo") || core_name(name, "hitTestTextNearPos"))
+    {
+        return query_text_metrics(snapshot, name, count, args, work, out);
+    }
     ByteArray &bits = *byte_array(context, load_slot(&snapshot, LibrarySecond));
     const size_t size = bits.data.size();
     size_t first = 0, last = size;

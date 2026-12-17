@@ -9,6 +9,7 @@ are documented in the [root external directory](../../external/README.md).
 | mini_regex | Existing project implementation | Always |
 | [pcre2](pcre2/README.md) | PCRE2 10.49, BSD-3-Clause | Always, 16-bit AS3 RegExp |
 | flash_case | Ruffle 2372a4e, Flash UCS2 mappings; MIT | Loaded AVM1 casing; header only |
+| [avmplus_errors](avmplus_errors/README.md) | Adobe AVMplus 65a05927, English templates, MPL-2.0 | AS3 Error diagnostics |
 | zlib | 1.3.1 | Always, for bounded CWS loading |
 | agg | AGG 2.4 core at the recorded fork commit | `GRAPHICS_AGG` |
 | cairo | 1.16.0, image + optional PNG/SVG | `GRAPHICS_CAIRO` or `IMAGE_CODECS` |

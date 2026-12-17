@@ -38,6 +38,20 @@ package demo
                 snap.getText(0, snap.charCount, true).split("\n").join("/") + "|" +
                 snap.getSelectedText(true).split("\n").join("/") + "|" +
                 snap.findText(0, "BC", false) + "|" + snap.getSelected(1, 3) + "|" + snap.getSelected(0, 1));
+            var runs:Array = snap.getTextRunInfo(1, 2);
+            trace("static runs", runs.length, runs[0].font, runs[0].height, runs[0].indexInRun,
+                runs[0].matrix_tx, runs[0].matrix_ty, runs[0].color, runs[0].selected,
+                runs[1].indexInRun, runs[1].matrix_ty, runs[1].corner3y, runs[1].selected);
+            trace("static hit", snap.hitTestTextNearPos(2, 12), snap.hitTestTextNearPos(6, 12),
+                snap.hitTestTextNearPos(2, 31), snap.hitTestTextNearPos(-3, 12, 10),
+                snap.hitTestTextNearPos(100, 100, 1), snap.hitTestTextNearPos(100, 100, 200));
+            trace("static limits", snap.getTextRunInfo(-20, -1)[0].indexInRun,
+                snap.getTextRunInfo(9, 100)[0].indexInRun);
+            text.x = 12;
+            text.y = 5;
+            var later:TextSnapshot = textSnapshot;
+            trace("static moved", snap.getTextRunInfo(0, 0)[0].matrix_tx, later.getTextRunInfo(0, 0)[0].matrix_tx,
+                later.getTextRunInfo(0, 0)[0].matrix_ty, later.hitTestTextNearPos(14, 17));
         }
 
         private function runAMF():void

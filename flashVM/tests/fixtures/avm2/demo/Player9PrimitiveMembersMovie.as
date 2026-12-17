@@ -18,6 +18,43 @@ package demo
             formatting();
             constructorLengths();
             arrays();
+            errorMessages();
+        }
+
+
+        // EN: Check both error utilities and construction of the selected exception type.
+        // RU: Проверить обе функции Error и создание заданного типа исключения.
+        private function errorMessages():void
+        {
+            var service:Object = Error;
+            var template:String = service.getErrorMessage(1034);
+            trace("error templates", service.getErrorMessage(-1), service.getErrorMessage(9999),
+                template.indexOf("Error #1034: ") == 0, template.indexOf("%1") >= 0, template.indexOf("%2") >= 0);
+            try
+            {
+                service.throwError(TypeError, 1034, "left%2", null);
+            }
+            catch (converted:TypeError)
+            {
+                trace("error substituted", converted.errorID, converted.message.indexOf("left%2 to null") >= 0);
+            }
+            var fire:Function = service.throwError;
+            try
+            {
+                fire(RangeError, 9999);
+            }
+            catch (unknown:RangeError)
+            {
+                trace("error detached", unknown.errorID, unknown.message);
+            }
+            try
+            {
+                fire(null, 1009);
+            }
+            catch (invalid:TypeError)
+            {
+                trace("error invalid class", invalid.errorID);
+            }
         }
 
 

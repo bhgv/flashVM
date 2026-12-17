@@ -17,8 +17,9 @@ FVM_Result TextOperation::call(FVM_Object &clip, const FVM_Value &name, size_t c
     FVM_Context *context = clip.owner;
     const bool get_format = core_name(name, "getTextFormat");
     const bool get_runs = core_name(name, "getTextRuns");
+    const bool get_xml = core_name(name, "getXMLText");
     const bool set_format = core_name(name, "setTextFormat");
-    if (count > arity || count < (get_format || get_runs ? 0 : set_format ? 1 : arity))
+    if (count > arity || count < (get_format || get_runs || get_xml ? 0 : set_format ? 1 : arity))
     {
         return raise_error(context, NativeArgumentError, "Wrong number of text arguments",
                            FVM_AVM2_ARGUMENT_COUNT_ERROR);
@@ -48,6 +49,15 @@ FVM_Result TextOperation::call(FVM_Object &clip, const FVM_Value &name, size_t c
     if (get_runs)
     {
         return text_runs(*field, count, values.begin(), frame_.script_.work, out);
+    }
+    if (get_xml)
+    {
+        return text_rich_xml(*field, count, values.begin(), frame_.script_.work, out);
+    }
+    if (core_name(name, "insertXMLText"))
+    {
+        const FVM_Result result = insert_text_rich_xml(*field, values.begin(), out);
+        return result == FVM_OK ? fvm_stage_request_update(context) : result;
     }
     if (line_at)
     {

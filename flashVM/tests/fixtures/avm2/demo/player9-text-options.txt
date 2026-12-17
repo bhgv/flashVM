@@ -11,3 +11,9 @@ empty 0
 sheet true ABC 13369514 true 24
 sheet scopes 255 false
 sheet detached true false
+rich export flashrichtext 1 2 Arial 16711680 (A&B) true
+rich empty <flashrichtext version="1"/>
+rich range 2005
+rich inserted beA&BCfter true true 16711680 true true
+rich invalid 2138 beA&BCfter
+rich deletion eA&BCfter

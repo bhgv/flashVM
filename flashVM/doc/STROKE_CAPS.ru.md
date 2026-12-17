@@ -19,7 +19,7 @@ PixelHintingFlag включает [ту же привязку к пикселя�
 декодирования сохраняет прежний результат.
 
 [fvm_swf_read_shape](../src/swf/shape.cpp#L325) копирует селекторы и предел в собственное описание paint.
-[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L137) публикует необязательные числа lineCap, lineEndCap, lineJoin, lineMiterLimit, lineScaleMode и linePixelHinting.
+[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L222) публикует необязательные числа lineCap, lineEndCap, lineJoin, lineMiterLimit, lineScaleMode и linePixelHinting.
 При отсутствии lineEndCap используется lineCap, как в старых графах и рисовании AS2. Рендерер читает собственные
 числовые метаданные без getters. Селекторы требуют целых чисел. Неверные типы, бесконечные и
 внешние значения возвращают [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) до записи пикселей этой
@@ -86,6 +86,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_path_gradient_focal_quality` | function | [src/capi/gradient_c.cpp:315](../src/capi/gradient_c.cpp#L315) |
 | `fvm_path_mask_width_quality` | function | [src/capi/path_c.cpp:386](../src/capi/path_c.cpp#L386) |
 | `fvm_swf_read_shape` | function | [src/swf/shape.cpp:325](../src/swf/shape.cpp#L325) |
-| `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:137](../src/swf/shape_graph.cpp#L137) |
+| `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:222](../src/swf/shape_graph.cpp#L222) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

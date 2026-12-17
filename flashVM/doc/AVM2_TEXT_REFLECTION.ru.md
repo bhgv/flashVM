@@ -91,6 +91,18 @@ null или undefined возникает `TypeError #2007`. Неизвестна
 [Настройки](../src/avm2/text_field_options.inc) · [Диапазоны](../src/avm2/text_runs.inc) ·
 [Тест](../tests/fixtures/avm2/demo/Player9TextOptionsMovie.as)
 
+### Обмен FlashRichText
+
+`getXMLText(begin, end)` экспортирует полуоткрытый диапазон UTF-16 и его
+оформление в FlashRichText версии 1. Без границ экспортируется всё поле.
+`insertXMLText(begin, end, xml)` проверяет корень и все диапазоны до
+замены текста. Раскладка применяет импортированные шрифт, размер, цвет
+RGB, жирное и наклонное начертание и подчёркивание, сохраняя оформление
+вокруг вставки. Неверный документ вызывает Error #2138. Импорт параметров
+абзаца, ссылок и встроенных изображений остаётся открытым.
+[Экспорт](../src/avm2/text_rich_xml.inc) · [Импорт](../src/avm2/text_rich_xml_import.inc) ·
+[Тест](../tests/fixtures/avm2/demo/Player9TextOptionsMovie.as)
+
 ### Геометрия символов
 
 Начиная с v0.2236, `getCharBoundaries(index)` возвращает новый Rectangle

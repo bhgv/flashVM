@@ -26,3 +26,7 @@ array some true 0
 array filter 2 3,3 0,1,2,3 true
 array map true:0:n3,true:1:s3,true:2:n5,true:3:n3 true
 array forEach 0,1,2,3 3,3,5,3
+error templates Error #-1 Error #9999 true true true
+error substituted 1034 true
+error detached 9999 Error #9999
+error invalid class 1007

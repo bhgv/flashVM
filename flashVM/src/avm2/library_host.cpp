@@ -120,6 +120,11 @@ FVM_Result read_host_member(FVM_Context *context, GlobalNative id, const FVM_Val
 /* EN/RU: See library_host.hpp. / См. library_host.hpp. */
 size_t host_method_arity(GlobalNative id, const FVM_Value &name)
 {
+    if (id == NativeError)
+    {
+        return core_name(name, "getErrorMessage") ? 1 :
+            core_name(name, "throwError") ? 2 : FVM_AVM2_NO_METHOD;
+    }
     if ((id == NativeKeyboard && core_name(name, "isAccessible")) ||
         (id == NativeMouse && (core_name(name, "show") || core_name(name, "hide"))) ||
         (id == NativeSystem && core_name(name, "gc")) ||
@@ -152,6 +157,10 @@ FVM_Result LibraryOperation::host(GlobalNative id, const FVM_Value &name, size_t
     if (arity == FVM_AVM2_NO_METHOD)
     {
         return FVM_NOT_FOUND;
+    }
+    if (id == NativeError)
+    {
+        return error_method(arity == 2, count, args, out);
     }
     if (count != arity && !(id == NativeAccessibility && arity == 4 && count == 3))
     {
