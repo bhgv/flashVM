@@ -16,6 +16,7 @@ typedef struct FVM_DesktopHTTPData
     FVM_DesktopHTTPPolicy policy;         /* Copied time/redirect bounds and borrowed CA file. */
     FVM_AVM1DataRequestInfo request;       /* Prevalidated outgoing request with copied body and headers. */
     unsigned int status;                   /* Owner reads only after worker completion or join. */
+    int video_policy_granted;              /* Final HTTP response was admitted by a verified master policy. */
     int curl_default_get;                  /* Use the original libcurl GET rules when no policy was supplied. */
 } FVM_DesktopHTTPData;
 

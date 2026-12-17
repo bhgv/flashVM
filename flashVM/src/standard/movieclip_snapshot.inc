@@ -32,6 +32,7 @@ FVM_Result snapshot_bitmap(FVM_Context *c, FVM_Object *clip, unsigned count, con
         return FVM_INVALID_ARGUMENT;
     }
 #if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
+    FVM_VideoReadScope access(c, 0);
     const unsigned width = (unsigned)input[0], height = (unsigned)input[1];
     const size_t pitch = (size_t)width * 4, bytes = pitch * height;
     const unsigned long memory_limit = c->runtime->config.memory_limit_bytes;

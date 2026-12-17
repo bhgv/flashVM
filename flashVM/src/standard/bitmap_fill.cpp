@@ -5,6 +5,7 @@
 
 #include "bitmap_fill.hpp"
 #include "bitmap_state.hpp"
+#include "connection/net_video_access.hpp"
 #include "movieclip_scene.hpp"
 #include "geometry_support.hpp"
 #include "../core/native_call_guard.hpp"
@@ -228,6 +229,10 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *c,
     if (pixels->disposed)
     {
         return FVM_OK;
+    }
+    if (c->video_read_scope && !c->video_read_scope->allows(*s->second.object))
+    {
+        return FVM_UNSUPPORTED;
     }
     unsigned long limit = c->runtime->config.memory_limit_bytes;
     if (limit && (size_t)destination->width * destination->height * 8 > limit)

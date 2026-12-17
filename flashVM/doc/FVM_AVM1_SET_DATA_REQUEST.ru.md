@@ -43,10 +43,10 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:123](../include/flashvm/avm1_data.h#L123) |
-| `fvm_avm1_set_data_request` | function | [include/flashvm/avm1_data.h:71](../include/flashvm/avm1_data.h#L71) |
-| `FVM_AVM1DataRequest` | callback typedef | [include/flashvm/avm1_data.h:56](../include/flashvm/avm1_data.h#L56) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:137](../include/flashvm/avm1_data.h#L137) |
+| `fvm_avm1_set_data_request` | function | [include/flashvm/avm1_data.h:74](../include/flashvm/avm1_data.h#L74) |
+| `FVM_AVM1DataRequest` | callback typedef | [include/flashvm/avm1_data.h:59](../include/flashvm/avm1_data.h#L59) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:371](../src/core/runtime.hpp#L371) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../include/flashvm/gc.h#L60) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

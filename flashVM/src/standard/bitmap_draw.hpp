@@ -14,7 +14,7 @@ FVM_Result fvm_bitmap_draw(FVM_Context *, FVM_Object *, unsigned, const FVM_Valu
  * RU: Рисовать в target по правилам источников AVM2. Удерживаемые args
  * задают источник, матрицу, цвет, смешивание, обрезку и сглаживание в порядке AS3. */
 FVM_Result fvm_bitmap_draw_avm2(FVM_Context *context, FVM_Object *target, unsigned count,
-    const FVM_Value *args, FVM_Value *out);
+    const FVM_Value *args, FVM_Value *out, FVM_Object *caller);
 
 
 /* [GC:] Render a retained clip subtree with an explicit root matrix/color and preserved child

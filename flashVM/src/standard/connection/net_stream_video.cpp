@@ -66,14 +66,15 @@ unsigned long slot(FVM_Object *targets, FVM_Object *clip)
 
 /* [GC:] EN: Publish or clear one Video with the new source already committed.
  * RU: Показать кадр или очистить Video после записи нового источника. */
-FVM_Result refresh(FVM_Context *context, FVM_Object *data, FVM_Object *symbol, const Picture &source)
+FVM_Result refresh(FVM_Context *context, FVM_Object *data, FVM_Object *symbol, const Picture &source,
+                   FVM_Object *producer)
 {
     if (!source.pixels || source.pixels->empty())
     {
         return fvm_movieclip_clear_video(context, data, symbol);
     }
     const FVM_Result result = fvm_movieclip_present_video(context, data, symbol, source.width,
-        source.height, *source.pixels);
+        source.height, *source.pixels, producer);
     return result == FVM_OK ? fvm_stage_request_update(context) : result;
 }
 }
@@ -135,7 +136,7 @@ FVM_Result attach(FVM_Context *context, FVM_Object *clip, unsigned count, const 
         old.targets->indexed.erase(slot(old.targets, clip));
     }
     fvm_movieclip_reset_video(clip);
-    return refresh(context, data, symbol, next);
+    return refresh(context, data, symbol, next, source);
 }
 
 
@@ -170,7 +171,7 @@ FVM_Result present_live(FVM_Context *context, FVM_Object *owner, FVM_Object *tar
             continue;
         }
         const FVM_Result result = pixels.empty() ? fvm_movieclip_clear_video(context, data, symbol) :
-            fvm_movieclip_present_video(context, data, symbol, width, height, pixels);
+            fvm_movieclip_present_video(context, data, symbol, width, height, pixels, owner);
         if (result != FVM_OK)
         {
             return result;

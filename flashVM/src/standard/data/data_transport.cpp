@@ -5,6 +5,7 @@
 #include "data_internal.hpp"
 #include "flashvm/gc.h"
 #include "../connection/net_stream.hpp"
+#include "../connection/net_video_access.hpp"
 #include "../connection/net_remoting.hpp"
 #include "../connection/rtmp_session.hpp"
 #include "../connection/rtmp_uri.h"
@@ -349,10 +350,11 @@ extern "C" FVM_Result fvm_avm1_enable_rtmp_endpoint(FVM_Context *context, FVM_Ob
 extern "C" FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *target, unsigned long serial,
     unsigned int phase, const void *bytes, size_t size)
 {
+    const bool location = phase == FVM_AVM1_DATA_FINAL_URL || phase == FVM_AVM1_DATA_MEDIA_POLICY_URL;
     if (!context || context->destroying || context->gc_collecting || context->gc_releasing || !serial ||
-        phase > FVM_AVM1_DATA_FINAL_URL ||
-        (phase != FVM_AVM1_DATA_COMPLETE && phase != FVM_AVM1_DATA_CHUNK && phase != FVM_AVM1_DATA_FINAL_URL && bytes) ||
-        (phase == FVM_AVM1_DATA_FINAL_URL &&
+        phase > FVM_AVM1_DATA_MEDIA_POLICY_URL ||
+        (phase != FVM_AVM1_DATA_COMPLETE && phase != FVM_AVM1_DATA_CHUNK && !location && bytes) ||
+        (location &&
          (!bytes || !size || size > FVM_SWF_IMPORT_LOCATION_MAX || std::memchr(bytes, 0, size))) ||
         (phase == FVM_AVM1_DATA_CHUNK && (!bytes || !size)) ||
         (phase == FVM_AVM1_DATA_COMPLETE && !bytes && size) ||
@@ -374,8 +376,17 @@ extern "C" FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *tar
         {
             return FVM_NOT_FOUND;
         }
-        if (phase == FVM_AVM1_DATA_FINAL_URL)
+        if (location)
         {
+            const bool grant = phase == FVM_AVM1_DATA_MEDIA_POLICY_URL;
+            if (target->resource_kind == FVM_RESOURCE_NET_STREAM)
+            {
+                return fvm_video_response(*target, static_cast<const char *>(bytes), size, grant);
+            }
+            if (grant)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
             return target->resource_kind == FVM_RESOURCE_LINKED_SOUND ?
                 fvm_avm2::set_sound_response_location(*target, static_cast<const char *>(bytes), size) : FVM_OK;
         }

@@ -415,7 +415,7 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
             return matrix;
         }
         const FVM_Result result = fvm_bitmap_draw_avm2(context, &target,
-            static_cast<unsigned int>(count), values.begin(), &out);
+            static_cast<unsigned int>(count), values.begin(), &out, frame_.script_.root);
         return result == FVM_OK ? fvm_bitmap_publish_write(target) : result;
     }
     if (type == BitmapDataType && (core_name(name, "lock") || core_name(name, "unlock")))

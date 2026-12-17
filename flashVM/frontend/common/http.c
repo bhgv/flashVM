@@ -458,6 +458,7 @@ FVM_Result fvm_desktop_http_transfer_data(const char *reference, const char *bas
     void *sink, char *resolved, size_t capacity, const FVM_NetControl *control, void *userdata)
 {
     FVM_DesktopHTTPData *data = (FVM_DesktopHTTPData *)userdata;
+    data->video_policy_granted = 0;
     if (control && !fvm_desktop_http_background_supported())
     {
         return FVM_UNSUPPORTED;

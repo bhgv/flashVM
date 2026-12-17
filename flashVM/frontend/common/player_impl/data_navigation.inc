@@ -188,6 +188,7 @@ static FVM_Result prepare_http(FVM_DesktopRequest *request, const FVM_DesktopNav
         (remote_request(request->url, 1) || remote_request(request->base, 1)))
     {
         request->http.request.method = post ? FVM_AVM1_DATA_POST : FVM_AVM1_DATA_GET;
+        request->http.request.flags = info ? info->flags : 0U;
         request->http_fetch = data_http_backend(navigation, &request->http);
         if (request->http_fetch && post)
         {

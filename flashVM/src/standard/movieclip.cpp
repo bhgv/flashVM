@@ -62,6 +62,7 @@
 #include "gradient_constants.h"
 #include "bitmap_fill.hpp"
 #include "bitmap_draw.hpp"
+#include "connection/net_video_access.hpp"
 #include "bitmap_state.hpp"
 #include "function_state.hpp"
 #include "base_state.hpp"

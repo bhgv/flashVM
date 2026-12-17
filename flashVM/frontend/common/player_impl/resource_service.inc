@@ -42,8 +42,10 @@ static FVM_Result deliver_data(FVM_Context *context, FVM_DesktopRequest *request
     }
     if (delivered == FVM_OK && success && location && *location)
     {
+        const unsigned int phase = request->http.video_policy_granted ?
+            FVM_AVM1_DATA_MEDIA_POLICY_URL : FVM_AVM1_DATA_FINAL_URL;
         delivered = fvm_avm1_data_update(context, request->target, request->serial,
-            FVM_AVM1_DATA_FINAL_URL, location, strlen(location));
+            phase, location, strlen(location));
     }
     if (delivered == FVM_OK)
     {

@@ -230,6 +230,7 @@ FVM_Result fvm_http_redirect_fetch(const char *reference,
     if (data)
     {
         data->status = 0;
+        data->video_policy_granted = 0;
         if (data->request.method == FVM_AVM1_DATA_POST)
         {
             post = &data->request;
@@ -310,6 +311,10 @@ FVM_Result fvm_http_redirect_fetch(const char *reference,
         }
         if (!fvm_http_redirect_status(response.status))
         {
+            if (data && response.pinned_peer && (data->request.flags & FVM_AVM1_DATA_MEDIA_POLICY))
+            {
+                data->video_policy_granted = 1;
+            }
             memcpy(resolved, current.canonical, strlen(current.canonical) + 1);
             return FVM_OK;
         }

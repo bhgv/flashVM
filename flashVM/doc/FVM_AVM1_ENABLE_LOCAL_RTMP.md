@@ -12,7 +12,7 @@ FVM_Result fvm_avm1_enable_local_rtmp(FVM_Context *context, FVM_Object *root);
 Call on the owner thread. `context` is borrowed. Pass the selected local
 root MovieClip as `root` after installing a
 [persistent transport](FVM_AVM1_SET_RTMP_TRANSPORT.md) or the extended
-request sink with [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L78).
+request sink with [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L81).
 FlashVM retains the object with a native pin until replacement, disabling
 or destruction of the context. Pass null to disable future admission.
 Replacing the data request sink also clears the grant. Clearing or replacing
@@ -28,9 +28,9 @@ without changing the currently selected root.
 The VM accepts this path from a local root with explicit UseNetwork, for
 numeric IPv4 loopback on a nonprivileged TCP port. The persistent transport
 receives commands on a session ticket. The legacy provider receives
-[`FVM_AVM1_DATA_RTMP_MEDIA`](../include/flashvm/avm1_data.h#L21) with [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L20) in the GET flags.
+[`FVM_AVM1_DATA_RTMP_MEDIA`](../include/flashvm/avm1_data.h#L23) with [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L22) in the GET flags.
 The host validates its own source provenance and can reject the request.
-An accepted worker sends FLV through [`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L123) with the same
+An accepted worker sends FLV through [`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L137) with the same
 owner-thread contract as HTTP FLV. The host retains any queued target
 through a native GC pin and releases it after terminal delivery or
 cancellation.
@@ -48,14 +48,14 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_AVM1_DATA_RTMP_MEDIA` | macro / define | [include/flashvm/avm1_data.h:21](../include/flashvm/avm1_data.h#L21) |
-| `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:20](../include/flashvm/avm1_data.h#L20) |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:123](../include/flashvm/avm1_data.h#L123) |
-| `fvm_avm1_enable_local_rtmp` | function | [include/flashvm/avm1_data.h:87](../include/flashvm/avm1_data.h#L87) |
-| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:78](../include/flashvm/avm1_data.h#L78) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
+| `FVM_AVM1_DATA_RTMP_MEDIA` | macro / define | [include/flashvm/avm1_data.h:23](../include/flashvm/avm1_data.h#L23) |
+| `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:22](../include/flashvm/avm1_data.h#L22) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:137](../include/flashvm/avm1_data.h#L137) |
+| `fvm_avm1_enable_local_rtmp` | function | [include/flashvm/avm1_data.h:90](../include/flashvm/avm1_data.h#L90) |
+| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:81](../include/flashvm/avm1_data.h#L81) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:371](../src/core/runtime.hpp#L371) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:217](../src/core/runtime.hpp#L217) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:229](../src/core/runtime.hpp#L229) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

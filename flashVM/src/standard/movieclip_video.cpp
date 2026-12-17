@@ -3,6 +3,7 @@
  * RU: Независимый декодер и одно изображение вывода для каждого экземпляра видео.
  */
 #include "movieclip_video.hpp"
+#include "connection/net_video_access.hpp"
 #include "connection/net_stream.hpp"
 #include "bitmap_state.hpp"
 #include "movieclip_storage.hpp"
@@ -50,7 +51,8 @@ void release(void *data)
 /* [GC:] EN: Build the display geometry once, then replace pixels while preserving its identity.
  * RU: Создать геометрию один раз и заменять пиксели с сохранением её идентичности. */
 FVM_Result show(FVM_Context *context, FVM_Object *state, unsigned width, unsigned height, bool alpha,
-    bool smoothing, unsigned display_width, unsigned display_height, fvm_detail::vector<unsigned char> &pixels)
+    bool smoothing, unsigned display_width, unsigned display_height, fvm_detail::vector<unsigned char> &pixels,
+    FVM_Object *producer = 0)
 {
     FVM_Object *existing = 0;
     if (private_object(state, "swf_video_surface", existing) == FVM_OK)
@@ -62,6 +64,7 @@ FVM_Result show(FVM_Context *context, FVM_Object *state, unsigned width, unsigne
         }
         if (bitmap->width == width && bitmap->height == height)
         {
+            fvm_video_stamp(*existing, producer);
             bitmap->pixels.swap(pixels);
             return FVM_OK;
         }
@@ -82,6 +85,7 @@ FVM_Result show(FVM_Context *context, FVM_Object *state, unsigned width, unsigne
     {
         return result;
     }
+    fvm_video_stamp(*bitmap.object, producer);
     /* [GC:] The temporary bitmap dictionary is independent of authored character IDs. */
     source->properties["bitmap_data"] = bitmap;
     bindings->indexed[1] = object(source);
@@ -361,7 +365,7 @@ FVM_Result fvm_movieclip_update_video(FVM_Context *context, FVM_Object *clip, FV
 
 /* [GC:] EN/RU: See movieclip_video.hpp. / См. movieclip_video.hpp. */
 FVM_Result fvm_movieclip_present_video(FVM_Context *context, FVM_Object *state, FVM_Object *symbol,
-    unsigned width, unsigned height, const fvm_detail::vector<unsigned char> &rgba)
+    unsigned width, unsigned height, const fvm_detail::vector<unsigned char> &rgba, FVM_Object *producer)
 {
     unsigned long display_width = 0, display_height = 0, smoothing = 0;
     if (integer_field(symbol, "video_width", FVM_VIDEO_MAX_EXTENT, display_width) != FVM_OK ||
@@ -373,5 +377,5 @@ FVM_Result fvm_movieclip_present_video(FVM_Context *context, FVM_Object *state, 
     }
     fvm_detail::vector<unsigned char> pixels(rgba);
     return show(context, state, width, height, false, smoothing != 0, static_cast<unsigned>(display_width),
-        static_cast<unsigned>(display_height), pixels);
+        static_cast<unsigned>(display_height), pixels, producer);
 }

@@ -16,7 +16,8 @@
 /* [GC:] EN: Prepare native state for a live graph object and its traced references.
  * RU: Подготовить нативное состояние объекта графа с отслеживаемыми ссылками. */
 FVM_NetStreamState::FVM_NetStreamState(FVM_Object *owner, FVM_Object *source, FVM_Object *clips)
-    : sent_width(0), sent_frames(0), paced_bandwidth(0), video_due(0), live_only(false),
+    : request_origin(), check_policy(false), requested_policy(false), granted_policy(false),
+      sent_width(0), sent_frames(0), paced_bandwidth(0), video_due(0), live_only(false),
       next(0), object(owner), connection(source), targets(clips), time(0), generation(0), rtmp_play(0), rtmp_published_at(0),
       rtmp_audio_at(0),
       buffer_ms(FVM_NET_INITIAL_BUFFER_MS), sampled(0), report_at(0), seek_time(0), receive_fps(0),
@@ -242,6 +243,8 @@ void close(FVM_NetStreamState &stream)
     }
     stream.media.audio.stop(stream.object->owner, stream.object);
     ++stream.generation;
+    stream.response_location = fvm_detail::string();
+    stream.requested_policy = stream.granted_policy = false;
     stream.ticking = stream.paused = stream.source_complete = stream.seeking = stream.seek_pending = false;
     stream.seek_buffer = FVM_NET_SEEK_BUFFER_NONE;
     stream.buffer_reported_full = stream.buffer_was_flushing = stream.ending = false;

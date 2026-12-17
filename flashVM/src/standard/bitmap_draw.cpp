@@ -3,6 +3,8 @@
  * RU: Снимать данные источника BitmapData.draw, обрезать и смешивать пиксели.
  */
 #include "bitmap_draw.hpp"
+#include "connection/net_video_access.hpp"
+#include "../avm2/host_bindings.hpp"
 #include "bitmap_state.hpp"
 #include "../avm2/bitmap.hpp"
 #include "../core/native_call_guard.hpp"
@@ -16,6 +18,7 @@ using namespace fvm_geometry_detail;
 
 #define FVM_BITMAP_DRAW_ALPHA 11U /* Use display source geometry as an alpha mask. */
 #define FVM_BITMAP_DRAW_ERASE 12U /* Subtract display source alpha from destination alpha. */
+const unsigned int VideoPolicyError = 2123; /* SecurityError for cross-domain pixel reads. */
 
 
 /* Round a finite color component into one saturated byte. */
@@ -282,7 +285,7 @@ FVM_Result bitmap_source(FVM_BitmapState *source,
  * avm2 задаёт правила источника Player 9. c владеет self и удерживаемыми args.
  * При успехе out получает undefined, при ошибке подготовки пиксели сохраняются. */
 FVM_Result draw_bitmap(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args,
-    FVM_Value *out, bool avm2)
+                      FVM_Value *out, bool avm2, FVM_Object *caller)
 {
     /* [GC:] Guard every borrowed source/class/receiver while public getter coercion can run. */
     FVM_NativeCallGuard guard(c);
@@ -384,8 +387,16 @@ FVM_Result draw_bitmap(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_V
     FVM_RasterSurface geometry = {covered.begin(), width, height, (size_t)width * 4};
     FVM_RasterSurface *coverage = alpha_mask ? &geometry : 0;
     FVM_RasterSurface surface = {staged.begin(), width, height, (size_t)width * 4};
-    r = bitmap ? bitmap_source(bitmap, paint, &surface, coverage)
-               : fvm_movieclip_render_bitmap(c, source, &surface, paint.matrix, paint.multiply, paint.add, coverage);
+    {
+        FVM_VideoReadScope access(c, caller);
+        r = bitmap ? (access.allows(*source) ? bitmap_source(bitmap, paint, &surface, coverage) : FVM_UNSUPPORTED)
+                   : fvm_movieclip_render_bitmap(c, source, &surface, paint.matrix, paint.multiply, paint.add, coverage);
+        if (access.denied())
+        {
+            r = avm2 ? fvm_avm2::raise_error(c, fvm_avm2::NativeSecurityError,
+                "BitmapData.draw cannot read this video source", VideoPolicyError) : FVM_UNSUPPORTED;
+        }
+    }
     if (r != FVM_OK)
     {
         return r;
@@ -422,13 +433,13 @@ FVM_Result draw_bitmap(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_V
 FVM_Result fvm_bitmap_draw(FVM_Context *context, FVM_Object *target, unsigned count,
     const FVM_Value *args, FVM_Value *out, void *)
 {
-    return draw_bitmap(context, target, count, args, out, false);
+    return draw_bitmap(context, target, count, args, out, false, 0);
 }
 
 
 /* EN/RU: See bitmap_draw.hpp. / См. bitmap_draw.hpp. */
 FVM_Result fvm_bitmap_draw_avm2(FVM_Context *context, FVM_Object *target, unsigned count,
-    const FVM_Value *args, FVM_Value *out)
+    const FVM_Value *args, FVM_Value *out, FVM_Object *caller)
 {
-    return draw_bitmap(context, target, count, args, out, true);
+    return draw_bitmap(context, target, count, args, out, true, caller);
 }

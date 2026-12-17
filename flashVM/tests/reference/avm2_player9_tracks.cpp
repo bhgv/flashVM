@@ -159,6 +159,12 @@ bool exercise(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, 
     }
     if (result == FVM_OK)
     {
+        const char location[] = "fixture.flv";
+        result = host.ticket ? fvm_avm1_data_update(movie.context, host.target, host.ticket,
+            FVM_AVM1_DATA_FINAL_URL, location, sizeof(location) - 1) : FVM_ERROR;
+    }
+    if (result == FVM_OK)
+    {
         result = host.ticket ? fvm_avm1_data_update(movie.context, host.target, host.ticket,
             FVM_AVM1_DATA_COMPLETE, &packet[0], packet.size()) : FVM_ERROR;
     }

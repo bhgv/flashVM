@@ -50,6 +50,11 @@ enum FVM_NetStreamSeekBuffer
  * RU: Владеть воспроизведением файла. Список слабый и доступен только владельцу VM. */
 struct FVM_NetStreamState
 {
+    fvm_connections::Origin request_origin; /* Script origin of the current progressive request. */
+    fvm_detail::string response_location;  /* Trusted final location, empty until declared. */
+    bool check_policy;              /* Configuration for the next progressive play. */
+    bool requested_policy;          /* Snapshot for this request, preserved across setter calls. */
+    bool granted_policy;            /* Final response carried a trusted cross-domain pixel grant. */
     fvm_detail::vector<unsigned char> sent_pixels; /* Last accepted ScreenVideo reference in RGBA order. */
     unsigned int sent_width;     /* Width of that reference, zero before the first keyframe. */
     unsigned int sent_frames;    /* Accepted frames since the last keyframe, inclusive. */

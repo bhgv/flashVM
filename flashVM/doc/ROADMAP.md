@@ -27,6 +27,18 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2251 · Progressive video pixel access / Доступ к пикселям порционного видео
+
+The matrix verifies 2,034 of 2,179 declarations. NetStream retains
+`checkPolicyFile` with each progressive request. Drawing to BitmapData
+checks the final origin and policy of the frame actually sampled.
+[Acceptance and remaining work](SWF9_COMPLETION.md#v02251)
+
+Матрица подтверждает 2 034 из 2 179 объявлений. NetStream сохраняет
+`checkPolicyFile` для каждого порционного запроса. При рисовании в
+BitmapData проверяются итоговый источник и допуск прочитанного кадра.
+[Приёмка и оставшаяся работа](SWF9_COMPLETION.ru.md#v02251)
+
 ### v0.2250 · Player 9 Stage fullscreen / Полноэкранный Stage Player 9
 
 The matrix verifies 2,032 of 2,179 declarations. The six remaining

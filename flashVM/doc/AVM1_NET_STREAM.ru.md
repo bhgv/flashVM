@@ -65,11 +65,11 @@ HTTP-ответ ещё загружается. Шкала ждёт, пока б�
 `level`. Запуск другого источника или перемотки в обработчике отменяет
 оставшиеся события прежнего отчёта.
 
-Приложение настраивает приёмник через [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L79),
+Приложение настраивает приёмник через [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L81),
 закрепляет получателя запроса и передаёт сырое тело FLV через
-[`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L130) с фазой [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) и исходным
+[`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L137) с фазой [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) и исходным
 serial на том же потоке. Тело заимствовано на время вызова. VM владеет
-своей копией. Если указан флаг [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L21), приложение
+своей копией. Если указан флаг [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L22), приложение
 может передавать очередные непустые части через [`FVM_AVM1_DATA_CHUNK`](../include/flashvm/avm1_data.h#L17).
 В завершении всё равно передаётся полное тело, включая эти части.
 По-прежнему можно передавать только счётчик прогресса. В простое вызывайте [`fvm_avm1_poll_connections`](../include/flashvm/avm1_connections.h#L51) из потока
@@ -167,6 +167,30 @@ python3 flashVM/frontend/tests/netstream_av_sync.py --capture /path/to/capture.s
 [Воспроизведение](../src/standard/connection/net_stream_playback.cpp) ·
 [Индекс пакетов FLV](../src/standard/connection/flv_playback.cpp) ·
 [Проверка воспроизведения](../tests/avm1_net_stream.cpp) · [Проверка звука](../tests/avm1_flv_audio.cpp) · [Декодирование FLV ADPCM](../src/standard/connection/flv_audio_pcm.cpp) · [Декодирование Nellymoser](../src/standard/connection/flv_audio_nellymoser.cpp)
+
+## Чтение пикселей порционного видео в AS3
+
+`NetStream.checkPolicyFile` по умолчанию равно false. Установите true
+перед `play()`, если SWF нужно скопировать пиксели FLV с другого
+домена в `BitmapData`. Запрос сохраняет значение на момент `play()`.
+Встроенный HTTP-транспорт применяет свою политику загрузки данных
+при перенаправлениях. Он выдаёт допуск к пикселям, когда применимая
+основная политика получена у конечного сервера, а данные пришли от того
+же разрешённого сетевого узла.
+
+Растеризатор проверяет поверхность при чтении, в том числе внутри
+поддерева объектов сцены. Для своего домена требуется итоговый URL.
+Для другого домена требуется допуск домену запросившего SWF. При
+отказе AS3 выдаёт `SecurityError #2123` и сохраняет пиксели назначения.
+Настольный плеер сообщает итоговый URL по завершении передачи, поэтому
+показ может начаться раньше допуска к чтению. Закрытие или замена потока
+отменяет допуск к оставшемуся кадру. Внешний поставщик передаёт итоговый
+URL через [`fvm_avm1_data_update`](FVM_AVM1_DATA_UPDATE.ru.md).
+
+RTMP не использует этот флаг. Серверный допуск к выборке пикселей RTMP
+остаётся открытым.
+[Политика владельца](../src/standard/connection/net_video_access.cpp) ·
+[Тест AS3](../tests/fixtures/avm2/demo/Player9VideoPolicyMovie.as)
 
 ## Приём из локального приложения RTMP
 
@@ -337,8 +361,8 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_AVM1_DATA_CHUNK` | macro / define | [include/flashvm/avm1_data.h:17](../include/flashvm/avm1_data.h#L17) |
 | `FVM_AVM1_DATA_COMPLETE` | macro / define | [include/flashvm/avm1_data.h:14](../include/flashvm/avm1_data.h#L14) |
-| `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:21](../include/flashvm/avm1_data.h#L21) |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:130](../include/flashvm/avm1_data.h#L130) |
+| `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:22](../include/flashvm/avm1_data.h#L22) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:137](../include/flashvm/avm1_data.h#L137) |
 | `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../include/flashvm/avm1_connections.h#L51) |
-| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:79](../include/flashvm/avm1_data.h#L79) |
+| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:81](../include/flashvm/avm1_data.h#L81) |
 <!-- source-links:end -->

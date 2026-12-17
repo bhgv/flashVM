@@ -9,7 +9,7 @@ FVM_Result fvm_avm1_enable_rtmp_endpoint(FVM_Context *context, FVM_Object *root,
 ```
 
 Register a [persistent transport](FVM_AVM1_SET_RTMP_TRANSPORT.md) or an
-extended data provider with [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L78).
+extended data provider with [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L81).
 Call from the context owner. Pass a valid `root` MovieClip from `context` and
 an application address in the exact form `rtmp://host:port/app`. With a
 persistent transport, the host may also be a bracketed IPv6 literal and the
@@ -39,11 +39,11 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_enable_rtmp_endpoint` | function | [include/flashvm/avm1_data.h:96](../include/flashvm/avm1_data.h#L96) |
-| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:78](../include/flashvm/avm1_data.h#L78) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
+| `fvm_avm1_enable_rtmp_endpoint` | function | [include/flashvm/avm1_data.h:99](../include/flashvm/avm1_data.h#L99) |
+| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:81](../include/flashvm/avm1_data.h#L81) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:371](../src/core/runtime.hpp#L371) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:217](../src/core/runtime.hpp#L217) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:229](../src/core/runtime.hpp#L229) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

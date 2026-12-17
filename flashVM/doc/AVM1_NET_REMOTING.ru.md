@@ -7,7 +7,7 @@ HTTP или HTTPS. В настольной сборке с сетевым про
 позволяет шкале времени и обработчикам продолжать работать в ожидании ответа.
 Хост применяет правила безопасности и переадресации по источнику вызывающего
 SWF. Встраивающее приложение принимает двоичный POST через
-[`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L79).
+[`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L81).
 
 ```actionscript
 var connection = new NetConnection();
@@ -89,5 +89,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:79](../include/flashvm/avm1_data.h#L79) |
+| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:81](../include/flashvm/avm1_data.h#L81) |
 <!-- source-links:end -->

@@ -113,6 +113,11 @@ FVM_Result stream_transform(FVM_Object &receiver, const FVM_Value &value)
 FVM_Result stream_option(const FVM_NetStreamState &stream, const FVM_Value &name, FVM_Value &out)
 {
     FVM_Context *context = stream.object->owner;
+    if (core_name(name, "checkPolicyFile"))
+    {
+        fvm_value_boolean(&out, stream.check_policy);
+        return FVM_OK;
+    }
     if (core_name(name, "soundTransform"))
     {
         FVM_Object *snapshot = load_object(stream.object, StreamTransform);
@@ -220,6 +225,17 @@ FVM_Result write_net_option(FVM_Object &receiver, GlobalNative id, const FVM_Val
     if (id == NativeNetStream && core_name(name, "soundTransform"))
     {
         return stream_transform(receiver, value);
+    }
+    if (id == NativeNetStream && core_name(name, "checkPolicyFile"))
+    {
+        FVM_NetStreamState *stream = fvm_net::state(context, &receiver);
+        FVM_Value typed = value;
+        const FVM_Result result = coerce(context, typed, BooleanType);
+        if (result == FVM_OK && stream)
+        {
+            stream->check_policy = typed.boolean != 0;
+        }
+        return stream ? result : FVM_INVALID_ARGUMENT;
     }
     fvm_net::Connection *connection = fvm_net::connection(context, &receiver);
     const bool class_default = builtin_class_id(context, fvm_movieclip_storage::object(&receiver)) == NativeNetConnection;

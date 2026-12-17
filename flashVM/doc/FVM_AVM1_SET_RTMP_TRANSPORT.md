@@ -69,7 +69,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_enable_local_rtmp` | function | [include/flashvm/avm1_data.h:88](../include/flashvm/avm1_data.h#L88) |
+| `fvm_avm1_enable_local_rtmp` | function | [include/flashvm/avm1_data.h:90](../include/flashvm/avm1_data.h#L90) |
 | `FVM_AVM1_RTMP_CALL` | macro / define | [include/flashvm/avm1_rtmp.h:18](../include/flashvm/avm1_rtmp.h#L18) |
 | `FVM_AVM1_RTMP_CLOSE` | macro / define | [include/flashvm/avm1_rtmp.h:17](../include/flashvm/avm1_rtmp.h#L17) |
 | `FVM_AVM1_RTMP_CONNECT` | macro / define | [include/flashvm/avm1_rtmp.h:14](../include/flashvm/avm1_rtmp.h#L14) |

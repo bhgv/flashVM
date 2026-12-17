@@ -235,6 +235,10 @@ OWNER_CASES = {
         ("flash.net::NetStream", "instance", "method", ("pause", "play", "resume", "seek", "togglePause")),
         ("flash.media::Video", "instance", "method", ("attachNetStream",)),
     ),
+    "VideoPolicy": (
+        ("flash.net::NetStream", "instance", "get", ("checkPolicyFile",)),
+        ("flash.net::NetStream", "instance", "set", ("checkPolicyFile",)),
+    ),
     "StreamTracks": (
         ("flash.net::NetStream", "instance", "get", ("audioCodec", "currentFPS", "decodedFrames", "soundTransform")),
         ("flash.net::NetStream", "instance", "set", ("soundTransform",)),

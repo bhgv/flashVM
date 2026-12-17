@@ -13,17 +13,24 @@ FVM_Result fvm_avm1_set_data_request_ex(FVM_Context *context,
 
 `context` is the live owner context. The VM calls `request` on that
 thread during the ActionScript method. The callback receives the context,
-the destination object, a borrowed [`FVM_AVM1DataRequestInfo`](../include/flashvm/avm1_data.h#L39), the nonzero
+the destination object, a borrowed [`FVM_AVM1DataRequestInfo`](../include/flashvm/avm1_data.h#L42), the nonzero
 request serial and `userdata`.
 
 | Request field | Value |
 | --- | --- |
 | `struct_size` | Native size of this structure version. |
 | `url`, `url_size` | URL pointer and exact byte count. Resolve relative URLs against the caller's movie. |
-| `method` | [`FVM_AVM1_DATA_GET`](../include/flashvm/avm1_data.h#L18) or [`FVM_AVM1_DATA_POST`](../include/flashvm/avm1_data.h#L19). |
+| `method` | [`FVM_AVM1_DATA_GET`](../include/flashvm/avm1_data.h#L20) or [`FVM_AVM1_DATA_POST`](../include/flashvm/avm1_data.h#L21). |
 | `body`, `body_size` | POST bytes and exact count. GET has a null body and count zero. |
-| `headers`, `header_count` | An array of validated [`FVM_AVM1DataHeader`](../include/flashvm/avm1_data.h#L30) pairs with terminated names and values. GET has a null array and count zero. POST includes Content-Type. |
-| `flags` | Optional capabilities. If `struct_size` covers this field and [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L20) is set, the host may also send [`FVM_AVM1_DATA_CHUNK`](../include/flashvm/avm1_data.h#L17). |
+| `headers`, `header_count` | An array of validated [`FVM_AVM1DataHeader`](../include/flashvm/avm1_data.h#L33) pairs with terminated names and values. GET has a null array and count zero. POST includes Content-Type. |
+| `flags` | Optional capabilities. If `struct_size` covers this field and [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L22) is set, the host may also send [`FVM_AVM1_DATA_CHUNK`](../include/flashvm/avm1_data.h#L17). |
+
+The [`FVM_AVM1_DATA_MEDIA_POLICY`](../include/flashvm/avm1_data.h#L24) flag asks the host to check access to
+progressive video pixels. Preserve the requesting movie's origin through
+redirects. Report a verified grant for that origin with
+[`FVM_AVM1_DATA_MEDIA_POLICY_URL`](../include/flashvm/avm1_data.h#L19). This replaces the ordinary final URL
+notification for the same serial.
+[Delivery contract](FVM_AVM1_DATA_UPDATE.md)
 
 Return [`FVM_OK`](../include/flashvm/flashvm.h#L44) after accepting the request. An ActionScript call returns
 false when the queue declines it. Allocation failure propagates as a VM
@@ -54,16 +61,18 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_AVM1_DATA_CHUNK` | macro / define | [include/flashvm/avm1_data.h:17](../include/flashvm/avm1_data.h#L17) |
-| `FVM_AVM1_DATA_GET` | macro / define | [include/flashvm/avm1_data.h:18](../include/flashvm/avm1_data.h#L18) |
+| `FVM_AVM1_DATA_GET` | macro / define | [include/flashvm/avm1_data.h:20](../include/flashvm/avm1_data.h#L20) |
 | `FVM_AVM1_DATA_HTTP_STATUS` | macro / define | [include/flashvm/avm1_data.h:16](../include/flashvm/avm1_data.h#L16) |
-| `FVM_AVM1_DATA_POST` | macro / define | [include/flashvm/avm1_data.h:19](../include/flashvm/avm1_data.h#L19) |
-| `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:20](../include/flashvm/avm1_data.h#L20) |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:123](../include/flashvm/avm1_data.h#L123) |
-| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:78](../include/flashvm/avm1_data.h#L78) |
-| `FVM_AVM1DataHeader` | struct | [include/flashvm/avm1_data.h:30](../include/flashvm/avm1_data.h#L30) |
-| `FVM_AVM1DataRequestEx` | callback typedef | [include/flashvm/avm1_data.h:63](../include/flashvm/avm1_data.h#L63) |
-| `FVM_AVM1DataRequestInfo` | struct | [include/flashvm/avm1_data.h:39](../include/flashvm/avm1_data.h#L39) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
+| `FVM_AVM1_DATA_MEDIA_POLICY` | macro / define | [include/flashvm/avm1_data.h:24](../include/flashvm/avm1_data.h#L24) |
+| `FVM_AVM1_DATA_MEDIA_POLICY_URL` | macro / define | [include/flashvm/avm1_data.h:19](../include/flashvm/avm1_data.h#L19) |
+| `FVM_AVM1_DATA_POST` | macro / define | [include/flashvm/avm1_data.h:21](../include/flashvm/avm1_data.h#L21) |
+| `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:22](../include/flashvm/avm1_data.h#L22) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:137](../include/flashvm/avm1_data.h#L137) |
+| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:81](../include/flashvm/avm1_data.h#L81) |
+| `FVM_AVM1DataHeader` | struct | [include/flashvm/avm1_data.h:33](../include/flashvm/avm1_data.h#L33) |
+| `FVM_AVM1DataRequestEx` | callback typedef | [include/flashvm/avm1_data.h:66](../include/flashvm/avm1_data.h#L66) |
+| `FVM_AVM1DataRequestInfo` | struct | [include/flashvm/avm1_data.h:42](../include/flashvm/avm1_data.h#L42) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:371](../src/core/runtime.hpp#L371) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../include/flashvm/gc.h#L60) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

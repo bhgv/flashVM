@@ -190,7 +190,17 @@ FVM_Result play(FVM_Context *context, FVM_Object *self, unsigned count, const FV
     }
     stream->rtmp = rtmp;
     FVM_Value accepted;
-    result = fvm_data::request(context, self, url, &accepted, 0, rtmp ? FVM_AVM1_DATA_RTMP_MEDIA : 0U);
+    unsigned int flags = rtmp ? FVM_AVM1_DATA_RTMP_MEDIA : 0U;
+    if (!rtmp)
+    {
+        stream->request_origin = fvm_connections::origin(context);
+        stream->requested_policy = stream->check_policy;
+        if (stream->requested_policy)
+        {
+            flags = FVM_AVM1_DATA_MEDIA_POLICY;
+        }
+    }
+    result = fvm_data::request(context, self, url, &accepted, 0, flags);
     if (result != FVM_OK)
     {
         fvm_net::close(*stream);

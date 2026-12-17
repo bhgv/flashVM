@@ -620,6 +620,7 @@ struct FVM_Context
     FVM_RasterCache *raster_cache;  /* Lazy bitmap cache with no managed heap references. */
     FVM_Object *avm1_camera;        /* [GC:] Explicitly pinned active host camera, null when unbound. */
     FVM_Object *avm1_microphone;    /* [GC:] Explicitly pinned host Microphone, null when unbound. */
+    class FVM_VideoReadScope *video_read_scope; /* Borrowed while script extraction runs on the owner. */
 };
 
 /* Allocate a process-local shared resource identity under the registry lock. */

@@ -16,10 +16,12 @@ extern "C"
 #define FVM_AVM1_DATA_HTTP_STATUS 3U /* Deliver an HTTP status before the terminal body event. */
 #define FVM_AVM1_DATA_CHUNK 4U       /* Deliver the next consecutive binary chunk before completion. */
 #define FVM_AVM1_DATA_FINAL_URL 5U   /* Deliver the host's canonical response location before COMPLETE. */
+#define FVM_AVM1_DATA_MEDIA_POLICY_URL 6U /* Deliver the canonical final URL with a verified pixel-access grant. */
 #define FVM_AVM1_DATA_GET 0U          /* Fetch without a body or custom request headers. */
 #define FVM_AVM1_DATA_POST 1U         /* Submit a counted body and its headers. */
 #define FVM_AVM1_DATA_STREAM_BODY 1U /* Host may deliver raw body chunks while a GET is pending. */
 #define FVM_AVM1_DATA_RTMP_MEDIA 2U   /* Opt-in worker GET of FLV from an admitted local RTMP URL. */
+#define FVM_AVM1_DATA_MEDIA_POLICY 4U /* This progressive video requests cross-domain pixel access. */
 #define FVM_AVM1_DATA_MAX_HEADERS 32U /* Maximum custom header count including Content-Type. */
 #define FVM_AVM1_DATA_MAX_HEADER_NAME 128U  /* Limit one terminated name in an outgoing request. */
 #define FVM_AVM1_DATA_MAX_HEADER_VALUE 4096U /* Limit one terminated value in an outgoing request. */
@@ -116,6 +118,9 @@ FVM_API FVM_Result fvm_avm1_encode_movie_variables(FVM_Context *, FVM_Object *, 
  * FINAL_URL supplies a nonempty counted location without NUL. The trusted owner
  * reports the final URL or local path after resolution and redirects. A Sound's
  * metadata is accessible only when its admitted origin allows the read.
+ * MEDIA_POLICY_URL replaces FINAL_URL for a progressive video whose
+ * MEDIA_POLICY request was admitted by the final origin's policy for the
+ * same request source. Only send one of these phases per serial.
  * Stale or completed serials return FVM_NOT_FOUND without calling script.
  * RU: Обновить закреплённый destination и serial из потока-владельца вне callback транспорта.
  * Для COMPLETE bytes и size задают заимствованный UTF-8 для XML и LoadVars
@@ -126,6 +131,8 @@ FVM_API FVM_Result fvm_avm1_encode_movie_variables(FVM_Context *, FVM_Object *, 
  * FINAL_URL передаёт непустой адрес с длиной без NUL. Доверенный владелец сообщает
  * конечный URL или локальный путь после разрешения адреса и перенаправлений.
  * Метаданные Sound доступны только при разрешённом происхождении.
+ * MEDIA_POLICY_URL заменяет FINAL_URL для порционного видео, если конечный
+ * источник разрешил MEDIA_POLICY вызывающему домену. Передать одну из фаз на serial.
  * Просроченный serial возвращает FVM_NOT_FOUND. */
 FVM_API FVM_Result fvm_avm1_data_update(FVM_Context *, FVM_Object *, unsigned long, unsigned int, const void *, size_t);
 #ifdef __cplusplus

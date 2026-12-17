@@ -48,7 +48,9 @@ FVM_Result fvm_movieclip_smooth_video(FVM_Context *context, FVM_Object *state, b
 void fvm_movieclip_deblock_video(FVM_Object *clip, FVM_Object *state, unsigned deblocking);
 
 /* [GC:] EN: Publish borrowed RGB video pixels fitted to the authored rectangle.
- * RU: Вывести заимствованные пиксели видео в пределах авторского прямоугольника. */
+ * producer is the retained stream or camera that supplied the pixels.
+ * RU: Вывести заимствованные пиксели видео в пределах авторского прямоугольника.
+ * producer указывает на удерживаемый поток или камеру, передавшую кадр. */
 FVM_Result fvm_movieclip_present_video(FVM_Context *context, FVM_Object *state, FVM_Object *symbol,
-    unsigned width, unsigned height, const fvm_detail::vector<unsigned char> &rgba);
+    unsigned width, unsigned height, const fvm_detail::vector<unsigned char> &rgba, FVM_Object *producer);
 #endif
