@@ -53,7 +53,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     {
         return ProxyOperation(*this).call(receiver, assigned ? ProxySet : ProxyGet, key, assigned ? 1 : 0, assigned, out);
     }
-    const GlobalNative native_class = builtin_class_id(context, receiver);
+    const GlobalNative builtin = builtin_class_id(context, receiver);
     if (!assigned && core_name(key, "prototype"))
     {
         const FVM_Result prototype = read_native_prototype(script_, receiver, key, out);
@@ -62,7 +62,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
             return prototype;
         }
     }
-    if (library_value_id(context, receiver) != NoNative || library_class(native_class) || native_class == NativeXml)
+    if (library_value_id(context, receiver) != NoNative || library_class(builtin) || builtin == NativeXml)
     {
         FVM_Value name = key;
         const FVM_Result result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
@@ -76,13 +76,13 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         return result != FVM_OK ? result : assigned ?
             write_record(context, receiver, name, *assigned) : read_core_property(receiver, name, out);
     }
-    const GlobalNative builtin = builtin_class_id(context, receiver);
     FVM_Object *date = fvm_date_calendar::native(context, receiver);
     FVM_Object *matrix = matrix_value(context, receiver);
     FVM_Object *transform = transform_target(context, receiver);
     FVM_Object *timer = timer_value(context, receiver);
     const Type bitmap = bitmap_value_type(context, receiver);
-    if (date || matrix || transform || timer || bitmap != AnyType || graphics_owner(context, receiver) ||
+    const GlobalNative filter = filter_value_id(context, receiver);
+    if (date || matrix || transform || timer || bitmap != AnyType || filter != NoNative || graphics_owner(context, receiver) ||
         regex_pattern(context, receiver) || byte_array(context, receiver))
     {
         FVM_Value name = key;
@@ -116,6 +116,10 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         {
             return BitmapOperation(*this).write(*receiver.object, name, *assigned);
         }
+        if (filter != NoNative)
+        {
+            return write_filter(*receiver.object, filter, name, *assigned);
+        }
         if (graphics_owner(context, receiver))
         {
             return raise_error(context, NativeReferenceError, "Cannot assign Graphics property", FVM_AVM2_SEALED_WRITE_ERROR);
@@ -124,8 +128,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         return bytes ? ByteArrayOperation(*this).write(*bytes, name, *assigned) :
             RegexOperation(*this).write(receiver, name, *assigned);
     }
-    if (builtin == NativeFont || builtin == NativePoint || builtin == NativeEvent ||
-        loader_instance(context, FontType, receiver))
+    if (assigned && (builtin != NoNative || loader_instance(context, FontType, receiver)))
     {
         FVM_Value name = key;
         const FVM_Result status = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
@@ -133,24 +136,18 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         {
             return status;
         }
-        const FVM_Result member = assigned ? protect_core_constant(context, receiver, name) :
-            read_core_property(receiver, name, out);
+        if (builtin == NativeByteArray && core_name(name, "defaultObjectEncoding"))
+        {
+            return ByteArrayOperation(*this).write_default_encoding(*receiver.object, *assigned);
+        }
+        const FVM_Result member = protect_core_constant(context, receiver, name);
         if (member != FVM_NOT_FOUND)
         {
             return member;
         }
-    }
-    if (assigned && builtin == NativeByteArray)
-    {
-        FVM_Value name = key;
-        const FVM_Result status = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
-        if (status != FVM_OK)
+        if (builtin != NoNative)
         {
-            return status;
-        }
-        if (core_name(name, "defaultObjectEncoding"))
-        {
-            return ByteArrayOperation(*this).write_default_encoding(*receiver.object, *assigned);
+            return late_native(script_, receiver, name, assigned, out);
         }
     }
     if (!assigned && array_receiver(context, receiver) && !array_instance_fields(receiver.object))
@@ -168,16 +165,22 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         }
         return member == FVM_NOT_FOUND ? get_native(context, receiver, name, out) : member;
     }
-    if (!assigned && (receiver.type == FVM_VALUE_STRING || receiver.type == FVM_VALUE_NUMBER ||
-        builtin == NativeMath || builtin == NativeString ||
-        builtin == NativeInt || builtin == NativeUInt || builtin == NativeNumber || builtin == NativeArray || builtin == NativeEndian ||
-        builtin == NativeByteArray || builtin == NativeObjectEncoding || builtin == NativeDate ||
-        builtin == NativePixelSnapping || builtin == NativeEventPhase ||
-        option_class_name(builtin) || payload_event_class(builtin) || gradient_option_class(builtin) || text_option_class(builtin)))
+    if (!assigned && (builtin != NoNative || receiver.type == FVM_VALUE_STRING ||
+        receiver.type == FVM_VALUE_NUMBER || receiver.type == FVM_VALUE_BOOLEAN ||
+        loader_instance(context, FontType, receiver)))
     {
         FVM_Value name = key;
         const FVM_Result converted = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
-        return converted == FVM_OK ? read_core_property(receiver, name, out) : converted;
+        if (converted != FVM_OK)
+        {
+            return converted;
+        }
+        const FVM_Result read = read_core_property(receiver, name, out);
+        if (read == FVM_NOT_FOUND && receiver.type == FVM_VALUE_OBJECT)
+        {
+            return late_native(script_, receiver, name, 0, out);
+        }
+        return read;
     }
     const size_t klass = class_index(movie, receiver);
     const Instance target = klass == FVM_AVM2_NO_CLASS ? instance(movie, receiver) : Instance();

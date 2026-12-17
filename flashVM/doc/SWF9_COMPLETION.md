@@ -5,15 +5,15 @@
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
 
-| Stage | Work | Completion check | v0.2237 |
+| Stage | Work | Completion check | v0.2238 |
 | --- | --- | --- | --- |
-| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 772 of 2,179 declared members link to test cases. |
+| 0. Compatibility matrix | Map SWF 9 tags, ABC instructions and Player 9 APIs to implementation and tests. Record modes and limitations per row. Track host APIs and AVM1 extensions. | Every supported entry links to evidence or names an explicit coverage gap. | 1,202 of 2,179 declarations link to passing cases in the font-enabled profile. |
 | 1. Timeline and events | Complete scenes and labels, navigation across scenes, propagation, Stage, object lifetime, frame events and input. Preserve authored masks and depths. | Both engines agree on frame, event and input order. | Authored events keep their class and payload through virtual `clone()` on redispatch. Interface calls reach the authored dispatcher override. |
 | 2. Display and assets | Expose native transforms, masks, hit testing, Bitmap/BitmapData, text and fonts, filters, audio and video to AS3. Complete Loader for SWF and images, including progress, errors and unload. | Linked resources preserve identities and pixels. Loader returns and releases the correct domain. | Graphics supports four independent corners. URLStream exposes confirmed chunks from a mounted file. |
 | 3. ABC and Player 9 libraries | Close opcode and verifier gaps, including branch joins and exception scopes. Complete built-ins and E4X, ApplicationDomain, timers, events, networking and storage against the Player 9 matrix. | Player 9 behavior and diagnostics are covered by source or ABC regression tests. | URLLoader and URLStream share the Loader queue and buffer budget. Tests cover progress, cancellation and repeated loads. |
 | 4. AVM1 extensions in AVM2 | Review the extension APIs. Complete class slot capture in `Async.run`, live `Ref` to supported cells, lifetimes and access rules. Reuse UniBus/StyxRPC, resource handles, GC and transport. | Ordinary graphs keep aliases and live cells keep lease identity across local and paired transports. | Peers exchange new complete graph proposals. The creator validates them and commits at the sampled revision. |
 | 5. Compiler and Dis IDE | Extend the Coco/R parser with an AST, semantic analysis and ABC emission. Link sources, SWCs and assets into SWF 9, generate source locations and connect IDE build and run. | Build and Debug produce working SWF 9, with diagnostics and stop locations tied to source. | Build and Debug accept chained local member statements and both rounded rectangle calls. |
-| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Acceptance and remaining work](#v02237) |
+| 6. Acceptance and release | Run the [port matrix](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance), SWF 9 with AVM1 and AVM2 and third-party movie sources. Measure startup, timeline, debugging and GC cost. Check profiles with and without StyxRPC. | The target matrix and reproducible performance results are recorded per build. | [Player 9 acceptance and coverage](#v02238) |
 
 Stages 1 and 3 establish execution order. Stage 2 depends on that order for
 events and resource release. Stage 4 uses the same object lifetime model.
@@ -53,7 +53,9 @@ the codec path or `-DFVM_ENABLE_STYXRPC=OFF` for a build without the bridge.
 
 On a native build, use the same Flex SDK and Player 9 SWC to check the
 entire definition catalogue. The test verifies that every definition can be
-resolved by name and compares the lookup trace in both engines.
+resolved by name. It also compares computed static reads with scalar values
+extracted from the SWC. The member TSV lists the cases associated with each
+declaration, including a separate case column for the SDK values.
 [Catalogue checker](../scripts/check_swf9_definitions.py)
 
 ```sh
@@ -61,6 +63,25 @@ cmake -S flashVM -B build/swf9-corpus -DFVM_BUILD_REFERENCE_RUNNER=ON \
   -DFVM_SWF9_PLAYERGLOBAL="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc"
 cmake --build build/swf9-corpus --target flashvm_swf9_catalogue
 ctest --test-dir build/swf9-corpus -R '^flashvm_swf9_player9_catalogue$' --output-on-failure
+```
+
+To count the declarations exercised by a particular build, pass its
+member TSV and CTest JUnit report to the [member summary](../scripts/summarize_swf9_members.py).
+Corpus entries with two Flex variants require both results. A failed
+linked test takes precedence over a pass. The summary distinguishes
+skipped cases, cases absent from the run, and declarations without a case.
+Use `--annotated` to write the observed result beside each declaration.
+Build the [external timeline cases](#timeline-benchmark-and-external-corpus)
+and the [source references](#reference-sources-rebuilt-as-swf-9) when those
+fixtures are available.
+
+```sh
+profile="$PWD/build/swf9-corpus"
+ctest --test-dir "$profile" -L '^swf9-(corpus|reference)$' \
+  --output-on-failure --output-junit "$profile/swf9-results.xml"
+python3 flashVM/scripts/summarize_swf9_members.py \
+  --matrix "$profile/player9-members.tsv" --junit "$profile/swf9-results.xml" \
+  --annotated "$profile/player9-observed.tsv"
 ```
 
 ## Native Build and Debug acceptance
@@ -84,6 +105,34 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2238
+
+The Player 9 matrix links 1,202 declarations to cases, up from 772.
+The catalogue resolves all 263 definitions and checks 284 static scalar
+constants with computed property reads. It takes expected values from
+explicit ABC constants and linear literal initializers in the Player 9 SWC.
+
+The new filter cases read and write 75 properties across nine classes and
+compare cloned snapshots after mutating the originals. AS3 retains numeric
+opacity across construction and cloning. The displacement renderer uses
+byte opacity in its native state. The primitive cases check
+Math, counted UTF-16 strings, numeric conversion, Boolean methods and
+Array search and callbacks. Fixes cover computed native class members,
+computed filter access, Boolean methods and the receiver of Array closures.
+[Filter fixture](../tests/fixtures/avm2/demo/Player9FilterMembersMovie.as) ·
+[Primitive fixture](../tests/fixtures/avm2/demo/Player9PrimitiveMembersMovie.as)
+
+Both Linux x86-64 Release profiles used AGG, the image codecs and JIT.
+Cases with an interpreter and a JIT path exercised both.
+
+| Profile | Passed CTest cases | Declarations with a pass | Linked but absent | Unmapped |
+| --- | ---: | ---: | ---: | ---: |
+| Fonts, StyxRPC disabled | 157 | 1,202 | 0 | 977 |
+| StyxRPC, fonts disabled | 150 | 1,155 | 47 | 977 |
+
+The largest groups still without a mapped check are `flash.display` (240),
+`flash.net` (165), global definitions (134) and `flash.text` (120).
 
 ## v0.2237
 

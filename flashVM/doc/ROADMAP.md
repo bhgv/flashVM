@@ -27,6 +27,18 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2238 · Player 9 member coverage / Покрытие членов Player 9
+
+The matrix records 1,202 declarations with passing tests in the font-enabled
+profile. New cases cover SDK constants, filter properties and clone snapshots,
+Math, String, Boolean, number conversion and Array callbacks.
+[Acceptance](SWF9_COMPLETION.md#v02238)
+
+В профиле со шрифтами прошли проверки для 1 202 объявлений. Новые случаи
+охватывают константы SDK, свойства и клонирование фильтров, Math, String,
+Boolean, преобразования чисел и колбэки Array.
+[Приёмка](SWF9_COMPLETION.ru.md#v02238)
+
 ### v0.2237 · VFS data and rounded corners / Данные VFS и скругления
 
 URLLoader and URLStream use the owner VFS queue. URLStream exposes confirmed

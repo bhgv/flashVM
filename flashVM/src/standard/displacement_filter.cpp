@@ -18,6 +18,7 @@ namespace
 using namespace fvm_geometry_detail;
 using fvm_movieclip_storage::private_object;
 
+const char opacity_key[] = "$displacementOpacity";  /* Optional exact script alpha beside the raster byte. */
 const char state_key[] = "$displacementState";      /* Hidden edge to normalized filter state. */
 const unsigned long construct_id = 5040UL;          /* Stable constructor ID in transferred graphs. */
 const unsigned long clone_id = 5041UL;              /* Stable clone ID. */
@@ -152,7 +153,9 @@ FVM_Result assign(FVM_Context *context, FVM_Object *data, unsigned int slot, con
         }
         else if (slot == FVM_DISPLACEMENT_ALPHA_SLOT)
         {
-            value.number = static_cast<unsigned int>(bounded(value.number, 0, 1) * 255);
+            const double opacity = bounded(value.number, 0, 1);
+            data->properties[opacity_key] = scalar(opacity);
+            value.number = static_cast<unsigned int>(opacity * 255);
         }
         else if (!rounded)
         {
@@ -196,7 +199,10 @@ FVM_Result get(FVM_Context *context, FVM_Object *self, unsigned int, const FVM_V
         {
             return fvm_value_string(out, modes[parameters.mode]);
         }
-        *out = scalar(parameters.color.a / 255.0);
+        if (fvm_movieclip_storage::field(data, opacity_key, *out) != FVM_OK)
+        {
+            *out = scalar(parameters.color.a / 255.0);
+        }
     }
     else
     {
@@ -281,6 +287,11 @@ FVM_Result clone(FVM_Context *context, FVM_Object *self, unsigned int, const FVM
     }
     if (result == FVM_OK)
     {
+        FVM_Value opacity;
+        if (fvm_movieclip_storage::field(state(context, self), opacity_key, opacity) == FVM_OK)
+        {
+            state(context, copy)->properties[opacity_key] = opacity;
+        }
         *out = managed(copy);
     }
     return result;

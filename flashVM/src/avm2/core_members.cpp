@@ -147,12 +147,31 @@ bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
     return id == NativeFont || id == NativeXml || id == NativeRef || library_class(id) ||
         library_value_id(context, receiver) != NoNative ||
         record_value_id(context, receiver) != NoNative || url_variables(context, receiver) ||
-        receiver.type == FVM_VALUE_STRING || receiver.type == FVM_VALUE_NUMBER || regex_pattern(context, receiver) ||
+        receiver.type == FVM_VALUE_STRING || receiver.type == FVM_VALUE_NUMBER || receiver.type == FVM_VALUE_BOOLEAN ||
+        regex_pattern(context, receiver) ||
         byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||
         matrix_value(context, receiver) || graphics_owner(context, receiver) || timer_value(context, receiver) ||
         bitmap_value_type(context, receiver) != AnyType || filter_value_id(context, receiver) != NoNative ||
         id == NativeString || id == NativeMath || id == NativeDate || id == NativePoint ||
         loader_instance(context, FontType, receiver);
+}
+
+
+/* EN: Resolve constants declared by the exact native event class.
+ * RU: Разрешить константы, объявленные конкретным нативным классом события. */
+static FVM_Result read_event_constant(FVM_Context *context, const FVM_Value &receiver, GlobalNative id,
+                                      const FVM_Value &key, FVM_Value &out)
+{
+    const FVM_Result payload = read_payload_constant(id, key, out);
+    return payload == FVM_NOT_FOUND ? read_loader(context, receiver, key, out) : payload;
+}
+
+
+/* EN: Identify SDK classes with a one-argument constructor length constant.
+ * RU: Найти классы SDK с константой длины конструктора, равной единице. */
+static bool object_class_length(GlobalNative id, const FVM_Value &key)
+{
+    return (id == NativeObject || id == NativeClass) && core_name(key, "length");
 }
 
 
@@ -166,14 +185,14 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
         (id == NativeDate && core_name(key, "length")) ||
         (id == NativeEndian && read_endian(key, constant) == FVM_OK) ||
         (id == NativeObjectEncoding && read_object_encoding_constant(key, constant) == FVM_OK) ||
-        (id == NativeEvent && read_loader(context, receiver, key, constant) == FVM_OK) ||
+        object_class_length(id, key) ||
+        (event_constructor(id) && read_event_constant(context, receiver, id, key, constant) == FVM_OK) ||
         (id == NativeEventPhase && read_event_phase(key, constant) == FVM_OK) ||
         (id == NativePixelSnapping && read_pixel_snapping(context, key, constant) == FVM_OK) ||
         (id == NativePoint && bitmap_arity(PointType, key, true) != FVM_AVM2_NO_METHOD) ||
         (id == NativeFont && font_arity(key, true) != FVM_AVM2_NO_METHOD) ||
         (loader_instance(context, FontType, receiver) && font_property(key)) ||
         (option_class_name(id) && read_option_constant(id, key, constant) == FVM_OK) ||
-        (payload_event_class(id) && read_payload_constant(id, key, constant) == FVM_OK) ||
         (text_option_class(id) && text_constant(id, key, constant) == FVM_OK) ||
         (gradient_option_class(id) && read_gradient_constant(id, key, constant) == FVM_OK) ||
         (filter_option_class(id) && read_filter_constant(id, key, constant) == FVM_OK))
@@ -259,9 +278,9 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     {
         return read_gradient_constant(id, key, out);
     }
-    if (payload_event_class(id))
+    if (event_constructor(id))
     {
-        return read_payload_constant(id, key, out);
+        return read_event_constant(context, receiver, id, key, out);
     }
     if (id == NativeEndian)
     {
@@ -275,10 +294,6 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
             return FVM_OK;
         }
         return read_object_encoding_constant(key, out);
-    }
-    if (id == NativeEvent)
-    {
-        return read_loader(context, receiver, key, out);
     }
     if (id == NativeEventPhase)
     {
@@ -310,7 +325,20 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
         fvm_value_number(&out, FVM_DATE_ARGUMENT_LIMIT);
         return FVM_OK;
     }
+    if (object_class_length(id, key))
+    {
+        fvm_value_number(&out, 1);
+        return FVM_OK;
+    }
     return read_number_constant(id, key, out);
+}
+
+
+/* EN: Match the two zero-argument methods of a Boolean primitive.
+ * RU: Сопоставить два метода примитива Boolean без аргументов. */
+static size_t boolean_member_arity(const FVM_Value &key)
+{
+    return core_name(key, "toString") || core_name(key, "valueOf") ? 0 : FVM_AVM2_NO_METHOD;
 }
 
 
@@ -358,6 +386,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
             (filter_value_id(script_.context, receiver) != NoNative && core_name(key, "clone")) ? 0 :
         receiver.type == FVM_VALUE_STRING ? string_member_arity(key) :
         receiver.type == FVM_VALUE_NUMBER ? number_member_arity(key) :
+        receiver.type == FVM_VALUE_BOOLEAN ? boolean_member_arity(key) :
         id == NativeMath ? math_member_arity(key) :
         id == NativeFont || loader_instance(script_.context, FontType, receiver) ? font_arity(key, id == NativeFont) :
         id == NativeString && core_name(key, "fromCharCode") ? 0 : FVM_AVM2_NO_METHOD;

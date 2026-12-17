@@ -466,6 +466,16 @@ URLVariables, URI-кодеки и функции, полученные чере�
 Повторите ту же команду с Player9Library и
 [ожидаемой трассой](demo/player9-library.txt).
 
+[Player9FilterMembersMovie.as](demo/Player9FilterMembersMovie.as) создаёт
+девять фильтров, проверяет вычисляемые чтения и записи свойств, затем
+сверяет клон после изменения оригинала. В [трассе](demo/player9-filter-members.txt)
+записывается одна строка на каждый успешно проверенный фильтр.
+[Player9PrimitiveMembersMovie.as](demo/Player9PrimitiveMembersMovie.as)
+проверяет граничные случаи Math, строки UTF-16 с длиной, преобразования
+чисел и Boolean, поиск и порядок колбэков Array.
+[Трасса](demo/player9-primitive-members.txt) содержит результаты проверок.
+Оба фильма входят в штатный корпус SWF 9 с двумя вариантами оптимизации Flex.
+
 [Player9HostMovie.as](demo/Player9HostMovie.as) проверяет имена и домены,
 контекстное меню, клавиатуру, мышь и учёт объектов профилировщика.
 Повторите команду с Player9Host и [его трассой](demo/player9-host.txt).

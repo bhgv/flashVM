@@ -2,6 +2,8 @@
 # EN: Link individual Player 9 traits to the SWF 9 tests that exercise them.
 # RU: Связать отдельные члены Player 9 с проверками поведения в SWF 9.
 
+from swf9_builtin_cases import BUILTIN_CASES
+
 
 # EN: Associate individual declarations with registered cases. CTest runs those cases separately.
 # RU: Сопоставить объявления с зарегистрированными проверками, которые CTest запускает отдельно.
@@ -456,57 +458,4 @@ for dispatcher_method in ("addEventListener", "dispatchEvent", "hasEventListener
     REFERENCE_CASES[("flash.events::IEventDispatcher", "instance", "method", dispatcher_method,
                      "flash.events:IEventDispatcher")] = "flashvm_swf9_EventSubclass_false"
 
-# EN: Associate explicitly called methods declared in the AS3 built-in namespace.
-# RU: Сопоставить вызванные методы из встроенного пространства имён AS3.
-BUILTIN_METHOD_CASES = {
-    "flashvm_swf9_Date": (
-        ("Date", "instance", ("getDate", "getDay", "getFullYear", "getHours", "getMilliseconds", "getMinutes", "getMonth",
-                              "getSeconds", "getTime", "getTimezoneOffset", "getUTCDate", "getUTCDay", "getUTCFullYear",
-                              "getUTCHours", "getUTCMilliseconds", "getUTCMinutes", "getUTCMonth", "getUTCSeconds",
-                              "setDate", "setFullYear", "setHours", "setMilliseconds", "setMinutes", "setMonth",
-                              "setSeconds", "setTime", "setUTCDate", "setUTCFullYear", "setUTCHours", "setUTCMilliseconds",
-                              "setUTCMinutes", "setUTCMonth", "setUTCSeconds", "toDateString", "toLocaleDateString",
-                              "toString", "toUTCString", "valueOf")),
-    ),
-    "flashvm_swf9_RegExp": (
-        ("RegExp", "instance", ("exec", "test")),
-        ("String", "instance", ("match", "replace", "search", "split")),
-    ),
-    "flashvm_swf9_ArrayMutation_false": (
-        ("Array", "instance", ("concat", "join", "pop", "push", "reverse", "shift", "slice", "sort", "sortOn",
-                               "splice", "unshift")),
-    ),
-    "flashvm_swf9_E4XNamespace_false": (
-        ("XML", "instance", ("attribute", "child", "descendants", "elements", "localName", "name", "namespace")),
-    ),
-    "flashvm_swf9_E4XSelection_false": (
-        ("XML", "instance", ("childIndex", "copy", "parent", "toString")),
-        ("XMLList", "instance", ("length", "normalize", "parent", "toString")),
-    ),
-    "flashvm_swf9_E4XSettings_false": (
-        ("XML", "instance", ("addNamespace", "comments", "inScopeNamespaces", "namespaceDeclarations", "nodeKind",
-                             "processingInstructions", "removeNamespace", "toXMLString")),
-        ("XML", "static", ("defaultSettings", "setSettings", "settings")),
-        ("XMLList", "instance", ("comments", "processingInstructions", "toXMLString")),
-    ),
-    "flashvm_swf9_E4XTreeEdit_false": (
-        ("XML", "instance", ("appendChild", "children", "hasOwnProperty", "insertChildAfter", "insertChildBefore",
-                             "normalize", "prependChild", "propertyIsEnumerable", "replace", "setChildren",
-                             "setLocalName", "setName", "setNamespace", "text")),
-        ("XMLList", "instance", ("hasOwnProperty", "propertyIsEnumerable", "valueOf")),
-    ),
-    "flashvm_swf9_E4XBinding_false": (
-        ("Function", "instance", ("apply", "call")),
-    ),
-    "flashvm_swf9_PropertyEnumeration_false": (
-        ("Object", "instance", ("hasOwnProperty", "propertyIsEnumerable")),
-    ),
-    "flashvm_swf9_PrototypeMembership_false": (
-        ("Object", "instance", ("isPrototypeOf",)),
-    ),
-}
-
-for case, groups in BUILTIN_METHOD_CASES.items():
-    for owner, side, members in groups:
-        for member in members:
-            REFERENCE_CASES[(owner, side, "method", member, "http://adobe.com/AS3/2006/builtin")] = case
+REFERENCE_CASES.update(BUILTIN_CASES)

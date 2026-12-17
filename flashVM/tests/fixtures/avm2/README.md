@@ -457,6 +457,16 @@ Player9Library-*.swf checks records, typed events, IEventDispatcher,
 URLVariables, URI codecs and reflected functions. Repeat the same
 command with Player9Library and its [expected trace](demo/player9-library.txt).
 
+[Player9FilterMembersMovie.as](demo/Player9FilterMembersMovie.as) constructs
+nine filters and checks computed property reads and writes with a clone
+retained across subsequent changes to the original. Its
+[trace](demo/player9-filter-members.txt) records one line per completed filter.
+[Player9PrimitiveMembersMovie.as](demo/Player9PrimitiveMembersMovie.as)
+checks Math edge cases, counted UTF-16, numeric and Boolean conversions,
+Array search and callback order. Its [trace](demo/player9-primitive-members.txt)
+records the results. Both movies use the two optimization variants above
+and run in the default SWF 9 corpus.
+
 [Player9HostMovie.as](demo/Player9HostMovie.as) checks names and domains,
 context menus, keyboard and mouse operations, and sampler accounting.
 Repeat that command with Player9Host and its [expected trace](demo/player9-host.txt).

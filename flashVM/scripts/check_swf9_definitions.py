@@ -14,6 +14,7 @@ from zipfile import ZipFile
 import zlib
 
 from swf9_behavior_cases import REFERENCE_CASES
+from swf9_constant_cases import CATALOGUE_CASE, check_literals
 
 
 # EN: Read qualified definition names in stable order from the supplied SDK catalogue.
@@ -54,6 +55,12 @@ def compile_movie(work, mxmlc, playerglobal, names):
     }
 }
 """ % json.dumps(names, ensure_ascii=True), encoding="ascii")
+    return compile_source(work, mxmlc, playerglobal, source)
+
+
+# EN: Compile a temporary SWF 9 fixture against the supplied reference SDK.
+# RU: Собрать временную проверку SWF 9 с эталонным SDK.
+def compile_source(work, mxmlc, playerglobal, source):
     config = work / "flex-config.xml"
     config.write_text('<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>\n', encoding="ascii")
     movie = source.with_suffix(".swf")
@@ -116,9 +123,9 @@ def catalogue_blocks(playerglobal):
     raise ValueError("Player 9 library does not end with an End tag")
 
 
-# EN: Generate the member inventory and leave behaviour unverified by default.
-# RU: Сформировать список членов с непроверенным поведением по умолчанию.
-def write_matrix(work, args, definitions):
+# EN: Read declarations and optional scalar values from the SDK's ABC tags.
+# RU: Прочитать объявления и доступные скаляры из тегов ABC в SDK.
+def read_members(work, args, definitions):
     files = []
     for index, block in enumerate(catalogue_blocks(args.playerglobal)):
         name = f"{index}.abc"
@@ -126,26 +133,45 @@ def write_matrix(work, args, definitions):
         files.append(name)
     if not files:
         raise ValueError("Player 9 library contains no ABC tags")
-    output = subprocess.check_output((args.members, *files), cwd=work, encoding="utf-8", timeout=30)
-    members = tuple(tuple(row.split("\t")) for row in output.splitlines())
-    if any(len(row) != 5 or not row[0] or not row[3] for row in members):
-        raise ValueError("Invalid member records from the Player 9 library")
-    lookup = dict(definitions)
-    rows = {row for row in members if row[0] in lookup}
+    output = subprocess.check_output((args.members, "--literals", *files), cwd=work, encoding="utf-8", timeout=30)
+    declared = set(dict(definitions))
+    rows = set()
+    literals = {}
+    for line in output.splitlines():
+        fields = tuple(line.split("\t"))
+        if len(fields) not in (5, 7) or not fields[0] or not fields[3]:
+            raise ValueError(f"Invalid member record from the Player 9 library: {line!r}")
+        row = fields[:5]
+        if row[0] not in declared:
+            continue
+        rows.add(row)
+        if len(fields) == 7:
+            if row in literals and literals[row] != fields[5:]:
+                raise ValueError(f"Conflicting SDK literals for {row}")
+            literals[row] = fields[5:]
     if not rows:
         raise ValueError("None of the Player 9 library members match the catalogue")
+    return rows, literals
+
+
+# EN: Write member evidence after the SDK's literal comparisons have passed.
+# RU: Записать проверки членов после успешного сравнения литералов SDK.
+def write_matrix(args, definitions, rows, literals):
+    lookup = dict(definitions)
     missing = REFERENCE_CASES.keys() - rows
     if missing:
         raise ValueError(f"Reference cases for absent Player 9 declarations: {sorted(missing)}")
     with args.matrix.open("w", encoding="utf-8", newline="") as matrix:
         writer = csv.writer(matrix, delimiter="\t", lineterminator="\n")
-        writer.writerow(("definition", "side", "kind", "member", "namespace", "lookup", "reference_case"))
+        writer.writerow(("definition", "side", "kind", "member", "namespace", "lookup",
+                         "reference_case", "literal_case"))
         for name, result in definitions:
-            writer.writerow((name, "", "definition", "", "", result, "unverified"))
+            writer.writerow((name, "", "definition", "", "", result, "unverified", ""))
         for row in sorted(rows):
-            writer.writerow((*row, lookup[row[0]], REFERENCE_CASES.get(row, "unverified")))
+            writer.writerow((*row, lookup[row[0]], REFERENCE_CASES.get(row, "unverified"),
+                             CATALOGUE_CASE if row in literals else ""))
     print(f"{len(rows)} statically declared members and constructors from "
-          f"{len({row[0] for row in rows})} definitions; {len(REFERENCE_CASES)} linked to test cases")
+          f"{len({row[0] for row in rows})} definitions; {len(REFERENCE_CASES.keys() | literals.keys())} linked to test cases")
 
 
 # EN: Print checked lookup results. A resolved definition alone says nothing about its members.
@@ -164,7 +190,9 @@ def main():
     with TemporaryDirectory(prefix="swf9-definitions-") as work:
         rows = check(Path(work), args, names)
         if args.matrix:
-            write_matrix(Path(work), args, rows)
+            members, literals = read_members(Path(work), args, rows)
+            check_literals(Path(work), args, literals, compile_source)
+            write_matrix(args, rows, members, literals)
     for name, result in rows:
         print(f"{name}\t{result}")
     resolved = sum(result == "resolved" for _, result in rows)

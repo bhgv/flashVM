@@ -4,7 +4,9 @@
  */
 #include "../../src/avm2/abc.hpp"
 #include "../../src/avm2/reader.hpp"
+#include "player9_literal_init.hpp"
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -32,6 +34,8 @@ struct Catalogue
     std::vector<std::string> strings; /* Byte-exact namespace and trait spellings. */
     std::vector<Space> spaces;        /* Indexed by the namespace operand. */
     std::vector<FVM_ABCName> names;   /* Indexed by the multiname operand. */
+    fvm_avm2::Constants constants;    /* Scalar pools used only in literal mode. */
+    std::vector<FVM_ABCBody> bodies;   /* Optional method bodies borrowing bytes. */
 };
 
 const char As3Namespace[] = "http://adobe.com/AS3/2006/builtin"; /* Built-in ActionScript namespace. */
@@ -100,10 +104,94 @@ const Space *qname(const Catalogue &catalogue, unsigned long index, std::string 
 }
 
 
+/* EN: Read literal pools and locate each verified body by method index.
+ * RU: Прочитать пулы литералов и найти каждое проверенное тело по индексу метода. */
+bool load_literals(Catalogue &catalogue)
+{
+    const unsigned char *data = &catalogue.bytes[0];
+    const size_t size = catalogue.bytes.size();
+    size_t limit = 64U * 1024U * 1024U;
+    if (fvm_avm2::read_constants(data, size, catalogue.layout, limit, catalogue.constants) != FVM_OK)
+    {
+        return false;
+    }
+    catalogue.bodies.resize(catalogue.layout.method_count);
+    size_t offset = catalogue.layout.bodies;
+    for (unsigned long i = 0; i < catalogue.layout.body_count; ++i)
+    {
+        FVM_ABCBody body;
+        if (fvm_abc_read_body(data, size, catalogue.layout.method_count, offset, body) != FVM_OK ||
+            catalogue.bodies[body.method].code)
+        {
+            return false;
+        }
+        catalogue.bodies[body.method] = body;
+    }
+    return true;
+}
+
+
+/* EN: Append a scalar oracle without TSV delimiters in a counted UTF-8 string.
+ * RU: Дописать скалярный эталон без разделителей TSV в строке UTF-8 с известной длиной. */
+void print_literal(const FVM_Value &value)
+{
+    switch (value.type)
+    {
+    case FVM_VALUE_STRING:
+    {
+        std::fputs("\tstring\t", stdout);
+        const size_t count = fvm_value_string_size(&value);
+        for (size_t i = 0; i < count; ++i)
+        {
+            std::printf("%02x", static_cast<unsigned int>(static_cast<unsigned char>(value.string[i])));
+        }
+        break;
+    }
+    case FVM_VALUE_NUMBER:
+        std::printf("\tnumber\t%.17g", value.number);
+        break;
+    case FVM_VALUE_BOOLEAN:
+        std::printf("\tboolean\t%s", value.boolean ? "true" : "false");
+        break;
+    case FVM_VALUE_NULL:
+        std::fputs("\tnull\tnull", stdout);
+        break;
+    default:
+        break;
+    }
+}
+
+
+/* EN: Read the const's literal assignment or explicit pool default, if available.
+ * RU: Прочитать литеральное присваивание const или явное значение из пула при наличии. */
+void print_const(const Catalogue &catalogue, const FVM_ABCTrait &trait, const player9::Literals *initialized)
+{
+    if (!initialized)
+    {
+        return;
+    }
+    const player9::Literals::const_iterator value = initialized->find(trait.name);
+    if (value != initialized->end())
+    {
+        print_literal(value->second);
+    }
+    else if (trait.value)
+    {
+        FVM_Value literal;
+        bool namespace_literal;
+        if (fvm_avm2::constant_value(catalogue.constants, trait.value_kind, trait.value, literal,
+                                    namespace_literal) == FVM_OK && !namespace_literal)
+        {
+            print_literal(literal);
+        }
+    }
+}
+
+
 /* EN: Print count accessible declarations of owner from one class side.
  * RU: Вывести доступные объявления owner из count записей одной стороны класса. */
 bool print_traits(const Catalogue &catalogue, const std::string &owner, const std::string &interface_uri,
-                  const char *side, unsigned long count, size_t offset)
+                  const char *side, unsigned long count, size_t offset, const player9::Literals *initialized)
 {
     static const char *const kinds[] = {
         "slot", "method", "get", "set", "class", "function", "const"
@@ -127,7 +215,12 @@ bool print_traits(const Catalogue &catalogue, const std::string &owner, const st
             (space->kind == FVM_ABC_NAMESPACE && (uri.empty() || uri == As3Namespace || uri == interface_uri));
         if (accessible)
         {
-            std::printf("%s\t%s\t%s\t%s\t%s\n", owner.c_str(), side, kinds[kind], name.c_str(), uri.c_str());
+            std::printf("%s\t%s\t%s\t%s\t%s", owner.c_str(), side, kinds[kind], name.c_str(), uri.c_str());
+            if (kind == FVM_ABC_TRAIT_CONST && uri.empty())
+            {
+                print_const(catalogue, trait, initialized);
+            }
+            std::fputc('\n', stdout);
         }
     }
     return true;
@@ -136,14 +229,14 @@ bool print_traits(const Catalogue &catalogue, const std::string &owner, const st
 
 /* EN: Read one ABC at path and list its declared public members and constructors.
  * RU: Прочитать ABC из path и перечислить открытые члены и конструкторы. */
-bool inspect(const char *path)
+bool inspect(const char *path, bool literals)
 {
     std::ifstream input(path, std::ios::binary);
     Catalogue catalogue;
     catalogue.bytes.assign(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
     if (catalogue.bytes.empty() ||
         fvm_abc_read(&catalogue.bytes[0], catalogue.bytes.size(), catalogue.layout) != FVM_OK ||
-        !load_names(catalogue))
+        !load_names(catalogue) || (literals && !load_literals(catalogue)))
     {
         return false;
     }
@@ -178,8 +271,12 @@ bool inspect(const char *path)
             std::printf("%s\tinstance\tconstructor\t%s\t\n", owner.c_str(), name.c_str());
         }
         const std::string interface_uri = is_interface && !uri.empty() ? uri + ":" + name : std::string();
-        if (!print_traits(catalogue, owner, interface_uri, "instance", fields.trait_count, fields.traits) ||
-            !print_traits(catalogue, owner, interface_uri, "static", class_fields.trait_count, class_fields.traits))
+        player9::Literals initialized;
+        const bool scalar_init = literals && player9::class_literals(catalogue.bodies[class_fields.initializer],
+                                                                     catalogue.constants, initialized);
+        if (!print_traits(catalogue, owner, interface_uri, "instance", fields.trait_count, fields.traits, 0) ||
+            !print_traits(catalogue, owner, interface_uri, "static", class_fields.trait_count, class_fields.traits,
+                          scalar_init ? &initialized : 0))
         {
             return false;
         }
@@ -194,14 +291,16 @@ bool inspect(const char *path)
  * RU: Вывести состав всех переданных ABC, указав отклонённый файл при ошибке. */
 int main(int argc, char **argv)
 {
-    if (argc < 2)
+    const bool literals = argc > 1 && !std::strcmp(argv[1], "--literals");
+    const int first = literals ? 2 : 1;
+    if (argc <= first)
     {
-        std::fputs("Usage: flashvm_player9_members FILE.abc...\n", stderr);
+        std::fputs("Usage: flashvm_player9_members [--literals] FILE.abc...\n", stderr);
         return 2;
     }
-    for (int i = 1; i < argc; ++i)
+    for (int i = first; i < argc; ++i)
     {
-        if (!inspect(argv[i]))
+        if (!inspect(argv[i], literals))
         {
             std::fprintf(stderr, "Cannot read Player 9 catalogue traits from %s\n", argv[i]);
             return 1;

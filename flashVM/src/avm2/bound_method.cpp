@@ -207,7 +207,8 @@ bool is_core_prototype_method(const FVM_AVM2Movie &movie, const FVM_Value &value
 /* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
 bool function_is_bound(const FVM_Object *function)
 {
-    return load_slot(function, MethodReceiver).type != FVM_VALUE_UNDEFINED;
+    const Slots::const_iterator receiver = function->indexed.find(MethodReceiver);
+    return receiver != function->indexed.end() && receiver->second.type != FVM_VALUE_UNDEFINED;
 }
 
 

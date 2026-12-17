@@ -76,6 +76,65 @@ const Filter Filters[] = { /* Indexed by the difference from NativeBitmapFilter.
 };
 
 
+/* EN: Identify shade filters backed by byte alpha in the renderer.
+ * RU: Найти фильтры затенения с байтовой непрозрачностью в рендерере. */
+bool shade(GlobalNative id)
+{
+    return id >= NativeDropShadowFilter && id <= NativeGradientBevelFilter;
+}
+
+
+/* EN: Identify a property whose AS3 alpha value is more precise than its raster representation.
+ * RU: Найти свойство, у которого непрозрачность AS3 точнее растрового представления. */
+bool opacity_field(const char *name)
+{
+    return !std::strcmp(name, "alpha") || !std::strcmp(name, "shadowAlpha") ||
+        !std::strcmp(name, "highlightAlpha") || !std::strcmp(name, "alphas");
+}
+
+
+/* EN: Preserve a normalized numeric opacity. Leave already normalized nonnumeric inputs alone.
+ * RU: Сохранить нормированную числовую непрозрачность. Остальные входы уже нормированы. */
+void precise_opacity(const FVM_Value &source, FVM_Value &target)
+{
+    if (source.type == FVM_VALUE_NUMBER)
+    {
+        const double alpha = source.number;
+        fvm_value_number(&target, alpha != alpha || alpha < 0 ? 0 : alpha > 1 ? 1 : alpha);
+    }
+}
+
+
+/* [GC:] EN: Restore AS3 opacity on the fresh native filter. Reuse its detached,
+ * bounded gradient array so the renderer's normalization and pointer ownership hold.
+ * RU: Восстановить непрозрачность AS3 у нового фильтра. Использовать его
+ * независимый ограниченный массив градиента с прежними правилами рендера и владения. */
+void restore_opacity(FVM_Object &filter, const char *name, const FVM_Value &source)
+{
+    fvm_movieclip_storage::Properties::iterator member = filter.properties.find(name);
+    if (member == filter.properties.end())
+    {
+        return;
+    }
+    FVM_Value &target = member->second;
+    if (source.type == FVM_VALUE_OBJECT && source.object && source.object->resource_kind == FVM_RESOURCE_ARRAY &&
+        target.type == FVM_VALUE_OBJECT && target.object && target.object->resource_kind == FVM_RESOURCE_ARRAY)
+    {
+        for (fvm_movieclip_storage::Slots::iterator item = target.object->indexed.begin();
+             item != target.object->indexed.end(); ++item)
+        {
+            const fvm_movieclip_storage::Slots::const_iterator prior = source.object->indexed.find(item->first);
+            if (prior != source.object->indexed.end())
+            {
+                precise_opacity(prior->second, item->second);
+            }
+        }
+        return;
+    }
+    precise_opacity(source, target);
+}
+
+
 /* EN: Return the declared type of a writable property on the authenticated filter class.
  * RU: Вернуть объявленный тип доступного свойства распознанного класса фильтра. */
 Type filter_property(GlobalNative id, const FVM_Value &key)
@@ -199,6 +258,17 @@ FVM_Result Activation::construct_filter(GlobalNative id, size_t count, const FVM
         static_cast<unsigned int>(count), values.begin(), &filter);
     if (status == FVM_OK)
     {
+        if (shade(id))
+        {
+            for (size_t i = 0; i < count; ++i)
+            {
+                const char *name = factory.fields[i].name;
+                if (opacity_field(name))
+                {
+                    restore_opacity(*filter, name, values[i]);
+                }
+            }
+        }
         out = fvm_movieclip_storage::object(filter);
     }
     return status;
@@ -229,7 +299,25 @@ FVM_Result Activation::write_filter(FVM_Object &filter, GlobalNative id, const F
 /* EN/RU: See filters.hpp. / См. filters.hpp. */
 FVM_Result clone_filter(FVM_Object &filter, size_t count, FVM_Value &out)
 {
-    return count ? raise_error(filter.owner, NativeArgumentError, "Filter clone takes no arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR) :
-        fvm_object_call(filter.owner, &filter, "clone", 0, 0, &out);
+    if (count)
+    {
+        return raise_error(filter.owner, NativeArgumentError, "Filter clone takes no arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    const FVM_Result status = fvm_object_call(filter.owner, &filter, "clone", 0, 0, &out);
+    const GlobalNative id = filter_value_id(filter.owner, fvm_movieclip_storage::object(&filter));
+    if (status == FVM_OK && shade(id) && out.type == FVM_VALUE_OBJECT && out.object)
+    {
+        const Filter &factory = Filters[id - NativeBitmapFilter];
+        for (size_t i = 0; i < factory.count; ++i)
+        {
+            const char *name = factory.fields[i].name;
+            FVM_Value value;
+            if (opacity_field(name) && fvm_movieclip_storage::field(&filter, name, value) == FVM_OK)
+            {
+                restore_opacity(*out.object, name, value);
+            }
+        }
+    }
+    return status;
 }
 }

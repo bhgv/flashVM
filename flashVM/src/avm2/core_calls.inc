@@ -42,6 +42,27 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return call_number_member(receiver, key, count, args, out);
     }
+    if (receiver.type == FVM_VALUE_BOOLEAN)
+    {
+        if (boolean_member_arity(key) == FVM_AVM2_NO_METHOD)
+        {
+            return FVM_NOT_FOUND;
+        }
+        if (count)
+        {
+            return raise_error(script_.context, NativeArgumentError, "Boolean method takes no arguments",
+                               FVM_AVM2_ARGUMENT_COUNT_ERROR);
+        }
+        if (core_name(key, "toString"))
+        {
+            fvm_value_string(&out, receiver.boolean ? "true" : "false");
+        }
+        else
+        {
+            out = receiver;
+        }
+        return FVM_OK;
+    }
     if (regex_pattern(script_.context, receiver))
     {
         return RegexOperation(*this).method(receiver, key, count, args, out);
