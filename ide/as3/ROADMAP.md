@@ -22,7 +22,9 @@ supplementary character, reopens a saved source, cancels dirty close and
 confirms discard on quit.
 Native **Compile** and **Build** use live dependency buffers. The SDL replay
 marks an error in the unsaved dependency, fixes it and verifies a successful
-build in the log while the workspace files retain their original bytes. The full AS2
+build in the log while the workspace files retain their original bytes.
+**Run** starts Limbo programs. The paired replay exercises rendered stdout
+and stderr, stdin, EOF, and opening and retiring the Inferno shell. The full AS2
 IDE supplies the working baseline. Earlier extended AS2 checks recorded
 a paired-scenario timeout and an SVG scrollbar rendering error.
 

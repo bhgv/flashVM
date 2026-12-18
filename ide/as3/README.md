@@ -32,6 +32,11 @@ using unsaved named dependencies. **Error** returns to the diagnostic range in
 the matching editor revision, and **Log** shows the compiler report. F7 builds
 and F8 opens the diagnostic. The **Help** command reveals the Limbo help pane.
 
+**Build → Run** starts the current Limbo buffer in a run console.
+**Build → Term** opens the Inferno shell. Enter submits a line and Ctrl+D on
+an empty line sends EOF. The terminal owner sends output and reports whether
+input is still open. Closing the terminal retires its session.
+
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC
 through FIR and links the movie with SWL. The `DesktopView.swlp` plan

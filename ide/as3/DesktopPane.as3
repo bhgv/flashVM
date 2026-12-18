@@ -15,6 +15,8 @@ package desktop {
         private var titleField:*; // EN/RU: Window title / заголовок окна.
         private var active:Boolean; // EN/RU: Current focus style / текущий стиль фокуса.
         private var sourceField:* = null; // EN/RU: Retained editor field / сохранённое поле редактора.
+        private var terminalOutput:* = null; // EN/RU: Retained terminal transcript / сохранённый журнал терминала.
+        private var terminalInput:* = null; // EN/RU: Retained terminal entry / сохранённое поле ввода терминала.
         private var diagnosticField:* = null; // EN/RU: Confirmed compiler note / подтверждённое сообщение компилятора.
         private var high:Number; // EN/RU: Window height in pixels / высота окна в пикселях.
 
@@ -116,7 +118,7 @@ package desktop {
             label.width = Math.max(0, width - 56);
             var source:* = this.sourceField;
             var note:* = this.diagnosticField;
-            label.height = source == null ? height - 8 : 20;
+            label.height = source == null && this.terminalOutput == null ? height - 8 : 20;
             if (source != null) {
                 source.width = width - 12;
                 source.height = height - 36;
@@ -128,6 +130,7 @@ package desktop {
                     source.height = height - 56;
                 }
             }
+            this.resizeTerminal();
             this.highlight(this.active);
         }
 
@@ -151,6 +154,47 @@ package desktop {
             }
             field.mouseEnabled = editable;
             return changed;
+        }
+
+
+        // EN: Attach the terminal view and reserve the input strip only while input remains open.
+        // RU: Присоединить поля терминала и выделить строку ввода, пока ввод открыт.
+        public function bindTerminal(output:*, input:*, running:Boolean, active:Boolean):Boolean {
+            var label:* = this.titleField;
+            var changed:Boolean = this.terminalOutput != output || input.visible != running ||
+                input.mouseEnabled != (running && active);
+            if (this.terminalOutput != output) {
+                this.terminalOutput = output;
+                this.terminalInput = input;
+                label.height = 20;
+                this.addChild(output);
+                this.addChild(input);
+            }
+            if (changed) {
+                input.visible = running;
+                input.mouseEnabled = running && active;
+                input.type = running && active ? "input" : "dynamic";
+                this.resizeTerminal();
+            }
+            return changed;
+        }
+
+
+        // EN: Keep the native terminal fields within the pane during a size change.
+        // RU: Удержать поля терминала внутри окна при изменении размера.
+        private function resizeTerminal():void {
+            var output:* = this.terminalOutput;
+            var input:* = this.terminalInput;
+            if (output != null) {
+                output.x = 6;
+                output.y = 25;
+                output.width = this.wide - 18;
+                output.height = this.high - (input.visible ? 57 : 38);
+                input.x = 6;
+                input.y = this.high - 30;
+                input.width = this.wide - 18;
+                input.height = 20;
+            }
         }
 
 

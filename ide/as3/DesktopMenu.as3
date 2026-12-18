@@ -34,9 +34,11 @@ package desktop {
                           this.addItem("Save As", 64), this.addItem("Close", 95),
                           this.addItem("Quit", 126), this.addItem("Compile", 2),
                           this.addItem("Build", 33), this.addItem("Error", 64),
-                          this.addItem("Log", 95), this.addItem("Help", 2)];
+                          this.addItem("Log", 95), this.addItem("Help", 2),
+                          this.addItem("Run", 126), this.addItem("Term", 157)];
             this.commands = ["00000001", "00000002", "0000001b", "00000008", "00000007",
-                             "0000003f", "00000003", "0000002f", "00000030", "00000006"];
+                             "0000003f", "00000003", "0000002f", "00000030", "00000006",
+                             "0000003e", "00000031"];
         }
 
         // EN: Place a native button on the requested menu row, initially hidden.
@@ -51,10 +53,10 @@ package desktop {
 
         // EN: Show eligible actions for the committed focus and pending command state.
         // RU: Разрешить команды по состоянию фокуса и ожидающего запроса.
-        public function showActions(section:String, enabled:Boolean, focused:Boolean, source:Boolean):void {
-            var height:Number = section == "files" ? 156 : section == "build" ? 125 : 96;
+        public function showActions(section:String, enabled:Boolean, focused:Boolean, source:Boolean, limbo:Boolean):void {
+            var height:Number = section == "files" ? 156 : section == "build" ? 187 : 96;
             var captions:String = section == "files" ? "Open\nSave\nSave As\nClose\nQuit" :
-                section == "build" ? "Compile\nBuild\nError\nLog" : "Help";
+                section == "build" ? "Compile\nBuild\nError\nLog\nRun\nTerm" : "Help";
             var fileRow:Boolean = false;
             var buildRow:Boolean = false;
             this.graphics.clear();
@@ -71,7 +73,8 @@ package desktop {
                 item = items[index];
                 fileRow = section == "files" && (index == 0 || index == 4 || (index == 3 && focused) ||
                     ((index == 1 || index == 2) && source));
-                buildRow = section == "build" && index >= 5 && index <= 8 && (focused || index == 8);
+                buildRow = section == "build" && ((index >= 5 && index <= 8 && (focused || index == 8)) ||
+                    (index == 10 && limbo) || index == 11);
                 item.visible = enabled && (fileRow || buildRow || (section == "help" && index == 9));
             }
             label.text = enabled ? "" : captions;

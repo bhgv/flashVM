@@ -37,6 +37,7 @@ init()
     exchange := "SourceExchange.as3";
     confirm := "WorkspaceConfirm.as3";
     commands := "DesktopCommands.as3";
+    terminal := "WorkspaceTerminal.as3";
     (sourceStatus, input) := files->readbytes(sys, source, Fircompiler->MaxWorkspaceSource);
     (sceneStatus, layout) := files->readbytes(sys, scene, Idefileops->MaxBytes);
     (buttonStatus, control) := files->readbytes(sys, button, Fircompiler->MaxWorkspaceSource);
@@ -50,12 +51,13 @@ init()
     (exchangeStatus, transport) := files->readbytes(sys, exchange, Fircompiler->MaxWorkspaceSource);
     (confirmStatus, promptclose) := files->readbytes(sys, confirm, Fircompiler->MaxWorkspaceSource);
     (commandsStatus, tools) := files->readbytes(sys, commands, Fircompiler->MaxWorkspaceSource);
+    (terminalStatus, shell) := files->readbytes(sys, terminal, Fircompiler->MaxWorkspaceSource);
     if (sourceStatus != Idefileops->Ok || sceneStatus != Idefileops->Ok ||
         buttonStatus != Idefileops->Ok || paneStatus != Idefileops->Ok || dialogStatus != Idefileops->Ok ||
         readerStatus != Idefileops->Ok || gestureStatus != Idefileops->Ok ||
         desktopStatus != Idefileops->Ok || menuStatus != Idefileops->Ok ||
         bufferStatus != Idefileops->Ok || exchangeStatus != Idefileops->Ok || confirmStatus != Idefileops->Ok ||
-        commandsStatus != Idefileops->Ok) {
+        commandsStatus != Idefileops->Ok || terminalStatus != Idefileops->Ok) {
         raise "read AS3 desktop source, scene or control";
     }
     sourcePath := "/project/" + source;
@@ -64,7 +66,7 @@ init()
         ("/project/desktop/" + reader, snapshots), ("/project/desktop/" + gesture, capture), ("/project/desktop/" + desktop, composition),
         ("/project/desktop/" + menu, choices), ("/project/desktop/" + buffer, sourcebuffer),
         ("/project/desktop/" + exchange, transport), ("/project/desktop/" + confirm, promptclose),
-        ("/project/desktop/" + commands, tools)};
+        ("/project/desktop/" + commands, tools), ("/project/desktop/" + terminal, shell)};
     (stage, movie, nil, diagnostic, nil, line, nil, nil, location, detail) :=
         native->compileproject(1, 0, input, sourcePath, inputs);
     if (stage != Fircompiler->Ok) {

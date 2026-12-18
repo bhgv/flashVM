@@ -6,6 +6,58 @@ package desktop {
     import flashvm.Channel;
 
     public final class SourceExchange {
+        private var inbox:*; // EN/RU: Worker requests / запросы потока.
+        private var outbox:*; // EN/RU: Worker replies / ответы потока.
+        private var task:*; // EN/RU: Worker lifetime / время жизни потока.
+
+
+        // EN: Launch one worker for an editor or terminal and keep its private queues.
+        // RU: Запустить отдельный поток редактора или терминала и сохранить его очереди.
+        public function SourceExchange() {
+            var input:* = new Channel("local", 2);
+            var output:* = new Channel("local", 1);
+            this.inbox = input;
+            this.outbox = output;
+            this.task = SourceExchange.run(input, output);
+        }
+
+
+        // EN: Enqueue immutable request bytes without blocking the movie owner.
+        // RU: Поставить копию запроса в очередь без блокировки владельца фильма.
+        public function offer(request:String):Boolean {
+            var input:* = this.inbox;
+            return input.send(request, 1);
+        }
+
+
+        // EN: Return one reply, null while waiting, or a refusal if the worker has exited.
+        // RU: Вернуть ответ, null во время ожидания или отказ при завершившемся потоке.
+        public function poll():* {
+            var output:* = this.outbox;
+            if (output.pending() != 0) {
+                return output.recv(1);
+            }
+            return this.retired() ? "!" : null;
+        }
+
+
+        // EN: Queue a stop behind at most one outstanding exchange.
+        // RU: Поставить завершение в очередь после не более чем одного запроса.
+        public function closeWorker():void {
+            var input:* = this.inbox;
+            input.send("", 1);
+        }
+
+
+        // EN: Observe that the independent thread has retired.
+        // RU: Проверить завершение отдельного потока.
+        public function retired():Boolean {
+            var task:* = this.task;
+            var state:* = task.poll();
+            return state.done;
+        }
+
+
         // EN: Consume the editor's private queue until its empty stop record. Every named
         // exchange owns its enrollment from the first request to the last reply.
         // RU: Читать личную очередь окна до пустого сообщения о завершении. Каждый обмен владеет
@@ -13,8 +65,11 @@ package desktop {
         public static asinc function run(inbox:*, outbox:*):void {
             var job:* = inbox.recv();
             var reply:String = "";
+            var operation:String = "";
             while (job != null && job != "") {
-                reply = SourceExchange.exchange(job.substr(0, 41), job.substr(0, 1) == "s" ? job.substr(41) : null);
+                operation = job.substr(0, 1);
+                reply = SourceExchange.exchange(job.substr(0, 41),
+                    operation == "s" || operation == "e" ? job.substr(41) : null);
                 outbox.send(reply);
                 job = inbox.recv();
             }
@@ -32,9 +87,9 @@ package desktop {
 
 
         // EN: Return the forty-one-character reply header and any copied source.
-        // A null body is a read; a string, including empty, replaces the source.
+        // A null body is a read; a string is a source replacement or terminal input.
         // RU: Вернуть заголовок из 41 символа и скопированный исходник.
-        // Null означает чтение, строка (в том числе пустая) заменяет исходник.
+        // Null означает чтение, строка содержит замену исходника или ввод терминала.
         private static function exchange(header:String, body:*):String {
             var factory:* = Channel;
             var text:* = body;

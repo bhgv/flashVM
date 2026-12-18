@@ -1,0 +1,164 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Keep an AS3 terminal's transcript and input behind the existing Limbo channel.
+ * RU: Хранить журнал и ввод терминала AS3 за штатным каналом Limbo.
+ */
+package desktop {
+    import flash.text.TextField;
+
+    public final class WorkspaceTerminal {
+        public var identity:String; // EN/RU: Slot and generation words / слова номера и поколения.
+        private var exchange:SourceExchange; // EN/RU: Independent terminal worker / отдельный поток терминала.
+        private var output:*; // EN/RU: Scrollable transcript / прокручиваемый журнал.
+        private var input:*; // EN/RU: Current line editor / поле текущей строки.
+        private var text:String = ""; // EN/RU: Retained transcript / сохранённый журнал.
+        private var deferred:String = ""; // EN/RU: Output that arrived before an exchange reply / вывод до ответа.
+        private var reset:Boolean = false; // EN/RU: Deferred reset of the transcript / отложенный сброс журнала.
+        private var deferredState:Boolean = false; // EN/RU: Input status arrived ahead of the transcript / статус ввода пришёл раньше журнала.
+        private var running:Boolean = false; // EN/RU: Whether the owner accepts input / владелец принимает ввод.
+        private var loaded:Boolean = false; // EN/RU: Initial transcript admitted / начальный журнал принят.
+        private var issued:Boolean = false; // EN/RU: Initial transcript requested / начальный журнал запрошен.
+        private var queued:* = null; // EN/RU: Pending line or empty EOF / готовая строка или пустой EOF.
+        private var sent:* = null; // EN/RU: Line awaiting acknowledgement / строка в ожидании подтверждения.
+
+
+        // EN: Create one worker and retain both native text fields on the movie owner.
+        // RU: Создать поток и сохранить оба нативных поля у владельца фильма.
+        public function WorkspaceTerminal(key:String) {
+            this.identity = key;
+            this.exchange = new SourceExchange();
+            var output:* = new TextField();
+            output.multiline = true;
+            output.wordWrap = true;
+            output.textColor = 0xd4e8e4;
+            output.mouseEnabled = false;
+            output.selectable = false;
+            this.output = output;
+            var input:* = new TextField();
+            input.type = "input";
+            input.background = true;
+            input.backgroundColor = 0x213345;
+            input.textColor = 0xe9eff5;
+            input.maxChars = 256;
+            this.input = input;
+        }
+
+
+        // EN: Queue Enter on the draft or Ctrl+D on an empty line of the active terminal.
+        // RU: Поставить Enter над строкой или Ctrl+D над пустой строкой активного терминала.
+        public function key(target:*, code:Number, ctrl:Boolean):Boolean {
+            var input:* = this.input;
+            var eof:Boolean = ctrl && code == 68 && input.text == "";
+            if (target != input || !this.running || !this.loaded || (code != 13 && !eof)) {
+                return false;
+            }
+            if (this.queued == null && this.sent == null) {
+                this.queued = eof ? "" : input.text + "\n";
+            }
+            return true;
+        }
+
+
+        // EN: Request the initial snapshot, then send one line at a time through the shared stream.
+        // RU: Запросить начальный снимок, затем отправлять по одной строке через общий канал.
+        public function advance():Boolean {
+            var worker:* = this.exchange;
+            if (!this.issued) {
+                this.issued = worker.offer("r" + this.identity + "000000000000000000000000");
+                return this.issued;
+            }
+            if (this.queued != null && this.sent == null &&
+                worker.offer("e" + this.identity + "000000000000000000000000" + this.queued)) {
+                this.sent = this.queued;
+                this.queued = null;
+                return true;
+            }
+            return false;
+        }
+
+
+        // EN: Apply a reply before displaying deltas published concurrently with that request.
+        // RU: Принять ответ перед показом порций вывода, опубликованных одновременно с запросом.
+        public function receive():String {
+            var worker:* = this.exchange;
+            var reply:* = worker.poll();
+            var input:* = this.input;
+            if (reply == null) {
+                return "";
+            }
+            if (reply.substr(0, 1) == "k") {
+                if (!this.loaded) {
+                    if (!this.deferredState) {
+                        this.running = reply.substr(1, 8) == "00000001";
+                    }
+                    this.text = reply.substr(41);
+                    this.loaded = true;
+                } else if (this.sent != null) {
+                    if (this.sent == "") {
+                        this.running = false;
+                    } else {
+                        this.text = this.text + this.sent;
+                        input.text = "";
+                    }
+                }
+            } else {
+                this.text = this.text + "\nTerminal exchange was refused.\n";
+            }
+            this.sent = null;
+            this.text = this.reset ? this.deferred : this.text + this.deferred;
+            this.deferred = "";
+            this.reset = false;
+            this.deferredState = false;
+            return "terminal";
+        }
+
+
+        // EN: Append or replace the copied terminal tail and update its input-open status.
+        // RU: Дописать или заменить копию журнала и обновить доступность ввода.
+        public function delta(value:String, flags:Number):void {
+            this.running = flags % 2 == 1;
+            var reset:Boolean = flags >= 2;
+            if (!this.loaded || this.sent != null) {
+                this.deferredState = true;
+                this.reset = this.reset || reset;
+                this.deferred = reset ? value : this.deferred + value;
+            } else {
+                this.text = reset ? value : this.text + value;
+            }
+        }
+
+
+        // EN: Attach the terminal fields and follow output at the bottom of the native TextField.
+        // RU: Присоединить поля терминала и прокрутить нативный TextField к новому выводу.
+        public function render(pane:*, active:Boolean):Boolean {
+            var output:* = this.output;
+            var input:* = this.input;
+            var value:* = this.text;
+            var changed:Boolean = pane.bindTerminal(output, input, this.running && this.loaded, active);
+            if (value.length > 32768) {
+                this.text = value.substr(value.length - 32768);
+            }
+            if (output.text != this.text) {
+                output.text = this.text;
+                output.scrollV = output.maxScrollV;
+                changed = true;
+            }
+            return changed;
+        }
+
+
+        // EN: End the worker after the last reply for this terminal generation.
+        // RU: Завершить поток после последнего ответа этого поколения терминала.
+        public function retire():void {
+            var worker:* = this.exchange;
+            worker.closeWorker();
+        }
+
+
+        // EN: True after the separate terminal worker has returned.
+        // RU: True после выхода отдельного потока терминала.
+        public function retired():Boolean {
+            var worker:* = this.exchange;
+            return worker.retired();
+        }
+    }
+}

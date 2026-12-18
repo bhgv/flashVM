@@ -4,7 +4,6 @@
  */
 package desktop {
     import flash.text.TextField;
-    import flashvm.Channel;
 
     public final class WorkspaceSource {
         public var identity:String; // EN/RU: Slot and generation words / слова номера и поколения.
@@ -15,22 +14,14 @@ package desktop {
         private var attempted:String = ""; // EN/RU: Last attempted read revision / ревизия последнего запроса чтения.
         private var diagnosticSerial:String = ""; // EN/RU: Last selected diagnostic / последняя выделенная диагностика.
         private var sent:* = null; // EN/RU: Immutable write in flight / неизменяемая запись в пути.
-        private var inbox:*; // EN/RU: Worker request queue / очередь запросов потока.
-        private var outbox:*; // EN/RU: Worker reply queue / очередь ответов потока.
-        private var task:*; // EN/RU: Retirement acknowledgement / подтверждение завершения потока.
+        private var exchange:SourceExchange; // EN/RU: Per-window source worker / поток окна для обмена исходником.
 
 
         // EN: Start a distinct worker for this slot generation.
         // RU: Запустить отдельный поток для этого поколения окна.
         public function WorkspaceSource(key:String) {
             this.identity = key;
-            // EN: One exchange and its retirement can both be queued without waiting on the UI owner.
-            // RU: Обмен и его завершение помещаются в очередь без блокировки владельца интерфейса.
-            var input:* = new Channel("local", 2);
-            var output:* = new Channel("local", 1);
-            this.inbox = input;
-            this.outbox = output;
-            this.task = SourceExchange.run(input, output);
+            this.exchange = new SourceExchange();
         }
 
 
@@ -45,27 +36,27 @@ package desktop {
         // EN: Read the current generation or retry when publication advertises a different revision.
         // RU: Читать текущее поколение и повторять при публикации другой ревизии.
         public function fetch():Boolean {
-            var input:* = this.inbox;
+            var worker:* = this.exchange;
             if ((this.base != "" && Number("0x" + this.observed) <= Number("0x" + this.base)) ||
                 this.observed == this.attempted || this.dirty()) {
                 return false;
             }
             this.attempted = this.observed;
-            return input.send("r" + this.identity + this.observed + "0000000000000000");
+            return worker.offer("r" + this.identity + this.observed + "0000000000000000");
         }
 
 
         // EN: Freeze editor text and its scalar selection for a revision-checked replacement.
         // RU: Скопировать текст и выделение в символах для замены с проверкой ревизии.
         public function upload():Boolean {
-            var input:* = this.inbox;
+            var worker:* = this.exchange;
             var field:* = this.field;
             var text:* = field.text;
             var caret:Number = field.caretIndex;
             var anchor:Number = caret == field.selectionBeginIndex ? field.selectionEndIndex : field.selectionBeginIndex;
             var header:String = "s" + this.identity + this.base +
                 SourceExchange.word(text.scalarCount(0, anchor)) + SourceExchange.word(text.scalarCount(0, caret));
-            if (!input.send(header + text)) {
+            if (!worker.offer(header + text)) {
                 return false;
             }
             this.sent = text;
@@ -78,18 +69,14 @@ package desktop {
         // RU: Принять опубликованный ответ. Показать совпавший снимок или
         // подтвердить отправленную копию. При отказе сохранить правки.
         public function receive():String {
-            var output:* = this.outbox;
-            var reply:* = null;
+            var worker:* = this.exchange;
+            var reply:* = worker.poll();
             var field:* = this.field;
-            var task:* = this.task;
-            var state:* = null;
             var revision:String = "";
-            if (output.pending() == 0) {
-                state = task.poll();
-                return state.done ? "failed" : "";
+            if (reply == null) {
+                return "";
             }
-            reply = output.recv();
-            if (reply == null || reply.substr(0, 1) != "k") {
+            if (reply.substr(0, 1) != "k") {
                 this.sent = null;
                 return "failed";
             }
@@ -143,17 +130,16 @@ package desktop {
         // EN: End the worker's receive loop once this slot generation disappears.
         // RU: Завершить цикл приёма при исчезновении поколения окна.
         public function retire():void {
-            var input:* = this.inbox;
-            input.send("");
+            var worker:* = this.exchange;
+            worker.closeWorker();
         }
 
 
         // EN: True once the independent worker has exited.
         // RU: True после выхода отдельного потока.
         public function retired():Boolean {
-            var task:* = this.task;
-            var result:* = task.poll();
-            return result.done;
+            var worker:* = this.exchange;
+            return worker.retired();
         }
     }
 }
