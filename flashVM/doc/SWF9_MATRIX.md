@@ -34,7 +34,7 @@ paths in each family.
 | Enumeration and membership | `1e–1f`, `23`, `32`, `b4` | [Property and prototype enumeration cases](../cmake/tests/Swf9Corpus.cmake). Remaining receiver combinations belong to the AVM2 differential checks. |
 | Calls, closures and construction | `40–42`, `44–46`, `49–4a`, `4c`, `4e–4f`, `58` | [Inheritance and initialization](../tests/avm2_inheritance.cpp) · [Closure and value capture](../tests/avm2_worker_values.cpp) · [Call and construction checks](#call-and-construction-checks). Early-bound `callmethod` (`43`) is outside the admitted set, as checked by the [ABC test](../tests/avm2_abc.cpp). |
 | Traits, lookup and fixed slots | `04–05`, `5d–61`, `66`, `68`, `6a`, `6c–6f` | [Script order and fixed slots](../tests/avm2_script_traits.cpp) · [Fixed-slot receiver inference](../src/avm2/verify_types.cpp). Unsupported name forms and runtime dispatch depend on the linked trait. |
-| Object and array literals | `55–56` | [Empty literals and verifier checks](../tests/avm2_abc.cpp) · [Dense array and authored receivers](../tests/avm2_array_members.cpp). |
+| Object and array literals | `55–56` | [Empty literals and verifier checks](../tests/avm2_abc.cpp) · [Object literal names](#object-literal-names) · [Dense array and authored receivers](../tests/avm2_array_members.cpp). |
 | Type tests and conversions | `70`, `73–77`, `80–89`, `95–96`, `b1–b3` | [Scalar conversion](../tests/avm2_scalar.cpp) · [Authored reference types and built-in coercions](../cmake/tests/Swf9Corpus.cmake). |
 | Arithmetic, comparison and bit operations | `90–94`, `97`, `a0–b0`, `c0–c7` | [Scalar traces and wrapping integer arithmetic](../tests/avm2_scalar.cpp). |
 | Debug records | `ef–f1` | [Source coordinates, locals, breakpoints and stepping](../tests/avm2_source_debug.cpp). The verifier retains source metadata in the plan. |
@@ -81,6 +81,18 @@ three Linux x86-64 profiles. The separate debugger fixture records three
 stops in each engine. SWF 9 tests pass in all three profiles, with 254
 tests in each font-enabled profile and 239 in the font-disabled profile.
 [Source debugger check](AVM2_SOURCE_DEBUG.md)
+
+### Object literal names
+
+ABC `newobject` consumes alternating string names and values. The verifier
+now checks every name after the type flow converges. It rejects a name whose
+inferred kinds exclude `String`. The regression covers integer names in both
+positions, a Boolean local reaching a catch block, and two names explicitly
+converted to strings. Rejected films leave the active root in place.
+[Type flow](../src/avm2/verify_types.cpp) · [Admission cases](../tests/avm2_exceptions.cpp) · [AVMplus verifier](https://github.com/adobe-flash/avmplus/blob/65a05927767f3735db37823eebf7d743531f5d37/core/Verifier.cpp)
+
+In v0.2266 all three x86-64 profiles passed the ABC, exception and background
+GC checks. They also passed 254, 254 and 239 SWF 9 tests respectively.
 
 ## Player 9 API
 

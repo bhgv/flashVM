@@ -236,8 +236,10 @@ FVM_Result verify_operand_types(Linker &linker, const Method &method, const FVM_
         !method.activation_count && !method.handler_count;
     for (size_t i = 0; i < records.size(); ++i)
     {
-        const Opcode opcode = records[i].op.opcode;
-        typed_operands = typed_operands || opcode == GetSlot || opcode == SetSlot || requires_signed_operand(opcode);
+        const Instruction &op = records[i].op;
+        const Opcode opcode = op.opcode;
+        typed_operands = typed_operands || opcode == GetSlot || opcode == SetSlot || requires_signed_operand(opcode) ||
+            (opcode == NewObject && op.arguments);
         linked_scope = linked_scope && opcode != PushWith;
     }
     if (!typed_operands)
@@ -351,6 +353,19 @@ FVM_Result verify_operand_types(Linker &linker, const Method &method, const FVM_
             if (!(frames[i * layout.width + operand] & SignedIntKind))
             {
                 return FVM_INVALID_ARGUMENT;
+            }
+        }
+        else if (opcode == NewObject && record.op.arguments)
+        {
+            /* EN: Check each name in the input pairs after the type flow has settled.
+             * RU: Проверить каждое имя во входных парах после сходимости типов. */
+            const KindMask *pairs = frames.begin() + i * layout.width + layout.stack + shapes[i].stack - record.pops;
+            for (size_t pair = 0; pair < record.op.arguments; ++pair)
+            {
+                if (!(pairs[pair * 2] & StringKind))
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
             }
         }
         else if (opcode == GetSlot || opcode == SetSlot)

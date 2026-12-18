@@ -127,11 +127,11 @@ bool playback(const Bytes &image, FVM_Context *context, FVM_ExecutionMode mode, 
 
 
 /* EN: Wrap size bytes of code in an eager method with an optional five-field handler
- * and max_scope entries of local scope stack and local_count registers.
+ * and max_scope entries of local scope stack, local_count registers and max_stack operands.
  * RU: Собрать size байтов кода в немедленный метод с необязательным обработчиком
- * из пяти полей, стеком областей глубиной max_scope и local_count регистрами. */
+ * из пяти полей, стеком областей max_scope, local_count регистрами и стеком операндов max_stack. */
 Bytes eager(const unsigned char *code, size_t size, const unsigned char *handler,
-            unsigned int max_scope = 0, unsigned int local_count = 1)
+            unsigned int max_scope = 0, unsigned int local_count = 1, unsigned int max_stack = 2)
 {
     const unsigned char header[] = {
         16, 0, 46, 0,      /* ABC 46.16. */
@@ -142,7 +142,7 @@ Bytes eager(const unsigned char *code, size_t size, const unsigned char *handler
         1                 /* One method body. */
     };
     Bytes abc(header, header + sizeof(header));
-    body(abc, 0, 2, local_count, 0, max_scope, code, size);
+    body(abc, 0, max_stack, local_count, 0, max_scope, code, size);
     if (handler)
     {
         abc[abc.size() - 2] = 1;
@@ -217,6 +217,32 @@ bool rejected(FVM_Context *context, const Bytes &image, const char *description,
 }
 
 
+/* EN: Check both name positions of a literal and a name recovered from an exception local.
+ * RU: Проверить обе позиции имён литерала и имя из локальной переменной в обработчике. */
+bool literal_names(FVM_Context *context)
+{
+    const unsigned char good[] = {0x24, 1, 0x70, 0x24, 9, 0x24, 2, 0x70, 0x24, 8, 0x55, 2, 0x29, 0x47};
+    Trace output;
+    if (first_frame(eager(good, sizeof(good), 0, 0, 1, 4), output, context) != FVM_OK)
+    {
+        std::fputs("Object literal rejected converted string names\n", stderr);
+        return false;
+    }
+    const unsigned char first_number[] = {0x24, 1, 0x24, 9, 0x24, 2, 0x70, 0x24, 8, 0x55, 2, 0x29, 0x47};
+    const unsigned char last_number[] = {0x24, 1, 0x70, 0x24, 9, 0x24, 2, 0x24, 8, 0x55, 2, 0x29, 0x47};
+    const unsigned char handler_name[] = {
+        0x26, 0xd5, 0x20, 0x03, 0x29, 0xd1, 0x24, 9, 0x55, 1, 0x29, 0x47
+    }; /* Keep a Boolean in local 1 across throw. */
+    const unsigned char handler[] = {2, 4, 4, 0, 0};
+    return rejected(context, eager(first_number, sizeof(first_number), 0, 0, 1, 4),
+                    "first newobject name is int", output.root) &&
+        rejected(context, eager(last_number, sizeof(last_number), 0, 0, 1, 4),
+                 "last newobject name is int", output.root) &&
+        rejected(context, eager(handler_name, sizeof(handler_name), handler, 0, 2),
+                 "newobject name is a Boolean local at catch entry", output.root);
+}
+
+
 /* EN: Verify S24 backward dispatch and reject broken encodings and catch entry depths.
  * RU: Проверить обратный переход S24 и отклонить неверные кодировки и глубины входа. */
 bool verifier(FVM_Context *context)
@@ -288,7 +314,8 @@ int main(int argc, char **argv)
         FVM_Config config;
         const bool passed = fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK &&
             fvm_context_create(runtime, &context) == FVM_OK && playback(optimized, context, modes[i], calls[0]) &&
-            playback(separate, context, modes[i], calls[1]) && verifier(context) && scope_values(context);
+            playback(separate, context, modes[i], calls[1]) && verifier(context) && scope_values(context) &&
+            literal_names(context);
         if (context)
         {
             fvm_context_destroy(context);
