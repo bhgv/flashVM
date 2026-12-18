@@ -285,6 +285,13 @@ presentdesktop(desktop: ref DesktopState)
                 send(codec, output, desk->FieldValue, desktop.view.ticket,
                     desktop.field.caret + 65536 * filemode + 262144 * desktop.filetarget * (filemode != 0),
                      desktop.field.anchor, initial);
+                if (desktop.modal == Idetools->Find || desktop.modal == Idetools->Replace) {
+                    mode := 1;
+                    if (desktop.modal == Idetools->Replace) {
+                        mode = 2 + desktop.replacing;
+                    }
+                    send(codec, output, desk->SearchField, desktop.view.ticket, mode, 0, desktop.field.text);
+                }
                 fieldtext = "";
                 caret = 0;
                 anchor = 0;

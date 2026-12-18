@@ -14,6 +14,7 @@ package desktop {
         private var attempted:String = ""; // EN/RU: Last attempted read revision / ревизия последнего запроса чтения.
         private var diagnosticSerial:String = ""; // EN/RU: Last selected diagnostic / последняя выделенная диагностика.
         private var sent:* = null; // EN/RU: Immutable write in flight / неизменяемая запись в пути.
+        private var reread:Boolean = false; // EN/RU: Fetch even at the same revision / читать и в той же ревизии.
         private var exchange:SourceExchange; // EN/RU: Per-window source worker / поток окна для обмена исходником.
 
 
@@ -67,26 +68,34 @@ package desktop {
         // RU: Читать текущее поколение и повторять при публикации другой ревизии.
         public function fetch():Boolean {
             var worker:* = this.exchange;
-            if ((this.base != "" && Number("0x" + this.observed) <= Number("0x" + this.base)) ||
-                this.observed == this.attempted || this.dirty()) {
+            if (this.dirty() || (!this.reread && (this.observed == this.attempted ||
+                (this.base != "" && Number("0x" + this.observed) <= Number("0x" + this.base))))) {
                 return false;
             }
             this.attempted = this.observed;
+            this.reread = false;
             return worker.offer("r" + this.identity + this.observed + "0000000000000000");
         }
 
 
-        // EN: Freeze editor text and its scalar selection for a revision-checked replacement.
-        // RU: Скопировать текст и выделение в символах для замены с проверкой ревизии.
-        public function upload():Boolean {
+        // EN: Read the document owner's selection again after a modal search.
+        // RU: Снова прочитать выделение владельца документа после диалога поиска.
+        public function reload():void {
+            this.reread = true;
+        }
+
+
+        // EN: Publish the scalar selection, with a copy of the draft when the text changed.
+        // RU: Передать выделение в символах и копию черновика, если текст изменён.
+        public function upload(selectionOnly:Boolean):Boolean {
             var worker:* = this.exchange;
             var field:* = this.field;
             var text:* = field.text;
             var caret:Number = field.caretIndex;
             var anchor:Number = caret == field.selectionBeginIndex ? field.selectionEndIndex : field.selectionBeginIndex;
-            var header:String = "s" + this.identity + this.base +
+            var header:String = (selectionOnly ? "p" : "s") + this.identity + this.base +
                 SourceExchange.word(text.scalarCount(0, anchor)) + SourceExchange.word(text.scalarCount(0, caret));
-            if (!worker.offer(header + text)) {
+            if (!worker.offer(header + (selectionOnly ? "" : text))) {
                 return false;
             }
             this.sent = text;

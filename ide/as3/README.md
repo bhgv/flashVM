@@ -42,6 +42,11 @@ draft first, making that change one step in Limbo's history.
 Use Ctrl+C, Ctrl+X and Ctrl+V in a focused source field to copy, cut and paste
 through the system clipboard. Paste normalizes line endings to LF and leaves
 the selection unchanged when the system clipboard is empty.
+Ctrl+F finds the next exact match, wrapping at the end of the source.
+Ctrl+H opens the replacement prompts. Enter the text to find, then enter the
+replacement to change all matches in the current document. An empty
+replacement deletes the matches. Escape dismisses the prompt. Limbo searches
+the current draft and returns the selected range or the updated editor buffer.
 The [AS2 presentation](../as2/) provides the full editor. Both variants use
 `desktop-paired.dis`.
 

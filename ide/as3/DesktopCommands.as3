@@ -62,6 +62,9 @@ package desktop {
             if (source && (code == 89 || code == 90)) {
                 return code == 89 || shift ? "00000018" : "00000017";
             }
+            if (source && (code == 70 || code == 72)) {
+                return code == 70 ? "00000019" : "0000001a";
+            }
             return "";
         }
 
@@ -87,6 +90,14 @@ package desktop {
             this.action = "";
             this.refresh = false;
             label.text = "Source synchronization failed. Your edits are still in the editor.";
+        }
+
+
+        // EN: Show the workspace owner's result for the most recent search.
+        // RU: Показать результат последнего поиска от владельца рабочего стола.
+        public function searchResult(message:String):void {
+            var label:* = this.label;
+            label.text = message;
         }
 
 

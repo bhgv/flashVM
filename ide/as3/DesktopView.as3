@@ -226,24 +226,18 @@ package {
             if (this.ticket != "" && this.fileTicket == "" && !this.waiting) {
                 tools.begin(action);
                 this.waiting = true;
-                sources.flush();
+                sources.flush(action == "00000019" || action == "0000001a" ? this.activeSlot : 0);
             }
         }
         // EN: Submit the exact file ticket and text, or send the existing escape event.
         // RU: Передать точный билет и текст диалога либо штатное событие Escape.
         private function finishDialog(accept:Boolean):void {
             var dialog:* = this.dialog;
-            var input:* = dialog.pathInput;
-            if (this.fileTicket == "" || this.waiting || (accept && input.text == "")) {
-                return;
+            var request:String = dialog.request(this.fileTicket, this.waiting, accept);
+            if (request != "") {
+                this.pending = request;
+                this.waiting = true;
             }
-            if (accept) {
-                this.pending = "fvd1:000000010000000100010036" + this.fileTicket +
-                    "0000000000000000" + input.text;
-            } else {
-                this.pending = "fvd1:00000004000000000000001b000000010000000000000000";
-            }
-            this.waiting = true;
         }
 
         // EN: Accept Enter or dismiss with Escape while the modal owns keyboard input.
@@ -335,8 +329,6 @@ package {
             var wire:* = frame;
             var code:String = wire.substr(21, 8);
             var view:String = wire.substr(29, 8);
-            var field:Number = 0;
-            var slot:Number = 0;
             var mode:Number = 0;
             var dialog:* = this.dialog;
             var note:* = dialog.fileProblem;
@@ -353,6 +345,7 @@ package {
                 sources.begin();
                 this.stagedTicket = wire.substr(53, 8);
                 this.stagedFile = "";
+                this.stagedMode = 0;
                 this.stagedPath = "";
                 staging = new WorkspaceLayout();
                 staging.viewport(Number("0x" + wire.substr(69, 8)), Number("0x" + wire.substr(77, 8)),
@@ -370,20 +363,20 @@ package {
                 movie.receive(wire);
             } else if (code == "00010030" && view == this.stagedTicket) {
                 sources.stageDiagnostic(frame);
-            } else if (code == "00010036" && view == this.stagedTicket) {
-                field = Number("0x" + wire.substr(37, 8));
-                slot = Math.floor(field / 262144);
-                mode = Math.floor((field - slot * 262144) / 65536);
-                if (mode == 1 || mode == 2) {
+            } else if ((code == "00010036" || code == "0001003e") && view == this.stagedTicket) {
+                mode = dialog.promptMode(code, wire);
+                if (mode > 0) {
                     this.stagedMode = mode;
-                    this.stagedFile = wire.substr(53, 8);
-                    this.stagedPath = wire.substr(61);
+                    this.stagedFile = mode <= 2 ? wire.substr(53, 8) : view;
+                    this.stagedPath = wire.substr(mode <= 2 ? 61 : 53);
                 }
             } else if (code == "00010023" && view == this.stagedTicket) {
                 this.ticket = view;
                 this.stagedTicket = "";
                 gesture.clear();
-                this.showDialog();
+                if (this.showDialog()) {
+                    sources.reload(staging.activeSlot);
+                }
                 this.removeChild(current.paneLayer);
                 this.removeChild(current.shelf);
                 this.removeChild(this.confirmation);
@@ -421,6 +414,10 @@ package {
                 note.text = wire.substr(53);
                 this.redraw = true;
                 this.waiting = false;
+            } else if (code == "0001003e" && view == this.fileTicket && wire.substr(37, 8) == "00000000") {
+                tools.searchResult(wire.substr(53));
+                this.waiting = wire.substr(45, 8) != "00000001";
+                this.redraw = true;
             }
         }
 
@@ -486,15 +483,17 @@ package {
             }
         }
 
-        // EN: Replace modal input only when the committed snapshot changes the file ticket.
-        // RU: Заменить поле ввода только при смене билета в опубликованном снимке.
-        private function showDialog():void {
+        // EN: Install a new prompt and report retirement of a search.
+        // RU: Показать новый запрос и сообщить о закрытии поиска.
+        private function showDialog():Boolean {
             var panel:* = this.dialog;
-            if (this.stagedFile != this.fileTicket) {
+            var closedSearch:Boolean = panel.mode >= 3 && this.stagedMode == 0;
+            if (this.stagedFile != this.fileTicket || panel.mode != this.stagedMode) {
                 this.fileTicket = this.stagedFile;
-                panel.prepare(this.stagedMode == 2, this.stagedPath);
+                panel.prepare(this.stagedMode, this.stagedPath);
             }
             panel.visible = this.fileTicket != "";
+            return closedSearch;
         }
     }
 }

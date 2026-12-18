@@ -38,20 +38,24 @@ handledesktopdialog(desktop: ref DesktopState, event: ref Uibridge->Message): in
         }
     }
     if (desktop.modal != 0) {
+        directsearch := 0;
         # EN/RU: Validate the complete edit once, on Enter / Проверить всё поле один раз при Enter.
         if (desktop.paired && event.kind == codec->Request && event.code == desk->FieldValue) {
             ticket := desktop.view.ticket;
             choosing := desktop.modal == desk->OpenFile || desktop.modal == desk->SaveFile;
+            directsearch = event.first == 1 && (desktop.modal == Idetools->Find || desktop.modal == Idetools->Replace);
             if (choosing) {
                 ticket = desktop.fileticket;
             }
-            if (event.flags != ticket || event.first != 0 || event.second != 0) {
+            if (event.flags != ticket || (event.first != 0 && !directsearch) || event.second != 0) {
                 return 1;
             }
             if (desktop.fields->set(desktop.field, event.text, 0) != desktop.fields->Ok) {
                 if (choosing) {
                     send(codec, desktop.output, desk->FileFieldRefused, desktop.fileticket, 0, 0,
                         "Invalid workspace path.");
+                } else if (directsearch) {
+                    send(codec, desktop.output, desk->SearchField, ticket, 0, 1, "Enter up to 256 single-line characters.");
                 }
                 return 1;
             }
@@ -80,7 +84,7 @@ handledesktopdialog(desktop: ref DesktopState, event: ref Uibridge->Message): in
                     needle = desktop.searchtext;
                     replacement = desktop.field.text;
                 }
-                if (desktop.textloaded[desktop.active - 1] != 0 &&
+                if (!directsearch && desktop.textloaded[desktop.active - 1] != 0 &&
                     desktop.textloaded[desktop.active - 1] == desktop.textids[desktop.active - 1]) {
                     send(codec, desktop.output, desk->SourceSearch, desktop.view.ticket, desktop.active,
                         operation == panes->ReplaceText, needle + "\n" + replacement);
@@ -88,7 +92,19 @@ handledesktopdialog(desktop: ref DesktopState, event: ref Uibridge->Message): in
                     current := panecall(windows[desktop.active - 1], panes->Snapshot, "", nil);
                     result := panecall(windows[desktop.active - 1], operation, needle,
                         ref Uibridge->Message(codec->Request, 0, 0, current.revision, 0, 0, replacement));
-                    panecall(windows[1], panes->SetText, "Search status=" + string result.status, nil);
+                    if (directsearch) {
+                        report := "Search command was rejected.";
+                        if (result.status == Idecore->NotFound) {
+                            report = "No match.";
+                        } else if (result.status == Idecore->Ok && operation == panes->FindText) {
+                            report = "Match selected.";
+                        } else if (result.status == Idecore->Ok) {
+                            report = "Replacement applied.";
+                        }
+                        send(codec, desktop.output, desk->SearchField, desktop.view.ticket, 0, 0, report);
+                    } else {
+                        panecall(windows[1], panes->SetText, "Search status=" + string result.status, nil);
+                    }
                 }
                 desktop.modal = 0;
                 desktop.replacing = 0;

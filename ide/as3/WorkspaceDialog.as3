@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Provide the native AS3 file path and confirmation controls.
- * RU: Разместить поле пути и кнопки файлового диалога AS3.
+ * EN: Display the Limbo-owned path and source search prompts.
+ * RU: Показывать принадлежащие Limbo запросы пути и поиска по исходнику.
  */
 package desktop {
     import flash.display.Sprite;
@@ -14,6 +14,7 @@ package desktop {
         public var fileProblem:*; // EN/RU: Limbo diagnostic field / поле диагностики Limbo.
         public var acceptButton:*; // EN/RU: Confirm path / подтвердить путь.
         public var cancelButton:*; // EN/RU: Cancel dialog / отменить диалог.
+        public var mode:Number = 0; // EN/RU: 1/2 path, 3/4/5 search / 1/2 путь, 3/4/5 поиск.
 
 
         // EN: Create the hidden editable dialog once.
@@ -73,17 +74,52 @@ package desktop {
         }
 
 
-        // EN: Install the confirmed operation and initial path for a new file ticket.
-        // RU: Установить подтверждённую операцию и начальный путь нового запроса.
-        public function prepare(saving:Boolean, initial:String):void {
+        // EN: Decode the operation from the file or search prompt record.
+        // RU: Определить операцию по записи запроса пути или поиска.
+        public function promptMode(code:String, wire:*):Number {
+            var value:Number = Number("0x" + wire.substr(37, 8));
+            if (code == "0001003e") {
+                return value >= 1 && value <= 3 ? value + 2 : 0;
+            }
+            var mode:Number = Math.floor(value / 65536) % 4;
+            return mode <= 2 ? mode : 0;
+        }
+
+
+        // EN: Initialize the field for a committed path or search prompt.
+        // RU: Инициализировать поле для подтверждённого запроса пути или поиска.
+        public function prepare(mode:Number, initial:String):void {
             var title:* = this.heading;
             var path:* = this.pathInput;
             var note:* = this.fileProblem;
             var accept:* = this.acceptButton;
-            title.text = saving ? "Save workspace file" : "Open workspace file";
-            accept.setCaption(saving ? "Save" : "Open");
+            var parentStage:* = this.stage;
+            this.mode = mode;
+            title.text = mode == 2 ? "Save workspace file" : mode == 3 ? "Find text" :
+                mode == 4 ? "Find text to replace" : mode == 5 ? "Replace with" : "Open workspace file";
+            accept.setCaption(mode == 2 ? "Save" : mode == 3 ? "Find" :
+                mode == 4 ? "Next" : mode == 5 ? "Replace" : "Open");
             path.text = initial;
             note.text = "";
+            if (mode >= 3) {
+                this.visible = true;
+                parentStage.focus = path;
+            }
+        }
+
+
+        // EN: Return a ticket-bound field submission or Escape, or empty while waiting.
+        // RU: Вернуть ввод с билетом либо Escape, или пустую строку в ожидании ответа.
+        public function request(ticket:String, waiting:Boolean, accept:Boolean):String {
+            var input:* = this.pathInput;
+            if (ticket == "" || waiting || (accept && input.text == "" && this.mode != 5)) {
+                return "";
+            }
+            if (!accept) {
+                return "fvd1:00000004000000000000001b000000010000000000000000";
+            }
+            return "fvd1:000000010000000100010036" + ticket +
+                (this.mode >= 3 ? "00000001" : "00000000") + "00000000" + input.text;
         }
     }
 }

@@ -116,27 +116,8 @@ static void wheel(int delta)
 }
 
 
-/* EN: Compare the clipboard on the SDL owner, then release the returned text.
- * RU: Сверить содержимое буфера у владельца SDL и освободить полученный текст. */
-static int clipboard_matches(const char *expected)
-{
-    char *text = SDL_GetClipboardText();
-    int matches = text && strcmp(text, expected) == 0;
-    SDL_free(text);
-    return matches;
-}
-
-
-/* EN: Seed clipboard text as another client would. Abort on a broken fixture.
- * RU: Поместить текст в буфер как внешний клиент. Остановить тест при ошибке SDL. */
-static void clipboard_seed(const char *text)
-{
-    if (SDL_SetClipboardText(text) != 0)
-    {
-        fprintf(stderr, "AS3 SDL clipboard fixture: %s\n", SDL_GetError());
-        exit(2);
-    }
-}
+#include "paired-sdl-as3-editor.inc"
+#include "paired-sdl-as3-mdi.inc"
 
 
 /* EN: Advance the replay only after the previous visible result exists.
@@ -146,18 +127,14 @@ static void advance(SDL_Renderer *renderer)
     enum { GrowX = 28, GrowY = 20 };
     static int grip_x, grip_y; /* Resize grip before changing the first pane. */
     static int maximized_y; /* Title sample in the confirmed maximized pane. */
-    static int tab_x, tab_y; /* Point in the other MDI tab before selecting it. */
-    static int group_x, group_y; /* Point in the shared MDI title before moving it. */
-    static int group_step; /* Local drag and resize phases within the MDI scenario. */
+    static MdiReplay group; /* Native tab and group geometry replay. */
     static int held_x, held_y; /* Point in the first title before moving it. */
-    static int clip_step; /* System clipboard exchange before the first drag. */
     static int inactive_x, inactive_y; /* Point in the unfocused title before activating it. */
     const unsigned int menu = pixel(renderer, 225, 58);
     const unsigned int modal = pixel(renderer, 660, 283);
     struct stat saved_file;
     const struct utimbuf old_times = {1, 1};
     int x, y;
-    const char *expected_clipboard = "trace(\"Я 🚀\");\n";
     switch (step)
     {
     case -2:
@@ -212,47 +189,10 @@ static void advance(SDL_Renderer *renderer)
         submit_path("/probe-Я.as3", 0);
         break;
     case 6:
-        if (clip_step == 0)
-        {
-            if (modal == 0x293d53 || !title(renderer, 0x4b657d, &held_x, &held_y) ||
-                !source_visible(renderer, held_x, held_y))
-            {
-                return;
-            }
-            puts("PASS AS3 received and painted source text through the workspace channel");
-            puts("PASS AS3 Open displayed the requested workspace document");
-            clipboard_seed("trace(\"Я 🚀\");\r\n");
-            click(held_x + 24, held_y + 23);
-            select_all();
-            chord(SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
-            select_all();
-            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
-            clip_step++;
-            return;
-        }
-        if (!clipboard_matches(expected_clipboard))
+        if (!check_clipboard(renderer, modal, &held_x, &held_y))
         {
             return;
         }
-        if (clip_step == 1)
-        {
-            clipboard_seed("");
-            chord(SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
-            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
-            clip_step++;
-            return;
-        }
-        if (clip_step == 2)
-        {
-            clipboard_seed("external text before cut");
-            chord(SDLK_x, SDL_SCANCODE_X, KMOD_CTRL);
-            clip_step++;
-            return;
-        }
-        /* Collapse any stale selection before pasting. A failed cut would leave duplicate bytes. */
-        chord(SDLK_END, SDL_SCANCODE_END, KMOD_CTRL);
-        chord(SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
-        puts("PASS AS3 exchanged Unicode with the SDL clipboard and ignored empty paste");
         drag(held_x, held_y, 75, 120);
         break;
     case 7:
@@ -301,10 +241,11 @@ static void advance(SDL_Renderer *renderer)
         if (modal == 0x293d53 || !title(renderer, 0x4b657d, &x, &y) ||
             !title(renderer, 0x3d5369, &inactive_x, &inactive_y) ||
             !source_visible(renderer, x, y)) { return; }
+        if (!edit_composition(x, y))
+        {
+            return;
+        }
         grip_y += inactive_y - (held_y + 120);
-        click(x + 24, y + 23);
-        select_all();
-        type_text("trace(\"Второй\");\n");
         click(25, 160);
         break;
     case 16:
@@ -467,118 +408,22 @@ static void advance(SDL_Renderer *renderer)
         chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
         break;
     case 44:
-        if (group_step == 0)
-        {
-            if (!tab_point(renderer, 0x52788c, &x, &y) ||
-                !tab_point(renderer, 0x344c61, &tab_x, &tab_y))
-            {
-                return;
-            }
-            chord(SDLK_LCTRL, SDL_SCANCODE_LCTRL, KMOD_NONE);
-            wheel(1);
-            click(25, 61);
-            group_step++;
-            return;
-        }
-        /* A visible enabled command confirms that the last geometry reply was consumed. */
-        if (group_step % 2 == 1)
-        {
-            if (menu != 0x293d53 || pixel(renderer, 85, 61) != 0x30445b)
-            {
-                return;
-            }
-            click(25, 61);
-            group_step++;
-            return;
-        }
-        if (menu == 0x293d53)
+        if (!move_mdi(renderer, menu, &group))
         {
             return;
         }
-        if (group_step == 2)
-        {
-            if (!title(renderer, 0x314758, &group_x, &group_y))
-            {
-                return;
-            }
-            drag(group_x, group_y, 16, 36);
-            click(25, 61);
-            group_step++;
-            return;
-        }
-        if (pixel(renderer, group_x + 16, group_y + 36) != 0x314758 ||
-            pixel(renderer, group_x, group_y) == 0x314758)
-        {
-            return;
-        }
-        if (group_step == 4)
-        {
-            if (!resize_grip(renderer, &grip_x, &grip_y))
-            {
-                return;
-            }
-            drag(grip_x, grip_y, 20, 16);
-            click(25, 61);
-            group_step++;
-            return;
-        }
-        if (pixel(renderer, grip_x + 20, grip_y + 16) != 0x7394af ||
-            pixel(renderer, grip_x, grip_y) == 0x7394af ||
-            !tab_point(renderer, 0x344c61, &tab_x, &tab_y))
-        {
-            return;
-        }
-        click(tab_x, tab_y);
         break;
     case 45:
-        if (group_step == 7)
-        {
-            if (!title(renderer, 0x314758, &x, &y) || y > 60 ||
-                pixel(renderer, grip_x + 20, grip_y + 16) == 0x7394af)
-            {
-                return;
-            }
-            for (x = 939; x >= 850; --x)
-            {
-                if (pixel(renderer, x, y) == 0x314758)
-                {
-                    break;
-                }
-            }
-            if (x < 850)
-            {
-                return;
-            }
-            click(x - 9, y);
-            group_step++;
-            return;
-        }
-        if (pixel(renderer, tab_x, tab_y) != 0x52788c ||
-            !title(renderer, 0x4b657d, &x, &y) || !source_visible(renderer, x, y)) { return; }
-        if (pixel(renderer, grip_x + 20, grip_y + 16) != 0x7394af ||
-            pixel(renderer, group_x + 16, group_y + 36) != 0x314758)
+        if (!detach_mdi(renderer, &group))
         {
             return;
         }
-        if (group_step == 6)
-        {
-            puts("PASS AS3 moved and resized the MDI container through Limbo");
-            puts("PASS AS3 switched between two documents in one Limbo MDI group");
-            click(grip_x + 19, group_y + 36);
-            group_step++;
-            return;
-        }
-        puts("PASS AS3 maximized and restored the MDI group without changing the selected tab");
-        click(x + 24, y + 23);
-        chord(SDLK_d, SDL_SCANCODE_D, KMOD_CTRL);
         break;
     case 46:
-        if (tab_point(renderer, 0x344c61, &x, &y) ||
-            !title(renderer, 0x4b657d, &x, &y) || !source_visible(renderer, x, y)) { return; }
-        puts("PASS AS3 detached the focused MDI tab into an ordinary editor");
-        click(x + 24, y + 23);
-        select_all();
-        type_text("trace(3);");
+        if (!check_search(renderer, modal))
+        {
+            return;
+        }
         click(25, 61);
         break;
     case 47:

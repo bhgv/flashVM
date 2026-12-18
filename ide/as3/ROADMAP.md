@@ -26,6 +26,10 @@ that **Save** then writes the same source bytes to the new path.
 The editor supports local input and selection in two open source panes.
 The SDL replay copies, cuts and pastes Unicode through the system clipboard,
 checks that empty paste preserves the selection, and compares saved UTF-8.
+The same replay finds a Unicode match in the unsaved buffer through Limbo
+and verifies replacement of both matches.
+SDL replay also cancels one composition without changing the source and
+verifies that saving another composition writes only the committed text.
 Each source has a resident AS3 worker. An edit buffer is written through the
 editor channel before document commands, with a generation and revision check.
 The paired replay edits two documents, checks saved UTF-8 bytes including a

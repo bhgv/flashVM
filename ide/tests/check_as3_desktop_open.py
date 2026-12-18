@@ -55,6 +55,7 @@ def main():
                              "PASS AS3 Open displayed the requested workspace document",
                              "PASS AS3 received and painted source text through the workspace channel",
                              "PASS AS3 exchanged Unicode with the SDL clipboard and ignored empty paste",
+                             "PASS AS3 cancelled an IME reading and committed only the final text",
                              "PASS AS3 moved the pane by native pointer input",
                              "PASS AS3 scrolled the workspace and restored the same window geometry",
                              "PASS AS3 retained the resized pane after the next Limbo snapshot",
@@ -74,6 +75,8 @@ def main():
                              "PASS AS3 switched between two documents in one Limbo MDI group",
                              "PASS AS3 maximized and restored the MDI group without changing the selected tab",
                              "PASS AS3 detached the focused MDI tab into an ordinary editor",
+                             "PASS AS3 Find selected the Unicode match in the live Limbo document",
+                             "PASS AS3 Replace applied both Unicode matches in the live Limbo document",
                              "PASS AS3 asked for confirmation before quitting with unsaved edits"),
                             timeout=25)
             expected = {

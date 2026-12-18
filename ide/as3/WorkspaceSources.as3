@@ -14,6 +14,8 @@ package desktop {
         private var flushing:Boolean = false; // EN/RU: Flush before a desktop command / публикация правок до команды.
         private var writeFailed:Boolean = false; // EN/RU: Upload refused / отказ принять правки.
         private var wrote:Boolean = false; // EN/RU: A command's barrier wrote at least one source / правки опубликованы перед командой.
+        private var selection:Number = 0; // EN/RU: Slot whose caret must also be copied / окно, чей курсор нужно передать.
+        private var restoreFocus:String = ""; // EN/RU: Editor generation to refocus after search / редактор для возврата фокуса.
 
 
         // EN: Initialize the editor registry and the retirement queue.
@@ -112,6 +114,9 @@ package desktop {
                 identity = key == null ? "" : key.substr(1, 16);
                 kind = key == null ? "" : key.substr(0, 1);
                 if (buffer != null && buffer.identity != identity) {
+                    if (buffer.identity == this.restoreFocus) {
+                        this.restoreFocus = "";
+                    }
                     buffer.retire();
                     retired.push(buffer);
                     buffers[slot] = null;
@@ -130,14 +135,26 @@ package desktop {
         }
 
 
-        // EN: Start a barrier for pending edits before issuing a desktop command.
-        // RU: Начать публикацию правок перед командой рабочего стола.
-        public function flush():void {
+        // EN: Flush pending edits and an optional selection slot before issuing a command.
+        // RU: Перед командой передать правки и, если указан номер окна, выделение.
+        public function flush(selection:Number):void {
             this.flushing = true;
             this.writeFailed = false;
             this.wrote = false;
+            this.selection = selection;
         }
 
+
+        // EN: Re-read and refocus the searched document, including a selection-only change.
+        // RU: Перечитать окно поиска и вернуть ему фокус, даже если изменилось лишь выделение.
+        public function reload(slot:Number):void {
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[slot];
+            if (buffer is WorkspaceSource) {
+                buffer.reload();
+                this.restoreFocus = buffer.identity;
+            }
+        }
 
         // EN: Report the completed barrier, or zero while an exchange still owns the stream.
         // RU: Вернуть результат завершённой публикации или ноль, пока канал занят.
@@ -164,6 +181,8 @@ package desktop {
             var frame:* = null;
             var note:String = "";
             var reply:String = "";
+            var field:* = null;
+            var parentStage:* = null;
             var changed:Boolean = false;
             var slot:Number = 0;
             var index:Number = 0;
@@ -187,9 +206,12 @@ package desktop {
             if (this.flushing && this.flight == null) {
                 for (slot = 1; slot <= 8 && this.flight == null; slot = slot + 1) {
                     buffer = buffers[slot];
-                    if (buffer is WorkspaceSource && buffer.dirty()) {
-                        if (buffer.upload()) {
+                    if (buffer is WorkspaceSource && (buffer.dirty() || slot == this.selection)) {
+                        if (buffer.field != null && buffer.upload(!buffer.dirty())) {
                             this.flight = buffer;
+                            if (slot == this.selection) {
+                                this.selection = 0;
+                            }
                         } else {
                             this.writeFailed = true;
                             slot = 8;
@@ -215,6 +237,12 @@ package desktop {
                         changed = buffer.render(pane, editable && slot == active) || changed;
                     } else if (pane != null && buffer != null && buffer.field != null) {
                         changed = pane.bindSource(buffer.field, editable && slot == active) || changed;
+                        if (editable && slot == active && buffer.identity == this.restoreFocus && reply == "read") {
+                            field = buffer.field;
+                            parentStage = field.stage;
+                            parentStage.focus = field;
+                            this.restoreFocus = "";
+                        }
                         frame = messages[slot];
                         note = buffer.diagnostic(frame);
                         changed = pane.showDiagnostic(note) || changed;

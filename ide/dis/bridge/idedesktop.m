@@ -17,7 +17,7 @@ Idedesktop: module
     TerminalView: con 65587; # Staged terminal slot, ownership generation and focus.
     TerminalOutput: con 65588; # Slot generation, slot, status and appended terminal text.
     VectorView: con 65589; # Staged SVG slot, ownership generation and revision.
-    FieldValue: con 65590; # View: layout ticket, packed caret/mode/slot, anchor, optional file ticket prefix and initial text. Request: field ticket and final text.
+    FieldValue: con 65590; # View: layout ticket, packed caret/mode/slot, anchor and initial text. Request: field ticket, first=1 for document-owner search, final text.
     WorkspaceEdit: con 65591; # Request: chooser ID, operation, path scalars, path+name. Reply: chooser ID, status and diagnostic.
     FileFieldRefused: con 65592; # View: stable file ticket, status and diagnostic.
     WatchView: con 65593; # View: watch pane and flags, ASCII fragment offset and total.
@@ -25,6 +25,7 @@ Idedesktop: module
     DebugSourceView: con 65596; # View: counted source index fragments.
     DebugTaskView: con 65595; # View: selected task ID and complete ASCII task rows.
     RunAsset: con 65597; # Mode, fragment offset, total ASCII size, immutable encoded launch data.
+    SearchField: con 65598; # View ticket, mode 1/2/3 (find/needle/replacement); mode 0 reports result, second=1 keeps the prompt open for retry.
     ChromeTool, ChromeSelect, ChromeMaximize, ChromeViewport: con iota + 1;
     ChromeRecent: con 8; # App-owned one-based saved-file slot.
     ChromeOpen: con 7; # Workspace path selected by the local file chooser.
