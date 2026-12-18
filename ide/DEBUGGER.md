@@ -445,9 +445,11 @@ after Apply. A local Apply keeps the edited sources in memory.
 [Paired IDE regression](tests/check_dis_workspace_debug.py)
 
 The same shelf commands use the ActionScript compiler and the movie viewer
-when an ActionScript editor is selected. Debug loads the movie and its matching
-SWD. A selected Flash scene uses the scene build and player. AS3 in this workflow
-uses the compiler's AVM1-compatible profile.
+when an ActionScript editor is selected. Debug opens AS1 and AS2 movies with
+their matching SWD. For an `.as3` editor the native project compiler emits
+SWF 9 with ABC source locations and a copy of the exact selected source
+buffers. The source view follows stops into linked modules. A selected
+Flash scene uses the scene build and player.
 
 For an independently launched target, compile with debug information and make the matching
 `.sbl` and authored source available in the IDE's VFS.

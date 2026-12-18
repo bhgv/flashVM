@@ -167,7 +167,8 @@ synchronizeDesktopEditorCommand = function(wire) {
         if (pointer) {
             target = hit - 29;
         }
-        var workspaceBuild = desktopEditors[target].language == "limbo" &&
+        var language = desktopEditors[target].language;
+        var workspaceBuild = (language == "limbo" || language == "as3") &&
             (action == 62 || action == 63 || action == 64);
         if ((desktopRequest && (lifecycle || (toolbar && (action == 3 || action == 7 || action == 47 ||
             workspaceBuild)))) || (key && build)) {
