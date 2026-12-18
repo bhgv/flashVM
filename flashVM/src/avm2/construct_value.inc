@@ -152,7 +152,8 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return construct_loader(script_, builtin, count, args, out);
         }
-        const FVM_Result function = construct_empty_instance(script_, value, out);
+        const FVM_Result function = construct_function_instance(script_, value, count, args,
+            available_, depth_ + 1, out);
         return function == FVM_NOT_FOUND ?
             construct_native(script_.context, value, static_cast<unsigned int>(count), args, out) : function;
     }

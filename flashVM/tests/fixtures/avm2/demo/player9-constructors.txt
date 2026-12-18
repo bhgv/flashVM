@@ -48,3 +48,9 @@ empty function true 0 true Function
 function instance 5 true
 class prototype true
 function source 1066
+closure instance 17 23 prototype true 2
+closure result true true
+closure fallback true
+closure error from constructor
+nonconstructor 1007
+bound constructor 1064

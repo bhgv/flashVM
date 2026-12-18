@@ -1,11 +1,10 @@
 /* Copyright (c) 2026 bhgv
- * EN: Use native closures for the AS3 Function constructor without compiling source.
- * RU: Использовать нативные замыкания конструктора Function AS3 без компиляции строк.
+ * [GC:] EN: Materialize Function values and root their instances during construction.
+ * RU: Создавать значения Function и удерживать их экземпляры во время конструирования.
  */
 #include "function_constructor.hpp"
 #include "bound_method.hpp"
 #include "abc_ids.h"
-#include "domain_resource.hpp"
 #include "host_bindings.hpp"
 #include "native_prototypes.hpp"
 #include "loader_state.hpp"
@@ -111,19 +110,27 @@ FVM_Result write_function_instance_prototype(FVM_Context *context, FVM_Object &f
 
 
 /* [GC:] EN/RU: See function_constructor.hpp. / См. function_constructor.hpp. */
-FVM_Result construct_empty_instance(Script &script, const FVM_Value &function, FVM_Value &out)
+FVM_Result construct_function_instance(Script &script, const FVM_Value &function, size_t count,
+    const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out)
 {
-    const FVM_AVM2Movie *domain = function.type == FVM_VALUE_OBJECT &&
-        function.object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION ?
-        fvm_avm2_domain_plan(function_domain(function.object)) : 0;
-    FVM_Value key;
-    fvm_value_string(&key, "Function");
-    if (!domain || domain->owner != script.context || !is_core_prototype_method(*domain, function, NativeFunction, key))
+    if (function.type != FVM_VALUE_OBJECT || !function.object ||
+        function.object->resource_kind != FVM_RESOURCE_AVM2_FUNCTION)
     {
         return FVM_NOT_FOUND;
     }
+    FVM_Context *context = script.context;
+    if (function.object->owner != context)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (function_is_bound(function.object))
+    {
+        return raise_error(context, NativeTypeError, "Cannot call a bound method as a constructor",
+            FVM_AVM2_BOUND_CONSTRUCTOR_ERROR);
+    }
+    FVM_ObjectRootScope retained(context, function.object);
     FVM_Value prototype;
-    FVM_Result result = fvm_object_get(script.context, function.object, "prototype", &prototype);
+    FVM_Result result = read_function_instance_prototype(script, *function.object, prototype);
     if (result == FVM_OK && prototype.type != FVM_VALUE_OBJECT)
     {
         result = object_prototype(script, prototype);
@@ -132,14 +139,23 @@ FVM_Result construct_empty_instance(Script &script, const FVM_Value &function, F
     {
         return result;
     }
-    FVM_ObjectRootScope retained(script.context, prototype.object);
+    FVM_ObjectRootScope inherited(context, prototype.object);
     FVM_Object *instance = 0;
-    result = fvm_object_create(script.context, &instance);
+    result = fvm_object_create(context, &instance);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope created(context, instance);
+    instance->resource_kind = FVM_RESOURCE_OBJECT;
+    instance->prototype = prototype.object;
+    const FVM_Value receiver = object(instance);
+    FVM_Value returned;
+    result = invoke_function(context, function.object, receiver, count, args, available, depth,
+        script.work, returned);
     if (result == FVM_OK)
     {
-        instance->resource_kind = FVM_RESOURCE_OBJECT;
-        instance->prototype = prototype.object;
-        out = object(instance);
+        out = returned.type == FVM_VALUE_OBJECT || returned.type == FVM_VALUE_NULL ? returned : receiver;
     }
     return result;
 }

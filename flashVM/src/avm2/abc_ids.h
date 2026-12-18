@@ -80,7 +80,9 @@
 #define FVM_AVM2_CLASS_CONSTRUCTOR_ERROR 1115 /* Class values are created by loaded definitions. */
 #define FVM_AVM2_APPLY_ARRAY_ERROR 1116 /* Function.apply received a non-Array argument list. */
 #define FVM_AVM2_ARRAY_LENGTH_ERROR 1005 /* Invalid numeric Array constructor length. */
-#define FVM_AVM2_NONCALLABLE_ERROR 1006 /* A selected conversion member is not callable. */
+#define FVM_AVM2_NONCALLABLE_ERROR 1006 /* The selected value is not callable. */
+#define FVM_AVM2_NOT_A_CONSTRUCTOR_ERROR 1007 /* The selected value cannot be constructed. */
+#define FVM_AVM2_BOUND_CONSTRUCTOR_ERROR 1064 /* A bound method was used as a constructor. */
 #define FVM_AVM2_AMBIGUOUS_BINDING_ERROR 1008 /* More than one trait matches the same name. */
 #define FVM_AVM2_XML_FILTER_TYPE_ERROR 1123 /* E4X filter requires XML or XMLList. */
 #define FVM_AVM2_COERCION_ERROR 1034 /* A value fails conversion to the required class. */

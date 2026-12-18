@@ -19,6 +19,47 @@ package demo
             constructorLengths();
             arrays();
             errorMessages();
+            nonCallable();
+        }
+
+
+        // EN: Check direct calls and named and computed calls to a non-function.
+        // RU: Проверить прямой, именованный и вычисляемый вызов значения без функции.
+        private function nonCallable():void
+        {
+            var argumentsToCall:Array = [8, null, undefined, {}];
+            for each (var candidate:* in argumentsToCall)
+            {
+                try
+                {
+                    candidate();
+                    trace("direct call returned");
+                }
+                catch (error:TypeError)
+                {
+                    trace("direct call", typeof candidate, error.errorID);
+                }
+            }
+            var owner:Object = { work: 8 };
+            var key:String = "work";
+            try
+            {
+                owner.work();
+                trace("named call returned");
+            }
+            catch (named:TypeError)
+            {
+                trace("named call", named.errorID);
+            }
+            try
+            {
+                owner[key]();
+                trace("computed call returned");
+            }
+            catch (computed:TypeError)
+            {
+                trace("computed call", computed.errorID);
+            }
         }
 
 

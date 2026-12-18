@@ -55,8 +55,11 @@ package demo
             var event:TextEvent = new TextEvent("input", true, true, "sample");
             trace("text event", event.type, event.bubbles, event.cancelable, event.text);
             functions();
+            closureInstances();
         }
 
+        /* EN: Exercise the built-in Function and Class constructors.
+         * RU: Проверить встроенные конструкторы Function и Class. */
         private function functions():void
         {
             var ctor:Class = getDefinitionByName("Function") as Class;
@@ -75,6 +78,77 @@ package demo
             catch (error:EvalError)
             {
                 trace("function source", error.errorID);
+            }
+        }
+
+
+        /* EN: Check the receiver, captured state, prototype and explicit
+         * results of user-defined constructors and the rejected operands.
+         * RU: Проверить получателя, захваченные значения, прототип и явный
+         * результат пользовательских конструкторов, а также отказы. */
+        private function closureInstances():void
+        {
+            var calls:int = 0;
+            var initializer:Function = function(value:int):int
+            {
+                calls++;
+                this.value = value;
+                return 99;
+            };
+            initializer.prototype = { inherited: "prototype" };
+            var instance:Object = new initializer(17);
+            var owner:Object = { initializer: initializer };
+            var named:Object = new owner.initializer(23);
+            trace("closure instance", instance.value, named.value, named.inherited,
+                initializer.prototype.isPrototypeOf(instance), calls);
+
+            var replacement:Object = {};
+            var returnsObject:Function = function():Object
+            {
+                return replacement;
+            };
+            var returnsNull:Function = function():Object
+            {
+                return null;
+            };
+            trace("closure result", (new returnsObject()) === replacement, (new returnsNull()) === null);
+
+            var emptyPrototype:Function = function():void {};
+            emptyPrototype.prototype = null;
+            trace("closure fallback", (new emptyPrototype()) is Object);
+            var throws:Function = function():void
+            {
+                this.touched = true;
+                throw new Error("from constructor");
+            };
+            try
+            {
+                new throws();
+                trace("throwing constructor returned");
+            }
+            catch (raised:Error)
+            {
+                trace("closure error", raised.message);
+            }
+            var notAConstructor:* = {};
+            try
+            {
+                new notAConstructor();
+                trace("nonconstructor returned");
+            }
+            catch (nonconstructor:TypeError)
+            {
+                trace("nonconstructor", nonconstructor.errorID);
+            }
+            var bound:Function = functions;
+            try
+            {
+                new bound();
+                trace("bound constructor returned");
+            }
+            catch (method:TypeError)
+            {
+                trace("bound constructor", method.errorID);
             }
         }
     }

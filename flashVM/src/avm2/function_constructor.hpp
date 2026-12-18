@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Construct the native empty AS3 function and its ordinary instances.
- * RU: Создавать пустую нативную функцию AS3 и её обычные экземпляры.
+ * EN: Construct empty AS3 functions and instances from unbound closures.
+ * RU: Создавать пустые функции AS3 и экземпляры непривязанных замыканий.
  */
 #ifndef FVM_AVM2_FUNCTION_CONSTRUCTOR_HPP
 #define FVM_AVM2_FUNCTION_CONSTRUCTOR_HPP
@@ -16,11 +16,14 @@ class Script;
 FVM_Result construct_empty_function(Script &, size_t count, FVM_Value &out);
 
 
-/* [GC:] EN: Construct an ordinary object from an empty function's current prototype.
- * Return NOT_FOUND for other kinds of callable.
- * RU: Создать обычный объект по прототипу пустой функции.
- * Для других функций вернуть NOT_FOUND. */
-FVM_Result construct_empty_instance(Script &, const FVM_Value &, FVM_Value &out);
+/* [GC:] EN: Construct from function in script's context and call it with count args.
+ * Use the available bytes and the current call depth. Return NOT_FOUND for a
+ * non-function. Write out only on success.
+ * RU: Создать объект из function в контексте script и вызвать её с count аргументами args.
+ * Использовать бюджет available и глубину вызова depth. Для значения без функции
+ * вернуть NOT_FOUND. Записать out только при успехе. */
+FVM_Result construct_function_instance(Script &script, const FVM_Value &function, size_t count,
+    const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out);
 
 
 /* [GC:] EN: Read or create the instance prototype of an unbound AS3 closure.

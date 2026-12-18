@@ -125,9 +125,13 @@ FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &re
     {
         return cast_class(*domain, function, count, args, out);
     }
-    return function.type == FVM_VALUE_OBJECT ?
-        invoke_function(script_.context, function.object, receiver, count, args, available_, depth_ + 1, script_.work, out) :
-        FVM_ERROR;
+    if (function.type != FVM_VALUE_OBJECT || !function.object ||
+        function.object->resource_kind != FVM_RESOURCE_AVM2_FUNCTION)
+    {
+        return raise_error(script_.context, NativeTypeError, "Value is not a function", FVM_AVM2_NONCALLABLE_ERROR);
+    }
+    return invoke_function(script_.context, function.object, receiver, count, args, available_, depth_ + 1,
+        script_.work, out);
 }
 
 

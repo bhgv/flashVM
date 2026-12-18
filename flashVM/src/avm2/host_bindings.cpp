@@ -203,11 +203,13 @@ bool native_instance(FVM_Context *context, Type type, const FVM_Value &value)
 FVM_Result construct_native(FVM_Context *context, const FVM_Value &klass,
                             unsigned int count, const FVM_Value *args, FVM_Value &out)
 {
-    if (klass.type != FVM_VALUE_OBJECT)
+    const GlobalNative id = klass.type == FVM_VALUE_OBJECT && klass.object ?
+        installed_extension_class(context, klass.object) : NoNative;
+    if (id == NoNative)
     {
-        return FVM_ERROR;
+        return raise_error(context, NativeTypeError, "Instantiation attempted on a non-constructor.",
+            FVM_AVM2_NOT_A_CONSTRUCTOR_ERROR);
     }
-    const GlobalNative id = installed_extension_class(context, klass.object);
     FVM_Value bound;
     const FVM_Result binding = native_class(context, id, bound);
     if (binding != FVM_OK || bound.object != klass.object)

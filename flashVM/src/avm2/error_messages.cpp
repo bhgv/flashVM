@@ -13,7 +13,6 @@
 #include <cstring>
 
 #define FVM_AVM2_ERROR_FORMAT_PARAMETERS 6 /* Placeholders %1 through %6 accept a value. */
-#define FVM_AVM2_ERROR_NOT_A_CONSTRUCTOR 1007 /* Error.throwError received a null class. */
 
 namespace fvm_avm2
 {
@@ -149,7 +148,7 @@ FVM_Result LibraryOperation::error_method(bool throws, size_t count, const FVM_V
     if (klass.type == FVM_VALUE_NULL)
     {
         return raise_error(context, NativeTypeError, "Instantiation attempted on a non-constructor.",
-                           FVM_AVM2_ERROR_NOT_A_CONSTRUCTOR);
+                           FVM_AVM2_NOT_A_CONSTRUCTOR_ERROR);
     }
     const FVM_Result created = frame_.construct(klass, 2, &message, out);
     return created == FVM_OK ? fvm_exception_raise(context, &out) : created;

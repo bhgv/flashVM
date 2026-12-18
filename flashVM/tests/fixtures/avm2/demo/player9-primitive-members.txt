@@ -33,3 +33,9 @@ error templates Error #-1 Error #9999 true true true
 error substituted 1034 true
 error detached 9999 Error #9999
 error invalid class 1007
+direct call number 1006
+direct call object 1006
+direct call undefined 1006
+direct call object 1006
+named call 1006
+computed call 1006

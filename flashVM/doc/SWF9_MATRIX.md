@@ -32,12 +32,31 @@ paths in each family.
 | Lexical scopes and activations | `1c–1d`, `30`, `57`, `5a`, `64–65`, `67` | [Scope joins and activation slots](../tests/avm2_abc.cpp) · [Primitive scopes and catchable errors](../tests/avm2_exceptions.cpp). [Scope entry](../src/avm2/execute.cpp) retains primitive values and raises TypeError for null and undefined. |
 | Namespaces and E4X | `06–07`, `31`, `59`, `71–72`, `78` | [Default and computed namespace cases](../cmake/tests/Swf9Corpus.cmake) · [E4X behavior](AVM2_XML.md). `dxns` and `dxnslate` require the method flag. |
 | Enumeration and membership | `1e–1f`, `23`, `32`, `b4` | [Property and prototype enumeration cases](../cmake/tests/Swf9Corpus.cmake). Remaining receiver combinations belong to the AVM2 differential checks. |
-| Calls, closures and construction | `40–42`, `44–46`, `49–4a`, `4c`, `4e–4f`, `58` | [Inheritance and initialization](../tests/avm2_inheritance.cpp) · [Closure and value capture](../tests/avm2_worker_values.cpp). Early-bound `callmethod` (`43`) is outside the admitted set, as checked by the [ABC test](../tests/avm2_abc.cpp). |
+| Calls, closures and construction | `40–42`, `44–46`, `49–4a`, `4c`, `4e–4f`, `58` | [Inheritance and initialization](../tests/avm2_inheritance.cpp) · [Closure and value capture](../tests/avm2_worker_values.cpp) · [Call and construction checks](#call-and-construction-checks). Early-bound `callmethod` (`43`) is outside the admitted set, as checked by the [ABC test](../tests/avm2_abc.cpp). |
 | Traits, lookup and fixed slots | `04–05`, `5d–61`, `66`, `68`, `6a`, `6c–6f` | [Script order and fixed slots](../tests/avm2_script_traits.cpp) · [Fixed-slot receiver inference](../src/avm2/verify_types.cpp). Unsupported name forms and runtime dispatch depend on the linked trait. |
 | Object and array literals | `55–56` | [Empty literals and verifier checks](../tests/avm2_abc.cpp) · [Dense array and authored receivers](../tests/avm2_array_members.cpp). |
 | Type tests and conversions | `70`, `73–77`, `80–89`, `95–96`, `b1–b3` | [Scalar conversion](../tests/avm2_scalar.cpp) · [Authored reference types and built-in coercions](../cmake/tests/Swf9Corpus.cmake). |
 | Arithmetic, comparison and bit operations | `90–94`, `97`, `a0–b0`, `c0–c7` | [Scalar traces and wrapping integer arithmetic](../tests/avm2_scalar.cpp). |
 | Debug records | `ef–f1` | [Source coordinates, locals, breakpoints and stepping](../tests/avm2_source_debug.cpp). The verifier retains source metadata in the plan. |
+
+### Call and construction checks
+
+In v0.2262, direct calls and property calls that select a non-callable value
+raise catchable TypeError 1006. A call to an unbound closure through `new`
+uses the closure's current prototype and a fresh receiver. When the closure
+returns an object or null, that becomes the result. A primitive return keeps
+the allocated receiver. A thrown value propagates to the caller. Bound
+methods raise TypeError 1064 when constructed. Values without a
+construction path raise TypeError 1007.
+[Call dispatch](../src/avm2/call_value.cpp) ·
+[Closure construction](../src/avm2/function_constructor.cpp) ·
+[Adobe AVMplus reference](https://github.com/adobe-flash/avmplus/blob/65a05927767f3735db37823eebf7d743531f5d37/core/FunctionClass.cpp#L138)
+
+The two Flex variants run in interpreter and JIT. The traces verify direct,
+named and computed calls, constructor arguments and captures, prototype
+lookup, explicit returns and exceptions.
+[Call fixture](../tests/fixtures/avm2/demo/Player9PrimitiveMembersMovie.as) ·
+[Construction fixture](../tests/fixtures/avm2/demo/Player9ConstructorsMovie.as)
 
 ## Player 9 API
 
