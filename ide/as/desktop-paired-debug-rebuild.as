@@ -139,8 +139,11 @@ syncDesktopDebugEdits = function(editor) {
 
 // EN: Request a new snapshot without dropping the existing paused VM on a build error.
 // RU: Запросить новую сборку, сохраняя остановленную VM при ошибке сборки.
-restartDesktopEditedMovie = function(editor) {
-    if (!editor.movieRestart) {
+restartDesktopEditedMovie = function(editor, resume) {
+    if (!editor.movieRestart && editor.movieProject) {
+        var restarted = _root.restartDesktopAS3Project(editor, resume);
+    }
+    if (!editor.movieRestart && !editor.movieProject) {
         var ticket = editor.movieTicket + 1;
         editor.movieTicket = ticket;
         editor.movieRestart = [editor.movieDebugEditEpoch];

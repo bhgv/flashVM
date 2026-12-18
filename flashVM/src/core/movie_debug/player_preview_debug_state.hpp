@@ -7,6 +7,7 @@
 #include "player_movie_guest.hpp"
 #include "player_debug_scene.hpp"
 #include "player_debug_assets.hpp"
+#include "preview_abc_sources.hpp"
 #include "../../../ports/channel_sync.h"
 #include "../../../ports/thread_port.h"
 
@@ -81,6 +82,8 @@ struct MovieDebug
     FVM_PortThread *thread;                 /* Owned by the editor; joined once before destruction. */
     fvm_detail::vector<unsigned char> swf;  /* Owned by the debug thread once it starts. */
     fvm_detail::vector<unsigned char> symbols; /* Copied SWD or native ABC project index. */
+    FVM_AbcPreviewSources abc;              /* Copied unit names, immutable after thread startup. */
+    int abc_index;                          /* ABC catalog decode result, immutable after startup. */
     FVM_ExecutionMode mode;                 /* Copied editor dispatch preference. */
     bool start_at_source;                   /* The AS controller requests a mapped first stop. */
     unsigned long period;                   /* Guest frame interval, milliseconds. */

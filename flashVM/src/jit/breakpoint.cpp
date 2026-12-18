@@ -3,6 +3,7 @@
  * RU: Останавливать выполнение у общего диспетчера действий с удерживаемыми корнями.
  */
 #include "mode_internal.hpp"
+#include "abc_debug_points.hpp"
 #include "../core/crash_internal.hpp"
 #include "../core/source_debug_view.h"
 #include "flashvm/source_debug.h"
@@ -82,8 +83,8 @@ extern "C" FVM_Result fvm_debug_set_breakpoint(FVM_Context *c, const char *funct
  * Path is copied. A parse or allocation failure leaves any previous point intact.
  * RU: Установить, заменить либо удалить точку ABC после проверки всего условия.
  * Путь копируется. Ошибка разбора или выделения оставляет прежнюю точку. */
-static FVM_Result put_abc_point(FVM_Context *c, const char *path, unsigned long line, int enabled,
-                              const char *expression, size_t size)
+FVM_Result fvm_debug_abc_points_put(FVM_Context *c, FVM_AbcDebugPoints &points,
+    const char *path, unsigned long line, int enabled, const char *expression, size_t size)
 {
     if (!c || c->destroying || c->gc_releasing || c->crash.busy || !path || !*path || !line ||
         (enabled != 0 && enabled != 1))
@@ -102,7 +103,6 @@ static FVM_Result put_abc_point(FVM_Context *c, const char *path, unsigned long 
     try
     {
         const fvm_detail::string name(path);
-        FVM_AbcDebugPoints &points = c->execution_mode.abc_source_points;
         const FVM_AbcDebugPoints::iterator found = points.find(name);
         if (enabled)
         {
@@ -136,7 +136,8 @@ static FVM_Result put_abc_point(FVM_Context *c, const char *path, unsigned long 
 /* EN/RU: See flashvm/source_debug.h. / См. flashvm/source_debug.h. */
 extern "C" FVM_Result fvm_debug_set_abc_source_breakpoint(FVM_Context *c, const char *path, unsigned long line, int enabled)
 {
-    return put_abc_point(c, path, line, enabled, 0, 0);
+    return c ? fvm_debug_abc_points_put(c, c->execution_mode.abc_source_points, path, line, enabled, 0, 0) :
+        FVM_INVALID_ARGUMENT;
 }
 
 
@@ -144,7 +145,8 @@ extern "C" FVM_Result fvm_debug_set_abc_source_breakpoint(FVM_Context *c, const 
 extern "C" FVM_Result fvm_debug_set_abc_source_condition(FVM_Context *c, const char *path,
     unsigned long line, const char *expression, size_t size)
 {
-    return put_abc_point(c, path, line, 1, expression, size);
+    return c ? fvm_debug_abc_points_put(c, c->execution_mode.abc_source_points, path, line, 1, expression, size) :
+        FVM_INVALID_ARGUMENT;
 }
 
 

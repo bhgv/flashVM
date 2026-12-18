@@ -35,7 +35,7 @@ recvDesktopRunAsset = function(wire) {
         if (transfer[2].length == total) {
             desktopRunTransfer = false;
             var fields = transfer[2].split("\n");
-            if (fields.length == 4) {
+            if (fields.length == 4 || (mode == 3 && fields.length == 5)) {
                 var accepted = _root.acceptDesktopRunAsset(mode, fields);
             }
         }
@@ -115,6 +115,11 @@ runDesktopProgramMovie = function(mode, path, fields) {
     editor = [];
     editor.movieStandalone = true;
     editor.movieLaunchFields = fields;
+    editor.movieProject = "";
+    if (fields.length == 5) {
+        editor.movieProject = fields[4];
+    }
+    editor.movieAppliedSources = [];
     editor.movieSourceLabel = path;
     editor.movieLanguage = path.substr(path.length - 3);
     if (editor.movieLanguage != "as1" && editor.movieLanguage != "as3") {

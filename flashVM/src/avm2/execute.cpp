@@ -17,6 +17,7 @@
 #include "xml_value.hpp"
 #include "flashvm/exception.h"
 #include "../avm1/encoding_constants.h"
+#include "../core/worker_context.h"
 #include "../gc/background/background.h"
 
 namespace fvm_avm2
@@ -209,7 +210,11 @@ FVM_Result Activation::stack(const Instruction &ins)
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::checkpoint(bool poll)
 {
-    const FVM_Result result = script_.work.step();
+    FVM_Result result = script_.work.step();
+    if (result == FVM_OK && poll && script_.context->worker)
+    {
+        result = fvm_worker_checkpoint(script_.context, script_.context->worker);
+    }
     return result == FVM_OK && poll ? fvm_gc_background_step(script_.context, 0) : result;
 }
 

@@ -11,6 +11,7 @@ startdesktop(paired: int): ref DesktopState
 {
     desktop := ref DesktopState;
     desktop.paired = paired;
+    desktop.as3movieid = 0;
     desktop.sys = load Sys Sys->PATH;
     desktop.recents = load Iderecent Iderecent->PATH;
     if (desktop.recents == nil) {

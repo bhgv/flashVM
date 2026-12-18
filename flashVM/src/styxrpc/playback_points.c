@@ -115,9 +115,8 @@ static int source_breakpoint(FVM_StyxRpcPlayback *playback, const char *bytes, s
                 target = i ? name : FVM_ABC_IDE_SOURCE;
             }
         }
-        return target && (expression ?
-            fvm_debug_set_abc_source_condition(context, target, line, expression, expression_size) :
-            fvm_debug_set_abc_source_breakpoint(context, target, line, enabled)) == FVM_OK;
+        return target && fvm_debug_tasks_abc_point(playback->debug_tasks, context, target, line,
+            enabled, expression, expression_size) == FVM_OK;
     }
     if (fvm_debug_source_count(context, &modules) != FVM_OK)
     {

@@ -11,7 +11,7 @@ controlDesktopMovieDebug = function(editor, command) {
     desktopMovieDebugger = editor;
     desktopDebugMenuAttached = false;
     if (editor.movieDebugDirty && command > 1) {
-        var restarted = _root.restartDesktopEditedMovie(editor);
+        var restarted = _root.restartDesktopEditedMovie(editor, command == 2);
     } else {
         if (editor.sceneMovie) {
             var paused = editor.sceneMovie.debugStop;
@@ -69,6 +69,10 @@ advanceDesktopSVGDebug = function(editor) {
                 editor.movieLeavingStop = 0;
             }
             var points = _root.pumpDesktopMoviePoints(editor, guest);
+            if (editor.movieContinueRebuild && guest.debugStop) {
+                editor.movieContinueRebuild = false;
+                var continued = _root.controlDesktopMovieDebug(editor, 2);
+            }
             var window = editor.movieWindow;
             var film = window.pane.getInstanceAtDepth(6);
             var tasksChanged = editor.movieTasksText != guest.debugTasks;

@@ -18,13 +18,18 @@ ENTRY = """package {
         public function Project() {
             var value:Number = price(2);
             trace(value);
+            var pending:flashvm.Task = asinc {
+                var sample:int = 17;
+                return sample;
+            };
         }
     }
 }
 """  # Public SWF 9 document class / класс документа SWF 9.
 LIBRARY = """package project {
     public function price(value:Number):Number {
-        return value + 8;
+        var total:Number = value + 8;
+        return total;
     }
 }
 """  # Named VFS dependency / именованная зависимость VFS.
@@ -35,6 +40,9 @@ MARKERS = (
     "PASS AS3 Build compiled the corrected project",
     "PASS AS3 Run used the unsaved dependency",
     "PASS AS3 Debug stepped into the unsaved linked source",
+    "PASS AS3 refused rebuild kept the paused guest",
+    "PASS AS3 Apply rebuilt at the relocated point with Watch and source tabs",
+    "PASS AS3 task kept its mapped source, local value and independent stop",
     "PASS AS3 Build marked the rejected SWL plan",
 )
 
@@ -82,9 +90,10 @@ def main():
         for module in args.disvm.glob("*.dis"):
             copy2(module, assets / module.name)
         copytree(ROOT / "ide/assets/fonts", assets / "fonts")
-        observer = Path(__file__).with_name("paired-as3-desktop.as")
+        observers = tuple(Path(__file__).with_name(f"paired-as3-{part}.as")
+                          for part in ("apply", "desktop"))
         build_movie(assets / "desktop-view.swf", args.as2, args.fir, args.swl,
-                    (observer,), fps=10)
+                    observers, fps=10)
         for mode in ("--no-jit", "--jit"):
             scenario(args, root, assets, mode)
 

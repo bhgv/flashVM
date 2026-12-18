@@ -25,7 +25,7 @@ makeDesktopDebugTabs = function(owner, remote) {
 // RU: Хранить точную единицу или разрешённый путь и имя файла для вкладки.
 desktopDebugTab = function(group, unit, path, language) {
     var key = "source:" + path;
-    if (unit) {
+    if (unit && !group.owner.movieProject) {
         key = "unit:" + unit;
     }
     var tab = group.names[key];

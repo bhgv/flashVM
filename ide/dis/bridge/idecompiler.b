@@ -70,6 +70,19 @@ library(path: string, inputs: array of (string, array of byte)): (array of (stri
 }
 
 
+# EN/RU: See idecompiler.m. / См. idecompiler.m.
+project(native: Fircompiler, optimize, debug: int, source: array of byte, path: string,
+    includes: array of (string, array of byte)):
+    (int, array of byte, array of byte, string, int, int, int, int, string, string)
+{
+    (inputs, problem) := library(path, includes);
+    if (problem != "") {
+        return (Fircompiler->Source, nil, nil, problem, 0, 0, -1, 0, "", "");
+    }
+    return native->compileproject(optimize, debug, source, path, inputs);
+}
+
+
 # EN: Serve borrowed workspace/native/owner and requests to acknowledged shutdown.
 # Only this resident awaits compilation. Workspace admits results by ticket.
 # RU: Обслужить workspace/native/owner и requests до подтверждённого завершения.
@@ -122,16 +135,10 @@ serve(workspace: Ideworkspace, native: Fircompiler,
         file, note: string;
         if (request.language == Fircompiler->AS3 &&
             (request.target == Fircompiler->Swf9 || request.target == Fircompiler->DebugSwf)) {
-            (inputs, problem) := library(request.path, request.includes);
-            if (problem == "") {
-                (response.compiler, artifact, debug, response.diagnostic, response.kind,
-                 response.line, response.offset, response.length, file, note) =
-                    native->compileproject(request.optimize, request.target == Fircompiler->DebugSwf,
-                        array of byte snapshot.text, request.path, inputs);
-            } else {
-                response.compiler = Fircompiler->Source;
-                response.diagnostic = problem;
-            }
+            (response.compiler, artifact, debug, response.diagnostic, response.kind,
+             response.line, response.offset, response.length, file, note) =
+                project(native, request.optimize, request.target == Fircompiler->DebugSwf,
+                    array of byte snapshot.text, request.path, request.includes);
         } else if (request.includes != nil && request.language == Fircompiler->Limbo && request.target == Fircompiler->Dis) {
             (response.compiler, artifact, debug, response.diagnostic, response.kind,
              response.line, response.offset, response.length, file, note) =

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Native rendezvous for debugging independent AVM1 task owners.
- * RU: Нативный обмен при отладке независимых владельцев задач AVM1.
+ * EN: Native rendezvous for debugging independent AVM1 and AVM2 task owners.
+ * RU: Нативный обмен при отладке независимых владельцев задач AVM1 и AVM2.
  */
 #ifndef FVM_CORE_DEBUG_TASKS_H
 #define FVM_CORE_DEBUG_TASKS_H
@@ -20,8 +20,8 @@ typedef enum FVM_DebugTaskCommand
     FVM_DEBUG_TASK_IDLE,   /* No pending control. */
     FVM_DEBUG_TASK_PAUSE,  /* Break at the next owner checkpoint. */
     FVM_DEBUG_TASK_RESUME, /* Continue the current validated stop. */
-    FVM_DEBUG_TASK_STEP,   /* Resume to the next AVM1 action. */
-    FVM_DEBUG_TASK_NEXT,   /* Resume to an action at or above the current call depth. */
+    FVM_DEBUG_TASK_STEP,   /* Resume to the next bytecode instruction. */
+    FVM_DEBUG_TASK_NEXT,   /* Resume to an instruction at or above the current call depth. */
     FVM_DEBUG_TASK_FINISH, /* Resume to the caller of the stopped action. */
     FVM_DEBUG_TASK_SOURCE_STEP,   /* Seek another mapped line, entering calls. */
     FVM_DEBUG_TASK_SOURCE_NEXT,   /* Seek another mapped line at current depth or above. */
@@ -51,6 +51,11 @@ void fvm_debug_tasks_refresh_sources(FVM_DebugTasks *, const FVM_Context *);
 
 /* Register a worker on its own thread and obtain a lifetime-scoped record. */
 FVM_DebugTask *fvm_debug_task_attach(FVM_DebugTasks *, FVM_Context *);
+
+/* EN: Publish a copied ABC point change to the timeline and its worker safe points.
+ * RU: Передать копию изменения точки ABC шкале времени и рабочим потокам. */
+FVM_Result fvm_debug_tasks_abc_point(FVM_DebugTasks *, FVM_Context *, const char *path,
+    unsigned long line, int enabled, const char *condition, size_t condition_size);
 
 /* Remove the record from the worker before its context is destroyed. */
 void fvm_debug_task_detach(FVM_DebugTask *);
@@ -94,6 +99,7 @@ typedef struct FVM_DebugTaskView
     int live;              /* The selected worker remains registered. */
     unsigned long unit;    /* Source unit of the worker stop, when mapped. */
     unsigned long line;    /* Source line of the worker stop, when mapped. */
+    char abc_source[FVM_DEBUG_SOURCE_MAX + 1]; /* Copied ABC debugfile at a mapped stop. */
     FVM_DebugSnapshot stop; /* Selected stopped worker, or empty. */
     FVM_DebugTaskRow rows[FVM_ASYNC_MAX_TASKS]; /* Registered worker states. */
 } FVM_DebugTaskView;

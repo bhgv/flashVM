@@ -58,4 +58,10 @@ Idecompiler: module
     # inputs. The worker awaits builds in order. Other Dis residents can continue.
     # Worker owns no document or UI and never shuts down the workspace.
     start: fn(workspace: Ideworkspace, owner: chan of Ideworkspace->Request): chan of Request;
+
+    # EN: Compile a frozen AS3 workspace in the caller's VFS, including its sibling SWC.
+    # RU: Собрать снимок проекта AS3 в VFS вызывающего, включая соседний SWC.
+    project: fn(native: Fircompiler, optimize, debug: int, source: array of byte, path: string,
+        includes: array of (string, array of byte)):
+        (int, array of byte, array of byte, string, int, int, int, int, string, string);
 };

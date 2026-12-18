@@ -124,10 +124,14 @@ buildcommand(desktop: ref DesktopState, source, action: int): (int, string)
                 if (len name >= 2 && name[len name-2:] != ".b") {
                     if (desktop.paired) {
                         mode := 2;
+                        session := 0;
                         if (intent == "debug") {
                             mode = 3;
+                            if (domains->suffix(name) == ".as3") {
+                                session = rememberas3movie(desktop, result.symbols, includes);
+                            }
                         }
-                        publishrun(desktop, mode, name, result.launchsource, result.symbols, result.artifact);
+                        publishrun(desktop, mode, session, name, result.launchsource, result.symbols, result.artifact);
                         return (0, "");
                     }
                     panecall(console, panes->SetText, "ActionScript playback needs the paired graphical player.", nil);
@@ -207,10 +211,13 @@ runhex(bytes: array of byte): string
 
 # EN: Send the exact compiled source and optional movie pair to the paired view.
 # RU: Передать точный собранный исходник и необязательную пару ролика в парную IDE.
-publishrun(desktop: ref DesktopState, mode: int, path, source: string, symbols, image: array of byte)
+publishrun(desktop: ref DesktopState, mode, session: int, path, source: string, symbols, image: array of byte)
 {
     data := runhex(array of byte path) + "\n" + runhex(array of byte source) + "\n" +
         runhex(symbols) + "\n" + runhex(image);
+    if (session) {
+        data += "\n" + desktop.codec->hexword(session);
+    }
     sendrun(desktop, mode, data);
 }
 

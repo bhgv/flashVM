@@ -5,12 +5,14 @@
 #include "debug_tasks.h"
 #include "worker_context.h"
 #include "source_debug_view.h"
+#include "../jit/abc_debug_points.hpp"
 #include "../jit/mode_internal.hpp"
 #include "flashvm/source_debug.h"
 #include "../../ports/channel_sync.h"
 #include <limits.h>
 #include <string.h>
 #include <stdlib.h>
+#include <new>
 
 #define FVM_DEBUG_TASK_CANCEL_WAIT_MS 50UL /* Check cancellation even while the owner is joining. */
 
@@ -18,6 +20,8 @@
 struct FVM_DebugTasks
 {
     FVM_DebugSourceSet *sources;            /* Shared source catalog retained until the movie changes. */
+    FVM_AbcDebugPoints *abc_points;         /* Native snapshot, borrowed only under sync. */
+    unsigned long abc_revision;             /* Generation of the copied ABC point table. */
     FVM_PortSync *sync;                     /* Held only for native control data. */
     FVM_DebugTask *workers[FVM_ASYNC_MAX_TASKS]; /* Owned registrations, removed by the workers. */
     unsigned long last_id;                  /* Never recycle IDs during a session. */
@@ -35,12 +39,17 @@ struct FVM_DebugTask
     FVM_DebugWatchMailbox *watch;    /* Stack-owned page mailbox published during a stop. */
     unsigned long unit;          /* Mapped unit of the currently held activation. */
     unsigned long line;          /* Mapped line of the currently held activation. */
+    char abc_source[FVM_DEBUG_SOURCE_MAX + 1]; /* Copied debugfile for a mapped ABC stop. */
+    unsigned long abc_revision;               /* Latest point table admitted by this worker. */
     unsigned long id;            /* Stable identity shown in the selector. */
     bool pausing;               /* This worker observed a queued pause at its checkpoint. */
     bool enter_source;          /* This worker seeks a line after returning. */
     unsigned int slot;           /* Registry position reserved until detach. */
     FVM_DebugTaskCommand command; /* One outstanding pause/resume command. */
 };
+
+
+#include "debug_task_points.inc"
 
 
 /* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
@@ -66,6 +75,7 @@ void fvm_debug_tasks_destroy(FVM_DebugTasks *tasks)
     if (tasks)
     {
         fvm_debug_release_sources(tasks->sources);
+        delete tasks->abc_points;
         fvm_port_sync_destroy(tasks->sync);
         free(tasks);
     }
@@ -89,41 +99,6 @@ void fvm_debug_tasks_cancel(FVM_DebugTasks *tasks)
         fvm_port_sync_signal_all(tasks->sync);
         fvm_port_sync_unlock(tasks->sync);
     }
-}
-
-
-/* EN: Replace the catalog available to newly created workers, optionally resetting the session.
- * RU: Заменить каталог для новых потоков, при запросе сбросить состояние сеанса. */
-static void set_sources(FVM_DebugTasks *tasks, const FVM_Context *owner, bool reset)
-{
-    if (tasks)
-    {
-        FVM_DebugSourceSet *data = fvm_debug_retain_sources(owner);
-        fvm_port_sync_lock(tasks->sync);
-        FVM_DebugSourceSet *old = tasks->sources;
-        tasks->sources = data;
-        if (reset)
-        {
-            tasks->closing = false;
-            tasks->selected = 0;
-        }
-        fvm_port_sync_unlock(tasks->sync);
-        fvm_debug_release_sources(old);
-    }
-}
-
-
-/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
-void fvm_debug_tasks_set_sources(FVM_DebugTasks *tasks, const FVM_Context *owner)
-{
-    set_sources(tasks, owner, true);
-}
-
-
-/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
-void fvm_debug_tasks_refresh_sources(FVM_DebugTasks *tasks, const FVM_Context *owner)
-{
-    set_sources(tasks, owner, false);
 }
 
 
@@ -181,6 +156,12 @@ static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoin
     task->command = FVM_DEBUG_TASK_IDLE;
     task->unit = mapped ? source.module_id : 0;
     task->line = mapped ? source.line : 0;
+    task->abc_source[0] = 0;
+    if (mapped && !source.module_id && source.source && source.source_size <= FVM_DEBUG_SOURCE_MAX)
+    {
+        memcpy(task->abc_source, source.source, source.source_size);
+        task->abc_source[source.source_size] = 0;
+    }
     task->stop = &copied;
     task->watch = &watch;
     while (!tasks->closing && task->command == FVM_DEBUG_TASK_IDLE)
@@ -243,10 +224,12 @@ static FVM_Result task_checkpoint(FVM_Context *context, void *state)
     FVM_DebugTasks *tasks = task->tasks;
     int pause = 0;
     int closing = 0;
+    FVM_Result updated = FVM_OK;
     if (fvm_port_sync_try_lock(tasks->sync))
     {
         closing = tasks->closing;
         pause = task->command == FVM_DEBUG_TASK_PAUSE;
+        updated = admit_abc_points(context, *task);
         fvm_port_sync_unlock(tasks->sync);
     }
     if (closing)
@@ -254,7 +237,7 @@ static FVM_Result task_checkpoint(FVM_Context *context, void *state)
         return FVM_ERROR;
     }
     task->pausing = pause != 0;
-    return pause ? fvm_debug_step_action(context) : FVM_OK;
+    return updated == FVM_OK && pause ? fvm_debug_step_action(context) : updated;
 }
 
 
@@ -285,6 +268,7 @@ FVM_DebugTask *fvm_debug_task_attach(FVM_DebugTasks *tasks, FVM_Context *context
     }
     if (!tasks->closing && slot < FVM_ASYNC_MAX_TASKS && tasks->last_id < ULONG_MAX &&
         fvm_debug_install_sources(context, tasks->sources) == FVM_OK &&
+        admit_abc_points(context, *task) == FVM_OK &&
         fvm_debug_set_breakpoint_handler(context, task_breakpoint, task) == FVM_OK)
     {
         task->id = ++tasks->last_id;
@@ -494,6 +478,7 @@ void fvm_debug_tasks_read(FVM_DebugTasks *tasks, FVM_DebugTaskView *view)
             view->stop = *selected->stop;
             view->unit = selected->unit;
             view->line = selected->line;
+            memcpy(view->abc_source, selected->abc_source, sizeof(view->abc_source));
         }
     }
     fvm_port_sync_unlock(tasks->sync);

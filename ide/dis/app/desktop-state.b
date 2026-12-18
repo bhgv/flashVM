@@ -73,6 +73,8 @@ DesktopState: adt
     debugpanes: array of int;                     # Debug panel slots by kind / Номера панелей отладки по видам.
     debuganswers: chan of Idedebug->Reply;        # Worker read or command replies / Ответы рабочих потоков отладки.
     debuganswer: ref Idedebug->Reply;             # Deferred debugging reply / Отложенный ответ отладчика.
+    as3movie: ref As3MovieProject;                # Frozen project of the latest local SWF 9 debugger.
+    as3movieid: int;                              # Build generation used to reject requests for old movies.
     debugedits: list of ref Idedebug->Edit; # Applied source revisions awaiting a reload.
     attachedsources: list of ref Idedebug->Edit; # Source snapshots of the current attached image.
     attachedpublish: int; # Attached sources await the next paired publication.

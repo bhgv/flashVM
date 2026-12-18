@@ -55,7 +55,7 @@ of its ABC and correct resource linking.
 ### 7. Complete the Dis IDE workflow
 
 - [x] Exercise Build, Run, Test and Debug from unsaved buffers and VFS through compilation to local and attached players. Check source-located compiler and linker errors, source view, breakpoints, stepping, stack, Watch and console. [Local IDE acceptance](#v02295) · [Attached source debugging](#v02296)
-- [ ] Check stops in a constructor, a linked module and a task, reads of frame locals and a repeat stop after Apply. Preserve breakpoints, open sources and Watch across the rebuild. [Build and Debug acceptance](#native-build-and-debug-acceptance) · [Debugger](../../ide/DEBUGGER.md)
+- [x] Check stops in a constructor, a linked module and a task, reads of frame locals and a repeat stop after Apply. Preserve breakpoints, open sources and Watch across the rebuild. [Apply and task acceptance](#v02297) · [Debugger](../../ide/DEBUGGER.md)
 
 ### 8. Run release acceptance
 
@@ -214,6 +214,18 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2297
+
+The local AS3 debugger rebuilds the exact applied source snapshot through
+the typed IDE source channel. Both engines preserve the original stop after
+a failed rebuild. On success, the breakpoint follows the retained return
+statement to its new line. The source tabs and Watch pin survive, and
+continuing prints the revised value. A separate ABC line point stops
+the spawned task on its own source line with its local `sample` equal to 17.
+The task then resumes and retires. The Stage and MovieClip debugger
+regressions for AS2 also passed in both engines with SDL2 dummy video.
+[Paired Apply and task regression](../../ide/tests/check_as3_desktop.py)
 
 ## v0.2296
 

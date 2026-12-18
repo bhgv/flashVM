@@ -451,6 +451,15 @@ SWF 9 with ABC source locations and a copy of the exact selected source
 buffers. The source view follows stops into linked modules. A selected
 Flash scene uses the scene build and player.
 
+For local AS3 projects, **Show in editor** opens the exact source copy from
+the current build. **Apply** stages the edited buffer in memory. Continue
+rebuilds the project and restores line points before execution. Step keeps
+the replacement at its first mapped line. A rejected build shows its
+diagnostic and keeps the original stop. The source group and Watch cards
+survive an accepted replacement. ABC points also reach `asinc` tasks, whose
+mapped source and local values are shown at a separate stop.
+[Local AS3 regression](tests/check_as3_desktop.py)
+
 On an attached player, pass `--symbols Project.sources` with the SWF 9
 from the same native Debug build. Breakpoints use the authored project
 paths, including the entry's real filename. The attached view can read

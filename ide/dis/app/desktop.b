@@ -28,6 +28,8 @@ include "processctl.m";
 include "styxnamed.m";
 include "styxexec.m";
 include "fircompiler.m";
+include "ideworkspace.m";
+include "idecompiler.m";
 include "desktop.m";
 include "desktop-state.b";
 
@@ -98,6 +100,7 @@ include "desktop-palette.b";
 include "desktop-profile.b";
 include "desktop-debug.b";
 include "desktop-build.b";
+include "desktop-debug-as3.b";
 include "desktop-debug-local.b";
 include "desktop-debug-attached-sources.b";
 include "desktop-debug-diagnostic.b";

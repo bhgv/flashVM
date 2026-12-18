@@ -45,7 +45,11 @@ openDesktopDebugSourceEditor = function(reader, line) {
             tab.edit = draft;
             var kept = desktopDebugEdits.push(draft);
             var bound = _root.bindDesktopClipWindow(draft, desktopFrontWidth, desktopFrontHeight);
-            var loaded = _root.loadDesktopDebugEdit(draft);
+            if (owner.movieProject) {
+                var loaded = _root.loadDesktopAS3DebugEdit(draft);
+            } else {
+                var loaded = _root.loadDesktopDebugEdit(draft);
+            }
         }
         draft.requestedLine = line;
         var raised = _root.focusDesktopClipWindow(draft, true);

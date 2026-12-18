@@ -3,7 +3,6 @@
  * RU: Исполнять отлаживаемый ролик в его потоке и останавливать на действиях AVM1 с корнями.
  */
 #include "player_preview_debug_state.hpp"
-#include "preview_abc_sources.hpp"
 #include "../../../ports/monotonic_port.h"
 #include "../../gc/background/background.h"
 #include "../../jit/mode_internal.hpp"
@@ -31,7 +30,6 @@ struct Session
     FVM_PlayerDebugAssets assets;                  /* Owner-only resource destinations. */
     FVM_PlayerDebugScene scene;                     /* Detached raster and copied live tree. */
     fvm_detail::vector<unsigned char> previous;    /* Last image supplied to the editor. */
-    FVM_AbcPreviewSources abc;                   /* Exact source identities for queued breakpoints. */
     bool enter_source;                             /* Find a mapped line after startup or return. */
 
     explicit Session(MovieDebug &state) : movie(state), assets(guest, state), enter_source(false) {}
@@ -120,19 +118,18 @@ void apply_point(Session &session)
     MoviePoint &point = session.movie.point;
     if (point.pending)
     {
-        const char *path = session.abc.path(point.unit);
+        const char *path = session.movie.abc.path(point.unit);
         if (!path && session.movie.symbols.empty() && session.movie.start_at_source && point.unit == 1)
         {
             path = FVM_ABC_IDE_SOURCE;
         }
         if (path)
         {
-            point.status = point.enabled && point.condition_size ?
-                fvm_debug_set_abc_source_condition(session.guest.context, path, point.line, point.condition,
-                    point.condition_size) :
-                fvm_debug_set_abc_source_breakpoint(session.guest.context, path, point.line, point.enabled);
+            point.status = fvm_debug_tasks_abc_point(session.movie.tasks, session.guest.context,
+                path, point.line, point.enabled, point.enabled ? point.condition : 0,
+                point.enabled ? point.condition_size : 0);
         }
-        else if (!session.abc.paths.empty())
+        else if (!session.movie.abc.paths.empty())
         {
             point.status = FVM_NOT_FOUND;
         }
@@ -260,7 +257,7 @@ FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, vo
     movie.source_unit = mapped ? source.module_id : 0;
     if (mapped && !movie.source_unit)
     {
-        movie.source_unit = session.abc.unit(source.source, source.source_size);
+        movie.source_unit = movie.abc.unit(source.source, source.source_size);
         if (!movie.source_unit && movie.symbols.empty() && movie.start_at_source &&
             source.source_size == sizeof(FVM_ABC_IDE_SOURCE) - 1 &&
             !std::memcmp(source.source, FVM_ABC_IDE_SOURCE, source.source_size))
@@ -399,7 +396,7 @@ void run(Session &session)
     {
         return;
     }
-    const int indexed = session.abc.read(symbols);
+    const int indexed = movie.abc_index;
     if (indexed < 0 || (!indexed && !symbols.empty() &&
             fvm_debug_load_swd(session.guest.context, movie.swf.begin(), movie.swf.size(),
                 symbols.begin(), symbols.size()) != FVM_OK))

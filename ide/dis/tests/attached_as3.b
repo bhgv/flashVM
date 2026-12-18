@@ -110,7 +110,7 @@ checkcatalog(catalog: string)
             require(fd != nil && size > 0 && size < 1024, "read source range");
             bytes := array[size] of byte;
             require(sys->seek(fd, big offset, Sys->SEEKSTART) == big offset &&
-                sys->readn(fd, bytes, size) == size && contains(string bytes, "return value + 8;"),
+                sys->readn(fd, bytes, size) == size && contains(string bytes, "var total:Number = value + 8;"),
                 "source range did not contain the compiled dependency");
             return;
         }

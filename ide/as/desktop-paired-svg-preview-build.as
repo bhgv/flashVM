@@ -42,6 +42,9 @@ launchDesktopSVGGuest = function(editor, data, drafts) {
             var asset = _root.cancelDesktopMovieAsset(old);
             var closed = old.close();
             var synced = _root.syncDesktopDebugEdits(editor);
+            if (editor.moviePendingPaths) {
+                var remapped = _root.remapDesktopAS3Units(editor);
+            }
             editor.movieRestart = false;
             editor.movieDebugText = "";
         }

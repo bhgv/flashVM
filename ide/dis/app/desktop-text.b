@@ -4,13 +4,13 @@
 
 PairedText: adt
 {
-    slot: int;       # One-based editor slot.
+    slot: int;       # One-based editor slot, or the AS3 build generation for SourceBuildMovie.
     instance: int;   # Slot generation, changed when the pane is replaced.
     revision: int;   # Exact Dis source revision for an update.
     anchor: int;     # Absolute scalar selection anchor.
     caret: int;      # Absolute scalar insertion point.
-    source: string;  # Full copied text for an update.
-    apply: int;      # Fetch, replace, select, submit shell input or apply the named revision.
+    source: string;  # Full copied text, or counted source rows for SourceBuildMovie.
+    apply: int;      # Decoded operation for the pane or paused movie.
     reply: chan of Idedeskpane->Reply; # One reply releases the desktop owner.
 };
 
@@ -18,7 +18,7 @@ textnamed: Styxnamed; # Immutable named-channel provider for this desktop.
 RecordPort, RecordMessage: import textnamed;
 TextPart: con 2048;    # Unicode scalars per named-channel source fragment.
 TextParts: con 1024;   # Allows splitting at UTF-16 boundaries on the AS side.
-SourceFetch, SourceReplace, SourceSelect, SourceSubmit, SourceApply: con iota; # Wire operations after decoding.
+SourceFetch, SourceReplace, SourceSelect, SourceSubmit, SourceApply, SourceBuildMovie: con iota; # Decoded wire operations.
 
 
 # EN: Receive one immutable string value on the borrowed blocking port.
@@ -47,7 +47,7 @@ textsend(port: ref RecordPort, text: string)
 textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedText
 {
     if (len header != 49 || (header[0] != 's' && header[0] != 'r' &&
-        header[0] != 'p' && header[0] != 'e' && header[0] != 'a')) {
+        header[0] != 'p' && header[0] != 'e' && header[0] != 'a' && header[0] != 'm')) {
         return nil;
     }
     words := array[6] of int;
@@ -74,7 +74,7 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
             source += part;
         }
     }
-    if (!accepted || (header[0] != 's' && header[0] != 'e' && count != 0)) {
+    if (!accepted || (header[0] != 's' && header[0] != 'e' && header[0] != 'm' && count != 0)) {
         return nil;
     }
     operation := SourceFetch;
@@ -87,6 +87,9 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
         operation = SourceSubmit;
     'a' =>
         operation = SourceApply;
+    'm' =>
+        # Movie generation in slot, counted source rows instead of editor coordinates.
+        operation = SourceBuildMovie;
     }
     return ref PairedText(words[0], words[1], words[2], words[3], words[4], source,
         operation, chan[1] of Idedeskpane->Reply);
@@ -114,7 +117,7 @@ textserve(codec: Uibridge, control: Processctl, commands: chan of ref PairedText
         result := <-job.reply;
         if (result.status != Idecore->Ok) {
             detail := "";
-            if (job.apply == SourceApply) {
+            if (job.apply == SourceApply || job.apply == SourceBuildMovie) {
                 detail = result.diagnostic;
             }
             textsend(port, "!" + detail);
@@ -158,6 +161,10 @@ starttext(codec: Uibridge, control: Processctl): (chan of ref PairedText, int)
 # RU: Сверить запрос с живым слотом и использовать штатный канал его панели.
 textcommand(job: ref PairedText, desktop: ref DesktopState)
 {
+    if (job.apply == SourceBuildMovie) {
+        job.reply <-= rebuildas3movie(desktop, job.slot, job.source);
+        return;
+    }
     windows := desktop.windows;
     identity := desktop.textids;
     loaded := desktop.textloaded;
