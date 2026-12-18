@@ -8,6 +8,7 @@
 #include "debug_snapshot.h"
 #include "flashvm/source_debug.h"
 #include "source_debug_view.h"
+#include "../../../common/debug/abc_source.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -58,6 +59,7 @@ typedef struct PointRows
     size_t capacity; /* Remaining capacity, excluding the partial notice. */
     size_t used;     /* Complete rows copied so far. */
     int omitted;    /* A label exceeded the protocol's source-path limit. */
+    const char *abc_entry; /* Optional authored path for the native ABC entry. */
 } PointRows;
 
 
@@ -75,6 +77,10 @@ static int point_row(void *state, const char *label, unsigned long line, int bas
     {
         hex_label(condition, sizeof(condition), expression);
         suffix = " ";
+    }
+    if (rows->abc_entry && !strcmp(label, FVM_ABC_IDE_SOURCE))
+    {
+        label = rows->abc_entry;
     }
     hex_label(path, sizeof(path), label);
     if (!path[0])
@@ -94,7 +100,7 @@ static int point_row(void *state, const char *label, unsigned long line, int bas
 
 
 /* EN/RU: See debug_snapshot.h. / См. debug_snapshot.h. */
-size_t fvm_debug_snapshot_points(FVM_Context *context, char *bytes, size_t capacity)
+size_t fvm_debug_snapshot_points(FVM_Context *context, const char *abc_entry, char *bytes, size_t capacity)
 {
     static const char partial[] = "debug.points.partial=1\n"; /* The set did not fit in the snapshot. */
     PointRows rows;
@@ -111,6 +117,7 @@ size_t fvm_debug_snapshot_points(FVM_Context *context, char *bytes, size_t capac
     rows.capacity = capacity - sizeof(partial) + 1;
     rows.used = 0;
     rows.omitted = 0;
+    rows.abc_entry = abc_entry;
     complete = fvm_debug_visit_source_points(context, point_row, &rows);
     if (!complete || rows.omitted)
     {

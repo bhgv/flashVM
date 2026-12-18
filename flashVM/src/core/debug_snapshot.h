@@ -86,7 +86,7 @@ int fvm_debug_capture_snapshot(FVM_DebugSnapshot *, FVM_Context *, const FVM_Deb
 
 /* EN: Copy enabled source coordinates into bytes within capacity.
  * RU: Скопировать активные точки исходника в bytes в пределах capacity. */
-size_t fvm_debug_snapshot_points(FVM_Context *, char *bytes, size_t capacity);
+size_t fvm_debug_snapshot_points(FVM_Context *, const char *abc_entry, char *bytes, size_t capacity);
 
 
 /* EN: Append raw frame roots and owned data edges while context is stopped.

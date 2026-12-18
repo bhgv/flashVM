@@ -15,12 +15,21 @@
 
 /* EN: Retrieve one source whose label can also identify a source breakpoint.
  * RU: Получить исходник с именем, допустимым и для точки останова. */
-static int source(FVM_Context *context, size_t index, const char **name, size_t *name_size,
+static int source(FVM_StyxRpcPlayback *playback, size_t index, const char **name, size_t *name_size,
     const char **text, size_t *text_size)
 {
     size_t i;
     unsigned long id;
-    if (fvm_debug_source_at(context, index, &id, name, name_size, text, text_size) != FVM_OK ||
+    if (playback->abc.count)
+    {
+        const FVM_PlaybackAbcSource *unit = &playback->abc.units[index];
+        *name = unit->path;
+        *name_size = strlen(unit->path);
+        *text_size = unit->size;
+        *text = NULL;
+        return 1;
+    }
+    if (fvm_debug_source_at(playback->context, index, &id, name, name_size, text, text_size) != FVM_OK ||
         !*name_size || *name_size > SOURCE_PATH_LIMIT)
     {
         return 0;
@@ -52,10 +61,14 @@ int fvm_styxrpc_playback_sources(void *data, unsigned char **bytes, size_t *size
     {
         count = 0;
     }
+    if (playback->abc.count)
+    {
+        count = playback->abc.count;
+    }
     capacity = count * SOURCE_INDEX_ROW + 32U;
     for (index = 0; index < count; ++index)
     {
-        if (source(playback->context, index, &name, &name_size, &text, &text_size))
+        if (source(playback, index, &name, &name_size, &text, &text_size))
         {
             capacity += text_size;
         }
@@ -74,7 +87,7 @@ int fvm_styxrpc_playback_sources(void *data, unsigned char **bytes, size_t *size
     used = (size_t)header;
     for (index = 0; index < count; ++index)
     {
-        if (source(playback->context, index, &name, &name_size, &text, &text_size))
+        if (source(playback, index, &name, &name_size, &text, &text_size))
         {
             size_t at;
             int length;
@@ -96,9 +109,16 @@ int fvm_styxrpc_playback_sources(void *data, unsigned char **bytes, size_t *size
     copy[used++] = '\n';
     for (index = 0; index < count; ++index)
     {
-        if (source(playback->context, index, &name, &name_size, &text, &text_size))
+        if (source(playback, index, &name, &name_size, &text, &text_size))
         {
-            memcpy(copy + used, text, text_size);
+            if (playback->abc.count)
+            {
+                fvm_playback_abc_copy_text(&playback->abc.units[index], copy + used);
+            }
+            else
+            {
+                memcpy(copy + used, text, text_size);
+            }
             used += text_size;
         }
     }

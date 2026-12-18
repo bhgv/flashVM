@@ -122,6 +122,18 @@ extern "C" int fvm_debug_visit_source_points(const FVM_Context *context, FVM_Sou
             }
         }
     }
+    const FVM_AbcDebugPoints &abc = context->execution_mode.abc_source_points;
+    for (FVM_AbcDebugPoints::const_iterator file = abc.begin(); file != abc.end(); ++file)
+    {
+        for (FVM_AbcDebugLines::const_iterator point = file->second.begin(); point != file->second.end(); ++point)
+        {
+            const char *expression = point->second.nodes.empty() ? 0 : point->second.text.c_str();
+            if (!visit(state, file->first.c_str(), point->first, 0, expression))
+            {
+                return 0;
+            }
+        }
+    }
     return 1;
 }
 

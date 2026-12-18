@@ -5,6 +5,7 @@
 #ifndef FLASHVM_STYXRPC_PLAYBACK_INTERNAL_H
 #define FLASHVM_STYXRPC_PLAYBACK_INTERNAL_H
 #include "flashvm/styxrpc_playback.h"
+#include "playback_abc.h"
 #include "playback_debug.h"
 #include "movie_load.h"
 #include "player_services.h"
@@ -50,8 +51,9 @@ struct FVM_StyxRpcPlayback
     FVM_Object *root;             /* [GC:] Root clip pinned in the current context. */
     unsigned char *swf;           /* Owned standalone file or complete project backing store. */
     size_t size;                  /* Length of the retained SWF, in bytes. */
-    const unsigned char *symbols; /* Borrowed local SWD bytes through player shutdown. */
+    const unsigned char *symbols; /* Borrowed SWD or ABC1 bytes through player shutdown. */
     size_t symbol_size;           /* Byte extent of symbols. */
+    FVM_PlaybackAbcSources abc;    /* Source sidecar borrowed by the admitted image. */
     FVM_PlaybackProject *project; /* Owned views into swf, shared with the active loader. */
     unsigned char *reload_bytes; /* Owned staged SWF/SWD pair, scoped to one timeline stop. */
     size_t reload_length;        /* Expected combined number of bytes. */
@@ -92,6 +94,16 @@ void fvm_styxrpc_playback_retire_movie(FVM_StyxRpcPlayback *playback);
 /* EN: Stage or validate a rebuild command on the current stopped owner.
  * RU: Подготовить или проверить пересборку на текущей остановке владельца. */
 int fvm_styxrpc_reload_command(FVM_StyxRpcPlayback *, const char *, size_t, int symbols);
+
+
+/* EN: Set or clear one source line from a counted path in the owner's catalog.
+ * RU: Установить либо снять точку строки по пути из указателя владельца. */
+int fvm_styxrpc_source_breakpoint(FVM_StyxRpcPlayback *, const char *, size_t, unsigned long line, int enabled);
+
+
+/* EN: Decode the counted path and parsed condition for one source line.
+ * RU: Прочитать путь и условие для одной строки исходника. */
+int fvm_styxrpc_conditional_point(FVM_StyxRpcPlayback *, const char *, size_t, unsigned long line);
 
 
 /* EN: Transfer one immutable malloc-owned source snapshot to the control fid.

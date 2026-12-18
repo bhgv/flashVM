@@ -58,6 +58,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     FVM_Object *root = NULL;
     FVM_StyxRpcMovies *movies = NULL;
     FVM_StyxRpcPlayerServices *script = NULL;
+    FVM_PlaybackAbcSources abc = {0};
     unsigned int i;
     int symbol_state = 0;
     FVM_Result status = fvm_context_create(playback->spec.runtime, &context);
@@ -73,8 +74,21 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     }
     else if (status == FVM_OK && playback->symbols)
     {
-        FVM_Result read = fvm_debug_load_swd(context, bytes, size, playback->symbols, playback->symbol_size);
-        symbol_state = read == FVM_OK ? 1 : -1;
+        const int indexed = fvm_playback_abc_read(&abc, playback->symbols, playback->symbol_size);
+        if (!indexed)
+        {
+            const FVM_Result read = fvm_debug_load_swd(context, bytes, size,
+                playback->symbols, playback->symbol_size);
+            symbol_state = read == FVM_OK ? 1 : -1;
+        }
+        else
+        {
+            symbol_state = indexed == 1 && ((const unsigned char *)bytes)[3] >= 9 ? 1 : -1;
+            if (symbol_state < 0)
+            {
+                abc.count = 0;
+            }
+        }
     }
     if (status == FVM_OK)
     {
@@ -200,6 +214,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     playback->script = script;
     playback->context = context;
     playback->symbol_state = symbol_state;
+    playback->abc = abc;
     ++playback->source_epoch;
     ++playback->scene_epoch;
     playback->root = root;

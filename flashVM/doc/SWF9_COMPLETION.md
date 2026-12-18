@@ -54,7 +54,7 @@ of its ABC and correct resource linking.
 
 ### 7. Complete the Dis IDE workflow
 
-- [ ] Exercise Build, Run, Test and Debug from unsaved buffers and VFS through compilation to local and attached players. Check source-located compiler and linker errors, source view, breakpoints, stepping, stack, Watch and console. [Local IDE acceptance](#v02295)
+- [x] Exercise Build, Run, Test and Debug from unsaved buffers and VFS through compilation to local and attached players. Check source-located compiler and linker errors, source view, breakpoints, stepping, stack, Watch and console. [Local IDE acceptance](#v02295) · [Attached source debugging](#v02296)
 - [ ] Check stops in a constructor, a linked module and a task, reads of frame locals and a repeat stop after Apply. Preserve breakpoints, open sources and Watch across the rebuild. [Build and Debug acceptance](#native-build-and-debug-acceptance) · [Debugger](../../ide/DEBUGGER.md)
 
 ### 8. Run release acceptance
@@ -214,6 +214,17 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2296
+
+The attached player accepts the native AS3 `.sources` companion, supplies
+the exact compiled text through its paired source catalog and applies line
+breakpoints by their project paths. The two-process test compiles a native
+project, attaches the IDE debugger, reads the linked file from its published
+byte range and stops in the document constructor. A source step into the
+linked call exposes both frames and the argument value. The interpreter passed
+over Unix and the JIT passed over TCP.
+[Attached AS3 test](../../ide/tests/check_as3_attached.py)
 
 ## v0.2295
 

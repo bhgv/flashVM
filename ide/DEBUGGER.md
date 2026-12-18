@@ -451,6 +451,13 @@ SWF 9 with ABC source locations and a copy of the exact selected source
 buffers. The source view follows stops into linked modules. A selected
 Flash scene uses the scene build and player.
 
+On an attached player, pass `--symbols Project.sources` with the SWF 9
+from the same native Debug build. Breakpoints use the authored project
+paths, including the entry's real filename. The attached view can read
+the compiled source snapshot and step into linked code with the stack
+and local values from that stop.
+[Attached AS3 regression](tests/check_as3_attached.py)
+
 For an independently launched target, compile with debug information and make the matching
 `.sbl` and authored source available in the IDE's VFS.
 

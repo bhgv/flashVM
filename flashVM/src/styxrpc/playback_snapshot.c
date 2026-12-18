@@ -247,7 +247,8 @@ int fvm_styxrpc_playback_snapshot(void *data, char *bytes, size_t capacity, size
     }
     if (playback->context && playback->symbol_state > 0)
     {
-        used_bytes += fvm_debug_snapshot_points(playback->context, bytes + used_bytes, capacity - used_bytes);
+        const char *entry = playback->abc.count ? playback->abc.units[0].path : NULL;
+        used_bytes += fvm_debug_snapshot_points(playback->context, entry, bytes + used_bytes, capacity - used_bytes);
     }
     used_bytes += fvm_styxrpc_debug_tasks_sample(playback, bytes + used_bytes, capacity - used_bytes);
     used_bytes += append_transport(playback, bytes + used_bytes, capacity - used_bytes);

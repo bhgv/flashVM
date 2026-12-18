@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Stop real AVM1 playback and inspect or advance it using paired .state fids.
- * RU: Останавливать AVM1 и просматривать либо продвигать выполнение через fid .state.
+ * EN: Stop movie playback and inspect or advance it using paired .state fids.
+ * RU: Останавливать ролик и просматривать либо продвигать его через fid .state.
  */
 #define _POSIX_C_SOURCE 200809L /* Expose the counted snprintf declaration in C89 mode. */
 #include "playback_internal.h"
@@ -19,6 +19,7 @@ static FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *po
 {
     FVM_StyxRpcPlayback *playback = data;
     PlaybackDebug *debug = &playback->debug;
+    FVM_DebugBreakpoint location = *point;
     FVM_DebugWatchIndex index;
     if (!debug->ticking)
     {
@@ -45,7 +46,11 @@ static FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *po
     {
         return FVM_UNSUPPORTED;
     }
-    if (!debug->sample.stop || !fvm_debug_capture_snapshot(&debug->sample, context, point, &index))
+    if (playback->abc.count && !strcmp(point->source, FVM_ABC_IDE_SOURCE))
+    {
+        location.source = playback->abc.units[0].path;
+    }
+    if (!debug->sample.stop || !fvm_debug_capture_snapshot(&debug->sample, context, &location, &index))
     {
         return FVM_ERROR;
     }
@@ -84,165 +89,6 @@ static size_t decimal(const char *bytes, size_t size, unsigned long *out)
     }
     *out = value;
     return i;
-}
-
-
-/* EN: Decode one lowercase ASCII hexadecimal digit.
- * RU: Декодировать одну строчную шестнадцатеричную цифру ASCII. */
-static int source_digit(char digit)
-{
-    if (digit >= '0' && digit <= '9')
-    {
-        return digit - '0';
-    }
-    if (digit >= 'a' && digit <= 'f')
-    {
-        return digit - 'a' + 10;
-    }
-    return -1;
-}
-
-
-/* EN: Compare SWD labels across host path styles without opening any file.
- * RU: Сопоставить метки SWD с разными разделителями без открытия файла. */
-static char source_separator(char byte)
-{
-    return byte == '\\' ? '/' : byte;
-}
-
-
-/* EN: Ignore the VFS root marker when comparing an authored relative name.
- * RU: Игнорировать корневой разделитель VFS при сравнении относительного имени. */
-static int source_equal(const char *left, size_t left_size, const char *right, size_t right_size)
-{
-    size_t i;
-    while (left_size && source_separator(*left) == '/')
-    {
-        ++left;
-        --left_size;
-    }
-    while (right_size && source_separator(*right) == '/')
-    {
-        ++right;
-        --right_size;
-    }
-    if (left_size != right_size)
-    {
-        return 0;
-    }
-    for (i = 0; i < left_size; ++i)
-    {
-        if (source_separator(left[i]) != source_separator(right[i]))
-        {
-            return 0;
-        }
-    }
-    return 1;
-}
-
-
-/* EN: Find the last component of a counted path using either separator.
- * RU: Найти последний компонент пути с любым из разделителей. */
-static size_t source_basename(const char *name, size_t size)
-{
-    while (size && source_separator(name[size - 1]) != '/')
-    {
-        --size;
-    }
-    return size;
-}
-
-
-/* EN: Bind an exact path, or a unique basename when author and workspace roots differ.
- * RU: Связать точный путь или единственное имя при разных корнях автора и рабочего стола. */
-static int source_breakpoint(FVM_Context *context, const char *bytes, size_t size, unsigned long line, int enabled,
-    const char *expression, size_t expression_size)
-{
-    char path[FVM_DEBUG_SOURCE_MAX];
-    size_t i, length, base, modules, exact_count = 0, basename_count = 0;
-    const size_t prefix = sizeof(FVM_SWD_QUALIFIED_PREFIX) - 1;
-    unsigned long exact = 0, basename = 0;
-    if (!line || size < 3 || bytes[0] != ' ' || (size - 1) % 2 ||
-        (size - 1) / 2 > sizeof(path) || fvm_debug_source_count(context, &modules) != FVM_OK)
-    {
-        return 0;
-    }
-    length = (size - 1) / 2;
-    for (i = 0; i < length; ++i)
-    {
-        int high = source_digit(bytes[2 * i + 1]);
-        int low = source_digit(bytes[2 * i + 2]);
-        if (high < 0 || low < 0 || (!high && !low))
-        {
-            return 0;
-        }
-        path[i] = (char)(high * 16 + low);
-    }
-    base = source_basename(path, length);
-    if (base == length)
-    {
-        return 0;
-    }
-    for (i = 0; i < modules; ++i)
-    {
-        const char *name, *text;
-        size_t name_size, text_size, name_base;
-        unsigned long module;
-        if (fvm_debug_source_at(context, i, &module, &name, &name_size, &text, &text_size) != FVM_OK)
-        {
-            return 0;
-        }
-        if (source_equal(path, length, name, name_size))
-        {
-            exact = module;
-            ++exact_count;
-        }
-        name_base = source_basename(name, name_size);
-        if ((name_size < prefix || memcmp(name, FVM_SWD_QUALIFIED_PREFIX, prefix)) &&
-            length - base == name_size - name_base &&
-            !memcmp(path + base, name + name_base, length - base))
-        {
-            basename = module;
-            ++basename_count;
-        }
-    }
-    if (exact_count == 1 || (!exact_count && basename_count == 1))
-    {
-        unsigned long module = exact_count ? exact : basename;
-        return (expression ? fvm_debug_set_source_condition(context, module, line, expression,
-            expression_size) : fvm_debug_set_source_breakpoint(context, module, line, enabled)) == FVM_OK;
-    }
-    return 0;
-}
-
-
-/* EN: Decode the condition separately so authored source labels remain unchanged.
- * RU: Декодировать условие отдельно от исходного имени скрипта. */
-static int conditional_point(FVM_Context *context, const char *bytes, size_t size, unsigned long line)
-{
-    char expression[FVM_DEBUG_CONDITION_MAX];
-    const char *separator = size > 1 ? memchr(bytes + 1, ' ', size - 1) : NULL;
-    size_t i, length;
-    if (!separator)
-    {
-        return 0;
-    }
-    length = size - (size_t)(separator + 1 - bytes);
-    if (!length || (length & 1U) || length / 2 > sizeof(expression))
-    {
-        return 0;
-    }
-    for (i = 0; i < length; i += 2)
-    {
-        int high = source_digit(separator[i + 1]);
-        int low = source_digit(separator[i + 2]);
-        if (high < 0 || low < 0)
-        {
-            return 0;
-        }
-        expression[i / 2] = (char)(high * 16 + low);
-    }
-    return source_breakpoint(context, bytes, (size_t)(separator - bytes), line, 1, expression, length / 2);
 }
 
 
@@ -374,11 +220,11 @@ static int debug_command(void *data, const char *bytes, size_t size)
     bytes += digits;
     if (verb == SET_LINE || verb == CLEAR_LINE)
     {
-        return source_breakpoint(playback->context, bytes, size, value, verb == SET_LINE, NULL, 0);
+        return fvm_styxrpc_source_breakpoint(playback, bytes, size, value, verb == SET_LINE);
     }
     if (verb == SET_IF)
     {
-        return conditional_point(playback->context, bytes, size, value);
+        return fvm_styxrpc_conditional_point(playback, bytes, size, value);
     }
     if (fvm_debug_task_command(playback->debug_tasks, FVM_DEBUG_TASK_IDLE, 0, NULL) >= 0)
     {

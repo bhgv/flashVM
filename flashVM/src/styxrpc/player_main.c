@@ -357,7 +357,7 @@ int main(int argc, char **argv)
     if (argc == 2 && !strcmp(argv[1], "--help"))
     {
         puts("usage: flashvm_styx_player (--fd FD | --listen HOST PORT | --connect HOST PORT | --daemon SOCKET)\n"
-             "       [--peer forward|reverse [--movie FILE]] [--symbols FILE.swd]\n"
+             "       [--peer forward|reverse [--movie FILE]] [--symbols FILE.swd|FILE.sources]\n"
              "       [--symbols-for MOVIE.swf MOVIE.swd]...\n"
              "       [--jit | --no-jit] [--window] [--capture PATH]");
         return 0;
