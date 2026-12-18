@@ -5,8 +5,11 @@
 #define _GNU_SOURCE /* Resolve the following SDL renderer. */
 #include "paired-sdl-as3-input.h"
 #include <dlfcn.h>
+#include <stdint.h>
 
-static int step; /* Number of admitted replay transitions. */
+static int step;                  /* Number of admitted replay transitions. */
+static unsigned int debug_phase;  /* Stop and step checks before testing the guest raster. */
+static uint32_t first_stop;       /* Copy of the debugger title raster at entry. */
 
 
 /* EN: Distinguish the guest's filled rectangle and text trace in the Test Movie view.
@@ -43,11 +46,64 @@ static int guest_frame(SDL_Renderer *renderer, unsigned int color)
 }
 
 
+/* EN: Fingerprint the visible status when the debug guest is stopped.
+ * RU: Снять отпечаток строки состояния остановленного гостевого отладчика. */
+static uint32_t stopped_title(SDL_Renderer *renderer)
+{
+    enum { Width = 530, Height = 27 };
+    const SDL_Rect region = {190, 68, Width, Height};
+    unsigned char pixels[Width * Height * 3];
+    uint32_t stamp = 0;
+    if (pixel(renderer, 710, 80) != 0x395769 ||
+        SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Width * 3) != 0)
+    {
+        return 0;
+    }
+    for (size_t i = 0; i < sizeof(pixels); ++i)
+    {
+        stamp = stamp * 31 + pixels[i];
+    }
+    return stamp;
+}
+
+
+/* EN: Stop at entry, step once, then resume the same movie under its debugger.
+ * RU: Остановиться на входе, сделать шаг и продолжить тот же ролик под отладчиком. */
+static int resume_debug_movie(SDL_Renderer *renderer)
+{
+    if (debug_phase >= 2)
+    {
+        return 1;
+    }
+    const uint32_t stop = stopped_title(renderer);
+    if (!stop || stop == first_stop)
+    {
+        return 0;
+    }
+    if (debug_phase == 0)
+    {
+        first_stop = stop;
+        puts("PASS AS3 Debug Movie stopped at entry");
+        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+    }
+    else
+    {
+        puts("PASS AS3 Debug Movie reached a new stop after the source step");
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+    }
+    fflush(stdout);
+    ++debug_phase;
+    return 0;
+}
+
+
 /* EN: Step through source Open, Run, guest close and desktop quit.
  * RU: Выполнить открытие исходника, запуск, закрытие гостя и выход из IDE. */
 static void advance(SDL_Renderer *renderer)
 {
     int x, y;
+    const int debug = getenv("FVM_REPLAY_MOVIE_DEBUG") != NULL;
+    const int launch_y = debug ? 270 : 218;
     switch (step)
     {
     case 0:
@@ -67,12 +123,13 @@ static void advance(SDL_Renderer *renderer)
         click(25, 94);
         break;
     case 4:
-        if (pixel(renderer, 85, 219) != 0x30445b) { return; }
-        click(110, 218);
+        if (pixel(renderer, 85, launch_y + 1) != 0x30445b) { return; }
+        click(110, launch_y);
         break;
     case 5:
-        if (!guest_frame(renderer, 0x24b892)) { return; }
-        puts("PASS AS3 Run presented the compiled SWF and guest trace");
+        if ((debug && !resume_debug_movie(renderer)) ||
+            !guest_frame(renderer, 0x24b892)) { return; }
+        puts("PASS AS3 presented the compiled SWF and guest trace");
         click(227, 140);
         break;
     case 6:
@@ -83,10 +140,28 @@ static void advance(SDL_Renderer *renderer)
     case 7:
         if (guest_frame(renderer, 0xc85825) || !title(renderer, 0x4b657d, &x, &y) ||
             !source_visible(renderer, x, y)) { return; }
-        puts("PASS AS3 closed Test Movie and returned to the source");
-        click(25, 61);
+        puts("PASS AS3 closed the guest movie and returned to the source");
+        if (debug)
+        {
+            chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+        }
+        else
+        {
+            click(25, 61);
+            step = 9;
+        }
         break;
     case 8:
+        if (!stopped_title(renderer)) { return; }
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+        break;
+    case 9:
+        if (stopped_title(renderer) || !title(renderer, 0x4b657d, &x, &y) ||
+            !source_visible(renderer, x, y)) { return; }
+        puts("PASS AS3 closed a Debug Movie while the guest was stopped");
+        click(25, 61);
+        break;
+    case 10:
         if (pixel(renderer, 85, 187) != 0x30445b) { return; }
         click(110, 187);
         break;

@@ -44,6 +44,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "player", "native-events"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    parser.add_argument("--debug", action="store_true", help="step a compiled Debug Movie before playback")
     args = parser.parse_args()
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
@@ -66,16 +67,21 @@ def main():
                         "--native-spawn", mode, assets / "desktop-paired.dis")
 
             def player(connection):
-                return ("env", "LD_PRELOAD=" + str(args.native_events),
-                        args.player, *connection, mode, "--window")
+                debug = ("FVM_REPLAY_MOVIE_DEBUG=1",) if args.debug else ()
+                return ("env", "-u", "FVM_REPLAY_MOVIE_DEBUG", "LD_PRELOAD=" + str(args.native_events),
+                        *debug, args.player, *connection, mode, "--window")
 
+            stops = ("PASS AS3 Debug Movie stopped at entry",
+                     "PASS AS3 Debug Movie reached a new stop after the source step",
+                     "PASS AS3 closed a Debug Movie while the guest was stopped") if args.debug else ()
             paired_exchange(work, player, desktop,
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                            ("PASS AS3 Run presented the compiled SWF and guest trace",
+                            (*stops, "PASS AS3 presented the compiled SWF and guest trace",
                              "PASS AS3 forwarded the pointer to the SWF guest",
-                             "PASS AS3 closed Test Movie and returned to the source"),
+                             "PASS AS3 closed the guest movie and returned to the source"),
                             timeout=30)
-            print(f"PASS {mode}: isolated SWF Test Movie from the AS3 desktop", flush=True)
+            name = "Debug Movie" if args.debug else "Test Movie"
+            print(f"PASS {mode}: isolated SWF {name} from the AS3 desktop", flush=True)
 
 
 if __name__ == "__main__":

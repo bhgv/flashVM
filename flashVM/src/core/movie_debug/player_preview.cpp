@@ -267,9 +267,10 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
 
 
 /* [GC:] EN: Dispatch only a native preview operation rooted on the supplied guest handle.
- * RU: Вызвать только нативную операцию предпросмотра, удерживаемую переданным дескриптором. */
+ * RU: Вызвать только штатную операцию предпросмотра или отладки данного дескриптора. */
 FVM_Result preview_command(FVM_Context *owner, unsigned argc, const FVM_Value *args,
-    unsigned operands, const char *name, FVM_NativeFunction expected, FVM_Value *out)
+    unsigned operands, const char *name, FVM_NativeFunction expected, FVM_Value *out,
+    bool *debug_guest = NULL)
 {
     if (argc != operands + 1 || args[0].type != FVM_VALUE_OBJECT || !args[0].object ||
         args[0].object->owner != owner)
@@ -279,11 +280,16 @@ FVM_Result preview_command(FVM_Context *owner, unsigned argc, const FVM_Value *a
     FVM_NativeEntry entry;
     FVM_Object *handle = args[0].object;
     if (fvm_lookup_native_method(handle, name, &entry) != FVM_OK ||
-        entry.root != handle || entry.callback != expected)
+        entry.root != handle || !entry.callback ||
+        (entry.callback != expected && entry.callback != fvm_paired_debug_movie_callback(name)))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    return expected(owner, handle, operands, args + 1, out, entry.userdata);
+    if (debug_guest)
+    {
+        *debug_guest = entry.callback != expected;
+    }
+    return entry.callback(owner, handle, operands, args + 1, out, entry.userdata);
 }
 
 
@@ -293,21 +299,23 @@ FVM_Result terminal_tick(FVM_Context *owner, FVM_Object *, unsigned argc, const 
     FVM_Value *out, void *)
 {
     FVM_Value running;
-    FVM_Result result = preview_command(owner, argc, args, 0, "tick", tick, &running);
+    bool debug_guest;
+    FVM_Result result = preview_command(owner, argc, args, 0, "tick", tick, &running, &debug_guest);
     if (result != FVM_OK)
     {
         return result;
     }
-    if (running.type != FVM_VALUE_BOOLEAN || !running.boolean)
+    if (!debug_guest && (running.type != FVM_VALUE_BOOLEAN || !running.boolean))
     {
         fvm_value_undefined(out);
         out->type = FVM_VALUE_NULL;
         return FVM_OK;
     }
 
-    const char *const fields[] = {"rate", "revision", "image", "output"};
-    FVM_Value values[sizeof(fields) / sizeof(*fields)];
-    for (size_t field = 0; field < sizeof(fields) / sizeof(*fields); ++field)
+    const char *const fields[] = {"rate", "revision", "image", "output", "debugStop", "debugLine", "debugText"};
+    const size_t count = debug_guest ? sizeof(fields) / sizeof(*fields) : 4;
+    FVM_Value values[sizeof(fields) / sizeof(*fields) + 1];
+    for (size_t field = 0; field < count; ++field)
     {
         FVM_Value &value = values[field];
         result = fvm_object_get(owner, args[0].object, fields[field], &value);
@@ -317,7 +325,7 @@ FVM_Result terminal_tick(FVM_Context *owner, FVM_Object *, unsigned argc, const 
         }
         if (result == FVM_NOT_FOUND || value.type == FVM_VALUE_UNDEFINED)
         {
-            if (field <= 1)
+            if (field <= 1 || field == 4 || field == 5)
             {
                 fvm_value_number(&value, 0);
             }
@@ -328,7 +336,11 @@ FVM_Result terminal_tick(FVM_Context *owner, FVM_Object *, unsigned argc, const 
             }
         }
     }
-    return fvm_exec_literal_array(owner, sizeof(fields) / sizeof(*fields), values, out);
+    if (debug_guest)
+    {
+        values[count] = running;
+    }
+    return fvm_exec_literal_array(owner, count + (debug_guest ? 1 : 0), values, out);
 }
 
 
@@ -347,6 +359,15 @@ FVM_Result terminal_pointer(FVM_Context *owner, FVM_Object *, unsigned argc, con
     FVM_Value *out, void *)
 {
     return preview_command(owner, argc, args, 3, "pointer", pointer, out);
+}
+
+
+/* EN: Submit a control and the acknowledged stop token to the exact debug guest.
+ * RU: Передать команду и подтверждённый номер остановки конкретному гостю отладки. */
+FVM_Result terminal_control(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *)
+{
+    return preview_command(owner, argc, args, 2, "control", 0, out);
 }
 
 
@@ -380,7 +401,15 @@ extern "C" FVM_Result fvm_paired_preview_install(FVM_Context *context, FVM_Objec
     if (result == FVM_OK && fvm_get_global(context, "styxTerminal", &terminal) == FVM_OK &&
         terminal.type == FVM_VALUE_OBJECT && terminal.object)
     {
-        result = fvm_object_define_method_rooted(context, terminal.object, "openMoviePreview", open, 0, 0);
+        result = fvm_paired_debug_terminal_install(context, terminal.object);
+        if (result == FVM_OK)
+        {
+            result = fvm_object_define_method_rooted(context, terminal.object, "controlMovieDebug", terminal_control, 0, 0);
+        }
+        if (result == FVM_OK)
+        {
+            result = fvm_object_define_method_rooted(context, terminal.object, "openMoviePreview", open, 0, 0);
+        }
         if (result == FVM_OK)
         {
             result = fvm_object_define_method_rooted(context, terminal.object, "tickMoviePreview", terminal_tick, 0, 0);

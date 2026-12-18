@@ -12,6 +12,13 @@ package desktop {
     public final class WorkspaceMovie extends Sprite {
         private var fragments:String = ""; // EN/RU: Counted incoming launch data / входящие части запуска.
         private var extent:Number = 0; // EN/RU: Total ASCII launch bytes / длина записи запуска ASCII.
+        private var transferMode:String = ""; // EN/RU: One incoming launch mode / режим входящего запуска.
+        private var symbols:String = ""; // EN/RU: Symbols for the pending debug guest / символы ожидающего гостя.
+        private var launchDebug:Boolean = false; // EN/RU: Pending movie starts in the debugger / ожидающий запуск под отладчиком.
+        private var debugStop:Number = 0; // EN/RU: Last copied stop token / последний номер остановки.
+        private var debugging:Boolean = false; // EN/RU: The current guest has a debugger / текущий гость под отладчиком.
+        private var returnFocus:* = null; // EN/RU: Prior keyboard target / прежняя цель клавиатуры.
+        private var debugLabel:*; // EN/RU: Last copied movie stop / последняя остановка гостя.
         private var artifact:String = ""; // EN/RU: Complete pending SWF in hex / готовый SWF в hex.
         private var guest:* = null; // EN/RU: Exact running guest handle / дескриптор активного гостя.
         private var image:*; // EN/RU: Movie owner's copied frame / копия кадра у владельца фильма.
@@ -45,6 +52,18 @@ package desktop {
             button.x = 748;
             this.closeButton = button;
             this.addChild(button);
+            var status:* = new TextField();
+            status.x = 190;
+            status.y = 68;
+            status.width = 530;
+            status.height = 27;
+            status.background = true;
+            status.textColor = 0xe9eff5;
+            status.selectable = false;
+            status.mouseEnabled = false;
+            status.visible = false;
+            this.debugLabel = status;
+            this.addChild(status);
             var output:* = new TextField();
             output.x = 190;
             output.y = 449;
@@ -64,11 +83,12 @@ package desktop {
         }
 
 
-        // EN: Copy only ordered fragments of a single Test Movie request.
-        // RU: Копировать только последовательные части одного запроса Test Movie.
-        public function receive(frame:*):void {
-            if (frame.substr(29, 8) != "00000002") {
-                return;
+        // EN: Copy only ordered fragments of a single Test Movie or Debug Movie request.
+        // RU: Копировать последовательные части отдельного запроса Test Movie или Debug Movie.
+        public function receive(frame:*):Boolean {
+            var mode:String = frame.substr(29, 8);
+            if (mode != "00000002" && mode != "00000003") {
+                return false;
             }
             var offset:Number = Number("0x" + frame.substr(37, 8));
             var total:Number = Number("0x" + frame.substr(45, 8));
@@ -76,26 +96,31 @@ package desktop {
             var accumulated:* = this.fragments;
             var fields:* = null;
             if (offset == 0) {
+                this.transferMode = mode;
                 this.extent = total;
                 this.fragments = "";
                 accumulated = "";
             }
-            if (total != this.extent || total <= 0 || total > 9000000 ||
+            if (mode != this.transferMode || total != this.extent || total <= 0 || total > 9000000 ||
                 accumulated.length != offset || offset + part.length > total) {
                 this.extent = 0;
                 this.fragments = "";
-                return;
+                return false;
             }
             this.fragments = this.fragments + part;
             if (offset + part.length == total) {
                 accumulated = this.fragments;
                 fields = accumulated.split("\n");
-                if (fields.length == 4) {
-                    this.artifact = fields[3];
-                }
                 this.extent = 0;
                 this.fragments = "";
+                if (fields.length == 4 || (mode == "00000003" && fields.length == 5)) {
+                    this.artifact = fields[3];
+                    this.launchDebug = mode == "00000003";
+                    this.symbols = this.launchDebug ? fields[2] : "";
+                    return this.artifact != "";
+                }
             }
+            return false;
         }
 
 
@@ -151,13 +176,47 @@ package desktop {
         }
 
 
-        // EN: Dismiss a focused movie on Escape.
-        // RU: Закрыть активный ролик по Escape.
+        // EN: Use the most recently displayed stop token for guest debugger controls.
+        // RU: Передать отладчику гостя номер последней показанной остановки.
         private function keyMovie(event:KeyboardEvent):void {
-            if (event.keyCode == 27) {
+            if (!this.visible) {
+                return;
+            }
+            var guest:* = this.guest;
+            var port:* = this.terminal;
+            var command:Number = 0;
+            if (event.keyCode == 27 || (this.debugging && event.keyCode == 116 && event.shiftKey)) {
                 this.closing = true;
+            } else if (this.debugging && guest != null) {
+                if (event.keyCode == 116) {
+                    command = 2;
+                } else if (event.keyCode == 117) {
+                    command = 1;
+                } else if (event.keyCode == 122) {
+                    command = event.shiftKey ? 7 : 6;
+                }
+                if (command != 0) {
+                    port.controlMovieDebug(guest, command, this.debugStop);
+                }
             }
             event.stopPropagation();
+        }
+
+
+        // EN: Display the copied source position or run state in the guest window header.
+        // RU: Показать копию позиции в исходнике или состояние исполнения в заголовке гостя.
+        private function movieStatus(snapshot:*, status:*):Boolean {
+            var stop:Number = Number(snapshot[4]);
+            var line:Number = Number(snapshot[5]);
+            var text:String = stop > 0 ? "Debug Movie   Source line " + line + "   Stop " + stop :
+                "Debug Movie   " + snapshot[6];
+            this.debugStop = stop;
+            if (status.text == text) {
+                return false;
+            }
+            status.backgroundColor = stop > 0 ? 0x395769 : 0x335144;
+            status.text = text;
+            return true;
         }
 
 
@@ -167,6 +226,7 @@ package desktop {
             var guest:* = this.guest;
             var image:* = this.image;
             var transcript:* = this.transcript;
+            var status:* = this.debugLabel;
             var button:* = this.closeButton;
             var surface:* = null;
             var snapshot:* = null;
@@ -194,29 +254,48 @@ package desktop {
                 guest = null;
                 this.closing = false;
                 this.captured = false;
+                if (!this.visible && this.artifact != "" && parentStage != null) {
+                    this.returnFocus = parentStage.focus;
+                }
                 this.visible = this.artifact != "";
                 image.bitmapData = null;
                 this.version = 0;
+                this.debugging = this.visible && this.launchDebug;
+                this.debugStop = 0;
+                status.visible = this.debugging;
                 if (this.visible) {
-                    if (supported != null) {
+                    if (this.debugging) {
+                        if (port.openMovieDebug != null) {
+                            guest = port.openMovieDebug(this.artifact, 12, this.symbols, true);
+                        }
+                        status.text = "Debug Movie";
+                        status.backgroundColor = 0x335144;
+                    } else if (supported != null) {
                         guest = port.openMoviePreview(this.artifact);
-                        this.guest = guest;
                     }
+                    this.guest = guest;
                     this.artifact = "";
+                    this.symbols = "";
                     this.nextTick = now;
-                    transcript.text = guest == null ? "The player could not start Test Movie." : "";
+                    transcript.text = guest == null ? "The player could not start the compiled movie." : "";
                     if (parentStage != null) {
                         parentStage.focus = button;
                     }
+                } else if (parentStage != null) {
+                    parentStage.focus = this.returnFocus;
+                    this.returnFocus = null;
                 }
                 changed = true;
             }
             if (guest != null && now >= this.nextTick) {
                 snapshot = port.tickMoviePreview(guest);
-                if (snapshot == null) {
+                if (this.debugging && snapshot != null) {
+                    changed = this.movieStatus(snapshot, status) || changed;
+                }
+                if (snapshot == null || (this.debugging && !snapshot[7])) {
                     port.closeMoviePreview(guest);
                     this.guest = null;
-                    transcript.text = "Test Movie stopped.";
+                    transcript.text = snapshot == null ? "Movie stopped." : String(snapshot[6]);
                     return true;
                 }
                 rate = Number(snapshot[0]);

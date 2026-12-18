@@ -51,6 +51,19 @@
 по действиям AVM1. При закрытии ролика ожидающие потоки пробуждаются
 до ожидания их выхода.
 
+Парный рабочий стол AS3 запускает тот же отладчик через
+`StyxTerminal.openMovieDebug(movieHex, fps, swdHex, startAtSource)`. Этот
+вызов принимает все четыре аргумента. Команда
+`controlMovieDebug(guest, command, stop)` использует те же числовые коды.
+Терминал проверяет принадлежность дескриптора контексту и вызывает штатную
+функцию гостя. Для гостя отладки `tickMoviePreview(guest)` возвращает копию
+`[rate, revision, image, output, stop, line, debugText, alive]`.
+Нулевой `stop` означает отсутствие удерживаемой остановки. Если `alive`
+равно false, прочитайте последнее сообщение и вызовите
+`closeMoviePreview(guest)`, чтобы дождаться потока гостя. Сценарий собирает
+гостя и выполняет шаг в интерпретаторе и JIT.
+[Парная SDL-проверка](../../ide/tests/check_as3_desktop_playback.py)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

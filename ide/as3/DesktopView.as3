@@ -27,7 +27,6 @@ package {
         private var helpButton:ToolbarButton; // EN/RU: Help menu control / кнопка меню Help.
         private var openButton:* = null; // EN/RU: Selected button or null / выбранная кнопка или null.
         private var popup:DesktopMenu; // EN/RU: Floating menu panel / всплывающая панель меню.
-
         private var terminal:*; // EN/RU: Credited UI endpoint / канал интерфейса с кредитами.
         private var confirmation:*; // EN/RU: Modal discard prompt / модальный диалог отказа от правок.
         private var dialog:*; // EN/RU: Owned file path dialog / диалог пути к файлу.
@@ -359,7 +358,9 @@ package {
             } else if (code == "00010034") {
                 sources.terminalOutput(wire);
             } else if (code == "0001003d") {
-                movie.receive(wire);
+                if (movie.receive(wire)) {
+                    this.releaseCommands();
+                }
             } else if (code == "0001003f") {
                 tools.debugStatus(wire, current.panes);
                 this.updateMenu();

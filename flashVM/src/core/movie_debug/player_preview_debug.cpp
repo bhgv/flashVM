@@ -465,3 +465,31 @@ FVM_Result fvm_paired_debug_movie_install(FVM_Context *context, FVM_Object *inpu
     return result == FVM_OK ?
         fvm_object_define_method_rooted(context, input, "setMovieSceneImage", scene_image, 0, 0) : result;
 }
+
+
+/* EN: Install the same isolated debugger factory on the paired terminal.
+ * RU: Установить тот же изолированный запуск отладчика на парном терминале. */
+FVM_Result fvm_paired_debug_terminal_install(FVM_Context *context, FVM_Object *terminal)
+{
+    return fvm_object_define_method_rooted(context, terminal, "openMovieDebug", open, 0, 0);
+}
+
+
+/* EN: Match an allowed guest method by callback address, independent of script properties.
+ * RU: Сопоставить разрешённый метод гостя по адресу независимо от свойств скрипта. */
+FVM_NativeFunction fvm_paired_debug_movie_callback(const char *name)
+{
+    if (std::strcmp(name, "tick") == 0)
+    {
+        return poll;
+    }
+    if (std::strcmp(name, "close") == 0)
+    {
+        return close;
+    }
+    if (std::strcmp(name, "pointer") == 0)
+    {
+        return pointer;
+    }
+    return std::strcmp(name, "control") == 0 ? control : 0;
+}

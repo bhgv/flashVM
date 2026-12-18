@@ -65,10 +65,10 @@ package desktop {
         }
 
 
-        // EN: Report an editor the local Dis debugger can compile.
-        // RU: Сообщить, может ли локальный отладчик Dis собрать исходник редактора.
-        public function limbo():Boolean {
-            return this.syntaxProfile == 1;
+        // EN: Report a source that can be compiled into a local Dis task or SWF guest.
+        // RU: Сообщить, можно ли собрать из исходника задачу Dis или гостевой SWF.
+        public function debuggable():Boolean {
+            return this.syntaxProfile != 0;
         }
 
 
@@ -77,7 +77,7 @@ package desktop {
         public function sourcePoint():String {
             var input:* = this.field;
             var text:* = null;
-            if (input == null || !this.limbo()) {
+            if (input == null || this.syntaxProfile != 1) {
                 return "";
             }
             text = input.text;

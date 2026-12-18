@@ -79,4 +79,14 @@ FVM_Result fvm_paired_movie_text(FVM_Context *, FVM_Object *, const char *name, 
 /* [GC:] EN: Register the debug guest factory on input, rooted in context.
  * RU: Установить фабрику отлаживаемого гостя на input с корнем в context. */
 FVM_Result fvm_paired_debug_movie_install(FVM_Context *context, FVM_Object *input);
+
+
+// EN: Install the debugger factory on the borrowed terminal in the owning context.
+// RU: Установить создание отладчика на заимствованном терминале контекста-владельца.
+FVM_Result fvm_paired_debug_terminal_install(FVM_Context *context, FVM_Object *terminal);
+
+
+// EN: Return the permitted callback for a rooted debug guest method name, or null.
+// RU: Вернуть разрешённую функцию удерживаемого метода гостя по имени либо null.
+FVM_NativeFunction fvm_paired_debug_movie_callback(const char *name);
 #endif

@@ -67,8 +67,8 @@ package desktop {
 
         // EN: Resolve desktop keys to the same Limbo tool codes used by the menus.
         // RU: Сопоставить клавиши рабочего стола кодам команд Limbo из меню.
-        public function shortcut(code:Number, ctrl:Boolean, shift:Boolean, source:Boolean, pane:Boolean, limbo:Boolean):String {
-            var debuggerCode:String = this.debugShortcut(code, ctrl, shift, limbo);
+        public function shortcut(code:Number, ctrl:Boolean, shift:Boolean, source:Boolean, pane:Boolean, debuggable:Boolean):String {
+            var debuggerCode:String = this.debugShortcut(code, ctrl, shift, debuggable);
             if (debuggerCode != "") {
                 return debuggerCode;
             }
@@ -102,12 +102,12 @@ package desktop {
 
         // EN: Resolve local debugger shortcuts only against an acknowledged session.
         // RU: Сопоставить сокращения локального отладчика с подтверждённым сеансом.
-        private function debugShortcut(code:Number, ctrl:Boolean, shift:Boolean, limbo:Boolean):String {
+        private function debugShortcut(code:Number, ctrl:Boolean, shift:Boolean, debuggable:Boolean):String {
             if (code == 116) {
                 if (this.localDebug) {
                     return shift ? (ctrl ? "00000047" : "00000048") : "00000028";
                 }
-                return !shift && !ctrl && limbo && !this.attached ? "00000040" : "";
+                return !shift && !ctrl && debuggable && !this.attached ? "00000040" : "";
             }
             if (!this.localDebug) {
                 return "";
@@ -115,7 +115,7 @@ package desktop {
             if (code == 117) {
                 return "00000027";
             }
-            if (code == 120 && limbo) {
+            if (code == 120 && debuggable) {
                 return shift ? "0000002c" : "0000002b";
             }
             if (code == 122) {
@@ -127,8 +127,8 @@ package desktop {
 
         // EN: Gate a new local run while any debugger target is attached.
         // RU: Не запускать новую локальную задачу при подключённом отладчике.
-        public function canStartDebug(limbo:Boolean):Boolean {
-            return limbo && !this.attached;
+        public function canStartDebug(debuggable:Boolean):Boolean {
+            return debuggable && !this.attached;
         }
 
 
@@ -193,14 +193,21 @@ package desktop {
         }
 
 
-        // EN: After a write, request a fresh ticket before dispatching the tool.
-        // RU: После записи запросить новый билет перед отправкой команды.
+        // EN: Obtain a current scene ticket after a write and before launching a program.
+        // RU: Получить актуальный билет сцены после записи и перед запуском программы.
         public function afterFlush(result:Number, ticket:String):String {
-            if (result == 2) {
+            if (result == 2 || this.action == "0000003e" || this.action == "00000040") {
                 this.refresh = true;
-                return "fvd1:00000001000000010001002c000000000000000000000000";
+                return this.viewRequest();
             }
             return this.request(ticket);
+        }
+
+
+        // EN: Ask Limbo to republish the latest complete scene.
+        // RU: Запросить у Limbo последний полный снимок сцены.
+        public function viewRequest():String {
+            return "fvd1:00000001000000010001002c000000000000000000000000";
         }
 
 

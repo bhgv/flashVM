@@ -50,8 +50,14 @@ produced by the corrected unsaved dependency. The AS3 desktop can
 launch and control an IDE-owned Dis debug session and display a read-only
 Watch summary. The SDL replay checks entry, a step to another instruction,
 restart, stop and acknowledged shutdown in the interpreter and JIT.
-The full AS2 IDE supplies the working baseline. Earlier extended AS2 checks recorded
-a paired-scenario timeout and an SVG scrollbar rendering error.
+The ActionScript debugger launches the compiled SWF and its symbols in a
+separate guest. The replay verifies entry, source step, continue, rendered
+output, pointer input and guest retirement while stopped. Stack and Watch
+navigation, source points for a SWF, apply/rebuild and external attachment
+remain with stage 5. The full AS2 IDE supplies the working baseline. Earlier extended AS2 checks recorded
+a paired-scenario timeout and an SVG scrollbar rendering error. The standalone
+AS2 `live-movieclip-tree` check also fails to reach its success movie in the
+interpreter on v0.2326. The same failure remains in v0.2327.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and

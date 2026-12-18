@@ -76,6 +76,14 @@ location and Shift+F11 steps over a call. F9 and Shift+F9 set or clear a
 breakpoint at the caret in a named source. Ctrl+F11 opens the read-only Watch
 summary. Shift+F5 stops the task. Ctrl+Shift+F5 rebuilds and restarts it.
 
+With an ActionScript source active, **Build → Debug** or F5 builds the SWF
+and opens **Debug Movie**. The guest pauses at its first mapped source
+location. The header shows the current line and stop ID. With the guest window
+focused, use F11 to step, Shift+F11 to step over, F5 to continue and F6 to
+pause. Escape or Shift+F5 closes the window and joins the guest thread even
+while it is stopped. The transcript shows trace output and the guest's
+reported failure when execution ends.
+
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC
 through FIR and links the movie with SWL. The `DesktopView.swlp` plan

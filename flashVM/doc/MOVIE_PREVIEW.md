@@ -47,6 +47,18 @@ handle with `tick()` and `close()`. Both factories require a raster backend.
 See [native guest entry points](../src/core/movie_debug/player_preview_debug.cpp)
 and the [ordinary SDL player test](../../ide/tests/check_local_movie_debugger.py).
 
+The paired AS3 desktop calls the same debugger factory as
+`StyxTerminal.openMovieDebug(movieHex, fps, swdHex, startAtSource)`. This
+form takes all four arguments. Use `controlMovieDebug(guest, command, stop)`
+with the same numeric commands. The terminal checks that the handle belongs
+to its context and invokes the guest's native callback. A debug guest passed
+to `tickMoviePreview(guest)` returns a copied array in the order
+`[rate, revision, image, output, stop, line, debugText, alive]`. Zero
+`stop` indicates that the guest has no retained stop. Read the last status
+when `alive` is false and use `closeMoviePreview(guest)` to join the guest.
+The replay builds and steps the guest in interpreter and JIT modes.
+[Paired SDL replay](../../ide/tests/check_as3_desktop_playback.py)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
