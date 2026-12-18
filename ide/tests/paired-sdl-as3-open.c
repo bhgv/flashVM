@@ -86,6 +86,36 @@ static int title(SDL_Renderer *renderer, unsigned int color, int *x, int *y)
 }
 
 
+/* EN: Find a sample inside the unique resize grip of the single open pane.
+ * RU: Найти точку внутри ручки изменения размера единственного открытого окна. */
+static int resize_grip(SDL_Renderer *renderer, int *x, int *y)
+{
+    enum { Width = 820, Height = 490 };
+    static unsigned char pixels[Width * Height * 3]; /* Owner-thread raster sample. */
+    const SDL_Rect region = {80, 80, Width, Height};
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Width * 3) != 0)
+    {
+        return 0;
+    }
+    for (int row = 2; row < Height - 8; row += 3)
+    {
+        for (int col = 2; col < Width - 8; col += 3)
+        {
+            const unsigned char *sample = pixels + (row * Width + col) * 3;
+            const unsigned char *tail = sample + (5 * Width + 5) * 3;
+            if (sample[0] == 0x73 && sample[1] == 0x94 && sample[2] == 0xaf &&
+                tail[0] == 0x73 && tail[1] == 0x94 && tail[2] == 0xaf)
+            {
+                *x = region.x + col + 2;
+                *y = region.y + row + 2;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+
 /* EN: Detect glyph coverage in the source field below the title.
  * RU: Найти отрисованные глифы поля исходника под заголовком. */
 static int source_visible(SDL_Renderer *renderer, int x, int y)
@@ -152,6 +182,8 @@ static void open_path(const char *path)
  * RU: Продвинуть сценарий только после появления предыдущего видимого результата. */
 static void advance(SDL_Renderer *renderer)
 {
+    enum { GrowX = 28, GrowY = 20 };
+    static int grip_x, grip_y; /* Resize grip before changing the first pane. */
     static int held_x, held_y; /* Point in the first title before moving it. */
     static int inactive_x, inactive_y; /* Point in the unfocused title before activating it. */
     const unsigned int menu = pixel(renderer, 225, 58);
@@ -165,7 +197,7 @@ static void advance(SDL_Renderer *renderer)
         break;
     case 1:
     case 4:
-    case 8:
+    case 11:
         if (menu != 0x293d53 || pixel(renderer, 85, 61) != 0x30445b) { return; }
         click(110, 63);
         break;
@@ -191,34 +223,51 @@ static void advance(SDL_Renderer *renderer)
         break;
     case 7:
         if (pixel(renderer, held_x + 75, held_y + 120) != 0x4b657d ||
-            pixel(renderer, held_x, held_y) == 0x4b657d) { return; }
+            pixel(renderer, held_x, held_y) == 0x4b657d ||
+            !resize_grip(renderer, &grip_x, &grip_y)) { return; }
         puts("PASS AS3 moved the pane by native pointer input");
         click(25, 61);
         break;
+    case 8:
+        if (menu != 0x293d53 || pixel(renderer, 85, 61) != 0x30445b) { return; }
+        click(25, 61);
+        break;
     case 9:
+        if (menu == 0x293d53) { return; }
+        drag(grip_x, grip_y, GrowX, GrowY);
+        break;
+    case 10:
+        if (pixel(renderer, grip_x + GrowX, grip_y + GrowY) != 0x7394af ||
+            pixel(renderer, grip_x, grip_y) == 0x7394af) { return; }
+        click(25, 61);
+        break;
+    case 12:
         if (modal != 0x293d53) { return; }
         open_path("/second.as3");
         break;
-    case 10:
+    case 13:
         if (modal == 0x293d53 || !title(renderer, 0x4b657d, &x, &y) ||
             !title(renderer, 0x3d5369, &inactive_x, &inactive_y)) { return; }
         click(inactive_x, inactive_y);
         break;
-    case 11:
-        if (pixel(renderer, inactive_x, inactive_y) != 0x4b657d) { return; }
+    case 14:
+        if (pixel(renderer, inactive_x, inactive_y) != 0x4b657d ||
+            pixel(renderer, grip_x + GrowX, grip_y + GrowY) != 0x7394af ||
+            pixel(renderer, grip_x, grip_y) == 0x7394af) { return; }
+        puts("PASS AS3 retained the resized pane after the next Limbo snapshot");
         puts("PASS AS3 switched focus between two workspace panes");
         click(25, 61);
         break;
-    case 12:
+    case 15:
         if (menu != 0x293d53 || pixel(renderer, 85, 127) != 0x30445b) { return; }
         click(110, 125);
         break;
-    case 13:
+    case 16:
         if (title(renderer, 0x3d5369, &x, &y) || !title(renderer, 0x4b657d, &x, &y)) { return; }
         puts("PASS AS3 closed the focused pane and kept the other document");
         click(25, 61);
         break;
-    case 14:
+    case 17:
         if (menu != 0x293d53) { return; }
         click(110, 91);
         break;

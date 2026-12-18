@@ -1,0 +1,114 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Preview ordinary pane geometry and send one move or resize on release.
+ * RU: Показывать геометрию обычного окна и отправлять перенос или размер после отпускания.
+ */
+package desktop {
+    public final class PaneGesture {
+        private var pane:* = null; // EN/RU: Captured pane / захваченное окно.
+        private var resize:Boolean; // EN/RU: Dragging the corner / перетаскивание угла.
+        private var pressX:Number;
+        private var pressY:Number;
+        private var left:Number;
+        private var top:Number;
+        private var wide:Number;
+        private var high:Number;
+        private var sequence:Number = 0; // EN/RU: Placement sequence / номер размещения.
+
+        // EN: Capture a corner for resizing or a title strip for moving.
+        // RU: Захватить угол для изменения размера или заголовок для перемещения.
+        public function begin(target:*, x:Number, y:Number):void {
+            var width:Number = target.paneWidth();
+            var height:Number = target.paneHeight();
+            var localX:Number = x - target.x;
+            var localY:Number = y - target.y;
+            var corner:Boolean = localX >= width - 12 && localY >= height - 12;
+            if (localY >= 24 && !corner) {
+                return;
+            }
+            this.pane = target;
+            this.resize = corner;
+            this.pressX = x;
+            this.pressY = y;
+            this.left = target.x;
+            this.top = target.y;
+            this.wide = width;
+            this.high = height;
+        }
+
+        public function captured():Boolean {
+            return this.pane != null;
+        }
+
+        public function clear():void {
+            this.pane = null;
+        }
+
+        public function slot():Number {
+            var target:* = this.pane;
+            return target == null ? 0 : target.slot;
+        }
+
+        // EN: Update the preview with the bounds shared by the Limbo window owner.
+        // RU: Обновить показ окна с ограничениями владельца окна в Limbo.
+        public function move(x:Number, y:Number):void {
+            var target:* = this.pane;
+            if (target == null) {
+                return;
+            }
+            var dx:Number = x - this.pressX;
+            var dy:Number = y - this.pressY;
+            if (dx == 0 && dy == 0) {
+                if (this.resize) {
+                    target.previewSize(this.wide, this.high);
+                } else {
+                    target.x = this.left;
+                    target.y = this.top;
+                }
+            } else if (this.resize) {
+                target.previewSize(Math.max(220, Math.min(2048, Math.round(this.wide + dx))),
+                                   Math.max(140, Math.min(2048, Math.round(this.high + dy))));
+            } else {
+                target.x = Math.max(84, Math.min(900, this.left + dx));
+                target.y = Math.max(40, Math.min(564, this.top + dy));
+            }
+        }
+
+        // EN: Use ChromeResize or WindowPlaces only if the release changed geometry.
+        // RU: Отправить ChromeResize или WindowPlaces, если геометрия изменилась.
+        public function finish(ticket:String, x:Number, y:Number):String {
+            var target:* = this.pane;
+            if (target == null) {
+                return "";
+            }
+            this.move(x, y);
+            this.clear();
+            var position:String = this.word(target.slot) + this.word(Math.round(target.x)) +
+                this.word(Math.round(target.y - 40));
+            var width:Number = target.paneWidth();
+            var height:Number = target.paneHeight();
+            if (this.resize) {
+                if (width != this.wide || height != this.high) {
+                    return "fvd1:00000001000000010001002e" + ticket + "00000006" + position +
+                        this.word(width) + this.word(height);
+                }
+            } else if (target.x != this.left || target.y != this.top) {
+                this.sequence = this.sequence + 1;
+                return "fvd1:00000001000000010001002c" + ticket + "0000000100000000" +
+                    position + this.word(target.slot) + "0000000000000000" + this.word(this.sequence);
+            }
+            return "";
+        }
+
+        public function focusRequest(ticket:String, slot:Number):String {
+            return "fvd1:00000001000000010001002e" + ticket + "00000005" + this.word(slot);
+        }
+
+        // EN: Encode one 32-bit wire word, including negative geometry.
+        // RU: Записать 32-битное слово протокола, включая отрицательные координаты.
+        private function word(number:Number):String {
+            var digits:* = uint(number);
+            var padded:* = "00000000" + digits.toString(16);
+            return padded.substr(padded.length - 8);
+        }
+    }
+}

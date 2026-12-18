@@ -12,7 +12,8 @@ The **Files** menu provides **Open**, **Close**, and **Quit**. AS3 submits comma
 with the committed view ticket through the existing channel. The file path
 dialog appears when Limbo publishes the request, and accepts a path or
 cancellation. AS3 draws ordinary opened panes from the committed snapshot. Click a
-pane to focus it, or drag its title bar to move it. The active pane
+pane to focus it, drag its title bar to move it, or drag the bottom-right
+corner to resize it. Limbo confirms the new size in a desktop snapshot. The active pane
 shows the source snapshot fetched through the editor channel on a
 separate AS3 task, checked against the pane generation and revision.
 The [AS2 presentation](../as2/) provides the full editor. Both variants use

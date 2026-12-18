@@ -11,6 +11,8 @@ package desktop {
     public final class DesktopPane extends Sprite {
         public var slot:Number; // EN/RU: One-based Dis pane slot / номер окна Dis от единицы.
         private var wide:Number; // EN/RU: Window width in pixels / ширина окна в пикселях.
+        private var titleField:*; // EN/RU: Window title / заголовок окна.
+        private var active:Boolean; // EN/RU: Current focus style / текущий стиль фокуса.
         private var sourceField:* = null; // EN/RU: Read-only source field / поле просмотра исходника.
         private var source:String = "";  // EN/RU: Current rendered source / показанный исходник.
         private var high:Number; // EN/RU: Window height in pixels / высота окна в пикселях.
@@ -38,6 +40,7 @@ package desktop {
             label.mouseEnabled = false;
             label.selectable = false;
             this.addChild(label);
+            this.titleField = label;
             this.highlight(active);
         }
 
@@ -45,6 +48,7 @@ package desktop {
         // EN: Repaint the title to reflect acknowledged focus.
         // RU: Перерисовать заголовок по подтверждённому фокусу.
         public function highlight(active:Boolean):void {
+            this.active = active;
             var titleColor:Number = active ? 0x4b657d : 0x3d5369;
             this.graphics.clear();
             this.graphics.beginFill(0x26374a);
@@ -53,6 +57,38 @@ package desktop {
             this.graphics.beginFill(titleColor);
             this.graphics.drawRect(0, 0, this.wide, 24);
             this.graphics.endFill();
+            this.graphics.beginFill(0x7394af);
+            this.graphics.drawRect(this.wide - 12, this.high - 12, 12, 12);
+            this.graphics.endFill();
+        }
+
+        // EN: Read the current pixel extent without measuring the text children.
+        // RU: Прочитать текущий размер, не измеряя дочерний текст.
+        public function paneWidth():Number {
+            return this.wide;
+        }
+
+        public function paneHeight():Number {
+            return this.high;
+        }
+
+        // EN: Preview resized graphics and keep both text fields inside the pane.
+        // RU: Показать новый размер, оставив оба текстовых поля внутри окна.
+        public function previewSize(width:Number, height:Number):void {
+            if (width == this.wide && height == this.high) {
+                return;
+            }
+            this.wide = width;
+            this.high = height;
+            var label:* = this.titleField;
+            label.width = width - 12;
+            label.height = height - 8;
+            var source:* = this.sourceField;
+            if (source != null) {
+                source.width = width - 12;
+                source.height = height - 32;
+            }
+            this.highlight(this.active);
         }
 
         // EN: Replace copied source text and report whether the pixels changed.

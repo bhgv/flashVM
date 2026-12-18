@@ -54,6 +54,7 @@ def main():
                              "PASS AS3 Open displayed the requested workspace document",
                              "PASS AS3 received and painted source text through the workspace channel",
                              "PASS AS3 moved the pane by native pointer input",
+                             "PASS AS3 retained the resized pane after the next Limbo snapshot",
                              "PASS AS3 switched focus between two workspace panes",
                              "PASS AS3 closed the focused pane and kept the other document"),
                             timeout=25)

@@ -9,6 +9,7 @@ through the existing channel. Cancellation and opening a Unicode workspace
 path are verified in the interpreter and JIT. **Quit** retires the paired
 session. AS3 draws ordinary panes from committed snapshots, switches
 focus between two panes and mirrors a local title-bar drag to Limbo.
+A corner drag resizes a pane. A subsequent Limbo snapshot preserves its new size.
 **Close** retires the focused document through Limbo and leaves the other pane open.
 The editor stage has a verified read-only source view for the active pane.
 An AS3 task fetches through the editor channel and checks generation and revision. The full AS2
@@ -35,7 +36,7 @@ presentation packages. SWF 9 is the AS3 target.
 | 8. Comparison and release | Run the same workflows in both packages, compare behavior and measure both under the same load. Make AS3 the default after acceptance and retain the AS2 launcher path. | Verify installed packages, the regression matrix, timings and the switch back to AS2. |
 
 **Next** — wire the remaining menu commands as their windows and
-services become available. The window stage still needs resize, scrolling, shelf and
+services become available. The window stage still needs scrolling, shelf and
 MDI/SDI coverage.
 
 ## Checks for each stage
