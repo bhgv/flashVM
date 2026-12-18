@@ -454,19 +454,19 @@
    * RU: Собрать блок в отдельном методе и запустить задачу в этой точке выражения. */
   AbcTaskBlock<int *result, int statement> =
     (. int staged; SourceMark at; .)
-    AbcWord<"asinc"> (. capture(); at = source_mark(); staged = source_class_task_begin(0, at); ++depth; .)
+    AbcWord<"asinc"> (. capture(); at = source_mark(); staged = source_class_nested_begin(FIR_AS3_TASK_BLOCK, -1, at); ++depth; .)
     "{" { Statement } "}"
-    (. --depth; *result = staged ? source_class_task_end(statement, at) : 0; .)
+    (. --depth; *result = staged ? source_class_nested_end(statement, at) : 0; .)
   .
 
   /* EN: Compile an anonymous callable which launches its typed body when invoked.
    * RU: Собрать анонимную функцию, запускающую типизированное тело при вызове. */
   AbcTaskFunction<int *result> =
     (. int staged; SourceMark at; .)
-    AbcWord<"asinc"> (. capture(); at = source_mark(); staged = source_class_task_begin(1, at); ++depth; .)
+    AbcWord<"asinc"> (. capture(); at = source_mark(); staged = source_class_nested_begin(FIR_AS3_TASK_FUNCTION, -1, at); ++depth; .)
     "function" "(" [ AbcParameter { "," AbcParameter } ] ")" AbcResult<FIR_ABC_ACCESSOR_NONE>
     "{" { Statement } "}"
-    (. --depth; *result = staged ? source_class_task_end(0, at) : 0; .)
+    (. --depth; *result = staged ? source_class_nested_end(0, at) : 0; .)
   .
 
 

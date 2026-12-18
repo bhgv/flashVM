@@ -318,6 +318,18 @@
     (. source_restore(at); *result = source_abc_integer_conversion(arguments, count, T_I32); .)
   .
 
+  /* EN: Compile a function expression using live cells from its enclosing scope.
+   * RU: Скомпилировать выражение функции с живыми ячейками окружающей области. */
+  AbcClosure<int *result> =
+    (. int staged, self = -1; SourceMark at; .)
+    "function" (. capture(); at = source_mark(); .)
+    [ Name<&self> ]
+    (. staged = source_class_nested_begin(FIR_AS3_CLOSURE, self, at); ++depth; .)
+    "(" [ AbcParameter { "," AbcParameter } ] ")" AbcResult<FIR_ABC_ACCESSOR_NONE>
+    "{" { Statement } "}"
+    (. --depth; *result = staged ? source_class_nested_end(0, at) : 0; .)
+  .
+
   /* EN: Compile a primary operand. The XML scanner can end a name at a closing brace
    * outside the parser's production call graph.
    * RU: Скомпилировать первичный операнд. Сканер XML завершает имя закрывающей
@@ -327,6 +339,7 @@
     IF(Sym==LparenSym && depth<64) "("                                  (. ++depth; .)
     Expression<result> ")"                                              (. --depth; .)
     | IF(source_project_active() && Sym==intSym && depth<64) AbcIntConversion<result>
+    | IF(source_project_active() && Sym==functionSym && depth<64) AbcClosure<result>
     | IF(source_project_active() && depth < 64 && AsincAhead() == 1) AbcTaskBlock<result, 0>
     | IF(source_project_active() && depth < 64 && AsincAhead() == 2) AbcTaskFunction<result>
     | IF(AsincAhead()) UnsupportedAsinc                                 (. *result = 0; .)

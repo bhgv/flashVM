@@ -239,7 +239,8 @@ typedef enum
     O_ABC_TYPED_LOCAL_REF, /* Capture a local with its declared ABC type. */
     O_ABC_APPLY,          /* Invoke an evaluated Function with ordered arguments. */
     O_ABC_TASK_CLOSURE,   /* Bind a private closure method to a capture Array. */
-    O_ABC_TASK_CAPTURES   /* Read the capture Array from the retained outer scope. */
+    O_ABC_TASK_CAPTURES,  /* Read the capture Array from the retained outer scope. */
+    O_ABC_CAPTURE_REF    /* Use the captured Ref as an alias of its original local cell. */
 } FirOp;
 
 /* Conservative operation effects. Unknown opcodes have every flag set. */

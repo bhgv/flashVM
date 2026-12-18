@@ -266,6 +266,7 @@ PRODUCTIONS
     | "abc.apply" (. fir_build_op(O_ABC_APPLY); .) A [ "," B ]
     | "abc.task_closure" (. fir_build_op(O_ABC_TASK_CLOSURE); .) textlit (. capture(B_LITERAL); .) "," A
     | "abc.task_captures" (. fir_build_op(O_ABC_TASK_CAPTURES); .)
+    | "abc.capture_ref" (. fir_build_op(O_ABC_CAPTURE_REF); .) A
     | "as.add"                                                          (. fir_build_op(O_ASADD); .)
     A "," B
     | ASBinary A "," B

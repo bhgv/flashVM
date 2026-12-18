@@ -27,6 +27,8 @@ typedef struct SourceTask
     unsigned char used[FIR_TASK_CAPTURE_LIMIT]; /* Whether the worker reads or writes it. / Использование. */
     unsigned count;                /* Initialized prefix of capture candidates. / Число кандидатов. */
     int parameter;                 /* Capture array SSA used by the child. / SSA массива у дочернего тела. */
+    int live_cells;                /* Import mutable cells directly into this closure. */
+    int self;                      /* Owner-side binding of the closure name, or -1. */
 } SourceTask;
 
 static SourceTask *task_body; /* Owned innermost active task in the serial parser. / Внутренняя активная задача. */
@@ -120,7 +122,19 @@ static void install_task_captures(SourceTask *task)
                                  "    %%v%d: any = as.member_get %%v%d, %%v%d\n",
                 index, i, value, task->parameter, index);
         }
-        source_abc_bind_box(name, value, constant, &type, 0);
+        if (task->live_cells && !constant)
+        {
+            bindings[name] = value;
+            table_bindings[name] = T_ANY;
+            abc_local_types[name] = type;
+            immutable[name] = parent == task->self;
+            table_cells[name] = table_operation(T_AS_SLOT, "abc.capture_ref", value, -1);
+            source_abc_debug_cell(name);
+        }
+        else
+        {
+            source_abc_bind_box(name, value, constant, &type, 0);
+        }
         task->offsets[i + 1U] = ftell(destination);
         if (task->offsets[i + 1U] < 0)
         {
@@ -131,12 +145,13 @@ static void install_task_captures(SourceTask *task)
 
 
 /* EN/RU: See source_asinc.h. / См. source_asinc.h. */
-int source_task_body_begin(FILE *body, SourceMark at)
+int source_task_body_begin(FILE *body, SourceMark at, int live_cells, int self)
 {
     if (failed || for_step_context >= 0)
     {
         source_restore(at);
-        reject("asinc bodies require an enclosing AS3 method outside a for step");
+        reject(live_cells ? "closures require an enclosing AS3 method outside a for step" :
+               "asinc bodies require an enclosing AS3 method outside a for step");
         return 0;
     }
     SourceTask *task = calloc(1, sizeof(*task));
@@ -165,6 +180,8 @@ int source_task_body_begin(FILE *body, SourceMark at)
     }
     task->body = body;
     task->outer = task_body;
+    task->live_cells = live_cells;
+    task->self = self;
     for (int i = 0; i < name_count; ++i)
     {
         if (active[i] && bindings[i] >= 0)
@@ -184,6 +201,34 @@ int source_task_body_begin(FILE *body, SourceMark at)
     destination = task->statements;
     fir_source_body_marks(destination);
     return 1;
+}
+
+
+/* EN/RU: See source_asinc.h. / См. source_asinc.h. */
+int source_closure_self(int name)
+{
+    const int self = local_shadow(name, 1);
+    if (failed)
+    {
+        return -1;
+    }
+    const int placeholder = table_operation(T_ANY, "abc.nullish \"undefined\"", -1, -1);
+    bindings[self] = placeholder;
+    table_bindings[self] = T_ANY;
+    abc_local_types[self] = (FirAbcType){T_ANY, ""};
+    table_cells[self] = table_operation(T_AS_SLOT, "as.local", placeholder, -1);
+    return failed ? -1 : self;
+}
+
+
+/* EN/RU: See source_asinc.h. / См. source_asinc.h. */
+void source_closure_publish(int self, int value)
+{
+    if (!failed)
+    {
+        fprintf(destination, "    as.store %%v%d, %%v%d\n", table_cells[self], value);
+    }
+    active[self] = 0;
 }
 
 
@@ -263,7 +308,8 @@ int source_task_body_end(FirType result, unsigned param, FirTaskCaptures *captur
     }
     else if (!failed && result != T_VOID && !path_closed)
     {
-        reject("task function may finish without returning its declared value");
+        reject(task->live_cells ? "closure may finish without returning its declared value" :
+               "task function may finish without returning its declared value");
     }
     if (!failed)
     {
@@ -275,7 +321,14 @@ int source_task_body_end(FirType result, unsigned param, FirTaskCaptures *captur
         }
         if (count && !failed)
         {
-            fprintf(task->body, "    %%v%d: any = abc.param %u\n", task->parameter, param);
+            if (task->live_cells)
+            {
+                fprintf(task->body, "    %%v%d: any = abc.task_captures\n", task->parameter);
+            }
+            else
+            {
+                fprintf(task->body, "    %%v%d: any = abc.param %u\n", task->parameter, param);
+            }
         }
         for (unsigned i = 0; i < count && !failed; ++i)
         {

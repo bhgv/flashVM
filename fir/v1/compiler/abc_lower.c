@@ -262,6 +262,7 @@ static int lower(FirAbcProgram *program, const FirModule *module, const FirInstr
             break;
         case O_ABC_LOCAL_REF:
         case O_ABC_TYPED_LOCAL_REF:
+        case O_ABC_CAPTURE_REF:
             local(program, ABC_LOAD, ins->a);
             break;
         case O_STRING:

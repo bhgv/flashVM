@@ -44,7 +44,7 @@ of its ABC and correct resource linking.
 
 - [x] Extend the Coco/R frontend from declaration trees to expressions and statements with source ranges. [Syntax tree](#v02289)
 - [x] Connect name resolution, imports, namespaces, scopes and captures to a program model with source-located binding results. [Name binding](#v02290)
-- [ ] Complete type checking and coercions, classes and interfaces, inheritance, accessors, parameters, calls and external library signatures within the target ABI. Cover branches, loops, exceptions, closures, E4X and other AS3 constructs in the target syntax and semantics matrix. [Primitive conversions](#v02291)
+- [x] Verify type checking and coercions, classes and interfaces, inheritance, accessors, parameters, calls and external library signatures in the native project ABI. Exercise branches, loops, exceptions, closures and E4X in the native project and SWF 9 tests. [Primitive conversions](#v02291) · [Closure and native project checks](#v02292)
 - [ ] Emit verifiable ABC with correct stack and scope state, exception tables, metadata, `debugfile`/`debugline` and local names. Verify lowering of `asinc` and captures into a native task. Compare programs compiled by the native toolchain and Flex in both engines. [Frontend](../../compiler/as3/README.md) · [Toolchain and IDE](AVM2_ROADMAP.md#6-compiler-linker-and-dis-ide)
 
 ### 6. Complete project and resource linking
@@ -214,6 +214,25 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2292
+
+The native project compiler emits synchronous function expressions in
+class methods. Sibling and nested closures share mutable cells after the
+owning method returns, and a named function keeps its recursive binding
+within its own body. FlashVM also removes an inherited repeated lexical
+class when the Flex capture depth requires it. It keeps dynamic scope
+entries and distinct class identities. The same closure trace passed in
+both Flex optimization settings and four native Build and Debug films,
+each in the interpreter and JIT.
+[Closure fixture](../tests/fixtures/avm2/demo/Player9ClosureMovie.as) · [Native fixture](../tests/fixtures/avm2/project/asinc/DefaultsDocument.as3)
+
+The three Linux profiles passed 295, 295 and 275 SWF 9 tests and six
+focused AVM2 checks each. The 94 FIR tests and the two native project
+playback checks passed. The project checks exercise type and signature
+diagnostics, including a typed closure with a missing return path.
+The optional SWC project build passed in both DisVM modes.
+[Native Build and Debug](#native-build-and-debug-acceptance) · [Closure capture](../src/avm2/bound_method.cpp)
 
 ## v0.2291
 

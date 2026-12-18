@@ -65,6 +65,8 @@ def verify_asinc(runtime, directory, mode, worker, fixtures):
         (source.replace("uint(-1.5)", "uint(1, 2)", 1), "uint conversion requires exactly one argument"),
         (source.replace("String(null)", "String()", 1), "AS3 primitive conversion requires exactly one argument"),
         (source.replace('Number("8.5")', "Number(1, 2)", 1), "AS3 primitive conversion requires exactly one argument"),
+        (source.replace("return value * recur(value - 1);", "trace(value);", 1),
+         "closure may finish without returning its declared value"),
     )
     for body, diagnostic in cases:
         with TemporaryDirectory(prefix="native-as3-asinc-", dir=directory) as work:

@@ -25,6 +25,17 @@ if(FVM_BUILD_TESTS AND FVM_SWF9_PLAYERGLOBAL AND NOT CMAKE_CROSSCOMPILING)
         --members "$<TARGET_FILE:flashvm_player9_members>"
         --matrix "${CMAKE_CURRENT_BINARY_DIR}/player9-members.tsv" --require-all)
     set_tests_properties(flashvm_swf9_player9_catalogue PROPERTIES LABELS swf9-reference TIMEOUT 150)
+    if(TARGET flashvm_tests_avm2_timeline)
+        add_dependencies(flashvm_swf9_catalogue flashvm_tests_avm2_timeline)
+        foreach(optimized IN ITEMS false true)
+            add_test(NAME "flashvm_swf9_reference_closure_scope_${optimized}" COMMAND "${Python3_EXECUTABLE}"
+                "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/run_flex_trace.py"
+                --mxmlc "${FVM_SWF9_MXMLC}" --playerglobal "${FVM_SWF9_PLAYERGLOBAL}" --optimized "${optimized}"
+                "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/demo/Player9ClosureMovie.as"
+                "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/demo/Player9ClosureMovie.trace.txt" "$<TARGET_FILE:flashvm_tests_avm2_timeline>")
+            set_tests_properties("flashvm_swf9_reference_closure_scope_${optimized}" PROPERTIES LABELS swf9-reference TIMEOUT 65)
+        endforeach()
+    endif()
     if(TARGET flashvm_swf9_corpus AND TARGET flashvm_tests_avm2_socket_os_ports)
         add_dependencies(flashvm_swf9_corpus flashvm_tests_avm2_socket_os_ports)
         foreach(optimized IN ITEMS false true)

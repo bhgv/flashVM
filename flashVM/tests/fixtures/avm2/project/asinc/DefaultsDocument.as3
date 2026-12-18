@@ -40,6 +40,21 @@ package demo
             int(DefaultsDocument.integralOperand());
             uint(DefaultsDocument.integralOperand());
             trace(DefaultsDocument.shadowConversion(DefaultsDocument.integralOperand));
+            var closures:Array = DefaultsDocument.makeClosures();
+            var readCount:Function = closures[0];
+            var addCount:Function = closures[1];
+            var addOffset:Function = closures[2];
+            trace("sync closures " + readCount() + " " + addCount(5) + " " + addOffset(3) + " " + readCount());
+            var recur:String = "owner";
+            var factorial:Function = function recur(value:int):int
+            {
+                if (value < 2)
+                {
+                    return 1;
+                }
+                return value * recur(value - 1);
+            };
+            trace("recursive closure " + factorial(5) + " " + recur);
             DefaultsDocument.retained = {amount: 40};
             var handle:Task = DefaultsDocument.compute(DefaultsDocument.retained);
             this.task = handle;
@@ -64,6 +79,34 @@ package demo
         private static function shadowConversion(uint:Function):Number
         {
             return uint();
+        }
+
+
+        // EN: Return closures sharing a mutable cell after its defining method exits.
+        // RU: Вернуть замыкания с общей изменяемой ячейкой после выхода из метода.
+        private static function makeClosures():Array
+        {
+            var count:int = 1;
+            var read:Function = function():int
+            {
+                return count;
+            };
+            var add:Function = function(step:int):int
+            {
+                count += step;
+                return count;
+            };
+            var factory:Function = function(offset:int):Function
+            {
+                return function(step:int):int
+                {
+                    count += offset + step;
+                    return count;
+                };
+            };
+            count = 10;
+            var offsetAdd:Function = factory(2);
+            return [read, add, offsetAdd];
         }
 
 

@@ -45,14 +45,24 @@ void source_class_asinc(SourceMark at);
 void source_class_asinc_finalize(const char *owner);
 
 
-/* EN: Stage a nested task in the active class. Anonymous takes an authored signature.
- * RU: Подготовить вложенную задачу текущего класса. Anonymous означает исходную сигнатуру. */
-int source_class_task_begin(int anonymous, SourceMark at);
+/* EN: Distinguish async blocks, async launchers and synchronous closure bodies.
+ * RU: Различать блоки задач, вызываемые запуски задач и тела синхронных замыканий. */
+typedef enum
+{
+    FIR_AS3_TASK_BLOCK,     /* Immediately scheduled task with an inferred signature. */
+    FIR_AS3_TASK_FUNCTION,  /* Callable launcher with authored formals. */
+    FIR_AS3_CLOSURE         /* Callable body with live lexical cells. */
+} FirAs3NestedKind;
 
 
-/* EN: Finish the nested body at at. Emit the launcher, keeping a statement alive until it completes.
- * RU: Завершить вложенное тело в at. Выпустить запуск с удержанием оператора до завершения. */
-int source_class_task_end(int statement, SourceMark at);
+/* EN: Stage kind in the active class at at, using self for a named closure or -1.
+ * RU: Подготовить тело kind в текущем классе по позиции at. self задаёт имя замыкания или -1. */
+int source_class_nested_begin(FirAs3NestedKind kind, int self, SourceMark at);
+
+
+/* EN: Finish the body at at and produce the closure or launch a task when requested.
+ * RU: Завершить тело по позиции at и создать замыкание либо запустить задачу. */
+int source_class_nested_end(int statement, SourceMark at);
 
 
 /* EN: Admit the implicit instance receiver and remember if the active task needs it.
@@ -60,9 +70,21 @@ int source_class_task_end(int statement, SourceMark at);
 int source_class_use_receiver(void);
 
 
-/* EN: Park the owner's lowering state and start the child body in borrowed body.
- * RU: Сохранить состояние владельца и начать дочернее тело в заимствованном body. */
-int source_task_body_begin(FILE *body, SourceMark at);
+/* EN: Park the owner and start body. live_cells imports references and self
+ * identifies the temporary cell for the closure's own name or -1.
+ * RU: Сохранить владельца и начать body. live_cells импортирует ссылки, а self
+ * задаёт временную ячейку имени самого замыкания или -1. */
+int source_task_body_begin(FILE *body, SourceMark at, int live_cells, int self);
+
+
+/* EN: Make a private cell for a named closure, returning its temporary binding or -1 on failure.
+ * RU: Создать закрытую ячейку имени замыкания и вернуть временную привязку либо -1 при ошибке. */
+int source_closure_self(int name);
+
+
+/* EN: Store value in the private self binding and retire the spelling in the enclosing scope.
+ * RU: Записать value в закрытую привязку self и убрать имя из окружающей области. */
+void source_closure_publish(int self, int value);
 
 
 /* EN: Restore the owner after finishing the child. Capture arrives in param.

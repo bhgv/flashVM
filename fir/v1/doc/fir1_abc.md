@@ -67,6 +67,13 @@ call converts null to the string `"null"`. A local callable with the same
 name takes precedence, and a discarded value still evaluates its operand.
 [Native project test](../../../flashVM/tests/fixtures/avm2/project/asinc/DefaultsDocument.as3)
 
+Native class methods can create synchronous function expressions with typed
+parameters and results. Nested and sibling closures share mutable captures
+after their defining method returns. A named function expression binds its
+recursive name inside its own body. The project fixture checks these cases
+and a typed closure with a missing return path.
+[Closure lowering](../compiler/source_tasks.inc) · [Project playback](../../../disVM/runtime/test_as3_project_playback.py)
+
 Text FIR can look up a public global, construct an object and pass a computed
 key to `getproperty` or `setproperty` through ABC `MultinameL`. In the
 [example](../examples/as3/computed-members.fir), these operations store `42`

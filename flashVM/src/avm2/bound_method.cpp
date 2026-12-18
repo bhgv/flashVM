@@ -326,12 +326,21 @@ FVM_Result Activation::capture_function(size_t index, size_t count, FVM_Value &o
         {
             first = 1;
         }
-        if (count < total - first && outer_count_ > first && !scopes_.empty() &&
-            method_.klass != FVM_AVM2_NO_CLASS && !with_scope_at(outer_count_) &&
-            class_index(script_.movie, scope_at(outer_count_ - 1)) == method_.klass &&
-            fvm_values_strict_equal(scope_at(outer_count_ - 1), scope_at(outer_count_)))
+        // EN: A nested closure can inherit the repeated lexical class.
+        // RU: Вложенное замыкание может унаследовать повтор лексического класса.
+        if (count < total - first && method_.lexical_class != FVM_AVM2_NO_CLASS)
         {
-            duplicate = outer_count_;
+            const size_t limit = outer_count_ + (scopes_.empty() ? 0U : 1U);
+            for (size_t slot = first + 1; slot < limit; ++slot)
+            {
+                if (!with_scope_at(slot - 1) && !with_scope_at(slot) &&
+                    class_index(script_.movie, scope_at(slot - 1)) == method_.lexical_class &&
+                    fvm_values_strict_equal(scope_at(slot - 1), scope_at(slot)))
+                {
+                    duplicate = slot;
+                    break;
+                }
+            }
         }
     }
     if (count != total - first - (duplicate < total ? 1 : 0))

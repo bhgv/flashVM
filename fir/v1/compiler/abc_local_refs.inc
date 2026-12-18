@@ -21,6 +21,15 @@ static int prepare_local_refs(FirAbcProgram *program, const FirModule *module)
     for (int i = 0; i < module->count; ++i)
     {
         const FirInstruction *ins = &module->instructions[i];
+        if (!ins->removed && ins->op == O_ABC_CAPTURE_REF)
+        {
+            if (!program->closure_body)
+            {
+                return 0;
+            }
+            program->shared_local[ins->result] = ABC_WILDCARD_LOCAL_REF;
+            continue;
+        }
         if (ins->removed || (ins->op != O_ABC_LOCAL_REF && ins->op != O_ABC_TYPED_LOCAL_REF))
         {
             continue;
@@ -35,12 +44,12 @@ static int prepare_local_refs(FirAbcProgram *program, const FirModule *module)
             continue;
         }
         declarations[ins->a] = ins;
-        if (ins->op == O_ABC_LOCAL_REF)
+        const FirOp producer = module->instructions[module->values[ins->a].definition].op;
+        if (ins->op == O_ABC_LOCAL_REF || producer == O_ABC_CAPTURE_REF)
         {
             program->shared_local[ins->a] = ABC_WILDCARD_LOCAL_REF;
             continue;
         }
-        const FirOp producer = module->instructions[module->values[ins->a].definition].op;
         if (program->initializing_slot ||
             (producer != O_AS_LOCAL && producer != O_F64_LOCAL && producer != O_BOOL_LOCAL))
         {

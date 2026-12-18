@@ -110,7 +110,8 @@
             expected = T_ANY;
             break;
         case O_ABC_LOCAL_REF:
-            if (!abc || a != T_AS_SLOT || m->instructions[m->values[in->a].definition].op != O_AS_LOCAL)
+            if (!abc || a != T_AS_SLOT || (m->instructions[m->values[in->a].definition].op != O_AS_LOCAL &&
+                                           m->instructions[m->values[in->a].definition].op != O_ABC_CAPTURE_REF))
             {
                 goto bad_type;
             }
@@ -139,6 +140,13 @@
                 goto bad_type;
             }
             expected = T_ANY;
+            break;
+        case O_ABC_CAPTURE_REF:
+            if (!abc || a != T_ANY)
+            {
+                goto bad_type;
+            }
+            expected = T_AS_SLOT;
             break;
         case O_AS_LT:
         case O_AS_GT:

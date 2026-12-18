@@ -5,6 +5,8 @@ cast operand
 cast operand
 cast operand
 -1.5
+sync closures 10 15 20 20
+recursive closure 120 owner
 owner launched
 true
 0
