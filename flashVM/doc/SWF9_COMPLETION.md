@@ -17,7 +17,7 @@ of its ABC and correct resource linking.
 
 - [x] Build one corpus at both Flex optimization settings with the Player 9 `playerglobal.swc`. Keep the source revision, SDK and build configuration with each member matrix and CTest JUnit report.
 - [x] Run the v0.2258 configurations and the additional Linux x86-64 combination of AGG, image codecs, fonts and StyxRPC. Check the 98 declarations from the font-disabled profile in the combined profile. Count getters and setters independently and distinguish missing and skipped checks in the report. [Results](#v02259)
-- [ ] Record SWF 9 tags, ABC instructions, Player 9 APIs and FlashVM extensions in a matrix with references, checks and profile limits. Track individual cases that still need implementation or evidence. [Corpus and reporting](#source-built-playback-corpus) · [Tags](AVM2_SWF9_TAGS.md) · [ABC](SWF_DOCUMENT_METADATA.md#abc-container)
+- [x] Record SWF 9 tags, ABC instructions, Player 9 APIs and FlashVM extensions in a matrix with references, checks and profile limits. [Compatibility matrix](SWF9_MATRIX.md)
 
 ### 2. Complete AVM2 and ABC verification
 
@@ -210,6 +210,22 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2260
+
+The [compatibility matrix](SWF9_MATRIX.md) links the SWF profiles, wire
+instructions, Player 9 declaration catalogue and FlashVM extensions.
+The inventory matches 59 admitted root tag IDs and 149 ABC wire opcode IDs.
+
+`pushscope` preserves non-null scope values, including primitives.
+A null or undefined input raises TypeError 1009 or 1010. The ABC tests
+check an ordinary scope read and uncaught and caught failures in the
+interpreter and JIT. [Scope execution](../src/avm2/execute.cpp) ·
+[Exception checks](../tests/avm2_exceptions.cpp)
+
+The two dedicated ABC and exception tests pass in all three Linux x86-64
+profiles below. The corpus and reference runs also pass in those profiles,
+with 252, 237 and 252 tests in the same order as the table below.
 
 ## v0.2259
 

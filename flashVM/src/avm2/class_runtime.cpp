@@ -7,9 +7,7 @@
 #include "activation.hpp"
 #include "array_instance.hpp"
 #include "scalar_classes.hpp"
-#include "activation_slots.hpp"
 #include "external_classes.hpp"
-#include "domain_resource.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "events.hpp"
@@ -24,30 +22,6 @@
 namespace fvm_avm2
 {
 using namespace fvm_movieclip_storage;
-
-
-/* EN/RU: See activation.hpp. / См. activation.hpp. */
-bool Script::scope_receiver(const FVM_Value &receiver) const
-{
-    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object)
-    {
-        return false;
-    }
-    if (receiver.object->owner == context &&
-        (receiver.object->resource_kind == FVM_RESOURCE_OBJECT || receiver.object->resource_kind == FVM_RESOURCE_ARRAY))
-    {
-        return true;
-    }
-    if (owns(receiver) || receiver.object == load_object(movie.resource, NativeObject) ||
-        display_node(movie, receiver) || fvm_avm2_class_domain(context, receiver) ||
-        instance(movie, receiver).storage || activation_scope(movie, receiver))
-    {
-        return true;
-    }
-    const GlobalNative id = builtin_class_id(context, receiver);
-    return (id >= NativeEventDispatcher && id <= NativeMovieClip) || id == NativeShape || id == NativeSimpleButton ||
-        id == NativeFont || id == NativeProxy || id == NativeArray || event_constructor(id);
-}
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */

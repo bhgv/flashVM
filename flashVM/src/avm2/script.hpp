@@ -60,11 +60,6 @@ class Script
     bool owns_entry(size_t entry, const FVM_Value &receiver) const;
 
 
-    /* EN: Check whether this profile can use receiver as a lexical scope.
-     * RU: Проверить, поддерживается ли receiver как лексическая область. */
-    bool scope_receiver(const FVM_Value &receiver) const;
-
-
     /* [GC:] EN: Read or allocate the scoped native class identity for id.
      * RU: Прочитать или создать удерживаемый в скрипте объект класса id. */
     FVM_Result read_class(GlobalNative id, FVM_Value &out);

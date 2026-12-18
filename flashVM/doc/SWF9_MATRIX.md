@@ -1,0 +1,66 @@
+# SWF 9 compatibility matrix
+
+[Русский](SWF9_MATRIX.ru.md) · [Completion plan](SWF9_COMPLETION.md)
+
+The matrix connects the SWF reader, the AVM2 wire instructions, the
+Player 9 API catalogue and the FlashVM extensions to executable checks.
+The links in each row identify its source of truth. A corpus case
+establishes the behavior it exercises. Build options and cases still to
+verify appear alongside that evidence.
+
+## SWF tags
+
+| Profile | Inventory and implementation | Evidence and limits |
+| --- | --- | --- |
+| FWS and CWS with the AS3 flag | [AVM2 tag inventory by decimal ID](AVM2_SWF9_TAGS.md) · [Root and sprite admission](../src/swf/avm2_profile.cpp) | [Admission, frame and ABC checks](../tests/avm2_abc.cpp) · [Authored object links](../tests/avm2_linked_symbols.cpp). Rasterizer, fonts and codecs affect playback. Clip actions and button actions from AVM1 are outside this AVM2 profile. |
+| FWS and CWS with the AS3 flag clear | [Native tag and action inventory](SWF8_ROADMAP.md) · [Container and document records](SWF_DOCUMENT_METADATA.md) | [SWF 9 version and execution tests](../tests/avm2_abc.cpp). The AS3 flag selects execution independently of compression. Legacy playback is covered by the native compatibility profile. |
+| Mixed AVM1 and AVM2 movies | [Loader domains, replacement and cancellation](AVM2_SWF_LOADER.md) · [Shared asset library rules](SWF_IMPORT_ASSETS.md) | [AVM1 VFS replacement](../tests/styxrpc/avm2-movies.c) · [AVM2 streaming and teardown](../tests/avm2_loader_stream.cpp). Broader mixed loading and external SWFs remain release acceptance work. |
+
+## ABC 46.16 instructions
+
+The hexadecimal ranges are inclusive. Together they cover the 149 wire
+opcodes in [the opcode declarations](../src/avm2/opcodes.hpp), including the
+short local forms normalized by [the decoder](../src/avm2/instruction_decode.cpp).
+Rewritten operations at and above `0x100` are internal. Interpreter and JIT
+use the linked instruction plan. The checks below cover representative
+paths in each family.
+
+| Family | Wire IDs | Evidence and boundaries |
+| --- | --- | --- |
+| Control flow, exceptions and returns | `02`, `03`, `09`, `0c–1b`, `47–48` | [Branch targets, stack joins and budgets](../tests/avm2_abc.cpp) · [Typed and wildcard handlers](../tests/avm2_exceptions.cpp). Wider handler and type-join conformance remains open. |
+| Operand stack, constants and locals | `08`, `20–21`, `24–2f`, `62–63`, `d0–d7` | [Bounds, signed literals and register tests](../tests/avm2_abc.cpp) · [Scalar playback](../tests/avm2_scalar.cpp). |
+| Lexical scopes and activations | `1c–1d`, `30`, `57`, `5a`, `64–65`, `67` | [Scope joins and activation slots](../tests/avm2_abc.cpp) · [Primitive scopes and catchable errors](../tests/avm2_exceptions.cpp). [Scope entry](../src/avm2/execute.cpp) retains primitive values and raises TypeError for null and undefined. |
+| Namespaces and E4X | `06–07`, `31`, `59`, `71–72`, `78` | [Default and computed namespace cases](../cmake/tests/Swf9Corpus.cmake) · [E4X behavior](AVM2_XML.md). `dxns` and `dxnslate` require the method flag. |
+| Enumeration and membership | `1e–1f`, `23`, `32`, `b4` | [Property and prototype enumeration cases](../cmake/tests/Swf9Corpus.cmake). Remaining receiver combinations belong to the AVM2 differential checks. |
+| Calls, closures and construction | `40–42`, `44–46`, `49–4a`, `4c`, `4e–4f`, `58` | [Inheritance and initialization](../tests/avm2_inheritance.cpp) · [Closure and value capture](../tests/avm2_worker_values.cpp). Early-bound `callmethod` (`43`) is outside the admitted set, as checked by the [ABC test](../tests/avm2_abc.cpp). |
+| Traits, lookup and fixed slots | `04–05`, `5d–61`, `66`, `68`, `6a`, `6c–6f` | [Script order and fixed slots](../tests/avm2_script_traits.cpp) · [Fixed-slot receiver inference](../src/avm2/verify_types.cpp). Unsupported name forms and runtime dispatch depend on the linked trait. |
+| Object and array literals | `55–56` | [Empty literals and verifier checks](../tests/avm2_abc.cpp) · [Dense array and authored receivers](../tests/avm2_array_members.cpp). |
+| Type tests and conversions | `70`, `73–77`, `80–89`, `95–96`, `b1–b3` | [Scalar conversion](../tests/avm2_scalar.cpp) · [Authored reference types and built-in coercions](../cmake/tests/Swf9Corpus.cmake). |
+| Arithmetic, comparison and bit operations | `90–94`, `97`, `a0–b0`, `c0–c7` | [Scalar traces and wrapping integer arithmetic](../tests/avm2_scalar.cpp). |
+| Debug records | `ef–f1` | [Source coordinates, locals, breakpoints and stepping](../tests/avm2_source_debug.cpp). The verifier retains source metadata in the plan. |
+
+## Player 9 API
+
+[The SDK checker](../scripts/check_swf9_definitions.py) writes
+`player9-members.tsv` from the exact Player 9 SWC. The declaration key
+contains the definition, side, kind, member name and namespace. The
+[behavior map](../scripts/swf9_behavior_cases.py) selects playback cases.
+[The summary](../scripts/summarize_swf9_members.py) combines this TSV with
+JUnit results and distinguishes failures, skipped checks and absent
+checks. [Reproduction and the three x86-64 results](SWF9_COMPLETION.md#v02259)
+show 2,179 declarations with passing checks in both font-enabled profiles.
+Scenario gaps, including HTML image geometry and system IME composition,
+remain in the [playback checklist](SWF9_COMPLETION.md#3-complete-swf-9-playback-and-player-9-apis).
+
+## FlashVM extensions
+
+| Entry points | Implementation and evidence | Remaining coverage |
+| --- | --- | --- |
+| `flashvm.Async`, `Task`, `TaskResult` | [AVM2 name binding](../src/avm2/builtin_names.cpp) · [Task guide](ASINC_RUN.md#as3-in-swf-9) · [Worker domains and returned graphs](../tests/avm2_worker_domains.cpp) | Source forms of `asinc`, wider capture and lifecycle cases. |
+| `flashvm.Ref` | [Live reference contracts and paired checks](AS_VARIABLE_REFS.md#as3-in-swf-9) · [Worker value exchange](../tests/avm2_worker_values.cpp) | Implicit lexical and typed field targets, rebinding and lifetime across transports. |
+| `flashvm.Channel`, `Mutex`, `Table` | [Extension contracts](ACTIONSCRIPT_EXTENSIONS.md) · [Named channel test](../tests/avm2_styx_channels.cpp) · [Paired C SDK and Dis fixtures](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md) | Check resource cleanup, nested references and cancellation across all intended execution profiles. |
+| UniBus and StyxRPC | [Host bridge profile](STYX_RPC.md) · [Paired C SDK and Dis integration](../../lib/styxrpc/cmake/DisvmTests.cmake) | Bridged cases require StyxRPC. Remote task failure, denied access and connection loss remain release scenarios. |
+
+Record differences by fixture, engine and profile. Add new evidence to the
+relevant inventory and update the
+[release checklist](SWF9_COMPLETION.md#remaining-work-in-order).

@@ -52,30 +52,28 @@ FVM_Result Activation::stack(const Instruction &ins)
         scopes_.pop_back();
         break;
     case PushWith:
+    case PushScope:
     {
         const FVM_Value &receiver = stack_.back();
+        const bool dynamic_scope = ins.opcode == PushWith;
         if (receiver.type == FVM_VALUE_NULL || receiver.type == FVM_VALUE_UNDEFINED)
         {
-            return raise_error(script_.context, NativeTypeError, "Invalid with receiver",
+            return raise_error(script_.context, NativeTypeError,
+                dynamic_scope ? "Invalid with receiver" : "Invalid scope receiver",
                 receiver.type == FVM_VALUE_NULL ? FVM_AVM2_NULL_PROPERTY_ERROR : FVM_AVM2_UNDEFINED_PROPERTY_ERROR);
         }
-        if (with_scopes_.size() >= available_ / sizeof(size_t))
+        if (dynamic_scope)
         {
-            return FVM_OUT_OF_MEMORY;
+            if (with_scopes_.size() >= available_ / sizeof(size_t))
+            {
+                return FVM_OUT_OF_MEMORY;
+            }
+            with_scopes_.push_back(scopes_.size() + 1);
         }
-        with_scopes_.push_back(scopes_.size() + 1);
         scopes_.push_back(receiver);
         stack_.pop_back();
         break;
     }
-    case PushScope:
-        if (!script_.scope_receiver(stack_.back()))
-        {
-            return FVM_UNSUPPORTED;
-        }
-        scopes_.push_back(stack_.back());
-        stack_.pop_back();
-        break;
     case Pop:
         stack_.pop_back();
         break;

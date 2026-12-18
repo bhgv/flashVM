@@ -126,9 +126,11 @@ bool playback(const Bytes &image, FVM_Context *context, FVM_ExecutionMode mode, 
 }
 
 
-/* EN: Wrap a single eager method with an optional five-field exception record.
- * RU: Собрать один немедленный метод и необязательную запись исключения из пяти полей. */
-Bytes eager(const unsigned char *code, size_t size, const unsigned char *handler)
+/* EN: Wrap size bytes of code in an eager method with an optional five-field handler
+ * and max_scope entries of local scope stack.
+ * RU: Собрать size байтов кода в немедленный метод с необязательным обработчиком
+ * из пяти полей и стеком областей глубиной max_scope. */
+Bytes eager(const unsigned char *code, size_t size, const unsigned char *handler, unsigned int max_scope = 0)
 {
     const unsigned char header[] = {
         16, 0, 46, 0,      /* ABC 46.16. */
@@ -139,13 +141,63 @@ Bytes eager(const unsigned char *code, size_t size, const unsigned char *handler
         1                 /* One method body. */
     };
     Bytes abc(header, header + sizeof(header));
-    body(abc, 0, 2, 1, 0, 0, code, size);
+    body(abc, 0, 2, 1, 0, max_scope, code, size);
     if (handler)
     {
         abc[abc.size() - 2] = 1;
         abc.insert(abc.end() - 1, handler, handler + 5);
     }
     return movie(abc, 0);
+}
+
+
+/* EN: Exercise pushscope in the context's current engine. Check the original
+ * primitive value, the two TypeError IDs, and catch resumption.
+ * RU: Проверить pushscope в текущем движке контекста. Сверить исходное
+ * примитивное значение, два кода TypeError и продолжение из обработчика. */
+bool scope_values(FVM_Context *context)
+{
+    const unsigned char number[] = {
+        0x24, 7, 0x30, 0x65, 0, 0x24, 7, 0x19, 2, 0, 0,
+        0x20, 0x03, 0x1d, 0x47
+    }; /* Compare getscopeobject 0 with 7. Throw if the value changed. */
+    const Bytes primitive = eager(number, sizeof(number), 0, 1);
+    Trace output;
+    const FVM_Result primitive_result = first_frame(primitive, output, context);
+    if (primitive_result != FVM_OK)
+    {
+        std::fprintf(stderr, "pushscope did not preserve the primitive (%d)\n", primitive_result);
+        return false;
+    }
+    const unsigned char nullish[] = {0x20, 0x21}; /* pushnull and pushundefined. */
+    const int expected_ids[] = {1009, 1010};
+    for (size_t i = 0; i < sizeof(nullish) / sizeof(nullish[0]); ++i)
+    {
+        const unsigned char code[] = {nullish[i], 0x30, 0x1d, 0x47};
+        const Bytes uncaught = eager(code, sizeof(code), 0, 1);
+        const FVM_Result result = first_frame(uncaught, output, context);
+        FVM_Value error, kind, id;
+        if (result != FVM_EXCEPTION || fvm_exception_get(context, &error) != FVM_OK ||
+            error.type != FVM_VALUE_OBJECT || fvm_object_get(context, error.object, "name", &kind) != FVM_OK ||
+            kind.type != FVM_VALUE_STRING || std::string(kind.string, fvm_value_string_size(&kind)) != "TypeError" ||
+            fvm_object_get(context, error.object, "errorID", &id) != FVM_OK ||
+            id.type != FVM_VALUE_NUMBER || id.number != expected_ids[i] || fvm_exception_clear(context) != FVM_OK)
+        {
+            std::fprintf(stderr, "pushscope did not raise TypeError #%d (%d)\n", expected_ids[i], result);
+            return false;
+        }
+        const unsigned char caught_code[] = {nullish[i], 0x30, 0x1d, 0x47, 0x29, 0x24, 42, 0x03};
+        const unsigned char handler[] = {1, 2, 4, 0, 0};
+        const Bytes caught = eager(caught_code, sizeof(caught_code), handler, 1);
+        if (first_frame(caught, output, context) != FVM_EXCEPTION ||
+            fvm_exception_get(context, &error) != FVM_OK || error.type != FVM_VALUE_NUMBER ||
+            error.number != 42 || fvm_exception_clear(context) != FVM_OK)
+        {
+            std::fprintf(stderr, "pushscope did not enter the catch handler for #%d\n", expected_ids[i]);
+            return false;
+        }
+    }
+    return true;
 }
 
 
@@ -224,7 +276,7 @@ int main(int argc, char **argv)
         FVM_Config config;
         const bool passed = fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK &&
             fvm_context_create(runtime, &context) == FVM_OK && playback(optimized, context, modes[i], calls[0]) &&
-            playback(separate, context, modes[i], calls[1]) && verifier(context);
+            playback(separate, context, modes[i], calls[1]) && verifier(context) && scope_values(context);
         if (context)
         {
             fvm_context_destroy(context);
