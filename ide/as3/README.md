@@ -1,6 +1,6 @@
 # Dis IDE AS3 presentation
 
-[Русский](README.ru.md)
+[Русский](README.ru.md) · [Migration roadmap](ROADMAP.md)
 
 `DesktopView.as3` draws the shell and left rail in SWF 9.
 `ToolbarButton.as3` draws and highlights the **Files**, **Build** and

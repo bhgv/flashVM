@@ -1,0 +1,66 @@
+# Dis IDE AS3 migration roadmap
+
+[Русский](ROADMAP.ru.md) · [Build and launch](README.md)
+
+## Starting point
+
+In v0.2305, the AS3 presentation starts as SWF 9, paints the left rail and
+opens **Files**, **Build** and **Help** menus. The menu entries are captions
+for now. The full AS2 IDE supplies the working comparison baseline. The
+AS3 check already dispatches real pointer events and compares rendered
+output across engines. Extended AS2 checks recorded a paired-scenario
+timeout and an SVG scrollbar rendering error. Reproduce these scenarios
+separately from launch verification.
+
+The goal is to port the interface to `ide/as3` while preserving user
+workflows. Limbo/Dis owns the workspace, documents, compilation and
+debugger. Commands travel through the existing typed channels. AS3 owns
+presentation and local interactive state. The same bootstrap accepts both
+presentation packages. SWF 9 is the AS3 target.
+
+## Work and acceptance
+
+| Stage | Deliverable | Acceptance |
+| --- | --- | --- |
+| 1. Working buttons and menus | Connect the existing menu controls to the stock Limbo dispatcher. Start with **Files → Open**. Wire other entries as their windows and services become available. Add keyboard navigation, disabled/busy states and acknowledgement or cancellation handling. | Each click or keystroke sends one request. Exercise repeated clicks while a request is pending, menu dismissal and file-dialog cancellation. |
+| 2. Scene and windows | Consume the stock presentation snapshots. Port window creation and retirement, focus, z-order, drag/resize, scrolling, tabs, shelf and MDI/SDI. | Open two windows, switch focus, move and resize, minimize and restore, close one. Local drag continues while Dis is suspended. Reject stale snapshots for closed windows. |
+| 3. Documents and editor | Port file dialogs, Open, Save, Save As and unsaved-change prompts. Add source editing, caret and selection, Unicode and IME, clipboard, undo/redo, search/replace, syntax, completion and diagnostic navigation. | Edit, save and reopen two files with Unicode names and contents. Compare saved bytes. Check cancelled close and receipt of syntax/completion only for the current revision. |
+| 4. Build, run and terminal | Port Compile/Build/Test/Run, diagnostic and log panes, and the Inferno terminal. Build from live buffers and VFS sources. Route standard streams and task shutdown through the existing services. | A project with an unsaved dependency first reports the expected error and runs after correction. Exercise terminal stdin, stdout, stderr, cancellation and EOF. |
+| 5. Debugger and inspectors | Port breakpoints, stepping, pause, continue, Stop/Restart, stack, locals, Watch, source navigation and rebuild/apply. Add guest movie attachment and crash reporting. | Step through a compiled project and verify Watch across a new stop and a rebuild. Check acknowledged retirement of requests and owners on Stop/Restart and guest close. |
+| 6. Vector and scene authoring | Port SVG viewing and editing, pointer and node tools, brush, selection, layers and history. Then port MovieClip, timeline, keys, onion skin, playback and SWF export. | Edit a drawing with undo/redo, save and reopen it. Build a scene with labels and a nested clip, then verify its frames, playback and export. |
+| 7. Help and everyday desktop | Port the welcome screen, help, lessons, recent files, theme and language settings, zoom, fonts and other shell actions. | Launch with an empty workspace and again with saved settings. Check keyboard, mouse, zoom and touch on available target configurations. |
+| 8. Comparison and release | Run the same workflows in both packages, compare behavior and measure both under the same load. Make AS3 the default after acceptance and retain the AS2 launcher path. | Verify installed packages, the regression matrix, timings and the switch back to AS2. |
+
+**Next commit** — carry **Files → Open** from an AS3 click through the
+existing typed request to the file dialog and back. Bring the minimum
+dialog support from stage 2 into this slice if needed. Exercise cancellation
+in the same slice. Reuse the working path for **Build**, **Help** and the
+remaining menus.
+
+## Checks for each stage
+
+- Build the AS2 and AS3 presentations with repository tooling. The AS3
+  path uses `desktop-as3-build.dis`, FIR and SWL. Implement a missing
+  compiler, AVM2, channel or rendering capability with the first control
+  that needs it and add a focused regression check.
+- Launch the full AS2 package and current AS3 package through the shared
+  bootstrap. For each migrated workflow, compare interpreter and JIT
+  behavior. Check visible state, channel replies and lifecycle separately.
+  Apply the same acceptance scenarios to both versions as they are ported.
+- Keep a separate `asinc` owner per window, isolated Test/Debug guest VMs
+  and rendering from exchanged snapshots. Check cancellation, closing
+  a window with work pending and acknowledged owner retirement.
+- Commit verified slices to `master`. Close a stage when the whole workflow
+  passes. Record reproducible AS2 failures separately with their command
+  and result.
+- Compare matching workloads with the same features and input data. Use the
+  same host and VM mode to measure time to a usable window, input-to-display
+  latency, p95 frame time and peak memory. Run final acceptance on x86-64,
+  arm64 and riscv64. Record hardware input results separately from replay
+  and SDL dummy.
+
+[IDE architecture](../ARCHITECTURE.md) ·
+[Editor channels](../EDITOR-CHANNELS.md) ·
+[Compiler service](../COMPILER-SERVICE.md) ·
+[AS3 rail check](../../flashVM/tests/avm2_desktop_toolbar.cpp) ·
+[Paired launch check](../tests/check_paired_desktop.py)

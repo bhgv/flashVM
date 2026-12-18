@@ -1,6 +1,6 @@
 # Интерфейс Dis IDE на AS3
 
-[English](README.md)
+[English](README.md) · [Дорожная карта переноса](ROADMAP.ru.md)
 
 `DesktopView.as3` рисует оболочку рабочего стола и левую панель
 в SWF 9. Класс `ToolbarButton.as3` рисует и подсвечивает кнопки
