@@ -133,10 +133,12 @@ same Flex SDK. Use the `PLAYERGLOBAL_HOME` setting above.
 ```
 
 Run `ctest -R avm2_loader --output-on-failure` after building
-`flashvm_tests_avm2_loader`. The test observes `init 17 /project/sub/child.swf 1`,
-`nested ready /project/sub/leaf.swf` and `former 17 null`, followed by the
-recovery and unload events. `Main.swf` supplies the successful recovery image.
-The Unix Styx test uses the same documents in a real attached session.
+`flashvm_tests_avm2_loader`. The retained `LoadChild.swf` resolves a leaf
+relative to `/project/sub` and prints `nested ready /project/sub/leaf.swf`.
+The replacement cases check `init 17 /project/sub/child.swf 1`, pending
+leaf cancellation in `COMPLETE`, `former 17 null` and recovery after a
+malformed or missing input. `Main.swf` supplies the leaf and the recovery
+image. The Unix Styx test uses the same documents in an attached session.
 [Loader usage and event contracts](../../../doc/AVM2_SWF_LOADER.md)
 
 ## Build inheritance fixtures

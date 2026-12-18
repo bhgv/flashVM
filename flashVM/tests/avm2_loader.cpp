@@ -31,12 +31,22 @@ const unsigned char InvalidSwf[] = {'F', 'W', 'S'}; /* Truncated stream in the m
 const size_t RunTicks = 5; /* Includes a final tick where no expired callback may run. */
 
 
+/* EN: Select the relative nested load, content replacement or root replacement.
+ * RU: Выбрать вложенную загрузку, замену содержимого либо замену корня. */
+enum Scenario
+{
+    RetainedNested,
+    ReplaceContent,
+    ReplaceRoot
+};
+
+
 /* EN: One memory mount and trace sink for a fresh VM.
  * RU: Монтирование в памяти и сбор вывода для новой VM. */
 struct Fixture
 {
-    const Bytes &child;       /* Reused SWF bytes for both nested paths. */
-    const Bytes &replacement; /* Different document class for the retry. */
+    const Bytes &child;       /* SWF that requests another child from its own path. */
+    const Bytes &replacement; /* Different document class for the leaf and the retry. */
     Lines requests;          /* Exact opened VFS paths. */
     Lines traces;            /* Script trace order. */
     unsigned int released;   /* Provider lease retirements. */
@@ -98,8 +108,8 @@ FVM_Result resolve(const char *base, const char *path, FVM_SWFLibrarySource *out
     else if (!std::strcmp(base, ChildPath) && !std::strcmp(path, "leaf.swf"))
     {
         out->location = LeafPath;
-        out->bytes = &fixture.child[0];
-        out->size = fixture.child.size();
+        out->bytes = &fixture.replacement[0];
+        out->size = fixture.replacement.size();
     }
     else if (!std::strcmp(base, MainPath) && !std::strcmp(path, "invalid.swf"))
     {
@@ -132,19 +142,18 @@ std::string count(size_t bytes)
 }
 
 
-/* EN: Verify event sequence, payload, callback identity and nested lifetime.
- * RU: Проверить порядок событий, данные, идентичность слушателей и срок жизни потомков. */
+/* EN: Verify replacement during COMPLETE, including cancellation before the nested read.
+ * RU: Проверить замену в COMPLETE, включая отмену до чтения вложенного фильма. */
 bool verify(const Fixture &fixture)
 {
-    const char *const paths[] = {ChildPath, LeafPath, InvalidPath, ReplacementPath};
+    const char *const paths[] = {ChildPath, InvalidPath, ReplacementPath};
     const Lines requested(paths, paths + sizeof(paths) / sizeof(paths[0]));
     const std::string child = count(fixture.child.size()), replacement = count(fixture.replacement.size());
     const std::string start[] = {
         "listener true", "removed false", "queued 1 null",
         "priority open", "open 0", "progress " + child + " " + child,
         "child constructor", std::string("init 17 ") + ChildPath + " 1", "complete " + child,
-        "cancel open", "child constructor", std::string("nested ready ") + LeafPath,
-        "unload null 0", "former 17 null", "priority open", "open 0"
+        "unload null 0", "former 17 null", "cancel open", "priority open", "open 0"
     };
     Lines expected(start, start + sizeof(start) / sizeof(start[0]));
     if (fixture.missing)
@@ -166,9 +175,21 @@ bool verify(const Fixture &fixture)
 }
 
 
+/* EN: Check a live owner can finish a load relative to its own directory.
+ * RU: Проверить, что живой владелец завершает загрузку относительно своего каталога. */
+bool verify_nested(const Fixture &fixture)
+{
+    const Lines requested(1, LeafPath);
+    const std::string events[] = {"child constructor", "class initialized", "document ready 1 7",
+        std::string("nested ready ") + LeafPath};
+    const Lines expected(events, events + sizeof(events) / sizeof(*events));
+    return fixture.requests == requested && fixture.released == 1 && fixture.traces == expected;
+}
+
+
 /* EN: Advance and collect between every tick with no host file in the VM.
  * RU: Продвигать кадры со сборкой между тактами без доступа VM к файлам хоста. */
-bool playback(FVM_Context *context, Fixture &fixture, const Bytes &main, bool reload)
+bool playback(FVM_Context *context, Fixture &fixture, const Bytes &main, Scenario kind)
 {
     FVM_Object *root = 0;
     FVM_Result result = fvm_load_memory(context, &main[0], main.size());
@@ -177,7 +198,8 @@ bool playback(FVM_Context *context, Fixture &fixture, const Bytes &main, bool re
         std::fprintf(stderr, "LoadMain decode returned %d\n", result);
         return false;
     }
-    if (fvm_standard_install(context) != FVM_OK || fvm_swf_set_library_reader(context, MainPath, resolve, &fixture) != FVM_OK ||
+    const char *path = kind == RetainedNested ? ChildPath : MainPath;
+    if (fvm_standard_install(context) != FVM_OK || fvm_swf_set_library_reader(context, path, resolve, &fixture) != FVM_OK ||
         fvm_avm1_set_trace_rooted(context, trace, &fixture, 0) != FVM_OK ||
         fvm_swf_root(context, &root) != FVM_OK)
     {
@@ -191,7 +213,7 @@ bool playback(FVM_Context *context, Fixture &fixture, const Bytes &main, bool re
             std::fprintf(stderr, "Loader tick %lu returned %d\n", static_cast<unsigned long>(tick + 1), result);
             return false;
         }
-        if (reload)
+        if (kind == ReplaceRoot)
         {
             if (fixture.requests.size() != 1 ||
                 fvm_load_memory(context, &fixture.replacement[0], fixture.replacement.size()) != FVM_OK ||
@@ -204,22 +226,26 @@ bool playback(FVM_Context *context, Fixture &fixture, const Bytes &main, bool re
                 context->avm2_domains == 1 && fixture.traces.back() == "document ready 1 7";
         }
     }
-    return context->avm2_loads.empty() && context->avm2_domains == 1 && verify(fixture);
+    return context->avm2_loads.empty() && (kind == RetainedNested ?
+        context->avm2_domains == 2 && verify_nested(fixture) : context->avm2_domains == 1 && verify(fixture));
 }
 
 
 /* EN: Confirm which execution backend ran the real callback methods.
  * RU: Проверить, какой режим исполнил настоящие методы-слушатели. */
-bool scenario(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &main, Fixture &fixture, bool reload)
+bool scenario(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &main, Fixture &fixture, Scenario kind)
 {
     FVM_Context *context = 0;
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
+    const unsigned int entries = kind == RetainedNested ? 2 : 15;
+    const unsigned int bodies = kind == RetainedNested ? 2 : 12;
     const bool success = fvm_context_create(runtime, &context) == FVM_OK &&
-        fvm_execution_set_mode(context, mode, 0) == FVM_OK && playback(context, fixture, main, reload) &&
+        fvm_execution_set_mode(context, mode, 0) == FVM_OK && playback(context, fixture, main, kind) &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (mode == FVM_EXECUTION_JIT && fvm_jit_available() ?
-            stats.native_entries >= 15 && stats.compiled_bodies >= 12 : !stats.native_entries && stats.interpreter_entries >= 15);
+            stats.native_entries >= entries && stats.compiled_bodies >= bodies :
+            !stats.native_entries && stats.interpreter_entries >= entries);
     if (!success)
     {
         std::fprintf(stderr, "Loader mode %d (%s), %lu paths, %u releases, %lu domains\n", mode,
@@ -263,9 +289,12 @@ int main(int argc, char **argv)
     bool success = true;
     for (size_t i = 0; i < sizeof(modes) / sizeof(modes[0]) && success; ++i)
     {
-        Fixture malformed(child, replacement, false), missing(child, replacement, true), reloaded(child, replacement, false);
-        success = scenario(runtime, modes[i], main, malformed, false) &&
-            scenario(runtime, modes[i], main, missing, false) && scenario(runtime, modes[i], main, reloaded, true);
+        Fixture nested(child, replacement, false), malformed(child, replacement, false),
+            missing(child, replacement, true), reloaded(child, replacement, false);
+        success = scenario(runtime, modes[i], child, nested, RetainedNested) &&
+            scenario(runtime, modes[i], main, malformed, ReplaceContent) &&
+            scenario(runtime, modes[i], main, missing, ReplaceContent) &&
+            scenario(runtime, modes[i], main, reloaded, ReplaceRoot);
     }
     fvm_runtime_destroy(runtime);
     if (success)

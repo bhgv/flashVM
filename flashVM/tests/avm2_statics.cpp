@@ -3,6 +3,7 @@
  * RU: Проверить члены классов на независимом ABC и фильмах Flex при их наличии.
  */
 #include "avm2_fixture.hpp"
+#include "flashvm/exception.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
 #include "flashvm/jit.h"
@@ -282,9 +283,14 @@ bool playback(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
         {
             const Bytes invalid = class_movie(kind);
             const FVM_Result result = first_frame(invalid, output, context);
-            if (result != FVM_ERROR)
+            FVM_Value error, name, code;
+            if (result != FVM_EXCEPTION || fvm_exception_get(context, &error) != FVM_OK ||
+                error.type != FVM_VALUE_OBJECT || fvm_object_get(context, error.object, "name", &name) != FVM_OK ||
+                name.type != FVM_VALUE_STRING || std::string(name.string, fvm_value_string_size(&name)) != "ReferenceError" ||
+                fvm_object_get(context, error.object, "errorID", &code) != FVM_OK ||
+                code.type != FVM_VALUE_NUMBER || code.number != 1074)
             {
-                std::fprintf(stderr, "Static const write %d returned %d\n", kind, result);
+                std::fprintf(stderr, "Static const write %d did not raise ReferenceError #1074 (%d)\n", kind, result);
                 passed = false;
             }
         }

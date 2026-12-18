@@ -60,7 +60,7 @@ of its ABC and correct resource linking.
 ### 8. Run release acceptance
 
 - [x] Run independent SWF 9 movies with AVM1, AVM2 and mixed loading, SWF 1–8 regressions and native AS3 toolchain projects. Compare traces, frames, errors, task shutdown and debugging. Record corpus provenance and reproduction commands. [Release corpus](#v02298)
-- [x] Run the 22-test AVM2 playback suite on native x86-64 and QEMU x86, ARMv7, ARM64, RV32 and RV64. Record interpreter and JIT execution on each. [Port results](#v02272)
+- [x] Run the 22-test AVM2 playback suite on native x86-64 and QEMU x86, ARMv7, ARM64, RV32 and RV64. Record interpreter and JIT execution on each. [Port results](#v02299)
 - [ ] Complete the graphics, media and StyxRPC profiles for the port matrix and record physical display, input, audio and capture results.
 - [ ] Repeat startup, first-frame, advance, debugging and garbage collection measurements using the recorded method. Publish observed coverage and limits. Release requires reproducible evidence for claimed features, an independent corpus and AS3 projects built, run and debugged with the native toolchain. [Acceptance and performance](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance)
 
@@ -214,6 +214,24 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2299
+
+The 22-test AVM2 playback suite passed on native x86-64 with AGG, Fonts,
+image codecs and StyxRPC, and under QEMU 10.0.13 on x86, ARMv7 hard-float,
+ARM64, RV32 and RV64. The five cross builds use Zig 0.15.2 and
+`minimal-jit.defs` without StyxRPC. Each row exercises interpretation and
+emitted code. `flashvm_tests_avm2_source_debug --conditions DebugMovie.swf`
+also checks three conditional source stops and the result in each engine
+on all six targets.
+[Playback build and command](CROSS_LINUX_ZIG.md#swf-9-playback-suite-for-v02208) · [Debug fixture](../tests/fixtures/avm2/README.md#memory-loader-and-source-debugging)
+
+The memory Loader checks now distinguish a live parent's relative nested
+load from replacement inside `COMPLETE`, which cancels the pending child
+read. The unchanged root-replacement case checks retirement of old work.
+The three invalid static const writes require a pending `ReferenceError`
+with `errorID` 1074, matching the runtime behavior recorded for v0.2284.
+[Loader fixtures](../tests/fixtures/avm2/README.md#build-loader-fixtures) · [Const write behavior](#v02284)
 
 ## v0.2298
 
