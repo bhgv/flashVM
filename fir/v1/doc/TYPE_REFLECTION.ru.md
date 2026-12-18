@@ -2,7 +2,7 @@
 
 [English](TYPE_REFLECTION.md) · [Матрица расширений](EXTENSIONS.ru.md) ·
 [Полный комментированный модуль](../examples/tables/main.b) ·
-[AS-хелперы проекций](../../../ide/as/projection-values.as)
+[AS-хелперы проекций](../../../ide/as2/projection-values.as)
 
 В профиле Limbo с результатом big наш Coco/R-компилятор поддерживает
 `typeof expression`, `big expression`, `string expression` и `int expression`. Операнд можно

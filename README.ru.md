@@ -12,7 +12,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2302**. [English](README.md).
+Версия разработки **0.2303**. [English](README.md).
 
 [План завершения SWF 9, AVM2 и тулчейна AS3](flashVM/doc/SWF9_COMPLETION.ru.md#порядок-оставшихся-работ)
 
@@ -205,4 +205,4 @@ Reply ABI изменён в 0.3.0: пересоберите ядро и клие
 
 [Отдельное сравнение GC](docs/GC-COMPARISON.ru.md).
 
-[Channel editor / Канальный редактор](ide/EDITOR-CHANNELS.ru.md) · [AS view/worker](ide/as/README.md) · [Dis services](ide/dis/bridge/README.md).
+[Channel editor / Канальный редактор](ide/EDITOR-CHANNELS.ru.md) · [AS view/worker](ide/as2/README.md) · [Dis services](ide/dis/bridge/README.md).

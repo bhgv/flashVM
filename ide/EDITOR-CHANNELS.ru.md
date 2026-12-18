@@ -1,7 +1,7 @@
 # Редактор: Dis-сервисы и быстрые AS-представления
 
 [English](EDITOR-CHANNELS.md) · [Limbo-модули](dis/bridge/README.md) ·
-[AS workers/view](as/README.md) · [Нативная прокачка](../disVM/OWNER-PUMP.ru.md)
+[AS workers/view](as2/README.md) · [Нативная прокачка](../disVM/OWNER-PUMP.ru.md)
 
 ## Разделение обязанностей
 

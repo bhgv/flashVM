@@ -87,7 +87,7 @@ fabricated session.
 
 ## AS and native boundary
 
-[desktop-view.as](as/desktop-view.as) is compiled by the existing Coco/R display
+[desktop-view.as](as2/desktop-view.as) is compiled by the existing Coco/R display
 profile through FIR, verification/peepholes, SWO and SWL into embedded SWF 8. It
 sets actual MovieClip transforms and actual TextField properties. No source parser
 or bytecode generator runs during UI presentation.

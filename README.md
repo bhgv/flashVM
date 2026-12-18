@@ -8,7 +8,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2302**. [Русская версия](README.ru.md).
+Development version **0.2303**. [Русская версия](README.ru.md).
 
 [Completion plan for SWF 9, AVM2 and the AS3 toolchain](flashVM/doc/SWF9_COMPLETION.md#remaining-work-in-order)
 
@@ -204,4 +204,4 @@ acceptance remain open.
 
 [Separate GC comparison](docs/GC-COMPARISON.md).
 
-[Channel editor / Канальный редактор](ide/EDITOR-CHANNELS.ru.md) · [AS view/worker](ide/as/README.md) · [Dis services](ide/dis/bridge/README.md).
+[Channel editor / Канальный редактор](ide/EDITOR-CHANNELS.ru.md) · [AS view/worker](ide/as2/README.md) · [Dis services](ide/dis/bridge/README.md).

@@ -55,7 +55,7 @@ if(DVM_DESKTOP_BYTECODE)
         message(FATAL_ERROR "DesktopIDE needs the terminal SDK and the AS2, FIR and SWL build tools")
     endif()
     get_filename_component(paired_fir_directory "${DVM_FIR_COMPILER}" DIRECTORY)
-    file(GLOB paired_as_sources "${root}/ide/as/desktop-paired-*.as" "${root}/ide/as/chrome/*.as")
+    file(GLOB paired_as_sources "${root}/ide/as2/desktop-paired-*.as" "${root}/ide/as2/chrome/*.as")
     file(GLOB_RECURSE paired_tutorials "${root}/ide/tutorials/*.md" "${root}/ide/tutorials/*.svg"
         "${root}/ide/tutorials/catalog.json")
     file(GLOB_RECURSE paired_reference "${root}/ide/reference/*.md" "${root}/ide/reference/*.tsv"

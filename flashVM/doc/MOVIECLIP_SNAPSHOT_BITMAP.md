@@ -36,4 +36,4 @@ the returned bitmap with `attachBitmap`. Render a new copy after a committed
 scene before replacing the displayed miniature.
 
 [Native implementation](../src/standard/movieclip_snapshot.inc) ·
-[IDE use](../../ide/as/desktop-paired-mirror-pixels.as)
+[IDE use](../../ide/as2/desktop-paired-mirror-pixels.as)

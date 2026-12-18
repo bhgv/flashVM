@@ -19,6 +19,6 @@ no file or network I/O. It decodes synchronously in its context, so programs
 can call it in an ActionScript worker and publish a copied bitmap through a
 captured variable. Codecs require the image-enabled FlashVM build profile.
 
-The [SVG image importer](../../ide/as/desktop-paired-svg-image-task.as) reads
+The [SVG image importer](../../ide/as2/desktop-paired-svg-image-task.as) reads
 bounded bytes from the mounted workspace and uses this method for validation
 and display.

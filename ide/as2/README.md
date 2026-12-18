@@ -89,10 +89,10 @@ calltip и fault. Последние три операции визуализа�
 
 ```sh
 # Необязательные algorithm tests: явный путь к общему AS codec SDK.
-node ide/as/tests.js "$PWD/disVM/examples/ui-channel/bridge.as"
+node ide/as2/tests.js "$PWD/disVM/examples/ui-channel/bridge.as"
 # Собственный Coco/R AS2 parser: используйте фактический путь вашего build engine.
-build/workspace/compilers/as2/frontend/as2_parse ide/as/syntax-worker.as
-build/workspace/compilers/as2/frontend/as2_parse ide/as/presentation.as
+build/workspace/compilers/as2/frontend/as2_parse ide/as2/syntax-worker.as
+build/workspace/compilers/as2/frontend/as2_parse ide/as2/presentation.as
 ```
 
 В установленном out/ide общий codec находится в as/bridge.as:

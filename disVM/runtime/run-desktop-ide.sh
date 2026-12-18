@@ -6,6 +6,7 @@ set -eu
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 mode=--jit
 document=
+assets=$SCRIPT_DIR
 document_mode=--document
 capture=
 window=--window
@@ -15,11 +16,12 @@ while [ "$#" -gt 0 ]; do
     case "$1" in
         --jit|--no-jit) mode=$1; shift ;;
         --document|--new) document_mode=$1; document=${2:?missing document path}; shift 2 ;;
+        --assets) assets=${2:?missing assets path}; shift 2 ;;
         --socket) socket=${2:?missing socket path}; external=1; shift 2 ;;
         --capture) capture=${2:?missing capture path}; shift 2 ;;
         --headless) window=; shift ;;
         --help)
-            printf '%s\n' 'Usage: run-desktop-ide.sh [--document PATH | --new PATH] [--jit|--no-jit] [--headless] [--capture PPM] [--socket PATH]' \
+            printf '%s\n' 'Usage: run-desktop-ide.sh [--document PATH | --new PATH] [--jit|--no-jit] [--headless] [--capture PPM] [--socket PATH] [--assets DIRECTORY]' \
                 'Set DISVM_EXECUTABLE and FLASHVM_STYX_PLAYER to select separate VM installations.'
             exit 0 ;;
         *) printf 'Unknown paired desktop option: %s\n' "$1" >&2; exit 2 ;;
@@ -63,6 +65,7 @@ fi
 if [ -n "$capture" ]; then
     case "$capture" in /*) ;; *) capture=$PWD/$capture ;; esac
 fi
+assets=$(CDPATH= cd -- "$assets" && pwd -P)
 if [ -n "$document" ]; then
     case "$document" in
         /*) ;;
@@ -123,7 +126,7 @@ run_dis()
         set --
     fi
     exec "$disvm" --styx-mount-unix "$socket" \
-        --at /rpc "$@" -- --native-spawn "$mode" "$SCRIPT_DIR/desktop-paired.dis"
+        --at /rpc --assets "$assets" "$@" -- --native-spawn "$mode" "$assets/desktop-paired.dis"
 }
 if [ "$external" = 1 ]; then
     run_dis
@@ -136,8 +139,8 @@ export FVM_IDE_SNAPSHOT_SESSION
 if [ -n "$capture" ]; then
     set -- --capture "$session/final.ppm"
 fi
-if [ -f "$SCRIPT_DIR/desktop-view.swd" ]; then
-    set -- --symbols "$SCRIPT_DIR/desktop-view.swd" "$@"
+if [ -f "$assets/desktop-view.swd" ]; then
+    set -- --symbols "$assets/desktop-view.swd" "$@"
 fi
 daemon=
 client=

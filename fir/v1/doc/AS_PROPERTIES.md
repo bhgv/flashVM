@@ -46,7 +46,7 @@ object module interface exists. An unsupported target does not overwrite a prior
 successful output. Class declarations,
 method closures and distributed proxies remain outside this path.
 
-The source example `ide/as/editor-view.as` goes through verification, optimizer,
+The source example `ide/as2/editor-view.as` goes through verification, optimizer,
 SWO and SWL. The runtime test loads the actual linked SWF, not frontend-authored
 bytecode. Separate FIR tests check effect order, canonical roundtrip, invalid
 operand types and unsupported-target output retention.

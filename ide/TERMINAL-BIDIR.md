@@ -18,7 +18,7 @@ over the existing attachment's `.unibus` service.
 
 ## Implemented adapter / Реализованный adapter
 
-[`terminal-bridge.as`](as/terminal-bridge.as) exposes:
+[`terminal-bridge.as`](as2/terminal-bridge.as) exposes:
 
 - `makeIdeTerminalBridge(terminal)`: the existing `makeUiBridge` codec on a host
   bidir terminal's UI-only send/receive capabilities;
@@ -69,7 +69,7 @@ the UTF-8 text entered through UniBus using its own dialog and document owner.
 The compiled SWF receives successive views in `onEnterFrame` after playback starts.
 Проверяются два ответа с Unicode в исходном порядке и положение панели в кадре SDL2.
 
-[`terminal-tests.js`](as/terminal-tests.js) loads the actual AS adapter, original
+[`terminal-tests.js`](as2/terminal-tests.js) loads the actual AS adapter, original
 UI codec and presentation helper under Node for algorithm tests: ordinary/missing
 capabilities refuse, pressure is not acceptance, two records are received in two
 calls, signed values and Unicode/NUL survive, and the existing presentation factory

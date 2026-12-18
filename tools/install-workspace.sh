@@ -160,7 +160,7 @@ frontend() {
             "$ROOT/compiler/as2/view/README.md" >"$destination/VIEW.md"
         sed 's|](../../as1/view/|](https://github.com/bhgv/flashVM/blob/master/compiler/as1/view/|g' \
             "$ROOT/compiler/as2/view/README.ru.md" >"$destination/VIEW.ru.md"
-        copy_file "$ROOT/ide/as/editor-view.as" "$destination/examples/editor-view.as"
+        copy_file "$ROOT/ide/as2/editor-view.as" "$destination/examples/editor-view.as"
     fi
     if [[ "$language" == as1 || "$language" == as2 || "$language" == as3 ]]; then
         copy_tree "$ROOT/compiler/examples/asinc" "$destination/examples/asinc"
@@ -268,7 +268,7 @@ EOF
             copy_file "$source/idecore.m" "$destination/include/idecore.m"
             copy_tree "$source/examples" "$destination/examples"
             copy_tree "$source/bridge" "$destination/include/bridge"
-            copy_tree "$ROOT/ide/as" "$destination/as"
+            copy_tree "$ROOT/ide/as2" "$destination/as"
             copy_file "$ROOT/disVM/examples/ui-channel/bridge.as" "$destination/as/bridge.as"
             copy_file "$ROOT/disVM/OWNER-PUMP.ru.md" "$destination/OWNER-PUMP.ru.md"
             copy_file "$ROOT/disVM/module/uibridge.m" "$destination/include/uibridge.m"

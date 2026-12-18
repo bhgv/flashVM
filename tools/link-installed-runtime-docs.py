@@ -42,7 +42,7 @@ def main():
         root / "compiler/as2/view/README.ru.md": package / "docs/as2/VIEW.ru.md",
         root / "fir/v1/doc/AS_PROPERTIES.md": package / "docs/fir/AS_PROPERTIES.md",
         root / "fir/v1/doc/AS_PROPERTIES.ru.md": package / "docs/fir/AS_PROPERTIES.ru.md",
-        root / "ide/as/editor-view.as": package / "source/as/editor-view.as",
+        root / "ide/as2/editor-view.as": package / "source/as/editor-view.as",
         root / "ide/dis/GRAPHICAL-BROWSER.md": package / "GRAPHICAL-BROWSER.md",
         root / "ide/dis/GRAPHICAL-BROWSER.ru.md": package / "GRAPHICAL-BROWSER.ru.md",
         root / "ide/dis/bridge/idebrowser.m": package / "include/limbo/idebrowser.m",
@@ -110,7 +110,7 @@ def main():
     for source in (root / "ide/dis/app").glob("desktop-*.b"):
         pairs[source] = package / "source" / source.name
     pairs[root / "ide/dis/app/desktop.m"] = package / "include/limbo/desktop.m"
-    pairs[root / "ide/as/desktop-view.as"] = package / "source/as/desktop-view.as"
+    pairs[root / "ide/as2/desktop-view.as"] = package / "source/as/desktop-view.as"
     pairs[root / "ide/assets/vector-v0.1697.png"] = package / "VECTOR-EDITOR.png"
     pairs[root / "ide/assets/desktop-v0.1677.png"] = package / "DESKTOP-CLIPBOARD.png"
     pairs[root / "ide/assets/desktop-v0.1675.png"] = package / "DESKTOP.png"
@@ -129,7 +129,7 @@ def main():
         pairs[source] = package / "include/limbo" / source.name
     for name in ("idevalue", "ideprojection", "ideinspect", "idedocprojection", "idebuildpanel", "ideartifact", "idefileops", "idedesktop", "idedeskpane", "idedeskclip", "idetokenquery", "idevector"):
         pairs[root / "ide/dis/bridge" / (name + ".b")] = package / "source" / (name + ".b")
-    pairs[root / "ide/as/projection-values.as"] = package / "as/projection-values.as"
+    pairs[root / "ide/as2/projection-values.as"] = package / "as/projection-values.as"
     if (package / "examples/broker").is_dir():
         for source in (root / "disVM/broker").rglob("*"):
             if source.is_file():

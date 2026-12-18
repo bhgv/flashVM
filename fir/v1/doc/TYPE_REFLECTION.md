@@ -2,7 +2,7 @@
 
 [Русский](TYPE_REFLECTION.ru.md) · [Extension matrix](EXTENSIONS.md) ·
 [Complete commented module](../examples/tables/main.b) ·
-[AS projection helpers](../../../ide/as/projection-values.as)
+[AS projection helpers](../../../ide/as2/projection-values.as)
 
 Our Coco/R big-result Limbo profile supports `typeof expression`, `big expression`,
 `string expression` and explicit `int expression`. Groups may delimit their operand. These prefix operations

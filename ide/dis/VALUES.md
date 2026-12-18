@@ -4,7 +4,7 @@
 
 [Русский](VALUES.ru.md) · [Projection inspector](PROJECTIONS.md) ·
 [Interface](bridge/idevalue.m) · [Executable checks](tests/values_test.b) ·
-[AS library](../as/projection-values.as)
+[AS library](../as2/projection-values.as)
 
 ## Conversion targets
 

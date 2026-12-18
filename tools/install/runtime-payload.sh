@@ -392,7 +392,7 @@ install_runtime_payload() {
     copy_tree "$ROOT/disVM/broker" "$destination/examples/broker"
     copy_tree "$ROOT/ide/dis/examples/projection" "$destination/examples/projection"
     copy_tree "$ROOT/ide/dis/examples/document-projection" "$destination/examples/document-projection"
-    copy_file "$ROOT/ide/as/projection-values.as" "$destination/as/projection-values.as"
+    copy_file "$ROOT/ide/as2/projection-values.as" "$destination/as/projection-values.as"
     for file in idevalue ideprojection ideinspect idedocprojection idebrowser; do
         copy_file "$ROOT/ide/dis/bridge/$file.b" "$destination/source/$file.b"
     done

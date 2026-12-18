@@ -74,7 +74,7 @@ out/flashvm/agg-headless/flashvm out/flashvm/agg-headless/arithmetic.swf
 не закончен. При явном EMU_EXECUTABLE копируется именно этот reference executable;
 его namespace и ABI-совместимый compiler/header набор по-прежнему нужны.
 Один FlashVM SWF runner не исполняет idecore.dis. Подробности:
-[редактор/каналы](ide/EDITOR-CHANNELS.ru.md), [AS](ide/as/README.md),
+[редактор/каналы](ide/EDITOR-CHANNELS.ru.md), [AS](ide/as2/README.md),
 [Dis](ide/dis/bridge/README.md), [учебный tool SDK](examples/firststeps/tools/README.md).
 
 

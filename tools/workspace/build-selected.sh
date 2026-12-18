@@ -246,7 +246,7 @@ for project in vm compilers as1 as2 as3 limbo fir linker symbols disvm disvm-hos
             ;;
         ide)
             source=ide/dis
-            args+=("-DUIBRIDGE_SOURCE_ROOT=$ROOT/disVM" "-DIDE_AS_SOURCE_ROOT=$ROOT/ide/as")
+            args+=("-DUIBRIDGE_SOURCE_ROOT=$ROOT/disVM" "-DIDE_AS_SOURCE_ROOT=$ROOT/ide/as2")
             args+=("-DAS2_PARSE_EXECUTABLE=${AS2_PARSE_EXECUTABLE:-}" "-DNODE_EXECUTABLE=${NODE_EXECUTABLE:-}")
             args+=("-DLIMBO_EXECUTABLE=$LIMBO_EXECUTABLE")
             args+=("-DFIR_SOURCE_EXECUTABLE=")

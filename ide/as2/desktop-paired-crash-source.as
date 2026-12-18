@@ -71,10 +71,15 @@ desktopCrashFramePosition = function(row) {
 // RU: Найти исходник в установленном пакете либо в VFS текущей рабочей области.
 readDesktopCrashSource = function(path) {
     var text = undefined;
-    var action = path.lastIndexOf("ide/as/");
+    var actionPrefix = "ide/as2/";
+    var action = path.lastIndexOf(actionPrefix);
+    if (action < 0) {
+        actionPrefix = "ide/as/";
+        action = path.lastIndexOf(actionPrefix);
+    }
     var limbo = path.lastIndexOf("ide/dis/app/");
     if (action >= 0) {
-        text = hostInput.readCrashSource("as/" + path.substr(action + 7), true);
+        text = hostInput.readCrashSource("as/" + path.substr(action + actionPrefix.length), true);
     } else {
         if (limbo >= 0) {
             text = hostInput.readCrashSource("app/" + path.substr(limbo + 12), true);

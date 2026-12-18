@@ -151,7 +151,7 @@ task can prepare binary output before opening its destination file.
 
 Invalid input, a compression error or an allocation failure ends the call
 with an error. For example, `vfs.hexBytes([0, 255])` returns `"00ff"`.
-The [SVG export task](../../ide/as/desktop-paired-svg-export.as) uses
+The [SVG export task](../../ide/as2/desktop-paired-svg-export.as) uses
 the paired DisVM scene linker and writes the returned CWS. [Implementation](../src/styxrpc/worker_bytes.inc)
 
 <!-- source-links:start -->

@@ -1,7 +1,7 @@
 # Window chrome and finite-strip overview
 
 [Русский](CHROME-ATLAS.ru.md) · [Desktop gestures](DESKTOP-WORKSPACE.md) ·
-[AS sources](as/chrome) · [Release](../docs/releases/v0.1719.md)
+[AS sources](as2/chrome) · [Release](../docs/releases/v0.1719.md)
 
 Window cards now use a diffuse edge shadow, opaque paper, an outer selected/grey
 rim and an inner highlight/bevel. Shadows occupy the existing object footprint;

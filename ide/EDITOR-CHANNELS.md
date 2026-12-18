@@ -1,7 +1,7 @@
 # Channel editor: Dis services and fast AS presentation
 
 [Полный русский контракт](EDITOR-CHANNELS.ru.md) · [Modules](dis/bridge/README.md) ·
-[AS](as/README.md) · [Native owner pump](../disVM/OWNER-PUMP.md)
+[AS](as2/README.md) · [Native owner pump](../disVM/OWNER-PUMP.md)
 
 Dis owns documents, revisions/history, editing/selection policy, symbol generations
 and service composition. Compiler/debugger/project and virtual filesystem access

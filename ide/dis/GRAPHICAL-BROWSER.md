@@ -10,7 +10,7 @@ path field; Enter loads a batch of up to 32 entries. Selection automatically
 moves the visible eight-row window. Source history remains independent.
 
 The controller and browser owner are **Limbo**. The shipped
-[AS source](../as/editor-view.as) is compiled by our
+[AS source](../as2/editor-view.as) is compiled by our
 [AS2 CLI/library](../../compiler/as2/view/README.md) through FIR → SWO → SWL → SWF and actually executed as AVM1
 in FlashVM for each complete view. It assigns TextField content and widget
 geometry. The native adapter still paints fonts/ranges, supplies bounded surface

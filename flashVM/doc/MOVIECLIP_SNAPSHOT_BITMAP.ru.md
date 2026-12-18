@@ -36,4 +36,4 @@
 для замены показанной миниатюры.
 
 [Нативная реализация](../src/standard/movieclip_snapshot.inc) ·
-[Вызов из IDE](../../ide/as/desktop-paired-mirror-pixels.as)
+[Вызов из IDE](../../ide/as2/desktop-paired-mirror-pixels.as)

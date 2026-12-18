@@ -28,7 +28,7 @@ install_desktop_ide() {
     copy_file "$ROOT/ide/ENTRYPOINTS.md" "$destination/ENTRYPOINTS.md"
     copy_file "$ROOT/ide/assets/desktop-v0.1719.png" "$destination/assets/desktop-v0.1719.png"
     copy_file "$ROOT/ide/assets/desktop-v0.1677.png" "$destination/DESKTOP-CLIPBOARD.png"
-    copy_tree "$ROOT/ide/as" "$destination/source/as"
+    copy_tree "$ROOT/ide/as2" "$destination/source/as"
     copy_tree "$ROOT/ide/dis/app" "$destination/source/app"
     copy_tree "$ROOT/ide/dis/examples/graphical-editor" "$destination/examples/graphical-editor"
     copy_file "$ROOT/compiler/as2/view/README.md" "$destination/docs/as2/VIEW.md"

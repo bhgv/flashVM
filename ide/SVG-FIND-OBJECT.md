@@ -29,5 +29,5 @@ extension in a copy of the development package with `--script source.as` on
 tool paths. The same-context
 [reopen check](tests/paired-object-id.as) shows a call made after the
 dispatcher has received the document. The
-[implementation](as/desktop-paired-svg-object.as) resolves the current pane
+[implementation](as2/desktop-paired-svg-object.as) resolves the current pane
 and path within the display owner.

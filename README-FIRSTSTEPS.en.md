@@ -198,7 +198,7 @@ SWF6 video fixtures run in a graphical player with MEDIA enabled.
 and Limbo sources. vm/STATUS.txt explicitly describes the unfinished Dis host;
 no silent emu requirement or successful dummy launcher is introduced.
 
-See [editor channels](ide/EDITOR-CHANNELS.md), [AS](ide/as/README.md), and the
+See [editor channels](ide/EDITOR-CHANNELS.md), [AS](ide/as2/README.md), and the
 [native-tool tutorials](examples/firststeps/tools/README.md). Installed sibling
 FIR/linker examples can be rebuilt after relocation; the acceptance script is
 `python3 tools/test_installed_workspace.py --prefix out --scratch build/install-smoke`.

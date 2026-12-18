@@ -275,9 +275,9 @@ In an exported SWF the instance ID is its name on the containing timeline.
 A scene supports up to 8 layers, 16 definitions, 64 keys and frame numbers
 1–120. Expanded artwork follows the existing per-page geometry and one MiB
 SVG budgets. [Scene validation](dis/bridge/idevectorscene.b) ·
-[Scene planner](as/desktop-paired-swf-movie.as) · [Movie check](tests/check_scene_movie.py) ·
+[Scene planner](as2/desktop-paired-swf-movie.as) · [Movie check](tests/check_scene_movie.py) ·
 [Scene lists check](tests/check_scene_lists.py) ·
 [Test playback](../flashVM/src/core/movie_debug/player_preview_worker.cpp) ·
 [Maximized SVG shelf Test](tests/check_movie_test_maximize.py) ·
-[Frame editor](as/desktop-paired-svg-frame-editor.as) ·
+[Frame editor](as2/desktop-paired-svg-frame-editor.as) ·
 [Frame script check](tests/check_scene_actions.py)

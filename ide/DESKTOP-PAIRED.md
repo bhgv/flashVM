@@ -52,6 +52,12 @@ python3 ide/build_desktop_help.py out/desktop-ide/help
 The DisVM job of an open editor can move through a second Styx mount while
 the original FlashVM window remains open and accepts input. See [move an open DesktopIDE](../disVM/examples/live-migration/README.md#move-an-open-desktopide).
 
+## ActionScript presentation variants
+
+The installed launcher uses the current [AS2 desktop](as2/) by default.
+The [AS3 preview](as3/) uses the same Limbo bootstrap and runs as a
+separate asset package. See the [build and launch instructions](as3/README.md).
+
 ## Build, Debug and Terminal
 
 In the terminal, drag the vertical scrollbar, use the mouse wheel, swipe
@@ -222,7 +228,7 @@ for window and toolbar chrome. Labels remain live `TextField` objects.
 The source worker reuses syntax colors for unchanged lines and for unchanged
 tails after the lexer reaches the same state. Source, shell and drawing workers
 release each capture slot after consuming its message, keeping the view in the pane.
-The [shell model](as/desktop-paired-shell-model.as) counts its transcript again only
+The [shell model](as2/desktop-paired-shell-model.as) counts its transcript again only
 after new output or a submitted line. The [TextField renderer](../flashVM/src/standard/text_display.inc)
 copies glyph outlines that meet the visible rectangle. The full layout still supplies scrollbar ranges.
 Code windows share a FlashVM clipboard for selections of up to 12,000 UTF-16 code units.
@@ -309,8 +315,8 @@ palette ticket, item ID zero and the count. The payload contains the item
 ID and ordinary descriptor for each item, separated by U+001F. Recent-file
 labels have control characters removed before grouping.
 
-ActionScript [stages the drawer](as/desktop-paired-palette-begin.as) above
-the windows and [publishes it together with its buttons and ticket](as/desktop-paired-palette-end.as)
+ActionScript [stages the drawer](as2/desktop-paired-palette-begin.as) above
+the windows and [publishes it together with its buttons and ticket](as2/desktop-paired-palette-end.as)
 on matching `EndView`. Existing source panes, thumbnails and vector clips
 stay in the displayed scene. Commands with the same button dimensions and
 style copy their shared MovieClip drawing and keep individual labels and
@@ -344,7 +350,7 @@ uses the shared window border and title bar.
 
 Drag any edge or corner of a document window, MDI container or floating
 MovieClip code window. An outline follows the pointer. Release to apply the
-new size and reflow the body. The [border handler](as/desktop-paired-window-resize.as)
+new size and reflow the body. The [border handler](as2/desktop-paired-window-resize.as)
 sends one final rectangle to the [layout owner](dis/bridge/idedesktopgeometry.b)
 in unscaled table pixels. MovieClip drafts apply their own size locally.
 
@@ -435,7 +441,7 @@ python3 ide/build_paired_view.py build/disvm-runtime/desktop-view.swf \
 This movie handles `BeginView`, `ItemView` and `EndView`. It prepares MovieClips
 at an inactive depth and publishes them only when the end record matches the
 pending ticket, item count and vector count. The paired SWF links the original
-AS recipes from [`as/chrome`](as/chrome), including the shaded stage, translucent
+AS recipes from [`as2/chrome`](as2/chrome), including the shaded stage, translucent
 rails, layered window cards, title strips and glazed controls.
 The renderer stages five layers. The table layer uses the Dis pan, scroll and
 zoom anchor, so drawing and hit admission share the same coordinate system.
@@ -640,10 +646,10 @@ route. The `--ink` check observes wider and narrower previews while DisVM
 is suspended. With the build tools, the test movie declares 1 FPS.
 
 SVG samples carry a page position and elapsed milliseconds in one number per event.
-The [geometry worker](as/desktop-paired-svg-ink.as) keeps its copy after taking
+The [geometry worker](as2/desktop-paired-svg-ink.as) keeps its copy after taking
 the command and passes packed editable outline commands to the document worker.
-The [document worker](as/desktop-paired-svg-worker.as) keeps the released stroke
-in its private job until commit. It reuses the [frozen SVG](as/desktop-paired-svg-commands.as)
+The [document worker](as2/desktop-paired-svg-worker.as) keeps the released stroke
+in its private job until commit. It reuses the [frozen SVG](as2/desktop-paired-svg-commands.as)
 while the document revision stays the same, including when Quit follows Save.
 
 Brush fits circular arcs to smooth runs of the sampled centerline. The fit
@@ -655,14 +661,14 @@ then keeps only the edges that separate filled and empty space. A
 self-crossing stays filled and an enclosed gap becomes a separate ring.
 The worker writes circular edges as editable SVG cubic Béziers.
 
-Straight sweeps retain their cubic caps. A [page grid](as/desktop-paired-svg-brush-grid.as)
+Straight sweeps retain their cubic caps. A [page grid](as2/desktop-paired-svg-brush-grid.as)
 finds nearby edge pairs for intersection, patches for coverage tests and
 endpoints for stitching. The worker traces the exact geometry of those
 candidates. A failure to close a ring falls back to the vector path of
 overlapping round sweeps. Straight strip cuts across an existing fill
 preserve the surviving cubic controls.
 
-A new brush fill or filled primitive [joins overlapping fills](as/desktop-paired-svg-merge-fills.as)
+A new brush fill or filled primitive [joins overlapping fills](as2/desktop-paired-svg-merge-fills.as)
 with the same opaque solid color and compatible outlines on the active layer.
 The union uses the same sampled curve boundaries as the Boolean tools. Named
 objects, symbol instances, independently styled strokes and paint above an

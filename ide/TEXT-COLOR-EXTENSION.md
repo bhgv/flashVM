@@ -1,6 +1,6 @@
 # Text colour ranges: required extension, not implemented API
 
-[Editor architecture](EDITOR-CHANNELS.md) · [AS worker](as/README.md)
+[Editor architecture](EDITOR-CHANNELS.md) · [AS worker](as2/README.md)
 
 Inspection of `flashVM/src/standard/text.cpp`, `field_method`, shows that the setter
 accepts one TextFormat object and applies a uniform style. A nonempty text range

@@ -2,7 +2,7 @@
 
 [Русский](README.ru.md) · [Shared AS2 frontend](../frontend/README.md) ·
 [Library API](view.h) · [Coco/R profile grammar](view.atg) ·
-[Executed IDE source](../../../ide/as/editor-view.as) ·
+[Executed IDE source](../../../ide/as2/editor-view.as) ·
 [FIR operations](../../../fir/v1/doc/AS_PROPERTIES.md)
 
 The AS2 project provides a bounded executable profile through the common
@@ -108,7 +108,7 @@ cmake --build build/fir -j4
 cmake -S linker -B build/linker
 cmake --build build/linker -j4
 # Every artifact is explicit and inspectable; the frontend never creates SWF.
-build/as2/view/as2_viewc ide/as/editor-view.as build/editor-view.fir
+build/as2/view/as2_viewc ide/as2/editor-view.as build/editor-view.fir
 build/fir/fir1 check build/editor-view.fir
 build/fir/fir1_opt build/editor-view.fir build/editor-view.opt.fir
 build/fir/fir1 object build/editor-view.opt.fir build/editor-view.swo

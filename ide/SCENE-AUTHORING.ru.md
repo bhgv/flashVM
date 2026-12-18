@@ -283,9 +283,9 @@ SVG без метаданных сцены открывается как оди�
 В сцене доступно до 8 слоёв, 16 определений и 64 ключей, номера кадров от 1
 до 120. Для развёрнутых групп действуют пределы геометрии листа и SVG
 размером до одного МиБ. [Проверка формата сцены](dis/bridge/idevectorscene.b) ·
-[План сцены](as/desktop-paired-swf-movie.as) · [Проверка ролика](tests/check_scene_movie.py) ·
+[План сцены](as2/desktop-paired-swf-movie.as) · [Проверка ролика](tests/check_scene_movie.py) ·
 [Проверка списков Scene](tests/check_scene_lists.py) ·
 [Проигрывание в проверке](../flashVM/src/core/movie_debug/player_preview_worker.cpp) ·
 [Test с правой полки развёрнутого SVG](tests/check_movie_test_maximize.py) ·
-[Редактор кода кадра](as/desktop-paired-svg-frame-editor.as) ·
+[Редактор кода кадра](as2/desktop-paired-svg-frame-editor.as) ·
 [Проверка скриптов кадров](tests/check_scene_actions.py)

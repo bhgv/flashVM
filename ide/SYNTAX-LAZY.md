@@ -16,7 +16,7 @@ The source of recognition is [limbolex.atg](syntax/limbolex.atg) and
 [generate.py](syntax/generate.py) adds only reset/next exports and suppresses the
 scanner's synchronous incomplete-input diagnostic. Recognition tables and input
 matching remain generated. Scanner outputs live in the build directory.
-The older [AS worker prototype](as/syntax-worker.as) remains independent and is
+The older [AS worker prototype](as2/syntax-worker.as) remains independent and is
 not used as a fallback or the authoritative source of these catalogs.
 
 ## Contracts and ownership

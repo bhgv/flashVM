@@ -11,7 +11,7 @@ import zlib
 
 from build_tutorials import SVG, path_commands
 
-SOURCES = Path(__file__).resolve().with_name("as")  # EN/RU: Application sources / исходники приложения.
+SOURCES = Path(__file__).resolve().with_name("as2")  # EN/RU: Application sources / исходники приложения.
 ROOT = SOURCES.parents[1]  # Prefix for stable source names in SWD.
 WELCOME_ART = SOURCES.parent / "assets" / "fvm-welcome.svg"  # Original provided monogram / предоставленный вензель.
 
@@ -170,7 +170,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60, *, symbols=False):
                 # Source unit multiples of 128 are reserved by the scene linker.
                 unit = index + 1 + index // 127
                 if source.parent == work:
-                    path = "ide/as/generated/" + source.name
+                    path = "ide/as2/generated/" + source.name
                 else:
                     try:
                         path = source.resolve().relative_to(ROOT).as_posix()
