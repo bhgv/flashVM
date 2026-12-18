@@ -28,7 +28,7 @@ of its ABC and correct resource linking.
 ### 3. Complete SWF 9 playback and Player 9 APIs
 
 - [ ] Check scenes, labels, navigation, frame and input order, object lifetime, masks and depths on independent SWFs. Compare AVM1, AVM2 and mixed loading, including cancellation, listener removal, unloading and domain release. Recheck the remaining `LoaderContext` behavior against current tests and reference behavior.
-- [ ] Implement layout of named HTML images in `TextField`. Check width, alignment, wrapping, relayout after loading and text replacement. Verify pixels and line geometry alongside the existing image identity checks. [Text positions verified in v0.2268](AVM2_TEXT_REFLECTION.md#image-positions-in-html-text)
+- [x] Implement layout of HTML images in `TextField`. Check width, alignment, wrapping, relayout after loading and text replacement. Verify pixels and line geometry alongside the existing image identity checks. [Layout and pixel checks](AVM2_TEXT_REFLECTION.md#image-positions-in-html-text)
 - [ ] Integrate operating-system IME composition with text input and focus. Verify updates, commit, cancellation and focus changes. Exercise physical input and document the host profiles.
 - [ ] Close reference-confirmed gaps in display and assets, fonts and rich text, BitmapData, filters, audio and video, built-ins and E4X, ByteArray/AMF, timers, networking and storage. Check observable behavior and errors. A passing member test records the case it exercises. [Loader](AVM2_SWF_LOADER.md) · [Text](AVM2_TEXT_REFLECTION.md) · [Player 9 results](#v02258)
 
@@ -210,6 +210,17 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2270
+
+`TextField` places embedded and externally loaded HTML images inside multiline
+word-wrapped fields. The corpus checks two Flex optimization variants in the
+interpreter and JIT. The cases compare image pixels, the field clip, line
+geometry before and after the external SWF loads, and removal on plain-text
+assignment. [HTML images](AVM2_TEXT_REFLECTION.md#image-positions-in-html-text)
+
+The three headless Linux x86-64 profiles passed 256, 256 and 239 SWF 9 tests.
+The two profiles with fonts include the new pixel checks.
 
 ## v0.2268
 

@@ -13,6 +13,14 @@
 #define FVM_TEXT_HTML_IMAGES "images"       /* Managed image descriptors in the HTML state. */
 #define FVM_TEXT_HTML_IMAGE_SOURCE "src"    /* Original counted source URL or linkage name. */
 #define FVM_TEXT_HTML_IMAGE_OBJECT "image"  /* Native instance or reentrant-construction sentinel. */
+#define FVM_TEXT_HTML_IMAGE_WIDTH "width"   /* Requested width, or zero to use the media width. */
+#define FVM_TEXT_HTML_IMAGE_HEIGHT "height" /* Requested height, or zero to use the media height. */
+#define FVM_TEXT_HTML_IMAGE_HSPACE "hspace" /* Horizontal clearance, in pixels. */
+#define FVM_TEXT_HTML_IMAGE_VSPACE "vspace" /* Vertical clearance, in pixels. */
+#define FVM_TEXT_HTML_IMAGE_RIGHT "right"   /* True for a float against the right margin. */
+#define FVM_TEXT_HTML_IMAGE_INFO "info"    /* LoaderInfo when the image loads an external asset. */
+#define FVM_TEXT_HTML_IMAGE_INTRINSIC_WIDTH "intrinsicWidth"   /* Measured display symbol width. */
+#define FVM_TEXT_HTML_IMAGE_INTRINSIC_HEIGHT "intrinsicHeight" /* Measured display symbol height. */
 #define FVM_TEXT_HTML_CONDENSE "_html_condense" /* Managed Boolean condenseWhite setting. */
 #define FVM_TEXT_HTML_STYLESHEET "_avm2StyleSheet" /* Managed StyleSheet used by AS3 markup parsing. */
 #define FVM_TEXT_HTML_KERNING_MIN_VERSION 8U  /* FONT kerning attribute on authored SWF text. */
@@ -81,13 +89,27 @@ struct FVM_TextHTMLRun
 };
 
 
-/* EN: Retain the image attributes needed to resolve a named HTML image.
- * RU: Сохранить атрибуты для разрешения именованного изображения HTML. */
+/* EN: Retain a parsed HTML image and its placement attributes.
+ * RU: Сохранить разобранное изображение HTML и атрибуты его размещения. */
 struct FVM_TextHTMLImage
 {
     fvm_detail::string id;     /* Case-sensitive authored identifier. */
     fvm_detail::string source; /* URL or linkage name, decoded from markup. */
+    size_t byte;              /* Byte offset of the image marker in the plain text. */
+    double width;             /* Requested width in pixels, or zero. */
+    double height;            /* Requested height in pixels, or zero. */
+    double hspace;            /* Horizontal clearance on each side. */
+    double vspace;            /* Vertical clearance on each side. */
+    bool right;               /* Whether to align against the right margin. */
 };
+
+
+struct FVM_TextLayoutImage;
+
+
+/* EN: Collect sizes for resolved images in logical text order. The input state may be null.
+ * RU: Собрать размеры готовых изображений в порядке текста. Допускается null в state. */
+void fvm_text_html_layout_images(FVM_Object *state, fvm_detail::vector<FVM_TextLayoutImage> &images);
 
 
 /* EN: Compare the layout-changing properties of two adjacent ranges.

@@ -28,7 +28,7 @@ movies="Graphics ArrayInheritance SealedArray ArrayMutation PropertyEnumeration 
              BroadcastOrder WrapPlayback SeekPlacement NamedPlacement RemovalReentry LateSeek Scenes Events \
              DispatcherTarget EventSubclass EventAccessor Input SpriteDrag Focus FocusSameTab FocusReentrant Roll DoubleClick HitArea \
              ScaleGrid ScaleGridPixels Lifecycle AuthoredEvents LoaderEvents Timers Bitmaps Palette Filters Player9TextOptions \
-             Number Prototype ClassCast Text TextSelection TextCharacters Player9TextField Xml E4XNamespace E4XSettings E4XTreeEdit E4XSelection \
+             Number Prototype ClassCast Text TextSelection TextCharacters MarkupLayout Player9TextField Xml E4XNamespace E4XSettings E4XTreeEdit E4XSelection \
              E4XOrigin E4XBinding E4XPrototype E4XNamespaceSet E4XListMembers RuntimeGlobal Tab LoaderImage LoaderCodec \
              ByteArray AMF RegExp Date BitmapDissolve"
 

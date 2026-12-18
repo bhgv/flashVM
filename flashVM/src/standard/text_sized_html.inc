@@ -169,8 +169,39 @@ static FVM_Result build_sized_layout(FVM_Context *context, FVM_Object *field, bo
             return FVM_UNSUPPORTED;
         }
     }
+    fvm_detail::vector<FVM_TextLayoutImage> images;
+    if (multiline && width > 0)
+    {
+        fvm_text_html_layout_images(html, images);
+    }
     result = fvm_text_layout_create_spans(faces.spans.begin(), faces.spans.size(), text, size, &options,
         style.kerning ? 0 : FVM_FONT_SHAPE_NO_KERNING, style.letter_spacing, style.leading, style.indent,
-        style.tab_stops.empty() ? 0 : style.tab_stops.begin(), style.tab_stops.size(), period, out);
+        style.tab_stops.empty() ? 0 : style.tab_stops.begin(), style.tab_stops.size(), period, out, &images);
     return result == FVM_UNSUPPORTED ? FVM_OK : result;
+}
+
+
+/* EN: Report whether the current image dimensions differ from the cached layout.
+ * RU: Сравнить текущие размеры изображений с сохранённой раскладкой. */
+static bool html_image_sizes_changed(const Field &field)
+{
+    if (!field.multiline || !field.wrap || field.password)
+    {
+        return false;
+    }
+    const fvm_detail::vector<FVM_TextLayoutImage> &old = fvm_text_layout_images(*field.layout);
+    fvm_detail::vector<FVM_TextLayoutImage> current;
+    fvm_text_html_layout_images(field_markup(field), current);
+    if (old.size() != current.size())
+    {
+        return true;
+    }
+    for (size_t i = 0; i < old.size(); ++i)
+    {
+        if (old[i].byte != current[i].byte || old[i].width != current[i].width || old[i].height != current[i].height)
+        {
+            return true;
+        }
+    }
+    return false;
 }

@@ -6,6 +6,7 @@
 #define FVM_TEXT_LAYOUT_INTERNAL_HPP /* Private shaped-layout operations. */
 
 #include "flashvm/text_layout.h"
+#include "../details/vector.hpp"
 
 
 /* EN: Recognize a mandatory line separator already decoded from UTF-8.
@@ -52,6 +53,26 @@ struct FVM_TextLayoutFaceSpan
 };
 
 
+/* EN: A float at a logical byte position with measured size and a computed box.
+ * RU: Плавающий объект в позиции байта с размером и вычисленным прямоугольником. */
+struct FVM_TextLayoutImage
+{
+    size_t byte;  /* Source offset of the image marker. */
+    double width; /* Content width in field-local pixels. */
+    double height; /* Content height in field-local pixels. */
+    double hspace; /* Clearance to the left and right. */
+    double vspace; /* Clearance above and below. */
+    bool right;   /* Align to the right margin. */
+    double x;     /* Laid-out content origin, excluding the field gutter. */
+    double y;     /* Laid-out content origin, before applying scroll. */
+};
+
+
+/* EN: Borrow the immutable placed image boxes until layout is destroyed.
+ * RU: Заимствовать прямоугольники изображений до уничтожения layout. */
+const fvm_detail::vector<FVM_TextLayoutImage> &fvm_text_layout_images(const FVM_TextLayout &layout);
+
+
 /* EN: Lay out size UTF-8 bytes using count borrowed spans in logical order.
  * Options, shaping flags, tracking, indent, stops, stop count and periodic
  * tab behavior match the single-font layout. Leading separates variable
@@ -62,6 +83,7 @@ struct FVM_TextLayoutFaceSpan
  * При успехе out владеет глифами без ссылок на диапазоны и шрифты. */
 FVM_Result fvm_text_layout_create_spans(const FVM_TextLayoutFaceSpan *spans, size_t count, const char *text,
     size_t size, const FVM_TextLayoutOptions *options, unsigned int flags, double spacing, double leading,
-    double indent, const double *stops, size_t stop_count, double period, FVM_TextLayout **out);
+    double indent, const double *stops, size_t stop_count, double period, FVM_TextLayout **out,
+    const fvm_detail::vector<FVM_TextLayoutImage> *images = 0);
 
 #endif

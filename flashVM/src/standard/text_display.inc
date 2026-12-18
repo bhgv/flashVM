@@ -461,3 +461,14 @@ FVM_Result fvm_textfield_html_visible_path(FVM_Context *c, FVM_Object *object, c
 {
     return textfield_paths(c, object, ranges, count, true, true, out, true, underline);
 }
+
+
+/* EN/RU: See text_display.hpp. / См. text_display.hpp. */
+bool fvm_textfield_wraps_markup(const FVM_Object &object)
+{
+    const Field &field = *static_cast<const Field *>(object.resource);
+    return field.multiline && field.wrap && !field.password;
+}
+
+
+#include "text_display_images.inc"

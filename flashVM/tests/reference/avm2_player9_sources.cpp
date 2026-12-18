@@ -18,6 +18,7 @@
 #include "flashvm/player9.h"
 #include "flashvm/timers.h"
 #include "flashvm/property.h"
+#include "flashvm/standard_text.h"
 #include "../../ports/thread_port.h"
 #include "../../src/standard/microphone_echo.h"
 #include "../../src/standard/connection/connections.hpp"
@@ -93,6 +94,7 @@ bool pixel(Movie &movie, bool solid)
 #include "player9_host_policy.inc"
 #include "player9_system_commands.inc"
 #include "player9_movie_security.inc"
+#include "player9_markup_layout.inc"
 #include "player9_snapshot_color.inc"
 
 
@@ -422,13 +424,24 @@ bool foreign_hit(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &imag
  * RU: Загрузить выбранную сборку Flex и проверить оба режима VM. */
 int main(int argc, char **argv)
 {
-    if (argc != 3)
+    const bool layout = argc >= 2 && std::strcmp(argv[1], "--markup-layout") == 0;
+    if (argc != (layout ? 4 : 3))
     {
         return EXIT_FAILURE;
     }
     std::ifstream input(argv[2], std::ios::binary);
     const std::istreambuf_iterator<char> begin(input);
     const Bytes data(begin, (std::istreambuf_iterator<char>()));
+    Bytes font;
+    if (layout)
+    {
+        std::ifstream font_input(argv[3], std::ios::binary);
+        font.assign(std::istreambuf_iterator<char>(font_input), std::istreambuf_iterator<char>());
+        if (font.empty())
+        {
+            return EXIT_FAILURE;
+        }
+    }
     FVM_Config config;
     FVM_Runtime *runtime = 0;
     if (!input || data.empty() || fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
@@ -451,7 +464,7 @@ int main(int argc, char **argv)
     {
         const bool mode_ok = capture ? devices(runtime, modes[i], data) : streamed ? playback(runtime, modes[i], data) :
             rpc ? remoting(runtime, modes[i], data) : security ? movie_security(runtime, modes[i], data) :
-            markup ? markup_images(runtime, modes[i], data) : host ?
+            markup ? markup_images(runtime, modes[i], data) : layout ? markup_layout(runtime, modes[i], data, font) : host ?
             host_policy(runtime, modes[i], data, true) && host_policy(runtime, modes[i], data, false) :
             system ? system_commands(runtime, modes[i], data, true) && system_commands(runtime, modes[i], data, false) :
             selection ? snapshot_color(runtime, modes[i], data) :

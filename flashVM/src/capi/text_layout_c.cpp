@@ -17,6 +17,7 @@ struct FVM_TextLayout
 {
     fvm_detail::vector<FVM_TextLayoutLine> lines;
     fvm_detail::vector<FVM_TextLayoutLineBox> line_boxes; /* Vertical metrics in the same order as lines. */
+    fvm_detail::vector<FVM_TextLayoutImage> images; /* Placed floats, indexed by source byte. */
     fvm_detail::vector<FVM_TextLayoutGlyph> glyphs;
     fvm_detail::vector<FVM_Path *> outlines;
     FVM_TextLayoutMetrics metrics;
@@ -1187,301 +1188,11 @@ static FVM_Result append_line(FVM_TextLayout &layout,
     return FVM_OK;
 }
 
-/* A C caller can supply an out-of-range enum representation. Inspect its bytes
- * before any C++ scalar load, which would itself be undefined for that value. */
-
-
-/* Compute and return valid option enums. */
-static bool valid_option_enums(const FVM_TextLayoutOptions *options)
-{
-    bool direction = false, alignment = false;
-    for (int i = 0; i <= 2; ++i)
-    {
-        FVM_TextDirection candidate = (FVM_TextDirection)i;
-        if (std::memcmp(&options->direction, &candidate, sizeof(candidate)) == 0)
-        {
-            direction = true;
-        }
-    }
-    for (int i = 0; i <= (int)FVM_TEXT_ALIGN_JUSTIFY; ++i)
-    {
-        FVM_TextAlignment candidate = (FVM_TextAlignment)i;
-        if (std::memcmp(&options->alignment, &candidate, sizeof(candidate)) == 0)
-        {
-            alignment = true;
-        }
-    }
-    return direction && alignment;
-}
-
-
-/* Create text layout. */
-static FVM_Result create_tabs(FVM_Font *font,
-                              const char *text,
-                              size_t size,
-                              const FVM_TextLayoutOptions *provided,
-                              unsigned int flags,
-                              double spacing,
-                              double indent,
-                              const double *stops,
-                              size_t stop_count,
-                              double period,
-                              FVM_TextLayout **out,
-                              const FVM_TextLayoutFaceSpan *faces = 0,
-                              size_t face_count = 0,
-                              double leading = 0)
-{
-    if (!out)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    *out = 0;
-    if (!(period >= 0 && period <= FVM_TEXT_LAYOUT_MAX_EXTENT) || !valid_tab_stops(stops, stop_count) ||
-        (flags & ~FVM_FONT_SHAPE_FLAGS) || !font ||
-        !(spacing >= -FVM_TEXT_LAYOUT_MAX_SPACING && spacing <= FVM_TEXT_LAYOUT_MAX_SPACING) ||
-        !(indent >= -FVM_TEXT_LAYOUT_MAX_INDENT && indent <= FVM_TEXT_LAYOUT_MAX_INDENT))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_TextLayoutOptions options = {0, 0, FVM_TEXT_AUTO, FVM_TEXT_ALIGN_START, 0};
-    if (provided)
-    {
-        if (!valid_option_enums(provided))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        options = *provided;
-    }
-    if (!(options.max_width >= 0 && options.max_width <= 1000000) ||
-        !(options.line_height >= 0 && options.line_height <= 1000000) || options.direction < FVM_TEXT_AUTO ||
-        options.direction > FVM_TEXT_RTL || options.alignment < FVM_TEXT_ALIGN_LEFT ||
-        options.alignment > FVM_TEXT_ALIGN_JUSTIFY)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    /* Tracking needs independently placed characters: suppress only optional
-     * ligatures in both trial shaping and final lines. Required clusters still
-     * pass through the existing unambiguous-cluster admission below. */
-    if (spacing != 0)
-    {
-        flags |= FVM_FONT_SHAPE_NO_OPTIONAL_LIGATURES;
-    }
-    try
-    {
-        fvm_detail::vector<FriBidiChar> chars;
-        fvm_detail::vector<size_t> bytes;
-        FVM_Result result = decode(text, size, chars, bytes, stop_count != 0 || period > 0);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        FVM_FontMetrics metrics;
-        result = fvm_font_metrics(font, &metrics);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        if (!options.line_height)
-        {
-            options.line_height = metrics.line_height;
-        }
-        if (!(options.line_height > 0))
-        {
-            return FVM_UNSUPPORTED;
-        }
-        LayoutOwner layout;
-        layout.value = new FVM_TextLayout;
-        result = fvm_path_create(&layout.value->path);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        fvm_detail::vector<char> line(size), grapheme(size);
-        if (size)
-        {
-            result = fvm_text_breaks(text, size, options.language, line.begin(), 0, grapheme.begin());
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-        }
-        if (!text)
-        {
-            text = "";
-        }
-        size_t budget = 1000000, face_cursor = 0;
-        double mixed_bottom = 0;
-        for (size_t start = 0;;)
-        {
-            size_t end = start;
-            while (end < chars.size() && !separator(chars[end]))
-            {
-                ++end;
-            }
-            size_t next = end;
-            if (next < chars.size())
-            {
-                ++next;
-                if (chars[end] == 13 && next < chars.size() && chars[next] == 10)
-                {
-                    ++next;
-                }
-            }
-            Paragraph p;
-            result = paragraph_init(p, chars, bytes, start, end, options.direction);
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-            const FVM_TextLayoutFaceSpan *paragraph_face = 0;
-            if (faces)
-            {
-                paragraph_face = &face_at(faces, face_count, bytes[start], face_cursor);
-                result = paragraph_faces(p, faces, face_count, face_cursor, grapheme);
-                if (result != FVM_OK)
-                {
-                    return result;
-                }
-            }
-            bool has_tabs = false;
-            for (size_t i = 0; i < p.chars.size(); ++i)
-            {
-                if (p.chars[i] == FVM_TEXT_LAYOUT_TAB)
-                {
-                    has_tabs = true;
-                }
-            }
-            if (!faces && has_tabs && options.alignment == FVM_TEXT_ALIGN_JUSTIFY)
-            {
-                return FVM_UNSUPPORTED;
-            }
-            if (!faces && (has_tabs || indent != 0 || options.alignment == FVM_TEXT_ALIGN_JUSTIFY))
-            {
-                if (FRIBIDI_IS_RTL(p.base))
-                {
-                    return FVM_UNSUPPORTED;
-                }
-                for (size_t i = 0; i < p.levels.size(); ++i)
-                {
-                    if (p.levels[i] != 0)
-                    {
-                        return FVM_UNSUPPORTED;
-                    }
-                }
-            }
-            size_t line_start = 0;
-            do
-            {
-                size_t line_end;
-                double offset = line_start == 0 && !p.chars.empty() ? indent : 0;
-                FVM_TextLayoutOptions placed = options;
-                if (placed.max_width > 0)
-                {
-                    placed.max_width -= offset;
-                    if (placed.max_width <= 0)
-                    {
-                        placed.max_width = FVM_TEXT_LAYOUT_MIN_WIDTH;
-                    }
-                    if (placed.max_width > FVM_TEXT_LAYOUT_MAX_EXTENT)
-                    {
-                        return FVM_UNSUPPORTED;
-                    }
-                }
-                result = choose_line(font,
-                                     text,
-                                     options.language,
-                                     p,
-                                     line_start,
-                                     placed.max_width,
-                                     options.alignment == FVM_TEXT_ALIGN_JUSTIFY,
-                                     flags,
-                                     spacing,
-                                     line,
-                                     grapheme,
-                                     budget,
-                                     line_end,
-                                     stops,
-                                     stop_count,
-                                     offset,
-                                     period);
-                if (result != FVM_OK)
-                {
-                    return result;
-                }
-                size_t next_byte = line_end == p.chars.size() ? bytes[next] : p.bytes[line_end];
-                FVM_TextLayoutLineBox box = {metrics.ascent, metrics.descent,
-                    options.line_height - metrics.ascent - metrics.descent};
-                double baseline = box.ascent + layout.value->lines.size() * options.line_height;
-                if (paragraph_face)
-                {
-                    line_face_metrics(p, line_start, line_end, paragraph_face->metrics, box.ascent, box.descent);
-                    box.leading = leading;
-                    baseline = box.ascent;
-                    if (!layout.value->lines.empty())
-                    {
-                        baseline += mixed_bottom + leading;
-                        if (!(baseline > layout.value->lines.back().baseline))
-                        {
-                            return FVM_UNSUPPORTED;
-                        }
-                    }
-                    mixed_bottom = baseline + box.descent;
-                }
-                result = append_line(*layout.value,
-                                     font,
-                                     text,
-                                     placed,
-                                     baseline,
-                                     p,
-                                     line_start,
-                                     line_end,
-                                     next_byte,
-                                     flags,
-                                     spacing,
-                                     offset,
-                                     budget,
-                                     stops,
-                                     stop_count,
-                                     period);
-                if (result != FVM_OK)
-                {
-                    return result;
-                }
-                layout.value->line_boxes.push_back(box);
-                line_start = line_end;
-            } while (line_start < p.chars.size());
-            if (end == chars.size())
-            {
-                break;
-            }
-            start = next;
-        }
-        layout.value->metrics.line_count = layout.value->lines.size();
-        layout.value->metrics.glyph_count = layout.value->glyphs.size();
-        layout.value->metrics.height =
-            faces ? mixed_bottom :
-                metrics.ascent + metrics.descent + (layout.value->lines.size() - 1) * options.line_height;
-        if (!(layout.value->metrics.height <= 1000000))
-        {
-            return FVM_UNSUPPORTED;
-        }
-        result = fvm_path_bounds(layout.value->path, &layout.value->metrics.ink);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        *out = layout.value;
-        layout.value = 0;
-        return FVM_OK;
-    }
-    catch (...)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-}
+#include "text_layout_create.inc"
 #else
 
-/* Create text layout. */
+/* EN: Validate layout arguments in a profile without fonts.
+ * RU: Проверить аргументы раскладки в профиле без шрифтов. */
 static FVM_Result create_tabs(FVM_Font *,
                               const char *,
                               size_t,
@@ -1512,7 +1223,8 @@ static FVM_Result create_tabs(FVM_Font *,
 /* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
 FVM_Result fvm_text_layout_create_spans(const FVM_TextLayoutFaceSpan *spans, size_t count, const char *text,
     size_t size, const FVM_TextLayoutOptions *options, unsigned int flags, double spacing, double leading,
-    double indent, const double *stops, size_t stop_count, double period, FVM_TextLayout **out)
+    double indent, const double *stops, size_t stop_count, double period, FVM_TextLayout **out,
+    const fvm_detail::vector<FVM_TextLayoutImage> *images)
 {
     if (!out)
     {
@@ -1525,7 +1237,7 @@ FVM_Result fvm_text_layout_create_spans(const FVM_TextLayoutFaceSpan *spans, siz
         return FVM_INVALID_ARGUMENT;
     }
     return create_tabs(spans[0].font, text, size, options, flags, spacing, indent, stops, stop_count, period,
-        out, spans, count, leading);
+        out, spans, count, leading, images);
 #else
     (void)spans;
     (void)count;
@@ -1539,8 +1251,16 @@ FVM_Result fvm_text_layout_create_spans(const FVM_TextLayoutFaceSpan *spans, siz
     (void)stops;
     (void)stop_count;
     (void)period;
+    (void)images;
     return FVM_UNSUPPORTED;
 #endif
+}
+
+
+/* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
+const fvm_detail::vector<FVM_TextLayoutImage> &fvm_text_layout_images(const FVM_TextLayout &layout)
+{
+    return layout.images;
 }
 
 

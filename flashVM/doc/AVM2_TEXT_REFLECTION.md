@@ -142,9 +142,16 @@ position in `text`. That position contains a space with a font size of 2.
 It survives `condenseWhite` and appears for unnamed images as well.
 `getImageReference(id)` continues to return the display object or Loader
 for the first matching named source. Assigning `text` removes the markup
-and its named references. Image dimensions, alignment and wrapping still
-need to be integrated into visual layout.
-[Markup parser](../src/standard/text_html.cpp) · [SWF 9 tests](../tests/fixtures/avm2/demo/Player9MovieSecurityMovie.as) · [Independent image markup traces](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/html_text_img_parsing)
+and its named references.
+
+A multiline wrapping field uses `width`, `height`, `align`, `hspace` and
+`vspace` to place each image and set the available width of nearby lines.
+When dimensions are omitted, embedded symbols use their authored bounds.
+External content uses the LoaderInfo dimensions and triggers a new layout
+when they arrive. The renderer clips the images to the field viewport.
+The paired Flex builds check glyph positions, the visible pixels of embedded
+and loaded symbols, clipping, relayout and plain-text replacement in both
+AVM2 engines. [Markup parser](../src/standard/text_html.cpp) · [Layout fixture](../tests/fixtures/avm2/demo/MarkupLayoutMovie.as) · [Pixel checks](../tests/reference/player9_markup_layout.inc) · [Independent image markup traces](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/html_text_img_parsing)
 
 ### Embedded Font
 

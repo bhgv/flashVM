@@ -6,13 +6,18 @@
 #include "activation.hpp"
 #include "core_members.hpp"
 #include "domain_resource.hpp"
+#include "host_bindings.hpp"
 #include "library_values.hpp"
 #include "loader.hpp"
 #include "loader_job.hpp"
 #include "movie_security.hpp"
 #include "reflection.hpp"
 #include "../core/value_vector_root_scope.hpp"
+#include "../standard/movieclip_state.hpp"
+#include "../standard/text_display.hpp"
+#include "../standard/text_edit.hpp"
 #include "../standard/text_html.hpp"
+#include "flashvm/standard_text.h"
 
 namespace fvm_avm2
 {
@@ -68,8 +73,16 @@ FVM_Result TextOperation::image_reference(FVM_Object &clip, FVM_Object &field, c
     {
         return result;
     }
-    FVM_Object &image = *item->second.object;
-    FVM_ObjectRootScope keep_state(context, state);
+    return realize_image(clip, field, *state, *item->second.object, out);
+}
+
+
+/* [GC:] EN/RU: See text_field.hpp. / См. text_field.hpp. */
+FVM_Result TextOperation::realize_image(FVM_Object &clip, FVM_Object &field, FVM_Object &state,
+                                       FVM_Object &image, FVM_Value &out)
+{
+    FVM_Context *context = clip.owner;
+    FVM_ObjectRootScope keep_state(context, &state);
     FVM_ObjectRootScope retained(context, &image);
     if (fvm_movieclip_storage::field(&image, FVM_TEXT_HTML_IMAGE_OBJECT, out) == FVM_OK)
     {
@@ -84,23 +97,44 @@ FVM_Result TextOperation::image_reference(FVM_Object &clip, FVM_Object &field, c
     {
         return FVM_OK;
     }
+    fvm_detail::vector<FVM_Value> values(3);
+    FVM_ValueVectorRootScope roots(context, values);
     if (fvm_movieclip_storage::field(&image, FVM_TEXT_HTML_IMAGE_SOURCE, values[0]) != FVM_OK)
     {
         return FVM_INVALID_ARGUMENT;
     }
     image.properties[FVM_TEXT_HTML_IMAGE_OBJECT] = object(0);
     Script owner(context, *plan, 0, root, frame_.script_.work);
-    result = lookup_definition(owner, plan, values[0], false, frame_.available_, frame_.depth_ + 1, values[1]);
+    FVM_Result result = lookup_definition(owner, plan, values[0], false, frame_.available_, frame_.depth_ + 1, values[1]);
+    FVM_Object *current = 0;
+    if ((result == FVM_OK || result == FVM_NOT_FOUND) &&
+        (private_object(&field, FVM_TEXT_HTML_STATE, current) != FVM_OK || current != &state))
+    {
+        return FVM_OK;
+    }
+    FVM_Object *info = 0;
     if (result == FVM_OK && display_source(context, values[1]))
     {
         result = frame_.construct(values[1], 0, 0, values[2]);
+        if (result == FVM_OK)
+        {
+            const FVM_Affine local = {1, 0, 0, 1, 0, 0};
+            FVM_PathBounds bounds;
+            const FVM_Result measured = fvm_movieclip_query_bounds(context, values[2].object, local, false, true, bounds);
+            if (measured == FVM_OK)
+            {
+                image.properties[FVM_TEXT_HTML_IMAGE_INTRINSIC_WIDTH] = number(bounds.x_max - bounds.x_min);
+                image.properties[FVM_TEXT_HTML_IMAGE_INTRINSIC_HEIGHT] = number(bounds.y_max - bounds.y_min);
+            }
+        }
     }
     else if (result == FVM_NOT_FOUND)
     {
         result = construct_loader(owner, NativeLoader, 0, 0, values[2]);
         if (result == FVM_OK)
         {
-            result = enqueue_load(owner, loader_info(values[2].object), values[0]);
+            info = loader_info(values[2].object);
+            result = enqueue_load(owner, info, values[0]);
         }
     }
     else if (result == FVM_OK)
@@ -112,11 +146,53 @@ FVM_Result TextOperation::image_reference(FVM_Object &clip, FVM_Object &field, c
         image.properties.erase(FVM_TEXT_HTML_IMAGE_OBJECT);
         return result;
     }
-    FVM_Object *current = 0;
-    if (private_object(&field, FVM_TEXT_HTML_STATE, current) == FVM_OK && current == state)
+    if (private_object(&field, FVM_TEXT_HTML_STATE, current) == FVM_OK && current == &state)
     {
         image.properties[FVM_TEXT_HTML_IMAGE_OBJECT] = values[2];
+        if (info)
+        {
+            image.properties[FVM_TEXT_HTML_IMAGE_INFO] = object(info);
+        }
         out = values[2];
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See text_field.hpp. / См. text_field.hpp. */
+FVM_Result TextOperation::write_display(FVM_Object &clip, const FVM_Value &name, bool movieclip, const FVM_Value &value)
+{
+    FVM_Result result = set_display_property(clip.owner, &clip, name, movieclip, value);
+    if (result != FVM_OK || !(core_name(name, "htmlText") || core_name(name, "multiline") ||
+        core_name(name, "wordWrap") || core_name(name, "displayAsPassword")))
+    {
+        return result;
+    }
+    FVM_Object *field = fvm_movieclip_text_field(&clip);
+    FVM_Object *state = 0, *table = 0;
+    if (!field || !fvm_textfield_wraps_markup(*field) || private_object(field, FVM_TEXT_HTML_STATE, state) != FVM_OK ||
+        private_object(state, FVM_TEXT_HTML_IMAGES, table) != FVM_OK)
+    {
+        return FVM_OK;
+    }
+    FVM_ObjectRootScope retained(clip.owner, state);
+    for (Slots::const_iterator i = table->indexed.begin(); i != table->indexed.end(); ++i)
+    {
+        FVM_Object *current = 0;
+        if (private_object(field, FVM_TEXT_HTML_STATE, current) != FVM_OK || current != state)
+        {
+            break;
+        }
+        FVM_Value ignored;
+        result = frame_.script_.work.step();
+        if (result == FVM_OK)
+        {
+            result = realize_image(clip, *field, *state, *i->second.object, ignored);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
     }
     return FVM_OK;
 }

@@ -129,8 +129,9 @@ contains the definition, side, kind, member name and namespace. The
 JUnit results and distinguishes failures, skipped checks and absent
 checks. [Reproduction and the three x86-64 results](SWF9_COMPLETION.md#v02259)
 show 2,179 declarations with passing checks in both font-enabled profiles.
-Scenario gaps, including HTML image geometry and system IME composition,
-remain in the [playback checklist](SWF9_COMPLETION.md#3-complete-swf-9-playback-and-player-9-apis).
+The corpus checks [HTML image layout and pixels](AVM2_TEXT_REFLECTION.md#image-positions-in-html-text).
+System IME composition and other scenarios remain in the
+[playback checklist](SWF9_COMPLETION.md#3-complete-swf-9-playback-and-player-9-apis).
 
 ## FlashVM extensions
 

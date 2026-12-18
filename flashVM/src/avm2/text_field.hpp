@@ -61,6 +61,12 @@ class TextOperation
      * RU: Преобразовать позиции из source и опубликовать готовый Array в format. */
     FVM_Result write_stops(FVM_Object &format, FVM_Object &source);
 
+
+    /* [GC:] EN: Resolve image in the retained markup revision and return its display object.
+     * RU: Разрешить image из удерживаемой разметки и вернуть объект сцены. */
+    FVM_Result realize_image(FVM_Object &clip, FVM_Object &field, FVM_Object &state, FVM_Object &image, FVM_Value &out);
+
+
   public:
 
 
@@ -80,6 +86,11 @@ class TextOperation
      * RU: Разрешить ID argument с длиной в текущем поле HTML клипа clip.
      * Вернуть постоянную ссылку либо null в out, в потоке владельца. */
     FVM_Result image_reference(FVM_Object &clip, FVM_Object &field, const FVM_Value &argument, FVM_Value &out);
+
+
+    /* [GC:] EN: Write a native display property, realizing images in visible HTML fields.
+     * RU: Записать нативное свойство сцены и загрузить изображения видимых HTML-полей. */
+    FVM_Result write_display(FVM_Object &clip, const FVM_Value &name, bool movieclip, const FVM_Value &value);
 
 
     /* [GC:] EN: Create the TextFormat from count rooted constructor arguments.

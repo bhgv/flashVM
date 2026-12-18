@@ -3612,7 +3612,7 @@ FVM_Result render_clip(FVM_Context *c,
         {
             return FVM_UNSUPPORTED;
         }
-        r = render_text(c, published, world, transform, surface, coverage, recording);
+        r = render_text(c, published, world, transform, depth, surface, coverage, recording);
         return finish_viewport(temporary, surface, r == FVM_OK ? effects.finish(surface) : r);
     }
     for (Slots::iterator i = paths->indexed.begin(); i != paths->indexed.end(); ++i)

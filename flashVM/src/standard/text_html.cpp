@@ -255,7 +255,7 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
                 const bool font = equal(source + name, source + after, "font");
                 const bool self_closed = end > name && source[end - 1] == '/';
                 if (!legacy_breaks && !close && equal(source + name, source + after, "img") &&
-                    image_attributes(source + after, source + end - (self_closed ? 1 : 0), images))
+                    image_attributes(source + after, source + end - (self_closed ? 1 : 0), plain.size(), images))
                 {
                     /* EN: An image contributes a size-two space even when whitespace is condensed.
                      * RU: Изображение добавляет пробел размера два даже при сжатии пробелов. */

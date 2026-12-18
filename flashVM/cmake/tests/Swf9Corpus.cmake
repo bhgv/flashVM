@@ -78,6 +78,12 @@ foreach(optimized IN ITEMS false true)
         add_test(NAME "flashvm_swf9_Player9MarkupImages_${optimized}" COMMAND flashvm_test_avm2_player9_sources
             --markup-images "${FVM_SWF9_FIXTURES}/Player9MovieSecurity-text-${optimized}.swf")
         set_tests_properties("flashvm_swf9_Player9MarkupImages_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+        if(FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO)
+            add_test(NAME "flashvm_swf9_MarkupLayout_${optimized}" COMMAND flashvm_test_avm2_player9_sources
+                --markup-layout "${FVM_SWF9_FIXTURES}/MarkupLayout-${optimized}.swf"
+                "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf")
+            set_tests_properties("flashvm_swf9_MarkupLayout_${optimized}" PROPERTIES LABELS "swf9-corpus;swf9-pixels" TIMEOUT 30)
+        endif()
     endif()
     add_test(NAME "flashvm_swf9_Player9Remoting_${optimized}" COMMAND flashvm_test_avm2_player9_sources
         --rpc "${FVM_SWF9_FIXTURES}/Player9Remoting-${optimized}.swf")

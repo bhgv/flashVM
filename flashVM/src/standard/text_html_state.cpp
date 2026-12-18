@@ -6,6 +6,8 @@
 #include "text_constants.h"
 #include "movieclip_storage.hpp"
 #include "movieclip_state.hpp"
+#include "../avm2/loader_state.hpp"
+#include "../capi/text_layout_internal.hpp"
 #include "../core/object_root_scope.hpp"
 #include "flashvm/execution.h"
 #include "flashvm/standard_text.h"
@@ -162,6 +164,9 @@ bool fvm_text_html_condense(const FVM_Object *field)
     const Properties::const_iterator flag = field->properties.find(FVM_TEXT_HTML_CONDENSE);
     return flag != field->properties.end() && flag->second.type == FVM_VALUE_BOOLEAN && flag->second.boolean;
 }
+
+
+#include "text_html_image_layout.inc"
 
 
 /* [GC:] EN/RU: See text_html.hpp. / См. text_html.hpp. */

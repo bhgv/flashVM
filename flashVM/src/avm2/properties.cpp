@@ -429,8 +429,8 @@ FVM_Result Activation::property(const Instruction &ins)
         else if (loader_instance(script_.context, DisplayObjectType, receiver) &&
                  has_display_property(receiver.object, binding.member, display_matches(receiver.object, MovieClipType)))
         {
-            result = set_display_property(script_.context, receiver.object, binding.member,
-                                          display_matches(receiver.object, MovieClipType), value);
+            result = TextOperation(*this).write_display(*receiver.object, binding.member,
+                display_matches(receiver.object, MovieClipType), value);
         }
         else if (loader_instance(script_.context, EventType, receiver) &&
                  (result = write_loader(script_.context, receiver, binding.member, value)) != FVM_NOT_FOUND)

@@ -18,10 +18,19 @@ FVM_Result paint_text_layer(FVM_Context *c, const FVM_Path *path, const FVM_Affi
 #include "movieclip_text_colors.inc"
 #include "movieclip_text_html.inc"
 
+
+/* [GC:] EN: Paint loaded markup images inside the field's viewport.
+ * RU: Отрисовать готовые изображения разметки в области поля. */
+FVM_Result render_text_html_images(FVM_Context *context, FVM_Object &field, const FVM_Affine &world,
+    const FVM_TextFieldScrollInfo &viewport, const ColorAffine &color, unsigned int depth,
+    FVM_RasterSurface *surface, FVM_MovieRaster *recording);
+
+
 /* [GC:] EN: Export one rooted field into temporary paths and paint through its parent's transform.
  * RU: Скопировать контуры удерживаемого TextField и отрисовать с преобразованием родителя. */
 FVM_Result render_text(FVM_Context *c, FVM_Object *field, const FVM_Affine &parent_world,
-                       const ColorAffine &parent_color, FVM_RasterSurface *surface, FVM_RasterSurface *coverage, FVM_MovieRaster *recording)
+                       const ColorAffine &parent_color, unsigned int depth, FVM_RasterSurface *surface,
+                       FVM_RasterSurface *coverage, FVM_MovieRaster *recording)
 {
     const Properties::const_iterator visible = field->properties.find("_visible");
     if (visible != field->properties.end() && visible->second.type == FVM_VALUE_BOOLEAN && !visible->second.boolean)
@@ -66,6 +75,10 @@ FVM_Result render_text(FVM_Context *c, FVM_Object *field, const FVM_Affine &pare
     const double opacity = authored != field->properties.end() && authored->second.type == FVM_VALUE_NUMBER ?
         authored->second.number : 100;
     result = paint_text_box(c, field, world, transform, surface, recording);
+    if (result == FVM_OK)
+    {
+        result = render_text_html_images(c, *field, world, viewport, transform, depth, surface, recording);
+    }
     if (result != FVM_OK)
     {
         return result;

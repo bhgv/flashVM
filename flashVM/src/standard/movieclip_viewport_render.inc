@@ -141,3 +141,6 @@ FVM_Result finish_viewport(MaskRecording &temporary, FVM_RasterSurface *surface,
 {
     return result == FVM_OK && temporary.job ? fvm_movie_raster_composite(temporary.job, surface) : result;
 }
+
+
+#include "movieclip_text_images.inc"

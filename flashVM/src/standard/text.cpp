@@ -1004,10 +1004,11 @@ static FVM_Result ensure_layout(FVM_Context *c, Field *field, FVM_Object *candid
     {
         return policy;
     }
-    if (field->layout)
+    if (field->layout && !html_image_sizes_changed(*field))
     {
         return FVM_OK;
     }
+    field->invalidate();
     double width = field->wrap && field->multiline ? field->width - FVM_TEXT_FIELD_GUTTER : 0;
     if (field->wrap && field->multiline && width <= 0)
     {

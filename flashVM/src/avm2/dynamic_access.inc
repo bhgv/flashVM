@@ -248,7 +248,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
             {
                 return bitmap_display_property(name) && display_matches(receiver.object, BitmapType) ?
                     BitmapOperation(*this).write(*receiver.object, name, *assigned) :
-                    set_display_property(context, receiver.object, name, timeline, *assigned);
+                    TextOperation(*this).write_display(*receiver.object, name, timeline, *assigned);
             }
         }
         if (!assigned && key.type == FVM_VALUE_STRING && instance_domain(context, receiver))
@@ -302,7 +302,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     }
     else if (display && has_display_property(receiver.object, name, clip))
     {
-        return set_display_property(context, receiver.object, name, clip, *assigned);
+        return TextOperation(*this).write_display(*receiver.object, name, clip, *assigned);
     }
     if (assigned && loader_instance(context, EventType, receiver))
     {

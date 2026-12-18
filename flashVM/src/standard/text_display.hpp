@@ -60,6 +60,29 @@ FVM_Result fvm_textfield_character_at(FVM_Object &object, double x, double y, lo
 FVM_Result fvm_textfield_set_avm2_markup(FVM_Object &object, const FVM_Value &value);
 
 
+/* EN: Report whether the field lays out visible HTML images.
+ * RU: Проверить, размещает ли поле видимые изображения HTML. */
+bool fvm_textfield_wraps_markup(const FVM_Object &object);
+
+
+/* EN: Image geometry at the field's current scroll position.
+ * RU: Геометрия изображения при текущей прокрутке поля. */
+struct FVM_TextFieldImageBox
+{
+    FVM_Object *object; /* Borrowed display object rooted by the current markup. */
+    double x;           /* Field-local left edge after applying scroll. */
+    double y;           /* Field-local top edge after applying scroll. */
+    double width;       /* Laid-out width. */
+    double height;      /* Laid-out height. */
+};
+
+
+/* [GC:] EN: Read current image boxes under the caller's rooted field and viewport.
+ * RU: Прочитать прямоугольники изображений под корнем поля и в области просмотра. */
+FVM_Result fvm_textfield_image_boxes(FVM_Object &object, const FVM_TextFieldScrollInfo &viewport,
+                                    fvm_detail::vector<FVM_TextFieldImageBox> &boxes);
+
+
 /* EN: Propose a Unicode scalar insertion point in field-local pixels, or -1 outside.
  * RU: Вернуть позицию вставки в локальных пикселях поля либо -1 за его пределами. */
 FVM_Result fvm_textfield_scalar_at(FVM_Context *, FVM_Object *, double x, double y, long &index);

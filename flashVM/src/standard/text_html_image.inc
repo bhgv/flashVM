@@ -4,13 +4,41 @@
  */
 
 
-/* EN: Parse IMG attributes in [first,last) and report whether src was present.
- * Append a descriptor with a nonempty id and src when images is supplied.
- * RU: Разобрать атрибуты IMG в [first,last) и сообщить, был ли указан src.
- * Если передан images, добавить запись с непустыми id и src. */
-bool image_attributes(const char *first, const char *last, fvm_detail::vector<FVM_TextHTMLImage> *images)
+/* EN: Read a nonnegative pixel prefix from an IMG attribute, truncating fractions.
+ * RU: Прочитать неотрицательное число пикселей из атрибута IMG, отбрасывая дробь. */
+double image_pixels(const char *first, const char *last, double fallback)
 {
-    FVM_TextHTMLImage image;
+    while (first < last && space(*first))
+    {
+        ++first;
+    }
+    if (first < last && *first == '+')
+    {
+        ++first;
+    }
+    if (first == last || *first < '0' || *first > '9')
+    {
+        return fallback;
+    }
+    const double limit = 1000000; /* Shared layout extent limit. */
+    double value = 0;
+    while (first < last && *first >= '0' && *first <= '9')
+    {
+        value = value * 10 + (*first++ - '0');
+        if (value > limit)
+        {
+            return limit;
+        }
+    }
+    return value;
+}
+
+
+/* EN: Report whether IMG supplies src. Retain the descriptor at byte when src is nonempty.
+ * RU: Проверить наличие src у IMG и сохранить запись для позиции byte, если src непуст. */
+bool image_attributes(const char *first, const char *last, size_t byte, fvm_detail::vector<FVM_TextHTMLImage> *images)
+{
+    FVM_TextHTMLImage image = {fvm_detail::string(), fvm_detail::string(), byte, 0, 0, 8, 8, false};
     bool has_source = false;
     const char *cursor = first;
     while (cursor < last)
@@ -53,12 +81,32 @@ bool image_attributes(const char *first, const char *last, fvm_detail::vector<FV
             has_source = true;
             read_attribute(value, cursor, FVM_TEXT_HTML_MAX_BYTES, image.source);
         }
+        else if (equal(name, end, "width"))
+        {
+            image.width = image_pixels(value, cursor, 0);
+        }
+        else if (equal(name, end, "height"))
+        {
+            image.height = image_pixels(value, cursor, 0);
+        }
+        else if (equal(name, end, "hspace"))
+        {
+            image.hspace = image_pixels(value, cursor, 8);
+        }
+        else if (equal(name, end, "vspace"))
+        {
+            image.vspace = image_pixels(value, cursor, 8);
+        }
+        else if (equal(name, end, "align"))
+        {
+            image.right = equal(value, cursor, "right");
+        }
         if (quote && cursor < last)
         {
             ++cursor;
         }
     }
-    if (images && !image.id.empty() && !image.source.empty())
+    if (images && !image.source.empty())
     {
         images->push_back(image);
     }
