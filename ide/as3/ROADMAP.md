@@ -24,6 +24,8 @@ Limbo order. The replay selects an open document and restores a docked one.
 **Save As** supports cancellation and a Unicode destination. The replay verifies
 that **Save** then writes the same source bytes to the new path.
 The editor supports local input and selection in two open source panes.
+The SDL replay copies, cuts and pastes Unicode through the system clipboard,
+checks that empty paste preserves the selection, and compares saved UTF-8.
 Each source has a resident AS3 worker. An edit buffer is written through the
 editor channel before document commands, with a generation and revision check.
 The paired replay edits two documents, checks saved UTF-8 bytes including a

@@ -67,7 +67,8 @@ struct FVM_DesktopWindow
     int file_gesture;               /* One permission within physical click or key dispatch. */
 #endif
     int direct_input;               /* The scene pulls copied native input from the ordered FIFO. */
-    int script_escape;              /* The stage handles Escape as an application key. */
+    int stage_shortcuts;            /* The paired stage handles Escape and clipboard shortcuts. */
+    unsigned int clipboard_key;     /* Clipboard shortcut being delivered to the paired stage. */
 #if defined(_WIN32) && defined(SDL_VIDEO_DRIVER_WINDOWS)
     HWND caption_window;          /* Borrowed Win32 handle until the caption hook is detached. */
     WNDPROC caption_original;      /* SDL's previous window procedure. */
@@ -1040,7 +1041,7 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
             return 1;
         }
     }
-    if (event->type == SDL_KEYDOWN && ((!view->direct_input && !view->script_escape &&
+    if (event->type == SDL_KEYDOWN && ((!view->direct_input && !view->stage_shortcuts &&
                                     event->key.keysym.sym == SDLK_ESCAPE) ||
                                     event->key.keysym.sym == SDLK_AC_BACK))
     {
@@ -1319,8 +1320,11 @@ FVM_Result fvm_desktop_window_pump_clip_input(
             result = fvm_input_set_pointer(context, world_x, world_y);
             if (result == FVM_OK)
             {
+                view->clipboard_key = view->stage_shortcuts && event.pressed && event.state.down[FVM_KEY_CONTROL]
+                    ? event.code : 0;
                 result = root ? fvm_input_dispatch_key_listeners(context, &event.state, event.pressed)
                               : fvm_input_dispatch_keyboard(context, &event.state, event.pressed);
+                view->clipboard_key = 0;
             }
         }
         else if (event.kind == FVM_DESKTOP_EVENT_WHEEL)

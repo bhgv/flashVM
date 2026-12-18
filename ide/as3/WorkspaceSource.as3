@@ -33,6 +33,36 @@ package desktop {
         }
 
 
+        // EN: Copy or replace only the focused field's selection. Cut only after
+        // the host accepted the copy, and leave the draft alone on empty paste.
+        // RU: Копировать или заменить выделение активного поля. Вырезать только
+        // после записи в буфер, пустая вставка оставляет черновик как есть.
+        public function clipboard(target:*, code:Number, port:*):Boolean {
+            var input:* = this.field;
+            var copied:* = null;
+            var text:* = null;
+            if ((code != 67 && code != 86 && code != 88) ||
+                input == null || input != target || input.type != "input" || port == null ||
+                port.editorClipboard == null) {
+                return false;
+            }
+            if (code == 86) {
+                copied = port.editorClipboard(null);
+                if (copied is String && copied != "") {
+                    text = copied.split("\r\n").join("\n").split("\r").join("\n");
+                    input.replaceSelectedText(text);
+                }
+            } else if (input.selectionBeginIndex != input.selectionEndIndex) {
+                text = input.text;
+                copied = text.substring(input.selectionBeginIndex, input.selectionEndIndex);
+                if (port.editorClipboard(copied) && code == 88) {
+                    input.replaceSelectedText("");
+                }
+            }
+            return true;
+        }
+
+
         // EN: Read the current generation or retry when publication advertises a different revision.
         // RU: Читать текущее поколение и повторять при публикации другой ревизии.
         public function fetch():Boolean {

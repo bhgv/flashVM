@@ -267,8 +267,8 @@ package {
                 } else if (event.keyCode == 27) {
                     this.finishDialog(false);
                 }
-            } else if (!this.waiting && sources.terminalKey(this.activeSlot, event.target, event.keyCode, event.ctrlKey)) {
-                return;
+            } else if (!this.waiting && sources.key(this.activeSlot, event.target, event.keyCode, event.ctrlKey, this.terminal)) {
+                event.preventDefault();
             } else if (event.keyCode == 121 && !this.waiting) {
                 event.preventDefault();
                 this.toggle(this.filesButton);

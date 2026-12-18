@@ -116,6 +116,29 @@ static void wheel(int delta)
 }
 
 
+/* EN: Compare the clipboard on the SDL owner, then release the returned text.
+ * RU: Сверить содержимое буфера у владельца SDL и освободить полученный текст. */
+static int clipboard_matches(const char *expected)
+{
+    char *text = SDL_GetClipboardText();
+    int matches = text && strcmp(text, expected) == 0;
+    SDL_free(text);
+    return matches;
+}
+
+
+/* EN: Seed clipboard text as another client would. Abort on a broken fixture.
+ * RU: Поместить текст в буфер как внешний клиент. Остановить тест при ошибке SDL. */
+static void clipboard_seed(const char *text)
+{
+    if (SDL_SetClipboardText(text) != 0)
+    {
+        fprintf(stderr, "AS3 SDL clipboard fixture: %s\n", SDL_GetError());
+        exit(2);
+    }
+}
+
+
 /* EN: Advance the replay only after the previous visible result exists.
  * RU: Продвинуть сценарий только после появления предыдущего видимого результата. */
 static void advance(SDL_Renderer *renderer)
@@ -127,12 +150,14 @@ static void advance(SDL_Renderer *renderer)
     static int group_x, group_y; /* Point in the shared MDI title before moving it. */
     static int group_step; /* Local drag and resize phases within the MDI scenario. */
     static int held_x, held_y; /* Point in the first title before moving it. */
+    static int clip_step; /* System clipboard exchange before the first drag. */
     static int inactive_x, inactive_y; /* Point in the unfocused title before activating it. */
     const unsigned int menu = pixel(renderer, 225, 58);
     const unsigned int modal = pixel(renderer, 660, 283);
     struct stat saved_file;
     const struct utimbuf old_times = {1, 1};
     int x, y;
+    const char *expected_clipboard = "trace(\"Я 🚀\");\n";
     switch (step)
     {
     case -2:
@@ -187,13 +212,47 @@ static void advance(SDL_Renderer *renderer)
         submit_path("/probe-Я.as3", 0);
         break;
     case 6:
-        if (modal == 0x293d53 || !title(renderer, 0x4b657d, &held_x, &held_y) ||
-            !source_visible(renderer, held_x, held_y)) { return; }
-        puts("PASS AS3 received and painted source text through the workspace channel");
-        puts("PASS AS3 Open displayed the requested workspace document");
-        click(held_x + 24, held_y + 23);
-        select_all();
-        type_text("trace(\"Я 🚀\");\n");
+        if (clip_step == 0)
+        {
+            if (modal == 0x293d53 || !title(renderer, 0x4b657d, &held_x, &held_y) ||
+                !source_visible(renderer, held_x, held_y))
+            {
+                return;
+            }
+            puts("PASS AS3 received and painted source text through the workspace channel");
+            puts("PASS AS3 Open displayed the requested workspace document");
+            clipboard_seed("trace(\"Я 🚀\");\r\n");
+            click(held_x + 24, held_y + 23);
+            select_all();
+            chord(SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
+            select_all();
+            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+            clip_step++;
+            return;
+        }
+        if (!clipboard_matches(expected_clipboard))
+        {
+            return;
+        }
+        if (clip_step == 1)
+        {
+            clipboard_seed("");
+            chord(SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
+            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+            clip_step++;
+            return;
+        }
+        if (clip_step == 2)
+        {
+            clipboard_seed("external text before cut");
+            chord(SDLK_x, SDL_SCANCODE_X, KMOD_CTRL);
+            clip_step++;
+            return;
+        }
+        /* Collapse any stale selection before pasting. A failed cut would leave duplicate bytes. */
+        chord(SDLK_END, SDL_SCANCODE_END, KMOD_CTRL);
+        chord(SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
+        puts("PASS AS3 exchanged Unicode with the SDL clipboard and ignored empty paste");
         drag(held_x, held_y, 75, 120);
         break;
     case 7:

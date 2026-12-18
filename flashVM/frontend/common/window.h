@@ -71,6 +71,10 @@ int fvm_desktop_window_copy_text(FVM_DesktopWindow *, const char *, size_t);
  * RU: Прочитать системный буфер заданного предельного размера в значение VM, включая пустой текст. */
 FVM_Result fvm_desktop_window_paste_text(FVM_DesktopWindow *, FVM_Context *, FVM_Value *);
 
+/* EN: Consume the paired stage's current paste (reading) or copy/cut (writing) shortcut.
+ * RU: Использовать текущее сочетание клавиш вставки (reading) или копирования/вырезания. */
+int fvm_desktop_window_clipboard_key(FVM_DesktopWindow *view, int reading);
+
 /* EN: Ask the OS to open an HTTPS documentation URL on the SDL owner.
  * RU: Попросить ОС открыть адрес документации HTTPS из потока SDL. */
 int fvm_desktop_window_open_reference(FVM_DesktopWindow *, const char *, size_t);
@@ -102,9 +106,9 @@ typedef struct FVM_DesktopHostEvent
  * RU: Выбрать опрос событий сценой, сбросив события прошлого режима при переключении. */
 void fvm_desktop_window_host_input(FVM_DesktopWindow *, int enabled);
 
-/* EN: Let the application receive Escape through ordinary stage input. SDL owner only.
- * RU: Передавать Escape приложению через ввод сцены. Только поток SDL. */
-void fvm_desktop_window_script_escape(FVM_DesktopWindow *view, int enabled);
+/* EN: Deliver Escape and admit clipboard shortcuts through paired stage input. SDL owner only.
+ * RU: Передавать Escape и принимать команды буфера через ввод парной сцены. Только поток SDL. */
+void fvm_desktop_window_stage_shortcuts(FVM_DesktopWindow *view, int enabled);
 
 
 /* EN: Copy/pop the oldest opted-in event matching kind (zero accepts any).

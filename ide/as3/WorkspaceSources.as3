@@ -70,11 +70,14 @@ package desktop {
         }
 
 
-        // EN: Send terminal-specific keys only to the focused terminal's own entry field.
-        // RU: Передать клавиши терминала только его активному полю ввода.
-        public function terminalKey(slot:Number, target:*, code:Number, ctrl:Boolean):Boolean {
+        // EN: Route keys to the focused terminal or editor and report consumed shortcuts.
+        // RU: Передать клавиши активному терминалу или редактору и сообщить об обработке.
+        public function key(slot:Number, target:*, code:Number, ctrl:Boolean, port:*):Boolean {
             var buffers:* = this.buffers;
             var buffer:* = buffers[slot];
+            if (buffer is WorkspaceSource) {
+                return ctrl && buffer.clipboard(target, code, port);
+            }
             return buffer is WorkspaceTerminal && buffer.key(target, code, ctrl);
         }
 

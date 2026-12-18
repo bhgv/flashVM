@@ -54,6 +54,7 @@ def main():
                              "PASS AS3 Open cancellation cleared the Limbo dialog",
                              "PASS AS3 Open displayed the requested workspace document",
                              "PASS AS3 received and painted source text through the workspace channel",
+                             "PASS AS3 exchanged Unicode with the SDL clipboard and ignored empty paste",
                              "PASS AS3 moved the pane by native pointer input",
                              "PASS AS3 scrolled the workspace and restored the same window geometry",
                              "PASS AS3 retained the resized pane after the next Limbo snapshot",

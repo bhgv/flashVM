@@ -111,3 +111,36 @@ static FVM_Result install_clipboard(FVM_Context *context, FVM_Object *input, FVM
     }
     return result;
 }
+
+
+/* EN: Exchange a copied value while the paired AS3 stage handles a clipboard key. Null
+ * requests a paste value (undefined on failure). A string requests a write and returns Boolean.
+ * RU: Обменяться копией во время клавиатурной команды в сцене AS3. Null запрашивает
+ * текст для вставки (undefined при отказе). Строка запрашивает запись и получает Boolean. */
+static FVM_Result editor_clipboard(FVM_Context *context, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *owner)
+{
+    FVM_PairedView *view = owner;
+    int reading;
+    (void)receiver;
+    if (count != 1 || (args[0].type != FVM_VALUE_NULL && args[0].type != FVM_VALUE_STRING))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    reading = args[0].type == FVM_VALUE_NULL;
+    if (reading)
+    {
+        fvm_value_undefined(out);
+        if (fvm_desktop_window_clipboard_key(view->window, 1) &&
+            fvm_desktop_window_paste_text(view->window, context, out) != FVM_OK)
+        {
+            fvm_value_undefined(out);
+        }
+    }
+    else
+    {
+        fvm_value_boolean(out, fvm_desktop_window_clipboard_key(view->window, 0) &&
+            fvm_desktop_window_copy_text(view->window, args[0].string, fvm_value_string_size(args)));
+    }
+    return FVM_OK;
+}

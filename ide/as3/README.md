@@ -39,6 +39,9 @@ closing a dirty source or quitting. Ctrl+O opens, Ctrl+S saves, Ctrl+Shift+S
 saves as, and Ctrl+W closes the active document. Ctrl+Z undoes an accepted buffer change
 and Ctrl+Y or Ctrl+Shift+Z redoes it. If needed, the command sends the current
 draft first, making that change one step in Limbo's history.
+Use Ctrl+C, Ctrl+X and Ctrl+V in a focused source field to copy, cut and paste
+through the system clipboard. Paste normalizes line endings to LF and leaves
+the selection unchanged when the system clipboard is empty.
 The [AS2 presentation](../as2/) provides the full editor. Both variants use
 `desktop-paired.dis`.
 

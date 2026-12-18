@@ -184,6 +184,19 @@ Shared mutex/channel transfer and debugger: [English](MUTEX_CHANNEL_DEBUG.md) / 
 [Подключение в хосте](../include/flashvm/movie_preview.h) ·
 [Представление AS3](../../ide/as3/WorkspaceMovie.as3)
 
+## Системный буфер обмена в парном редакторе AS3
+
+`flashvm.StyxTerminal.editorClipboard(value)` доступен в потоке владельца
+парного рабочего стола SDL. При Ctrl+V передайте `null`, чтобы получить копию
+системного буфера, включая пустую строку. При отказе или ошибке чтение
+возвращает `undefined`. При Ctrl+C или Ctrl+X передайте выделенный текст.
+Результат Boolean сообщает, приняла ли SDL запись. Обмен однократно
+использует текущее клавиатурное событие. Предел хоста составляет 65 536
+байт UTF-8.
+
+[Подключение в хосте](../src/styxrpc/player_view_clipboard.inc) ·
+[Выделение в редакторе](../../ide/as3/WorkspaceSource.as3)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

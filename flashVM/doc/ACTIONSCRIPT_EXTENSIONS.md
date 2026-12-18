@@ -185,6 +185,19 @@ The graphical paired player binds preview methods to the host-owned
 [Host binding](../include/flashvm/movie_preview.h) ·
 [AS3 presentation](../../ide/as3/WorkspaceMovie.as3)
 
+## System clipboard in the paired AS3 editor
+
+`flashvm.StyxTerminal.editorClipboard(value)` is available on the paired
+SDL desktop owner. Pass `null` during Ctrl+V to read an independent string
+from the system clipboard, including empty text. A rejected or failed read
+returns `undefined`. Pass the selected text during Ctrl+C or Ctrl+X to write
+it. The Boolean result reports whether SDL accepted the text. An exchange
+consumes the current keyboard gesture. The native clipboard limits text to
+65,536 UTF-8 bytes.
+
+[Host binding](../src/styxrpc/player_view_clipboard.inc) ·
+[Editor selection](../../ide/as3/WorkspaceSource.as3)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

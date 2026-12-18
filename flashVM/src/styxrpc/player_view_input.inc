@@ -350,6 +350,7 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
     {
         FVM_GCRootScope *roots;
         FVM_Value object;
+        FVM_Value terminal;
         FVM_Result result = fvm_gc_roots_begin(context, &roots);
         if (result != FVM_OK)
         {
@@ -424,6 +425,12 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
         if (result == FVM_OK)
         {
             result = install_clipboard(context, object.object, view);
+        }
+        if (result == FVM_OK && fvm_get_global(context, "styxTerminal", &terminal) == FVM_OK &&
+            terminal.type == FVM_VALUE_OBJECT)
+        {
+            result = fvm_object_define_method_rooted(context, terminal.object, "editorClipboard",
+                editor_clipboard, view, NULL);
         }
         if (result == FVM_OK)
         {
