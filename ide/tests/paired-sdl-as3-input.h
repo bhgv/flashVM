@@ -106,20 +106,28 @@ static int source_visible(SDL_Renderer *renderer, int x, int y)
 }
 
 
-/* EN: Select the focused field's text with the native keyboard shortcut.
- * RU: Выделить текст активного поля штатным сочетанием клавиш. */
-static void select_all(void)
+/* EN: Send one complete keyboard chord to the focused native control.
+ * RU: Передать сочетание клавиш активному нативному контролу. */
+static void chord(SDL_Keycode code, SDL_Scancode scan, Uint16 modifiers)
 {
     SDL_Event event = {0};
     event.type = SDL_KEYDOWN;
     event.key.state = SDL_PRESSED;
-    event.key.keysym.sym = SDLK_a;
-    event.key.keysym.scancode = SDL_SCANCODE_A;
-    event.key.keysym.mod = KMOD_CTRL;
+    event.key.keysym.sym = code;
+    event.key.keysym.scancode = scan;
+    event.key.keysym.mod = modifiers;
     post(&event);
     event.type = SDL_KEYUP;
     event.key.state = SDL_RELEASED;
     post(&event);
+}
+
+
+/* EN: Select the focused field's text with the native keyboard shortcut.
+ * RU: Выделить текст активного поля штатным сочетанием клавиш. */
+static void select_all(void)
+{
+    chord(SDLK_a, SDL_SCANCODE_A, KMOD_CTRL);
 }
 
 

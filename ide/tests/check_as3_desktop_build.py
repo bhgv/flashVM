@@ -34,7 +34,14 @@ def main():
         for mode in ("--no-jit", "--jit"):
             work = root / mode[2:]
             (work / "project").mkdir(parents=True)
-            inputs = {"Project.as3": ENTRY.encode("utf-8"), "project/price.as3": LIBRARY.encode("utf-8")}
+            project = ENTRY.replace("trace(value);", """trace(value);
+            var brush:* = this.graphics;
+            if (value == 21) {
+                brush.beginFill(0x24b892);
+                brush.drawRect(16, 16, 150, 100);
+                brush.endFill();
+            }""")
+            inputs = {"Project.as3": project.encode("utf-8"), "project/price.as3": LIBRARY.encode("utf-8")}
             for path, data in inputs.items():
                 (work / path).write_bytes(data)
 
@@ -50,7 +57,8 @@ def main():
             paired_exchange(work, player, desktop,
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                             ("PASS AS3 Compile showed an error in the unsaved dependency",
-                             "PASS AS3 Build log showed success with the corrected live dependency"),
+                             "PASS AS3 Build log showed success with the corrected live dependency",
+                             "PASS AS3 Run used the corrected unsaved dependency"),
                             timeout=30)
             remaining = {str(path.relative_to(work)): path.read_bytes()
                          for path in work.rglob("*") if path.is_file()}

@@ -123,13 +123,26 @@ static void advance(SDL_Renderer *renderer)
     case 14:
         if (!color_visible(renderer, 0xa4e4b7) || !title(renderer, 0x4b657d, &x, &y)) { return; }
         puts("PASS AS3 Build log showed success with the corrected live dependency");
-        click(25, 61);
+        click(25, 94);
         break;
     case 15:
+        if (build != 0x293d53 || pixel(renderer, 85, 219) != 0x30445b) { return; }
+        click(110, 218);
+        break;
+    case 16:
+        if (!color_visible(renderer, 0x24b892)) { return; }
+        puts("PASS AS3 Run used the corrected unsaved dependency");
+        click(774, 81);
+        break;
+    case 17:
+        if (color_visible(renderer, 0x24b892) || !title(renderer, 0x4b657d, &x, &y)) { return; }
+        click(25, 61);
+        break;
+    case 18:
         if (pixel(renderer, 85, 187) != 0x30445b) { return; }
         click(110, 187);
         break;
-    case 16:
+    case 19:
         if (pixel(renderer, 870, 52) != 0x293d53) { return; }
         click(630, 119);
         break;

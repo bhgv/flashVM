@@ -23,7 +23,9 @@ through layout updates. The worker checks the generation and revision as it
 loads or writes a buffer through the editor channel. Commands flush edited
 buffers before Limbo handles the action. Limbo asks for confirmation before
 closing a dirty source or quitting. Ctrl+O opens, Ctrl+S saves, Ctrl+Shift+S
-saves as, and Ctrl+W closes the active document.
+saves as, and Ctrl+W closes the active document. Ctrl+Z undoes an accepted buffer change
+and Ctrl+Y or Ctrl+Shift+Z redoes it. If needed, the command sends the current
+draft first, making that change one step in Limbo's history.
 The [AS2 presentation](../as2/) provides the full editor. Both variants use
 `desktop-paired.dis`.
 

@@ -19,14 +19,17 @@ Each source has a resident AS3 worker. An edit buffer is written through the
 editor channel before document commands, with a generation and revision check.
 The paired replay edits two documents, checks saved UTF-8 bytes including a
 supplementary character, reopens a saved source, cancels dirty close and
-confirms discard on quit.
+confirms discard on quit. A second replay check saves the text after Undo, then saves
+the restored revision after Redo and compares both files byte for byte.
 Native **Compile** and **Build** use live dependency buffers. The SDL replay
 marks an error in the unsaved dependency, fixes it and verifies a successful
 build in the log while the workspace files retain their original bytes.
 **Run** starts Limbo programs. The paired replay exercises rendered stdout
 and stderr, stdin, EOF, and opening and retiring the Inferno shell.
 The AS3 replay also builds and runs a SWF in Test Movie, verifies its pixels
-and trace, forwards an SDL pointer click and joins the guest on close. The full AS2
+and trace, forwards an SDL pointer click and joins the guest on close. The complete
+build scenario runs the compiled project from the log and recognizes the frame
+produced by the corrected unsaved dependency. The full AS2
 IDE supplies the working baseline. Earlier extended AS2 checks recorded
 a paired-scenario timeout and an SVG scrollbar rendering error.
 

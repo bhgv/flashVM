@@ -59,6 +59,7 @@ def main():
                              "PASS AS3 maximized the pane and restored its previous size",
                              "PASS AS3 restored the same source document from the Limbo shelf state",
                              "PASS AS3 cancelled closing a source with unsaved edits",
+                             "PASS AS3 saved the result of Undo",
                              "PASS AS3 cancelled Save As through the Limbo dialog",
                              "PASS AS3 submitted a Unicode Save As path",
                              "PASS AS3 Save wrote to the new path after Save As",
@@ -69,6 +70,7 @@ def main():
                             timeout=25)
             expected = {
                 source: 'trace("Открыт");\n',
+                workspace / "отмена.as3": 'trace("Открыт");\n',
                 workspace / "копия.as3": 'trace("Я 🚀");\n',
                 workspace / "second.as3": 'trace("Второй");\n',
             }

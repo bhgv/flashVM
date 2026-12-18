@@ -38,6 +38,31 @@ package desktop {
         }
 
 
+        // EN: Resolve desktop keys to the same Limbo tool codes used by the menus.
+        // RU: Сопоставить клавиши рабочего стола кодам команд Limbo из меню.
+        public function shortcut(code:Number, ctrl:Boolean, shift:Boolean, source:Boolean, pane:Boolean):String {
+            if (code == 118 || code == 119) {
+                return code == 118 ? "00000003" : "0000002f";
+            }
+            if (!ctrl) {
+                return "";
+            }
+            if (code == 79) {
+                return "00000001";
+            }
+            if (code == 87 && pane) {
+                return "00000008";
+            }
+            if (source && code == 83) {
+                return shift ? "0000001b" : "00000002";
+            }
+            if (source && (code == 89 || code == 90)) {
+                return code == 89 || shift ? "00000018" : "00000017";
+            }
+            return "";
+        }
+
+
         // EN: Indicate whether a desktop command is waiting for its prerequisites.
         // RU: Сообщить, ожидает ли команда завершения предыдущих обменов.
         public function active():Boolean {

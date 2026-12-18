@@ -201,6 +201,8 @@ static void advance(SDL_Renderer *renderer)
     case 21:
         if (pixel(renderer, 870, 52) == 0x293d53 || !title(renderer, 0x4b657d, &x, &y)) { return; }
         puts("PASS AS3 cancelled closing a source with unsaved edits");
+        click(x + 24, y + 23);
+        chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
         click(25, 61);
         break;
     case 22:
@@ -209,11 +211,14 @@ static void advance(SDL_Renderer *renderer)
         break;
     case 23:
         if (modal != 0x293d53) { return; }
-        click(355, 266);
+        submit_path("/отмена.as3", 1);
         break;
     case 24:
-        if (modal == 0x293d53) { return; }
-        puts("PASS AS3 cancelled Save As through the Limbo dialog");
+        if (modal == 0x293d53 || !title(renderer, 0x4b657d, &x, &y) ||
+            !source_visible(renderer, x, y)) { return; }
+        puts("PASS AS3 saved the result of Undo");
+        click(x + 24, y + 23);
+        chord(SDLK_y, SDL_SCANCODE_Y, KMOD_CTRL);
         click(25, 61);
         break;
     case 25:
@@ -222,9 +227,22 @@ static void advance(SDL_Renderer *renderer)
         break;
     case 26:
         if (modal != 0x293d53) { return; }
-        submit_path("/копия.as3", 1);
+        click(355, 266);
         break;
     case 27:
+        if (modal == 0x293d53) { return; }
+        puts("PASS AS3 cancelled Save As through the Limbo dialog");
+        click(25, 61);
+        break;
+    case 28:
+        if (menu != 0x293d53 || pixel(renderer, 85, 127) != 0x30445b) { return; }
+        click(110, 125);
+        break;
+    case 29:
+        if (modal != 0x293d53) { return; }
+        submit_path("/копия.as3", 1);
+        break;
+    case 30:
         if (modal == 0x293d53) { return; }
         if (utime("копия.as3", &old_times) != 0)
         {
@@ -234,20 +252,20 @@ static void advance(SDL_Renderer *renderer)
         puts("PASS AS3 submitted a Unicode Save As path");
         click(25, 61);
         break;
-    case 28:
+    case 31:
         if (menu != 0x293d53 || pixel(renderer, 85, 94) != 0x30445b) { return; }
         click(110, 93);
         break;
-    case 29:
+    case 32:
         if (stat("копия.as3", &saved_file) != 0 || saved_file.st_mtime <= old_times.modtime) { return; }
         puts("PASS AS3 Save wrote to the new path after Save As");
         click(25, 61);
         break;
-    case 30:
+    case 33:
         if (menu != 0x293d53 || pixel(renderer, 85, 159) != 0x30445b) { return; }
         click(110, 156);
         break;
-    case 31:
+    case 34:
         if (title(renderer, 0x3d5369, &x, &y) || !title(renderer, 0x4b657d, &x, &y)) { return; }
         puts("PASS AS3 closed the focused pane and kept the other document");
         if (utime("second.as3", &old_times) != 0)
@@ -257,24 +275,24 @@ static void advance(SDL_Renderer *renderer)
         }
         click(25, 61);
         break;
-    case 32:
+    case 35:
         if (menu != 0x293d53 || pixel(renderer, 85, 94) != 0x30445b) { return; }
         click(110, 93);
         break;
-    case 33:
+    case 36:
         if (stat("second.as3", &saved_file) != 0 || saved_file.st_mtime <= old_times.modtime) { return; }
         puts("PASS AS3 saved the second edited source after switching focus");
         click(25, 61);
         break;
-    case 34:
+    case 37:
         if (menu != 0x293d53 || pixel(renderer, 85, 61) != 0x30445b) { return; }
         click(110, 63);
         break;
-    case 35:
+    case 38:
         if (modal != 0x293d53) { return; }
         submit_path("/копия.as3", 0);
         break;
-    case 36:
+    case 39:
         if (modal == 0x293d53 || !title(renderer, 0x4b657d, &x, &y) ||
             !title(renderer, 0x3d5369, &inactive_x, &inactive_y) ||
             !source_visible(renderer, x, y)) { return; }
@@ -284,11 +302,11 @@ static void advance(SDL_Renderer *renderer)
         type_text("trace(3);");
         click(25, 61);
         break;
-    case 37:
+    case 40:
         if (menu != 0x293d53 || pixel(renderer, 85, 187) != 0x30445b) { return; }
         click(110, 187);
         break;
-    case 38:
+    case 41:
         if (pixel(renderer, 870, 52) != 0x293d53) { return; }
         puts("PASS AS3 asked for confirmation before quitting with unsaved edits");
         click(630, 119);
