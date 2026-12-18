@@ -358,6 +358,10 @@ presentdesktop(desktop: ref DesktopState)
         send(codec, output, desk->DebugTaskView, desktop.debugtaskflags, 0, 0, desktop.debugtaskid + "\n" + desktop.debugtasks);
         desktop.debugtaskdirty = 0;
     }
+    if (desktop.debugstatusout != nil) {
+        publishdebugstatus(desktop, desktop.debugpanes[WatchPanel], desktop.debugstatusout);
+        desktop.debugstatusout = nil;
+    }
     if (desktop.watchslotout != 0) {
         debugwatch(codec, output, desktop.watchslotout, desktop.watchreset, desktop.watchreloaded,
             desktop.watchwriteack, desktop.watchout);

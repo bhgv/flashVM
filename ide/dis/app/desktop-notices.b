@@ -80,6 +80,9 @@ applydesktopnotices(desktop: ref DesktopState)
             desktop.debugcatalog = desktop.debuganswer.catalog;
         }
         watchslot := desktop.debugpanes[WatchPanel];
+        if (desktop.paired && (desktop.debuganswer.changed || desktop.debuganswer.id != 0)) {
+            desktop.debugstatusout = desktop.debuganswer;
+        }
         if (desktop.paired && watchslot != 0 && windows[watchslot - 1] != nil) {
             desktop.watchreset = desktop.debuganswer.id == Idetools->DebugDetach ||
                 (desktop.debuganswer.status == desktop.debugger->Ok &&

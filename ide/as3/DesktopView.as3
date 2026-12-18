@@ -198,11 +198,12 @@ package {
         private function updateMenu():void {
             var menu:* = this.popup;
             var sources:* = this.sources;
+            var tools:* = this.commands;
             var section:String = this.openButton == this.filesButton ? "files" :
                 this.openButton == this.buildButton ? "build" : "help";
-            var enabled:Boolean = this.ticket != "" && this.terminal != null && !this.waiting;
             var source:Boolean = sources.hasSource(this.activeSlot);
-            menu.showActions(section, enabled, this.activeSlot > 0, source, source || this.activeSlot == 2);
+            menu.showActions(section, this.ticket != "" && this.terminal != null && !this.waiting,
+                this.activeSlot > 0, source, source || this.activeSlot == 2, tools.canStartDebug(sources.canDebug(this.activeSlot)));
         }
 
         // EN: Clear the previous selection and hide the menu before switching controls.
@@ -223,8 +224,7 @@ package {
             var sources:* = this.sources;
             var tools:* = this.commands;
             this.closeMenu();
-            if (this.ticket != "" && this.fileTicket == "" && !this.waiting) {
-                tools.begin(action);
+            if (this.ticket != "" && this.fileTicket == "" && !this.waiting && tools.begin(action, sources, this.activeSlot)) {
                 this.waiting = true;
                 sources.flush(action == "00000019" || action == "0000001a" ? this.activeSlot : 0);
             }
@@ -270,7 +270,7 @@ package {
                 action = menu.keyboard(event.keyCode);
                 if (action == "") {
                     action = tools.shortcut(event.keyCode, event.ctrlKey, event.shiftKey,
-                        sources.hasSource(this.activeSlot), this.activeSlot > 0);
+                        sources.hasSource(this.activeSlot), this.activeSlot > 0, sources.canDebug(this.activeSlot));
                 }
                 if (action != "") {
                     event.preventDefault();
@@ -331,7 +331,6 @@ package {
             var view:String = wire.substr(29, 8);
             var mode:Number = 0;
             var dialog:* = this.dialog;
-            var note:* = dialog.fileProblem;
             var movie:* = this.movie;
             var tools:* = this.commands;
             var current:* = this.layout;
@@ -361,6 +360,10 @@ package {
                 sources.terminalOutput(wire);
             } else if (code == "0001003d") {
                 movie.receive(wire);
+            } else if (code == "0001003f") {
+                tools.debugStatus(wire, current.panes);
+                this.updateMenu();
+                this.redraw = true;
             } else if (code == "00010030" && view == this.stagedTicket) {
                 sources.stageDiagnostic(frame);
             } else if ((code == "00010036" || code == "0001003e") && view == this.stagedTicket) {
@@ -390,6 +393,7 @@ package {
                 this.docking = false;
                 this.redraw = true;
                 sources.commit(staging.panes);
+                tools.attachWatch(staging.panes);
                 if (tools.awaitingView() && this.pending == "") {
                     this.pending = tools.request(this.ticket);
                 } else {
@@ -410,13 +414,9 @@ package {
                 }
             } else if (code == "0001002d" && view == this.ticket) {
                 this.releaseCommands();
-            } else if (code == "00010038" && view == this.fileTicket && this.fileTicket != "") {
-                note.text = wire.substr(53);
-                this.redraw = true;
-                this.waiting = false;
-            } else if (code == "0001003e" && view == this.fileTicket && wire.substr(37, 8) == "00000000") {
-                tools.searchResult(wire.substr(53));
-                this.waiting = wire.substr(45, 8) != "00000001";
+            } else if (view == this.fileTicket && this.fileTicket != "" &&
+                (code == "00010038" || (code == "0001003e" && wire.substr(37, 8) == "00000000"))) {
+                this.waiting = dialog.report(code, wire, tools);
                 this.redraw = true;
             }
         }

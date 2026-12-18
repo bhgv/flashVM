@@ -1,0 +1,139 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Drive the AS3 desktop's local Dis debugger through native SDL input.
+ * RU: Управлять локальным отладчиком Dis в AS3 через штатный ввод SDL.
+ */
+#define _GNU_SOURCE /* Resolve the following SDL renderer. */
+#include "paired-sdl-as3-input.h"
+#include <dlfcn.h>
+#include <stdint.h>
+
+static int step;            /* Number of admitted replay transitions. */
+static uint32_t first_stop;  /* Raster fingerprint of the original debugger location. */
+static uint32_t second_stop; /* Raster fingerprint after stepping. */
+
+
+/* EN: Read the status label while the attached Dis program has a retained stop.
+ * RU: Прочитать состояние отладчика, пока программа Dis удерживается на остановке. */
+static uint32_t stopped_location(SDL_Renderer *renderer)
+{
+    enum { Width = 324, Height = 25 };
+    const SDL_Rect region = {660, 7, Width, Height};
+    unsigned char pixels[Width * Height * 3];
+    uint32_t location = 0;
+    if (pixel(renderer, 978, 15) != 0x395769 ||
+        SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Width * 3) != 0)
+    {
+        return 0;
+    }
+    for (size_t byte = 0; byte < sizeof(pixels); ++byte)
+    {
+        location = 31 * location + pixels[byte];
+    }
+    return location;
+}
+
+
+/* EN: Advance only after a new scene or debugger location is visible in the back buffer.
+ * RU: Продолжить только после отрисовки новой сцены или позиции отладчика. */
+static void advance(SDL_Renderer *renderer)
+{
+    int x, y;
+    uint32_t location;
+    switch (step)
+    {
+    case 0:
+        if (pixel(renderer, 13, 61) != 0x30445b)
+        {
+            return;
+        }
+        click(25, 61);
+        break;
+    case 1:
+        if (pixel(renderer, 85, 61) != 0x30445b || pixel(renderer, 225, 58) != 0x293d53)
+        {
+            return;
+        }
+        click(110, 63);
+        break;
+    case 2:
+        if (pixel(renderer, 660, 283) != 0x293d53)
+        {
+            return;
+        }
+        submit_path("/probe.b", 0);
+        break;
+    case 3:
+        if (!title(renderer, 0x4b657d, &x, &y) || !source_visible(renderer, x, y))
+        {
+            return;
+        }
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+        break;
+    case 4:
+        first_stop = stopped_location(renderer);
+        if (!first_stop)
+        {
+            return;
+        }
+        puts("PASS AS3 started a local Dis task and reached a retained stop");
+        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        break;
+    case 5:
+        location = stopped_location(renderer);
+        if (!location || location == first_stop)
+        {
+            return;
+        }
+        second_stop = location;
+        puts("PASS AS3 stepped to a new Dis location");
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_CTRL | KMOD_SHIFT);
+        break;
+    case 6:
+        location = stopped_location(renderer);
+        if (!location || location == first_stop || location == second_stop)
+        {
+            return;
+        }
+        puts("PASS AS3 restarted the local Dis task and reached a new retained stop");
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+        break;
+    case 7:
+        if (stopped_location(renderer) || pixel(renderer, 978, 15) == 0x335144)
+        {
+            return;
+        }
+        puts("PASS AS3 stopped the attached Dis debugger");
+        click(25, 61);
+        break;
+    case 8:
+        if (pixel(renderer, 85, 187) != 0x30445b || pixel(renderer, 225, 58) != 0x293d53)
+        {
+            return;
+        }
+        click(110, 187);
+        break;
+    default:
+        return;
+    }
+    fflush(stdout);
+    ++step;
+}
+
+
+/* EN: Replay against the real back buffer immediately before SDL presents it.
+ * RU: Выполнить сценарий по реальному буферу перед показом SDL. */
+void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
+{
+    static void (SDLCALL *present_real)(SDL_Renderer *);
+    if (!present_real)
+    {
+        void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
+        memcpy(&present_real, &symbol, sizeof(present_real));
+        if (!present_real)
+        {
+            exit(2);
+        }
+    }
+    advance(renderer);
+    present_real(renderer);
+}

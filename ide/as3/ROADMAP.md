@@ -46,8 +46,11 @@ and stderr, stdin, EOF, and opening and retiring the Inferno shell.
 The AS3 replay also builds and runs a SWF in Test Movie, verifies its pixels
 and trace, forwards an SDL pointer click and joins the guest on close. The complete
 build scenario runs the compiled project from the log and recognizes the frame
-produced by the corrected unsaved dependency. The full AS2
-IDE supplies the working baseline. Earlier extended AS2 checks recorded
+produced by the corrected unsaved dependency. The AS3 desktop can
+launch and control an IDE-owned Dis debug session and display a read-only
+Watch summary. The SDL replay checks entry, a step to another instruction,
+restart, stop and acknowledged shutdown in the interpreter and JIT.
+The full AS2 IDE supplies the working baseline. Earlier extended AS2 checks recorded
 a paired-scenario timeout and an SVG scrollbar rendering error.
 
 The goal is to port the interface to `ide/as3` while preserving user

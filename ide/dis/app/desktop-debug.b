@@ -5,6 +5,31 @@
 WatchPanel: con 2; # Debugger pane registry index.
 
 
+# EN: Publish bounded, copied status and locals for an acknowledged tool or changed stop.
+# RU: Передать ограниченную копию состояния и локальных значений после команды или смены остановки.
+publishdebugstatus(desktop: ref DesktopState, slot: int, snapshot: ref Idedebug->Reply)
+{
+    flags := snapshot.attached | ((desktop.localdebug != nil) << 1) | ((snapshot.watch != nil) << 2);
+    label := snapshot.source;
+    (lines, location) := desktop.sys->tokenize(label, "\n");
+    if (lines >= 3 && (flags & 2)) {
+        label = hd location + "  " + hd tl tl location;
+    }
+    values := snapshot.data;
+    if (len label > 100) {
+        label = label[:100];
+    }
+    if (len values > 150) {
+        values = values[:150];
+    }
+    if (snapshot.status != Idedebug->Ok && snapshot.id != 0) {
+        label = "Debugger command failed (" + string snapshot.status + ").";
+    }
+    send(desktop.codec, desktop.output, Idedesktop->DebugStatusView, flags, snapshot.id, slot,
+        label + string (array[] of {byte 31}) + values);
+}
+
+
 # EN: Submit one desktop command, with the exact existing attachment capability.
 # RU: Передать команду стола с выбранным разрешением на подключение.
 requestdebug(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request,

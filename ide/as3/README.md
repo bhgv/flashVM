@@ -69,6 +69,13 @@ An isolated guest thread owns the movie VM. The AS3 desktop receives copied
 frames and trace output, translates pointer coordinates, and joins the guest
 when you close the preview. [Preview binding](../../flashVM/include/flashvm/movie_preview.h)
 
+With a Limbo source active, **Build → Debug** or F5 builds the live
+source and stops an IDE-owned Dis task at entry. The header shows the selected
+task and instruction. F5 continues, F6 pauses, F11 steps into the next source
+location and Shift+F11 steps over a call. F9 and Shift+F9 set or clear a
+breakpoint at the caret in a named source. Ctrl+F11 opens the read-only Watch
+summary. Shift+F5 stops the task. Ctrl+Shift+F5 rebuilds and restarts it.
+
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC
 through FIR and links the movie with SWL. The `DesktopView.swlp` plan

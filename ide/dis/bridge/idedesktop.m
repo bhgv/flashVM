@@ -26,6 +26,7 @@ Idedesktop: module
     DebugTaskView: con 65595; # View: selected task ID and complete ASCII task rows.
     RunAsset: con 65597; # Mode, fragment offset, total ASCII size, immutable encoded launch data.
     SearchField: con 65598; # View ticket, mode 1/2/3 (find/needle/replacement); mode 0 reports result, second=1 keeps the prompt open for retry.
+    DebugStatusView: con 65599; # Attached/local/stopped bits, command ID, Watch slot, separated source/locals summaries.
     ChromeTool, ChromeSelect, ChromeMaximize, ChromeViewport: con iota + 1;
     ChromeRecent: con 8; # App-owned one-based saved-file slot.
     ChromeOpen: con 7; # Workspace path selected by the local file chooser.

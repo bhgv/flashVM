@@ -121,5 +121,18 @@ package desktop {
             return "fvd1:000000010000000100010036" + ticket +
                 (this.mode >= 3 ? "00000001" : "00000000") + "00000000" + input.text;
         }
+
+
+        // EN: Present a correlated server response and report whether it closes the prompt.
+        // RU: Показать согласованный ответ владельца и сообщить, закрывает ли он диалог.
+        public function report(code:String, wire:*, tools:*):Boolean {
+            var note:* = this.fileProblem;
+            if (code == "00010038") {
+                note.text = wire.substr(53);
+                return false;
+            }
+            tools.searchResult(wire.substr(53));
+            return wire.substr(45, 8) != "00000001";
+        }
     }
 }

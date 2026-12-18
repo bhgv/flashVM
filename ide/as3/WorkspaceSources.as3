@@ -267,6 +267,24 @@ package desktop {
         }
 
 
+        // EN: Check whether the focused document is a Limbo source.
+        // RU: Проверить, является ли активный документ исходником Limbo.
+        public function canDebug(slot:Number):Boolean {
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[slot];
+            return buffer is WorkspaceSource && buffer.limbo();
+        }
+
+
+        // EN: Read the focused source's exact slot generation and caret line, if available.
+        // RU: Прочитать поколение активного исходника и строку курсора, если они доступны.
+        public function sourcePoint(slot:Number):String {
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[slot];
+            return buffer is WorkspaceSource ? buffer.sourcePoint() : "";
+        }
+
+
         // EN: Keep polling until replies and retired window owners have been consumed.
         // RU: Продолжать опрос до получения ответов и завершения потоков окон.
         public function busy():Boolean {

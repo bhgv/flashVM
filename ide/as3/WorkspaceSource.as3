@@ -65,6 +65,26 @@ package desktop {
         }
 
 
+        // EN: Report an editor the local Dis debugger can compile.
+        // RU: Сообщить, может ли локальный отладчик Dis собрать исходник редактора.
+        public function limbo():Boolean {
+            return this.syntaxProfile == 1;
+        }
+
+
+        // EN: Capture the slot generation and one-based source line at the caret.
+        // RU: Скопировать поколение окна и номер строки под курсором, считая с единицы.
+        public function sourcePoint():String {
+            var input:* = this.field;
+            var text:* = null;
+            if (input == null || !this.limbo()) {
+                return "";
+            }
+            text = input.text;
+            return this.identity + SourceExchange.word(text.substr(0, input.caretIndex).split("\n").length);
+        }
+
+
         // EN: Queue a live draft scan or the explicit completion request on this editor's worker.
         // RU: Поставить разбор черновика или запрос подсказок в очередь потока редактора.
         public function inspect():Boolean {

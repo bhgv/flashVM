@@ -206,6 +206,17 @@ package desktop {
         }
 
 
+        // EN: Show the server's read-only summary only in the Watch window.
+        // RU: Показать сводку без редактирования только в окне Watch.
+        public function showWatch(summary:String):void {
+            var title:* = this.titleField;
+            if (title.text.substr(0, 12) == "Debug: Watch") {
+                title.wordWrap = true;
+                title.text = "Debug: Watch\n" + summary;
+            }
+        }
+
+
         // EN: Show a diagnostic or lexical suggestion below the source.
         // RU: Показать диагностику или лексическую подсказку ниже исходника.
         public function showSourceStatus(text:String, suggestion:Boolean):Boolean {
