@@ -1,5 +1,8 @@
 # Роадмап SWF 9, AVM2 и AS3
 
+[Актуальный порядок работ до выпуска SWF 9, AVM2 и AS3](SWF9_COMPLETION.ru.md#порядок-оставшихся-работ).
+Этапы ниже описывают историю реализации и прежние критерии приёмки.
+
 [English](AVM2_ROADMAP.md) · [Общий план FlashVM](ROADMAP.md) · [Текущий профиль ABC](SWF_DOCUMENT_METADATA.md#контейнер-abc)
 
 Цель — запускать SWF 9 с обычным AS3, собирать и отлаживать такие проекты в Dis IDE и предоставлять AS3 расширения FlashVM. AS3 — исходный язык, ABC — представление байткода, AVM2 — среда его исполнения. Совместимость плеера и паритет расширений проверяются отдельно. На каждом этапе используются существующие значения и GC, шкала и рендерер SWF, нативные ресурсы и сервисы хоста. [Спецификация SWF 9](https://www.mobilefish.com/download/flash/swf_file_format_spec_v9.pdf) · [Adobe AVM2 Overview](https://burgerlib.readthedocs.io/en/latest/avm2overview.pdf)

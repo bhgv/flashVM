@@ -25,7 +25,15 @@ typed accessors. Display objects retain their native timelines.
 [Наследование AS3](AVM2_INHERITANCE.ru.md) · [AS3 Loader](AVM2_SWF_LOADER.ru.md)
 
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
-[SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
+[Remaining SWF 9, AVM2 and AS3 work](SWF9_COMPLETION.md#remaining-work-in-order) · [Единый план завершения SWF 9, AVM2 и AS3](SWF9_COMPLETION.ru.md#порядок-оставшихся-работ)
+
+### v0.2259 · Combined acceptance profile / Совмещённый профиль приёмки
+
+The Linux x86-64 profile with fonts and StyxRPC passes 252 tests and covers
+2,179 declarations. [Results for all three profiles](SWF9_COMPLETION.md#v02259)
+
+Профиль Linux x86-64 со шрифтами и StyxRPC проходит 252 теста с покрытием
+2 179 деклараций. [Результаты трёх профилей](SWF9_COMPLETION.ru.md#v02259)
 
 ### v0.2258 · Player 9 script grants and text / Доступ к сценариям и текст Player 9
 

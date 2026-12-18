@@ -1,9 +1,66 @@
-# SWF 9 completion plan
+# SWF 9, AVM2 and AS3 toolchain completion plan
 
-[Русский](SWF9_COMPLETION.ru.md) · [Delivered features](AVM2_ROADMAP.md)
+[Русский](SWF9_COMPLETION.ru.md) · [Implementation history](AVM2_ROADMAP.md) · [v0.2259 baseline](#v02259)
 
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
+
+## Remaining work in order
+
+The checklist below defines the release work. The stage table captures
+v0.2258. Recheck older gaps against the current code and corpus before
+changing behavior. Player and compiler work can proceed in parallel once
+the baseline is recorded. Toolchain acceptance depends on correct execution
+of its ABC and correct resource linking.
+
+### 1. Record the baseline and profiles
+
+- [x] Build one corpus at both Flex optimization settings with the Player 9 `playerglobal.swc`. Keep the source revision, SDK and build configuration with each member matrix and CTest JUnit report.
+- [x] Run the v0.2258 configurations and the additional Linux x86-64 combination of AGG, image codecs, fonts and StyxRPC. Check the 98 declarations from the font-disabled profile in the combined profile. Count getters and setters independently and distinguish missing and skipped checks in the report. [Results](#v02259)
+- [ ] Record SWF 9 tags, ABC instructions, Player 9 APIs and FlashVM extensions in a matrix with references, checks and profile limits. Track individual cases that still need implementation or evidence. [Corpus and reporting](#source-built-playback-corpus) · [Tags](AVM2_SWF9_TAGS.md) · [ABC](SWF_DOCUMENT_METADATA.md#abc-container)
+
+### 2. Complete AVM2 and ABC verification
+
+- [ ] Compare rules at branch joins and exception handlers, operand and scope stack types and depths, name resolution and script and class initialization order. Fix confirmed verifier and execution differences.
+- [ ] Complete remaining call and construction forms, enumeration receivers, coercions and diagnostics when comparisons against Player 9 expose gaps. Exercise native and authored classes together, namespaces, inheritance, exceptions and effects across nested calls.
+- [ ] Run accepted and rejected ABC in interpreter and JIT, including exception paths, execution budgets, garbage collection and debugger stops. The engines must agree on results and effect order. [Language semantics and verifier](AVM2_ROADMAP.md#3-language-semantics-and-bytecode-verification)
+
+### 3. Complete SWF 9 playback and Player 9 APIs
+
+- [ ] Check scenes, labels, navigation, frame and input order, object lifetime, masks and depths on independent SWFs. Compare AVM1, AVM2 and mixed loading, including cancellation, listener removal, unloading and domain release. Recheck the remaining `LoaderContext` behavior against current tests and reference behavior.
+- [ ] Implement layout of named HTML images in `TextField`. Check width, alignment, wrapping, relayout after loading and text replacement. Verify pixels and line geometry alongside the existing image identity checks.
+- [ ] Integrate operating-system IME composition with text input and focus. Verify updates, commit, cancellation and focus changes. Exercise physical input and document the host profiles.
+- [ ] Close reference-confirmed gaps in display and assets, fonts and rich text, BitmapData, filters, audio and video, built-ins and E4X, ByteArray/AMF, timers, networking and storage. Check observable behavior and errors. A passing member test records the case it exercises. [Loader](AVM2_SWF_LOADER.md) · [Text](AVM2_TEXT_REFLECTION.md) · [Player 9 results](#v02258)
+
+### 4. Complete FlashVM extensions in AVM2
+
+- [ ] Verify capture of lexical cells and typed instance fields in tasks, `Ref` target rebinding and deletion, nested live references and repeated access through the same lease.
+- [ ] Complete end-to-end scenarios for `Async`, `Channel`, `Mutex`, `Table`, UniBus, StyxRPC and remote task execution. Cover reference exchange, access refusal, cancellation, release and connection loss.
+- [ ] Compare the contract in DisVM and the standalone C SDK. Exercise applicable AVM1, AVM2 and Limbo/Dis directions and verify identity, permissions and lifetimes. Add a source-level `asinc` integration case when ABC emission for it is available. [Extensions and paired checks](AVM2_ROADMAP.md#5-flashvm-extension-parity)
+
+### 5. Complete the AS3 frontend and ABC generator
+
+- [ ] Extend the Coco/R frontend from declaration trees to expressions and statements with source ranges. Connect name resolution, imports, namespaces, scopes and captures to a verifiable program representation.
+- [ ] Complete type checking and coercions, classes and interfaces, inheritance, accessors, parameters, calls and external library signatures within the target ABI. Cover branches, loops, exceptions, closures, E4X and other AS3 constructs in the target syntax and semantics matrix.
+- [ ] Emit verifiable ABC with correct stack and scope state, exception tables, metadata, `debugfile`/`debugline` and local names. Verify lowering of `asinc` and captures into a native task. Compare programs compiled by the native toolchain and Flex in both engines. [Frontend](../../compiler/as3/README.md) · [Toolchain and IDE](AVM2_ROADMAP.md#6-compiler-linker-and-dis-ide)
+
+### 6. Complete project and resource linking
+
+- [ ] Verify linking of source modules, SWCs and authored assets. Complete reference and signature resolution, reachable ABC selection and relocation of linked resources and symbols. Preserve correct output for dynamic definition lookup.
+- [ ] Check FWS/CWS 9 with a document class, `DoABC`, `SymbolClass`, timelines and assets. Cover mixed source and SWC inheritance, identifier collisions, diagnostics for bad inputs and reproducible builds. The resulting SWFs must play in both engines. [SWL linker](../../linker/README.md) · [SWC reachability](../../linker/swl_link_swc_reachable.md)
+
+### 7. Complete the Dis IDE workflow
+
+- [ ] Exercise Build, Run, Test and Debug from unsaved buffers and VFS through compilation to local and attached players. Check source-located compiler and linker errors, source view, breakpoints, stepping, stack, Watch and console.
+- [ ] Check stops in a constructor, a linked module and a task, reads of frame locals and a repeat stop after Apply. Preserve breakpoints, open sources and Watch across the rebuild. [Build and Debug acceptance](#native-build-and-debug-acceptance) · [Debugger](../../ide/DEBUGGER.md)
+
+### 8. Run release acceptance
+
+- [ ] Run independent SWF 9 movies with AVM1, AVM2 and mixed loading, SWF 1–8 regressions and native AS3 toolchain projects. Compare traces, frames, errors, task shutdown and debugging. Record corpus provenance and reproduction commands.
+- [ ] Fill the x86, x86-64, ARMv7, ARM64, RV32 and RV64 matrix for interpreter and JIT, with and without StyxRPC, and with the graphics and media profiles. Record emulation separately from physical display, input, audio and capture checks.
+- [ ] Repeat startup, first-frame, advance, debugging and garbage collection measurements using the recorded method. Publish observed coverage and limits. Release requires reproducible evidence for claimed features, an independent corpus and AS3 projects built, run and debugged with the native toolchain. [Acceptance and performance](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance)
+
+## Stages at v0.2258
 
 | Stage | Work | Completion check | v0.2258 |
 | --- | --- | --- | --- |
@@ -50,6 +107,27 @@ variant independently. Use the same command with `player-images.defs` for
 the codec path or `-DFVM_ENABLE_STYXRPC=OFF` for a build without the bridge.
 [Registered cases](../cmake/tests/Swf9Corpus.cmake) ·
 [Fixture sources and individual checks](../tests/fixtures/avm2/README.md)
+
+### Enable fonts and StyxRPC in the same profile
+
+Use the same fixtures, SDK and reference inputs as in the other profiles.
+The image profile disables fonts by default. Write a generated copy with
+fonts enabled and select the StyxRPC bridge explicitly. Keep the generated
+profile in the build directory.
+
+```sh
+profile="$PWD/build/swf9-fonts-styx"
+mkdir -p "$profile"
+sed 's/^NO_FONTS$/FONTS/' flashVM/cmake/profiles/player-images.defs > "$profile/combined.defs"
+cmake -S flashVM -B "$profile" -DFVM_BUILD_TESTS=ON \
+  -DFVM_DEFS_FILE="$profile/combined.defs" -DFVM_ENABLE_STYXRPC=ON \
+  -DFVM_SWF9_FIXTURES="$fixtures" -DFVM_BUILD_REFERENCE_RUNNER=ON \
+  -DFVM_SWF9_PLAYERGLOBAL="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc"
+cmake --build "$profile" --target flashvm_swf9_corpus flashvm_swf9_catalogue
+```
+
+Use the same optional reference fixture paths in each configuration.
+Run the CTest and coverage summary commands below with this `profile`.
 
 On a native build, use the same Flex SDK and Player 9 SWC to check the
 entire definition catalogue. The test verifies that every definition can be
@@ -132,6 +210,27 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2259
+
+The Linux x86-64 baseline reuses the v0.2258 runtime, builds the corpus
+with Flex 4.16.1 and the Player 9 SDK, and uses the pinned navigation
+and rebuilt external fixtures. All three profiles have AGG, image codecs
+and JIT enabled.
+
+| Fonts | StyxRPC | Tests passed | Declarations passed | Linked tests not run for declarations |
+| --- | --- | ---: | ---: | ---: |
+| Enabled | Disabled | 252 | 2,179 | 0 |
+| Disabled | Enabled | 237 | 2,081 | 98 |
+| Enabled | Enabled | 252 | 2,179 | 0 |
+
+The member TSVs and JUnit reports identify the 98 by declaration key.
+They are 89 `TextField` members, six `Font` members, the `TextLineMetrics.height`
+and `TextLineMetrics.descent` fields and `FocusEvent.toString`. The external
+focus event check is registered when fonts are enabled. The check for
+`TextSnapshot.setSelectColor` passes in all three profiles.
+[Combined profile](#enable-fonts-and-styxrpc-in-the-same-profile) ·
+[Reference test registration](../cmake/tests/Swf9Reference.cmake)
 
 ## v0.2258
 
