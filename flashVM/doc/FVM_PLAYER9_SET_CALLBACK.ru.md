@@ -16,7 +16,7 @@ FVM_Result fvm_player9_set_callback(FVM_Context *context,
 | Аргумент | Назначение |
 | --- | --- |
 | `context` | Действующий контекст FlashVM в потоке владельца. |
-| `callback` | Синхронный [FVM_Player9Callback](../include/flashvm/player9.h#L41) или NULL для отключения. |
+| `callback` | Синхронный [FVM_Player9Callback](../include/flashvm/player9.h#L46) или NULL для отключения. |
 | `userdata` | Указатель хоста, передаваемый при вызове обработчика. FlashVM заимствует его до замены обработчика или уничтожения контекста. |
 
 Вызывайте в потоке владельца между исполнениями скрипта. Результат [`FVM_OK`](../include/flashvm/flashvm.h#L44) означает успешное подключение. Для пустого или завершающегося контекста возвращается [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). В скрипте или нативном обработчике возвращается [`FVM_ERROR`](../include/flashvm/flashvm.h#L45). Замена регистрации делает недействительными ранее начатые задания печати. Обработчик получает контекст, операцию, число аргументов, заимствованные аргументы, выходное значение и userdata. Ограничивайте время вызова. Копируйте данные, которые понадобятся после возврата. Управляемый результат должен принадлежать этому же контексту. Статус [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) выбирает поведение недоступной службы. Остальные ошибки передаются в VM. FlashVM блокирует вложенные обращения к этому обработчику и удерживает барьер GC на время вызова.
@@ -41,8 +41,29 @@ FVM_Result fvm_player9_set_callback(FVM_Context *context,
 | [`FVM_PLAYER9_XMLUI_GET`](../include/flashvm/player9.h#L30) | Имя свойства диалога. | Строка со значением свойства. |
 | [`FVM_PLAYER9_XMLUI_SET`](../include/flashvm/player9.h#L31) | Имя и значение свойства диалога. | Undefined. |
 | [`FVM_PLAYER9_XMLUI_ACCEPT`](../include/flashvm/player9.h#L32), [`FVM_PLAYER9_XMLUI_CANCEL`](../include/flashvm/player9.h#L33) | Без аргументов. | Undefined. |
+| [`FVM_PLAYER9_CLIPBOARD_TEXT`](../include/flashvm/player9.h#L34) | URL исходного SWF и строка UTF-8 заданной длины. | Undefined. Хост SDL принимает до 65 536 байт без внутренних нулей. |
+| [`FVM_PLAYER9_SHOW_SETTINGS`](../include/flashvm/player9.h#L35) | URL исходного SWF и имя панели. По умолчанию `"default"`. | Undefined. Панель показывает хост. |
+| [`FVM_PLAYER9_SYSTEM_EXIT`](../include/flashvm/player9.h#L36) | URL исходного SWF и код завершения uint в виде Number. | Undefined. Жизненным циклом процесса управляет хост. |
+| [`FVM_PLAYER9_SYSTEM_PAUSE`](../include/flashvm/player9.h#L37) | URL исходного SWF. | Undefined. Успех приостанавливает планирование контекста. |
+| [`FVM_PLAYER9_SYSTEM_RESUME`](../include/flashvm/player9.h#L38) | URL исходного SWF. | Undefined. Успех возобновляет планирование. |
 
 Настройки и массив страниц, полученные от FlashVM, используйте для чтения. Задание удерживает до 4096 страниц до успешной отправки, замены или сборки мусора. Захват и очередь печати предоставляет встроившее VM приложение. В штатной сборке отсутствуют системный диалог печати, среда JSFL и программа обновления Adobe. ProductManager сообщает об отсутствии продукта. TextRenderer хранит три настройки в контексте, а таблицы сглаживания передаёт хосту. Встроенный растеризатор использует штатный конвейер текста.
+
+Новые операции получают URL в первом аргументе. Для SWF без
+адреса передаётся пустая строка. Хост может принять решение по этому
+адресу. Статусы [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) и [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49) отклоняют
+запрос без изменения состояния. Для записи в буфер обмена необходим
+нативный щелчок или нажатие клавиши. Вызов вне такого ввода даёт
+SecurityError #2176, а null даёт TypeError #2007.
+
+При принятой паузе штатное продвижение кадров, опрос таймеров, доставка
+пользовательского ввода и очереди LocalConnection, NetStream и remoting
+приостановлены. Опрос Socket и XMLSocket продолжает работать. Таймеры
+сохраняют свои сроки. После возобновления просроченный интервал
+срабатывает один раз при очередном опросе. Замена обработчика или
+успешная замена основного SWF также снимает паузу. Для завершения
+хосту следует запланировать выход после возврата из обработчика.
+[Реализация команд System](../src/avm2/system_host.cpp)
 
 [Реализация](../src/avm2/player9_host.cpp) · [Жизненный цикл PrintJob](../src/avm2/player9_print.cpp) ·
 [Исполняемая проверка](../tests/avm2_player9_host.cpp) · [Команды сборки проверки](../tests/fixtures/avm2/README.md#player-9-optional-services-and-character-sets)
@@ -56,27 +77,33 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:367](../src/core/runtime.hpp#L367) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:371](../src/core/runtime.hpp#L371) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_PLAYER9_ACTIONS_ADD` | enum constant | [include/flashvm/player9.h:28](../include/flashvm/player9.h#L28) |
 | `FVM_PLAYER9_ACTIONS_GET` | enum constant | [include/flashvm/player9.h:27](../include/flashvm/player9.h#L27) |
 | `FVM_PLAYER9_ACTIONS_LIST` | enum constant | [include/flashvm/player9.h:26](../include/flashvm/player9.h#L26) |
 | `FVM_PLAYER9_ACTIONS_REMOVE` | enum constant | [include/flashvm/player9.h:29](../include/flashvm/player9.h#L29) |
+| `FVM_PLAYER9_CLIPBOARD_TEXT` | enum constant | [include/flashvm/player9.h:34](../include/flashvm/player9.h#L34) |
 | `FVM_PLAYER9_HEAP_DUMP` | enum constant | [include/flashvm/player9.h:23](../include/flashvm/player9.h#L23) |
 | `FVM_PLAYER9_MM_END` | enum constant | [include/flashvm/player9.h:25](../include/flashvm/player9.h#L25) |
 | `FVM_PLAYER9_MM_EXECUTE` | enum constant | [include/flashvm/player9.h:24](../include/flashvm/player9.h#L24) |
 | `FVM_PLAYER9_PRINT_PAGE` | enum constant | [include/flashvm/player9.h:20](../include/flashvm/player9.h#L20) |
 | `FVM_PLAYER9_PRINT_SEND` | enum constant | [include/flashvm/player9.h:21](../include/flashvm/player9.h#L21) |
 | `FVM_PLAYER9_PRINT_START` | enum constant | [include/flashvm/player9.h:19](../include/flashvm/player9.h#L19) |
-| `fvm_player9_set_callback` | function | [include/flashvm/player9.h:51](../include/flashvm/player9.h#L51) |
+| `fvm_player9_set_callback` | function | [include/flashvm/player9.h:56](../include/flashvm/player9.h#L56) |
+| `FVM_PLAYER9_SHOW_SETTINGS` | enum constant | [include/flashvm/player9.h:35](../include/flashvm/player9.h#L35) |
+| `FVM_PLAYER9_SYSTEM_EXIT` | enum constant | [include/flashvm/player9.h:36](../include/flashvm/player9.h#L36) |
+| `FVM_PLAYER9_SYSTEM_PAUSE` | enum constant | [include/flashvm/player9.h:37](../include/flashvm/player9.h#L37) |
+| `FVM_PLAYER9_SYSTEM_RESUME` | enum constant | [include/flashvm/player9.h:38](../include/flashvm/player9.h#L38) |
 | `FVM_PLAYER9_TEXT_TABLE` | enum constant | [include/flashvm/player9.h:22](../include/flashvm/player9.h#L22) |
 | `FVM_PLAYER9_XMLUI_ACCEPT` | enum constant | [include/flashvm/player9.h:32](../include/flashvm/player9.h#L32) |
 | `FVM_PLAYER9_XMLUI_CANCEL` | enum constant | [include/flashvm/player9.h:33](../include/flashvm/player9.h#L33) |
 | `FVM_PLAYER9_XMLUI_GET` | enum constant | [include/flashvm/player9.h:30](../include/flashvm/player9.h#L30) |
 | `FVM_PLAYER9_XMLUI_SET` | enum constant | [include/flashvm/player9.h:31](../include/flashvm/player9.h#L31) |
-| `FVM_Player9Callback` | callback typedef | [include/flashvm/player9.h:41](../include/flashvm/player9.h#L41) |
+| `FVM_Player9Callback` | callback typedef | [include/flashvm/player9.h:46](../include/flashvm/player9.h#L46) |
 | `FVM_Player9Operation` | enum | [include/flashvm/player9.h:17](../include/flashvm/player9.h#L17) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |

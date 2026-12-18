@@ -127,10 +127,14 @@ size_t host_method_arity(GlobalNative id, const FVM_Value &name)
     }
     if ((id == NativeKeyboard && core_name(name, "isAccessible")) ||
         (id == NativeMouse && (core_name(name, "show") || core_name(name, "hide"))) ||
-        (id == NativeSystem && core_name(name, "gc")) ||
+        (id == NativeSystem && (core_name(name, "gc") || core_name(name, "pause") || core_name(name, "resume"))) ||
         (id == NativeAccessibility && core_name(name, "updateProperties")))
     {
         return 0;
+    }
+    if (id == NativeSystem && (core_name(name, "exit") || core_name(name, "setClipboard")))
+    {
+        return 1;
     }
     if (id == NativeFSCommand && core_name(name, "_fscommand"))
     {
@@ -196,8 +200,7 @@ FVM_Result LibraryOperation::host(GlobalNative id, const FVM_Value &name, size_t
     }
     else if (id == NativeSystem)
     {
-        unsigned long reclaimed = 0;
-        return fvm_gc_collect(context, &reclaimed);
+        return system_method(name, args, out);
     }
     return FVM_OK;
 }

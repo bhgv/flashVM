@@ -72,6 +72,10 @@ FVM_Result dispatch(FVM_Context *context,
                     const FVM_Value *args,
                     bool redraw_eligible)
 {
+    if (context->player9_system_paused)
+    {
+        return fvm_input_set_pointer(context, x, y);
+    }
     try
     {
 
@@ -118,7 +122,7 @@ FVM_Result dispatch(FVM_Context *context,
         {
             return result;
         }
-        for (size_t i = 0; i < recipients.size(); ++i)
+        for (size_t i = 0; i < recipients.size() && !context->player9_system_paused; ++i)
         {
             result = work.step();
             if (result != FVM_OK)

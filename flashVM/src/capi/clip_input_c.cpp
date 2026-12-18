@@ -246,6 +246,11 @@ FVM_Result dispatch(
         }
 
 
+        if (c->player9_system_paused)
+        {
+            return FVM_OK;
+        }
+
         /* [GC:] Capture/delivery hold raw topology and code; explicit collection remains blocked. */
         FVM_NativeCallGuard barrier(c);
 

@@ -8,6 +8,7 @@
 #include "domain_resource.hpp"
 #include "stage.hpp"
 #include "stage_fullscreen.hpp"
+#include "player9_input_scope.hpp"
 #include "simple_button.hpp"
 #include "text_field.hpp"
 #include "../core/execution_work_scope.hpp"
@@ -306,6 +307,7 @@ FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, doub
     }
     FVM_ObjectRootScope stage_root(context, stage);
     FullscreenGesture gesture(*stage, !wheel && (type == FVM_MOUSE_EVENT_DOWN || type == FVM_MOUSE_EVENT_UP));
+    Player9InputScope clipboard(*context, !wheel && (type == FVM_MOUSE_EVENT_DOWN || type == FVM_MOUSE_EVENT_UP));
     FVM_Object *old = 0;
     FVM_Object *press = 0;
     private_object(stage, HoverKey.c_str(), old);
@@ -405,6 +407,7 @@ FVM_Result keyboard_stage_event(FVM_Context *context, const FVM_KeyboardState &p
     }
     FVM_ObjectRootScope stage_root(context, stage);
     FullscreenGesture gesture(*stage, pressed);
+    Player9InputScope clipboard(*context, pressed);
     FVM_Object *focus = 0;
     result = input_focus(*stage, focus);
     if (result != FVM_OK)

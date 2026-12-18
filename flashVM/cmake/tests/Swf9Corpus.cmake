@@ -31,7 +31,7 @@ if(FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO)
 endif()
 if(TARGET flashvm_frontend_pointer)
     add_executable(flashvm_frontend_fullscreen "${PROJECT_SOURCE_DIR}/frontend/tests/fullscreen.c")
-    target_link_libraries(flashvm_frontend_fullscreen PRIVATE flashvm SDL2::SDL2)
+    target_link_libraries(flashvm_frontend_fullscreen PRIVATE flashvm_player_host)
     set_target_properties(flashvm_frontend_fullscreen PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
     add_test(NAME flashvm_frontend_fullscreen COMMAND flashvm_frontend_fullscreen
         "${FVM_SWF9_FIXTURES}/Player9Fullscreen-false.swf")
@@ -68,6 +68,9 @@ foreach(optimized IN ITEMS false true)
     add_test(NAME "flashvm_swf9_Player9HostPolicy_${optimized}" COMMAND flashvm_test_avm2_player9_sources
         --host-policy "${FVM_SWF9_FIXTURES}/Player9HostPolicy-${optimized}.swf")
     set_tests_properties("flashvm_swf9_Player9HostPolicy_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    add_test(NAME "flashvm_swf9_Player9SystemCommands_${optimized}" COMMAND flashvm_test_avm2_player9_sources
+        --system-commands "${FVM_SWF9_FIXTURES}/Player9SystemCommands-${optimized}.swf")
+    set_tests_properties("flashvm_swf9_Player9SystemCommands_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
     add_test(NAME "flashvm_swf9_Player9Remoting_${optimized}" COMMAND flashvm_test_avm2_player9_sources
         --rpc "${FVM_SWF9_FIXTURES}/Player9Remoting-${optimized}.swf")
     add_test(NAME "flashvm_swf9_Player9ForeignHits_${optimized}" COMMAND flashvm_test_avm2_player9_sources

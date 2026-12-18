@@ -58,6 +58,7 @@ extern "C" FVM_Result fvm_player9_set_callback(FVM_Context *context, FVM_Player9
         return FVM_ERROR;
     }
     context->player9_callback = callback;
+    context->player9_system_paused = false;
     context->player9_userdata = userdata;
     ++context->player9_revision;
     return FVM_OK;

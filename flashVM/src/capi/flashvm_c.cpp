@@ -267,6 +267,8 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->player9_userdata = 0;
     context->player9_revision = 0;
     context->player9_callback_active = false;
+    context->player9_input_gesture = false;
+    context->player9_system_paused = false;
     context->player9_text_adf = 0;
     context->player9_text_mode = 0;
     context->player9_text_antialias = 0;
@@ -517,6 +519,7 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
     context->swf_levels = 0;
     context->swf_rate_override = 0;
     context->swf_frame_fraction = 0;
+    context->player9_system_paused = false;
     return FVM_OK;
 }
 }

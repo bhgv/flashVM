@@ -6287,6 +6287,10 @@ extern "C" FVM_Result fvm_movieclip_advance(FVM_Context *c, FVM_Object *o, unsig
         for (unsigned int i = 0; i < ticks; ++i)
         /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
         { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
+            if (c->player9_system_paused)
+            {
+                return fvm_avm1_poll_connections(c, 0);
+            }
             FVM_Result r = fvm_async_tasks_exchange(c, true);
             if (r != FVM_OK)
             {
@@ -6335,6 +6339,10 @@ extern "C" FVM_Result fvm_movieclip_advance(FVM_Context *c, FVM_Object *o, unsig
             if (r != FVM_OK)
             {
                 return r;
+            }
+            if (c->player9_system_paused)
+            {
+                return FVM_OK;
             }
             if (!c->avm2_loads.empty())
             {

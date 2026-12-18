@@ -59,6 +59,10 @@ class LibraryOperation
      * RU: Выполнить статический системный метод через существующую службу владельца. */
     FVM_Result host(GlobalNative id, const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out);
 
+    /* [GC:] EN: Dispatch a typed System request through the admitted owner service.
+     * RU: Передать типизированный запрос System разрешённой службе владельца. */
+    FVM_Result system_method(const FVM_Value &name, const FVM_Value *args, FVM_Value &out);
+
     /* [GC:] EN: Read an English error template or throw the caller's constructed type.
      * RU: Прочитать английский шаблон ошибки или выбросить экземпляр заданного класса. */
     FVM_Result error_method(bool throws, size_t count, const FVM_Value *args, FVM_Value &out);

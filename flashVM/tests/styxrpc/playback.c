@@ -15,6 +15,7 @@
 
 typedef struct PlaybackTrace
 {
+    FVM_ExecutionMode mode;  /* Requested mode at debugger attachment. */
     unsigned int debug_calls; /* Confirmed debugger attachments. */
     unsigned int child;       /* First frame executed in the fetched child. */
     unsigned int leaf;        /* First frame executed in the fetched grandchild. */
@@ -69,17 +70,18 @@ static int identity(void *unused, int64_t input, int64_t *output)
 }
 
 
-/* EN: Check the selected interpreter mode and record the attachment.
- * RU: Проверить режим интерпретатора и учесть подключение отладчика. */
+/* EN: Check the playback engine requested by the caller and record the attachment.
+ * RU: Проверить запрошенный движок и учесть подключение отладчика. */
 static FVM_Result debugger(void *host, FVM_Context *context)
 {
-    FVM_ExecutionOptions mode;
-    if (fvm_execution_options_init(&mode) != FVM_OK || fvm_execution_get_options(context, &mode) != FVM_OK ||
-        mode.mode != FVM_EXECUTION_INTERPRETER)
+    PlaybackTrace *observed = host;
+    FVM_ExecutionOptions options;
+    if (fvm_execution_options_init(&options) != FVM_OK || fvm_execution_get_options(context, &options) != FVM_OK ||
+        options.mode != observed->mode)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    ++((PlaybackTrace *)host)->debug_calls;
+    ++observed->debug_calls;
     return FVM_OK;
 }
 
@@ -170,6 +172,7 @@ static int collect_os_handles(FVM_Runtime *runtime, StyxClient *client)
 int test_playback_serve(FVM_Runtime *runtime, int fd, int jit, int children)
 {
     PlaybackTrace observed = {0};
+    observed.mode = jit ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER;
     MovieAssets assets = {0};
     if (children && !test_movie_assets_start(&assets))
     {
@@ -184,7 +187,7 @@ int test_playback_serve(FVM_Runtime *runtime, int fd, int jit, int children)
         return 0;
     }
     FVM_StyxRpcPlaybackSpec playback_spec = {runtime, assets.client, children ? 16384 : 4096,
-        jit ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER, &observed, setup, debugger, status};
+        observed.mode, &observed, setup, debugger, status};
     FVM_StyxRpcPlayback *playback = NULL;
     if (fvm_styxrpc_playback_create(&playback_spec, &playback) != FVM_OK)
     {

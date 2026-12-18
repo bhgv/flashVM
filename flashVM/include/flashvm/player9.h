@@ -30,7 +30,12 @@ typedef enum FVM_Player9Operation
     FVM_PLAYER9_XMLUI_GET,      /* Read a property of the active authoring dialog. */
     FVM_PLAYER9_XMLUI_SET,      /* Change a property of the active authoring dialog. */
     FVM_PLAYER9_XMLUI_ACCEPT,   /* Accept the active authoring dialog. */
-    FVM_PLAYER9_XMLUI_CANCEL    /* Cancel the active authoring dialog. */
+    FVM_PLAYER9_XMLUI_CANCEL,   /* Cancel the active authoring dialog. */
+    FVM_PLAYER9_CLIPBOARD_TEXT, /* Copy one counted String during native input. */
+    FVM_PLAYER9_SHOW_SETTINGS,  /* Present one settings panel for the requesting SWF. */
+    FVM_PLAYER9_SYSTEM_EXIT,    /* Handle a standalone debugger's uint exit code. */
+    FVM_PLAYER9_SYSTEM_PAUSE,   /* Admit a debugger's request to pause script scheduling. */
+    FVM_PLAYER9_SYSTEM_RESUME   /* Admit a debugger's request to resume script scheduling. */
 } FVM_Player9Operation;
 
 

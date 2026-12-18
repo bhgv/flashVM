@@ -181,13 +181,11 @@ int test_vfs_call(FVM_Context *context, FVM_StyxRpcSession *binding, int fd)
 {
     StyxClient *client = styxclientmountfd(fd, DEVICE_MSIZE, "flash", "", DEVICE_WAIT_MS, DEVICE_TAGS);
     FVM_Value object, args[3], refused;
+    int legacy_launch;
     int ok = client && fvm_styxrpc_session_bind(context, binding, client, NULL, &object) == FVM_OK &&
         fvm_set_global(context, "vfs", &object) == FVM_OK &&
         fvm_styxrpc_session_bind(context, binding, client, NULL, &refused) == FVM_INVALID_ARGUMENT &&
-        fvm_value_string(args, "context.dis") == FVM_OK &&
-        fvm_value_string(args + 1, "") == FVM_OK &&
-        fvm_object_call(context, object.object, "launch", 2, args, &refused) == FVM_OK &&
-        refused.type == FVM_VALUE_NUMBER && refused.number == STYXRPC_LAUNCH_NOT_SENT &&
+        fvm_object_has_own(context, object.object, "launch", &legacy_launch) == FVM_OK && !legacy_launch &&
         exercise(context, object.object) && mounted(context, client);
     fvm_styxrpc_session_close(binding);
     if (ok)

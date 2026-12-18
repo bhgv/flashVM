@@ -13,6 +13,9 @@
 #include "flashvm/gc.h"
 #include "flashvm/jit.h"
 #include "flashvm/mouse.h"
+#include "flashvm/keyboard.h"
+#include "flashvm/player9.h"
+#include "flashvm/timers.h"
 #include "flashvm/property.h"
 #include "../../ports/thread_port.h"
 #include "../../src/standard/microphone_echo.h"
@@ -86,6 +89,7 @@ bool pixel(Movie &movie, bool solid)
 
 #include "player9_capture_controls.inc"
 #include "player9_host_policy.inc"
+#include "player9_system_commands.inc"
 
 
 /* EN: Deliver three timed frames, read the requested mode and verify clear/detach visually.
@@ -431,6 +435,7 @@ int main(int argc, char **argv)
     const bool streamed = std::strcmp(argv[1], "--stream") == 0;
     const bool rpc = std::strcmp(argv[1], "--rpc") == 0;
     const bool host = std::strcmp(argv[1], "--host-policy") == 0;
+    const bool system = std::strcmp(argv[1], "--system-commands") == 0;
     const bool scene = std::strcmp(argv[1], "--scene") == 0;
     const bool bitmap_lock = std::strcmp(argv[1], "--bitmap-lock") == 0;
     const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
@@ -440,6 +445,7 @@ int main(int argc, char **argv)
         const bool mode_ok = capture ? devices(runtime, modes[i], data) : streamed ? playback(runtime, modes[i], data) :
             rpc ? remoting(runtime, modes[i], data) : host ?
             host_policy(runtime, modes[i], data, true) && host_policy(runtime, modes[i], data, false) :
+            system ? system_commands(runtime, modes[i], data, true) && system_commands(runtime, modes[i], data, false) :
             (scene || bitmap_lock) ? foreign_hit(runtime, modes[i], data, bitmap_lock) :
             local(runtime, modes[i], data, false) && local(runtime, modes[i], data, true);
         passed = passed && mode_ok;

@@ -237,6 +237,11 @@
     {
         goto cleanup;
     }
+    if ((!frames || !frames->offscreen) && (!navigation || !navigation->managed) &&
+        !checked(fvm_player9_set_callback(context, desktop_player9_system, window), "system clipboard", path))
+    {
+        goto cleanup;
+    }
 #ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
     if ((!frames || !frames->offscreen) && (!navigation || !navigation->managed))
     {

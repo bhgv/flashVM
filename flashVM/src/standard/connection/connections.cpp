@@ -133,19 +133,19 @@ extern "C" FVM_Result fvm_avm1_poll_connections(FVM_Context *context, int *pendi
         Dispatch dispatch(context->avm1_connections_dispatching);
         int active = 0;
         FVM_Result result = fvm_connections::poll_xml_socket(context, active);
-        if (result == FVM_OK)
+        if (result == FVM_OK && !context->player9_system_paused)
         {
             result = fvm_connections::poll_local_connection(context, active);
         }
-        if (result == FVM_OK && context->net_streams)
+        if (result == FVM_OK && !context->player9_system_paused && context->net_streams)
         {
             result = fvm_net::poll(context, active);
         }
-        if (result == FVM_OK && context->remoting_head)
+        if (result == FVM_OK && !context->player9_system_paused && context->remoting_head)
         {
             result = fvm_net::poll_remoting(context, active);
         }
-        if (result == FVM_OK && context->avm1_data.connections)
+        if (result == FVM_OK && !context->player9_system_paused && context->avm1_data.connections)
         {
             result = fvm_remote_shared::poll(context, active);
         }

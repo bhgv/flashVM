@@ -114,6 +114,13 @@ extern "C" FVM_Result fvm_advance(FVM_Context *context, double milliseconds)
     {
         return FVM_UNSUPPORTED;
     }
+    if (context->player9_system_paused)
+    {
+        context->swf_advancing = true;
+        const FVM_Result result = fvm_avm1_poll_connections(context, 0);
+        context->swf_advancing = false;
+        return result;
+    }
     double rate = 0;
     const FVM_Result clock = fvm_stage_get_frame_rate(context, &rate);
     if (clock != FVM_OK)

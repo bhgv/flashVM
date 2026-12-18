@@ -3,9 +3,31 @@
  * RU: Shared player playback; подключается в порядке owner-thread зависимостей.
  */
 #include "flashvm/stage.h"
+#include "flashvm/player9.h"
 
 
 #include "device_font.inc"
+
+
+/* EN: Forward admitted plain-text clipboard writes to the SDL owner.
+ * RU: Передать разрешённую запись простого текста владельцу SDL. */
+static FVM_Result desktop_player9_system(FVM_Context *context, FVM_Player9Operation operation,
+    size_t count, const FVM_Value *args, FVM_Value *out, void *userdata)
+{
+    (void)context;
+    fvm_value_undefined(out);
+    if (operation != FVM_PLAYER9_CLIPBOARD_TEXT)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if (count != 2 || args[1].type != FVM_VALUE_STRING)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return fvm_desktop_window_copy_text((FVM_DesktopWindow *)userdata, args[1].string,
+        fvm_value_string_size(args + 1)) ? FVM_OK : FVM_UNSUPPORTED;
+}
+
 #ifdef FVM_DESKTOP_V4L2_CAMERA
 #include "../../linux/camera.h"
 #define FVM_DESKTOP_CAMERA_WAIT_MS 16 /* Keep camera polling responsive between slow timeline ticks. */

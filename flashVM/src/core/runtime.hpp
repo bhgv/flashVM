@@ -378,6 +378,8 @@ struct FVM_Context
     void *player9_userdata; /* Borrowed host data until capability replacement or teardown. */
     unsigned long player9_revision; /* Invalidate pending print jobs after capability changes. */
     bool player9_callback_active; /* Suppress nested host calls while a callback is active. */
+    bool player9_input_gesture; /* Dynamic authorization from a physical keyboard or pointer action. */
+    bool player9_system_paused; /* Owner admits socket events while script scheduling is paused. */
     int player9_text_adf; /* TextRenderer ADF level, zero selects the default. */
     unsigned int player9_text_mode; /* TextRenderer context-wide display mode index. */
     unsigned int player9_text_antialias; /* TextRenderer context-wide antialias mode index. */

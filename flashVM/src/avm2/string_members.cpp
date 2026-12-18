@@ -13,6 +13,7 @@
 #include "../core/string_internal.hpp"
 #include "../standard/base_state.hpp"
 #include "../standard/string_state.hpp"
+#include "../standard/movieclip_state.hpp"
 #include "flashvm/standard.h"
 #include "flashvm/table.h"
 #include <limits>
@@ -91,7 +92,7 @@ enum TextMethod
 {
     CharAt, CharCodeAt, Slice, Substring, Substr, IndexOf, LastIndexOf, Split,
     Concat, LowerCase, UpperCase, StringValue, ScalarCount, ScalarOffset,
-    Match, Search, Replace, UnknownText
+    Match, Search, Replace, LocaleCompare, UnknownText
 };
 
 /* EN: Resolve exact builtin spellings, including FlashVM's Unicode extensions.
@@ -100,7 +101,7 @@ TextMethod string_method(const FVM_Value &key)
 {
     const char *const names[] = {"charAt", "charCodeAt", "slice", "substring", "substr", "indexOf",
         "lastIndexOf", "split", "concat", "toLowerCase", "toUpperCase", "toString", "scalarCount", "scalarOffset",
-        "match", "search", "replace"};
+        "match", "search", "replace", "localeCompare"};
     for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
     {
         if (core_name(key, names[i]))
@@ -190,6 +191,29 @@ FVM_Result text_search(Script &script, const Units &text, const Units &needle, d
         }
     }
     fvm_value_number(&out, -1);
+    return FVM_OK;
+}
+
+
+/* EN: Compare the first unequal UTF-16 units or the lengths of equal prefixes.
+ * RU: Сравнить первые несовпавшие единицы UTF-16 либо длины одинаковых префиксов. */
+FVM_Result compare_text(Script &script, const Units &text, const Units &other, FVM_Value &out)
+{
+    const size_t common = text.size() < other.size() ? text.size() : other.size();
+    for (size_t i = 0; i < common; ++i)
+    {
+        const FVM_Result status = script.work.step();
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        if (text[i] != other[i])
+        {
+            fvm_value_number(&out, static_cast<long>(text[i]) - static_cast<long>(other[i]));
+            return FVM_OK;
+        }
+    }
+    fvm_value_number(&out, text.size() < other.size() ? -1 : text.size() > other.size() ? 1 : 0);
     return FVM_OK;
 }
 
@@ -328,6 +352,7 @@ size_t string_member_arity(const FVM_Value &key)
     case CharCodeAt:
     case ScalarOffset:
     case Match:
+    case LocaleCompare:
     case Search:
         return 1;
     default:
@@ -387,6 +412,41 @@ FVM_Result Activation::call_string(const FVM_Value &receiver, const FVM_Value &k
             }
         }
         return encode_text(script_, text, 0, text.size(), out);
+    }
+    if (method == LocaleCompare)
+    {
+        FVM_Value value;
+        if (count)
+        {
+            value = args[0];
+        }
+        else
+        {
+            fvm_value_undefined(&value);
+        }
+        unsigned int version = script_.context->swf_info.version;
+        if (script_.root)
+        {
+            unsigned int source_version = 0;
+            if (fvm_movieclip_movie_version(script_.context, script_.root, &source_version) == FVM_OK)
+            {
+                version = source_version;
+            }
+        }
+        const unsigned int string_null_coercion_version = 11; /* Flash Player 10.2. */
+        if (version < string_null_coercion_version &&
+            (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED))
+        {
+            fvm_value_number(&out, text.empty() ? 1 : 0);
+            return FVM_OK;
+        }
+        status = coerce_operand(value, StringType, FVM_AVM2_NO_CLASS, true);
+        Units other;
+        if (status == FVM_OK)
+        {
+            status = decode_text(script_, value, limit - text.size(), other);
+        }
+        return status == FVM_OK ? compare_text(script_, text, other, out) : status;
     }
     const bool uses_delimiter = method == IndexOf || method == LastIndexOf || method == Split;
     const bool absent = method == Split && (!count || args[0].type == FVM_VALUE_UNDEFINED);

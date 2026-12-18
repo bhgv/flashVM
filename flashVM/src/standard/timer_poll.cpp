@@ -72,6 +72,12 @@ fvm_timers_next_delay(FVM_Context *c, unsigned long max_wait_ms, unsigned long *
     {
         return FVM_INVALID_ARGUMENT;
     }
+    if (c->player9_system_paused)
+    {
+        *wait_ms = max_wait_ms;
+        *pending = 0;
+        return FVM_OK;
+    }
 
 
     FVM_ExecutionWorkScope work(c);
@@ -127,6 +133,10 @@ extern "C" FVM_Result fvm_timers_poll(FVM_Context *c, unsigned int *delivered)
         return FVM_INVALID_ARGUMENT;
     }
     *delivered = 0;
+    if (c->player9_system_paused)
+    {
+        return FVM_OK;
+    }
     FVM_Result exchanged = fvm_async_tasks_exchange(c, true);
     if (exchanged != FVM_OK)
     {
@@ -173,7 +183,7 @@ extern "C" FVM_Result fvm_timers_poll(FVM_Context *c, unsigned int *delivered)
                 due.push_back(it->first);
             }
         }
-        for (size_t i = 0; i < due.size(); ++i)
+        for (size_t i = 0; i < due.size() && !c->player9_system_paused; ++i)
         {
             fvm_detail::map<unsigned long, FVM_ScheduledCall *>::iterator found = c->scheduled_calls.find(due[i]);
             if (found == c->scheduled_calls.end() || found->second->deadline > now)

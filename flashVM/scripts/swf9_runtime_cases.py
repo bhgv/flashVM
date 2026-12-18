@@ -80,6 +80,10 @@ GROUPS = {  # Fixture names and the members whose behavior is checked.
         ("flash.sampler::NewObjectSample", "instance", "get", ("object",)),
         ("flash.sampler::DeleteObjectSample", "instance", "const", ("id", "size")),
     ),
+    "flashvm_swf9_Player9SystemCommands_false": (
+        ("flash.system::System", "static", "method", ("exit", "pause", "resume", "setClipboard")),
+        ("flash.system::Security", "static", "method", ("showSettings",)),
+    ),
     "flashvm_swf9_Player9Capabilities_false": (
         ("flash.ui::Keyboard", "static", "get", ("capsLock", "numLock")),
         ("flash.ui::Keyboard", "static", "method", ("isAccessible",)),
@@ -160,6 +164,7 @@ for owner in ("Namespace", "QName", "XML"):
     member = "length" if owner == "XML" else "toString"
     for name in (member, "valueOf"):
         RUNTIME_CASES[(owner, "instance", "method", name, AS3)] = VALUES
+RUNTIME_CASES[("String", "instance", "method", "localeCompare", AS3)] = "flashvm_swf9_Player9PrimitiveMembers_false"
 for name in ("attributes", "contains", "hasComplexContent", "hasSimpleContent"):
     RUNTIME_CASES[("XML", "instance", "method", name, AS3)] = "flashvm_swf9_Xml"
 for name in ("notification", "setNotification"):

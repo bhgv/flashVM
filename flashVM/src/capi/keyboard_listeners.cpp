@@ -265,6 +265,10 @@ dispatch_keyboard(FVM_Context *context, const FVM_KeyboardState *state, int pres
     {
         return FVM_INVALID_ARGUMENT;
     }
+    if (context->player9_system_paused)
+    {
+        return fvm_input_set_keyboard(context, state);
+    }
     try
     {
 
@@ -327,7 +331,7 @@ dispatch_keyboard(FVM_Context *context, const FVM_KeyboardState *state, int pres
         {
             return status;
         }
-        for (size_t i = 0; i < recipients.size(); ++i)
+        for (size_t i = 0; i < recipients.size() && !context->player9_system_paused; ++i)
         {
             FVM_Result result = work.step();
             if (result != FVM_OK)

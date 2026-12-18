@@ -27,6 +27,18 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2257 · Player 9 owner commands and string comparison / Команды хоста и сравнение строк Player 9
+
+Host callbacks receive the calling SWF's source for clipboard, settings and
+debugger requests. The corpus also checks the SWF 9 rules for
+`String.localeCompare`. The font-enabled matrix verifies 2,171 of 2,179
+declarations. [Acceptance](SWF9_COMPLETION.md#v02257)
+
+Обработчик хоста получает адрес вызывающего SWF при работе с буфером
+обмена, панелью настроек и командами отладки. Корпус также проверяет
+правила SWF 9 для `String.localeCompare`. Матрица со шрифтами подтверждает
+2 171 из 2 179 объявлений. [Приёмка](SWF9_COMPLETION.ru.md#v02257)
+
 ### v0.2256 · Player 9 rich text, XML changes and error messages / Форматированный текст, изменения XML и сообщения Player 9
 
 The corpus verifies FlashRichText interchange, glyph geometry in TextSnapshot,

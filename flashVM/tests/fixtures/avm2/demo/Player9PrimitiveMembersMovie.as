@@ -101,6 +101,13 @@ package demo
                 word.toString() === word.valueOf(), word.valueOf() === "aBz");
             trace("locale case", "ЁжA\u0000".toLocaleLowerCase() === "ёжa\u0000",
                 "ЁжA\u0000".toLocaleUpperCase() === "ЁЖA\u0000");
+            trace("locale utf16", "a".localeCompare("z"), "Zoo".localeCompare("zoo"),
+                "😀".localeCompare("a"), "a\u0000c".localeCompare("a\u0000a"), "abc".localeCompare("abc"));
+            trace("locale prefix", "abcd".localeCompare("abc"), "a".localeCompare("ab"), "".localeCompare("a"),
+                "a".localeCompare(""));
+            var collate:Function = "word".localeCompare;
+            trace("locale arguments", collate(null), collate(undefined), collate(), "".localeCompare(null),
+                "3"["locale" + "Compare"](3), collate.length);
         }
 
 
