@@ -409,7 +409,7 @@ void source_project_default(const FirAbcDefault *value, SourceMark at)
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
-const char *source_project_target(const char *name, SourceMark at)
+const char *source_project_callable(const char *name)
 {
     if (project && !project->base && project->exported[0] &&
         !strcmp(local_name(project->exported), name))
@@ -424,9 +424,21 @@ const char *source_project_target(const char *name, SourceMark at)
             return project->imports[i].name;
         }
     }
-    reject(at, "AS3 call needs an imported package function");
     return NULL;
 }
+
+
+/* EN/RU: See source_project.h. / См. source_project.h. */
+const char *source_project_target(const char *name, SourceMark at)
+{
+    const char *target = source_project_callable(name);
+    if (!target)
+    {
+        reject(at, "AS3 call needs an imported package function");
+    }
+    return target;
+}
+
 
 /* EN/RU: See source_project.h. / См. source_project.h. */
 void source_abc_argument(int *values, unsigned *count, int value, SourceMark at)

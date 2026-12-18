@@ -336,6 +336,16 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
         if (ins->op == O_ABC_CALL || ins->op == O_ABC_CALL_VOID || ins->op == O_ABC_FUNCTION)
         {
             const FirAbcSourceUnit *target = provider(providers, count, ins->text);
+            if (!target && ins->op != O_ABC_FUNCTION && fir_abc_primitive_call(ins->text))
+            {
+                if (fir_abc_arguments(module, ins->a, NULL) != 1 ||
+                    (ins->op == O_ABC_CALL && ins->type != T_ANY))
+                {
+                    return problem(diagnostic, error, capacity, line, NULL,
+                        "invalid AS3 primitive conversion signature", ins->text);
+                }
+                continue;
+            }
             if (!target || target->base)
             {
                 return problem(diagnostic, error, capacity, line, NULL, "missing AS3 package function", ins->text);

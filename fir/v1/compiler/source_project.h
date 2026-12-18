@@ -179,6 +179,11 @@ void source_project_result(const FirAbcType *type);
 const char *source_project_target(const char *name, SourceMark at);
 
 
+/* EN: Borrow the authored function selected by name, or return null without a diagnostic.
+ * RU: Получить выбранную по имени авторскую функцию либо null без диагностики. */
+const char *source_project_callable(const char *name);
+
+
 /* EN: Bind the interned name to the current AS3 frame's typed formal or rest Array.
  * RU: Связать имя name с типизированным параметром или массивом rest текущего кадра. */
 void source_abc_parameter(int name, const FirAbcType *type, int rest);

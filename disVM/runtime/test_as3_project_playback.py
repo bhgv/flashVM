@@ -61,6 +61,10 @@ def verify_asinc(runtime, directory, mode, worker, fixtures):
          "this requires an AS3 instance method"),
         (source.replace("int(-9.75)", "int()", 1), "int conversion requires exactly one argument"),
         (source.replace("int(-9.75)", "int(1, 2)", 1), "int conversion requires exactly one argument"),
+        (source.replace("uint(-1.5)", "uint()", 1), "uint conversion requires exactly one argument"),
+        (source.replace("uint(-1.5)", "uint(1, 2)", 1), "uint conversion requires exactly one argument"),
+        (source.replace("String(null)", "String()", 1), "AS3 primitive conversion requires exactly one argument"),
+        (source.replace('Number("8.5")', "Number(1, 2)", 1), "AS3 primitive conversion requires exactly one argument"),
     )
     for body, diagnostic in cases:
         with TemporaryDirectory(prefix="native-as3-asinc-", dir=directory) as work:

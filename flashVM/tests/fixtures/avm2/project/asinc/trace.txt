@@ -1,4 +1,10 @@
 int calls -9 -9 -1 0 1
+uint calls 4294967295 1 0 1 0
+primitive calls true 8.5 false true
+cast operand
+cast operand
+cast operand
+-1.5
 owner launched
 true
 0

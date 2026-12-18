@@ -60,6 +60,13 @@ blocks and links the used sources into SWF 9.
 [Project build](../../../ide/COMPILER-SERVICE.md#as3-projects) ·
 [Source API](fir_source_abc_module.md) · [Link checks](fir_abc_check_links.md) · [Emitter](fir_abc_module.md)
 
+Native projects accept one-argument calls to `int`, `uint`, `Number`,
+`Boolean` and `String` in expressions and as statements. Integer conversions
+keep ActionScript's signed or unsigned 32-bit result. The public `String`
+call converts null to the string `"null"`. A local callable with the same
+name takes precedence, and a discarded value still evaluates its operand.
+[Native project test](../../../flashVM/tests/fixtures/avm2/project/asinc/DefaultsDocument.as3)
+
 Text FIR can look up a public global, construct an object and pass a computed
 key to `getproperty` or `setproperty` through ABC `MultinameL`. In the
 [example](../examples/as3/computed-members.fir), these operations store `42`

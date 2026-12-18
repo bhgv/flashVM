@@ -11,6 +11,15 @@
 #define FIR_ABC_BASE_REFERENCE '^' /* Prefix a lookup starting in the lexical base. / Поиск от лексической базы. */
 #define FIR_ABC_MEMBER_NAMESPACE '#' /* Separate a trait's local name from its decoded URI. */
 
+
+/* EN: Report whether text names a public primitive class callable with one value.
+ * RU: Проверить, обозначает ли text открытый простой класс, вызываемый с одним значением. */
+static inline int fir_abc_primitive_call(const char *text)
+{
+    return !strcmp(text, "String") || !strcmp(text, "Number") || !strcmp(text, "Boolean");
+}
+
+
 /* EN: Validate a terminated dotted AS3 name restricted to ASCII identifiers.
  * RU: Проверить завершённое нулём имя AS3 из идентификаторов ASCII через точку. */
 static inline int fir_abc_name(const char *text)

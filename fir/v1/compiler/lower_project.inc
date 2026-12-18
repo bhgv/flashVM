@@ -157,73 +157,7 @@ static int source_abc_chain(const int *arguments, unsigned count, unsigned flags
 }
 
 
-/* EN: Resolve a name index to an unshadowed project-owned function spelling.
- * RU: Разрешить индекс имени в незатенённое имя функции проекта. */
-static const char *source_abc_target(int name)
-{
-    if (bindings[name] >= 0)
-    {
-        reject("local binding shadows the imported AS3 function");
-        return NULL;
-    }
-    return source_project_target(names[name], location);
-}
-
-
-/* EN: Spell one admitted managed scalar type for staged FIR.
- * RU: Записать имя поддерживаемого скалярного типа для FIR. */
-static const char *source_abc_type_spelling(FirType type)
-{
-    switch (type)
-    {
-    case T_F64:
-        return "f64";
-    case T_BOOL:
-        return "bool";
-    case T_STRING:
-        return "string";
-    default:
-        return "any";
-    }
-}
-
-
-/* EN: Emit a typed call with borrowed target and evaluated operands.
- * RU: Выпустить типизированный вызов по имени цели и готовым операндам. */
-static int source_abc_emit_call(const char *operation, const char *target,
-    const int *arguments, unsigned count, int discard)
-{
-    if (!target || failed)
-    {
-        return 0;
-    }
-    const int chain = source_abc_chain(arguments, count, 0);
-    const int value = discard ? -1 : table_value(T_ANY);
-    if (!failed)
-    {
-        fputs("    ", destination);
-        if (!discard)
-        {
-            fprintf(destination, "%%v%d: any = ", value);
-        }
-        fprintf(destination, "%s ", operation);
-        fir_quote(destination, target);
-        if (chain >= 0)
-        {
-            fprintf(destination, ", %%v%d", chain);
-        }
-        fputc('\n', destination);
-    }
-    return value;
-}
-
-
-/* EN/RU: See source_project.h. / См. source_project.h. */
-int source_abc_call(int name, const int *arguments, unsigned count, int discard)
-{
-    return source_abc_emit_call(discard ? "abc.call_void" : "abc.call",
-        source_abc_target(name), arguments, count, discard);
-}
+#include "lower_abc_calls.inc"
 
 
 /* EN: Check an authored spelling before deferring signature resolution to the linker.

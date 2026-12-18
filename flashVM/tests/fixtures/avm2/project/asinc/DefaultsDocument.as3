@@ -35,6 +35,11 @@ package demo
         {
             super();
             trace("int calls " + int(-9.75) + " " + int("-9.75") + " " + int(4294967295) + " " + int(null) + " " + int(true));
+            trace("uint calls " + uint(-1.5) + " " + uint("4294967297") + " " + uint(null) + " " + uint(true) + " " + uint(0 / 0));
+            trace("primitive calls " + (String(null) is String) + " " + Number("8.5") + " " + Boolean(0) + " " + Boolean({}));
+            int(DefaultsDocument.integralOperand());
+            uint(DefaultsDocument.integralOperand());
+            trace(DefaultsDocument.shadowConversion(DefaultsDocument.integralOperand));
             DefaultsDocument.retained = {amount: 40};
             var handle:Task = DefaultsDocument.compute(DefaultsDocument.retained);
             this.task = handle;
@@ -42,6 +47,23 @@ package demo
             var subscription:* = handle.onDone(callback);
             this.addEventListener(Event.ENTER_FRAME, this.checkSignal);
             trace(DefaultsDocument.asinc());
+        }
+
+
+        // EN: Reveal evaluation even when a caller discards the cast result.
+        // RU: Показать вычисление операнда даже при отбрасывании результата приведения.
+        private static function integralOperand():Number
+        {
+            trace("cast operand");
+            return -1.5;
+        }
+
+
+        // EN: A local callable with the same spelling takes precedence over the built-in.
+        // RU: Локальное вызываемое значение с тем же именем имеет приоритет над встроенным.
+        private static function shadowConversion(uint:Function):Number
+        {
+            return uint();
         }
 
 

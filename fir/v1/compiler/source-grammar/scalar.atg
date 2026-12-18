@@ -315,7 +315,7 @@
     (. int arguments[FIR_ABC_CALL_ARGUMENTS]; unsigned count = 0; SourceMark at; .)
     "int" (. capture(); at = source_mark(); .)
     AbcArguments<arguments,&count,at,0>
-    (. source_restore(at); *result = source_abc_int_conversion(arguments, count); .)
+    (. source_restore(at); *result = source_abc_integer_conversion(arguments, count, T_I32); .)
   .
 
   /* EN: Compile a primary operand. The XML scanner can end a name at a closing brace

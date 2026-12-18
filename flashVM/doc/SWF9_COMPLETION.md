@@ -44,7 +44,7 @@ of its ABC and correct resource linking.
 
 - [x] Extend the Coco/R frontend from declaration trees to expressions and statements with source ranges. [Syntax tree](#v02289)
 - [x] Connect name resolution, imports, namespaces, scopes and captures to a program model with source-located binding results. [Name binding](#v02290)
-- [ ] Complete type checking and coercions, classes and interfaces, inheritance, accessors, parameters, calls and external library signatures within the target ABI. Cover branches, loops, exceptions, closures, E4X and other AS3 constructs in the target syntax and semantics matrix.
+- [ ] Complete type checking and coercions, classes and interfaces, inheritance, accessors, parameters, calls and external library signatures within the target ABI. Cover branches, loops, exceptions, closures, E4X and other AS3 constructs in the target syntax and semantics matrix. [Primitive conversions](#v02291)
 - [ ] Emit verifiable ABC with correct stack and scope state, exception tables, metadata, `debugfile`/`debugline` and local names. Verify lowering of `asinc` and captures into a native task. Compare programs compiled by the native toolchain and Flex in both engines. [Frontend](../../compiler/as3/README.md) · [Toolchain and IDE](AVM2_ROADMAP.md#6-compiler-linker-and-dis-ide)
 
 ### 6. Complete project and resource linking
@@ -214,6 +214,18 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2291
+
+The native project compiler accepts `uint`, `Number`, `Boolean` and `String`
+calls with one argument. Both integer conversion forms also work when the
+result is discarded. The checks cover wrapping to unsigned 32 bits,
+`String(null)`, named local callable shadowing, evaluation of discarded
+operands and arity diagnostics. The same source produced
+the expected trace in four native Build and Debug films and two Flex films
+with Player 9 settings. Both FlashVM engines passed all six. The 94 FIR tests,
+two DisVM project checks and two native project playback checks also passed.
+[Native primitive conversions](../../fir/v1/doc/fir1_abc.md) · [Project playback](../../disVM/runtime/test_as3_project_playback.py)
 
 ## v0.2290
 
