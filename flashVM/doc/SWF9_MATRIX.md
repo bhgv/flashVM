@@ -119,6 +119,16 @@ The independent `doabc_is_eager` film prints `Success!` in both engines
 after adding a terminating End tag and updating the container length.
 [Default value decoder](../src/avm2/constants.cpp) · [Script trait tests](../tests/avm2_script_traits.cpp) · [AVMplus default values](https://github.com/adobe-flash/avmplus/blob/65a05927767f3735db37823eebf7d743531f5d37/core/PoolObject.cpp) · [Independent SWF 9](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/doabc_is_eager)
 
+### Outer scope indices
+
+`getouterscope` addresses the lexical positions in a class method. When
+the script's implicit global is also its first pushed scope, one global
+position precedes the base-class objects. The runtime keeps the capture
+layout required by closures compiled with padded scope depths. The
+independent SWF traces the global and the ordered class objects from
+`Object` to `MovieClip`.
+[Outer scope read](../src/avm2/execute.cpp#L176) · [Reference film](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/getouterscope)
+
 ### Exception reachability
 
 Since v0.2275 the depth verifier requires room for the catch operand when the

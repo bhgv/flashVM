@@ -380,6 +380,21 @@ FVM_Result object_class_name(Script &script, const FVM_Value &value, FVM_Value &
 
 
 /* EN/RU: See reflection.hpp. / См. reflection.hpp. */
+FVM_Result builtin_class_local_name(GlobalNative id, FVM_Value &out)
+{
+    FVM_Value full;
+    const FVM_Result result = native_name(id, false, full);
+    if (result != FVM_OK || full.type != FVM_VALUE_STRING)
+    {
+        return result == FVM_OK ? FVM_NOT_FOUND : result;
+    }
+    FVM_Value package;
+    split(full, package, out);
+    return FVM_OK;
+}
+
+
+/* EN/RU: See reflection.hpp. / См. reflection.hpp. */
 GlobalNative reflection_utility(const FVM_Value &name)
 {
     for (size_t i = 0; i < sizeof(Utilities) / sizeof(*Utilities); ++i)

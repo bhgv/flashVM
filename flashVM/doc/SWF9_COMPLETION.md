@@ -214,6 +214,17 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
+## v0.2276
+
+The independent `getouterscope` film now traces one global followed by the
+display class chain in both engines. Class method ABC addresses logical
+outer indices while Flex closures use their recorded capture layout.
+Implicit string conversion reports the global and builtin class names.
+[Outer scope indices](SWF9_MATRIX.md#outer-scope-indices)
+
+Three x86-64 profiles passed 266, 266 and 247 SWF 9 tests. Each profile also
+passed the ABC, exception, closure, domain, inheritance and script trait tests.
+
 ## v0.2275
 
 ABC with a zero-depth operand stack now loads when the protected range is

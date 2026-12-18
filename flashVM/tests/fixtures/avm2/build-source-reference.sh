@@ -120,6 +120,7 @@ import zlib
 fixtures, output = map(Path, sys.argv[1:])
 names = (
     "verify_unreachable_exception",
+    "getouterscope",
     "scopes_dont_cache/order-1",
     "scopes_dont_cache/order-2",
     "super_get_call",

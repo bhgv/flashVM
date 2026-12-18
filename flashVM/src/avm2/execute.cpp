@@ -174,8 +174,26 @@ FVM_Result Activation::stack(const Instruction &ins)
     case NextValue:
         return enumerate(ins);
     case GetOuterScope:
-        stack_.push_back(scope_at(ins.index));
+    {
+        size_t index = ins.index;
+        /* EN: A class's implicit script global and its first pushscope can
+         * share a position in ABC's outer indices. Keep the recorded capture
+         * layout for compiler-generated closures.
+         * RU: Неявный глобальный объект и первый pushscope могут иметь общий
+         * индекс внешней области класса в ABC. Сохранить записанные позиции
+         * захватов замыканий компилятора. */
+        if (index && method_.klass != FVM_AVM2_NO_CLASS && outer_count_ > 1 &&
+            script_.owns(outer_[0]) && script_.owns(outer_[1]))
+        {
+            ++index;
+        }
+        if (index >= outer_count_)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        stack_.push_back(scope_at(index));
         break;
+    }
     case SetLocal:
         locals_[ins.index] = stack_.back();
         stack_.pop_back();

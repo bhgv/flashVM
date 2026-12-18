@@ -34,6 +34,11 @@ class Script;
  * RU: Заимствовать локальное имя класса для Object.prototype.toString. */
 FVM_Result object_class_name(Script &script, const FVM_Value &value, FVM_Value &out);
 
+
+/* EN: Return a builtin class's unqualified name in out for its class object.
+ * RU: Вернуть короткое имя встроенного класса id для его объекта класса. */
+FVM_Result builtin_class_local_name(GlobalNative id, FVM_Value &out);
+
 /* [GC:] EN: Find an exact visible definition. A probe reads no initializer.
  * RU: Найти точное видимое определение. Проверка не запускает инициализатор. */
 FVM_Result lookup_definition(Script &script, FVM_AVM2Movie *domain, const FVM_Value &name, bool probe,

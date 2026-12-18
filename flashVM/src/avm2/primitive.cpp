@@ -17,6 +17,7 @@
 #include "library_values.hpp"
 #include "loader.hpp"
 #include "reflection.hpp"
+#include "runtime_globals.hpp"
 #include "regexp.hpp"
 #include "scalar_classes.hpp"
 #include "../core/object_root_scope.hpp"
@@ -51,9 +52,24 @@ FVM_Result default_text(Script &script, const FVM_Value &receiver, const Instanc
     {
         return fvm_value_string(&out, "function Function() {}");
     }
+    if (global_entry(script, receiver) != FVM_AVM2_NO_ENTRY)
+    {
+        return fvm_value_string(&out, "[object global]");
+    }
     const size_t index = target.storage ? target.index : class_index(script.movie, receiver);
+    const GlobalNative builtin = builtin_class_id(script.context, receiver);
+    const char *prefix = "[object ";
     FVM_Value name;
-    if (index == FVM_AVM2_NO_CLASS)
+    if (builtin != NoNative)
+    {
+        const FVM_Result result = builtin_class_local_name(builtin, name);
+        if (result != FVM_OK)
+        {
+            return result == FVM_NOT_FOUND ? fvm_value_string(&out, "[object Object]") : result;
+        }
+        prefix = "[class ";
+    }
+    else if (index == FVM_AVM2_NO_CLASS)
     {
         if (object->resource_kind != FVM_RESOURCE_MOVIECLIP && object->resource_kind != FVM_RESOURCE_AVM2_STAGE)
         {
@@ -68,10 +84,13 @@ FVM_Result default_text(Script &script, const FVM_Value &receiver, const Instanc
     else
     {
         name = script.movie.classes[index].name;
+        if (!target.storage)
+        {
+            prefix = "[class ";
+        }
     }
 
     const size_t size = fvm_value_string_size(&name);
-    const char *prefix = target.storage || index == FVM_AVM2_NO_CLASS ? "[object " : "[class ";
     const size_t start = std::strlen(prefix);
     fvm_detail::vector<char> text(start + size + 1);
     std::memcpy(text.begin(), prefix, start);
