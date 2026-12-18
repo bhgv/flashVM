@@ -122,6 +122,7 @@ names = (
     "verify_unreachable_exception",
     "getouterscope",
     "with",
+    "scope_optimizations",
     "scopes_dont_cache/order-1",
     "scopes_dont_cache/order-2",
     "super_get_call",

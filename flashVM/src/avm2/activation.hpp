@@ -237,9 +237,9 @@ class Activation
     FVM_Result scalar_pair(Opcode opcode, const FVM_Value &left, const FVM_Value &right, FVM_Value &out);
 
 
-    /* EN: Resolve a lexical or domain binding, triggering a visible lazy script when necessary.
-     * RU: Разрешить лексическую ссылку или определение домена, при необходимости запустив скрипт. */
-    FVM_Result lexical_receiver(const Property &binding, Opcode opcode, FVM_Value &out);
+    /* EN: Resolve binding using ins's verified local scope skip. Start the selected lazy script if needed.
+     * RU: Разрешить binding с указанным в ins пропуском областей. При необходимости запустить найденный скрипт. */
+    FVM_Result lexical_receiver(const Property &binding, const Instruction &ins, FVM_Value &out);
 
 
     /* EN: Read binding on a known global, native root or extension receiver.

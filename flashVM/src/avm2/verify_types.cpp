@@ -224,25 +224,67 @@ FVM_Result check_slot(Linker &linker, const Method &method, const Instruction &o
     }
     return FVM_INVALID_ARGUMENT;
 }
+
+
+/* EN: Skip innermost ordinary scopes whose declared layouts cannot bind the name.
+ * RU: Пропустить ближайшие обычные области, чьи объявленные типы не содержат имя. */
+FVM_Result narrow_lexical_search(Linker &linker, const Method &method, Instruction &op,
+                                const KindMask *scopes, size_t depth, const InstanceKinds &instances)
+{
+    const FVM_AVM2Movie &movie = linker.movie;
+    const Property &binding = movie.properties[op.index];
+    if (binding.xml_only || binding.binding == NoBinding)
+    {
+        return FVM_OK;
+    }
+    for (size_t i = depth; i > 0; --i)
+    {
+        KindMask kind = scopes[i - 1] & ~KindMask(NullKind);
+        size_t cursor = 0, klass;
+        bool token;
+        if (!instances.next(kind, cursor, klass, token) || kind || token ||
+            movie.classes[klass].base != NativeObject || movie.classes[klass].external_base.movie)
+        {
+            break;
+        }
+        if (!linker.lookup_budget)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        --linker.lookup_budget;
+        const ClassMember *member = 0;
+        if (find_member(movie, klass, method.lexical_class, binding, AnyMember, member) != FVM_OK || member)
+        {
+            break;
+        }
+        ++op.arguments;
+    }
+    return FVM_OK;
+}
 }
 
 
 /* EN/RU: See instruction_decode.hpp. / См. instruction_decode.hpp. */
 FVM_Result verify_operand_types(Linker &linker, const Method &method, const FVM_ABCBody &body,
-                                const fvm_detail::vector<Record> &records, size_t reserved)
+                                fvm_detail::vector<Record> &records, size_t reserved)
 {
     bool typed_operands = false;
+    bool authored_coercion = false;
+    bool dynamic_scope = false;
     bool linked_scope = method.lexical_class == FVM_AVM2_NO_CLASS && method.enclosing == FVM_AVM2_NO_METHOD &&
         !method.activation_count && !method.handler_count;
     for (size_t i = 0; i < records.size(); ++i)
     {
         const Instruction &op = records[i].op;
         const Opcode opcode = op.opcode;
+        authored_coercion = authored_coercion || (opcode == Coerce && op.index == ClassInstanceType);
+        dynamic_scope = dynamic_scope || opcode == PushWith;
         typed_operands = typed_operands || opcode == GetSlot || opcode == SetSlot || requires_signed_operand(opcode) ||
             (opcode == NewObject && op.arguments);
         linked_scope = linked_scope && opcode != PushWith;
     }
-    if (!typed_operands)
+    const bool typed_scopes = authored_coercion && !dynamic_scope;
+    if (!typed_operands && !typed_scopes)
     {
         return FVM_OK;
     }
@@ -346,9 +388,18 @@ FVM_Result verify_operand_types(Linker &linker, const Method &method, const FVM_
         {
             continue;
         }
-        const Record &record = records[i];
+        Record &record = records[i];
         const Opcode opcode = record.op.opcode;
-        if (requires_signed_operand(opcode))
+        if (typed_scopes && (opcode == GetLex || opcode == FindProperty || opcode == FindPropStrict))
+        {
+            const KindMask *scopes = frames.begin() + i * layout.width + layout.locals;
+            const FVM_Result result = narrow_lexical_search(linker, method, record.op, scopes, shapes[i].scope, instances);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        else if (requires_signed_operand(opcode))
         {
             const size_t operand = opcode == HasNext2 ? record.op.arguments : layout.stack + shapes[i].stack - 1;
             const KindMask kind = frames[i * layout.width + operand];

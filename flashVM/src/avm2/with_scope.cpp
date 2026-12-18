@@ -82,13 +82,15 @@ FVM_Result Activation::capture_scope(size_t index, FVM_Value &out)
 }
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::lexical_receiver(const Property &binding, Opcode opcode, FVM_Value &out)
+FVM_Result Activation::lexical_receiver(const Property &binding, const Instruction &ins, FVM_Value &out)
 {
+    const Opcode opcode = ins.opcode;
     const FVM_Value *xml_attribute_scope = 0;
     if (opcode != FindDefinition && (method_.lexical_class != FVM_AVM2_NO_CLASS ||
         method_.enclosing != FVM_AVM2_NO_METHOD || method_.activation_count || method_.handler_count || !with_scopes_.empty()))
     {
-        for (size_t depth = outer_count_ + scopes_.size(); depth > 0; --depth)
+        const size_t local = scopes_.size() - std::min(ins.arguments, scopes_.size());
+        for (size_t depth = outer_count_ + local; depth > 0; --depth)
         {
             const size_t index = depth - 1;
             const FVM_Value &scope = scope_at(index);

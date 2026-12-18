@@ -78,6 +78,12 @@ FVM_Result verify_depths(Linker &linker, Method &method, const FVM_ABCBody &body
                          const fvm_detail::vector<Record> &records, bool constructor, size_t scope_padding)
 {
     const FVM_AVM2Movie &movie = linker.movie;
+    /* EN: The player creates these direct native bases before the ABC body starts.
+     * RU: Плеер создаёт эти непосредственные нативные базы до запуска тела ABC. */
+    const Class *klass = constructor ? &movie.classes[method.klass] : 0;
+    const bool requires_super = klass && (klass->base_class != FVM_AVM2_NO_CLASS || klass->external_base.movie ||
+        (klass->base != NativeObject && klass->base != NativeShape &&
+         klass->base != NativeSprite && klass->base != NativeMovieClip));
     fvm_detail::vector<Depth> depths(records.size());
     fvm_detail::vector<size_t> pending;
     fvm_detail::vector<WithPath> paths;
@@ -178,7 +184,7 @@ FVM_Result verify_depths(Linker &linker, Method &method, const FVM_ABCBody &body
         {
             // EN: Returning discards the frame, including a pending finally selector.
             // RU: Возврат удаляет весь кадр, включая ожидающий селектор finally.
-            if (constructor && !next.super_called)
+            if (requires_super && !next.super_called)
             {
                 return FVM_INVALID_ARGUMENT;
             }

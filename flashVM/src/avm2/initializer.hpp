@@ -27,7 +27,7 @@ struct Instruction
 {
     Opcode opcode;     /* Normalized opcode. */
     size_t index;      /* Local register, branch, method or resolved property index. */
-    size_t arguments;  /* Argument count, or linked class index for reference coercion. */
+    size_t arguments;  /* Extra operand data, including arity, a class index or a lexical scope skip. */
     FVM_Value literal; /* Scalar constant; string bytes are borrowed. */
     unsigned int offset; /* Byte offset within the original ABC method body. */
     unsigned int source; /* One-based movie source position, or zero. */

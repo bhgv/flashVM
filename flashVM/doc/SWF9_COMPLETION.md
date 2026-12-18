@@ -21,7 +21,7 @@ of its ABC and correct resource linking.
 
 ### 2. Complete AVM2 and ABC verification
 
-- [ ] Compare rules at branch joins and exception handlers, operand and scope stack types and depths, name resolution and script and class initialization order. Fix confirmed verifier and execution differences.
+- [x] Compare rules at branch joins and exception handlers, operand and scope stack types and depths, name resolution and script and class initialization order. Fix confirmed verifier and execution differences. [Verifier acceptance](#v02279)
 - [ ] Complete remaining call and construction forms, enumeration receivers, coercions and diagnostics when comparisons against Player 9 expose gaps. Exercise native and authored classes together, namespaces, inheritance, exceptions and effects across nested calls.
 - [x] Run accepted and rejected ABC in interpreter and JIT, including exception paths, execution budgets, garbage collection and debugger stops. The engines agree on the results and effect order in this corpus. [v0.2263 evidence](SWF9_MATRIX.md#property-receivers-and-integer-operands)
 
@@ -213,6 +213,22 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2279
+
+The `scope_optimizations` reference now resolves the instance field before
+coercion and the script class name after coercion. Direct native instances of
+`Object`, `Shape`, `Sprite` and `MovieClip` are already initialized when their
+ABC constructor begins. Constructors with authored bases retain their
+base-initialization check.
+[Outer scope reference](SWF9_MATRIX.md#outer-scope-indices)
+
+The verifier acceptance covers accepted and rejected operand and scope
+joins, protected ranges, typed catch cells, outer-scope indices and
+closure captures. The script trait, inheritance and movie-domain tests
+check eager and lazy initialization, including a cycle between scripts.
+The three x86-64 profiles passed 268, 268 and 249 SWF 9 tests and six focused
+AVM2 checks each.
 
 ## v0.2278
 

@@ -121,6 +121,14 @@ after adding a terminating End tag and updating the container length.
 
 ### Outer scope indices
 
+In ordinary lexical scope, an explicit coercion to an authored class can
+hide subclass-only traits from name lookup. The verifier narrows lookup for
+a linked script name when the innermost known scope type declares no matching
+trait. The `scope_optimizations` reference checks lookup before and after the
+coercion. Its document constructor uses a direct native `Sprite` base, which
+is initialized when the player creates the display object.
+[Scope type reference](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/scope_optimizations)
+
 Script initializers can capture a closure after explicitly pushing their
 implicit global. The verifier allows one repeated global at that entry
 point. Runtime capture confirms that both positions hold the same object.

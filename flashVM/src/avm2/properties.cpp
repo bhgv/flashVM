@@ -246,7 +246,7 @@ FVM_Result Activation::property(const Instruction &ins)
     if (ins.opcode == FindProperty || ins.opcode == FindPropStrict || ins.opcode == FindDefinition || ins.opcode == GetLex)
     {
         FVM_Value receiver, value;
-        FVM_Result result = lexical_receiver(binding, ins.opcode, receiver);
+        FVM_Result result = lexical_receiver(binding, ins, receiver);
         if (result != FVM_OK)
         {
             return result;
