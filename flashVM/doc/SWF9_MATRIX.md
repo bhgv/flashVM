@@ -119,6 +119,14 @@ The independent `doabc_is_eager` film prints `Success!` in both engines
 after adding a terminating End tag and updating the container length.
 [Default value decoder](../src/avm2/constants.cpp) · [Script trait tests](../tests/avm2_script_traits.cpp) · [AVMplus default values](https://github.com/adobe-flash/avmplus/blob/65a05927767f3735db37823eebf7d743531f5d37/core/PoolObject.cpp) · [Independent SWF 9](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/doabc_is_eager)
 
+### Exception reachability
+
+The depth verifier joins a catch entry after it reaches a protected instruction.
+This gives the depth and type verifiers the same source of exception edges.
+A regression checks a method that returns before its protected range. The
+Ruffle `verify_unreachable_exception` fixture runs in both engines with the
+original decompressed body in a SWF 9 container. [Exception tests](../tests/avm2_exceptions.cpp) · [Reference fixture](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/verify_unreachable_exception)
+
 ## Player 9 API
 
 [The SDK checker](../scripts/check_swf9_definitions.py) writes
@@ -130,14 +138,15 @@ JUnit results and distinguishes failures, skipped checks and absent
 checks. [Reproduction and the three x86-64 results](SWF9_COMPLETION.md#v02259)
 show 2,179 declarations with passing checks in both font-enabled profiles.
 The corpus checks [HTML image layout and pixels](AVM2_TEXT_REFLECTION.md#image-positions-in-html-text).
-System IME composition and other scenarios remain in the
+The native and SDL tests cover [IME composition](FVM_INPUT_DISPATCH_COMPOSITION.md).
+Physical input and the remaining scenarios are listed in the
 [playback checklist](SWF9_COMPLETION.md#3-complete-swf-9-playback-and-player-9-apis).
 
 ## FlashVM extensions
 
 | Entry points | Implementation and evidence | Remaining coverage |
 | --- | --- | --- |
-| `flashvm.Async`, `Task`, `TaskResult` | [AVM2 name binding](../src/avm2/builtin_names.cpp) · [Task guide](ASINC_RUN.md#as3-in-swf-9) · [Worker domains and returned graphs](../tests/avm2_worker_domains.cpp) | Source forms of `asinc`, wider capture and lifecycle cases. |
+| `flashvm.Async`, `Task`, `TaskResult` | [AVM2 name binding](../src/avm2/builtin_names.cpp) · [Task guide](ASINC_RUN.md#as3-in-swf-9) · [Worker domains and returned graphs](../tests/avm2_worker_domains.cpp) · [Paired source `asinc`](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md) | Wider capture, cancellation and completion cases. |
 | `flashvm.Ref` | [Live reference contracts and paired checks](AS_VARIABLE_REFS.md#as3-in-swf-9) · [Worker value exchange](../tests/avm2_worker_values.cpp) | Implicit lexical and typed field targets, rebinding and lifetime across transports. |
 | `flashvm.Channel`, `Mutex`, `Table` | [Extension contracts](ACTIONSCRIPT_EXTENSIONS.md) · [Named channel test](../tests/avm2_styx_channels.cpp) · [Paired C SDK and Dis fixtures](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md) | Check resource cleanup, nested references and cancellation across all intended execution profiles. |
 | UniBus and StyxRPC | [Host bridge profile](STYX_RPC.md) · [Paired C SDK and Dis integration](../../lib/styxrpc/cmake/DisvmTests.cmake) | Bridged cases require StyxRPC. Remote task failure, denied access and connection loss remain release scenarios. |

@@ -74,9 +74,10 @@ bool join(size_t target, const Depth &next, fvm_detail::vector<Depth> &depths, f
  * flex_activation permits bounded padding from Flex's recorded initial depth.
  * RU: Проверить стеки и состояние конструктора на достижимых переходах, учесть внешние области.
  * flex_activation разрешает ограниченное завышение начальной глубины Flex. */
-FVM_Result verify_depths(const FVM_AVM2Movie &movie, Method &method, const FVM_ABCBody &body,
+FVM_Result verify_depths(Linker &linker, Method &method, const FVM_ABCBody &body,
                          const fvm_detail::vector<Record> &records, bool constructor, bool flex_activation)
 {
+    const FVM_AVM2Movie &movie = linker.movie;
     fvm_detail::vector<Depth> depths(records.size());
     fvm_detail::vector<size_t> pending;
     fvm_detail::vector<WithPath> paths;
@@ -84,13 +85,6 @@ FVM_Result verify_depths(const FVM_AVM2Movie &movie, Method &method, const FVM_A
     const Depth start = {0, 0, 0, true, false};
     join(0, start, depths, pending);
     const Depth caught = {1, 0, 0, true, constructor};
-    for (size_t i = method.handlers; i < method.handlers + method.handler_count; ++i)
-    {
-        if (!join(movie.handlers[i].target, caught, depths, pending))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-    }
     for (size_t work = 0; work < pending.size(); ++work)
     {
         const size_t index = pending[work];
@@ -102,6 +96,21 @@ FVM_Result verify_depths(const FVM_AVM2Movie &movie, Method &method, const FVM_A
                 record.op.opcode == SetGlobalSlot) && !body.initial_scope && !next.scope))
         {
             return FVM_INVALID_ARGUMENT;
+        }
+        /* EN: A catch acquires a predecessor only from reachable protected code.
+         * RU: У обработчика появляется предшественник только из достижимого защищённого кода. */
+        if (method.handler_count > linker.lookup_budget)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        linker.lookup_budget -= method.handler_count;
+        for (size_t i = method.handlers; i < method.handlers + method.handler_count; ++i)
+        {
+            const ExceptionHandler &handler = movie.handlers[i];
+            if (index >= handler.first && index < handler.end && !join(handler.target, caught, depths, pending))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
         }
         if ((record.needs_with && !next.with_path && method.enclosing == FVM_AVM2_NO_METHOD) ||
             (record.op.opcode == NewClass && next.with_path))
@@ -404,7 +413,7 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
             }
         }
     }
-    FVM_Result result = verify_depths(movie, method, body, records, constructor, flex_activation);
+    FVM_Result result = verify_depths(linker, method, body, records, constructor, flex_activation);
     if (result == FVM_OK)
     {
         result = verify_operand_types(linker, method, body, records, temporary);

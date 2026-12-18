@@ -214,6 +214,25 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
+## v0.2274
+
+Depth verification now joins an exception handler from reachable instructions
+in its protected range. The regression returns before that range. The
+independent `verify_unreachable_exception` fixture now emits both expected
+lines in the interpreter and JIT. The source reference builder keeps the
+original decompressed body and places it in a SWF 9 container when the
+fixture is present. [Exception reachability](SWF9_MATRIX.md#exception-reachability)
+
+The three x86-64 profiles passed 259, 259 and 240 SWF 9 checks. Both native
+project runs, both SDL composition tests and the four paired source `asinc`
+tests also passed.
+
+Ten unmodified AVM1 probes from SWF 5 through SWF 8 matched the pinned Ruffle
+trace files byte for byte. The cases cover Boolean and string coercion,
+equality, ordered comparison and unsigned shift. The AVM1 unit run passed
+134 tests and skipped interprocess LocalConnection after the host rejected
+the Linux abstract Unix socket. [External AVM1 reference runner](SWF_REFERENCE_RUNNER.md#v0106--root-timeline-comparison) · [Pinned movies](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm1)
+
 ## v0.2273
 
 The native AS3 project compiler accepts `int(value)` in expressions and

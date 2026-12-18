@@ -122,6 +122,15 @@ ABC `newobject` принимает пары из строкового имени
 завершающего тега End и пересчёта длины контейнера.
 [Чтение начальных значений](../src/avm2/constants.cpp) · [Тесты членов скрипта](../tests/avm2_script_traits.cpp) · [Начальные значения AVMplus](https://github.com/adobe-flash/avmplus/blob/65a05927767f3735db37823eebf7d743531f5d37/core/PoolObject.cpp) · [Независимый SWF 9](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/doabc_is_eager)
 
+### Достижимость обработчиков исключений
+
+Верификатор глубин добавляет вход в обработчик при посещении достижимой
+инструкции защищённого диапазона. Верификаторы глубин и типов получают
+одинаковые переходы исключений. Регрессия проверяет метод, возвращающий
+управление до защищённого диапазона. Фильм Ruffle `verify_unreachable_exception`
+проходит в обоих движках с исходным распакованным телом в контейнере SWF 9.
+[Тесты исключений](../tests/avm2_exceptions.cpp) · [Эталонный фильм](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/verify_unreachable_exception)
+
 ## API Player 9
 
 [Проверка SDK](../scripts/check_swf9_definitions.py) формирует
@@ -133,14 +142,15 @@ ABC `newobject` принимает пары из строкового имени
 трёх профилей x86-64](SWF9_COMPLETION.ru.md#v02259) показывают 2 179
 деклараций с проходящими проверками в обоих профилях со шрифтами.
 Корпус проверяет [раскладку и пиксели HTML-изображений](AVM2_TEXT_REFLECTION.ru.md#позиции-изображений-в-html-тексте).
-Системная композиция IME и другие сценарии остаются в
+Нативные тесты и очередь SDL проверяют [композицию IME](FVM_INPUT_DISPATCH_COMPOSITION.ru.md).
+Физический ввод и остальные сценарии перечислены в
 [плане воспроизведения](SWF9_COMPLETION.ru.md#3-завершить-воспроизведение-swf-9-и-api-player-9).
 
 ## Расширения FlashVM
 
 | Точки входа | Реализация и проверки | Остаток |
 | --- | --- | --- |
-| `flashvm.Async`, `Task`, `TaskResult` | [Связывание имён AVM2](../src/avm2/builtin_names.cpp) · [Руководство по задачам](ASINC_RUN.ru.md#as3-в-swf-9) · [Домены задач и возвращаемые графы](../tests/avm2_worker_domains.cpp) | Формы исходного `asinc`, дополнительные захваты и сценарии завершения. |
+| `flashvm.Async`, `Task`, `TaskResult` | [Связывание имён AVM2](../src/avm2/builtin_names.cpp) · [Руководство по задачам](ASINC_RUN.ru.md#as3-в-swf-9) · [Домены задач и возвращаемые графы](../tests/avm2_worker_domains.cpp) · [Парный сценарий из исходного `asinc`](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.ru.md) | Дополнительные сценарии захвата, отмены и завершения. |
 | `flashvm.Ref` | [Живые ссылки и парные проверки](AS_VARIABLE_REFS.ru.md#as3-в-swf-9) · [Обмен значениями задач](../tests/avm2_worker_values.cpp) | Неявные лексические цели, типизированные поля, перепривязка и время жизни в транспортах. |
 | `flashvm.Channel`, `Mutex`, `Table` | [Контракты расширений](ACTIONSCRIPT_EXTENSIONS.ru.md) · [Именованные каналы](../tests/avm2_styx_channels.cpp) · [Парные примеры C SDK и Dis](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.ru.md) | Освобождение ресурсов, вложенные ссылки и отмена во всех заявленных профилях. |
 | UniBus и StyxRPC | [Профиль хостового моста](STYX_RPC.ru.md) · [Парная интеграция C SDK и Dis](../../lib/styxrpc/cmake/DisvmTests.cmake) | Для парного прогона нужен StyxRPC. Сбои удалённых задач, отказ в доступе и разрыв соединения входят в приёмку. |

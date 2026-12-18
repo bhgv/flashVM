@@ -309,6 +309,14 @@ bool verifier(FVM_Context *context)
         std::fputs("Backward switch did not enter its target\n", stderr);
         return false;
     }
+    const unsigned char skipped_try[] = {0x47, 0x02, 0x02}; /* Return before the protected nop and handler. */
+    const unsigned char skipped_catch[] = {1, 2, 2, 0, 0};
+    const Bytes dormant = eager(skipped_try, sizeof(skipped_try), skipped_catch);
+    if (first_frame(dormant, output, context) != FVM_OK)
+    {
+        std::fputs("Dead protected range made its catch reachable\n", stderr);
+        return false;
+    }
     const unsigned char switches[] = {0x24, 0, 0x1b, 8, 0, 0, 0, 1, 0, 0, 0x47};
     const unsigned char caught[] = {0x24, 42, 0x03, 0x5a, 0, 0x29, 0x29, 0x47};
     const unsigned char bad_catch[] = {0x24, 42, 0x03, 0x5a, 1, 0x29, 0x29, 0x47};

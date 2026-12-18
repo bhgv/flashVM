@@ -110,6 +110,27 @@ if len(source) != 12 or not source[7].startswith(prefix) or source[7][len(prefix
 Path(sys.argv[2]).write_bytes(b"".join(source[:8]) + b"null\n")
 PY
 
+# EN: Keep the upstream unreachable-handler ABC intact and use a SWF 9 container.
+# RU: Сохранить исходный ABC с недостижимым обработчиком в контейнере SWF 9.
+if [ -f "$fixtures/verify_unreachable_exception/test.swf" ]; then
+    name=verify_unreachable_exception
+    mkdir -p "$output/$name"
+    python3 - "$fixtures/$name/test.swf" "$output/$name/Test-v9.swf" <<'PY'
+from pathlib import Path
+import sys
+import zlib
+
+image = Path(sys.argv[1]).read_bytes()
+if len(image) < 8 or image[:3] not in (b"FWS", b"CWS"):
+    raise SystemExit("Unexpected unreachable-exception SWF header")
+body = zlib.decompress(image[8:]) if image[:3] == b"CWS" else image[8:]
+if int.from_bytes(image[4:8], "little") != len(body) + 8:
+    raise SystemExit("Unexpected unreachable-exception SWF length")
+Path(sys.argv[2]).write_bytes(b"FWS\x09" + image[4:8] + body)
+PY
+    cp "$fixtures/$name/output.txt" "$output/$name/output.txt"
+fi
+
 mkdir -p "$output/stage_direct_children"
 compile_reference stage_direct_children "$local_fixtures/demo/StageDirectChildren.as" 24 24 "$local_fixtures/demo"
 cp "$local_fixtures/demo/stage-direct-children.txt" "$output/stage_direct_children/output.txt"
