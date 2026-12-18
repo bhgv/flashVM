@@ -162,6 +162,28 @@ ActionScript. Строки пока живут до уничтожения ко�
 
 Shared mutex/channel transfer and debugger: [English](MUTEX_CHANNEL_DEBUG.md) / [Русский](MUTEX_CHANNEL_DEBUG.ru.md).
 
+## Test Movie в парном клиенте AS3
+
+Графический парный проигрыватель подключает методы предпросмотра к объекту
+`flashvm.StyxTerminal`, которым владеет хост. Вызывайте их из контекста фильма IDE.
+
+- `openMoviePreview(hexSWF)` открывает SWF в hex в отдельном потоке.
+  Дескриптор принадлежит вызывающему контексту.
+- `tickMoviePreview(handle)` запрашивает кадр и возвращает
+  `[rate, revision, image, output]`. Частота задана в кадрах в секунду, ревизия
+  меняется с приходом копии кадра, а output содержит последний текст trace.
+  Изображение и trace могут появиться позже. Остановленный просмотр возвращает null.
+- `pointMoviePreview(handle, phase, x, y)` отправляет событие в пикселях сцены
+  гостя. Фазы 1, 2 и 3 означают движение, нажатие и отпускание. Результат
+  Boolean сообщает, приняла ли очередь событие.
+- `moviePreviewClock()` возвращает монотонное время в миллисекундах. IDE
+  использует его, чтобы запрашивать кадры с частотой гостя.
+- `closeMoviePreview(handle)` завершает и присоединяет поток данного гостя.
+  Вызывайте при закрытии окна. Повторный вызов допустим.
+
+[Подключение в хосте](../include/flashvm/movie_preview.h) ·
+[Представление AS3](../../ide/as3/WorkspaceMovie.as3)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

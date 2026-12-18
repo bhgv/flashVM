@@ -13,8 +13,10 @@ extern "C" {
 #endif
 
 
-/* [GC:] EN: Add the preview factory to a rooted host-input object in context.
- * RU: Добавить создание предпросмотра в удержанный объект ввода контекста. */
+/* [GC:] EN: Install preview and debugger factories on rooted host input. When
+ * the context has a paired terminal, install its copied Test Movie methods too.
+ * RU: Установить создание предпросмотра и отладчика на удержанном объекте
+ * ввода. При наличии парного терминала добавить методы обмена Test Movie. */
 FVM_API FVM_Result fvm_paired_preview_install(FVM_Context *context, FVM_Object *input);
 
 #ifdef __cplusplus

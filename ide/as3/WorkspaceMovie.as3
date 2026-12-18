@@ -1,0 +1,249 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Assemble a compiled SWF and present snapshots from the isolated Test Movie owner.
+ * RU: Собрать кадры передачи SWF и показывать снимки отдельного владельца Test Movie.
+ */
+package desktop {
+    import flash.display.Bitmap;
+    import flash.display.Sprite;
+    import flash.events.KeyboardEvent;
+    import flash.events.MouseEvent;
+    import flash.text.TextField;
+
+    public final class WorkspaceMovie extends Sprite {
+        private var fragments:String = ""; // EN/RU: Counted incoming launch data / входящие части запуска.
+        private var extent:Number = 0; // EN/RU: Total ASCII launch bytes / длина записи запуска ASCII.
+        private var artifact:String = ""; // EN/RU: Complete pending SWF in hex / готовый SWF в hex.
+        private var guest:* = null; // EN/RU: Exact running guest handle / дескриптор активного гостя.
+        private var image:*; // EN/RU: Movie owner's copied frame / копия кадра у владельца фильма.
+        private var closeButton:*; // EN/RU: Retire this movie / закрыть предпросмотр.
+        private var transcript:*; // EN/RU: Copied trace output / копия вывода trace.
+        private var terminal:* = null; // EN/RU: Credited owner endpoint / канал владельца с кредитами.
+        private var captured:Boolean = false; // EN/RU: Guest owns the pointer press / нажатие захвачено гостем.
+        private var clock:Number = 0; // EN/RU: Last monotonic clock sample in milliseconds / последнее монотонное время, мс.
+        private var nextTick:Number = 0; // EN/RU: Next frame deadline in milliseconds / срок следующего кадра, мс.
+        private var version:Number = 0; // EN/RU: Last displayed guest raster revision / показанная ревизия растера.
+        private var closing:Boolean = false; // EN/RU: Awaiting guest retirement / ожидание завершения гостя.
+
+
+        // EN: Create a hidden modal view with an image, trace output and close control.
+        // RU: Создать скрытый диалог с изображением, выводом trace и кнопкой закрытия.
+        public function WorkspaceMovie() {
+            super();
+            this.visible = false;
+            this.graphics.beginFill(0x000000, 0.45);
+            this.graphics.drawRect(0, 0, 1000, 600);
+            this.graphics.endFill();
+            this.graphics.beginFill(0x26374a);
+            this.graphics.drawRect(180, 62, 640, 490);
+            this.graphics.endFill();
+            var image:* = new Bitmap();
+            image.x = 190;
+            image.y = 103;
+            this.image = image;
+            this.addChild(image);
+            var button:* = new ToolbarButton("Close", 68);
+            button.x = 748;
+            this.closeButton = button;
+            this.addChild(button);
+            var output:* = new TextField();
+            output.x = 190;
+            output.y = 449;
+            output.width = 620;
+            output.height = 93;
+            output.multiline = true;
+            output.wordWrap = true;
+            output.textColor = 0xd4e8e4;
+            output.selectable = true;
+            this.transcript = output;
+            this.addChild(output);
+            this.addEventListener("click", this.clickMovie);
+            this.addEventListener("mouseDown", this.pressMovie);
+            this.addEventListener("mouseUp", this.releaseMovie);
+            this.addEventListener("mouseMove", this.moveMovie);
+            this.addEventListener("keyDown", this.keyMovie);
+        }
+
+
+        // EN: Copy only ordered fragments of a single Test Movie request.
+        // RU: Копировать только последовательные части одного запроса Test Movie.
+        public function receive(frame:*):void {
+            if (frame.substr(29, 8) != "00000002") {
+                return;
+            }
+            var offset:Number = Number("0x" + frame.substr(37, 8));
+            var total:Number = Number("0x" + frame.substr(45, 8));
+            var part:* = frame.substr(53);
+            var accumulated:* = this.fragments;
+            var fields:* = null;
+            if (offset == 0) {
+                this.extent = total;
+                this.fragments = "";
+                accumulated = "";
+            }
+            if (total != this.extent || total <= 0 || total > 9000000 ||
+                accumulated.length != offset || offset + part.length > total) {
+                this.extent = 0;
+                this.fragments = "";
+                return;
+            }
+            this.fragments = this.fragments + part;
+            if (offset + part.length == total) {
+                accumulated = this.fragments;
+                fields = accumulated.split("\n");
+                if (fields.length == 4) {
+                    this.artifact = fields[3];
+                }
+                this.extent = 0;
+                this.fragments = "";
+            }
+        }
+
+
+        // EN: Capture a primary press only when it begins on the displayed guest bitmap.
+        // RU: Захватить основное нажатие только при попадании в показанный кадр гостя.
+        private function pressMovie(event:MouseEvent):void {
+            this.captured = this.point(event, 2);
+            event.stopPropagation();
+        }
+
+
+        // EN: Forward a release to the captured guest even outside the image.
+        // RU: Передать отпускание захваченному гостю даже вне изображения.
+        private function releaseMovie(event:MouseEvent):void {
+            if (this.captured) {
+                this.point(event, 3);
+            }
+            this.captured = false;
+            event.stopPropagation();
+        }
+
+
+        // EN: Deliver hover and motion in the guest viewport.
+        // RU: Передать наведение и движение в области гостя.
+        private function moveMovie(event:MouseEvent):void {
+            this.point(event, 1);
+            event.stopPropagation();
+        }
+
+
+        // EN: Translate stage pixels to the guest surface without sharing a display object.
+        // RU: Перевести пиксели сцены в координаты гостя без передачи объекта отображения.
+        private function point(event:MouseEvent, phase:Number):Boolean {
+            var image:* = this.image;
+            var port:* = this.terminal;
+            var x:Number = event.stageX - image.x;
+            var y:Number = event.stageY - image.y;
+            if (this.guest == null || this.version == 0 ||
+                (!this.captured && (x < 0 || y < 0 || x >= image.width || y >= image.height))) {
+                return false;
+            }
+            return port.pointMoviePreview(this.guest, phase, x / image.scaleX, y / image.scaleY);
+        }
+
+
+        // EN: Retire the visible movie only when the close button was pressed.
+        // RU: Завершить видимый ролик только после нажатия кнопки закрытия.
+        private function clickMovie(event:MouseEvent):void {
+            if (event.target == this.closeButton) {
+                this.closing = true;
+            }
+            event.stopPropagation();
+        }
+
+
+        // EN: Dismiss a focused movie on Escape.
+        // RU: Закрыть активный ролик по Escape.
+        private function keyMovie(event:KeyboardEvent):void {
+            if (event.keyCode == 27) {
+                this.closing = true;
+            }
+            event.stopPropagation();
+        }
+
+
+        // EN: Start or join the exact guest and copy any newly published raster and trace.
+        // RU: Запустить или завершить конкретного гостя и скопировать новые кадр и trace.
+        public function turn(port:*):Boolean {
+            var guest:* = this.guest;
+            var image:* = this.image;
+            var transcript:* = this.transcript;
+            var button:* = this.closeButton;
+            var surface:* = null;
+            var snapshot:* = null;
+            var parentStage:* = this.stage;
+            var changed:Boolean = false;
+            var version:Number = 0;
+            var rate:Number = 0;
+            var scale:Number = 0;
+            var now:Number = 0;
+            var supported:* = null;
+            if (guest == null && !this.closing && this.artifact == "") {
+                return false;
+            }
+            this.terminal = port;
+            supported = port.openMoviePreview;
+            if (supported != null) {
+                now = port.moviePreviewClock();
+                this.clock = now;
+            }
+            if (this.closing || this.artifact != "") {
+                if (guest != null) {
+                    port.closeMoviePreview(guest);
+                }
+                this.guest = null;
+                guest = null;
+                this.closing = false;
+                this.captured = false;
+                this.visible = this.artifact != "";
+                image.bitmapData = null;
+                this.version = 0;
+                if (this.visible) {
+                    if (supported != null) {
+                        guest = port.openMoviePreview(this.artifact);
+                        this.guest = guest;
+                    }
+                    this.artifact = "";
+                    this.nextTick = now;
+                    transcript.text = guest == null ? "The player could not start Test Movie." : "";
+                    if (parentStage != null) {
+                        parentStage.focus = button;
+                    }
+                }
+                changed = true;
+            }
+            if (guest != null && now >= this.nextTick) {
+                snapshot = port.tickMoviePreview(guest);
+                if (snapshot == null) {
+                    port.closeMoviePreview(guest);
+                    this.guest = null;
+                    transcript.text = "Test Movie stopped.";
+                    return true;
+                }
+                rate = Number(snapshot[0]);
+                this.nextTick = now + (rate > 0 ? Math.max(8, 1000 / rate) : 20);
+                version = Number(snapshot[1]);
+                if (version > this.version) {
+                    this.version = version;
+                    surface = snapshot[2];
+                    image.bitmapData = surface;
+                    scale = Math.min(1, Math.min(620 / surface.width, 338 / surface.height));
+                    image.scaleX = scale;
+                    image.scaleY = scale;
+                    changed = true;
+                }
+                if (snapshot[3] != null && transcript.text != snapshot[3]) {
+                    transcript.text = snapshot[3];
+                    changed = true;
+                }
+            }
+            return changed;
+        }
+
+
+        // EN: Let the player sleep to the current guest's next frame deadline.
+        // RU: Разрешить проигрывателю спать до срока следующего кадра гостя.
+        public function delay():Number {
+            return this.guest == null ? -1 : Math.max(1, this.nextTick - this.clock);
+        }
+    }
+}

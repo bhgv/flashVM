@@ -53,7 +53,7 @@ package desktop {
 
         // EN: Show eligible actions for the committed focus and pending command state.
         // RU: Разрешить команды по состоянию фокуса и ожидающего запроса.
-        public function showActions(section:String, enabled:Boolean, focused:Boolean, source:Boolean, limbo:Boolean):void {
+        public function showActions(section:String, enabled:Boolean, focused:Boolean, source:Boolean):void {
             var height:Number = section == "files" ? 156 : section == "build" ? 187 : 96;
             var captions:String = section == "files" ? "Open\nSave\nSave As\nClose\nQuit" :
                 section == "build" ? "Compile\nBuild\nError\nLog\nRun\nTerm" : "Help";
@@ -74,7 +74,7 @@ package desktop {
                 fileRow = section == "files" && (index == 0 || index == 4 || (index == 3 && focused) ||
                     ((index == 1 || index == 2) && source));
                 buildRow = section == "build" && ((index >= 5 && index <= 8 && (focused || index == 8)) ||
-                    (index == 10 && limbo) || index == 11);
+                    (index == 10 && source) || index == 11);
                 item.visible = enabled && (fileRow || buildRow || (section == "help" && index == 9));
             }
             label.text = enabled ? "" : captions;

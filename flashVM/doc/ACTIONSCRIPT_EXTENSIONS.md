@@ -163,6 +163,28 @@ runtime validation remain outstanding.
 
 Shared mutex/channel transfer and debugger: [English](MUTEX_CHANNEL_DEBUG.md) / [Русский](MUTEX_CHANNEL_DEBUG.ru.md).
 
+## Test Movie in a paired AS3 client
+
+The graphical paired player binds preview methods to the host-owned
+`flashvm.StyxTerminal`. Call them on the desktop movie owner.
+
+- `openMoviePreview(hexSWF)` opens the counted hexadecimal SWF in an isolated
+  preview thread. The returned handle belongs to the calling context.
+- `tickMoviePreview(handle)` requests a frame and returns
+  `[rate, revision, image, output]`. The rate is frames per second, the revision
+  changes when a copied bitmap arrives, and the output is the latest trace text.
+  The bitmap or trace may initially be null. A stopped preview returns null.
+- `pointMoviePreview(handle, phase, x, y)` queues a pointer sample. Phases 1, 2
+  and 3 mean motion, press and release. Coordinates are guest-stage pixels.
+  The Boolean result reports whether the mailbox accepted the sample.
+- `moviePreviewClock()` returns monotonic elapsed milliseconds. The desktop
+  uses it to pace requests according to the guest frame rate.
+- `closeMoviePreview(handle)` retires and joins the exact guest thread, including
+  on a repeated close. Call it when dismissing the preview.
+
+[Host binding](../include/flashvm/movie_preview.h) ·
+[AS3 presentation](../../ide/as3/WorkspaceMovie.as3)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

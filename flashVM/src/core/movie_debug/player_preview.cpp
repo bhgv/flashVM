@@ -4,7 +4,10 @@
  */
 #include "flashvm/movie_preview.h"
 #include "player_preview_state.hpp"
+#include "../runtime.hpp"
+#include "../../../ports/monotonic_port.h"
 #include "flashvm/gc_roots.h"
+#include "flashvm/execution.h"
 #include "flashvm/userdata.h"
 #include <cstring>
 #include <new>
@@ -261,6 +264,107 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
     fvm_gc_roots_end(roots);
     return result;
 }
+
+
+/* [GC:] EN: Dispatch only a native preview operation rooted on the supplied guest handle.
+ * RU: Вызвать только нативную операцию предпросмотра, удерживаемую переданным дескриптором. */
+FVM_Result preview_command(FVM_Context *owner, unsigned argc, const FVM_Value *args,
+    unsigned operands, const char *name, FVM_NativeFunction expected, FVM_Value *out)
+{
+    if (argc != operands + 1 || args[0].type != FVM_VALUE_OBJECT || !args[0].object ||
+        args[0].object->owner != owner)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_NativeEntry entry;
+    FVM_Object *handle = args[0].object;
+    if (fvm_lookup_native_method(handle, name, &entry) != FVM_OK ||
+        entry.root != handle || entry.callback != expected)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return expected(owner, handle, operands, args + 1, out, entry.userdata);
+}
+
+
+/* EN: Poll the retained isolated guest from the paired AS3 owner's turn.
+ * RU: Опросить сохранённого гостя из такта владельца AS3. */
+FVM_Result terminal_tick(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *)
+{
+    FVM_Value running;
+    FVM_Result result = preview_command(owner, argc, args, 0, "tick", tick, &running);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (running.type != FVM_VALUE_BOOLEAN || !running.boolean)
+    {
+        fvm_value_undefined(out);
+        out->type = FVM_VALUE_NULL;
+        return FVM_OK;
+    }
+
+    const char *const fields[] = {"rate", "revision", "image", "output"};
+    FVM_Value values[sizeof(fields) / sizeof(*fields)];
+    for (size_t field = 0; field < sizeof(fields) / sizeof(*fields); ++field)
+    {
+        FVM_Value &value = values[field];
+        result = fvm_object_get(owner, args[0].object, fields[field], &value);
+        if (result != FVM_OK && result != FVM_NOT_FOUND)
+        {
+            return result;
+        }
+        if (result == FVM_NOT_FOUND || value.type == FVM_VALUE_UNDEFINED)
+        {
+            if (field <= 1)
+            {
+                fvm_value_number(&value, 0);
+            }
+            else
+            {
+                fvm_value_undefined(&value);
+                value.type = FVM_VALUE_NULL;
+            }
+        }
+    }
+    return fvm_exec_literal_array(owner, sizeof(fields) / sizeof(*fields), values, out);
+}
+
+
+/* EN: Join the retained guest thread through the preview's existing retirement path.
+ * RU: Присоединить поток гостя, используя штатное завершение предпросмотра. */
+FVM_Result terminal_close(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *)
+{
+    return preview_command(owner, argc, args, 0, "close", close, out);
+}
+
+
+/* EN: Forward a guest-local pointer transition using its existing mailbox.
+ * RU: Передать событие указателя в координатах гостя через штатный почтовый ящик. */
+FVM_Result terminal_pointer(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *)
+{
+    return preview_command(owner, argc, args, 3, "pointer", pointer, out);
+}
+
+
+/* EN: Return the platform's monotonic clock in milliseconds for preview pacing.
+ * RU: Вернуть монотонное время платформы в миллисекундах для тактов предпросмотра. */
+FVM_Result terminal_clock(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *,
+    FVM_Value *out, void *)
+{
+    double now = 0;
+    if (argc || !fvm_port_monotonic_ms(&now))
+    {
+        return FVM_ERROR;
+    }
+    fvm_value_number(out, now);
+    return FVM_OK;
+}
+
+
 }
 
 
@@ -268,5 +372,31 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
 extern "C" FVM_Result fvm_paired_preview_install(FVM_Context *context, FVM_Object *input)
 {
     FVM_Result result = fvm_object_define_method_rooted(context, input, "openMoviePreview", open, 0, 0);
-    return result == FVM_OK ? fvm_paired_debug_movie_install(context, input) : result;
+    if (result == FVM_OK)
+    {
+        result = fvm_paired_debug_movie_install(context, input);
+    }
+    FVM_Value terminal;
+    if (result == FVM_OK && fvm_get_global(context, "styxTerminal", &terminal) == FVM_OK &&
+        terminal.type == FVM_VALUE_OBJECT && terminal.object)
+    {
+        result = fvm_object_define_method_rooted(context, terminal.object, "openMoviePreview", open, 0, 0);
+        if (result == FVM_OK)
+        {
+            result = fvm_object_define_method_rooted(context, terminal.object, "tickMoviePreview", terminal_tick, 0, 0);
+        }
+        if (result == FVM_OK)
+        {
+            result = fvm_object_define_method_rooted(context, terminal.object, "closeMoviePreview", terminal_close, 0, 0);
+        }
+        if (result == FVM_OK)
+        {
+            result = fvm_object_define_method_rooted(context, terminal.object, "pointMoviePreview", terminal_pointer, 0, 0);
+        }
+        if (result == FVM_OK)
+        {
+            result = fvm_object_define_method_rooted(context, terminal.object, "moviePreviewClock", terminal_clock, 0, 0);
+        }
+    }
+    return result;
 }

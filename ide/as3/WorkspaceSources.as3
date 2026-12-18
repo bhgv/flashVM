@@ -4,7 +4,6 @@
  */
 package desktop {
     public final class WorkspaceSources {
-        private var headers:*; // EN/RU: Committed editor and terminal identities / опубликованные идентичности.
         private var staged:*; // EN/RU: Headers from the pending scene / заголовки подготовленной сцены.
         private var buffers:*; // EN/RU: One retained buffer per editor slot / буфер на каждое окно редактора.
         private var stagedDiagnostics:*; // EN/RU: Incoming diagnostic frames / входящие кадры диагностики.
@@ -21,7 +20,6 @@ package desktop {
         // RU: Создать реестр редакторов и очередь завершения потоков.
         public function WorkspaceSources() {
             this.staged = {};
-            this.headers = {};
             this.stagedDiagnostics = {};
             this.diagnostics = {};
             this.buffers = {};
@@ -42,11 +40,9 @@ package desktop {
         public function stage(frame:String):void {
             var wire:* = frame;
             var target:* = this.staged;
-            var language:String = "";
             var slot:Number = Number("0x" + wire.substr(37, 8));
             if (slot >= 1 && slot <= 8 && wire.length >= 93) {
-                language = wire.substr(93, 6) == "limbo\n" ? "l" : "s";
-                target[slot] = language + wire.substr(37, 8) + wire.substr(53, 8) + wire.substr(45, 8);
+                target[slot] = "s" + wire.substr(37, 8) + wire.substr(53, 8) + wire.substr(45, 8);
             }
         }
 
@@ -106,7 +102,6 @@ package desktop {
             var identity:String = "";
             var kind:String = "";
             this.scene = panes;
-            this.headers = headers;
             this.diagnostics = this.stagedDiagnostics;
             for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
                 key = headers[slot];
@@ -233,15 +228,6 @@ package desktop {
         public function hasSource(slot:Number):Boolean {
             var buffers:* = this.buffers;
             return buffers[slot] is WorkspaceSource;
-        }
-
-
-        // EN: Check whether the focused source can run in a Limbo process.
-        // RU: Проверить, можно ли запустить активный исходник как процесс Limbo.
-        public function canRunLimbo(slot:Number):Boolean {
-            var headers:* = this.headers;
-            var key:* = headers[slot];
-            return key != null && key.substr(0, 1) == "l";
         }
 
 

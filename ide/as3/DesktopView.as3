@@ -16,6 +16,7 @@ package {
     import desktop.WorkspaceDialog;
     import desktop.WorkspaceSources;
     import desktop.WorkspaceLayout;
+    import desktop.WorkspaceMovie;
 
     // EN: Host the migrated menu controls in the SWF 9 document.
     // RU: Разместить перенесённые кнопки меню в документе SWF 9.
@@ -29,10 +30,7 @@ package {
         private var terminal:*; // EN/RU: Credited UI endpoint / канал интерфейса с кредитами.
         private var confirmation:*; // EN/RU: Modal discard prompt / модальный диалог отказа от правок.
         private var dialog:*; // EN/RU: Owned file path dialog / диалог пути к файлу.
-        private var pathInput:*; // EN/RU: Editable workspace path / редактируемый путь.
-        private var fileProblem:*; // EN/RU: Refusal from Limbo / отказ от Limbo.
-        private var acceptButton:*; // EN/RU: Confirm path / подтвердить путь.
-        private var cancelButton:*; // EN/RU: Cancel dialog / отменить диалог.
+        private var movie:WorkspaceMovie; // EN/RU: Isolated Test Movie presentation / представление отдельного Test Movie.
         private var ticket:String = ""; // EN/RU: Committed view ticket / номер опубликованного снимка.
         private var stagedTicket:String = ""; // EN/RU: Incoming view ticket / номер входящего снимка.
         private var stagedFile:String = ""; // EN/RU: Pending file ticket / номер ожидающего диалога.
@@ -46,7 +44,6 @@ package {
         private var stagedLayout:WorkspaceLayout; // EN/RU: Incoming desktop / входящий рабочий стол.
         private var layout:WorkspaceLayout; // EN/RU: Presented desktop / показанный рабочий стол.
         private var docking:Boolean = false; // EN/RU: Awaiting shelf refresh / ожидание обновления полки.
-        private var panes:*; // EN/RU: Committed pane tree / показанное дерево окон.
         private var gesture:PaneGesture; // EN/RU: Window pointer capture / захват указателя окном.
         private var sources:WorkspaceSources; // EN/RU: Source exchanges / обмен снимками исходника.
         private var activeSlot:Number = 0; // EN/RU: Focused slot or zero / окно с фокусом или ноль.
@@ -73,7 +70,6 @@ package {
 
             var layout:* = new WorkspaceLayout();
             this.layout = layout;
-            this.panes = layout.paneLayer;
             this.addChildAt(layout.paneLayer, 0);
             this.addChildAt(layout.shelf, 1);
 
@@ -82,13 +78,11 @@ package {
 
             var dialog:* = new WorkspaceDialog();
             this.dialog = dialog;
-            this.pathInput = dialog.pathInput;
-            this.fileProblem = dialog.fileProblem;
-            this.acceptButton = dialog.acceptButton;
-            this.cancelButton = dialog.cancelButton;
             this.addChild(dialog);
             this.confirmation = layout.confirmation;
             this.addChild(this.confirmation);
+            this.movie = new WorkspaceMovie();
+            this.addChild(this.movie);
             this.sources = new WorkspaceSources();
             this.gesture = new PaneGesture();
             this.addEventListener("click", this.handleClick);
@@ -152,13 +146,14 @@ package {
             var layout:* = this.layout;
             var gesture:* = this.gesture;
             var menu:* = this.popup;
+            var dialog:* = this.dialog;
             var docked:Number = layout.shelfSlot(target);
             var tool:String = menu.command(target);
             if (tool != "") {
                 this.requestTool(tool);
-            } else if (target == this.acceptButton) {
+            } else if (target == dialog.acceptButton) {
                 this.finishDialog(true);
-            } else if (target == this.cancelButton) {
+            } else if (target == dialog.cancelButton) {
                 this.finishDialog(false);
             } else if (this.fileTicket != "") {
                 this.closeMenu();
@@ -203,8 +198,7 @@ package {
             var section:String = this.openButton == this.filesButton ? "files" :
                 this.openButton == this.buildButton ? "build" : "help";
             var enabled:Boolean = this.ticket != "" && this.terminal != null && !this.waiting;
-            menu.showActions(section, enabled, this.activeSlot > 0, sources.hasSource(this.activeSlot),
-                             sources.canRunLimbo(this.activeSlot));
+            menu.showActions(section, enabled, this.activeSlot > 0, sources.hasSource(this.activeSlot));
         }
 
         // EN: Clear the previous selection and hide the menu before switching controls.
@@ -234,7 +228,8 @@ package {
         // EN: Submit the exact file ticket and text, or send the existing escape event.
         // RU: Передать точный билет и текст диалога либо штатное событие Escape.
         private function finishDialog(accept:Boolean):void {
-            var input:* = this.pathInput;
+            var dialog:* = this.dialog;
+            var input:* = dialog.pathInput;
             if (this.fileTicket == "" || this.waiting || (accept && input.text == "")) {
                 return;
             }
@@ -318,7 +313,8 @@ package {
             if (!gesture.captured() && this.pending != "" && port.send(this.pending)) {
                 this.pending = "";
             }
-            return changed || this.redraw ? true : sources.busy() ? 20 : -1;
+            var movie:* = this.movie;
+            return movie.turn(port) || changed || this.redraw ? true : sources.busy() ? 20 : movie.delay();
         }
 
         // EN: Stage file fields until EndView and correlate refusals to the active dialog.
@@ -330,7 +326,9 @@ package {
             var field:Number = 0;
             var slot:Number = 0;
             var mode:Number = 0;
-            var note:* = this.fileProblem;
+            var dialog:* = this.dialog;
+            var note:* = dialog.fileProblem;
+            var movie:* = this.movie;
             var tools:* = this.commands;
             var current:* = this.layout;
             var staging:* = this.stagedLayout;
@@ -353,6 +351,8 @@ package {
                 sources.stageTerminal(wire);
             } else if (code == "00010034") {
                 sources.terminalOutput(wire);
+            } else if (code == "0001003d") {
+                movie.receive(wire);
             } else if (code == "00010030" && view == this.stagedTicket) {
                 sources.stageDiagnostic(frame);
             } else if (code == "00010036" && view == this.stagedTicket) {
@@ -373,16 +373,15 @@ package {
                 this.removeChild(current.shelf);
                 this.removeChild(this.confirmation);
                 this.confirmation = staging.confirmation;
-                this.addChild(this.confirmation);
+                this.addChildAt(this.confirmation, this.numChildren - 1);
                 this.layout = staging;
                 this.stagedLayout = null;
-                this.panes = staging.paneLayer;
                 this.activeSlot = staging.activeSlot;
                 this.addChildAt(staging.paneLayer, 0);
                 this.addChildAt(staging.shelf, 1);
                 this.docking = false;
                 this.redraw = true;
-                sources.commit(this.panes);
+                sources.commit(staging.paneLayer);
                 if (tools.awaitingView() && this.pending == "") {
                     this.pending = tools.request(this.ticket);
                 } else {
@@ -437,7 +436,8 @@ package {
         // EN: Apply an acknowledged focus change within the retained scene.
         // RU: Применить подтверждённую смену фокуса в удерживаемой сцене.
         private function applyFocus(slot:Number):void {
-            var scene:* = this.panes;
+            var layout:* = this.layout;
+            var scene:* = layout.paneLayer;
             var pane:* = null;
             var focused:* = null;
             this.activeSlot = slot;

@@ -37,6 +37,11 @@ and F8 opens the diagnostic. The **Help** command reveals the Limbo help pane.
 an empty line sends EOF. The terminal owner sends output and reports whether
 input is still open. Closing the terminal retires its session.
 
+**Run** on an ActionScript source compiles a SWF and opens **Test Movie**.
+An isolated guest thread owns the movie VM. The AS3 desktop receives copied
+frames and trace output, translates pointer coordinates, and joins the guest
+when you close the preview. [Preview binding](../../flashVM/include/flashvm/movie_preview.h)
+
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC
 through FIR and links the movie with SWL. The `DesktopView.swlp` plan
