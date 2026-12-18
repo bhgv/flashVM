@@ -136,6 +136,10 @@ typedef struct
     unsigned name_count;  /* Number of QNames. / Число имён. */
     unsigned public_late; /* Shared public MultinameL pool entry. / Общее динамическое имя. */
     unsigned exported;    /* Exported QName or zero for a script. / Имя экспорта. */
+    const FirAbcMetadata *metadata; /* Borrowed source annotations. / Аннотации исходника. */
+    unsigned metadata_names[FIR_ABC_METADATA_ENTRIES]; /* Encoded annotation names. */
+    unsigned metadata_keys[FIR_ABC_METADATA_VALUES];   /* Encoded argument keys. */
+    unsigned metadata_values[FIR_ABC_METADATA_VALUES]; /* Encoded argument values. */
     unsigned class_scopes[FIR_ABC_CLASS_SCOPES]; /* Ancestor QNames in scope order. / Имена предков. */
     unsigned class_scope_count;  /* Ancestor prefix for a document. / Число предков документа. */
     unsigned interfaces[FIR_ABC_INTERFACE_LIMIT]; /* Qualified names of direct interface parents. */
@@ -231,6 +235,18 @@ void fir_abc_operand(FirAbcBuffer *buffer, unsigned opcode, unsigned value);
 /* EN: Append a counted UTF-8 pool string.
  * RU: Дописать строку UTF-8 с длиной в пул. */
 unsigned fir_abc_string(FirAbcProgram *program, const char *value);
+
+#define ABC_TRAIT_METADATA 0x40U /* Trait has a trailing metadata index list. */
+
+
+/* EN: Write the metadata table using the validated and indexed program entries.
+ * RU: Записать таблицу метаданных с проверенными индексами программы. */
+void fir_abc_write_metadata(FirAbcBuffer *file, const FirAbcProgram *program);
+
+
+/* EN: Append the nonempty metadata index list of a trait to file.
+ * RU: Дописать в file непустой список индексов метаданных члена. */
+void fir_abc_write_trait_metadata(FirAbcBuffer *file, FirAbcMetadataRange range);
 
 
 /* EN: Append a checked dotted package/name spelling as one ABC QName.

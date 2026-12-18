@@ -5,6 +5,7 @@
 #include "lower.h"
 #include "fir_number.h"
 #include "source_project.h"
+#include "source_metadata.h"
 #include "source_abc_flow.h"
 #include "source_asinc.h"
 #include "source_enumeration.h"

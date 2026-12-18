@@ -96,14 +96,18 @@ static void script(FirAbcBuffer *file, const FirAbcProgram *program, const FirMo
     {
         package_signature(file, program, 1);
     }
-    const unsigned char header[] = {0, 0, 1, 0}; /* No metadata/classes, one script. */
+    fir_abc_write_metadata(file, program);
+    const unsigned char header[] = {0, 1, 0}; /* No classes, one script. / Скрипт без классов. */
     fir_abc_bytes(file, header, sizeof(header));
     fir_abc_byte(file, function ? 1 : 0);
     if (function)
     {
         fir_abc_uint(file, program->exported);
-        const unsigned char method_trait[] = {1, 0, ABC_PACKAGE_EXPORT}; /* Method trait and auto dispatch id. */
+        const FirAbcMetadataRange metadata = program->metadata ? program->metadata->exported : (FirAbcMetadataRange){0};
+        const unsigned char method_trait[] = {(unsigned char)(1U | (metadata.count ? ABC_TRAIT_METADATA : 0U)),
+                                              0, ABC_PACKAGE_EXPORT}; /* Method trait and auto dispatch id. */
         fir_abc_bytes(file, method_trait, sizeof(method_trait));
+        fir_abc_write_trait_metadata(file, metadata);
     }
     fir_abc_byte(file, methods);
     if (function)
@@ -121,4 +125,35 @@ static void script(FirAbcBuffer *file, const FirAbcProgram *program, const FirMo
     const unsigned locals = fir_abc_local_start(program) + (unsigned)module->value_count;
     fir_abc_body(file, body, program->stack, locals + (program->tables.trait_count != 0),
         function ? 1 : 0, 1, program->code.data, program->code.size, &program->tables);
+}
+
+
+/* EN: Stage the async package export in the script's lexical scope.
+ * RU: Подготовить асинхронный экспорт в лексической области скрипта. */
+static int package_launcher(FirAbcProgram *program)
+{
+    const unsigned forwarded = program->parameters + program->rest_parameter;
+    if (forwarded >= FIR_AS_ARGUMENTS)
+    {
+        return 0;
+    }
+    program->package_task = fir_abc_qname(program, "flashvm.Task");
+    if (program->rest_parameter)
+    {
+        program->package_rest = fir_abc_qname(program, "Array");
+    }
+    FirAbcBody *launcher = &program->root;
+    launcher->stack = forwarded + 2U;
+    launcher->locals = forwarded + 1U;
+    launcher->flags = program->rest_parameter ? ABC_METHOD_NEED_REST : 0U;
+    fir_abc_operand(&launcher->code, ABC_GET_LEX, fir_abc_qname(program, "flashvm.Async"));
+    fir_abc_operand(&launcher->code, ABC_NEW_FUNCTION, ABC_PACKAGE_WORKER);
+    for (unsigned i = 1; i <= forwarded; ++i)
+    {
+        fir_abc_operand(&launcher->code, ABC_LOAD, i);
+    }
+    fir_abc_operand(&launcher->code, ABC_CALL_PROPERTY, fir_abc_qname(program, "run"));
+    fir_abc_uint(&launcher->code, forwarded + 1U);
+    fir_abc_byte(&launcher->code, ABC_RETURN_VALUE);
+    return !launcher->code.failed;
 }

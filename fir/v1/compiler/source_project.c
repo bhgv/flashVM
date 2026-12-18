@@ -4,6 +4,7 @@
  */
 #include "source_project.h"
 #include "source_asinc.h"
+#include "source_metadata.h"
 #include "fir_abc_names.h"
 #include <string.h>
 
@@ -59,6 +60,9 @@ static void reject(SourceMark at, const char *message)
 {
     source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, message);
 }
+
+
+#include "source_metadata.inc"
 
 
 /* EN/RU: See source_project.h. / См. source_project.h. */

@@ -1,0 +1,14 @@
+// Copyright (c) 2026 bhgv
+// EN: Export one annotated function from a separate ABC block.
+// RU: Экспортировать одну аннотированную функцию из отдельного блока ABC.
+package demo
+{
+    // EN: Supply the constant checked by the document constructor.
+    // RU: Вернуть константу для проверки в конструкторе документа.
+    [DocTag(role="package-first")]
+    [DocTag(role="package")]
+    public function adjust():int
+    {
+        return 7;
+    }
+}

@@ -1,0 +1,45 @@
+// Copyright (c) 2026 bhgv
+// EN: Attach metadata to a document class, slot, getter and method.
+// RU: Добавить метаданные классу документа, полю, геттеру и методу.
+package demo
+{
+    import demo.adjust;
+    import flash.display.MovieClip;
+
+    [DocTag("positional")]
+    [DocTag(type="library", note="two\nlines")]
+    public class DefaultsDocument extends MovieClip
+    {
+        [DocTag(role="slots")]
+        public var first:int = 5, second:int = 8;
+
+
+        // EN: Print values from the annotated traits on the first frame.
+        // RU: Вывести значения из аннотированных членов в первом кадре.
+        [DocTag(role="constructor")]
+        public function DefaultsDocument()
+        {
+            trace(this.value);
+            trace(this.plus(2));
+            trace(adjust());
+        }
+
+
+        // EN: Return the current value of the first slot.
+        // RU: Вернуть текущее значение первого поля.
+        [DocTag(role="getter")]
+        public function get value():int
+        {
+            return this.first;
+        }
+
+
+        // EN: Add the caller's delta to the second slot.
+        // RU: Прибавить переданное delta ко второму полю.
+        [DocTag(role="method")]
+        public function plus(delta:int):int
+        {
+            return this.second + delta;
+        }
+    }
+}

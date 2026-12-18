@@ -250,6 +250,7 @@ void source_class_asinc_finalize(const char *owner)
         worker->visibility = FIR_ABC_PRIVATE;
         worker->final_member = 0;
         worker->override_member = 0;
+        worker->metadata = (FirAbcMetadataRange){0}; /* The authored launcher keeps the annotations. */
         worker->defaults.count = 0; /* The launcher applies defaults before forwarding. */
         if (signature.rest_parameter)
         {

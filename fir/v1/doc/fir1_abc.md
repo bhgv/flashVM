@@ -74,6 +74,14 @@ recursive name inside its own body. The project fixture checks these cases
 and a typed closure with a missing return path.
 [Closure lowering](../compiler/source_tasks.inc) · [Project playback](../../../disVM/runtime/test_as3_project_playback.py)
 
+Native projects retain literal annotations on class, interface, member and
+package function traits. A named argument keeps its key and a positional
+argument uses the empty key. A declaration with several fields attaches the
+same annotations to each field. Trait references list the annotation closest
+to the declaration first, as Flex does. Constructor annotations are accepted
+with the initializer syntax. [Metadata encoder](../compiler/abc_metadata.inc) ·
+[Project check](../../../disVM/runtime/test_as3_metadata.py)
+
 Text FIR can look up a public global, construct an object and pass a computed
 key to `getproperty` or `setproperty` through ABC `MultinameL`. In the
 [example](../examples/as3/computed-members.fir), these operations store `42`

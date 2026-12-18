@@ -9,6 +9,8 @@
 #include <string.h>
 
 #define FIR_ABC_IMPORT_LIMIT 32U /* Maximum explicit imports in a source unit. */
+#include "fir_abc_metadata.h"
+
 #define FIR_ABC_INTERFACE_LIMIT 8U /* Maximum direct interface edges in a source unit. */
 
 
@@ -304,6 +306,7 @@ typedef struct
     const struct FirAbcClassSource *class_source; /* Borrowed authored traits, NULL for an opaque provider. */
     FirAbcDefault parameter_defaults[FIR_AS_ARGUMENTS]; /* Trailing authored default literals. */
     int dynamic_class;                         /* Allow dynamic instance properties. / Динамические свойства. */
+    FirAbcMetadata metadata;                   /* Owned class, function and member metadata. */
 } FirAbcSourceUnit;
 
 

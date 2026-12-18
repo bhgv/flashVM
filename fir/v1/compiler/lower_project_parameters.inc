@@ -104,6 +104,23 @@ void source_abc_default_atom(FirAbcDefaultKind kind, int negative, FirAbcDefault
 }
 
 
+/* EN/RU: See source_metadata.h. / См. source_metadata.h. */
+size_t source_metadata_token(int quoted, char *value)
+{
+    if (failed)
+    {
+        return 0;
+    }
+    if (quoted)
+    {
+        return fir_unquote(token, value);
+    }
+    const size_t size = strlen(token);
+    memcpy(value, token, size);
+    return size;
+}
+
+
 /* EN: Check the completed default against the declared type and report its source position.
  * RU: Проверить готовое значение по объявленному типу с привязкой ошибки к исходнику. */
 static int default_fits(FirType type, const FirAbcDefault *value)

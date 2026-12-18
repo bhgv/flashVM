@@ -3,6 +3,7 @@
  * RU: Подготавливать отдельные члены документа во время разбора Coco/R.
  */
 #include "source_project.h"
+#include "source_metadata.h"
 #include "source_abc_flow.h"
 #include "source_asinc.h"
 #include "abc_class_lookup.h"
@@ -19,6 +20,8 @@ static FILE *entry;                /* Borrowed root stream while lowering a memb
 static int constructor_seen;       /* Set after accepting the single authored constructor. */
 static int interface_parameters[FIR_ABC_PARAMETER_REGISTERS]; /* Abstract parameter names, including rest. */
 static SourceMark member_mark;     /* Copied identifier of the active signature. */
+static FirAbcMetadataRange member_metadata; /* Range waiting for its authored trait. */
+static int annotated_slot;          /* At least one field in the current group uses the range. */
 
 
 /* EN: Release pending parser-owned asinc marks before changing translation units.
@@ -64,6 +67,8 @@ void source_class_use(FirAbcClassSource *declarations)
     method = NULL;
     entry = NULL;
     constructor_seen = 0;
+    member_metadata = (FirAbcMetadataRange){0};
+    annotated_slot = 0;
 }
 
 
@@ -79,6 +84,35 @@ int source_class_active(void)
 static void reject(SourceMark at, const char *description)
 {
     source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, description);
+}
+
+
+/* EN/RU: See source_metadata.h. / См. source_metadata.h. */
+void source_class_metadata(unsigned mark)
+{
+    member_metadata = source_metadata_since(mark);
+    annotated_slot = 0;
+}
+
+
+/* EN/RU: See source_metadata.h. / См. source_metadata.h. */
+void source_class_metadata_finish(void)
+{
+    if (!annotated_slot)
+    {
+        source_metadata_discard(member_metadata);
+    }
+    member_metadata = (FirAbcMetadataRange){0};
+    annotated_slot = 0;
+}
+
+
+/* EN: Apply the pending range to this method and retire it before parsing the body.
+ * RU: Применить ожидающий диапазон к методу и убрать его до разбора тела. */
+static void method_metadata(FirAbcClassMember *member)
+{
+    member->metadata = member_metadata;
+    member_metadata = (FirAbcMetadataRange){0};
 }
 
 
@@ -177,6 +211,8 @@ FirAbcClassMember *source_class_slot(const char *name, FirAbcVisibility visibili
     {
         slot->type.kind = T_F64;
         slot->constant_member = constant_member;
+        slot->metadata = member_metadata;
+        annotated_slot = 1;
     }
     return slot;
 }
@@ -245,6 +281,7 @@ void source_class_begin(const char *name, int constructor, FirAbcVisibility visi
             return;
         }
         constructor_seen = 1;
+        source_class_metadata_finish();
         if (!document)
         {
             return;
@@ -259,6 +296,7 @@ void source_class_begin(const char *name, int constructor, FirAbcVisibility visi
         }
         method->override_member = override_member;
         method->final_member = final_member;
+        method_metadata(method);
     }
     FILE *body = fir_temporary();
     if (!body)
@@ -309,6 +347,7 @@ void source_class_interface_method(const char *name, FirAbcAccessor accessor, So
     if (method)
     {
         method->abstract_member = 1;
+        method_metadata(method);
     }
 }
 

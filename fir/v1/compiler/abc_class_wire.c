@@ -254,19 +254,20 @@ static void member_traits(FirAbcBuffer *file, const FirAbcProgram *program, int 
             continue;
         }
         const FirAbcEncodedMember *encoded = &program->members[i];
+        const unsigned metadata_flag = member->metadata.count ? ABC_TRAIT_METADATA : 0U;
         fir_abc_uint(file, encoded->name);
         if (member->body || member->abstract_member)
         {
             const unsigned trait = member->accessor == FIR_ABC_ACCESSOR_GET ? ABC_TRAIT_GETTER :
                 member->accessor == FIR_ABC_ACCESSOR_SET ? ABC_TRAIT_SETTER : ABC_TRAIT_METHOD;
-            fir_abc_byte(file, trait | (member->override_member ? ABC_TRAIT_OVERRIDE : 0U) |
+            fir_abc_byte(file, trait | metadata_flag | (member->override_member ? ABC_TRAIT_OVERRIDE : 0U) |
                 (member->final_member ? ABC_TRAIT_FINAL : 0U));
             fir_abc_uint(file, 0); /* Automatic dispatch id. / Автоматический идентификатор. */
             fir_abc_uint(file, encoded->index);
         }
         else
         {
-            fir_abc_byte(file, member->constant_member ? ABC_TRAIT_CONST : ABC_TRAIT_SLOT);
+            fir_abc_byte(file, metadata_flag | (member->constant_member ? ABC_TRAIT_CONST : ABC_TRAIT_SLOT));
             fir_abc_uint(file, encoded->index);
             fir_abc_uint(file, encoded->type);
             fir_abc_uint(file, encoded->default_value);
@@ -275,6 +276,7 @@ static void member_traits(FirAbcBuffer *file, const FirAbcProgram *program, int 
                 fir_abc_byte(file, encoded->default_kind);
             }
         }
+        fir_abc_write_trait_metadata(file, member->metadata);
     }
 }
 
@@ -284,7 +286,7 @@ static void member_traits(FirAbcBuffer *file, const FirAbcProgram *program, int 
 static void declarations(FirAbcBuffer *file, const FirAbcProgram *program)
 {
     method_signatures(file, program);
-    fir_abc_uint(file, 0); /* No metadata. / Без метаданных. */
+    fir_abc_write_metadata(file, program);
     fir_abc_uint(file, 1); /* One instance and one class. / Один экземпляр и класс. */
     fir_abc_uint(file, program->exported);
     const int interface_type = program->base == FIR_ABC_INTERFACE;
@@ -308,9 +310,11 @@ static void declarations(FirAbcBuffer *file, const FirAbcProgram *program)
     fir_abc_uint(file, ABC_SCRIPT_INITIALIZER);
     fir_abc_uint(file, 1); /* One exported class trait. / Один экспортируемый член. */
     fir_abc_uint(file, program->exported);
-    fir_abc_byte(file, ABC_TRAIT_CLASS);
+    const FirAbcMetadataRange metadata = program->metadata ? program->metadata->exported : (FirAbcMetadataRange){0};
+    fir_abc_byte(file, ABC_TRAIT_CLASS | (metadata.count ? ABC_TRAIT_METADATA : 0U));
     fir_abc_uint(file, 1); /* Slot in the script object. / Ячейка объекта скрипта. */
     fir_abc_uint(file, 0); /* Class table index. / Индекс в таблице классов. */
+    fir_abc_write_trait_metadata(file, metadata);
 }
 
 

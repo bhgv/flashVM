@@ -2,139 +2,12 @@
  * EN: Parse package, class and scalar source declarations.
  * RU: Разобрать пакеты, классы и объявления скалярного исходника.
  */
-  /* Entire input must match exactly one supported tutorial profile. */
-  Src1 =
-    (
-        IF(source_project_active()) AbcUnit
-        | TraceProgram
-        | LimboProgram
-    )
-    EOF
-  .
-
-  /* Empty statements emit no instruction; at least one statement is required. */
-  TraceProgram =
-                                                                        (.
-                                                                            depth = 0;
-                                                                            source_language(0);
-                                                                        .)
-    Statement
-    {
-        Statement
-    }
-  .
-
-  /* EN: Compile one script, package function or document class with its imports.
-   * RU: Скомпилировать скрипт, функцию пакета или класс документа с импортами. */
-  AbcUnit =
-    (. char package_name[FIR_TEXT] = ""; .)
-    { AbcImport }
-    (
-        IF(Sym==packageSym) "package" [ AbcName<package_name> ] "{"
-        AbcPackagePreamble
-        "public" { IF(AbcWordAhead("namespace")) AbcScopedNamespace<0> AbcPackagePreamble "public" }
-        ( IF(AbcWordAhead("function") || AsincAhead() == 2) AbcFunction<package_name>
-            | IF(AbcWordAhead("interface")) AbcInterface<package_name>
-            | AbcClass<package_name> )
-        "}"
-        | TraceProgram
-    )
-  .
-
-  /* EN: Collect imports and package-scoped XML namespace declarations and directives.
-   * RU: Собрать импорты, объявления и директивы пространств XML в пакете. */
-  AbcPackagePreamble =
-    { IF(AbcWordAhead("namespace") || AbcWordAhead("use")) AbcScopedNamespace<0>
-      | AbcImport }
-  .
-
-  /* EN: Compile a package function, using the wildcard for an omitted result.
-   * RU: Скомпилировать функцию пакета. Пропущенный тип результата означает звёздочку. */
-  AbcFunction<char *name> =
-    (. FirAbcType type = {T_ANY, ""}; SourceMark asinc = {0}; .)
-    [ IF(AsincAhead() == 2) ident (. capture(); asinc = source_mark(); .) ]
-    "function" AbcExport<name>
-    "(" [ AbcParameter { "," AbcParameter } ] ")" [ ":" AbcReturnType<&type> ]
-    (. source_project_result(&type); .)
-    "{" { Statement } "}"
-    (.
-        if (type.kind == T_ANY)
-        {
-            source_abc_body_end(NULL, T_ANY);
-        }
-        else if (type.kind == T_VOID)
-        {
-            source_abc_void_end();
-        }
-        else
-        {
-            source_flow_finish();
-        }
-        if (asinc.length)
-        {
-            source_package_asinc(asinc);
-        }
-    .)
-  .
-
-  /* EN: Record the optional superclass before parsing the class body.
-   * RU: Записать необязательную базу до разбора тела класса. */
-  AbcClass<char *name> =
-    (. char base[FIR_TEXT] = ""; SourceMark at; int final_class = 0, dynamic_class = 0; int *modifier; .)
-    { IF(AbcWordAhead("final") || AbcWordAhead("dynamic"))
-      (. modifier = AbcWordAhead("final") ? &final_class : &dynamic_class; .)
-      ident
-      (. if (*modifier) { at = source_mark();
-             source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, "duplicate AS3 class modifier"); }
-         *modifier = 1; .)
-    }
-    AbcWord<"class"> AbcExport<name>
-    (. at.line = S_NextLine; at.offset = S_NextPos; at.length = (size_t)S_NextLen; .)
-    [ IF(AbcWordAhead("extends")) ident
-      (. at.line = S_NextLine; at.offset = S_NextPos; at.length = (size_t)S_NextLen; .)
-      AbcName<base> ]
-    (. source_project_base(base, final_class, dynamic_class, at); .)
-    [ IF(AbcWordAhead("implements")) ident AbcInterfaceNames ]
-    "{" { IF(AbcWordAhead("namespace") || AbcWordAhead("use")) AbcScopedNamespace<1>
-          | AbcClassMember } "}"
-    (. source_class_asinc_finalize(name); .)
-  .
-
-  /* EN: Record interface names after implements or an interface's extends.
-   * RU: Сохранить имена интерфейсов после implements или extends интерфейса. */
-  AbcInterfaceNames =
-    (. char name[FIR_TEXT] = ""; SourceMark at; .)
-    (. at.line = S_NextLine; at.offset = S_NextPos; at.length = (size_t)S_NextLen; .)
-    AbcName<name> (. source_project_interface_edge(name, at); .)
-    {
-        ","
-        (. name[0] = 0; at.line = S_NextLine; at.offset = S_NextPos; at.length = (size_t)S_NextLen; .)
-        AbcName<name> (. source_project_interface_edge(name, at); .)
-    }
-  .
-
-  /* EN: Parse one package interface and retain its typed signatures.
-   * RU: Разобрать интерфейс пакета и сохранить типизированные сигнатуры. */
-  AbcInterface<char *name> =
-    ident AbcExport<name> (. source_project_interface(source_mark()); .)
-    [ IF(AbcWordAhead("extends")) ident AbcInterfaceNames ]
-    "{" { AbcInterfaceMethod } "}"
-  .
-
-  /* EN: Collect one method signature without generating an executable body.
-   * RU: Сохранить сигнатуру метода без генерации исполняемого тела. */
-  AbcInterfaceMethod =
-    (. char name[FIR_TEXT] = ""; FirAbcAccessor accessor = FIR_ABC_ACCESSOR_NONE; .)
-    "function" AbcMemberName<name,&accessor> (. source_class_interface_method(name, accessor, source_mark()); .)
-    "(" [ AbcParameter { "," AbcParameter } ] ")" AbcResult<accessor>
-    ";" (. source_class_end(); .)
-  .
-
   /* EN: Route a visibility-qualified declaration to the slot or function parser.
    * RU: Разобрать поле или функцию с указанной видимостью. */
   AbcClassMember =
     (. char qualifier[FIR_TEXT] = ""; FirAbcVisibility visibility = FIR_ABC_INTERNAL;
-       int static_member = 0, override_member = 0, final_member = 0; .)
+       int static_member = 0, override_member = 0, final_member = 0; unsigned metadata; .)
+    AbcAnnotations<&metadata> (. source_class_metadata(metadata); .)
     AbcClassModifiers<&static_member,&override_member,&final_member>
     [ "public" (. visibility = FIR_ABC_VISIBLE; .)
       | IF(AbcWordAhead("private")) ident (. visibility = FIR_ABC_PRIVATE; .)
@@ -147,6 +20,7 @@
           !qualifier[0] && AbcWordAhead("namespace")) AbcScopedNamespace<1>
       | AbcMemberFunction<qualifier,visibility,static_member,override_member,final_member>
       | AbcMemberSlot<qualifier,visibility,static_member,override_member,final_member> )
+    (. source_class_metadata_finish(); .)
   .
 
   /* EN: Collect contextual class modifiers on either side of the visibility.

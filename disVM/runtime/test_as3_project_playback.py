@@ -7,6 +7,7 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
+from test_as3_metadata import verify_metadata
 from test_as3_project import check, check_rejections, run_worker
 
 
@@ -120,6 +121,7 @@ def verify(runtime, sources, mode, scalar, document, debugger, button, worker):
             subprocess.run(command, cwd=directory, check=True, timeout=30)
         verify_throw(runtime, directory, mode, scalar, defaults)
         verify_asinc(runtime, directory, mode, worker, sources / "asinc")
+        verify_metadata(runtime, directory, mode, scalar, sources)
         check_rejections(runtime, directory, mode)
 
 

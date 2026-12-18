@@ -1,0 +1,43 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Parse the literal metadata attached to AS3 traits.
+ * RU: Разобрать литеральные метаданные членов AS3.
+ */
+  /* EN: Return the first annotation ID and record the following brackets in order.
+   * RU: Вернуть первый ID и записать следующие аннотации в порядке исходника. */
+  AbcAnnotations<unsigned *first> =
+    (. *first = source_metadata_mark(); .)
+    { AbcAnnotation }
+  .
+
+  /* EN: Record one annotation with optional literal arguments.
+   * RU: Записать аннотацию с необязательными литеральными аргументами. */
+  AbcAnnotation =
+    (. char name[FIR_TEXT] = ""; .)
+    "[" AbcPart<name> (. source_metadata_open(name, source_mark()); .)
+    [
+        "(" [ AbcAnnotationArgument { "," AbcAnnotationArgument } ] ")"
+    ]
+    "]"
+  .
+
+  /* EN: Accept an optional identifier key before the literal value. AfterToken
+   * skips trivia so an equals sign distinguishes keys from positional identifiers.
+   * RU: Принять необязательный ключ-идентификатор перед литералом. AfterToken
+   * пропускает пробелы, поэтому знак равенства отличает ключ от значения. */
+  AbcAnnotationArgument =
+    (. char key[FIR_TEXT] = "", value[FIR_TEXT]; size_t size, prefix = 0; .)
+    [ IF((Sym == identSym || Sym == typeSym || Sym == valueSym) && S_CurrentCh(AfterToken()) == '=') AbcPart<key> "=" ]
+    (
+        textlit (. capture(); size = source_metadata_token(1, value); .)
+        | (ident | "type" | "value") (. capture(); size = source_metadata_token(0, value); .)
+        |
+        [ "-" (. value[prefix++] = '-'; .) ]
+        (
+            numeral
+            | hexnum
+            | radix
+        )
+        (. capture(); size = prefix + source_metadata_token(0, value + prefix); .)
+    )
+    (. source_metadata_value(key, value, size, source_mark()); .)
+  .

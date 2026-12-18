@@ -61,6 +61,7 @@ typedef struct
     int closure_factory;      /* Synthetic method adds only the capture scope. / Фабрика добавляет лишь область захвата. */
     FirAbcAccessor accessor;  /* Getter, setter or an ordinary member. / Вид члена. */
     FirAbcDefaults defaults;  /* Optional trailing parameters. / Последние параметры с умолчаниями. */
+    FirAbcMetadataRange metadata; /* Annotations stored in the owning source unit. */
 } FirAbcClassMember;
 
 

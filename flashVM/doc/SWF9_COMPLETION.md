@@ -45,7 +45,7 @@ of its ABC and correct resource linking.
 - [x] Extend the Coco/R frontend from declaration trees to expressions and statements with source ranges. [Syntax tree](#v02289)
 - [x] Connect name resolution, imports, namespaces, scopes and captures to a program model with source-located binding results. [Name binding](#v02290)
 - [x] Verify type checking and coercions, classes and interfaces, inheritance, accessors, parameters, calls and external library signatures in the native project ABI. Exercise branches, loops, exceptions, closures and E4X in the native project and SWF 9 tests. [Primitive conversions](#v02291) · [Closure and native project checks](#v02292)
-- [ ] Emit verifiable ABC with correct stack and scope state, exception tables, metadata, `debugfile`/`debugline` and local names. Verify lowering of `asinc` and captures into a native task. Compare programs compiled by the native toolchain and Flex in both engines. [Frontend](../../compiler/as3/README.md) · [Toolchain and IDE](AVM2_ROADMAP.md#6-compiler-linker-and-dis-ide)
+- [x] Emit verifiable ABC with correct stack and scope state, exception tables, metadata, `debugfile`/`debugline` and local names. Verify lowering of `asinc` and captures into a native task. Compare programs compiled by the native toolchain and Flex in both engines. [ABC metadata and native checks](#v02293) · [Frontend](../../compiler/as3/README.md) · [Toolchain and IDE](AVM2_ROADMAP.md#6-compiler-linker-and-dis-ide)
 
 ### 6. Complete project and resource linking
 
@@ -214,6 +214,18 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2293
+
+The native compiler writes ABC metadata and trait indices for class,
+interface, member and package function annotations. The six annotated
+traits in the fixture match Flex in both optimization settings, including
+the order of multiple annotations, their counted strings and per-field
+attachments. Four native Build and Debug films and both Flex films passed
+in the interpreter and JIT. All 94 FIR tests and both native playback
+checks passed, including exception flow, debug stops, frame locals and
+source `asinc` tasks.
+[ABC encoder](../../fir/v1/compiler/abc_metadata.inc) · [Metadata and playback checks](../../disVM/runtime/test_as3_metadata.py)
 
 ## v0.2292
 
