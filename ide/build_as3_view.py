@@ -28,7 +28,8 @@ def main():
         work = Path(temp)
         for name in ("DesktopView.as3", "DesktopView.swlp", "ToolbarButton.as3",
                      "DesktopPane.as3", "WorkspaceDialog.as3", "WorkspaceSources.as3",
-                     "PaneGesture.as3", "WorkspaceLayout.as3", "DesktopMenu.as3"):
+                     "PaneGesture.as3", "WorkspaceLayout.as3", "DesktopMenu.as3",
+                     "WorkspaceSource.as3", "SourceExchange.as3", "WorkspaceConfirm.as3", "DesktopCommands.as3"):
             shutil.copyfile(sources / name, work / name)
         mode = "--no-jit" if args.no_jit else "--jit"
         subprocess.run((runtime, "--native-spawn", mode, compiler), cwd=work, check=True)

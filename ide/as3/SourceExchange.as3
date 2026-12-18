@@ -1,0 +1,80 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Keep a resident editor worker and exchange copied source values with Limbo.
+ * RU: Держать отдельный поток редактора для обмена копиями исходника с Limbo.
+ */
+package desktop {
+    import flashvm.Channel;
+
+    public final class SourceExchange {
+        // EN: Consume the editor's private queue until its empty stop record. Every named
+        // exchange owns its enrollment from the first request to the last reply.
+        // RU: Читать личную очередь окна до пустого сообщения о завершении. Каждый обмен владеет
+        // подключением к именованному каналу от запроса до конца ответа.
+        public static asinc function run(inbox:*, outbox:*):void {
+            var job:* = inbox.recv();
+            var reply:String = "";
+            while (job != null && job != "") {
+                reply = SourceExchange.exchange(job.substr(0, 41), job.substr(0, 1) == "s" ? job.substr(41) : null);
+                outbox.send(reply);
+                job = inbox.recv();
+            }
+            outbox.close();
+        }
+
+
+        // EN: Encode a nonnegative coordinate or count as one source protocol word.
+        // RU: Записать неотрицательную координату или счётчик словом протокола.
+        public static function word(number:Number):String {
+            var digits:* = uint(number);
+            var padded:* = "00000000" + digits.toString(16);
+            return padded.substr(padded.length - 8);
+        }
+
+
+        // EN: Return the forty-one-character reply header and any copied source.
+        // A null body is a read; a string, including empty, replaces the source.
+        // RU: Вернуть заголовок из 41 символа и скопированный исходник.
+        // Null означает чтение, строка (в том числе пустая) заменяет исходник.
+        private static function exchange(header:String, body:*):String {
+            var factory:* = Channel;
+            var text:* = body;
+            var parts:* = [];
+            var offset:Number = 0;
+            var end:Number = 0;
+            var unit:Number = 0;
+            var index:Number = 0;
+            var count:Number = 0;
+            var output:String = "";
+            if (text != null) {
+                for (offset = 0; offset < text.length; offset = end) {
+                    end = Math.min(offset + 2048, text.length);
+                    unit = text.charCodeAt(end - 1);
+                    if (end < text.length && unit >= 55296 && unit <= 56319) {
+                        end = end - 1;
+                    }
+                    parts.push(text.substring(offset, end));
+                }
+            }
+            if (parts.length > 1024) {
+                return "!";
+            }
+            var port:* = factory.open("/ide-source");
+            port.send(header + SourceExchange.word(parts.length));
+            for (index = 0; index < parts.length; index = index + 1) {
+                port.send(parts[index]);
+            }
+            var head:* = port.recv();
+            if (head != null && head.length == 41 && head.substr(0, 1) == "k") {
+                count = Number("0x" + head.substr(33, 8));
+                if (count >= 0 && count <= 1024) {
+                    output = head;
+                    for (index = 0; index < count; index = index + 1) {
+                        output = output + port.recv();
+                    }
+                }
+            }
+            port.close();
+            return output == "" ? "!" : output;
+        }
+    }
+}

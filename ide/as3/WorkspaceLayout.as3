@@ -7,6 +7,7 @@ package desktop {
 
     public final class WorkspaceLayout {
         public var paneLayer:*; // EN/RU: Pane container / контейнер окон.
+        public var confirmation:*; // EN/RU: Staged close dialog / подготовленный диалог закрытия.
         public var shelf:*; // EN/RU: Docked shortcuts / ярлыки свёрнутых окон.
         public var activeSlot:Number = 0; // EN/RU: Visible focused slot / видимое окно с фокусом.
         private var buttons:*; // EN/RU: Shortcut indexed by window slot / ярлык по номеру окна.
@@ -21,6 +22,7 @@ package desktop {
             shelf.mouseEnabled = false;
             this.shelf = shelf;
             this.buttons = {};
+            this.confirmation = new WorkspaceConfirm();
         }
 
         // EN: Use a native shortcut's identity to recover the backed slot.
@@ -49,6 +51,11 @@ package desktop {
             var top:Number = Number("0x" + wire.substr(69, 8));
             var wide:Number = Number("0x" + wire.substr(77, 8));
             var high:Number = Number("0x" + wire.substr(85, 8));
+            var dialog:* = this.confirmation;
+            if (slot == 0 || (slot >= 151 && slot <= 153)) {
+                dialog.acceptItems(frame);
+                return;
+            }
             if (wire.length < 125 || slot < 1 || slot > 8 || parentId != 1 ||
                 wide < 24 || high < 24 || wide > 2048 || high > 2048) {
                 return;

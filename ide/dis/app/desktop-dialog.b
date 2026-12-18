@@ -24,14 +24,16 @@ handledesktopdialog(desktop: ref DesktopState, event: ref Uibridge->Message): in
             desktop.view = deskcall(desktop.layout, desktop.request);
             return 1;
         }
-        left := desktop.width - 424;
+        # EN: Match the pinned confirmation card consumed by the layout owner.
+        # RU: Сверить координаты закреплённого диалога владельца компоновки.
+        left := desktop.width - desk->ConfirmInset;
         if (left < 84) {
             left = 84;
         }
         if (event.kind != codec->Request || event.code != desk->PointerEvent ||
             event.first < left + 8 || event.first >= desktop.width - Idetools->RightWidth - 16 ||
-            !((event.second >= 320 && event.second < 356) ||
-              (event.second >= 364 && event.second < 400))) {
+            event.second < desk->ConfirmButtonY ||
+            event.second >= desk->ConfirmButtonY + desk->ConfirmButtonHeight) {
             return 1;
         }
     }

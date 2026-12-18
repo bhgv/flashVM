@@ -11,6 +11,7 @@ package {
     import desktop.ToolbarButton;
     import desktop.DesktopPane;
     import desktop.DesktopMenu;
+    import desktop.DesktopCommands;
     import desktop.PaneGesture;
     import desktop.WorkspaceDialog;
     import desktop.WorkspaceSources;
@@ -26,6 +27,7 @@ package {
         private var popup:DesktopMenu; // EN/RU: Floating menu panel / всплывающая панель меню.
 
         private var terminal:*; // EN/RU: Credited UI endpoint / канал интерфейса с кредитами.
+        private var confirmation:*; // EN/RU: Modal discard prompt / модальный диалог отказа от правок.
         private var dialog:*; // EN/RU: Owned file path dialog / диалог пути к файлу.
         private var pathInput:*; // EN/RU: Editable workspace path / редактируемый путь.
         private var fileProblem:*; // EN/RU: Refusal from Limbo / отказ от Limbo.
@@ -38,6 +40,7 @@ package {
         private var stagedPath:String = ""; // EN/RU: Incoming initial path / начальный путь из снимка.
         private var fileTicket:String = ""; // EN/RU: Active file ticket / номер текущего диалога.
         private var pending:String = ""; // EN/RU: One unsent command / одна неотправленная команда.
+        private var commands:DesktopCommands; // EN/RU: Tools awaiting source synchronization / команды после публикации правок.
         private var waiting:Boolean = false; // EN/RU: Waiting for a result / ожидание результата.
 
         private var redraw:Boolean = false; // EN/RU: Updated pixels to show / новые пиксели для показа.
@@ -59,6 +62,9 @@ package {
             this.fill(0x202e40, 0, 40, 80, 560);
             this.fill(0x405368, 0, 39, 1000, 1);
             this.fill(0x405368, 79, 40, 1, 560);
+
+            this.commands = new DesktopCommands();
+            this.addChild(this.commands);
 
             this.filesButton = new ToolbarButton("Files", 48);
             this.buildButton = new ToolbarButton("Build", 80);
@@ -83,6 +89,8 @@ package {
             this.acceptButton = dialog.acceptButton;
             this.cancelButton = dialog.cancelButton;
             this.addChild(dialog);
+            this.confirmation = layout.confirmation;
+            this.addChild(this.confirmation);
             this.sources = new WorkspaceSources();
             this.gesture = new PaneGesture();
             this.addEventListener("click", this.handleClick);
@@ -112,6 +120,17 @@ package {
             var pane:* = event.target;
             var gesture:* = this.gesture;
             var action:String = "";
+            var confirm:* = this.confirmation;
+            if (confirm.visible) {
+                if (!this.waiting) {
+                    action = confirm.request(pane, this.ticket);
+                    if (action != "") {
+                        this.pending = action;
+                        this.waiting = true;
+                    }
+                }
+                return;
+            }
             if (pane is DesktopPane && this.fileTicket == "" && !this.waiting && this.ticket != "") {
                 action = pane.titleControl(event.stageX, event.stageY);
                 if (action == "dock") {
@@ -203,10 +222,13 @@ package {
         // EN: Queue the stock ChromeTool command for the committed view.
         // RU: Поставить штатную ChromeTool в очередь для показанного снимка.
         private function requestTool(action:String):void {
+            var sources:* = this.sources;
+            var tools:* = this.commands;
             this.closeMenu();
             if (this.ticket != "" && this.fileTicket == "" && !this.waiting) {
-                this.pending = "fvd1:00000001000000010001002e" + this.ticket + "00000001" + action;
+                tools.begin(action);
                 this.waiting = true;
+                sources.flush();
             }
         }
 
@@ -229,19 +251,33 @@ package {
         // EN: Accept Enter or dismiss with Escape while the modal owns keyboard input.
         // RU: По Enter принять путь, по Escape закрыть диалог, пока он владеет вводом.
         private function handleKey(event:KeyboardEvent):void {
+            var confirm:* = this.confirmation;
+            var sources:* = this.sources;
+            if (confirm.visible) {
+                if (!this.waiting && event.keyCode == 27) {
+                    this.pending = "fvd1:00000004000000000000001b000000010000000000000000";
+                    this.waiting = true;
+                }
+                return;
+            }
             if (this.fileTicket != "") {
                 if (event.keyCode == 13) {
                     this.finishDialog(true);
                 } else if (event.keyCode == 27) {
                     this.finishDialog(false);
                 }
+            } else if (event.ctrlKey && event.keyCode == 79) {
+                this.requestTool("00000001");
+            } else if (event.ctrlKey && event.keyCode == 83 && sources.hasSource(this.activeSlot)) {
+                this.requestTool(event.shiftKey ? "0000001b" : "00000002");
+            } else if (event.ctrlKey && event.keyCode == 87 && this.activeSlot > 0) {
+                this.requestTool("00000008");
             } else if (event.keyCode == 27) {
                 this.closeMenu();
             } else if (event.keyCode == 13 || event.keyCode == 32) {
                 this.activate(event.target);
             }
         }
-
 
         // EN: Run one bounded owner turn over the same credited frames as AS2.
         // Zero continues draining. True requests a new raster; minus one sleeps.
@@ -262,12 +298,25 @@ package {
                 packet = port.recv();
             }
             var gesture:* = this.gesture;
+            var confirm:* = this.confirmation;
+            var changed:Boolean = sources.update(this.activeSlot, !this.waiting && this.fileTicket == "" && !confirm.visible);
+            var tools:* = this.commands;
+            var result:Number = 0;
+            if (tools.active()) {
+                result = sources.status();
+                if (result < 0) {
+                    tools.refuse();
+                    this.releaseCommands();
+                    this.redraw = true;
+                } else if (result != 0 && !tools.awaitingView()) {
+                    this.pending = tools.afterFlush(result, this.ticket);
+                }
+            }
             if (!gesture.captured() && this.pending != "" && port.send(this.pending)) {
                 this.pending = "";
             }
-            return sources.update(this.activeSlot) || this.redraw ? true : sources.busy() ? 20 : -1;
+            return changed || this.redraw ? true : sources.busy() ? 20 : -1;
         }
-
 
         // EN: Stage file fields until EndView and correlate refusals to the active dialog.
         // RU: Подготовить поля диалога до EndView и сверить отказы с текущим билетом.
@@ -279,6 +328,7 @@ package {
             var slot:Number = 0;
             var mode:Number = 0;
             var note:* = this.fileProblem;
+            var tools:* = this.commands;
             var current:* = this.layout;
             var staging:* = this.stagedLayout;
             var gesture:* = this.gesture;
@@ -312,6 +362,9 @@ package {
                 this.showDialog();
                 this.removeChild(current.paneLayer);
                 this.removeChild(current.shelf);
+                this.removeChild(this.confirmation);
+                this.confirmation = staging.confirmation;
+                this.addChild(this.confirmation);
                 this.layout = staging;
                 this.stagedLayout = null;
                 this.panes = staging.paneLayer;
@@ -321,7 +374,11 @@ package {
                 this.docking = false;
                 this.redraw = true;
                 sources.commit(this.panes);
-                this.releaseCommands();
+                if (tools.awaitingView() && this.pending == "") {
+                    this.pending = tools.request(this.ticket);
+                } else {
+                    this.releaseCommands();
+                }
             } else if (code == "0001002e" && view == this.ticket && wire.length == 53) {
                 this.ticket = wire.substr(37, 8);
                 this.applyFocus(Number("0x" + wire.substr(45, 8)));
@@ -344,17 +401,19 @@ package {
             }
         }
 
-
         // EN: Re-enable menu actions after the owner has retired the pending command.
         // RU: Разрешить команды меню после подтверждения ранее отправленной команды.
         private function releaseCommands():void {
+            var tools:* = this.commands;
+            if (tools.active()) {
+                return;
+            }
             this.waiting = false;
             if (this.openButton == this.filesButton) {
                 this.updateMenu("Open\nSave\nSave As\nClose\nQuit");
                 this.redraw = true;
             }
         }
-
 
         // EN: Send the existing focus command for a visible pane's stable slot.
         // RU: Передать штатную команду фокуса для устойчивого номера видимого окна.
@@ -366,7 +425,6 @@ package {
                 this.waiting = true;
             }
         }
-
 
         // EN: Apply an acknowledged focus change within the retained scene.
         // RU: Применить подтверждённую смену фокуса в удерживаемой сцене.
@@ -388,13 +446,13 @@ package {
             this.redraw = true;
         }
 
-
         // EN: Start a title or corner gesture in the committed scene.
         // RU: Начать жест на заголовке или углу в опубликованной сцене.
         private function beginDrag(event:MouseEvent):void {
             var gesture:* = this.gesture;
             var pane:* = event.target;
-            if (pane is DesktopPane && !this.waiting && this.fileTicket == "" && this.ticket != "") {
+            var confirm:* = this.confirmation;
+            if (pane is DesktopPane && !this.waiting && this.fileTicket == "" && this.ticket != "" && !confirm.visible) {
                 gesture.begin(pane, event.stageX, event.stageY);
             }
         }

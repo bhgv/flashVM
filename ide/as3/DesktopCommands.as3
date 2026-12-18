@@ -1,0 +1,88 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Hold one tool request until the editor and layout owners have replied.
+ * RU: Удерживать команду до ответов владельцев редакторов и компоновки.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+    public final class DesktopCommands extends Sprite {
+        private var action:String = ""; // EN/RU: Waiting tool code / код ожидающей команды.
+        private var refresh:Boolean = false; // EN/RU: Waiting for view after writing edits / ожидание снимка после записи.
+        private var label:*; // EN/RU: Synchronization refusal / сообщение об отказе синхронизации.
+
+
+        // EN: Add a noninteractive status label in the desktop header.
+        // RU: Добавить неинтерактивное поле состояния в заголовок стола.
+        public function DesktopCommands() {
+            super();
+            var label:* = new TextField();
+            label.x = 94;
+            label.y = 7;
+            label.width = 850;
+            label.height = 25;
+            label.textColor = 0xffc7aa;
+            label.mouseEnabled = false;
+            label.selectable = false;
+            this.addChild(label);
+            this.label = label;
+        }
+
+
+        // EN: Record a tool code from a current menu or keyboard command.
+        // RU: Сохранить код команды текущего меню или клавиатурного сокращения.
+        public function begin(code:String):void {
+            var label:* = this.label;
+            label.text = "";
+            this.action = code;
+        }
+
+
+        // EN: Indicate whether a desktop command is waiting for its prerequisites.
+        // RU: Сообщить, ожидает ли команда завершения предыдущих обменов.
+        public function active():Boolean {
+            return this.action != "";
+        }
+
+
+        // EN: True after the flush asks Limbo to republish the scene.
+        // RU: True после запроса нового снимка у Limbo по окончании записи.
+        public function awaitingView():Boolean {
+            return this.refresh;
+        }
+
+
+        // EN: Present a synchronization failure while leaving local edits available.
+        // RU: Показать ошибку синхронизации, сохраняя локальные правки.
+        public function refuse():void {
+            var label:* = this.label;
+            this.action = "";
+            this.refresh = false;
+            label.text = "Source synchronization failed. Your edits are still in the editor.";
+        }
+
+
+        // EN: After a write, request a fresh ticket before dispatching the tool.
+        // RU: После записи запросить новый билет перед отправкой команды.
+        public function afterFlush(result:Number, ticket:String):String {
+            if (result == 2) {
+                this.refresh = true;
+                return "fvd1:00000001000000010001002c000000000000000000000000";
+            }
+            return this.request(ticket);
+        }
+
+
+        // EN: Dispatch the accepted tool once. Quit uses the host request so
+        // Limbo checks all documents and owns any discard confirmation.
+        // RU: Однократно отправить принятую команду. Выход идёт через запрос
+        // хоста, чтобы Limbo проверил все документы и обработал подтверждение.
+        public function request(ticket:String):String {
+            var code:String = this.action;
+            this.action = "";
+            this.refresh = false;
+            return code == "00000007" ? "fvd1:000000010000000100010003000000000000000000000000" :
+                "fvd1:00000001000000010001002e" + ticket + "00000001" + code;
+        }
+    }
+}

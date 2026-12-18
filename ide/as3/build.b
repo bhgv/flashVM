@@ -33,6 +33,10 @@ init()
     gesture := "PaneGesture.as3";
     desktop := "WorkspaceLayout.as3";
     menu := "DesktopMenu.as3";
+    buffer := "WorkspaceSource.as3";
+    exchange := "SourceExchange.as3";
+    confirm := "WorkspaceConfirm.as3";
+    commands := "DesktopCommands.as3";
     (sourceStatus, input) := files->readbytes(sys, source, Fircompiler->MaxWorkspaceSource);
     (sceneStatus, layout) := files->readbytes(sys, scene, Idefileops->MaxBytes);
     (buttonStatus, control) := files->readbytes(sys, button, Fircompiler->MaxWorkspaceSource);
@@ -42,17 +46,25 @@ init()
     (gestureStatus, capture) := files->readbytes(sys, gesture, Fircompiler->MaxWorkspaceSource);
     (desktopStatus, composition) := files->readbytes(sys, desktop, Fircompiler->MaxWorkspaceSource);
     (menuStatus, choices) := files->readbytes(sys, menu, Fircompiler->MaxWorkspaceSource);
+    (bufferStatus, sourcebuffer) := files->readbytes(sys, buffer, Fircompiler->MaxWorkspaceSource);
+    (exchangeStatus, transport) := files->readbytes(sys, exchange, Fircompiler->MaxWorkspaceSource);
+    (confirmStatus, promptclose) := files->readbytes(sys, confirm, Fircompiler->MaxWorkspaceSource);
+    (commandsStatus, tools) := files->readbytes(sys, commands, Fircompiler->MaxWorkspaceSource);
     if (sourceStatus != Idefileops->Ok || sceneStatus != Idefileops->Ok ||
         buttonStatus != Idefileops->Ok || paneStatus != Idefileops->Ok || dialogStatus != Idefileops->Ok ||
         readerStatus != Idefileops->Ok || gestureStatus != Idefileops->Ok ||
-        desktopStatus != Idefileops->Ok || menuStatus != Idefileops->Ok) {
+        desktopStatus != Idefileops->Ok || menuStatus != Idefileops->Ok ||
+        bufferStatus != Idefileops->Ok || exchangeStatus != Idefileops->Ok || confirmStatus != Idefileops->Ok ||
+        commandsStatus != Idefileops->Ok) {
         raise "read AS3 desktop source, scene or control";
     }
     sourcePath := "/project/" + source;
     inputs := array[] of {("/project/" + scene, layout), ("/project/desktop/" + button, control),
         ("/project/desktop/" + pane, window), ("/project/desktop/" + dialog, prompt),
         ("/project/desktop/" + reader, snapshots), ("/project/desktop/" + gesture, capture), ("/project/desktop/" + desktop, composition),
-        ("/project/desktop/" + menu, choices)};
+        ("/project/desktop/" + menu, choices), ("/project/desktop/" + buffer, sourcebuffer),
+        ("/project/desktop/" + exchange, transport), ("/project/desktop/" + confirm, promptclose),
+        ("/project/desktop/" + commands, tools)};
     (stage, movie, nil, diagnostic, nil, line, nil, nil, location, detail) :=
         native->compileproject(1, 0, input, sourcePath, inputs);
     if (stage != Fircompiler->Ok) {

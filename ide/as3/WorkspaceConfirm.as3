@@ -1,0 +1,105 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Display the Limbo close confirmation and return its admitted pointer request.
+ * RU: Показать подтверждение закрытия Limbo и сформировать запрос нажатия кнопки.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+    public final class WorkspaceConfirm extends Sprite {
+        private var accept:* = null; // EN/RU: Limbo discard button / кнопка отказа от правок Limbo.
+        private var cancel:* = null; // EN/RU: Limbo cancel button / кнопка отмены Limbo.
+        private var acceptPoint:String = ""; // EN/RU: Pointer coordinates in view pixels / координаты в пикселях снимка.
+        private var cancelPoint:String = ""; // EN/RU: Cancel coordinates in view pixels / координаты отмены в снимке.
+
+
+        // EN: Begin with a hidden dialog for the incoming snapshot.
+        // RU: Начать подготовку снимка со скрытого диалога.
+        public function WorkspaceConfirm() {
+            super();
+            this.visible = false;
+        }
+
+
+        // EN: Extract dialog descriptors from a single or batched ItemView.
+        // RU: Извлечь дескрипторы диалога из отдельного или пакетного ItemView.
+        public function acceptItems(frame:*):void {
+            var id:* = frame.substr(37, 8);
+            var records:* = null;
+            var record:* = null;
+            var characters:* = String;
+            var index:Number = 0;
+            if (id == "00000000") {
+                records = frame.substr(53).split(characters.fromCharCode(31));
+                for (index = 0; index < records.length; index = index + 1) {
+                    record = records[index];
+                    this.addDescriptor(record.substr(0, 8), record.substr(8));
+                }
+            } else {
+                this.addDescriptor(id, frame.substr(53));
+            }
+        }
+
+
+        // EN: Paint one ordinary overlay or button. Preserve the button's
+        // physical coordinates in the original Limbo viewport for hit admission.
+        // RU: Нарисовать фон или кнопку. Сохранить исходные физические
+        // координаты кнопки в области Limbo для подтверждения попадания.
+        private function addDescriptor(id:String, descriptor:*):void {
+            if (id != "00000097" && id != "00000098" && id != "00000099") {
+                return;
+            }
+            if (descriptor.length < 72 || descriptor.substr(0, 8) != "00000004") {
+                return;
+            }
+            var left:Number = Number("0x" + descriptor.substr(8, 8));
+            var top:Number = Number("0x" + descriptor.substr(16, 8));
+            var wide:Number = Number("0x" + descriptor.substr(24, 8));
+            var high:Number = Number("0x" + descriptor.substr(32, 8));
+            var caption:String = descriptor.substr(72);
+            var label:* = null;
+            var button:* = null;
+            var position:String = "";
+            if (id == "00000097") {
+                this.graphics.beginFill(0x293d53);
+                this.graphics.drawRect(left, top + 40, wide, high);
+                this.graphics.endFill();
+                label = new TextField();
+                label.x = left + 6;
+                label.y = top + 44;
+                label.width = wide - 12;
+                label.height = 45;
+                label.text = caption;
+                label.textColor = 0xe9eff5;
+                label.multiline = true;
+                label.mouseEnabled = false;
+                label.selectable = false;
+                this.addChild(label);
+                this.visible = true;
+                return;
+            }
+            button = new ToolbarButton(caption, top + 40);
+            button.x = left;
+            this.addChild(button);
+            position = SourceExchange.word(left + Math.floor(wide / 2)) +
+                SourceExchange.word(top + Math.floor(high / 2));
+            if (id == "00000098") {
+                this.accept = button;
+                this.acceptPoint = position;
+            } else {
+                this.cancel = button;
+                this.cancelPoint = position;
+            }
+        }
+
+
+        // EN: Translate a current dialog button into a ticket-bound pointer press.
+        // RU: Перевести текущую кнопку диалога в нажатие с билетом снимка.
+        public function request(target:*, ticket:String):String {
+            var point:String = target == this.accept ? this.acceptPoint :
+                target == this.cancel ? this.cancelPoint : "";
+            return point == "" ? "" : "fvd1:000000010000000100010024" + ticket + point +
+                "000000010000000100000000ffffffff";
+        }
+    }
+}

@@ -1,146 +1,174 @@
 /* Copyright (c) 2026 bhgv
- * EN: Fetch source snapshots on one background exchange and discard stale replies.
- * RU: Получать снимки исходника фоновым обменом и отбрасывать устаревшие ответы.
+ * EN: Match editor identities to committed scenes and serialize named source exchanges.
+ * RU: Сопоставлять редакторы с опубликованными снимками и упорядочивать обмены исходниками.
  */
 package desktop {
-    import flashvm.Channel;
-    import flashvm.Task;
-
-    // EN: Associate source identity and revision with the committed pane tree.
-    // RU: Связать поколение и ревизию исходника с опубликованными окнами.
     public final class WorkspaceSources {
-        private static const MAX_PARTS:Number = 1024; // EN/RU: Limbo source channel fragment limit / предел частей исходника в Limbo.
-        private var staged:*; // EN/RU: Source headers for the pending scene / заголовки подготовленной сцены.
-        private var headers:*; // EN/RU: Committed headers by slot / опубликованные заголовки по слотам.
+        private var staged:*; // EN/RU: Headers from the pending scene / заголовки подготовленной сцены.
+        private var buffers:*; // EN/RU: One retained buffer per editor slot / буфер на каждое окно редактора.
+        private var retiring:*; // EN/RU: Workers awaiting retirement / завершающиеся потоки.
         private var scene:*; // EN/RU: Current visible pane tree / видимое дерево окон.
-        private var task:* = null; // EN/RU: Unique active source exchange / единственный активный обмен.
-        private var request:String = ""; // EN/RU: Request identity with exact revision / запрос точной ревизии.
-        private var last:String = ""; // EN/RU: Cached source identity / идентификатор сохранённого текста.
-        private var contents:String = ""; // EN/RU: Last complete source / последний полный исходник.
+        private var flight:* = null; // EN/RU: Sole in-flight request on the shared named stream / единственный запрос в общем канале.
+        private var flushing:Boolean = false; // EN/RU: Flush before a desktop command / публикация правок до команды.
+        private var writeFailed:Boolean = false; // EN/RU: Upload refused / отказ принять правки.
+        private var wrote:Boolean = false; // EN/RU: A command's barrier wrote at least one source / правки опубликованы перед командой.
 
 
-        // EN: Initialize empty staged and committed source dictionaries.
-        // RU: Создать пустые подготовленный и опубликованный реестры исходников.
+        // EN: Initialize the editor registry and the retirement queue.
+        // RU: Создать реестр редакторов и очередь завершения потоков.
         public function WorkspaceSources() {
             this.staged = {};
-            this.headers = {};
+            this.buffers = {};
+            this.retiring = [];
         }
 
 
-        // EN: Retire unfinished metadata at the start of a new scene.
-        // RU: Сбросить неподтверждённые метаданные при начале новой сцены.
+        // EN: Start staging one complete view.
+        // RU: Начать подготовку полного снимка.
         public function begin():void {
             this.staged = {};
         }
 
 
-        // EN: Store an immutable request template from a validated SourceView frame.
-        // RU: Подготовить неизменяемый шаблон запроса из проверенного кадра SourceView.
+        // EN: Copy slot, generation and revision from a matched SourceView.
+        // RU: Скопировать номер, поколение и ревизию из соответствующего SourceView.
         public function stage(frame:String):void {
             var wire:* = frame;
             var target:* = this.staged;
             var slot:Number = Number("0x" + wire.substr(37, 8));
             if (slot >= 1 && slot <= 8 && wire.length >= 93) {
-                target[slot] = "r" + wire.substr(37, 8) + wire.substr(53, 8) +
-                    wire.substr(45, 8) + "000000000000000000000000";
+                target[slot] = wire.substr(37, 8) + wire.substr(53, 8) + wire.substr(45, 8);
             }
         }
 
 
-        // EN: Publish metadata and pane identities as one owner transaction.
-        // RU: Опубликовать метаданные и окна одной операцией владельца.
+        // EN: Commit identities with the scene and retire workers for replaced slots.
+        // RU: Опубликовать идентичности вместе со сценой и завершить потоки заменённых окон.
         public function commit(panes:*):void {
+            var headers:* = this.staged;
+            var buffers:* = this.buffers;
+            var retired:* = this.retiring;
+            var key:* = null;
+            var buffer:* = null;
+            var identity:String = "";
             this.scene = panes;
-            this.headers = this.staged;
-        }
-
-
-        // EN: Copy exactly one source over the existing typed channel. The worker
-        // owns the blocking port until the last part, leaving the view owner free.
-        // RU: Скопировать один исходник через существующий типизированный канал.
-        // Поток владеет блокирующим портом до последней части, освобождая владельца вида.
-        private static asinc function fetch(header:String):String {
-            var factory:* = Channel;
-            var port:* = factory.open("/ide-source");
-            port.send(header);
-            var head:* = port.recv();
-            var text:String = "";
-            var parts:Number = 0;
-        var index:Number = 0;
-            if (head != null && head.length == 41 && head.substr(0, 1) == "k") {
-                parts = Number("0x" + head.substr(33, 8));
-                if (parts > WorkspaceSources.MAX_PARTS || parts != Math.floor(parts)) {
-                    port.close();
-                    return "!";
+            for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
+                key = headers[slot];
+                buffer = buffers[slot];
+                identity = key == null ? "" : key.substr(0, 16);
+                if (buffer != null && buffer.identity != identity) {
+                    buffer.retire();
+                    retired.push(buffer);
+                    buffers[slot] = null;
+                    buffer = null;
                 }
-                for (index = 0; index < parts; index = index + 1) {
-                    text = text + port.recv();
+                if (key != null) {
+                    if (buffer == null) {
+                        buffer = new WorkspaceSource(identity);
+                        buffers[slot] = buffer;
+                    }
+                    buffer.observed = key.substr(16, 8);
                 }
-                port.close();
-                return head.substr(0, 9) + text;
             }
-            port.close();
-            return "!";
         }
 
 
-        // EN: Poll one exchange, verify the live pane and apply a matching source.
-        // Return true only if a visible pane changed.
-        // RU: Проверить обмен и живое окно, применить совпавший снимок.
-        // Вернуть true только при изменении видимого окна.
-        public function update(slot:Number):Boolean {
-            var headers:* = this.headers;
-            var scene:* = this.scene;
-            var key:* = headers[slot];
-            var latest:* = this.task;
-            var expected:* = this.request;
-            var reply:* = null;
-            var value:* = null;
-            var changed:Boolean = false;
+        // EN: Start a barrier for pending edits before issuing a desktop command.
+        // RU: Начать публикацию правок перед командой рабочего стола.
+        public function flush():void {
+            this.flushing = true;
+            this.writeFailed = false;
+            this.wrote = false;
+        }
+
+
+        // EN: Report the completed barrier, or zero while an exchange still owns the stream.
+        // RU: Вернуть результат завершённой публикации или ноль, пока канал занят.
+        public function status():Number {
+            if (this.flushing) {
+                return 0;
+            }
+            return this.writeFailed ? -1 : this.wrote ? 2 : 1;
+        }
+
+
+        // EN: Poll exchanges and attach accepted text on the movie owner. During
+        // a command's barrier, write every dirty live buffer before sending it.
+        // RU: Опрашивать обмены и присоединять принятый текст у владельца фильма.
+        // Перед командой отправить все изменённые живые буферы.
+        public function update(active:Number, editable:Boolean):Boolean {
+            var buffers:* = this.buffers;
+            var retired:* = this.retiring;
+            var exchange:* = this.flight;
+            var buffer:* = null;
             var pane:* = null;
-            var i:Number = 0;
-            if (latest != null) {
-                reply = latest.poll();
-                if (reply.done) {
-                    this.task = null;
-                    value = reply.value;
-                    if (reply.status == 0 && value != null && value.substr(0, 1) == "k" &&
-                        value.substr(1, 8) == expected.substring(17, 25)) {
-                        this.last = this.request;
-                        this.contents = value.substr(9);
+            var scene:* = this.scene;
+            var reply:String = "";
+            var changed:Boolean = false;
+            var slot:Number = 0;
+            var index:Number = 0;
+            for (index = retired.length - 1; index >= 0; index = index - 1) {
+                buffer = retired[index];
+                if (buffer.retired()) {
+                    retired.splice(index, 1);
+                }
+            }
+            if (exchange != null) {
+                reply = exchange.receive();
+                if (reply != "") {
+                    this.flight = null;
+                    this.wrote = this.wrote || reply == "written";
+                    if (reply == "failed" && this.flushing) {
+                        this.writeFailed = true;
+                        this.flushing = false;
                     }
                 }
             }
-            if (scene == null || key == null) {
-                return false;
-            }
-            if (key == this.last) {
-                for (i = 0; i < scene.numChildren; i = i + 1) {
-                    pane = scene.getChildAt(i);
-                    if (pane.slot == slot) {
-                        changed = pane.showSource(this.contents);
+            if (this.flushing && this.flight == null) {
+                for (slot = 1; slot <= 8 && this.flight == null; slot = slot + 1) {
+                    buffer = buffers[slot];
+                    if (buffer != null && buffer.dirty()) {
+                        if (buffer.upload()) {
+                            this.flight = buffer;
+                        } else {
+                            this.writeFailed = true;
+                            slot = 8;
+                        }
                     }
                 }
-            } else if (this.task == null && key != this.request) {
-                this.request = key;
-                this.task = WorkspaceSources.fetch(key);
+                this.flushing = this.flight != null;
+            } else if (this.flight == null && !this.flushing) {
+                buffer = buffers[active];
+                if (buffer != null && buffer.fetch()) {
+                    this.flight = buffer;
+                }
             }
-            return changed;
+            if (scene != null) {
+                for (index = 0; index < scene.numChildren; index = index + 1) {
+                    pane = scene.getChildAt(index);
+                    buffer = buffers[pane.slot];
+                    if (buffer != null && buffer.field != null) {
+                        changed = pane.bindSource(buffer.field, editable && pane.slot == active) || changed;
+                    }
+                }
+            }
+            return changed || reply == "read";
         }
 
 
-        // EN: Check whether the focused slot has a committed editor header.
-        // RU: Проверить наличие опубликованного заголовка редактора у активного окна.
+        // EN: Check whether the focused slot has a committed editor generation.
+        // RU: Проверить наличие опубликованного поколения редактора в позиции.
         public function hasSource(slot:Number):Boolean {
-            var headers:* = this.headers;
-            return headers[slot] != null;
+            var buffers:* = this.buffers;
+            return buffers[slot] != null;
         }
 
 
-        // EN: Ask the owner to keep polling while there is one outstanding task.
-        // RU: Попросить владельца проверять результат, пока задача выполняется.
+        // EN: Keep polling until replies and retired window owners have been consumed.
+        // RU: Продолжать опрос до получения ответов и завершения потоков окон.
         public function busy():Boolean {
-            return this.task != null;
+            var retired:* = this.retiring;
+            return this.flight != null || this.flushing || retired.length != 0;
         }
     }
 }

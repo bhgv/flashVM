@@ -58,14 +58,24 @@ def main():
                              "PASS AS3 switched focus between two workspace panes",
                              "PASS AS3 maximized the pane and restored its previous size",
                              "PASS AS3 restored the same source document from the Limbo shelf state",
+                             "PASS AS3 cancelled closing a source with unsaved edits",
                              "PASS AS3 cancelled Save As through the Limbo dialog",
                              "PASS AS3 submitted a Unicode Save As path",
                              "PASS AS3 Save wrote to the new path after Save As",
-                             "PASS AS3 closed the focused pane and kept the other document"),
+                             "PASS AS3 closed the focused pane and kept the other document",
+                             "PASS AS3 saved the second edited source after switching focus",
+                             "PASS AS3 reopened the saved source from the workspace",
+                             "PASS AS3 asked for confirmation before quitting with unsaved edits"),
                             timeout=25)
-            expected = 'trace("Открыт");\n'.encode("utf-8")
-            if source.read_bytes() != expected or (workspace / "копия.as3").read_bytes() != expected:
-                raise RuntimeError(f"{mode}: Save As did not preserve the exact source bytes")
+            expected = {
+                source: 'trace("Открыт");\n',
+                workspace / "копия.as3": 'trace("Я 🚀");\n',
+                workspace / "second.as3": 'trace("Второй");\n',
+            }
+            for path, contents in expected.items():
+                actual = path.read_bytes()
+                if actual != contents.encode("utf-8"):
+                    raise RuntimeError(f"{mode}: wrong UTF-8 bytes for {path.name}: {actual[:96]!r}")
 
 
 if __name__ == "__main__":

@@ -17,9 +17,13 @@ cancellation. AS3 draws ordinary opened panes from the committed snapshot. Click
 pane to focus it, drag its title bar to move it, or drag the bottom-right
 corner to resize it. The square in the title bar toggles maximized size.
 The dash docks an ordinary pane, and its shortcut on the left shelf restores it.
-Limbo confirms these changes in a desktop snapshot. The active pane
-shows the source snapshot fetched through the editor channel on a
-separate AS3 task, checked against the pane generation and revision.
+Limbo confirms these changes in a desktop snapshot. Click the source field
+to edit. Each open source owns a resident AS3 worker and keeps its field
+through layout updates. The worker checks the generation and revision as it
+loads or writes a buffer through the editor channel. Commands flush edited
+buffers before Limbo handles the action. Limbo asks for confirmation before
+closing a dirty source or quitting. Ctrl+O opens, Ctrl+S saves, Ctrl+Shift+S
+saves as, and Ctrl+W closes the active document.
 The [AS2 presentation](../as2/) provides the full editor. Both variants use
 `desktop-paired.dis`.
 

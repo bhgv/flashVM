@@ -14,8 +14,7 @@ package desktop {
         private var wide:Number; // EN/RU: Window width in pixels / ширина окна в пикселях.
         private var titleField:*; // EN/RU: Window title / заголовок окна.
         private var active:Boolean; // EN/RU: Current focus style / текущий стиль фокуса.
-        private var sourceField:* = null; // EN/RU: Read-only source field / поле просмотра исходника.
-        private var source:String = "";  // EN/RU: Current rendered source / показанный исходник.
+        private var sourceField:* = null; // EN/RU: Retained editor field / сохранённое поле редактора.
         private var high:Number; // EN/RU: Window height in pixels / высота окна в пикселях.
 
 
@@ -30,7 +29,6 @@ package desktop {
             this.y = top;
             this.wide = width;
             this.high = height;
-            this.mouseChildren = false;
             var label:* = new TextField();
             label.text = text;
             label.textColor = 0xe9eff5;
@@ -109,39 +107,35 @@ package desktop {
             this.high = height;
             var label:* = this.titleField;
             label.width = Math.max(0, width - 56);
-            label.height = height - 8;
             var source:* = this.sourceField;
+            label.height = source == null ? height - 8 : 20;
             if (source != null) {
                 source.width = width - 12;
-                source.height = height - 32;
+                source.height = height - 36;
             }
             this.highlight(this.active);
         }
 
-        // EN: Replace copied source text and report whether the pixels changed.
-        // RU: Заменить скопированный текст и сообщить об изменении изображения.
-        public function showSource(text:String):Boolean {
-            if (this.source == text) {
-                return false;
-            }
-            var field:* = this.sourceField;
-            if (field == null) {
-                field = new TextField();
-                field.textColor = 0xb7dcce;
-                field.multiline = true;
+        // EN: Attach the slot's retained TextField. Only the active editor accepts input.
+        // RU: Присоединить сохранённый TextField окна. Ввод принимает только активный редактор.
+        public function bindSource(field:*, editable:Boolean):Boolean {
+            var kind:String = editable ? "input" : "dynamic";
+            var changed:Boolean = this.sourceField != field || field.type != kind;
+            var label:* = this.titleField;
+            if (this.sourceField != field) {
+                this.sourceField = field;
+                label.height = 20;
                 field.width = this.wide - 12;
-                field.height = this.high - 32;
+                field.height = this.high - 36;
                 field.x = 6;
                 field.y = 25;
-                field.mouseEnabled = false;
-                field.selectable = false;
                 this.addChild(field);
-                this.sourceField = field;
             }
-            this.source = text;
-            field.text = text;
-            return true;
+            if (field.type != kind) {
+                field.type = kind;
+            }
+            field.mouseEnabled = editable;
+            return changed;
         }
-
     }
 }
