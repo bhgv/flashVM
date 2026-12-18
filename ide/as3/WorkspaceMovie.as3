@@ -19,6 +19,13 @@ package desktop {
         private var debugging:Boolean = false; // EN/RU: The current guest has a debugger / текущий гость под отладчиком.
         private var returnFocus:* = null; // EN/RU: Prior keyboard target / прежняя цель клавиатуры.
         private var inspector:*; // EN/RU: Stopped SWF stack and locals / стек и локальные значения остановленного SWF.
+        private var compileGeneration:String = ""; // EN/RU: Pending movie build generation / поколение ожидающей сборки.
+        private var candidate:* = null; // EN/RU: Rebuilt guest waiting for a stop / пересобранный гость ждёт остановку.
+        private var candidateDeadline:Number = 0; // EN/RU: Latest time to receive entry stop / предельное время остановки на входе.
+        private var candidateSymbols:String = ""; // EN/RU: Symbols of the pending replacement / символы ожидающей замены.
+        private var sourceView:*; // EN/RU: Frozen compiled source view / представление собранного исходника.
+        private var debugUnit:Number = 0; // EN/RU: Unit number at the current stop / номер исходника текущей остановки.
+        private var debugLine:Number = 0; // EN/RU: One-based line at the current stop / строка текущей остановки от единицы.
         private var debugLabel:*; // EN/RU: Last copied movie stop / последняя остановка гостя.
         private var artifact:String = ""; // EN/RU: Complete pending SWF in hex / готовый SWF в hex.
         private var guest:* = null; // EN/RU: Exact running guest handle / дескриптор активного гостя.
@@ -78,6 +85,8 @@ package desktop {
             this.addChild(output);
             this.inspector = new MovieInspector();
             this.addChild(this.inspector);
+            this.sourceView = new MovieSource();
+            this.addChild(this.sourceView);
             this.addEventListener("click", this.clickMovie);
             this.addEventListener("mouseDown", this.pressMovie);
             this.addEventListener("mouseUp", this.releaseMovie);
@@ -119,6 +128,7 @@ package desktop {
                     this.artifact = fields[3];
                     this.launchDebug = mode == "00000003";
                     this.symbols = this.launchDebug ? fields[2] : "";
+                    this.compileGeneration = fields.length == 5 ? fields[4] : "";
                     return this.artifact != "";
                 }
             }
@@ -158,9 +168,10 @@ package desktop {
         private function point(event:MouseEvent, phase:Number):Boolean {
             var image:* = this.image;
             var port:* = this.terminal;
+            var source:* = this.sourceView;
             var x:Number = event.stageX - image.x;
             var y:Number = event.stageY - image.y;
-            if (this.guest == null || this.version == 0 ||
+            if (this.guest == null || source.visible || this.version == 0 ||
                 (!this.captured && (x < 0 || y < 0 || x >= image.width || y >= image.height))) {
                 return false;
             }
@@ -188,6 +199,29 @@ package desktop {
             var port:* = this.terminal;
             var command:Number = 0;
             var inspector:* = this.inspector;
+            var source:* = this.sourceView;
+            if (source.visible) {
+                if (event.ctrlKey && (event.keyCode == 67 || event.keyCode == 86 || event.keyCode == 88)) {
+                    source.clipboard(port, event.keyCode);
+                    event.preventDefault();
+                } else if (event.keyCode == 118) {
+                    source.apply();
+                    event.preventDefault();
+                } else if (event.keyCode == 27 || (event.ctrlKey && event.keyCode == 71)) {
+                    if (!source.busy()) {
+                        source.hide();
+                    }
+                    event.preventDefault();
+                } else if (event.keyCode == 116 && event.shiftKey) {
+                    this.closing = true;
+                }
+                return true;
+            }
+            if (this.debugging && this.debugStop > 0 && event.ctrlKey && event.keyCode == 71) {
+                source.reveal(this.debugUnit, this.debugLine);
+                event.preventDefault();
+                return true;
+            }
             if (this.debugging && inspector.key(event.keyCode, event.ctrlKey)) {
                 event.preventDefault();
                 return true;
@@ -221,6 +255,8 @@ package desktop {
             var text:String = stop > 0 ? "Debug Movie   Source line " + line + "   Stop " + stop :
                 "Debug Movie   " + snapshot[6];
             this.debugStop = stop;
+            this.debugLine = line;
+            this.debugUnit = Number(snapshot[8]);
             if (status.text == text) {
                 return false;
             }
@@ -238,6 +274,7 @@ package desktop {
             var transcript:* = this.transcript;
             var status:* = this.debugLabel;
             var inspector:* = this.inspector;
+            var source:* = this.sourceView;
             var button:* = this.closeButton;
             var surface:* = null;
             var snapshot:* = null;
@@ -249,6 +286,7 @@ package desktop {
             var now:Number = 0;
             var supported:* = null;
             if (guest == null && !this.closing && this.artifact == "") {
+                source.reply();
                 return false;
             }
             this.terminal = port;
@@ -258,6 +296,7 @@ package desktop {
                 this.clock = now;
             }
             if (this.closing || this.artifact != "") {
+                this.closeCandidate(port);
                 if (guest != null) {
                     port.closeMoviePreview(guest);
                 }
@@ -273,7 +312,8 @@ package desktop {
                 this.version = 0;
                 this.debugging = this.visible && this.launchDebug;
                 this.debugStop = 0;
-                inspector.reset();
+                inspector.reset(false);
+                source.install(this.debugging ? this.symbols : "", this.debugging ? this.compileGeneration : "");
                 status.visible = this.debugging;
                 if (this.visible) {
                     if (this.debugging) {
@@ -299,6 +339,8 @@ package desktop {
                 }
                 changed = true;
             }
+            changed = this.rebuildTurn(port, now) || changed;
+            guest = this.guest;
             if (guest != null && now >= this.nextTick) {
                 snapshot = port.tickMoviePreview(guest);
                 if (this.debugging && snapshot != null) {
@@ -334,10 +376,82 @@ package desktop {
         }
 
 
+        // EN: Join an uncommitted replacement without retiring the displayed guest.
+        // RU: Дождаться неподтверждённой замены, оставив показанного гостя.
+        private function closeCandidate(port:*):void {
+            if (this.candidate != null) {
+                port.closeMoviePreview(this.candidate);
+                this.candidate = null;
+            }
+            this.candidateSymbols = "";
+        }
+
+
+        // EN: Boot a compiled replacement alongside the old VM. Adopt it only at a retained stop.
+        // RU: Запустить пересобранную VM рядом со старой и принять только на удерживаемой остановке.
+        private function rebuildTurn(port:*, now:Number):Boolean {
+            var source:* = this.sourceView;
+            var pair:* = source.reply();
+            var candidate:* = null;
+            var state:* = null;
+            var image:* = this.image;
+            var inspector:* = this.inspector;
+            var transcript:* = this.transcript;
+            var parentStage:* = this.stage;
+            if (pair === false) {
+                return true;
+            }
+            if (pair != null && this.guest != null) {
+                this.candidateSymbols = pair[0];
+                this.candidate = port.openMovieDebug(pair[1], 12, pair[0], true);
+                this.candidateDeadline = now + 10000;
+                inspector.remap(source.paths(""), source.paths(pair[0]));
+                if (this.candidate == null) {
+                    source.fail("Could not start the rebuilt movie");
+                    return true;
+                }
+            }
+            candidate = this.candidate;
+            if (candidate == null) {
+                return false;
+            }
+            state = port.tickMoviePreview(candidate);
+            if (state == null || !state[7]) {
+                this.closeCandidate(port);
+                source.fail(state == null ? "Could not read the rebuilt movie" : String(state[6]));
+                return true;
+            }
+            if (Number(state[4]) == 0 || !inspector.restore(port, candidate, state)) {
+                if (now < this.candidateDeadline) {
+                    return false;
+                }
+                this.closeCandidate(port);
+                source.fail("Rebuilt movie did not acknowledge its entry stop and breakpoints");
+                return true;
+            }
+            port.closeMoviePreview(this.guest);
+            this.guest = candidate;
+            this.candidate = null;
+            source.accept(this.candidateSymbols);
+            this.candidateSymbols = "";
+            this.captured = false;
+            this.version = 0;
+            this.nextTick = now;
+            image.bitmapData = null;
+            transcript.text = "";
+            inspector.reset(true);
+            if (parentStage != null) {
+                parentStage.focus = this.closeButton;
+            }
+            return true;
+        }
+
+
         // EN: Let the player sleep to the current guest's next frame deadline.
         // RU: Разрешить проигрывателю спать до срока следующего кадра гостя.
         public function delay():Number {
-            return this.guest == null ? -1 : Math.max(1, this.nextTick - this.clock);
+            var source:* = this.sourceView;
+            return source.busy() ? 20 : this.guest == null ? -1 : Math.max(1, this.nextTick - this.clock);
         }
     }
 }

@@ -87,6 +87,15 @@ stack and the selected frame's local values. Use Up and Down to change the
 frame and Ctrl+F11 to show or hide the inspector. To set a breakpoint, enter
 a line in the stopped source unit and press F9. Shift+F9 requests removal.
 The panel reports the guest's acknowledgement and any unmapped line.
+Ctrl+G opens the exact compiled source at the line that stopped. The view
+selects the stopped line and supports the desktop clipboard. For a build
+owned by the IDE, edit the snapshot and press F7 to apply it through the
+native compiler. A failed build keeps the draft and the stopped VM available.
+A successful replacement stops at entry. Breakpoints in the same source
+paths are restored at their original line numbers when those lines still
+map to code. Debug drafts belong to the guest session. Apply leaves the
+workspace file bytes on disk intact. Escape returns from the source to the
+movie.
 
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC

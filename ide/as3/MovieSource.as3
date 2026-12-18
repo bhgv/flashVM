@@ -1,0 +1,365 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Show the exact source snapshot compiled into a stopped ActionScript guest.
+ * RU: Показывать точный снимок исходника, собранный в остановленного гостя ActionScript.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+    import flash.utils.ByteArray;
+
+    public final class MovieSource extends Sprite {
+        private var request:* = null; // EN/RU: Exact apply request until acceptance / точная правка до подтверждения.
+        private var drafts:* = null; // EN/RU: Unapplied source buffers by path / непринятые черновики по пути.
+        private var applied:* = null; // EN/RU: Accepted edits keyed by source path / принятые правки по пути.
+        private var exchange:* = null; // EN/RU: Separate worker for paired compiler calls / поток запросов компилятора.
+        private var retiring:Boolean = false; // EN/RU: Waiting for old worker termination / завершение прежнего потока.
+        private var compiling:Boolean = false; // EN/RU: Waiting for one compiler reply / ожидание ответа компилятора.
+        private var generation:String = ""; // EN/RU: Dis owner's exact build generation / поколение сборки владельца Dis.
+        private var shownPath:String = ""; // EN/RU: Active manifest path / открытый путь из манифеста.
+        private var titleField:*; // EN/RU: Compiled path and location / собранный путь и позиция.
+        private var sourceField:*; // EN/RU: Selectable compiled source / выделяемый снимок исходника.
+        private var encoded:String = ""; // EN/RU: Guest's immutable symbol manifest / манифест символов гостя.
+        private var rows:* = null; // EN/RU: Encoded sources in unit order / исходники в порядке номеров.
+        private var units:* = null; // EN/RU: Already decoded source units / декодированные единицы исходника.
+
+
+        // EN: Create the frozen source view and its retained draft TextField.
+        // RU: Создать представление собранного исходника и постоянное поле черновика.
+        public function MovieSource() {
+            super();
+            this.visible = false;
+            this.x = 190;
+            this.y = 103;
+            this.titleField = this.textField(0, 25, 0x395769);
+            this.sourceField = this.textField(26, 312, 0x212f3d);
+        }
+
+
+        // EN: Place a native text area at the given local top and height in pixels.
+        // RU: Разместить штатное текстовое поле на указанной высоте и с размером в пикселях.
+        private function textField(top:Number, height:Number, color:Number):TextField {
+            var field:* = new TextField();
+            field.y = top;
+            field.width = 620;
+            field.height = height;
+            field.background = true;
+            field.backgroundColor = color;
+            field.textColor = 0xe9eff5;
+            field.multiline = true;
+            field.selectable = true;
+            this.addChild(field);
+            return field;
+        }
+
+
+        // EN: Clear all source views and caches when their exact guest retires or changes.
+        // RU: Сбросить представление и кэш исходников при смене или завершении конкретного гостя.
+        public function install(symbols:String, generation:String):void {
+            var field:* = this.sourceField;
+            var worker:* = this.exchange;
+            if (worker != null && !this.retiring) {
+                this.retiring = true;
+                worker.closeWorker();
+            }
+            this.visible = false;
+            this.generation = generation;
+            this.request = null;
+            this.applied = [];
+            this.drafts = [];
+            this.compiling = false;
+            this.manifest(symbols);
+            field.text = "";
+        }
+
+
+        // EN: Switch source caches to the manifest of the confirmed guest.
+        // RU: Переключить кэш исходников на манифест подтверждённого гостя.
+        private function manifest(symbols:String):void {
+            this.encoded = symbols;
+            this.rows = null;
+            this.units = null;
+        }
+
+
+        // EN: Decode the compiler's lowercase UTF-8 hex without interpreting guest code.
+        // RU: Декодировать строчные шестнадцатеричные байты UTF-8 без исполнения кода гостя.
+        private static function unhex(text:*):String {
+            var data:* = new ByteArray();
+            for (var at:Number = 0; at < text.length; at = at + 2) {
+                data.writeByte(Number("0x" + text.substr(at, 2)));
+            }
+            data.position = 0;
+            return data.readUTFBytes(data.length);
+        }
+
+
+        // EN: Return exact hex path identifiers in unit order for the current or replacement manifest.
+        // RU: Вернуть точные шестнадцатеричные пути по номерам текущего манифеста или его замены.
+        public function paths(symbols:String):* {
+            var encoded:* = symbols == "" ? this.encoded : symbols;
+            var raw:* = MovieSource.unhex(encoded);
+            var rows:* = raw.split("\n");
+            var paths:* = [];
+            var row:* = null;
+            var unit:Number = 0;
+            if (rows[0] == "ABC1") {
+                for (unit = 1; unit < rows.length; unit = unit + 1) {
+                    row = rows[unit];
+                    if (row.indexOf(" ") > 0) {
+                        paths[unit] = row.substring(0, row.indexOf(" "));
+                    }
+                }
+            }
+            return paths;
+        }
+
+
+        // EN: Resolve a one-based debugger unit against the compiled project's manifest.
+        // RU: Разрешить номер единицы отладчика от единицы по манифесту собранного проекта.
+        private function source(unit:Number):* {
+            var encoded:* = this.encoded;
+            var rows:* = this.rows;
+            var units:* = this.units;
+            var row:* = null;
+            var separator:Number = 0;
+            if (unit <= 0 || encoded.substr(0, 10) != "414243310a") {
+                return null;
+            }
+            if (rows == null) {
+                row = MovieSource.unhex(encoded);
+                rows = row.split("\n");
+                units = [];
+                this.rows = rows;
+                this.units = units;
+            }
+            if (unit >= rows.length || rows[unit] == "") {
+                return null;
+            }
+            if (units[unit] == null) {
+                row = rows[unit];
+                separator = row.indexOf(" ");
+                if (separator <= 0) {
+                    return null;
+                }
+                units[unit] = [MovieSource.unhex(row.substr(0, separator)),
+                    MovieSource.unhex(row.substr(separator + 1))];
+            }
+            return units[unit];
+        }
+
+
+        // EN: Show one exact source unit and select its one-based stopped line if present.
+        // RU: Показать точный исходник и выделить строку остановки от единицы, если она есть.
+        public function reveal(unit:Number, line:Number):Boolean {
+            var entry:* = this.source(unit);
+            var field:* = this.sourceField;
+            var title:* = this.titleField;
+            var drafts:* = this.drafts;
+            var draft:* = null;
+            var text:* = null;
+            var first:Number = 0;
+            var last:Number = 0;
+            var stage:* = this.stage;
+            if (entry == null || line <= 0) {
+                return false;
+            }
+            text = entry[1];
+            for (var row:Number = 1; row < line; row = row + 1) {
+                last = text.indexOf("\n", first);
+                if (last < 0) {
+                    return false;
+                }
+                first = last + 1;
+            }
+            last = text.indexOf("\n", first);
+            this.shownPath = entry[0];
+            title.backgroundColor = 0x395769;
+            title.text = entry[0] + "   " + line + (this.generation != "" ? "   F7 apply" : "");
+            field.type = this.generation != "" ? "input" : "dynamic";
+            field.text = text;
+            this.visible = true;
+            stage.focus = field;
+            draft = drafts[this.draftIndex(this.shownPath)];
+            if (draft != null) {
+                field.text = draft[1];
+                field.setSelection(draft[2], draft[3]);
+                field.scrollV = draft[4];
+            } else {
+                field.setSelection(first, last < 0 ? text.length : last);
+                field.scrollV = Math.max(1, line - 5);
+            }
+            return true;
+        }
+
+
+        // EN: Return the existing draft index, or the next free slot for this exact path.
+        // RU: Вернуть номер черновика либо свободную позицию для данного точного пути.
+        private function draftIndex(path:String):Number {
+            var drafts:* = this.drafts;
+            var draft:* = null;
+            for (var index:Number = 0; index < drafts.length; index = index + 1) {
+                draft = drafts[index];
+                if (draft[0] == path) {
+                    return index;
+                }
+            }
+            return drafts.length;
+        }
+
+
+        // EN: Keep the in-session source and selection when the user returns to the movie.
+        // RU: Сохранить исходник сеанса и выделение при возврате к ролику.
+        public function hide():void {
+            var field:* = this.sourceField;
+            var drafts:* = this.drafts;
+            if (field.type == "input") {
+                drafts[this.draftIndex(this.shownPath)] = [this.shownPath, field.text,
+                    field.selectionBeginIndex, field.selectionEndIndex, field.scrollV];
+            }
+            this.visible = false;
+        }
+
+
+        // EN: Submit a counted overlay for this generation while retaining the current guest.
+        // RU: Передать правку с длинами для поколения и сохранить текущего гостя до подтверждения.
+        public function apply():void {
+            var field:* = this.sourceField;
+            var title:* = this.titleField;
+            var draft:* = field.text;
+            var applied:* = this.applied;
+            var entry:* = null;
+            var worker:* = this.exchange;
+            var record:String = "";
+            if (this.retiring || this.request != null || this.generation == "" || !this.visible) {
+                return;
+            }
+            if (draft.scalarCount(0, draft.length) > 65536) {
+                this.fail("AS3 source exceeds 64 KiB");
+                return;
+            }
+            for (var index:Number = 0; index < applied.length; index = index + 1) {
+                entry = applied[index];
+                if (entry[0] != this.shownPath) {
+                    record = record + MovieSource.sourceRecord(entry[0], entry[1]);
+                }
+            }
+            record = record + MovieSource.sourceRecord(this.shownPath, draft);
+            if (worker == null) {
+                worker = new SourceExchange();
+                this.exchange = worker;
+            }
+            if (worker.offer("m" + this.generation + "00000000000000000000000000000000" + record)) {
+                this.request = [this.shownPath, draft];
+                this.compiling = true;
+                field.type = "dynamic";
+                title.text = "Building " + this.shownPath;
+                title.backgroundColor = 0x30445b;
+            }
+        }
+
+
+        // EN: Encode one source record with a Unicode-scalar count for Limbo.
+        // RU: Записать исходник для Limbo с длиной в скалярных символах Unicode.
+        private static function sourceRecord(path:String, text:*):String {
+            return text.scalarCount(0, text.length) + " " + path + "\n" + text;
+        }
+
+
+        // EN: Return one compiled pair, or display the exact compiler refusal without dropping edits.
+        // RU: Вернуть собранную пару либо показать отказ компилятора, сохранив правки.
+        public function reply():* {
+            var worker:* = this.exchange;
+            var result:* = null;
+            var pair:* = null;
+            if (worker == null) {
+                return null;
+            }
+            if (this.retiring) {
+                if (worker.retired()) {
+                    this.exchange = null;
+                    this.retiring = false;
+                }
+                return null;
+            }
+            if (!this.compiling) {
+                return null;
+            }
+            result = worker.poll();
+            if (result == null) {
+                return null;
+            }
+            this.compiling = false;
+            if (result.substr(0, 1) == "k") {
+                pair = result.substr(41).split("\n");
+                if (pair.length == 2 && pair[1] != "") {
+                    return pair;
+                }
+            }
+            this.fail(result.length > 1 ? result.substr(1) : "Could not rebuild the compiled source");
+            return false;
+        }
+
+
+        // EN: Acknowledge a replacement only after its VM reaches its first retained stop.
+        // RU: Принять замену после первой удерживаемой остановки новой VM.
+        public function accept(symbols:String):void {
+            var applied:* = this.applied;
+            var edit:* = this.request;
+            var drafts:* = this.drafts;
+            var index:Number = 0;
+            while (index < applied.length && applied[index][0] != edit[0]) {
+                index = index + 1;
+            }
+            applied[index] = edit;
+            index = this.draftIndex(edit[0]);
+            if (index < drafts.length) {
+                drafts.splice(index, 1);
+            }
+            this.request = null;
+            this.manifest(symbols);
+            this.visible = false;
+        }
+
+
+        // EN: Leave the previous VM and this draft in place on compile or launch failure.
+        // RU: Сохранить прежнюю VM и черновик при ошибке сборки либо запуска.
+        public function fail(message:String):void {
+            var field:* = this.sourceField;
+            var title:* = this.titleField;
+            this.request = null;
+            title.text = message;
+            title.backgroundColor = 0x623b36;
+            field.type = "input";
+        }
+
+
+        // EN: Keep polling while the old worker is retiring, even after the guest is closed.
+        // RU: Продолжать опрос завершения старого потока даже после закрытия гостя.
+        public function busy():Boolean {
+            return this.retiring || this.request != null;
+        }
+
+
+        // EN: Copy, cut or paste through the desktop clipboard if the selected source permits it.
+        // RU: Копировать, вырезать или вставлять через буфер рабочего стола согласно режиму исходника.
+        public function clipboard(port:*, code:Number):void {
+            var field:* = this.sourceField;
+            var text:* = field.text;
+            var value:* = null;
+            if (port.editorClipboard == null) {
+                return;
+            }
+            if (code == 86 && field.type == "input") {
+                value = port.editorClipboard(null);
+                if (value is String && value != "") {
+                    field.replaceSelectedText(value.split("\r\n").join("\n").split("\r").join("\n"));
+                }
+            } else if ((code == 67 || code == 88) && field.selectionBeginIndex != field.selectionEndIndex) {
+                if (port.editorClipboard(text.substring(field.selectionBeginIndex, field.selectionEndIndex)) &&
+                    code == 88 && field.type == "input") {
+                    field.replaceSelectedText("");
+                }
+            }
+        }
+    }
+}

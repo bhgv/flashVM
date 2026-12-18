@@ -55,8 +55,11 @@ separate guest. The replay verifies entry, source step, continue, rendered
 output, pointer input and guest retirement while stopped. The inspector
 selects a frame and shows its copied locals. The same replay stops at a
 breakpoint in a nested handler, changes frames, clears the breakpoint and
-resumes. Expandable Watch objects, navigation to the compiled source,
-apply/rebuild and external attachment remain with stage 5. The full AS2 IDE supplies the working baseline. Earlier extended AS2 checks recorded
+resumes. The source view selects the exact compiled Unicode line.
+Apply compiles an edited snapshot, keeps the old stop on an error and
+adopts a replacement at entry after restoring mapped breakpoints. The
+replay verifies these transitions and unchanged workspace file bytes.
+Expandable Watch objects and external attachment remain with stage 5. The full AS2 IDE supplies the working baseline. Earlier extended AS2 checks recorded
 a paired-scenario timeout and an SVG scrollbar rendering error. The standalone
 AS2 `live-movieclip-tree` check also fails to reach its success movie in the
 interpreter on v0.2326. The same failure remains in v0.2327.

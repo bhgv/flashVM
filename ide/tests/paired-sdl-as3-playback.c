@@ -143,13 +143,88 @@ static uint32_t locals_snapshot(SDL_Renderer *renderer)
 }
 
 
+/* EN: Paste the complete replacement fixture through the real desktop clipboard.
+ * RU: Вставить полную копию исправленного исходника через штатный буфер обмена. */
+static void paste_replacement(void)
+{
+    char draft[4096];
+    FILE *source = fopen("rebuild.txt", "rb");
+    size_t size = source ? fread(draft, 1, sizeof(draft) - 1, source) : 0;
+    if (!source || !size || !feof(source))
+    {
+        fputs("Missing or incomplete rebuild fixture\n", stderr);
+        exit(2);
+    }
+    fclose(source);
+    draft[size] = '\0';
+    if (SDL_SetClipboardText(draft) != 0)
+    {
+        fputs("Cannot populate the debugger test clipboard\n", stderr);
+        exit(2);
+    }
+    select_all();
+    chord(SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
+}
+
+
+/* EN: Demand a refusal for the first draft and an entry stop for the reviewed replacement.
+ * RU: Дождаться отказа для первой правки и остановки на входе у проверенной замены. */
+static int apply_draft(SDL_Renderer *renderer)
+{
+    if (inspect_phase == 4)
+    {
+        if (pixel(renderer, 802, 116) != 0x623b36 || !stopped_title(renderer))
+        {
+            return 0;
+        }
+        puts("PASS AS3 rejected an invalid draft while the old guest remained stopped");
+        paste_replacement();
+        chord(SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
+    }
+    else if (inspect_phase == 5)
+    {
+        if (pixel(renderer, 802, 116) == 0x395769 || !stopped_title(renderer) ||
+            pixel(renderer, 802, 116) == 0x30445b || pixel(renderer, 802, 116) == 0x623b36)
+        {
+            return 0;
+        }
+        puts("PASS AS3 installed a rebuilt SWF at its entry stop");
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+    }
+    else if (inspect_phase == 6)
+    {
+        if (!guest_frame(renderer, 0x24b892))
+        {
+            return 0;
+        }
+        click(227, 140);
+    }
+    else
+    {
+        if (!stopped_title(renderer))
+        {
+            return 0;
+        }
+        puts("PASS AS3 restored the breakpoint in the rebuilt SWF");
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+    }
+    fflush(stdout);
+    ++inspect_phase;
+    return 0;
+}
+
+
 /* EN: Verify that the pointer handler stops, switches frames and clears the point.
  * RU: Проверить остановку обработчика указателя, смену кадра и снятие точки. */
-static int inspect_breakpoint(SDL_Renderer *renderer)
+static int inspect_breakpoint(SDL_Renderer *renderer, int apply)
 {
-    if (inspect_phase >= 3)
+    if (inspect_phase >= (apply ? 8U : 6U))
     {
         return 1;
+    }
+    if (apply && inspect_phase >= 4)
+    {
+        return apply_draft(renderer);
     }
     const uint32_t locals = locals_snapshot(renderer);
     switch (inspect_phase)
@@ -169,9 +244,44 @@ static int inspect_breakpoint(SDL_Renderer *renderer)
             return 0;
         }
         puts("PASS AS3 showed different locals after selecting the caller");
-        chord(SDLK_F9, SDL_SCANCODE_F9, KMOD_SHIFT);
+        chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
         break;
     case 2:
+        if (pixel(renderer, 802, 116) != 0x395769)
+        {
+            return 0;
+        }
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        break;
+    case 3:
+    {
+        char *text = SDL_GetClipboardText();
+        const int matched = text && !strcmp(text, "            brush.beginFill(shade); // цвет 🎨");
+        SDL_free(text);
+        if (!matched)
+        {
+            return 0;
+        }
+        puts("PASS AS3 selected the exact Unicode line from the compiled source");
+        if (apply)
+        {
+            type_text(")");
+            chord(SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
+        }
+        else
+        {
+            chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
+        }
+        break;
+    }
+    case 4:
+        if (pixel(renderer, 802, 116) == 0x395769)
+        {
+            return 0;
+        }
+        chord(SDLK_F9, SDL_SCANCODE_F9, KMOD_SHIFT);
+        break;
+    case 5:
         if (pixel(renderer, 795, 427) != 0x395769)
         {
             return 0;
@@ -195,6 +305,8 @@ static void advance(SDL_Renderer *renderer)
     int x, y;
     const int debug = getenv("FVM_REPLAY_MOVIE_DEBUG") != NULL;
     const int launch_y = debug ? 270 : 218;
+    const int apply = getenv("FVM_REPLAY_MOVIE_APPLY") != NULL;
+    const unsigned int changed_color = apply ? 0xa060d0 : 0xc85825;
     switch (step)
     {
     case 0:
@@ -224,7 +336,7 @@ static void advance(SDL_Renderer *renderer)
         click(227, 140);
         break;
     case 6:
-        if ((debug && !inspect_breakpoint(renderer)) || !guest_frame(renderer, 0xc85825))
+        if ((debug && !inspect_breakpoint(renderer, apply)) || !guest_frame(renderer, changed_color))
         {
             return;
         }
@@ -232,7 +344,7 @@ static void advance(SDL_Renderer *renderer)
         click(774, 81);
         break;
     case 7:
-        if (guest_frame(renderer, 0xc85825) || !title(renderer, 0x4b657d, &x, &y) ||
+        if (guest_frame(renderer, changed_color) || !title(renderer, 0x4b657d, &x, &y) ||
             !source_visible(renderer, x, y)) { return; }
         puts("PASS AS3 closed the guest movie and returned to the source");
         if (debug)

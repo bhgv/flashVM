@@ -33,7 +33,7 @@ SOURCE = """package {
         private function drawPressed(shade:Number):void {
             var brush:* = this.graphics;
             brush.clear();
-            brush.beginFill(shade);
+            brush.beginFill(shade); // цвет 🎨
             brush.drawRect(16, 16, 150, 100);
             brush.endFill();
         }
@@ -49,7 +49,9 @@ def main():
     for name in ("disvm", "player", "native-events"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
     parser.add_argument("--debug", action="store_true", help="step a compiled Debug Movie before playback")
+    parser.add_argument("--apply", action="store_true", help="reject an invalid draft and run a rebuilt Debug Movie")
     args = parser.parse_args()
+    args.debug = args.debug or args.apply
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="paired-as3-playback-") as directory:
@@ -65,6 +67,8 @@ def main():
             work = root / mode[2:]
             work.mkdir()
             (work / "Preview.as3").write_text(SOURCE, encoding="utf-8")
+            if args.apply:
+                (work / "rebuild.txt").write_text(SOURCE.replace("0xc85825", "0xa060d0"), encoding="utf-8")
 
             def desktop(connection):
                 return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, "--",
@@ -72,25 +76,34 @@ def main():
 
             def player(connection):
                 line = next(number for number, row in enumerate(SOURCE.splitlines(), 1)
-                            if row.strip() == "brush.beginFill(shade);")
+                            if row.strip().startswith("brush.beginFill(shade);"))
                 debug = ("FVM_REPLAY_MOVIE_DEBUG=1", f"FVM_REPLAY_BREAK_LINE={line}") if args.debug else ()
-                return ("env", "-u", "FVM_REPLAY_MOVIE_DEBUG", "LD_PRELOAD=" + str(args.native_events),
-                        *debug, args.player, *connection, mode, "--window")
+                apply = ("FVM_REPLAY_MOVIE_APPLY=1",) if args.apply else ()
+                return ("env", "-u", "FVM_REPLAY_MOVIE_DEBUG", "-u", "FVM_REPLAY_MOVIE_APPLY",
+                        "LD_PRELOAD=" + str(args.native_events), *debug, *apply, args.player, *connection, mode, "--window")
 
             stops = ("PASS AS3 Debug Movie stopped at entry",
                      "PASS AS3 Debug Movie reached a new stop after the source step",
                      "PASS AS3 installed a mapped SWF breakpoint",
                      "PASS AS3 Debug Movie stopped inside the nested pointer handler",
                      "PASS AS3 showed different locals after selecting the caller",
-                     "PASS AS3 cleared the SWF breakpoint",
+                     "PASS AS3 selected the exact Unicode line from the compiled source",
                      "PASS AS3 closed a Debug Movie while the guest was stopped") if args.debug else ()
+            if args.apply:
+                stops += ("PASS AS3 rejected an invalid draft while the old guest remained stopped",
+                          "PASS AS3 installed a rebuilt SWF at its entry stop",
+                          "PASS AS3 restored the breakpoint in the rebuilt SWF")
+            elif args.debug:
+                stops += ("PASS AS3 cleared the SWF breakpoint",)
             paired_exchange(work, player, desktop,
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                             (*stops, "PASS AS3 presented the compiled SWF and guest trace",
                              "PASS AS3 forwarded the pointer to the SWF guest",
                              "PASS AS3 closed the guest movie and returned to the source"),
                             timeout=30)
-            name = "Debug Movie" if args.debug else "Test Movie"
+            if (work / "Preview.as3").read_bytes() != SOURCE.encode():
+                raise RuntimeError(f"{mode}: the debugger modified the workspace source")
+            name = "Debug Movie with Apply" if args.apply else "Debug Movie" if args.debug else "Test Movie"
             print(f"PASS {mode}: isolated SWF {name} from the AS3 desktop", flush=True)
 
 
