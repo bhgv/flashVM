@@ -53,6 +53,10 @@ Idesyntax: module
     # stop also receives an acknowledgement. No frame clock, renderer or OS thread claim.
     start: fn(): (chan of Request, chan of Result);
 
+    # Scan one copied snapshot in the caller's owning process using its private
+    # generated lexer. No other process is started. Bounds and result match start().
+    inspect: fn(job: Request): Result;
+
     # Start the same worker with a buffered, single-producer cancellation channel.
     # Use unique positive job tickets for this worker lifetime; send the active
     # ticket. A match observed at a checkpoint returns Cancelled with

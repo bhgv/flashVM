@@ -30,6 +30,8 @@ include "styxexec.m";
 include "fircompiler.m";
 include "ideworkspace.m";
 include "idecompiler.m";
+include "idesyntax.m";
+include "idetokenquery.m";
 include "desktop.m";
 include "desktop-state.b";
 

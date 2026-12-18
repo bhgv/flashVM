@@ -47,6 +47,10 @@ Ctrl+H opens the replacement prompts. Enter the text to find, then enter the
 replacement to change all matches in the current document. An empty
 replacement deletes the matches. Escape dismisses the prompt. Limbo searches
 the current draft and returns the selected range or the updated editor buffer.
+The source editor colors Limbo and ActionScript with the toolchain's generated
+scanners. Ctrl+Space offers lexical names from the current buffer. Use Up and
+Down to choose a name, Enter to insert it and Escape to dismiss the suggestion.
+Editing the buffer or moving the caret clears the corresponding suggestions.
 The [AS2 presentation](../as2/) provides the full editor. Both variants use
 `desktop-paired.dis`.
 

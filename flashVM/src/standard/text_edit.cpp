@@ -403,6 +403,9 @@ FVM_Result fvm_textfield_replace_selection(FVM_Context *context, FVM_Object *fie
 }
 
 
+#include "text_input_dispatch.inc"
+
+
 /* [GC:] EN/RU: See text_edit.hpp. / См. text_edit.hpp. */
 FVM_Result fvm_textfield_input_key(FVM_Context *context, unsigned key)
 {
@@ -421,7 +424,7 @@ FVM_Result fvm_textfield_input_key(FVM_Context *context, unsigned key)
     }
     if (key == FVM_CLIP_KEY_ENTER)
     {
-        return insert(context, field, "\n", 1);
+        return commit_text(context, *field, "\n", 1);
     }
     fvm_detail::vector<size_t> positions;
     result = boundaries(context, field, positions);
@@ -458,6 +461,3 @@ FVM_Result fvm_textfield_input_key(FVM_Context *context, unsigned key)
     }
     return select(context, field, positions, extend ? anchor : next, next);
 }
-
-
-#include "text_input_dispatch.inc"

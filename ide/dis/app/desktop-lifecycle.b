@@ -202,6 +202,7 @@ startdesktop(paired: int): ref DesktopState
     desktop.snapshotmode = "";
     desktop.textjobs = chan of ref PairedText;
     desktop.textpid = 0;
+    desktop.analysispid = 0;
     desktop.actionsPid = 0;
     desktop.sceneLinkPid = 0;
     desktop.debugStatePid = 0;
@@ -211,6 +212,7 @@ startdesktop(paired: int): ref DesktopState
     if (paired) {
         desktop.snapshotmode = "paired";
         (desktop.textjobs, desktop.textpid) = starttext(desktop.codec, desktop.scriptcontrol);
+        desktop.analysispid = startanalysis(desktop.codec, desktop.scriptcontrol);
         desktop.actionsPid = startframecompiler(desktop.scriptcontrol);
         desktop.sceneLinkPid = startscenelinker(desktop.scriptcontrol);
         desktop.debugStatePid = startdebugstate(desktop.scriptcontrol);
@@ -225,7 +227,7 @@ startdesktop(paired: int): ref DesktopState
 # Вызывается циклом событий и может ждать. Ошибочные ответы вызывают исключение.
 stopdesktop(desktop: ref DesktopState)
 {
-    residents := array[] of {desktop.scriptreader, desktop.textpid, desktop.actionsPid,
+    residents := array[] of {desktop.scriptreader, desktop.textpid, desktop.analysispid, desktop.actionsPid,
         desktop.sceneLinkPid, desktop.debugStatePid};
     desktop.debugclockstop <-= 1;
     stopdebugmonitor(desktop);

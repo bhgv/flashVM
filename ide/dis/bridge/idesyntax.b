@@ -13,6 +13,25 @@ start(): (chan of Request, chan of Result)
 }
 
 
+# EN: Scan job on the caller's isolated owner; allocate only the requested lexer.
+# RU: Разобрать job в отделённом процессе вызывающего, загрузив нужный сканер.
+inspect(job: Request): Result
+{
+    limbo: LimbolexParser;
+    actionscript: AslexParser;
+    if (!job.stop && job.language == Limbo) {
+        limbo = load LimbolexParser LimbolexParser->PATH;
+    } else if (!job.stop && job.language == ActionScript) {
+        actionscript = load AslexParser AslexParser->PATH;
+    }
+    empty := Result(job.ticket, job.revision, job.language, Invalid, nil, 0, 0, 0);
+    if (limbo == nil && actionscript == nil) {
+        return empty;
+    }
+    return scan(job, Request(0, 0, 0, "", 0), empty, nil, limbo, actionscript);
+}
+
+
 # Start an ordinary worker plus one buffered cancellation capability. A positive
 # ticket cancels only that job at a cooperative checkpoint; callers own sends.
 # Missing generated dependencies return three nil channels. No frame/OS timer.
@@ -151,6 +170,9 @@ requestcancel(cancel: chan of int, ticket: int)
 # The worker has sole receive ownership; no clock or UI callback is involved.
 cancelled(cancel: chan of int, ticket: int): int
 {
+    if (cancel == nil) {
+        return 0;
+    }
     alt {
     target := <-cancel =>
         return target > 0 && target == ticket;

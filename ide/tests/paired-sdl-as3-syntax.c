@@ -1,0 +1,146 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Check real source colors, stale suggestions and keyboard completion through SDL.
+ * RU: Проверить подсветку, сброс устаревших подсказок и дополнение через SDL.
+ */
+#define _GNU_SOURCE /* Resolve the following SDL renderer. */
+#include "paired-sdl-as3-input.h"
+#include <dlfcn.h>
+#include <sys/stat.h>
+
+static int step; /* Number of admitted replay transitions. */
+
+
+/* EN: Look for one exact presentation color inside the workspace raster.
+ * RU: Найти указанный цвет в растре рабочей области. */
+static int has_color(SDL_Renderer *renderer, unsigned int color)
+{
+    enum { Width = 820, Height = 470 };
+    static unsigned char pixels[Width * Height * 3]; /* Owner-thread raster sample. */
+    const SDL_Rect region = {80, 52, Width, Height};
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Width * 3) != 0)
+    {
+        return 0;
+    }
+    for (size_t byte = 0; byte < sizeof(pixels); byte += 3)
+    {
+        unsigned int value = ((unsigned int)pixels[byte] << 16) |
+            ((unsigned int)pixels[byte + 1] << 8) | pixels[byte + 2];
+        if (value == color)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Drive one transition once the preceding editor state has been painted.
+ * RU: Выполнить один переход после отрисовки предыдущего состояния редактора. */
+static void advance(SDL_Renderer *renderer)
+{
+    int x, y;
+    struct stat saved_file;
+    const int suggestion = has_color(renderer, 0x35526b);
+    switch (step)
+    {
+    case 0:
+        if (pixel(renderer, 13, 61) != 0x30445b)
+        {
+            return;
+        }
+        click(25, 61);
+        break;
+    case 1:
+        if (pixel(renderer, 85, 61) != 0x30445b || pixel(renderer, 225, 58) != 0x293d53)
+        {
+            return;
+        }
+        click(110, 63);
+        break;
+    case 2:
+        if (pixel(renderer, 660, 283) != 0x293d53)
+        {
+            return;
+        }
+        submit_path("/lexical.as3", 0);
+        break;
+    case 3:
+        if (!title(renderer, 0x4b657d, &x, &y) || !source_visible(renderer, x, y) ||
+            !has_color(renderer, 0xd5a7f2) || !has_color(renderer, 0x82bded))
+        {
+            return;
+        }
+        puts("PASS AS3 colored keyword and number ranges from the generated scanner");
+        click(x + 24, y + 23);
+        select_all();
+        type_text("// 🚀 draft\n");
+        type_text("var alpha:int = 17;\n");
+        type_text("var alpine:int = 5;\n");
+        type_text("al");
+        chord(SDLK_SPACE, SDL_SCANCODE_SPACE, KMOD_CTRL);
+        break;
+    case 4:
+        if (!suggestion)
+        {
+            return;
+        }
+        type_text("x");
+        break;
+    case 5:
+        if (suggestion)
+        {
+            return;
+        }
+        puts("PASS AS3 dropped suggestions after an edit to the source draft");
+        chord(SDLK_BACKSPACE, SDL_SCANCODE_BACKSPACE, KMOD_NONE);
+        chord(SDLK_SPACE, SDL_SCANCODE_SPACE, KMOD_CTRL);
+        break;
+    case 6:
+        if (!suggestion)
+        {
+            return;
+        }
+        chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
+        break;
+    case 7:
+        if (suggestion || stat("lexical.as3", &saved_file) != 0 || saved_file.st_size < 55)
+        {
+            return;
+        }
+        puts("PASS AS3 inserted the second lexical suggestion and saved the source");
+        click(25, 61);
+        break;
+    case 8:
+        if (pixel(renderer, 85, 187) != 0x30445b || pixel(renderer, 225, 58) != 0x293d53)
+        {
+            return;
+        }
+        click(110, 187);
+        break;
+    default:
+        return;
+    }
+    fflush(stdout);
+    ++step;
+}
+
+
+/* EN: Replay against the real back buffer immediately before SDL presents it.
+ * RU: Выполнить сценарий по реальному буферу перед показом SDL. */
+void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
+{
+    static void (SDLCALL *present_real)(SDL_Renderer *);
+    if (!present_real)
+    {
+        void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
+        memcpy(&present_real, &symbol, sizeof(present_real));
+        if (!present_real)
+        {
+            exit(2);
+        }
+    }
+    advance(renderer);
+    present_real(renderer);
+}

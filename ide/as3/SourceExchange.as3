@@ -66,10 +66,13 @@ package desktop {
             var job:* = inbox.recv();
             var reply:String = "";
             var operation:String = "";
+            var analysis:Boolean = false;
             while (job != null && job != "") {
                 operation = job.substr(0, 1);
+                analysis = operation == "y" || operation == "c";
                 reply = SourceExchange.exchange(job.substr(0, 41),
-                    operation == "s" || operation == "e" ? job.substr(41) : null);
+                    operation == "s" || operation == "e" || analysis ? job.substr(41) : null,
+                    analysis ? "/ide-analysis" : "/ide-source");
                 outbox.send(reply);
                 job = inbox.recv();
             }
@@ -87,10 +90,10 @@ package desktop {
 
 
         // EN: Return the forty-one-character reply header and any copied source.
-        // A null body is a read; a string is a source replacement or terminal input.
+        // A null body is a read; a string is a draft snapshot or terminal input.
         // RU: Вернуть заголовок из 41 символа и скопированный исходник.
-        // Null означает чтение, строка содержит замену исходника или ввод терминала.
-        private static function exchange(header:String, body:*):String {
+        // Null означает чтение, строка содержит снимок исходника или ввод терминала.
+        private static function exchange(header:String, body:*, endpoint:String):String {
             var factory:* = Channel;
             var text:* = body;
             var parts:* = [];
@@ -113,7 +116,7 @@ package desktop {
             if (parts.length > 1024) {
                 return "!";
             }
-            var port:* = factory.open("/ide-source");
+            var port:* = factory.open(endpoint);
             port.send(header + SourceExchange.word(parts.length));
             for (index = 0; index < parts.length; index = index + 1) {
                 port.send(parts[index]);

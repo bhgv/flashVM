@@ -206,11 +206,12 @@ package desktop {
         }
 
 
-        // EN: Show the diagnostic below its source without covering the editable text.
-        // RU: Показать диагностику ниже исходника, не закрывая редактируемый текст.
-        public function showDiagnostic(text:String):Boolean {
+        // EN: Show a diagnostic or lexical suggestion below the source.
+        // RU: Показать диагностику или лексическую подсказку ниже исходника.
+        public function showSourceStatus(text:String, suggestion:Boolean):Boolean {
             var note:* = this.diagnosticField;
             var source:* = this.sourceField;
+            var color:Number = suggestion ? 0x35526b : 0x623b36;
             if (note == null && text == "") {
                 return false;
             }
@@ -221,17 +222,17 @@ package desktop {
                 note.width = this.wide - 12;
                 note.height = 25;
                 note.background = true;
-                note.backgroundColor = 0x623b36;
                 note.textColor = 0xffe6d3;
                 note.mouseEnabled = false;
                 note.selectable = false;
                 this.addChild(note);
                 this.diagnosticField = note;
             }
-            if (note.text == text) {
+            if (note.text == text && note.backgroundColor == color) {
                 return false;
             }
             note.text = text;
+            note.backgroundColor = color;
             note.visible = text != "";
             source.height = this.high - (note.visible ? 56 : 36);
             return true;

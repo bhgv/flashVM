@@ -30,6 +30,8 @@ The same replay finds a Unicode match in the unsaved buffer through Limbo
 and verifies replacement of both matches.
 SDL replay also cancels one composition without changing the source and
 verifies that saving another composition writes only the committed text.
+The paired syntax replay checks the generated scanner's colors, discards
+suggestions after a draft edit and verifies the exact saved completion bytes.
 Each source has a resident AS3 worker. An edit buffer is written through the
 editor channel before document commands, with a generation and revision check.
 The paired replay edits two documents, checks saved UTF-8 bytes including a

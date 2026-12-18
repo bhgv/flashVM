@@ -1,0 +1,64 @@
+# Copyright (c) 2026 bhgv
+"""Verify syntax highlighting and lexical completion in the paired AS3 editor.
+Проверить подсветку синтаксиса и лексическое дополнение в парном редакторе AS3.
+"""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+from check_as3_desktop_open import ROOT, paired_exchange
+
+INITIAL = 'var seed:int = 3;\ntrace("initial");\n'
+EXPECTED = '// 🚀 draft\nvar alpha:int = 17;\nvar alpine:int = 5;\nalpine'
+
+
+# EN: Rebuild the native presentation, then check saved UTF-8 bytes in both VM modes.
+# RU: Собрать штатное представление и проверить сохранённые байты UTF-8 в обоих режимах.
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("disvm", "player", "native-events"):
+        parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    args = parser.parse_args()
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+    with TemporaryDirectory(prefix="paired-as3-syntax-") as directory:
+        root = Path(directory)
+        assets = root / "assets"
+        assets.mkdir()
+        for module in args.disvm.parent.glob("*.dis"):
+            shutil.copyfile(module, assets / module.name)
+        shutil.copytree(ROOT / "ide/assets/fonts", assets / "fonts")
+        subprocess.run((sys.executable, ROOT / "ide/build_as3_view.py", assets / "desktop-view.swf",
+                        "--disvm", args.disvm), check=True, timeout=30)
+        for mode in ("--no-jit", "--jit"):
+            workspace = root / mode[2:]
+            workspace.mkdir()
+            source = workspace / "lexical.as3"
+            source.write_bytes(INITIAL.encode())
+
+            def desktop(connection):
+                return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, "--",
+                        "--native-spawn", mode, assets / "desktop-paired.dis")
+
+            def player(connection):
+                return ("env", "LD_PRELOAD=" + str(args.native_events),
+                        args.player, *connection, mode, "--window")
+
+            paired_exchange(workspace, player, desktop,
+                            "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                            ("PASS AS3 colored keyword and number ranges from the generated scanner",
+                             "PASS AS3 dropped suggestions after an edit to the source draft",
+                             "PASS AS3 inserted the second lexical suggestion and saved the source"),
+                            timeout=25)
+            actual = source.read_bytes()
+            if actual != EXPECTED.encode():
+                raise RuntimeError(f"{mode}: wrong completion bytes: {actual!r}")
+            print(f"PASS {mode}: native AS3 source analysis and exact lexical completion", flush=True)
+
+
+if __name__ == "__main__":
+    main()

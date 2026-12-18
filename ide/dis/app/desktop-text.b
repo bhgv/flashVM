@@ -7,7 +7,7 @@ PairedText: adt
     slot: int;       # One-based editor slot, or the AS3 build generation for SourceBuildMovie.
     instance: int;   # Slot generation, changed when the pane is replaced.
     revision: int;   # Exact Dis source revision for an update.
-    anchor: int;     # Absolute scalar selection anchor.
+    anchor: int;     # Absolute scalar selection anchor, or the analysis language profile.
     caret: int;      # Absolute scalar insertion point.
     source: string;  # Full copied text, or counted source rows for SourceBuildMovie.
     apply: int;      # Decoded operation for the pane or paused movie.
@@ -19,6 +19,7 @@ RecordPort, RecordMessage: import textnamed;
 TextPart: con 2048;    # Unicode scalars per named-channel source fragment.
 TextParts: con 1024;   # Allows splitting at UTF-16 boundaries on the AS side.
 SourceFetch, SourceReplace, SourceSelect, SourceSubmit, SourceApply, SourceBuildMovie: con iota; # Decoded wire operations.
+SourceColors, SourceComplete: con iota + 6; # Read-only analysis operations on the separate port.
 
 
 # EN: Receive one immutable string value on the borrowed blocking port.
@@ -47,7 +48,8 @@ textsend(port: ref RecordPort, text: string)
 textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedText
 {
     if (len header != 49 || (header[0] != 's' && header[0] != 'r' &&
-        header[0] != 'p' && header[0] != 'e' && header[0] != 'a' && header[0] != 'm')) {
+        header[0] != 'p' && header[0] != 'e' && header[0] != 'a' && header[0] != 'm' &&
+        header[0] != 'y' && header[0] != 'c')) {
         return nil;
     }
     words := array[6] of int;
@@ -65,16 +67,21 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
     }
     source := "";
     accepted := 1;
+    limit := Idecore->MaxCharacters;
+    analysis := header[0] == 'y' || header[0] == 'c';
+    if (analysis) {
+        limit = Idesyntax->MaxCharacters;
+    }
     for (i = 0; i < count; i++) {
         part := textrecv(port);
-        if (len part > TextPart || len part > Idecore->MaxCharacters - len source) {
+        if (len part > TextPart || len part > limit - len source) {
             accepted = 0;
         }
         if (accepted) {
             source += part;
         }
     }
-    if (!accepted || (header[0] != 's' && header[0] != 'e' && header[0] != 'm' && count != 0)) {
+    if (!accepted || (!analysis && header[0] != 's' && header[0] != 'e' && header[0] != 'm' && count != 0)) {
         return nil;
     }
     operation := SourceFetch;
@@ -90,9 +97,30 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
     'm' =>
         # Movie generation in slot, counted source rows instead of editor coordinates.
         operation = SourceBuildMovie;
+    'y' =>
+        operation = SourceColors;
+    'c' =>
+        operation = SourceComplete;
     }
     return ref PairedText(words[0], words[1], words[2], words[3], words[4], source,
         operation, chan[1] of Idedeskpane->Reply);
+}
+
+
+# EN: Send the fixed reply and its counted scalar fragments on the owned port.
+# RU: Передать фиксированный ответ и порции текста через принадлежащий задаче порт.
+textanswer(codec: Uibridge, port: ref RecordPort, revision, saved, anchor, caret: int, reply: string)
+{
+    parts := (len reply + TextPart - 1) / TextPart;
+    textsend(port, "k" + codec->hexword(revision) + codec->hexword(saved) +
+        codec->hexword(anchor) + codec->hexword(caret) + codec->hexword(parts));
+    for (first := 0; first < len reply; first += TextPart) {
+        last := first + TextPart;
+        if (last > len reply) {
+            last = len reply;
+        }
+        textsend(port, reply[first:last]);
+    }
 }
 
 
@@ -109,7 +137,7 @@ textserve(codec: Uibridge, control: Processctl, commands: chan of ref PairedText
     ready <-= control->pid();
     for (;;) {
         job := textrequest(codec, port, textrecv(port));
-        if (job == nil) {
+        if (job == nil || job.apply >= SourceColors) {
             textsend(port, "!");
             continue;
         }
@@ -123,15 +151,107 @@ textserve(codec: Uibridge, control: Processctl, commands: chan of ref PairedText
             textsend(port, "!" + detail);
             continue;
         }
-        parts := (len result.transfer + TextPart - 1) / TextPart;
-        textsend(port, "k" + codec->hexword(result.revision) + codec->hexword(result.saved) +
-            codec->hexword(result.anchor) + codec->hexword(result.caret) + codec->hexword(parts));
-        for (first := 0; first < len result.transfer; first += TextPart) {
-            last := first + TextPart;
-            if (last > len result.transfer) {
-                last = len result.transfer;
+        textanswer(codec, port, result.revision, result.saved, result.anchor, result.caret, result.transfer);
+    }
+}
+
+
+# EN: Start a read-only lexical owner on a separate port after the text transport is ready.
+# RU: Запустить процесс лексического разбора на отдельном порту после запуска обмена исходниками.
+startanalysis(codec: Uibridge, control: Processctl): int
+{
+    ready := chan of int;
+    spawn analysisserve(codec, control, ready);
+    pid := <-ready;
+    if (pid == 0) {
+        raise "fail: open paired analysis channel";
+    }
+    return pid;
+}
+
+
+# EN: Convert copied scalar token spans to counted ASCII UTF-16 ranges for TextField.
+# RU: Преобразовать интервалы токенов из символов в диапазоны UTF-16 для TextField.
+syntaxranges(codec: Uibridge, catalog: Idesyntax->Result, source: string): string
+{
+    offsets := array[len source + 1] of int;
+    unit := 0;
+    for (i := 0; i < len source; i++) {
+        offsets[i] = unit;
+        unit += 1 + (source[i] > 16rffff);
+    }
+    offsets[len source] = unit;
+    data := array[len catalog.tokens * 17] of byte;
+    used := 0;
+    for (index := 0; index < len catalog.tokens; index++) {
+        token := catalog.tokens[index];
+        if (token.kind >= 2) {
+            data[used] = byte('0' + token.kind);
+            data[used+1:] = array of byte codec->hexword(offsets[token.first]);
+            data[used+9:] = array of byte codec->hexword(offsets[token.last]);
+            used += 17;
+        }
+    }
+    return string data[:used];
+}
+
+
+# EN: Project sorted lexical candidates and the full scalar token replacement range.
+# RU: Вернуть отсортированные подсказки и границы полной замены токена в символах.
+sourcecandidates(query: Idetokenquery, catalog: Idesyntax->Result, job: ref PairedText): (int, int, string)
+{
+    (status, token) := query->at(catalog, job.revision, job.anchor, job.caret - 1);
+    if (status != query->Ok || token.kind != 1 || job.caret <= token.first ||
+        job.caret - token.first > query->MaxPrefix) {
+        return (0, 0, "");
+    }
+    prefix := job.source[token.first:job.caret];
+    (completion, names) := query->complete(catalog, job.revision, job.anchor, job.source, prefix,
+        query->MaxCandidates);
+    output := "";
+    if (completion == query->Ok) {
+        current := job.source[token.first:token.last];
+        for (i := 0; i < len names; i++) {
+            if (names[i] != current) {
+                if (output != "") {
+                    output += "\n";
+                }
+                output += names[i];
             }
-            textsend(port, result.transfer[first:last]);
+        }
+    }
+    return (token.first, token.last, output);
+}
+
+
+# EN: Scan one borrowed draft at a time without consulting or updating document owners.
+# RU: Разбирать по одному переданному черновику без обращений к владельцам документов.
+analysisserve(codec: Uibridge, control: Processctl, ready: chan of int)
+{
+    port: ref RecordPort;
+    {
+        port = textnamed->open("/ide-analysis");
+    } exception {
+        * => ready <-= 0; return;
+    }
+    ready <-= control->pid();
+    syntax := load Idesyntax Idesyntax->PATH;
+    query := load Idetokenquery Idetokenquery->PATH;
+    for (;;) {
+        job := textrequest(codec, port, textrecv(port));
+        if (job == nil || job.apply < SourceColors || syntax == nil || query == nil ||
+            job.caret > len job.source) {
+            textsend(port, "!");
+            continue;
+        }
+        catalog := syntax->inspect(Idesyntax->Request(1, job.revision, job.anchor, job.source, 0));
+        if (catalog.status != syntax->Ok) {
+            textsend(port, "!");
+        } else if (job.apply == SourceColors) {
+            textanswer(codec, port, job.revision, 0, 0, 0, syntaxranges(codec, catalog, job.source));
+        } else {
+            (first, last, names) := sourcecandidates(query, catalog, job);
+            textanswer(codec, port, job.revision, 0, first, last, names);
         }
     }
 }
