@@ -3,6 +3,7 @@
  * RU: Позиционные чтение, запись и stat смонтированной VFS Styx из AS.
  */
 #include "session_methods.h"
+#include "big_limits.h"
 #include "channel_carrier.h"
 #include "movie_load.h"
 #include "wire_wait.h"
@@ -15,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define FVM_STYXRPC_EXACT_OFFSET UINT64_C(9007199254740991) /* Largest uniformly exact AS integer. */
+#define FVM_STYXRPC_EXACT_OFFSET ((uint64_t)FVM_STYXRPC_AS_INTEGER_MAX) /* Largest uniformly exact AS offset. */
 #define FVM_STYXRPC_INDEX_BYTES 11U /* Decimal uint32 index including terminating zero. */
 #define FVM_STYXRPC_U32_BITS 32U /* Limb width of the AS length result. */
 #define FVM_STYXRPC_TEXT_LIMIT 262144U /* Maximum complete source read in bytes. */

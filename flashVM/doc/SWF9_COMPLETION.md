@@ -61,8 +61,8 @@ of its ABC and correct resource linking.
 
 - [x] Run independent SWF 9 movies with AVM1, AVM2 and mixed loading, SWF 1–8 regressions and native AS3 toolchain projects. Compare traces, frames, errors, task shutdown and debugging. Record corpus provenance and reproduction commands. [Release corpus](#v02298)
 - [x] Run the 22-test AVM2 playback suite on native x86-64 and QEMU x86, ARMv7, ARM64, RV32 and RV64. Record interpreter and JIT execution on each. [Port results](#v02299)
-- [x] Run graphics and media on all six Linux ABIs, the hosted StyxRPC bridge on Linux64 and the portable SDK on the three 32-bit targets. [Software profile results](#v02300)
-- [ ] Complete hosted StyxRPC on the 32-bit ABIs and record physical display, input, audio and capture results. [Remaining platform checks](#v02300)
+- [x] Run graphics, media and the hosted StyxRPC bridge on all six Linux ABIs. [64-bit results](#v02300) · [32-bit StyxRPC results](#v02302)
+- [ ] Record physical display, input, audio and capture acceptance. [Remaining device checks](#v02302)
 - [x] Repeat startup, first-frame, advance, debugging and garbage collection measurements using the recorded method. Publish observed coverage and limits. Release requires reproducible evidence for claimed features, an independent corpus and AS3 projects built, run and debugged with the native toolchain. [Measurements](#v02301) · [Acceptance and performance](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance)
 
 ## Stages at v0.2258
@@ -216,6 +216,41 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
+## v0.2302
+
+Hosted StyxRPC builds on Linux x86, ARMv7 hard-float and RV32 with the
+double-float ABI. The port uses the original Inferno POSIX lib9 source
+list and server dispatcher. The ARM header matches the pinned source
+byte for byte. The port adds C-compatible floating-point controls and a
+kernel time64 futex adapter. FlashVM retains strict C89/C++98 at the
+bridge. An explicit native shutdown now observes release of the broker's
+carrier reference before it returns. On RV32 the descriptor-free 9P
+carrier test passed 40 consecutive runs after this change.
+[Inferno source manifest](../../lib/styx/SOURCES.jsonl) · [SDK portability](../../lib/styx/docs/porting.md) · [Shutdown implementation](../../lib/styx/client/mux_loop.c)
+
+| Linux ABI | Standalone Styx | Standalone hosted StyxRPC | Combined media and FlashVM bridge | FlashVM and DisVM pairs |
+| --- | ---: | ---: | ---: | ---: |
+| x86 | 12/12 | 26/26 | 27/27 | 47/47 |
+| ARMv7 hard-float | 12/12 | 26/26 | 27/27 | 47/47 |
+| RV32 | 12/12 | 26/26 | 27/27 | 47/47 |
+
+The 32-bit tests use Zig 0.15.2 and QEMU 10.0.13. The hosted StyxRPC
+SDK tests consume the installed target-built Styx and UniBus packages.
+The combined profile enables AGG, fonts, image codecs, FFmpeg and StyxRPC.
+Its 27 cases include the earlier 20 software media checks, five bridge
+checks and two worker checks. Paired tests run the guest FlashVM in the
+interpreter and JIT against native x86-64 DisVM and C SDK processes over
+Unix sockets and TCP. They cover source `asinc`, AVM2 interfaces and
+class cells, VFS positions and live reference exchange in both directions.
+[Bridge build and commands](CROSS_LINUX_ZIG.md#hosted-styxrpc-on-32-bit-linux) · [Media fixtures and profile](#reproduce-the-media-profiles)
+
+On Linux x86-64 the standalone Styx and StyxRPC suites passed 22/22 and
+27/27 respectively, and the complete native SDK integration run passed
+305/305. Physical display, keyboard, IME, speaker, microphone
+and camera acceptance remains open. SDL2 dummy and simulated capture
+results are recorded in the software matrix.
+[Device checks and software baseline](#v02300)
+
 ## v0.2301
 
 Three native Linux x86-64 runs used GCC 14.2 and the AGG, fonts, image
@@ -286,21 +321,22 @@ FlashVM–DisVM pairs and the source `asinc` cases.
 | RV32 | QEMU | 20/20 | — | — |
 | RV64 | QEMU | 20/20 | 5/5 | — |
 
-The hosted Styx SDK supplies Linux64 builds. The portable Styx codec and
-StyxRPC scalar, managed, record, hybrid and scheduler checks passed 6/6
-each on x86, ARMv7 and RV32. A hosted SDK for those three ABIs and physical
-display, keyboard/IME, sound output, microphone and camera tests remain
-open. [Styx SDK portability](../../lib/styx/docs/porting.md) · [SDL composition](FVM_INPUT_DISPATCH_COMPOSITION.md)
+The hosted Styx SDK supplied Linux64 builds in v0.2300. The portable Styx
+codec and StyxRPC scalar, managed, record, hybrid and scheduler checks
+passed 6/6 each on x86, ARMv7 and RV32. The hosted results on those three
+ABIs are recorded in v0.2302. Physical device checks remain open.
+[32-bit results](#v02302) · [SDL composition](FVM_INPUT_DISPATCH_COMPOSITION.md)
 
 ### Reproduce the media profiles
 
-Generate the profile by changing `NO_FONTS` to `FONTS` and `NO_MEDIA`
-to `MEDIA` in `player-images.defs`. Supply Flex movies through
+Generate the profile by changing [`NO_FONTS`](../cmake/BuildDefinitions.cmake#L15) to [`FONTS`](../cmake/BuildDefinitions.cmake#L15) and [`NO_MEDIA`](../cmake/BuildDefinitions.cmake#L14)
+to [`MEDIA`](../cmake/BuildDefinitions.cmake#L14) in `player-images.defs`. Supply Flex movies through
 `FVM_SWF9_FIXTURES` and the rebuilt media and Loader references through
 `FVM_SWF9_MEDIA_REFERENCE_FIXTURES` and `FVM_SWF9_SOURCE_REFERENCE_FIXTURES`.
 Use the Zig guide for the five cross targets and set
-`FVM_FFMPEG_CONFIGURE_FLAGS=--disable-asm`. Enable `FVM_ENABLE_STYXRPC`
-on Linux64 and disable it for the 32-bit media builds.
+`FVM_FFMPEG_CONFIGURE_FLAGS=--disable-asm`. The original v0.2300 runs
+enabled `FVM_ENABLE_STYXRPC` on Linux64. Enable it on 32-bit targets as
+well to reproduce the combined v0.2302 profile.
 [Zig configuration](CROSS_LINUX_ZIG.md) · [Reference fixture build](#reproduce-the-video-frame-checks)
 
 ```sh
@@ -311,7 +347,7 @@ ctest --test-dir "$profile" --output-on-failure --output-junit "$profile/media.x
   '^(flashvm_tests_multimedia_ffmpeg$|flashvm_swf9_(reference_video_colorconversion_|reference_loader_(reuse|bitmap_transparency)_|Player9(StreamTracks|Audio|Devices|MarkupImages|SnapshotColor)_|MarkupLayout_))'
 ```
 
-On Linux64 also build the five `flashvm_tests_styxrpc_` test targets
+With StyxRPC enabled also build the five `flashvm_tests_styxrpc_` test targets
 registered in `cmake/StyxRpc.cmake` and run CTest with that prefix. For
 native SDL2 use `FVM_BUILD_DESKTOP_FRONTEND`, `FVM_ENABLE_SDL_AUDIO` and
 `FVM_SDL_AUDIO_DEVICE_TESTS` and build `flashvm_test_avm2_text_composition`,
@@ -5780,8 +5816,12 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `FONTS` | DEFS switch | [cmake/BuildDefinitions.cmake:15](../cmake/BuildDefinitions.cmake#L15) |
 | `FVM_AVM1_DATA_COMPLETE` | macro / define | [include/flashvm/avm1_data.h:14](../include/flashvm/avm1_data.h#L14) |
 | `FVM_AVM1_DATA_FINAL_URL` | macro / define | [include/flashvm/avm1_data.h:18](../include/flashvm/avm1_data.h#L18) |
 | `fvm_debug_set_abc_source_condition` | function | [include/flashvm/source_debug.h:75](../include/flashvm/source_debug.h#L75) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+| `MEDIA` | DEFS switch | [cmake/BuildDefinitions.cmake:14](../cmake/BuildDefinitions.cmake#L14) |
+| `NO_FONTS` | DEFS switch | [cmake/BuildDefinitions.cmake:15](../cmake/BuildDefinitions.cmake#L15) |
+| `NO_MEDIA` | DEFS switch | [cmake/BuildDefinitions.cmake:14](../cmake/BuildDefinitions.cmake#L14) |
 <!-- source-links:end -->

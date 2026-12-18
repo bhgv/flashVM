@@ -1,12 +1,12 @@
 # Copyright (c) 2026 bhgv
-# EN: Self-contained original Inferno Styx libraries, optional hosted Linux64 client/server and portable wire codec.
-# RU: Самостоятельные исходные библиотеки Styx Inferno, необязательные Linux64 client/server и переносимый wire codec.
+# EN: Self-contained original Inferno Styx libraries, optional hosted Linux client/server and portable wire codec.
+# RU: Самостоятельные исходные библиотеки Styx Inferno, необязательные клиент и сервер Linux и переносимый wire codec.
 cmake_minimum_required(VERSION 3.10)
 project(Styx VERSION 0.1.0 LANGUAGES C)
 include(CTest)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
-option(STYX_HOSTED "Build original Linux64 lib9, server, client and PHY adapters" ON)
+option(STYX_HOSTED "Build original Linux lib9, server, client and PHY adapters" ON)
 add_library(styx_codec STATIC vendor/inferno/lib9/convM2S.c vendor/inferno/lib9/convS2M.c
     vendor/inferno/lib9/convD2M.c vendor/inferno/lib9/convM2D.c)
 target_include_directories(styx_codec PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>" "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>"
@@ -27,7 +27,17 @@ if(BUILD_TESTING AND STYX_HOSTED AND NOT FVM_STYXRPC_BUNDLED)
     target_link_libraries(styx-message-size-test PRIVATE Styx::client Styx::phy_server Styx::bidir)
     add_test(NAME styx-native-message-size COMMAND styx-message-size-test)
     set_tests_properties(styx-native-message-size PROPERTIES TIMEOUT 45)
-    foreach(original native64 stream session directories lifecycle fid-context deferred-read)
+    add_executable(styx-hosted-fp-test tests/hosted_fp.c)
+    target_link_libraries(styx-hosted-fp-test PRIVATE Styx::nine)
+    set_target_properties(styx-hosted-fp-test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
+    add_test(NAME styx-hosted-fp COMMAND styx-hosted-fp-test)
+    set(styx_original_tests stream session directories lifecycle fid-context deferred-read)
+    if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+        # EN: The original native64 oracle supplies callback counts above 32 bits through ulong.
+        # RU: Исходный тест native64 передаёт в callback счётчики шире 32 бит через ulong.
+        list(APPEND styx_original_tests native64)
+    endif()
+    foreach(original IN LISTS styx_original_tests)
         add_executable(styx-original-${original} "${src}/tools/libstyx/tests/${original}.c")
         target_include_directories(styx-original-${original} PRIVATE "${src}/tools/libstyx")
         target_link_libraries(styx-original-${original} PRIVATE Styx::server)

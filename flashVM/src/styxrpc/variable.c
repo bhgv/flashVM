@@ -5,6 +5,7 @@
 #include "flashvm/gc_roots.h"
 #include "flashvm/userdata.h"
 #include "managed_values.h"
+#include "big_limits.h"
 #include "variable_ref_adapter.h"
 #include "wire_wait.h"
 #include "styxrpc/named_channel.h"
@@ -86,12 +87,12 @@ static FVM_Result return_value(FVM_Context *context, unsigned kind, const unsign
         return fvm_styxrpc_return_text(context, (const char *)bytes + STYXRPC_MODULE_REF_STRING_HEADER,
             size - STYXRPC_MODULE_REF_STRING_HEADER, out);
     }
-    word = (bytes[0] & 128U) ? UINT64_MAX : 0; /* Sign extend before shifting the value in. */
+    word = (bytes[0] & 128U) ? FVM_STYXRPC_UINT64_MAX : 0; /* Sign extend before shifting the value in. */
     for (i = 0; i < size; ++i)
     {
         word = (word << 8) | bytes[i];
     }
-    value = word <= INT64_MAX ? (int64_t)word : -1 - (int64_t)(UINT64_MAX - word);
+    value = word <= FVM_STYXRPC_INT64_MAX ? (int64_t)word : -1 - (int64_t)(FVM_STYXRPC_UINT64_MAX - word);
     return fvm_styxrpc_return_big(context, value, out);
 }
 

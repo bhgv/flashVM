@@ -199,6 +199,40 @@ execution of emitted JIT code confirmed on each target.
 | RV32 | QEMU 7.2.0 | `riscv32` | 22/22 |
 | RV64 | QEMU 7.2.0 | `riscv64` | 22/22 |
 
+### Hosted StyxRPC on 32-bit Linux
+
+Select `x86-linux-musl`, `arm-linux-musleabihf` or `riscv32-linux-musl`
+and the matching QEMU user-mode runner. Set `FVM_ENABLE_STYXRPC=ON` and use
+a profile with [`OS_PORTS`](../cmake/BuildDefinitions.cmake#L11), such as `minimal-jit.defs` or the media profile.
+FlashVM can build Styx, UniBus and StyxRPC from workspace sources. A
+detached FlashVM build uses an installed SDK for the same target ABI.
+Supply `FVM_SWF9_FIXTURES` for the URLStream movie, as in the playback suite.
+
+```sh
+cmake --build "$profile" --target flashvm_tests_styxrpc_avm2_movies \
+  flashvm_tests_styxrpc_avm2_url_stream flashvm_tests_styxrpc_named_slots \
+  flashvm_tests_styxrpc_node_files flashvm_tests_styxrpc_variable_ref \
+  flashvm_tests_avm2_async flashvm_tests_avm2_worker_values \
+  flashvm_tests_styxrpc_host flashvm_styx_player
+ctest --test-dir "$profile" --output-on-failure -R \
+  '^(flashvm_tests_styxrpc_(avm2_movies|avm2_url_stream|named_slots|node_files|variable_ref)|flashvm_tests_avm2_(async|worker_values))$'
+```
+
+For paired tests configure the native C SDK with native DisVM and pass
+executable QEMU wrappers through `STYXRPC_FLASHVM_TEST_HOST` and
+`STYXRPC_FLASHVM_PLAYER`. Each wrapper runs the corresponding guest
+binary and forwards all arguments. For example, the RV32 player wrapper
+can execute the following command.
+
+```sh
+exec /usr/bin/qemu-riscv32 /absolute/rv32-build/flashvm_styx_player "$@"
+```
+
+Use the native Build fixture `Cells.swf` for `STYXRPC_FLASHVM_SOURCE_ASINC_MOVIE`.
+This verifies the wire connection from the 32-bit FlashVM guest to the
+native DisVM and C SDK processes.
+[Paired fixture and configuration](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md) · [Port results](SWF9_COMPLETION.md#v02302)
+
 ### Earlier cross-port coverage
 
 In v0.2067 these tests passed with Zig 0.15.2 and QEMU 10.0.13 on the five
@@ -288,3 +322,15 @@ on the foreign targets remain separate acceptance gates.
 against the same target ELF rules after the detached fixture succeeds.
 
 Windows x64 explicit Zig/static-SDL build instructions (v0.770): [EN](CROSS_WINDOWS_ZIG.md) / [RU](CROSS_WINDOWS_ZIG.ru.md). Build/link evidence remains separate from Windows execution and device acceptance. Кросс-сборка не заменяет запуск на Windows.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `OS_PORTS` | DEFS switch | [cmake/BuildDefinitions.cmake:11](../cmake/BuildDefinitions.cmake#L11) |
+<!-- source-links:end -->

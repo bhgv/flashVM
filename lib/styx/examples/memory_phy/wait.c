@@ -9,12 +9,7 @@
 #define _GNU_SOURCE
 #endif
 #include "internal.h"
-#include <linux/futex.h>
-#include <sys/syscall.h>
-#include <unistd.h>
-#include <time.h>
-#include <limits.h>
-#include <errno.h>
+#include "../../ports/posix/futex.h"
 
 
 /* EN/RU: See internal.h; store before kernel wake so notification survives entry races.
@@ -23,7 +18,7 @@
 void memory_notify(MemoryEnd *end)
 {
     __atomic_store_n(&end->event, 1, __ATOMIC_RELEASE);
-    syscall(SYS_futex, &end->event, FUTEX_WAKE_PRIVATE, INT_MAX, NULL, NULL, 0); /* Never wait for the remote owner. */
+    styx_linux_futex(&end->event, FUTEX_WAKE_PRIVATE, INT_MAX, NULL); /* Never wait for the remote owner. */
 }
 
 
@@ -129,7 +124,7 @@ int memory_wait(void *state, unsigned wanted, int timeout, unsigned *ready)
             }
             wait_time = &remaining;
         }
-        int result = syscall(SYS_futex, &end->event, FUTEX_WAIT_PRIVATE, 0, wait_time, NULL, 0);
+        int result = styx_linux_futex(&end->event, FUTEX_WAIT_PRIVATE, 0, wait_time);
         if (result < 0 && errno != EAGAIN && errno != EINTR && errno != ETIMEDOUT)
         {
             return PHY_ERROR;

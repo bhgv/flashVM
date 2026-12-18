@@ -61,8 +61,8 @@
 
 - [x] Прогнать независимый набор SWF 9 с AVM1, AVM2 и смешанными загрузками, регрессии SWF 1–8 и проекты нативного тулчейна. Сверить трассы, кадры, ошибки, завершение задач и отладку. Указать происхождение корпуса и команды воспроизведения. [Корпус выпуска](#v02298)
 - [x] Прогнать 22 проверки воспроизведения AVM2 на нативном x86-64 и под QEMU на x86, ARMv7, ARM64, RV32 и RV64. Записать результаты интерпретатора и JIT. [Результаты портов](#v02299)
-- [x] Прогнать графику и медиа на всех шести ABI Linux, хостовый мост StyxRPC на Linux64 и переносимый SDK на трёх 32-битных целях. [Результаты программных профилей](#v02300)
-- [ ] Поддержать хостовый StyxRPC на 32-битных ABI и проверить физические устройства дисплея, ввода, звука и захвата. [Оставшиеся проверки платформ](#v02300)
+- [x] Прогнать графику, медиа и хостовый мост StyxRPC на всех шести ABI Linux. [64-битные результаты](#v02300) · [32-битный StyxRPC](#v02302)
+- [ ] Проверить физические устройства дисплея, ввода, звука и захвата. [Оставшиеся проверки устройств](#v02302)
 - [x] Повторить замеры запуска, первого кадра, такта, отладки и сборки мусора по зафиксированной методике. Опубликовать фактическое покрытие и ограничения. Критерий выпуска — воспроизводимые проверки заявленных возможностей, независимый корпус и проекты AS3, собранные, запущенные и отлаженные штатным тулчейном. [Замеры](#v02301) · [Приёмка и производительность](AVM2_ROADMAP.ru.md#7-приёмка-swf-9-и-производительность)
 
 ## Этапы на момент v0.2258
@@ -217,6 +217,41 @@ ctest --test-dir build/as3-playback --output-on-failure -R '^flashvm_avm2_native
 [сервис компиляции](../../ide/COMPILER-SERVICE.ru.md).
 [Код сквозной проверки](../../disVM/runtime/test_as3_project_playback.py)
 
+## v0.2302
+
+Хостовый StyxRPC собирается под Linux x86, ARMv7 hard-float и RV32 с ABI
+двойной точности. Порт использует список POSIX-исходников `lib9` и
+диспетчер Styx из Inferno. ARM-заголовок побайтно совпадает с закреплённым
+исходником. Добавлены управление плавающей точкой через ABI C и адаптер
+kernel time64 для futex. Мост FlashVM сохраняет строгий C89/C++98. При
+явном завершении сессии ссылка брокера на носитель освобождается до
+возврата управления. После исправления тест 9P на носителе в памяти
+прошёл на RV32 40 раз подряд.
+[Манифест Inferno](../../lib/styx/SOURCES.jsonl) · [Переносимость SDK](../../lib/styx/docs/porting.ru.md) · [Завершение сессии](../../lib/styx/client/mux_loop.c)
+
+| ABI Linux | Самостоятельный Styx | Хостовый SDK StyxRPC | Медиа и мост FlashVM | Парные проверки FlashVM и DisVM |
+| --- | ---: | ---: | ---: | ---: |
+| x86 | 12/12 | 26/26 | 27/27 | 47/47 |
+| ARMv7 hard-float | 12/12 | 26/26 | 27/27 | 47/47 |
+| RV32 | 12/12 | 26/26 | 27/27 | 47/47 |
+
+32-битные прогоны используют Zig 0.15.2 и QEMU 10.0.13. Самостоятельный
+SDK StyxRPC линкуется с установленными целевыми пакетами Styx и UniBus.
+Совмещённый профиль FlashVM включает AGG, шрифты, кодеки изображений,
+FFmpeg и StyxRPC. В нём прошли 20 медиа-проверок, пять проверок моста и
+две проверки задач. Парные прогоны проверяют FlashVM в интерпретаторе и
+JIT с нативными процессами DisVM и C SDK на x86-64 через Unix и TCP.
+В них входят исходный `asinc`, интерфейсы AVM2, ячейки классов, смещения
+VFS и двусторонний обмен живыми ссылками.
+[Команды проверки моста](CROSS_LINUX_ZIG.ru.md#хостовый-styxrpc-в-32-битном-linux) · [Медиа-фикстуры и профиль](SWF9_COMPLETION.md#reproduce-the-media-profiles)
+
+На нативном Linux x86-64 самостоятельные наборы Styx и StyxRPC прошли 22/22
+и 27/27, полный интеграционный набор SDK прошёл 305/305. Открыта приёмка
+с физическим дисплеем, клавиатурой, IME,
+аудиовыходом, микрофоном и камерой. Результаты SDL2 dummy и имитации
+захвата зафиксированы в программной матрице.
+[Программная приёмка устройств](#v02300)
+
 ## v0.2301
 
 Три нативных замера на Linux x86-64 выполнены с GCC 14.2 в профиле AGG,
@@ -274,17 +309,18 @@ H.263, VP6 и VP6A, буферную и потоковую загрузку, в�
 | RV32 | QEMU | 20/20 | — | — |
 | RV64 | QEMU | 20/20 | 5/5 | — |
 
-Хостовый SDK Styx поддерживает Linux64. На x86, ARMv7 и RV32 прошли по
+Хостовый SDK Styx в v0.2300 поддерживал Linux64. На x86, ARMv7 и RV32 прошли по
 шесть проверок переносимого кодека Styx и протокола StyxRPC для скаляров,
 управляемых значений, записей, гибридного формата и планировщика каналов.
-Открыты хостовый SDK для этих трёх ABI и прогоны с физическим дисплеем,
-клавиатурой и IME, аудиовыходом, микрофоном и камерой.
-[Переносимость Styx SDK](../../lib/styx/docs/porting.md) · [Композиция SDL](FVM_INPUT_DISPATCH_COMPOSITION.md)
+Хостовые прогоны этих трёх ABI зафиксированы в v0.2302. Открыты прогоны с
+физическим дисплеем, клавиатурой и IME, аудиовыходом, микрофоном и камерой.
+[Результаты 32-битных портов](#v02302) · [Композиция SDL](FVM_INPUT_DISPATCH_COMPOSITION.md)
 
-Создайте профиль из `player-images.defs`, заменив `NO_FONTS` на `FONTS`
-и `NO_MEDIA` на `MEDIA`. В кросс-сборке задайте
-`FVM_FFMPEG_CONFIGURE_FLAGS=--disable-asm`. Включите `FVM_ENABLE_STYXRPC`
-на Linux64 и выключите в 32-битных медиа-сборках. В командах перечислены
+Создайте профиль из `player-images.defs`, заменив [`NO_FONTS`](../cmake/BuildDefinitions.cmake#L15) на [`FONTS`](../cmake/BuildDefinitions.cmake#L15)
+и [`NO_MEDIA`](../cmake/BuildDefinitions.cmake#L14) на [`MEDIA`](../cmake/BuildDefinitions.cmake#L14). В кросс-сборке задайте
+`FVM_FFMPEG_CONFIGURE_FLAGS=--disable-asm`. В v0.2300 в медиа-профиле
+`FVM_ENABLE_STYXRPC` включали на Linux64. Для профиля v0.2302 включите его
+также на 32-битных целях. В командах перечислены
 точные цели CMake, параметры фикстур и фильтр CTest для матрицы.
 [Команды приёмки медиа-профилей](SWF9_COMPLETION.md#reproduce-the-media-profiles)
 
@@ -5841,8 +5877,12 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `FONTS` | DEFS switch | [cmake/BuildDefinitions.cmake:15](../cmake/BuildDefinitions.cmake#L15) |
 | `FVM_AVM1_DATA_COMPLETE` | macro / define | [include/flashvm/avm1_data.h:14](../include/flashvm/avm1_data.h#L14) |
 | `FVM_AVM1_DATA_FINAL_URL` | macro / define | [include/flashvm/avm1_data.h:18](../include/flashvm/avm1_data.h#L18) |
 | `fvm_debug_set_abc_source_condition` | function | [include/flashvm/source_debug.h:75](../include/flashvm/source_debug.h#L75) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+| `MEDIA` | DEFS switch | [cmake/BuildDefinitions.cmake:14](../cmake/BuildDefinitions.cmake#L14) |
+| `NO_FONTS` | DEFS switch | [cmake/BuildDefinitions.cmake:15](../cmake/BuildDefinitions.cmake#L15) |
+| `NO_MEDIA` | DEFS switch | [cmake/BuildDefinitions.cmake:14](../cmake/BuildDefinitions.cmake#L14) |
 <!-- source-links:end -->

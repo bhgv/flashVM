@@ -3,6 +3,7 @@
  * RU: Перевод управляемых записей по значению без указателей на транспорт в FlashVM.
  */
 #include "managed_values.h"
+#include "big_limits.h"
 #include "channel_private.h"
 #include "channel_carrier.h"
 #include "styxrpc/named_cell.h"
@@ -12,7 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define FVM_STYXRPC_SAFE_BIG INT64_C(9007199254740991) /* Largest uniformly exact AS integer. */
+#define FVM_STYXRPC_SAFE_BIG ((int64_t)FVM_STYXRPC_AS_INTEGER_MAX) /* Bound for returning a big value as Number. */
 #define FVM_STYXRPC_INDEX_BYTES 11U /* Decimal index plus NUL on 32-bit unsigned. */
 
 

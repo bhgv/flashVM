@@ -431,17 +431,25 @@ void *styxmuxrun(void *argument)
     pthread_mutex_unlock(&mux->lock);
     phydisconnect(mux->phy);
     pthread_mutex_lock(&mux->lock);
+    StyxLife *life = mux->life;
+    int reason = mux->terminal;
+    if (reason && !styxliferetain(life))
+    {
+        reason = 0;
+    }
+    /* EN: Relinquish the carrier before notifying a shutdown waiter. Terminal
+     * callbacks retain only their observer state and run after unlocking.
+     * RU: Освободить ссылку на носитель до уведомления об остановке. Колбэки
+     * удерживают только состояние наблюдателей и выполняются вне блокировки. */
+    int last = --mux->references == 0;
     mux->finished = 1;
     pthread_cond_broadcast(&mux->ended);
-    int reason = mux->terminal;
     pthread_mutex_unlock(&mux->lock);
     if (reason)
     {
-        styxlifeemit(mux->life, reason);
+        styxlifeemit(life, reason);
+        styxlifedrop(life);
     }
-    pthread_mutex_lock(&mux->lock);
-    int last = --mux->references == 0;
-    pthread_mutex_unlock(&mux->lock);
     if (last)
     {
         styxmuxdestroy(mux);

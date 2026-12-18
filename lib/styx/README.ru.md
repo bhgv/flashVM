@@ -18,7 +18,7 @@ Copyright (c) 2026 bhgv. Исходные уведомления Inferno сох�
 | --- | --- | --- |
 | `Styx::codec` | Исходные encode/decode `Fcall`/`Dir` 9P2000 | C99, `stdint.h`, стандартные операции со строками/байтами; без OS, allocation и threads |
 | `Styx::wire` | Необязательное S-record обрамление явного traversal-расширения | C89, буферы вызывающего; обычный 9P этим wrapper не пользуется |
-| `Styx::nine` | Выбранная POSIX-поддержка lib9 с преобразованием целых из libc | Linux64 libc/libm/pthread |
+| `Styx::nine` | POSIX-поддержка lib9 с преобразованием целых из libc | Linux libc/libm/pthread на перечисленных ABI |
 | `Styx::server` | Исходная C libstyx и POSIX TCP backend | `Styx::nine` |
 | `Styx::client` | Нативный multiplexed 9P client, удерживаемые fid, cancellation/heartbeat | lib9, carrier, traversal, pthread |
 | `Styx::phy_server` | Исходный dispatcher со сменным PHY backend | Альтернатива POSIX backend; та же неграфическая поддержка |
@@ -57,10 +57,9 @@ ctest --test-dir build-small --output-on-failure
 этот буфер. Он должен жить до окончания обработки сообщения. Нативные структуры
 `Fcall`/`Dir` не являются wire-представлением.
 
-Для микроконтроллера приложение предоставляет framing, byte transport, учёт fid,
-backend и исполнение вокруг codec. Готовая hosted libstyx не объявляется уже
-проверенным freestanding MCU-сервером или универсальным 32-битным портом lib9.
-Границы переноса перечислены в [руководстве](docs/porting.ru.md).
+Для микроконтроллера приложение предоставляет кадрирование, транспорт байтов,
+учёт fid, файловый бэкенд и исполнение вокруг кодека. Хостовый сервер использует
+libc Linux, сокеты и pthread. [Руководство по переносу](docs/porting.ru.md)
 
 ## Нативные client/server и примеры
 
@@ -71,11 +70,13 @@ ctest --test-dir build --output-on-failure
 cmake --install build --prefix "$PWD/sdk"
 ```
 
-Для hosted предусмотрен выбор Linux amd64, arm64 и riscv64 исходников; реально
-исполнение проверяется на доступном Linux amd64. Python3 выбирает список исходников
-и запускает проверки; host-правки formatter/decimal уже применены при экспорте; в client/server он не линкуется. HTTP-пример
-пользуется helper стандартной библиотеки Python; остальным серверам HTTP/SQL-пакеты
-не нужны.
+Хостовая сборка Linux поддерживает x86, amd64, ARMv7 hard-float, arm64, RV32
+с ABI двойной точности и riscv64. Самостоятельные тесты проходят нативно
+на amd64 и под QEMU на трёх 32-битных целях. В кросс-сборке задайте
+`CMAKE_CROSSCOMPILING_EMULATOR` для тестов C. Процессные проверки Python
+зарегистрированы в нативных сборках. Python3 также выбирает исходники Inferno
+при конфигурации CMake. Пример HTTP использует стандартную библиотеку Python.
+[Порты и проверки](docs/porting.ru.md)
 
 Использование из другого CMake-проекта:
 

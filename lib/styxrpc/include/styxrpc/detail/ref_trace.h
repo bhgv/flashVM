@@ -11,15 +11,18 @@
 #include <string.h>
 #include "flashvm/srecord.h"
 
+#define STYX_TRACE_FNV_OFFSET (((uint64_t)0xcbf29ce4UL << 32) | 0x84222325UL) /* FNV-1a initial state. */
+#define STYX_TRACE_FNV_PRIME (((uint64_t)0x100UL << 32) | 0x1b3UL)          /* FNV-1a multiplier. */
+
 /* EN: Hash issued random keys and frames containing such keys.
  * RU: Хешировать выданные случайные ключи и кадры с такими ключами. */
 static uint64_t styx_trace_hash(const unsigned char *bytes, size_t size)
 {
-    uint64_t hash = UINT64_C(14695981039346656037);
+    uint64_t hash = STYX_TRACE_FNV_OFFSET;
     size_t i;
     for (i = 0; i < size; ++i)
     {
-        hash = (hash ^ bytes[i]) * UINT64_C(1099511628211);
+        hash = (hash ^ bytes[i]) * STYX_TRACE_FNV_PRIME;
     }
     return hash;
 }
@@ -41,7 +44,7 @@ static void styx_trace_emit(const char *engine, const char *event, const unsigne
 {
     fprintf(stderr, "NATIVESTYXRPC_REF engine=%s event=%s key=%016" PRIx64 " related=%016" PRIx64
         " frame=%016" PRIx64 " slot=%u index=%" PRIu32 " count=%" PRIu32 " result=%u\n",
-        engine, event, styx_trace_hash(key, 16), related ? styx_trace_hash(related, 16) : UINT64_C(0),
+        engine, event, styx_trace_hash(key, 16), related ? styx_trace_hash(related, 16) : (uint64_t)0,
         frame, slot, index, count, result);
 }
 

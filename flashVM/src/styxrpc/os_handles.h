@@ -4,10 +4,11 @@
  */
 #ifndef FVM_STYXRPC_OS_HANDLES_H
 #define FVM_STYXRPC_OS_HANDLES_H
+#include "big_limits.h"
 #include "movie_load.h"
 #include "flashvm/value.h"
 
-#define FVM_STYXRPC_FILE_OFFSET_MAX UINT64_C(9007199254740991) /* Largest uniformly exact AS offset. */
+#define FVM_STYXRPC_FILE_OFFSET_MAX ((uint64_t)FVM_STYXRPC_AS_INTEGER_MAX) /* Largest uniformly exact AS offset. */
 
 typedef struct OsHandle
 {

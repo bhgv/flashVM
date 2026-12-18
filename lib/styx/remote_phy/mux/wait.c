@@ -4,11 +4,7 @@
  */
 #define _GNU_SOURCE
 #include "internal.h"
-#include <sys/syscall.h>
-#include <linux/futex.h>
-#include <unistd.h>
-#include <limits.h>
-#include <errno.h>
+#include "../../ports/posix/futex.h"
 
 
 /* EN/RU: Publish a generation before kernel wake; caller pins channel storage, no mutex/wait.
@@ -16,7 +12,7 @@
 void muxsignalchannel(MuxChannel *channel)
 {
     __atomic_add_fetch(&channel->generation, 1, __ATOMIC_RELEASE);
-    syscall(SYS_futex, &channel->generation, FUTEX_WAKE_PRIVATE, INT_MAX, NULL, NULL, 0);
+    styx_linux_futex(&channel->generation, FUTEX_WAKE_PRIVATE, INT_MAX, NULL);
 }
 
 
@@ -36,7 +32,7 @@ void muxsignal(PhyBidir *hub)
  * Ждать только при совпадении generation; relative monotonic timeout; 0 normal/-1 kernel error. */
 int muxsleep(MuxChannel *channel, unsigned generation, const struct timespec *timeout)
 {
-    int status = (int)syscall(SYS_futex, &channel->generation, FUTEX_WAIT_PRIVATE, generation, timeout, NULL, 0);
+    int status = styx_linux_futex(&channel->generation, FUTEX_WAIT_PRIVATE, generation, timeout);
     return status == 0 || errno == EAGAIN || errno == EINTR || errno == ETIMEDOUT ? 0 : -1;
 }
 

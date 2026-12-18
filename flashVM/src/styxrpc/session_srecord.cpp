@@ -3,6 +3,7 @@
  * RU: Связать единые S-записи со значениями канала и конструкторами VFS.
  */
 #include "session_srecord.hpp"
+#include "big_limits.h"
 #include "../core/runtime.hpp"
 #include "../capi/channel_options.h"
 #include "../capi/variable_refs.hpp"
@@ -57,8 +58,8 @@ FVM_Result unpack_integer(FVM_Context *context, const FVM_SUnified &record, FVM_
     }
     if (record.tag == STYXRPC_SRECORD_INT64)
     {
-        const int64_t value = bits <= INT64_MAX ? static_cast<int64_t>(bits) :
-            -1 - static_cast<int64_t>(UINT64_MAX - bits);
+        const int64_t value = bits <= FVM_STYXRPC_INT64_MAX ? static_cast<int64_t>(bits) :
+            -1 - static_cast<int64_t>(FVM_STYXRPC_UINT64_MAX - bits);
         return fvm_styxrpc_return_big(context, value, out);
     }
     const int64_t value = bits <= INT32_MAX ? static_cast<int64_t>(bits) :

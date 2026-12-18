@@ -1,5 +1,6 @@
 {"path": "vendor/inferno/Linux/386/include/lib9.h", "sha256": "7b85844a5fa8baf56a226f1be23668fbc7dab6d115e639e35da1d843c477dd25", "source": "disVM/native/src/Linux/386/include/lib9.h", "transform": "identity"}
 {"path": "vendor/inferno/Linux/amd64/include/lib9.h", "sha256": "1f9807f835d43a608826ba1ddd294a3b708db247b8eb83099f7395d9cdc874c1", "source": "disVM/native/src/Linux/amd64/include/lib9.h", "transform": "identity"}
+{"path": "vendor/inferno/Linux/arm/include/lib9.h", "sha256": "d50391ec45a5167cbf2e4ca43c35bfdd75ea02073519de627a7dbb348d62addb", "source": "disVM/native/src/Linux/arm/include/lib9.h", "transform": "identity"}
 {"path": "vendor/inferno/Linux/arm64/include/lib9.h", "sha256": "1f9807f835d43a608826ba1ddd294a3b708db247b8eb83099f7395d9cdc874c1", "source": "disVM/native/src/Linux/arm64/include/lib9.h", "transform": "identity"}
 {"path": "vendor/inferno/Linux/riscv64/include/lib9.h", "sha256": "1f9807f835d43a608826ba1ddd294a3b708db247b8eb83099f7395d9cdc874c1", "source": "disVM/native/src/Linux/riscv64/include/lib9.h", "transform": "identity"}
 {"path": "vendor/inferno/NOTICE", "sha256": "edbf98a46656b2d2033e3bdb7dcdef113c678664dc02d0c930f7547bdae711b1", "source": "disVM/native/src/NOTICE", "transform": "identity"}

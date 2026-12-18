@@ -17,7 +17,7 @@ their legal notices. There is no graphics, font, guest-heap or interpreter depen
 | --- | --- | --- |
 | `Styx::codec` | Original `Fcall`/`Dir` 9P2000 encode/decode | C99, `stdint.h`, `memmove`, `memset`, `strlen`; no OS, allocation or threads |
 | `Styx::wire` | Optional S-record framing used by the explicit traversal extension | C89, caller-provided buffers; ordinary 9P does not use this wrapper |
-| `Styx::nine` | Selected POSIX lib9 support with integer conversion from the host libc | Linux64 libc/libm/pthread |
+| `Styx::nine` | Selected POSIX lib9 support with integer conversion from the host libc | Linux libc/libm/pthread on the listed ABIs |
 | `Styx::server` | Original C libstyx with its POSIX TCP backend | `Styx::nine` |
 | `Styx::client` | Native multiplexed 9P client, retained fids, cancellation/heartbeat | `Styx::nine`, carrier, traversal, pthread |
 | `Styx::phy_server` | Original server dispatcher with the replaceable PHY backend | Same non-graphical native support; alternative to the POSIX backend |
@@ -57,9 +57,8 @@ that buffer. Keep it live and exclusive until the decoded message is consumed.
 Do not treat a native `Fcall` or `Dir` structure as wire bytes.
 
 An MCU application supplies framing, byte transport, fid/session bookkeeping,
-backend operations and scheduling around this codec. The hosted original server
-is not claimed to be an already tested freestanding MCU server or a universal
-32-bit lib9 port. See [porting](docs/porting.md).
+backend operations and scheduling around this codec. The hosted server uses
+the Linux libc, sockets and pthread. [Porting](docs/porting.md)
 
 ## Build hosted client/server and examples
 
@@ -70,11 +69,13 @@ ctest --test-dir build --output-on-failure
 cmake --install build --prefix "$PWD/sdk"
 ```
 
-Hosted selection currently covers Linux amd64, arm64 and riscv64 source layouts;
-native execution acceptance is performed on the available Linux amd64 host.
-Python3 selects retained source files and runs examples/tests; formatter/decimal
-host adaptations are already applied to this distribution at export time; it is not linked into the client/server. The HTTP example
-uses a Python standard-library helper; other servers need no HTTP package or database engine.
+Hosted Linux targets are x86, amd64, ARMv7 hard-float, arm64, RV32 with the
+double-float ABI, and riscv64. Standalone tests run natively on amd64 and
+under QEMU on the three 32-bit targets. Set `CMAKE_CROSSCOMPILING_EMULATOR`
+for the C tests of a cross build. The Python process harnesses run on native
+builds. Python3 also selects the retained Inferno source files during CMake
+configuration. The HTTP example uses a Python standard-library helper.
+[Port and test details](docs/porting.md)
 
 For a separate CMake consumer:
 

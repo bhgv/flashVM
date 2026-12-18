@@ -3,6 +3,7 @@
  * RU: Привязка точных значений big и типов ключей к методам владельца FlashVM.
  */
 #include "hybrid.h"
+#include "big_limits.h"
 #include "managed_values.h"
 #include "flashvm/gc_roots.h"
 #include "flashvm/userdata.h"
@@ -69,7 +70,7 @@ static FVM_Result apply(FVM_Context *context, FVM_Object *self, unsigned argc,
     }
     if (!argc)
     {
-        return ok && request.count <= INT64_MAX ?
+        return ok && request.count <= FVM_STYXRPC_INT64_MAX ?
             fvm_styxrpc_return_big(context, (int64_t)request.count, out) : FVM_ERROR;
     }
     fvm_value_boolean(out, ok);

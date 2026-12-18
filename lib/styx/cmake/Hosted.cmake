@@ -1,18 +1,24 @@
 # Copyright (c) 2026 bhgv
 # EN: Complete original non-graphical lib9 selection and native Styx transports, using only this package.
 # RU: Полный исходный неграфический lib9 и нативные транспорты Styx, только из этого пакета.
-if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
-    message(FATAL_ERROR "Hosted adapters currently require Linux64; STYX_HOSTED=OFF builds the allocation-free codec")
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    message(FATAL_ERROR "Hosted adapters require Linux; STYX_HOSTED=OFF builds the allocation-free codec")
 endif()
 find_package(Threads REQUIRED)
 find_package(PythonInterp 3 REQUIRED)
 set(src "${CMAKE_CURRENT_SOURCE_DIR}/vendor/inferno")
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$")
+if(CMAKE_SIZEOF_VOID_P EQUAL 8 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$")
     set(arch amd64)
-elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
+elseif(CMAKE_SIZEOF_VOID_P EQUAL 8 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
     set(arch arm64)
-elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(riscv64|rv64)$")
+elseif(CMAKE_SIZEOF_VOID_P EQUAL 8 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(riscv64|rv64)$")
     set(arch riscv64)
+elseif(CMAKE_SIZEOF_VOID_P EQUAL 4 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(i[3-6]86|x86)$")
+    set(arch 386)
+elseif(CMAKE_SIZEOF_VOID_P EQUAL 4 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm|armv7[a-z]*)$")
+    set(arch arm)
+elseif(CMAKE_SIZEOF_VOID_P EQUAL 4 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(riscv32|rv32)$")
+    set(arch riscv32)
 else()
     message(FATAL_ERROR "Hosted architecture needs a reviewed lib9 selection")
 endif()
@@ -39,15 +45,27 @@ foreach(name ${names})
         list(APPEND nine "${src}/lib9/${name}")
     endif()
 endforeach()
+if(CMAKE_SIZEOF_VOID_P EQUAL 4)
+    list(APPEND nine ports/linux32/fp.c)
+endif()
 add_library(styx_nine STATIC ${nine} "${src}/libmath/dtoa.c" "${src}/libmath/FPcontrol-Linux.c"
     "${src}/libmath/g_fmt.c" "${src}/libmath/gfltconv.c" support/host/decimal_sync.c ports/posix/fatal.c)
 # EN: Keep the synchronized Inferno parser local to lib9 so static libc can supply strtod.
 # RU: Оставить синхронизированный парсер в lib9, чтобы статическая libc могла предоставить strtod.
 set_property(SOURCE "${src}/lib9/charstod.c" "${src}/lib9/fltfmt.c" APPEND PROPERTY
     COMPILE_DEFINITIONS strtod=styx_hosted_strtod)
-target_include_directories(styx_nine PUBLIC
-    "$<BUILD_INTERFACE:${src}/Linux/${arch}/include>" "$<BUILD_INTERFACE:${src}/include>"
-    "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/styx/inferno/Linux/${arch}/include>" "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/styx/inferno/include>"
+set(lib9_headers "${src}/Linux/${arch}/include")
+set(lib9_install_headers "${CMAKE_INSTALL_INCLUDEDIR}/styx/inferno/Linux/${arch}/include")
+if(arch STREQUAL "arm" OR arch STREQUAL "riscv32")
+    set(lib9_headers "${CMAKE_CURRENT_SOURCE_DIR}/ports/linux32/${arch}")
+    set(lib9_install_headers "${CMAKE_INSTALL_INCLUDEDIR}/styx/linux32/${arch}")
+    target_include_directories(styx_nine SYSTEM PUBLIC
+        "$<BUILD_INTERFACE:${src}>" "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/styx/inferno>")
+    install(FILES "${lib9_headers}/lib9.h" DESTINATION "${lib9_install_headers}")
+endif()
+target_include_directories(styx_nine SYSTEM PUBLIC
+    "$<BUILD_INTERFACE:${lib9_headers}>" "$<BUILD_INTERFACE:${src}/include>"
+    "$<INSTALL_INTERFACE:${lib9_install_headers}>" "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/styx/inferno/include>"
     PRIVATE "${src}/lib9")
 target_compile_options(styx_nine PRIVATE -fno-strict-aliasing)
 target_link_libraries(styx_nine PUBLIC Threads::Threads m)

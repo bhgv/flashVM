@@ -26,8 +26,8 @@ def assignment(path, name):
     return result
 
 
-# EN/RU: Print semicolon list for CMake; original target model selects actual native64 FP/PC code.
-# Выдать semicolon list для CMake; target model выбирает actual native64 FP/PC code.
+# EN: Print the original POSIX source selection; the 32-bit FP adapter is selected by CMake.
+# RU: Выдать исходный список POSIX; 32-битный адаптер FP выбирается в CMake.
 def main():
     root = Path(sys.argv[1])
     arch = sys.argv[2]
@@ -35,7 +35,14 @@ def main():
     values += [name for name in assignment(root / "mkfile-Posix", "TARGFILES") if name != "$IMPORTFILES"]
     result = []
     for name in values:
-        name = name.replace("$SYSTARG", "Linux").replace("$OBJTYPE", arch).replace(".$O", ".c")
+        if arch in ("386", "arm", "riscv32") and name == "setfcr-$SYSTARG-$OBJTYPE.$O":
+            continue
+        if arch in ("386", "arm", "riscv32") and name == "getcallerpc-$SYSTARG-$OBJTYPE.$O":
+            if arch == "arm":
+                continue  # The original ARM header defines getcallerpc inline.
+            name = "getcallerpc-native64.c"  # Compiler return-PC extraction is independent of pointer width.
+        else:
+            name = name.replace("$SYSTARG", "Linux").replace("$OBJTYPE", arch).replace(".$O", ".c")
         if not (root / name).is_file() or name in result:
             raise ValueError("invalid or duplicate original library source " + name)
         result.append(name)

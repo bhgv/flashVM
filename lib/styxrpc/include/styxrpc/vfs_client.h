@@ -13,7 +13,7 @@ extern "C" {
 
 #define STYXRPC_VFS_PATH_MAX 1024U    /* Maximum relative path bytes. */
 #define STYXRPC_VFS_TRANSFER_MAX 65536U /* Maximum bytes in one application operation. */
-#define STYXRPC_VFS_OFFSET_MAX UINT64_C(0x7fffffffffffffff) /* Styx positional limit. */
+#define STYXRPC_VFS_OFFSET_MAX (((uint64_t)-1) >> 1) /* Styx signed positional limit. */
 
 struct StyxClient; /* Borrowed mounted session. */
 

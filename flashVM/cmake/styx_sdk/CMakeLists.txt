@@ -1,6 +1,6 @@
 # Copyright (c) 2026 bhgv
-# EN: Build the same hosted C SDK from workspace sources for Linux64.
-# RU: Собрать тот же хостовый C SDK из исходников проекта для Linux64.
+# EN: Build the same hosted C SDK from workspace sources for Linux.
+# RU: Собрать тот же хостовый C SDK из исходников проекта для Linux.
 
 # The original Inferno C sources use their own compiler flags.
 set_property(DIRECTORY PROPERTY COMPILE_OPTIONS "")

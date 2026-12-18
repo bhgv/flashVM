@@ -199,6 +199,39 @@ ctest --test-dir build-avm2-rv32 --output-on-failure -R \
 | RV32 | QEMU 7.2.0 | `riscv32` | 22/22 |
 | RV64 | QEMU 7.2.0 | `riscv64` | 22/22 |
 
+### Хостовый StyxRPC в 32-битном Linux
+
+Выберите `x86-linux-musl`, `arm-linux-musleabihf` или `riscv32-linux-musl`
+и соответствующий QEMU user-mode. Задайте `FVM_ENABLE_STYXRPC=ON` в профиле
+с [`OS_PORTS`](../cmake/BuildDefinitions.cmake#L11), например в `minimal-jit.defs` или в медиа-профиле. FlashVM
+собирает Styx, UniBus и StyxRPC из исходников проекта. В отдельной сборке
+FlashVM используется установленный SDK для того же ABI. Укажите
+`FVM_SWF9_FIXTURES` для фильма URLStream.
+
+```sh
+cmake --build "$profile" --target flashvm_tests_styxrpc_avm2_movies \
+  flashvm_tests_styxrpc_avm2_url_stream flashvm_tests_styxrpc_named_slots \
+  flashvm_tests_styxrpc_node_files flashvm_tests_styxrpc_variable_ref \
+  flashvm_tests_avm2_async flashvm_tests_avm2_worker_values \
+  flashvm_tests_styxrpc_host flashvm_styx_player
+ctest --test-dir "$profile" --output-on-failure -R \
+  '^(flashvm_tests_styxrpc_(avm2_movies|avm2_url_stream|named_slots|node_files|variable_ref)|flashvm_tests_avm2_(async|worker_values))$'
+```
+
+Для парных проверок настройте нативный C SDK с нативным DisVM. Передайте
+исполняемые обёртки QEMU через `STYXRPC_FLASHVM_TEST_HOST` и
+`STYXRPC_FLASHVM_PLAYER`. Обёртка запускает гостевую программу и передаёт
+ей все аргументы. Пример команды для плеера RV32.
+
+```sh
+exec /usr/bin/qemu-riscv32 /absolute/rv32-build/flashvm_styx_player "$@"
+```
+
+Передайте собранный штатным Build фильм `Cells.swf` в
+`STYXRPC_FLASHVM_SOURCE_ASINC_MOVIE`. Сценарий проверяет обмен между
+32-битным FlashVM под QEMU и нативными процессами DisVM и C SDK.
+[Парный сценарий и настройки](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.ru.md) · [Результаты портов](SWF9_COMPLETION.ru.md#v02302)
+
 ### Предыдущие проверки портов
 
 В v0.2067 эти тесты прошли с Zig 0.15.2 и QEMU 10.0.13 для пяти
@@ -290,3 +323,15 @@ Zig напрямую и не устанавливает/не требует эт
 программы FlashVM по тем же правилам ELF после успешной сборки отдельного fixture.
 
 Windows x64 explicit Zig/static-SDL build instructions (v0.770): [EN](CROSS_WINDOWS_ZIG.md) / [RU](CROSS_WINDOWS_ZIG.ru.md). Build/link evidence remains separate from Windows execution and device acceptance. Кросс-сборка не заменяет запуск на Windows.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `OS_PORTS` | DEFS switch | [cmake/BuildDefinitions.cmake:11](../cmake/BuildDefinitions.cmake#L11) |
+<!-- source-links:end -->

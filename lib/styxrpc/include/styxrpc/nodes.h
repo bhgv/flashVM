@@ -15,9 +15,9 @@ extern "C" {
 #define STYXRPC_NODE_LIMIT 128U /* File and implicit directory identities per active image. */
 #define STYXRPC_NODE_EXEC_SERVICE ".exec" /* Hidden attach-root endpoint for executable callbacks. */
 #define STYXRPC_NODE_EXEC_OWNER ".execctl" /* Local publication control; never export to a peer. */
-#define STYXRPC_NODE_EXEC_QID UINT64_C(3) /* Exact service identity on the callback tree. */
+#define STYXRPC_NODE_EXEC_QID ((uint64_t)3) /* Exact service identity on the callback tree. */
 #define STYXRPC_NODE_EXECUTE 4U /* Callback access selector for in-place invocation. */
-#define STYXRPC_NODE_OFFSET_MAX UINT64_C(9007199254740991) /* Exact positional byte range shared with ActionScript. */
+#define STYXRPC_NODE_OFFSET_MAX (((uint64_t)0x1fffffUL << 32) | 0xffffffffUL) /* Exact ActionScript positional range. */
 #define STYXRPC_NODE_BUFFER_MAX 65536U /* Maximum execute argument and result capacity in bytes. */
 
 typedef int (*StyxRpcNodeTransfer)(void *context, unsigned access, void *bytes,
