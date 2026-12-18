@@ -55,10 +55,12 @@ FVM_Result write_loader(FVM_Context *context, const FVM_Value &receiver, const F
                         const FVM_Value &value);
 
 
-/* [GC:] EN: Enqueue loader work or edit the listener set. NOT_FOUND allows normal dispatch.
- * RU: Поставить запрос загрузчика в очередь или обновить слушателей. NOT_FOUND разрешает обычный вызов. */
+/* [GC:] EN: Enqueue loader work or edit listeners. URL replacement may notify listeners
+ * with the borrowed available bytes and call depth. NOT_FOUND allows ordinary dispatch.
+ * RU: Поставить запрос в очередь или обновить слушателей. При замене URL события
+ * используют переданные лимит available и глубину. NOT_FOUND разрешает обычный вызов. */
 FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Value &name, size_t count,
-                       const FVM_Value *args, FVM_Value &out);
+                       const FVM_Value *args, FVM_Value &out, size_t available, unsigned int depth);
 
 
 /* [GC:] EN: Process the current bounded batch outside AVM2 activation. New jobs wait for the next tick.

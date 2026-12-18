@@ -71,7 +71,8 @@ FVM_Result default_text(Script &script, const FVM_Value &receiver, const Instanc
     }
     else if (index == FVM_AVM2_NO_CLASS)
     {
-        if (object->resource_kind != FVM_RESOURCE_MOVIECLIP && object->resource_kind != FVM_RESOURCE_AVM2_STAGE)
+        if (object->resource_kind != FVM_RESOURCE_MOVIECLIP && object->resource_kind != FVM_RESOURCE_AVM2_STAGE &&
+            object->resource_kind != FVM_RESOURCE_AVM2_LOADER_INFO)
         {
             return fvm_value_string(&out, "[object Object]");
         }

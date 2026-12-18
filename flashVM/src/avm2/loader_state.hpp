@@ -30,7 +30,8 @@ enum InfoSlot
     InfoVMVersion, /* ActionScript generation of the SWF. */
     InfoLoaderURL, /* Source of the SWF that started the current load, or null. */
     InfoSharedEvents, /* Event channel shared through the loaded content's LoaderInfo. */
-    InfoOwnerMovie    /* Domain that started this load, even if the Loader is moved. */
+    InfoOwnerMovie,  /* Domain that started this load, even if the Loader is moved. */
+    InfoRemoving     /* A removal event can queue a load before detachment finishes. */
 };
 
 enum LoadKind

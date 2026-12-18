@@ -205,7 +205,7 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
             NativeBitmap, NativeShape, NativeMovieClip, NativeSprite, NativeStage, NativeLoader, NativeTextField,
             NativeSimpleButton, NativeFont,
             NativeTextFormat, NativeByteArray, NativePoint, NativeRectangle, NativeMatrix, NativeKeyboardEvent,
-            NativeMouseEvent, NativeFocusEvent, NativeTimerEvent, NativeTimer, NativeEvent, NativeEventDispatcher,
+            NativeMouseEvent, NativeFocusEvent, NativeTimerEvent, NativeTimer, NativeEvent, NativeLoaderInfo, NativeEventDispatcher,
             NativeColorTransform, NativeTransform, NativeURLVariables};
         for (size_t i = 0; i < sizeof(ids) / sizeof(*ids); ++i)
         {

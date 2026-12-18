@@ -31,11 +31,11 @@ of its ABC and correct resource linking.
 - [x] Implement layout of HTML images in `TextField`. Check width, alignment, wrapping, relayout after loading and text replacement. Verify pixels and line geometry alongside the existing image identity checks. [Layout and pixel checks](AVM2_TEXT_REFLECTION.md#image-positions-in-html-text)
 - [x] Route IME composition through text input and focus. Verify updates, commit, cancellation and focus changes through the native API and the SDL2 event queue. [Composition input](FVM_INPUT_DISPATCH_COMPOSITION.md)
 - [ ] Exercise the IME path with physical input and document the host profiles.
-- [ ] Close reference-confirmed gaps in display and assets, fonts and rich text, BitmapData, filters, audio and video, built-ins and E4X, ByteArray/AMF, timers, networking and storage. Check observable behavior and errors. A passing member test records the case it exercises. [Loader](AVM2_SWF_LOADER.md) · [Text](AVM2_TEXT_REFLECTION.md) · [Player 9 results](#v02258)
+- [x] Close reference-confirmed gaps in display and assets, fonts and rich text, BitmapData, filters, audio and video, built-ins and E4X, ByteArray/AMF, timers, networking and storage. Check observable behavior and errors. A passing member test records the case it exercises. [Media and image checks](#v02286) · [Loader reuse](#v02287) · [Player 9 results](#v02258)
 
 ### 4. Complete FlashVM extensions in AVM2
 
-- [ ] Verify capture of lexical cells and typed instance fields in tasks, `Ref` target rebinding and deletion, nested live references and repeated access through the same lease.
+- [x] Verify capture of lexical cells and typed instance fields in tasks, `Ref` target rebinding and deletion, nested live references and repeated access through the same lease. [Worker and Ref checks](#v02287)
 - [ ] Complete end-to-end scenarios for `Async`, `Channel`, `Mutex`, `Table`, UniBus, StyxRPC and remote task execution. Cover reference exchange, access refusal, cancellation, release and connection loss.
 - [ ] Compare the contract in DisVM and the standalone C SDK. Exercise applicable AVM1, AVM2 and Limbo/Dis directions and verify identity, permissions and lifetimes. [Extensions and paired checks](AVM2_ROADMAP.md#5-flashvm-extension-parity)
 - [x] Run a source `asinc` task from a native AS3 build against DisVM and the C SDK. Verify writes, cell identity and lease release through both Unix sockets and TCP. [Source asinc fixture](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
@@ -213,6 +213,21 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2287
+
+Reusing a Loader for a new URL clears the former child and byte counters
+during the call. `LoaderInfo` retains its class identity. The independent
+`loader_reuse` trace checks two consecutive loads with buffered and streamed
+VFS reads. The SWFs use v9 headers and preserve the original ABC and the
+child's encoded byte count. The three Linux profiles passed 293, 293 and 273
+SWF 9 tests and six focused AVM2 checks each. [Loader metadata](AVM2_SWF_LOADER.md#intrinsic-content-metadata)
+
+Both Flex variants passed `LexicalRef`, `WorkerDomains`, `WorkerReturnedPlans`
+and `WorkerLifetime`. They check lexical and typed captures, deleting and
+recreating a referenced property, multiple paths to one lease, and another
+worker transfer of the returned graph.
+[Lexical capture](../tests/fixtures/avm2/demo/LexicalRefMovie.as) · [Nested worker graph](../tests/fixtures/avm2/demo/WorkerReturnedPlansMovie.as)
 
 ## v0.2286
 

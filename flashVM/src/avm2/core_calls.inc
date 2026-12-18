@@ -113,7 +113,7 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     const GlobalNative id = builtin_class_id(script_.context, receiver);
     if (id == NativeLoaderInfo && core_name(key, "getLoaderInfoByDefinition"))
     {
-        return call_loader(script_, receiver, key, count, args, out);
+        return call_loader(script_, receiver, key, count, args, out, available_, depth_ + 1);
     }
     if (id == NativeRef && core_name(key, "lexical"))
     {

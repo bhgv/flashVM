@@ -18,7 +18,8 @@ namespace fvm_avm2
  * RU: Сбросить опубликованные значения LoaderInfo или отсоединить его потомка.
  * При наличии work доставить события удаления. */
 void clear_load_content(FVM_Object *info);
-FVM_Result detach_load_content(FVM_Object *info, FVM_ExecutionWorkScope *work);
+FVM_Result detach_load_content(FVM_Object *info, FVM_ExecutionWorkScope *work,
+                               size_t available = 0, unsigned int depth = 0);
 
 
 /* [GC:] EN: Attach an independent movie or Bitmap from the borrowed VFS source.

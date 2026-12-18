@@ -176,6 +176,7 @@ names = (
     "movieclip_next_scene",
     "movieclip_prev_scene",
     "loader_bitmap_transparency",
+    "loader_reuse",
 )
 for name in names:
     source = fixtures / name / "test.swf"
@@ -202,6 +203,12 @@ for name in names:
     if name == "loader_bitmap_transparency":
         for asset in ("test.jpg", "test.png", "test_rgba.png"):
             (target / asset).write_bytes(source.with_name(asset).read_bytes())
+    if name == "loader_reuse":
+        # Preserve the CWS byte count observed by LoaderInfo.
+        child = source.with_name("loaded.swf").read_bytes()
+        if child[:4] != b"CWS\x11":
+            raise SystemExit("Unexpected loader_reuse child header")
+        (target / "loaded.swf").write_bytes(child[:3] + b"\x09" + child[4:])
 PY
 
 mkdir -p "$output/stage_direct_children"

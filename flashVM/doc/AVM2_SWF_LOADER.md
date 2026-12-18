@@ -123,7 +123,7 @@ PNG, JPEG, GIF and AVM1 loads leave the supplied domain available for AS3.
 through `Loader`. JPEG and PNG without alpha or `tRNS` produce opaque data.
 PNG with alpha or `tRNS` produces BitmapData with alpha support. The two providers in the
 original SWF 9 reference check complete reads and incremental reads in both
-execution modes. [Bitmap publication](../src/avm2/loader_content.cpp) · [Reference runner](../tests/reference/avm2_image_loader.cpp)
+execution modes. [Bitmap publication](../src/avm2/loader_content.cpp) · [Reference runner](../tests/reference/avm2_loader_reference.cpp)
 
 | `LoaderInfo` property | Value after initialization |
 | --- | --- |
@@ -144,7 +144,11 @@ child from that tree returns its `loaderInfo` to null.
 [Root metadata](../src/avm2/loader_info.cpp) ·
 [FWS and CWS lifecycle test](../tests/avm2_loader_stream.cpp)
 
-[Metadata dispatch](../src/avm2/loader_values.cpp) · [SWF header storage](../src/swf/stage_header.hpp) · [Reference fixture](../tests/fixtures/avm2/demo/LoaderMetadataMovie.as)
+Starting a new URL `load` detaches the existing content and clears its
+metadata before the call returns. Listeners can submit a newer request from
+removal or unload callbacks. The reused `LoaderInfo` identifies itself as
+`[object LoaderInfo]` and reports the new content after initialization.
+[Loader submission](../src/avm2/loader.cpp) · [Metadata dispatch](../src/avm2/loader_values.cpp) · [SWF header storage](../src/swf/stage_header.hpp) · [Reference fixture](../tests/fixtures/avm2/demo/LoaderMetadataMovie.as)
 
 ## Events
 

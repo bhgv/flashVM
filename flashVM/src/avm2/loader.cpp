@@ -137,6 +137,38 @@ namespace
 {
 
 
+/* [GC:] EN: Queue a URL replacement in target, then clear the previous content.
+ * Deliver removal and unload within the active script's shared budget and depth.
+ * RU: Поставить замену по URL в домене target и сбросить прежнее содержимое.
+ * Доставить удаление и выгрузку с бюджетом и глубиной активного скрипта. */
+FVM_Result load_url(Script &script, FVM_Object *info, const FVM_Value &url, FVM_Object *target,
+                    size_t available, unsigned int depth)
+{
+    FVM_Result result = enqueue_load(script, info, url, target);
+    if (result != FVM_OK || load_slot(info, InfoRemoving).boolean)
+    {
+        return result;
+    }
+    FVM_Object *job = load_object(info, InfoJob);
+    if (!job)
+    {
+        return FVM_OK;
+    }
+    FVM_ObjectRootScope retained(script.context, job);
+    const bool had_content = load_object(info, InfoContent) != 0;
+    result = detach_load_content(info, &script.work, available, depth);
+    if (result == FVM_OK && had_content)
+    {
+        result = loader_dispatch(info, LoadUnload, 0, 0, script.work, available, depth);
+    }
+    if (result != FVM_OK)
+    {
+        release_load_job(job);
+    }
+    return result;
+}
+
+
 /* [GC:] EN: Queue a snapshot of the entire ByteArray with the caller's work limit.
  * RU: Поставить в очередь снимок всего ByteArray с учётом бюджета работы. */
 FVM_Result enqueue_bytes(Script &script, FVM_Object *info, const FVM_Value &input, FVM_Object *target)
@@ -202,7 +234,7 @@ static bool load_context(FVM_Context *context, size_t count, const FVM_Value *ar
 
 /* EN/RU: See loader.hpp. / См. loader.hpp. */
 FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Value &name, size_t count,
-                       const FVM_Value *args, FVM_Value &out)
+                       const FVM_Value *args, FVM_Value &out, size_t available, unsigned int depth)
 {
     if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.object->owner != script.context)
     {
@@ -234,7 +266,7 @@ FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Valu
         {
             result = FVM_INVALID_ARGUMENT;
         }
-        return result == FVM_OK ? enqueue_load(script, info, url, target) : result;
+        return result == FVM_OK ? load_url(script, info, url, target, available, depth) : result;
     }
     if (load_name(name, "unload"))
     {

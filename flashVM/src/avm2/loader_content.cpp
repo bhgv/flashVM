@@ -37,6 +37,32 @@ namespace
 {
 
 
+/* [GC:] EN: Guard removal callbacks on a rooted LoaderInfo, allowing them to
+ * enqueue a replacement without recursively detaching the same child.
+ * RU: Защитить события удаления в удерживаемом LoaderInfo. Обработчик может
+ * поставить новый запрос без повторного удаления того же потомка. */
+class ContentRemoval
+{
+    FVM_Object *info_; /* Borrowed LoaderInfo owned by the active call. */
+
+  public:
+
+
+    /* EN: Mark info while dispatching removal. RU: Отметить info на время удаления. */
+    explicit ContentRemoval(FVM_Object *info) : info_(info)
+    {
+        fvm_value_boolean(&info_->indexed[InfoRemoving], true);
+    }
+
+
+    /* EN: Restore the flag on any exit. RU: Снять флаг при любом выходе. */
+    ~ContentRemoval()
+    {
+        fvm_value_boolean(&info_->indexed[InfoRemoving], false);
+    }
+};
+
+
 /* [GC:] EN: Link a private SWF against the job's application scope before attaching it to Loader.
  * RU: Связать частный SWF с доменом приложения задачи до подсоединения к Loader. */
 FVM_Result install_movie(FVM_Object &job, const FVM_SWFLibrarySource &source, FVM_ExecutionWorkScope &work,
@@ -229,18 +255,19 @@ void clear_load_content(FVM_Object *info)
  * notifies listeners before removing a previously published child.
  * RU: Отсоединить содержимое и отменить его работу. Активный work также
  * доставляет события прежде, чем удалить опубликованного потомка. */
-FVM_Result detach_load_content(FVM_Object *info, FVM_ExecutionWorkScope *work)
+FVM_Result detach_load_content(FVM_Object *info, FVM_ExecutionWorkScope *work, size_t available, unsigned int depth)
 {
     FVM_Object *content = load_object(info, InfoContent);
     if (content)
     {
         FVM_ObjectRootScope retained(info->owner, content);
+        ContentRemoval removing(info);
         const fvm_detail::string loader_link(ContentInfoKey), former_parent("avm1_parent");
         FVM_Object *loader = load_object(info, InfoLoader);
         FVM_Result result = FVM_OK;
         if (work && parent(content) == loader)
         {
-            result = DisplayEvents(*work).before_remove(*content, 0);
+            result = DisplayEvents(*work, available, depth).before_remove(*content, 0);
         }
         if (result == FVM_OK && parent(content) == loader)
         {

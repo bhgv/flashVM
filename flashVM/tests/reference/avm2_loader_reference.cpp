@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Check the published BitmapData of independent SWF 9 loads through both VFS paths.
- * RU: Проверить опубликованный BitmapData независимого SWF 9 для обоих путей VFS.
+ * EN: Check independent Loader playback through buffered and incremental VFS paths.
+ * RU: Проверить независимые фильмы Loader через полное и потоковое чтение VFS.
  */
 #include "../avm2_fixture.hpp"
 #include "flashvm/execution_mode.h"
@@ -20,15 +20,15 @@ const size_t ChunkLength = 128; /* Split each encoded fixture across native read
 const unsigned MaxTicks = 32; /* Bound the sequence of three consecutive loads. */
 
 
-/* EN: Own one immutable image over all opens and reads within a test.
- * RU: Владеть одним неизменяемым изображением на протяжении всех чтений теста. */
-struct Image
+/* EN: Own one immutable asset over all opens and reads within a test.
+ * RU: Владеть одним неизменяемым ресурсом на протяжении всех чтений теста. */
+struct Asset
 {
     const char *name; /* Exact relative URL in the reference SWF. */
     Bytes bytes;     /* Root-owned encoded payload. */
 };
 
-typedef std::vector<Image> Images; /* All images available to the isolated test provider. */
+typedef std::vector<Asset> Assets; /* All files available to the isolated test provider. */
 
 
 /* EN: Read a fixture file in binary mode. An absent file yields an empty vector.
@@ -41,76 +41,76 @@ Bytes read(const std::string &path)
 }
 
 
-/* EN: Resolve an explicitly mounted fixture name from the borrowed image table.
- * RU: Найти явно подключённое имя в заимствованной таблице изображений. */
-Image *find_image(void *state, const char *name)
+/* EN: Resolve an explicitly mounted fixture name from the borrowed table.
+ * RU: Найти явно подключённое имя в заимствованной таблице. */
+Asset *find_asset(void *state, const char *name)
 {
-    Images &images = *static_cast<Images *>(state);
-    for (size_t i = 0; i < images.size(); ++i)
+    Assets &assets = *static_cast<Assets *>(state);
+    for (size_t i = 0; i < assets.size(); ++i)
     {
-        if (!std::strcmp(name, images[i].name))
+        if (!std::strcmp(name, assets[i].name))
         {
-            return &images[i];
+            return &assets[i];
         }
     }
     return 0;
 }
 
 
-/* EN: Borrow one complete encoded image until the VM finishes the request.
- * RU: Выдать заимствованный буфер изображения до завершения запроса VM. */
-FVM_Result buffer_image(const char *, const char *path, FVM_SWFLibrarySource *source, void *state)
+/* EN: Borrow one complete asset until the VM finishes the request.
+ * RU: Выдать заимствованный буфер ресурса до завершения запроса VM. */
+FVM_Result buffer_asset(const char *, const char *path, FVM_SWFLibrarySource *source, void *state)
 {
-    const Image *image = find_image(state, path);
-    if (!image)
+    const Asset *asset = find_asset(state, path);
+    if (!asset)
     {
         return FVM_NOT_FOUND;
     }
-    source->location = image->name;
-    source->bytes = &image->bytes[0];
-    source->size = image->bytes.size();
+    source->location = asset->name;
+    source->bytes = &asset->bytes[0];
+    source->size = asset->bytes.size();
     return FVM_OK;
 }
 
 
-/* EN: Copy a bounded chunk from the borrowed image at the requested offset.
- * RU: Скопировать ограниченную порцию заимствованного изображения с заданного смещения. */
-FVM_Result image_chunk(void *state, size_t offset, void *output, size_t capacity, size_t *used)
+/* EN: Copy a bounded chunk from the borrowed asset at the requested offset.
+ * RU: Скопировать ограниченную порцию заимствованного ресурса с заданного смещения. */
+FVM_Result asset_chunk(void *state, size_t offset, void *output, size_t capacity, size_t *used)
 {
-    const Image &image = *static_cast<const Image *>(state);
-    if (offset >= image.bytes.size() || !capacity)
+    const Asset &asset = *static_cast<const Asset *>(state);
+    if (offset >= asset.bytes.size() || !capacity)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    *used = std::min(ChunkLength, std::min(capacity, image.bytes.size() - offset));
-    std::memcpy(output, &image.bytes[offset], *used);
+    *used = std::min(ChunkLength, std::min(capacity, asset.bytes.size() - offset));
+    std::memcpy(output, &asset.bytes[offset], *used);
     return FVM_OK;
 }
 
 
-/* EN: Open the mounted image as a read-only stream with a counted length.
- * RU: Открыть подключённое изображение как поток для чтения с известной длиной. */
-FVM_Result stream_image(const char *, const char *path, FVM_SWFLibraryStream *source, void *state)
+/* EN: Open the mounted asset as a read-only stream with a counted length.
+ * RU: Открыть подключённый ресурс как поток для чтения с известной длиной. */
+FVM_Result stream_asset(const char *, const char *path, FVM_SWFLibraryStream *source, void *state)
 {
-    Image *image = find_image(state, path);
-    if (!image)
+    Asset *asset = find_asset(state, path);
+    if (!asset)
     {
         return FVM_NOT_FOUND;
     }
-    source->location = image->name;
-    source->size = image->bytes.size();
-    source->read = image_chunk;
-    source->state = image;
+    source->location = asset->name;
+    source->size = asset->bytes.size();
+    source->read = asset_chunk;
+    source->state = asset;
     return FVM_OK;
 }
 
 
-/* [GC:] EN: Run the fixture with the selected provider and VM mode. Keep image bytes
+/* [GC:] EN: Run the fixture with the selected provider and VM mode. Keep asset bytes
  * and the trace alive until the context and its pending loads have been destroyed.
  * RU: Выполнить фильм с выбранными поставщиком и режимом VM. Удерживать байты
  * и трассу до освобождения контекста и его незавершённых запросов. */
 bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &movie,
-            Images &images, const std::vector<std::string> &expected, bool stream)
+            Assets &assets, const std::vector<std::string> &expected, bool stream)
 {
     FVM_Context *context = 0;
     if (fvm_context_create(runtime, &context) != FVM_OK)
@@ -121,8 +121,8 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &movie,
     FVM_Result result = fvm_execution_set_mode(context, mode, 0);
     if (result == FVM_OK)
     {
-        result = stream ? fvm_swf_set_library_stream_reader(context, stream_image, &images) :
-            fvm_swf_set_library_reader(context, "/", buffer_image, &images);
+        result = stream ? fvm_swf_set_library_stream_reader(context, stream_asset, &assets) :
+            fvm_swf_set_library_reader(context, "/", buffer_asset, &assets);
     }
     if (result == FVM_OK)
     {
@@ -141,7 +141,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &movie,
                   stats.interpreter_entries && !stats.native_entries);
     if (!passed)
     {
-        std::fprintf(stderr, "Image loader mode %d, status %d\n", mode, result);
+        std::fprintf(stderr, "Loader reference mode %d, status %d\n", mode, result);
         for (size_t i = 0; i < output.lines.size(); ++i)
         {
             std::fprintf(stderr, "%s\n", output.lines[i].c_str());
@@ -157,22 +157,21 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &movie,
  * RU: Прочитать каталог эталона и проверить выбранного поставщика в обоих движках. */
 int main(int argc, char **argv)
 {
-    if (argc != 3 || (std::strcmp(argv[2], "buffer") && std::strcmp(argv[2], "stream")))
+    if (argc < 4 || (std::strcmp(argv[2], "buffer") && std::strcmp(argv[2], "stream")))
     {
         return EXIT_FAILURE;
     }
     const std::string root = std::string(argv[1]) + "/";
     const Bytes movie = read(root + "Test-v9.swf");
-    const char *const names[] = {"test.jpg", "test.png", "test_rgba.png"};
-    Images images;
-    for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
+    Assets assets;
+    for (int i = 3; i < argc; ++i)
     {
-        Image image = {names[i], read(root + names[i])};
-        if (image.bytes.empty())
+        Asset asset = {argv[i], read(root + argv[i])};
+        if (asset.bytes.empty())
         {
             return EXIT_FAILURE;
         }
-        images.push_back(image);
+        assets.push_back(asset);
     }
     std::ifstream oracle((root + "output.txt").c_str());
     std::vector<std::string> expected;
@@ -189,8 +188,8 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
     const bool stream = !std::strcmp(argv[2], "stream");
-    const bool interpreter = verify(runtime, FVM_EXECUTION_INTERPRETER, movie, images, expected, stream);
-    const bool jit = verify(runtime, FVM_EXECUTION_JIT, movie, images, expected, stream);
+    const bool interpreter = verify(runtime, FVM_EXECUTION_INTERPRETER, movie, assets, expected, stream);
+    const bool jit = verify(runtime, FVM_EXECUTION_JIT, movie, assets, expected, stream);
     fvm_runtime_destroy(runtime);
     return interpreter && jit ? EXIT_SUCCESS : EXIT_FAILURE;
 }

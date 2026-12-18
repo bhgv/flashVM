@@ -356,7 +356,7 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
             {
                 return EventOperation(*this).call(*receiver.object, event_key, ins.arguments, args, value);
             }
-            result = call_loader(script_, receiver, binding.member, ins.arguments, args, value);
+            result = call_loader(script_, receiver, binding.member, ins.arguments, args, value, available_, depth_ + 1);
             if (result == FVM_NOT_FOUND)
             {
                 if (target.storage && !super && binding.member.type == FVM_VALUE_STRING &&
