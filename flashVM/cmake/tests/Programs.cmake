@@ -106,6 +106,7 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_avm2_timers" OR
               target STREQUAL "flashvm_tests_avm2_text" OR
               target STREQUAL "flashvm_tests_avm2_sprite_drag" OR
+              target STREQUAL "flashvm_tests_avm2_stage_render" OR
               target STREQUAL "flashvm_tests_avm2_xml" OR
               target STREQUAL "flashvm_tests_avm2_tab_image" OR
               target STREQUAL "flashvm_tests_avm2_focus_same_tab" OR
