@@ -37,7 +37,8 @@ of its ABC and correct resource linking.
 
 - [ ] Verify capture of lexical cells and typed instance fields in tasks, `Ref` target rebinding and deletion, nested live references and repeated access through the same lease.
 - [ ] Complete end-to-end scenarios for `Async`, `Channel`, `Mutex`, `Table`, UniBus, StyxRPC and remote task execution. Cover reference exchange, access refusal, cancellation, release and connection loss.
-- [ ] Compare the contract in DisVM and the standalone C SDK. Exercise applicable AVM1, AVM2 and Limbo/Dis directions and verify identity, permissions and lifetimes. Add a source-level `asinc` integration case when ABC emission for it is available. [Extensions and paired checks](AVM2_ROADMAP.md#5-flashvm-extension-parity)
+- [ ] Compare the contract in DisVM and the standalone C SDK. Exercise applicable AVM1, AVM2 and Limbo/Dis directions and verify identity, permissions and lifetimes. [Extensions and paired checks](AVM2_ROADMAP.md#5-flashvm-extension-parity)
+- [x] Run a source `asinc` task from a native AS3 build against DisVM and the C SDK. Verify writes, cell identity and lease release through both Unix sockets and TCP. [Source asinc fixture](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
 
 ### 5. Complete the AS3 frontend and ABC generator
 
@@ -58,7 +59,8 @@ of its ABC and correct resource linking.
 ### 8. Run release acceptance
 
 - [ ] Run independent SWF 9 movies with AVM1, AVM2 and mixed loading, SWF 1–8 regressions and native AS3 toolchain projects. Compare traces, frames, errors, task shutdown and debugging. Record corpus provenance and reproduction commands.
-- [ ] Fill the x86, x86-64, ARMv7, ARM64, RV32 and RV64 matrix for interpreter and JIT, with and without StyxRPC, and with the graphics and media profiles. Record emulation separately from physical display, input, audio and capture checks.
+- [x] Run the 22-test AVM2 playback suite on native x86-64 and QEMU x86, ARMv7, ARM64, RV32 and RV64. Record interpreter and JIT execution on each. [Port results](#v02272)
+- [ ] Complete the graphics, media and StyxRPC profiles for the port matrix and record physical display, input, audio and capture results.
 - [ ] Repeat startup, first-frame, advance, debugging and garbage collection measurements using the recorded method. Publish observed coverage and limits. Release requires reproducible evidence for claimed features, an independent corpus and AS3 projects built, run and debugged with the native toolchain. [Acceptance and performance](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance)
 
 ## Stages at v0.2258
@@ -211,6 +213,35 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2272
+
+The native AS3 workflow produced the same `Cells.swf` in the two DisVM modes.
+The film exposes an `int` local through `ref`, accepts a DisVM write, updates
+the cell from a source `asinc` task and returns its live lease. DisVM verifies
+identity by writing through the returned lease and reading through the first
+one. It also checks the returned lease after closing the first one. Four tests
+cover the interpreter and JIT over Unix sockets and TCP. All 256 standalone
+StyxRPC tests passed. [Paired fixture and commands](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
+
+Every row passed the 22-test SWF 9 playback suite in the interpreter and JIT.
+The emulated ports use Zig 0.15.2, QEMU 10.0.13 and `minimal-jit.defs` without
+StyxRPC. The native run uses AGG, fonts, image codecs and StyxRPC.
+[Playback suite command](CROSS_LINUX_ZIG.md#swf-9-playback-suite-for-v02208)
+
+| Linux ABI | Execution | CTest |
+| --- | --- | ---: |
+| x86 | QEMU | 22/22 |
+| x86-64 | Native | 22/22 |
+| ARMv7 hard-float | QEMU | 22/22 |
+| ARM64 | QEMU | 22/22 |
+| RV32 | QEMU | 22/22 |
+| RV64 | QEMU | 22/22 |
+
+Three native x86-64 samples used 200 openings and 1,400 ticks per engine.
+Opening with the first frame, advancing and collection took 984–1,123,
+72–82 and 64–71 CPU microseconds in the interpreter and 1,127–1,259,
+83–97 and 66–71 in the JIT. [Timeline benchmark command](#timeline-benchmark-and-external-corpus)
 
 ## v0.2271
 

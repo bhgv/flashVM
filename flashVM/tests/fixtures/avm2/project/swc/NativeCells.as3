@@ -1,16 +1,61 @@
 // Copyright (c) 2026 bhgv
-// EN: Launch the paired live-cell library from the native AS3 compiler.
-// RU: Запустить библиотеку парных живых ячеек из нативного компилятора AS3.
+// EN: Pass a source-compiled lexical cell between DisVM and an asinc task.
+// RU: Передать лексическую ячейку, собранную из исходника, между DisVM и задачей asinc.
 package bridge
 {
     import bridge.startCells;
+    import flashvm.Channel;
+    import flashvm.Ref;
+    import flashvm.Task;
+    import flashvm.TaskResult;
 
     public class Cells extends flash.display.MovieClip
     {
+        // EN: Run the lexical case on the same connection as the linked SWC case.
+        // RU: Выполнить лексическую проверку и сценарий из SWC на одном соединении.
         public function Cells()
         {
             super();
+            Cells.exchange();
             trace(startCells());
+        }
+
+
+        // EN: Confirm both peers keep writing the worker's original typed cell.
+        // RU: Проверить запись обеих сторон в исходную типизированную ячейку задачи.
+        private static function exchange():void
+        {
+            var wire:Channel = Channel.open("/avm2-cells");
+            var amount:int = 6;
+            var lease:Ref = ref amount;
+            wire.send("source-asinc-cell");
+            wire.send(lease);
+            if (wire.recv() !== true || amount !== 31)
+            {
+                throw "DisVM did not update the lexical cell";
+            }
+            var delta:int = 11;
+            var task:Task = asinc {
+                var previous:int = lease.value;
+                lease.value = previous + delta;
+                return lease;
+            };
+            var reply:TaskResult = task.poll();
+            while (!reply.done)
+            {
+                reply = task.poll();
+            }
+            var returned:Ref = reply.value as Ref;
+            if (reply.status !== 0 || !returned || amount !== 42)
+            {
+                throw "asinc lost the type or identity of the lexical cell";
+            }
+            wire.send(returned);
+            if (wire.recv() !== true || amount !== 43 || lease.value !== returned.value)
+            {
+                throw "The worker result lost the shared cell after transport";
+            }
+            trace("PASS AVM2 source asinc Styx cell");
         }
     }
 }

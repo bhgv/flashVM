@@ -21,8 +21,17 @@ Limbo проверяет конфликт ревизии и читает ссы�
 Команда `./build-static-cell.sh КАТАЛОГ --swc` собирает тот же
 обмен живыми ячейками в библиотеку. [startCells](bridge/startCells.as)
 запускает класс из нативного входа. [Тест проекта SWC](../../../../../../flashVM/tests/fixtures/avm2/README.ru.md#библиотека-flex-в-нативном-проекте-as3)
-связывает его в `Cells.swf`. Для парного обмена передайте этот фильм
-`avm2_cells.py` с ключами `--interface-movie` и `--cancel`.
+связывает его в `Cells.swf`. Нативная точка входа также публикует локальную
+переменную `int` через `ref`, передаёт `Ref` в исходный блок `asinc` и
+возвращает аренду в DisVM. DisVM записывает через обе ссылки и читает
+значение после закрытия первой аренды. [Нативная точка входа AS3](../../../../../../flashVM/tests/fixtures/avm2/project/swc/NativeCells.as3)
+
+Добавьте в сборку SDK `-DSTYXRPC_FLASHVM_SOURCE_ASINC_MOVIE=/path/to/Cells.swf`.
+Команда `ctest --output-on-failure -R '^styxrpc-avm2-source-asinc-'`
+проверяет интерпретатор и JIT через сокеты Unix и TCP. Скрипту
+`avm2_cells.py` можно передать фильм напрямую через `--interface-movie`,
+а проверку трассы лексической ячейки включить через `--source-asinc`.
+[Сценарий парной проверки](../../avm2_cells.py)
 
 Используйте Apache Flex 4.16.1 в `FLEX_HOME` и `playerglobal.swc` для
 Flash Player 9 в `$PLAYERGLOBAL_HOME/9.0`. Запускайте команды из этого

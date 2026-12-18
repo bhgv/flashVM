@@ -23,8 +23,16 @@ lease after channel close.
 Run `./build-static-cell.sh OUTPUT_DIR --swc` to build the same
 live-cell exchange as an importable library. [startCells](bridge/startCells.as)
 starts the class from a native entry. The [SWC project test](../../../../../../flashVM/tests/fixtures/avm2/README.md#flex-library-with-a-native-as3-project)
-links it into `Cells.swf`. Pass that movie to `avm2_cells.py` with
-`--interface-movie` and `--cancel` to exercise the paired exchange.
+links it into `Cells.swf`. The native entry also publishes an `int` local
+through `ref`, passes its `Ref` to a source `asinc` block and returns the
+resulting lease to DisVM. DisVM writes through both leases and checks the
+value after closing the first one. [Native AS3 entry](../../../../../../flashVM/tests/fixtures/avm2/project/swc/NativeCells.as3)
+
+Configure the same SDK build with `-DSTYXRPC_FLASHVM_SOURCE_ASINC_MOVIE=/path/to/Cells.swf`.
+Run `ctest --output-on-failure -R '^styxrpc-avm2-source-asinc-'` for the
+interpreter and JIT over Unix sockets and TCP. `avm2_cells.py` accepts the
+movie directly through `--interface-movie` and checks the lexical-cell trace
+when given `--source-asinc`. [Pair test](../../avm2_cells.py)
 
 Use Apache Flex 4.16.1 in `FLEX_HOME` and the Flash Player 9
 `playerglobal.swc` in `$PLAYERGLOBAL_HOME/9.0`. Run from this directory.

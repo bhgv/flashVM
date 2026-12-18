@@ -28,6 +28,8 @@ def main():
                         help="require the typed Styx cell trace from the static cell fixture")
     parser.add_argument("--worker-arrays", action="store_true",
                         help="require the authored Object and Array graphs, bound workers and owner isolation traces")
+    parser.add_argument("--source-asinc", action="store_true",
+                        help="require the native AS3 lexical-cell round trip through an asinc task")
     args = parser.parse_args()
     if args.worker_classes and not args.interface_movie:
         parser.error("--worker-classes requires --interface-movie")
@@ -35,6 +37,8 @@ def main():
         parser.error("--typed-cells requires --interface-movie")
     if args.worker_arrays and not args.interface_movie:
         parser.error("--worker-arrays requires --interface-movie")
+    if args.source_asinc and not args.interface_movie:
+        parser.error("--source-asinc requires --interface-movie")
     tests = Path(__file__).resolve().parent
     mode = "--jit" if args.jit else "--no-jit"
 
@@ -52,6 +56,8 @@ def main():
                           "PASS AVM2 local class cell in a Styx session")
             if args.typed_cells:
                 trace += ("PASS AVM2 typed Styx slot lease", "PASS AVM2 authored Styx cell")
+            if args.source_asinc:
+                trace += ("PASS AVM2 source asinc Styx cell",)
             if args.worker_arrays:
                 trace += ("PASS AVM2 authored Object snapshot", "PASS AVM2 authored Array snapshot",
                           "PASS AVM2 bound method graph",

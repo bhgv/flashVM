@@ -257,14 +257,45 @@ checkauthored(port: ref RecordPort)
 }
 
 
-# EN: Receive the initial reference, optionally after typed slot exchanges.
-# RU: Принять начальную ссылку, при наличии сначала обменявшись типизированными слотами.
+# EN: Round-trip the lexical lease through the task and release the original reference.
+# RU: Передать лексическую аренду через задачу и закрыть исходную ссылку.
+checkasinc(port: ref RecordPort)
+{
+    cell := recvref(port);
+    if (cell.asreal() != 6.0) {
+        raise "wrong initial source asinc cell";
+    }
+    cell.putreal(31.0);
+    port.send(ref RecordMessage.Boolval(1));
+    worker := recvref(port);
+    if (cell.asreal() != 42.0 || worker.asreal() != 42.0) {
+        raise "the asinc task did not update the leased lexical cell";
+    }
+    worker.putreal(43.0);
+    if (cell.asreal() != 43.0) {
+        raise "the worker returned a copy of the lexical cell";
+    }
+    cell.close();
+    if (worker.asreal() != 43.0) {
+        raise "the worker lease ended with the original reference";
+    }
+    worker.close();
+    port.send(ref RecordMessage.Boolval(1));
+}
+
+
+# EN: Receive the initial reference, optionally after prerequisite cell exchanges.
+# RU: Принять начальную ссылку после предварительных обменов ячейками, если они запрошены.
 recvfirst(port: ref RecordPort): ref Table
 {
     pick msg := port.recv() {
     Reference =>
         return msg.target;
     Textval =>
+        if (msg.value == "source-asinc-cell") {
+            checkasinc(port);
+            return recvfirst(port);
+        }
         if (msg.value == "typed-avm2-cell") {
             checktyped(port);
             return recvfirst(port);
