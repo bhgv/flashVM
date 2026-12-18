@@ -139,7 +139,7 @@ FVM_Result install_image(FVM_Object &job, const FVM_SWFLibrarySource &source, FV
         }
         fvm_detail::vector<unsigned char> rgba;
         rgba.assign(pixels, pixels + static_cast<size_t>(width) * height * 4);
-        result = fvm_bitmap_create_pixels(context, width, height, true, rgba, &args[0]);
+        result = fvm_bitmap_create_pixels(context, width, height, image->transparent(), rgba, &args[0]);
     }
     else
     {

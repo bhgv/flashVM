@@ -51,5 +51,10 @@ class FVM_BitmapStream
     /* EN: Borrow validated RGBA and dimensions until this decoder is destroyed.
      * RU: Заимствовать проверенные RGBA и размеры до освобождения декодера. */
     const unsigned char *pixels(unsigned &width, unsigned &height) const;
+
+
+    /* EN: Return the transparency mode of a completed image for Loader publication.
+     * RU: Вернуть режим прозрачности готового изображения для публикации в Loader. */
+    bool transparent() const;
 };
 #endif

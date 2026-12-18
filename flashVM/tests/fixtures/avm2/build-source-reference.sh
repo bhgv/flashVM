@@ -175,6 +175,7 @@ names = (
     "movieclip_super_is_symbol",
     "movieclip_next_scene",
     "movieclip_prev_scene",
+    "loader_bitmap_transparency",
 )
 for name in names:
     source = fixtures / name / "test.swf"
@@ -198,6 +199,9 @@ for name in names:
     target.mkdir(parents=True, exist_ok=True)
     (target / "Test-v9.swf").write_bytes(b"FWS\x09" + image[4:8] + body)
     (target / "output.txt").write_bytes(trace)
+    if name == "loader_bitmap_transparency":
+        for asset in ("test.jpg", "test.png", "test_rgba.png"):
+            (target / asset).write_bytes(source.with_name(asset).read_bytes())
 PY
 
 mkdir -p "$output/stage_direct_children"

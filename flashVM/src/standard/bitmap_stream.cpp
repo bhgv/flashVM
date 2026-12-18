@@ -81,3 +81,10 @@ const unsigned char *FVM_BitmapStream::pixels(unsigned &width, unsigned &height)
     }
     return fvm_swf_jpeg_stream_pixels(jpeg_, &width, &height);
 }
+
+
+/* EN/RU: See bitmap_stream.hpp. / См. bitmap_stream.hpp. */
+bool FVM_BitmapStream::transparent() const
+{
+    return gif_ || fvm_swf_png_stream_has_alpha(png_);
+}

@@ -41,6 +41,11 @@ size_t fvm_swf_png_stream_bytes(const FVM_SWFPngStream *stream);
 const unsigned char *fvm_swf_png_stream_pixels(const FVM_SWFPngStream *stream, unsigned *width, unsigned *height);
 
 
+/* EN: Report source alpha or tRNS when the PNG stream has completed successfully.
+ * RU: Сообщить о наличии альфы или tRNS после успешного завершения потока PNG. */
+int fvm_swf_png_stream_has_alpha(const FVM_SWFPngStream *stream);
+
+
 /* EN: Release stream, including partial pixels. Null is allowed.
  * RU: Освободить stream, включая частичные пиксели. Допустим null. */
 void fvm_swf_png_stream_destroy(FVM_SWFPngStream *stream);
@@ -49,6 +54,14 @@ void fvm_swf_png_stream_destroy(FVM_SWFPngStream *stream);
 /* EN: Decode a complete PNG to malloc-owned straight RGBA. Failed outputs are empty.
  * RU: Декодировать полный PNG в RGBA из malloc. При ошибке выходы пусты. */
 FVM_Result fvm_swf_decode_png(const unsigned char *, size_t, size_t, unsigned *, unsigned *, unsigned char **);
+
+
+/* EN: Decode the PNG under limit and also return whether it encodes alpha.
+ * The caller owns *pixels on success. Clear returned fields on decode failure.
+ * RU: Декодировать PNG с пределом limit и вернуть наличие альфы во входном PNG.
+ * При успехе *pixels принадлежит вызывающему. При ошибке очистить выходы. */
+FVM_Result fvm_swf_decode_png_alpha(const unsigned char *bytes, size_t size, size_t limit,
+                                    unsigned *width, unsigned *height, unsigned char **pixels, int *has_alpha);
 
 
 /* EN: Create one GIF stream for size encoded bytes. The caller destroys *out.

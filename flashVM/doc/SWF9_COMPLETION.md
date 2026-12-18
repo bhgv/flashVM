@@ -214,6 +214,16 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
+## v0.2286
+
+The original SWF 9 image reference verifies opacity for JPEG and RGB PNG
+and transparency for RGBA PNG, with buffered reads and progressive streams.
+The three Linux profiles passed 291, 291 and 271 SWF 9 tests and six focused
+AVM2 checks each. The combined FFmpeg, AGG, fonts, image codecs and StyxRPC
+profile passed nine checks, including independent H.263, VP6 and
+VP6A frames and Player 9 audio and stream tracks.
+[Image reference](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/loader_bitmap_transparency) · [Video references](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/visual/video/colorconversion)
+
 ## v0.2285
 
 When a script constructs a display subclass, it uses the nearest available

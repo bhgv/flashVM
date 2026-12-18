@@ -18,8 +18,9 @@ namespace
 struct Image
 {
     unsigned char *pixels; /* Borrowed by BitmapData creation until commit. */
+    int has_alpha;         /* Source transparency used by the AS3 Loader. */
 
-    Image() : pixels(0)
+    Image() : pixels(0), has_alpha(1)
     {
     }
 
@@ -104,10 +105,11 @@ FVM_Result decode(FVM_BitmapImageFormat format, const unsigned char *bytes, size
     switch (format)
     {
     case FVM_BITMAP_IMAGE_PNG:
-        return fvm_swf_decode_png(bytes, size, limit, &width, &height, &image.pixels);
+        return fvm_swf_decode_png_alpha(bytes, size, limit, &width, &height, &image.pixels, &image.has_alpha);
     case FVM_BITMAP_IMAGE_GIF:
         return fvm_swf_decode_gif(bytes, size, limit, &width, &height, &image.pixels);
     case FVM_BITMAP_IMAGE_JPEG:
+        image.has_alpha = 0;
         return fvm_swf_decode_jpeg(bytes, size, limit, &width, &height, &image.pixels);
     default:
         return FVM_UNSUPPORTED;
@@ -115,13 +117,14 @@ FVM_Result decode(FVM_BitmapImageFormat format, const unsigned char *bytes, size
 }
 
 
-/* [GC:] EN: Publish owned RGBA as a native BitmapData value.
- * RU: Выдать RGBA как нативное значение BitmapData с собственными пикселями. */
-FVM_Result bitmap_data(FVM_Context *context, unsigned width, unsigned height, const Image &image, FVM_Value &out)
+/* [GC:] EN: Publish copied RGBA as BitmapData with the supplied transparency mode.
+ * RU: Выдать копию RGBA как BitmapData с заданным режимом прозрачности. */
+FVM_Result bitmap_data(FVM_Context *context, unsigned width, unsigned height, const Image &image,
+                       bool transparent, FVM_Value &out)
 {
     fvm_detail::vector<unsigned char> pixels;
     pixels.assign(image.pixels, image.pixels + static_cast<size_t>(width) * height * 4);
-    return fvm_bitmap_create_pixels(context, width, height, true, pixels, &out);
+    return fvm_bitmap_create_pixels(context, width, height, transparent, pixels, &out);
 }
 }
 
@@ -148,7 +151,7 @@ FVM_Result fvm_bitmap_decode_bytes(FVM_Context *context, FVM_BitmapImageFormat f
     Image image;
     unsigned width = 0, height = 0;
     const FVM_Result result = decode(format, bytes, size, width, height, image);
-    return result == FVM_OK ? bitmap_data(context, width, height, image, out) : result;
+    return result == FVM_OK ? bitmap_data(context, width, height, image, image.has_alpha != 0, out) : result;
 }
 
 
@@ -177,7 +180,7 @@ FVM_Result fvm_bitmap_decode(FVM_Context *context, FVM_Object *, unsigned argc,
         {
             return result == FVM_OUT_OF_MEMORY ? result : FVM_OK;
         }
-        return bitmap_data(context, width, height, image, *out);
+        return bitmap_data(context, width, height, image, true, *out);
     }
     catch (const std::bad_alloc &)
     {

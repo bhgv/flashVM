@@ -119,6 +119,12 @@ PNG, JPEG, GIF and AVM1 loads leave the supplied domain available for AS3.
 
 ## Intrinsic content metadata
 
+`BitmapData.transparent` reflects the source format for PNG and JPEG loaded
+through `Loader`. JPEG and PNG without alpha or `tRNS` produce opaque data.
+PNG with alpha or `tRNS` produces BitmapData with alpha support. The two providers in the
+original SWF 9 reference check complete reads and incremental reads in both
+execution modes. [Bitmap publication](../src/avm2/loader_content.cpp) · [Reference runner](../tests/reference/avm2_image_loader.cpp)
+
 | `LoaderInfo` property | Value after initialization |
 | --- | --- |
 | `width`, `height` | Original SWF stage size or decoded image size, in pixels. Display transforms leave these measurements unchanged. |

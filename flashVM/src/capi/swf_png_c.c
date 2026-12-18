@@ -31,6 +31,7 @@ struct FVM_SWFPngStream
     size_t pixel_bytes;     /* Number of bytes owned by pixels. */
     unsigned width;         /* IHDR width when decoded. */
     unsigned height;        /* IHDR height when decoded. */
+    int has_alpha;          /* The source encodes alpha or a tRNS chunk. */
     int decoded;            /* Libpng delivered the end-of-image callback. */
 };
 
@@ -113,6 +114,7 @@ static void image_info(png_structp png, png_infop info)
     FVM_SWFPngStream *stream = (FVM_SWFPngStream *)png_get_progressive_ptr(png);
     const int type = png_get_color_type(png, info);
     const int depth = png_get_bit_depth(png, info);
+    const int transparency = png_get_valid(png, info, PNG_INFO_tRNS) != 0;
     const unsigned width = (unsigned)png_get_image_width(png, info);
     const unsigned height = (unsigned)png_get_image_height(png, info);
     const size_t size = (size_t)width * height * 4;
@@ -133,7 +135,8 @@ static void image_info(png_structp png, png_infop info)
     {
         png_set_expand_gray_1_2_4_to_8(png);
     }
-    if (png_get_valid(png, info, PNG_INFO_tRNS))
+    stream->has_alpha = transparency || (type & PNG_COLOR_MASK_ALPHA) != 0;
+    if (transparency)
     {
         png_set_tRNS_to_alpha(png);
     }
@@ -351,8 +354,28 @@ void fvm_swf_png_stream_destroy(FVM_SWFPngStream *stream)
 
 
 /* EN/RU: See swf_image_internal.h. / См. swf_image_internal.h. */
+int fvm_swf_png_stream_has_alpha(const FVM_SWFPngStream *stream)
+{
+#ifdef FVM_HAS_IMAGE_CODECS
+    return stream && stream->decoded && stream->fed == stream->size && stream->has_alpha;
+#else
+    (void)stream;
+    return 0;
+#endif
+}
+
+
+/* EN/RU: See swf_image_internal.h. / См. swf_image_internal.h. */
 FVM_Result fvm_swf_decode_png(const unsigned char *bytes, size_t size, size_t limit,
                               unsigned *width, unsigned *height, unsigned char **pixels)
+{
+    return fvm_swf_decode_png_alpha(bytes, size, limit, width, height, pixels, NULL);
+}
+
+
+/* EN/RU: See swf_image_internal.h. / См. swf_image_internal.h. */
+FVM_Result fvm_swf_decode_png_alpha(const unsigned char *bytes, size_t size, size_t limit,
+                                    unsigned *width, unsigned *height, unsigned char **pixels, int *has_alpha)
 {
     FVM_SWFPngStream *stream = NULL;
     FVM_Result result;
@@ -362,6 +385,10 @@ FVM_Result fvm_swf_decode_png(const unsigned char *bytes, size_t size, size_t li
     }
     *width = *height = 0;
     *pixels = NULL;
+    if (has_alpha)
+    {
+        *has_alpha = 0;
+    }
     if (!bytes || size < PNG_HEADER_SIZE || memcmp(bytes, "\211PNG\r\n\032\n", PNG_SIGNATURE_SIZE))
     {
         return FVM_INVALID_ARGUMENT;
@@ -376,6 +403,10 @@ FVM_Result fvm_swf_decode_png(const unsigned char *bytes, size_t size, size_t li
             *width = stream->width;
             *height = stream->height;
             *pixels = stream->pixels;
+            if (has_alpha)
+            {
+                *has_alpha = stream->has_alpha;
+            }
             stream->pixels = NULL;
         }
 #endif

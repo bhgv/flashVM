@@ -215,6 +215,16 @@ ctest --test-dir build/as3-playback --output-on-failure -R '^flashvm_avm2_native
 [сервис компиляции](../../ide/COMPILER-SERVICE.ru.md).
 [Код сквозной проверки](../../disVM/runtime/test_as3_project_playback.py)
 
+## v0.2286
+
+Оригинальный SWF 9 проверяет отсутствие прозрачности у JPEG и RGB PNG и
+наличие прозрачности у RGBA PNG при полном и потоковом чтении. В трёх профилях
+Linux прошли 291, 291 и 271 тест SWF 9 и по шесть целевых проверок AVM2.
+Совмещённый профиль с FFmpeg, AGG, шрифтами, кодеками изображений и StyxRPC
+прошёл девять тестов, включая эталонные кадры H.263, VP6
+и VP6A, аудио Player 9 и дорожки потоков.
+[Эталон изображений](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/loader_bitmap_transparency) · [Эталоны видео](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/visual/video/colorconversion)
+
 ## v0.2285
 
 При создании подкласса из AS3 выбирается ближайший доступный символ того
