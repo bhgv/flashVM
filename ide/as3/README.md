@@ -13,7 +13,9 @@ with the committed view ticket through the existing channel. The file path
 dialog appears when Limbo publishes the request, and accepts a path or
 cancellation. AS3 draws ordinary opened panes from the committed snapshot. Click a
 pane to focus it, drag its title bar to move it, or drag the bottom-right
-corner to resize it. Limbo confirms the new size in a desktop snapshot. The active pane
+corner to resize it. The square in the title bar toggles maximized size.
+The dash docks an ordinary pane, and its shortcut on the left shelf restores it.
+Limbo confirms these changes in a desktop snapshot. The active pane
 shows the source snapshot fetched through the editor channel on a
 separate AS3 task, checked against the pane generation and revision.
 The [AS2 presentation](../as2/) provides the full editor. Both variants use

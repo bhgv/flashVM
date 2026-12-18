@@ -1,0 +1,89 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Assemble ordinary panes and docked shortcuts offscreen before publication.
+ * RU: Собирать обычные окна и ярлыки свёрнутых окон до публикации снимка.
+ */
+package desktop {
+    import flash.display.Sprite;
+
+    public final class WorkspaceLayout {
+        public var paneLayer:*; // EN/RU: Pane container / контейнер окон.
+        public var shelf:*; // EN/RU: Docked shortcuts / ярлыки свёрнутых окон.
+        public var activeSlot:Number = 0; // EN/RU: Visible focused slot / видимое окно с фокусом.
+        private var buttons:*; // EN/RU: Shortcut indexed by window slot / ярлык по номеру окна.
+
+        // EN: Prepare empty layers for one unpublished snapshot.
+        // RU: Подготовить пустые слои одного неопубликованного снимка.
+        public function WorkspaceLayout() {
+            var paneLayer:* = new Sprite();
+            paneLayer.mouseEnabled = false;
+            this.paneLayer = paneLayer;
+            var shelf:* = new Sprite();
+            shelf.mouseEnabled = false;
+            this.shelf = shelf;
+            this.buttons = {};
+        }
+
+        // EN: Use a native shortcut's identity to recover the backed slot.
+        // RU: Определить номер окна по идентичности ярлыка на полке.
+        public function shelfSlot(target:*):Number {
+            var buttons:* = this.buttons;
+            if (target == null) {
+                return 0;
+            }
+            for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
+                if (buttons[slot] == target) {
+                    return slot;
+                }
+            }
+            return 0;
+        }
+
+        // EN: Copy one ordinary window descriptor from a ticket-matched ItemView.
+        // RU: Скопировать дескриптор обычного окна из ItemView совпавшего снимка.
+        public function stage(frame:String):void {
+            var wire:* = frame;
+            var paneLayer:* = this.paneLayer;
+            var slot:Number = Number("0x" + wire.substr(37, 8));
+            var parentId:Number = Number("0x" + wire.substr(53, 8));
+            var left:Number = Number("0x" + wire.substr(61, 8));
+            var top:Number = Number("0x" + wire.substr(69, 8));
+            var wide:Number = Number("0x" + wire.substr(77, 8));
+            var high:Number = Number("0x" + wire.substr(85, 8));
+            if (wire.length < 125 || slot < 1 || slot > 8 || parentId != 1 ||
+                wide < 24 || high < 24 || wide > 2048 || high > 2048) {
+                return;
+            }
+            var caption:* = wire.substr(125);
+            if (left == 65536) {
+                this.addShortcut(slot, caption);
+                return;
+            }
+            if (left > 2147483647) {
+                left = left - 4294967296;
+            }
+            if (top > 2147483647) {
+                top = top - 4294967296;
+            }
+            var style:Number = Number("0x" + wire.substr(93, 8));
+            var active:Boolean = style % 2 == 1;
+            var maximized:Boolean = Math.floor(style / 268435456) % 2 == 1;
+            var pane:DesktopPane = new DesktopPane(slot, left, top + 40, wide, high, caption, active, maximized);
+            if (active) {
+                this.activeSlot = slot;
+            }
+            paneLayer.addChild(pane);
+        }
+
+        // EN: Add a shortcut for the docked ordinary pane using its title.
+        // RU: Добавить ярлык свёрнутого обычного окна с его заголовком.
+        private function addShortcut(slot:Number, caption:*):void {
+            var shelf:* = this.shelf;
+            var buttons:* = this.buttons;
+            var titleEnd:Number = caption.indexOf("\n");
+            var title:String = titleEnd >= 0 ? caption.substr(0, titleEnd) : caption;
+            var button:* = new ToolbarButton(title, 152 + shelf.numChildren * 31);
+            shelf.addChild(button);
+            buttons[slot] = button;
+        }
+    }
+}

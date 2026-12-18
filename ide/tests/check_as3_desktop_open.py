@@ -56,6 +56,8 @@ def main():
                              "PASS AS3 moved the pane by native pointer input",
                              "PASS AS3 retained the resized pane after the next Limbo snapshot",
                              "PASS AS3 switched focus between two workspace panes",
+                             "PASS AS3 maximized the pane and restored its previous size",
+                             "PASS AS3 restored the same source document from the Limbo shelf state",
                              "PASS AS3 closed the focused pane and kept the other document"),
                             timeout=25)
             if source.read_text(encoding="utf-8") != 'trace("Открыт");\n':

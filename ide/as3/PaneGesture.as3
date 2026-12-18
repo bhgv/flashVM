@@ -22,7 +22,7 @@ package desktop {
             var localX:Number = x - target.x;
             var localY:Number = y - target.y;
             var corner:Boolean = localX >= width - 12 && localY >= height - 12;
-            if (localY >= 24 && !corner) {
+            if (target.maximized || target.titleControl(x, y) != "" || (localY >= 24 && !corner)) {
                 return;
             }
             this.pane = target;
@@ -92,11 +92,38 @@ package desktop {
                         this.word(width) + this.word(height);
                 }
             } else if (target.x != this.left || target.y != this.top) {
-                this.sequence = this.sequence + 1;
-                return "fvd1:00000001000000010001002c" + ticket + "0000000100000000" +
-                    position + this.word(target.slot) + "0000000000000000" + this.word(this.sequence);
+                return this.placement(ticket, position, target.slot, "00000000");
             }
             return "";
+        }
+
+        // EN: Form one placement with its pane slot, coordinates and visibility.
+        // RU: Сформировать размещение с номером окна, координатами и видимостью.
+        private function placement(ticket:String, position:String, slot:Number, hidden:String):String {
+            this.sequence = this.sequence + 1;
+            return "fvd1:00000001000000010001002c" + ticket + "0000000100000000" +
+                position + this.word(slot) + hidden + "00000000" + this.word(this.sequence);
+        }
+
+        // EN: Dock the given pane without changing its stored position.
+        // RU: Свернуть переданное окно, сохраняя его положение.
+        public function dockRequest(ticket:String, target:*):String {
+            var position:String = this.word(target.slot) + this.word(Math.round(target.x)) +
+                this.word(Math.round(target.y - 40));
+            return this.placement(ticket, position, target.slot, "00000001");
+        }
+
+        // EN: Restore the pane at the selected shelf slot through ChromeSelect.
+        // RU: Восстановить окно выбранной ячейки полки через ChromeSelect.
+        public function restoreRequest(ticket:String, slot:Number):String {
+            return "fvd1:00000001000000010001002e" + ticket + "00000002" + this.word(slot);
+        }
+
+        // EN: Send the desired maximized state to the layout owner.
+        // RU: Передать владельцу компоновки нужное состояние разворота.
+        public function maximizeRequest(ticket:String, slot:Number, desired:Boolean):String {
+            return "fvd1:00000001000000010001002e" + ticket + "00000003" + this.word(slot) +
+                (desired ? "1" : "0");
         }
 
         public function focusRequest(ticket:String, slot:Number):String {

@@ -184,6 +184,7 @@ static void advance(SDL_Renderer *renderer)
 {
     enum { GrowX = 28, GrowY = 20 };
     static int grip_x, grip_y; /* Resize grip before changing the first pane. */
+    static int maximized_y; /* Title sample in the confirmed maximized pane. */
     static int held_x, held_y; /* Point in the first title before moving it. */
     static int inactive_x, inactive_y; /* Point in the unfocused title before activating it. */
     const unsigned int menu = pixel(renderer, 225, 58);
@@ -256,18 +257,47 @@ static void advance(SDL_Renderer *renderer)
             pixel(renderer, grip_x, grip_y) == 0x7394af) { return; }
         puts("PASS AS3 retained the resized pane after the next Limbo snapshot");
         puts("PASS AS3 switched focus between two workspace panes");
-        click(25, 61);
+        click(grip_x + GrowX, inactive_y);
         break;
     case 15:
+        if (!title(renderer, 0x4b657d, &x, &maximized_y) ||
+            pixel(renderer, 850, maximized_y) != 0x4b657d) { return; }
+        for (x = 940; x >= 850; --x)
+        {
+            if (pixel(renderer, x, maximized_y) == 0x4b657d)
+            {
+                break;
+            }
+        }
+        click(x - 9, maximized_y);
+        break;
+    case 16:
+        if (pixel(renderer, 850, maximized_y) == 0x4b657d ||
+            pixel(renderer, grip_x + GrowX, grip_y + GrowY) != 0x7394af) { return; }
+        puts("PASS AS3 maximized the pane and restored its previous size");
+        click(grip_x + GrowX - 21, inactive_y);
+        break;
+    case 17:
+        if (pixel(renderer, inactive_x, inactive_y) == 0x4b657d ||
+            pixel(renderer, 13, 160) != 0x30445b) { return; }
+        click(25, 160);
+        break;
+    case 18:
+        if (pixel(renderer, 13, 160) == 0x30445b ||
+            !title(renderer, 0x4b657d, &x, &y) || !source_visible(renderer, x, y)) { return; }
+        puts("PASS AS3 restored the same source document from the Limbo shelf state");
+        click(25, 61);
+        break;
+    case 19:
         if (menu != 0x293d53 || pixel(renderer, 85, 127) != 0x30445b) { return; }
         click(110, 125);
         break;
-    case 16:
+    case 20:
         if (title(renderer, 0x3d5369, &x, &y) || !title(renderer, 0x4b657d, &x, &y)) { return; }
         puts("PASS AS3 closed the focused pane and kept the other document");
         click(25, 61);
         break;
-    case 17:
+    case 21:
         if (menu != 0x293d53) { return; }
         click(110, 91);
         break;

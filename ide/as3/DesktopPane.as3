@@ -10,6 +10,7 @@ package desktop {
     // RU: Хранить область попадания, размер и устойчивый номер видимого окна.
     public final class DesktopPane extends Sprite {
         public var slot:Number; // EN/RU: One-based Dis pane slot / номер окна Dis от единицы.
+        public var maximized:Boolean; // EN/RU: Committed table-maximized state / подтверждённый разворот окна.
         private var wide:Number; // EN/RU: Window width in pixels / ширина окна в пикселях.
         private var titleField:*; // EN/RU: Window title / заголовок окна.
         private var active:Boolean; // EN/RU: Current focus style / текущий стиль фокуса.
@@ -21,9 +22,10 @@ package desktop {
         // EN: Place a window at left/top using the copied descriptor's dimensions and text.
         // RU: Разместить окно в left/top с размерами и подписью из дескриптора.
         public function DesktopPane(key:Number, left:Number, top:Number, width:Number,
-                                    height:Number, text:String, active:Boolean) {
+                                    height:Number, text:String, active:Boolean, maximized:Boolean) {
             super();
             this.slot = key;
+            this.maximized = maximized;
             this.x = left;
             this.y = top;
             this.wide = width;
@@ -33,7 +35,7 @@ package desktop {
             label.text = text;
             label.textColor = 0xe9eff5;
             label.multiline = true;
-            label.width = width - 12;
+            label.width = Math.max(0, width - 56);
             label.height = height - 8;
             label.x = 6;
             label.y = 4;
@@ -57,9 +59,34 @@ package desktop {
             this.graphics.beginFill(titleColor);
             this.graphics.drawRect(0, 0, this.wide, 24);
             this.graphics.endFill();
-            this.graphics.beginFill(0x7394af);
-            this.graphics.drawRect(this.wide - 12, this.high - 12, 12, 12);
+            this.graphics.beginFill(0xc8d7e5);
+            this.graphics.drawRect(this.wide - 13, 7, 8, 2);
+            this.graphics.drawRect(this.wide - 13, 15, 8, 2);
+            this.graphics.drawRect(this.wide - 13, 9, 2, 6);
+            this.graphics.drawRect(this.wide - 7, 9, 2, 6);
+            if (!this.maximized) {
+                this.graphics.drawRect(this.wide - 34, 15, 9, 2);
+            }
             this.graphics.endFill();
+            if (!this.maximized) {
+                this.graphics.beginFill(0x7394af);
+                this.graphics.drawRect(this.wide - 12, this.high - 12, 12, 12);
+                this.graphics.endFill();
+            }
+        }
+
+        // EN: Return the command at a title-bar point in stage coordinates.
+        // RU: Вернуть команду в точке заголовка в координатах сцены.
+        public function titleControl(x:Number, y:Number):String {
+            var localX:Number = x - this.x;
+            var localY:Number = y - this.y;
+            if (localY < 0 || localY >= 24 || localX < this.wide - 42 || localX >= this.wide) {
+                return "";
+            }
+            if (localX >= this.wide - 21) {
+                return "maximize";
+            }
+            return this.maximized ? "" : "dock";
         }
 
         // EN: Read the current pixel extent without measuring the text children.
@@ -81,7 +108,7 @@ package desktop {
             this.wide = width;
             this.high = height;
             var label:* = this.titleField;
-            label.width = width - 12;
+            label.width = Math.max(0, width - 56);
             label.height = height - 8;
             var source:* = this.sourceField;
             if (source != null) {
