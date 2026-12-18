@@ -96,6 +96,15 @@ ABC `newobject` принимает пары из строкового имени
 В v0.2266 все три профиля x86-64 прошли проверки ABC, исключений и фоновой
 сборки мусора, а также 254, 254 и 239 тестов SWF 9 соответственно.
 
+### Возврат с объявленным типом
+
+В v0.2267 `returnvoid` приводит `undefined` к объявленному типу результата.
+`returnvalue` приводит свой операнд и допускается в методе с типом результата
+`void`. В тестовом SWF 9 оба движка возвращают `0` для `int` и `uint`, `NaN`
+для `Number`, `false` для `Boolean`, `null` для `String` и `undefined` для
+`void` при выполнении соответствующих инструкций.
+[Проверки воспроизведения](../tests/avm2_exceptions.cpp) · [Исполнение](../src/avm2/execute.cpp) · [AVM2 Overview, стр. 98](https://jmendeth.com/snapshot/4d9475cfb10af8142e331551dc9b91e1217dc8c6/media/2014-05-17-reverse-engineering-flash/avm2overview.pdf#page=98)
+
 ## API Player 9
 
 [Проверка SDK](../scripts/check_swf9_definitions.py) формирует

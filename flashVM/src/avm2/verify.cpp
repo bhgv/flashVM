@@ -302,11 +302,6 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
         {
             return result;
         }
-        if ((method.result == VoidType && record.op.opcode == ReturnValue) ||
-            (method.result != VoidType && method.result != AnyType && record.op.opcode == ReturnVoid))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
         if (record.op.opcode == GetOuterScope && record.op.index >= method.outer_required)
         {
             method.outer_required = record.op.index + 1;

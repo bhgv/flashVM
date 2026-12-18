@@ -243,6 +243,60 @@ bool literal_names(FVM_Context *context)
 }
 
 
+/* EN: Run both return opcodes with declared result types and compare their trace.
+ * RU: Выполнить обе инструкции возврата с объявленными типами результата и сверить трассу. */
+bool typed_returns(FVM_Context *context)
+{
+    const unsigned char header[] = {16, 0, 46, 0, 1, 1, 1, 8};
+    Bytes abc(header, header + sizeof(header));
+    const char *names[] = {"trace", "int", "uint", "Number", "Boolean", "String", "void"};
+    for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
+    {
+        string(abc, names[i]);
+    }
+    const unsigned char pools[] = {2, 0x16, 0, 1, 8}; /* One public namespace, seven qualified names. */
+    abc.insert(abc.end(), pools, pools + sizeof(pools));
+    for (unsigned char i = 1; i <= 7; ++i)
+    {
+        const unsigned char name[] = {0x07, 1, i};
+        abc.insert(abc.end(), name, name + sizeof(name));
+    }
+    const unsigned char signatures[] = {
+        8, 0, 0, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0,
+        0, 5, 0, 0, 0, 6, 0, 0, 0, 7, 0, 0, 0, 7, 0, 0,
+        0, 0, 1, 0, 0, 8                       /* One script and eight bodies. */
+    };
+    abc.insert(abc.end(), signatures, signatures + sizeof(signatures));
+    const unsigned char push_global[] = {0xd0, 0x30};
+    Bytes init(push_global, push_global + sizeof(push_global));
+    for (unsigned char i = 1; i <= 7; ++i)
+    {
+        const unsigned char call[] = {0x5d, 1, 0xd0, 0x44, i, 0, 0x4f, 1, 1};
+        init.insert(init.end(), call, call + sizeof(call));
+    }
+    init.push_back(0x47);
+    body(abc, 0, 2, 1, 0, 1, &init[0], init.size());
+    const unsigned char implicit[] = {0x47};
+    for (unsigned char i = 1; i <= 6; ++i)
+    {
+        body(abc, i, 0, 1, 0, 0, implicit, sizeof(implicit));
+    }
+    const unsigned char explicit_void[] = {0x24, 42, 0x48};
+    body(abc, 7, 1, 1, 0, 0, explicit_void, sizeof(explicit_void));
+    const Bytes swf = movie(abc, 0);
+    Trace output;
+    const FVM_Result result = first_frame(swf, output, context);
+    const char *const expected[] = {"0", "0", "NaN", "false", "null", "undefined", "undefined"};
+    if (result != FVM_OK || output.lines != std::vector<std::string>(expected, expected + 7))
+    {
+        std::fprintf(stderr, "Typed returns produced %d and %lu trace lines\n", result,
+                     static_cast<unsigned long>(output.lines.size()));
+        return false;
+    }
+    return true;
+}
+
+
 /* EN: Verify S24 backward dispatch and reject broken encodings and catch entry depths.
  * RU: Проверить обратный переход S24 и отклонить неверные кодировки и глубины входа. */
 bool verifier(FVM_Context *context)
@@ -315,7 +369,7 @@ int main(int argc, char **argv)
         const bool passed = fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK &&
             fvm_context_create(runtime, &context) == FVM_OK && playback(optimized, context, modes[i], calls[0]) &&
             playback(separate, context, modes[i], calls[1]) && verifier(context) && scope_values(context) &&
-            literal_names(context);
+            literal_names(context) && typed_returns(context);
         if (context)
         {
             fvm_context_destroy(context);

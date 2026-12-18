@@ -209,9 +209,14 @@ FVM_Result Activation::control(const Instruction &ins, Invocation &state)
     case LookUpSwitch:
         return select_case(ins, state);
     case ReturnVoid:
+    {
+        /* EN: A bare return coerces undefined to the declared result type.
+         * RU: Возврат без операнда приводит undefined к объявленному типу результата. */
         fvm_value_undefined(&state.result);
-        state.returned = true;
-        return FVM_OK;
+        const FVM_Result result = coerce_operand(state.result, method_.result, method_.result_class);
+        state.returned = result == FVM_OK;
+        return result;
+    }
     case ReturnValue:
     {
         const FVM_Result result = coerce_operand(stack_.back(), method_.result, method_.result_class);

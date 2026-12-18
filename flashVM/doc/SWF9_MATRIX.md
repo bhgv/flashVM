@@ -27,7 +27,7 @@ paths in each family.
 
 | Family | Wire IDs | Evidence and boundaries |
 | --- | --- | --- |
-| Control flow, exceptions and returns | `02`, `03`, `09`, `0c–1b`, `47–48` | [Branch targets, stack joins and budgets](../tests/avm2_abc.cpp) · [Typed and wildcard handlers](../tests/avm2_exceptions.cpp) · [Integer operands](#property-receivers-and-integer-operands). Wider handler and type-join conformance remains open. |
+| Control flow, exceptions and returns | `02`, `03`, `09`, `0c–1b`, `47–48` | [Branch targets, stack joins and budgets](../tests/avm2_abc.cpp) · [Typed and wildcard handlers](../tests/avm2_exceptions.cpp) · [Integer operands](#property-receivers-and-integer-operands) · [Typed returns](#typed-returns). Wider handler and type-join conformance remains open. |
 | Operand stack, constants and locals | `08`, `20–21`, `24–2f`, `62–63`, `d0–d7` | [Bounds, signed literals and register tests](../tests/avm2_abc.cpp) · [Scalar playback](../tests/avm2_scalar.cpp). |
 | Lexical scopes and activations | `1c–1d`, `30`, `57`, `5a`, `64–65`, `67` | [Scope joins and activation slots](../tests/avm2_abc.cpp) · [Primitive scopes and catchable errors](../tests/avm2_exceptions.cpp). [Scope entry](../src/avm2/execute.cpp) retains primitive values and raises TypeError for null and undefined. |
 | Namespaces and E4X | `06–07`, `31`, `59`, `71–72`, `78` | [Default and computed namespace cases](../cmake/tests/Swf9Corpus.cmake) · [E4X behavior](AVM2_XML.md). `dxns` and `dxnslate` require the method flag. |
@@ -93,6 +93,15 @@ converted to strings. Rejected films leave the active root in place.
 
 In v0.2266 all three x86-64 profiles passed the ABC, exception and background
 GC checks. They also passed 254, 254 and 239 SWF 9 tests respectively.
+
+### Typed returns
+
+In v0.2267 `returnvoid` uses `undefined` as its input to declared result
+coercion. `returnvalue` uses its operand and is also valid in a method
+declared `void`. Both engines produce `0` for `int` and `uint`, `NaN` for
+`Number`, `false` for `Boolean`, `null` for `String` and `undefined` for `void`
+when executing the corresponding returns in the SWF 9 regression.
+[Playback cases](../tests/avm2_exceptions.cpp) · [Shared execution](../src/avm2/execute.cpp) · [AVM2 Overview, page 98](https://jmendeth.com/snapshot/4d9475cfb10af8142e331551dc9b91e1217dc8c6/media/2014-05-17-reverse-engineering-flash/avm2overview.pdf#page=98)
 
 ## Player 9 API
 
