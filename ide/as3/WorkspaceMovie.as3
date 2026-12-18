@@ -222,7 +222,7 @@ package desktop {
                 event.preventDefault();
                 return true;
             }
-            if (this.debugging && inspector.key(event.keyCode, event.ctrlKey)) {
+            if (this.debugging && inspector.key(event.keyCode, event.ctrlKey, port, guest)) {
                 event.preventDefault();
                 return true;
             }

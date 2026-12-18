@@ -382,6 +382,15 @@ FVM_Result terminal_source_point(FVM_Context *owner, FVM_Object *, unsigned argc
 }
 
 
+/* EN: Fetch one bounded Watch page from the exact retained guest and stop in query.
+ * RU: Прочитать ограниченную страницу Watch у указанного гостя на остановке из query. */
+FVM_Result terminal_watch_page(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *)
+{
+    return preview_command(owner, argc, args, 1, "watchPage", 0, out);
+}
+
+
 /* EN: Return the platform's monotonic clock in milliseconds for preview pacing.
  * RU: Вернуть монотонное время платформы в миллисекундах для тактов предпросмотра. */
 FVM_Result terminal_clock(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *,
@@ -421,6 +430,11 @@ extern "C" FVM_Result fvm_paired_preview_install(FVM_Context *context, FVM_Objec
         {
             result = fvm_object_define_method_rooted(context, terminal.object, "setMovieDebugPoint",
                 terminal_source_point, 0, 0);
+        }
+        if (result == FVM_OK)
+        {
+            result = fvm_object_define_method_rooted(context, terminal.object, "readMovieDebugPage",
+                terminal_watch_page, 0, 0);
         }
         if (result == FVM_OK)
         {

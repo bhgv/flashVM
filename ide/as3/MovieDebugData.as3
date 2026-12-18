@@ -1,0 +1,23 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Decode the compiler and debugger's copied UTF-8 records.
+ * RU: Декодировать скопированные записи UTF-8 компилятора и отладчика.
+ */
+package desktop {
+    import flash.utils.ByteArray;
+
+    public final class MovieDebugData {
+        // EN: Decode a lowercase hex record. A dash in Watch denotes an empty value.
+        // RU: Декодировать строчную шестнадцатеричную запись. Дефис в Watch означает пустое значение.
+        public static function text(hex:*):String {
+            var data:* = new ByteArray();
+            if (hex == "-" || hex == "") {
+                return "";
+            }
+            for (var at:Number = 0; at < hex.length; at = at + 2) {
+                data.writeByte(Number("0x" + hex.substr(at, 2)));
+            }
+            data.position = 0;
+            return data.readUTFBytes(data.length);
+        }
+    }
+}

@@ -27,6 +27,10 @@ SOURCE = """package {
         }
 
         private function pressShape(event:MouseEvent):void {
+            var samples:* = [];
+            for (var index:Number = 0; index < 48; index = index + 1) {
+                samples.push(1000 + index);
+            }
             this.drawPressed(0xc85825);
         }
 
@@ -50,8 +54,9 @@ def main():
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
     parser.add_argument("--debug", action="store_true", help="step a compiled Debug Movie before playback")
     parser.add_argument("--apply", action="store_true", help="reject an invalid draft and run a rebuilt Debug Movie")
+    parser.add_argument("--watch", action="store_true", help="expand and page a stopped caller's Watch object")
     args = parser.parse_args()
-    args.debug = args.debug or args.apply
+    args.debug = args.debug or args.apply or args.watch
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="paired-as3-playback-") as directory:
@@ -79,8 +84,10 @@ def main():
                             if row.strip().startswith("brush.beginFill(shade);"))
                 debug = ("FVM_REPLAY_MOVIE_DEBUG=1", f"FVM_REPLAY_BREAK_LINE={line}") if args.debug else ()
                 apply = ("FVM_REPLAY_MOVIE_APPLY=1",) if args.apply else ()
+                watch = ("FVM_REPLAY_MOVIE_WATCH=1",) if args.watch else ()
                 return ("env", "-u", "FVM_REPLAY_MOVIE_DEBUG", "-u", "FVM_REPLAY_MOVIE_APPLY",
-                        "LD_PRELOAD=" + str(args.native_events), *debug, *apply, args.player, *connection, mode, "--window")
+                        "-u", "FVM_REPLAY_MOVIE_WATCH",
+                        "LD_PRELOAD=" + str(args.native_events), *debug, *apply, *watch, args.player, *connection, mode, "--window")
 
             stops = ("PASS AS3 Debug Movie stopped at entry",
                      "PASS AS3 Debug Movie reached a new stop after the source step",
@@ -95,6 +102,9 @@ def main():
                           "PASS AS3 restored the breakpoint in the rebuilt SWF")
             elif args.debug:
                 stops += ("PASS AS3 cleared the SWF breakpoint",)
+            if args.watch:
+                stops += ("PASS AS3 Watch expanded the caller's captured array",
+                          "PASS AS3 Watch loaded additional fields from the stopped guest")
             paired_exchange(work, player, desktop,
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                             (*stops, "PASS AS3 presented the compiled SWF and guest trace",

@@ -12,7 +12,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2329**. [English](README.md).
+Версия разработки **0.2330**. [English](README.md).
 
 [План завершения SWF 9, AVM2 и тулчейна AS3](flashVM/doc/SWF9_COMPLETION.ru.md#порядок-оставшихся-работ)
 

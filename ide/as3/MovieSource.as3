@@ -5,7 +5,6 @@
 package desktop {
     import flash.display.Sprite;
     import flash.text.TextField;
-    import flash.utils.ByteArray;
 
     public final class MovieSource extends Sprite {
         private var request:* = null; // EN/RU: Exact apply request until acceptance / точная правка до подтверждения.
@@ -81,23 +80,11 @@ package desktop {
         }
 
 
-        // EN: Decode the compiler's lowercase UTF-8 hex without interpreting guest code.
-        // RU: Декодировать строчные шестнадцатеричные байты UTF-8 без исполнения кода гостя.
-        private static function unhex(text:*):String {
-            var data:* = new ByteArray();
-            for (var at:Number = 0; at < text.length; at = at + 2) {
-                data.writeByte(Number("0x" + text.substr(at, 2)));
-            }
-            data.position = 0;
-            return data.readUTFBytes(data.length);
-        }
-
-
         // EN: Return exact hex path identifiers in unit order for the current or replacement manifest.
         // RU: Вернуть точные шестнадцатеричные пути по номерам текущего манифеста или его замены.
         public function paths(symbols:String):* {
             var encoded:* = symbols == "" ? this.encoded : symbols;
-            var raw:* = MovieSource.unhex(encoded);
+            var raw:* = MovieDebugData.text(encoded);
             var rows:* = raw.split("\n");
             var paths:* = [];
             var row:* = null;
@@ -126,7 +113,7 @@ package desktop {
                 return null;
             }
             if (rows == null) {
-                row = MovieSource.unhex(encoded);
+                row = MovieDebugData.text(encoded);
                 rows = row.split("\n");
                 units = [];
                 this.rows = rows;
@@ -141,8 +128,8 @@ package desktop {
                 if (separator <= 0) {
                     return null;
                 }
-                units[unit] = [MovieSource.unhex(row.substr(0, separator)),
-                    MovieSource.unhex(row.substr(separator + 1))];
+                units[unit] = [MovieDebugData.text(row.substr(0, separator)),
+                    MovieDebugData.text(row.substr(separator + 1))];
             }
             return units[unit];
         }

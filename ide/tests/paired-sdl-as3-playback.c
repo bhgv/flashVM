@@ -7,6 +7,8 @@
 #include <dlfcn.h>
 #include <stdint.h>
 
+#include "paired-sdl-as3-watch.inc"
+
 static int step;                  /* Number of admitted replay transitions. */
 static unsigned int debug_phase;  /* Stop and step checks before testing the guest raster. */
 static uint32_t first_stop;       /* Copy of the debugger title raster at entry. */
@@ -239,7 +241,11 @@ static int inspect_breakpoint(SDL_Renderer *renderer, int apply)
         chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
         break;
     case 1:
-        if (!locals || locals == callee_locals)
+        if (watch_phase == 0 && (!locals || locals == callee_locals))
+        {
+            return 0;
+        }
+        if (getenv("FVM_REPLAY_MOVIE_WATCH") != NULL && !check_watch(renderer))
         {
             return 0;
         }

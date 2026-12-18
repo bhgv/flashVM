@@ -479,21 +479,21 @@ FVM_Result fvm_paired_debug_terminal_install(FVM_Context *context, FVM_Object *t
  * RU: Сопоставить разрешённый метод гостя по адресу независимо от свойств скрипта. */
 FVM_NativeFunction fvm_paired_debug_movie_callback(const char *name)
 {
-    if (std::strcmp(name, "tick") == 0)
+    struct Method
     {
-        return poll;
-    }
-    if (std::strcmp(name, "close") == 0)
+        const char *name;         /* Exact native guest method name. */
+        FVM_NativeFunction call;  /* Recognized mailbox callback. */
+    };
+    const Method methods[] = {
+        {"tick", poll}, {"close", close}, {"pointer", pointer},
+        {"point", source_point}, {"control", control}, {"watchPage", watch_page}
+    };
+    for (size_t i = 0; i < sizeof(methods) / sizeof(*methods); ++i)
     {
-        return close;
+        if (std::strcmp(name, methods[i].name) == 0)
+        {
+            return methods[i].call;
+        }
     }
-    if (std::strcmp(name, "pointer") == 0)
-    {
-        return pointer;
-    }
-    if (std::strcmp(name, "point") == 0)
-    {
-        return source_point;
-    }
-    return std::strcmp(name, "control") == 0 ? control : 0;
+    return 0;
 }

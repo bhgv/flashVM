@@ -8,6 +8,8 @@ package desktop {
 
     public final class MovieInspector extends Sprite {
         private var stack:*; // EN/RU: Stack caption field / список кадров стека.
+        private var watch:*; // EN/RU: Copied Watch graph / копия графа Watch.
+        private var watchShown:Boolean = false; // EN/RU: Graph instead of raw locals / граф вместо списка локальных значений.
         private var locals:*; // EN/RU: Active frame's values / значения выбранного кадра.
         private var lineEntry:*; // EN/RU: User-selected breakpoint line / строка для точки останова.
         private var pointNote:*; // EN/RU: Acknowledged breakpoint status / подтверждённое состояние точки.
@@ -39,6 +41,7 @@ package desktop {
             super();
             this.visible = false;
             this.points = [];
+            this.watch = new MovieWatch();
             this.x = 400;
             this.y = 107;
             this.graphics.beginFill(0x192331);
@@ -80,6 +83,7 @@ package desktop {
         public function copy(stop:Number, raw:String, unit:Number, line:Number):Boolean {
             var entry:* = this.lineEntry;
             var note:* = this.pointNote;
+            var watch:* = this.watch;
             if (this.retainedStop == stop && this.raw == raw) {
                 return false;
             }
@@ -96,6 +100,7 @@ package desktop {
             this.unit = unit;
             this.retainedStop = stop;
             this.raw = raw;
+            watch.snapshot(stop, raw);
             this.visible = this.open && stop > 0;
             if (stop > 0) {
                 this.decode(raw);
@@ -280,14 +285,32 @@ package desktop {
 
         // EN: Consume the inspector toggle or a frame navigation key at a retained stop.
         // RU: Обработать переключение инспектора или выбор кадра во время остановки.
-        public function key(code:Number, ctrl:Boolean):Boolean {
+        public function key(code:Number, ctrl:Boolean, port:*, guest:*):Boolean {
             var frames:* = this.frames;
+            var watch:* = this.watch;
+            var locals:* = this.locals;
             if (ctrl && code == 122) {
                 this.open = !this.open;
                 this.visible = this.open && this.retainedStop > 0;
                 return true;
             }
-            if (!this.visible || ctrl || (code != 38 && code != 40)) {
+            if (this.visible && ctrl && code == 123) {
+                this.watchShown = !this.watchShown;
+                this.paint();
+                return true;
+            }
+            if (this.visible && this.watchShown) {
+                if (!ctrl && watch.key(code, port, guest)) {
+                    this.paint();
+                    return true;
+                }
+                if (ctrl && code == 67 && port.editorClipboard != null) {
+                    port.editorClipboard(locals.text);
+                    return true;
+                }
+            }
+            if (!this.visible || (ctrl && !this.watchShown) || (!ctrl && this.watchShown) ||
+                (code != 38 && code != 40)) {
                 return false;
             }
             this.selected = Math.max(0, Math.min(frames.length - 1, this.selected + (code == 40 ? 1 : -1)));
@@ -303,13 +326,19 @@ package desktop {
             var values:* = this.values;
             var stack:* = this.stack;
             var locals:* = this.locals;
+            var watch:* = this.watch;
             var text:String = "Call stack\n";
             for (var index:Number = 0; index < frames.length; index = index + 1) {
                 text = text + (index == this.selected ? "> " : "  ") + "#" + index + " " + frames[index] + "\n";
             }
             stack.text = text;
-            locals.text = "Locals   #" + this.selected + "\n" +
+            locals.backgroundColor = this.watchShown ? 0x243b52 : 0x233d48;
+            locals.wordWrap = !this.watchShown;
+            locals.text = this.watchShown ? watch.render(this.selected) : "Locals   #" + this.selected + "\n" +
                 (values[this.selected] == null ? "No copied values" : values[this.selected]);
+            if (this.watchShown) {
+                locals.scrollV = watch.scrollLine();
+            }
         }
     }
 }

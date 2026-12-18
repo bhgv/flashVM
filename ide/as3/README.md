@@ -84,7 +84,11 @@ pause. Escape or Shift+F5 closes the window and joins the guest thread even
 while it is stopped. The transcript shows trace output and the guest's
 reported failure when execution ends. A retained stop shows the copied call
 stack and the selected frame's local values. Use Up and Down to change the
-frame and Ctrl+F11 to show or hide the inspector. To set a breakpoint, enter
+frame and Ctrl+F11 to show or hide the inspector. Ctrl+F12 toggles Watch.
+In Watch, use Up and Down to select a value, Right to open its fields, Left
+to return, and Page Down to fetch more fields from the stopped VM. Ctrl+Up
+and Ctrl+Down switch frames while Watch is open. Ctrl+C copies the displayed
+Watch values. To set a breakpoint, enter
 a line in the stopped source unit and press F9. Shift+F9 requests removal.
 The panel reports the guest's acknowledgement and any unmapped line.
 Ctrl+G opens the exact compiled source at the line that stopped. The view

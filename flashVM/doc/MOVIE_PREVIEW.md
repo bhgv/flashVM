@@ -60,7 +60,13 @@ whether the request entered the guest mailbox. The next changed `pointAck`
 reports completion with `pointStatus` zero on success. Zero
 `stop` indicates that the guest has no retained stop. Read the last status
 when `alive` is false and use `closeMoviePreview(guest)` to join the guest.
-The replay builds and steps the guest in interpreter and JIT modes.
+`readMovieDebugPage(guest, query)` copies fields of one exact stopped object.
+For the timeline, send `0 stop object cursor` with decimal values. Start the
+cursor at zero. The reply repeats the query, appends the next cursor and the
+completeness bit, then supplies a tab and semicolon-delimited Watch records.
+A zero next cursor ends the field list. A stale or refused query returns
+false. The SDL replay opens a copied array and reads fields beyond the initial
+snapshot in the interpreter and JIT.
 [Paired SDL replay](../../ide/tests/check_as3_desktop_playback.py)
 
 <!-- source-links:start -->
