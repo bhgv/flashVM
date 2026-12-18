@@ -18,6 +18,11 @@ class Script;
 FVM_Result read_native_prototype(Script &script, const FVM_Value &klass, const FVM_Value &name, FVM_Value &out);
 
 
+/* [GC:] EN: Read a counted name from Number's prototype, returning undefined for an absent property.
+ * RU: Прочитать имя с длиной из прототипа Number и вернуть undefined для отсутствующего свойства. */
+FVM_Result read_number_prototype_member(Script &script, const FVM_Value &name, FVM_Value &out);
+
+
 /* EN: Check both native prototype links and the authored class chain for a borrowed candidate.
  * RU: Проверить нативные связи прототипа и цепочку авторских классов заимствованного значения. */
 FVM_Result object_is_prototype(Script &script, const FVM_Value &receiver, const FVM_Value &candidate, FVM_Value &out);

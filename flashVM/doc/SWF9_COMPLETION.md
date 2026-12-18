@@ -214,6 +214,16 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
+## v0.2281
+
+`constructsuper_null` checks both missing receiver values inside a
+constructor that uses an already initialized native base.
+`constructprop_dynamic_primitive` checks a function and nonconstructible
+values found through `Number.prototype`.
+The three Linux profiles passed 274, 274 and 255 SWF 9 tests and six
+focused AVM2 checks each. The two references match in the interpreter and JIT.
+[Constructor references](SWF9_MATRIX.md#call-and-construction-checks)
+
 ## v0.2280
 
 The independent `class_init_interpreter_mode`, `supercalls_coerce`,

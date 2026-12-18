@@ -41,6 +41,13 @@ Player 9 и расширения FlashVM с исполняемыми прове�
 
 ### Проверки вызовов и конструирования
 
+В v0.2281 конструктор класса с уже инициализированной нативной базой
+перехватывает `TypeError` 1009, если `constructsuper` получил null или
+undefined. Поиск конструктора по публичному имени на числе учитывает
+значения в `Number.prototype`. Эталон проверяет функцию, число, null
+и отсутствующее свойство.
+[Получатель конструктора](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/constructsuper_null) · [Поиск в прототипе](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/constructprop_dynamic_primitive)
+
 В v0.2280 несовместимый получатель `super` вызывает `TypeError` 1034,
 а отсутствующий получатель после приведения вызывает `TypeError` 1009.
 Создание экземпляра авторского интерфейса вызывает `VerifyError` 1001

@@ -215,6 +215,16 @@ ctest --test-dir build/as3-playback --output-on-failure -R '^flashvm_avm2_native
 [сервис компиляции](../../ide/COMPILER-SERVICE.ru.md).
 [Код сквозной проверки](../../disVM/runtime/test_as3_project_playback.py)
 
+## v0.2281
+
+`constructsuper_null` проверяет оба отсутствующих значения получателя
+внутри конструктора с уже инициализированной нативной базой.
+`constructprop_dynamic_primitive` проверяет функцию и значения без
+конструктора при поиске через `Number.prototype`.
+В трёх профилях Linux прошли 274, 274 и 255 тестов SWF 9 и по шесть
+целевых проверок AVM2. Оба эталона совпали в интерпретаторе и JIT.
+[Проверки конструкторов](SWF9_MATRIX.ru.md#проверки-вызовов-и-конструирования)
+
 ## v0.2280
 
 Независимые фильмы `class_init_interpreter_mode`, `supercalls_coerce`,

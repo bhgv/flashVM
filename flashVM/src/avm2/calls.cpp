@@ -27,6 +27,7 @@
 #include "filters.hpp"
 #include "font.hpp"
 #include "loader.hpp"
+#include "native_prototypes.hpp"
 #include "object_properties.hpp"
 #include "runtime_globals.hpp"
 #include "regexp.hpp"
@@ -160,6 +161,10 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     {
         FVM_Value klass;
         result = read_property(receiver, binding, klass);
+        if (result == FVM_ERROR && receiver.type == FVM_VALUE_NUMBER && binding.member.type == FVM_VALUE_STRING)
+        {
+            result = read_number_prototype_member(script_, binding.member, klass);
+        }
         if (result == FVM_OK)
         {
             FVM_ObjectRootScope root(script_.context, klass.type == FVM_VALUE_OBJECT ? klass.object : 0);

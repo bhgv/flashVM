@@ -41,6 +41,13 @@ paths in each family.
 
 ### Call and construction checks
 
+In v0.2281, the constructor of a class with a directly initialized native
+base can catch a null or undefined `constructsuper` receiver and report
+`TypeError` 1009. A number's public constructor lookup can select a value
+attached to `Number.prototype`. The reference covers a function, a number,
+null and an absent property.
+[Constructor receiver](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/constructsuper_null) · [Prototype lookup](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/constructprop_dynamic_primitive)
+
 In v0.2280, a mismatched `super` receiver raises `TypeError` 1034 and a
 missing receiver raises `TypeError` 1009 after coercion. Constructing an
 authored interface raises `VerifyError` 1001 with its constructor name.

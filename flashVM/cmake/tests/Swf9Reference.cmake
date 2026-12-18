@@ -48,6 +48,7 @@ if(FVM_BUILD_TESTS AND FVM_SWF9_SOURCE_REFERENCE_FIXTURES)
         bitmapdata_rectangle_rounding bitmapdata_colortransform_oob flash_media_video_constructor soundmixer_buffertime)
     foreach(fixture IN ITEMS verify_unreachable_exception getouterscope with scope_optimizations scopes_dont_cache/order-1 scopes_dont_cache/order-2
             class_init_interpreter_mode supercalls_coerce construct_interface constructprop_method
+            constructsuper_null constructprop_dynamic_primitive
             super_get_call superinterface_call superinterface_instanceof
             constructors_vs_timeline)
         if(EXISTS "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/${fixture}/Test-v9.swf")

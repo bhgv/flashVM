@@ -127,6 +127,8 @@ names = (
     "supercalls_coerce",
     "construct_interface",
     "constructprop_method",
+    "constructsuper_null",
+    "constructprop_dynamic_primitive",
     "scopes_dont_cache/order-1",
     "scopes_dont_cache/order-2",
     "super_get_call",

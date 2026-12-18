@@ -207,7 +207,7 @@ FVM_Result verify_depths(Linker &linker, Method &method, const FVM_ABCBody &body
             return FVM_INVALID_ARGUMENT;
         }
     }
-    if (constructor && method.handler_count)
+    if (requires_super && method.handler_count)
     {
         // EN: A catch must not resume a constructor whose base was not yet initialized.
         // RU: Обработчик не должен возобновлять конструктор до инициализации базы.

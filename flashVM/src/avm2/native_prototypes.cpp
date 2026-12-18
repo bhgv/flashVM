@@ -104,9 +104,9 @@ FVM_Result install(Script &script, FVM_Object &klass, GlobalNative id, FVM_Value
         prototype->prototype = base.object;
     }
     const MethodSpec *methods = id == NativeObject ? ObjectMethods : XmlMethods;
-    const bool option = option_constructor_class(id) || id == NativeClass;
+    const bool inherits_methods = option_constructor_class(id) || id == NativeClass || id == NativeNumber;
     const size_t count = id == NativeObject ? sizeof(ObjectMethods) / sizeof(*ObjectMethods) :
-        option ? 0 : sizeof(XmlMethods) / sizeof(*XmlMethods);
+        inherits_methods ? 0 : sizeof(XmlMethods) / sizeof(*XmlMethods);
     for (size_t i = 0; i < count; ++i)
     {
         FVM_Value name, function, unbound;
@@ -131,7 +131,7 @@ FVM_Result install(Script &script, FVM_Object &klass, GlobalNative id, FVM_Value
         prototype->properties[methods[i].name] = function;
         prototype->attributes[methods[i].name] = FVM_PROPERTY_DONT_ENUM;
     }
-    if (option)
+    if (inherits_methods)
     {
         prototype->properties["constructor"] = object(&klass);
         prototype->attributes["constructor"] = FVM_PROPERTY_DONT_ENUM;
@@ -232,7 +232,8 @@ FVM_Result read_native_prototype(Script &script, const FVM_Value &klass, const F
             return authored_prototype(script, *domain, index, *klass.object, out);
         }
     }
-    if (id != NativeObject && id != NativeClass && id != NativeXml && id != NativeXmlList && !option_constructor_class(id))
+    if (id != NativeObject && id != NativeClass && id != NativeXml && id != NativeXmlList &&
+        id != NativeNumber && !option_constructor_class(id))
     {
         return FVM_NOT_FOUND;
     }
@@ -242,6 +243,26 @@ FVM_Result read_native_prototype(Script &script, const FVM_Value &klass, const F
         return FVM_OK;
     }
     return install(script, *klass.object, id, out);
+}
+
+
+/* [GC:] EN/RU: See native_prototypes.hpp. / См. native_prototypes.hpp. */
+FVM_Result read_number_prototype_member(Script &script, const FVM_Value &name, FVM_Value &out)
+{
+    FVM_Object *prototype = installed_prototype(load_object(script.movie.resource, NativeNumber));
+    if (!prototype)
+    {
+        prototype = installed_prototype(load_object(script.movie.resource, NativeObject));
+    }
+    if (!prototype)
+    {
+        fvm_value_undefined(&out);
+        return FVM_OK;
+    }
+    FVM_ObjectRootScope root(script.context, prototype);
+    fvm_detail::string key;
+    const FVM_Result result = fvm_property_key(name.string, fvm_value_string_size(&name), key);
+    return result == FVM_OK ? fvm_object_get_from(script.context, prototype, prototype, key, &out, false, false) : result;
 }
 
 
