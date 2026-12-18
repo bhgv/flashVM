@@ -215,6 +215,17 @@ ctest --test-dir build/as3-playback --output-on-failure -R '^flashvm_avm2_native
 [сервис компиляции](../../ide/COMPILER-SERVICE.ru.md).
 [Код сквозной проверки](../../disVM/runtime/test_as3_project_playback.py)
 
+## v0.2280
+
+Независимые фильмы `class_init_interpreter_mode`, `supercalls_coerce`,
+`construct_interface` и `constructprop_method` проверяют индексы Array,
+недопустимых получателей `super` и диагностику конструкторов.
+[Проверки вызовов и конструирования](SWF9_MATRIX.ru.md#проверки-вызовов-и-конструирования)
+
+Три профиля x86-64 прошли 272, 272 и 253 теста SWF 9 и по шесть целевых
+проверок AVM2. Тест Array проверяет чтение и запись по индексу с непубличным
+набором пространств имён.
+
 ## v0.2279
 
 Эталон `scope_optimizations` до приведения разрешает поле экземпляра,

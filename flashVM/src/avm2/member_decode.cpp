@@ -132,6 +132,7 @@ FVM_Result decode_late(FVM_ABCReader &reader, const FVM_ABCBody &body, Linker &l
     case SetProperty:
     case InitProperty:
         record.op.opcode = opcode == SetSuper ? SetSuperLate : (simple ? SetPublicLate : SetQualifiedLate);
+        record.op.arguments = opcode == InitProperty; /* Initialization uses the complete multiname. */
         record.pops = 2;
         record.pushes = 0;
         break;

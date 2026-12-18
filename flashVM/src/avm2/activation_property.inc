@@ -8,12 +8,12 @@
     FVM_Result null_property_receiver(FVM_ValueType receiver, const FVM_Value *key);
 
 
-    /* EN: Check receiver before dispatch. key is a rooted computed name if supplied.
-     * RU: Проверить receiver перед выбором операции. key задаёт удерживаемое вычисляемое имя. */
-    FVM_Result check_property_receiver(const FVM_Value &receiver, const FVM_Value *key = 0)
+    /* EN: Check the receiver after resolving key. Super dispatch first coerces missing values to null.
+     * RU: Проверить получателя после разрешения key. Доступ через super сначала приводит отсутствующее значение к null. */
+    FVM_Result check_property_receiver(const FVM_Value &receiver, const FVM_Value *key = 0, bool super = false)
     {
         return receiver.type == FVM_VALUE_NULL || receiver.type == FVM_VALUE_UNDEFINED ?
-            null_property_receiver(receiver.type, key) : FVM_OK;
+            null_property_receiver(super ? FVM_VALUE_NULL : receiver.type, key) : FVM_OK;
     }
 
 

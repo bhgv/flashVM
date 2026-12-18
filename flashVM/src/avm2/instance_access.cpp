@@ -3,6 +3,7 @@
  * RU: Выполнять обращения к связанным методам, свойствам и слотам AS3.
  */
 #include "activation.hpp"
+#include "abc_ids.h"
 #include "array_instance.hpp"
 #include "bound_method.hpp"
 #include "domain_resource.hpp"
@@ -204,7 +205,7 @@ FVM_Result Activation::super_base(size_t instance_class, size_t &base) const
 {
     if (!is_subclass(script_.movie, instance_class, method_.klass))
     {
-        return FVM_ERROR;
+        return raise_error(script_.context, NativeTypeError, "Incompatible super receiver", FVM_AVM2_COERCION_ERROR);
     }
     base = script_.movie.classes[method_.klass].base_class;
     return FVM_OK;

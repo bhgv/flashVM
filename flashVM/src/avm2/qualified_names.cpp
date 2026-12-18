@@ -18,6 +18,8 @@
 #include "xml_value.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/native_call_guard.hpp"
+#include "../core/numeric_constants.h"
+#include <cmath>
 
 namespace fvm_avm2
 {
@@ -167,6 +169,15 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
     }
     else if (key)
     {
+        /* EN: Array integer indexing selects the indexed storage for a static namespace set.
+         * RU: Целый индекс Array выбирает индексированное хранилище при статическом наборе пространств. */
+        if ((opcode == GetQualifiedLate || (opcode == SetQualifiedLate && !ins.arguments)) &&
+            !binding.runtime_namespace && !selector.attribute && key->type == FVM_VALUE_NUMBER &&
+            key->number >= 0 && key->number <= FVM_UINT32_MAX_NUMBER && key->number == std::floor(key->number) &&
+            array_receiver(context, receiver))
+        {
+            return access_late(receiver, *key, write ? args : 0, out);
+        }
         if (set && set->runtime_public && !super && !lexical && !deep && !build && !selector.attribute &&
             !statics && !target.storage && !start.movie && owner_entry == FVM_AVM2_NO_ENTRY && (!xml_receiver || call))
         {
@@ -209,7 +220,7 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
     {
         return find_qualified_scope(selector, set, opcode == FindQualifiedStrictLate, out);
     }
-    const FVM_Result checked = check_property_receiver(receiver);
+    const FVM_Result checked = check_property_receiver(receiver, 0, super);
     if (checked != FVM_OK)
     {
         return checked;

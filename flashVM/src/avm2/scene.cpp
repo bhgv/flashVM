@@ -3,12 +3,14 @@
  * RU: Инициализировать авторские MovieClip в порядке нативных глубин.
  */
 #include "proxy.hpp"
+#include "abc_ids.h"
 #include "scene.hpp"
 #include "domain_resource.hpp"
 #include "instance.hpp"
 #include "font.hpp"
 #include "graphics.hpp"
 #include "frame_phases.hpp"
+#include "host_bindings.hpp"
 #include "timeline_fields.hpp"
 #include "../avm1/encoding_constants.h"
 #include "../core/depth_order.hpp"
@@ -19,6 +21,8 @@
 #include "../standard/movieclip_scene.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "../standard/scene_constants.h"
+#include "flashvm/exception.h"
+#include <cstring>
 
 namespace
 {
@@ -26,6 +30,34 @@ using namespace fvm_avm2;
 using namespace fvm_movieclip_storage;
 
 const char Primed[] = "__avm2_first_scene"; /* A newly placed clip's first frame was prepared. */
+
+
+/* [GC:] EN: Raise the VerifyError for constructing an interface with the counted name.
+ * RU: Бросить VerifyError при создании экземпляра интерфейса с именем name. */
+FVM_Result unimplemented_constructor(FVM_Context *context, const FVM_Value &name)
+{
+    const char prefix[] = "Error #1001: The method ";
+    const char suffix[] = "() is not implemented.";
+    const size_t head = sizeof(prefix) - 1;
+    const size_t tail = sizeof(suffix) - 1;
+    const size_t length = fvm_value_string_size(&name);
+    if (length > static_cast<size_t>(-1) - head - tail)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    fvm_detail::vector<char> message(head + length + tail);
+    std::memcpy(message.begin(), prefix, head);
+    std::memcpy(message.begin() + head, name.string, length);
+    std::memcpy(message.begin() + head + length, suffix, tail);
+    FVM_Value args[2], error;
+    FVM_Result result = fvm_value_string_bytes(args, message.begin(), message.size());
+    if (result == FVM_OK)
+    {
+        fvm_value_number(args + 1, FVM_AVM2_UNIMPLEMENTED_METHOD_ERROR);
+        result = construct_error(context, NativeVerifyError, 2, args, error);
+    }
+    return result == FVM_OK ? fvm_exception_raise(context, &error) : result;
+}
 
 
 /* EN: Identify a fresh authored clip or the exact imported alias in this movie's dictionary.
@@ -133,7 +165,7 @@ FVM_Result construct_class_value(Script &script, FVM_AVM2Movie &domain, size_t i
     const Class &klass = domain.classes[index];
     if (klass.interface_type)
     {
-        return FVM_ERROR;
+        return unimplemented_constructor(script.context, klass.name);
     }
     FVM_Object *root = script.root;
     if (&domain != &script.movie)

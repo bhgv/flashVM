@@ -42,7 +42,7 @@ namespace fvm_avm2
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &binding, FVM_Value &out, bool super)
 {
-    const FVM_Result checked = check_property_receiver(receiver);
+    const FVM_Result checked = check_property_receiver(receiver, 0, super);
     if (checked != FVM_OK)
     {
         return checked;
@@ -293,7 +293,8 @@ FVM_Result Activation::property(const Instruction &ins)
     }
     const size_t first = stack_.size() - 2;
     const FVM_Value &receiver = stack_[first];
-    const FVM_Result checked = check_property_receiver(receiver);
+    const bool super = ins.opcode == SetSuper;
+    const FVM_Result checked = check_property_receiver(receiver, 0, super);
     if (checked != FVM_OK)
     {
         return checked;
@@ -302,7 +303,6 @@ FVM_Result Activation::property(const Instruction &ins)
     const bool init = ins.opcode == InitProperty;
     FVM_Result result;
     FVM_Value ignored;
-    const bool super = ins.opcode == SetSuper;
     if (!super && binding.xml_name.local.type == FVM_VALUE_STRING && xml_value(script_.context, receiver))
     {
         FVM_Value ignored;

@@ -126,14 +126,14 @@ FVM_Result Activation::call_late_property(const FVM_Value &receiver, const FVM_V
 FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &receiver,
                                      const FVM_Value *args, FVM_Value &value)
 {
-    const FVM_Result checked = check_property_receiver(receiver);
+    const bool super = ins.opcode == CallSuper || ins.opcode == CallSuperVoid;
+    const FVM_Result checked = check_property_receiver(receiver, 0, super);
     if (checked != FVM_OK)
     {
         return checked;
     }
     FVM_Result result;
     const Property &binding = script_.movie.properties[ins.index];
-    const bool super = ins.opcode == CallSuper || ins.opcode == CallSuperVoid;
     if (!super && ins.opcode != ConstructProp && xml_value(script_.context, receiver))
     {
         const FVM_Value name = core_member_key(script_.movie, binding);

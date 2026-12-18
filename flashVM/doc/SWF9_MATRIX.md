@@ -41,6 +41,13 @@ paths in each family.
 
 ### Call and construction checks
 
+In v0.2280, a mismatched `super` receiver raises `TypeError` 1034 and a
+missing receiver raises `TypeError` 1009 after coercion. Constructing an
+authored interface raises `VerifyError` 1001 with its constructor name.
+The independent references also cover construction through a bound method
+and a call returning an authored instance.
+[Reference collection](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2)
+
 In v0.2262, direct calls and property calls that select a non-callable value
 raise catchable TypeError 1006. A call to an unbound closure through `new`
 uses the closure's current prototype and a fresh receiver. When the closure
@@ -59,6 +66,12 @@ lookup, explicit returns and exceptions.
 [Construction fixture](../tests/fixtures/avm2/demo/Player9ConstructorsMovie.as)
 
 ### Property receivers and integer operands
+
+Array integer reads and writes with a statically qualified `MultinameL`
+use indexed storage. Explicit runtime namespaces and lexical property
+initialization use the qualified-name path. The raw ABC test reads an
+existing element, writes another and checks the resulting length.
+[Indexed Array regression](../tests/avm2_array_members.cpp)
 
 v0.2263 raises TypeError 1009 for a null property receiver and 1010 for
 an undefined receiver. A computed key is resolved first. Both Flex

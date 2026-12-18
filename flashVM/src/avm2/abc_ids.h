@@ -80,6 +80,7 @@
 #define FVM_AVM2_CLASS_CONSTRUCTOR_ERROR 1115 /* Class values are created by loaded definitions. */
 #define FVM_AVM2_APPLY_ARRAY_ERROR 1116 /* Function.apply received a non-Array argument list. */
 #define FVM_AVM2_ARRAY_LENGTH_ERROR 1005 /* Invalid numeric Array constructor length. */
+#define FVM_AVM2_UNIMPLEMENTED_METHOD_ERROR 1001 /* The selected interface initializer has no body. */
 #define FVM_AVM2_NONCALLABLE_ERROR 1006 /* The selected value is not callable. */
 #define FVM_AVM2_NOT_A_CONSTRUCTOR_ERROR 1007 /* The selected value cannot be constructed. */
 #define FVM_AVM2_BOUND_CONSTRUCTOR_ERROR 1064 /* A bound method was used as a constructor. */

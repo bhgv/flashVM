@@ -214,6 +214,17 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
+## v0.2280
+
+The independent `class_init_interpreter_mode`, `supercalls_coerce`,
+`construct_interface` and `constructprop_method` films exercise Array
+indexing, invalid super receivers and constructor diagnostics.
+[Call and construction tests](SWF9_MATRIX.md#call-and-construction-checks)
+
+Three x86-64 profiles passed 272, 272 and 253 SWF 9 tests. Each profile
+passed six focused AVM2 checks. The Array test exercised a read and a write
+using a nonpublic namespace set.
+
 ## v0.2279
 
 The `scope_optimizations` reference now resolves the instance field before

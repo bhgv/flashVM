@@ -62,6 +62,34 @@ Bytes array_movie(bool exhaust_budget = false)
 }
 
 
+/* EN: Read and write numeric indices using a MultinameL with a nonpublic namespace.
+ * RU: Прочитать и записать целые индексы через MultinameL с непубличным пространством. */
+Bytes qualified_index_movie()
+{
+    const unsigned char header[] = {16, 0, 46, 0, 1, 1, 1, 4};
+    Bytes abc(header, header + sizeof(header));
+    string(abc, "trace");
+    string(abc, "named");
+    string(abc, "length");
+    const unsigned char declarations[] = {
+        3, 0x16, 0, 0x08, 2, /* Public and named namespaces. */
+        2, 1, 2,             /* One set containing only the named namespace. */
+        4, 0x07, 1, 1, 0x1b, 1, 0x07, 1, 3,
+        1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1
+    };
+    abc.insert(abc.end(), declarations, declarations + sizeof(declarations));
+    const unsigned char code[] = {
+        0xd0, 0x30, 0x24, 11, 0x56, 1, 0xd5,      /* a = [11] */
+        0xd1, 0x24, 1, 0x24, 37, 0x61, 2,        /* Write a[1] through the namespace set. */
+        0x5d, 1, 0xd1, 0x24, 0, 0x66, 2,         /* Read a[0]. */
+        0xd1, 0x24, 1, 0x66, 2, 0xd1, 0x66, 3,   /* Read a[1] and a.length. */
+        0x4f, 1, 3, 0x47
+    };
+    body(abc, 0, 4, 2, 0, 1, code, sizeof(code));
+    return movie(abc, 0);
+}
+
+
 /* EN: Run image in mode and check the status, trace and selected engine's entry.
  * RU: Выполнить image в режиме mode и сверить статус, вывод и вход в выбранный движок. */
 bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
@@ -137,7 +165,8 @@ int main(int argc, char **argv)
     {
         const char *const raw[] = {"0 2 3 0", "2,10"};
         passed = verify(runtime, modes[i], array_movie(), std::vector<std::string>(raw, raw + 2)) &&
-            verify(runtime, modes[i], array_movie(true), std::vector<std::string>(), FVM_ERROR);
+            verify(runtime, modes[i], array_movie(true), std::vector<std::string>(), FVM_ERROR) &&
+            verify(runtime, modes[i], qualified_index_movie(), std::vector<std::string>(1, "11 37 2"));
         for (int file = 1; file < argc && passed; ++file)
         {
             std::ifstream input(argv[file], std::ios::binary);

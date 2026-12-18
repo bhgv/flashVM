@@ -3,6 +3,7 @@
  * RU: Создавать классы AVM2 и выполнять их инициализаторы.
  */
 #include "native_library.hpp"
+#include "abc_ids.h"
 #include "global_functions.hpp"
 #include "activation.hpp"
 #include "array_instance.hpp"
@@ -157,10 +158,16 @@ FVM_Result Activation::class_operation(const Instruction &ins)
         FVM_AVM2Movie &movie = script_.movie;
         const size_t first = stack_.size() - ins.arguments - 1;
         const FVM_Value &receiver = stack_[first];
+        const FVM_Result checked = check_property_receiver(receiver, 0, true);
+        if (checked != FVM_OK)
+        {
+            return checked;
+        }
         const Instance target = instance(movie, receiver);
         if (!is_subclass(movie, target.index, method_.klass) || receiver.object != initial_receiver_)
         {
-            return FVM_ERROR;
+            return raise_error(script_.context, NativeTypeError, "Incompatible super constructor receiver",
+                               FVM_AVM2_COERCION_ERROR);
         }
         const ExternalBase parent = parent_class(movie, method_.klass);
         FVM_Result result = FVM_OK;
