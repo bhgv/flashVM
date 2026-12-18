@@ -128,9 +128,15 @@ FVM_Result constant_value(const Constants &constants, unsigned int kind, unsigne
     {
     case FVM_ABC_NAMESPACE:
     case FVM_ABC_PACKAGE_NS:
+    case FVM_ABC_PACKAGE_INTERNAL:
+    case FVM_ABC_PROTECTED_NS:
     case FVM_ABC_EXPLICIT_NS:
+    case FVM_ABC_STATIC_PROTECTED_NS:
+    case FVM_ABC_PRIVATE_NS:
     {
-        if (!index || index >= constants.names.spaces.size() || constants.names.spaces[index].kind != kind)
+        /* EN: A namespace default's kind selects the pool. The entry supplies its URI.
+         * RU: Вид значения Namespace выбирает пул. URI берётся из записи пула. */
+        if (!index || index >= constants.names.spaces.size())
         {
             return FVM_INVALID_ARGUMENT;
         }

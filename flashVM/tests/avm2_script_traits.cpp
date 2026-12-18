@@ -3,6 +3,7 @@
  * RU: Проверить типизированные члены, пространства имён и нативные привязки при воспроизведении SWF.
  */
 #include "avm2_fixture.hpp"
+#include "flashvm/execution_mode.h"
 #include <cstdio>
 #include <cstdlib>
 
@@ -149,6 +150,51 @@ bool rejection()
     }
     return true;
 }
+
+
+/* EN: Exercise two Namespace default kinds that address the same namespace pool.
+ * RU: Проверить два вида начального значения Namespace из одного пула пространств. */
+bool namespace_defaults(FVM_Context *context)
+{
+    const unsigned char header[] = {16, 0, 46, 0, 1, 1, 1, 6};
+    Bytes abc(header, header + sizeof(header));
+    const char *names[] = {"trace", "Namespace", "first", "second", "example"};
+    for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
+    {
+        string(abc, names[i]);
+    }
+    const unsigned char definitions[] = {
+        3, 0x16, 0, 0x17, 5,         /* Public and example's package-internal namespace. */
+        1, 5,                        /* No sets and four QNames. */
+        7, 1, 1, 7, 1, 2, 7, 1, 3, 7, 1, 4,
+        1, 0, 0, 0, 0, 0, 0,        /* One method with no metadata or classes. */
+        1, 0, 2,                     /* Two traits on the eager script. */
+        3, 6, 1, 2, 2, 0x08,        /* Generic Namespace kind, internal pool entry. */
+        4, 6, 2, 2, 2, 0x17,        /* PackageInternalNs kind, same pool entry. */
+        1
+    };
+    abc.insert(abc.end(), definitions, definitions + sizeof(definitions));
+    const unsigned char code[] = {
+        0xd0, 0x30, 0x5d, 1, 0xd0, 0x6c, 1, 0x70, 0x4f, 1, 1,
+        0x5d, 1, 0xd0, 0x6c, 2, 0x70, 0x4f, 1, 1, 0x47
+    };
+    body(abc, 0, 2, 1, 0, 1, code, sizeof(code));
+    const Bytes swf = movie(abc, 0);
+    const FVM_ExecutionMode engines[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
+    const std::vector<std::string> expected(2, "example");
+    for (size_t i = 0; i < sizeof(engines) / sizeof(*engines); ++i)
+    {
+        Trace output;
+        const FVM_Result mode = fvm_execution_set_mode(context, engines[i], 0);
+        const FVM_Result result = mode == FVM_OK ? first_frame(swf, output, context) : mode;
+        if (result != FVM_OK || output.lines != expected)
+        {
+            std::fprintf(stderr, "Namespace script defaults failed in mode %d (%d)\n", engines[i], result);
+            return false;
+        }
+    }
+    return true;
+}
 }
 
 
@@ -211,6 +257,7 @@ int main()
         std::fputs("A regular const write must fail without replaying the script\n", stderr);
         good = false;
     }
+    good = namespace_defaults(context) && good;
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
     return good ? EXIT_SUCCESS : EXIT_FAILURE;

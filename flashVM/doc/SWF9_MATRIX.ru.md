@@ -112,6 +112,16 @@ ABC `newobject` принимает пары из строкового имени
 `void` при выполнении соответствующих инструкций.
 [Проверки воспроизведения](../tests/avm2_exceptions.cpp) · [Исполнение](../src/avm2/execute.cpp) · [AVM2 Overview, стр. 98](https://jmendeth.com/snapshot/4d9475cfb10af8142e331551dc9b91e1217dc8c6/media/2014-05-17-reverse-engineering-flash/avm2overview.pdf#page=98)
 
+### Начальные значения Namespace
+
+В v0.2269 все семь видов начальных значений Namespace выбирают один
+пул пространств имён. URI берётся из указанной записи. Тест немедленного
+скрипта читает две константы `Namespace` разных видов из одной внутренней
+записи пакета. Он проходит в интерпретаторе и JIT. Независимый фильм
+`doabc_is_eager` выводит `Success!` в обоих движках после добавления
+завершающего тега End и пересчёта длины контейнера.
+[Чтение начальных значений](../src/avm2/constants.cpp) · [Тесты членов скрипта](../tests/avm2_script_traits.cpp) · [Начальные значения AVMplus](https://github.com/adobe-flash/avmplus/blob/65a05927767f3735db37823eebf7d743531f5d37/core/PoolObject.cpp) · [Независимый SWF 9](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/doabc_is_eager)
+
 ## API Player 9
 
 [Проверка SDK](../scripts/check_swf9_definitions.py) формирует

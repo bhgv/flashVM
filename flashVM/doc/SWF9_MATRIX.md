@@ -30,7 +30,7 @@ paths in each family.
 | Control flow, exceptions and returns | `02`, `03`, `09`, `0c–1b`, `47–48` | [Branch targets, stack joins and budgets](../tests/avm2_abc.cpp) · [Typed and wildcard handlers](../tests/avm2_exceptions.cpp) · [Integer operands](#property-receivers-and-integer-operands) · [Typed returns](#typed-returns). Wider handler and type-join conformance remains open. |
 | Operand stack, constants and locals | `08`, `20–21`, `24–2f`, `62–63`, `d0–d7` | [Bounds, signed literals and register tests](../tests/avm2_abc.cpp) · [Scalar playback](../tests/avm2_scalar.cpp). |
 | Lexical scopes and activations | `1c–1d`, `30`, `57`, `5a`, `64–65`, `67` | [Scope joins and activation slots](../tests/avm2_abc.cpp) · [Primitive scopes and catchable errors](../tests/avm2_exceptions.cpp). [Scope entry](../src/avm2/execute.cpp) retains primitive values and raises TypeError for null and undefined. |
-| Namespaces and E4X | `06–07`, `31`, `59`, `71–72`, `78` | [Default and computed namespace cases](../cmake/tests/Swf9Corpus.cmake) · [E4X behavior](AVM2_XML.md). `dxns` and `dxnslate` require the method flag. |
+| Namespaces and E4X | `06–07`, `31`, `59`, `71–72`, `78` | [Default and computed namespace cases](../cmake/tests/Swf9Corpus.cmake) · [Namespace constants](#namespace-defaults) · [E4X behavior](AVM2_XML.md). `dxns` and `dxnslate` require the method flag. |
 | Enumeration and membership | `1e–1f`, `23`, `32`, `b4` | [Property and prototype enumeration cases](../cmake/tests/Swf9Corpus.cmake). Remaining receiver combinations belong to the AVM2 differential checks. |
 | Calls, closures and construction | `40–42`, `44–46`, `49–4a`, `4c`, `4e–4f`, `58` | [Inheritance and initialization](../tests/avm2_inheritance.cpp) · [Closure and value capture](../tests/avm2_worker_values.cpp) · [Call and construction checks](#call-and-construction-checks). Early-bound `callmethod` (`43`) is outside the admitted set, as checked by the [ABC test](../tests/avm2_abc.cpp). |
 | Traits, lookup and fixed slots | `04–05`, `5d–61`, `66`, `68`, `6a`, `6c–6f` | [Script order and fixed slots](../tests/avm2_script_traits.cpp) · [Fixed-slot receiver inference](../src/avm2/verify_types.cpp). Unsupported name forms and runtime dispatch depend on the linked trait. |
@@ -108,6 +108,16 @@ declared `void`. Both engines produce `0` for `int` and `uint`, `NaN` for
 `Number`, `false` for `Boolean`, `null` for `String` and `undefined` for `void`
 when executing the corresponding returns in the SWF 9 regression.
 [Playback cases](../tests/avm2_exceptions.cpp) · [Shared execution](../src/avm2/execute.cpp) · [AVM2 Overview, page 98](https://jmendeth.com/snapshot/4d9475cfb10af8142e331551dc9b91e1217dc8c6/media/2014-05-17-reverse-engineering-flash/avm2overview.pdf#page=98)
+
+### Namespace defaults
+
+In v0.2269, all seven ABC namespace default kinds select the same
+namespace pool. The referenced entry supplies the URI. An eager script
+test reads two `Namespace` constants that address one package-internal
+entry with different kinds. The test passes in the interpreter and JIT.
+The independent `doabc_is_eager` film prints `Success!` in both engines
+after adding a terminating End tag and updating the container length.
+[Default value decoder](../src/avm2/constants.cpp) · [Script trait tests](../tests/avm2_script_traits.cpp) · [AVMplus default values](https://github.com/adobe-flash/avmplus/blob/65a05927767f3735db37823eebf7d743531f5d37/core/PoolObject.cpp) · [Independent SWF 9](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/doabc_is_eager)
 
 ## Player 9 API
 
