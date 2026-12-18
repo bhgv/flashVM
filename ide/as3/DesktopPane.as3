@@ -15,6 +15,7 @@ package desktop {
         private var titleField:*; // EN/RU: Window title / заголовок окна.
         private var active:Boolean; // EN/RU: Current focus style / текущий стиль фокуса.
         private var sourceField:* = null; // EN/RU: Retained editor field / сохранённое поле редактора.
+        private var diagnosticField:* = null; // EN/RU: Confirmed compiler note / подтверждённое сообщение компилятора.
         private var high:Number; // EN/RU: Window height in pixels / высота окна в пикселях.
 
 
@@ -30,9 +31,15 @@ package desktop {
             this.wide = width;
             this.high = height;
             var label:* = new TextField();
+            var caption:* = text;
             label.text = text;
             label.textColor = 0xe9eff5;
             label.multiline = true;
+            if (key == 2) {
+                label.wordWrap = true;
+                label.textColor = caption.indexOf("Build status=0 stage=0") >= 0 ? 0xa4e4b7 :
+                    caption.indexOf("Build status=") >= 0 ? 0xf0af9a : 0xe9eff5;
+            }
             label.width = Math.max(0, width - 56);
             label.height = height - 8;
             label.x = 6;
@@ -108,10 +115,18 @@ package desktop {
             var label:* = this.titleField;
             label.width = Math.max(0, width - 56);
             var source:* = this.sourceField;
+            var note:* = this.diagnosticField;
             label.height = source == null ? height - 8 : 20;
             if (source != null) {
                 source.width = width - 12;
                 source.height = height - 36;
+            }
+            if (note != null) {
+                note.width = width - 12;
+                note.y = height - 30;
+                if (note.visible) {
+                    source.height = height - 56;
+                }
             }
             this.highlight(this.active);
         }
@@ -136,6 +151,38 @@ package desktop {
             }
             field.mouseEnabled = editable;
             return changed;
+        }
+
+
+        // EN: Show the diagnostic below its source without covering the editable text.
+        // RU: Показать диагностику ниже исходника, не закрывая редактируемый текст.
+        public function showDiagnostic(text:String):Boolean {
+            var note:* = this.diagnosticField;
+            var source:* = this.sourceField;
+            if (note == null && text == "") {
+                return false;
+            }
+            if (note == null) {
+                note = new TextField();
+                note.x = 6;
+                note.y = this.high - 30;
+                note.width = this.wide - 12;
+                note.height = 25;
+                note.background = true;
+                note.backgroundColor = 0x623b36;
+                note.textColor = 0xffe6d3;
+                note.mouseEnabled = false;
+                note.selectable = false;
+                this.addChild(note);
+                this.diagnosticField = note;
+            }
+            if (note.text == text) {
+                return false;
+            }
+            note.text = text;
+            note.visible = text != "";
+            source.height = this.high - (note.visible ? 56 : 36);
+            return true;
         }
     }
 }

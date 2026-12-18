@@ -3,7 +3,7 @@
  * RU: Проверить AS3-диалог Open через ввод SDL и отрисованное состояние.
  */
 #define _GNU_SOURCE /* Resolve the following SDL renderer. */
-#include <SDL.h>
+#include "paired-sdl-as3-input.h"
 #include <dlfcn.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,80 +12,6 @@
 #include <utime.h>
 
 static int step; /* Number of admitted replay transitions. */
-
-
-/* EN: Send one borrowed input event to the native widget owner.
- * RU: Передать заимствованное событие штатному владельцу виджетов. */
-static void post(SDL_Event *event)
-{
-    if (SDL_PushEvent(event) != 1)
-    {
-        fprintf(stderr, "AS3 desktop input: %s\n", SDL_GetError());
-        exit(2);
-    }
-}
-
-
-/* EN: Click one point in native window pixels.
- * RU: Щёлкнуть в точке нативного окна в пикселях. */
-static void click(int x, int y)
-{
-    SDL_Event event = {0};
-    event.type = SDL_MOUSEBUTTONDOWN;
-    event.button.button = SDL_BUTTON_LEFT;
-    event.button.x = x;
-    event.button.y = y;
-    event.button.state = SDL_PRESSED;
-    post(&event);
-    event.type = SDL_MOUSEBUTTONUP;
-    event.button.state = SDL_RELEASED;
-    post(&event);
-}
-
-
-/* EN: Sample one device pixel before the renderer presents the frame.
- * RU: Прочитать один пиксель устройства до показа кадра. */
-static unsigned int pixel(SDL_Renderer *renderer, int x, int y)
-{
-    const SDL_Rect sample = {x, y, 1, 1};
-    unsigned char rgb[3];
-    if (SDL_RenderReadPixels(renderer, &sample, SDL_PIXELFORMAT_RGB24, rgb, 3) != 0)
-    {
-        return 0;
-    }
-    return ((unsigned int)rgb[0] << 16) | ((unsigned int)rgb[1] << 8) | rgb[2];
-}
-
-
-/* EN: Find one flat title-band sample and return a point safe for pointer input.
- * RU: Найти ровный участок заголовка и вернуть точку для ввода указателя. */
-static int title(SDL_Renderer *renderer, unsigned int color, int *x, int *y)
-{
-    enum { Width = 820, Height = 480 };
-    static unsigned char pixels[Width * Height * 3]; /* Owner-thread raster sample. */
-    const SDL_Rect region = {80, 41, Width, Height};
-    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Width * 3) != 0)
-    {
-        return 0;
-    }
-    for (int row = 2; row < Height - 14; row += 4)
-    {
-        for (int col = 4; col < Width - 56; col += 4)
-        {
-            const unsigned char *sample = pixels + (row * Width + col) * 3;
-            const unsigned char *tail = sample + (8 * Width + 24) * 3;
-            const unsigned int a = ((unsigned)sample[0] << 16) | ((unsigned)sample[1] << 8) | sample[2];
-            const unsigned int b = ((unsigned)tail[0] << 16) | ((unsigned)tail[1] << 8) | tail[2];
-            if (a == color && b == color)
-            {
-                *x = region.x + col + 14;
-                *y = region.y + row + 4;
-                return 1;
-            }
-        }
-    }
-    return 0;
-}
 
 
 /* EN: Find a sample inside the unique resize grip of the single open pane.
@@ -118,28 +44,6 @@ static int resize_grip(SDL_Renderer *renderer, int *x, int *y)
 }
 
 
-/* EN: Detect glyph coverage in the source field below the title.
- * RU: Найти отрисованные глифы поля исходника под заголовком. */
-static int source_visible(SDL_Renderer *renderer, int x, int y)
-{
-    const SDL_Rect region = {x - 14, y + 17, 200, 30};
-    unsigned char pixels[200 * 30 * 3];
-    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, 200 * 3) != 0)
-    {
-        return 0;
-    }
-    for (size_t i = 0; i < sizeof(pixels); i += 3)
-    {
-        if (pixels[i] >= 100 && pixels[i] <= 183 &&
-            pixels[i + 1] > pixels[i + 2] && pixels[i + 2] > pixels[i])
-        {
-            return 1;
-        }
-    }
-    return 0;
-}
-
-
 /* EN: Drag a title by a known delta; keep the press, motion and release ordered.
  * RU: Переместить заголовок на заданное смещение с сохранением порядка событий. */
 static void drag(int x, int y, int dx, int dy)
@@ -164,53 +68,6 @@ static void drag(int x, int y, int dx, int dy)
     event.button.y = y + dy;
     event.button.state = SDL_RELEASED;
     post(&event);
-}
-
-
-/* EN: Select the focused field's text with the native keyboard shortcut.
- * RU: Выделить текст активного поля штатным сочетанием клавиш. */
-static void select_all(void)
-{
-    SDL_Event event = {0};
-    event.type = SDL_KEYDOWN;
-    event.key.state = SDL_PRESSED;
-    event.key.keysym.sym = SDLK_a;
-    event.key.keysym.scancode = SDL_SCANCODE_A;
-    event.key.keysym.mod = KMOD_CTRL;
-    post(&event);
-    event.type = SDL_KEYUP;
-    event.key.state = SDL_RELEASED;
-    post(&event);
-}
-
-
-/* EN: Submit one committed native text event with an exact UTF-8 payload.
- * RU: Передать подтверждённое событие ввода с точным текстом UTF-8. */
-static void type_text(const char *text)
-{
-    SDL_Event event = {0};
-    event.type = SDL_TEXTINPUT;
-    if (strlen(text) >= sizeof(event.text.text))
-    {
-        fputs("AS3 desktop text fixture exceeds one SDL text event\n", stderr);
-        exit(2);
-    }
-    snprintf(event.text.text, sizeof(event.text.text), "%s", text);
-    post(&event);
-}
-
-
-/* EN: Submit path in the active AS3 dialog, replacing its default if requested.
- * RU: Подтвердить path в активном диалоге AS3, при необходимости заменив начальный путь. */
-static void submit_path(const char *path, int replace)
-{
-    click(310, 194);
-    if (replace)
-    {
-        select_all();
-    }
-    type_text(path);
-    click(285, 266);
 }
 
 

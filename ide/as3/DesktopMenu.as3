@@ -8,8 +8,9 @@ package desktop {
 
     public final class DesktopMenu extends Sprite {
         private var label:*; // EN/RU: Captions for the current inactive menu / подписи отключённых пунктов меню.
-        private var items:*; // EN/RU: File actions in display order / файловые команды по порядку показа.
+        private var items:*; // EN/RU: All action targets in stable order / цели команд в устойчивом порядке.
         private var commands:*; // EN/RU: Limbo tool code for each action / код инструмента Limbo для каждой команды.
+
 
         // EN: Create the hidden menu and its stock file actions.
         // RU: Создать скрытое меню и его штатные файловые команды.
@@ -31,8 +32,11 @@ package desktop {
             this.label = captions;
             this.items = [this.addItem("Open", 2), this.addItem("Save", 33),
                           this.addItem("Save As", 64), this.addItem("Close", 95),
-                          this.addItem("Quit", 126)];
-            this.commands = ["00000001", "00000002", "0000001b", "00000008", "00000007"];
+                          this.addItem("Quit", 126), this.addItem("Compile", 2),
+                          this.addItem("Build", 33), this.addItem("Error", 64),
+                          this.addItem("Log", 95), this.addItem("Help", 2)];
+            this.commands = ["00000001", "00000002", "0000001b", "00000008", "00000007",
+                             "0000003f", "00000003", "0000002f", "00000030", "00000006"];
         }
 
         // EN: Place a native button on the requested menu row, initially hidden.
@@ -47,9 +51,12 @@ package desktop {
 
         // EN: Show eligible actions for the committed focus and pending command state.
         // RU: Разрешить команды по состоянию фокуса и ожидающего запроса.
-        public function showActions(files:Boolean, enabled:Boolean, focused:Boolean, source:Boolean,
-                                    captions:String):void {
-            var height:Number = files ? 156 : 96;
+        public function showActions(section:String, enabled:Boolean, focused:Boolean, source:Boolean):void {
+            var height:Number = section == "files" ? 156 : section == "build" ? 125 : 96;
+            var captions:String = section == "files" ? "Open\nSave\nSave As\nClose\nQuit" :
+                section == "build" ? "Compile\nBuild\nError\nLog" : "Help";
+            var fileRow:Boolean = false;
+            var buildRow:Boolean = false;
             this.graphics.clear();
             this.graphics.beginFill(0x405368);
             this.graphics.drawRect(0, 0, 156, height);
@@ -62,8 +69,10 @@ package desktop {
             var item:* = null;
             for (var index:Number = 0; index < items.length; index = index + 1) {
                 item = items[index];
-                item.visible = enabled && (index == 0 || index == 4 || (index == 3 && focused) ||
+                fileRow = section == "files" && (index == 0 || index == 4 || (index == 3 && focused) ||
                     ((index == 1 || index == 2) && source));
+                buildRow = section == "build" && index >= 5 && index <= 8 && (focused || index == 8);
+                item.visible = enabled && (fileRow || buildRow || (section == "help" && index == 9));
             }
             label.text = enabled ? "" : captions;
         }

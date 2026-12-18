@@ -56,7 +56,7 @@ package desktop {
                 dialog.acceptItems(frame);
                 return;
             }
-            if (wire.length < 125 || slot < 1 || slot > 8 || parentId != 1 ||
+            if (wire.length < 125 || slot < 1 || slot > 8 || (parentId != 1 && parentId != 4) ||
                 wide < 24 || high < 24 || wide > 2048 || high > 2048) {
                 return;
             }

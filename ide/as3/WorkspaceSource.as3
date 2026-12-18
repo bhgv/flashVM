@@ -13,6 +13,7 @@ package desktop {
         private var base:String = ""; // EN/RU: Accepted source revision / принятая ревизия.
         private var contents:String = ""; // EN/RU: Text at the accepted revision / текст принятой ревизии.
         private var attempted:String = ""; // EN/RU: Last attempted read revision / ревизия последнего запроса чтения.
+        private var diagnosticSerial:String = ""; // EN/RU: Last selected diagnostic / последняя выделенная диагностика.
         private var sent:* = null; // EN/RU: Immutable write in flight / неизменяемая запись в пути.
         private var inbox:*; // EN/RU: Worker request queue / очередь запросов потока.
         private var outbox:*; // EN/RU: Worker reply queue / очередь ответов потока.
@@ -113,6 +114,29 @@ package desktop {
             this.contents = reply.substr(41);
             field.text = this.contents;
             return "read";
+        }
+
+
+        // EN: Select the reported scalar range only once and only on its exact clean revision.
+        // RU: Выделить указанный диапазон один раз, строго в текущей ревизии без локальных правок.
+        public function diagnostic(frame:*):String {
+            var field:* = this.field;
+            var text:* = null;
+            var serial:String = "";
+            var first:Number = 0;
+            var last:Number = 0;
+            if (frame == null || field == null || frame.substr(53, 8) != this.base || this.dirty()) {
+                return "";
+            }
+            serial = frame.substr(77, 8);
+            if (serial != this.diagnosticSerial) {
+                this.diagnosticSerial = serial;
+                text = field.text;
+                first = Number("0x" + frame.substr(61, 8));
+                last = Number("0x" + frame.substr(69, 8));
+                field.setSelection(text.scalarOffset(first), text.scalarOffset(last));
+            }
+            return frame.substr(85);
         }
 
 

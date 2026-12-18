@@ -171,11 +171,11 @@ package {
             } else if (target is DesktopPane && !this.waiting) {
                 this.focusPane(target);
             } else if (target == this.filesButton) {
-                this.toggle(this.filesButton, "Open\nSave\nSave As\nClose\nQuit");
+                this.toggle(this.filesButton);
             } else if (target == this.buildButton) {
-                this.toggle(this.buildButton, "Compile\nBuild\nTest\nLog");
+                this.toggle(this.buildButton);
             } else if (target == this.helpButton) {
-                this.toggle(this.helpButton, "Shortcuts\nTutorials");
+                this.toggle(this.helpButton);
             } else {
                 this.closeMenu();
             }
@@ -183,7 +183,7 @@ package {
 
         // EN: Open button's menu with its caption list, or close it on the next click.
         // RU: Открыть меню button со списком подписей или закрыть повторным щелчком.
-        private function toggle(button:ToolbarButton, captions:String):void {
+        private function toggle(button:ToolbarButton):void {
             var alreadyOpen:Boolean = this.openButton == button;
             this.closeMenu();
             if (alreadyOpen) {
@@ -193,18 +193,19 @@ package {
             button.showSelection(true);
             var menu:* = this.popup;
             menu.y = button.y;
-            this.updateMenu(captions);
+            this.updateMenu();
             menu.visible = true;
         }
 
         // EN: Expose file actions when the first workspace view has been admitted.
         // RU: Показать файловые команды после приёма первого снимка рабочего стола.
-        private function updateMenu(captions:String):void {
+        private function updateMenu():void {
             var menu:* = this.popup;
             var sources:* = this.sources;
-            var files:Boolean = this.openButton == this.filesButton;
-            var enabled:Boolean = files && this.ticket != "" && this.terminal != null && !this.waiting;
-            menu.showActions(files, enabled, this.activeSlot > 0, sources.hasSource(this.activeSlot), captions);
+            var section:String = this.openButton == this.filesButton ? "files" :
+                this.openButton == this.buildButton ? "build" : "help";
+            var enabled:Boolean = this.ticket != "" && this.terminal != null && !this.waiting;
+            menu.showActions(section, enabled, this.activeSlot > 0, sources.hasSource(this.activeSlot));
         }
 
         // EN: Clear the previous selection and hide the menu before switching controls.
@@ -266,6 +267,8 @@ package {
                 } else if (event.keyCode == 27) {
                     this.finishDialog(false);
                 }
+            } else if (event.keyCode == 118 || event.keyCode == 119) {
+                this.requestTool(event.keyCode == 118 ? "00000003" : "0000002f");
             } else if (event.ctrlKey && event.keyCode == 79) {
                 this.requestTool("00000001");
             } else if (event.ctrlKey && event.keyCode == 83 && sources.hasSource(this.activeSlot)) {
@@ -346,6 +349,8 @@ package {
                 staging.stage(frame);
             } else if (code == "00010031" && view == this.stagedTicket) {
                 sources.stage(frame);
+            } else if (code == "00010030" && view == this.stagedTicket) {
+                sources.stageDiagnostic(frame);
             } else if (code == "00010036" && view == this.stagedTicket) {
                 field = Number("0x" + wire.substr(37, 8));
                 slot = Math.floor(field / 262144);
@@ -409,8 +414,8 @@ package {
                 return;
             }
             this.waiting = false;
-            if (this.openButton == this.filesButton) {
-                this.updateMenu("Open\nSave\nSave As\nClose\nQuit");
+            if (this.openButton != null) {
+                this.updateMenu();
                 this.redraw = true;
             }
         }

@@ -27,6 +27,11 @@ saves as, and Ctrl+W closes the active document.
 The [AS2 presentation](../as2/) provides the full editor. Both variants use
 `desktop-paired.dis`.
 
+**Build → Compile** checks the live source. **Build → Build** links the project
+using unsaved named dependencies. **Error** returns to the diagnostic range in
+the matching editor revision, and **Log** shows the compiler report. F7 builds
+and F8 opens the diagnostic. The **Help** command reveals the Limbo help pane.
+
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC
 through FIR and links the movie with SWL. The `DesktopView.swlp` plan

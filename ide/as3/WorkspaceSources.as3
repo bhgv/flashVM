@@ -6,6 +6,8 @@ package desktop {
     public final class WorkspaceSources {
         private var staged:*; // EN/RU: Headers from the pending scene / заголовки подготовленной сцены.
         private var buffers:*; // EN/RU: One retained buffer per editor slot / буфер на каждое окно редактора.
+        private var stagedDiagnostics:*; // EN/RU: Incoming diagnostic frames / входящие кадры диагностики.
+        private var diagnostics:*; // EN/RU: Diagnostics in the visible view / диагностика видимого снимка.
         private var retiring:*; // EN/RU: Workers awaiting retirement / завершающиеся потоки.
         private var scene:*; // EN/RU: Current visible pane tree / видимое дерево окон.
         private var flight:* = null; // EN/RU: Sole in-flight request on the shared named stream / единственный запрос в общем канале.
@@ -18,6 +20,8 @@ package desktop {
         // RU: Создать реестр редакторов и очередь завершения потоков.
         public function WorkspaceSources() {
             this.staged = {};
+            this.stagedDiagnostics = {};
+            this.diagnostics = {};
             this.buffers = {};
             this.retiring = [];
         }
@@ -27,6 +31,7 @@ package desktop {
         // RU: Начать подготовку полного снимка.
         public function begin():void {
             this.staged = {};
+            this.stagedDiagnostics = {};
         }
 
 
@@ -42,6 +47,18 @@ package desktop {
         }
 
 
+        // EN: Stage the exact diagnostic frame alongside its scene's source header.
+        // RU: Подготовить кадр диагностики вместе с заголовком исходника того же снимка.
+        public function stageDiagnostic(frame:String):void {
+            var wire:* = frame;
+            var messages:* = this.stagedDiagnostics;
+            var slot:Number = Number("0x" + wire.substr(37, 8));
+            if (slot >= 1 && slot <= 8 && wire.length >= 85) {
+                messages[slot] = frame;
+            }
+        }
+
+
         // EN: Commit identities with the scene and retire workers for replaced slots.
         // RU: Опубликовать идентичности вместе со сценой и завершить потоки заменённых окон.
         public function commit(panes:*):void {
@@ -52,6 +69,7 @@ package desktop {
             var buffer:* = null;
             var identity:String = "";
             this.scene = panes;
+            this.diagnostics = this.stagedDiagnostics;
             for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
                 key = headers[slot];
                 buffer = buffers[slot];
@@ -103,6 +121,9 @@ package desktop {
             var buffer:* = null;
             var pane:* = null;
             var scene:* = this.scene;
+            var messages:* = this.diagnostics;
+            var frame:* = null;
+            var note:String = "";
             var reply:String = "";
             var changed:Boolean = false;
             var slot:Number = 0;
@@ -149,6 +170,10 @@ package desktop {
                     buffer = buffers[pane.slot];
                     if (buffer != null && buffer.field != null) {
                         changed = pane.bindSource(buffer.field, editable && pane.slot == active) || changed;
+                        slot = pane.slot;
+                        frame = messages[slot];
+                        note = buffer.diagnostic(frame);
+                        changed = pane.showDiagnostic(note) || changed;
                     }
                 }
             }
