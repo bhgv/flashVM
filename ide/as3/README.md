@@ -8,7 +8,9 @@
 button again or click the desktop background to dismiss it. The labels use
 the font in the DesktopIDE assets.
 
-The **Files** menu provides **Open**, **Close**, and **Quit**. AS3 submits commands
+The **Files** menu provides **Open**, **Save**, **Save As**, **Close** and **Quit**.
+**Save** and **Save As** write the focused source through Limbo. **Save As** opens
+the path dialog with the current path filled in. AS3 submits commands
 with the committed view ticket through the existing channel. The file path
 dialog appears when Limbo publishes the request, and accepts a path or
 cancellation. AS3 draws ordinary opened panes from the committed snapshot. Click a

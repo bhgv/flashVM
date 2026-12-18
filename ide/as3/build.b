@@ -32,6 +32,7 @@ init()
     reader := "WorkspaceSources.as3";
     gesture := "PaneGesture.as3";
     desktop := "WorkspaceLayout.as3";
+    menu := "DesktopMenu.as3";
     (sourceStatus, input) := files->readbytes(sys, source, Fircompiler->MaxWorkspaceSource);
     (sceneStatus, layout) := files->readbytes(sys, scene, Idefileops->MaxBytes);
     (buttonStatus, control) := files->readbytes(sys, button, Fircompiler->MaxWorkspaceSource);
@@ -40,15 +41,18 @@ init()
     (readerStatus, snapshots) := files->readbytes(sys, reader, Fircompiler->MaxWorkspaceSource);
     (gestureStatus, capture) := files->readbytes(sys, gesture, Fircompiler->MaxWorkspaceSource);
     (desktopStatus, composition) := files->readbytes(sys, desktop, Fircompiler->MaxWorkspaceSource);
+    (menuStatus, choices) := files->readbytes(sys, menu, Fircompiler->MaxWorkspaceSource);
     if (sourceStatus != Idefileops->Ok || sceneStatus != Idefileops->Ok ||
         buttonStatus != Idefileops->Ok || paneStatus != Idefileops->Ok || dialogStatus != Idefileops->Ok ||
-        readerStatus != Idefileops->Ok || gestureStatus != Idefileops->Ok || desktopStatus != Idefileops->Ok) {
+        readerStatus != Idefileops->Ok || gestureStatus != Idefileops->Ok ||
+        desktopStatus != Idefileops->Ok || menuStatus != Idefileops->Ok) {
         raise "read AS3 desktop source, scene or control";
     }
     sourcePath := "/project/" + source;
     inputs := array[] of {("/project/" + scene, layout), ("/project/desktop/" + button, control),
         ("/project/desktop/" + pane, window), ("/project/desktop/" + dialog, prompt),
-        ("/project/desktop/" + reader, snapshots), ("/project/desktop/" + gesture, capture), ("/project/desktop/" + desktop, composition)};
+        ("/project/desktop/" + reader, snapshots), ("/project/desktop/" + gesture, capture), ("/project/desktop/" + desktop, composition),
+        ("/project/desktop/" + menu, choices)};
     (stage, movie, nil, diagnostic, nil, line, nil, nil, location, detail) :=
         native->compileproject(1, 0, input, sourcePath, inputs);
     if (stage != Fircompiler->Ok) {

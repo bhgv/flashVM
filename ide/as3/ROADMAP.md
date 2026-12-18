@@ -12,6 +12,8 @@ focus between two panes and mirrors a local title-bar drag to Limbo.
 A corner drag resizes a pane. Subsequent Limbo snapshots preserve its new size
 and handle maximization, docking and restoration of ordinary panes.
 **Close** retires the focused document through Limbo and leaves the other pane open.
+**Save As** supports cancellation and a Unicode destination. The replay verifies
+that **Save** then writes the same source bytes to the new path.
 The editor stage has a verified read-only source view for the active pane.
 An AS3 task fetches through the editor channel and checks generation and revision. The full AS2
 IDE supplies the working baseline. Earlier extended AS2 checks recorded

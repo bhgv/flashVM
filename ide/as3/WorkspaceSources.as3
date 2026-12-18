@@ -129,6 +129,14 @@ package desktop {
         }
 
 
+        // EN: Check whether the focused slot has a committed editor header.
+        // RU: Проверить наличие опубликованного заголовка редактора у активного окна.
+        public function hasSource(slot:Number):Boolean {
+            var headers:* = this.headers;
+            return headers[slot] != null;
+        }
+
+
         // EN: Ask the owner to keep polling while there is one outstanding task.
         // RU: Попросить владельца проверять результат, пока задача выполняется.
         public function busy():Boolean {

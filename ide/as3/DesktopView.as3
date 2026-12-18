@@ -8,9 +8,9 @@ package {
     import flash.events.KeyboardEvent;
     import flash.events.MouseEvent;
     import flashvm.StyxTerminal;
-    import flash.text.TextField;
     import desktop.ToolbarButton;
     import desktop.DesktopPane;
+    import desktop.DesktopMenu;
     import desktop.PaneGesture;
     import desktop.WorkspaceDialog;
     import desktop.WorkspaceSources;
@@ -23,11 +23,9 @@ package {
         private var buildButton:ToolbarButton; // EN/RU: Build menu control / кнопка меню Build.
         private var helpButton:ToolbarButton; // EN/RU: Help menu control / кнопка меню Help.
         private var openButton:* = null; // EN/RU: Selected button or null / выбранная кнопка или null.
-        private var popup:*; // EN/RU: Floating menu panel / всплывающая панель меню.
-        private var popupText:*; // EN/RU: Menu captions / подписи команд меню.
+        private var popup:DesktopMenu; // EN/RU: Floating menu panel / всплывающая панель меню.
 
         private var terminal:*; // EN/RU: Credited UI endpoint / канал интерфейса с кредитами.
-        private var openItem:*; // EN/RU: Files menu action / команда меню Files.
         private var dialog:*; // EN/RU: Owned file path dialog / диалог пути к файлу.
         private var pathInput:*; // EN/RU: Editable workspace path / редактируемый путь.
         private var fileProblem:*; // EN/RU: Refusal from Limbo / отказ от Limbo.
@@ -36,6 +34,7 @@ package {
         private var ticket:String = ""; // EN/RU: Committed view ticket / номер опубликованного снимка.
         private var stagedTicket:String = ""; // EN/RU: Incoming view ticket / номер входящего снимка.
         private var stagedFile:String = ""; // EN/RU: Pending file ticket / номер ожидающего диалога.
+        private var stagedMode:Number = 0; // EN/RU: Incoming file operation / входящая файловая операция.
         private var stagedPath:String = ""; // EN/RU: Incoming initial path / начальный путь из снимка.
         private var fileTicket:String = ""; // EN/RU: Active file ticket / номер текущего диалога.
         private var pending:String = ""; // EN/RU: One unsent command / одна неотправленная команда.
@@ -46,8 +45,6 @@ package {
         private var layout:WorkspaceLayout; // EN/RU: Presented desktop / показанный рабочий стол.
         private var docking:Boolean = false; // EN/RU: Awaiting shelf refresh / ожидание обновления полки.
         private var panes:*; // EN/RU: Committed pane tree / показанное дерево окон.
-        private var closeItem:*; // EN/RU: Close the focused source / закрыть активный исходник.
-        private var quitItem:*; // EN/RU: Existing session shutdown command / штатная команда выхода.
 
         private var gesture:PaneGesture; // EN/RU: Window pointer capture / захват указателя окном.
         private var sources:WorkspaceSources; // EN/RU: Source exchanges / обмен снимками исходника.
@@ -76,47 +73,9 @@ package {
             this.addChildAt(layout.paneLayer, 0);
             this.addChildAt(layout.shelf, 1);
 
-            var menu:* = new Sprite();
-            menu.x = 80;
-            menu.graphics.beginFill(0x405368);
-            menu.graphics.drawRect(0, 0, 156, 96);
-            menu.graphics.endFill();
-            menu.graphics.beginFill(0x293d53);
-            menu.graphics.drawRect(1, 1, 154, 94);
-            menu.graphics.endFill();
-            menu.mouseEnabled = false;
+            this.popup = new DesktopMenu();
+            this.addChild(this.popup);
 
-            var captions:* = new TextField();
-            captions.multiline = true;
-            captions.selectable = false;
-            captions.textColor = 0xacbdce;
-            captions.x = 9;
-            captions.y = 5;
-            captions.width = 138;
-            captions.height = 68;
-            menu.addChild(captions);
-            menu.visible = false;
-            this.popup = menu;
-            this.popupText = captions;
-            this.addChild(menu);
-
-            var open:* = new ToolbarButton("Open", 2);
-            open.x = 2;
-            open.visible = false;
-            menu.mouseChildren = true;
-            captions.mouseEnabled = false;
-            menu.addChild(open);
-            this.openItem = open;
-            var quit:* = new ToolbarButton("Quit", 33);
-            quit.x = 2;
-            quit.visible = false;
-            menu.addChild(quit);
-            this.quitItem = quit;
-            var close:* = new ToolbarButton("Close", 64);
-            close.x = 2;
-            close.visible = false;
-            menu.addChild(close);
-            this.closeItem = close;
             var dialog:* = new WorkspaceDialog();
             this.dialog = dialog;
             this.pathInput = dialog.pathInput;
@@ -175,10 +134,11 @@ package {
         private function activate(target:*):void {
             var layout:* = this.layout;
             var gesture:* = this.gesture;
+            var menu:* = this.popup;
             var docked:Number = layout.shelfSlot(target);
-            if (target == this.openItem || target == this.closeItem || target == this.quitItem) {
-                this.requestTool(target == this.openItem ? "00000001" :
-                    target == this.closeItem ? "00000008" : "00000007");
+            var tool:String = menu.command(target);
+            if (tool != "") {
+                this.requestTool(tool);
             } else if (target == this.acceptButton) {
                 this.finishDialog(true);
             } else if (target == this.cancelButton) {
@@ -192,7 +152,7 @@ package {
             } else if (target is DesktopPane && !this.waiting) {
                 this.focusPane(target);
             } else if (target == this.filesButton) {
-                this.toggle(this.filesButton, "Open\nSave\nSave As\nClose");
+                this.toggle(this.filesButton, "Open\nSave\nSave As\nClose\nQuit");
             } else if (target == this.buildButton) {
                 this.toggle(this.buildButton, "Compile\nBuild\nTest\nLog");
             } else if (target == this.helpButton) {
@@ -221,14 +181,11 @@ package {
         // EN: Expose file actions when the first workspace view has been admitted.
         // RU: Показать файловые команды после приёма первого снимка рабочего стола.
         private function updateMenu(captions:String):void {
-            var label:* = this.popupText;
-            var open:* = this.openItem;
-            var quit:* = this.quitItem;
-            var close:* = this.closeItem;
-            open.visible = this.openButton == this.filesButton && this.ticket != "" && this.terminal != null && !this.waiting;
-            quit.visible = open.visible;
-            close.visible = open.visible && this.activeSlot > 0;
-            label.text = open.visible ? "" : captions;
+            var menu:* = this.popup;
+            var sources:* = this.sources;
+            var files:Boolean = this.openButton == this.filesButton;
+            var enabled:Boolean = files && this.ticket != "" && this.terminal != null && !this.waiting;
+            menu.showActions(files, enabled, this.activeSlot > 0, sources.hasSource(this.activeSlot), captions);
         }
 
         // EN: Clear the previous selection and hide the menu before switching controls.
@@ -320,6 +277,7 @@ package {
             var view:String = wire.substr(29, 8);
             var field:Number = 0;
             var slot:Number = 0;
+            var mode:Number = 0;
             var note:* = this.fileProblem;
             var current:* = this.layout;
             var staging:* = this.stagedLayout;
@@ -341,7 +299,9 @@ package {
             } else if (code == "00010036" && view == this.stagedTicket) {
                 field = Number("0x" + wire.substr(37, 8));
                 slot = Math.floor(field / 262144);
-                if (Math.floor((field - slot * 262144) / 65536) == 1) {
+                mode = Math.floor((field - slot * 262144) / 65536);
+                if (mode == 1 || mode == 2) {
+                    this.stagedMode = mode;
                     this.stagedFile = wire.substr(53, 8);
                     this.stagedPath = wire.substr(61);
                 }
@@ -390,7 +350,7 @@ package {
         private function releaseCommands():void {
             this.waiting = false;
             if (this.openButton == this.filesButton) {
-                this.updateMenu("Open\nSave\nSave As\nClose");
+                this.updateMenu("Open\nSave\nSave As\nClose\nQuit");
                 this.redraw = true;
             }
         }
@@ -461,12 +421,9 @@ package {
         // RU: Заменить поле ввода только при смене билета в опубликованном снимке.
         private function showDialog():void {
             var panel:* = this.dialog;
-            var path:* = this.pathInput;
-            var note:* = this.fileProblem;
             if (this.stagedFile != this.fileTicket) {
                 this.fileTicket = this.stagedFile;
-                path.text = this.stagedPath;
-                note.text = "";
+                panel.prepare(this.stagedMode == 2, this.stagedPath);
             }
             panel.visible = this.fileTicket != "";
         }

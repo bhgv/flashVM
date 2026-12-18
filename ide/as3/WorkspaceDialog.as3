@@ -9,6 +9,7 @@ package desktop {
     // EN: Keep the path and diagnostic fields with their owning dialog.
     // RU: Хранить поля пути и диагностики у владельца диалога.
     public final class WorkspaceDialog extends Sprite {
+        private var heading:*; // EN/RU: File operation label / заголовок файловой операции.
         public var pathInput:*; // EN/RU: Input path field / поле ввода пути.
         public var fileProblem:*; // EN/RU: Limbo diagnostic field / поле диагностики Limbo.
         public var acceptButton:*; // EN/RU: Confirm path / подтвердить путь.
@@ -37,6 +38,7 @@ package desktop {
             title.mouseEnabled = false;
             title.selectable = false;
             this.addChild(title);
+            this.heading = title;
             var input:* = new TextField();
             input.type = "input";
             input.background = true;
@@ -68,6 +70,20 @@ package desktop {
             this.addChild(cancel);
             this.cancelButton = cancel;
             this.visible = false;
+        }
+
+
+        // EN: Install the confirmed operation and initial path for a new file ticket.
+        // RU: Установить подтверждённую операцию и начальный путь нового запроса.
+        public function prepare(saving:Boolean, initial:String):void {
+            var title:* = this.heading;
+            var path:* = this.pathInput;
+            var note:* = this.fileProblem;
+            var accept:* = this.acceptButton;
+            title.text = saving ? "Save workspace file" : "Open workspace file";
+            accept.setCaption(saving ? "Save" : "Open");
+            path.text = initial;
+            note.text = "";
         }
     }
 }

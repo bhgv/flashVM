@@ -8,6 +8,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <utime.h>
 
 static int step; /* Number of admitted replay transitions. */
 
@@ -165,12 +167,25 @@ static void drag(int x, int y, int dx, int dy)
 }
 
 
-/* EN: Enter the supplied fixture path into the active AS3 field and confirm it.
- * RU: Ввести путь сценария в активное поле AS3 и подтвердить. */
-static void open_path(const char *path)
+/* EN: Submit path in the active AS3 dialog, replacing its default if requested.
+ * RU: Подтвердить path в активном диалоге AS3, при необходимости заменив начальный путь. */
+static void submit_path(const char *path, int replace)
 {
     SDL_Event event = {0};
     click(310, 194);
+    if (replace)
+    {
+        event.type = SDL_KEYDOWN;
+        event.key.state = SDL_PRESSED;
+        event.key.keysym.sym = SDLK_a;
+        event.key.keysym.scancode = SDL_SCANCODE_A;
+        event.key.keysym.mod = KMOD_CTRL;
+        post(&event);
+        event.type = SDL_KEYUP;
+        event.key.state = SDL_RELEASED;
+        post(&event);
+        memset(&event, 0, sizeof(event));
+    }
     event.type = SDL_TEXTINPUT;
     snprintf(event.text.text, sizeof(event.text.text), "%s", path);
     post(&event);
@@ -189,6 +204,8 @@ static void advance(SDL_Renderer *renderer)
     static int inactive_x, inactive_y; /* Point in the unfocused title before activating it. */
     const unsigned int menu = pixel(renderer, 225, 58);
     const unsigned int modal = pixel(renderer, 660, 283);
+    struct stat saved_file;
+    const struct utimbuf old_times = {1, 1};
     int x, y;
     switch (step)
     {
@@ -213,7 +230,7 @@ static void advance(SDL_Renderer *renderer)
         break;
     case 5:
         if (modal != 0x293d53) { return; }
-        open_path("/probe-Я.as3");
+        submit_path("/probe-Я.as3", 0);
         break;
     case 6:
         if (modal == 0x293d53 || !title(renderer, 0x4b657d, &held_x, &held_y) ||
@@ -244,7 +261,7 @@ static void advance(SDL_Renderer *renderer)
         break;
     case 12:
         if (modal != 0x293d53) { return; }
-        open_path("/second.as3");
+        submit_path("/second.as3", 0);
         break;
     case 13:
         if (modal == 0x293d53 || !title(renderer, 0x4b657d, &x, &y) ||
@@ -293,13 +310,53 @@ static void advance(SDL_Renderer *renderer)
         click(110, 125);
         break;
     case 20:
+        if (modal != 0x293d53) { return; }
+        click(355, 266);
+        break;
+    case 21:
+        if (modal == 0x293d53) { return; }
+        puts("PASS AS3 cancelled Save As through the Limbo dialog");
+        click(25, 61);
+        break;
+    case 22:
+        if (menu != 0x293d53 || pixel(renderer, 85, 127) != 0x30445b) { return; }
+        click(110, 125);
+        break;
+    case 23:
+        if (modal != 0x293d53) { return; }
+        submit_path("/копия.as3", 1);
+        break;
+    case 24:
+        if (modal == 0x293d53) { return; }
+        if (utime("копия.as3", &old_times) != 0)
+        {
+            perror("AS3 Save As fixture");
+            exit(2);
+        }
+        puts("PASS AS3 submitted a Unicode Save As path");
+        click(25, 61);
+        break;
+    case 25:
+        if (menu != 0x293d53 || pixel(renderer, 85, 94) != 0x30445b) { return; }
+        click(110, 93);
+        break;
+    case 26:
+        if (stat("копия.as3", &saved_file) != 0 || saved_file.st_mtime <= old_times.modtime) { return; }
+        puts("PASS AS3 Save wrote to the new path after Save As");
+        click(25, 61);
+        break;
+    case 27:
+        if (menu != 0x293d53 || pixel(renderer, 85, 159) != 0x30445b) { return; }
+        click(110, 156);
+        break;
+    case 28:
         if (title(renderer, 0x3d5369, &x, &y) || !title(renderer, 0x4b657d, &x, &y)) { return; }
         puts("PASS AS3 closed the focused pane and kept the other document");
         click(25, 61);
         break;
-    case 21:
-        if (menu != 0x293d53) { return; }
-        click(110, 91);
+    case 29:
+        if (menu != 0x293d53 || pixel(renderer, 85, 187) != 0x30445b) { return; }
+        click(110, 187);
         break;
     default:
         return;

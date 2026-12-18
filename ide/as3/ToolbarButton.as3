@@ -11,6 +11,7 @@ package desktop {
     // RU: Объединить фон и подпись в один объект ввода.
     public final class ToolbarButton extends Sprite {
         private var selected:Boolean = false; // EN/RU: Open menu / меню открыто.
+        private var textLabel:*; // EN/RU: Retained text label / сохранённая подпись.
         private var hovered:Boolean = false; // EN/RU: Pointer over the button / указатель над кнопкой.
 
 
@@ -32,10 +33,19 @@ package desktop {
             label.width = 46;
             label.height = 21;
             this.addChild(label);
+            this.textLabel = label;
 
             this.addEventListener("mouseOver", this.enter);
             this.addEventListener("mouseOut", this.leave);
             this.paint();
+        }
+
+
+        // EN: Change the label on a reused control, such as a file dialog's action.
+        // RU: Поменять подпись переиспользуемой кнопки, например кнопки файлового диалога.
+        public function setCaption(caption:String):void {
+            var label:* = this.textLabel;
+            label.text = caption;
         }
 
 

@@ -58,10 +58,14 @@ def main():
                              "PASS AS3 switched focus between two workspace panes",
                              "PASS AS3 maximized the pane and restored its previous size",
                              "PASS AS3 restored the same source document from the Limbo shelf state",
+                             "PASS AS3 cancelled Save As through the Limbo dialog",
+                             "PASS AS3 submitted a Unicode Save As path",
+                             "PASS AS3 Save wrote to the new path after Save As",
                              "PASS AS3 closed the focused pane and kept the other document"),
                             timeout=25)
-            if source.read_text(encoding="utf-8") != 'trace("Открыт");\n':
-                raise RuntimeError(f"{mode}: Open changed the source file")
+            expected = 'trace("Открыт");\n'.encode("utf-8")
+            if source.read_bytes() != expected or (workspace / "копия.as3").read_bytes() != expected:
+                raise RuntimeError(f"{mode}: Save As did not preserve the exact source bytes")
 
 
 if __name__ == "__main__":
