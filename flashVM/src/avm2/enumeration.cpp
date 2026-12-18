@@ -7,6 +7,8 @@
 #include "array_instance.hpp"
 #include "library_dictionary.hpp"
 #include "host_bindings.hpp"
+#include "library_values.hpp"
+#include "loader_state.hpp"
 #include "xml_value.hpp"
 #include "../capi/property_enumerate_constants.h"
 #include "../core/property_key.hpp"
@@ -73,6 +75,23 @@ FVM_Result still_enumerable(FVM_Context *context, const FVM_Value &receiver, con
         return FVM_OK;
     }
     return fvm_object_has_own_bytes(context, object, name.string, key.size(), &present);
+}
+
+
+/* EN: Read the fixed XML name field selected by cursor. QName names and values
+ * have distinct orders in AVM2, while Namespace uses URI before prefix in both.
+ * RU: Прочитать фиксированное поле XML-имени по cursor. У QName порядок
+ * имён и значений различается, у Namespace URI всегда предшествует префиксу. */
+FVM_Result xml_name_entry(const FVM_Object &receiver, GlobalNative id, size_t cursor, Opcode opcode, FVM_Value &out)
+{
+    const bool first = cursor == 1;
+    const bool qualified = id == NativeQName;
+    if (opcode == NextName)
+    {
+        return fvm_value_string(&out, first ? "uri" : qualified ? "localName" : "prefix");
+    }
+    out = load_slot(&receiver, first != qualified ? LibraryFirst : LibrarySecond);
+    return FVM_OK;
 }
 }
 
@@ -236,6 +255,8 @@ FVM_Result Activation::enumerate(const Instruction &ins)
     FVM_Value value;
     fvm_value_undefined(&value);
     FVM_Result result = FVM_OK;
+    const GlobalNative name_kind = library_value_id(script_.context, receiver);
+    const bool name_fields = name_kind == NativeQName || name_kind == NativeNamespace;
     if (proxy_receiver(script_.movie, receiver))
     {
         const bool next = local || ins.opcode == HasNext;
@@ -280,9 +301,10 @@ FVM_Result Activation::enumerate(const Instruction &ins)
             value = dictionary_element(*receiver.object, cursor, ins.opcode == NextValue);
         }
     }
-    else if (xml_value(script_.context, receiver))
+    else if (name_fields || xml_value(script_.context, receiver))
     {
-        const size_t count = receiver.object->resource_kind == FVM_RESOURCE_AVM2_XML ?
+        const size_t count = name_fields ? LibrarySecond - LibraryFirst + 1U :
+            receiver.object->resource_kind == FVM_RESOURCE_AVM2_XML ?
             1 : receiver.object->indexed.size();
         if (local || ins.opcode == HasNext)
         {
@@ -308,15 +330,22 @@ FVM_Result Activation::enumerate(const Instruction &ins)
         }
         else if (cursor && cursor <= count)
         {
-            fvm_value_number(&value, static_cast<double>(cursor - 1));
-            if (ins.opcode == NextValue)
+            if (name_fields)
             {
-                const FVM_Value key = value;
-                XmlName selected;
-                selected.local = key;
-                selected.uri = empty_xml_uri();
-                selected.indexed = true;
-                result = xml_select(*receiver.object, selected, false, script_.work, value);
+                result = xml_name_entry(*receiver.object, name_kind, cursor, ins.opcode, value);
+            }
+            else
+            {
+                fvm_value_number(&value, static_cast<double>(cursor - 1));
+                if (ins.opcode == NextValue)
+                {
+                    const FVM_Value key = value;
+                    XmlName selected;
+                    selected.local = key;
+                    selected.uri = empty_xml_uri();
+                    selected.indexed = true;
+                    result = xml_select(*receiver.object, selected, false, script_.work, value);
+                }
             }
         }
     }

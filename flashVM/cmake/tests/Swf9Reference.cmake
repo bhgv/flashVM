@@ -50,6 +50,8 @@ if(FVM_BUILD_TESTS AND FVM_SWF9_SOURCE_REFERENCE_FIXTURES)
             class_init_interpreter_mode supercalls_coerce construct_interface constructprop_method
             constructsuper_null constructprop_dynamic_primitive
             getouterscope_two_classobjects supercall_two_classobjects
+            array_enumeration_elements function_call_arguments_enumerate object_enumeration qname_enumeration
+            namespace_enumeration_order coerce_return_type_fail coerce_return_void int_instanceof
             super_get_call superinterface_call superinterface_instanceof
             constructors_vs_timeline)
         if(EXISTS "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/${fixture}/Test-v9.swf")

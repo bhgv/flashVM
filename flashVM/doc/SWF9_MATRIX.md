@@ -31,13 +31,22 @@ paths in each family.
 | Operand stack, constants and locals | `08`, `20–21`, `24–2f`, `62–63`, `d0–d7` | [Bounds, signed literals and register tests](../tests/avm2_abc.cpp) · [Scalar playback](../tests/avm2_scalar.cpp). |
 | Lexical scopes and activations | `1c–1d`, `30`, `57`, `5a`, `64–65`, `67` | [Scope joins and activation slots](../tests/avm2_abc.cpp) · [Primitive scopes and catchable errors](../tests/avm2_exceptions.cpp). [Scope entry](../src/avm2/execute.cpp) retains primitive values and raises TypeError for null and undefined. |
 | Namespaces and E4X | `06–07`, `31`, `59`, `71–72`, `78` | [Default and computed namespace cases](../cmake/tests/Swf9Corpus.cmake) · [Namespace constants](#namespace-defaults) · [E4X behavior](AVM2_XML.md). `dxns` and `dxnslate` require the method flag. |
-| Enumeration and membership | `1e–1f`, `23`, `32`, `b4` | [Property and prototype enumeration cases](../cmake/tests/Swf9Corpus.cmake). Remaining receiver combinations belong to the AVM2 differential checks. |
+| Enumeration and membership | `1e–1f`, `23`, `32`, `b4` | [Property and prototype enumeration cases](../cmake/tests/Swf9Corpus.cmake) · [Enumeration and return references](#enumeration-and-return-references). |
 | Calls, closures and construction | `40–42`, `44–46`, `49–4a`, `4c`, `4e–4f`, `58` | [Inheritance and initialization](../tests/avm2_inheritance.cpp) · [Closure and value capture](../tests/avm2_worker_values.cpp) · [Call and construction checks](#call-and-construction-checks). Early-bound `callmethod` (`43`) is outside the admitted set, as checked by the [ABC test](../tests/avm2_abc.cpp). |
 | Traits, lookup and fixed slots | `04–05`, `5d–61`, `66`, `68`, `6a`, `6c–6f` | [Script order and fixed slots](../tests/avm2_script_traits.cpp) · [Fixed-slot receiver inference](../src/avm2/verify_types.cpp). Unsupported name forms and runtime dispatch depend on the linked trait. |
 | Object and array literals | `55–56` | [Empty literals and verifier checks](../tests/avm2_abc.cpp) · [Object literal names](#object-literal-names) · [Dense array and authored receivers](../tests/avm2_array_members.cpp). |
 | Type tests and conversions | `70`, `73–77`, `80–89`, `95–96`, `b1–b3` | [Scalar conversion](../tests/avm2_scalar.cpp) · [Authored reference types and built-in coercions](../cmake/tests/Swf9Corpus.cmake). |
 | Arithmetic, comparison and bit operations | `90–94`, `97`, `a0–b0`, `c0–c7` | [Scalar traces and wrapping integer arithmetic](../tests/avm2_scalar.cpp). |
 | Debug records | `ef–f1` | [Source coordinates, locals, breakpoints and stepping](../tests/avm2_source_debug.cpp). The verifier retains source metadata in the plan. |
+
+### Enumeration and return references
+
+`QName` enumerates `uri` and `localName` as names, with `localName` first
+for values. `Namespace` enumerates `uri` before `prefix` in both forms.
+Return coercion raises catchable `TypeError` 1034 within the returning method.
+Independent films also verify bare returns, `int` with `instanceof`, and
+enumeration of arrays, plain objects and arguments.
+[Enumeration](../src/avm2/enumeration.cpp) · [Return handling](../src/avm2/execute.cpp) · [Pinned reference tests](../cmake/tests/Swf9Reference.cmake)
 
 ### Call and construction checks
 

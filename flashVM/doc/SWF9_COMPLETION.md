@@ -214,6 +214,12 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
+## v0.2283
+
+Eight independent films cover enumeration, typed returns and `instanceof`.
+The three Linux profiles passed 284, 284 and 265 SWF 9 tests and six focused
+AVM2 checks each. [Enumeration and return references](SWF9_MATRIX.md#enumeration-and-return-references)
+
 ## v0.2282
 
 Two independent films exercise class objects built by repeated `newclass`.

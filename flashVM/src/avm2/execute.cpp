@@ -228,23 +228,26 @@ FVM_Result Activation::control(const Instruction &ins, Invocation &state)
     case LookUpSwitch:
         return select_case(ins, state);
     case ReturnVoid:
-    {
-        /* EN: A bare return coerces undefined to the declared result type.
-         * RU: Возврат без операнда приводит undefined к объявленному типу результата. */
-        fvm_value_undefined(&state.result);
-        const FVM_Result result = coerce_operand(state.result, method_.result, method_.result_class);
-        state.returned = result == FVM_OK;
-        return result;
-    }
     case ReturnValue:
     {
-        const FVM_Result result = coerce_operand(stack_.back(), method_.result, method_.result_class);
+        /* EN: Coerce the rooted operand, or undefined for a bare return. A failed
+         * conversion raises the exception while this instruction is still in scope.
+         * RU: Привести удерживаемый операнд либо undefined при возврате без значения.
+         * Ошибка преобразования возникает в области текущей команды. */
+        const bool bare = ins.opcode == ReturnVoid;
+        FVM_Value &value = bare ? state.result : stack_.back();
+        if (bare)
+        {
+            fvm_value_undefined(&value);
+        }
+        const FVM_Result result = coerce_operand(value, method_.result, method_.result_class);
         if (result == FVM_OK)
         {
-            state.result = stack_.back();
+            state.result = value;
             state.returned = true;
         }
-        return result;
+        return result == FVM_ERROR ? raise_error(script_.context, NativeTypeError,
+            "Incompatible value for return type", FVM_AVM2_COERCION_ERROR) : result;
     }
     case Throw:
         return fvm_exception_raise(script_.context, &stack_.back());
