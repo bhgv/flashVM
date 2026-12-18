@@ -5,7 +5,8 @@
 
 
 /* EN/RU: See instance.hpp. / См. instance.hpp. */
-FVM_Result init_instance(FVM_AVM2Movie &movie, FVM_Object *receiver, size_t index, FVM_ExecutionWorkScope &work)
+FVM_Result init_instance(FVM_AVM2Movie &movie, FVM_Object *receiver, size_t index, const FVM_Value &token,
+                         FVM_ExecutionWorkScope &work)
 {
     FVM_Object *data = 0, *storage = receiver;
     const Class &klass = movie.classes[index];
@@ -56,7 +57,7 @@ FVM_Result init_instance(FVM_AVM2Movie &movie, FVM_Object *receiver, size_t inde
         }
     }
     FVM_ObjectRootScope retained(movie.owner, storage);
-    storage->resource_result = klass.scope.back();
+    storage->resource_result = token;
     storage->resource_result_valid = true;
     const FVM_Result result = initialize_instance_lineage(movie, index, *storage, work);
     if (result != FVM_OK)

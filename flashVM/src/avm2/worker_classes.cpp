@@ -24,7 +24,7 @@ namespace fvm_avm2
 bool describe_worker_class(const FVM_AVM2Movie &movie, const FVM_Value &value, WorkerScope &out)
 {
     const size_t index = class_index(movie, value);
-    if (index != FVM_AVM2_NO_CLASS)
+    if (index != FVM_AVM2_NO_CLASS && movie.classes[index].scope.back().object == value.object)
     {
         out.kind = ClassScope;
         out.index = index;
@@ -186,6 +186,12 @@ FVM_Result WorkerClasses::capture(const FVM_AVM2Movie &movie, fvm_detail::vector
         if (klass.scope.empty())
         {
             continue;
+        }
+        const Class *base = klass.base_class != FVM_AVM2_NO_CLASS ? &movie.classes[klass.base_class] :
+            klass.external_base.movie ? &klass.external_base.movie->classes[klass.external_base.index] : 0;
+        if (base && (base->scope.empty() || class_base_token(movie, i, *klass.scope.back().object) != base->scope.back().object))
+        {
+            return FVM_UNSUPPORTED;
         }
         Image image = {i, scopes_.size(), klass.scope.size(), fields_.size(), 0};
         for (size_t n = 0; n < image.scope_count; ++n)

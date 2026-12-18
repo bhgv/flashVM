@@ -93,7 +93,7 @@ FVM_Result snapshot_scopes(FVM_AVM2Movie &movie, FVM_Object *function, Program &
         }
         if (method.static_member)
         {
-            return FVM_OK;
+            return receiver == movie.classes[method.klass].scope.back().object ? FVM_OK : FVM_UNSUPPORTED;
         }
         const FVM_Value value = object(receiver);
         const WorkerGraphCapture graph = {movie, 0, 0, 0, slots.plans(), 0};

@@ -118,7 +118,7 @@ FVM_Result sample_value(Script &script, const FVM_SampleData &sample, FVM_Value 
         const Instance authored = instance(script.movie, target);
         if (authored.index != FVM_AVM2_NO_CLASS)
         {
-            value->indexed[LibraryFifth] = script.movie.classes[authored.index].scope.back();
+            value->indexed[LibraryFifth] = authored.storage->resource_result;
         }
         else
         {

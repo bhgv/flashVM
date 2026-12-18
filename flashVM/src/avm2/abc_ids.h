@@ -66,6 +66,9 @@
 #define FVM_AVM2_NO_SLOT ((size_t)-1) /* No matching slot in the lexical script. */
 #define FVM_AVM2_CLASS_INDEX_SLOT 0U /* Private class value's numeric index in the domain. */
 #define FVM_AVM2_CLASS_FIELD_BASE 1U /* First stored field key on a class object. */
+#define FVM_AVM2_CLASS_BASE_TOKEN_SLOT 0x80000000UL /* Immediate runtime base of an authored class token. */
+#define FVM_AVM2_CLASS_CAPTURE_COUNT_SLOT 0x80000001UL /* Number of outer scopes on a secondary class token. */
+#define FVM_AVM2_CLASS_CAPTURE_FIRST_SLOT 0x80000002UL /* First outer scope entry on a secondary class token. */
 #define FVM_AVM2_NO_ENTRY ((size_t)-1) /* A method or binding has no script owner. */
 #define FVM_AVM2_NO_METHOD ((size_t)-1) /* This function has no enclosing method. */
 

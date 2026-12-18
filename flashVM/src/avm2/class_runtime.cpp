@@ -93,7 +93,7 @@ FVM_Result Script::new_class(size_t index, const FVM_Value &base, const FVM_Valu
         FVM_Object *expected = load_object(movie.resource, klass.base);
         correct_base = expected && base.type == FVM_VALUE_OBJECT && base.object == expected;
     }
-    if (klass.entry != this->index || !klass.scope.empty() || !correct_base)
+    if (klass.entry != this->index || !correct_base)
     {
         return FVM_ERROR;
     }
@@ -103,6 +103,7 @@ FVM_Result Script::new_class(size_t index, const FVM_Value &base, const FVM_Valu
     {
         return FVM_INVALID_ARGUMENT;
     }
+    const bool primary = klass.scope.empty();
     FVM_Object *value = 0;
     FVM_Result result = allocate_class(movie, index, captured, available, value);
     if (result != FVM_OK)
@@ -110,22 +111,31 @@ FVM_Result Script::new_class(size_t index, const FVM_Value &base, const FVM_Valu
         return result;
     }
     FVM_ObjectRootScope retained(context, value);
-    for (size_t i = 0; i < outer_count; ++i)
-    {
-        klass.scope[i] = outer[i];
-    }
-    for (size_t i = 0; i < local.size(); ++i)
-    {
-        klass.scope[outer_count + i] = local[i];
-    }
+    const FVM_Value token = object(value);
     try
     {
+        if (klass.base_class != FVM_AVM2_NO_CLASS || klass.external_base.movie)
+        {
+            value->indexed[FVM_AVM2_CLASS_BASE_TOKEN_SLOT] = base;
+        }
+        for (size_t i = 0; i < captured; ++i)
+        {
+            const FVM_Value &scope = i < outer_count ? outer[i] :
+                i + 1 == captured ? token : local[i - outer_count];
+            if (primary)
+            {
+                klass.scope[i] = scope;
+            }
+            else
+            {
+                value->indexed[FVM_AVM2_CLASS_CAPTURE_FIRST_SLOT + i] = scope;
+            }
+        }
         result = initialize_fields(movie, value, klass.statics, work);
         if (result == FVM_OK)
         {
             FVM_Value ignored;
-            result = Activation::invoke(*this, klass.static_init, klass.scope.back(), 0, 0, available,
-                                        depth, ignored, klass.scope.begin());
+            result = Activation::invoke(*this, klass.static_init, token, 0, 0, available, depth, ignored);
         }
     }
     catch (const std::bad_alloc &)
@@ -138,13 +148,17 @@ FVM_Result Script::new_class(size_t index, const FVM_Value &base, const FVM_Valu
     }
     if (result == FVM_OK)
     {
-        out = klass.scope.back();
+        out = token;
     }
-    else
+    else if (primary)
     {
         fvm_detail::vector<FVM_Value> empty;
         klass.scope.swap(empty);
         movie.state_bytes -= captured * sizeof(FVM_Value) + klass.statics.field_count * sizeof(Slots::entry);
+    }
+    else
+    {
+        value->indexed.erase(FVM_AVM2_CLASS_CAPTURE_COUNT_SLOT);
     }
     return result;
 }
@@ -190,8 +204,7 @@ FVM_Result Activation::class_operation(const Instruction &ins)
             Script owner(script_.context, *parent.movie, base.entry, root, script_.work);
             FVM_Value ignored;
             const FVM_Value *args = ins.arguments ? stack_.begin() + first + 1 : 0;
-            result = invoke(owner, base.instance_init, receiver, ins.arguments, args, available_, depth_ + 1,
-                            ignored, base.scope.begin());
+            result = invoke(owner, base.instance_init, receiver, ins.arguments, args, available_, depth_ + 1, ignored);
         }
         else if (movie.classes[method_.klass].base == NativeArray)
         {

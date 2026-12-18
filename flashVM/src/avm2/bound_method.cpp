@@ -441,8 +441,7 @@ FVM_Result invoke_function(FVM_Context *context, FVM_Object *function, const FVM
         {
             return FVM_ERROR;
         }
-        const FVM_Value *outer = method.klass == FVM_AVM2_NO_CLASS ? 0 : movie->classes[method.klass].scope.begin();
-        return fvm_native_result(context, Activation::invoke(script, index, bound, count, args, available, depth, out, outer, function), &out);
+        return fvm_native_result(context, Activation::invoke(script, index, bound, count, args, available, depth, out, 0, function), &out);
     }
     FVM_Value outer[FVM_AVM2_CLASS_SCOPES];
     for (size_t i = 0; i < method.outer; ++i)

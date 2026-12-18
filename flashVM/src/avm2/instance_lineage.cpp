@@ -50,16 +50,21 @@ FVM_Result initialize_instance_lineage(FVM_AVM2Movie &movie, size_t index, FVM_O
                                       FVM_ExecutionWorkScope &work)
 {
     const Class *lineage[FVM_AVM2_CLASS_DEPTH];
+    FVM_Object *token = storage.resource_result.object;
     size_t count = 0;
     for (size_t current = index; current != FVM_AVM2_NO_CLASS; current = movie.classes[current].base_class)
     {
+        if (!token)
+        {
+            return FVM_ERROR;
+        }
         lineage[count++] = &movie.classes[current];
+        token = class_base_token(movie, current, *token);
     }
     const ExternalBase &base = lineage[count - 1]->external_base;
     if (base.movie)
     {
-        const Class &klass = base.movie->classes[base.index];
-        if (klass.scope.empty())
+        if (!token)
         {
             return FVM_ERROR;
         }
@@ -70,7 +75,7 @@ FVM_Result initialize_instance_lineage(FVM_AVM2Movie &movie, size_t index, FVM_O
             return result;
         }
         FVM_ObjectRootScope retained(movie.owner, table);
-        table->resource_result = klass.scope.back();
+        table->resource_result = fvm_movieclip_storage::object(token);
         table->resource_result_valid = true;
         result = initialize_instance_lineage(*base.movie, base.index, *table, work);
         if (result != FVM_OK)

@@ -282,7 +282,9 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
                 {
                     return FVM_UNSUPPORTED;
                 }
-                record.needs_with = true;
+                // EN: A class can capture an authored instance beyond the script global.
+                // RU: Класс может захватить авторский экземпляр за пределами глобальной области.
+                record.needs_with = body.initial_scope <= 1;
             }
         }
         record.pushes = 1;

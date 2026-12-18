@@ -214,6 +214,14 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
+## v0.2282
+
+Two independent films exercise class objects built by repeated `newclass`.
+The traces include static, instance, bound and `callstatic` calls and calls to
+different runtime bases. Both films keep the original ABC and use a v9 SWF
+header. The three Linux profiles passed 276, 276 and 257 SWF 9 tests and
+six focused AVM2 checks each. [Class captures and calls](SWF9_MATRIX.md#call-and-construction-checks)
+
 ## v0.2281
 
 `constructsuper_null` checks both missing receiver values inside a

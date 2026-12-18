@@ -10,6 +10,7 @@
 #include "abc_ids.h"
 #include "domain_resource.hpp"
 #include "host_bindings.hpp"
+#include "instance.hpp"
 #include "loader.hpp"
 #include "movie_security.hpp"
 #include "scalar_classes.hpp"
@@ -301,11 +302,20 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
     }
     Method &method = script.movie.methods[index];
     size_t outer_count = method.outer;
+    fvm_detail::vector<FVM_Value> alternate;
     if (method.klass != FVM_AVM2_NO_CLASS)
     {
         // EN: Flex can overstate the initial scope depth of methods with an activation.
         // RU: Flex может завышать начальную глубину области в методах с активацией.
-        const size_t captured = script.movie.classes[method.klass].scope.size();
+        size_t captured = script.movie.classes[method.klass].scope.size();
+        if (!outer)
+        {
+            outer = class_method_scope(script.movie, index, receiver, alternate, captured);
+        }
+        if (!captured)
+        {
+            return FVM_ERROR;
+        }
         if (outer_count > captured)
         {
             outer_count = captured;
@@ -409,7 +419,7 @@ FVM_Result Activation::call(const Instruction &ins)
     }
     else if (ins.opcode == CallStatic)
     {
-        result = call_script(ins.index, receiver, ins.arguments, args, value);
+        result = call_script(ins.index, receiver, ins.arguments, args, value, true);
     }
     else if (ins.opcode == Construct)
     {

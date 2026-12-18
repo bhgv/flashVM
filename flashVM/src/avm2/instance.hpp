@@ -25,6 +25,24 @@ struct Instance
 size_t class_index(const FVM_AVM2Movie &movie, const FVM_Value &value);
 
 
+/* [GC:] EN: Borrow token's immediate authored base, using the restored plan for worker tokens.
+ * RU: Заимствовать прямую авторскую базу token из объекта либо из восстановленного плана потока. */
+FVM_Object *class_base_token(const FVM_AVM2Movie &movie, size_t index, const FVM_Object &token);
+
+
+/* [GC:] EN: Find the exact class token for index in the rooted receiver's instance lineage.
+ * RU: Найти точный объект класса index в цепочке удерживаемого экземпляра. */
+FVM_Object *instance_class_token(const FVM_AVM2Movie &movie, const Instance &receiver, size_t index);
+
+
+/* [GC:] EN: Borrow the declaring capture of method on rooted receiver. Alternate captures
+ * are copied into caller-owned storage. Set count to zero for an incompatible receiver.
+ * RU: Заимствовать области метода method по удерживаемому receiver. Дополнительный захват
+ * скопировать в storage вызывающего. При несовместимом получателе записать ноль в count. */
+const FVM_Value *class_method_scope(const FVM_AVM2Movie &movie, size_t method, const FVM_Value &receiver,
+                                    fvm_detail::vector<FVM_Value> &storage, size_t &count);
+
+
 /* EN: Borrow the verified private state of a same-domain instance.
  * RU: Заимствовать проверенное закрытое состояние экземпляра данного домена. */
 FVM_AVM2Movie *instance_domain(FVM_Context *, const FVM_Value &);
@@ -89,9 +107,10 @@ FVM_Result delete_dynamic(FVM_Object *storage, const FVM_Value &name);
 bool display_node(const FVM_AVM2Movie &movie, const FVM_Value &value);
 
 
-/* [GC:] EN: Publish fields of every class in the lineage before the constructor runs.
- * RU: Опубликовать поля всех классов иерархии перед выполнением конструктора. */
-FVM_Result init_instance(FVM_AVM2Movie &movie, FVM_Object *receiver, size_t index, FVM_ExecutionWorkScope &work);
+/* [GC:] EN: Publish fields from the exact rooted class token's lineage before construction.
+ * RU: Опубликовать поля цепочки точного удерживаемого объекта класса перед конструктором. */
+FVM_Result init_instance(FVM_AVM2Movie &movie, FVM_Object *receiver, size_t index, const FVM_Value &token,
+                         FVM_ExecutionWorkScope &work);
 
 
 /* [GC:] EN: Initialize the explicit defaults of layout in the rooted slot storage.

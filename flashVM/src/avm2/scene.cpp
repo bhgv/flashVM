@@ -335,7 +335,8 @@ FVM_Result construct_instance(Script &script, FVM_Object *clip, size_t index, si
     {
         return FVM_ERROR;
     }
-    FVM_Result result = init_instance(script.movie, clip, index, script.work);
+    FVM_ObjectRootScope retained(script.context, token->object);
+    FVM_Result result = init_instance(script.movie, clip, index, *token, script.work);
     if (result == FVM_OK && !ordinary_base(klass.base) && klass.base != NativeFont)
     {
         mark_display(clip, klass.base);
@@ -347,7 +348,6 @@ FVM_Result construct_instance(Script &script, FVM_Object *clip, size_t index, si
     }
     FVM_Value ignored;
     const FVM_Value receiver = object(clip);
-    return Activation::invoke(declaring, klass.instance_init, receiver, count, args, available, depth,
-                              ignored, klass.scope.begin());
+    return Activation::invoke(declaring, klass.instance_init, receiver, count, args, available, depth, ignored);
 }
 }

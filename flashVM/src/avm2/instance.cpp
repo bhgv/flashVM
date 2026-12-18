@@ -12,8 +12,10 @@
 #include "../core/property_key.hpp"
 #include "class_layout.hpp"
 #include "domain_resource.hpp"
+#include "external_classes.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
+#include "loader_state.hpp"
 #include "scalar_classes.hpp"
 #include "script.hpp"
 #include "../capi/table_index_binding.hpp"
@@ -58,45 +60,7 @@ size_t isolated_class(const FVM_AVM2Movie &movie, FVM_Object *storage)
 }
 
 
-/* EN/RU: See instance.hpp. / См. instance.hpp. */
-size_t class_index(const FVM_AVM2Movie &movie, const FVM_Value &value)
-{
-    FVM_Object *klass = value.type == FVM_VALUE_OBJECT ? value.object : 0;
-    if (!klass || klass->owner != movie.owner || klass->resource_kind != FVM_RESOURCE_AVM2_CLASS ||
-        !klass->resource_result_valid || klass->resource_result.type != FVM_VALUE_OBJECT ||
-        klass->resource_result.object != movie.resource)
-    {
-        return FVM_AVM2_NO_CLASS;
-    }
-    const Slots::const_iterator index = klass->indexed.find(FVM_AVM2_CLASS_INDEX_SLOT);
-    if (index == klass->indexed.end() || index->second.type != FVM_VALUE_NUMBER)
-    {
-        return FVM_AVM2_NO_CLASS;
-    }
-    const double n = index->second.number;
-    if (!(n >= 0 && n < movie.classes.size()) || std::floor(n) != n)
-    {
-        return FVM_AVM2_NO_CLASS;
-    }
-    const size_t slot = static_cast<size_t>(n);
-    const Class &declared = movie.classes[slot];
-    return !declared.scope.empty() && declared.scope.back().object == klass ? slot : FVM_AVM2_NO_CLASS;
-}
-
-
-/* EN/RU: See instance.hpp. / См. instance.hpp. */
-bool class_method_receiver(const FVM_AVM2Movie &movie, size_t index, const FVM_Value &receiver)
-{
-    const Method &method = movie.methods[index];
-    const Class &klass = movie.classes[method.klass];
-    if (klass.scope.empty() || index == klass.static_init || index == klass.instance_init ||
-        method.outer_required > klass.scope.size())
-    {
-        return false;
-    }
-    return method.static_member ? class_index(movie, receiver) == method.klass :
-        is_subclass(movie, instance(movie, receiver).index, method.klass);
-}
+#include "class_token.inc"
 
 
 /* EN: Get the stored authored instance or display sidecar.
@@ -192,7 +156,8 @@ FVM_Result prototype_membership(const FVM_AVM2Movie &movie, const FVM_Value &val
     }
     if (klass != FVM_AVM2_NO_CLASS)
     {
-        matches = !domain->classes[klass].interface_type && is_subclass(*domain, instance(*domain, value).index, klass);
+        matches = !domain->classes[klass].interface_type &&
+            instance_class_token(*domain, instance(*domain, value), klass) == right;
         return FVM_OK;
     }
     if (native != NoNative)
@@ -339,33 +304,6 @@ FVM_Result initialize_fields(const FVM_AVM2Movie &movie, FVM_Object *storage, co
             storage->indexed[field_key(storage, i)] = value;
         }
     }
-    return FVM_OK;
-}
-
-
-/* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
-FVM_Result allocate_class(FVM_AVM2Movie &movie, size_t index, size_t count, size_t available, FVM_Object *&out)
-{
-    Class &klass = movie.classes[index];
-    const size_t scope_bytes = count * sizeof(FVM_Value);
-    if (movie.state_bytes > available || scope_bytes > available - movie.state_bytes ||
-        klass.statics.field_count > (available - movie.state_bytes - scope_bytes) / sizeof(Slots::entry))
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    const FVM_Result result = fvm_object_create(movie.owner, &out);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    FVM_ObjectRootScope retained(movie.owner, out);
-    out->resource_kind = FVM_RESOURCE_AVM2_CLASS;
-    out->resource_result = object(movie.resource);
-    out->resource_result_valid = true;
-    out->indexed[FVM_AVM2_CLASS_INDEX_SLOT] = number(static_cast<double>(index));
-    klass.scope.resize(count);
-    klass.scope.back() = object(out);
-    movie.state_bytes += scope_bytes + klass.statics.field_count * sizeof(Slots::entry);
     return FVM_OK;
 }
 

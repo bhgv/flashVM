@@ -41,6 +41,14 @@ paths in each family.
 
 ### Call and construction checks
 
+Repeated `newclass` on one ABC descriptor retains the capture and exact base
+of each class object. Instance, static and detached method calls use the
+receiver's class environment. `callstatic` selects the first registered
+environment. The independent movies verify captures `50` and `70`, then the
+base calls `99` and `67`, in interpreter and JIT. Worker snapshots address
+classes by descriptor and report `FVM_UNSUPPORTED` for alternate identities.
+[Class token and capture](../src/avm2/class_token.inc) · [Capture reference](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/getouterscope_two_classobjects) · [Super call reference](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/supercall_two_classobjects)
+
 In v0.2281, the constructor of a class with a directly initialized native
 base can catch a null or undefined `constructsuper` receiver and report
 `TypeError` 1009. A number's public constructor lookup can select a value

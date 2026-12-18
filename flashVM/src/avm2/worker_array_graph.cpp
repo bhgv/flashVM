@@ -96,7 +96,8 @@ FVM_Result WorkerGraphCapture::describe(FVM_Object &object, FVM_Object *&fields,
     }
     const Instance target = instance(*origin, receiver);
     if (!target.storage || target.index >= origin->classes.size() ||
-        origin->classes[target.index].base != (array ? NativeArray : NativeObject))
+        origin->classes[target.index].base != (array ? NativeArray : NativeObject) ||
+        target.storage->resource_result.object != origin->classes[target.index].scope.back().object)
     {
         return FVM_UNSUPPORTED;
     }
@@ -106,7 +107,8 @@ FVM_Result WorkerGraphCapture::describe(FVM_Object &object, FVM_Object *&fields,
     {
         if (plan_index(base.movie) == FVM_AVM2_NO_SLOT || !storage ||
             storage->owner != movie.owner || storage->resource_kind != FVM_RESOURCE_PLAIN_OBJECT ||
-            !storage->resource_result_valid || class_index(*base.movie, storage->resource_result) != base.index)
+            !storage->resource_result_valid || class_index(*base.movie, storage->resource_result) != base.index ||
+            storage->resource_result.object != base.movie->classes[base.index].scope.back().object)
         {
             return FVM_UNSUPPORTED;
         }
@@ -168,8 +170,12 @@ FVM_Object *WorkerGraphCapture::method_receiver(FVM_Object &function, size_t &me
     }
     FVM_Object *fields = 0;
     size_t klass = 0, receiver_plan = 0;
-    return origin->methods[method].static_member ||
-        describe(*receiver, fields, klass, receiver_plan) == FVM_OK ? receiver : 0;
+    if (origin->methods[method].static_member)
+    {
+        WorkerScope scope;
+        return describe_worker_class(*origin, fvm_movieclip_storage::object(receiver), scope) ? receiver : 0;
+    }
+    return describe(*receiver, fields, klass, receiver_plan) == FVM_OK ? receiver : 0;
 }
 
 

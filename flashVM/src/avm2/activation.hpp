@@ -272,10 +272,12 @@ class Activation
                              const FVM_Value &value, bool init);
 
 
-    /* EN: Invoke a verified method in its declared lexical script with rooted arguments.
-     * RU: Вызвать проверенный метод в скрипте-владельце с удерживаемыми аргументами. */
+    /* EN: Invoke a verified method with rooted arguments in its declaring script.
+     * A direct ABC call selects the first method environment of the declaring class.
+     * RU: Вызвать проверенный метод в скрипте-владельце с удерживаемыми аргументами.
+     * Прямой вызов ABC выбирает первую область метода объявившего класса. */
     FVM_Result call_script(size_t method, const FVM_Value &receiver, size_t count,
-                           const FVM_Value *args, FVM_Value &out);
+                           const FVM_Value *args, FVM_Value &out, bool direct = false);
 
 
     /* [GC:] EN: Read function from a typed field and invoke it with receiver and rooted args.

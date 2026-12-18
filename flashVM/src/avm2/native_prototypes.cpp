@@ -163,14 +163,16 @@ FVM_Result authored_prototype(Script &script, FVM_AVM2Movie &domain, size_t inde
     FVM_Result result = script.work.step();
     const Class &klass = domain.classes[index];
     FVM_Value base;
-    if (result == FVM_OK && klass.base_class != FVM_AVM2_NO_CLASS)
+    if (result == FVM_OK && (klass.base_class != FVM_AVM2_NO_CLASS || klass.external_base.movie))
     {
-        const Class &parent = domain.classes[klass.base_class];
-        if (parent.scope.empty())
+        FVM_Object *parent = class_base_token(domain, index, token);
+        if (!parent)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        result = authored_prototype(script, domain, klass.base_class, *parent.scope.back().object, base);
+        FVM_AVM2Movie &base_domain = klass.external_base.movie ? *klass.external_base.movie : domain;
+        const size_t base_index = klass.external_base.movie ? klass.external_base.index : klass.base_class;
+        result = authored_prototype(script, base_domain, base_index, *parent, base);
     }
     else if (result == FVM_OK)
     {
@@ -299,7 +301,7 @@ FVM_Result object_is_prototype(Script &script, const FVM_Value &receiver, const 
         {
             const size_t index = class_index(*domain, token);
             matches = index != FVM_AVM2_NO_CLASS && !domain->classes[index].interface_type &&
-                is_subclass(*domain, instance(*domain, candidate).index, index);
+                instance_class_token(*domain, instance(*domain, candidate), index) == token.object;
         }
         else
         {

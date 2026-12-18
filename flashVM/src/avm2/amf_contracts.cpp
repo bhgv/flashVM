@@ -232,8 +232,7 @@ FVM_Result collect_amf_properties(Script &script, const FVM_Value &writer, const
     FVM_Value ignored;
     const Method &method = script.movie.methods[member->target];
     Script owner(script.context, script.movie, method.entry, script.root, script.work);
-    status = Activation::invoke(owner, member->target, writer, 2, args, available, depth, ignored,
-                                script.movie.classes[method.klass].scope.begin());
+    status = Activation::invoke(owner, member->target, writer, 2, args, available, depth, ignored);
     used = available - remaining;
     return status;
 }
@@ -242,14 +241,15 @@ FVM_Result collect_amf_properties(Script &script, const FVM_Value &writer, const
  * RU: Найти зарегистрированный псевдоним обычного экземпляра IExternalizable. */
 FVM_Result external_alias(Script &script, const FVM_Value &value, FVM_Value &out)
 {
-    const size_t index = instance(script.movie, value).index;
+    const Instance target = instance(script.movie, value);
+    const size_t index = target.index;
     FVM_Object *aliases = class_aliases(script.context);
     if (!aliases || index == FVM_AVM2_NO_CLASS || script.movie.classes[index].base != NativeObject ||
         !(script.movie.classes[index].amf_interfaces & AmfExternalContract))
     {
         return FVM_UNSUPPORTED;
     }
-    const FVM_Object *token = script.movie.classes[index].scope.back().object;
+    const FVM_Object *token = target.storage->resource_result.object;
     const fvm_movieclip_storage::Properties &entries = aliases->properties;
     for (fvm_movieclip_storage::Properties::const_iterator i = entries.begin(); i != entries.end(); ++i)
     {
@@ -329,8 +329,7 @@ FVM_Result call_external_method(Script &script, const FVM_Value &value, AmfStrea
     FVM_Value ignored;
     const Method &method = script.movie.methods[member->target];
     Script owner(script.context, script.movie, method.entry, script.root, script.work);
-    return Activation::invoke(owner, member->target, value, 1, &view, available, depth, ignored,
-                              script.movie.classes[method.klass].scope.begin());
+    return Activation::invoke(owner, member->target, value, 1, &view, available, depth, ignored);
 }
 
 

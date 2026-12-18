@@ -98,12 +98,13 @@ namespace
 {
 
 
-/* [GC:] EN: Run index from script's movie with its lexical scopes, receiver and arguments.
- * Use the owner's shared limits and propagate initialization and execution failures.
- * RU: Вызвать index из фильма script с его областями, получателем и аргументами.
- * Использовать общие ограничения владельца и вернуть ошибки инициализации и выполнения. */
+/* [GC:] EN: Run index with rooted receiver and args within the owner's limits. A direct
+ * ABC call uses the first method environment registered by its declaring class.
+ * RU: Вызвать index с удерживаемыми receiver и args в пределах бюджета владельца.
+ * Прямой вызов ABC использует первую область метода, зарегистрированную его классом. */
 FVM_Result invoke_script(Script &script, size_t index, const FVM_Value &receiver, size_t count,
-                         const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out)
+                         const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out,
+                         bool direct = false)
 {
     const Method &method = script.movie.methods[index];
     const FVM_Value *outer = 0;
@@ -113,7 +114,10 @@ FVM_Result invoke_script(Script &script, size_t index, const FVM_Value &receiver
         {
             return FVM_ERROR;
         }
-        outer = script.movie.classes[method.klass].scope.begin();
+        if (direct)
+        {
+            outer = script.movie.classes[method.klass].scope.begin();
+        }
     }
     if (method.entry == script.index)
     {
@@ -259,9 +263,9 @@ FVM_Result Activation::lookup_member(size_t klass, const Instance &target, const
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::call_script(size_t index, const FVM_Value &receiver, size_t count,
-                                   const FVM_Value *args, FVM_Value &out)
+                                   const FVM_Value *args, FVM_Value &out, bool direct)
 {
-    return invoke_script(script_, index, receiver, count, args, available_, depth_ + 1, out);
+    return invoke_script(script_, index, receiver, count, args, available_, depth_ + 1, out, direct);
 }
 
 
