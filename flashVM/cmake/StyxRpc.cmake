@@ -1,6 +1,16 @@
 # Copyright (c) 2026 bhgv
 # EN: Optional hosted VM bridge using an independently installed StyxRpc SDK.
 # RU: Хостовый мост VM с отдельно установленным SDK StyxRpc.
+
+# EN: Link a target executable to check the optional Ropen iounit test wrapper.
+# RU: Проверить линковку целевой программы с необязательной обёрткой iounit Ropen.
+function(fvm_check_styx_loader_wrap)
+    include(CheckCXXSourceCompiles)
+    set(CMAKE_TRY_COMPILE_TARGET_TYPE EXECUTABLE)
+    list(APPEND CMAKE_REQUIRED_LIBRARIES "-Wl,--wrap=convS2M")
+    check_cxx_source_compiles("int main() { return 0; }" FVM_STYX_LOADER_WRAP)
+endfunction()
+
 set(fvm_styxrpc_default OFF)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SIZEOF_VOID_P EQUAL 8 AND FVM_ENABLE_OS_PORTS AND
         CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64|aarch64|arm64|riscv64|rv64)$")
@@ -91,10 +101,13 @@ if(FVM_ENABLE_STYXRPC)
             target_link_libraries(flashvm_tests_styxrpc_avm2_movies PRIVATE flashvm_styxrpc Styx::bidir)
             set_property(TARGET flashvm_tests_styxrpc_avm2_movies PROPERTY C_STANDARD 99)
             if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND TARGET styxrpc AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-                target_sources(flashvm_tests_styxrpc_avm2_movies PRIVATE tests/styxrpc/avm2-loader-iounit.c)
-                target_compile_definitions(flashvm_tests_styxrpc_avm2_movies PRIVATE FVM_TEST_LOADER_OPEN_UNIT)
-                set_property(TARGET flashvm_tests_styxrpc_avm2_movies
-                    APPEND_STRING PROPERTY LINK_FLAGS " -Wl,--wrap=convS2M")
+                fvm_check_styx_loader_wrap()
+                if(FVM_STYX_LOADER_WRAP)
+                    target_sources(flashvm_tests_styxrpc_avm2_movies PRIVATE tests/styxrpc/avm2-loader-iounit.c)
+                    target_compile_definitions(flashvm_tests_styxrpc_avm2_movies PRIVATE FVM_TEST_LOADER_OPEN_UNIT)
+                    set_property(TARGET flashvm_tests_styxrpc_avm2_movies
+                        APPEND_STRING PROPERTY LINK_FLAGS " -Wl,--wrap=convS2M")
+                endif()
             endif()
             add_test(NAME flashvm_tests_styxrpc_avm2_movies COMMAND flashvm_tests_styxrpc_avm2_movies
                 ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/DomainMain.swf

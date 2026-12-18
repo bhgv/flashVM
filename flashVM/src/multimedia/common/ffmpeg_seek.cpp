@@ -1,13 +1,16 @@
 /* OS: FFmpeg-supported targets; files must expose a seekable demuxer. */
 #include "ffmpeg.hpp" /* Import native time-base and decoder APIs. */
 #ifdef MEDIA          /* Omit FFmpeg references from NO_MEDIA builds. */
+#include <limits>
 
 
 /* Seek to a preceding keyframe and discard all old decoder references. */
 FVM_Result fvm_ffmpeg_seek(void *opaque, double seconds)                /* The common layer already rejects nonfinite/negative time. */
 {                                                                       /* Begin real demuxer seeking. */
     FVM_FFmpegStream *stream = static_cast<FVM_FFmpegStream *>(opaque); /* Recover this session's native state. */
-    if (seconds >= (double)INT64_MAX / AV_TIME_BASE)                    /* Check this precondition before entering the following operation. */
+    /* EN: Bound the conversion to FFmpeg's signed timestamp type.
+     * RU: Ограничить преобразование знаковым типом времени FFmpeg. */
+    if (seconds >= static_cast<double>((std::numeric_limits<int64_t>::max)()) / AV_TIME_BASE)
     {                                                                   /* Begin conditional branch: Check this precondition before entering the following operation. */
         return FVM_INVALID_ARGUMENT;                                    /* Avoid overflowing FFmpeg's signed timestamp representation.
                                       */

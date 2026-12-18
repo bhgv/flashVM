@@ -2,6 +2,7 @@
 #include "ffmpeg.hpp" /* Import native decoding and conversion contracts. */
 #ifdef MEDIA          /* Exclude decoder calls when multimedia dependencies are disabled. */
 #include <errno.h>    /* Interpret FFmpeg's EAGAIN result. */
+#include <limits>
 
 
 /* Receive exactly one output frame; unrelated streams are skipped and EOF is drained. */
@@ -15,8 +16,9 @@ FVM_Result fvm_ffmpeg_read(void *opaque, FVM_MediaFrame *out)                  /
             avcodec_receive_frame(stream->codec, stream->frame);               /* Ask the real decoder for its next output. */
         if (result == 0)                                                       /* Convert a successfully decoded native frame. */
         {                                                                      /* Set timestamps before format-specific buffer conversion. */
-            out->has_timestamp =                                               /* Preserve missing timestamps explicitly. */
-                stream->frame->best_effort_timestamp != AV_NOPTS_VALUE;        /* Preserve missing timestamps explicitly. */
+            /* EN: AV_NOPTS_VALUE is the minimum signed timestamp.
+             * RU: AV_NOPTS_VALUE равен минимуму знакового времени. */
+            out->has_timestamp = stream->frame->best_effort_timestamp != (std::numeric_limits<int64_t>::min)();
             if (out->has_timestamp)                                            /* Check this precondition before entering the following operation. */
             {                                                                  /* Begin conditional branch: Check this precondition before entering the following operation. */
                 out->seconds =                                                 /* Convert the stream clock to seconds. */

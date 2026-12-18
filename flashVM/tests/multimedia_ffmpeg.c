@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include "flashvm/multimedia.h"
 #include "flashvm/avm1.h"
+#include <float.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -154,6 +155,11 @@ int main(void)
     if (!(fvm_media_read(session, &frame) == FVM_NOT_FOUND))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
+        exit(EXIT_FAILURE);
+    }
+    if (fvm_media_seek(session, DBL_MAX) != FVM_INVALID_ARGUMENT)
+    {
+        fprintf(stderr, "FFmpeg accepted a seek beyond its timestamp range\n");
         exit(EXIT_FAILURE);
     }
     if (!(fvm_media_seek(session, 0) == FVM_OK))
