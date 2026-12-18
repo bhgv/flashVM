@@ -53,6 +53,11 @@ namespace fvm_avm2
 FVM_Result Activation::call_late_property(const FVM_Value &receiver, const FVM_Value &key,
                                           size_t count, const FVM_Value *args, FVM_Value &out)
 {
+    const FVM_Result checked = check_property_receiver(receiver, &key);
+    if (checked != FVM_OK)
+    {
+        return checked;
+    }
     XmlName qualified;
     if (!dictionary_value(script_.context, receiver) && xml_qname(script_.context, key, qualified))
     {
@@ -121,6 +126,11 @@ FVM_Result Activation::call_late_property(const FVM_Value &receiver, const FVM_V
 FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &receiver,
                                      const FVM_Value *args, FVM_Value &value)
 {
+    const FVM_Result checked = check_property_receiver(receiver);
+    if (checked != FVM_OK)
+    {
+        return checked;
+    }
     FVM_Result result;
     const Property &binding = script_.movie.properties[ins.index];
     const bool super = ins.opcode == CallSuper || ins.opcode == CallSuperVoid;

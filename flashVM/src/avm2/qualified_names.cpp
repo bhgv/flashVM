@@ -209,6 +209,11 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
     {
         return find_qualified_scope(selector, set, opcode == FindQualifiedStrictLate, out);
     }
+    const FVM_Result checked = check_property_receiver(receiver);
+    if (checked != FVM_OK)
+    {
+        return checked;
+    }
     if (owner_entry != FVM_AVM2_NO_ENTRY && !deep)
     {
         const Property *global;
@@ -392,11 +397,6 @@ FVM_Result Activation::dispatch_qualified(const Instruction &ins, const Property
     {
         fvm_value_boolean(&out, true);
         return FVM_OK;
-    }
-    if (receiver.type == FVM_VALUE_NULL || receiver.type == FVM_VALUE_UNDEFINED)
-    {
-        return raise_error(context, NativeTypeError, "Invalid property receiver",
-            receiver.type == FVM_VALUE_NULL ? FVM_AVM2_NULL_PROPERTY_ERROR : FVM_AVM2_UNDEFINED_PROPERTY_ERROR);
     }
     return raise_error(context, NativeReferenceError, "Qualified property is unavailable",
         write ? FVM_AVM2_SEALED_WRITE_ERROR : FVM_AVM2_SEALED_READ_ERROR);

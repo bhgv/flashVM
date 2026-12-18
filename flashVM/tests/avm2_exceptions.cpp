@@ -127,10 +127,11 @@ bool playback(const Bytes &image, FVM_Context *context, FVM_ExecutionMode mode, 
 
 
 /* EN: Wrap size bytes of code in an eager method with an optional five-field handler
- * and max_scope entries of local scope stack.
+ * and max_scope entries of local scope stack and local_count registers.
  * RU: Собрать size байтов кода в немедленный метод с необязательным обработчиком
- * из пяти полей и стеком областей глубиной max_scope. */
-Bytes eager(const unsigned char *code, size_t size, const unsigned char *handler, unsigned int max_scope = 0)
+ * из пяти полей, стеком областей глубиной max_scope и local_count регистрами. */
+Bytes eager(const unsigned char *code, size_t size, const unsigned char *handler,
+            unsigned int max_scope = 0, unsigned int local_count = 1)
 {
     const unsigned char header[] = {
         16, 0, 46, 0,      /* ABC 46.16. */
@@ -141,7 +142,7 @@ Bytes eager(const unsigned char *code, size_t size, const unsigned char *handler
         1                 /* One method body. */
     };
     Bytes abc(header, header + sizeof(header));
-    body(abc, 0, 2, 1, 0, max_scope, code, size);
+    body(abc, 0, 2, local_count, 0, max_scope, code, size);
     if (handler)
     {
         abc[abc.size() - 2] = 1;
@@ -234,6 +235,13 @@ bool verifier(FVM_Context *context)
     const unsigned char underflow[] = {0x24, 42, 0x03, 0x29, 0x29, 0x47};
     const unsigned char unnamed_catch_slot[] = {0x24, 42, 0x03, 0x5a, 0, 0x6c, 1, 0x29, 0x29, 0x47};
     const unsigned char filtered_catch_slot[] = {0x24, 42, 0x03, 0x78, 0x6c, 1, 0x29, 0x47};
+    const unsigned char boolean_selector[] = {0x26, 0x1b, 8, 0, 0, 0, 8, 0, 0, 0x47};
+    const unsigned char joined_selector[] = {
+        0x26, 0x11, 5, 0, 0, 0x28, 0x10, 1, 0, 0, 0x21,
+        0x1b, 8, 0, 0, 0, 8, 0, 0, 0x47
+    }; /* The selector joins a Number and undefined at the same stack depth. */
+    const unsigned char boolean_cursor[] = {0x20, 0x26, 0x1f, 0x29, 0x47};
+    const unsigned char local_cursor[] = {0x26, 0xd5, 0x32, 0, 1, 0x29, 0x47};
     const unsigned char handler[] = {0, 3, 3, 0, 0};
     const unsigned char bad_from[] = {1, 3, 3, 0, 0};
     const unsigned char bad_to[] = {0, 4, 3, 0, 0};
@@ -252,6 +260,10 @@ bool verifier(FVM_Context *context)
         rejected(context, eager(bad_catch, sizeof(bad_catch), handler), "newcatch index", output.root) &&
         rejected(context, eager(unnamed_catch_slot, sizeof(unnamed_catch_slot), handler), "unnamed catch has no slot", output.root) &&
         rejected(context, eager(filtered_catch_slot, sizeof(filtered_catch_slot), handler), "filter result has no slot", output.root) &&
+        rejected(context, eager(boolean_selector, sizeof(boolean_selector), 0), "Boolean switch selector", output.root) &&
+        rejected(context, eager(joined_selector, sizeof(joined_selector), 0), "joined switch selector without int", output.root) &&
+        rejected(context, eager(boolean_cursor, sizeof(boolean_cursor), 0), "Boolean hasnext cursor", output.root) &&
+        rejected(context, eager(local_cursor, sizeof(local_cursor), 0, 0, 2), "Boolean hasnext2 register", output.root) &&
         rejected(context, eager(underflow, sizeof(underflow), handler), "handler underflow", output.root);
 }
 }

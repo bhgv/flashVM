@@ -205,6 +205,11 @@ FVM_Result Activation::data_literal(const Instruction &ins)
 /* [GC:] EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::delete_late_property(const FVM_Value &receiver, const FVM_Value &key, FVM_Value &value)
 {
+    const FVM_Result checked = check_property_receiver(receiver, &key);
+    if (checked != FVM_OK)
+    {
+        return checked;
+    }
     if (xml_value(script_.context, receiver))
     {
         XmlName name;

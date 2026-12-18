@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Track scalar and object kinds across ABC joins for fixed-slot receivers.
- * RU: Учитывать скалярные и объектные типы на стыках ABC для фиксированных слотов.
+ * EN: Track scalar and object kinds across ABC joins for verified operands.
+ * RU: Учитывать скалярные и объектные типы проверяемых операндов на стыках ABC.
  */
 #include "instruction_decode.hpp"
 #include "class_layout.hpp"
@@ -95,12 +95,12 @@ FVM_Result transfer(Linker &linker, const Method &method, const Record &record,
     }
     else if (is_local_numeric(op.opcode))
     {
-        cells[op.index] = NumberKind;
+        cells[op.index] = op.opcode == IncLocalInt || op.opcode == DecLocalInt ? SignedIntKind : NumberKind;
     }
     else if (op.opcode == HasNext2)
     {
         cells[op.index] = UnknownKind;
-        cells[op.arguments] = NumberKind;
+        cells[op.arguments] = SignedIntKind;
     }
     if (record.scope_delta > 0)
     {
@@ -168,6 +168,15 @@ FVM_Result transfer(Linker &linker, const Method &method, const Record &record,
 }
 
 
+/* EN: Report whether opcode requires an int selector or enumeration cursor.
+ * RU: Проверить, требует ли opcode целый селектор или курсор перечисления. */
+bool requires_signed_operand(Opcode opcode)
+{
+    return opcode == LookUpSwitch || opcode == HasNext || opcode == HasNext2 ||
+        opcode == NextName || opcode == NextValue;
+}
+
+
 /* EN: Admit access only when a possible receiver has this slot. Unknown object layouts stay dynamic.
  * RU: Допустить доступ, если хотя бы один возможный получатель имеет слот.
  * Неизвестную схему объекта проверить при выполнении. */
@@ -219,18 +228,19 @@ FVM_Result check_slot(Linker &linker, const Method &method, const Instruction &o
 
 
 /* EN/RU: See instruction_decode.hpp. / См. instruction_decode.hpp. */
-FVM_Result verify_slot_types(Linker &linker, const Method &method, const FVM_ABCBody &body,
-                             const fvm_detail::vector<Record> &records, size_t reserved)
+FVM_Result verify_operand_types(Linker &linker, const Method &method, const FVM_ABCBody &body,
+                                const fvm_detail::vector<Record> &records, size_t reserved)
 {
-    bool fixed = false;
+    bool typed_operands = false;
     bool linked_scope = method.lexical_class == FVM_AVM2_NO_CLASS && method.enclosing == FVM_AVM2_NO_METHOD &&
         !method.activation_count && !method.handler_count;
     for (size_t i = 0; i < records.size(); ++i)
     {
-        fixed = fixed || records[i].op.opcode == GetSlot || records[i].op.opcode == SetSlot;
-        linked_scope = linked_scope && records[i].op.opcode != PushWith;
+        const Opcode opcode = records[i].op.opcode;
+        typed_operands = typed_operands || opcode == GetSlot || opcode == SetSlot || requires_signed_operand(opcode);
+        linked_scope = linked_scope && opcode != PushWith;
     }
-    if (!fixed)
+    if (!typed_operands)
     {
         return FVM_OK;
     }
@@ -329,8 +339,21 @@ FVM_Result verify_slot_types(Linker &linker, const Method &method, const FVM_ABC
     }
     for (size_t i = 0; i < records.size(); ++i)
     {
+        if (!shapes[i].seen)
+        {
+            continue;
+        }
         const Record &record = records[i];
-        if (shapes[i].seen && (record.op.opcode == GetSlot || record.op.opcode == SetSlot))
+        const Opcode opcode = record.op.opcode;
+        if (requires_signed_operand(opcode))
+        {
+            const size_t operand = opcode == HasNext2 ? record.op.arguments : layout.stack + shapes[i].stack - 1;
+            if (!(frames[i * layout.width + operand] & SignedIntKind))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+        }
+        else if (opcode == GetSlot || opcode == SetSlot)
         {
             const size_t receiver = i * layout.width + layout.stack + shapes[i].stack - record.pops;
             const FVM_Result result = check_slot(linker, method, record.op, frames[receiver], instances);

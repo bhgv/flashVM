@@ -8,6 +8,11 @@
 FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &key, const FVM_Value *assigned,
                                    FVM_Value &out)
 {
+    const FVM_Result checked = check_property_receiver(receiver, &key);
+    if (checked != FVM_OK)
+    {
+        return checked;
+    }
     const FVM_AVM2Movie &movie = script_.movie;
     FVM_Context *context = script_.context;
     if (dictionary_value(context, receiver))

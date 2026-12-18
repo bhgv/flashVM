@@ -57,8 +57,8 @@ FVM_Result link_control_flow(Linker &linker, const Block &block, ScriptLink &scr
  * to linker, keeping reserved bytes for the live decoder tables.
  * RU: Учитывать виды значений после проверки глубин. Учитывать память и работу
  * в linker, оставляя reserved байтов таблицам декодера. */
-FVM_Result verify_slot_types(Linker &linker, const Method &method, const FVM_ABCBody &body,
-                             const fvm_detail::vector<Record> &records, size_t reserved);
+FVM_Result verify_operand_types(Linker &linker, const Method &method, const FVM_ABCBody &body,
+                                const fvm_detail::vector<Record> &records, size_t reserved);
 
 
 /* EN: Decode one instruction using its lexical script and memory reserve.

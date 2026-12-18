@@ -16,14 +16,15 @@ enum Kind
     UndefinedKind = 1U, /* Uninitialized or explicit undefined. */
     NullKind = 2U,      /* Null reference. */
     BooleanKind = 4U,   /* Boolean primitive. */
-    NumberKind = 8U,    /* Int, UInt or Number primitive. */
+    NumberKind = 8U,    /* Number or UInt primitive. */
     StringKind = 16U,   /* Counted string primitive. */
     ObjectKind = 32U,   /* Object, function or class value. */
     ReceiverKind = 64U, /* Entry receiver whose class or script layout is known. */
     ActivationKind = 128U, /* Activation with the current method's exact trait table. */
     CatchKind = 256U, /* Named catch scope containing its single slot. */
     SlotlessKind = 512U, /* Native value without ABC fixed slots. */
-    ScalarKinds = UndefinedKind | NullKind | BooleanKind | NumberKind | StringKind, /* No fixed slots. */
+    SignedIntKind = 1024U, /* ABC int, represented at runtime as a numeric word. */
+    ScalarKinds = UndefinedKind | NullKind | BooleanKind | NumberKind | StringKind | SignedIntKind, /* No fixed slots. */
     UnknownKind = ScalarKinds | ObjectKind /* Value whose layout needs a runtime check. */
 };
 
@@ -34,7 +35,7 @@ enum Kind
  * При исчерпании битов сохранить неизвестный вид объекта. */
 class InstanceKinds
 {
-    static const unsigned first_ = 10U; /* Low bits are the fixed kinds above. */
+    static const unsigned first_ = 11U; /* Low bits are the fixed kinds above. */
     static const size_t capacity_ = sizeof(KindMask) * 8U - first_; /* Remaining layout bits. */
     const FVM_AVM2Movie &movie_;       /* Verified class definitions of this method. */
     size_t classes_[capacity_];        /* Populated class IDs parallel to allocated bits. */
@@ -137,6 +138,7 @@ KindMask declared(Type type, size_t klass, InstanceKinds &instances)
     switch (type)
     {
     case IntType:
+        return SignedIntKind;
     case UIntType:
     case NumberType:
         return NumberKind;
@@ -182,36 +184,37 @@ KindMask produced(const FVM_AVM2Movie &movie, const Instruction &op, InstanceKin
     case PushByte:
     case PushShort:
     case PushInt:
-    case PushUInt:
-    case PushDouble:
-    case PushNaN:
     case ConvertInt:
-    case ConvertUInt:
-    case ConvertNumber:
     case CoerceInt:
-    case CoerceUInt:
-    case CoerceNumber:
-    case Negate:
     case NegateInt:
-    case Increment:
-    case Decrement:
     case IncrementInt:
     case DecrementInt:
     case BitNot:
-    case Subtract:
-    case Multiply:
-    case Divide:
-    case Modulo:
     case AddInt:
     case SubtractInt:
     case MultiplyInt:
     case ShiftLeft:
     case ShiftRight:
-    case ShiftUnsigned:
     case BitAnd:
     case BitOr:
-    case BitXor: return NumberKind;
-    case Add: return NumberKind | StringKind | ObjectKind;
+    case BitXor:
+    case HasNext: return SignedIntKind;
+    case PushUInt:
+    case PushDouble:
+    case PushNaN:
+    case ConvertUInt:
+    case ConvertNumber:
+    case CoerceUInt:
+    case CoerceNumber:
+    case Negate:
+    case Increment:
+    case Decrement:
+    case Subtract:
+    case Multiply:
+    case Divide:
+    case Modulo:
+    case ShiftUnsigned: return NumberKind;
+    case Add: return NumberKind | SignedIntKind | StringKind | ObjectKind;
     case PushString:
     case TypeOf:
     case ConvertString:

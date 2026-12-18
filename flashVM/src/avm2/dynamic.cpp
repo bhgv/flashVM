@@ -61,6 +61,26 @@ bool public_data(const FVM_Object &object)
 #include "dynamic_access.inc"
 
 
+/* [GC:] EN/RU: See activation_property.inc. / См. activation_property.inc. */
+FVM_Result Activation::null_property_receiver(FVM_ValueType receiver, const FVM_Value *key)
+{
+    XmlName qualified;
+    if (key && !xml_qname(script_.context, *key, qualified))
+    {
+        FVM_Value name = *key;
+        const FVM_Result result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    const bool null = receiver == FVM_VALUE_NULL;
+    return raise_error(script_.context, NativeTypeError,
+        null ? "Cannot access a null object" : "Cannot access an undefined object",
+        null ? FVM_AVM2_NULL_PROPERTY_ERROR : FVM_AVM2_UNDEFINED_PROPERTY_ERROR);
+}
+
+
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Value &name,
                                        const ClassMember *fixed, FVM_Value &out)

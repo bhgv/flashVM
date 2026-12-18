@@ -18,7 +18,7 @@ output=$(cd "$1" && pwd)
 shift
 cd "$(dirname "$0")"
 
-movies="Graphics ArrayInheritance SealedArray ArrayMutation PropertyEnumeration PrototypeMembership \
+movies="Graphics ArrayInheritance SealedArray ArrayMutation PropertyEnumeration PropertyReceiver PrototypeMembership \
              DisplayOptions Player9Definitions GeometryMethods GeometryEdges Transform Player9Library Player9FilterMembers Player9PrimitiveMembers Player9ClassLengths Player9Constructors \
              Player9StageMembers Player9Fullscreen Player9Viewport StageRender StageFrameRate Player9ButtonMenu Player9URLRequest \
              Player9TextFormat Player9Host Player9HostPolicy Player9SystemCommands Player9MovieSecurity Player9Capabilities Player9Services Player9XMLTree Player9DataInterfaces \

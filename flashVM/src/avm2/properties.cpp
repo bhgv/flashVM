@@ -42,6 +42,11 @@ namespace fvm_avm2
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &binding, FVM_Value &out, bool super)
 {
+    const FVM_Result checked = check_property_receiver(receiver);
+    if (checked != FVM_OK)
+    {
+        return checked;
+    }
     const bool array = receiver.type == FVM_VALUE_OBJECT && array_instance_fields(receiver.object);
     if (!super && binding.xml_name.local.type == FVM_VALUE_STRING && xml_value(script_.context, receiver))
     {
@@ -205,6 +210,11 @@ FVM_Result Activation::property(const Instruction &ins)
     if (ins.opcode == DeleteProperty)
     {
         const FVM_Value &receiver = stack_.back();
+        const FVM_Result checked = check_property_receiver(receiver);
+        if (checked != FVM_OK)
+        {
+            return checked;
+        }
         if (binding.xml_name.local.type == FVM_VALUE_STRING && xml_value(script_.context, receiver))
         {
             FVM_Value deleted;
@@ -255,6 +265,11 @@ FVM_Result Activation::property(const Instruction &ins)
     if (ins.opcode == GetDescendants)
     {
         const FVM_Value &receiver = stack_.back();
+        const FVM_Result checked = check_property_receiver(receiver);
+        if (checked != FVM_OK)
+        {
+            return checked;
+        }
         FVM_Value value;
         const FVM_Result result = xml_value(script_.context, receiver) ?
             XmlOperation(*this).linked_selection(*receiver.object, binding, false, true, 0, value) :
@@ -278,6 +293,11 @@ FVM_Result Activation::property(const Instruction &ins)
     }
     const size_t first = stack_.size() - 2;
     const FVM_Value &receiver = stack_[first];
+    const FVM_Result checked = check_property_receiver(receiver);
+    if (checked != FVM_OK)
+    {
+        return checked;
+    }
     const FVM_Value &value = stack_.back();
     const bool init = ins.opcode == InitProperty;
     FVM_Result result;

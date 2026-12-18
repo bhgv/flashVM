@@ -23,7 +23,7 @@ of its ABC and correct resource linking.
 
 - [ ] Compare rules at branch joins and exception handlers, operand and scope stack types and depths, name resolution and script and class initialization order. Fix confirmed verifier and execution differences.
 - [ ] Complete remaining call and construction forms, enumeration receivers, coercions and diagnostics when comparisons against Player 9 expose gaps. Exercise native and authored classes together, namespaces, inheritance, exceptions and effects across nested calls.
-- [ ] Run accepted and rejected ABC in interpreter and JIT, including exception paths, execution budgets, garbage collection and debugger stops. The engines must agree on results and effect order. [Language semantics and verifier](AVM2_ROADMAP.md#3-language-semantics-and-bytecode-verification)
+- [x] Run accepted and rejected ABC in interpreter and JIT, including exception paths, execution budgets, garbage collection and debugger stops. The engines agree on the results and effect order in this corpus. [v0.2263 evidence](SWF9_MATRIX.md#property-receivers-and-integer-operands)
 
 ### 3. Complete SWF 9 playback and Player 9 APIs
 

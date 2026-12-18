@@ -27,7 +27,7 @@ paths in each family.
 
 | Family | Wire IDs | Evidence and boundaries |
 | --- | --- | --- |
-| Control flow, exceptions and returns | `02`, `03`, `09`, `0c–1b`, `47–48` | [Branch targets, stack joins and budgets](../tests/avm2_abc.cpp) · [Typed and wildcard handlers](../tests/avm2_exceptions.cpp). Wider handler and type-join conformance remains open. |
+| Control flow, exceptions and returns | `02`, `03`, `09`, `0c–1b`, `47–48` | [Branch targets, stack joins and budgets](../tests/avm2_abc.cpp) · [Typed and wildcard handlers](../tests/avm2_exceptions.cpp) · [Integer operands](#property-receivers-and-integer-operands). Wider handler and type-join conformance remains open. |
 | Operand stack, constants and locals | `08`, `20–21`, `24–2f`, `62–63`, `d0–d7` | [Bounds, signed literals and register tests](../tests/avm2_abc.cpp) · [Scalar playback](../tests/avm2_scalar.cpp). |
 | Lexical scopes and activations | `1c–1d`, `30`, `57`, `5a`, `64–65`, `67` | [Scope joins and activation slots](../tests/avm2_abc.cpp) · [Primitive scopes and catchable errors](../tests/avm2_exceptions.cpp). [Scope entry](../src/avm2/execute.cpp) retains primitive values and raises TypeError for null and undefined. |
 | Namespaces and E4X | `06–07`, `31`, `59`, `71–72`, `78` | [Default and computed namespace cases](../cmake/tests/Swf9Corpus.cmake) · [E4X behavior](AVM2_XML.md). `dxns` and `dxnslate` require the method flag. |
@@ -57,6 +57,30 @@ named and computed calls, constructor arguments and captures, prototype
 lookup, explicit returns and exceptions.
 [Call fixture](../tests/fixtures/avm2/demo/Player9PrimitiveMembersMovie.as) ·
 [Construction fixture](../tests/fixtures/avm2/demo/Player9ConstructorsMovie.as)
+
+### Property receivers and integer operands
+
+v0.2263 raises TypeError 1009 for a null property receiver and 1010 for
+an undefined receiver. A computed key is resolved first. Both Flex
+variants verify named and computed reads, writes, calls, construction,
+deletion and the QName path in interpreter and JIT.
+[Property fixture](../tests/fixtures/avm2/demo/PropertyReceiverMovie.as) ·
+[Receiver handling](../src/avm2/dynamic.cpp)
+
+The verifier rejects an operand for `lookupswitch`, `hasnext`, `hasnext2`,
+`nextname` or `nextvalue` when type flow excludes an ABC `int`.
+The check uses the input state after branch and handler joins, including
+the cursor register for `hasnext2`. Unresolved values still use runtime
+checks. Rejection preserves the active movie.
+[Type flow](../src/avm2/verify_types.cpp) ·
+[Admission checks](../tests/avm2_exceptions.cpp) ·
+[AVMplus verifier](https://github.com/adobe-flash/avmplus/blob/65a05927767f3735db37823eebf7d743531f5d37/core/Verifier.cpp)
+
+The ABC, exception and background GC regressions pass in each of the
+three Linux x86-64 profiles. The separate debugger fixture records three
+stops in each engine. SWF 9 tests pass in all three profiles, with 254
+tests in each font-enabled profile and 239 in the font-disabled profile.
+[Source debugger check](AVM2_SOURCE_DEBUG.md)
 
 ## Player 9 API
 
