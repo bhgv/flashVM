@@ -49,8 +49,8 @@ of its ABC and correct resource linking.
 
 ### 6. Complete project and resource linking
 
-- [ ] Verify linking of source modules, SWCs and authored assets. Complete reference and signature resolution, reachable ABC selection and relocation of linked resources and symbols. Preserve correct output for dynamic definition lookup.
-- [ ] Check FWS/CWS 9 with a document class, `DoABC`, `SymbolClass`, timelines and assets. Cover mixed source and SWC inheritance, identifier collisions, diagnostics for bad inputs and reproducible builds. The resulting SWFs must play in both engines. [SWL linker](../../linker/README.md) · [SWC reachability](../../linker/swl_link_swc_reachable.md)
+- [x] Verify linking of source modules, SWCs and authored assets. Check reference and signature resolution, reachable ABC selection and relocation of linked resources and symbols, including dynamic definition lookup. [Linker acceptance](#v02294)
+- [x] Check FWS/CWS 9 with a document class, `DoABC`, `SymbolClass`, timelines and assets. Cover mixed source and SWC inheritance, identifier collisions, diagnostics for bad inputs and reproducible builds. The resulting SWFs play in both engines. [Linker acceptance](#v02294) · [SWL linker](../../linker/README.md) · [SWC reachability](../../linker/swl_link_swc_reachable.md)
 
 ### 7. Complete the Dis IDE workflow
 
@@ -214,6 +214,25 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2294
+
+The seven SWL tests passed. The selection regression now covers reflection
+in a library block reached by a fixed reference from the entry. Fresh Flex
+archives supplied the code library, combined artwork, binary base chain
+and static cell interface to both native build modes. Both built and played
+FWS and CWS 9 with mixed inheritance, relocated assets and labeled frames.
+The tests also check source diagnostics, lazy definition lookup and
+stepping into linked source.
+[Linker regression](../../linker/tests/swc_reachable.c) · [SWC build and playback](../../ide/dis/examples/as3-inheritance/README.md)
+
+The inheritance builds produced 24 byte-identical SWFs across DisVM
+engines. With the same source paths, the separate library project also
+produced identical release and debug films, labeled film, cell film and
+debug source index. The test repeats the SWC build in the same workspace
+and compares its exports. Debug embeds the source path, so moving the
+workspace changes the debug bytes.
+[Project reproducibility test](../../disVM/runtime/test_as3_project.py)
 
 ## v0.2293
 

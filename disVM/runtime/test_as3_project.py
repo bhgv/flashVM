@@ -35,6 +35,27 @@ def run_worker(runtime, directory, mode):
                           env=dict(os.environ, TMPDIR=str(directory / "unavailable")))
 
 
+# EN: Rebuild with the same source paths while preserving the original exported artifacts.
+# RU: Повторить сборку с прежними путями, сохранив первоначально экспортированные файлы.
+def check_repeat(runtime, directory, mode, inputs):
+    names = ("Library.swf", "Library-debug.swf", "Library-labeled.swf", "Library-debug.sources")
+    generated = set(directory.iterdir()) - inputs
+    with tempfile.TemporaryDirectory(prefix="native-as3-saved-exports-", dir=directory.parent) as saved:
+        backup = Path(saved)
+        try:
+            for path in generated:
+                path.rename(backup / path.name)
+            repeated = run_worker(runtime, directory, mode)
+            if repeated.returncode:
+                raise RuntimeError(repeated.stdout + repeated.stderr)
+            for name in names:
+                if (directory / name).read_bytes() != (backup / name).read_bytes():
+                    raise RuntimeError(f"repeated SWC project build changed {name}")
+        finally:
+            for path in backup.iterdir():
+                path.replace(directory / path.name)
+
+
 # EN: Require precise diagnostics for invalid signatures, visibility, defaults and class access.
 # RU: Проверить точную диагностику неверных сигнатур, видимости, умолчаний и доступа к классам.
 def check_rejections(runtime, directory, mode):
@@ -160,10 +181,13 @@ def check(runtime, sources, mode, directory, swc=None, cell_library=None):
     if cell_library is not None:
         shutil.copyfile(cell_library, directory / "StaticCell.swc")
         shutil.copyfile(sources / "swc/NativeCells.as3", directory / "NativeCells.as3")
+    inputs = set(directory.iterdir())
     manifest = directory / "Project-debug.sources"
     result = run_worker(runtime, directory, mode)
     if result.returncode or "PASS native AS3 project worker" not in result.stdout:
         raise RuntimeError(result.stdout + result.stderr)
+    if swc is not None:
+        check_repeat(runtime, directory, mode, inputs)
     for index, files, origins in (
             (manifest, names, paths),
             (directory / "Defaults-debug.sources", defaults,

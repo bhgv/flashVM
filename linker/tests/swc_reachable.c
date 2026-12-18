@@ -17,6 +17,9 @@ static const unsigned char needs_a[] = {
 static const unsigned char needs_b[] = {
     ABC_HEADER, 3, 1, 'p', 1, 'B', 2, 0x16, 1, 2, 1, 1, 2, 0x09, 2, 1, ABC_TABLES
 }; /* Multiname B with the set {p}. / Имя B с набором {p}. */
+static const unsigned char needs_d[] = {
+    ABC_HEADER, 3, 1, 'p', 1, 'D', 2, 0x16, 1, 1, 2, 0x07, 1, 2, ABC_TABLES
+}; /* QName p.D, reflective library dependency. / Зависимость библиотеки с рефлексией. */
 static const unsigned char reflective[] = {
     ABC_HEADER, 2, 19, 'g', 'e', 't', 'D', 'e', 'f', 'i', 'n', 'i', 't', 'i', 'o', 'n', 'B', 'y', 'N', 'a', 'm', 'e',
     1, 1, 1, ABC_TABLES
@@ -106,6 +109,7 @@ int main(void)
 {
     return verify(needs_a, sizeof(needs_a), "BAE", 0) &&
         verify(needs_a, sizeof(needs_a), "BACE", 1) &&
+        verify(needs_d, sizeof(needs_d), "BACDE", 0) &&
         verify(empty, sizeof(empty), "E", 0) &&
         verify(reflective, sizeof(reflective), "BACDE", 0) &&
         verify(computed, sizeof(computed), "BACDE", 0) ? 0 : 1;
