@@ -25,7 +25,7 @@ int main(int argc, char **argv)
     }
     if (argc == 2 && !strcmp(argv[1], "--version"))
     {
-        puts("as3_parse 0.7.0 (C99 syntax API)");
+        puts("as3_parse 0.8.0 (C99 syntax API)");
         return 0;
     }
     if (argc != 2)

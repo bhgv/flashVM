@@ -284,12 +284,14 @@
   /* Statement prefix: named deferred function or an immediately posted block.
    * Scope capture, task results and worker safety belong to semantic lowering. */
   AsincStatement =
-                                                                        (. as3_node_open(AS3_NODE_TASK, S_NextPos); .)
+                                                                        (. long start = S_NextPos; .)
     Identifier
     (
+                                                                        (. as3_node_open(AS3_NODE_ASINC, start); .)
         "function" Identifier                                           (. as3_node_token(S_Pos, S_Pos + S_Len); .)
         FunctionTail
-        | Block
+        |                                                               (. as3_node_open(AS3_NODE_TASK, start); .)
+        Block
     )
                                                                         (. as3_node_close(S_Pos + S_Len); .)
   .

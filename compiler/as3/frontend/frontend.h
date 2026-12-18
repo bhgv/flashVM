@@ -130,6 +130,7 @@ typedef enum
     AS3_NODE_CONFIG,                         /* Conditional compilation block. */
     AS3_NODE_METADATA,                       /* Metadata name and arguments. */
     AS3_NODE_MODIFIER,                       /* Built-in or custom declaration modifier. */
+    AS3_NODE_ACCESSOR,                       /* A get or set method marker. */
     AS3_NODE_VARIABLE_GROUP,                 /* One var or const statement's bindings. */
     AS3_NODE_PARAMETER,                      /* Named parameter with optional type and default. */
     AS3_NODE_REST_PARAMETER,                 /* Rest parameter. */
@@ -155,7 +156,7 @@ typedef enum
     AS3_NODE_CONDITIONAL,                    /* Condition, true and false expressions. */
     AS3_NODE_BINARY,                         /* Binary operator with two operands. */
     AS3_NODE_PREFIX,                         /* Prefix operator and operand. */
-    AS3_NODE_NEW,                            /* Constructor or vector followed by constructor arguments. */
+    AS3_NODE_NEW,                            /* Constructor target and arguments or vector initializer. */
     AS3_NODE_POSTFIX,                        /* Postfix increment or decrement. */
     AS3_NODE_MEMBER,                         /* Receiver with a member, filter or type application. */
     AS3_NODE_SUBSCRIPT,                      /* Receiver and index. */
@@ -198,6 +199,73 @@ int as3_collect_syntax(const void *data, size_t size, As3SyntaxTree *out, As3Dia
 /* EN: Release tree storage and clear the caller's tree, which may be null.
  * RU: Освободить память и очистить переданное дерево, допускается null. */
 void as3_syntax_free(As3SyntaxTree *tree);
+
+
+/* EN: Classify each name use after lexical and import lookup.
+ * RU: Классифицировать обращение к имени после лексического поиска и поиска в импортах. */
+typedef enum
+{
+    AS3_BINDING_NONE,        /* Node has no name binding to report. */
+    AS3_BINDING_DECLARED,    /* Declaration introduces a named binding. */
+    AS3_BINDING_LOCAL,       /* Reference to a declaration in this source. */
+    AS3_BINDING_CAPTURE,     /* Reference to a local binding of an enclosing callable. */
+    AS3_BINDING_EXTERNAL,    /* Definition supplied by the library resolver. */
+    AS3_BINDING_RECEIVER,    /* this or super, with class site when available. */
+    AS3_BINDING_DYNAMIC,     /* Receiver or with lookup must run at execution time. */
+    AS3_BINDING_UNRESOLVED,  /* No definition was supplied for this name. */
+    AS3_BINDING_AMBIGUOUS    /* More than one applicable definition. */
+} As3BindingKind;
+
+
+/* EN: Name result and lexical scope for one syntax tree node.
+ * RU: Результат поиска имени и лексическая область одного узла дерева синтаксиса. */
+typedef struct
+{
+    As3BindingKind kind; /* Classification of the node's name, if any. */
+    size_t scope;        /* Enclosing scope node or AS3_SYNTAX_NONE for the file. */
+    size_t target;       /* Definition syntax index, external ID or AS3_SYNTAX_NONE. */
+    size_t via;          /* Import or namespace node used for lookup, if any. */
+} As3Binding;
+
+
+/* EN: Look up a normalized UTF-8 qualified name borrowed for this call. Return
+ * 1 with an ID other than AS3_SYNTAX_NONE, or 0 for an absent definition.
+ * RU: Найти нормализованное полное имя UTF-8, заимствованное на время вызова.
+ * Вернуть 1 с ID кроме AS3_SYNTAX_NONE либо 0, если определения нет. */
+typedef int (*As3ResolveExternal)(void *user, const char *qualified_name, size_t *definition);
+
+
+/* EN: Optional external definition resolver for this compilation.
+ * RU: Необязательный поиск внешних определений для этой компиляции. */
+typedef struct
+{
+    As3ResolveExternal resolve; /* Caller callback, or null for source-only lookup. */
+    void *user;                 /* Borrowed argument forwarded to resolve. */
+} As3BindingOptions;
+
+
+/* EN: Own a parsed unit and one binding record for each syntax node.
+ * RU: Владеет разобранной единицей и одной записью привязки для каждого узла. */
+typedef struct
+{
+    As3SyntaxTree syntax;  /* Owned syntax tree. */
+    As3Binding *bindings;  /* Owned array indexed by syntax node. */
+} As3Program;
+
+
+/* EN: Parse data and bind names into empty out, optionally resolving external names
+ * through options. Return 1 with the result, or 0 with empty out and optional
+ * diagnostic. Serialize with the other parser calls. Unresolved names are recorded.
+ * RU: Разобрать data и связать имена в пустом out, при необходимости используя
+ * options для внешних имён. Вернуть 1 с результатом либо 0 с пустым out и
+ * необязательной диагностикой. Разборы последовательны. Неразрешённые имена записываются. */
+int as3_bind_program(const void *data, size_t size, const As3BindingOptions *options,
+                     As3Program *out, As3Diagnostic *diagnostic);
+
+
+/* EN: Release the syntax and binding arrays and clear the caller's program, or accept null.
+ * RU: Освободить дерево и массив привязок и очистить программу, допускается null. */
+void as3_program_free(As3Program *program);
 #ifdef __cplusplus
 }
 #endif

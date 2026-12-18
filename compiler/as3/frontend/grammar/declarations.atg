@@ -226,7 +226,7 @@
     [
         IF(Sym==identSym && accessor)
                                                                         (.
-                                                                            as3_node_open(AS3_NODE_MODIFIER, start);
+                                                                            as3_node_open(AS3_NODE_ACCESSOR, start);
                                                                             as3_node_close(end);
                                                                         .)
         Identifier

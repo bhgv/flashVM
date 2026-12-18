@@ -4,6 +4,13 @@
 
 Grammar: [`grammar/`](grammar/); driver: `main.c`; tests: `tests/check.py`.
 
+## Name binding 0.8.0
+
+The program model records lexical definition sites, imported catalog IDs,
+source namespace directives and captures of outer function or task locals.
+Unresolved, ambiguous and runtime lookups have explicit result kinds.
+[Bind a source file](as3_bind_program.md) · [Free the result](as3_program_free.md)
+
 ## Declaration tree 0.6.0
 
 [Collect declaration spans and parents](as3_collect_declarations.md) · [Free the result](as3_declarations_free.md).

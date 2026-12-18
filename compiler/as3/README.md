@@ -1,9 +1,10 @@
-# AS3 syntax frontend 0.7.0
+# AS3 frontend 0.8.0
 
 [`frontend/grammar/`](frontend/grammar/) is the authoritative Coco/R parser source; the driver is C99.
 The frontend checks syntax and produces declaration or syntax trees.
 The syntax tree records statements, operators, their operands and byte ranges.
-Name and type checking and ABC generation are separate compiler stages.
+The binding pass associates name uses with local declarations and catalog IDs.
+Type checking and ABC generation are separate compiler stages.
 It accepts package/import, class/interface, extends/implements, modifiers,
 var/const, signatures, blocks, loops, exceptions and is/as expressions.
 E4X/XML, metadata, Vector.<T> and regexp syntax are now recognized; see the current extension contract below.
@@ -34,6 +35,8 @@ CLI: `--help`, `--version` (no source file required; status 0).
 [Collect a declaration tree](frontend/as3_collect_declarations.md) · [Free the result](frontend/as3_declarations_free.md).
 
 [Collect statements and expressions](frontend/as3_collect_syntax.md) · [Free the syntax tree](frontend/as3_syntax_free.md).
+
+[Bind names](frontend/as3_bind_program.md) · [Free the program](frontend/as3_program_free.md).
 
 `frontend/frontend.h`: `as3_check(bytes, size, diagnostic)` and
 `as3_read(FILE*, diagnostic)` return 1 accepted / 0 rejected. The caller owns
@@ -66,9 +69,8 @@ words. Parameter lists iterate without stack growth proportional to their size.
 
 [Grammar](frontend/grammar/): Declaration, Parameters, ParameterItem, MethodName,
 NamespaceDeclaration, UseNamespace, CatchClause. [Example](examples/Functions.as).
-Name/type resolution, modifier validity, default-expression constness and
-namespace execution are not implemented. ABC emission remains outside this series; numeric AS3 lowering does not acquire these constructs
-implicitly.
+The binding API exposes lexical definitions, catalog import matches and
+namespace uses for type and modifier checks and ABC generation.
 
 ### C API parsing limits
 

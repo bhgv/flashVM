@@ -43,7 +43,7 @@ of its ABC and correct resource linking.
 ### 5. Complete the AS3 frontend and ABC generator
 
 - [x] Extend the Coco/R frontend from declaration trees to expressions and statements with source ranges. [Syntax tree](#v02289)
-- [ ] Connect name resolution, imports, namespaces, scopes and captures to a verifiable program representation.
+- [x] Connect name resolution, imports, namespaces, scopes and captures to a program model with source-located binding results. [Name binding](#v02290)
 - [ ] Complete type checking and coercions, classes and interfaces, inheritance, accessors, parameters, calls and external library signatures within the target ABI. Cover branches, loops, exceptions, closures, E4X and other AS3 constructs in the target syntax and semantics matrix.
 - [ ] Emit verifiable ABC with correct stack and scope state, exception tables, metadata, `debugfile`/`debugline` and local names. Verify lowering of `asinc` and captures into a native task. Compare programs compiled by the native toolchain and Flex in both engines. [Frontend](../../compiler/as3/README.md) · [Toolchain and IDE](AVM2_ROADMAP.md#6-compiler-linker-and-dis-ide)
 
@@ -214,6 +214,20 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2290
+
+The Coco/R program model resolves lexical definitions, named and wildcard
+imports, source namespace aliases and `use namespace`. It marks captures in
+nested functions and tasks and records unresolved, ambiguous and runtime
+lookups. The binding test covers package imports with trivia, Unicode
+identifiers, hoisted `var` and `const` bindings, catch variables and `with`.
+A Player 9 film built with Flex confirmed block-wide namespace selection
+and function scope for a nested `const` in both engines. All 12 frontend
+tests passed, including a run with address and undefined behavior checks.
+The same instrumented build checked binding record indices in 322
+program models from the source corpus used in v0.2289.
+[Program model](../../compiler/as3/frontend/as3_bind_program.md) · [Binding test](../../compiler/as3/frontend/tests/binding.c)
 
 ## v0.2289
 
