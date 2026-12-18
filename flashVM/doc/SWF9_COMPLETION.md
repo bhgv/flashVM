@@ -214,6 +214,21 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
+## v0.2273
+
+The native AS3 project compiler accepts `int(value)` in expressions and
+emits the AVM2 integer conversion instruction. Build and Debug exercise
+negative fractions, numeric strings, wrapping at 32 bits, `null` and
+booleans. The over-arity and missing-argument cases report the call site.
+The paired source `asinc` fixture converts the live cell value inside its
+task. Native builds in both DisVM modes and the four Unix socket and TCP
+checks passed. [Expression grammar](../../fir/v1/compiler/source-grammar/scalar.atg) · [Native playback checks](../../disVM/runtime/test_as3_project_playback.py)
+
+FIR passed 94 tests, the AS3 syntax frontend passed 10, SWL passed seven,
+and the selected DisVM integration suite passed 12.
+Both native project checks and both inheritance runs confirmed the SWC
+resources, source maps and debugger stops in FlashVM's interpreter and JIT.
+
 ## v0.2272
 
 The native AS3 workflow produced the same `Cells.swf` in the two DisVM modes.

@@ -59,6 +59,8 @@ def verify_asinc(runtime, directory, mode, worker, fixtures):
          "ref requires a mutable local with a supported type"),
         (source.replace("value += 1;", "asinc { trace(this); }", 1),
          "this requires an AS3 instance method"),
+        (source.replace("int(-9.75)", "int()", 1), "int conversion requires exactly one argument"),
+        (source.replace("int(-9.75)", "int(1, 2)", 1), "int conversion requires exactly one argument"),
     )
     for body, diagnostic in cases:
         with TemporaryDirectory(prefix="native-as3-asinc-", dir=directory) as work:

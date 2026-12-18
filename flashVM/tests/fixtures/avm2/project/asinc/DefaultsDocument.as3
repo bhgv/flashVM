@@ -34,6 +34,7 @@ package demo
         public function DefaultsDocument()
         {
             super();
+            trace("int calls " + int(-9.75) + " " + int("-9.75") + " " + int(4294967295) + " " + int(null) + " " + int(true));
             DefaultsDocument.retained = {amount: 40};
             var handle:Task = DefaultsDocument.compute(DefaultsDocument.retained);
             this.task = handle;

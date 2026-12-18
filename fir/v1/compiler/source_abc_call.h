@@ -11,6 +11,10 @@
  * RU: Выпустить типизированный прямой вызов после вычисления аргументов слева направо. */
 int source_abc_call(int name, const int *arguments, unsigned count, int discard);
 
+/* EN: Lower one explicit int conversion with the operator's source location.
+ * RU: Понизить явное приведение int с исходной позицией оператора. */
+int source_abc_int_conversion(const int *arguments, unsigned count);
+
 /* EN: Evaluate a local call target before its arguments, or return -1 for a package call.
  * RU: Вычислить локальную цель до её аргументов либо вернуть -1 для функции пакета. */
 int source_abc_call_receiver(int name);

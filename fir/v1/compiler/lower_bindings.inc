@@ -286,6 +286,20 @@ static int source_abc_local_value(int value, const FirAbcType *annotation)
 }
 
 
+/* EN/RU: See source_abc_call.h. / См. source_abc_call.h. */
+int source_abc_int_conversion(const int *arguments, unsigned count)
+{
+    if (count != 1)
+    {
+        const SourceMark at = source_mark();
+        source_error(FIR_DIAG_SEMANTIC, 0, at.offset, at.length, "int conversion requires exactly one argument");
+        return 0;
+    }
+    const FirAbcType type = {T_I32, ""};
+    return source_abc_local_value(arguments[0], &type);
+}
+
+
 /* EN: Attach a source name to a borrowed frame cell once its initialization is emitted.
  * RU: Привязать имя исходника к заимствованной ячейке после выпуска инициализатора. */
 static void source_abc_debug_cell(int name)

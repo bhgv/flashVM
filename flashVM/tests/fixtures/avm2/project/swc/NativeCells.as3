@@ -36,8 +36,7 @@ package bridge
             }
             var delta:int = 11;
             var task:Task = asinc {
-                var previous:int = lease.value;
-                lease.value = previous + delta;
+                lease.value = int(lease.value) + delta;
                 return lease;
             };
             var reply:TaskResult = task.poll();
