@@ -1,0 +1,80 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Draw one selectable desktop rail button and handle pointer feedback.
+ * RU: Рисовать кнопку панели IDE и показывать состояние указателя.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.events.Event;
+    import flash.text.TextField;
+
+    // EN: Keep the hit surface and caption together as one input target.
+    // RU: Объединить фон и подпись в один объект ввода.
+    public final class ToolbarButton extends Sprite {
+        private var selected:Boolean = false; // EN/RU: Open menu / меню открыто.
+        private var hovered:Boolean = false; // EN/RU: Pointer over the button / указатель над кнопкой.
+
+
+        // EN: Place a labeled button at top (stage pixels) in the left rail.
+        // RU: Разместить подписанную кнопку на высоте top (в пикселях) на левой панели.
+        public function ToolbarButton(caption:String, top:Number) {
+            super();
+            this.x = 10;
+            this.y = top;
+            this.mouseChildren = false;
+
+            var label:* = new TextField();
+            label.text = caption;
+            label.textColor = 0xe9eff5;
+            label.selectable = false;
+            label.x = 7;
+            label.y = 4;
+            label.width = 46;
+            label.height = 21;
+            this.addChild(label);
+
+            this.addEventListener("mouseOver", this.enter);
+            this.addEventListener("mouseOut", this.leave);
+            this.paint();
+        }
+
+
+        // EN: Synchronize the active appearance with the owning desktop menu.
+        // RU: Синхронизировать выделение кнопки с открытым меню рабочего стола.
+        public function showSelection(active:Boolean):void {
+            this.selected = active;
+            this.paint();
+        }
+
+
+        // EN: Repaint the full button hit area from its current visual state.
+        // RU: Перерисовать область кнопки согласно текущему состоянию.
+        private function paint():void {
+            var color:Number = 0x30445b;
+            if (this.selected) {
+                color = 0x336d73;
+            } else if (this.hovered) {
+                color = 0x405e78;
+            }
+            this.graphics.clear();
+            this.graphics.beginFill(color);
+            this.graphics.drawRect(0, 0, 60, 28);
+            this.graphics.endFill();
+        }
+
+
+        // EN: Show pointer feedback on entry. The event belongs to this button.
+        // RU: Подсветить кнопку при входе указателя. Событие относится к этой кнопке.
+        private function enter(event:Event):void {
+            this.hovered = true;
+            this.paint();
+        }
+
+
+        // EN: Retire pointer feedback on exit while keeping an open menu selected.
+        // RU: Снять подсветку указателя при выходе, сохранив выделение открытого меню.
+        private function leave(event:Event):void {
+            this.hovered = false;
+            this.paint();
+        }
+    }
+}

@@ -26,15 +26,18 @@ init()
     }
     source := "DesktopView.as3";
     scene := "DesktopView.swlp";
+    button := "ToolbarButton.as3";
     (sourceStatus, input) := files->readbytes(sys, source, Fircompiler->MaxWorkspaceSource);
     (sceneStatus, layout) := files->readbytes(sys, scene, Idefileops->MaxBytes);
-    if (sourceStatus != Idefileops->Ok || sceneStatus != Idefileops->Ok) {
-        raise "read desktop AS3 source or scene";
+    (buttonStatus, control) := files->readbytes(sys, button, Fircompiler->MaxWorkspaceSource);
+    if (sourceStatus != Idefileops->Ok || sceneStatus != Idefileops->Ok ||
+        buttonStatus != Idefileops->Ok) {
+        raise "read AS3 desktop source, scene or rail button";
     }
     sourcePath := "/project/" + source;
-    scenePath := "/project/" + scene;
+    inputs := array[] of {("/project/" + scene, layout), ("/project/desktop/" + button, control)};
     (stage, movie, nil, diagnostic, nil, line, nil, nil, location, detail) :=
-        native->compileproject(1, 0, input, sourcePath, array[] of {(scenePath, layout)});
+        native->compileproject(1, 0, input, sourcePath, inputs);
     if (stage != Fircompiler->Ok) {
         if (location == nil) {
             location = source;

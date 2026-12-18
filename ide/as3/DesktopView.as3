@@ -1,28 +1,123 @@
 /* Copyright (c) 2026 bhgv
- * EN: Initial AS3 desktop view for the paired IDE session.
- * RU: Начальное представление AS3 для парного сеанса IDE.
+ * EN: Draw the desktop shell and own the currently open rail menu.
+ * RU: Рисовать оболочку IDE и управлять открытым меню панели.
  */
 package {
     import flash.display.Sprite;
+    import flash.events.Event;
+    import flash.text.TextField;
+    import desktop.ToolbarButton;
 
-    // EN: Draw the migration preview without relying on the AS2 widgets.
-    // RU: Отобразить экран переноса без виджетов AS2.
+    // EN: Host the migrated menu controls in the SWF 9 document.
+    // RU: Разместить перенесённые кнопки меню в документе SWF 9.
     public class DesktopView extends Sprite {
+        private var filesButton:ToolbarButton; // EN/RU: Files menu control / кнопка меню Files.
+        private var buildButton:ToolbarButton; // EN/RU: Build menu control / кнопка меню Build.
+        private var helpButton:ToolbarButton; // EN/RU: Help menu control / кнопка меню Help.
+        private var openButton:* = null; // EN/RU: Selected button or null / выбранная кнопка или null.
+        private var popup:*; // EN/RU: Floating menu panel / всплывающая панель меню.
+        private var popupText:*; // EN/RU: Menu captions / подписи команд меню.
 
 
-        // EN: Draw the desktop background and migration status when the movie starts.
-        // RU: Отобразить фон и состояние переноса при запуске фильма.
+        // EN: Build the desktop, input targets and hidden menu panel.
+        // RU: Создать фон стола, кнопки и скрытую панель меню.
         public function DesktopView() {
+            super();
+            this.fill(0x192331, 0, 0, 1000, 600);
+            this.fill(0x26374a, 0, 0, 1000, 40);
+            this.fill(0x202e40, 0, 40, 80, 560);
+            this.fill(0x405368, 0, 39, 1000, 1);
+            this.fill(0x405368, 79, 40, 1, 560);
+
+            this.filesButton = new ToolbarButton("Files", 48);
+            this.buildButton = new ToolbarButton("Build", 80);
+            this.helpButton = new ToolbarButton("Help", 112);
+            this.addChild(this.filesButton);
+            this.addChild(this.buildButton);
+            this.addChild(this.helpButton);
+
+            var menu:* = new Sprite();
+            menu.x = 80;
+            menu.graphics.beginFill(0x405368);
+            menu.graphics.drawRect(0, 0, 156, 80);
+            menu.graphics.endFill();
+            menu.graphics.beginFill(0x293d53);
+            menu.graphics.drawRect(1, 1, 154, 78);
+            menu.graphics.endFill();
+            menu.mouseEnabled = false;
+            menu.mouseChildren = false;
+
+            var captions:* = new TextField();
+            captions.multiline = true;
+            captions.selectable = false;
+            captions.textColor = 0xacbdce;
+            captions.x = 9;
+            captions.y = 5;
+            captions.width = 138;
+            captions.height = 68;
+            menu.addChild(captions);
+            menu.visible = false;
+            this.popup = menu;
+            this.popupText = captions;
+            this.addChild(menu);
+
+            this.addEventListener("click", this.handleClick);
             trace("Dis IDE AS3 view ready");
-            this.graphics.beginFill(0x192331);
-            this.graphics.drawRect(0, 0, 1000, 600);
+        }
+
+
+        // EN: Paint one opaque shell rectangle in stage pixels.
+        // RU: Нарисовать один непрозрачный прямоугольник оболочки в пикселях сцены.
+        private function fill(color:Number, x:Number, y:Number, width:Number, height:Number):void {
+            this.graphics.beginFill(color);
+            this.graphics.drawRect(x, y, width, height);
             this.graphics.endFill();
-            this.graphics.beginFill(0x26374a);
-            this.graphics.drawRect(0, 0, 1000, 48);
-            this.graphics.endFill();
-            this.graphics.beginFill(0x75b9ad);
-            this.graphics.drawRect(24, 21, 64, 6);
-            this.graphics.endFill();
+        }
+
+
+        // EN: Select the clicked menu, or close the selection on the desktop background.
+        // RU: Открыть выбранное меню или закрыть его щелчком по фону рабочего стола.
+        private function handleClick(event:Event):void {
+            if (event.target == this.filesButton) {
+                this.toggle(this.filesButton, "Open\nSave\nSave As\nClose");
+            } else if (event.target == this.buildButton) {
+                this.toggle(this.buildButton, "Compile\nBuild\nTest\nLog");
+            } else if (event.target == this.helpButton) {
+                this.toggle(this.helpButton, "Shortcuts\nTutorials");
+            } else {
+                this.closeMenu();
+            }
+        }
+
+
+        // EN: Open button's menu with its caption list, or close it on the next click.
+        // RU: Открыть меню button со списком подписей или закрыть повторным щелчком.
+        private function toggle(button:ToolbarButton, captions:String):void {
+            var alreadyOpen:Boolean = this.openButton == button;
+            this.closeMenu();
+            if (alreadyOpen) {
+                return;
+            }
+            this.openButton = button;
+            button.showSelection(true);
+            var menu:* = this.popup;
+            var label:* = this.popupText;
+            menu.y = button.y;
+            label.text = captions;
+            menu.visible = true;
+        }
+
+
+        // EN: Clear the previous selection and hide the menu before switching controls.
+        // RU: Снять прежнее выделение и скрыть меню перед переключением кнопки.
+        private function closeMenu():void {
+            var button:* = this.openButton;
+            if (button != null) {
+                button.showSelection(false);
+                this.openButton = null;
+            }
+            var menu:* = this.popup;
+            menu.visible = false;
         }
     }
 }

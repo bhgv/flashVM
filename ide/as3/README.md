@@ -2,10 +2,16 @@
 
 [Русский](README.ru.md)
 
-`DesktopView.as3` starts the incremental presentation port. It draws a
-background and a panel in SWF 9. The editor, windows and input handlers
-remain in the [AS2 presentation](../as2/). Both launch modes use the same
-`desktop-paired.dis` bootstrap and Limbo modules.
+`DesktopView.as3` draws the shell and left rail in SWF 9.
+`ToolbarButton.as3` draws and highlights the **Files**, **Build** and
+**Help** buttons. Click to open or switch a menu. Click the selected
+button again or click the desktop background to dismiss it. The labels use
+the font in the DesktopIDE assets.
+
+The open menus currently show command captions. Wiring command dispatch
+to Limbo's typed channels is a later step. The editor, windows and
+working commands are available in the [AS2 presentation](../as2/). Both
+presentations use the same `desktop-paired.dis` bootstrap.
 
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC

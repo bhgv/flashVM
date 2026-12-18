@@ -95,26 +95,27 @@ def verify_asinc(runtime, directory, mode, worker, fixtures):
 # EN: Build the real AS3 desktop and run its constructor in both FlashVM engines.
 # RU: Собрать реальный экран IDE на AS3 и выполнить его конструктор в обоих движках FlashVM.
 def verify_desktop(runtime, directory, mode, player):
-    builder = Path(__file__).resolve().parents[2] / "ide" / "build_as3_view.py"
+    ide = Path(__file__).resolve().parents[2] / "ide"
+    builder = ide / "build_as3_view.py"
     movie = directory / "desktop-view.swf"
-    expected = directory / "desktop-trace.txt"
-    expected.write_text("Dis IDE AS3 view ready\n", encoding="utf-8")
     command = [sys.executable, builder, movie, "--disvm", runtime]
     if mode == "--no-jit":
         command.append(mode)
     subprocess.run(command, check=True, timeout=30)
-    subprocess.run((player, expected, movie), check=True, timeout=30)
+    if player is not None:
+        font = ide / "assets/fonts/NotoSansMono-Regular.ttf"
+        subprocess.run((player, movie, font), check=True, timeout=30)
 
 
 # EN: Compile project sources with runtime in the selected mode. Execute each
 # borrowed FlashVM test with the files from that build before removing them.
 # RU: Собрать исходники runtime в выбранном режиме. Запустить заимствованные
 # тесты FlashVM на файлах этой сборки и затем удалить временные файлы.
-def verify(runtime, sources, mode, scalar, document, debugger, button, worker):
+def verify(runtime, sources, mode, scalar, document, debugger, button, worker, desktop):
     with TemporaryDirectory(prefix="native-as3-playback-") as work:
         directory = Path(work)
         check(runtime, sources, mode, directory)
-        verify_desktop(runtime, directory, mode, scalar)
+        verify_desktop(runtime, directory, mode, desktop)
         trace = sources / "trace.txt"
         defaults = sources / "defaults-trace.txt"
         checks = (
@@ -147,11 +148,12 @@ def main():
     parser = argparse.ArgumentParser(description="Check Dis IDE AS3 exports in FlashVM")
     for name in ("runtime", "sources", "scalar", "document", "debugger", "button", "worker"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--desktop", type=lambda path: Path(path).resolve())
     parser.add_argument("--mode", choices=("interpreter", "jit"), required=True)
     args = parser.parse_args()
     mode = "--jit" if args.mode == "jit" else "--no-jit"
     verify(args.runtime.resolve(), args.sources.resolve(), mode, args.scalar.resolve(),
-           args.document.resolve(), args.debugger.resolve(), args.button.resolve(), args.worker.resolve())
+           args.document.resolve(), args.debugger.resolve(), args.button.resolve(), args.worker.resolve(), args.desktop)
 
 
 if __name__ == "__main__":
