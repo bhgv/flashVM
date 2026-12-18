@@ -1,0 +1,60 @@
+# Copyright (c) 2026 bhgv
+"""Exercise the paired AS3 file command with SDL input and a real Dis workspace.
+Проверить файловую команду AS3 с вводом SDL и штатной рабочей областью Dis.
+"""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[2]  # EN/RU: Repository root / корень проекта.
+sys.path.insert(0, str(ROOT / "lib/styxrpc/tests/flashvm"))
+from run import paired_exchange
+
+
+# EN: Build the real AS3 presentation and exercise both paired VM modes.
+# RU: Собрать штатное представление AS3 и проверить оба режима парных VM.
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("disvm", "player", "native-events"):
+        parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    args = parser.parse_args()
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+    with TemporaryDirectory(prefix="paired-as3-open-") as work:
+        root = Path(work)
+        assets = root / "assets"
+        assets.mkdir()
+        for module in args.disvm.parent.glob("*.dis"):
+            shutil.copyfile(module, assets / module.name)
+        shutil.copytree(ROOT / "ide/assets/fonts", assets / "fonts")
+        subprocess.run((sys.executable, ROOT / "ide/build_as3_view.py", assets / "desktop-view.swf",
+                        "--disvm", args.disvm), check=True, timeout=30)
+        for mode in ("--no-jit", "--jit"):
+            workspace = root / mode[2:]
+            workspace.mkdir()
+            source = workspace / "probe-Я.as3"
+            source.write_text('trace("Открыт");\n', encoding="utf-8")
+
+            def player(connection):
+                return ("env", "LD_PRELOAD=" + str(args.native_events),
+                        args.player, *connection, mode, "--window")
+
+            def desktop(connection):
+                return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, "--",
+                        "--native-spawn", mode, assets / "desktop-paired.dis")
+
+            paired_exchange(workspace, player, desktop,
+                            "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                            ("PASS AS3 Open cancellation cleared the Limbo dialog",
+                             "PASS AS3 Open displayed the requested workspace document"),
+                            timeout=25)
+            if source.read_text(encoding="utf-8") != 'trace("Открыт");\n':
+                raise RuntimeError(f"{mode}: Open changed the source file")
+
+
+if __name__ == "__main__":
+    main()

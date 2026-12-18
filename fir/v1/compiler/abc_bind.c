@@ -107,7 +107,7 @@ static const char *check_member(const FirModule *module, const FirInstruction *i
         }
         if (fir_abc_member_callable(member) && member->accessor == FIR_ABC_ACCESSOR_NONE)
         {
-            return "AS3 property required";
+            return op == O_ABC_GET && ins->type == T_ANY ? NULL : "AS3 property required";
         }
         return op == O_ABC_GET && ins->type == T_F64 && member->type.kind != T_F64 ?
             "AS3 Number property required by FIR operand" : NULL;

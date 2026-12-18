@@ -108,10 +108,22 @@ static FVM_Result recv_frame(FVM_Context *context, FVM_Object *object, unsigned 
 static FVM_Result enable_notifications(FVM_Context *context, FVM_Object *object, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
-    (void)args;
+    FVM_Result result;
     (void)state;
+    if (argc > 1 || (argc == 1 && !fvm_styxrpc_player_avm2_callback(context, args)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (argc == 1)
+    {
+        result = fvm_object_set(context, object, "onTerminalEvent", args);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
     fvm_value_boolean(out, 1);
-    return argc ? FVM_INVALID_ARGUMENT : fvm_object_set(context, object, "notifications", out);
+    return fvm_object_set(context, object, "notifications", out);
 }
 
 
@@ -122,6 +134,22 @@ int fvm_styxrpc_player_terminal_enabled(FVM_Context *context)
     return fvm_get_global(context, "styxTerminal", &object) == FVM_OK && object.type == FVM_VALUE_OBJECT &&
         fvm_object_get(context, object.object, "notifications", &enabled) == FVM_OK &&
         enabled.type == FVM_VALUE_BOOLEAN && enabled.boolean;
+}
+
+
+/* EN/RU: See player_terminal.h. / См. player_terminal.h. */
+FVM_Result fvm_styxrpc_player_terminal_event(FVM_Context *context, FVM_Object *root, FVM_Value *out, int *avm2)
+{
+    FVM_Value terminal, callback;
+    *avm2 = 0;
+    if (fvm_get_global(context, "styxTerminal", &terminal) == FVM_OK && terminal.type == FVM_VALUE_OBJECT &&
+        fvm_object_get(context, terminal.object, "onTerminalEvent", &callback) == FVM_OK &&
+        callback.type == FVM_VALUE_OBJECT)
+    {
+        *avm2 = 1;
+        return fvm_styxrpc_player_avm2_turn(context, &callback, out);
+    }
+    return fvm_object_call(context, root, "onTerminalEvent", 0, NULL, out);
 }
 
 

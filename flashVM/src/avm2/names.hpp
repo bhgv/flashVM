@@ -19,6 +19,7 @@ enum GlobalNative
     NativeMutex,   /* flashvm.Mutex class. */
     NativeTable,               /* flashvm.Table class. */
     NativeAsync,               /* flashvm.Async namespace. */
+    NativeStyxTerminal,        /* Host-installed flashvm.StyxTerminal object. */
     NativeObject,              /* Object base class of the display hierarchy. */
     NativeEventDispatcher,     /* flash.events.EventDispatcher. */
     NativeDisplayObject,       /* flash.display.DisplayObject. */

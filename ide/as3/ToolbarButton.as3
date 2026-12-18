@@ -21,6 +21,7 @@ package desktop {
             this.x = 10;
             this.y = top;
             this.mouseChildren = false;
+            this.tabEnabled = true;
 
             var label:* = new TextField();
             label.text = caption;

@@ -382,6 +382,10 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
     {
         out.native = NativeAsync;
     }
+    else if (matches(text, "StyxTerminal", 12))
+    {
+        out.native = NativeStyxTerminal;
+    }
     else if (matches(text, "Task", 4))
     {
         out.type = TaskType;

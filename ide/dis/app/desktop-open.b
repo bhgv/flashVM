@@ -59,6 +59,37 @@ openworkspacefile(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: arra
 }
 
 
+# EN: Open one workspace path, register a newly created source and focus its owner.
+# Return an empty string on success or the diagnostic. File and pane calls can block.
+# RU: Открыть путь проекта, зарегистрировать новый источник и передать фокус владельцу.
+# Вернуть пустую строку или диагностику. Файловые операции и запросы могут ждать.
+activateworkspacefile(desktop: ref DesktopState, path: string, debugopen: int): string
+{
+    selected, created: int;
+    problem: string;
+    if (debugopen) {
+        (selected, problem) = openlocaldebug(desktop, path);
+    } else {
+        (selected, created, problem) = openworkspacefile(desktop.sys, desktop.panes, desktop.files,
+            desktop.windows, desktop.shown, desktop.notices, path, desktop.active);
+    }
+    if (selected == 0) {
+        return problem;
+    }
+    if (created) {
+        desktop.mdirevision = registersource(desktop.membership, desktop.mdirevision, selected,
+            workspacekind(path), desktop.families, desktop.draftnames, path);
+    }
+    if (selected != desktop.active) {
+        panefocuslost(desktop.windows[desktop.active - 1], desktop.panes, desktop.codec);
+        desktop.active = selected;
+        desktop.control = 0;
+        desktop.shift = 0;
+    }
+    return "";
+}
+
+
 # EN: Admit a file command whose source owner still matches the generation that
 # the shelf captured. Layout-only title or geometry changes can occur during sync.
 # RU: Принять файловую команду по поколению владельца исходника, даже если

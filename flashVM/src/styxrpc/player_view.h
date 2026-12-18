@@ -23,6 +23,10 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *, FVM_Context *, struct
  * RU: Прочитать номер новых событий ввода или показанного дерева попаданий. */
 unsigned long fvm_paired_view_activity(const FVM_PairedView *);
 
+/* EN: Mark non-versioned presentation dirty after an owner callback changes the display.
+ * RU: Отметить показ без номера ревизии для перерисовки после изменения сцены. */
+void fvm_paired_view_invalidate(FVM_PairedView *);
+
 /* EN: Apply ready native input, dispatch AS and present newly published revisions.
  * Return 1 to continue, 0 on window close and -1 on failure. NULL is headless.
  * RU: Применить готовый ввод, выполнить AS и показать новые снимки.

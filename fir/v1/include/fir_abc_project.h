@@ -165,7 +165,7 @@ static inline int fir_abc_platform_class(const char *name)
         "flash.text.TextLineMetrics", "flash.text.TextFieldAutoSize", "flash.text.TextFieldType",
         "flash.text.TextFormatAlign", "flash.text.Font", "flash.text.FontStyle", "flash.text.FontType",
         "flash.utils.ByteArray", "flash.utils.Dictionary", "flash.utils.Timer",
-        "flashvm.Channel", "flashvm.Mutex", "flashvm.Ref", "flashvm.Table", "flashvm.Task", "flashvm.TaskResult"
+        "flashvm.StyxTerminal", "flashvm.Channel", "flashvm.Mutex", "flashvm.Ref", "flashvm.Table", "flashvm.Task", "flashvm.TaskResult"
     };
     for (size_t i = 0; i < sizeof(classes) / sizeof(classes[0]); ++i)
     {

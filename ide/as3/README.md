@@ -8,10 +8,12 @@
 button again or click the desktop background to dismiss it. The labels use
 the font in the DesktopIDE assets.
 
-The open menus currently show command captions. Wiring command dispatch
-to Limbo's typed channels is a later step. The editor, windows and
-working commands are available in the [AS2 presentation](../as2/). Both
-presentations use the same `desktop-paired.dis` bootstrap.
+The **Files** menu provides **Open** and **Quit**. AS3 submits commands
+with the committed view ticket through the existing channel. The file path
+dialog appears when Limbo publishes the request, and accepts a path or
+cancellation. AS3 draws ordinary opened panes from the committed snapshot.
+The [AS2 presentation](../as2/) provides the full editor. Both variants use
+`desktop-paired.dis`.
 
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC

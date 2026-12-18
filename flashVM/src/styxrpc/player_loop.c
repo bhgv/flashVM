@@ -120,7 +120,8 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
         events->port != terminal->port || events->incoming != terminal->size ||
         events->writable != terminal->writable || (events->due >= 0 && events->due <= now))
     {
-        result = fvm_object_call(context, root, "onTerminalEvent", 0, NULL, &work);
+        int avm2;
+        result = fvm_styxrpc_player_terminal_event(context, root, &work, &avm2);
         if (result != FVM_OK || !fvm_port_monotonic_ms(&now))
         {
             return result != FVM_OK ? result : FVM_ERROR;
@@ -137,6 +138,11 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
         events->incoming = terminal->size;
         events->writable = terminal->writable;
         events->due = -1;
+        if (avm2 && work.type == FVM_VALUE_BOOLEAN && work.boolean)
+        {
+            fvm_paired_view_invalidate(events->view);
+            events->due = now;
+        }
         if (work.type == FVM_VALUE_NUMBER && work.number >= 0 && work.number <= INT_MAX)
         {
             events->due = now + work.number;

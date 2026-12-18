@@ -4,13 +4,12 @@
 
 ## Starting point
 
-In v0.2305, the AS3 presentation starts as SWF 9, paints the left rail and
-opens **Files**, **Build** and **Help** menus. The menu entries are captions
-for now. The full AS2 IDE supplies the working comparison baseline. The
-AS3 check already dispatches real pointer events and compares rendered
-output across engines. Extended AS2 checks recorded a paired-scenario
-timeout and an SVG scrollbar rendering error. Reproduce these scenarios
-separately from launch verification.
+Since v0.2307, **Files → Open** goes from an AS3 click to the Limbo dialog
+through the existing channel. Cancellation and opening a Unicode workspace
+path are verified in the interpreter and JIT. **Quit** retires the paired
+session. AS3 draws ordinary panes from committed snapshots. The full AS2
+IDE supplies the working baseline. Earlier extended AS2 checks recorded
+a paired-scenario timeout and an SVG scrollbar rendering error.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and
@@ -31,11 +30,9 @@ presentation packages. SWF 9 is the AS3 target.
 | 7. Help and everyday desktop | Port the welcome screen, help, lessons, recent files, theme and language settings, zoom, fonts and other shell actions. | Launch with an empty workspace and again with saved settings. Check keyboard, mouse, zoom and touch on available target configurations. |
 | 8. Comparison and release | Run the same workflows in both packages, compare behavior and measure both under the same load. Make AS3 the default after acceptance and retain the AS2 launcher path. | Verify installed packages, the regression matrix, timings and the switch back to AS2. |
 
-**Next commit** — carry **Files → Open** from an AS3 click through the
-existing typed request to the file dialog and back. Bring the minimum
-dialog support from stage 2 into this slice if needed. Exercise cancellation
-in the same slice. Reuse the working path for **Build**, **Help** and the
-remaining menus.
+**Next** — wire the remaining menu commands as their windows and
+services become available. Verify focus and z-order with two open workspace
+documents during the window stage.
 
 ## Checks for each stage
 

@@ -347,6 +347,20 @@ unsigned long fvm_paired_view_activity(const FVM_PairedView *view)
 
 
 /* EN/RU: See player_view.h. / См. player_view.h. */
+void fvm_paired_view_invalidate(FVM_PairedView *view)
+{
+#ifdef FVM_STYXRPC_WINDOW
+    if (view)
+    {
+        view->painted = 0;
+    }
+#else
+    (void)view;
+#endif
+}
+
+
+/* EN/RU: See player_view.h. / См. player_view.h. */
 int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
     FVM_PlaybackDispatch dispatch, void *state, int advanced, int *wait_ms)
 {

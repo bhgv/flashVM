@@ -146,6 +146,14 @@ size_t extension_method_arity(FVM_Context *context, FVM_Object *object, const FV
         return extension_arity(name, refs);
     }
 #endif
+    const ExtensionMethod terminal[] = {{"send", 2}, {"recv", 1}, {"enableNotifications", 1}};
+    const size_t terminal_arity = extension_arity(name, terminal);
+    FVM_Value port;
+    if (terminal_arity != FVM_AVM2_NO_METHOD && own_value(context->global, "styxTerminal", port) == FVM_OK &&
+        port.type == FVM_VALUE_OBJECT && port.object == object)
+    {
+        return terminal_arity;
+    }
     const ExtensionMethod tasks[] = {{"poll", 0}, {"cancel", 0}, {"onDone", 1}};
     const ExtensionMethod workers[] = {{"post", 1}, {"cancel", 1}, {"run", 1}, {"_call", 2}};
     const ExtensionMethod mutex[] = {{"set", 0}, {"reset", 0}, {"touch", 0}, {"close", 0}};

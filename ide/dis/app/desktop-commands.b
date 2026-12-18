@@ -21,27 +21,9 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
         command.openedworkspace = desktop.recentpaths[command.action - Idetools->Recent];
     }
     if (command.openedworkspace != "") {
-        selected, created: int;
-        problem: string;
-        if (event.kind == codec->Request && event.first == desk->ChromeOpen && event.second == 1) {
-            (selected, problem) = openlocaldebug(desktop, command.openedworkspace);
-        } else {
-            (selected, created, problem) = openworkspacefile(desktop.sys, panes, desktop.files, windows, shown,
-                desktop.notices, command.openedworkspace, desktop.active);
-        }
-        if (selected != 0) {
-            if (created) {
-                desktop.mdirevision = registersource(membership, desktop.mdirevision, selected,
-                    workspacekind(command.openedworkspace),
-                    desktop.families, desktop.draftnames, command.openedworkspace);
-            }
-            if (selected != desktop.active) {
-                panefocuslost(windows[desktop.active - 1], panes, codec);
-                desktop.active = selected;
-                desktop.control = 0;
-                desktop.shift = 0;
-            }
-        } else {
+        debugopen := event.kind == codec->Request && event.first == desk->ChromeOpen && event.second == 1;
+        problem := activateworkspacefile(desktop, command.openedworkspace, debugopen);
+        if (problem != "") {
             panecall(windows[1], panes->SetText, problem, nil);
         }
     } else if (command.action >= Idetools->Recent && command.action < Idetools->Recent + 4) {
@@ -200,6 +182,14 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
         }
         desktop.control = 0;
         desktop.shift = 0;
+    } else if (command.action == desk->OpenFile && desktop.startpage) {
+        desktop.modal = desk->OpenFile;
+        desktop.filetarget = 0;
+        desktop.field = desktop.fields->create();
+        desktop.request.operation = desk->Tool;
+        desktop.request.window = desk->OpenFile;
+        desktop.view = deskcall(layout, desktop.request);
+        desktop.fileticket = desktop.view.ticket;
     } else if (command.action == desk->OpenFile || command.action == desk->SaveFile ||
         command.action == Idetools->SaveAs) {
         current := panecall(windows[command.filecommand - 1], panes->Snapshot, "", nil);

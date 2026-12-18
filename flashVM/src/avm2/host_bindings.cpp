@@ -105,6 +105,16 @@ bool native_data_object(FVM_Context *context, const FVM_Object *object)
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 FVM_Result native_class(FVM_Context *context, GlobalNative id, FVM_Value &out)
 {
+    if (id == NativeStyxTerminal)
+    {
+        const FVM_Result result = own_value(context->global, "styxTerminal", out);
+        if (result == FVM_NOT_FOUND)
+        {
+            fvm_value_undefined(&out);
+            return FVM_OK;
+        }
+        return result;
+    }
     if (id == NativeAsync)
     {
         FVM_Result result = own_value(context->global, "Async", out);

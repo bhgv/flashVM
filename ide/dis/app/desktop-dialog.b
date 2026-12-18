@@ -95,6 +95,18 @@ handledesktopdialog(desktop: ref DesktopState, event: ref Uibridge->Message): in
                 desktop.view = deskcall(desktop.layout, desktop.request);
                 return 1;
             }
+            if (desktop.modal == desk->OpenFile && desktop.filetarget == 0) {
+                problem := activateworkspacefile(desktop, desktop.field.text, 0);
+                if (problem != "") {
+                    send(codec, desktop.output, desk->FileFieldRefused, desktop.fileticket, 0, 0, problem);
+                    return 1;
+                }
+                desktop.modal = 0;
+                desktop.request.operation = desk->Tool;
+                desktop.request.window = 0;
+                desktop.view = deskcall(desktop.layout, desktop.request);
+                return 1;
+            }
             operation := panes->Open;
             if (desktop.modal == desk->SaveFile) {
                 operation = panes->Save;

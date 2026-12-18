@@ -5,6 +5,8 @@
 package {
     import flash.display.Sprite;
     import flash.events.Event;
+    import flash.events.KeyboardEvent;
+    import flashvm.StyxTerminal;
     import flash.text.TextField;
     import desktop.ToolbarButton;
 
@@ -17,6 +19,26 @@ package {
         private var openButton:* = null; // EN/RU: Selected button or null / выбранная кнопка или null.
         private var popup:*; // EN/RU: Floating menu panel / всплывающая панель меню.
         private var popupText:*; // EN/RU: Menu captions / подписи команд меню.
+
+        private var terminal:*; // EN/RU: Credited UI endpoint / канал интерфейса с кредитами.
+        private var openItem:*; // EN/RU: Files menu action / команда меню Files.
+        private var dialog:*; // EN/RU: Owned file path dialog / диалог пути к файлу.
+        private var pathInput:*; // EN/RU: Editable workspace path / редактируемый путь.
+        private var fileProblem:*; // EN/RU: Refusal from Limbo / отказ от Limbo.
+        private var acceptButton:*; // EN/RU: Confirm path / подтвердить путь.
+        private var cancelButton:*; // EN/RU: Cancel dialog / отменить диалог.
+        private var ticket:String = ""; // EN/RU: Committed view ticket / номер опубликованного снимка.
+        private var stagedTicket:String = ""; // EN/RU: Incoming view ticket / номер входящего снимка.
+        private var stagedFile:String = ""; // EN/RU: Pending file ticket / номер ожидающего диалога.
+        private var stagedPath:String = ""; // EN/RU: Incoming initial path / начальный путь из снимка.
+        private var fileTicket:String = ""; // EN/RU: Active file ticket / номер текущего диалога.
+        private var pending:String = ""; // EN/RU: One unsent command / одна неотправленная команда.
+        private var waiting:Boolean = false; // EN/RU: Waiting for a result / ожидание результата.
+
+        private var redraw:Boolean = false; // EN/RU: Updated pixels to show / новые пиксели для показа.
+        private var stagedPanes:*; // EN/RU: Invisible incoming pane tree / невидимое дерево окон.
+        private var panes:*; // EN/RU: Committed pane tree / показанное дерево окон.
+        private var quitItem:*; // EN/RU: Existing session shutdown command / штатная команда выхода.
 
 
         // EN: Build the desktop, input targets and hidden menu panel.
@@ -36,6 +58,12 @@ package {
             this.addChild(this.buildButton);
             this.addChild(this.helpButton);
 
+            var panes:* = new Sprite();
+            panes.mouseEnabled = false;
+            panes.mouseChildren = false;
+            this.panes = panes;
+            this.addChildAt(panes, 0);
+
             var menu:* = new Sprite();
             menu.x = 80;
             menu.graphics.beginFill(0x405368);
@@ -45,7 +73,6 @@ package {
             menu.graphics.drawRect(1, 1, 154, 78);
             menu.graphics.endFill();
             menu.mouseEnabled = false;
-            menu.mouseChildren = false;
 
             var captions:* = new TextField();
             captions.multiline = true;
@@ -61,7 +88,26 @@ package {
             this.popupText = captions;
             this.addChild(menu);
 
+            var open:* = new ToolbarButton("Open", 2);
+            open.x = 2;
+            open.visible = false;
+            menu.mouseChildren = true;
+            captions.mouseEnabled = false;
+            menu.addChild(open);
+            this.openItem = open;
+            var quit:* = new ToolbarButton("Quit", 33);
+            quit.x = 2;
+            quit.visible = false;
+            menu.addChild(quit);
+            this.quitItem = quit;
+            this.createDialog();
             this.addEventListener("click", this.handleClick);
+            this.addEventListener("keyDown", this.handleKey);
+            var port:* = StyxTerminal;
+            this.terminal = port;
+            if (port != null) {
+                port.enableNotifications(this.terminalEvent);
+            }
             trace("Dis IDE AS3 view ready");
         }
 
@@ -78,11 +124,32 @@ package {
         // EN: Select the clicked menu, or close the selection on the desktop background.
         // RU: Открыть выбранное меню или закрыть его щелчком по фону рабочего стола.
         private function handleClick(event:Event):void {
-            if (event.target == this.filesButton) {
+            this.activate(event.target);
+        }
+
+
+        // EN: Route a pointer or keyboard activation of a borrowed control.
+        // RU: Передать нажатие мышью или клавиатурой заимствованному контролу.
+        private function activate(target:*):void {
+            if (target == this.openItem) {
+                this.requestOpen();
+            } else if (target == this.quitItem) {
+                this.closeMenu();
+                if (this.ticket != "" && this.fileTicket == "" && !this.waiting) {
+                    this.pending = "fvd1:00000001000000010001002e" + this.ticket + "0000000100000007";
+                    this.waiting = true;
+                }
+            } else if (target == this.acceptButton) {
+                this.finishDialog(true);
+            } else if (target == this.cancelButton) {
+                this.finishDialog(false);
+            } else if (this.fileTicket != "" || this.waiting) {
+                this.closeMenu();
+            } else if (target == this.filesButton) {
                 this.toggle(this.filesButton, "Open\nSave\nSave As\nClose");
-            } else if (event.target == this.buildButton) {
+            } else if (target == this.buildButton) {
                 this.toggle(this.buildButton, "Compile\nBuild\nTest\nLog");
-            } else if (event.target == this.helpButton) {
+            } else if (target == this.helpButton) {
                 this.toggle(this.helpButton, "Shortcuts\nTutorials");
             } else {
                 this.closeMenu();
@@ -101,10 +168,21 @@ package {
             this.openButton = button;
             button.showSelection(true);
             var menu:* = this.popup;
-            var label:* = this.popupText;
             menu.y = button.y;
-            label.text = captions;
+            this.updateMenu(captions);
             menu.visible = true;
+        }
+
+
+        // EN: Expose file actions when the first workspace view has been admitted.
+        // RU: Показать файловые команды после приёма первого снимка рабочего стола.
+        private function updateMenu(captions:String):void {
+            var label:* = this.popupText;
+            var open:* = this.openItem;
+            var quit:* = this.quitItem;
+            open.visible = this.openButton == this.filesButton && this.ticket != "" && this.terminal != null;
+            quit.visible = open.visible;
+            label.text = open.visible ? "" : captions;
         }
 
 
@@ -119,5 +197,249 @@ package {
             var menu:* = this.popup;
             menu.visible = false;
         }
+
+        // EN: Build the editable modal and its controls above the shell.
+        // RU: Создать редактируемый диалог и его кнопки поверх оболочки.
+        private function createDialog():void {
+            var panel:* = new Sprite();
+            panel.x = 250;
+            panel.y = 145;
+            panel.graphics.beginFill(0x405368);
+            panel.graphics.drawRect(0, 0, 426, 153);
+            panel.graphics.endFill();
+            panel.graphics.beginFill(0x293d53);
+            panel.graphics.drawRect(1, 1, 424, 151);
+            panel.graphics.endFill();
+            var title:* = new TextField();
+            title.text = "Open workspace file";
+            title.textColor = 0xe9eff5;
+            title.x = 12;
+            title.y = 9;
+            title.width = 380;
+            title.height = 24;
+            title.mouseEnabled = false;
+            title.selectable = false;
+            panel.addChild(title);
+            var input:* = new TextField();
+            input.type = "input";
+            input.background = true;
+            input.backgroundColor = 0x192331;
+            input.textColor = 0xe9eff5;
+            input.x = 12;
+            input.y = 37;
+            input.width = 401;
+            input.height = 24;
+            panel.addChild(input);
+            this.pathInput = input;
+
+            var note:* = new TextField();
+            note.textColor = 0xf0af9a;
+            note.x = 12;
+            note.y = 68;
+            note.width = 401;
+            note.height = 31;
+            note.multiline = true;
+            note.wordWrap = true;
+            note.mouseEnabled = false;
+            panel.addChild(note);
+            this.fileProblem = note;
+            var accept:* = new ToolbarButton("Open", 107);
+            panel.addChild(accept);
+            this.acceptButton = accept;
+            var cancel:* = new ToolbarButton("Cancel", 107);
+            cancel.x = 78;
+            panel.addChild(cancel);
+            this.cancelButton = cancel;
+            panel.visible = false;
+            this.dialog = panel;
+            this.addChild(panel);
+        }
+
+
+        // EN: Queue the stock ChromeTool/OpenFile command for the committed view.
+        // RU: Поставить штатную ChromeTool/OpenFile в очередь для показанного снимка.
+        private function requestOpen():void {
+            this.closeMenu();
+            if (this.ticket != "" && this.fileTicket == "" && !this.waiting) {
+                this.pending = "fvd1:00000001000000010001002e" + this.ticket + "0000000100000001";
+                this.waiting = true;
+            }
+        }
+
+
+        // EN: Submit the exact file ticket and text, or send the existing escape event.
+        // RU: Передать точный билет и текст диалога либо штатное событие Escape.
+        private function finishDialog(accept:Boolean):void {
+            var input:* = this.pathInput;
+            if (this.fileTicket == "" || this.waiting || (accept && input.text == "")) {
+                return;
+            }
+            if (accept) {
+                this.pending = "fvd1:000000010000000100010036" + this.fileTicket +
+                    "0000000000000000" + input.text;
+            } else {
+                this.pending = "fvd1:00000004000000000000001b000000010000000000000000";
+            }
+            this.waiting = true;
+        }
+
+
+        // EN: Accept Enter or dismiss with Escape while the modal owns keyboard input.
+        // RU: По Enter принять путь, по Escape закрыть диалог, пока он владеет вводом.
+        private function handleKey(event:KeyboardEvent):void {
+            if (this.fileTicket != "") {
+                if (event.keyCode == 13) {
+                    this.finishDialog(true);
+                } else if (event.keyCode == 27) {
+                    this.finishDialog(false);
+                }
+            } else if (event.keyCode == 27) {
+                this.closeMenu();
+            } else if (event.keyCode == 13 || event.keyCode == 32) {
+                this.activate(event.target);
+            }
+        }
+
+
+        // EN: Run one bounded owner turn over the same credited frames as AS2.
+        // Zero continues draining. True requests a new raster; minus one sleeps.
+        // RU: Обработать ограниченную порцию кадров с кредитами, общих с AS2.
+        // Ноль продолжает приём, true запрашивает кадр, минус один ждёт.
+        private function terminalEvent():* {
+            this.redraw = false;
+            var port:* = this.terminal;
+            var packet:* = port.recv();
+            var count:Number = 0;
+            while (packet != null) {
+                this.receiveFrame(packet);
+                count = count + 1;
+                if (count == 16) {
+                    return this.redraw ? true : 0;
+                }
+                packet = port.recv();
+            }
+            if (this.pending != "" && port.send(this.pending)) {
+                this.pending = "";
+            }
+            return this.redraw ? true : -1;
+        }
+
+
+        // EN: Stage file fields until EndView and correlate refusals to the active dialog.
+        // RU: Подготовить поля диалога до EndView и сверить отказы с текущим билетом.
+        private function receiveFrame(frame:String):void {
+            var wire:* = frame;
+            var code:String = wire.substr(21, 8);
+            var view:String = wire.substr(29, 8);
+            var field:Number = 0;
+            var slot:Number = 0;
+            var note:* = this.fileProblem;
+            var staging:* = null;
+            if (wire.length < 53 || wire.substr(0, 21) != "fvd1:0000000700000000") {
+                return;
+            }
+            if (code == "00010021") {
+                this.stagedTicket = wire.substr(53, 8);
+                this.stagedFile = "";
+                this.stagedPath = "";
+                staging = new Sprite();
+                staging.mouseEnabled = false;
+                staging.mouseChildren = false;
+                this.stagedPanes = staging;
+            } else if (code == "00010022" && view == this.stagedTicket) {
+                this.stagePane(frame);
+            } else if (code == "00010036" && view == this.stagedTicket) {
+                field = Number("0x" + wire.substr(37, 8));
+                slot = Math.floor(field / 262144);
+                if (Math.floor((field - slot * 262144) / 65536) == 1) {
+                    this.stagedFile = wire.substr(53, 8);
+                    this.stagedPath = wire.substr(61);
+                }
+            } else if (code == "00010023" && view == this.stagedTicket) {
+                this.ticket = view;
+                if (this.openButton == this.filesButton) {
+                    this.updateMenu("Open\nSave\nSave As\nClose");
+                }
+                this.stagedTicket = "";
+                this.showDialog();
+                this.removeChild(this.panes);
+                this.redraw = true;
+                this.panes = this.stagedPanes;
+                this.stagedPanes = null;
+                this.addChildAt(this.panes, 0);
+                this.waiting = false;
+            } else if (code == "0001002d" && view == this.ticket) {
+                this.waiting = false;
+            } else if (code == "00010038" && view == this.fileTicket && this.fileTicket != "") {
+                note.text = wire.substr(53);
+                this.redraw = true;
+                this.waiting = false;
+            }
+        }
+
+
+        // EN: Paint one ordinary root pane from the copied descriptor. Modal and hosted
+        // controls use separate records. The scene keeps the pane invisible until EndView.
+        // RU: Нарисовать корневое окно по скопированному описанию. Диалог и другие контролы
+        // используют отдельные записи. Окно остаётся невидимым до EndView.
+        private function stagePane(frame:String):void {
+            var wire:* = frame;
+            var scene:* = this.stagedPanes;
+            var pane:* = null;
+            var label:* = null;
+            var slot:Number = Number("0x" + wire.substr(37, 8));
+            var parentId:Number = Number("0x" + wire.substr(53, 8));
+            var left:Number = Number("0x" + wire.substr(61, 8));
+            var top:Number = Number("0x" + wire.substr(69, 8));
+            var wide:Number = Number("0x" + wire.substr(77, 8));
+            var high:Number = Number("0x" + wire.substr(85, 8));
+            if (wire.length < 125 || slot < 1 || slot > 8 || left == 65536 || parentId != 1 ||
+                wide < 24 || high < 24 || wide > 2048 || high > 2048) {
+                return;
+            }
+            if (left > 2147483647) {
+                left = left - 4294967296;
+            }
+            if (top > 2147483647) {
+                top = top - 4294967296;
+            }
+            pane = new Sprite();
+            pane.x = left + 80;
+            pane.y = top + 40;
+            pane.graphics.beginFill(0x26374a);
+            pane.graphics.drawRect(0, 0, wide, high);
+            pane.graphics.endFill();
+            pane.graphics.beginFill(0x4b657d);
+            pane.graphics.drawRect(0, 0, wide, 24);
+            pane.graphics.endFill();
+            label = new TextField();
+            label.text = wire.substr(125);
+            label.textColor = 0xe9eff5;
+            label.multiline = true;
+            label.width = wide - 12;
+            label.height = high - 8;
+            label.x = 6;
+            label.y = 4;
+            label.mouseEnabled = false;
+            label.selectable = false;
+            pane.addChild(label);
+            scene.addChild(pane);
+        }
+
+
+        // EN: Replace modal input only when the committed snapshot changes the file ticket.
+        // RU: Заменить поле ввода только при смене билета в опубликованном снимке.
+        private function showDialog():void {
+            var panel:* = this.dialog;
+            var path:* = this.pathInput;
+            var note:* = this.fileProblem;
+            if (this.stagedFile != this.fileTicket) {
+                this.fileTicket = this.stagedFile;
+                path.text = this.stagedPath;
+                note.text = "";
+            }
+            panel.visible = this.fileTicket != "";
+        }
+
     }
 }
