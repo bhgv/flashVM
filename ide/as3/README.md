@@ -20,6 +20,9 @@ pane to focus it, drag its title bar to move it, or drag the bottom-right
 corner to resize it. The square in the title bar toggles maximized size.
 The dash docks an ordinary pane, and its shortcut on the left shelf restores it.
 Limbo confirms these changes in a desktop snapshot.
+Roll the mouse wheel over the table background or a window frame to scroll
+the table. The confirmed viewport clips the windows at the table boundary
+and keeps the menus and shelf in place.
 From a source field, Ctrl+G joins its document to the MDI group for its source
 family. Click a tab to switch documents. Ctrl+D in the active source field
 detaches it into an ordinary window. Both presentations of a source retain

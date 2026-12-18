@@ -4,6 +4,7 @@
  */
 package desktop {
     import flash.display.Sprite;
+    import flash.geom.Rectangle;
 
     public final class WorkspaceLayout {
         public var paneLayer:*; // EN/RU: Window root layer / слой корневых окон.
@@ -16,6 +17,8 @@ package desktop {
         private var groups:*; // EN/RU: MDI roots by Limbo group ID / корни MDI по номерам групп Limbo.
         private var paneRoots:*; // EN/RU: Root display object for a visible slot / корневой объект видимого окна.
         private var parked:*; // EN/RU: Hidden titles pending tab admission / скрытые заголовки до приёма вкладок.
+        private var tablePlane:*; // EN/RU: Transformed table roots / преобразуемые корни стола.
+        private var pinned:*; // EN/RU: Maximized viewport roots / развёрнутые окна области просмотра.
 
 
         // EN: Prepare empty layers for one unpublished snapshot.
@@ -23,7 +26,19 @@ package desktop {
         public function WorkspaceLayout() {
             var paneLayer:* = new Sprite();
             paneLayer.mouseEnabled = false;
+            paneLayer.x = 80;
+            paneLayer.y = 40;
+            paneLayer.scrollRect = new Rectangle(0, 0, 860, 560);
             this.paneLayer = paneLayer;
+            this.tablePlane = new Sprite();
+            this.pinned = new Sprite();
+            var tablePlane:* = this.tablePlane;
+            var pinned:* = this.pinned;
+            tablePlane.mouseEnabled = false;
+            pinned.mouseEnabled = false;
+            paneLayer.addChild(tablePlane);
+            paneLayer.addChild(pinned);
+            this.viewport(0, 100, 0);
             var shelf:* = new Sprite();
             shelf.mouseEnabled = false;
             this.shelf = shelf;
@@ -34,6 +49,41 @@ package desktop {
             this.paneRoots = {};
             this.parked = {};
             this.confirmation = new WorkspaceConfirm();
+        }
+
+
+        // EN: Apply the committed physical scroll, scale percent and signed pan.
+        // RU: Применить подтверждённую прокрутку, масштаб в процентах и горизонтальный сдвиг.
+        public function viewport(scroll:Number, zoom:Number, pan:Number):void {
+            var tablePlane:* = this.tablePlane;
+            var pinned:* = this.pinned;
+            var scale:Number = zoom / 100;
+            tablePlane.x = 4 - 84 * scale + this.signed(pan);
+            tablePlane.y = -40 * scale - scroll;
+            tablePlane.scaleX = scale;
+            tablePlane.scaleY = scale;
+            pinned.x = -80;
+            pinned.y = -40;
+        }
+
+
+        // EN: Paint the fixed background behind both desktop planes.
+        // RU: Нарисовать неподвижный фон под обоими слоями рабочего стола.
+        public static function paintShell(shell:*):void {
+            WorkspaceLayout.fill(shell, 0x192331, 0, 0, 1000, 600);
+            WorkspaceLayout.fill(shell, 0x26374a, 0, 0, 1000, 40);
+            WorkspaceLayout.fill(shell, 0x202e40, 0, 40, 80, 560);
+            WorkspaceLayout.fill(shell, 0x405368, 0, 39, 1000, 1);
+            WorkspaceLayout.fill(shell, 0x405368, 79, 40, 1, 560);
+        }
+
+
+        // EN: Draw one solid rectangle in shell pixels.
+        // RU: Нарисовать прямоугольник в пикселях оболочки.
+        private static function fill(shell:*, color:Number, x:Number, y:Number, width:Number, height:Number):void {
+            shell.graphics.beginFill(color);
+            shell.graphics.drawRect(x, y, width, height);
+            shell.graphics.endFill();
         }
 
 
@@ -85,7 +135,7 @@ package desktop {
             var high:Number = Number("0x" + wire.substr(32, 8));
             var style:Number = Number("0x" + wire.substr(40, 8));
             var title:String = wire.substr(72);
-            var paneLayer:* = this.paneLayer;
+            var plane:* = parentId == 4 ? this.pinned : this.tablePlane;
             var groups:* = this.groups;
             var tabs:* = this.tabs;
             var dialog:* = this.confirmation;
@@ -105,7 +155,7 @@ package desktop {
                 groupKey = key == 28 ? 8 : key - 12;
                 group = new WorkspaceGroup(this.signed(left), this.signed(top) + 40, wide, high, title);
                 groups[groupKey] = group;
-                paneLayer.addChild(group);
+                plane.addChild(group);
             } else if (parentId >= 5 && parentId <= 12 && key >= 30 && key <= 37) {
                 group = groups[parentId - 4];
                 if (group != null) {
@@ -119,7 +169,7 @@ package desktop {
         // RU: Скопировать окно документа или инструмента. Тело вкладки размещается внутри контейнера.
         private function addPane(slot:Number, parentId:Number, left:Number, top:Number, wide:Number,
                                  high:Number, style:Number, title:String):void {
-            var paneLayer:* = this.paneLayer;
+            var plane:* = parentId == 4 ? this.pinned : this.tablePlane;
             var panes:* = this.panes;
             var roots:* = this.paneRoots;
             var groups:* = this.groups;
@@ -145,7 +195,7 @@ package desktop {
             if (grouped) {
                 group.addChild(pane);
             } else {
-                paneLayer.addChild(pane);
+                plane.addChild(pane);
             }
         }
 
@@ -175,7 +225,7 @@ package desktop {
         public function focus(slot:Number):void {
             var panes:* = this.panes;
             var roots:* = this.paneRoots;
-            var layer:* = this.paneLayer;
+            var layer:* = null;
             var root:* = roots[slot];
             var pane:* = null;
             this.activeSlot = slot;
@@ -186,6 +236,7 @@ package desktop {
                 }
             }
             if (root != null) {
+                layer = root.parent;
                 layer.setChildIndex(root, layer.numChildren - 1);
             }
         }

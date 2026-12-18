@@ -102,6 +102,20 @@ static int tab_point(SDL_Renderer *renderer, unsigned int color, int *x, int *y)
 }
 
 
+/* EN: Roll delta detents over an empty part of the table.
+ * RU: Прокрутить колесо на delta шагов над свободным местом стола. */
+static void wheel(int delta)
+{
+    SDL_Event event = {0};
+    event.type = SDL_MOUSEWHEEL;
+    event.wheel.y = delta;
+    event.wheel.preciseY = (float)delta;
+    event.wheel.mouseX = 880;
+    event.wheel.mouseY = 530;
+    post(&event);
+}
+
+
 /* EN: Advance the replay only after the previous visible result exists.
  * RU: Продвинуть сценарий только после появления предыдущего видимого результата. */
 static void advance(SDL_Renderer *renderer)
@@ -149,7 +163,7 @@ static void advance(SDL_Renderer *renderer)
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
         break;
     case 4:
-    case 11:
+    case 13:
         if (menu != 0x293d53 || pixel(renderer, 85, 61) != 0x30445b) { return; }
         click(110, 63);
         break;
@@ -193,27 +207,46 @@ static void advance(SDL_Renderer *renderer)
         break;
     case 9:
         if (menu == 0x293d53) { return; }
-        drag(grip_x, grip_y, GrowX, GrowY);
+        chord(SDLK_LCTRL, SDL_SCANCODE_LCTRL, KMOD_NONE);
+        wheel(-1);
         break;
     case 10:
+        if (pixel(renderer, held_x + 75, held_y) != 0x4b657d ||
+            pixel(renderer, held_x + 75, held_y + 120) == 0x4b657d)
+        {
+            return;
+        }
+        wheel(1);
+        break;
+    case 11:
+        if (pixel(renderer, held_x + 75, held_y + 120) != 0x4b657d ||
+            pixel(renderer, grip_x, grip_y) != 0x7394af)
+        {
+            return;
+        }
+        puts("PASS AS3 scrolled the workspace and restored the same window geometry");
+        drag(grip_x, grip_y, GrowX, GrowY);
+        break;
+    case 12:
         if (pixel(renderer, grip_x + GrowX, grip_y + GrowY) != 0x7394af ||
             pixel(renderer, grip_x, grip_y) == 0x7394af) { return; }
         click(25, 61);
         break;
-    case 12:
+    case 14:
         if (modal != 0x293d53) { return; }
         submit_path("/second.as3", 0);
         break;
-    case 13:
+    case 15:
         if (modal == 0x293d53 || !title(renderer, 0x4b657d, &x, &y) ||
             !title(renderer, 0x3d5369, &inactive_x, &inactive_y) ||
             !source_visible(renderer, x, y)) { return; }
+        grip_y += inactive_y - (held_y + 120);
         click(x + 24, y + 23);
         select_all();
         type_text("trace(\"Второй\");\n");
         click(inactive_x, inactive_y);
         break;
-    case 14:
+    case 16:
         if (pixel(renderer, inactive_x, inactive_y) != 0x4b657d ||
             pixel(renderer, grip_x + GrowX, grip_y + GrowY) != 0x7394af ||
             pixel(renderer, grip_x, grip_y) == 0x7394af) { return; }
@@ -221,7 +254,7 @@ static void advance(SDL_Renderer *renderer)
         puts("PASS AS3 switched focus between two workspace panes");
         click(grip_x + GrowX, inactive_y);
         break;
-    case 15:
+    case 17:
         if (!title(renderer, 0x4b657d, &x, &maximized_y) ||
             pixel(renderer, 850, maximized_y) != 0x4b657d) { return; }
         for (x = 940; x >= 850; --x)
@@ -233,47 +266,47 @@ static void advance(SDL_Renderer *renderer)
         }
         click(x - 9, maximized_y);
         break;
-    case 16:
+    case 18:
         if (pixel(renderer, 850, maximized_y) == 0x4b657d ||
             pixel(renderer, grip_x + GrowX, grip_y + GrowY) != 0x7394af) { return; }
         puts("PASS AS3 maximized the pane and restored its previous size");
         click(grip_x + GrowX - 21, inactive_y);
         break;
-    case 17:
+    case 19:
         if (pixel(renderer, inactive_x, inactive_y) == 0x4b657d ||
             pixel(renderer, 13, 160) != 0x30445b) { return; }
         click(25, 160);
         break;
-    case 18:
+    case 20:
         if (pixel(renderer, 13, 160) == 0x30445b ||
             !title(renderer, 0x4b657d, &x, &y) || !source_visible(renderer, x, y)) { return; }
         puts("PASS AS3 restored the same source document from the Limbo shelf state");
         click(25, 61);
         break;
-    case 19:
+    case 21:
         if (menu != 0x293d53 || pixel(renderer, 85, 159) != 0x30445b) { return; }
         click(110, 156);
         break;
-    case 20:
+    case 22:
         if (pixel(renderer, 870, 52) != 0x293d53) { return; }
         click(758, 119);
         break;
-    case 21:
+    case 23:
         if (pixel(renderer, 870, 52) == 0x293d53 || !title(renderer, 0x4b657d, &x, &y)) { return; }
         puts("PASS AS3 cancelled closing a source with unsaved edits");
         click(x + 24, y + 23);
         chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
         click(25, 61);
         break;
-    case 22:
+    case 24:
         if (menu != 0x293d53 || pixel(renderer, 85, 127) != 0x30445b) { return; }
         click(110, 125);
         break;
-    case 23:
+    case 25:
         if (modal != 0x293d53) { return; }
         submit_path("/отмена.as3", 1);
         break;
-    case 24:
+    case 26:
         if (modal == 0x293d53 || !title(renderer, 0x4b657d, &x, &y) ||
             !source_visible(renderer, x, y)) { return; }
         puts("PASS AS3 saved the result of Undo");
@@ -281,28 +314,28 @@ static void advance(SDL_Renderer *renderer)
         chord(SDLK_y, SDL_SCANCODE_Y, KMOD_CTRL);
         click(25, 61);
         break;
-    case 25:
+    case 27:
         if (menu != 0x293d53 || pixel(renderer, 85, 127) != 0x30445b) { return; }
         click(110, 125);
         break;
-    case 26:
+    case 28:
         if (modal != 0x293d53) { return; }
         click(355, 266);
         break;
-    case 27:
+    case 29:
         if (modal == 0x293d53) { return; }
         puts("PASS AS3 cancelled Save As through the Limbo dialog");
         click(25, 61);
         break;
-    case 28:
+    case 30:
         if (menu != 0x293d53 || pixel(renderer, 85, 127) != 0x30445b) { return; }
         click(110, 125);
         break;
-    case 29:
+    case 31:
         if (modal != 0x293d53) { return; }
         submit_path("/копия.as3", 1);
         break;
-    case 30:
+    case 32:
         if (modal == 0x293d53) { return; }
         if (utime("копия.as3", &old_times) != 0)
         {
@@ -312,20 +345,20 @@ static void advance(SDL_Renderer *renderer)
         puts("PASS AS3 submitted a Unicode Save As path");
         click(25, 61);
         break;
-    case 31:
+    case 33:
         if (menu != 0x293d53 || pixel(renderer, 85, 94) != 0x30445b) { return; }
         click(110, 93);
         break;
-    case 32:
+    case 34:
         if (stat("копия.as3", &saved_file) != 0 || saved_file.st_mtime <= old_times.modtime) { return; }
         puts("PASS AS3 Save wrote to the new path after Save As");
         click(25, 61);
         break;
-    case 33:
+    case 35:
         if (menu != 0x293d53 || pixel(renderer, 85, 159) != 0x30445b) { return; }
         click(110, 156);
         break;
-    case 34:
+    case 36:
         if (title(renderer, 0x3d5369, &x, &y) || !title(renderer, 0x4b657d, &x, &y)) { return; }
         puts("PASS AS3 closed the focused pane and kept the other document");
         if (utime("second.as3", &old_times) != 0)
@@ -335,24 +368,24 @@ static void advance(SDL_Renderer *renderer)
         }
         click(25, 61);
         break;
-    case 35:
+    case 37:
         if (menu != 0x293d53 || pixel(renderer, 85, 94) != 0x30445b) { return; }
         click(110, 93);
         break;
-    case 36:
+    case 38:
         if (stat("second.as3", &saved_file) != 0 || saved_file.st_mtime <= old_times.modtime) { return; }
         puts("PASS AS3 saved the second edited source after switching focus");
         click(25, 61);
         break;
-    case 37:
+    case 39:
         if (menu != 0x293d53 || pixel(renderer, 85, 61) != 0x30445b) { return; }
         click(110, 63);
         break;
-    case 38:
+    case 40:
         if (modal != 0x293d53) { return; }
         submit_path("/копия.as3", 0);
         break;
-    case 39:
+    case 41:
         if (modal == 0x293d53 || !title(renderer, 0x4b657d, &x, &y) ||
             !title(renderer, 0x3d5369, &inactive_x, &inactive_y) ||
             !source_visible(renderer, x, y)) { return; }
@@ -360,30 +393,30 @@ static void advance(SDL_Renderer *renderer)
         click(x + 24, y + 23);
         chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
         break;
-    case 40:
+    case 42:
         if (!tab_point(renderer, 0x52788c, &x, &y) ||
             !title(renderer, 0x3d5369, &inactive_x, &inactive_y)) { return; }
         click(inactive_x, inactive_y);
         break;
-    case 41:
+    case 43:
         if (pixel(renderer, inactive_x, inactive_y) != 0x4b657d ||
             !source_visible(renderer, inactive_x, inactive_y)) { return; }
         click(inactive_x + 24, inactive_y + 23);
         chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
         break;
-    case 42:
+    case 44:
         if (!tab_point(renderer, 0x52788c, &x, &y) ||
             !tab_point(renderer, 0x344c61, &tab_x, &tab_y)) { return; }
         click(tab_x, tab_y);
         break;
-    case 43:
+    case 45:
         if (pixel(renderer, tab_x, tab_y) != 0x52788c ||
             !title(renderer, 0x4b657d, &x, &y) || !source_visible(renderer, x, y)) { return; }
         puts("PASS AS3 switched between two documents in one Limbo MDI group");
         click(x + 24, y + 23);
         chord(SDLK_d, SDL_SCANCODE_D, KMOD_CTRL);
         break;
-    case 44:
+    case 46:
         if (tab_point(renderer, 0x344c61, &x, &y) ||
             !title(renderer, 0x4b657d, &x, &y) || !source_visible(renderer, x, y)) { return; }
         puts("PASS AS3 detached the focused MDI tab into an ordinary editor");
@@ -392,11 +425,11 @@ static void advance(SDL_Renderer *renderer)
         type_text("trace(3);");
         click(25, 61);
         break;
-    case 45:
+    case 47:
         if (menu != 0x293d53 || pixel(renderer, 85, 187) != 0x30445b) { return; }
         click(110, 187);
         break;
-    case 46:
+    case 48:
         if (pixel(renderer, 870, 52) != 0x293d53) { return; }
         puts("PASS AS3 asked for confirmation before quitting with unsaved edits");
         click(630, 119);

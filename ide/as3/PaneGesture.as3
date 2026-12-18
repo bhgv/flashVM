@@ -3,6 +3,8 @@
  * RU: Показывать геометрию обычного окна и отправлять перенос или размер после отпускания.
  */
 package desktop {
+    import flash.geom.Point;
+
     public final class PaneGesture {
         private var pane:* = null; // EN/RU: Captured pane / захваченное окно.
         private var resize:Boolean; // EN/RU: Dragging the corner / перетаскивание угла.
@@ -19,16 +21,18 @@ package desktop {
         public function begin(target:*, x:Number, y:Number):void {
             var width:Number = target.paneWidth();
             var height:Number = target.paneHeight();
-            var localX:Number = x - target.x;
-            var localY:Number = y - target.y;
+            var plane:* = target.parent;
+            var point:* = plane.globalToLocal(new Point(x, y));
+            var localX:Number = point.x - target.x;
+            var localY:Number = point.y - target.y;
             var corner:Boolean = localX >= width - 12 && localY >= height - 12;
             if (target.grouped || target.maximized || target.titleControl(x, y) != "" || (localY >= 24 && !corner)) {
                 return;
             }
             this.pane = target;
             this.resize = corner;
-            this.pressX = x;
-            this.pressY = y;
+            this.pressX = point.x;
+            this.pressY = point.y;
             this.left = target.x;
             this.top = target.y;
             this.wide = width;
@@ -55,8 +59,12 @@ package desktop {
             if (target == null) {
                 return;
             }
-            var dx:Number = x - this.pressX;
-            var dy:Number = y - this.pressY;
+            var plane:* = target.parent;
+            var point:* = plane.globalToLocal(new Point(x, y));
+            var dx:Number = Math.round(point.x - this.pressX);
+            var dy:Number = Math.round(point.y - this.pressY);
+            var near:* = null;
+            var far:* = null;
             if (dx == 0 && dy == 0) {
                 if (this.resize) {
                     target.previewSize(this.wide, this.high);
@@ -68,8 +76,10 @@ package desktop {
                 target.previewSize(Math.max(220, Math.min(2048, Math.round(this.wide + dx))),
                                    Math.max(140, Math.min(2048, Math.round(this.high + dy))));
             } else {
-                target.x = Math.max(84, Math.min(900, this.left + dx));
-                target.y = Math.max(40, Math.min(564, this.top + dy));
+                near = plane.globalToLocal(new Point(84, 40));
+                far = plane.globalToLocal(new Point(900, 564));
+                target.x = Math.max(-2048, Math.min(2048, Math.max(near.x, Math.min(far.x, this.left + dx))));
+                target.y = Math.max(40, Math.min(14140, Math.max(near.y, Math.min(far.y, this.top + dy))));
             }
         }
 
@@ -128,6 +138,18 @@ package desktop {
 
         public function focusRequest(ticket:String, slot:Number):String {
             return "fvd1:00000001000000010001002e" + ticket + "00000005" + this.word(slot);
+        }
+
+        // EN: Encode one bounded native wheel burst for the Limbo desktop owner.
+        // RU: Закодировать порцию прокрутки для владельца рабочего стола Limbo.
+        public function scroll(ticket:String, x:Number, y:Number, delta:Number):String {
+            if (x < 80 || x >= 940 || y < 40 || y >= 600 || delta == 0) {
+                return "";
+            }
+            var steps:Number = Math.max(1, Math.min(16, Math.floor(Math.abs(delta) / 3)));
+            return "fvd1:000000010000000100010024" + ticket + this.word(Math.floor(x)) +
+                this.word(Math.floor(y) - 40) + this.word(steps == 1 ? 1 : 16 + steps) +
+                this.word(delta > 0 ? 4 : 5) + "0000000000000000";
         }
 
         // EN: Encode one 32-bit wire word, including negative geometry.

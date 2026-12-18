@@ -3,6 +3,7 @@
  * RU: Рисовать обычное окно IDE по опубликованным значениям представления.
  */
 package desktop {
+    import flash.geom.Point;
     import flash.display.Sprite;
     import flash.text.TextField;
 
@@ -90,8 +91,10 @@ package desktop {
         // EN: Return the command at a title-bar point in stage coordinates.
         // RU: Вернуть команду в точке заголовка в координатах сцены.
         public function titleControl(x:Number, y:Number):String {
-            var localX:Number = x - this.x;
-            var localY:Number = y - this.y;
+            var pane:* = this;
+            var point:* = pane.globalToLocal(new Point(x, y));
+            var localX:Number = point.x;
+            var localY:Number = point.y;
             if (this.grouped || localY < 0 || localY >= 24 || localX < this.wide - 42 || localX >= this.wide) {
                 return "";
             }

@@ -52,11 +52,7 @@ package {
         // RU: Создать фон стола, кнопки и скрытую панель меню.
         public function DesktopView() {
             super();
-            this.fill(0x192331, 0, 0, 1000, 600);
-            this.fill(0x26374a, 0, 0, 1000, 40);
-            this.fill(0x202e40, 0, 40, 80, 560);
-            this.fill(0x405368, 0, 39, 1000, 1);
-            this.fill(0x405368, 79, 40, 1, 560);
+            WorkspaceLayout.paintShell(this);
 
             this.commands = new DesktopCommands();
             this.addChild(this.commands);
@@ -91,6 +87,7 @@ package {
             this.addEventListener("mouseDown", this.beginDrag);
             this.addEventListener("mouseMove", this.moveDrag);
             this.addEventListener("mouseUp", this.endDrag);
+            inputStage.addEventListener("mouseWheel", this.scrollTable);
             var port:* = StyxTerminal;
             this.terminal = port;
             if (port != null) {
@@ -99,12 +96,16 @@ package {
             trace("Dis IDE AS3 view ready");
         }
 
-        // EN: Paint one opaque shell rectangle in stage pixels.
-        // RU: Нарисовать один непрозрачный прямоугольник оболочки в пикселях сцены.
-        private function fill(color:Number, x:Number, y:Number, width:Number, height:Number):void {
-            this.graphics.beginFill(color);
-            this.graphics.drawRect(x, y, width, height);
-            this.graphics.endFill();
+        // EN: Forward a wheel gesture over empty table space or pane chrome.
+        // RU: Передать прокрутку над столом или рамкой окна.
+        private function scrollTable(event:MouseEvent):void {
+            var confirm:* = this.confirmation;
+            var gesture:* = this.gesture;
+            if (!this.waiting && this.fileTicket == "" && this.ticket != "" && !confirm.visible &&
+                !gesture.captured() && !event.ctrlKey && (event.target == this || event.target is DesktopPane)) {
+                this.pending = gesture.scroll(this.ticket, event.stageX, event.stageY, event.delta);
+                this.waiting = this.pending != "";
+            }
         }
 
         // EN: Select the clicked menu, or close the selection on the desktop background.
@@ -289,10 +290,8 @@ package {
             }
         }
 
-        // EN: Run one bounded owner turn over the same credited frames as AS2.
-        // Zero continues draining. True requests a new raster; minus one sleeps.
-        // RU: Обработать ограниченную порцию кадров с кредитами, общих с AS2.
-        // Ноль продолжает приём, true запрашивает кадр, минус один ждёт.
+        // EN: Drain credited frames, return true to repaint, zero to continue, or -1 to wait.
+        // RU: Принять кадры. true перерисовывает, ноль продолжает приём, -1 ждёт событий.
         private function terminalEvent():* {
             this.redraw = false;
             var port:* = this.terminal;
@@ -354,7 +353,10 @@ package {
                 this.stagedTicket = wire.substr(53, 8);
                 this.stagedFile = "";
                 this.stagedPath = "";
-                this.stagedLayout = new WorkspaceLayout();
+                staging = new WorkspaceLayout();
+                staging.viewport(Number("0x" + wire.substr(69, 8)), Number("0x" + wire.substr(77, 8)),
+                    Number("0x" + wire.substr(85, 8)));
+                this.stagedLayout = staging;
             } else if (code == "00010022" && view == this.stagedTicket) {
                 staging.stage(frame);
             } else if (code == "00010031" && view == this.stagedTicket) {
@@ -494,6 +496,5 @@ package {
             }
             panel.visible = this.fileTicket != "";
         }
-
     }
 }
