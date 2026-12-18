@@ -22,7 +22,7 @@ of its ABC and correct resource linking.
 ### 2. Complete AVM2 and ABC verification
 
 - [x] Compare rules at branch joins and exception handlers, operand and scope stack types and depths, name resolution and script and class initialization order. Fix confirmed verifier and execution differences. [Verifier acceptance](#v02279)
-- [ ] Complete remaining call and construction forms, enumeration receivers, coercions and diagnostics when comparisons against Player 9 expose gaps. Exercise native and authored classes together, namespaces, inheritance, exceptions and effects across nested calls.
+- [x] Complete remaining call and construction forms, enumeration receivers, coercions and diagnostics when comparisons against Player 9 expose gaps. Exercise native and authored classes together, namespaces, inheritance, exceptions and effects across nested calls. [AVM2 call and construction acceptance](#v02284)
 - [x] Run accepted and rejected ABC in interpreter and JIT, including exception paths, execution budgets, garbage collection and debugger stops. The engines agree on the results and effect order in this corpus. [v0.2263 evidence](SWF9_MATRIX.md#property-receivers-and-integer-operands)
 
 ### 3. Complete SWF 9 playback and Player 9 APIs
@@ -213,6 +213,15 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2284
+
+The AVM2 checks cover class construction, numeric Array indices, repeated
+class captures, enumeration, typed returns and base calls. The Player 9
+Flex film for file-local members and the raw ABC film for shadowed base
+fields pass in interpreter and JIT. The three Linux profiles passed 286,
+286 and 267 SWF 9 tests and six focused AVM2 checks each.
+[Call and construction evidence](SWF9_MATRIX.md#call-and-construction-checks)
 
 ## v0.2283
 

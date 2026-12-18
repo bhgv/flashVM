@@ -20,9 +20,11 @@ printf '<flex-config xmlns="http://www.adobe.com/2006/flex-config"/>\n' > "$outp
 
 
 # EN: Compile an external fixture with its original stage dimensions. A library
-# test can use an output-local document wrapper. A fifth argument selects the source directory.
+# test can use an output-local document wrapper. Optional arguments select the
+# source directory and the Flex strict mode.
 # RU: Собрать внешний тест с исходными размерами сцены. Для теста-библиотеки
-# локальный класс документа вызывает точку входа. Пятый аргумент задаёт каталог исходников.
+# локальный класс документа вызывает точку входа. Дополнительные аргументы
+# задают каталог исходников и строгий режим Flex.
 compile_reference() {
     name=$1
     entry=$2
@@ -31,6 +33,7 @@ compile_reference() {
     "$sdk/bin/mxmlc" -load-config="$output/reference-flex.xml" \
         -compiler.external-library-path="$PLAYERGLOBAL_HOME/9.0/playerglobal.swc" \
         -compiler.source-path="${5:-"$fixtures/$name"}" -compiler.optimize=true \
+        -compiler.strict="${6:-true}" \
         -target-player=9.0.0 -swf-version=9 -compiler.debug=false -compiler.compress=false \
         -compiler.omit-trace-statements=false -static-link-runtime-shared-libraries=true \
         -default-size "$width" "$height" -default-background-color 0xFFFFFF \
@@ -110,6 +113,29 @@ if len(source) != 12 or not source[7].startswith(prefix) or source[7][len(prefix
 Path(sys.argv[2]).write_bytes(b"".join(source[:8]) + b"null\n")
 PY
 
+# EN: Keep the independent file-local classes and script. Only the empty
+# document class needs a display base for a standalone Flex movie.
+# RU: Сохранить внешние классы файла и скрипт. Нативная база нужна пустому
+# классу документа, чтобы фильм Flex запускался самостоятельно.
+if [ -f "$fixtures/class_supercalls_mismatched/Test.as" ]; then
+    name=class_supercalls_mismatched
+    mkdir -p "$output/$name"
+    python3 - "$fixtures/$name/Test.as" "$output/$name/Test.as" <<'PY'
+from pathlib import Path
+import sys
+
+source, target = map(Path, sys.argv[1:])
+data = source.read_bytes()
+declaration = b"public class Test {"
+if data.count(declaration) != 1:
+    raise SystemExit("Unexpected class_supercalls_mismatched document class")
+replacement = b"import flash.display.MovieClip;\n\tpublic class Test extends MovieClip {"
+target.write_bytes(data.replace(declaration, replacement))
+PY
+    compile_reference "$name" "$output/$name/Test.as" 550 400 "$output/$name" false
+    cp "$fixtures/$name/output.txt" "$output/$name/output.txt"
+fi
+
 # EN: Preserve the decompressed timeline and ABC of each available reference film.
 # RU: Сохранить распакованный таймлайн и ABC каждого доступного эталонного фильма.
 python3 - "$fixtures" "$output" <<'PY'
@@ -131,6 +157,7 @@ names = (
     "constructprop_dynamic_primitive",
     "getouterscope_two_classobjects",
     "supercall_two_classobjects",
+    "class_supercalls_errors",
     "array_enumeration_elements",
     "function_call_arguments_enumerate",
     "object_enumeration",
@@ -157,6 +184,13 @@ for name in names:
     if int.from_bytes(image[4:8], "little") != len(body) + 8:
         raise SystemExit(f"Unexpected SWF length in {source}")
     trace = source.with_name("output.txt").read_bytes()
+    if name == "class_supercalls_errors":
+        # MethodEnv::setsuper in Adobe AVMplus throws #1074 for a const or getter.
+        for line in (b"e2", b"e5"):
+            expected = line + b": no error\n"
+            if trace.count(expected) != 1:
+                raise SystemExit(f"Unexpected super assignment oracle for {line!r}")
+            trace = trace.replace(expected, line + b": 1074\n")
     target = output / name
     target.mkdir(parents=True, exist_ok=True)
     (target / "Test-v9.swf").write_bytes(b"FWS\x09" + image[4:8] + body)

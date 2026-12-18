@@ -416,7 +416,11 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
             }
         }
     }
-    size_t scope_padding = flex_activation ? FVM_ABC_FLEX_SCOPE_PADDING : 0;
+    /* EN: A class capture can include the script global twice. The capture
+     * operation verifies the actual duplicate before dropping it.
+     * RU: Захват класса может дважды включать глобальный объект скрипта.
+     * При захвате повтор проверяется перед удалением. */
+    size_t scope_padding = flex_activation ? FVM_ABC_FLEX_SCOPE_PADDING : klass ? 1U : 0U;
     /* EN: A script initializer may push its implicit global before capturing
      * the scope. The capture code checks the two values before sharing a slot.
      * RU: Инициализатор скрипта может повторно поместить неявный глобальный

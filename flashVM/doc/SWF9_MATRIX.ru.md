@@ -50,6 +50,14 @@ Player 9 и расширения FlashVM с исполняемыми прове�
 
 ### Проверки вызовов и конструирования
 
+Сборка `class_supercalls_mismatched` в Flex для Player 9 проверяет точные
+имена файла, сеттеры без аннотации возврата, замыкание, чтение и вызовы
+через `super`. Фильм `class_supercalls_errors` проверяет раздельные слоты
+базы и производного класса, вызов отсутствующего метода, чтение сеттера и
+запись в свойства только для чтения. Для двух команд `setsuper` с константой
+и геттером эталон использует ошибку 1074 из интерпретатора Adobe AVMplus.
+[Исходник для Flex](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/class_supercalls_mismatched) · [Эталон ABC](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/class_supercalls_errors) · [Команда `setsuper` Adobe](https://github.com/adobe-flash/avmplus/blob/65a05927767f3735db37823eebf7d743531f5d37/core/MethodEnv.cpp#L1189)
+
 Повторная команда `newclass` с одним описанием ABC сохраняет область и
 точную базу каждого объекта класса. Методы экземпляра, статические и
 отдельно полученные методы используют область класса получателя.

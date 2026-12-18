@@ -99,6 +99,7 @@
 #define FVM_AVM2_NULL_PROPERTY_ERROR 1009 /* Property operation without an object receiver. */
 #define FVM_AVM2_SEALED_WRITE_ERROR 1056  /* Creation of a property on a sealed instance. */
 #define FVM_AVM2_SEALED_READ_ERROR 1069   /* Missing property on a sealed instance. */
+#define FVM_AVM2_SUPER_CALL_MISSING_ERROR 1070 /* A base class does not declare the called property. */
 #define FVM_AVM2_READ_ONLY_ERROR 1074     /* Assignment to a read-only property. */
 #define FVM_AVM2_LOADER_INFO_DISPATCH_ERROR 2118 /* Only the loader may dispatch on LoaderInfo. */
 #define FVM_AVM2_GRAPHICS_COORDINATE_ERROR 2004 /* Graphics geometry outside engine bounds. */

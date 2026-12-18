@@ -124,17 +124,17 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
             return status != FVM_OK ? status : ProxyOperation(*this).property(receiver, ProxyGet, binding, 0, 0, out);
         }
     }
-    if (target.storage && !super && binding.member.type == FVM_VALUE_STRING)
+    if (target.storage && (super || binding.member.type == FVM_VALUE_STRING))
     {
         const ClassMember *fixed;
-        const FVM_Result declared = lookup_member(klass, target, receiver, binding, AnyMember, false, fixed);
+        const FVM_Result declared = lookup_member(klass, target, receiver, binding, AnyMember, super, fixed);
         if (declared != FVM_OK)
         {
             return declared;
         }
         if (fixed)
         {
-            if (event_constructor(script_.movie.classes[target.index].base))
+            if (!super && event_constructor(script_.movie.classes[target.index].base))
             {
                 const FVM_Result native = read_loader(script_.context, receiver, binding.member, out);
                 if (native != FVM_NOT_FOUND)
@@ -144,7 +144,7 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
             }
             return raise_error(script_.context, NativeReferenceError, "Cannot read write-only property", FVM_AVM2_WRITE_ONLY_ERROR);
         }
-        const FVM_Result own = array ? FVM_NOT_FOUND : read_dynamic(target.storage, binding.member, out);
+        const FVM_Result own = array || super ? FVM_NOT_FOUND : read_dynamic(target.storage, binding.member, out);
         if (own != FVM_NOT_FOUND)
         {
             return own;
@@ -199,7 +199,9 @@ FVM_Result Activation::read_property(const FVM_Value &receiver, const Property &
         }
         return raise_error(script_.context, NativeReferenceError, "Property not found", FVM_AVM2_SEALED_READ_ERROR);
     }
-    return get_native(script_.context, receiver, binding.member, out);
+    const FVM_Result native = get_native(script_.context, receiver, binding.member, out);
+    return super && native == FVM_NOT_FOUND ? raise_error(script_.context, NativeReferenceError,
+        "Base property not found", FVM_AVM2_SEALED_READ_ERROR) : native;
 }
 
 
@@ -437,15 +439,20 @@ FVM_Result Activation::property(const Instruction &ins)
         {
             /* The native event field has handled this assignment. / Запись обработана нативным полем события. */
         }
-        else if (target.storage && !super && binding.member.type == FVM_VALUE_STRING)
+        else if (target.storage && (super || binding.member.type == FVM_VALUE_STRING))
         {
             const ClassMember *fixed;
-            result = lookup_member(klass, target, receiver, binding, AnyMember, false, fixed);
+            result = lookup_member(klass, target, receiver, binding, AnyMember, super, fixed);
             if (result == FVM_OK)
             {
                 if (fixed)
                 {
                     result = raise_error(script_.context, NativeReferenceError, "Cannot write read-only property", FVM_AVM2_READ_ONLY_ERROR);
+                }
+                else if (super)
+                {
+                    result = raise_error(script_.context, NativeReferenceError, "Base property not found",
+                        FVM_AVM2_SEALED_WRITE_ERROR);
                 }
                 else if (array_instance_fields(receiver.object))
                 {

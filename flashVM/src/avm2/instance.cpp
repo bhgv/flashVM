@@ -385,7 +385,8 @@ FVM_Result set_field(Script &script, FVM_Object *storage, size_t slot, const FVM
     const size_t key = field_key(storage, slot);
     if (field.constant && (!init || storage->indexed.find(key) != storage->indexed.end()))
     {
-        return FVM_ERROR;
+        return raise_error(script.context, NativeReferenceError, "Cannot write read-only property",
+                           FVM_AVM2_READ_ONLY_ERROR);
     }
     FVM_Value converted = value;
     const FVM_Result result = coerce_slot(script, field, converted);

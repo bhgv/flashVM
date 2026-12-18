@@ -50,6 +50,14 @@ enumeration of arrays, plain objects and arguments.
 
 ### Call and construction checks
 
+The Flex Player 9 build of `class_supercalls_mismatched` checks exact
+file-local names, unannotated setters, a captured function and the values
+read and called through `super`. `class_supercalls_errors` checks distinct
+base and derived slots, and errors for missing calls, reading a write-only
+accessor and writing a read-only property. For the two `setsuper` writes to a constant and a getter,
+the oracle uses error 1074 from the Adobe AVMplus interpreter.
+[Flex source reference](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/class_supercalls_mismatched) · [Raw ABC reference](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/class_supercalls_errors) · [Adobe `setsuper`](https://github.com/adobe-flash/avmplus/blob/65a05927767f3735db37823eebf7d743531f5d37/core/MethodEnv.cpp#L1189)
+
 Repeated `newclass` on one ABC descriptor retains the capture and exact base
 of each class object. Instance, static and detached method calls use the
 receiver's class environment. `callstatic` selects the first registered

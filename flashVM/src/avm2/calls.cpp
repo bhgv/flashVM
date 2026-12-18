@@ -275,6 +275,20 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
         {
             return result;
         }
+        if (super && !member && target.storage)
+        {
+            const ClassMember *fixed;
+            result = lookup_member(klass, target, receiver, binding, AnyMember, true, fixed);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            if (fixed)
+            {
+                return raise_error(script_.context, NativeReferenceError, "Cannot call write-only property",
+                                   FVM_AVM2_WRITE_ONLY_ERROR);
+            }
+        }
         if (member)
         {
             if (member->binding == MethodBinding)
@@ -371,6 +385,7 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     {
         result = FVM_UNSUPPORTED;
     }
-    return result;
+    return super && result == FVM_NOT_FOUND ? raise_error(script_.context, NativeReferenceError,
+        "Base method not found", FVM_AVM2_SUPER_CALL_MISSING_ERROR) : result;
 }
 }

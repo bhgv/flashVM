@@ -203,7 +203,11 @@ const ClassMember *named_member(const FVM_AVM2Movie &movie, size_t first, size_t
             local.space = klass.protected_namespace;
         }
         const ClassMember *member = side(klass.instance, local, access);
-        if (member && (member->visibility != PrivateMember || current == lexical))
+        /* EN: A private QName carries its exact ABC namespace identity. A
+         * file-local namespace can be shared by the classes in that file.
+         * RU: Закрытый QName несёт точную идентичность пространства ABC.
+         * Классы одного файла могут разделять его локальное пространство. */
+        if (member)
         {
             if (distance)
             {
@@ -221,7 +225,7 @@ const ClassMember *static_member(const FVM_AVM2Movie &movie, size_t owner, size_
                                  const TraitKey &key, MemberAccess access)
 {
     const ClassMember *member = side(movie.classes[owner].statics, key, access);
-    return member && static_visible(movie, owner, lexical, member->visibility) ? member : 0;
+    return member && (member->visibility != StaticProtectedMember || is_subclass(movie, lexical, owner)) ? member : 0;
 }
 
 

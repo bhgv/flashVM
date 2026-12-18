@@ -69,7 +69,9 @@ FVM_Result accessor_signature(Linker &linker, const Block &block, ScriptLink &sc
     {
         return status;
     }
-    return (getter ? result != VoidType : result == VoidType) ? FVM_OK : FVM_INVALID_ARGUMENT;
+    // EN: A setter without an explicit return annotation has the wildcard result type.
+    // RU: Сеттер без явной аннотации возврата имеет тип результата «любой».
+    return (getter ? result != VoidType : result == VoidType || result == AnyType) ? FVM_OK : FVM_INVALID_ARGUMENT;
 }
 
 
@@ -101,11 +103,17 @@ FVM_Result check_override(Linker &linker, size_t owner, const TraitKey &key, con
             other = other ? other : inherited_public_member(*base.movie, base.index, key, opposite);
         }
     }
+    const bool override_flag = (member.flags & FVM_ABC_TRAIT_OVERRIDE) != 0;
+    if (member.binding == SlotBinding && previous && previous->binding == SlotBinding)
+    {
+        // EN: Raw ABC can shadow a base field with a distinct slot in the derived layout.
+        // RU: ABC может затенить поле базы отдельным слотом производного класса.
+        return override_flag ? FVM_INVALID_ARGUMENT : FVM_OK;
+    }
     if (!compatible_side(member.binding, other) && (!previous || previous != other))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const bool override_flag = (member.flags & FVM_ABC_TRAIT_OVERRIDE) != 0;
     if (!previous)
     {
         if (event_constructor(klass.base))
