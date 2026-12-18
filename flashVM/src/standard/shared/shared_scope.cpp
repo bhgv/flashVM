@@ -4,6 +4,9 @@
  */
 #include "shared_object.hpp"
 #include "../../core/string_internal.hpp"
+#include "../../avm2/movie_security.hpp"
+#include "../connection/local_connection.hpp"
+#include "../movieclip_state.hpp"
 #include "flashvm/execution.h"
 #include "flashvm/movieclip.h"
 #include <cstring>
@@ -11,6 +14,7 @@
 namespace
 {
 const size_t max_name = 1024U;        /* Maximum storage name in counted UTF-8 bytes. */
+const char legacy_web[] = "legacy-web:"; /* Separate the opt-in scope from exact-domain records. */
 const char separator = '\x1f';       /* Internal key delimiter excluded from URL, name and path input. */
 
 
@@ -191,7 +195,7 @@ bool contains_path(const fvm_detail::string &full, const FVM_Value &candidate, f
 
 /* [GC:] EN/RU: See shared_object.hpp. / См. shared_object.hpp. */
 FVM_Result fvm_shared_object_key(FVM_Context *context, unsigned int argc, const FVM_Value *argv,
-    fvm_detail::string &name, fvm_detail::string &key)
+    fvm_detail::string &name, fvm_detail::string &key, fvm_detail::string &older_key)
 {
     FVM_Value text, location;
     if (!argc)
@@ -229,5 +233,36 @@ FVM_Result fvm_shared_object_key(FVM_Context *context, unsigned int argc, const 
     parts.push_back(separator);
     append(parts, name.data(), name.size());
     key = fvm_detail::string(parts.begin(), parts.size());
+    const fvm_connections::Origin caller = fvm_connections::origin(location, 0);
+    if (!caller.remote || origin.size() < 4 || std::memcmp(origin.data(), "web:", 4))
+    {
+        return FVM_OK;
+    }
+    unsigned int version = 0;
+    fvm_movieclip_movie_version(context, context->avm1_base_clip, &version);
+    const bool legacy = context->avm2_calling_movie ? !fvm_avm2::exact_movie_settings(context) :
+        version == FVM_SWF_VERSION_6;
+    if (legacy)
+    {
+        const char *authority = origin.c_str() + 4;
+        const char *port = std::strchr(authority, ':');
+        if (*authority == '[')
+        {
+            const char *end = std::strchr(authority, ']');
+            port = end && end[1] == ':' ? end + 1 : 0;
+        }
+        fvm_detail::vector<char> legacy_parts;
+        append(legacy_parts, legacy_web, sizeof(legacy_web) - 1);
+        const char *const host = fvm_local::domain_name(caller.domain.c_str(), true);
+        append(legacy_parts, host, std::strlen(host));
+        if (port)
+        {
+            append(legacy_parts, port, std::strlen(port));
+        }
+        append(legacy_parts, parts.begin() + origin.size(), parts.size() - origin.size());
+        older_key = key;
+        key = fvm_detail::string(legacy_parts.begin(), legacy_parts.size());
+    }
+    fvm_avm2::lock_movie_settings(context);
     return FVM_OK;
 }

@@ -114,6 +114,27 @@ FVM_Result viewport_background(FVM_Context *context, FVM_Object *clip, FVM_Objec
 }
 
 
+/* EN: Paint text selection behind authored outlines with the current transform.
+ * RU: Нарисовать выделение текста под авторскими контурами с текущим преобразованием. */
+FVM_Result render_snapshot_selection(FVM_Context *context, FVM_Object &data, const FVM_Affine &world,
+                                    const ColorAffine &transform, FVM_RasterSurface *surface,
+                                    FVM_MovieRaster *recording)
+{
+    FVM_Path *path = 0;
+    double rgb = 0;
+    FVM_Result result = fvm_avm2::snapshot_selection_path(data, world, path, rgb);
+    OwnedPath retained(path);
+    if (result == FVM_OK && path)
+    {
+        const FVM_RasterColor paint = color(rgb, FVM_MOVIECLIP_DIMENSION_PERCENT, transform);
+        const bool antialias = context->stage_quality != FVM_STAGE_QUALITY_LOW;
+        result = recording ? fvm_movie_raster_path(recording, path, paint, 0, 0, antialias) :
+            fvm_path_draw_quality(path, surface, paint, 0, 0, antialias);
+    }
+    return result;
+}
+
+
 /* EN: Composite a temporary viewport recording after the final paint or text pass.
  * RU: Объединить временную запись области после вывода геометрии или текста. */
 FVM_Result finish_viewport(MaskRecording &temporary, FVM_RasterSurface *surface, FVM_Result result)

@@ -35,7 +35,8 @@ typedef enum FVM_Player9Operation
     FVM_PLAYER9_SHOW_SETTINGS,  /* Present one settings panel for the requesting SWF. */
     FVM_PLAYER9_SYSTEM_EXIT,    /* Handle a standalone debugger's uint exit code. */
     FVM_PLAYER9_SYSTEM_PAUSE,   /* Admit a debugger's request to pause script scheduling. */
-    FVM_PLAYER9_SYSTEM_RESUME   /* Admit a debugger's request to resume script scheduling. */
+    FVM_PLAYER9_SYSTEM_RESUME,  /* Admit a debugger's request to resume script scheduling. */
+    FVM_PLAYER9_CAPABILITIES_INTERNAL /* Read the host's opaque 32-bit capability word. */
 } FVM_Player9Operation;
 
 

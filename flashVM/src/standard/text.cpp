@@ -2306,7 +2306,12 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
         }
         /* Loaded assignment of identical content preserves both current formatting and layout.
          * Compare counted bytes so a different suffix after NUL still performs a real edit. */
-        if (!html && c->swf_loaded && size == field->text_size && !std::memcmp(contents.string, field->text, size))
+        FVM_Object *previous_html = 0, *previous_images = 0;
+        const bool clears_images = !html &&
+            fvm_movieclip_storage::private_object(self, FVM_TEXT_HTML_STATE, previous_html) == FVM_OK &&
+            fvm_movieclip_storage::private_object(previous_html, FVM_TEXT_HTML_IMAGES, previous_images) == FVM_OK;
+        if (!html && !clears_images && c->swf_loaded && size == field->text_size &&
+            !std::memcmp(contents.string, field->text, size))
         {
             fvm_value_undefined(out);
             return FVM_OK;

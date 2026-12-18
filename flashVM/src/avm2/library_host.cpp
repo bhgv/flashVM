@@ -9,6 +9,7 @@
 #include "host_bindings.hpp"
 #include "library_host.hpp"
 #include "library_services.hpp"
+#include "library_values.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "../core/sampler_state.hpp"
@@ -17,6 +18,7 @@
 #include "flashvm/gc.h"
 #include "flashvm/keyboard.h"
 #include "flashvm/mouse.h"
+#include "flashvm/property.h"
 #include <limits>
 
 extern "C" FVM_Result fvm_exec_url(FVM_Context *, const FVM_Value *, const FVM_Value *, unsigned int);
@@ -26,6 +28,7 @@ namespace fvm_avm2
 namespace
 {
 const char CommandPrefix[] = "FSCommand:"; /* Host URL sink's existing command protocol. */
+const char ImeInstance[] = "_avm2_ime_instance"; /* Managed event dispatcher shared by the owner's movies. */
 
 
 /* EN: Public key name and exact Player 9 virtual-key code.
@@ -72,6 +75,22 @@ FVM_Result keyboard(FVM_Context *context, const FVM_Value &name, FVM_Value &out)
  * RU: Вернуть известный объём памяти владельца и выбранную кодировку. */
 FVM_Result system(FVM_Context *context, const FVM_Value &name, FVM_Value &out)
 {
+    if (core_name(name, "ime"))
+    {
+        using namespace fvm_movieclip_storage;
+        if (field(context->global, ImeInstance, out) == FVM_OK &&
+            library_value_id(context, out) == NativeIME)
+        {
+            return FVM_OK;
+        }
+        const FVM_Result result = new_library_value(context, NativeIME, out);
+        if (result == FVM_OK)
+        {
+            context->global->properties[ImeInstance] = out;
+            context->global->attributes[ImeInstance] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY;
+        }
+        return result;
+    }
     if (core_name(name, "useCodePage"))
     {
         fvm_value_boolean(&out, context->avm2_use_code_page);

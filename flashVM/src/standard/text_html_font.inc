@@ -4,9 +4,9 @@
  */
 
 
-/* EN: Store a bounded face attribute, recognizing quoted HTML entities.
- * RU: Сохранить ограниченное имя шрифта, распознавая сущности HTML. */
-void read_face(const char *first, const char *last, fvm_detail::string &face)
+/* EN: Decode the attribute [first,last) into text, bounded by limit UTF-8 bytes.
+ * RU: Декодировать атрибут [first,last) в text, ограничив его limit байтами UTF-8. */
+void read_attribute(const char *first, const char *last, size_t limit, fvm_detail::string &text)
 {
     while (first < last && space(*first))
     {
@@ -18,7 +18,7 @@ void read_face(const char *first, const char *last, fvm_detail::string &face)
     }
     fvm_detail::vector<char> decoded;
     const char *p = first;
-    while (p < last && decoded.size() < FVM_TEXT_FONT_MAX_NAME)
+    while (p < last && decoded.size() < limit)
     {
         if (*p == '&')
         {
@@ -47,10 +47,10 @@ void read_face(const char *first, const char *last, fvm_detail::string &face)
         }
         decoded.push_back(*p++);
     }
-    if (p == last && !decoded.empty() && decoded.size() <= FVM_TEXT_FONT_MAX_NAME &&
+    if (p == last && !decoded.empty() && decoded.size() <= limit &&
         fvm_utf8_validate(decoded.begin(), decoded.size(), 0) == FVM_UTF8_OK)
     {
-        face = fvm_detail::string(decoded.begin(), decoded.size());
+        text = fvm_detail::string(decoded.begin(), decoded.size());
     }
 }
 
@@ -164,7 +164,7 @@ FontStyle attributes(const char *first, const char *last, FontStyle inherited, u
         if (!face_seen && equal(name, end, "face"))
         {
             face_seen = true;
-            read_face(value, cursor, inherited.face);
+            read_attribute(value, cursor, FVM_TEXT_FONT_MAX_NAME, inherited.face);
         }
         if (quote && cursor < last)
         {

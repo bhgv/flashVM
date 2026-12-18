@@ -9,6 +9,7 @@
 #include "display_options.hpp"
 #include "loader.hpp"
 #include "loader_info.hpp"
+#include "movie_security.hpp"
 #include "url_request.hpp"
 #include "event_members.hpp"
 #include "display_transform.hpp"
@@ -328,6 +329,11 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
         if (load_name(name, "applicationDomain"))
         {
             FVM_Object *content = load_object(value, InfoContent);
+            const FVM_Result admission = check_display_script(context, content, FVM_AVM2_CROSS_APPLICATION_DOMAIN_ERROR);
+            if (admission != FVM_OK)
+            {
+                return admission;
+            }
             FVM_Object *child = 0;
             FVM_Object *domain = content && state(content, child) == FVM_OK ? fvm_avm2_bound_domain(child) : 0;
             if (domain)
@@ -342,7 +348,12 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
         }
         else if (load_name(name, "content"))
         {
-            out = load_slot(value, InfoContent);
+            const FVM_Result admission = check_display_script(context, load_object(value, InfoContent));
+            if (admission == FVM_OK)
+            {
+                out = load_slot(value, InfoContent);
+            }
+            return admission;
         }
         else if (load_name(name, "url"))
         {
@@ -386,7 +397,12 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
     }
     else if (info && load_name(name, "content"))
     {
-        out = load_slot(info, InfoContent);
+        const FVM_Result admission = check_display_script(context, load_object(info, InfoContent));
+        if (admission == FVM_OK)
+        {
+            out = load_slot(info, InfoContent);
+        }
+        return admission;
     }
     else if (load_name(name, "loaderInfo"))
     {

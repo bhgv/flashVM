@@ -92,12 +92,18 @@ Records::iterator find(FVM_Context *context, FVM_Object *instance)
 /* [GC:] EN: Open a fresh data object or restore a complete hosted record.
  * RU: Открыть новый объект данных или восстановить полную запись хоста. */
 FVM_Result open(FVM_Context *context, FVM_Object *factories, const fvm_detail::string &key,
-                unsigned int version, FVM_Object **out, fvm_sol::Initializers &initializers, bool accept_amf3)
+                const fvm_detail::string &older_key, unsigned int version, FVM_Object **out,
+                fvm_sol::Initializers &initializers, bool accept_amf3, bool &migrated)
 {
     if (context->avm1_shared.storage)
     {
         Inbox inbox;
-        const FVM_Result result = storage(context, FVM_AVM1_SHARED_READ, key, 0, 0, &inbox);
+        FVM_Result result = storage(context, FVM_AVM1_SHARED_READ, key, 0, 0, &inbox);
+        if (result == FVM_NOT_FOUND && !older_key.empty())
+        {
+            result = storage(context, FVM_AVM1_SHARED_READ, older_key, 0, 0, &inbox);
+            migrated = result == FVM_OK;
+        }
         if (result != FVM_NOT_FOUND)
         {
             if (result != FVM_OK || !inbox.received)
@@ -134,7 +140,7 @@ void release(FVM_Context *context, FVM_LocalSharedObject *entry)
 /* [GC:] EN: Publish a newly initialized instance after preparing its cache pin and snapshot.
  * RU: Опубликовать новый экземпляр после подготовки закрепления и исходного снимка. */
 FVM_Result remember(FVM_Context *context, FVM_Object *instance, FVM_Object *data, FVM_Object *registry,
-                     const fvm_detail::string &name, const fvm_detail::string &key, unsigned int version, unsigned int mode)
+                     const fvm_detail::string &name, const fvm_detail::string &key, unsigned int version, unsigned int mode, bool migrated)
 {
     fvm_sol::Bytes committed;
     FVM_Result result = context->avm1_shared.storage ?
@@ -148,7 +154,10 @@ FVM_Result remember(FVM_Context *context, FVM_Object *instance, FVM_Object *data
         return result;
     }
     FVM_LocalSharedObject *entry = new FVM_LocalSharedObject(instance, name, version, registry, mode);
-    entry->committed.swap(committed);
+    if (!migrated)
+    {
+        entry->committed.swap(committed);
+    }
     result = fvm_gc_pin(context, instance);
     if (result != FVM_OK)
     {
@@ -319,8 +328,8 @@ FVM_Result fvm_shared_object_local(FVM_Context *context, FVM_Object *klass, unsi
     const FVM_Value *argv, unsigned int mode, bool accept_amf3, FVM_Value *out)
 {
     *out = fvm_xml::object(0);
-    fvm_detail::string key, name;
-    FVM_Result result = fvm_shared_object_key(context, argc, argv, name, key);
+    fvm_detail::string key, name, older_key;
+    FVM_Result result = fvm_shared_object_key(context, argc, argv, name, key, older_key);
     if (result != FVM_OK)
     {
         return result == FVM_NOT_FOUND ? FVM_OK : result;
@@ -341,7 +350,8 @@ FVM_Result fvm_shared_object_local(FVM_Context *context, FVM_Object *klass, unsi
     FVM_NativeCallGuard guard(context);
     FVM_Object *data = 0, *instance = 0;
     fvm_sol::Initializers initializers;
-    result = open(context, klass, key, version, &data, initializers, accept_amf3);
+    bool migrated = false;
+    result = open(context, klass, key, older_key, version, &data, initializers, accept_amf3, migrated);
     if (result != FVM_OK)
     {
         return result == FVM_OUT_OF_MEMORY ? result : FVM_OK;
@@ -354,7 +364,7 @@ FVM_Result fvm_shared_object_local(FVM_Context *context, FVM_Object *klass, unsi
     instance->prototype = fvm_xml::edge(klass, "prototype");
     instance->properties["data"] = fvm_xml::object(data);
     instance->attributes["data"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY;
-    result = remember(context, instance, data, fvm_xml::edge(klass, "$solClasses"), name, key, version, mode);
+    result = remember(context, instance, data, fvm_xml::edge(klass, "$solClasses"), name, key, version, mode, migrated);
     if (result == FVM_OK)
     {
         *out = fvm_xml::object(instance);

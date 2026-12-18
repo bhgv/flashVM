@@ -71,6 +71,14 @@ foreach(optimized IN ITEMS false true)
     add_test(NAME "flashvm_swf9_Player9SystemCommands_${optimized}" COMMAND flashvm_test_avm2_player9_sources
         --system-commands "${FVM_SWF9_FIXTURES}/Player9SystemCommands-${optimized}.swf")
     set_tests_properties("flashvm_swf9_Player9SystemCommands_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    add_test(NAME "flashvm_swf9_Player9MovieSecurity_${optimized}" COMMAND flashvm_test_avm2_player9_sources
+        --movie-security "${FVM_SWF9_FIXTURES}/Player9MovieSecurity-${optimized}.swf")
+    set_tests_properties("flashvm_swf9_Player9MovieSecurity_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    if(FVM_ENABLE_FONTS)
+        add_test(NAME "flashvm_swf9_Player9MarkupImages_${optimized}" COMMAND flashvm_test_avm2_player9_sources
+            --markup-images "${FVM_SWF9_FIXTURES}/Player9MovieSecurity-text-${optimized}.swf")
+        set_tests_properties("flashvm_swf9_Player9MarkupImages_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+    endif()
     add_test(NAME "flashvm_swf9_Player9Remoting_${optimized}" COMMAND flashvm_test_avm2_player9_sources
         --rpc "${FVM_SWF9_FIXTURES}/Player9Remoting-${optimized}.swf")
     add_test(NAME "flashvm_swf9_Player9ForeignHits_${optimized}" COMMAND flashvm_test_avm2_player9_sources
@@ -78,6 +86,9 @@ foreach(optimized IN ITEMS false true)
     set_tests_properties("flashvm_swf9_Player9Local_${optimized}" "flashvm_swf9_Player9Remoting_${optimized}"
         "flashvm_swf9_Player9ForeignHits_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
     if(FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO)
+        add_test(NAME "flashvm_swf9_Player9SnapshotColor_${optimized}" COMMAND flashvm_test_avm2_player9_sources
+            --snapshot-color "${FVM_SWF9_FIXTURES}/Player9SnapshotColor-text-${optimized}.swf")
+        set_tests_properties("flashvm_swf9_Player9SnapshotColor_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
         add_test(NAME "flashvm_swf9_Player9BitmapLock_${optimized}" COMMAND flashvm_test_avm2_player9_sources
             --bitmap-lock "${FVM_SWF9_FIXTURES}/Player9DisplayContract-${optimized}.swf")
         add_test(NAME "flashvm_swf9_Player9Devices_${optimized}" COMMAND flashvm_test_avm2_player9_sources

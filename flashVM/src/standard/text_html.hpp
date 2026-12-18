@@ -10,6 +10,9 @@
 #define FVM_TEXT_HTML_MAX_NESTING 64U        /* Bound nested font color changes. */
 #define FVM_TEXT_HTML_MAX_BYTES 65536U       /* Bound source markup before plain-text limits. */
 #define FVM_TEXT_HTML_STATE "_html_state"    /* Managed original markup and ordered spans. */
+#define FVM_TEXT_HTML_IMAGES "images"       /* Managed image descriptors in the HTML state. */
+#define FVM_TEXT_HTML_IMAGE_SOURCE "src"    /* Original counted source URL or linkage name. */
+#define FVM_TEXT_HTML_IMAGE_OBJECT "image"  /* Native instance or reentrant-construction sentinel. */
 #define FVM_TEXT_HTML_CONDENSE "_html_condense" /* Managed Boolean condenseWhite setting. */
 #define FVM_TEXT_HTML_STYLESHEET "_avm2StyleSheet" /* Managed StyleSheet used by AS3 markup parsing. */
 #define FVM_TEXT_HTML_KERNING_MIN_VERSION 8U  /* FONT kerning attribute on authored SWF text. */
@@ -78,6 +81,15 @@ struct FVM_TextHTMLRun
 };
 
 
+/* EN: Retain the image attributes needed to resolve a named HTML image.
+ * RU: Сохранить атрибуты для разрешения именованного изображения HTML. */
+struct FVM_TextHTMLImage
+{
+    fvm_detail::string id;     /* Case-sensitive authored identifier. */
+    fvm_detail::string source; /* URL or linkage name, decoded from markup. */
+};
+
+
 /* EN: Compare the layout-changing properties of two adjacent ranges.
  * RU: Сравнить влияющие на раскладку свойства соседних диапазонов. */
 inline bool fvm_text_html_same_font(const FVM_TextHTMLRun &a, const FVM_TextHTMLRun &b)
@@ -100,7 +112,8 @@ inline bool fvm_text_range_underlined(FVM_TextRangeUnderline style, bool inherit
  * унаследованный кернинг, если он одинаков для всего текста. */
 FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vector<char> &plain,
     fvm_detail::vector<FVM_TextHTMLRun> &runs, bool &kerning, FVM_TextHTMLMode mode,
-    unsigned long base_size, FVM_TextHTMLBreaks breaks, const FVM_Object *sheet = 0);
+    unsigned long base_size, FVM_TextHTMLBreaks breaks, const FVM_Object *sheet = 0,
+    fvm_detail::vector<FVM_TextHTMLImage> *images = 0);
 
 
 /* [GC:] EN: Read the field's whitespace switch and HTML mode on the context owner.

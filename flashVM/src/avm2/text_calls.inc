@@ -24,6 +24,10 @@ FVM_Result TextOperation::call(FVM_Object &clip, const FVM_Value &name, size_t c
         return raise_error(context, NativeArgumentError, "Wrong number of text arguments",
                            FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
+    if (core_name(name, "getImageReference"))
+    {
+        return image_reference(clip, *field, args[0], out);
+    }
     fvm_detail::vector<FVM_Value> values(3);
     FVM_ValueVectorRootScope roots(context, values);
     const bool append = core_name(name, "appendText");

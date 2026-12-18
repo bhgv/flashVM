@@ -4,6 +4,8 @@
  */
 #include "core_members.hpp"
 #include "library_host.hpp"
+#include "player9_services.hpp"
+#include <cmath>
 #include "../core/runtime.hpp"
 #include "../core/string_internal.hpp"
 #include "../standard/url_encoding.hpp"
@@ -36,6 +38,21 @@ const char *platform()
  * RU: Вернуть известные возможности хоста без опроса ОС из гостевого чтения. */
 FVM_Result capabilities(FVM_Context *context, const FVM_Value &name, FVM_Value &out)
 {
+    if (core_name(name, "_internal"))
+    {
+        const FVM_Result read = player9_host(context, FVM_PLAYER9_CAPABILITIES_INTERNAL, 0, 0, out);
+        if (read == FVM_UNSUPPORTED || read == FVM_NOT_FOUND)
+        {
+            fvm_value_number(&out, 0); /* Linux Player 9.0.124 projector word. */
+            return FVM_OK;
+        }
+        if (read != FVM_OK)
+        {
+            return read;
+        }
+        return out.type == FVM_VALUE_NUMBER && out.number >= 0 && out.number <= 4294967295.0 &&
+            std::floor(out.number) == out.number ? FVM_OK : FVM_INVALID_ARGUMENT;
+    }
     if (core_name(name, "os"))
     {
         return fvm_value_string(&out, platform());

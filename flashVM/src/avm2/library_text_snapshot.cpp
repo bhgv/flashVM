@@ -15,6 +15,7 @@
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_order.hpp"
 #include "../standard/movieclip_scene.hpp"
+#include "flashvm/stage.h"
 
 namespace fvm_avm2
 {
@@ -280,6 +281,7 @@ FVM_Result call_text_snapshot(FVM_Object &snapshot, const FVM_Value &name, size_
         {
             snapshot.indexed[LibraryFourth] = color;
             fvm_value_undefined(&out);
+            return fvm_stage_request_update(context);
         }
         return result;
     }
@@ -309,23 +311,18 @@ FVM_Result call_text_snapshot(FVM_Object &snapshot, const FVM_Value &name, size_
         {
             return result;
         }
-        bool any = false;
-        for (size_t i = first; i < last; ++i)
-        {
-            any = any || bits.data[i] != 0;
-            if (selection)
-            {
-                bits.data[i] = flag.boolean != 0;
-            }
-        }
         if (selection)
         {
             fvm_value_undefined(&out);
+            result = apply_snapshot_selection(snapshot, first, last, flag.boolean != 0, work);
+            return result == FVM_OK ? fvm_stage_request_update(context) : result;
         }
-        else
+        bool any = false;
+        for (size_t i = first; i < last && !any; ++i)
         {
-            fvm_value_boolean(&out, any);
+            any = bits.data[i] != 0;
         }
+        fvm_value_boolean(&out, any);
         return FVM_OK;
     }
     Units source, output;

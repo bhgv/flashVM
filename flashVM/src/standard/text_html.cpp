@@ -120,6 +120,7 @@ struct FontStyle
 
 
 #include "text_html_font.inc"
+#include "text_html_image.inc"
 #include "text_html_stylesheet.inc"
 
 
@@ -197,7 +198,8 @@ FVM_Result append(const char *bytes, size_t size, const FontStyle &style, const 
 /* EN/RU: See text_html.hpp. / См. text_html.hpp. */
 FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vector<char> &plain,
     fvm_detail::vector<FVM_TextHTMLRun> &runs, bool &kerning, FVM_TextHTMLMode mode,
-    unsigned long base_size, FVM_TextHTMLBreaks breaks, const FVM_Object *sheet)
+    unsigned long base_size, FVM_TextHTMLBreaks breaks, const FVM_Object *sheet,
+    fvm_detail::vector<FVM_TextHTMLImage> *images)
 {
     if (size > FVM_TEXT_HTML_MAX_BYTES || fvm_utf8_validate(source, size, 0) != FVM_UTF8_OK)
     {
@@ -252,6 +254,10 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
                      (list_tag && (close || (!plain.empty() && plain.back() != '\r'))));
                 const bool font = equal(source + name, source + after, "font");
                 const bool self_closed = end > name && source[end - 1] == '/';
+                if (images && !close && equal(source + name, source + after, "img"))
+                {
+                    image_attributes(source + after, source + end - (self_closed ? 1 : 0), *images);
+                }
                 unsigned int *depth = 0;
                 if (equal(source + name, source + after, "b"))
                 {

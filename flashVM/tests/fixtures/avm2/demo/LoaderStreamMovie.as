@@ -114,9 +114,18 @@ package demo
         private function initialized(event:Event):void
         {
             var info:LoaderInfo = loader.contentLoaderInfo;
-            var content:DisplayObjectContainer = info.content as DisplayObjectContainer;
-            var child:Sprite = new Sprite();
-            content.addChild(child);
+            var attached:Boolean;
+            try
+            {
+                var content:DisplayObjectContainer = info.content as DisplayObjectContainer;
+                var child:Sprite = new Sprite();
+                content.addChild(child);
+                attached = child.loaderInfo === info && content.loaderInfo === info;
+            }
+            catch (blocked:SecurityError)
+            {
+                trace("content denied", blocked.errorID);
+            }
             try
             {
                 var bytes:ByteArray = info.bytes;
@@ -130,7 +139,7 @@ package demo
             {
                 trace("denied", denied.errorID);
             }
-            trace("init", info.swfVersion === 9, child.loaderInfo === info && content.loaderInfo === info,
+            trace("init", info.swfVersion === 9, attached,
                 info.loaderURL === loaderInfo.url, info.url === "/stream/good.swf");
         }
 

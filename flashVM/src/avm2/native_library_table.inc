@@ -43,7 +43,7 @@ const LibraryClass LibraryClasses[] = {
     {NativeAVM1Movie, AVM1MovieType, DisplayPackage, "flash.display::AVM1Movie"},
     {NativeAccessibilityImplementation, AccessibilityImplementationType, AccessibilityPackage, "flash.accessibility::AccessibilityImplementation"},
     {NativeSetIntervalTimer, SetIntervalTimerType, UtilsPackage, "flash.utils::SetIntervalTimer"},
-    {NativeIME, AnyType, SystemPackage, "flash.system::IME"},
+    {NativeIME, IMEType, SystemPackage, "flash.system::IME"},
     {NativeTraceClass, AnyType, TracePackage, "flash.trace::Trace"},
     {NativeSound, SoundType, MediaPackage, "flash.media::Sound"},
     {NativeSoundChannel, SoundChannelType, MediaPackage, "flash.media::SoundChannel"},

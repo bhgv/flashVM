@@ -6,6 +6,7 @@
 #include "text_constants.h"
 #include "movieclip_storage.hpp"
 #include "movieclip_state.hpp"
+#include "../core/object_root_scope.hpp"
 #include "flashvm/execution.h"
 #include "flashvm/standard_text.h"
 #include "flashvm/utf8.h"
@@ -15,6 +16,7 @@
 namespace
 {
 using namespace fvm_movieclip_storage;
+#include "text_html_image_state.inc"
 
 
 /* EN: Add [first,last) with the supplied paint style to runs, coalescing neighbors.
@@ -214,12 +216,19 @@ FVM_Result fvm_text_html_prepare(FVM_Context *context, const FVM_Value &source, 
     }
     fvm_detail::vector<char> bytes;
     fvm_detail::vector<FVM_TextHTMLRun> runs;
+    fvm_detail::vector<FVM_TextHTMLImage> images;
     FVM_Result result = fvm_text_html_parse(source.string, fvm_value_string_size(&source), bytes, runs, kerning, mode,
-        base_size, breaks, sheet);
+        base_size, breaks, sheet, breaks == FVM_TEXT_HTML_LEGACY_BREAKS ? 0 : &images);
     if (result == FVM_OK)
     {
         result = store(context, runs, state);
     }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained(context, state);
+    result = store_images(*state, images);
     if (result == FVM_OK && mode == FVM_TEXT_HTML_MARKUP)
     {
         FVM_Value raw;

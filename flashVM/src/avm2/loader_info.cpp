@@ -9,6 +9,7 @@
 #include "instance.hpp"
 #include "loader_source.hpp"
 #include "loader_state.hpp"
+#include "movie_security.hpp"
 #include "stage.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/connection/connections.hpp"
@@ -212,7 +213,16 @@ FVM_Result read_loader_relationship(FVM_Object &info, const FVM_Value &name, FVM
     }
     const fvm_connections::Origin child = fvm_connections::origin(load_slot(&info, InfoURL), 0);
     const fvm_connections::Origin parent = fvm_connections::origin(load_slot(&info, InfoLoaderURL), 0);
-    fvm_value_boolean(&out, fvm_connections::same_origin(child, parent));
+    bool allowed = fvm_connections::same_origin(child, parent);
+    if (!allowed && load_name(name, "childAllowsParent"))
+    {
+        allowed = movie_allows_script(display_security_movie(load_object(&info, InfoContent)), parent, child);
+    }
+    if (!allowed && load_name(name, "parentAllowsChild"))
+    {
+        allowed = movie_allows_script(load_object(&info, InfoOwnerMovie), child, parent);
+    }
+    fvm_value_boolean(&out, allowed);
     return FVM_OK;
 }
 

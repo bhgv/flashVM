@@ -11,6 +11,7 @@
 #include "domain_resource.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
+#include "movie_security.hpp"
 #include "scalar_classes.hpp"
 #include "xml_value.hpp"
 #include "flashvm/exception.h"
@@ -307,6 +308,7 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
     }
     available -= sizeof(Activation) + slots * sizeof(FVM_Value);
     const FVM_Value *enclosing = outer_count ? (outer ? outer : &script.global()) : 0;
+    MovieSecurityScope security(*script.context, script.movie.resource);
     Activation activation(script, method, enclosing, outer_count, available, depth);
     if (active && active->resource_result_valid && active->resource_result.type == FVM_VALUE_STRING)
     {

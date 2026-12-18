@@ -190,13 +190,21 @@ bool completed(const Mount &mount, const Trace &trace, size_t root_size)
         "open short 0/0 /stream/main.swf", "progress short " + short_partial, "error short " + short_partial,
         "open good 0/0 /stream/main.swf", "progress good " + partial, "progress good " + header,
         "progress good " + before_tail, "progress good " + full + "/" + full,
-        "child", mount.fault == Foreign ? "denied 2122" :
+        "child", mount.fault == Foreign ? "content denied 2121" : "", mount.fault == Foreign ? "denied 2122" :
             mount.image[0] == 'C' ? "child bytes CWS 0 true true" : "child bytes FWS 0 true true",
-        mount.fault == Foreign ? "init true true true false" : "init true true true true", "complete true", "unload true"
+        mount.fault == Foreign ? "init true false true false" : "init true true true true", "complete true", "unload true"
     };
     const char *const opens[] = {"cancel.swf", "short.swf", "good.swf"};
     const size_t reads[] = {0, 0, PrefixBytes, 0, PrefixBytes, PrefixBytes + HeaderReply, mount.image.size() - 1};
-    return trace.lines == std::vector<std::string>(expected, expected + sizeof(expected) / sizeof(*expected)) &&
+    std::vector<std::string> lines;
+    for (size_t i = 0; i < sizeof(expected) / sizeof(*expected); ++i)
+    {
+        if (!expected[i].empty())
+        {
+            lines.push_back(expected[i]);
+        }
+    }
+    return trace.lines == lines &&
         mount.opens == std::vector<std::string>(opens, opens + sizeof(opens) / sizeof(*opens)) &&
         mount.offsets == std::vector<size_t>(reads, reads + sizeof(reads) / sizeof(*reads)) && mount.released == 3;
 }

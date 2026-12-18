@@ -218,6 +218,7 @@ FVM_Result advance_load_job(FVM_Object *job, FVM_ExecutionWorkScope &work)
         return result;
     }
     info->indexed[InfoLoaderURL] = origin;
+    info->indexed[InfoOwnerMovie] = load_slot(job, JobDomain);
     const ByteArray *memory = byte_array(info->owner, input);
     if (!memory)
     {

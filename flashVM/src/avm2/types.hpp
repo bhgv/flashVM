@@ -197,7 +197,8 @@ enum Type
     InterpolationMethodType /* Native InterpolationMethod reference or null. */,
     SpreadMethodType /* Native SpreadMethod reference or null. */,
     PixelSnappingType /* Native PixelSnapping reference or null. */,
-    ObjectEncodingType /* Native ObjectEncoding reference or null. */
+    ObjectEncodingType, /* Native ObjectEncoding reference or null. */
+    IMEType /* Native input method event dispatcher or null. */
 };
 
 

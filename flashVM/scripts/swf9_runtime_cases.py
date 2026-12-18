@@ -142,6 +142,19 @@ GROUPS = {  # Fixture names and the members whose behavior is checked.
     "flashvm_swf9_Palette_false": (
         ("flash.display::BitmapData", "instance", "method", ("paletteMap",)),
     ),
+    "flashvm_swf9_Player9MovieSecurity_false": (
+        ("flash.system::Security", "static", "method", ("allowDomain", "allowInsecureDomain")),
+        ("flash.system::Security", "static", "get", ("exactSettings",)),
+        ("flash.system::Security", "static", "set", ("exactSettings",)),
+        ("flash.system::Capabilities", "static", "get", ("_internal",)),
+        ("flash.system::System", "static", "get", ("ime",)),
+    ),
+    "flashvm_swf9_Player9MarkupImages_false": (
+        ("flash.text::TextField", "instance", "method", ("getImageReference",)),
+    ),
+    "flashvm_swf9_Player9SnapshotColor_false": (
+        ("flash.text::TextSnapshot", "instance", "method", ("setSelectColor",)),
+    ),
 }
 
 RUNTIME_CASES = {}  # Exact keys merged into the SDK member catalogue.

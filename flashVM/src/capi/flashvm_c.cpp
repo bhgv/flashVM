@@ -219,6 +219,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->avm2_frame_subscriptions = 0;
     context->gc_weak_objects = 0;
     context->avm2_display_sequence = 0;
+    context->avm2_calling_movie = 0;
     context->avm2_running = false;
     context->avm2_loading = false;
     context->swf_is_avm2 = false;

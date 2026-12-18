@@ -27,6 +27,18 @@ typed accessors. Display objects retain their native timelines.
 [Current ABC profile / Текущий профиль ABC](SWF_DOCUMENT_METADATA.md)
 [SWF 9 completion stages](SWF9_COMPLETION.md) · [Этапы завершения SWF 9](SWF9_COMPLETION.ru.md)
 
+### v0.2258 · Player 9 script grants and text / Доступ к сценариям и текст Player 9
+
+Per-movie cross-script grants and SharedObject scopes, named references from
+HTML text, and painted TextSnapshot selections have executable checks. The
+matrix also checks System.ime identity and event dispatch in the standalone profile.
+[Acceptance](SWF9_COMPLETION.md#v02258)
+
+Корпус проверяет разрешения между фильмами, области SharedObject, именованные
+ссылки из HTML-текста и отрисовку выделения TextSnapshot. В автономном
+профиле проверяются идентичность System.ime и доставка его событий.
+[Приёмка](SWF9_COMPLETION.ru.md#v02258)
+
 ### v0.2257 · Player 9 owner commands and string comparison / Команды хоста и сравнение строк Player 9
 
 Host callbacks receive the calling SWF's source for clipboard, settings and

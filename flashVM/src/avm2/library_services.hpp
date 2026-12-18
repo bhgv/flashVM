@@ -40,6 +40,7 @@ class ServiceOperation
     /* EN: Share the existing owner-side host bridge and XML tree.
      * RU: Использовать существующие адаптеры и дерево XML владельца. */
     FVM_Result security_settings(size_t, const FVM_Value *, FVM_Value &);
+    FVM_Result security_domains(bool insecure, size_t count, const FVM_Value *args, FVM_Value &out);
     FVM_Result legacy_construct(GlobalNative, size_t, const FVM_Value *, FVM_Value &);
     FVM_Result legacy_call(const FVM_Value &, GlobalNative, bool, const FVM_Value &, size_t, const FVM_Value *, FVM_Value &);
 

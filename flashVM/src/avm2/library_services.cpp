@@ -17,6 +17,7 @@
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "loader_security.hpp"
+#include "movie_security.hpp"
 #include "../standard/connection/connections.hpp"
 #include "../standard/xml/xml_internal.hpp"
 #include "../core/object_root_scope.hpp"
@@ -115,6 +116,11 @@ FVM_Result security_property(FVM_Context *context, const FVM_Value &name, FVM_Va
     if (core_name(name, "disableAVM1Loading"))
     {
         fvm_value_boolean(&out, avm1_loading_disabled(context));
+        return FVM_OK;
+    }
+    if (core_name(name, "exactSettings"))
+    {
+        fvm_value_boolean(&out, exact_movie_settings(context));
         return FVM_OK;
     }
     if (core_name(name, "sandboxType"))
@@ -297,6 +303,10 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
 FVM_Result write_service_member(FVM_Context *context, const FVM_Value &receiver, GlobalNative id,
                                 const FVM_Value &name, const FVM_Value &value)
 {
+    if (id == NativeSecurity && core_name(name, "exactSettings"))
+    {
+        return set_exact_movie_settings(context, value);
+    }
     if (id == NativeSecurity && core_name(name, "disableAVM1Loading"))
     {
         FVM_Value flag = value;
@@ -412,6 +422,10 @@ FVM_Result ServiceOperation::legacy_call(const FVM_Value &receiver, GlobalNative
     if (id == NativeSecurity && core_name(name, "showSettings"))
     {
         return security_settings(count, args, out);
+    }
+    if (id == NativeSecurity && (core_name(name, "allowDomain") || core_name(name, "allowInsecureDomain")))
+    {
+        return security_domains(core_name(name, "allowInsecureDomain"), count, args, out);
     }
     if (id == NativeAVM1Movie)
     {

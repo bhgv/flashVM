@@ -6,6 +6,7 @@
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "display_list.hpp"
+#include "movie_security.hpp"
 #include "../core/keyboard_state.hpp"
 #include "display_events.hpp"
 #include "display_geometry.hpp"
@@ -424,7 +425,17 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
     }
     if (op == GetNamed)
     {
-        return named(*table, order, values[0], work, out);
+        FVM_Value named_child;
+        status = named(*table, order, values[0], work, named_child);
+        if (status == FVM_OK)
+        {
+            status = check_display_script(context, named_child.object);
+            if (status == FVM_OK)
+            {
+                out = named_child;
+            }
+        }
+        return status;
     }
     if (op == AppendChild || op == AddAt)
     {
@@ -454,8 +465,13 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
             }
             return remove(clip, item, events, out);
         }
-        out = fvm_movieclip_storage::object(FramePhases::visible_child(item));
-        return item ? FVM_OK : FVM_INVALID_ARGUMENT;
+        FVM_Object *child = FramePhases::visible_child(item);
+        status = item ? check_display_script(context, child) : FVM_INVALID_ARGUMENT;
+        if (status == FVM_OK)
+        {
+            out = fvm_movieclip_storage::object(child);
+        }
+        return status;
     }
     if (op == GetIndex)
     {

@@ -212,6 +212,7 @@ void clear_load_content(FVM_Object *info)
 {
     fvm_release_object_resource(info->owner, info);
     info->indexed[InfoContent] = object(0);
+    info->indexed[InfoOwnerMovie] = object(0);
     info->indexed[InfoURL] = object(0);
     info->indexed[InfoBytes] = number(0);
     info->indexed[InfoBytesTotal] = number(0);

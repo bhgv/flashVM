@@ -176,7 +176,7 @@ GlobalNative library_base(GlobalNative id)
 bool library_reference(Type type)
 {
     return (type >= NamespaceValueType && type <= ProductManagerType) ||
-        (type >= ActionScriptVersionType && type <= ObjectEncodingType);
+        (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType;
 }
 
 

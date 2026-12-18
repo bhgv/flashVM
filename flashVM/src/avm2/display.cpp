@@ -14,6 +14,7 @@
 #include "display_list.hpp"
 #include "events.hpp"
 #include "graphics.hpp"
+#include "movie_security.hpp"
 #include "input_target.hpp"
 #include "tab_navigation.hpp"
 #include "loader.hpp"
@@ -254,8 +255,15 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
     if (load_name(name, "parent"))
     {
         FVM_Object *parent = 0;
-        const FVM_Result result = display_parent(*clip, parent, true);
-        out = fvm_movieclip_storage::object(parent);
+        FVM_Result result = display_parent(*clip, parent, true);
+        if (result == FVM_OK)
+        {
+            result = check_display_script(context, parent);
+        }
+        if (result == FVM_OK)
+        {
+            out = fvm_movieclip_storage::object(parent);
+        }
         return result;
     }
     if (load_name(name, "stage") || load_name(name, "root"))

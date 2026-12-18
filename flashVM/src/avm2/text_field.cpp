@@ -398,7 +398,7 @@ size_t text_arity(FVM_Object *clip, const FVM_Value &name)
     {
         return 0;
     }
-    if (core_name(name, "appendText") || core_name(name, "replaceSelectedText") ||
+    if (core_name(name, "appendText") || core_name(name, "replaceSelectedText") || core_name(name, "getImageReference") ||
         core_name(name, "getLineMetrics") || core_name(name, "getCharBoundaries") || text_line_method(name) != FVM_TEXT_LINE_COUNT)
     {
         return 1;

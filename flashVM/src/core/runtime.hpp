@@ -495,6 +495,7 @@ struct FVM_Context
     fvm_avm2::FrameSubscription *avm2_frame_subscriptions; /* Owner-thread list of frame subscriptions. */
     const fvm_avm2::ServiceEventFrame *avm2_service_frame;  /* Active legacy service call, or null. */
     unsigned long avm2_display_sequence;         /* Owner-local anonymous AS3 display names. */
+    FVM_Object *avm2_calling_movie;              /* [GC:] Domain rooted by the current ABC activation. */
     bool avm2_running;                           /* One of this context's AVM2 movies is executing. */
     bool avm2_loading;                           /* Owner is applying a deferred Loader batch. */
     fvm_detail::vector<FVM_Object *> avm2_loads;    /* [GC:] Pending managed Loader operations in call order. */

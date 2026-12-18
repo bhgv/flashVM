@@ -78,6 +78,7 @@
 #include "../avm2/frame_phases.hpp"
 #include "../avm2/loader.hpp"
 #include "../avm2/scene.hpp"
+#include "../avm2/text_snapshot_metrics.hpp"
 #include "../avm2/timeline.hpp"
 #include "../avm2/timeline_events.hpp"
 #include "../avm2/timeline_fields.hpp"
@@ -3587,6 +3588,14 @@ FVM_Result render_clip(FVM_Context *c,
     if (!silhouette)
     {
         r = viewport_background(c, o, data, surface, coverage, sink, sink_data, recording, world, transform);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
+    }
+    if (!silhouette && !coverage && !sink)
+    {
+        r = render_snapshot_selection(c, *data, world, transform, surface, recording);
         if (r != FVM_OK)
         {
             return r;

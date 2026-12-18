@@ -29,7 +29,8 @@ enum InfoSlot
     InfoVersion,   /* SWF header version, or zero for an image. */
     InfoVMVersion, /* ActionScript generation of the SWF. */
     InfoLoaderURL, /* Source of the SWF that started the current load, or null. */
-    InfoSharedEvents /* Event channel shared through the loaded content's LoaderInfo. */
+    InfoSharedEvents, /* Event channel shared through the loaded content's LoaderInfo. */
+    InfoOwnerMovie    /* Domain that started this load, even if the Loader is moved. */
 };
 
 enum LoadKind

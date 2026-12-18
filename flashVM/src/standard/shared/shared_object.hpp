@@ -45,5 +45,5 @@ FVM_NativeFunction fvm_shared_object_callback_from_id(unsigned long);
  * RU: Преобразовать допустимое имя и область вызова в ключ хоста заданной длины.
  * FVM_NOT_FOUND означает отказ по имени, пути или защищённому запросу. */
 FVM_Result fvm_shared_object_key(FVM_Context *, unsigned int, const FVM_Value *, fvm_detail::string &name,
-    fvm_detail::string &key);
+    fvm_detail::string &key, fvm_detail::string &older_key);
 #endif

@@ -6,6 +6,7 @@
 #include "flashvm/avm1_camera.h"
 #include "flashvm/avm1_connections.h"
 #include "flashvm/avm1_data.h"
+#include "flashvm/avm1_shared_object.h"
 #include "flashvm/avm1_external.h"
 #include "flashvm/exception.h"
 #include "flashvm/avm1_microphone.h"
@@ -26,6 +27,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
+#include <map>
 
 namespace
 {
@@ -90,6 +92,8 @@ bool pixel(Movie &movie, bool solid)
 #include "player9_capture_controls.inc"
 #include "player9_host_policy.inc"
 #include "player9_system_commands.inc"
+#include "player9_movie_security.inc"
+#include "player9_snapshot_color.inc"
 
 
 /* EN: Deliver three timed frames, read the requested mode and verify clear/detach visually.
@@ -434,6 +438,9 @@ int main(int argc, char **argv)
     const bool capture = std::strcmp(argv[1], "--devices") == 0;
     const bool streamed = std::strcmp(argv[1], "--stream") == 0;
     const bool rpc = std::strcmp(argv[1], "--rpc") == 0;
+    const bool selection = std::strcmp(argv[1], "--snapshot-color") == 0;
+    const bool security = std::strcmp(argv[1], "--movie-security") == 0;
+    const bool markup = std::strcmp(argv[1], "--markup-images") == 0;
     const bool host = std::strcmp(argv[1], "--host-policy") == 0;
     const bool system = std::strcmp(argv[1], "--system-commands") == 0;
     const bool scene = std::strcmp(argv[1], "--scene") == 0;
@@ -443,9 +450,11 @@ int main(int argc, char **argv)
     for (size_t i = 0; i < (fvm_jit_available() ? 2U : 1U); ++i)
     {
         const bool mode_ok = capture ? devices(runtime, modes[i], data) : streamed ? playback(runtime, modes[i], data) :
-            rpc ? remoting(runtime, modes[i], data) : host ?
+            rpc ? remoting(runtime, modes[i], data) : security ? movie_security(runtime, modes[i], data) :
+            markup ? markup_images(runtime, modes[i], data) : host ?
             host_policy(runtime, modes[i], data, true) && host_policy(runtime, modes[i], data, false) :
             system ? system_commands(runtime, modes[i], data, true) && system_commands(runtime, modes[i], data, false) :
+            selection ? snapshot_color(runtime, modes[i], data) :
             (scene || bitmap_lock) ? foreign_hit(runtime, modes[i], data, bitmap_lock) :
             local(runtime, modes[i], data, false) && local(runtime, modes[i], data, true);
         passed = passed && mode_ok;

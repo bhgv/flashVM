@@ -75,6 +75,13 @@ class TextOperation
     FVM_Result call(FVM_Object &clip, const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
+    /* [GC:] EN: Resolve the counted ID argument in clip's current HTML field.
+     * Return a stable display reference or null in out, on the owning thread.
+     * RU: Разрешить ID argument с длиной в текущем поле HTML клипа clip.
+     * Вернуть постоянную ссылку либо null в out, в потоке владельца. */
+    FVM_Result image_reference(FVM_Object &clip, FVM_Object &field, const FVM_Value &argument, FVM_Value &out);
+
+
     /* [GC:] EN: Create the TextFormat from count rooted constructor arguments.
      * RU: Создать TextFormat из count удерживаемых аргументов конструктора. */
     FVM_Result construct_format(size_t count, const FVM_Value *args, FVM_Value &out);
