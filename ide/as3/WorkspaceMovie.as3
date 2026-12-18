@@ -18,6 +18,7 @@ package desktop {
         private var debugStop:Number = 0; // EN/RU: Last copied stop token / последний номер остановки.
         private var debugging:Boolean = false; // EN/RU: The current guest has a debugger / текущий гость под отладчиком.
         private var returnFocus:* = null; // EN/RU: Prior keyboard target / прежняя цель клавиатуры.
+        private var inspector:*; // EN/RU: Stopped SWF stack and locals / стек и локальные значения остановленного SWF.
         private var debugLabel:*; // EN/RU: Last copied movie stop / последняя остановка гостя.
         private var artifact:String = ""; // EN/RU: Complete pending SWF in hex / готовый SWF в hex.
         private var guest:* = null; // EN/RU: Exact running guest handle / дескриптор активного гостя.
@@ -75,11 +76,12 @@ package desktop {
             output.selectable = true;
             this.transcript = output;
             this.addChild(output);
+            this.inspector = new MovieInspector();
+            this.addChild(this.inspector);
             this.addEventListener("click", this.clickMovie);
             this.addEventListener("mouseDown", this.pressMovie);
             this.addEventListener("mouseUp", this.releaseMovie);
             this.addEventListener("mouseMove", this.moveMovie);
-            this.addEventListener("keyDown", this.keyMovie);
         }
 
 
@@ -178,16 +180,24 @@ package desktop {
 
         // EN: Use the most recently displayed stop token for guest debugger controls.
         // RU: Передать отладчику гостя номер последней показанной остановки.
-        private function keyMovie(event:KeyboardEvent):void {
+        public function keyMovie(event:KeyboardEvent):Boolean {
             if (!this.visible) {
-                return;
+                return false;
             }
             var guest:* = this.guest;
             var port:* = this.terminal;
             var command:Number = 0;
+            var inspector:* = this.inspector;
+            if (this.debugging && inspector.key(event.keyCode, event.ctrlKey)) {
+                event.preventDefault();
+                return true;
+            }
             if (event.keyCode == 27 || (this.debugging && event.keyCode == 116 && event.shiftKey)) {
                 this.closing = true;
             } else if (this.debugging && guest != null) {
+                if (event.keyCode == 120 && port.setMovieDebugPoint != null) {
+                    inspector.point(port, guest, !event.shiftKey);
+                }
                 if (event.keyCode == 116) {
                     command = 2;
                 } else if (event.keyCode == 117) {
@@ -199,7 +209,7 @@ package desktop {
                     port.controlMovieDebug(guest, command, this.debugStop);
                 }
             }
-            event.stopPropagation();
+            return true;
         }
 
 
@@ -227,6 +237,7 @@ package desktop {
             var image:* = this.image;
             var transcript:* = this.transcript;
             var status:* = this.debugLabel;
+            var inspector:* = this.inspector;
             var button:* = this.closeButton;
             var surface:* = null;
             var snapshot:* = null;
@@ -262,6 +273,7 @@ package desktop {
                 this.version = 0;
                 this.debugging = this.visible && this.launchDebug;
                 this.debugStop = 0;
+                inspector.reset();
                 status.visible = this.debugging;
                 if (this.visible) {
                     if (this.debugging) {
@@ -290,6 +302,9 @@ package desktop {
             if (guest != null && now >= this.nextTick) {
                 snapshot = port.tickMoviePreview(guest);
                 if (this.debugging && snapshot != null) {
+                    changed = inspector.copy(snapshot[7] ? Number(snapshot[4]) : 0, String(snapshot[6]),
+                        Number(snapshot[8]), Number(snapshot[5])) || changed;
+                    changed = inspector.acknowledge(Number(snapshot[9]), Number(snapshot[10])) || changed;
                     changed = this.movieStatus(snapshot, status) || changed;
                 }
                 if (snapshot == null || (this.debugging && !snapshot[7])) {

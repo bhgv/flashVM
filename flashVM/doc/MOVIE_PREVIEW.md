@@ -53,7 +53,11 @@ form takes all four arguments. Use `controlMovieDebug(guest, command, stop)`
 with the same numeric commands. The terminal checks that the handle belongs
 to its context and invokes the guest's native callback. A debug guest passed
 to `tickMoviePreview(guest)` returns a copied array in the order
-`[rate, revision, image, output, stop, line, debugText, alive]`. Zero
+`[rate, revision, image, output, stop, line, debugText, alive, unit, pointAck, pointStatus]`.
+Use `setMovieDebugPoint(guest, unit, line, enabled)` with a mapped unit,
+one-based line and numeric 1 to set or 0 to clear. The Boolean result reports
+whether the request entered the guest mailbox. The next changed `pointAck`
+reports completion with `pointStatus` zero on success. Zero
 `stop` indicates that the guest has no retained stop. Read the last status
 when `alive` is false and use `closeMoviePreview(guest)` to join the guest.
 The replay builds and steps the guest in interpreter and JIT modes.

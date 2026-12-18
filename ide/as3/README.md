@@ -82,7 +82,11 @@ location. The header shows the current line and stop ID. With the guest window
 focused, use F11 to step, Shift+F11 to step over, F5 to continue and F6 to
 pause. Escape or Shift+F5 closes the window and joins the guest thread even
 while it is stopped. The transcript shows trace output and the guest's
-reported failure when execution ends.
+reported failure when execution ends. A retained stop shows the copied call
+stack and the selected frame's local values. Use Up and Down to change the
+frame and Ctrl+F11 to show or hide the inspector. To set a breakpoint, enter
+a line in the stopped source unit and press F9. Shift+F9 requests removal.
+The panel reports the guest's acknowledgement and any unmapped line.
 
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC

@@ -312,12 +312,18 @@ FVM_Result terminal_tick(FVM_Context *owner, FVM_Object *, unsigned argc, const 
         return FVM_OK;
     }
 
-    const char *const fields[] = {"rate", "revision", "image", "output", "debugStop", "debugLine", "debugText"};
+    const char *const fields[] = {"rate", "revision", "image", "output", "debugStop",
+        "debugLine", "debugText", 0, "debugUnit", "debugPointAck", "debugPointStatus"};
     const size_t count = debug_guest ? sizeof(fields) / sizeof(*fields) : 4;
-    FVM_Value values[sizeof(fields) / sizeof(*fields) + 1];
+    FVM_Value values[sizeof(fields) / sizeof(*fields)];
     for (size_t field = 0; field < count; ++field)
     {
         FVM_Value &value = values[field];
+        if (!fields[field])
+        {
+            value = running;
+            continue;
+        }
         result = fvm_object_get(owner, args[0].object, fields[field], &value);
         if (result != FVM_OK && result != FVM_NOT_FOUND)
         {
@@ -325,7 +331,7 @@ FVM_Result terminal_tick(FVM_Context *owner, FVM_Object *, unsigned argc, const 
         }
         if (result == FVM_NOT_FOUND || value.type == FVM_VALUE_UNDEFINED)
         {
-            if (field <= 1 || field == 4 || field == 5)
+            if (field <= 1 || field == 4 || field == 5 || field > 7)
             {
                 fvm_value_number(&value, 0);
             }
@@ -336,11 +342,7 @@ FVM_Result terminal_tick(FVM_Context *owner, FVM_Object *, unsigned argc, const 
             }
         }
     }
-    if (debug_guest)
-    {
-        values[count] = running;
-    }
-    return fvm_exec_literal_array(owner, count + (debug_guest ? 1 : 0), values, out);
+    return fvm_exec_literal_array(owner, count, values, out);
 }
 
 
@@ -368,6 +370,15 @@ FVM_Result terminal_control(FVM_Context *owner, FVM_Object *, unsigned argc, con
     FVM_Value *out, void *)
 {
     return preview_command(owner, argc, args, 2, "control", 0, out);
+}
+
+
+/* EN: Queue a source point on the caller's rooted debug guest with unit and line operands.
+ * RU: Поставить точку исходника в очередь удерживаемого гостя по номеру модуля и строки. */
+FVM_Result terminal_source_point(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *)
+{
+    return preview_command(owner, argc, args, 3, "point", 0, out);
 }
 
 
@@ -405,6 +416,11 @@ extern "C" FVM_Result fvm_paired_preview_install(FVM_Context *context, FVM_Objec
         if (result == FVM_OK)
         {
             result = fvm_object_define_method_rooted(context, terminal.object, "controlMovieDebug", terminal_control, 0, 0);
+        }
+        if (result == FVM_OK)
+        {
+            result = fvm_object_define_method_rooted(context, terminal.object, "setMovieDebugPoint",
+                terminal_source_point, 0, 0);
         }
         if (result == FVM_OK)
         {

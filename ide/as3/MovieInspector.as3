@@ -1,0 +1,223 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Inspect copied stack frames and locals from the current retained SWF stop.
+ * RU: Показывать копии стека и локальных значений текущей остановки SWF.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+    public final class MovieInspector extends Sprite {
+        private var stack:*; // EN/RU: Stack caption field / список кадров стека.
+        private var locals:*; // EN/RU: Active frame's values / значения выбранного кадра.
+        private var lineEntry:*; // EN/RU: User-selected breakpoint line / строка для точки останова.
+        private var pointNote:*; // EN/RU: Acknowledged breakpoint status / подтверждённое состояние точки.
+        private var unit:Number = 0; // EN/RU: Mapped source unit at this stop / единица исходника остановки.
+        private var pointAck:Number = 0; // EN/RU: Latest processed acknowledgement / последнее подтверждение.
+        private var pointLine:Number = 0; // EN/RU: Line of outstanding change / строка запроса точки.
+        private var pointEnabled:Boolean = false; // EN/RU: Requested presence of the source point / запрошенная точка.
+        private var pointPending:Boolean = false; // EN/RU: Waiting for guest acknowledgement / ожидание подтверждения гостя.
+        private var location:*; // EN/RU: Stopped source / исходник остановки.
+        private var retainedStop:Number = 0; // EN/RU: Snapshot stop token / номер остановки снимка.
+        private var raw:String = ""; // EN/RU: Last immutable snapshot / последний неизменяемый снимок.
+        private var frames:*; // EN/RU: Numbered stack rows / нумерованные строки стека.
+        private var values:*; // EN/RU: Values grouped by frame number / значения по номерам кадров.
+        private var selected:Number = 0; // EN/RU: Displayed frame / показанный кадр.
+        private var open:Boolean = true; // EN/RU: Inspector visibility preference / видимость инспектора.
+
+
+        // EN: Build a two-column overlay shown only for a retained debugger stop.
+        // RU: Создать две колонки поверх фильма, видимые только на остановке отладчика.
+        public function MovieInspector() {
+            super();
+            this.visible = false;
+            this.x = 400;
+            this.y = 107;
+            this.graphics.beginFill(0x192331);
+            this.graphics.drawRect(0, 0, 406, 333);
+            this.graphics.endFill();
+            this.stack = this.label(4, 25, 153, 275, 0x30445b);
+            this.locals = this.label(161, 25, 240, 275, 0x233d48);
+            this.location = this.label(4, 3, 397, 20, 0x26374a);
+            var entry:* = this.label(4, 304, 70, 24, 0x30445b);
+            entry.type = "input";
+            entry.multiline = false;
+            entry.wordWrap = false;
+            this.lineEntry = entry;
+            this.pointNote = this.label(78, 304, 323, 24, 0x26374a);
+        }
+
+
+        // EN: Add a selectable text column at the given local pixel rectangle.
+        // RU: Добавить колонку с выделяемым текстом в заданных локальных пикселях.
+        private function label(x:Number, y:Number, width:Number, height:Number, color:Number):TextField {
+            var field:* = new TextField();
+            field.x = x;
+            field.y = y;
+            field.width = width;
+            field.height = height;
+            field.background = true;
+            field.backgroundColor = color;
+            field.textColor = 0xe9eff5;
+            field.multiline = true;
+            field.wordWrap = true;
+            field.selectable = true;
+            this.addChild(field);
+            return field;
+        }
+
+
+        // EN: Accept only the latest copied stop. Reset the frame choice when the stop changes.
+        // RU: Принять текущую копию остановки. При смене остановки вернуть выбор к первому кадру.
+        public function copy(stop:Number, raw:String, unit:Number, line:Number):Boolean {
+            var entry:* = this.lineEntry;
+            var note:* = this.pointNote;
+            if (this.retainedStop == stop && this.raw == raw) {
+                return false;
+            }
+            if (this.retainedStop != stop) {
+                this.selected = 0;
+                entry.text = line > 0 ? String(line) : "";
+                entry.visible = unit > 0;
+                if (!this.pointPending) {
+                    note.text = unit > 0 ? "Line   F9 set   Shift+F9 clear" : "No mapped source unit";
+                    note.backgroundColor = 0x26374a;
+                }
+            }
+            this.unit = unit;
+            this.retainedStop = stop;
+            this.raw = raw;
+            this.visible = this.open && stop > 0;
+            if (stop > 0) {
+                this.decode(raw);
+                this.paint();
+            } else {
+                this.frames = null;
+                this.values = null;
+            }
+            return true;
+        }
+
+
+        // EN: Drop the previous guest's rows and any unacknowledged breakpoint request.
+        // RU: Сбросить строки прошлого гостя и неподтверждённый запрос точки останова.
+        public function reset():void {
+            this.pointAck = 0;
+            this.pointPending = false;
+            this.copy(0, "", 0, 0);
+        }
+
+
+        // EN: Submit the entered line to the exact guest whose source unit is displayed.
+        // RU: Передать введённую строку гостю, чья единица исходника показана.
+        public function point(port:*, guest:*, enabled:Boolean):void {
+            var entry:* = this.lineEntry;
+            var note:* = this.pointNote;
+            var line:Number = Number(entry.text);
+            if (!this.visible || this.unit == 0 || this.pointPending) {
+                return;
+            }
+            if (line < 1 || line > 4294967295 || String(line) != entry.text || Math.floor(line) != line) {
+                note.text = "Enter a positive line number";
+                note.backgroundColor = 0x623b36;
+                return;
+            }
+            if (port.setMovieDebugPoint(guest, this.unit, line, enabled ? 1 : 0)) {
+                this.pointPending = true;
+                this.pointLine = line;
+                this.pointEnabled = enabled;
+                note.text = "Waiting for line " + line;
+                note.backgroundColor = 0x26374a;
+            }
+        }
+
+
+        // EN: Report only the acknowledgement from the current guest's request mailbox.
+        // RU: Показать подтверждение только из почтового ящика текущего гостя.
+        public function acknowledge(number:Number, status:Number):Boolean {
+            var note:* = this.pointNote;
+            if (!(number > this.pointAck)) {
+                return false;
+            }
+            this.pointAck = number;
+            if (!this.pointPending) {
+                return false;
+            }
+            this.pointPending = false;
+            note.text = status == 0 ? (this.pointEnabled ? "Set line " : "Cleared line ") + this.pointLine :
+                "Line " + this.pointLine + " unavailable (" + status + ")";
+            note.backgroundColor = status == 0 ? (this.pointEnabled ? 0x335144 : 0x395769) : 0x623b36;
+            return true;
+        }
+
+
+        // EN: Project numbered frame and local records from the existing debugger snapshot.
+        // RU: Извлечь нумерованные кадры и локальные значения из штатного снимка отладчика.
+        private function decode(raw:*):void {
+            var rows:* = raw.split("\n");
+            var frames:* = [];
+            var values:* = [];
+            var row:* = "";
+            var key:* = "";
+            var field:* = this.location;
+            var separator:Number = 0;
+            var frame:Number = 0;
+            field.text = "";
+            for (var index:Number = 0; index < rows.length; index = index + 1) {
+                row = rows[index];
+                separator = row.indexOf("=");
+                if (separator > 0) {
+                    key = row.substring(0, separator);
+                    if (key == "debug.source") {
+                        field.text = row.substr(separator + 1);
+                    } else if (key.indexOf("debug.frame.") == 0) {
+                        frame = Number(key.substr(12));
+                        frames[frame] = row.substr(separator + 1);
+                    } else if (key.indexOf("debug.local.") == 0) {
+                        frame = Number(key.substring(12, key.indexOf(".", 12)));
+                        if (values[frame] == null) {
+                            values[frame] = "";
+                        }
+                        values[frame] = values[frame] + row.substr(separator + 1) + "\n";
+                    }
+                }
+            }
+            this.frames = frames;
+            this.values = values;
+        }
+
+
+        // EN: Consume the inspector toggle or a frame navigation key at a retained stop.
+        // RU: Обработать переключение инспектора или выбор кадра во время остановки.
+        public function key(code:Number, ctrl:Boolean):Boolean {
+            var frames:* = this.frames;
+            if (ctrl && code == 122) {
+                this.open = !this.open;
+                this.visible = this.open && this.retainedStop > 0;
+                return true;
+            }
+            if (!this.visible || ctrl || (code != 38 && code != 40)) {
+                return false;
+            }
+            this.selected = Math.max(0, Math.min(frames.length - 1, this.selected + (code == 40 ? 1 : -1)));
+            this.paint();
+            return true;
+        }
+
+
+        // EN: Render only locals from the selected frame of the currently displayed stop.
+        // RU: Нарисовать локальные значения выбранного кадра текущей остановки.
+        private function paint():void {
+            var frames:* = this.frames;
+            var values:* = this.values;
+            var stack:* = this.stack;
+            var locals:* = this.locals;
+            var text:String = "Call stack\n";
+            for (var index:Number = 0; index < frames.length; index = index + 1) {
+                text = text + (index == this.selected ? "> " : "  ") + "#" + index + " " + frames[index] + "\n";
+            }
+            stack.text = text;
+            locals.text = "Locals   #" + this.selected + "\n" +
+                (values[this.selected] == null ? "No copied values" : values[this.selected]);
+        }
+    }
+}

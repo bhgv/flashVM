@@ -27,9 +27,13 @@ SOURCE = """package {
         }
 
         private function pressShape(event:MouseEvent):void {
+            this.drawPressed(0xc85825);
+        }
+
+        private function drawPressed(shade:Number):void {
             var brush:* = this.graphics;
             brush.clear();
-            brush.beginFill(0xc85825);
+            brush.beginFill(shade);
             brush.drawRect(16, 16, 150, 100);
             brush.endFill();
         }
@@ -67,12 +71,18 @@ def main():
                         "--native-spawn", mode, assets / "desktop-paired.dis")
 
             def player(connection):
-                debug = ("FVM_REPLAY_MOVIE_DEBUG=1",) if args.debug else ()
+                line = next(number for number, row in enumerate(SOURCE.splitlines(), 1)
+                            if row.strip() == "brush.beginFill(shade);")
+                debug = ("FVM_REPLAY_MOVIE_DEBUG=1", f"FVM_REPLAY_BREAK_LINE={line}") if args.debug else ()
                 return ("env", "-u", "FVM_REPLAY_MOVIE_DEBUG", "LD_PRELOAD=" + str(args.native_events),
                         *debug, args.player, *connection, mode, "--window")
 
             stops = ("PASS AS3 Debug Movie stopped at entry",
                      "PASS AS3 Debug Movie reached a new stop after the source step",
+                     "PASS AS3 installed a mapped SWF breakpoint",
+                     "PASS AS3 Debug Movie stopped inside the nested pointer handler",
+                     "PASS AS3 showed different locals after selecting the caller",
+                     "PASS AS3 cleared the SWF breakpoint",
                      "PASS AS3 closed a Debug Movie while the guest was stopped") if args.debug else ()
             paired_exchange(work, player, desktop,
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown",

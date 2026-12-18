@@ -62,7 +62,7 @@ void dvm_compile(
 void dvm_compile_debug_actions(const unsigned char *, size_t, unsigned unit, DvmCompileOutput *);
 
 
-#define DVM_AS3_MAX_UNITS 16U /* Entry plus up to fifteen named editor buffers. */
+#define DVM_AS3_MAX_UNITS 32U /* Entry and named inputs, bounded by the 32-bit interface closure. */
 #define DVM_AS3_SWC_LIMIT (4U * 1024U * 1024U) /* Counted SWC archive bytes. */
 
 

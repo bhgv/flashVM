@@ -57,8 +57,11 @@
 `controlMovieDebug(guest, command, stop)` использует те же числовые коды.
 Терминал проверяет принадлежность дескриптора контексту и вызывает штатную
 функцию гостя. Для гостя отладки `tickMoviePreview(guest)` возвращает копию
-`[rate, revision, image, output, stop, line, debugText, alive]`.
-Нулевой `stop` означает отсутствие удерживаемой остановки. Если `alive`
+`[rate, revision, image, output, stop, line, debugText, alive, unit, pointAck, pointStatus]`.
+Вызов `setMovieDebugPoint(guest, unit, line, enabled)` принимает номер модуля,
+номер строки от единицы и число 1 для установки либо 0 для снятия. Логический
+результат означает приём запроса в ящик гостя. Изменение `pointAck` подтверждает
+обработку, нулевой `pointStatus` означает успех. Нулевой `stop` означает отсутствие удерживаемой остановки. Если `alive`
 равно false, прочитайте последнее сообщение и вызовите
 `closeMoviePreview(guest)`, чтобы дождаться потока гостя. Сценарий собирает
 гостя и выполняет шаг в интерпретаторе и JIT.

@@ -39,6 +39,7 @@ init()
     commands := "DesktopCommands.as3";
     terminal := "WorkspaceTerminal.as3";
     preview := "WorkspaceMovie.as3";
+    inspector := "MovieInspector.as3";
     group := "WorkspaceGroup.as3";
     (sourceStatus, input) := files->readbytes(sys, source, Fircompiler->MaxWorkspaceSource);
     (sceneStatus, layout) := files->readbytes(sys, scene, Idefileops->MaxBytes);
@@ -55,6 +56,7 @@ init()
     (commandsStatus, tools) := files->readbytes(sys, commands, Fircompiler->MaxWorkspaceSource);
     (terminalStatus, shell) := files->readbytes(sys, terminal, Fircompiler->MaxWorkspaceSource);
     (previewStatus, testmovie) := files->readbytes(sys, preview, Fircompiler->MaxWorkspaceSource);
+    (inspectorStatus, watch) := files->readbytes(sys, inspector, Fircompiler->MaxWorkspaceSource);
     (groupStatus, tabgroup) := files->readbytes(sys, group, Fircompiler->MaxWorkspaceSource);
     if (sourceStatus != Idefileops->Ok || sceneStatus != Idefileops->Ok ||
         buttonStatus != Idefileops->Ok || paneStatus != Idefileops->Ok || dialogStatus != Idefileops->Ok ||
@@ -62,7 +64,7 @@ init()
         desktopStatus != Idefileops->Ok || menuStatus != Idefileops->Ok ||
         bufferStatus != Idefileops->Ok || exchangeStatus != Idefileops->Ok || confirmStatus != Idefileops->Ok ||
         commandsStatus != Idefileops->Ok || terminalStatus != Idefileops->Ok ||
-        previewStatus != Idefileops->Ok || groupStatus != Idefileops->Ok) {
+        previewStatus != Idefileops->Ok || inspectorStatus != Idefileops->Ok || groupStatus != Idefileops->Ok) {
         raise "read AS3 desktop source, scene or control";
     }
     sourcePath := "/project/" + source;
@@ -72,7 +74,8 @@ init()
         ("/project/desktop/" + menu, choices), ("/project/desktop/" + buffer, sourcebuffer),
         ("/project/desktop/" + exchange, transport), ("/project/desktop/" + confirm, promptclose),
         ("/project/desktop/" + commands, tools), ("/project/desktop/" + terminal, shell),
-        ("/project/desktop/" + preview, testmovie), ("/project/desktop/" + group, tabgroup)};
+        ("/project/desktop/" + preview, testmovie), ("/project/desktop/" + inspector, watch),
+        ("/project/desktop/" + group, tabgroup)};
     (stage, movie, nil, diagnostic, nil, line, nil, nil, location, detail) :=
         native->compileproject(1, 0, input, sourcePath, inputs);
     if (stage != Fircompiler->Ok) {

@@ -52,9 +52,11 @@ Watch summary. The SDL replay checks entry, a step to another instruction,
 restart, stop and acknowledged shutdown in the interpreter and JIT.
 The ActionScript debugger launches the compiled SWF and its symbols in a
 separate guest. The replay verifies entry, source step, continue, rendered
-output, pointer input and guest retirement while stopped. Stack and Watch
-navigation, source points for a SWF, apply/rebuild and external attachment
-remain with stage 5. The full AS2 IDE supplies the working baseline. Earlier extended AS2 checks recorded
+output, pointer input and guest retirement while stopped. The inspector
+selects a frame and shows its copied locals. The same replay stops at a
+breakpoint in a nested handler, changes frames, clears the breakpoint and
+resumes. Expandable Watch objects, navigation to the compiled source,
+apply/rebuild and external attachment remain with stage 5. The full AS2 IDE supplies the working baseline. Earlier extended AS2 checks recorded
 a paired-scenario timeout and an SVG scrollbar rendering error. The standalone
 AS2 `live-movieclip-tree` check also fails to reach its success movie in the
 interpreter on v0.2326. The same failure remains in v0.2327.

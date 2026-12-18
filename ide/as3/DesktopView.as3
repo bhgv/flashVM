@@ -4,7 +4,6 @@
  */
 package {
     import flash.display.Sprite;
-    import flash.events.Event;
     import flash.events.KeyboardEvent;
     import flash.events.MouseEvent;
     import flashvm.StyxTerminal;
@@ -56,19 +55,16 @@ package {
 
             this.commands = new DesktopCommands();
             this.addChild(this.commands);
-
             this.filesButton = new ToolbarButton("Files", 48);
             this.buildButton = new ToolbarButton("Build", 80);
             this.helpButton = new ToolbarButton("Help", 112);
             this.addChild(this.filesButton);
             this.addChild(this.buildButton);
             this.addChild(this.helpButton);
-
             var layout:* = new WorkspaceLayout();
             this.layout = layout;
             this.addChildAt(layout.paneLayer, 0);
             this.addChildAt(layout.shelf, 1);
-
             this.popup = new DesktopMenu();
             this.addChild(this.popup);
 
@@ -247,6 +243,10 @@ package {
             var tools:* = this.commands;
             var menu:* = this.popup;
             var action:String = "";
+            var movie:* = this.movie;
+            if (movie.keyMovie(event)) {
+                return;
+            }
             if (confirm.visible) {
                 if (!this.waiting && event.keyCode == 27) {
                     this.pending = "fvd1:00000004000000000000001b000000010000000000000000";

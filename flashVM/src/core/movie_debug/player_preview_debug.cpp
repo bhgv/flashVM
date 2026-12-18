@@ -491,5 +491,9 @@ FVM_NativeFunction fvm_paired_debug_movie_callback(const char *name)
     {
         return pointer;
     }
+    if (std::strcmp(name, "point") == 0)
+    {
+        return source_point;
+    }
     return std::strcmp(name, "control") == 0 ? control : 0;
 }

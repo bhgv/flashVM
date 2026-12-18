@@ -148,7 +148,7 @@ size_t extension_method_arity(FVM_Context *context, FVM_Object *object, const FV
 #endif
     const ExtensionMethod terminal[] = {{"send", 2}, {"recv", 1}, {"enableNotifications", 1},
         {"openMoviePreview", 1}, {"tickMoviePreview", 1}, {"closeMoviePreview", 1},
-        {"openMovieDebug", 4}, {"controlMovieDebug", 3},
+        {"openMovieDebug", 4}, {"controlMovieDebug", 3}, {"setMovieDebugPoint", 4},
         {"pointMoviePreview", 4}, {"moviePreviewClock", 0}, {"editorClipboard", 1}};
     const size_t terminal_arity = extension_arity(name, terminal);
     FVM_Value port;

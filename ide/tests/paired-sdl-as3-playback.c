@@ -10,6 +10,8 @@
 static int step;                  /* Number of admitted replay transitions. */
 static unsigned int debug_phase;  /* Stop and step checks before testing the guest raster. */
 static uint32_t first_stop;       /* Copy of the debugger title raster at entry. */
+static unsigned int inspect_phase; /* Nested breakpoint and copied frame checks. */
+static uint32_t callee_locals;      /* Raster of the inner activation's local values. */
 
 
 /* EN: Distinguish the guest's filled rectangle and text trace in the Test Movie view.
@@ -71,9 +73,21 @@ static uint32_t stopped_title(SDL_Renderer *renderer)
  * RU: Остановиться на входе, сделать шаг и продолжить тот же ролик под отладчиком. */
 static int resume_debug_movie(SDL_Renderer *renderer)
 {
-    if (debug_phase >= 2)
+    if (debug_phase >= 3)
     {
         return 1;
+    }
+    if (debug_phase == 2)
+    {
+        if (pixel(renderer, 795, 427) != 0x335144)
+        {
+            return 0;
+        }
+        puts("PASS AS3 installed a mapped SWF breakpoint");
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+        fflush(stdout);
+        ++debug_phase;
+        return 0;
     }
     const uint32_t stop = stopped_title(renderer);
     if (!stop || stop == first_stop)
@@ -89,10 +103,87 @@ static int resume_debug_movie(SDL_Renderer *renderer)
     else
     {
         puts("PASS AS3 Debug Movie reached a new stop after the source step");
-        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+        const char *line = getenv("FVM_REPLAY_BREAK_LINE");
+        if (!line)
+        {
+            fputs("Missing generated breakpoint line for Preview.as3\n", stderr);
+            exit(2);
+        }
+        click(415, 422);
+        select_all();
+        type_text(line);
+        chord(SDLK_F9, SDL_SCANCODE_F9, KMOD_NONE);
     }
     fflush(stdout);
     ++debug_phase;
+    return 0;
+}
+
+
+/* EN: Hash the visible locals below the frame label; include only a populated panel.
+ * RU: Снять отпечаток локальных значений под заголовком только при видимой панели. */
+static uint32_t locals_snapshot(SDL_Renderer *renderer)
+{
+    enum { Width = 220, Height = 90 };
+    const SDL_Rect region = {563, 150, Width, Height};
+    unsigned char pixels[Width * Height * 3];
+    unsigned int glyphs = 0;
+    uint32_t stamp = 0;
+    if (pixel(renderer, 791, 380) != 0x233d48 ||
+        SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Width * 3) != 0)
+    {
+        return 0;
+    }
+    for (size_t i = 0; i < sizeof(pixels); i += 3)
+    {
+        glyphs += pixels[i] >= 100;
+        stamp = stamp * 31 + pixels[i];
+    }
+    return glyphs > 10 ? stamp : 0;
+}
+
+
+/* EN: Verify that the pointer handler stops, switches frames and clears the point.
+ * RU: Проверить остановку обработчика указателя, смену кадра и снятие точки. */
+static int inspect_breakpoint(SDL_Renderer *renderer)
+{
+    if (inspect_phase >= 3)
+    {
+        return 1;
+    }
+    const uint32_t locals = locals_snapshot(renderer);
+    switch (inspect_phase)
+    {
+    case 0:
+        if (!stopped_title(renderer) || !locals)
+        {
+            return 0;
+        }
+        callee_locals = locals;
+        puts("PASS AS3 Debug Movie stopped inside the nested pointer handler");
+        chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+        break;
+    case 1:
+        if (!locals || locals == callee_locals)
+        {
+            return 0;
+        }
+        puts("PASS AS3 showed different locals after selecting the caller");
+        chord(SDLK_F9, SDL_SCANCODE_F9, KMOD_SHIFT);
+        break;
+    case 2:
+        if (pixel(renderer, 795, 427) != 0x395769)
+        {
+            return 0;
+        }
+        puts("PASS AS3 cleared the SWF breakpoint");
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+        break;
+    default:
+        return 0;
+    }
+    fflush(stdout);
+    ++inspect_phase;
     return 0;
 }
 
@@ -133,7 +224,10 @@ static void advance(SDL_Renderer *renderer)
         click(227, 140);
         break;
     case 6:
-        if (!guest_frame(renderer, 0xc85825)) { return; }
+        if ((debug && !inspect_breakpoint(renderer)) || !guest_frame(renderer, 0xc85825))
+        {
+            return;
+        }
         puts("PASS AS3 forwarded the pointer to the SWF guest");
         click(774, 81);
         break;
