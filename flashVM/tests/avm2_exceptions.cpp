@@ -389,6 +389,47 @@ bool verifier(FVM_Context *context)
         rejected(context, eager(local_cursor, sizeof(local_cursor), 0, 0, 2), "Boolean hasnext2 register", output.root) &&
         rejected(context, eager(underflow, sizeof(underflow), handler), "handler underflow", output.root);
 }
+
+
+/* EN: Check that assigning an incompatible value to an Error catch cell raises TypeError.
+ * RU: Проверить TypeError при присваивании несовместимого значения ячейке перехвата Error. */
+bool typed_catch_cell(FVM_Context *context)
+{
+    const unsigned char header[] = {16, 0, 46, 0, 1, 1, 1, 4};
+    Bytes abc(header, header + sizeof(header));
+    string(abc, "Error");
+    string(abc, "caught");
+    string(abc, "wrong type");
+    const unsigned char declarations[] = {
+        2, 0x16, 0, 1,           /* Empty public namespace and no namespace sets. */
+        3, 0x07, 1, 1, 0x07, 1, 2, /* Error type and catch variable. */
+        1, 0, 0, 0, 0,          /* Untyped, no-argument script method. */
+        0, 0, 1, 0, 0, 1        /* One script and body, no class or metadata. */
+    };
+    abc.insert(abc.end(), declarations, declarations + sizeof(declarations));
+    const unsigned char code[] = {
+        0x60, 1, 0x42, 0, 0x03,              /* throw new Error(); */
+        0x5a, 0, 0x2a, 0xd5, 0x2b, 0x6d, 1, /* Install the thrown Error in catch.caught. */
+        0xd1, 0x2c, 3, 0x6d, 1, 0x47        /* Assign a string to the typed catch cell. */
+    };
+    body(abc, 0, 3, 2, 0, 0, code, sizeof(code));
+    const unsigned char handler[] = {0, 5, 5, 1, 2};
+    abc[abc.size() - 2] = 1;
+    abc.insert(abc.end() - 1, handler, handler + sizeof(handler));
+    Trace output;
+    const FVM_Result result = first_frame(movie(abc, 0), output, context);
+    FVM_Value error, kind, id;
+    if (result != FVM_EXCEPTION || fvm_exception_get(context, &error) != FVM_OK ||
+        error.type != FVM_VALUE_OBJECT || fvm_object_get(context, error.object, "name", &kind) != FVM_OK ||
+        kind.type != FVM_VALUE_STRING || std::string(kind.string, fvm_value_string_size(&kind)) != "TypeError" ||
+        fvm_object_get(context, error.object, "errorID", &id) != FVM_OK || id.type != FVM_VALUE_NUMBER ||
+        id.number != 1034 || fvm_exception_clear(context) != FVM_OK)
+    {
+        std::fprintf(stderr, "Assignment to the catch cell did not raise TypeError #1034 (%d)\n", result);
+        return false;
+    }
+    return true;
+}
 }
 
 
@@ -412,7 +453,7 @@ int main(int argc, char **argv)
         const bool passed = fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK &&
             fvm_context_create(runtime, &context) == FVM_OK && playback(optimized, context, modes[i], calls[0]) &&
             playback(separate, context, modes[i], calls[1]) && verifier(context) && scope_values(context) &&
-            literal_names(context) && typed_returns(context);
+            literal_names(context) && typed_returns(context) && typed_catch_cell(context);
         if (context)
         {
             fvm_context_destroy(context);

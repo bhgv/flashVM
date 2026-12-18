@@ -153,6 +153,9 @@ FVM_Result coerce_linked(const FVM_AVM2Movie &movie, FVM_Value &value, Type type
 /* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
 FVM_Result coerce_slot(Script &script, const Slot &slot, FVM_Value &value)
 {
-    return coerce_field_value(script.movie, script.work, slot, value);
+    const FVM_Result result = coerce_field_value(script.movie, script.work, slot, value);
+    return result == FVM_ERROR ?
+        raise_error(script.context, NativeTypeError, "Incompatible value for typed slot", FVM_AVM2_COERCION_ERROR) :
+        result;
 }
 }

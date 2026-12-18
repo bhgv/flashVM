@@ -121,6 +121,13 @@ after adding a terminating End tag and updating the container length.
 
 ### Outer scope indices
 
+Script initializers can capture a closure after explicitly pushing their
+implicit global. The verifier allows one repeated global at that entry
+point. Runtime capture confirms that both positions hold the same object.
+The independent `with` film runs direct and captured lookups on `Math`
+and an object with a dynamic field.
+[Reference film](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/with)
+
 `getouterscope` addresses the lexical positions in a class method. When
 the script's implicit global is also its first pushed scope, one global
 position precedes the base-class objects. The runtime keeps the capture
@@ -130,6 +137,10 @@ independent SWF traces the global and the ordered class objects from
 [Outer scope read](../src/avm2/execute.cpp#L176) · [Reference film](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/getouterscope)
 
 ### Exception reachability
+
+An incompatible write to an ABC typed catch cell raises a catchable
+`TypeError` with ID 1034. The regression uses a handler typed as `Error`
+and writes a string to its slot.
 
 In v0.2277, ordinary stack, register and scope operations that cannot throw
 an ActionScript exception leave the handler's input state unchanged.

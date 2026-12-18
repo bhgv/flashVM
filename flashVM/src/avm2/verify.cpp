@@ -71,11 +71,11 @@ bool join(size_t target, const Depth &next, fvm_detail::vector<Depth> &depths, f
 
 
 /* EN: Verify reachable stack, scope and constructor states and record required outer scopes.
- * flex_activation permits bounded padding from Flex's recorded initial depth.
+ * scope_padding bounds the implicit scopes that a compiler counts twice.
  * RU: Проверить стеки и состояние конструктора на достижимых переходах, учесть внешние области.
- * flex_activation разрешает ограниченное завышение начальной глубины Flex. */
+ * scope_padding ограничивает неявные области, учтённые компилятором дважды. */
 FVM_Result verify_depths(Linker &linker, Method &method, const FVM_ABCBody &body,
-                         const fvm_detail::vector<Record> &records, bool constructor, bool flex_activation)
+                         const fvm_detail::vector<Record> &records, bool constructor, size_t scope_padding)
 {
     const FVM_AVM2Movie &movie = linker.movie;
     fvm_detail::vector<Depth> depths(records.size());
@@ -121,10 +121,7 @@ FVM_Result verify_depths(Linker &linker, Method &method, const FVM_ABCBody &body
         {
             const size_t declared = body.initial_scope + next.scope;
             const size_t captured = record.op.arguments;
-            // EN: Flex can repeat a lexical scope in a method's initial depth.
-            // RU: Flex может повторно учитывать лексическую область в начальной глубине метода.
-            if (captured < next.scope || captured > declared ||
-                (captured != declared && (!flex_activation || declared - captured > FVM_ABC_FLEX_SCOPE_PADDING)))
+            if (captured < next.scope || captured > declared || declared - captured > scope_padding)
             {
                 return FVM_INVALID_ARGUMENT;
             }
@@ -413,7 +410,25 @@ FVM_Result fvm_avm2_compile(Linker &linker, Block &block, size_t index)
             }
         }
     }
-    FVM_Result result = verify_depths(linker, method, body, records, constructor, flex_activation);
+    size_t scope_padding = flex_activation ? FVM_ABC_FLEX_SCOPE_PADDING : 0;
+    /* EN: A script initializer may push its implicit global before capturing
+     * the scope. The capture code checks the two values before sharing a slot.
+     * RU: Инициализатор скрипта может повторно поместить неявный глобальный
+     * объект в стек. При захвате совпадение проверяется по двум значениям. */
+    if (method_index == movie.entries[method.entry].method && body.initial_scope == 1)
+    {
+        size_t first = 0;
+        while (first < records.size() && records[first].op.opcode == Nop)
+        {
+            ++first;
+        }
+        if (first + 1 < records.size() && records[first].op.opcode == GetLocal && !records[first].op.index &&
+            records[first + 1].op.opcode == PushScope)
+        {
+            scope_padding = 1;
+        }
+    }
+    FVM_Result result = verify_depths(linker, method, body, records, constructor, scope_padding);
     if (result == FVM_OK)
     {
         result = verify_operand_types(linker, method, body, records, temporary);

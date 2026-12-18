@@ -214,6 +214,17 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
+## v0.2278
+
+The original `with` bytecode now runs in both engines with the same direct
+and captured property lookups. A write incompatible with the catch slot's
+declared type now raises `TypeError` 1034. The slot path uses the same
+exception for incompatible script and class field assignments.
+[Outer scope reference](SWF9_MATRIX.md#outer-scope-indices) · [Typed catch regression](../tests/avm2_exceptions.cpp)
+
+Three x86-64 profiles passed 267, 267 and 248 SWF 9 tests and six focused
+AVM2 checks each.
+
 ## v0.2277
 
 The depth and type verifiers propagate catch entries only from protected
