@@ -463,7 +463,7 @@ package {
             var gesture:* = this.gesture;
             var pane:* = event.target;
             var confirm:* = this.confirmation;
-            if (pane is DesktopPane && !this.waiting && this.fileTicket == "" && this.ticket != "" && !confirm.visible) {
+            if (!this.waiting && this.fileTicket == "" && this.ticket != "" && !confirm.visible) {
                 gesture.begin(pane, event.stageX, event.stageY);
             }
         }

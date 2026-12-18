@@ -68,6 +68,7 @@ def main():
                              "PASS AS3 closed the focused pane and kept the other document",
                              "PASS AS3 saved the second edited source after switching focus",
                              "PASS AS3 reopened the saved source from the workspace",
+                             "PASS AS3 moved and resized the MDI container through Limbo",
                              "PASS AS3 switched between two documents in one Limbo MDI group",
                              "PASS AS3 detached the focused MDI tab into an ordinary editor",
                              "PASS AS3 asked for confirmation before quitting with unsaved edits"),

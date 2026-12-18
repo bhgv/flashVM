@@ -153,7 +153,8 @@ package desktop {
             } else if ((parentId == 1 || parentId == 4) &&
                 ((key >= 13 && key <= 19) || key == 28) && left != 65536) {
                 groupKey = key == 28 ? 8 : key - 12;
-                group = new WorkspaceGroup(this.signed(left), this.signed(top) + 40, wide, high, title);
+                group = new WorkspaceGroup(key, this.signed(left), this.signed(top) + 40, wide, high,
+                    title, parentId == 4 || Math.floor(style / 268435456) % 2 == 1);
                 groups[groupKey] = group;
                 plane.addChild(group);
             } else if (parentId >= 5 && parentId <= 12 && key >= 30 && key <= 37) {
@@ -193,7 +194,7 @@ package desktop {
             panes[slot] = pane;
             roots[slot] = grouped ? group : pane;
             if (grouped) {
-                group.addChild(pane);
+                group.addPane(pane);
             } else {
                 plane.addChild(pane);
             }

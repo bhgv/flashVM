@@ -47,7 +47,7 @@ resizewindow(window: ref Window, index, width, left, top, wide, high: int)
     (gridx, gridy, unusedwidth, unusedheight) := geometry(index, width);
     if (window.root != 0) {
         gridx = 96;
-        gridy = 72 + index * 320;
+        gridy = Idetools->ShelfTop + index * 320;
     }
     window.maximized = 0;
     window.tablemax = 0;

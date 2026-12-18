@@ -24,7 +24,8 @@ Roll the mouse wheel over the table background or a window frame to scroll
 the table. The confirmed viewport clips the windows at the table boundary
 and keeps the menus and shelf in place.
 From a source field, Ctrl+G joins its document to the MDI group for its source
-family. Click a tab to switch documents. Ctrl+D in the active source field
+family. Drag the group title to move it and use the bottom-right grip to
+resize the container. Click a tab to switch documents. Ctrl+D in the active source field
 detaches it into an ordinary window. Both presentations of a source retain
 the same document and buffer worker. Click the source field
 to edit. Each open source owns a resident AS3 worker and keeps its field

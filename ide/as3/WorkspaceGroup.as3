@@ -7,29 +7,115 @@ package desktop {
     import flash.text.TextField;
 
     public final class WorkspaceGroup extends Sprite {
+        public var slot:Number = 0; // EN/RU: Selected document slot / номер выбранного документа.
+        public var maximized:Boolean; // EN/RU: Locked rectangle / закреплённый прямоугольник.
+        public var grip:*; // EN/RU: Native border target / цель на границе группы.
+        public var rootKey:Number; // EN/RU: Limbo container identity / номер контейнера Limbo.
+        private var wide:Number; // EN/RU: Logical width / логическая ширина.
+        private var high:Number; // EN/RU: Logical height / логическая высота.
+        private var heading:*; // EN/RU: Shared title field / общее поле заголовка.
+        private var body:* = null; // EN/RU: Selected pane / выбранное окно.
+        private var tabs:*; // EN/RU: Tab geometry and controls / геометрия и кнопки вкладок.
+
+
         // EN: Position a container and draw the shared title and background.
         // RU: Разместить контейнер и нарисовать общий заголовок и фон.
-        public function WorkspaceGroup(left:Number, top:Number, wide:Number, high:Number, caption:String) {
+        public function WorkspaceGroup(key:Number, left:Number, top:Number, wide:Number,
+                                       high:Number, caption:String, maximized:Boolean) {
             super();
             this.x = left;
             this.y = top;
-            this.mouseEnabled = false;
+            this.rootKey = key;
+            this.maximized = maximized;
+            this.tabs = [];
+            var title:* = new TextField();
+            title.text = caption;
+            title.textColor = 0xe9eff5;
+            title.x = 6;
+            title.y = 4;
+            title.height = 22;
+            title.mouseEnabled = false;
+            title.selectable = false;
+            this.addChild(title);
+            this.heading = title;
+            var corner:* = new Sprite();
+            corner.graphics.beginFill(0x7394af);
+            corner.graphics.drawRect(0, 0, 12, 12);
+            corner.graphics.endFill();
+            corner.visible = !maximized;
+            this.grip = corner;
+            this.addChild(corner);
+            this.previewSize(wide, high);
+        }
+
+
+        // EN: Attach the admitted pane beneath the corner control and retain its document slot.
+        // RU: Поместить принятое окно под угловой ручкой и сохранить номер документа.
+        public function addPane(pane:*):void {
+            this.slot = pane.slot;
+            this.body = pane;
+            this.addChildAt(pane, this.numChildren - 1);
+        }
+
+
+        // EN: Return the rectangle width in table pixels.
+        // RU: Вернуть ширину прямоугольника в пикселях стола.
+        public function paneWidth():Number {
+            return this.wide;
+        }
+
+
+        // EN: Return the rectangle height in table pixels.
+        // RU: Вернуть высоту прямоугольника в пикселях стола.
+        public function paneHeight():Number {
+            return this.high;
+        }
+
+
+        // EN: Repaint the provisional rectangle and preserve tab order during a drag.
+        // RU: Нарисовать предварительный прямоугольник и сохранить порядок вкладок.
+        public function previewSize(wide:Number, high:Number):void {
+            var title:* = this.heading;
+            var corner:* = this.grip;
+            var body:* = this.body;
+            var tabs:* = this.tabs;
+            var record:* = null;
+            var button:* = null;
+            var label:* = null;
+            var cell:Number = tabs.length == 0 ? 0 : Math.floor((wide - 16) / tabs.length);
+            this.wide = wide;
+            this.high = high;
+            this.graphics.clear();
             this.graphics.beginFill(0x26374a);
             this.graphics.drawRect(0, 0, wide, high);
             this.graphics.endFill();
             this.graphics.beginFill(0x314758);
             this.graphics.drawRect(0, 0, wide, 27);
             this.graphics.endFill();
-            var title:* = new TextField();
-            title.text = caption;
-            title.textColor = 0xe9eff5;
-            title.x = 6;
-            title.y = 4;
             title.width = wide - 12;
-            title.height = 22;
-            title.mouseEnabled = false;
-            title.selectable = false;
-            this.addChild(title);
+            corner.x = wide - 12;
+            corner.y = high - 12;
+            if (body != null) {
+                body.previewSize(wide - 16, high - 68);
+            }
+            for (var index:Number = 0; index < tabs.length; index = index + 1) {
+                record = tabs[index];
+                button = record[0];
+                label = record[1];
+                button.x = 8 + record[2] * cell;
+                label.width = Math.max(0, cell - 12);
+                this.paintTab(button, cell - 2, record[3], record[4]);
+            }
+        }
+
+
+        // EN: Paint one fixed-height tab background for its current width and selection.
+        // RU: Нарисовать фон вкладки заданной ширины и высоты с учётом выделения.
+        private function paintTab(button:*, wide:Number, high:Number, selected:Boolean):void {
+            button.graphics.clear();
+            button.graphics.beginFill(selected ? 0x52788c : 0x344c61);
+            button.graphics.drawRect(0, 0, wide, high);
+            button.graphics.endFill();
         }
 
 
@@ -41,9 +127,7 @@ package desktop {
             button.y = top;
             button.mouseChildren = false;
             button.tabEnabled = true;
-            button.graphics.beginFill(selected ? 0x52788c : 0x344c61);
-            button.graphics.drawRect(0, 0, wide, high);
-            button.graphics.endFill();
+            this.paintTab(button, wide, high, selected);
             var label:* = new TextField();
             label.text = caption;
             label.textColor = 0xe9eff5;
@@ -53,7 +137,9 @@ package desktop {
             label.height = high - 4;
             label.selectable = false;
             button.addChild(label);
-            this.addChild(button);
+            this.addChildAt(button, this.numChildren - 1);
+            var tabs:* = this.tabs;
+            tabs.push([button, label, Math.round((left - 8) / (wide + 2)), high, selected]);
             return button;
         }
     }

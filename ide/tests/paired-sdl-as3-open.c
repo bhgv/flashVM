@@ -124,6 +124,8 @@ static void advance(SDL_Renderer *renderer)
     static int grip_x, grip_y; /* Resize grip before changing the first pane. */
     static int maximized_y; /* Title sample in the confirmed maximized pane. */
     static int tab_x, tab_y; /* Point in the other MDI tab before selecting it. */
+    static int group_x, group_y; /* Point in the shared MDI title before moving it. */
+    static int group_step; /* Local drag and resize phases within the MDI scenario. */
     static int held_x, held_y; /* Point in the first title before moving it. */
     static int inactive_x, inactive_y; /* Point in the unfocused title before activating it. */
     const unsigned int menu = pixel(renderer, 225, 58);
@@ -405,13 +407,78 @@ static void advance(SDL_Renderer *renderer)
         chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
         break;
     case 44:
-        if (!tab_point(renderer, 0x52788c, &x, &y) ||
-            !tab_point(renderer, 0x344c61, &tab_x, &tab_y)) { return; }
+        if (group_step == 0)
+        {
+            if (!tab_point(renderer, 0x52788c, &x, &y) ||
+                !tab_point(renderer, 0x344c61, &tab_x, &tab_y))
+            {
+                return;
+            }
+            chord(SDLK_LCTRL, SDL_SCANCODE_LCTRL, KMOD_NONE);
+            wheel(1);
+            click(25, 61);
+            group_step++;
+            return;
+        }
+        /* A visible enabled command confirms that the last geometry reply was consumed. */
+        if (group_step % 2 == 1)
+        {
+            if (menu != 0x293d53 || pixel(renderer, 85, 61) != 0x30445b)
+            {
+                return;
+            }
+            click(25, 61);
+            group_step++;
+            return;
+        }
+        if (menu == 0x293d53)
+        {
+            return;
+        }
+        if (group_step == 2)
+        {
+            if (!title(renderer, 0x314758, &group_x, &group_y))
+            {
+                return;
+            }
+            drag(group_x, group_y, 16, 36);
+            click(25, 61);
+            group_step++;
+            return;
+        }
+        if (pixel(renderer, group_x + 16, group_y + 36) != 0x314758 ||
+            pixel(renderer, group_x, group_y) == 0x314758)
+        {
+            return;
+        }
+        if (group_step == 4)
+        {
+            if (!resize_grip(renderer, &grip_x, &grip_y))
+            {
+                return;
+            }
+            drag(grip_x, grip_y, 20, 16);
+            click(25, 61);
+            group_step++;
+            return;
+        }
+        if (pixel(renderer, grip_x + 20, grip_y + 16) != 0x7394af ||
+            pixel(renderer, grip_x, grip_y) == 0x7394af ||
+            !tab_point(renderer, 0x344c61, &tab_x, &tab_y))
+        {
+            return;
+        }
         click(tab_x, tab_y);
         break;
     case 45:
         if (pixel(renderer, tab_x, tab_y) != 0x52788c ||
             !title(renderer, 0x4b657d, &x, &y) || !source_visible(renderer, x, y)) { return; }
+        if (pixel(renderer, grip_x + 20, grip_y + 16) != 0x7394af ||
+            pixel(renderer, group_x + 16, group_y + 36) != 0x314758)
+        {
+            return;
+        }
+        puts("PASS AS3 moved and resized the MDI container through Limbo");
         puts("PASS AS3 switched between two documents in one Limbo MDI group");
         click(x + 24, y + 23);
         chord(SDLK_d, SDL_SCANCODE_D, KMOD_CTRL);

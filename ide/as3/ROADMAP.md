@@ -17,6 +17,8 @@ The SDL replay scrolls the table in both directions. The original window
 geometry is visible again after the second confirmed viewport.
 Ctrl+G groups documents, the committed tabs select their document, and Ctrl+D
 detaches it. The paired replay switches tabs and detaches the active editor.
+It also moves and resizes the MDI group, then verifies its geometry after
+the next tab selection.
 **Close** retires the focused document through Limbo and leaves the other pane open.
 **Save As** supports cancellation and a Unicode destination. The replay verifies
 that **Save** then writes the same source bytes to the new path.
@@ -60,7 +62,7 @@ presentation packages. SWF 9 is the AS3 target.
 
 **Next** — wire the remaining menu commands as their windows and
 services become available. The window stage still needs full shelf navigation
-and complete geometry controls for MDI roots.
+and maximize/restore controls for MDI groups.
 
 ## Checks for each stage
 

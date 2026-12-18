@@ -19,6 +19,13 @@ package desktop {
         // EN: Capture a corner for resizing or a title strip for moving.
         // RU: Захватить угол для изменения размера или заголовок для перемещения.
         public function begin(target:*, x:Number, y:Number):void {
+            var parent:* = target.parent;
+            if (parent is WorkspaceGroup && parent.grip == target) {
+                target = parent;
+            }
+            if (!(target is DesktopPane) && !(target is WorkspaceGroup)) {
+                return;
+            }
             var width:Number = target.paneWidth();
             var height:Number = target.paneHeight();
             var plane:* = target.parent;
@@ -26,7 +33,8 @@ package desktop {
             var localX:Number = point.x - target.x;
             var localY:Number = point.y - target.y;
             var corner:Boolean = localX >= width - 12 && localY >= height - 12;
-            if (target.grouped || target.maximized || target.titleControl(x, y) != "" || (localY >= 24 && !corner)) {
+            if (target.maximized || (target is DesktopPane && (target.grouped ||
+                target.titleControl(x, y) != "")) || (localY >= 24 && !corner)) {
                 return;
             }
             this.pane = target;
@@ -92,7 +100,8 @@ package desktop {
             }
             this.move(x, y);
             this.clear();
-            var position:String = this.word(target.slot) + this.word(Math.round(target.x)) +
+            var key:Number = target is WorkspaceGroup ? target.rootKey : target.slot;
+            var position:String = this.word(key) + this.word(Math.round(target.x)) +
                 this.word(Math.round(target.y - 40));
             var width:Number = target.paneWidth();
             var height:Number = target.paneHeight();
