@@ -1,0 +1,73 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Provide the native AS3 file path and confirmation controls.
+ * RU: Разместить поле пути и кнопки файлового диалога AS3.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+    // EN: Keep the path and diagnostic fields with their owning dialog.
+    // RU: Хранить поля пути и диагностики у владельца диалога.
+    public final class WorkspaceDialog extends Sprite {
+        public var pathInput:*; // EN/RU: Input path field / поле ввода пути.
+        public var fileProblem:*; // EN/RU: Limbo diagnostic field / поле диагностики Limbo.
+        public var acceptButton:*; // EN/RU: Confirm path / подтвердить путь.
+        public var cancelButton:*; // EN/RU: Cancel dialog / отменить диалог.
+
+
+        // EN: Create the hidden editable dialog once.
+        // RU: Создать один скрытый редактируемый диалог.
+        public function WorkspaceDialog() {
+            super();
+            this.x = 250;
+            this.y = 145;
+            this.graphics.beginFill(0x405368);
+            this.graphics.drawRect(0, 0, 426, 153);
+            this.graphics.endFill();
+            this.graphics.beginFill(0x293d53);
+            this.graphics.drawRect(1, 1, 424, 151);
+            this.graphics.endFill();
+            var title:* = new TextField();
+            title.text = "Open workspace file";
+            title.textColor = 0xe9eff5;
+            title.x = 12;
+            title.y = 9;
+            title.width = 380;
+            title.height = 24;
+            title.mouseEnabled = false;
+            title.selectable = false;
+            this.addChild(title);
+            var input:* = new TextField();
+            input.type = "input";
+            input.background = true;
+            input.backgroundColor = 0x192331;
+            input.textColor = 0xe9eff5;
+            input.x = 12;
+            input.y = 37;
+            input.width = 401;
+            input.height = 24;
+            this.addChild(input);
+            this.pathInput = input;
+
+            var note:* = new TextField();
+            note.textColor = 0xf0af9a;
+            note.x = 12;
+            note.y = 68;
+            note.width = 401;
+            note.height = 31;
+            note.multiline = true;
+            note.wordWrap = true;
+            note.mouseEnabled = false;
+            this.addChild(note);
+            this.fileProblem = note;
+            var accept:* = new ToolbarButton("Open", 107);
+            this.addChild(accept);
+            this.acceptButton = accept;
+            var cancel:* = new ToolbarButton("Cancel", 107);
+            cancel.x = 78;
+            this.addChild(cancel);
+            this.cancelButton = cancel;
+            this.visible = false;
+        }
+    }
+}

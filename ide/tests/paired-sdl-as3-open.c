@@ -55,18 +55,74 @@ static unsigned int pixel(SDL_Renderer *renderer, int x, int y)
 }
 
 
-/* EN: Find a visible document title band, distinct from the shell and dialog.
- * RU: Найти полосу заголовка окна, отличную от оболочки и диалога. */
-static int document_visible(SDL_Renderer *renderer)
+/* EN: Find one flat title-band sample and return a point safe for pointer input.
+ * RU: Найти ровный участок заголовка и вернуть точку для ввода указателя. */
+static int title(SDL_Renderer *renderer, unsigned int color, int *x, int *y)
 {
-    for (int y = 52; y < 332; y += 12)
+    enum { Width = 820, Height = 480 };
+    static unsigned char pixels[Width * Height * 3]; /* Owner-thread raster sample. */
+    const SDL_Rect region = {80, 41, Width, Height};
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Width * 3) != 0)
     {
-        if (pixel(renderer, 180, y) == 0x4b657d || pixel(renderer, 410, y) == 0x4b657d)
+        return 0;
+    }
+    for (int row = 2; row < Height - 14; row += 4)
+    {
+        for (int col = 4; col < Width - 56; col += 4)
         {
-            return 1;
+            const unsigned char *sample = pixels + (row * Width + col) * 3;
+            const unsigned char *tail = sample + (8 * Width + 24) * 3;
+            const unsigned int a = ((unsigned)sample[0] << 16) | ((unsigned)sample[1] << 8) | sample[2];
+            const unsigned int b = ((unsigned)tail[0] << 16) | ((unsigned)tail[1] << 8) | tail[2];
+            if (a == color && b == color)
+            {
+                *x = region.x + col + 14;
+                *y = region.y + row + 4;
+                return 1;
+            }
         }
     }
     return 0;
+}
+
+
+/* EN: Drag a title by a known delta; keep the press, motion and release ordered.
+ * RU: Переместить заголовок на заданное смещение с сохранением порядка событий. */
+static void drag(int x, int y, int dx, int dy)
+{
+    SDL_Event event = {0};
+    event.type = SDL_MOUSEBUTTONDOWN;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.x = x;
+    event.button.y = y;
+    event.button.state = SDL_PRESSED;
+    post(&event);
+    memset(&event, 0, sizeof(event));
+    event.type = SDL_MOUSEMOTION;
+    event.motion.x = x + dx;
+    event.motion.y = y + dy;
+    event.motion.state = SDL_BUTTON_LMASK;
+    post(&event);
+    memset(&event, 0, sizeof(event));
+    event.type = SDL_MOUSEBUTTONUP;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.x = x + dx;
+    event.button.y = y + dy;
+    event.button.state = SDL_RELEASED;
+    post(&event);
+}
+
+
+/* EN: Enter the supplied fixture path into the active AS3 field and confirm it.
+ * RU: Ввести путь сценария в активное поле AS3 и подтвердить. */
+static void open_path(const char *path)
+{
+    SDL_Event event = {0};
+    click(310, 194);
+    event.type = SDL_TEXTINPUT;
+    snprintf(event.text.text, sizeof(event.text.text), "%s", path);
+    post(&event);
+    click(285, 266);
 }
 
 
@@ -74,8 +130,11 @@ static int document_visible(SDL_Renderer *renderer)
  * RU: Продвинуть сценарий только после появления предыдущего видимого результата. */
 static void advance(SDL_Renderer *renderer)
 {
+    static int held_x, held_y; /* Point in the first title before moving it. */
+    static int inactive_x, inactive_y; /* Point in the unfocused title before activating it. */
     const unsigned int menu = pixel(renderer, 225, 58);
     const unsigned int modal = pixel(renderer, 660, 283);
+    int x, y;
     switch (step)
     {
     case 0:
@@ -84,6 +143,7 @@ static void advance(SDL_Renderer *renderer)
         break;
     case 1:
     case 4:
+    case 8:
         if (menu != 0x293d53 || pixel(renderer, 85, 61) != 0x30445b) { return; }
         click(110, 63);
         break;
@@ -98,21 +158,34 @@ static void advance(SDL_Renderer *renderer)
         break;
     case 5:
         if (modal != 0x293d53) { return; }
-        click(310, 194);
-        {
-            SDL_Event event = {0};
-            event.type = SDL_TEXTINPUT;
-            strcpy(event.text.text, "/probe-\xd0\xaf.as3");
-            post(&event);
-        }
-        click(285, 266);
+        open_path("/probe-Я.as3");
         break;
     case 6:
-        if (modal == 0x293d53 || !document_visible(renderer)) { return; }
+        if (modal == 0x293d53 || !title(renderer, 0x4b657d, &held_x, &held_y)) { return; }
         puts("PASS AS3 Open displayed the requested workspace document");
-        click(25, 61);
+        drag(held_x, held_y, 75, 120);
         break;
     case 7:
+        if (pixel(renderer, held_x + 75, held_y + 120) != 0x4b657d ||
+            pixel(renderer, held_x, held_y) == 0x4b657d) { return; }
+        puts("PASS AS3 moved the pane by native pointer input");
+        click(25, 61);
+        break;
+    case 9:
+        if (modal != 0x293d53) { return; }
+        open_path("/second.as3");
+        break;
+    case 10:
+        if (modal == 0x293d53 || !title(renderer, 0x4b657d, &x, &y) ||
+            !title(renderer, 0x3d5369, &inactive_x, &inactive_y)) { return; }
+        click(inactive_x, inactive_y);
+        break;
+    case 11:
+        if (pixel(renderer, inactive_x, inactive_y) != 0x4b657d) { return; }
+        puts("PASS AS3 switched focus between two workspace panes");
+        click(25, 61);
+        break;
+    case 12:
         if (menu != 0x293d53) { return; }
         click(110, 91);
         break;

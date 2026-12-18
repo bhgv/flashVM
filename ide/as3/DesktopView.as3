@@ -6,9 +6,12 @@ package {
     import flash.display.Sprite;
     import flash.events.Event;
     import flash.events.KeyboardEvent;
+    import flash.events.MouseEvent;
     import flashvm.StyxTerminal;
     import flash.text.TextField;
     import desktop.ToolbarButton;
+    import desktop.DesktopPane;
+    import desktop.WorkspaceDialog;
 
     // EN: Host the migrated menu controls in the SWF 9 document.
     // RU: Разместить перенесённые кнопки меню в документе SWF 9.
@@ -40,6 +43,14 @@ package {
         private var panes:*; // EN/RU: Committed pane tree / показанное дерево окон.
         private var quitItem:*; // EN/RU: Existing session shutdown command / штатная команда выхода.
 
+        private var drag:* = null; // EN/RU: Locally captured pane / локально захваченное окно.
+        private var pressedX:Number; // EN/RU: Pointer X at press in stage pixels / X нажатия в пикселях сцены.
+        private var pressedY:Number; // EN/RU: Pointer Y at press in stage pixels / Y нажатия в пикселях сцены.
+        private var paneX:Number; // EN/RU: Pane X before capture / X окна до захвата.
+        private var paneY:Number; // EN/RU: Pane Y before capture / Y окна до захвата.
+        private var sequence:Number = 0; // EN/RU: Last sent placement sequence / номер отправленного положения.
+        private var activeSlot:Number = 0; // EN/RU: Focused slot or zero / окно с фокусом или ноль.
+
 
         // EN: Build the desktop, input targets and hidden menu panel.
         // RU: Создать фон стола, кнопки и скрытую панель меню.
@@ -60,7 +71,6 @@ package {
 
             var panes:* = new Sprite();
             panes.mouseEnabled = false;
-            panes.mouseChildren = false;
             this.panes = panes;
             this.addChildAt(panes, 0);
 
@@ -100,9 +110,18 @@ package {
             quit.visible = false;
             menu.addChild(quit);
             this.quitItem = quit;
-            this.createDialog();
+            var dialog:* = new WorkspaceDialog();
+            this.dialog = dialog;
+            this.pathInput = dialog.pathInput;
+            this.fileProblem = dialog.fileProblem;
+            this.acceptButton = dialog.acceptButton;
+            this.cancelButton = dialog.cancelButton;
+            this.addChild(dialog);
             this.addEventListener("click", this.handleClick);
             this.addEventListener("keyDown", this.handleKey);
+            this.addEventListener("mouseDown", this.beginDrag);
+            this.addEventListener("mouseMove", this.moveDrag);
+            this.addEventListener("mouseUp", this.endDrag);
             var port:* = StyxTerminal;
             this.terminal = port;
             if (port != null) {
@@ -143,8 +162,10 @@ package {
                 this.finishDialog(true);
             } else if (target == this.cancelButton) {
                 this.finishDialog(false);
-            } else if (this.fileTicket != "" || this.waiting) {
+            } else if (this.fileTicket != "") {
                 this.closeMenu();
+            } else if (target is DesktopPane && !this.waiting) {
+                this.focusPane(target);
             } else if (target == this.filesButton) {
                 this.toggle(this.filesButton, "Open\nSave\nSave As\nClose");
             } else if (target == this.buildButton) {
@@ -180,7 +201,7 @@ package {
             var label:* = this.popupText;
             var open:* = this.openItem;
             var quit:* = this.quitItem;
-            open.visible = this.openButton == this.filesButton && this.ticket != "" && this.terminal != null;
+            open.visible = this.openButton == this.filesButton && this.ticket != "" && this.terminal != null && !this.waiting;
             quit.visible = open.visible;
             label.text = open.visible ? "" : captions;
         }
@@ -197,64 +218,6 @@ package {
             var menu:* = this.popup;
             menu.visible = false;
         }
-
-        // EN: Build the editable modal and its controls above the shell.
-        // RU: Создать редактируемый диалог и его кнопки поверх оболочки.
-        private function createDialog():void {
-            var panel:* = new Sprite();
-            panel.x = 250;
-            panel.y = 145;
-            panel.graphics.beginFill(0x405368);
-            panel.graphics.drawRect(0, 0, 426, 153);
-            panel.graphics.endFill();
-            panel.graphics.beginFill(0x293d53);
-            panel.graphics.drawRect(1, 1, 424, 151);
-            panel.graphics.endFill();
-            var title:* = new TextField();
-            title.text = "Open workspace file";
-            title.textColor = 0xe9eff5;
-            title.x = 12;
-            title.y = 9;
-            title.width = 380;
-            title.height = 24;
-            title.mouseEnabled = false;
-            title.selectable = false;
-            panel.addChild(title);
-            var input:* = new TextField();
-            input.type = "input";
-            input.background = true;
-            input.backgroundColor = 0x192331;
-            input.textColor = 0xe9eff5;
-            input.x = 12;
-            input.y = 37;
-            input.width = 401;
-            input.height = 24;
-            panel.addChild(input);
-            this.pathInput = input;
-
-            var note:* = new TextField();
-            note.textColor = 0xf0af9a;
-            note.x = 12;
-            note.y = 68;
-            note.width = 401;
-            note.height = 31;
-            note.multiline = true;
-            note.wordWrap = true;
-            note.mouseEnabled = false;
-            panel.addChild(note);
-            this.fileProblem = note;
-            var accept:* = new ToolbarButton("Open", 107);
-            panel.addChild(accept);
-            this.acceptButton = accept;
-            var cancel:* = new ToolbarButton("Cancel", 107);
-            cancel.x = 78;
-            panel.addChild(cancel);
-            this.cancelButton = cancel;
-            panel.visible = false;
-            this.dialog = panel;
-            this.addChild(panel);
-        }
-
 
         // EN: Queue the stock ChromeTool/OpenFile command for the committed view.
         // RU: Поставить штатную ChromeTool/OpenFile в очередь для показанного снимка.
@@ -318,7 +281,7 @@ package {
                 }
                 packet = port.recv();
             }
-            if (this.pending != "" && port.send(this.pending)) {
+            if (this.drag == null && this.pending != "" && port.send(this.pending)) {
                 this.pending = "";
             }
             return this.redraw ? true : -1;
@@ -344,7 +307,6 @@ package {
                 this.stagedPath = "";
                 staging = new Sprite();
                 staging.mouseEnabled = false;
-                staging.mouseChildren = false;
                 this.stagedPanes = staging;
             } else if (code == "00010022" && view == this.stagedTicket) {
                 this.stagePane(frame);
@@ -357,23 +319,39 @@ package {
                 }
             } else if (code == "00010023" && view == this.stagedTicket) {
                 this.ticket = view;
-                if (this.openButton == this.filesButton) {
-                    this.updateMenu("Open\nSave\nSave As\nClose");
-                }
                 this.stagedTicket = "";
+                this.drag = null;
                 this.showDialog();
                 this.removeChild(this.panes);
                 this.redraw = true;
                 this.panes = this.stagedPanes;
                 this.stagedPanes = null;
                 this.addChildAt(this.panes, 0);
-                this.waiting = false;
+                this.releaseCommands();
+            } else if (code == "0001002e" && view == this.ticket && wire.length == 53) {
+                this.ticket = wire.substr(37, 8);
+                this.applyFocus(Number("0x" + wire.substr(45, 8)));
+                this.releaseCommands();
+            } else if (code == "0001002c" && view == this.ticket && wire.length == 53) {
+                this.ticket = wire.substr(37, 8);
+                this.releaseCommands();
             } else if (code == "0001002d" && view == this.ticket) {
-                this.waiting = false;
+                this.releaseCommands();
             } else if (code == "00010038" && view == this.fileTicket && this.fileTicket != "") {
                 note.text = wire.substr(53);
                 this.redraw = true;
                 this.waiting = false;
+            }
+        }
+
+
+        // EN: Re-enable menu actions after the owner has retired the pending command.
+        // RU: Разрешить команды меню после подтверждения ранее отправленной команды.
+        private function releaseCommands():void {
+            this.waiting = false;
+            if (this.openButton == this.filesButton) {
+                this.updateMenu("Open\nSave\nSave As\nClose");
+                this.redraw = true;
             }
         }
 
@@ -385,8 +363,6 @@ package {
         private function stagePane(frame:String):void {
             var wire:* = frame;
             var scene:* = this.stagedPanes;
-            var pane:* = null;
-            var label:* = null;
             var slot:Number = Number("0x" + wire.substr(37, 8));
             var parentId:Number = Number("0x" + wire.substr(53, 8));
             var left:Number = Number("0x" + wire.substr(61, 8));
@@ -403,27 +379,103 @@ package {
             if (top > 2147483647) {
                 top = top - 4294967296;
             }
-            pane = new Sprite();
-            pane.x = left + 80;
-            pane.y = top + 40;
-            pane.graphics.beginFill(0x26374a);
-            pane.graphics.drawRect(0, 0, wide, high);
-            pane.graphics.endFill();
-            pane.graphics.beginFill(0x4b657d);
-            pane.graphics.drawRect(0, 0, wide, 24);
-            pane.graphics.endFill();
-            label = new TextField();
-            label.text = wire.substr(125);
-            label.textColor = 0xe9eff5;
-            label.multiline = true;
-            label.width = wide - 12;
-            label.height = high - 8;
-            label.x = 6;
-            label.y = 4;
-            label.mouseEnabled = false;
-            label.selectable = false;
-            pane.addChild(label);
+            var style:Number = Number("0x" + wire.substr(93, 8));
+            var active:Boolean = style % 2 == 1;
+            var pane:DesktopPane = new DesktopPane(slot, left, top + 40, wide, high, wire.substr(125), active);
+            if (active) {
+                this.activeSlot = slot;
+            }
             scene.addChild(pane);
+        }
+
+
+        // EN: Encode one 32-bit wire word, including negative geometry.
+        // RU: Записать 32-битное слово протокола, включая отрицательные координаты.
+        private function word(number:Number):String {
+            var digits:* = uint(number);
+            var padded:* = "00000000" + digits.toString(16);
+            return padded.substr(padded.length - 8);
+        }
+
+
+        // EN: Send the existing focus command for a visible pane's stable slot.
+        // RU: Передать штатную команду фокуса для устойчивого номера видимого окна.
+        private function focusPane(pane:*):void {
+            this.closeMenu();
+            if (this.ticket != "" && this.activeSlot != pane.slot && !this.waiting) {
+                this.pending = "fvd1:00000001000000010001002e" + this.ticket + "00000005" + this.word(pane.slot);
+                this.waiting = true;
+            }
+        }
+
+
+        // EN: Apply an acknowledged focus change within the retained scene.
+        // RU: Применить подтверждённую смену фокуса в удерживаемой сцене.
+        private function applyFocus(slot:Number):void {
+            var scene:* = this.panes;
+            var pane:* = null;
+            var focused:* = null;
+            this.activeSlot = slot;
+            for (var index:Number = 0; index < scene.numChildren; index = index + 1) {
+                pane = scene.getChildAt(index);
+                pane.highlight(pane.slot == slot);
+                if (pane.slot == slot) {
+                    focused = pane;
+                }
+            }
+            if (focused != null) {
+                scene.setChildIndex(focused, scene.numChildren - 1);
+            }
+            this.redraw = true;
+        }
+
+
+        // EN: Capture a pane only from its title strip in the committed scene.
+        // RU: Захватить окно только за заголовок в подтверждённой сцене.
+        private function beginDrag(event:MouseEvent):void {
+            var pane:* = event.target;
+            if (!(pane is DesktopPane) || this.waiting || this.fileTicket != "" ||
+                this.ticket == "" || event.stageY - pane.y >= 24) {
+                return;
+            }
+            this.drag = pane;
+            this.pressedX = event.stageX;
+            this.pressedY = event.stageY;
+            this.paneX = pane.x;
+            this.paneY = pane.y;
+        }
+
+
+        // EN: Translate the captured pane locally without waiting for Limbo.
+        // RU: Перемещать захваченное окно локально без ожидания Limbo.
+        private function moveDrag(event:MouseEvent):void {
+            var pane:* = this.drag;
+            if (pane != null) {
+                pane.x = Math.max(84, Math.min(900, this.paneX + event.stageX - this.pressedX));
+                pane.y = Math.max(40, Math.min(564, this.paneY + event.stageY - this.pressedY));
+            }
+        }
+
+
+        // EN: Mirror a completed move once through the stock placement channel.
+        // RU: Передать завершённое перемещение один раз через штатный канал координат.
+        private function endDrag(event:MouseEvent):void {
+            var pane:* = this.drag;
+            if (pane == null) {
+                return;
+            }
+            this.moveDrag(event);
+            this.drag = null;
+            var x:Number = Math.round(pane.x);
+            var y:Number = Math.round(pane.y - 40);
+            if (x != this.paneX || y != this.paneY - 40) {
+                this.sequence = this.sequence + 1;
+                this.applyFocus(pane.slot);
+                this.pending = "fvd1:00000001000000010001002c" + this.ticket + "0000000100000000" +
+                    this.word(pane.slot) + this.word(x) + this.word(y) + this.word(pane.slot) +
+                    "0000000000000000" + this.word(this.sequence);
+                this.waiting = true;
+            }
         }
 
 

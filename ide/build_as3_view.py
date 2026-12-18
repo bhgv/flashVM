@@ -26,7 +26,8 @@ def main():
     sources = Path(__file__).resolve().with_name("as3")
     with TemporaryDirectory(prefix="desktop-as3-", dir=output.parent) as temp:
         work = Path(temp)
-        for name in ("DesktopView.as3", "DesktopView.swlp", "ToolbarButton.as3"):
+        for name in ("DesktopView.as3", "DesktopView.swlp", "ToolbarButton.as3",
+                     "DesktopPane.as3", "WorkspaceDialog.as3"):
             shutil.copyfile(sources / name, work / name)
         mode = "--no-jit" if args.no_jit else "--jit"
         subprocess.run((runtime, "--native-spawn", mode, compiler), cwd=work, check=True)

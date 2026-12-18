@@ -38,6 +38,7 @@ def main():
             workspace.mkdir()
             source = workspace / "probe-Я.as3"
             source.write_text('trace("Открыт");\n', encoding="utf-8")
+            (workspace / "second.as3").write_text('trace("Second");\n', encoding="utf-8")
 
             def player(connection):
                 return ("env", "LD_PRELOAD=" + str(args.native_events),
@@ -50,7 +51,9 @@ def main():
             paired_exchange(workspace, player, desktop,
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                             ("PASS AS3 Open cancellation cleared the Limbo dialog",
-                             "PASS AS3 Open displayed the requested workspace document"),
+                             "PASS AS3 Open displayed the requested workspace document",
+                             "PASS AS3 moved the pane by native pointer input",
+                             "PASS AS3 switched focus between two workspace panes"),
                             timeout=25)
             if source.read_text(encoding="utf-8") != 'trace("Открыт");\n':
                 raise RuntimeError(f"{mode}: Open changed the source file")
