@@ -13,6 +13,7 @@ package desktop {
         private var label:*; // EN/RU: Synchronization refusal / сообщение об отказе синхронизации.
         private var debugLabel:*; // EN/RU: Confirmed debugger status / подтверждённое состояние отладчика.
         private var localDebug:Boolean = false; // EN/RU: Attached local Dis target / подключённая локальная задача Dis.
+        private var flashDebug:Boolean = false; // EN/RU: Attached FlashVM target / подключённая цель FlashVM.
         private var attached:Boolean = false; // EN/RU: Occupied debugger session / занятый сеанс отладки.
         private var watchSlot:Number = 0; // EN/RU: Copied Watch pane slot / номер панели наблюдения.
         private var watchText:String = ""; // EN/RU: Copied locals at the last stop / копия локальных значений.
@@ -52,7 +53,7 @@ package desktop {
         public function begin(code:String, sources:*, slot:Number):Boolean {
             var point:String = "";
             if (code == "0000002b" || code == "0000002c") {
-                point = sources.sourcePoint(slot);
+                point = sources.sourcePoint(slot, this.flashDebug);
                 if (point == "") {
                     return false;
                 }
@@ -100,16 +101,17 @@ package desktop {
         }
 
 
-        // EN: Resolve local debugger shortcuts only against an acknowledged session.
-        // RU: Сопоставить сокращения локального отладчика с подтверждённым сеансом.
+        // EN: Resolve debugger shortcuts against the acknowledged local or attached session.
+        // RU: Сопоставить сокращения с подтверждённым локальным или подключённым сеансом.
         private function debugShortcut(code:Number, ctrl:Boolean, shift:Boolean, debuggable:Boolean):String {
             if (code == 116) {
-                if (this.localDebug) {
-                    return shift ? (ctrl ? "00000047" : "00000048") : "00000028";
+                if (this.attached) {
+                    return shift ? (this.localDebug ? (ctrl ? "00000047" : "00000048") : "0000002d") :
+                        "00000028";
                 }
                 return !shift && !ctrl && debuggable && !this.attached ? "00000040" : "";
             }
-            if (!this.localDebug) {
+            if (!this.attached) {
                 return "";
             }
             if (code == 117) {
@@ -125,10 +127,10 @@ package desktop {
         }
 
 
-        // EN: Gate a new local run while any debugger target is attached.
-        // RU: Не запускать новую локальную задачу при подключённом отладчике.
-        public function canStartDebug(debuggable:Boolean):Boolean {
-            return debuggable && !this.attached;
+        // EN: Admit a new target only when the current debugger session is detached.
+        // RU: Подключать новую цель только после отключения текущего сеанса отладки.
+        public function canAttach():Boolean {
+            return !this.attached;
         }
 
 
@@ -139,13 +141,21 @@ package desktop {
             var flags:Number = Number("0x" + frame.substr(29, 8));
             var characters:* = String;
             var value:* = frame.substr(53).split(characters.fromCharCode(31));
+            var source:* = value[0];
+            var note:* = this.label;
             this.attached = (flags & 1) != 0;
             this.localDebug = this.attached && (flags & 2) != 0;
             this.watchSlot = Number("0x" + frame.substr(45, 8));
-            this.watchText = this.localDebug && value.length == 2 ? value[1] : "";
-            label.text = value[0];
+            if (source.indexOf("Debugger command failed") != 0 || !this.attached) {
+                this.flashDebug = this.attached && !this.localDebug && source.indexOf("FlashVM") == 0;
+            }
+            this.watchText = this.attached && value.length == 2 ? value[1] : "";
+            if (source.indexOf("Debugger command failed") == 0) {
+                note.text = source;
+            }
+            label.text = source;
             label.backgroundColor = (flags & 4) != 0 ? 0x395769 : 0x335144;
-            label.visible = this.localDebug;
+            label.visible = this.attached;
             this.attachWatch(panes);
         }
 

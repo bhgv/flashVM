@@ -12,7 +12,7 @@ publishdebugstatus(desktop: ref DesktopState, slot: int, snapshot: ref Idedebug-
     flags := snapshot.attached | ((desktop.localdebug != nil) << 1) | ((snapshot.watch != nil) << 2);
     label := snapshot.source;
     (lines, location) := desktop.sys->tokenize(label, "\n");
-    if (lines >= 3 && (flags & 2)) {
+    if (lines >= 3 && (flags & 6)) {
         label = hd location + "  " + hd tl tl location;
     }
     values := snapshot.data;

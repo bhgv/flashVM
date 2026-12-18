@@ -74,10 +74,10 @@ package desktop {
 
         // EN: Capture the slot generation and one-based source line at the caret.
         // RU: Скопировать поколение окна и номер строки под курсором, считая с единицы.
-        public function sourcePoint():String {
+        public function sourcePoint(flash:Boolean):String {
             var input:* = this.field;
             var text:* = null;
-            if (input == null || this.syntaxProfile != 1) {
+            if (input == null || this.syntaxProfile != (flash ? 2 : 1)) {
                 return "";
             }
             text = input.text;

@@ -101,6 +101,13 @@ map to code. Debug drafts belong to the guest session. Apply leaves the
 workspace file bytes on disk intact. Escape returns from the source to the
 movie.
 
+**Build → Attach** connects to a separate FlashVM mounted by Limbo at
+`/debug-target`. The workspace header shows the attached state and the
+last stopped location. F5 starts or continues the target, F6 interrupts it,
+and F11 steps from the current stop. Shift+F5 detaches and leaves the target
+with its original owner. In an open matching ActionScript source, F9 and
+Shift+F9 set or clear the line at the caret.
+
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC
 through FIR and links the movie with SWL. The `DesktopView.swlp` plan

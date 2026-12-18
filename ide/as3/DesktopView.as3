@@ -198,7 +198,7 @@ package {
                 this.openButton == this.buildButton ? "build" : "help";
             var source:Boolean = sources.hasSource(this.activeSlot);
             menu.showActions(section, this.ticket != "" && this.terminal != null && !this.waiting,
-                this.activeSlot > 0, source, source || this.activeSlot == 2, tools.canStartDebug(sources.canDebug(this.activeSlot)));
+                this.activeSlot > 0, source, source || this.activeSlot == 2, sources.canDebug(this.activeSlot), tools.canAttach());
         }
 
         // EN: Clear the previous selection and hide the menu before switching controls.

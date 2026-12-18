@@ -21,13 +21,15 @@ MARKERS = (
 )
 
 
-def run(args, work, mode, markers=MARKERS):
-    """Mount the independent target at the debugger's normal capability path."""
+# EN: Mount the target at the debugger's ordinary capability path; native input targets only the view.
+# RU: Смонтировать цель по штатному пути отладчика. Нативный ввод направляется только в представление.
+def run(args, work, mode, markers=MARKERS, module="catalog-desktop.dis", native_events=None):
     client, view = stream_pair()
     debug, target = stream_pair()
+    env = None if native_events is None else {**os.environ, "LD_PRELOAD": str(native_events)}
     with client, view, debug, target, (work / "desktop.log").open("w") as log:
         player = subprocess.Popen([args.player, "--fd", str(view.fileno()), mode, "--window"],
-                                  cwd=work, pass_fds=(view.fileno(),), stdout=log, stderr=subprocess.STDOUT)
+                                  cwd=work, pass_fds=(view.fileno(),), env=env, stdout=log, stderr=subprocess.STDOUT)
         guest = subprocess.Popen([args.player, "--fd", str(target.fileno()), mode, "--symbols", "debug.swd"],
                                  cwd=work, pass_fds=(target.fileno(),))
         with player, guest:
@@ -37,7 +39,7 @@ def run(args, work, mode, markers=MARKERS):
                 result = subprocess.run(
                     [args.disvm / "disvm", "--styx-mount-fd", str(client.fileno()), "--at", "/rpc",
                      "--assets", work / "assets", "--library-bidir-fd", str(debug.fileno()),
-                     "--library-at", "/debug-target", "--", mode, "catalog-desktop.dis"],
+                     "--library-at", "/debug-target", "--", mode, module],
                     cwd=work, pass_fds=(client.fileno(), debug.fileno()), capture_output=True, text=True, timeout=40,
                 )
                 client.close()

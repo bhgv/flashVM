@@ -37,10 +37,10 @@ package desktop {
                           this.addItem("Build", 33), this.addItem("Error", 64),
                           this.addItem("Log", 95), this.addItem("Help", 2),
                           this.addItem("Run", 126), this.addItem("Term", 157),
-                          this.addItem("Debug", 188)];
+                          this.addItem("Debug", 188), this.addItem("Attach", 219)];
             this.commands = ["00000001", "00000002", "0000001b", "00000008", "00000007",
                              "0000003f", "00000003", "0000002f", "00000030", "00000006",
-                             "0000003e", "00000031", "00000040"];
+                             "0000003e", "00000031", "00000040", "00000025"];
         }
 
         // EN: Place a native button on the requested menu row, initially hidden.
@@ -56,10 +56,10 @@ package desktop {
         // EN: Show eligible actions for the committed focus and pending command state.
         // RU: Разрешить команды по состоянию фокуса и ожидающего запроса.
         public function showActions(section:String, enabled:Boolean, focused:Boolean, source:Boolean,
-                                    runnable:Boolean, debugging:Boolean):void {
-            var height:Number = section == "files" ? 156 : section == "build" ? 218 : 96;
+                                    runnable:Boolean, debugging:Boolean, attach:Boolean):void {
+            var height:Number = section == "files" ? 156 : section == "build" ? 250 : 96;
             var captions:String = section == "files" ? "Open\nSave\nSave As\nClose\nQuit" :
-                section == "build" ? "Compile\nBuild\nError\nLog\nRun\nTerm\nDebug" : "Help";
+                section == "build" ? "Compile\nBuild\nError\nLog\nRun\nTerm\nDebug\nAttach" : "Help";
             var fileRow:Boolean = false;
             var buildRow:Boolean = false;
             this.graphics.clear();
@@ -77,7 +77,8 @@ package desktop {
                 fileRow = section == "files" && (index == 0 || index == 4 || (index == 3 && focused) ||
                     ((index == 1 || index == 2) && source));
                 buildRow = section == "build" && ((index >= 5 && index <= 8 && (focused || index == 8)) ||
-                    (index == 10 && runnable) || index == 11 || (index == 12 && debugging));
+                    (index == 10 && runnable) || index == 11 || (index == 12 && debugging && attach) ||
+                    (index == 13 && attach));
                 item.visible = enabled && (fileRow || buildRow || (section == "help" && index == 9));
             }
             item = this.selection < 0 ? null : items[this.selection];
