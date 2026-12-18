@@ -214,6 +214,17 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
+## v0.2277
+
+The depth and type verifiers propagate catch entries only from protected
+instructions that can throw. The runtime uses the same instruction predicate.
+Known joins of non-integer and integer operands require conversion before
+an integer-only opcode. Scalar conversion instructions now carry the correct
+absence of an authored class index in verification.
+[Exception and branch joins](SWF9_MATRIX.md#exception-reachability)
+
+The three x86-64 profiles passed 779 SWF 9 tests and 18 focused AVM2 checks.
+
 ## v0.2276
 
 The independent `getouterscope` film now traces one global followed by the

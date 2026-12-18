@@ -131,6 +131,14 @@ independent SWF traces the global and the ordered class objects from
 
 ### Exception reachability
 
+In v0.2277, ordinary stack, register and scope operations that cannot throw
+an ActionScript exception leave the handler's input state unchanged.
+An inert protected instruction therefore needs no catch operand.
+A switch selector whose known predecessors supply `int` and `Boolean`
+requires an explicit conversion. The tests also exercise a selector read
+in a catch after its local register has been assigned an `int`.
+[Control flow](../src/avm2/verify.cpp#L77) · [Types](../src/avm2/verify_types.cpp) · [Exception and join regressions](../tests/avm2_exceptions.cpp)
+
 Since v0.2275 the depth verifier requires room for the catch operand when the
 handler acquires an incoming edge. An ABC method can declare a zero-depth
 operand stack when it returns before a protected range. The regression loads

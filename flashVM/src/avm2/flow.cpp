@@ -38,6 +38,14 @@ FVM_Result Activation::select_case(const Instruction &ins, Invocation &state)
 FVM_Result Activation::handle_exception(Invocation &state)
 {
     const size_t instruction = state.next - 1;
+    /* EN: A host callback can stop an inert instruction before it executes.
+     * Only dispatch exceptions along verified edges.
+     * RU: Хост может остановить простую инструкцию перед исполнением.
+     * Передавать исключения только по проверенным переходам. */
+    if (instruction >= method_.length || !can_throw(state.operations[instruction].opcode))
+    {
+        return FVM_EXCEPTION;
+    }
     FVM_Value thrown;
     bool pending = false;
     for (size_t i = method_.handlers; i < method_.handlers + method_.handler_count; ++i)

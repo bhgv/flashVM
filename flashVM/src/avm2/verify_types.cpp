@@ -294,14 +294,15 @@ FVM_Result verify_operand_types(Linker &linker, const Method &method, const FVM_
         const Record &record = records[index];
         const Opcode opcode = record.op.opcode;
         const size_t edges = opcode == LookUpSwitch ? record.op.arguments : 2;
-        const size_t work = layout.width + method.handler_count + edges;
+        const size_t handlers = can_throw(opcode) ? method.handler_count : 0;
+        const size_t work = layout.width + handlers + edges;
         if (work > linker.lookup_budget)
         {
             return FVM_OUT_OF_MEMORY;
         }
         linker.lookup_budget -= work;
         std::memcpy(scratch.begin(), frames.begin() + index * layout.width, width_bytes);
-        for (size_t i = method.handlers; i < method.handlers + method.handler_count; ++i)
+        for (size_t i = method.handlers; i < method.handlers + handlers; ++i)
         {
             const ExceptionHandler &handler = movie.handlers[i];
             if (index >= handler.first && index < handler.end)
@@ -350,7 +351,12 @@ FVM_Result verify_operand_types(Linker &linker, const Method &method, const FVM_
         if (requires_signed_operand(opcode))
         {
             const size_t operand = opcode == HasNext2 ? record.op.arguments : layout.stack + shapes[i].stack - 1;
-            if (!(frames[i * layout.width + operand] & SignedIntKind))
+            const KindMask kind = frames[i * layout.width + operand];
+            /* EN: A join of known int and another kind loses its int type.
+             * Retain the runtime check for operands with unknown scalar kind.
+             * RU: При слиянии известного int с другим видом теряется тип int.
+             * Для неизвестного скаляра сохранить проверку при выполнении. */
+            if (kind != SignedIntKind && (kind & ScalarKinds) != ScalarKinds)
             {
                 return FVM_INVALID_ARGUMENT;
             }

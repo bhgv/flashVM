@@ -187,6 +187,41 @@ inline bool is_relative_branch(Opcode opcode)
 }
 
 
+/* EN: Report possible ActionScript exceptions from the instruction itself.
+ * RU: Указать, может ли сама инструкция выбросить исключение ActionScript. */
+inline bool can_throw(Opcode opcode)
+{
+    switch (opcode)
+    {
+    case Nop:
+    case Label:
+    case GetLocal:
+    case SetLocal:
+    case Kill:
+    case PushNull:
+    case PushUndefined:
+    case PushTrue:
+    case PushFalse:
+    case PushNaN:
+    case PushByte:
+    case PushShort:
+    case PushString:
+    case PushInt:
+    case PushUInt:
+    case PushDouble:
+    case Pop:
+    case Dup:
+    case Swap:
+    case PopScope:
+    case GetScopeObject:
+    case GetGlobalScope:
+        return false;
+    default:
+        return true;
+    }
+}
+
+
 /* EN: Return whether opcode reads and writes a local without using the operand stack.
  * RU: Проверить, читает ли и меняет ли opcode локальную переменную без стека. */
 inline bool is_local_numeric(Opcode opcode)

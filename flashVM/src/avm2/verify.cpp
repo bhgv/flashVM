@@ -97,14 +97,13 @@ FVM_Result verify_depths(Linker &linker, Method &method, const FVM_ABCBody &body
         {
             return FVM_INVALID_ARGUMENT;
         }
-        /* EN: A catch acquires a predecessor only from reachable protected code.
-         * RU: У обработчика появляется предшественник только из достижимого защищённого кода. */
-        if (method.handler_count > linker.lookup_budget)
+        const size_t handlers = can_throw(record.op.opcode) ? method.handler_count : 0;
+        if (handlers > linker.lookup_budget)
         {
             return FVM_OUT_OF_MEMORY;
         }
-        linker.lookup_budget -= method.handler_count;
-        for (size_t i = method.handlers; i < method.handlers + method.handler_count; ++i)
+        linker.lookup_budget -= handlers;
+        for (size_t i = method.handlers; i < method.handlers + handlers; ++i)
         {
             const ExceptionHandler &handler = movie.handlers[i];
             if (index >= handler.first && index < handler.end &&
@@ -213,7 +212,7 @@ FVM_Result verify_depths(Linker &linker, Method &method, const FVM_ABCBody &body
         size_t before_super = 0;
         for (size_t i = 0; i < depths.size(); ++i)
         {
-            before_super += depths[i].seen && !depths[i].super_called;
+            before_super += depths[i].seen && !depths[i].super_called && can_throw(records[i].op.opcode);
             pending[i] = before_super;
         }
         for (size_t i = method.handlers; i < method.handlers + method.handler_count; ++i)

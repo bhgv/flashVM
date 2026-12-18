@@ -323,6 +323,23 @@ bool verifier(FVM_Context *context)
         std::fputs("Dead protected range required an operand slot\n", stderr);
         return false;
     }
+    const unsigned char inert_try[] = {0x02, 0x47, 0x29, 0x47}; /* A nop and an unused catch. */
+    const unsigned char inert_catch[] = {0, 1, 2, 0, 0};
+    if (first_frame(eager(inert_try, sizeof(inert_try), inert_catch, 0, 1, 0), output, context) != FVM_OK)
+    {
+        std::fputs("An inert protected instruction required a catch operand slot\n", stderr);
+        return false;
+    }
+    const unsigned char catch_selector[] = {
+        0x26, 0xd5, 0x24, 0, 0xd5, 0x20, 0x03, 0x29, 0xd1,
+        0x1b, 8, 0, 0, 0, 8, 0, 0, 0x47
+    }; /* Assign an int before throw. The earlier Boolean value cannot enter the catch. */
+    const unsigned char selector_catch[] = {2, 7, 7, 0, 0};
+    if (first_frame(eager(catch_selector, sizeof(catch_selector), selector_catch, 0, 2, 1), output, context) != FVM_OK)
+    {
+        std::fputs("Catch verification included a local from an inert instruction\n", stderr);
+        return false;
+    }
     const unsigned char switches[] = {0x24, 0, 0x1b, 8, 0, 0, 0, 1, 0, 0, 0x47};
     const unsigned char caught[] = {0x24, 42, 0x03, 0x5a, 0, 0x29, 0x29, 0x47};
     const unsigned char bad_catch[] = {0x24, 42, 0x03, 0x5a, 1, 0x29, 0x29, 0x47};
@@ -334,6 +351,17 @@ bool verifier(FVM_Context *context)
         0x26, 0x11, 5, 0, 0, 0x28, 0x10, 1, 0, 0, 0x21,
         0x1b, 8, 0, 0, 0, 8, 0, 0, 0x47
     }; /* The selector joins a Number and undefined at the same stack depth. */
+    const unsigned char mixed_selector[] = {
+        0x26, 0x11, 6, 0, 0, 0x24, 0, 0x10, 1, 0, 0, 0x26,
+        0x1b, 8, 0, 0, 0, 8, 0, 0, 0x47
+    }; /* One branch contributes an int and the other contributes a Boolean. */
+    Bytes converted_selector(mixed_selector, mixed_selector + sizeof(mixed_selector));
+    converted_selector.insert(converted_selector.begin() + 12, 0x73); /* Convert the joined value to int. */
+    if (first_frame(eager(&converted_selector[0], converted_selector.size(), 0), output, context) != FVM_OK)
+    {
+        std::fputs("A converted selector failed after a mixed join\n", stderr);
+        return false;
+    }
     const unsigned char boolean_cursor[] = {0x20, 0x26, 0x1f, 0x29, 0x47};
     const unsigned char local_cursor[] = {0x26, 0xd5, 0x32, 0, 1, 0x29, 0x47};
     const unsigned char handler[] = {0, 3, 3, 0, 0};
@@ -356,6 +384,7 @@ bool verifier(FVM_Context *context)
         rejected(context, eager(filtered_catch_slot, sizeof(filtered_catch_slot), handler), "filter result has no slot", output.root) &&
         rejected(context, eager(boolean_selector, sizeof(boolean_selector), 0), "Boolean switch selector", output.root) &&
         rejected(context, eager(joined_selector, sizeof(joined_selector), 0), "joined switch selector without int", output.root) &&
+        rejected(context, eager(mixed_selector, sizeof(mixed_selector), 0), "joined switch selector of int and Boolean", output.root) &&
         rejected(context, eager(boolean_cursor, sizeof(boolean_cursor), 0), "Boolean hasnext cursor", output.root) &&
         rejected(context, eager(local_cursor, sizeof(local_cursor), 0, 0, 2), "Boolean hasnext2 register", output.root) &&
         rejected(context, eager(underflow, sizeof(underflow), handler), "handler underflow", output.root);

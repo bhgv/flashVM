@@ -47,6 +47,7 @@ void conversion(Record &record)
 {
     const Opcode opcode = record.op.opcode;
     record.op.opcode = opcode == ConvertString ? ConvertString : Coerce;
+    record.op.arguments = FVM_AVM2_NO_CLASS;
     record.pops = record.pushes = 1;
     switch (opcode)
     {
