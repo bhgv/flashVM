@@ -11,6 +11,8 @@ package desktop {
     public final class DesktopPane extends Sprite {
         public var slot:Number; // EN/RU: One-based Dis pane slot / номер окна Dis от единицы.
         private var wide:Number; // EN/RU: Window width in pixels / ширина окна в пикселях.
+        private var sourceField:* = null; // EN/RU: Read-only source field / поле просмотра исходника.
+        private var source:String = "";  // EN/RU: Current rendered source / показанный исходник.
         private var high:Number; // EN/RU: Window height in pixels / высота окна в пикселях.
 
 
@@ -52,5 +54,31 @@ package desktop {
             this.graphics.drawRect(0, 0, this.wide, 24);
             this.graphics.endFill();
         }
+
+        // EN: Replace copied source text and report whether the pixels changed.
+        // RU: Заменить скопированный текст и сообщить об изменении изображения.
+        public function showSource(text:String):Boolean {
+            if (this.source == text) {
+                return false;
+            }
+            var field:* = this.sourceField;
+            if (field == null) {
+                field = new TextField();
+                field.textColor = 0xb7dcce;
+                field.multiline = true;
+                field.width = this.wide - 12;
+                field.height = this.high - 32;
+                field.x = 6;
+                field.y = 25;
+                field.mouseEnabled = false;
+                field.selectable = false;
+                this.addChild(field);
+                this.sourceField = field;
+            }
+            this.source = text;
+            field.text = text;
+            return true;
+        }
+
     }
 }

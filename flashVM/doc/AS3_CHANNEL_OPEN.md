@@ -21,6 +21,9 @@ pending named channel call. Use `close()` to release the handle. Each
 received live reference retains its own lease. See the [send](STYX_RPC_NAMED_SEND.md)
 and [recv](STYX_RPC_NAMED_RECV.md) contracts for StyxRPC value and flag rules.
 
+A detached task can open the same named channel on its inherited VFS route.
+The worker owns its handle and can release it through `close()`.
+
 ```actionscript
 import flashvm.Channel;
 import flashvm.Ref;

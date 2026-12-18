@@ -86,6 +86,28 @@ static int title(SDL_Renderer *renderer, unsigned int color, int *x, int *y)
 }
 
 
+/* EN: Detect glyph coverage in the source field below the title.
+ * RU: Найти отрисованные глифы поля исходника под заголовком. */
+static int source_visible(SDL_Renderer *renderer, int x, int y)
+{
+    const SDL_Rect region = {x - 14, y + 17, 200, 30};
+    unsigned char pixels[200 * 30 * 3];
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, 200 * 3) != 0)
+    {
+        return 0;
+    }
+    for (size_t i = 0; i < sizeof(pixels); i += 3)
+    {
+        if (pixels[i] >= 100 && pixels[i] <= 183 &&
+            pixels[i + 1] > pixels[i + 2] && pixels[i + 2] > pixels[i])
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
 /* EN: Drag a title by a known delta; keep the press, motion and release ordered.
  * RU: Переместить заголовок на заданное смещение с сохранением порядка событий. */
 static void drag(int x, int y, int dx, int dy)
@@ -161,7 +183,9 @@ static void advance(SDL_Renderer *renderer)
         open_path("/probe-Я.as3");
         break;
     case 6:
-        if (modal == 0x293d53 || !title(renderer, 0x4b657d, &held_x, &held_y)) { return; }
+        if (modal == 0x293d53 || !title(renderer, 0x4b657d, &held_x, &held_y) ||
+            !source_visible(renderer, held_x, held_y)) { return; }
+        puts("PASS AS3 received and painted source text through the workspace channel");
         puts("PASS AS3 Open displayed the requested workspace document");
         drag(held_x, held_y, 75, 120);
         break;
@@ -186,6 +210,15 @@ static void advance(SDL_Renderer *renderer)
         click(25, 61);
         break;
     case 12:
+        if (menu != 0x293d53 || pixel(renderer, 85, 127) != 0x30445b) { return; }
+        click(110, 125);
+        break;
+    case 13:
+        if (title(renderer, 0x3d5369, &x, &y) || !title(renderer, 0x4b657d, &x, &y)) { return; }
+        puts("PASS AS3 closed the focused pane and kept the other document");
+        click(25, 61);
+        break;
+    case 14:
         if (menu != 0x293d53) { return; }
         click(110, 91);
         break;

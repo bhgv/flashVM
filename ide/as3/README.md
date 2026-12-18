@@ -8,11 +8,13 @@
 button again or click the desktop background to dismiss it. The labels use
 the font in the DesktopIDE assets.
 
-The **Files** menu provides **Open** and **Quit**. AS3 submits commands
+The **Files** menu provides **Open**, **Close**, and **Quit**. AS3 submits commands
 with the committed view ticket through the existing channel. The file path
 dialog appears when Limbo publishes the request, and accepts a path or
 cancellation. AS3 draws ordinary opened panes from the committed snapshot. Click a
-pane to focus it, or drag its title bar to move it.
+pane to focus it, or drag its title bar to move it. The active pane
+shows the source snapshot fetched through the editor channel on a
+separate AS3 task, checked against the pane generation and revision.
 The [AS2 presentation](../as2/) provides the full editor. Both variants use
 `desktop-paired.dis`.
 

@@ -33,6 +33,18 @@ typedef struct FVM_StyxRpcWorkerScopes
  * плеера. Заимствовать постоянные клиенты и занять один синхронизированный контекст вызова. */
 FVM_Result fvm_styxrpc_worker_vfs(FVM_Context *worker, void *state);
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* EN: Open a named channel through an authenticated worker VFS binding.
+ * RU: Открыть именованный канал через проверенную привязку VFS рабочего потока. */
+FVM_Result fvm_styxrpc_worker_channel_open(FVM_Context *, unsigned argc, const FVM_Value *, FVM_Value *);
+
+#ifdef __cplusplus
+}
+#endif
+
 extern const struct FVM_WorkerRecordCodec fvm_styxrpc_worker_record_codec; /* Paired session codec. */
 
 #endif

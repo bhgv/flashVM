@@ -7,6 +7,7 @@
 #include "flashvm/movie_preview.h"
 #include "session_methods.h"
 #include "channel_carrier.h"
+#include "../capi/userdata_internal.h"
 #include "flashvm/extensions.h"
 #include "flashvm/execution.h"
 #include "flashvm/userdata.h"
@@ -64,6 +65,26 @@ static void release(void *state)
         fvm_port_registry_unlock();
     }
     free(vfs);
+}
+
+
+/* [GC:] EN/RU: See worker_vfs.h. / См. worker_vfs.h. */
+FVM_Result fvm_styxrpc_worker_channel_open(FVM_Context *context, unsigned argc,
+    const FVM_Value *args, FVM_Value *out)
+{
+    FVM_Value object;
+    WorkerVfs *vfs;
+    if (fvm_get_global(context, "vfs", &object) != FVM_OK || object.type != FVM_VALUE_OBJECT)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    vfs = fvm_userdata_get_bound(context, object.object, release);
+    if (!vfs || !vfs->binding.client)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    return vfs->files.named ? fvm_styxrpc_open_peer_channel(context, object.object, argc, args, out, &vfs->files) :
+        fvm_styxrpc_open_named_channel(context, object.object, argc, args, out, &vfs->binding);
 }
 
 

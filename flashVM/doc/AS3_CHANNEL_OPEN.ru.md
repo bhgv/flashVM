@@ -22,6 +22,9 @@
 приведены в справке по [send](STYX_RPC_NAMED_SEND.ru.md) и
 [recv](STYX_RPC_NAMED_RECV.ru.md).
 
+Отделённая задача может открыть тот же именованный канал через
+унаследованный маршрут VFS и закрыть собственный дескриптор через `close()`.
+
 ```actionscript
 import flashvm.Channel;
 import flashvm.Ref;

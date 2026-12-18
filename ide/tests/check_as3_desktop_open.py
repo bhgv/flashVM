@@ -52,8 +52,10 @@ def main():
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                             ("PASS AS3 Open cancellation cleared the Limbo dialog",
                              "PASS AS3 Open displayed the requested workspace document",
+                             "PASS AS3 received and painted source text through the workspace channel",
                              "PASS AS3 moved the pane by native pointer input",
-                             "PASS AS3 switched focus between two workspace panes"),
+                             "PASS AS3 switched focus between two workspace panes",
+                             "PASS AS3 closed the focused pane and kept the other document"),
                             timeout=25)
             if source.read_text(encoding="utf-8") != 'trace("Открыт");\n':
                 raise RuntimeError(f"{mode}: Open changed the source file")

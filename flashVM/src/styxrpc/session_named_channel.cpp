@@ -4,6 +4,7 @@
  */
 #include "session_srecord.hpp"
 #include "channel_identity.hpp"
+#include "worker_vfs.h"
 #include "../capi/userdata_internal.h"
 #include "../core/runtime.hpp"
 #include "../capi/channel_options.h"
@@ -207,6 +208,10 @@ FVM_Result wrap(FVM_Context *context, NamedHandle *handle, FVM_Value *out)
     {
         status = fvm_object_define_method_rooted(context, object.object, names[i], calls[i], handle, object.object);
     }
+    if (status == FVM_OK && !handle->private_port)
+    {
+        status = fvm_object_define_method_rooted(context, object.object, "close", delete_channel, handle, object.object);
+    }
     if (status == FVM_OK && handle->private_port)
     {
         status = private_methods(context, object.object, handle);
@@ -295,7 +300,7 @@ FVM_Result fvm_styxrpc_channel_open(FVM_Context *context, unsigned int argc, con
     const FVM_StyxRpcMovies *movies = context->styxrpc_movies;
     if (!movies || !movies->binding)
     {
-        return FVM_UNSUPPORTED;
+        return fvm_styxrpc_worker_channel_open(context, argc, args, out);
     }
     const FVM_NamedRoute route = {movies->binding, movies->named ? movies->named : movies->binding->client,
         movies->named ? movies->refs : NULL};

@@ -29,18 +29,22 @@ init()
     button := "ToolbarButton.as3";
     pane := "DesktopPane.as3";
     dialog := "WorkspaceDialog.as3";
+    reader := "WorkspaceSources.as3";
     (sourceStatus, input) := files->readbytes(sys, source, Fircompiler->MaxWorkspaceSource);
     (sceneStatus, layout) := files->readbytes(sys, scene, Idefileops->MaxBytes);
     (buttonStatus, control) := files->readbytes(sys, button, Fircompiler->MaxWorkspaceSource);
     (paneStatus, window) := files->readbytes(sys, pane, Fircompiler->MaxWorkspaceSource);
     (dialogStatus, prompt) := files->readbytes(sys, dialog, Fircompiler->MaxWorkspaceSource);
+    (readerStatus, snapshots) := files->readbytes(sys, reader, Fircompiler->MaxWorkspaceSource);
     if (sourceStatus != Idefileops->Ok || sceneStatus != Idefileops->Ok ||
-        buttonStatus != Idefileops->Ok || paneStatus != Idefileops->Ok || dialogStatus != Idefileops->Ok) {
+        buttonStatus != Idefileops->Ok || paneStatus != Idefileops->Ok || dialogStatus != Idefileops->Ok ||
+        readerStatus != Idefileops->Ok) {
         raise "read AS3 desktop source, scene or control";
     }
     sourcePath := "/project/" + source;
     inputs := array[] of {("/project/" + scene, layout), ("/project/desktop/" + button, control),
-        ("/project/desktop/" + pane, window), ("/project/desktop/" + dialog, prompt)};
+        ("/project/desktop/" + pane, window), ("/project/desktop/" + dialog, prompt),
+        ("/project/desktop/" + reader, snapshots)};
     (stage, movie, nil, diagnostic, nil, line, nil, nil, location, detail) :=
         native->compileproject(1, 0, input, sourcePath, inputs);
     if (stage != Fircompiler->Ok) {
