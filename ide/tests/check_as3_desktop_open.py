@@ -50,7 +50,8 @@ def main():
 
             paired_exchange(workspace, player, desktop,
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                            ("PASS AS3 Open cancellation cleared the Limbo dialog",
+                            ("PASS AS3 keyboard selected and opened the Limbo dialog",
+                             "PASS AS3 Open cancellation cleared the Limbo dialog",
                              "PASS AS3 Open displayed the requested workspace document",
                              "PASS AS3 received and painted source text through the workspace channel",
                              "PASS AS3 moved the pane by native pointer input",

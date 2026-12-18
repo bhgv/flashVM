@@ -86,7 +86,8 @@ package {
             this.sources = new WorkspaceSources();
             this.gesture = new PaneGesture();
             this.addEventListener("click", this.handleClick);
-            this.addEventListener("keyDown", this.handleKey);
+            var inputStage:* = this.stage;
+            inputStage.addEventListener("keyDown", this.handleKey);
             this.addEventListener("mouseDown", this.beginDrag);
             this.addEventListener("mouseMove", this.moveDrag);
             this.addEventListener("mouseUp", this.endDrag);
@@ -211,7 +212,7 @@ package {
                 this.openButton = null;
             }
             var menu:* = this.popup;
-            menu.visible = false;
+            menu.dismiss();
         }
 
         // EN: Queue the stock ChromeTool command for the committed view.
@@ -249,6 +250,7 @@ package {
             var confirm:* = this.confirmation;
             var sources:* = this.sources;
             var tools:* = this.commands;
+            var menu:* = this.popup;
             var action:String = "";
             if (confirm.visible) {
                 if (!this.waiting && event.keyCode == 27) {
@@ -265,12 +267,20 @@ package {
                 }
             } else if (!this.waiting && sources.terminalKey(this.activeSlot, event.target, event.keyCode, event.ctrlKey)) {
                 return;
+            } else if (event.keyCode == 121 && !this.waiting) {
+                event.preventDefault();
+                this.toggle(this.filesButton);
             } else {
-                action = tools.shortcut(event.keyCode, event.ctrlKey, event.shiftKey,
-                    sources.hasSource(this.activeSlot), this.activeSlot > 0);
+                action = menu.keyboard(event.keyCode);
+                if (action == "") {
+                    action = tools.shortcut(event.keyCode, event.ctrlKey, event.shiftKey,
+                        sources.hasSource(this.activeSlot), this.activeSlot > 0);
+                }
                 if (action != "") {
                     event.preventDefault();
-                    this.requestTool(action);
+                    if (action != "handled") {
+                        this.requestTool(action);
+                    }
                 } else if (event.keyCode == 27) {
                     this.closeMenu();
                 } else if (event.keyCode == 13 || event.keyCode == 32) {

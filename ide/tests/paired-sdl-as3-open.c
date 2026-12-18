@@ -11,7 +11,7 @@
 #include <sys/stat.h>
 #include <utime.h>
 
-static int step; /* Number of admitted replay transitions. */
+static int step = -2; /* Current replay state, starting with keyboard menu navigation. */
 
 
 /* EN: Find a sample inside the unique resize grip of the single open pane.
@@ -119,19 +119,47 @@ static void advance(SDL_Renderer *renderer)
     int x, y;
     switch (step)
     {
+    case -2:
+        if (pixel(renderer, 13, 61) != 0x30445b)
+        {
+            return;
+        }
+        chord(SDLK_F10, SDL_SCANCODE_F10, KMOD_NONE);
+        break;
+    case -1:
+        if (menu != 0x293d53 || pixel(renderer, 85, 61) != 0x30445b)
+        {
+            return;
+        }
+        chord(SDLK_UP, SDL_SCANCODE_UP, KMOD_NONE);
+        break;
     case 0:
-        if (pixel(renderer, 13, 61) != 0x30445b) { return; }
-        click(25, 61);
+        if (menu != 0x293d53 || pixel(renderer, 85, 179) != 0x336d73)
+        {
+            return;
+        }
+        chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
         break;
     case 1:
+        if (menu != 0x293d53 || pixel(renderer, 85, 61) != 0x336d73)
+        {
+            return;
+        }
+        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        break;
     case 4:
     case 11:
         if (menu != 0x293d53 || pixel(renderer, 85, 61) != 0x30445b) { return; }
         click(110, 63);
         break;
     case 2:
-        if (modal != 0x293d53) { return; }
-        click(355, 266);
+        if (modal != 0x293d53)
+        {
+            return;
+        }
+        puts("PASS AS3 keyboard selected and opened the Limbo dialog");
+        chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
         break;
     case 3:
         if (modal == 0x293d53) { return; }

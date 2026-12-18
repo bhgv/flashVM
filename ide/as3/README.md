@@ -6,7 +6,9 @@
 `ToolbarButton.as3` draws and highlights the **Files**, **Build** and
 **Help** buttons. Click to open or switch a menu. Click the selected
 button again or click the desktop background to dismiss it. The labels use
-the font in the DesktopIDE assets.
+the font in the DesktopIDE assets. F10 opens or closes **Files**. In an open
+menu, Up and Down cycle through available commands, Enter or Space runs the
+highlighted command and Escape closes the menu.
 
 The **Files** menu provides **Open**, **Save**, **Save As**, **Close** and **Quit**.
 **Save** and **Save As** write the focused source through Limbo. **Save As** opens

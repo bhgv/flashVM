@@ -67,6 +67,7 @@ struct FVM_DesktopWindow
     int file_gesture;               /* One permission within physical click or key dispatch. */
 #endif
     int direct_input;               /* The scene pulls copied native input from the ordered FIFO. */
+    int script_escape;              /* The stage handles Escape as an application key. */
 #if defined(_WIN32) && defined(SDL_VIDEO_DRIVER_WINDOWS)
     HWND caption_window;          /* Borrowed Win32 handle until the caption hook is detached. */
     WNDPROC caption_original;      /* SDL's previous window procedure. */
@@ -1039,7 +1040,8 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
             return 1;
         }
     }
-    if (event->type == SDL_KEYDOWN && ((!view->direct_input && event->key.keysym.sym == SDLK_ESCAPE) ||
+    if (event->type == SDL_KEYDOWN && ((!view->direct_input && !view->script_escape &&
+                                    event->key.keysym.sym == SDLK_ESCAPE) ||
                                     event->key.keysym.sym == SDLK_AC_BACK))
     {
         return 0;

@@ -8,7 +8,7 @@
  * RU: Применить режим активного фильма. При замене сбросить очередь предыдущего фильма. */
 static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
 {
-    FVM_Value object, serial, enabled;
+    FVM_Value object, serial, enabled, callback;
     int direct = 0;
     unsigned long owner = 0;
     if (fvm_get_global(c, "hostInput", &object) == FVM_OK && object.type == FVM_VALUE_OBJECT &&
@@ -46,5 +46,9 @@ static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
 #endif
     }
     fvm_desktop_window_host_input(view->window, direct);
+    fvm_desktop_window_script_escape(view->window,
+        fvm_get_global(c, "styxTerminal", &object) == FVM_OK && object.type == FVM_VALUE_OBJECT &&
+        fvm_object_get(c, object.object, "onTerminalEvent", &callback) == FVM_OK &&
+        fvm_styxrpc_player_avm2_callback(c, &callback));
     return direct;
 }

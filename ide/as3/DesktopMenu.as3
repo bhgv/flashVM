@@ -10,6 +10,7 @@ package desktop {
         private var label:*; // EN/RU: Captions for the current inactive menu / подписи отключённых пунктов меню.
         private var items:*; // EN/RU: All action targets in stable order / цели команд в устойчивом порядке.
         private var commands:*; // EN/RU: Limbo tool code for each action / код инструмента Limbo для каждой команды.
+        private var selection:Number = -1; // EN/RU: Keyboard row or none / строка клавиатуры или нет.
 
 
         // EN: Create the hidden menu and its stock file actions.
@@ -78,7 +79,71 @@ package desktop {
                     (index == 10 && runnable) || index == 11);
                 item.visible = enabled && (fileRow || buildRow || (section == "help" && index == 9));
             }
+            item = this.selection < 0 ? null : items[this.selection];
+            if (item != null && !item.visible) {
+                this.selectRow(-1);
+            }
             label.text = enabled ? "" : captions;
+        }
+
+
+        // EN: Hide the menu and release its keyboard selection.
+        // RU: Скрыть меню и сбросить клавиатурное выделение.
+        public function dismiss():void {
+            this.selectRow(-1);
+            this.visible = false;
+        }
+
+
+        // EN: Move the highlight to index, or clear it for -1.
+        // RU: Перенести подсветку на index, либо убрать её для -1.
+        private function selectRow(index:Number):void {
+            var items:* = this.items;
+            var item:* = null;
+            if (this.selection >= 0) {
+                item = items[this.selection];
+                item.showSelection(false);
+            }
+            this.selection = index;
+            if (index >= 0) {
+                item = items[index];
+                item.showSelection(true);
+            }
+        }
+
+
+        // EN: Wrap through eligible rows with Up/Down. Return a tool for Enter
+        // or Space, "handled" for consumed navigation and empty for unrelated keys.
+        // RU: Перебирать доступные строки стрелками. Вернуть команду для Enter
+        // или пробела, "handled" для навигации и пустую строку для других клавиш.
+        public function keyboard(code:Number):String {
+            var items:* = this.items;
+            var codes:* = this.commands;
+            var step:Number = code == 40 ? 1 : -1;
+            var row:Number = this.selection;
+            var item:* = null;
+            if (!this.visible) {
+                return "";
+            }
+            if (code == 13 || code == 32) {
+                item = row < 0 ? null : items[row];
+                return item != null && item.visible ? codes[row] : "handled";
+            }
+            if (code != 38 && code != 40) {
+                return "";
+            }
+            if (row < 0 && step < 0) {
+                row = 0;
+            }
+            for (var tried:Number = 0; tried < items.length; tried = tried + 1) {
+                row = (row + step + items.length) % items.length;
+                item = items[row];
+                if (item.visible) {
+                    this.selectRow(row);
+                    break;
+                }
+            }
+            return "handled";
         }
 
         // EN: Return one eligible tool code or an empty result for a different control.

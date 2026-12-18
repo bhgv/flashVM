@@ -169,3 +169,10 @@ void fvm_desktop_window_set_title(FVM_DesktopWindow *view, const char *title)
         SDL_SetWindowTitle(view->window, title);
     }
 }
+
+
+/* EN/RU: See window.h. / См. window.h. */
+void fvm_desktop_window_script_escape(FVM_DesktopWindow *view, int enabled)
+{
+    view->script_escape = enabled;
+}

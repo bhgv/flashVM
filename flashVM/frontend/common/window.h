@@ -102,6 +102,10 @@ typedef struct FVM_DesktopHostEvent
  * RU: Выбрать опрос событий сценой, сбросив события прошлого режима при переключении. */
 void fvm_desktop_window_host_input(FVM_DesktopWindow *, int enabled);
 
+/* EN: Let the application receive Escape through ordinary stage input. SDL owner only.
+ * RU: Передавать Escape приложению через ввод сцены. Только поток SDL. */
+void fvm_desktop_window_script_escape(FVM_DesktopWindow *view, int enabled);
+
 
 /* EN: Copy/pop the oldest opted-in event matching kind (zero accepts any).
  * Return zero without changing the FIFO or out if the head does not match.

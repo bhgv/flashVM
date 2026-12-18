@@ -6,7 +6,9 @@
 
 Since v0.2307, **Files → Open** goes from an AS3 click to the Limbo dialog
 through the existing channel. Cancellation and opening a Unicode workspace
-path are verified in the interpreter and JIT. **Quit** retires the paired
+path are verified in the interpreter and JIT. The replay also opens **Files**
+with F10, navigates the eligible rows with the arrow keys, runs **Open** with
+Enter and cancels the dialog with Escape. **Quit** retires the paired
 session. AS3 draws ordinary panes from committed snapshots, switches
 focus between two panes and mirrors a local title-bar drag to Limbo.
 A corner drag resizes a pane. Subsequent Limbo snapshots preserve its new size
