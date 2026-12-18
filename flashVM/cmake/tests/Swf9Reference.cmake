@@ -46,14 +46,18 @@ if(FVM_BUILD_TESTS AND FVM_SWF9_SOURCE_REFERENCE_FIXTURES)
     add_custom_target(flashvm_swf9_source_reference DEPENDS flashvm_tests_avm2_timeline)
     set(swf9_source_movies try_catch_typed stage_direct_children focus_stage focus_root_movie
         bitmapdata_rectangle_rounding bitmapdata_colortransform_oob flash_media_video_constructor soundmixer_buffertime)
-    if(EXISTS "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/verify_unreachable_exception/Test-v9.swf")
-        list(APPEND swf9_source_movies verify_unreachable_exception)
-    endif()
+    foreach(fixture IN ITEMS verify_unreachable_exception scopes_dont_cache/order-1 scopes_dont_cache/order-2
+            super_get_call superinterface_call superinterface_instanceof constructors_vs_timeline)
+        if(EXISTS "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/${fixture}/Test-v9.swf")
+            list(APPEND swf9_source_movies "${fixture}")
+        endif()
+    endforeach()
     foreach(fixture IN LISTS swf9_source_movies)
         set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/${fixture}")
-        add_test(NAME "flashvm_swf9_reference_${fixture}"
+        string(REPLACE "/" "_" test_name "${fixture}")
+        add_test(NAME "flashvm_swf9_reference_${test_name}"
             COMMAND flashvm_tests_avm2_timeline --reference "${folder}/Test-v9.swf" "${folder}/output.txt" 1)
-        set_tests_properties("flashvm_swf9_reference_${fixture}"
+        set_tests_properties("flashvm_swf9_reference_${test_name}"
             PROPERTIES LABELS "swf9-reference;swf9-source-reference" TIMEOUT 30)
     endforeach()
     if(FVM_ENABLE_FONTS)

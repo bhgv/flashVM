@@ -110,26 +110,39 @@ if len(source) != 12 or not source[7].startswith(prefix) or source[7][len(prefix
 Path(sys.argv[2]).write_bytes(b"".join(source[:8]) + b"null\n")
 PY
 
-# EN: Keep the upstream unreachable-handler ABC intact and use a SWF 9 container.
-# RU: Сохранить исходный ABC с недостижимым обработчиком в контейнере SWF 9.
-if [ -f "$fixtures/verify_unreachable_exception/test.swf" ]; then
-    name=verify_unreachable_exception
-    mkdir -p "$output/$name"
-    python3 - "$fixtures/$name/test.swf" "$output/$name/Test-v9.swf" <<'PY'
+# EN: Preserve the decompressed timeline and ABC of each available reference film.
+# RU: Сохранить распакованный таймлайн и ABC каждого доступного эталонного фильма.
+python3 - "$fixtures" "$output" <<'PY'
 from pathlib import Path
 import sys
 import zlib
 
-image = Path(sys.argv[1]).read_bytes()
-if len(image) < 8 or image[:3] not in (b"FWS", b"CWS"):
-    raise SystemExit("Unexpected unreachable-exception SWF header")
-body = zlib.decompress(image[8:]) if image[:3] == b"CWS" else image[8:]
-if int.from_bytes(image[4:8], "little") != len(body) + 8:
-    raise SystemExit("Unexpected unreachable-exception SWF length")
-Path(sys.argv[2]).write_bytes(b"FWS\x09" + image[4:8] + body)
+fixtures, output = map(Path, sys.argv[1:])
+names = (
+    "verify_unreachable_exception",
+    "scopes_dont_cache/order-1",
+    "scopes_dont_cache/order-2",
+    "super_get_call",
+    "superinterface_call",
+    "superinterface_instanceof",
+    "constructors_vs_timeline",
+)
+for name in names:
+    source = fixtures / name / "test.swf"
+    if not source.is_file():
+        continue
+    image = source.read_bytes()
+    if len(image) < 8 or image[:3] not in (b"FWS", b"CWS") or image[3] < 9:
+        raise SystemExit(f"Unexpected SWF header in {source}")
+    body = zlib.decompress(image[8:]) if image[:3] == b"CWS" else image[8:]
+    if int.from_bytes(image[4:8], "little") != len(body) + 8:
+        raise SystemExit(f"Unexpected SWF length in {source}")
+    trace = source.with_name("output.txt").read_bytes()
+    target = output / name
+    target.mkdir(parents=True, exist_ok=True)
+    (target / "Test-v9.swf").write_bytes(b"FWS\x09" + image[4:8] + body)
+    (target / "output.txt").write_bytes(trace)
 PY
-    cp "$fixtures/$name/output.txt" "$output/$name/output.txt"
-fi
 
 mkdir -p "$output/stage_direct_children"
 compile_reference stage_direct_children "$local_fixtures/demo/StageDirectChildren.as" 24 24 "$local_fixtures/demo"

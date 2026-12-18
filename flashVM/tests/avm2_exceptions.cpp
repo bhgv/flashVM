@@ -317,6 +317,12 @@ bool verifier(FVM_Context *context)
         std::fputs("Dead protected range made its catch reachable\n", stderr);
         return false;
     }
+    const Bytes empty_stack = eager(skipped_try, sizeof(skipped_try), skipped_catch, 0, 1, 0);
+    if (first_frame(empty_stack, output, context) != FVM_OK)
+    {
+        std::fputs("Dead protected range required an operand slot\n", stderr);
+        return false;
+    }
     const unsigned char switches[] = {0x24, 0, 0x1b, 8, 0, 0, 0, 1, 0, 0, 0x47};
     const unsigned char caught[] = {0x24, 42, 0x03, 0x5a, 0, 0x29, 0x29, 0x47};
     const unsigned char bad_catch[] = {0x24, 42, 0x03, 0x5a, 1, 0x29, 0x29, 0x47};

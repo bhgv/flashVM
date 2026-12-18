@@ -121,6 +121,12 @@ after adding a terminating End tag and updating the container length.
 
 ### Exception reachability
 
+Since v0.2275 the depth verifier requires room for the catch operand when the
+handler acquires an incoming edge. An ABC method can declare a zero-depth
+operand stack when it returns before a protected range. The regression loads
+the same method with both zero and nonzero limits.
+[Control-flow verification](../src/avm2/verify.cpp#L77) · [Regression test](../tests/avm2_exceptions.cpp#L302)
+
 The depth verifier joins a catch entry after it reaches a protected instruction.
 This gives the depth and type verifiers the same source of exception edges.
 A regression checks a method that returns before its protected range. The

@@ -107,7 +107,8 @@ FVM_Result verify_depths(Linker &linker, Method &method, const FVM_ABCBody &body
         for (size_t i = method.handlers; i < method.handlers + method.handler_count; ++i)
         {
             const ExceptionHandler &handler = movie.handlers[i];
-            if (index >= handler.first && index < handler.end && !join(handler.target, caught, depths, pending))
+            if (index >= handler.first && index < handler.end &&
+                (caught.stack > body.max_stack || !join(handler.target, caught, depths, pending)))
             {
                 return FVM_INVALID_ARGUMENT;
             }

@@ -214,6 +214,27 @@ and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
 
+## v0.2275
+
+ABC with a zero-depth operand stack now loads when the protected range is
+unreachable. A reachable catch entry still requires one operand slot.
+[Exception reachability](SWF9_MATRIX.md#exception-reachability)
+
+The reference playback suite adds both orders of `scopes_dont_cache`, superclass
+calls, interface dispatch and type checks, and constructor order during timeline
+placement. The fixtures use SWF 9 containers with the original decompressed
+bodies and byte-identical trace files. The playback runner checks the
+interpreter and native JIT in each case.
+[Pinned fixtures](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2) · [Reference builder](../tests/fixtures/avm2/build-source-reference.sh)
+
+The three x86-64 profiles passed 265, 265 and 246 SWF 9 tests. Each profile
+passed five additional tests for ABC, exceptions, script traits, inheritance
+and movie domains. Both font-enabled profiles covered 2,179 declarations.
+The profile without fonts covered 2,081. Its test selection omitted the
+checks for 97 text members and `FocusEvent.toString`.
+Both native project runs, both SDL2 composition tests with the dummy driver
+and all four source `asinc` checks over Unix sockets and TCP passed.
+
 ## v0.2274
 
 Depth verification now joins an exception handler from reachable instructions

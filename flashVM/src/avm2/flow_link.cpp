@@ -93,7 +93,7 @@ FVM_Result link_handlers(Linker &linker, const Block &block, ScriptLink &script,
     {
         unsigned long from, to, target, type, name;
         if (!reader.number(from) || !reader.number(to) || !reader.number(target) ||
-            !reader.number(type) || !reader.number(name) || !body.max_stack)
+            !reader.number(type) || !reader.number(name))
         {
             return FVM_INVALID_ARGUMENT;
         }
