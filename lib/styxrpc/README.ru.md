@@ -102,6 +102,11 @@ cmake --install build --prefix /path/to/prefix
 В другом CMake-проекте используйте `find_package(StyxRpc CONFIG REQUIRED)`
 и `target_link_libraries(your_target PRIVATE StyxRpc::rpc)`.
 
+Для парных тестов FlashVM и DisVM укажите в `STYXRPC_FLASHVM_TOOLS` каталог,
+переданный как `--build-root` в `build-workspace.sh`. SDK принимает путь
+`as2/view/as2_viewc` сборки CMake и путь `as2/as2_viewc`.
+[Настройка парных тестов](examples/disvm/REF_PORT_CANCELLATION.ru.md)
+
 ## Интерфейсы
 
 | Синтаксис | Параметры и назначение | Результат |

@@ -99,6 +99,11 @@ cmake --install build --prefix /path/to/prefix
 Consumers can use `find_package(StyxRpc CONFIG REQUIRED)` and link
 `StyxRpc::rpc`. Set `STYXRPC_EXAMPLES=ON` to build the hosted example.
 
+For compiled FlashVM and DisVM pair tests, point `STYXRPC_FLASHVM_TOOLS`
+at the `--build-root` used by `build-workspace.sh`. The SDK accepts the
+workspace CMake path `as2/view/as2_viewc` and the flat `as2/as2_viewc` path.
+[Paired test setup](examples/disvm/REF_PORT_CANCELLATION.md)
+
 ## Interfaces
 
 | Syntax | Parameters and description | Result |

@@ -1,6 +1,6 @@
 # SWF 9, AVM2 and AS3 toolchain completion plan
 
-[Русский](SWF9_COMPLETION.ru.md) · [Implementation history](AVM2_ROADMAP.md) · [v0.2259 baseline](#v02259)
+[Русский](SWF9_COMPLETION.ru.md) · [Implementation history](AVM2_ROADMAP.md) · [v0.2259 baseline](#v02259) · [v0.2265 results](#v02265)
 
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
@@ -210,6 +210,37 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2265
+
+`Loader.loadBytes` now applies only the application domain from `LoaderContext`.
+The focused fixture checks the URL policy flag and security domain independently.
+The three Linux x86-64 headless corpora passed 254, 254 and 239 tests.
+Both font-enabled profiles validated 2,179 declarations. The font-disabled
+profile validated 2,081 and had 98 unrun declarations. Five additional FlashVM
+checks covered the reference runner, AVM1 reference traces and StyxRPC loading.
+[Loader contract and fixtures](AVM2_SWF_LOADER.md) · [Compatibility matrix](SWF9_MATRIX.md)
+
+The standalone SDK passed all 252 tests using the tool paths from the workspace
+CMake build. The suite exercised AVM1, AVM2 and Dis peers over Unix and TCP,
+including live cells, cancellation and reconnection.
+[Paired test setup](../../lib/styxrpc/examples/disvm/REF_PORT_CANCELLATION.md)
+
+The Coco/R syntax and declaration suite passed 10 tests. SWL passed seven
+tests, including ABC packaging, SWC block selection, scenes and source maps.
+DisVM passed 12 compiler, VFS, export and debugger checks. Both native AS3
+playback tests passed, including source `asinc` tasks in Build and Debug,
+playback in both FlashVM engines and source stops in linked code.
+[Frontend](../../compiler/as3/README.md) · [SWL](../../linker/README.md) · [Build and Debug](#native-build-and-debug-acceptance)
+
+Three samples on Linux x86-64 with fonts and StyxRPC used 200 opens and
+1,400 advances per engine per sample. Times are CPU microseconds per operation.
+[Benchmark procedure](#timeline-benchmark-and-external-corpus)
+
+| Engine | Load and first frame | Advance | Collect |
+| --- | ---: | ---: | ---: |
+| Interpreter | 961–1,086 | 71–79 | 62–73 |
+| JIT | 1,113–1,261 | 81–99 | 65–76 |
 
 ## v0.2260
 

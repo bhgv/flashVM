@@ -24,6 +24,11 @@ if(STYXRPC_FLASHVM_TOOLS)
         list(GET tool 0 flag)
         list(GET tool 1 executable)
         set(path "${STYXRPC_FLASHVM_TOOLS}/${executable}")
+        # EN: The workspace CMake build puts the AS2 compiler in its view subdirectory.
+        # RU: В сборке workspace через CMake компилятор AS2 находится в подкаталоге view.
+        if(flag STREQUAL "as2" AND NOT EXISTS "${path}")
+            set(path "${STYXRPC_FLASHVM_TOOLS}/as2/view/as2_viewc")
+        endif()
         if(NOT EXISTS "${path}")
             message(FATAL_ERROR "Missing compiled pair test tool: ${path}")
         endif()
