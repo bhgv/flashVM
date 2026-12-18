@@ -6,13 +6,17 @@
 #include "text_constants.h"
 #include "text_input_policy.hpp"
 #include "text_listeners.hpp"
+#include "text_html.hpp"
 #include "movieclip_storage.hpp"
 #include "stage_update.hpp"
+#include "../avm2/input_text.hpp"
 #include "../core/native_call_guard.hpp"
+#include "../core/object_root_scope.hpp"
 #include "../core/optional_method.hpp"
 #include "flashvm/clip_actions.h"
 #include "flashvm/input.h"
 #include "flashvm/keyboard.h"
+#include "flashvm/property.h"
 #include "flashvm/utf8.h"
 #include <cmath>
 #include <cstring>
@@ -21,6 +25,8 @@
 namespace
 {
 using namespace fvm_movieclip_storage;
+
+#include "text_composition_state.inc"
 
 
 /* EN: Copy UTF-16 boundaries indexed by actual Unicode scalars.
@@ -160,6 +166,11 @@ FVM_Result changed(FVM_Context *context, FVM_Object *field)
     for (size_t i = 0; result == FVM_OK && i < snapshot.size(); ++i)
     {
         result = fvm_object_call_optional_args(context, snapshot[i], "onChanged", 1, &receiver);
+    }
+    FVM_Object *owner = 0;
+    if (result == FVM_OK && private_object(field, "_text_owner", owner) == FVM_OK)
+    {
+        result = fvm_avm2::text_change_event(*owner);
     }
     return result;
 }
@@ -397,7 +408,7 @@ FVM_Result fvm_textfield_input_key(FVM_Context *context, unsigned key)
 {
     FVM_Object *field = 0;
     FVM_Result result = focused(context, field);
-    if (result != FVM_OK || !field)
+    if (result != FVM_OK || !field || current_composition(context))
     {
         return result;
     }
@@ -449,48 +460,4 @@ FVM_Result fvm_textfield_input_key(FVM_Context *context, unsigned key)
 }
 
 
-/* [GC:] EN/RU: See flashvm/input.h. / См. flashvm/input.h. */
-extern "C" FVM_Result fvm_input_accepts_text(FVM_Context *context, int *enabled)
-{
-    if (!context || !enabled)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    try
-    {
-        FVM_Object *field = 0;
-        const FVM_Result result = focused(context, field);
-        if (result == FVM_OK)
-        {
-            *enabled = field != 0;
-        }
-        return result;
-    }
-    catch (const std::bad_alloc &)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-}
-
-
-/* [GC:] EN/RU: See flashvm/input.h. / См. flashvm/input.h. */
-extern "C" FVM_Result fvm_input_dispatch_text(FVM_Context *context, const char *bytes, size_t size)
-{
-    if (!context || context->destroying || context->gc_collecting || context->gc_releasing ||
-        context->clip_input_dispatching || (!bytes && size) || size > FVM_TEXT_FIELD_MAX_BYTES ||
-        (size && fvm_utf8_validate(bytes, size, 0) != FVM_UTF8_OK))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    try
-    {
-        FVM_NativeCallGuard guard(context);
-        FVM_Object *field = 0;
-        const FVM_Result result = focused(context, field);
-        return result == FVM_OK && field && size ? insert(context, field, bytes, size) : result;
-    }
-    catch (const std::bad_alloc &)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-}
+#include "text_input_dispatch.inc"

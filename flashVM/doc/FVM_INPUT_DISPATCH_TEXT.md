@@ -10,14 +10,15 @@ pointer is valid with size zero. The input limit is 16,384 bytes per call.
 The field replaces its selection and advances the caret at Unicode scalar
 boundaries, subject to `maxChars`. It admits line breaks in multiline mode.
 Selection indices are in UTF-16 units. A committed change sends `onChanged`
-to the field and the captured listener list.
+to the field and the captured listener list. For an AS3 field, `textInput`
+allows listeners to prevent insertion, and `change` follows a published edit.
 
 A missing input focus, empty input or a commit that accepts zero scalars
 returns [`FVM_OK`](../include/flashvm/flashvm.h#L44). Malformed UTF-8, recursive scene dispatch and calls
 during GC or teardown return [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). Layout, allocation and
 callback errors propagate. When a callback fails after publication, the
-edited text remains. The application owns the platform's intermediate
-composition and sends only committed text to this function.
+edited text remains. Call the composition API to deliver the reading string
+and its final candidate. [Composition input](FVM_INPUT_DISPATCH_COMPOSITION.md)
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

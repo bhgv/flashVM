@@ -111,6 +111,24 @@ FVM_API FVM_Result fvm_input_accepts_text(FVM_Context *, int *enabled);
 FVM_API FVM_Result fvm_input_dispatch_text(FVM_Context *, const char *bytes, size_t size);
 
 
+/* EN: Text composition transitions reported by the host input method.
+ * RU: Переходы композиции, полученные от системного метода ввода. */
+typedef enum FVM_TextCompositionPhase
+{
+    FVM_TEXT_COMPOSITION_UPDATE = 1, /* Begin or replace the uncommitted UTF-8 reading. */
+    FVM_TEXT_COMPOSITION_COMMIT = 2, /* Finish with the chosen UTF-8 candidate. */
+    FVM_TEXT_COMPOSITION_CANCEL = 3  /* Discard the pending reading. */
+} FVM_TextCompositionPhase;
+
+
+/* EN: Deliver composition on the owner thread. UPDATE requires nonempty UTF-8.
+ * COMMIT applies once, to the focus that received UPDATE. Cancel passes NULL and zero.
+ * RU: Доставить композицию в потоке владельца. UPDATE принимает непустой UTF-8.
+ * COMMIT применяется один раз к цели UPDATE. Для отмены передать NULL и ноль. */
+FVM_API FVM_Result fvm_input_dispatch_composition(FVM_Context *, unsigned int phase,
+                                                 const char *bytes, size_t size);
+
+
 /* Dispatch a finite-coordinate event with supported gesture, finger count and phase.
      * Position is published before callback delivery and remains after callback errors.
      * Active native dragging updates before delivery; transform errors skip the callback.

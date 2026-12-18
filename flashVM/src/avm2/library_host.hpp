@@ -13,6 +13,10 @@ namespace fvm_avm2
 FVM_Result read_host_member(FVM_Context *context, GlobalNative id, const FVM_Value &name, FVM_Value &out);
 
 
+/* [GC:] EN: Borrow System.ime after a script has requested it.
+ * RU: Заимствовать System.ime после первого обращения из сценария. */
+FVM_Object *ime_dispatcher(FVM_Context *context);
+
 
 /* [GC:] EN: Read Player 9 capabilities or encode their live values as a server query.
  * RU: Прочитать возможности Player 9 или собрать запрос из текущих значений. */

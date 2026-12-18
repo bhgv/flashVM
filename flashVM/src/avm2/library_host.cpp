@@ -29,6 +29,20 @@ namespace
 {
 const char CommandPrefix[] = "FSCommand:"; /* Host URL sink's existing command protocol. */
 const char ImeInstance[] = "_avm2_ime_instance"; /* Managed event dispatcher shared by the owner's movies. */
+}
+
+
+/* [GC:] EN/RU: See library_host.hpp. / См. library_host.hpp. */
+FVM_Object *ime_dispatcher(FVM_Context *context)
+{
+    FVM_Value ime;
+    return fvm_movieclip_storage::field(context->global, ImeInstance, ime) == FVM_OK &&
+        library_value_id(context, ime) == NativeIME ? ime.object : 0;
+}
+
+
+namespace
+{
 
 
 /* EN: Public key name and exact Player 9 virtual-key code.
@@ -78,9 +92,9 @@ FVM_Result system(FVM_Context *context, const FVM_Value &name, FVM_Value &out)
     if (core_name(name, "ime"))
     {
         using namespace fvm_movieclip_storage;
-        if (field(context->global, ImeInstance, out) == FVM_OK &&
-            library_value_id(context, out) == NativeIME)
+        if (FVM_Object *ime = ime_dispatcher(context))
         {
+            out = object(ime);
             return FVM_OK;
         }
         const FVM_Result result = new_library_value(context, NativeIME, out);

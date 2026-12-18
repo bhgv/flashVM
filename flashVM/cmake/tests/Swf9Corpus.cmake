@@ -173,6 +173,13 @@ if(TARGET flashvm_test_avm2_player9_video_policy)
 endif()
 if(FVM_ENABLE_FONTS AND (FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO))
     add_dependencies(flashvm_swf9_corpus flashvm_tests_avm2_text)
+    add_executable(flashvm_test_avm2_text_composition "${PROJECT_SOURCE_DIR}/tests/reference/avm2_text_composition.cpp")
+    add_dependencies(flashvm_swf9_corpus flashvm_test_avm2_text_composition)
+    target_link_libraries(flashvm_test_avm2_text_composition PRIVATE flashvm)
+    if(TARGET flashvm_player_host AND NOT ANDROID)
+        target_compile_definitions(flashvm_test_avm2_text_composition PRIVATE FVM_TEST_SDL_COMPOSITION)
+        target_link_libraries(flashvm_test_avm2_text_composition PRIVATE flashvm_player_host)
+    endif()
     add_test(NAME flashvm_swf9_Text COMMAND flashvm_tests_avm2_text
         "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
         "${FVM_SWF9_FIXTURES}/Text-true.swf" "${FVM_SWF9_FIXTURES}/Text-false.swf")
@@ -193,6 +200,15 @@ if(FVM_ENABLE_FONTS AND (FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO))
             "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
             "${FVM_SWF9_FIXTURES}/TextCharacters-${optimized}.swf" "${swf9_traces}/text-characters.txt")
         set_tests_properties("flashvm_swf9_TextCharacters_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+        add_test(NAME "flashvm_swf9_TextComposition_${optimized}" COMMAND flashvm_test_avm2_text_composition
+            "${FVM_SWF9_FIXTURES}/TextComposition-${optimized}.swf" "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf")
+        set_tests_properties("flashvm_swf9_TextComposition_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+        if(TARGET flashvm_player_host AND NOT ANDROID)
+            add_test(NAME "flashvm_swf9_SDLTextComposition_${optimized}" COMMAND flashvm_test_avm2_text_composition
+                "${FVM_SWF9_FIXTURES}/TextComposition-${optimized}.swf" "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf" --sdl)
+            set_tests_properties("flashvm_swf9_SDLTextComposition_${optimized}" PROPERTIES TIMEOUT 30
+                ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software")
+        endif()
         add_test(NAME "flashvm_swf9_Player9TextField_${optimized}" COMMAND flashvm_tests_avm2_text --wheel
             "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
             "${FVM_SWF9_FIXTURES}/Player9TextField-${optimized}.swf" "${swf9_traces}/player9-text-field.txt")

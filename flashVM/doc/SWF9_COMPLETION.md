@@ -29,7 +29,8 @@ of its ABC and correct resource linking.
 
 - [ ] Check scenes, labels, navigation, frame and input order, object lifetime, masks and depths on independent SWFs. Compare AVM1, AVM2 and mixed loading, including cancellation, listener removal, unloading and domain release. Recheck the remaining `LoaderContext` behavior against current tests and reference behavior.
 - [x] Implement layout of HTML images in `TextField`. Check width, alignment, wrapping, relayout after loading and text replacement. Verify pixels and line geometry alongside the existing image identity checks. [Layout and pixel checks](AVM2_TEXT_REFLECTION.md#image-positions-in-html-text)
-- [ ] Integrate operating-system IME composition with text input and focus. Verify updates, commit, cancellation and focus changes. Exercise physical input and document the host profiles.
+- [x] Route IME composition through text input and focus. Verify updates, commit, cancellation and focus changes through the native API and the SDL2 event queue. [Composition input](FVM_INPUT_DISPATCH_COMPOSITION.md)
+- [ ] Exercise the IME path with physical input and document the host profiles.
 - [ ] Close reference-confirmed gaps in display and assets, fonts and rich text, BitmapData, filters, audio and video, built-ins and E4X, ByteArray/AMF, timers, networking and storage. Check observable behavior and errors. A passing member test records the case it exercises. [Loader](AVM2_SWF_LOADER.md) · [Text](AVM2_TEXT_REFLECTION.md) · [Player 9 results](#v02258)
 
 ### 4. Complete FlashVM extensions in AVM2
@@ -210,6 +211,19 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2271
+
+The SDL2 player routes updates and confirmed candidates to the focused native
+editor. The Player 9 fixture checks the reading on `System.ime`, a cancelable
+`textInput` and a `change` after editing. A stale focus or a cancelled
+composition leaves the new focus eligible for ordinary input. The tests
+exercise the native API and SDL's dummy video driver in both VM modes.
+[Composition input](FVM_INPUT_DISPATCH_COMPOSITION.md)
+
+The Linux x86-64 profiles passed 258, 258 and 239 SWF 9 tests. Two SDL
+composition tests and four existing SDL input tests also passed. The x86
+port passed all 22 selected checks under QEMU, including AVM2 JIT execution.
 
 ## v0.2270
 

@@ -34,6 +34,7 @@ typedef struct FVM_DesktopEvent
     unsigned int code;             /* Virtual key or button for direct input. */
     Uint32 time_ms;                /* Original SDL pointer timestamp. */
     char text[FVM_DESKTOP_INPUT_UTF8]; /* Copied committed text only for text events. */
+    char *extended_composition; /* Owned SDL buffer for a long preedit packet. */
 } FVM_DesktopEvent;
 
 
@@ -83,6 +84,9 @@ struct FVM_DesktopWindow
     int stage_window_width;         /* Width corresponding to the cached layout. */
     int stage_window_height;        /* Height corresponding to the cached layout. */
     int started_text;               /* This window acquired SDL text input and must end it. */
+    int composition_active;        /* The last editing packet started a composition. */
+    int composition_reset;         /* An input reset must cancel composition on the VM owner. */
+    int text_unfocused;            /* A native focus loss has suspended movie text input. */
     unsigned int min_width, min_height; /* Native-pixel resize policy; zero selects the fixed stage. */
     unsigned int max_width, max_height; /* Largest emitted window sizes in native-pixel mode. */
     int ready;                      /* Nonzero after a complete upload; permits repaint without another VM tick. */
@@ -598,10 +602,14 @@ queue_input(FVM_DesktopWindow *view, unsigned int kind, FVM_MouseEventType mouse
     queued->code = 0;
     queued->time_ms = 0;
     queued->text[0] = '\0';
+    queued->extended_composition = NULL;
     ++view->event_count;
     ++view->input_serial;
     return queued;
 }
+
+
+#include "sdl_text_composition.inc"
 
 
 /* EN: Queue a pointer transition, source and SDL time on the window owner. Keep
@@ -688,7 +696,7 @@ void fvm_desktop_window_host_input(FVM_DesktopWindow *view, int enabled)
     memset(&view->touch, 0, sizeof(view->touch));
     view->direct_input = enabled;
     view->drag_motion = 0;
-    view->event_head = view->event_count = 0;
+    reset_pending_input(view);
     ++view->event_epoch;
 }
 
@@ -870,6 +878,14 @@ static int belongs_to_window(FVM_DesktopWindow *view, const SDL_Event *event)
     case SDL_TEXTINPUT:
         id = event->text.windowID;
         break;
+    case SDL_TEXTEDITING:
+        id = event->edit.windowID;
+        break;
+#if SDL_VERSION_ATLEAST(2, 0, 22)
+    case SDL_TEXTEDITING_EXT:
+        id = event->editExt.windowID;
+        break;
+#endif
     case SDL_MOUSEWHEEL:
         id = event->wheel.windowID;
         break;
@@ -908,6 +924,20 @@ static void release_cursor(FVM_DesktopWindow *view)
 /* Handle OS events without advancing the VM. Expose/resize can repaint during a slow frame. */
 static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
 {
+#if SDL_VERSION_ATLEAST(2, 0, 22)
+    if (event->type == SDL_TEXTEDITING_EXT)
+    {
+        if (belongs_to_window(view, event) && accepts_composition(view))
+        {
+            queue_composition(view, NULL, event->editExt.text);
+        }
+        else
+        {
+            SDL_free(event->editExt.text);
+        }
+        return 1;
+    }
+#endif
     if (!belongs_to_window(view, event))
     {
         return 1;
@@ -929,7 +959,12 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
         }
         if (event->window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
         {
+            view->text_unfocused = 0;
             view->cursor_inside = SDL_GetMouseFocus() == view->window;
+        }
+        if (event->window.event == SDL_WINDOWEVENT_FOCUS_LOST)
+        {
+            view->text_unfocused = 1;
         }
         if (event->window.event == SDL_WINDOWEVENT_LEAVE || event->window.event == SDL_WINDOWEVENT_FOCUS_LOST)
         {
@@ -977,7 +1012,7 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
         }
         else
         {
-            view->event_head = view->event_count = 0;
+            reset_pending_input(view);
         }
         ++view->event_epoch;
     }
@@ -1009,7 +1044,15 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
     {
         return 0;
     }
-    if (event->type == SDL_TEXTINPUT)
+    if (event->type == SDL_TEXTEDITING)
+    {
+        if (accepts_composition(view))
+        {
+            queue_composition(view, event->edit.text, NULL);
+        }
+        return 1;
+    }
+    if (event->type == SDL_TEXTINPUT && (view->direct_input || !view->text_unfocused))
     {
         FVM_DesktopEvent *queued = queue_input(view, FVM_DESKTOP_EVENT_TEXT, FVM_MOUSE_EVENT_MOVE, 0, 0);
         if (queued)
@@ -1202,6 +1245,7 @@ FVM_Result fvm_desktop_window_pump_clip_input(
     size_t remaining;
     unsigned long epoch;
     FVM_Result result = FVM_OK;
+    int composition_ended = 0;
     FVM_Affine world_to_event = {1, 0, 0, 1, 0, 0};
     if (!view || !context || view->pumping_events ||
         !(origin_x >= -DBL_MAX && origin_x <= DBL_MAX && origin_y >= -DBL_MAX && origin_y <= DBL_MAX))
@@ -1211,6 +1255,14 @@ FVM_Result fvm_desktop_window_pump_clip_input(
     if (view->event_error != FVM_OK)
     {
         return view->event_error;
+    }
+    if (view->composition_reset)
+    {
+        result = cancel_composition(view, context);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
     }
     if (view->classic_stage)
     {
@@ -1235,24 +1287,24 @@ FVM_Result fvm_desktop_window_pump_clip_input(
         double world_x, world_y;
         view->event_head = (view->event_head + 1) % FVM_DESKTOP_PENDING_EVENTS;
         --view->event_count;
+        if (event.kind == FVM_DESKTOP_EVENT_TEXT || event.kind == FVM_DESKTOP_EVENT_COMPOSITION)
+        {
+            result = root && !blocked_text_input(view) ?
+                deliver_text_packet(view, context, &event, &composition_ended) : FVM_OK;
+            SDL_free(event.extended_composition);
+            if (result != FVM_OK)
+            {
+                break;
+            }
+            continue;
+        }
         result = fvm_host_pointer_to_world(&world_to_event, event.x, event.y, &world_x, &world_y);
         if (result != FVM_OK)
         {
             break;
         }
-        if (view->stage_fullscreen_native && (SDL_GetWindowFlags(view->window) & SDL_WINDOW_FULLSCREEN) &&
-            (event.kind == FVM_DESKTOP_EVENT_TEXT ||
-             (event.kind == FVM_DESKTOP_EVENT_KEY && !fullscreen_navigation_key(event.code))))
+        if (blocked_text_input(view) && event.kind == FVM_DESKTOP_EVENT_KEY && !fullscreen_navigation_key(event.code))
         {
-            continue;
-        }
-        if (event.kind == FVM_DESKTOP_EVENT_TEXT)
-        {
-            result = root ? fvm_input_dispatch_text(context, event.text, strlen(event.text)) : FVM_OK;
-            if (result != FVM_OK)
-            {
-                break;
-            }
             continue;
         }
 #ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
@@ -1308,16 +1360,24 @@ FVM_Result fvm_desktop_window_pump_clip_input(
 #ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
     view->file_gesture = 0;
 #endif
+    if (result == FVM_OK && composition_ended)
+    {
+        result = cancel_composition(view, context);
+    }
     if (!view->direct_input && result == FVM_OK)
     {
         int editable = 0;
-        if (root && !view->background)
+        if (root && !view->background && !view->text_unfocused)
         {
             result = fvm_input_accepts_text(context, &editable);
         }
         if (result == FVM_OK)
         {
             window_text_input(view, editable);
+            if (!editable && view->composition_active)
+            {
+                result = cancel_composition(view, context);
+            }
         }
     }
     view->pumping_events = 0;
@@ -1528,6 +1588,7 @@ void fvm_desktop_window_close(FVM_DesktopWindow *view)
     }
     fvm_desktop_window_host_input(view, 0);
     window_text_input(view, 0);
+    reset_pending_input(view);
     if (view->cursor_initial != FVM_DESKTOP_CURSOR_UNSET)
     {
         SDL_ShowCursor(view->cursor_initial); /* Best effort; close has no error return. */

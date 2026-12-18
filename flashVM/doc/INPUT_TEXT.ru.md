@@ -2,11 +2,10 @@
 
 [English](INPUT_TEXT.md) · [Интерфейс ввода](INPUT_API.ru.md) · [Текст из SWF](SWF_AUTHORED_TEXT.ru.md)
 
-Обе функции из `flashvm/input.h` принимают живой [`FVM_Context`](../src/core/runtime.hpp#L352) и вызываются
-в его потоке-владельце. Хост передаёт нажатия своим клавиатурным путём.
-Подтверждённый платформой текст передаётся отдельно в UTF-8.
+Хост передаёт нажатия клавиатурным путём, а текст в UTF-8 через функции
+`flashvm/input.h`. Их вызывают с действующим контекстом VM в потоке владельца.
 
-[`fvm_input_accepts_text`](FVM_INPUT_ACCEPTS_TEXT.ru.md) · [`fvm_input_dispatch_text`](FVM_INPUT_DISPATCH_TEXT.ru.md)
+[`fvm_input_accepts_text`](FVM_INPUT_ACCEPTS_TEXT.ru.md) · [`fvm_input_dispatch_text`](FVM_INPUT_DISPATCH_TEXT.ru.md) · [`fvm_input_dispatch_composition`](FVM_INPUT_DISPATCH_COMPOSITION.ru.md)
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
