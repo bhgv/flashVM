@@ -1,8 +1,9 @@
-# AS3 syntax frontend 0.6.0
+# AS3 syntax frontend 0.7.0
 
 [`frontend/grammar/`](frontend/grammar/) is the authoritative Coco/R parser source; the driver is C99.
-The frontend checks syntax and produces a declaration tree.
-Expression trees, type checking and ABC generation remain open.
+The frontend checks syntax and produces declaration or syntax trees.
+The syntax tree records statements, operators, their operands and byte ranges.
+Name and type checking and ABC generation are separate compiler stages.
 It accepts package/import, class/interface, extends/implements, modifiers,
 var/const, signatures, blocks, loops, exceptions and is/as expressions.
 E4X/XML, metadata, Vector.<T> and regexp syntax are now recognized; see the current extension contract below.
@@ -31,6 +32,8 @@ CLI: `--help`, `--version` (no source file required; status 0).
 ## C API
 
 [Collect a declaration tree](frontend/as3_collect_declarations.md) · [Free the result](frontend/as3_declarations_free.md).
+
+[Collect statements and expressions](frontend/as3_collect_syntax.md) · [Free the syntax tree](frontend/as3_syntax_free.md).
 
 `frontend/frontend.h`: `as3_check(bytes, size, diagnostic)` and
 `as3_read(FILE*, diagnostic)` return 1 accepted / 0 rejected. The caller owns
@@ -90,8 +93,8 @@ XML/regexp. Shift operators remain ordinary operators outside type context.
 Static closing names, delimiters, Unicode XML names, reference spelling,
 numeric reference ranges, comments and PI are checked. Entity/namespace/type
 resolution, DTD and complete regexp-engine compatibility are not implemented. This is not complete XML validation or E4X execution.
-AST construction and assignment-target/context checks still
-need work before a complete frontend can be claimed.
+The syntax tree preserves XML interpolation expressions for subsequent
+binding and assignment-target checks.
 
 [XmlVector.as](examples/XmlVector.as) is a syntax example; see the examples README.
 

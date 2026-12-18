@@ -1,12 +1,21 @@
 # Фронтенд AS3
 
-[Сборка, покрытие и ограничения](../README.ru.md).
+[English](README.md) · [Сборка, покрытие и ограничения](../README.ru.md).
 
 Грамматика: [`grammar/`](grammar/); драйвер: `main.c`; тесты: `tests/check.py`.
 
 ## Дерево деклараций 0.6.0
 
 [Получить диапазоны и связи деклараций](as3_collect_declarations.ru.md) · [Освободить результат](as3_declarations_free.ru.md).
+
+## Дерево синтаксиса 0.7.0
+
+Дерево содержит декларации, операторы и выражения с байтовыми диапазонами.
+Узлы операций сохраняют приоритеты и ассоциативность, в том числе при
+обращении к свойству, индексации или вызове после вызова конструктора.
+Следующим этапам компиляции доступны компоненты имён, директивы пространств
+имён, аннотации, параметры, обработчики исключений и подстановки.
+[Собрать дерево синтаксиса](as3_collect_syntax.ru.md) · [Освободить дерево](as3_syntax_free.ru.md)
 
 ## Текущий синтаксис 0.5.0
 
@@ -20,16 +29,17 @@ Coco/R-грамматикой, включая вложенные XML/regexp. С�
 операторами вне типов. Проверяются статические закрывающие имена XML, Unicode-имена, разделители,
 форма entity-ссылок, диапазоны числовых ссылок, комментарии и PI. Разрешение
 сущностей/пространств имён/типов, DTD и полная совместимость regexp-движка не реализованы.
-Это не полная валидация XML и не выполнение E4X. AST и проверки контекста/левой части ещё нужны для полного фронтенда.
+Цели присваиваний и правила имён, типов и контекста выполнения проверяются
+семантическим анализом после сбора.
 
 [XmlVector.as](../examples/XmlVector.as) — пример синтаксиса; см. README примеров.
 
-Новые правила / [Metadata](grammar/declarations.atg#L310) | [TypeClose](grammar/declarations.atg#L326) | [XmlLiteral](grammar/declarations.atg#L407) | [XmlProperty](grammar/declarations.atg#L413) | [XmlSelector](grammar/declarations.atg#L421) | [Terminator](grammar/declarations.atg#L439)
+Новые правила / [Metadata](grammar/declarations.atg#L250) | [TypeClose](grammar/declarations.atg#L267) | [XmlLiteral](grammar/declarations.atg#L349) | [XmlProperty](grammar/declarations.atg#L361) | [XmlSelector](grammar/declarations.atg#L370) | [Terminator](grammar/declarations.atg#L393)
 
-[Parser coverage 0.6.0](../../PARSER_COVERAGE.ru.md) documents XML/cast fixes and remaining boundaries.
+[Покрытие парсера 0.6.0](../../PARSER_COVERAGE.ru.md) описывает исправления XML и приведений и ограничения.
 
 Общий режим чтения E4X для Coco/R: [XmlCode](e4x_markup.inc#L42) | [XmlStart](e4x_markup.inc#L70) | [XmlName](e4x_markup.inc#L83) | [XmlChar](e4x_markup.inc#L102) | [XmlReference](e4x_markup.inc#L111) | [XmlComment](e4x_markup.inc#L149) | [XmlUntil](e4x_markup.inc#L170) | [XmlElement](e4x_markup.inc#L195).
 
 [Лексический профиль 0.6.0](../../LEXICAL_PROFILE.ru.md).
 
-0.6.0: [Identifier](grammar/declarations.atg#L454) | [IdentifierUnit](grammar/identifiers.atg#L38) | [IdentifierLine](grammar/identifiers.atg#L220) | [as3_identifier_valid](grammar/identifiers.atg#L91) | [as3_identifier_space](grammar/identifiers.atg#L115) | [as3_string_valid](grammar/identifiers.atg#L180) | [RegexPattern](grammar/regexp.atg#L339) | [RegexExpression](grammar/regexp.atg#L299) | [RegexEscape](grammar/regexp.atg#L88) | [RegexQuantifier](grammar/regexp.atg#L209) | [RegexClass](grammar/regexp.atg#L172) | [VectorLiteral](grammar/declarations.atg#L47) | [ConfigBlock](grammar/statements.atg#L45) | [ConfigMembers](grammar/statements.atg#L51).
+0.6.0: [Identifier](grammar/declarations.atg#L408) | [IdentifierUnit](grammar/identifiers.atg#L38) | [IdentifierLine](grammar/identifiers.atg#L220) | [as3_identifier_valid](grammar/identifiers.atg#L91) | [as3_identifier_space](grammar/identifiers.atg#L115) | [as3_string_valid](grammar/identifiers.atg#L180) | [RegexPattern](grammar/regexp.atg#L339) | [RegexExpression](grammar/regexp.atg#L299) | [RegexEscape](grammar/regexp.atg#L88) | [RegexQuantifier](grammar/regexp.atg#L209) | [RegexClass](grammar/regexp.atg#L172) | [VectorLiteral](grammar/values.atg#L71) | [ConfigBlock](grammar/statements.atg#L45) | [ConfigMembers](grammar/statements.atg#L57).

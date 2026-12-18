@@ -2,16 +2,18 @@
  * EN: Parse operators in precedence order.
  * RU: Разобрать операторы в порядке приоритета.
  */
-  /* Самый низкий приоритет: последовательность выражений через запятую. */
+  /* EN: Fold comma operators from left to right.
+   * RU: Свернуть операторы запятой слева направо. */
   Expression =
     Assignment
     {
-        "," Assignment
+                                                                        (. as3_node_wrap(AS3_NODE_SEQUENCE, S_NextPos, S_NextLen); .)
+        "," Assignment                                                  (. as3_node_close(S_Pos + S_Len); .)
     }
   .
 
-  /* Присваивание разбирается рекурсией справа: a = b = c.
-  Проверка допустимости левой части относится к будущему семантическому проходу. */
+  /* EN: Read a right-associative assignment and record the operator span.
+   * RU: Разобрать правоассоциативное присваивание и записать диапазон операции. */
   Assignment =
                                                                         (. as3_syntax_enter(); .)
     (
@@ -22,7 +24,8 @@
                Sym == LessLessEqualSym || Sym == GreaterGreaterEqualSym ||
                Sym == GreaterGreaterGreaterEqualSym || Sym == AndEqualSym ||
                Sym == BarEqualSym || Sym == UparrowEqualSym)
-            AssignOp Assignment
+                                                                        (. as3_node_wrap(AS3_NODE_ASSIGNMENT, S_NextPos, S_NextLen); .)
+            AssignOp Assignment                                         (. as3_node_close(S_Pos + S_Len); .)
         ]
     )
                                                                         (. as3_syntax_leave(); .)
@@ -44,14 +47,15 @@
     | "^="
   .
 
-  /* Тернарный оператор. Правая ветвь рекурсивна, поэтому a?b:c?d:e
-  группируется как a?b:(c?d:e); средняя ветвь допускает присваивание. */
+  /* EN: Read the true assignment and a right-associative false conditional.
+   * RU: Разобрать присваивание истинной ветви и правоассоциативную ложную ветвь. */
   Conditional =
                                                                         (. as3_syntax_enter(); .)
     (
         LogicalOr
         [
-            "?" Assignment ":" Conditional
+                                                                        (. as3_node_wrap(AS3_NODE_CONDITIONAL, S_NextPos, S_NextLen); .)
+            "?" Assignment ":" Conditional                              (. as3_node_close(S_Pos + S_Len); .)
         ]
     )
                                                                         (. as3_syntax_leave(); .)
@@ -61,7 +65,8 @@
   LogicalOr =
     LogicalAnd
     {
-        "||" LogicalAnd
+                                                                        (. as3_node_wrap(AS3_NODE_BINARY, S_NextPos, S_NextLen); .)
+        "||" LogicalAnd                                                 (. as3_node_close(S_Pos + S_Len); .)
     }
   .
 
@@ -69,7 +74,8 @@
   LogicalAnd =
     BitOr
     {
-        "&&" BitOr
+                                                                        (. as3_node_wrap(AS3_NODE_BINARY, S_NextPos, S_NextLen); .)
+        "&&" BitOr                                                      (. as3_node_close(S_Pos + S_Len); .)
     }
   .
 
@@ -77,7 +83,8 @@
   BitOr =
     BitXor
     {
-        "|" BitXor
+                                                                        (. as3_node_wrap(AS3_NODE_BINARY, S_NextPos, S_NextLen); .)
+        "|" BitXor                                                      (. as3_node_close(S_Pos + S_Len); .)
     }
   .
 
@@ -85,7 +92,8 @@
   BitXor =
     BitAnd
     {
-        "^" BitAnd
+                                                                        (. as3_node_wrap(AS3_NODE_BINARY, S_NextPos, S_NextLen); .)
+        "^" BitAnd                                                      (. as3_node_close(S_Pos + S_Len); .)
     }
   .
 
@@ -93,7 +101,8 @@
   BitAnd =
     Equality
     {
-        "&" Equality
+                                                                        (. as3_node_wrap(AS3_NODE_BINARY, S_NextPos, S_NextLen); .)
+        "&" Equality                                                    (. as3_node_close(S_Pos + S_Len); .)
     }
   .
 
@@ -101,13 +110,14 @@
   Equality =
     Relational
     {
+                                                                        (. as3_node_wrap(AS3_NODE_BINARY, S_NextPos, S_NextLen); .)
         (
             "=="
             | "!="
             | "==="
             | "!=="
         )
-        Relational
+        Relational                                                      (. as3_node_close(S_Pos + S_Len); .)
     }
   .
 
@@ -116,6 +126,7 @@
     Shift
     {
         IF(RelationalAhead(Sym))
+                                                                        (. as3_node_wrap(AS3_NODE_BINARY, S_NextPos, S_NextLen); .)
         (
             "<"
             | ">"
@@ -126,7 +137,7 @@
             | "as"
             | "in"
         )
-        Shift
+        Shift                                                           (. as3_node_close(S_Pos + S_Len); .)
     }
   .
 
@@ -134,12 +145,13 @@
   Shift =
     Additive
     {
+                                                                        (. as3_node_wrap(AS3_NODE_BINARY, S_NextPos, S_NextLen); .)
         (
             "<<"
             | ">>"
             | ">>>"
         )
-        Additive
+        Additive                                                        (. as3_node_close(S_Pos + S_Len); .)
     }
   .
 
@@ -148,11 +160,12 @@
     Product
     {
         IF(Sym == PlusSym || Sym == MinusSym)
+                                                                        (. as3_node_wrap(AS3_NODE_BINARY, S_NextPos, S_NextLen); .)
         (
             "+"
             | "-"
         )
-        Product
+        Product                                                         (. as3_node_close(S_Pos + S_Len); .)
     }
   .
 
@@ -161,19 +174,22 @@
     Unary
     {
         IF(Sym == StarSym || Sym == SlashSym || Sym == PercentSym)
+                                                                        (. as3_node_wrap(AS3_NODE_BINARY, S_NextPos, S_NextLen); .)
         (
             "*"
             | "/"
             | "%"
         )
-        Unary
+        Unary                                                           (. as3_node_close(S_Pos + S_Len); .)
     }
   .
 
-  /* Префиксные операции рекурсивны; Postfix отвечает за вызовы и обращения. */
+  /* EN: Record a prefix operator before parsing its recursive operand.
+   * RU: Записать префиксную операцию перед рекурсивным разбором операнда. */
   Unary =
                                                                         (. as3_syntax_enter(); .)
     (
+                                                                        (. as3_node_open(AS3_NODE_PREFIX, S_NextPos); .)
         (
             "!"
             | "~"
@@ -185,45 +201,71 @@
             | "void"
             | "delete"
         )
-        Unary
-        | "new"
-        (
-            IF(Sym == LessSym) VectorLiteral PostfixTail
-            | Unary
-        )
+                                                                        (. as3_node_token(S_Pos, S_Pos + S_Len); .)
+        Unary                                                           (. as3_node_close(S_Pos + S_Len); .)
         | Postfix
     )
                                                                         (. as3_syntax_leave(); .)
   .
 
-  /* Цепочка обращений к полям, индексирования и вызовов; затем ++ или --. */
+  /* EN: Read a constructible value and a postfix operator on the same line.
+   * RU: Разобрать конструируемое значение и постфиксную операцию на той же строке. */
   Postfix =
-    Primary PostfixTail
+    Constructible<1>
+    [
+        IF(!LineBreak() && (Sym == PlusPlusSym || Sym == MinusMinusSym))
+                                                                        (. as3_node_wrap(AS3_NODE_POSTFIX, S_NextPos, S_NextLen); .)
+        (
+            "++"
+            | "--"
+        )
+                                                                        (. as3_node_close(S_Pos + S_Len); .)
+    ]
   .
 
-  /* A vector initializer has the same following property/call/index syntax. */
-  PostfixTail =
-    {
-        IF(Sym == PointSym || Sym == PointPointSym || Sym == LbrackSym || Sym == LparenSym)
+  /* EN: Bind member access before the next constructor's arguments. allow_calls
+   * admits ordinary calls only outside a constructor target.
+   * RU: Связать доступ к членам до аргументов следующего конструктора.
+   * allow_calls допускает обычные вызовы вне цели конструктора. */
+  Constructible<int allow_calls> =
+    (
+                                                                        (.
+                                                                            as3_syntax_enter();
+                                                                            as3_node_open(AS3_NODE_NEW, S_NextPos);
+                                                                        .)
+        "new"                                                           (. as3_node_token(S_Pos, S_Pos + S_Len); .)
         (
+            IF(Sym == LessSym) VectorLiteral
+            | Constructible<0>
+            [
+                IF(Sym == LparenSym) Arguments
+            ]
+        )
+                                                                        (.
+                                                                            as3_node_close(S_Pos + S_Len);
+                                                                            as3_syntax_leave();
+                                                                        .)
+        | Primary
+    )
+    {
+        IF(Sym == PointSym || Sym == PointPointSym || Sym == LbrackSym || (allow_calls && Sym == LparenSym))
+        (
+                                                                        (. as3_node_wrap(AS3_NODE_MEMBER, S_NextPos, S_NextLen); .)
             "."
             (
                 "<" TypeName TypeClose
                 | "(" Expression ")"
                 | XmlProperty
             )
-            | ".." XmlProperty
-            | Subscript
-            | Arguments
+                                                                        (. as3_node_close(S_Pos + S_Len); .)
+            |                                                           (. as3_node_wrap(AS3_NODE_MEMBER, S_NextPos, S_NextLen); .)
+            ".." XmlProperty                                            (. as3_node_close(S_Pos + S_Len); .)
+            |                                                           (. as3_node_wrap(AS3_NODE_SUBSCRIPT, S_NextPos, S_NextLen); .)
+            Subscript                                                   (. as3_node_close(S_Pos + S_Len); .)
+            |                                                           (. as3_node_wrap(AS3_NODE_CALL, S_NextPos, S_NextLen); .)
+            Arguments                                                   (. as3_node_close(S_Pos + S_Len); .)
         )
     }
-    [
-        IF(!LineBreak() && (Sym == PlusPlusSym || Sym == MinusMinusSym))
-        (
-            "++"
-            | "--"
-        )
-    ]
   .
 
   /* Аргументы разделены запятыми; запятая внутри аргумента требует скобок. */
@@ -242,21 +284,30 @@
   /* Statement prefix: named deferred function or an immediately posted block.
    * Scope capture, task results and worker safety belong to semantic lowering. */
   AsincStatement =
+                                                                        (. as3_node_open(AS3_NODE_TASK, S_NextPos); .)
     Identifier
     (
-        "function" Identifier FunctionTail
+        "function" Identifier                                           (. as3_node_token(S_Pos, S_Pos + S_Len); .)
+        FunctionTail
         | Block
     )
+                                                                        (. as3_node_close(S_Pos + S_Len); .)
   .
 
   /* Expression form supports a captured block or an anonymous/named function.
    * Recognizing this syntax does not claim an executable closure backend. */
   AsincExpression =
+                                                                        (. as3_node_open(AS3_NODE_TASK, S_NextPos); .)
     Identifier
     (
         Block
-        | "function" [ Identifier ] FunctionTail
+        | "function"
+        [
+            Identifier                                                  (. as3_node_token(S_Pos, S_Pos + S_Len); .)
+        ]
+        FunctionTail
     )
+                                                                        (. as3_node_close(S_Pos + S_Len); .)
   .
 
   /* Methods retain the enclosing class tool/type syntax after the prefix. */

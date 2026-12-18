@@ -1,12 +1,21 @@
 # AS3 frontend
 
-[Build, coverage and limitations](../README.md).
+[Русский](README.ru.md) · [Build, coverage and limitations](../README.md).
 
 Grammar: [`grammar/`](grammar/); driver: `main.c`; tests: `tests/check.py`.
 
 ## Declaration tree 0.6.0
 
 [Collect declaration spans and parents](as3_collect_declarations.md) · [Free the result](as3_declarations_free.md).
+
+## Syntax tree 0.7.0
+
+The tree contains declarations, statements and expressions with byte ranges.
+Operator nodes preserve precedence and associativity, including calls of a
+constructor followed by property access, indexing or another call. Name
+components, namespace directives, annotations, parameters, catch clauses and
+interpolations are available to later compiler stages.
+[Collect syntax](as3_collect_syntax.md) · [Free the tree](as3_syntax_free.md)
 
 ## Current syntax 0.5.0
 
@@ -21,12 +30,12 @@ XML/regexp. Shift operators remain ordinary operators outside type context.
 Static closing names, delimiters, Unicode XML names, reference spelling,
 numeric reference ranges, comments and PI are checked. Entity/namespace/type
 resolution, DTD and complete regexp-engine compatibility are not implemented. This is not complete XML validation or E4X execution.
-AST construction and assignment-target/context checks still
-need work before a complete frontend can be claimed.
+Assignment targets and name, type and execution context rules require
+semantic analysis after collection.
 
 [XmlVector.as](../examples/XmlVector.as) is a syntax example; see the examples README.
 
-New rules / [Metadata](grammar/declarations.atg#L310) | [TypeClose](grammar/declarations.atg#L326) | [XmlLiteral](grammar/declarations.atg#L407) | [XmlProperty](grammar/declarations.atg#L413) | [XmlSelector](grammar/declarations.atg#L421) | [Terminator](grammar/declarations.atg#L439)
+New rules / [Metadata](grammar/declarations.atg#L250) | [TypeClose](grammar/declarations.atg#L267) | [XmlLiteral](grammar/declarations.atg#L349) | [XmlProperty](grammar/declarations.atg#L361) | [XmlSelector](grammar/declarations.atg#L370) | [Terminator](grammar/declarations.atg#L393)
 
 [Parser coverage 0.6.0](../../PARSER_COVERAGE.md) documents XML/cast fixes and remaining boundaries.
 
@@ -34,4 +43,4 @@ Shared E4X lexical goal for Coco/R: [XmlCode](e4x_markup.inc#L42) | [XmlStart](e
 
 [Lexical profile 0.6.0](../../LEXICAL_PROFILE.md).
 
-0.6.0: [Identifier](grammar/declarations.atg#L454) | [IdentifierUnit](grammar/identifiers.atg#L38) | [IdentifierLine](grammar/identifiers.atg#L220) | [as3_identifier_valid](grammar/identifiers.atg#L91) | [as3_identifier_space](grammar/identifiers.atg#L115) | [as3_string_valid](grammar/identifiers.atg#L180) | [RegexPattern](grammar/regexp.atg#L339) | [RegexExpression](grammar/regexp.atg#L299) | [RegexEscape](grammar/regexp.atg#L88) | [RegexQuantifier](grammar/regexp.atg#L209) | [RegexClass](grammar/regexp.atg#L172) | [VectorLiteral](grammar/declarations.atg#L47) | [ConfigBlock](grammar/statements.atg#L45) | [ConfigMembers](grammar/statements.atg#L51).
+0.6.0: [Identifier](grammar/declarations.atg#L408) | [IdentifierUnit](grammar/identifiers.atg#L38) | [IdentifierLine](grammar/identifiers.atg#L220) | [as3_identifier_valid](grammar/identifiers.atg#L91) | [as3_identifier_space](grammar/identifiers.atg#L115) | [as3_string_valid](grammar/identifiers.atg#L180) | [RegexPattern](grammar/regexp.atg#L339) | [RegexExpression](grammar/regexp.atg#L299) | [RegexEscape](grammar/regexp.atg#L88) | [RegexQuantifier](grammar/regexp.atg#L209) | [RegexClass](grammar/regexp.atg#L172) | [VectorLiteral](grammar/values.atg#L71) | [ConfigBlock](grammar/statements.atg#L45) | [ConfigMembers](grammar/statements.atg#L57).

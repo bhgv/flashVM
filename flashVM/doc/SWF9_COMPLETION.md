@@ -42,7 +42,8 @@ of its ABC and correct resource linking.
 
 ### 5. Complete the AS3 frontend and ABC generator
 
-- [ ] Extend the Coco/R frontend from declaration trees to expressions and statements with source ranges. Connect name resolution, imports, namespaces, scopes and captures to a verifiable program representation.
+- [x] Extend the Coco/R frontend from declaration trees to expressions and statements with source ranges. [Syntax tree](#v02289)
+- [ ] Connect name resolution, imports, namespaces, scopes and captures to a verifiable program representation.
 - [ ] Complete type checking and coercions, classes and interfaces, inheritance, accessors, parameters, calls and external library signatures within the target ABI. Cover branches, loops, exceptions, closures, E4X and other AS3 constructs in the target syntax and semantics matrix.
 - [ ] Emit verifiable ABC with correct stack and scope state, exception tables, metadata, `debugfile`/`debugline` and local names. Verify lowering of `asinc` and captures into a native task. Compare programs compiled by the native toolchain and Flex in both engines. [Frontend](../../compiler/as3/README.md) · [Toolchain and IDE](AVM2_ROADMAP.md#6-compiler-linker-and-dis-ide)
 
@@ -213,6 +214,19 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2289
+
+Coco/R now collects a syntax tree with statement, declaration, operator and
+operand ranges. The native C99 test checks source links, associativity,
+constructor calls, ASI, UTF-8 byte ranges, E4X interpolations, array elisions
+and recovery after reaching the tree limit. All 11 frontend tests passed
+in the detached build, including the declaration-only API. Syntax acceptance
+and diagnostics matched the prior parser on 330 source fixtures in the AS3
+examples, AVM2 corpus and StyxRPC tests. The 322 accepted sources also
+produced trees with valid links, ranges and operator arities. Name binding
+and the native ABC backend remain separate acceptance items.
+[Syntax API](../../compiler/as3/frontend/as3_collect_syntax.md) · [Test](../../compiler/as3/frontend/tests/syntax_tree.c)
 
 ## v0.2288
 

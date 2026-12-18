@@ -1,8 +1,15 @@
-/* CLI translates paths/options to the same public syntax API used by an IDE. */
+/* Copyright (c) 2026 bhgv
+ * EN: Check a file through the same public syntax API available to an IDE.
+ * RU: Проверить файл через тот же открытый API синтаксиса, что доступен IDE.
+ */
 #include "frontend.h"
 #include <string.h>
 
 
+/* EN: Read argv options or a source path, using argc to bound access.
+ * Return 0 for success, 1 for invalid syntax and 2 for usage or I/O errors.
+ * RU: Прочитать параметры или путь из argv, учитывая длину argc.
+ * Вернуть 0 при успехе, 1 при ошибке синтаксиса и 2 при ошибке команды или ввода. */
 int main(int argc, char **argv)
 {
     FILE *input;
@@ -18,7 +25,7 @@ int main(int argc, char **argv)
     }
     if (argc == 2 && !strcmp(argv[1], "--version"))
     {
-        puts("as3_parse 0.6.0 (C99 syntax API)");
+        puts("as3_parse 0.7.0 (C99 syntax API)");
         return 0;
     }
     if (argc != 2)

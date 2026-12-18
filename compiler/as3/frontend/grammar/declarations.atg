@@ -2,114 +2,13 @@
  * EN: Parse values, names, declarations and terminators.
  * RU: Разобрать значения, имена, объявления и разделители.
  */
-  /* Атомы выражений: литералы, имена, группировка и составные литералы. */
-  Primary =
-                                                                        (. as3_syntax_enter(); .)
-    (
-        IF(AsincAhead()) AsincExpression
-        | Identifier
-        [
-            "::" XmlProperty
-        ]
-        | "@" XmlSelector
-        | "*" "::" XmlSelector
-        | number
-        | hexnum
-        | Regexp
-        | XmlLiteral
-        | text
-        | "true"
-        | "false"
-        | "null"
-        | "undefined"
-        | "this"
-        | "super"
-        | GroupedExpression
-        | ArrayLiteral
-        | ObjectLiteral
-        | "function"
-        [
-            Identifier
-        ]
-        FunctionTail
-    )
-                                                                        (. as3_syntax_leave(); .)
-  .
-
-  /* Subscripts and literal contents use ordinary expressions, even in NoIn. */
-  Subscript =
-                                                                        (. int outer = allow_in; .)
-    "["                                                                 (. allow_in = 1; .)
-    Expression "]"                                                      (. allow_in = outer; .)
-  .
-
-  /* Vector initializers require values; array holes do not denote typed values. */
-  VectorLiteral =
-    "<" TypeName TypeClose "["
-    [
-        Assignment
-        {
-            IF(Sym == CommaSym &&
-        S_CurrentCh(Trivia(S_NextPos + S_NextLen)) != ']')
-            "," Assignment
-        }
-        [
-            ","
-        ]
-    ]
-    "]"
-  .
-
-  /* Array holes remain allowed; commas do not become expression operators. */
-  ArrayLiteral =
-                                                                        (. int outer = allow_in; .)
-    "["                                                                 (. allow_in = 1; .)
-    [
-        Assignment
-    ]
-    {
-        ","
-        [
-            Assignment
-        ]
-    }
-    "]"                                                                 (. allow_in = outer; .)
-  .
-
-  /* Object property initializers restore the surrounding NoIn mode afterwards. */
-  ObjectLiteral =
-                                                                        (. int outer = allow_in; .)
-    "{"                                                                 (. allow_in = 1; .)
-    [
-        Property
-        {
-            "," Property
-        }
-    ]
-    "}"                                                                 (. allow_in = outer; .)
-  .
-
-  /* Parentheses admit in even inside a NoIn initializer. */
-  GroupedExpression =
-                                                                        (. int outer = allow_in; .)
-    "("                                                                 (. allow_in = 1; .)
-    Expression ")"                                                      (. allow_in = outer; .)
-  .
-
-  /* Ключ и значение свойства object literal; разделитель — двоеточие. */
-  Property =
-    (
-        PropertyName
-        | text
-        | number
-        | hexnum
-    )
-    ":" Assignment
-  .
-
-  /* Квалифицированное имя типа AS3; разрешение имени будет отдельным проходом. */
+  /* EN: Record a type name with its possible generic arguments.
+   * RU: Записать имя типа с возможными аргументами параметризованного типа. */
   TypeName =
-                                                                        (. as3_syntax_enter(); .)
+                                                                        (.
+                                                                            as3_syntax_enter();
+                                                                            as3_node_open(AS3_NODE_TYPE, S_NextPos);
+                                                                        .)
     (
         QualifiedName
         [
@@ -117,38 +16,55 @@
         ]
         | "*"
     )
-                                                                        (. as3_syntax_leave(); .)
+                                                                        (.
+                                                                            as3_node_close(S_Pos + S_Len);
+                                                                            as3_syntax_leave();
+                                                                        .)
   .
 
   /* void is only a return annotation, never a class/variable/parameter type. */
   ReturnType =
     TypeName
-    | "void"
+    |                                                                   (. as3_node_open(AS3_NODE_TYPE, S_NextPos); .)
+    "void"                                                              (. as3_node_close(S_Pos + S_Len); .)
   .
 
-  /* Qualified declaration names cannot be wildcard or void. */
+  /* EN: Record identifier parts and a namespace separator when present.
+   * RU: Записать компоненты имени и разделитель пространства имён при его наличии. */
   QualifiedName =
-    Identifier
+                                                                        (. as3_node_open(AS3_NODE_QUALIFIED_NAME, S_NextPos); .)
+    NamePart
     {
-        IF(Sym == PointSym && !TypeArgumentsAhead()) "." Identifier
+        IF(Sym == PointSym && !TypeArgumentsAhead()) "." NamePart
     }
     [
-        "::" Identifier
+        "::"                                                           (. as3_node_token(S_Pos, S_Pos + S_Len); .)
+        NamePart
     ]
+                                                                        (. as3_node_close(S_Pos + S_Len); .)
   .
 
-  /* Импорт AS3; допускается последняя компонента-звёздочка. */
+  /* EN: Record one identifier in a qualified name, excluding surrounding trivia.
+   * RU: Записать один идентификатор составного имени без соседних пробелов и комментариев. */
+  NamePart =
+                                                                        (. as3_node_open(AS3_NODE_IDENTIFIER_PART, S_NextPos); .)
+    Identifier                                                          (. as3_node_close(S_Pos + S_Len); .)
+  .
+
+  /* EN: Record imported name parts and their full span through an optional wildcard.
+   * RU: Записать компоненты импортируемого имени и общий диапазон с возможной звёздочкой. */
   Import =
     "import"                                                            (.
                                                                             as3_decl_open(AS3_DECL_IMPORT, S_Pos);
                                                                             as3_decl_name(S_NextPos);
                                                                         .)
-    Identifier
+    NamePart
     {
         "."
         (
-            Identifier
-            | "*"
+            NamePart
+            |                                                           (. as3_node_open(AS3_NODE_IDENTIFIER_PART, S_NextPos); .)
+            "*"                                                         (. as3_node_close(S_Pos + S_Len); .)
         )
     }
                                                                         (. as3_decl_name_end(S_Pos + S_Len); .)
@@ -167,12 +83,12 @@
                                                                             as3_decl_name_end(S_Pos + S_Len);
                                                                         .)
         [
-            "extends" QualifiedName
+            "extends" BaseName
         ]
         [
-            "implements" QualifiedName
+            "implements" ImplementationName
             {
-                "," QualifiedName
+                "," ImplementationName
             }
         ]
         "{"
@@ -186,9 +102,9 @@
                                                                             as3_decl_name_end(S_Pos + S_Len);
                                                                         .)
         [
-            "extends" QualifiedName
+            "extends" BaseName
             {
-                "," QualifiedName
+                "," BaseName
             }
         ]
         "{"
@@ -198,14 +114,23 @@
         "}"                                                             (. as3_decl_close(S_Pos + S_Len); .)
         | IF(AsincAhead() == 2) AsincMethod
         | NamedFunction
-        |
-        (
-            "var"
-            | "const"
-        )
-        Variables Terminator
+        | VariableList Terminator
         | NamespaceDeclaration
     )
+  .
+
+  /* EN: Record a class base or one extended interface.
+   * RU: Записать базовый класс или один расширяемый интерфейс. */
+  BaseName =
+                                                                        (. as3_node_open(AS3_NODE_BASE, S_NextPos); .)
+    QualifiedName                                                       (. as3_node_close(S_Pos + S_Len); .)
+  .
+
+  /* EN: Record one implemented interface.
+   * RU: Записать один реализуемый интерфейс. */
+  ImplementationName =
+                                                                        (. as3_node_open(AS3_NODE_IMPLEMENTATION, S_NextPos); .)
+    QualifiedName                                                       (. as3_node_close(S_Pos + S_Len); .)
   .
 
   /* Namespace resolution/visibility are not performed by a syntax frontend. */
@@ -218,29 +143,36 @@
     [
         "="
         (
-            text
+                                                                        (. as3_node_open(AS3_NODE_LITERAL, S_NextPos); .)
+            text                                                        (. as3_node_close(S_Pos + S_Len); .)
             | QualifiedName
         )
     ]
     Terminator                                                          (. as3_decl_close(S_Pos + S_Len); .)
   .
 
-  /* Contextual namespace selection does not make arbitrary identifiers modifiers. */
+  /* EN: Record the qualified name selected by a lexical namespace directive.
+   * RU: Записать составное имя в директиве выбора пространства имён. */
   UseNamespace =
-    "use" "namespace" QualifiedName Terminator
+                                                                        (. as3_node_open(AS3_NODE_USE_NAMESPACE, S_NextPos); .)
+    "use" "namespace" QualifiedName Terminator                           (. as3_node_close(S_Pos + S_Len); .)
   .
 
   /* Модификаторы AS3; допустимость их сочетаний проверяется семантически. */
   Modifier =
-    "public"
-    | "private"
-    | "static"
-    | "dynamic"
-    | "protected"
-    | "internal"
-    | "override"
-    | "final"
-    | IF(Sym==identSym && CustomModifierAhead()) Identifier
+                                                                        (. as3_node_open(AS3_NODE_MODIFIER, S_NextPos); .)
+    (
+        "public"
+        | "private"
+        | "static"
+        | "dynamic"
+        | "protected"
+        | "internal"
+        | "override"
+        | "final"
+        | IF(Sym==identSym && CustomModifierAhead()) Identifier
+    )
+                                                                        (. as3_node_close(S_Pos + S_Len); .)
   .
 
   /* Поле или метод класса; дополнительное имя используется для get/set. */
@@ -254,11 +186,7 @@
         IF(ModifierAhead(Sym)) Modifier
     }
     (
-        (
-            "var"
-            | "const"
-        )
-        Variables Terminator
+        VariableList Terminator
         | IF(AsincAhead() == 2) AsincMethod
         | NamedFunction
         | NamespaceDeclaration
@@ -286,10 +214,22 @@
 
   /* Only get/set admit a second identifier; f g() is rejected. */
   MethodName =
-                                                                        (. int accessor = 0; .)
-    Identifier                                                          (. accessor = AccessorName(); .)
+                                                                        (.
+                                                                            int accessor = 0;
+                                                                            long start, end;
+                                                                        .)
+    Identifier                                                          (.
+                                                                            accessor = AccessorName();
+                                                                            start = S_Pos;
+                                                                            end = S_Pos + S_Len;
+                                                                        .)
     [
-        IF(Sym==identSym && accessor) Identifier
+        IF(Sym==identSym && accessor)
+                                                                        (.
+                                                                            as3_node_open(AS3_NODE_MODIFIER, start);
+                                                                            as3_node_close(end);
+                                                                        .)
+        Identifier
     ]
                                                                         (.
                                                                             as3_decl_name(S_Pos);
@@ -308,6 +248,7 @@
 
   /* Attribute arguments are assignment expressions; constness is a later semantic check. */
   Metadata =
+                                                                        (. as3_node_open(AS3_NODE_METADATA, S_NextPos); .)
     "[" QualifiedName
     [
         "("
@@ -319,7 +260,7 @@
         ]
         ")"
     ]
-    "]"
+    "]"                                                                 (. as3_node_close(S_Pos + S_Len); .)
   .
 
   /* In type context >>, >>> and their assignment forms close nested generics one > at a time. */
@@ -403,35 +344,48 @@
     )
   .
 
-  /* XML literals switch lexical goals only after an expression's opening <. */
+  /* EN: Switch lexical goal at an operand and record the literal and its interpolations.
+   * RU: Сменить режим сканера в позиции операнда и записать литерал с подстановками. */
   XmlLiteral =
-                                                                        (. long start = S_NextPos; .)
-    "<"                                                                 (. ReadXml(start); .)
+                                                                        (.
+                                                                            long start = S_NextPos;
+                                                                            as3_node_open(AS3_NODE_XML, start);
+                                                                        .)
+    "<"                                                                 (.
+                                                                            ReadXml(start);
+                                                                            as3_node_close(S_Pos + S_Len);
+                                                                        .)
   .
 
   /* Attributes, wildcards, namespace selectors and computed E4X properties. */
   XmlProperty =
+                                                                        (. as3_node_open(AS3_NODE_SELECTOR, S_NextPos); .)
     [
         "@"
     ]
-    XmlSelector
+    XmlSelector                                                         (. as3_node_close(S_Pos + S_Len); .)
   .
 
   /* Qualified and computed selector without a second attribute prefix. */
   XmlSelector =
-    (
-        PropertyName
-        | "*"
-        | "[" Expression "]"
-    )
+    XmlSelectorPart
     [
-        "::"
+        "::"                                                           (. as3_node_token(S_Pos, S_Pos + S_Len); .)
+        XmlSelectorPart
+    ]
+  .
+
+  /* EN: Record a static selector component or a computed name expression.
+   * RU: Записать постоянную часть селектора или выражение вычисляемого имени. */
+  XmlSelectorPart =
+    (
+                                                                        (. as3_node_open(AS3_NODE_IDENTIFIER_PART, S_NextPos); .)
         (
             PropertyName
             | "*"
-            | "[" Expression "]"
-        )
-    ]
+        )                                                               (. as3_node_close(S_Pos + S_Len); .)
+        | "[" Expression "]"
+    )
   .
 
   /* Automatic insertion is allowed at a line break, before } or at EOF.

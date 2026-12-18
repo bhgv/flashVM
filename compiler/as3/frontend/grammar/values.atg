@@ -1,0 +1,166 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Parse expression operands, literals and grouped values.
+ * RU: Разобрать операнды выражений, литералы и сгруппированные значения.
+ */
+  /* EN: Read one atom and preserve its syntax kind and source range.
+   * RU: Разобрать один атом с сохранением вида и диапазона исходника. */
+  Primary =
+                                                                        (. as3_syntax_enter(); .)
+    (
+        IF(AsincAhead()) AsincExpression
+        |                                                               (. as3_node_open(AS3_NODE_NAME, S_NextPos); .)
+        Identifier                                                      (. as3_node_token(S_Pos, S_Pos + S_Len); .)
+        [
+            "::" XmlProperty
+        ]
+                                                                        (. as3_node_close(S_Pos + S_Len); .)
+        |                                                               (. as3_node_open(AS3_NODE_SELECTOR, S_NextPos); .)
+        "@" XmlSelector                                                 (. as3_node_close(S_Pos + S_Len); .)
+        |                                                               (. as3_node_open(AS3_NODE_SELECTOR, S_NextPos); .)
+        "*" "::" XmlSelector                                            (. as3_node_close(S_Pos + S_Len); .)
+        | LiteralValue
+        | XmlLiteral
+        |                                                               (. as3_node_open(AS3_NODE_NAME, S_NextPos); .)
+        (
+            "this"
+            | "super"
+        )                                                               (.
+                                                                            as3_node_token(S_Pos, S_Pos + S_Len);
+                                                                            as3_node_close(S_Pos + S_Len);
+                                                                        .)
+        | GroupedExpression
+        | ArrayLiteral
+        | ObjectLiteral
+        |                                                               (. as3_node_open(AS3_NODE_CLOSURE, S_NextPos); .)
+        "function"
+        [
+            Identifier                                                  (. as3_node_token(S_Pos, S_Pos + S_Len); .)
+        ]
+        FunctionTail                                                    (. as3_node_close(S_Pos + S_Len); .)
+    )
+                                                                        (. as3_syntax_leave(); .)
+  .
+
+  /* EN: A primitive value or regexp literal occupies one source node.
+   * RU: Простое значение либо литерал регулярного выражения занимает один узел. */
+  LiteralValue =
+                                                                        (. as3_node_open(AS3_NODE_LITERAL, S_NextPos); .)
+    (
+        number
+        | hexnum
+        | Regexp
+        | text
+        | "true"
+        | "false"
+        | "null"
+        | "undefined"
+    )
+                                                                        (. as3_node_close(S_Pos + S_Len); .)
+  .
+
+  /* EN: Allow ordinary relational expressions inside index brackets.
+   * RU: Допустить обычные относительные выражения внутри скобок индекса. */
+  Subscript =
+                                                                        (. int outer = allow_in; .)
+    "["                                                                 (. allow_in = 1; .)
+    Expression "]"                                                      (. allow_in = outer; .)
+  .
+
+  /* EN: Record the element type and present initializer expressions.
+   * RU: Записать тип элементов и присутствующие выражения инициализатора. */
+  VectorLiteral =
+                                                                        (. as3_node_open(AS3_NODE_VECTOR, S_NextPos); .)
+    "<" TypeName TypeClose "["
+    [
+        Assignment
+        {
+            IF(Sym == CommaSym &&
+        S_CurrentCh(Trivia(S_NextPos + S_NextLen)) != ']')
+            "," Assignment
+        }
+        [
+            ","
+        ]
+    ]
+    "]"                                                                 (. as3_node_close(S_Pos + S_Len); .)
+  .
+
+  /* EN: Record values and elisions while parsing in ordinary expression mode.
+   * RU: Записать значения и пропуски в обычном режиме разбора выражений. */
+  ArrayLiteral =
+                                                                        (.
+                                                                            int outer = allow_in;
+                                                                            int missing = 1;
+                                                                            as3_node_open(AS3_NODE_ARRAY, S_NextPos);
+                                                                        .)
+    "["                                                                 (. allow_in = 1; .)
+    [
+        Assignment                                                      (. missing = 0; .)
+    ]
+    {
+                                                                        (.
+                                                                            if (missing)
+                                                                            {
+                                                                                as3_node_open(AS3_NODE_ARRAY_HOLE, S_NextPos);
+                                                                                as3_node_close(S_NextPos);
+                                                                            }
+                                                                            missing = 1;
+                                                                        .)
+        ","
+        [
+            Assignment                                                  (. missing = 0; .)
+        ]
+    }
+    "]"                                                                 (.
+                                                                            allow_in = outer;
+                                                                            as3_node_close(S_Pos + S_Len);
+                                                                        .)
+  .
+
+  /* EN: Collect properties and restore the surrounding relational-in mode.
+   * RU: Собрать свойства и восстановить внешний режим операции in. */
+  ObjectLiteral =
+                                                                        (.
+                                                                            int outer = allow_in;
+                                                                            as3_node_open(AS3_NODE_OBJECT, S_NextPos);
+                                                                        .)
+    "{"                                                                 (. allow_in = 1; .)
+    [
+        Property
+        {
+            "," Property
+        }
+    ]
+    "}"                                                                 (.
+                                                                            allow_in = outer;
+                                                                            as3_node_close(S_Pos + S_Len);
+                                                                        .)
+  .
+
+  /* EN: Always allow relational in inside parentheses.
+   * RU: Всегда допустить относительную операцию in внутри круглых скобок. */
+  GroupedExpression =
+                                                                        (.
+                                                                            int outer = allow_in;
+                                                                            as3_node_open(AS3_NODE_GROUP, S_NextPos);
+                                                                        .)
+    "("                                                                 (. allow_in = 1; .)
+    Expression ")"                                                      (.
+                                                                            allow_in = outer;
+                                                                            as3_node_close(S_Pos + S_Len);
+                                                                        .)
+  .
+
+  /* EN: Record a literal key and the assignment expression that supplies its value.
+   * RU: Записать ключ литерала и выражение присваивания, задающее значение. */
+  Property =
+                                                                        (. as3_node_open(AS3_NODE_PROPERTY, S_NextPos); .)
+    (
+        PropertyName
+        | text
+        | number
+        | hexnum
+    )                                                                   (. as3_node_token(S_Pos, S_Pos + S_Len); .)
+    ":" Assignment                                                      (. as3_node_close(S_Pos + S_Len); .)
+  .
+

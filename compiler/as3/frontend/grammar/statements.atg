@@ -43,33 +43,49 @@ PRODUCTIONS
 
   /* Namespace guard blocks preserve ordinary item syntax, without evaluation. */
   ConfigBlock =
-                                                                        (. as3_syntax_enter(); .)
-    Identifier "::" Identifier Block                                    (. as3_syntax_leave(); .)
+                                                                        (.
+                                                                            as3_syntax_enter();
+                                                                            as3_node_open(AS3_NODE_CONFIG, S_NextPos);
+                                                                        .)
+    NamePart "::" NamePart Block                                         (.
+                                                                            as3_node_close(S_Pos + S_Len);
+                                                                            as3_syntax_leave();
+                                                                        .)
   .
 
   /* Class guards contain members, rather than executable statement lists. */
   ConfigMembers =
-                                                                        (. as3_syntax_enter(); .)
-    Identifier "::" Identifier "{"
+                                                                        (.
+                                                                            as3_syntax_enter();
+                                                                            as3_node_open(AS3_NODE_CONFIG, S_NextPos);
+                                                                        .)
+    NamePart "::" NamePart "{"
     {
         IF(MemberAhead(Sym)) Member
     }
-    "}"                                                                 (. as3_syntax_leave(); .)
+    "}"                                                                 (.
+                                                                            as3_node_close(S_Pos + S_Len);
+                                                                            as3_syntax_leave();
+                                                                        .)
   .
 
   /* Contextual include accepts a filename but never reads a host file.
   Calls/variables named include remain ordinary ActionScript expressions. */
   IncludeDirective =
-    Identifier text Terminator
+                                                                        (. as3_node_open(AS3_NODE_INCLUDE, S_NextPos); .)
+    Identifier text                                                     (. as3_node_token(S_Pos, S_Pos + S_Len); .)
+    Terminator                                                          (. as3_node_close(S_Pos + S_Len); .)
   .
 
-  /* Блок ограничивает последовательность элементов фигурными скобками. */
+  /* EN: Record the braces and collect the enclosed declaration and statement nodes.
+   * RU: Записать границы скобок и собрать вложенные операторы и декларации. */
   Block =
+                                                                        (. as3_node_open(AS3_NODE_BLOCK, S_NextPos); .)
     "{"
     {
         Item
     }
-    "}"
+    "}"                                                                 (. as3_node_close(S_Pos + S_Len); .)
   .
 
   /* Инструкции языка. Метка проверяется до выражения; блок и объявление
@@ -79,113 +95,159 @@ PRODUCTIONS
                                                                         (. as3_syntax_enter(); .)
     (
         IF(AsincAhead()) AsincStatement
-        | IF(IdentifierAhead(Sym) && LabelAhead()) Identifier ":" Statement
+        | IF(IdentifierAhead(Sym) && LabelAhead()) LabeledStatement
         | IF(Sym == LbraceSym) Block
-        | ";"
-        |
-        (
-            "var"
-            | "const"
-        )
-        Variables Terminator
-        | IF(Sym == functionSym) "function" Identifier FunctionTail
-        | IF(Sym == defaultSym && DefaultXmlAhead()) "default"
+        |                                                               (. as3_node_open(AS3_NODE_EMPTY, S_NextPos); .)
+        ";"                                                             (. as3_node_close(S_Pos + S_Len); .)
+        | VariableList Terminator
+        | IF(Sym == functionSym)
+                                                                        (. as3_node_open(AS3_NODE_FUNCTION, S_NextPos); .)
+        "function" Identifier                                           (. as3_node_token(S_Pos, S_Pos + S_Len); .)
+        FunctionTail                                                    (. as3_node_close(S_Pos + S_Len); .)
+        | IF(Sym == defaultSym && DefaultXmlAhead())
+                                                                        (. as3_node_open(AS3_NODE_DEFAULT_XML_NAMESPACE, S_NextPos); .)
+        "default"
         Identifier                                                      (.
                                                                             if (!WordAt(S_Pos, "xml"))
                                                                                 SemError(1104);
                                                                         .)
-        "namespace" "=" Expression Terminator
+        "namespace" "=" Expression Terminator                           (. as3_node_close(S_Pos + S_Len); .)
         | IfStatement
         | WhileStatement
         | ForStatement
         | SwitchStatement
         | TryStatement
-        | "return"
+        |                                                               (. as3_node_open(AS3_NODE_RETURN, S_NextPos); .)
+        "return"
         [
             IF(!LineBreak() && Sym != SemicolonSym && Sym != RbraceSym && Sym != EOF_Sym)
             Expression
         ]
-        Terminator
-        | "throw"                                                       (.
+        Terminator                                                      (. as3_node_close(S_Pos + S_Len); .)
+        |                                                               (. as3_node_open(AS3_NODE_THROW, S_NextPos); .)
+        "throw"                                                         (.
                                                                             if (LineBreak())
                                                                                 SemError(1102);
                                                                         .)
-        Expression Terminator
-        |
-        (
-            "break"
-            | "continue"
-        )
-        [
-            IF(IdentifierAhead(Sym) && !LineBreak()) Identifier
-        ]
-        Terminator
-        | "with" "(" Expression ")" Statement
-        | Expression Terminator
+        Expression Terminator                                           (. as3_node_close(S_Pos + S_Len); .)
+        | JumpStatement
+        |                                                               (. as3_node_open(AS3_NODE_WITH, S_NextPos); .)
+        "with" "(" Expression ")" Statement                             (. as3_node_close(S_Pos + S_Len); .)
+        |                                                               (. as3_node_open(AS3_NODE_EXPRESSION_STATEMENT, S_NextPos); .)
+        Expression Terminator                                           (. as3_node_close(S_Pos + S_Len); .)
     )
                                                                         (. as3_syntax_leave(); .)
   .
 
+  /* EN: Capture a statement label and its following statement.
+   * RU: Сохранить метку и следующий за ней оператор. */
+  LabeledStatement =
+                                                                        (. as3_node_open(AS3_NODE_LABEL, S_NextPos); .)
+    Identifier                                                          (. as3_node_token(S_Pos, S_Pos + S_Len); .)
+    ":" Statement                                                       (. as3_node_close(S_Pos + S_Len); .)
+  .
+
+  /* EN: Capture a loop or switch transfer and a label on the same line.
+   * RU: Сохранить переход из цикла или switch и метку на той же строке. */
+  JumpStatement =
+                                                                        (.
+                                                                            As3SyntaxKind kind = Sym == breakSym ? AS3_NODE_BREAK : AS3_NODE_CONTINUE;
+                                                                            as3_node_open(kind, S_NextPos);
+                                                                        .)
+    (
+        "break"
+        | "continue"
+    )
+    [
+        IF(IdentifierAhead(Sym) && !LineBreak()) Identifier              (. as3_node_token(S_Pos, S_Pos + S_Len); .)
+    ]
+    Terminator                                                          (. as3_node_close(S_Pos + S_Len); .)
+  .
+
   /* else относится к ближайшему if; предикат не потребляет токен. */
   IfStatement =
+                                                                        (. as3_node_open(AS3_NODE_IF, S_NextPos); .)
     "if" "(" Expression ")" Statement
     [
         IF(Sym == elseSym) "else" Statement
     ]
+                                                                        (. as3_node_close(S_Pos + S_Len); .)
   .
 
-  /* Проверка до тела и проверка после тела используют одно правило Statement. */
+  /* EN: Record the condition and body in their source order.
+   * RU: Записать условие и тело в порядке исходника. */
   WhileStatement =
-    "while" "(" Expression ")" Statement
-    | "do" Statement "while" "(" Expression ")" Terminator
+                                                                        (.
+                                                                            As3SyntaxKind kind = Sym == whileSym ? AS3_NODE_WHILE : AS3_NODE_DO;
+                                                                            as3_node_open(kind, S_NextPos);
+                                                                        .)
+    (
+        "while" "(" Expression ")" Statement
+        | "do" Statement "while" "(" Expression ")" Terminator
+    )
+                                                                        (. as3_node_close(S_Pos + S_Len); .)
   .
 
   /* Suppress relational in until the for-in separator is decided. The saved
   * mode makes nested for/function/group parses independent of their caller. */
   ForStatement =
-                                                                        (. int outer = allow_in, each = 0; .)
+                                                                        (.
+                                                                            int outer = allow_in, each = 0;
+                                                                            as3_node_open(AS3_NODE_FOR, S_NextPos);
+                                                                        .)
     "for"
     [
-        IF(Sym==identSym && WordAt(S_NextPos,"each")) Identifier        (. each = 1; .)
+        IF(Sym==identSym && WordAt(S_NextPos,"each")) Identifier          (.
+                                                                            each = 1;
+                                                                            as3_node_token(S_Pos, S_Pos + S_Len);
+                                                                        .)
     ]
     "("                                                                 (. allow_in = 0; .)
     [
+                                                                        (. as3_node_open(AS3_NODE_FOR_INITIALIZER, S_NextPos); .)
         (
-            "var"
-            | "const"
+            VariableList
+            | Expression
         )
-        Variables
-        | Expression
+                                                                        (. as3_node_close(S_Pos + S_Len); .)
     ]
                                                                         (. allow_in = outer; .)
     (
-        "in" Expression ")" Statement
+        "in"                                                            (. as3_node_open(AS3_NODE_FOR_ITERABLE, S_NextPos); .)
+        Expression                                                      (. as3_node_close(S_Pos + S_Len); .)
+        ")" Statement
         | ";"                                                           (.
                                                                             if (each)
                                                                                 SemError(1202);
                                                                         .)
         [
-            Expression
+                                                                        (. as3_node_open(AS3_NODE_FOR_CONDITION, S_NextPos); .)
+            Expression                                                  (. as3_node_close(S_Pos + S_Len); .)
         ]
         ";"
         [
-            Expression
+                                                                        (. as3_node_open(AS3_NODE_FOR_UPDATE, S_NextPos); .)
+            Expression                                                  (. as3_node_close(S_Pos + S_Len); .)
         ]
         ")" Statement
     )
+                                                                        (. as3_node_close(S_Pos + S_Len); .)
   .
 
   /* Метки и тела ветвей вынесены в SwitchPart для читаемости. */
   SwitchStatement =
+                                                                        (. as3_node_open(AS3_NODE_SWITCH, S_NextPos); .)
     "switch" "(" Expression ")" "{"
     {
         SwitchPart
     }
-    "}"
+    "}"                                                                 (. as3_node_close(S_Pos + S_Len); .)
   .
 
-  /* try обязан иметь catch или finally; допускается их сочетание. */
+  /* EN: Record a protected block and its required catch or finally clauses.
+   * RU: Записать защищённый блок и обязательные обработчики catch либо finally. */
   TryStatement =
+                                                                        (. as3_node_open(AS3_NODE_TRY, S_NextPos); .)
     "try" Block
     (
         CatchClause
@@ -193,23 +255,38 @@ PRODUCTIONS
             CatchClause
         }
         [
-            "finally" Block
+            FinallyClause
         ]
-        | "finally" Block
+        | FinallyClause
     )
+                                                                        (. as3_node_close(S_Pos + S_Len); .)
   .
 
-  /* Multiple typed handlers are preserved in source order; types are not resolved. */
+  /* EN: Record the name, optional type and body of this handler.
+   * RU: Записать имя, необязательный тип и тело обработчика. */
   CatchClause =
-    "catch" "(" Identifier
+                                                                        (. as3_node_open(AS3_NODE_CATCH, S_NextPos); .)
+    "catch" "(" Identifier                                               (. as3_node_token(S_Pos, S_Pos + S_Len); .)
     [
         ":" TypeName
     ]
-    ")" Block
+    ")" Block                                                           (. as3_node_close(S_Pos + S_Len); .)
   .
 
-  /* Метка case/default и её инструкции; следующая метка начинает новую ветвь. */
+  /* EN: Record the finally clause as a handler of the surrounding try.
+   * RU: Записать finally как обработчик окружающего try. */
+  FinallyClause =
+                                                                        (. as3_node_open(AS3_NODE_FINALLY, S_NextPos); .)
+    "finally" Block                                                     (. as3_node_close(S_Pos + S_Len); .)
+  .
+
+  /* EN: Collect items until the next case, default label or closing brace.
+   * RU: Собрать элементы до метки case, default или закрывающей скобки. */
   SwitchPart =
+                                                                        (.
+                                                                            as3_node_open(AS3_NODE_CASE, S_NextPos);
+                                                                            as3_node_token(S_NextPos, S_NextPos + S_NextLen);
+                                                                        .)
     (
         "case" Assignment ":"
         | "default" ":"
@@ -219,6 +296,18 @@ PRODUCTIONS
            (Sym != defaultSym || DefaultXmlAhead()))
         Item
     }
+                                                                        (. as3_node_close(S_Pos + S_Len); .)
+  .
+
+  /* EN: Group a comma-separated batch of bindings under its var or const keyword.
+   * RU: Объединить список привязок через запятую под ключевым словом var либо const. */
+  VariableList =
+                                                                        (. as3_node_open(AS3_NODE_VARIABLE_GROUP, S_NextPos); .)
+    (
+        "var"
+        | "const"
+    )                                                                   (. as3_node_token(S_Pos, S_Pos + S_Len); .)
+    Variables                                                           (. as3_node_close(S_Pos + S_Len); .)
   .
 
   /* Список объявляемых переменных; запятая разделяет декларации, а не выражения. */
@@ -276,18 +365,25 @@ PRODUCTIONS
                                                                             if (*rest)
                                                                                 SemError(1203);
                                                                         .)
-    "..." Identifier
+                                                                        (. as3_node_open(AS3_NODE_REST_PARAMETER, S_NextPos); .)
+    "..." Identifier                                                    (. as3_node_token(S_Pos, S_Pos + S_Len); .)
     [
         ":" TypeName
     ]
-                                                                        (. *rest = 1; .)
+                                                                        (.
+                                                                            *rest = 1;
+                                                                            as3_node_close(S_Pos + S_Len);
+                                                                        .)
     | Parameter<optional>
   .
 
   /* Default-expression constness/type checking belongs to future semantics. */
   Parameter<int *optional> =
-                                                                        (. int has_default = 0; .)
-    Identifier
+                                                                        (.
+                                                                            int has_default = 0;
+                                                                            as3_node_open(AS3_NODE_PARAMETER, S_NextPos);
+                                                                        .)
+    Identifier                                                          (. as3_node_token(S_Pos, S_Pos + S_Len); .)
     [
         ":" TypeName
     ]
@@ -299,6 +395,7 @@ PRODUCTIONS
                                                                                 SemError(1201);
                                                                             if (has_default)
                                                                                 *optional = 1;
+                                                                            as3_node_close(S_Pos + S_Len);
                                                                         .)
   .
 
