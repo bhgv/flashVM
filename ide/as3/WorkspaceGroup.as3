@@ -4,6 +4,7 @@
  */
 package desktop {
     import flash.display.Sprite;
+    import flash.geom.Point;
     import flash.text.TextField;
 
     public final class WorkspaceGroup extends Sprite {
@@ -72,6 +73,16 @@ package desktop {
         }
 
 
+        // EN: Recognize the shared maximize/restore button in the current stage transform.
+        // RU: Определить нажатие общей кнопки разворота в текущем преобразовании сцены.
+        public function titleControl(x:Number, y:Number):String {
+            var group:* = this;
+            var point:* = group.globalToLocal(new Point(x, y));
+            return point.y >= 0 && point.y < 24 && point.x >= this.wide - 21 &&
+                point.x < this.wide ? "maximize" : "";
+        }
+
+
         // EN: Repaint the provisional rectangle and preserve tab order during a drag.
         // RU: Нарисовать предварительный прямоугольник и сохранить порядок вкладок.
         public function previewSize(wide:Number, high:Number):void {
@@ -91,6 +102,12 @@ package desktop {
             this.graphics.endFill();
             this.graphics.beginFill(0x314758);
             this.graphics.drawRect(0, 0, wide, 27);
+            this.graphics.endFill();
+            this.graphics.beginFill(0xc8d7e5);
+            this.graphics.drawRect(wide - 13, 7, 8, 2);
+            this.graphics.drawRect(wide - 13, 15, 8, 2);
+            this.graphics.drawRect(wide - 13, 9, 2, 6);
+            this.graphics.drawRect(wide - 7, 9, 2, 6);
             this.graphics.endFill();
             title.width = wide - 12;
             corner.x = wide - 12;

@@ -17,8 +17,9 @@ The SDL replay scrolls the table in both directions. The original window
 geometry is visible again after the second confirmed viewport.
 Ctrl+G groups documents, the committed tabs select their document, and Ctrl+D
 detaches it. The paired replay switches tabs and detaches the active editor.
-It also moves and resizes the MDI group, then verifies its geometry after
-the next tab selection.
+It also moves, resizes and maximizes the MDI group, then verifies the restored
+rectangle and selected tab. The shelf lists the documents in the committed
+Limbo order. The replay selects an open document and restores a docked one.
 **Close** retires the focused document through Limbo and leaves the other pane open.
 **Save As** supports cancellation and a Unicode destination. The replay verifies
 that **Save** then writes the same source bytes to the new path.
@@ -61,8 +62,8 @@ presentation packages. SWF 9 is the AS3 target.
 | 8. Comparison and release | Run the same workflows in both packages, compare behavior and measure both under the same load. Make AS3 the default after acceptance and retain the AS2 launcher path. | Verify installed packages, the regression matrix, timings and the switch back to AS2. |
 
 **Next** — wire the remaining menu commands as their windows and
-services become available. The window stage still needs full shelf navigation
-and maximize/restore controls for MDI groups.
+services become available. The window stage still needs parity for shelf
+previews and acceptance of the full shell gesture set.
 
 ## Checks for each stage
 

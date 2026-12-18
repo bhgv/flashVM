@@ -33,8 +33,8 @@ package desktop {
             var localX:Number = point.x - target.x;
             var localY:Number = point.y - target.y;
             var corner:Boolean = localX >= width - 12 && localY >= height - 12;
-            if (target.maximized || (target is DesktopPane && (target.grouped ||
-                target.titleControl(x, y) != "")) || (localY >= 24 && !corner)) {
+            if (target.maximized || (target is DesktopPane && target.grouped) ||
+                target.titleControl(x, y) != "" || (localY >= 24 && !corner)) {
                 return;
             }
             this.pane = target;
@@ -138,11 +138,12 @@ package desktop {
             return "fvd1:00000001000000010001002e" + ticket + "00000002" + this.word(slot);
         }
 
-        // EN: Send the desired maximized state to the layout owner.
-        // RU: Передать владельцу компоновки нужное состояние разворота.
-        public function maximizeRequest(ticket:String, slot:Number, desired:Boolean):String {
-            return "fvd1:00000001000000010001002e" + ticket + "00000003" + this.word(slot) +
-                (desired ? "1" : "0");
+        // EN: Toggle the borrowed root's committed maximize state through the layout owner.
+        // RU: Переключить подтверждённое состояние разворота корня у владельца компоновки.
+        public function maximizeRequest(ticket:String, target:*):String {
+            var key:Number = target is WorkspaceGroup ? target.rootKey : target.slot;
+            return "fvd1:00000001000000010001002e" + ticket + "00000003" + this.word(key) +
+                (target.maximized ? "0" : "1");
         }
 
         public function focusRequest(ticket:String, slot:Number):String {

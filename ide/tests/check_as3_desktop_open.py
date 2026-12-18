@@ -58,6 +58,7 @@ def main():
                              "PASS AS3 scrolled the workspace and restored the same window geometry",
                              "PASS AS3 retained the resized pane after the next Limbo snapshot",
                              "PASS AS3 switched focus between two workspace panes",
+                             "PASS AS3 selected an open source from the Limbo shelf",
                              "PASS AS3 maximized the pane and restored its previous size",
                              "PASS AS3 restored the same source document from the Limbo shelf state",
                              "PASS AS3 cancelled closing a source with unsaved edits",
@@ -70,6 +71,7 @@ def main():
                              "PASS AS3 reopened the saved source from the workspace",
                              "PASS AS3 moved and resized the MDI container through Limbo",
                              "PASS AS3 switched between two documents in one Limbo MDI group",
+                             "PASS AS3 maximized and restored the MDI group without changing the selected tab",
                              "PASS AS3 detached the focused MDI tab into an ordinary editor",
                              "PASS AS3 asked for confirmation before quitting with unsaved edits"),
                             timeout=25)

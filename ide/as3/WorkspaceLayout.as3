@@ -16,7 +16,6 @@ package desktop {
         private var tabs:*; // EN/RU: Tab targets by slot / вкладки по номерам окон.
         private var groups:*; // EN/RU: MDI roots by Limbo group ID / корни MDI по номерам групп Limbo.
         private var paneRoots:*; // EN/RU: Root display object for a visible slot / корневой объект видимого окна.
-        private var parked:*; // EN/RU: Hidden titles pending tab admission / скрытые заголовки до приёма вкладок.
         private var tablePlane:*; // EN/RU: Transformed table roots / преобразуемые корни стола.
         private var pinned:*; // EN/RU: Maximized viewport roots / развёрнутые окна области просмотра.
 
@@ -47,7 +46,6 @@ package desktop {
             this.tabs = {};
             this.groups = {};
             this.paneRoots = {};
-            this.parked = {};
             this.confirmation = new WorkspaceConfirm();
         }
 
@@ -150,6 +148,8 @@ package desktop {
             }
             if (key >= 1 && key <= 8) {
                 this.addPane(key, parentId, left, top, wide, high, style, title);
+            } else if (parentId == 2 && key >= 20 && key <= 27) {
+                this.addShortcut(key - 19, title, style % 2 == 1);
             } else if ((parentId == 1 || parentId == 4) &&
                 ((key >= 13 && key <= 19) || key == 28) && left != 65536) {
                 groupKey = key == 28 ? 8 : key - 12;
@@ -174,18 +174,16 @@ package desktop {
             var panes:* = this.panes;
             var roots:* = this.paneRoots;
             var groups:* = this.groups;
-            var parked:* = this.parked;
             var group:* = groups[parentId - 4];
             var grouped:Boolean = parentId >= 5 && parentId <= 12 && group != null;
             if (left == 65536) {
-                parked[slot] = title;
                 return;
             }
             if (!grouped && parentId != 1 && parentId != 4) {
                 return;
             }
             var active:Boolean = style % 2 == 1;
-            var kind:Number = grouped ? 2 : Math.floor(style / 268435456) % 2;
+            var kind:Number = grouped ? 2 : parentId == 4 ? 1 : Math.floor(style / 268435456) % 2;
             var pane:DesktopPane = new DesktopPane(slot, this.signed(left), this.signed(top) + (grouped ? 0 : 40),
                                                    wide, high, title, active, kind);
             if (active) {
@@ -208,32 +206,25 @@ package desktop {
         }
 
 
-        // EN: Admit shelf shortcuts only after all tab descriptors have arrived.
-        // RU: Показывать ярлыки свёрнутых окон только после приёма всех вкладок.
-        public function complete():void {
-            var parked:* = this.parked;
-            var tabs:* = this.tabs;
-            for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
-                if (parked[slot] != null && tabs[slot] == null) {
-                    this.addShortcut(slot, parked[slot]);
-                }
-            }
-        }
-
-
         // EN: Raise the acknowledged root while retaining the selected tab of every group.
         // RU: Поднять подтверждённое окно, сохраняя выбранную вкладку каждой группы.
         public function focus(slot:Number):void {
             var panes:* = this.panes;
             var roots:* = this.paneRoots;
+            var buttons:* = this.buttons;
             var layer:* = null;
             var root:* = roots[slot];
             var pane:* = null;
+            var button:* = null;
             this.activeSlot = slot;
             for (var item:Number = 1; item <= 8; item = item + 1) {
                 pane = panes[item];
                 if (pane != null) {
                     pane.highlight(item == slot);
+                }
+                button = buttons[item];
+                if (button != null) {
+                    button.showSelection(item == slot);
                 }
             }
             if (root != null) {
@@ -243,14 +234,13 @@ package desktop {
         }
 
 
-        // EN: Add a shortcut for the docked ordinary pane using its title.
-        // RU: Добавить ярлык свёрнутого обычного окна с его заголовком.
-        private function addShortcut(slot:Number, caption:*):void {
+        // EN: Show the Limbo shelf card in its published order, using a compact row to fit all slots.
+        // RU: Показать карточку Limbo в опубликованном порядке. Компактные строки вмещают все окна.
+        private function addShortcut(slot:Number, caption:String, active:Boolean):void {
             var shelf:* = this.shelf;
             var buttons:* = this.buttons;
-            var titleEnd:Number = caption.indexOf("\n");
-            var title:String = titleEnd >= 0 ? caption.substr(0, titleEnd) : caption;
-            var button:* = new ToolbarButton(title, 152 + shelf.numChildren * 31);
+            var button:* = new ToolbarButton(caption, 152 + shelf.numChildren * 31);
+            button.showSelection(active);
             shelf.addChild(button);
             buttons[slot] = button;
         }

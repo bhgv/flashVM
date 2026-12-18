@@ -18,14 +18,17 @@ dialog appears when Limbo publishes the request, and accepts a path or
 cancellation. AS3 draws ordinary opened panes from the committed snapshot. Click a
 pane to focus it, drag its title bar to move it, or drag the bottom-right
 corner to resize it. The square in the title bar toggles maximized size.
-The dash docks an ordinary pane, and its shortcut on the left shelf restores it.
+The dash docks an ordinary pane. The left shelf shows the workspace documents
+in Limbo's order. Selecting a shortcut activates its document, restores it
+if docked, or selects its MDI tab.
 Limbo confirms these changes in a desktop snapshot.
 Roll the mouse wheel over the table background or a window frame to scroll
 the table. The confirmed viewport clips the windows at the table boundary
 and keeps the menus and shelf in place.
 From a source field, Ctrl+G joins its document to the MDI group for its source
 family. Drag the group title to move it and use the bottom-right grip to
-resize the container. Click a tab to switch documents. Ctrl+D in the active source field
+resize the container. The square maximizes the group or restores its previous
+rectangle. Click a tab to switch documents. Ctrl+D in the active source field
 detaches it into an ordinary window. Both presentations of a source retain
 the same document and buffer worker. Click the source field
 to edit. Each open source owns a resident AS3 worker and keeps its field

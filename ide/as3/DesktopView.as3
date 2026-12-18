@@ -16,6 +16,7 @@ package {
     import desktop.WorkspaceDialog;
     import desktop.WorkspaceSources;
     import desktop.WorkspaceLayout;
+    import desktop.WorkspaceGroup;
     import desktop.WorkspaceMovie;
 
     // EN: Host the migrated menu controls in the SWF 9 document.
@@ -125,13 +126,13 @@ package {
                 }
                 return;
             }
-            if (pane is DesktopPane && this.fileTicket == "" && !this.waiting && this.ticket != "") {
+            if ((pane is DesktopPane || pane is WorkspaceGroup) && this.fileTicket == "" && !this.waiting && this.ticket != "") {
                 action = pane.titleControl(event.stageX, event.stageY);
                 if (action == "dock") {
                     this.pending = gesture.dockRequest(this.ticket, pane);
                     this.docking = true;
                 } else if (action == "maximize") {
-                    this.pending = gesture.maximizeRequest(this.ticket, pane.slot, !pane.maximized);
+                    this.pending = gesture.maximizeRequest(this.ticket, pane);
                 }
                 if (action != "") {
                     this.closeMenu();
@@ -382,7 +383,6 @@ package {
                 this.ticket = view;
                 this.stagedTicket = "";
                 gesture.clear();
-                staging.complete();
                 this.showDialog();
                 this.removeChild(current.paneLayer);
                 this.removeChild(current.shelf);

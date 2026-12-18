@@ -246,14 +246,15 @@ static void advance(SDL_Renderer *renderer)
         click(x + 24, y + 23);
         select_all();
         type_text("trace(\"Второй\");\n");
-        click(inactive_x, inactive_y);
+        click(25, 160);
         break;
     case 16:
-        if (pixel(renderer, inactive_x, inactive_y) != 0x4b657d ||
+        if (pixel(renderer, inactive_x, inactive_y) != 0x4b657d || pixel(renderer, 13, 160) != 0x336d73 ||
             pixel(renderer, grip_x + GrowX, grip_y + GrowY) != 0x7394af ||
             pixel(renderer, grip_x, grip_y) == 0x7394af) { return; }
         puts("PASS AS3 retained the resized pane after the next Limbo snapshot");
         puts("PASS AS3 switched focus between two workspace panes");
+        puts("PASS AS3 selected an open source from the Limbo shelf");
         click(grip_x + GrowX, inactive_y);
         break;
     case 17:
@@ -471,6 +472,28 @@ static void advance(SDL_Renderer *renderer)
         click(tab_x, tab_y);
         break;
     case 45:
+        if (group_step == 7)
+        {
+            if (!title(renderer, 0x314758, &x, &y) || y > 60 ||
+                pixel(renderer, grip_x + 20, grip_y + 16) == 0x7394af)
+            {
+                return;
+            }
+            for (x = 939; x >= 850; --x)
+            {
+                if (pixel(renderer, x, y) == 0x314758)
+                {
+                    break;
+                }
+            }
+            if (x < 850)
+            {
+                return;
+            }
+            click(x - 9, y);
+            group_step++;
+            return;
+        }
         if (pixel(renderer, tab_x, tab_y) != 0x52788c ||
             !title(renderer, 0x4b657d, &x, &y) || !source_visible(renderer, x, y)) { return; }
         if (pixel(renderer, grip_x + 20, grip_y + 16) != 0x7394af ||
@@ -478,8 +501,15 @@ static void advance(SDL_Renderer *renderer)
         {
             return;
         }
-        puts("PASS AS3 moved and resized the MDI container through Limbo");
-        puts("PASS AS3 switched between two documents in one Limbo MDI group");
+        if (group_step == 6)
+        {
+            puts("PASS AS3 moved and resized the MDI container through Limbo");
+            puts("PASS AS3 switched between two documents in one Limbo MDI group");
+            click(grip_x + 19, group_y + 36);
+            group_step++;
+            return;
+        }
+        puts("PASS AS3 maximized and restored the MDI group without changing the selected tab");
         click(x + 24, y + 23);
         chord(SDLK_d, SDL_SCANCODE_D, KMOD_CTRL);
         break;
