@@ -10,6 +10,7 @@ package desktop {
     // RU: Хранить область попадания, размер и устойчивый номер видимого окна.
     public final class DesktopPane extends Sprite {
         public var slot:Number; // EN/RU: One-based Dis pane slot / номер окна Dis от единицы.
+        public var grouped:Boolean; // EN/RU: Body embedded in a group / тело вложено в группу.
         public var maximized:Boolean; // EN/RU: Committed table-maximized state / подтверждённый разворот окна.
         private var wide:Number; // EN/RU: Window width in pixels / ширина окна в пикселях.
         private var titleField:*; // EN/RU: Window title / заголовок окна.
@@ -21,13 +22,14 @@ package desktop {
         private var high:Number; // EN/RU: Window height in pixels / высота окна в пикселях.
 
 
-        // EN: Place a window at left/top using the copied descriptor's dimensions and text.
-        // RU: Разместить окно в left/top с размерами и подписью из дескриптора.
+        // EN: Place a pane from copied geometry. Kind 0 is ordinary, 1 maximized and 2 an MDI body.
+        // RU: Разместить окно из снимка. Вид 0 обычный, 1 развёрнутый, 2 тело вкладки MDI.
         public function DesktopPane(key:Number, left:Number, top:Number, width:Number,
-                                    height:Number, text:String, active:Boolean, maximized:Boolean) {
+                                    height:Number, text:String, active:Boolean, kind:Number) {
             super();
             this.slot = key;
-            this.maximized = maximized;
+            this.maximized = kind == 1;
+            this.grouped = kind == 2;
             this.x = left;
             this.y = top;
             this.wide = width;
@@ -66,6 +68,9 @@ package desktop {
             this.graphics.beginFill(titleColor);
             this.graphics.drawRect(0, 0, this.wide, 24);
             this.graphics.endFill();
+            if (this.grouped) {
+                return;
+            }
             this.graphics.beginFill(0xc8d7e5);
             this.graphics.drawRect(this.wide - 13, 7, 8, 2);
             this.graphics.drawRect(this.wide - 13, 15, 8, 2);
@@ -87,7 +92,7 @@ package desktop {
         public function titleControl(x:Number, y:Number):String {
             var localX:Number = x - this.x;
             var localY:Number = y - this.y;
-            if (localY < 0 || localY >= 24 || localX < this.wide - 42 || localX >= this.wide) {
+            if (this.grouped || localY < 0 || localY >= 24 || localX < this.wide - 42 || localX >= this.wide) {
                 return "";
             }
             if (localX >= this.wide - 21) {

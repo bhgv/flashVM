@@ -370,6 +370,7 @@ package {
                 this.ticket = view;
                 this.stagedTicket = "";
                 gesture.clear();
+                staging.complete();
                 this.showDialog();
                 this.removeChild(current.paneLayer);
                 this.removeChild(current.shelf);
@@ -383,7 +384,7 @@ package {
                 this.addChildAt(staging.shelf, 1);
                 this.docking = false;
                 this.redraw = true;
-                sources.commit(staging.paneLayer);
+                sources.commit(staging.panes);
                 if (tools.awaitingView() && this.pending == "") {
                     this.pending = tools.request(this.ticket);
                 } else {
@@ -439,20 +440,8 @@ package {
         // RU: Применить подтверждённую смену фокуса в удерживаемой сцене.
         private function applyFocus(slot:Number):void {
             var layout:* = this.layout;
-            var scene:* = layout.paneLayer;
-            var pane:* = null;
-            var focused:* = null;
             this.activeSlot = slot;
-            for (var index:Number = 0; index < scene.numChildren; index = index + 1) {
-                pane = scene.getChildAt(index);
-                pane.highlight(pane.slot == slot);
-                if (pane.slot == slot) {
-                    focused = pane;
-                }
-            }
-            if (focused != null) {
-                scene.setChildIndex(focused, scene.numChildren - 1);
-            }
+            layout.focus(slot);
             this.redraw = true;
         }
 

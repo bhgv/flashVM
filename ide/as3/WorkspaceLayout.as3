@@ -1,19 +1,25 @@
 /* Copyright (c) 2026 bhgv
- * EN: Assemble ordinary panes and docked shortcuts offscreen before publication.
- * RU: Собирать обычные окна и ярлыки свёрнутых окон до публикации снимка.
+ * EN: Assemble ordinary panes, MDI groups and docked shortcuts before publication.
+ * RU: Собирать окна, группы MDI и ярлыки свёрнутых окон до публикации снимка.
  */
 package desktop {
     import flash.display.Sprite;
 
     public final class WorkspaceLayout {
-        public var paneLayer:*; // EN/RU: Pane container / контейнер окон.
+        public var paneLayer:*; // EN/RU: Window root layer / слой корневых окон.
+        public var panes:*; // EN/RU: Visible source and tool panes by slot / видимые окна по номерам.
         public var confirmation:*; // EN/RU: Staged close dialog / подготовленный диалог закрытия.
         public var shelf:*; // EN/RU: Docked shortcuts / ярлыки свёрнутых окон.
         public var activeSlot:Number = 0; // EN/RU: Visible focused slot / видимое окно с фокусом.
-        private var buttons:*; // EN/RU: Shortcut indexed by window slot / ярлык по номеру окна.
+        private var buttons:*; // EN/RU: Shelf targets by slot / ярлыки по номерам окон.
+        private var tabs:*; // EN/RU: Tab targets by slot / вкладки по номерам окон.
+        private var groups:*; // EN/RU: MDI roots by Limbo group ID / корни MDI по номерам групп Limbo.
+        private var paneRoots:*; // EN/RU: Root display object for a visible slot / корневой объект видимого окна.
+        private var parked:*; // EN/RU: Hidden titles pending tab admission / скрытые заголовки до приёма вкладок.
+
 
         // EN: Prepare empty layers for one unpublished snapshot.
-        // RU: Подготовить пустые слои одного неопубликованного снимка.
+        // RU: Подготовить пустые слои неопубликованного снимка.
         public function WorkspaceLayout() {
             var paneLayer:* = new Sprite();
             paneLayer.mouseEnabled = false;
@@ -21,65 +27,169 @@ package desktop {
             var shelf:* = new Sprite();
             shelf.mouseEnabled = false;
             this.shelf = shelf;
+            this.panes = {};
             this.buttons = {};
+            this.tabs = {};
+            this.groups = {};
+            this.paneRoots = {};
+            this.parked = {};
             this.confirmation = new WorkspaceConfirm();
         }
 
-        // EN: Use a native shortcut's identity to recover the backed slot.
-        // RU: Определить номер окна по идентичности ярлыка на полке.
+
+        // EN: Use a native shelf or tab target to recover the document slot.
+        // RU: Определить номер документа по нативной кнопке полки или вкладки.
         public function shelfSlot(target:*):Number {
             var buttons:* = this.buttons;
+            var tabs:* = this.tabs;
             if (target == null) {
                 return 0;
             }
             for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
-                if (buttons[slot] == target) {
+                if (buttons[slot] == target || tabs[slot] == target) {
                     return slot;
                 }
             }
             return 0;
         }
 
-        // EN: Copy one ordinary window descriptor from a ticket-matched ItemView.
-        // RU: Скопировать дескриптор обычного окна из ItemView совпавшего снимка.
-        public function stage(frame:String):void {
-            var wire:* = frame;
+
+        // EN: Parse a single or batched ItemView already correlated to this scene.
+        // RU: Разобрать отдельный или пакетный ItemView соответствующего снимка.
+        public function stage(frame:*):void {
+            var id:* = frame.substr(37, 8);
+            var records:* = null;
+            var record:* = null;
+            var characters:* = String;
+            var index:Number = 0;
+            if (id == "00000000") {
+                records = frame.substr(53).split(characters.fromCharCode(31));
+                for (index = 0; index < records.length; index = index + 1) {
+                    record = records[index];
+                    this.addItem(record.substr(0, 8), record.substr(8));
+                }
+            } else {
+                this.addItem(id, frame.substr(53));
+            }
+        }
+
+
+        // EN: Route a copied rectangle to its ordinary, grouped or modal layer.
+        // RU: Направить скопированный прямоугольник в обычный, групповой или модальный слой.
+        private function addItem(id:String, wire:*):void {
+            var key:Number = Number("0x" + id);
+            var parentId:Number = Number("0x" + wire.substr(0, 8));
+            var left:Number = Number("0x" + wire.substr(8, 8));
+            var top:Number = Number("0x" + wire.substr(16, 8));
+            var wide:Number = Number("0x" + wire.substr(24, 8));
+            var high:Number = Number("0x" + wire.substr(32, 8));
+            var style:Number = Number("0x" + wire.substr(40, 8));
+            var title:String = wire.substr(72);
             var paneLayer:* = this.paneLayer;
-            var slot:Number = Number("0x" + wire.substr(37, 8));
-            var parentId:Number = Number("0x" + wire.substr(53, 8));
-            var left:Number = Number("0x" + wire.substr(61, 8));
-            var top:Number = Number("0x" + wire.substr(69, 8));
-            var wide:Number = Number("0x" + wire.substr(77, 8));
-            var high:Number = Number("0x" + wire.substr(85, 8));
+            var groups:* = this.groups;
+            var tabs:* = this.tabs;
             var dialog:* = this.confirmation;
-            if (slot == 0 || (slot >= 151 && slot <= 153)) {
-                dialog.acceptItems(frame);
+            var group:* = null;
+            var groupKey:Number = 0;
+            if (key >= 151 && key <= 153) {
+                dialog.addDescriptor(id, wire);
                 return;
             }
-            if (wire.length < 125 || slot < 1 || slot > 8 || (parentId != 1 && parentId != 4) ||
-                wide < 24 || high < 24 || wide > 2048 || high > 2048) {
+            if (wire.length < 72 || wide < 1 || high < 1 || wide > 2048 || high > 2048) {
                 return;
             }
-            var caption:* = wire.substr(125);
+            if (key >= 1 && key <= 8) {
+                this.addPane(key, parentId, left, top, wide, high, style, title);
+            } else if ((parentId == 1 || parentId == 4) &&
+                ((key >= 13 && key <= 19) || key == 28) && left != 65536) {
+                groupKey = key == 28 ? 8 : key - 12;
+                group = new WorkspaceGroup(this.signed(left), this.signed(top) + 40, wide, high, title);
+                groups[groupKey] = group;
+                paneLayer.addChild(group);
+            } else if (parentId >= 5 && parentId <= 12 && key >= 30 && key <= 37) {
+                group = groups[parentId - 4];
+                if (group != null) {
+                    tabs[key - 29] = group.tab(left, top, wide, high, title, style % 2 == 1);
+                }
+            }
+        }
+
+
+        // EN: Copy a document or tool pane. Grouped bodies are positioned relative to their container.
+        // RU: Скопировать окно документа или инструмента. Тело вкладки размещается внутри контейнера.
+        private function addPane(slot:Number, parentId:Number, left:Number, top:Number, wide:Number,
+                                 high:Number, style:Number, title:String):void {
+            var paneLayer:* = this.paneLayer;
+            var panes:* = this.panes;
+            var roots:* = this.paneRoots;
+            var groups:* = this.groups;
+            var parked:* = this.parked;
+            var group:* = groups[parentId - 4];
+            var grouped:Boolean = parentId >= 5 && parentId <= 12 && group != null;
             if (left == 65536) {
-                this.addShortcut(slot, caption);
+                parked[slot] = title;
                 return;
             }
-            if (left > 2147483647) {
-                left = left - 4294967296;
+            if (!grouped && parentId != 1 && parentId != 4) {
+                return;
             }
-            if (top > 2147483647) {
-                top = top - 4294967296;
-            }
-            var style:Number = Number("0x" + wire.substr(93, 8));
             var active:Boolean = style % 2 == 1;
-            var maximized:Boolean = Math.floor(style / 268435456) % 2 == 1;
-            var pane:DesktopPane = new DesktopPane(slot, left, top + 40, wide, high, caption, active, maximized);
+            var kind:Number = grouped ? 2 : Math.floor(style / 268435456) % 2;
+            var pane:DesktopPane = new DesktopPane(slot, this.signed(left), this.signed(top) + (grouped ? 0 : 40),
+                                                   wide, high, title, active, kind);
             if (active) {
                 this.activeSlot = slot;
             }
-            paneLayer.addChild(pane);
+            panes[slot] = pane;
+            roots[slot] = grouped ? group : pane;
+            if (grouped) {
+                group.addChild(pane);
+            } else {
+                paneLayer.addChild(pane);
+            }
         }
+
+
+        // EN: Recover the signed coordinate from a counted 32-bit wire word.
+        // RU: Преобразовать 32-битное слово протокола в знаковую координату.
+        private function signed(value:Number):Number {
+            return value > 2147483647 ? value - 4294967296 : value;
+        }
+
+
+        // EN: Admit shelf shortcuts only after all tab descriptors have arrived.
+        // RU: Показывать ярлыки свёрнутых окон только после приёма всех вкладок.
+        public function complete():void {
+            var parked:* = this.parked;
+            var tabs:* = this.tabs;
+            for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
+                if (parked[slot] != null && tabs[slot] == null) {
+                    this.addShortcut(slot, parked[slot]);
+                }
+            }
+        }
+
+
+        // EN: Raise the acknowledged root while retaining the selected tab of every group.
+        // RU: Поднять подтверждённое окно, сохраняя выбранную вкладку каждой группы.
+        public function focus(slot:Number):void {
+            var panes:* = this.panes;
+            var roots:* = this.paneRoots;
+            var layer:* = this.paneLayer;
+            var root:* = roots[slot];
+            var pane:* = null;
+            this.activeSlot = slot;
+            for (var item:Number = 1; item <= 8; item = item + 1) {
+                pane = panes[item];
+                if (pane != null) {
+                    pane.highlight(item == slot);
+                }
+            }
+            if (root != null) {
+                layer.setChildIndex(root, layer.numChildren - 1);
+            }
+        }
+
 
         // EN: Add a shortcut for the docked ordinary pane using its title.
         // RU: Добавить ярлык свёрнутого обычного окна с его заголовком.

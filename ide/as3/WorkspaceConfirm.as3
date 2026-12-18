@@ -21,31 +21,11 @@ package desktop {
         }
 
 
-        // EN: Extract dialog descriptors from a single or batched ItemView.
-        // RU: Извлечь дескрипторы диалога из отдельного или пакетного ItemView.
-        public function acceptItems(frame:*):void {
-            var id:* = frame.substr(37, 8);
-            var records:* = null;
-            var record:* = null;
-            var characters:* = String;
-            var index:Number = 0;
-            if (id == "00000000") {
-                records = frame.substr(53).split(characters.fromCharCode(31));
-                for (index = 0; index < records.length; index = index + 1) {
-                    record = records[index];
-                    this.addDescriptor(record.substr(0, 8), record.substr(8));
-                }
-            } else {
-                this.addDescriptor(id, frame.substr(53));
-            }
-        }
-
-
         // EN: Paint one ordinary overlay or button. Preserve the button's
         // physical coordinates in the original Limbo viewport for hit admission.
         // RU: Нарисовать фон или кнопку. Сохранить исходные физические
         // координаты кнопки в области Limbo для подтверждения попадания.
-        private function addDescriptor(id:String, descriptor:*):void {
+        public function addDescriptor(id:String, descriptor:*):void {
             if (id != "00000097" && id != "00000098" && id != "00000099") {
                 return;
             }

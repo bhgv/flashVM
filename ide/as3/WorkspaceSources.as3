@@ -9,7 +9,7 @@ package desktop {
         private var stagedDiagnostics:*; // EN/RU: Incoming diagnostic frames / входящие кадры диагностики.
         private var diagnostics:*; // EN/RU: Diagnostics in the visible view / диагностика видимого снимка.
         private var retiring:*; // EN/RU: Workers awaiting retirement / завершающиеся потоки.
-        private var scene:*; // EN/RU: Current visible pane tree / видимое дерево окон.
+        private var scene:*; // EN/RU: Current visible panes by slot / видимые окна по номерам.
         private var flight:* = null; // EN/RU: Sole in-flight request on the shared named stream / единственный запрос в общем канале.
         private var flushing:Boolean = false; // EN/RU: Flush before a desktop command / публикация правок до команды.
         private var writeFailed:Boolean = false; // EN/RU: Upload refused / отказ принять правки.
@@ -205,14 +205,13 @@ package desktop {
                 }
             }
             if (scene != null) {
-                for (index = 0; index < scene.numChildren; index = index + 1) {
-                    pane = scene.getChildAt(index);
-                    buffer = buffers[pane.slot];
-                    if (buffer is WorkspaceTerminal) {
-                        changed = buffer.render(pane, editable && pane.slot == active) || changed;
-                    } else if (buffer != null && buffer.field != null) {
-                        changed = pane.bindSource(buffer.field, editable && pane.slot == active) || changed;
-                        slot = pane.slot;
+                for (slot = 1; slot <= 8; slot = slot + 1) {
+                    pane = scene[slot];
+                    buffer = buffers[slot];
+                    if (pane != null && buffer is WorkspaceTerminal) {
+                        changed = buffer.render(pane, editable && slot == active) || changed;
+                    } else if (pane != null && buffer != null && buffer.field != null) {
+                        changed = pane.bindSource(buffer.field, editable && slot == active) || changed;
                         frame = messages[slot];
                         note = buffer.diagnostic(frame);
                         changed = pane.showDiagnostic(note) || changed;

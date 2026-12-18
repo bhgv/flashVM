@@ -22,7 +22,7 @@ package desktop {
             var localX:Number = x - target.x;
             var localY:Number = y - target.y;
             var corner:Boolean = localX >= width - 12 && localY >= height - 12;
-            if (target.maximized || target.titleControl(x, y) != "" || (localY >= 24 && !corner)) {
+            if (target.grouped || target.maximized || target.titleControl(x, y) != "" || (localY >= 24 && !corner)) {
                 return;
             }
             this.pane = target;

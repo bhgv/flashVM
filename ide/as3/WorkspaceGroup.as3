@@ -1,0 +1,60 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Draw one MDI container and its authoritative tab controls.
+ * RU: Рисовать контейнер MDI и его подтверждённые вкладки.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+    public final class WorkspaceGroup extends Sprite {
+        // EN: Position a container and draw the shared title and background.
+        // RU: Разместить контейнер и нарисовать общий заголовок и фон.
+        public function WorkspaceGroup(left:Number, top:Number, wide:Number, high:Number, caption:String) {
+            super();
+            this.x = left;
+            this.y = top;
+            this.mouseEnabled = false;
+            this.graphics.beginFill(0x26374a);
+            this.graphics.drawRect(0, 0, wide, high);
+            this.graphics.endFill();
+            this.graphics.beginFill(0x314758);
+            this.graphics.drawRect(0, 0, wide, 27);
+            this.graphics.endFill();
+            var title:* = new TextField();
+            title.text = caption;
+            title.textColor = 0xe9eff5;
+            title.x = 6;
+            title.y = 4;
+            title.width = wide - 12;
+            title.height = 22;
+            title.mouseEnabled = false;
+            title.selectable = false;
+            this.addChild(title);
+        }
+
+
+        // EN: Attach a pointer and keyboard target for one admitted tab rectangle.
+        // RU: Присоединить цель указателя и клавиатуры для принятого прямоугольника вкладки.
+        public function tab(left:Number, top:Number, wide:Number, high:Number, caption:String, selected:Boolean):* {
+            var button:* = new Sprite();
+            button.x = left;
+            button.y = top;
+            button.mouseChildren = false;
+            button.tabEnabled = true;
+            button.graphics.beginFill(selected ? 0x52788c : 0x344c61);
+            button.graphics.drawRect(0, 0, wide, high);
+            button.graphics.endFill();
+            var label:* = new TextField();
+            label.text = caption;
+            label.textColor = 0xe9eff5;
+            label.x = 5;
+            label.y = 4;
+            label.width = Math.max(0, wide - 10);
+            label.height = high - 4;
+            label.selectable = false;
+            button.addChild(label);
+            this.addChild(button);
+            return button;
+        }
+    }
+}

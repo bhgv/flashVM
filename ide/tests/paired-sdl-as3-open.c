@@ -71,6 +71,37 @@ static void drag(int x, int y, int dx, int dy)
 }
 
 
+/* EN: Locate a flat tab background in the visible MDI group.
+ * RU: Найти ровный участок фона вкладки видимой группы MDI. */
+static int tab_point(SDL_Renderer *renderer, unsigned int color, int *x, int *y)
+{
+    enum { Width = 850, Height = 470 };
+    static unsigned char pixels[Width * Height * 3]; /* Owner-thread raster sample. */
+    const SDL_Rect region = {80, 52, Width, Height};
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Width * 3) != 0)
+    {
+        return 0;
+    }
+    for (int row = 0; row < Height - 8; row += 3)
+    {
+        for (int col = 0; col < Width - 8; col += 3)
+        {
+            const unsigned char *sample = pixels + (row * Width + col) * 3;
+            const unsigned char *tail = sample + (5 * Width + 5) * 3;
+            const unsigned int a = ((unsigned int)sample[0] << 16) | ((unsigned int)sample[1] << 8) | sample[2];
+            const unsigned int b = ((unsigned int)tail[0] << 16) | ((unsigned int)tail[1] << 8) | tail[2];
+            if (a == color && b == color)
+            {
+                *x = region.x + col + 2;
+                *y = region.y + row + 2;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+
 /* EN: Advance the replay only after the previous visible result exists.
  * RU: Продвинуть сценарий только после появления предыдущего видимого результата. */
 static void advance(SDL_Renderer *renderer)
@@ -78,6 +109,7 @@ static void advance(SDL_Renderer *renderer)
     enum { GrowX = 28, GrowY = 20 };
     static int grip_x, grip_y; /* Resize grip before changing the first pane. */
     static int maximized_y; /* Title sample in the confirmed maximized pane. */
+    static int tab_x, tab_y; /* Point in the other MDI tab before selecting it. */
     static int held_x, held_y; /* Point in the first title before moving it. */
     static int inactive_x, inactive_y; /* Point in the unfocused title before activating it. */
     const unsigned int menu = pixel(renderer, 225, 58);
@@ -298,15 +330,45 @@ static void advance(SDL_Renderer *renderer)
             !source_visible(renderer, x, y)) { return; }
         puts("PASS AS3 reopened the saved source from the workspace");
         click(x + 24, y + 23);
+        chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
+        break;
+    case 40:
+        if (!tab_point(renderer, 0x52788c, &x, &y) ||
+            !title(renderer, 0x3d5369, &inactive_x, &inactive_y)) { return; }
+        click(inactive_x, inactive_y);
+        break;
+    case 41:
+        if (pixel(renderer, inactive_x, inactive_y) != 0x4b657d ||
+            !source_visible(renderer, inactive_x, inactive_y)) { return; }
+        click(inactive_x + 24, inactive_y + 23);
+        chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
+        break;
+    case 42:
+        if (!tab_point(renderer, 0x52788c, &x, &y) ||
+            !tab_point(renderer, 0x344c61, &tab_x, &tab_y)) { return; }
+        click(tab_x, tab_y);
+        break;
+    case 43:
+        if (pixel(renderer, tab_x, tab_y) != 0x52788c ||
+            !title(renderer, 0x4b657d, &x, &y) || !source_visible(renderer, x, y)) { return; }
+        puts("PASS AS3 switched between two documents in one Limbo MDI group");
+        click(x + 24, y + 23);
+        chord(SDLK_d, SDL_SCANCODE_D, KMOD_CTRL);
+        break;
+    case 44:
+        if (tab_point(renderer, 0x344c61, &x, &y) ||
+            !title(renderer, 0x4b657d, &x, &y) || !source_visible(renderer, x, y)) { return; }
+        puts("PASS AS3 detached the focused MDI tab into an ordinary editor");
+        click(x + 24, y + 23);
         select_all();
         type_text("trace(3);");
         click(25, 61);
         break;
-    case 40:
+    case 45:
         if (menu != 0x293d53 || pixel(renderer, 85, 187) != 0x30445b) { return; }
         click(110, 187);
         break;
-    case 41:
+    case 46:
         if (pixel(renderer, 870, 52) != 0x293d53) { return; }
         puts("PASS AS3 asked for confirmation before quitting with unsaved edits");
         click(630, 119);

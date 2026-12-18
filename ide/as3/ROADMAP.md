@@ -11,6 +11,8 @@ session. AS3 draws ordinary panes from committed snapshots, switches
 focus between two panes and mirrors a local title-bar drag to Limbo.
 A corner drag resizes a pane. Subsequent Limbo snapshots preserve its new size
 and handle maximization, docking and restoration of ordinary panes.
+Ctrl+G groups documents, the committed tabs select their document, and Ctrl+D
+detaches it. The paired replay switches tabs and detaches the active editor.
 **Close** retires the focused document through Limbo and leaves the other pane open.
 **Save As** supports cancellation and a Unicode destination. The replay verifies
 that **Save** then writes the same source bytes to the new path.
@@ -53,8 +55,8 @@ presentation packages. SWF 9 is the AS3 target.
 | 8. Comparison and release | Run the same workflows in both packages, compare behavior and measure both under the same load. Make AS3 the default after acceptance and retain the AS2 launcher path. | Verify installed packages, the regression matrix, timings and the switch back to AS2. |
 
 **Next** — wire the remaining menu commands as their windows and
-services become available. The window stage still needs scrolling, full shelf navigation and
-MDI/SDI coverage.
+services become available. The window stage still needs viewport scrolling, full shelf navigation
+and complete geometry controls for MDI roots.
 
 ## Checks for each stage
 
