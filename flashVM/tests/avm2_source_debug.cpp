@@ -15,6 +15,7 @@
 #include "flashvm/source_debug.h"
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
 #include <fstream>
 #include <iterator>
 
@@ -256,7 +257,7 @@ FVM_Result conditional_stop(FVM_Context *context, const FVM_DebugBreakpoint *poi
 
 /* EN: Run the conditional Flex regression in mode without substituting a source map.
  * RU: Выполнить проверку условий Flex в режиме mode со встроенной картой исходников. */
-bool verify_conditions(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
+bool verify_conditions(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image, double *seconds = 0)
 {
     FVM_Context *context = 0;
     if (image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
@@ -269,13 +270,42 @@ bool verify_conditions(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes
     const bool ready = fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
         fvm_debug_set_breakpoint_handler(context, conditional_stop, &probe) == FVM_OK &&
         fvm_debug_step_action(context) == FVM_OK;
+    const std::clock_t start = seconds ? std::clock() : 0;
     const FVM_Result result = ready ? first_frame(image, output, context) : FVM_ERROR;
-    const bool passed = result == FVM_EXCEPTION && probe.stops == 3 &&
+    const std::clock_t end = seconds ? std::clock() : 0;
+    const bool measured = !seconds || (start != std::clock_t(-1) && end != std::clock_t(-1) && end >= start);
+    const bool passed = measured && result == FVM_EXCEPTION && probe.stops == 3 &&
         output.lines.size() == 1 && output.lines[0] == "debug 12";
-    std::printf("ABC source conditions mode %d, %u stops, result %d, %s\n",
-        mode, probe.stops, result, passed ? "PASS" : "FAIL");
+    if (passed && seconds)
+    {
+        *seconds += static_cast<double>(end - start) / CLOCKS_PER_SEC;
+    }
+    else
+    {
+        std::printf("ABC source conditions mode %d, %u stops, result %d, %s\n",
+            mode, probe.stops, result, passed ? "PASS" : "FAIL");
+    }
     fvm_context_destroy(context);
     return passed;
+}
+
+
+/* EN: Measure process CPU time per verified movie with its three source stops.
+ * RU: Измерить процессорное время фильма с тремя проверенными остановками по исходнику. */
+bool benchmark_conditions(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
+{
+    const unsigned int samples = 100;
+    double seconds = 0;
+    for (unsigned int sample = 0; sample < samples; ++sample)
+    {
+        if (!verify_conditions(runtime, mode, image, &seconds))
+        {
+            return false;
+        }
+    }
+    std::printf("Mode %d: %.2f microseconds CPU to load and run the first frame with 3 source stops (%u runs)\n",
+        mode, 1e6 * seconds / samples, samples);
+    return true;
 }
 
 
@@ -386,10 +416,18 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
     const bool conditions_only = !std::strcmp(argv[1], "--conditions");
-    if (argc == 3 && (conditions_only || !std::strcmp(argv[1], "--locals")))
+    const bool benchmark = !std::strcmp(argv[1], "--benchmark-conditions");
+    if (argc == 3 && (conditions_only || benchmark || !std::strcmp(argv[1], "--locals")))
     {
         std::ifstream input(argv[2], std::ios::binary);
         const Bytes image((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+        if (benchmark)
+        {
+            const bool passed = benchmark_conditions(runtime, FVM_EXECUTION_INTERPRETER, image) &&
+                benchmark_conditions(runtime, FVM_EXECUTION_JIT, image);
+            fvm_runtime_destroy(runtime);
+            return passed ? EXIT_SUCCESS : EXIT_FAILURE;
+        }
         const bool interpreted = conditions_only ? verify_conditions(runtime, FVM_EXECUTION_INTERPRETER, image) :
             verify_project_locals(runtime, FVM_EXECUTION_INTERPRETER, image);
         const bool compiled = conditions_only ? verify_conditions(runtime, FVM_EXECUTION_JIT, image) :

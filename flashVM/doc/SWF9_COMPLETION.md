@@ -63,7 +63,7 @@ of its ABC and correct resource linking.
 - [x] Run the 22-test AVM2 playback suite on native x86-64 and QEMU x86, ARMv7, ARM64, RV32 and RV64. Record interpreter and JIT execution on each. [Port results](#v02299)
 - [x] Run graphics and media on all six Linux ABIs, the hosted StyxRPC bridge on Linux64 and the portable SDK on the three 32-bit targets. [Software profile results](#v02300)
 - [ ] Complete hosted StyxRPC on the 32-bit ABIs and record physical display, input, audio and capture results. [Remaining platform checks](#v02300)
-- [ ] Repeat startup, first-frame, advance, debugging and garbage collection measurements using the recorded method. Publish observed coverage and limits. Release requires reproducible evidence for claimed features, an independent corpus and AS3 projects built, run and debugged with the native toolchain. [Acceptance and performance](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance)
+- [x] Repeat startup, first-frame, advance, debugging and garbage collection measurements using the recorded method. Publish observed coverage and limits. Release requires reproducible evidence for claimed features, an independent corpus and AS3 projects built, run and debugged with the native toolchain. [Measurements](#v02301) · [Acceptance and performance](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance)
 
 ## Stages at v0.2258
 
@@ -215,6 +215,46 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2301
+
+Three native Linux x86-64 runs used GCC 14.2 and the AGG, fonts, image
+codecs and StyxRPC profile with the default CMake build type. Each sample
+per engine uses 200 new movie contexts and first frames, 1,400 advances
+and explicit collections, and 100 debug runs. The debug test checks three
+source stops, the selected engine, the return value and the final trace
+and exception on every run. The ordinary conditional test and four CTest
+regressions for shared Loader domains and native projects passed.
+
+Ranges are means per operation across the three samples, in process CPU
+microseconds. Startup covers context creation and setup in a running VM.
+The debug sample measures loading and first-frame execution with local
+source callbacks. UI latency and remote debugger transport require their
+own measurements.
+
+| Engine | Context startup | Load and first frame | Advance | Collect | Debug first frame with three stops |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Interpreter | 35.68–40.80 | 982.67–1,145.18 | 70.14–83.96 | 63.26–76.24 | 471.40–577.00 |
+| JIT | 36.31–43.27 | 1,093.78–1,355.75 | 79.63–97.47 | 62.24–77.05 | 498.63–531.70 |
+
+Use the [font and StyxRPC profile](#enable-fonts-and-styxrpc-in-the-same-profile)
+and the Flex and Player 9 SDK paths from the source corpus. Fresh Timeline
+builds differ from the earlier inputs only in the Flex `ProductInfo` tag.
+
+```sh
+sh flashVM/tests/fixtures/avm2/build-graphics.sh "$fixtures" Timeline
+(
+  cd flashVM/tests/fixtures/avm2
+  "$FLEX_HOME/bin/mxmlc" -compiler.source-path=. -target-player=9.0.0 -swf-version=9 \
+    -compiler.debug=true -compiler.compress=false -compiler.omit-trace-statements=false \
+    -static-link-runtime-shared-libraries=true -output="$fixtures/DebugMovie.swf" demo/DebugMovie.as
+)
+cmake --build "$profile" --target flashvm_tests_avm2_timeline flashvm_tests_avm2_source_debug
+for sample in 1 2 3; do
+  "$profile/flashvm_tests_avm2_timeline" --benchmark "$fixtures"/Timeline-*.swf
+  "$profile/flashvm_tests_avm2_source_debug" --benchmark-conditions "$fixtures/DebugMovie.swf"
+done
+```
 
 ## v0.2300
 

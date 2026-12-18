@@ -26,6 +26,7 @@ const unsigned ReferenceTicksLimit = 1000; /* Bound a single external trace chec
  * RU: Суммировать процессорное время проверенных прогонов таймлайна из исходника. */
 struct Timing
 {
+    double startup;  /* Create and configure one movie context. */
     double open;     /* Read the memory image and run the first frame. */
     double advance;  /* Advance the root timeline by one tick. */
     double collect;  /* Run one foreground collection between ticks. */
@@ -340,6 +341,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
             bool reference_lines = false)
 {
     FVM_Context *context = 0;
+    const std::clock_t startup = timing ? std::clock() : 0;
     if (image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
     {
         return false;
@@ -351,9 +353,10 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
         fvm_avm1_set_data_request_ex(context, service_request, &sent) == FVM_OK)) &&
         fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
         fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK;
+    bool measured = !timing || accumulate(startup, timing->startup);
     const std::clock_t open = timing ? std::clock() : 0;
     FVM_Result result = ready ? first_frame(image, output, context) : FVM_ERROR;
-    bool measured = !timing || accumulate(open, timing->open);
+    measured = measured && (!timing || accumulate(open, timing->open));
     for (unsigned tick = 1; result == FVM_OK && tick < ticks; ++tick)
     {
         const std::clock_t gc = timing ? std::clock() : 0;
@@ -480,6 +483,8 @@ int main(int argc, char **argv)
         }
         if (passed && benchmark)
         {
+            std::printf("Mode %d: %.2f microseconds CPU to create and configure a context (%u runs)\n",
+                modes[i], 1e6 * timing.startup / timing.movies, timing.movies);
             std::printf("Mode %d: %.2f microseconds CPU to open (%u runs), advance %.2f, collect %.2f (%u ticks)\n",
                 modes[i], 1e6 * timing.open / timing.movies, timing.movies,
                 1e6 * timing.advance / timing.ticks, 1e6 * timing.collect / timing.ticks, timing.ticks);
