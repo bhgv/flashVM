@@ -59,7 +59,7 @@ of its ABC and correct resource linking.
 
 ### 8. Run release acceptance
 
-- [ ] Run independent SWF 9 movies with AVM1, AVM2 and mixed loading, SWF 1–8 regressions and native AS3 toolchain projects. Compare traces, frames, errors, task shutdown and debugging. Record corpus provenance and reproduction commands.
+- [x] Run independent SWF 9 movies with AVM1, AVM2 and mixed loading, SWF 1–8 regressions and native AS3 toolchain projects. Compare traces, frames, errors, task shutdown and debugging. Record corpus provenance and reproduction commands. [Release corpus](#v02298)
 - [x] Run the 22-test AVM2 playback suite on native x86-64 and QEMU x86, ARMv7, ARM64, RV32 and RV64. Record interpreter and JIT execution on each. [Port results](#v02272)
 - [ ] Complete the graphics, media and StyxRPC profiles for the port matrix and record physical display, input, audio and capture results.
 - [ ] Repeat startup, first-frame, advance, debugging and garbage collection measurements using the recorded method. Publish observed coverage and limits. Release requires reproducible evidence for claimed features, an independent corpus and AS3 projects built, run and debugged with the native toolchain. [Acceptance and performance](AVM2_ROADMAP.md#7-swf-9-acceptance-and-performance)
@@ -214,6 +214,28 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2298
+
+The three x86-64 profiles passed 865 SWF 9 corpus and reference cases
+(295 with fonts and StyxRPC, 295 with fonts, 275 with StyxRPC and without
+fonts) and 18 focused ABC checks. The font profiles passed all 2,179
+Player 9 declarations. The others passed 2,081, with 98 tied to tests that
+were not run in that profile. Both native AS3 project checks passed in
+the DisVM interpreter and JIT, each loading the generated films in both
+FlashVM engines. The mixed-movie checks exercised AVM1 roots, AVM2 child
+domains and VFS loading.
+[Corpus and report commands](#source-built-playback-corpus) · [Native project commands](#native-build-and-debug-acceptance)
+
+The reference runner advances generated two-frame FWS versions 1, 2 and
+3 with background changes. The legacy runner and native regressions
+passed for SWF 4–8. The 10 external AVM1 traces match the original films
+and expected outputs at [Ruffle revision 02ba23c](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm1).
+Run `undefined_to_string_swf6`, `swf6_string_as_bool`, `equals_swf5`
+and `biturshift_swf8` directly. Pass `--timeline 1` for the six
+`equals2_swf{5,6,7}` and `lessthan2_swf{5,6,7}` films, then compare the
+entire trace to the corresponding `output.txt`.
+[Legacy runner](SWF_REFERENCE_RUNNER.md) · [Generated timeline fixtures](../scripts/test_reference_runner.py)
 
 ## v0.2297
 

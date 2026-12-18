@@ -61,6 +61,14 @@ def run(args, code, output=None):
 
 with tempfile.TemporaryDirectory() as directory:
     root = pathlib.Path(directory)
+    # EN: Open and advance early uncompressed timelines with no ActionScript.
+    # RU: Открыть и продвинуть ранние несжатые таймлайны без ActionScript.
+    early = tag(9, b"\x12\x34\x56") + tag(1) + tag(9, b"\x56\x34\x12") + tag(1) + tag(0)
+    for version in (1, 2, 3):
+        path = root / f"timeline-v{version}.swf"
+        path.write_bytes(movie(early, version))
+        run(["--timeline", "2", str(path)], 0, b"")
+
     raw = movie(
         tag(9, b"\x12\x34\x56")
         + tag(12, actions("one"))
