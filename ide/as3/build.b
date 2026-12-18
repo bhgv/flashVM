@@ -1,0 +1,50 @@
+# Copyright (c) 2026 bhgv
+# EN: Build the AS3 desktop entry and scene snapshots with the DisVM compiler service.
+# RU: Собрать входной AS3-модуль и снимок сцены IDE сервисом компиляции DisVM.
+
+implement DesktopAs3Build;
+include "sys.m";
+include "fircompiler.m";
+include "idefileops.m";
+
+
+DesktopAs3Build: module
+{
+    init: fn(); # Build from the staged inputs and write the private SWF output.
+};
+
+
+# EN: Compile and link the staged desktop sources, then export the complete movie.
+# RU: Скомпилировать и связать подготовленные исходники IDE, затем записать готовый фильм.
+init()
+{
+    sys := load Sys Sys->PATH;
+    native := load Fircompiler Fircompiler->PATH;
+    files := load Idefileops Idefileops->PATH;
+    if (native == nil || files == nil) {
+        raise sys->sprint("load desktop AS3 compiler services: %r");
+    }
+    source := "DesktopView.as3";
+    scene := "DesktopView.swlp";
+    (sourceStatus, input) := files->readbytes(sys, source, Fircompiler->MaxWorkspaceSource);
+    (sceneStatus, layout) := files->readbytes(sys, scene, Idefileops->MaxBytes);
+    if (sourceStatus != Idefileops->Ok || sceneStatus != Idefileops->Ok) {
+        raise "read desktop AS3 source or scene";
+    }
+    sourcePath := "/project/" + source;
+    scenePath := "/project/" + scene;
+    (stage, movie, nil, diagnostic, nil, line, nil, nil, location, detail) :=
+        native->compileproject(1, 0, input, sourcePath, array[] of {(scenePath, layout)});
+    if (stage != Fircompiler->Ok) {
+        if (location == nil) {
+            location = source;
+        }
+        if (detail == nil) {
+            detail = diagnostic;
+        }
+        raise sys->sprint("%s:%d: %s", location, line, detail);
+    }
+    if (files->writebytes(sys, "desktop-view.swf", movie, 1) != Idefileops->Ok) {
+        raise sys->sprint("write desktop-view.swf: %r");
+    }
+}

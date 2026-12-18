@@ -5,6 +5,7 @@ import argparse
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 from test_as3_metadata import verify_metadata
@@ -91,6 +92,20 @@ def verify_asinc(runtime, directory, mode, worker, fixtures):
                 subprocess.run((worker, film, fixtures / "trace.txt"), check=True, timeout=30)
 
 
+# EN: Build the real AS3 desktop and run its constructor in both FlashVM engines.
+# RU: Собрать реальный экран IDE на AS3 и выполнить его конструктор в обоих движках FlashVM.
+def verify_desktop(runtime, directory, mode, player):
+    builder = Path(__file__).resolve().parents[2] / "ide" / "build_as3_view.py"
+    movie = directory / "desktop-view.swf"
+    expected = directory / "desktop-trace.txt"
+    expected.write_text("Dis IDE AS3 view ready\n", encoding="utf-8")
+    command = [sys.executable, builder, movie, "--disvm", runtime]
+    if mode == "--no-jit":
+        command.append(mode)
+    subprocess.run(command, check=True, timeout=30)
+    subprocess.run((player, expected, movie), check=True, timeout=30)
+
+
 # EN: Compile project sources with runtime in the selected mode. Execute each
 # borrowed FlashVM test with the files from that build before removing them.
 # RU: Собрать исходники runtime в выбранном режиме. Запустить заимствованные
@@ -99,6 +114,7 @@ def verify(runtime, sources, mode, scalar, document, debugger, button, worker):
     with TemporaryDirectory(prefix="native-as3-playback-") as work:
         directory = Path(work)
         check(runtime, sources, mode, directory)
+        verify_desktop(runtime, directory, mode, scalar)
         trace = sources / "trace.txt"
         defaults = sources / "defaults-trace.txt"
         checks = (

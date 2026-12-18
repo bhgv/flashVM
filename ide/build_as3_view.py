@@ -1,30 +1,36 @@
 # Copyright (c) 2026 bhgv
-"""Build the experimental DesktopIDE SWF 9 with the Flex SDK.
-Собрать экспериментальное представление DesktopIDE SWF 9 через SDK Flex.
+"""Build the DesktopIDE SWF 9 with the native DisVM compiler service.
+Собрать DesktopIDE SWF 9 штатным сервисом компиляции DisVM.
 """
 import argparse
 from pathlib import Path
+import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
 
-# EN: Compile into temporary storage and replace the selected asset after success.
-# RU: Собрать во временный файл и заменить ресурс после успешной сборки.
+# EN: Compile staged AS3 and scene snapshots, then publish only a successful movie.
+# RU: Собрать снимки AS3 и сцены, затем опубликовать только успешно собранный фильм.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--mxmlc", type=Path, required=True)
+    parser.add_argument("--disvm", type=Path, required=True,
+                        help="DisVM executable built with DVM_RUNTIME_COMPILER enabled")
+    parser.add_argument("--no-jit", action="store_true", help="Run the build module in the DisVM interpreter")
     args = parser.parse_args()
     output = args.output.resolve()
-    source = Path(__file__).resolve().with_name("as3") / "DesktopView.as"
+    runtime = args.disvm.resolve()
+    compiler = runtime.with_name("desktop-as3-build.dis")
+    if not compiler.is_file():
+        parser.error(f"missing compiler companion: {compiler}")
+    sources = Path(__file__).resolve().with_name("as3")
     with TemporaryDirectory(prefix="desktop-as3-", dir=output.parent) as temp:
-        movie = Path(temp) / "DesktopView.swf"
-        subprocess.run((
-            str(args.mxmlc.resolve()), "-target-player=9.0.0", "-swf-version=9",
-            "-default-size", "960", "640", "-compiler.compress=false", "-compiler.omit-trace-statements=false",
-            "-static-link-runtime-shared-libraries=true", f"-output={movie}", str(source),
-        ), check=True)
-        movie.replace(output)
+        work = Path(temp)
+        for name in ("DesktopView.as3", "DesktopView.swlp"):
+            shutil.copyfile(sources / name, work / name)
+        mode = "--no-jit" if args.no_jit else "--jit"
+        subprocess.run((runtime, "--native-spawn", mode, compiler), cwd=work, check=True)
+        (work / "desktop-view.swf").replace(output)
 
 
 if __name__ == "__main__":

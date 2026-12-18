@@ -36,6 +36,12 @@ if(DVM_RUNTIME_COMPILER)
         add_custom_target(disvm_${example} ALL DEPENDS "${product}")
         list(APPEND compiler_examples "${product}")
     endforeach()
+    set(desktop_as3_source "${root}/ide/as3/build.b")
+    set(desktop_as3_builder "${CMAKE_CURRENT_BINARY_DIR}/desktop-as3-build.dis")
+    add_custom_command(OUTPUT "${desktop_as3_builder}" "${CMAKE_CURRENT_BINARY_DIR}/desktop-as3-build.sbl"
+        COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes} -o "${desktop_as3_builder}" "${desktop_as3_source}"
+        DEPENDS limbo_dis "${desktop_as3_source}" ${module_headers} VERBATIM)
+    list(APPEND compiler_examples "${desktop_as3_builder}")
     add_custom_target(disvm_compiler_examples ALL DEPENDS ${compiler_examples})
     add_dependencies(disvm_compiler_examples disvm_native_modules)
     add_dependencies(disvm disvm_compiler_examples)

@@ -21,13 +21,14 @@ if(FVM_BUILD_TESTS)
         find_package(Python3 COMPONENTS Interpreter QUIET)
     endif()
 endif()
-set(FVM_DISVM_AS3_RUNTIME "" CACHE FILEPATH "Built DisVM executable with its as3-project.dis fixture")
+set(FVM_DISVM_AS3_RUNTIME "" CACHE FILEPATH "Built DisVM executable with its AS3 project and desktop companions")
 if(FVM_BUILD_TESTS AND FVM_DISVM_AS3_RUNTIME)
     get_filename_component(disvm_as3_directory "${FVM_DISVM_AS3_RUNTIME}" DIRECTORY)
     set(disvm_as3_worker "${PROJECT_SOURCE_DIR}/../disVM/runtime/test_as3_project_playback.py")
     if(CMAKE_CROSSCOMPILING OR NOT Python3_Interpreter_FOUND OR
        NOT EXISTS "${disvm_as3_worker}" OR NOT EXISTS "${FVM_DISVM_AS3_RUNTIME}" OR
-       NOT EXISTS "${disvm_as3_directory}/as3-project.dis")
+       NOT EXISTS "${disvm_as3_directory}/as3-project.dis" OR
+       NOT EXISTS "${disvm_as3_directory}/desktop-as3-build.dis")
         message(FATAL_ERROR "The native AS3 project checks require a native build, Python 3 and a built DisVM compiler runtime")
     endif()
     add_custom_target(flashvm_avm2_native_project_checks DEPENDS
