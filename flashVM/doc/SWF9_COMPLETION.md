@@ -27,7 +27,7 @@ of its ABC and correct resource linking.
 
 ### 3. Complete SWF 9 playback and Player 9 APIs
 
-- [ ] Check scenes, labels, navigation, frame and input order, object lifetime, masks and depths on independent SWFs. Compare AVM1, AVM2 and mixed loading, including cancellation, listener removal, unloading and domain release. Recheck the remaining `LoaderContext` behavior against current tests and reference behavior.
+- [x] Check scenes, labels, navigation, frame and input order, object lifetime, masks and depths on independent SWFs. Compare AVM1, AVM2 and mixed loading, including cancellation, listener removal, unloading and domain release. Recheck the remaining `LoaderContext` behavior against current tests and reference behavior. [Timeline and loading acceptance](#v02285)
 - [x] Implement layout of HTML images in `TextField`. Check width, alignment, wrapping, relayout after loading and text replacement. Verify pixels and line geometry alongside the existing image identity checks. [Layout and pixel checks](AVM2_TEXT_REFLECTION.md#image-positions-in-html-text)
 - [x] Route IME composition through text input and focus. Verify updates, commit, cancellation and focus changes through the native API and the SDL2 event queue. [Composition input](FVM_INPUT_DISPATCH_COMPOSITION.md)
 - [ ] Exercise the IME path with physical input and document the host profiles.
@@ -213,6 +213,24 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2285
+
+When a script constructs a display subclass, it uses the nearest available
+linked symbol in the same SWF dictionary. Authored `TextField` children keep
+their placement names and populate typed fields before the constructor runs.
+The three independent films check inherited children and five ticks each of
+`nextScene` and `prevScene` in both engines. The three Linux profiles passed
+289, 289 and 269 SWF 9 tests and six focused AVM2 checks each.
+[Timeline implementation](../src/avm2/scene.cpp) · [Registered references](../cmake/tests/Swf9Reference.cmake)
+
+The corpus also exercises mixed AVM1 and AVM2 loading, buffered and stream
+loading, cancellation, reuse and domain teardown. `loadBytes` uses the
+context's application domain. URL `load` accepts `checkPolicyFile = false`
+and `securityDomain = null` in this profile. Native and SDL2 queue composition
+passed in both Flex variants using SDL's dummy driver. Physical IME input
+remains an acceptance item for a host with a display and input devices.
+[Loader context](AVM2_SWF_LOADER.md) · [Composition input](FVM_INPUT_DISPATCH_COMPOSITION.md)
 
 ## v0.2284
 

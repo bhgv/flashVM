@@ -172,6 +172,9 @@ names = (
     "superinterface_call",
     "superinterface_instanceof",
     "constructors_vs_timeline",
+    "movieclip_super_is_symbol",
+    "movieclip_next_scene",
+    "movieclip_prev_scene",
 )
 for name in names:
     source = fixtures / name / "test.swf"

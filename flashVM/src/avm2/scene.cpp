@@ -157,6 +157,24 @@ bool symbol_visible(const FVM_AVM2Movie &movie, const Class &klass)
 }
 
 
+/* EN: Find the closest available timeline symbol of index in this dictionary.
+ * Character zero identifies the document and does not provide reusable art.
+ * RU: Найти ближайший доступный символ таймлайна класса index в данном словаре.
+ * Нулевой идентификатор обозначает документ и не используется как повторяемый символ. */
+static unsigned long display_symbol(const FVM_AVM2Movie &movie, size_t index)
+{
+    for (size_t current = index; current != FVM_AVM2_NO_CLASS; current = movie.classes[current].base_class)
+    {
+        const Class &klass = movie.classes[current];
+        if (klass.symbol && symbol_visible(movie, klass))
+        {
+            return klass.symbol;
+        }
+    }
+    return 0;
+}
+
+
 /* [GC:] EN/RU: See scene.hpp. / См. scene.hpp. */
 FVM_Result construct_class_value(Script &script, FVM_AVM2Movie &domain, size_t index, const FVM_Value &token,
                                  size_t count, const FVM_Value *args, size_t available, unsigned int depth,
@@ -176,10 +194,11 @@ FVM_Result construct_class_value(Script &script, FVM_AVM2Movie &domain, size_t i
             return result;
         }
     }
-    const unsigned long symbol = symbol_visible(domain, klass) ? klass.symbol : 0;
     FVM_Context *context = script.context;
     FVM_Object *receiver = 0;
     const bool display = !ordinary_base(klass.base) && klass.base != NativeFont;
+    const unsigned long symbol = display ? display_symbol(domain, index) :
+        symbol_visible(domain, klass) ? klass.symbol : 0;
     FVM_Result result;
     if (klass.base == NativeFont)
     {

@@ -5062,7 +5062,10 @@ FVM_Result fvm_movieclip_scene_update(FVM_Context *c, FVM_Object *o, FVM_Object 
             return r;
         }
     }
-    if (!static_art(o) && placement->properties.find("name") != placement->properties.end())
+    /* EN: AS3 authored text is a named TextField even though its art is static.
+     * RU: Авторский текст AS3 имеет имя TextField при статичной графике. */
+    const bool named_avm2_text = c->avm2_domains && fvm_movieclip_text_field(o);
+    if ((!static_art(o) || named_avm2_text) && placement->properties.find("name") != placement->properties.end())
     {
         FVM_Value name = placement->properties["name"];
         if (name.type != FVM_VALUE_STRING || std::memchr(name.string, 0, fvm_string_size(name)))
