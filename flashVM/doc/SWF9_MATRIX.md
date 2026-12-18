@@ -94,6 +94,12 @@ converted to strings. Rejected films leave the active root in place.
 In v0.2266 all three x86-64 profiles passed the ABC, exception and background
 GC checks. They also passed 254, 254 and 239 SWF 9 tests respectively.
 
+In v0.2268 the native AS3 compiler converts numeric literal keys to strings
+before `newobject`. The Build and Debug fixture exercises identifier, quoted
+and numeric names in the same object and reads each value in FlashVM.
+Rebuild previously generated native movies that used numeric literal keys.
+[ABC emission](../../fir/v1/compiler/abc_dynamic.inc) · [Project fixture](../tests/fixtures/avm2/project/DefaultsDocument.as3)
+
 ### Typed returns
 
 In v0.2267 `returnvoid` uses `undefined` as its input to declared result

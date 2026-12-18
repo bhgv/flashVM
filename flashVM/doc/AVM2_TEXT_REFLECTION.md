@@ -135,6 +135,17 @@ build/text/flashvm_tests_avm2_text --reference flashVM/tests/fixtures/geometry.t
   /path/to/paragraphs-swf9.swf /path/to/edittext_paragraph_methods/output.txt
 ```
 
+### Image positions in HTML text
+
+In AVM2 `htmlText`, an `<img>` with a `src` attribute occupies one UTF-16
+position in `text`. That position contains a space with a font size of 2.
+It survives `condenseWhite` and appears for unnamed images as well.
+`getImageReference(id)` continues to return the display object or Loader
+for the first matching named source. Assigning `text` removes the markup
+and its named references. Image dimensions, alignment and wrapping still
+need to be integrated into visual layout.
+[Markup parser](../src/standard/text_html.cpp) · [SWF 9 tests](../tests/fixtures/avm2/demo/Player9MovieSecurityMovie.as) · [Independent image markup traces](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/html_text_img_parsing)
+
 ### Embedded Font
 
 Instantiate a subclass of `flash.text.Font` linked to DefineFont2 or

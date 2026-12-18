@@ -31,8 +31,10 @@ static int task_closure(FirAbcProgram *program, const FirInstruction *ins)
 }
 
 
-/* EN: Emit literal values in source order and clear the slots created for array elisions.
- * RU: Выпустить значения в исходном порядке и удалить слоты пропущенных элементов. */
+/* EN: Emit literal values in source order, converting object keys to String
+ * and clearing the slots created for array elisions.
+ * RU: Выпустить значения в исходном порядке, привести ключи объекта к String
+ * и удалить слоты пропущенных элементов массива. */
 static int lower_literal(FirAbcProgram *program, const FirModule *module, const FirInstruction *ins)
 {
     int values[FIR_LIMIT];
@@ -50,9 +52,14 @@ static int lower_literal(FirAbcProgram *program, const FirModule *module, const 
     {
         program->stack = stack;
     }
-    for (unsigned i = count; i; --i)
+    for (unsigned i = 0; i < count; ++i)
     {
-        local(program, ABC_LOAD, values[i - 1]);
+        const int value = values[count - 1 - i];
+        local(program, ABC_LOAD, value);
+        if (!array && i % 2 == 0 && module->values[value].type != T_STRING)
+        {
+            fir_abc_byte(code, ABC_TO_STRING);
+        }
     }
     fir_abc_operand(code, array ? ABC_NEW_ARRAY : ABC_NEW_OBJECT, array ? count : count / 2);
     for (int hole = ins->b; hole >= 0;)

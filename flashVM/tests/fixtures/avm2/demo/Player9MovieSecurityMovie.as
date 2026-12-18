@@ -65,11 +65,18 @@ package demo
          * RU: Разрешить авторское изображение и изображение из именованного загрузчика VFS. */
         private function images():void
         {
+            var sample:TextField = new TextField();
+            sample.htmlText = "A<img src='one.jpg'>B<img id='empty' src=''>C<img id='no-source'>D";
+            trace("image positions", "[" + sample.text + "]", sample.getTextFormat(1, 2).size);
+            sample.condenseWhite = true;
+            sample.htmlText = "A   <img src='one.jpg'>   B";
+            trace("condensed image", "[" + sample.text + "]");
             markup = new TextField();
             addChild(markup);
             markup.htmlText = '<IMG src="peer.swf" ID="a&amp;b"/>' +
                 '<img id="local" src="demo.Player9HTMLIcon"/>' +
                 '<img id="a&amp;b" src="missing.swf"/>plain';
+            trace("named image positions", "[" + markup.text + "]");
             var embedded:Object = markup.getImageReference("local");
             trace("embedded", embedded is Player9HTMLIcon, embedded === markup.getImageReference("local"));
             var image:Loader = markup.getImageReference("a&b") as Loader;

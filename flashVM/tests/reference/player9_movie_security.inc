@@ -58,8 +58,8 @@ bool script_grant(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &ima
 }
 
 
-/* EN: Check named image identity, a single VFS load and invalidation on text assignment.
- * RU: Проверить идентичность именованного изображения, одну загрузку VFS и удаление ссылки при замене текста. */
+/* EN: Check image positions and identities, one VFS load and invalidation on text assignment.
+ * RU: Проверить позиции и идентичность изображений, одну загрузку VFS и удаление ссылки при замене текста. */
 bool markup_images(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image)
 {
     const char *base = "https://parent.test/policy.swf?role=html";
@@ -78,9 +78,10 @@ bool markup_images(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &im
     {
         result = movie.advance();
     }
-    const char *const traces[] = {"embedded true true", "external true true", "missing null null",
+    const char *const traces[] = {"image positions [A B CD] 2", "condensed image [A  B]", "named image positions [   plain]",
+        "embedded true true", "external true true", "missing null null",
         "inline first frame", "external completed true", "image removed null null"};
-    return movie.match(mode, traces, 6, result == FVM_OK && peer.opened != 1 ? FVM_ERROR : result);
+    return movie.match(mode, traces, sizeof(traces) / sizeof(*traces), result == FVM_OK && peer.opened != 1 ? FVM_ERROR : result);
 }
 
 

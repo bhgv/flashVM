@@ -124,6 +124,7 @@ static inline const FirAbcMember *fir_abc_member(const char *name)
         {"scaleY", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
         {"alpha", FIR_ABC_READ | FIR_ABC_WRITE, 0, 0, T_F64},
         {"@stage", FIR_ABC_READ | FIR_ABC_DISPLAY_LINK, 0, 0, T_ANY},
+        {"@loaderInfo", FIR_ABC_READ | FIR_ABC_DISPLAY_LINK, 0, 0, T_ANY},
         {"graphics", FIR_ABC_READ | FIR_ABC_GRAPHICS, 0, 0, T_ANY},
         {"currentFrame", FIR_ABC_READ | FIR_ABC_TIMELINE, 0, 0, T_F64},
         {"@currentLabel", FIR_ABC_READ | FIR_ABC_TIMELINE, 0, 0, T_STRING},

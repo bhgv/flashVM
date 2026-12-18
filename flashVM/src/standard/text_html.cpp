@@ -254,9 +254,20 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
                      (list_tag && (close || (!plain.empty() && plain.back() != '\r'))));
                 const bool font = equal(source + name, source + after, "font");
                 const bool self_closed = end > name && source[end - 1] == '/';
-                if (images && !close && equal(source + name, source + after, "img"))
+                if (!legacy_breaks && !close && equal(source + name, source + after, "img") &&
+                    image_attributes(source + after, source + end - (self_closed ? 1 : 0), images))
                 {
-                    image_attributes(source + after, source + end - (self_closed ? 1 : 0), *images);
+                    /* EN: An image contributes a size-two space even when whitespace is condensed.
+                     * RU: Изображение добавляет пробел размера два даже при сжатии пробелов. */
+                    FontStyle marker = styles.back();
+                    marker.size = 2;
+                    const FVM_Result result = append(" ", 1, marker, decoration, plain, runs);
+                    if (result != FVM_OK)
+                    {
+                        return result;
+                    }
+                    observed[marker.kerning] = true;
+                    space_tail = true;
                 }
                 unsigned int *depth = 0;
                 if (equal(source + name, source + after, "b"))

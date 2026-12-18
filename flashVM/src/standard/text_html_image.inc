@@ -4,13 +4,14 @@
  */
 
 
-/* EN: Decode the first id and src attributes of IMG in [first,last).
- * Append valid descriptors to images in document order.
- * RU: Декодировать первые id и src тега IMG в [first,last).
- * Добавить правильные записи в images в порядке следования в документе. */
-void image_attributes(const char *first, const char *last, fvm_detail::vector<FVM_TextHTMLImage> &images)
+/* EN: Parse IMG attributes in [first,last) and report whether src was present.
+ * Append a descriptor with a nonempty id and src when images is supplied.
+ * RU: Разобрать атрибуты IMG в [first,last) и сообщить, был ли указан src.
+ * Если передан images, добавить запись с непустыми id и src. */
+bool image_attributes(const char *first, const char *last, fvm_detail::vector<FVM_TextHTMLImage> *images)
 {
     FVM_TextHTMLImage image;
+    bool has_source = false;
     const char *cursor = first;
     while (cursor < last)
     {
@@ -47,8 +48,9 @@ void image_attributes(const char *first, const char *last, fvm_detail::vector<FV
         {
             read_attribute(value, cursor, FVM_TEXT_HTML_MAX_BYTES, image.id);
         }
-        else if (image.source.empty() && equal(name, end, "src"))
+        else if (!has_source && equal(name, end, "src"))
         {
+            has_source = true;
             read_attribute(value, cursor, FVM_TEXT_HTML_MAX_BYTES, image.source);
         }
         if (quote && cursor < last)
@@ -56,8 +58,9 @@ void image_attributes(const char *first, const char *last, fvm_detail::vector<FV
             ++cursor;
         }
     }
-    if (!image.id.empty() && !image.source.empty())
+    if (images && !image.id.empty() && !image.source.empty())
     {
-        images.push_back(image);
+        images->push_back(image);
     }
+    return has_source;
 }

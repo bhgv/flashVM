@@ -136,6 +136,17 @@ build/text/flashvm_tests_avm2_text --reference flashVM/tests/fixtures/geometry.t
   /path/to/paragraphs-swf9.swf /path/to/edittext_paragraph_methods/output.txt
 ```
 
+### Позиции изображений в HTML-тексте
+
+В `htmlText` AVM2 тег `<img>` с атрибутом `src` занимает одну позицию
+UTF-16 в `text`. В этой позиции находится пробел с размером шрифта 2.
+Он сохраняется при `condenseWhite` и добавляется также для изображений
+без имени. `getImageReference(id)` возвращает объект сцены или Loader
+первого подходящего именованного источника. Присваивание `text` удаляет
+разметку и её именованные ссылки. Размеры изображений, выравнивание и
+обтекание ещё предстоит связать с визуальной раскладкой.
+[Парсер разметки](../src/standard/text_html.cpp) · [Проверки SWF 9](../tests/fixtures/avm2/demo/Player9MovieSecurityMovie.as) · [Независимые трассы HTML-изображений](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/html_text_img_parsing)
+
 ### Встроенные шрифты Font
 
 Подкласс `flash.text.Font` получает контуры DefineFont2 или DefineFont3

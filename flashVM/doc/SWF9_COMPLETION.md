@@ -1,6 +1,6 @@
 # SWF 9, AVM2 and AS3 toolchain completion plan
 
-[Русский](SWF9_COMPLETION.ru.md) · [Implementation history](AVM2_ROADMAP.md) · [v0.2259 baseline](#v02259) · [v0.2265 results](#v02265)
+[Русский](SWF9_COMPLETION.ru.md) · [Implementation history](AVM2_ROADMAP.md) · [v0.2259 baseline](#v02259) · [v0.2268 results](#v02268)
 
 The goal is playback of Flash Player 9 content with AVM1 and AVM2, JIT on all
 six architectures, FlashVM extension parity and AS3 builds from Dis IDE.
@@ -28,7 +28,7 @@ of its ABC and correct resource linking.
 ### 3. Complete SWF 9 playback and Player 9 APIs
 
 - [ ] Check scenes, labels, navigation, frame and input order, object lifetime, masks and depths on independent SWFs. Compare AVM1, AVM2 and mixed loading, including cancellation, listener removal, unloading and domain release. Recheck the remaining `LoaderContext` behavior against current tests and reference behavior.
-- [ ] Implement layout of named HTML images in `TextField`. Check width, alignment, wrapping, relayout after loading and text replacement. Verify pixels and line geometry alongside the existing image identity checks.
+- [ ] Implement layout of named HTML images in `TextField`. Check width, alignment, wrapping, relayout after loading and text replacement. Verify pixels and line geometry alongside the existing image identity checks. [Text positions verified in v0.2268](AVM2_TEXT_REFLECTION.md#image-positions-in-html-text)
 - [ ] Integrate operating-system IME composition with text input and focus. Verify updates, commit, cancellation and focus changes. Exercise physical input and document the host profiles.
 - [ ] Close reference-confirmed gaps in display and assets, fonts and rich text, BitmapData, filters, audio and video, built-ins and E4X, ByteArray/AMF, timers, networking and storage. Check observable behavior and errors. A passing member test records the case it exercises. [Loader](AVM2_SWF_LOADER.md) · [Text](AVM2_TEXT_REFLECTION.md) · [Player 9 results](#v02258)
 
@@ -210,6 +210,37 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2268
+
+The ABC verifier checks the string names in `newobject`. The native compiler
+emits a string conversion for numeric literal keys. Both return instructions
+apply the method's declared result type in the interpreter and JIT.
+[ABC checks](SWF9_MATRIX.md#object-literal-names) · [Return checks](SWF9_MATRIX.md#typed-returns)
+
+`TextField` now retains the text position of an HTML image with a `src`
+attribute. The tests cover whitespace, the marker's text format, named image
+identity, loading from VFS and replacement with the same plain text.
+[Image positions and remaining layout work](AVM2_TEXT_REFLECTION.md#image-positions-in-html-text)
+
+Native AS3 accepts inherited reads of `DisplayObject.loaderInfo`. The project
+test checks the LoaderInfo's link to the document root and the original movie
+frame rate after the Stage rate changes. The expanded SWC runs exercised
+authored assets, binary superclass and interface chains, source discovery
+and source debugger stops in the two DisVM modes and both FlashVM engines.
+`Cells.swf` and `InheritedCells.swf` passed paired live-cell playback over
+Unix sockets and TCP in both modes.
+[Inheritance and SWC test procedure](../../ide/dis/examples/as3-inheritance/README.md)
+
+Linux x86-64 passed 747 SWF 9 tests across three headless profiles, 252
+standalone StyxRPC tests, 94 FIR tests, 10 AS3 frontend tests and seven SWL
+tests. The native Build and Debug playback cases passed in both DisVM modes.
+
+Three x86-64 runs with fonts and StyxRPC used 200 opens and 1,400 advances
+per engine per sample. In CPU microseconds, load and first frame, advance
+and collect took 1,118–1,219, 83–90 and 77–79 in the interpreter and
+1,285–1,571, 95–115 and 78–89 in JIT.
+[Timeline benchmark](#timeline-benchmark-and-external-corpus)
 
 ## v0.2265
 

@@ -57,6 +57,7 @@ enum
     ABC_GET_DESCENDANTS = 0x59, /* Select E4X descendants. / Выбрать потомков E4X. */
     ABC_INIT_PROPERTY = 0x68, /* Initialize a property. / Инициализировать свойство. */
     ABC_SET_SLOT = 0x6d,    /* Store a linked activation slot. / Записать связанный слот активации. */
+    ABC_TO_STRING = 0x70,    /* Convert to String. / Преобразовать в String. */
     ABC_ESCAPE_XML_TEXT = 0x71, /* Escape an E4X text interpolation. / Экранировать содержимое E4X. */
     ABC_ESCAPE_XML_ATTRIBUTE = 0x72, /* Escape an E4X attribute value. / Экранировать атрибут E4X. */
     ABC_COERCE = 0x80,      /* Coerce to a QName type. / Проверить тип QName. */
