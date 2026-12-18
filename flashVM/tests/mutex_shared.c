@@ -1,3 +1,7 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Check shared mutex identity, lifetime and transport between contexts.
+ * RU: Проверить идентичность, время жизни и передачу мьютекса между контекстами.
+ */
 #include <stdlib.h>
 #include "flashvm/mutex.h"
 #include "flashvm/extensions.h"
@@ -10,6 +14,8 @@
 #include <stdio.h>
 
 
+/* EN: Run the native regression. Return zero only after all checks and cleanup.
+ * RU: Запустить нативную проверку. Вернуть ноль после всех проверок и очистки. */
 int main(void)
 {
     FVM_Config cfg;
@@ -17,7 +23,7 @@ int main(void)
     FVM_Context *a, *b, *inspect, *owned_gc;
     FVM_Mutex *m, *owned;
     FVM_Channel *transport, *shared, *file;
-    FVM_Object *ma, *mb, *ca, *graph;
+    FVM_Object *ma, *mb, *ca, *graph, *constructed;
     FVM_Value ns, value, result, second, args, list;
     FVM_DebugChannel state;
     unsigned char *data;
@@ -112,12 +118,12 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_object_call(a, ns.object, "new", 0, 0, &result) == FVM_OK))
+    if (!(fvm_construct(a, "Mutex", 0, 0, &constructed) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_object_get(a, result.object, "origin", &value) == FVM_OK))
+    if (!(fvm_object_get(a, constructed, "origin", &value) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -142,7 +148,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(value.object == result.object))
+    if (!(value.object == constructed))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

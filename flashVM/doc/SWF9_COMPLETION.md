@@ -36,8 +36,8 @@ of its ABC and correct resource linking.
 ### 4. Complete FlashVM extensions in AVM2
 
 - [x] Verify capture of lexical cells and typed instance fields in tasks, `Ref` target rebinding and deletion, nested live references and repeated access through the same lease. [Worker and Ref checks](#v02287)
-- [ ] Complete end-to-end scenarios for `Async`, `Channel`, `Mutex`, `Table`, UniBus, StyxRPC and remote task execution. Cover reference exchange, access refusal, cancellation, release and connection loss.
-- [ ] Compare the contract in DisVM and the standalone C SDK. Exercise applicable AVM1, AVM2 and Limbo/Dis directions and verify identity, permissions and lifetimes. [Extensions and paired checks](AVM2_ROADMAP.md#5-flashvm-extension-parity)
+- [x] Complete end-to-end scenarios for `Async`, `Channel`, `Mutex`, `Table`, UniBus, StyxRPC and remote task execution. Cover reference exchange, access refusal, cancellation, release and connection loss. [Extension acceptance](#v02288)
+- [x] Compare the contract in DisVM and the standalone C SDK. Exercise applicable AVM1, AVM2 and Limbo/Dis directions and verify identity, permissions and lifetimes. [Extension acceptance](#v02288) · [Extensions and paired checks](AVM2_ROADMAP.md#5-flashvm-extension-parity)
 - [x] Run a source `asinc` task from a native AS3 build against DisVM and the C SDK. Verify writes, cell identity and lease release through both Unix sockets and TCP. [Source asinc fixture](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md)
 
 ### 5. Complete the AS3 frontend and ABC generator
@@ -213,6 +213,21 @@ the trace, authored and script-created display state, labeled timelines
 and source steps into linked code. The optional native check requires
 Python 3 and a built [compiler service](../../ide/COMPILER-SERVICE.md#build-and-package).
 [Playback harness](../../disVM/runtime/test_as3_project_playback.py)
+
+## v0.2288
+
+Ten native tests passed for AVM2 tasks, worker results, channels, cells,
+mutexes and tables. The mutex test creates the wrapper through the public
+`Mutex` constructor and still checks that `mutex.list()` returns that same
+object with origin `this`.
+[Mutex regression](../tests/mutex_shared.c) · [Remote transfer](../tests/function_remote_graph.cpp)
+
+The standalone C SDK profile passed 256 tests, including Unix and TCP
+cell leases, table permissions, cancellation, disconnect and UniBus.
+Enabling the FlashVM bridge host added 42 checks in the two FlashVM/DisVM
+directions and seven remote-launch, library and VFS checks. All passed.
+Remote launch ran over Unix and TCP in both engines.
+[Bridge configuration](../../lib/styxrpc/examples/README.md) · [Paired tests](../../lib/styxrpc/cmake/DisvmTests.cmake)
 
 ## v0.2287
 
