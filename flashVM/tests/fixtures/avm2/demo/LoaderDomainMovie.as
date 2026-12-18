@@ -8,6 +8,7 @@ package demo
     import flash.events.Event;
     import flash.system.ApplicationDomain;
     import flash.system.LoaderContext;
+    import flash.system.SecurityDomain;
     import flash.utils.ByteArray;
 
     public class LoaderDomainMovie extends MovieClip
@@ -21,8 +22,10 @@ package demo
         private var count:int; // Completion notifications received in either order.
 
 
-        // EN: Queue two byte loads, changing the first context after submission.
-        // RU: Поставить в очередь две загрузки и поменять первый контекст после отправки.
+        // EN: Queue two byte loads with URL-only options and change the first
+        // context's application domain after submission.
+        // RU: Поставить в очередь две загрузки из памяти с параметрами для URL
+        // и поменять домен приложения в первом контексте после отправки.
         public function LoaderDomainMovie()
         {
             owner = ApplicationDomain.currentDomain;
@@ -32,12 +35,12 @@ package demo
             var input:ByteArray = bytes();
             a = new Loader();
             a.contentLoaderInfo.addEventListener(Event.COMPLETE, completed);
-            var context:LoaderContext = new LoaderContext(false, first);
+            var context:LoaderContext = new LoaderContext(true, first);
             a.loadBytes(input, context);
             context.applicationDomain = scratch;
             b = new Loader();
             b.contentLoaderInfo.addEventListener(Event.COMPLETE, completed);
-            b.loadBytes(input, new LoaderContext(false, second));
+            b.loadBytes(input, new LoaderContext(false, second, SecurityDomain.currentDomain));
         }
 
 

@@ -107,8 +107,14 @@ layout. Both `load` and `loadBytes` use the same linker. See the supported
 override signatures and namespaces in the inheritance reference.
 [Inheritance](AVM2_INHERITANCE.md#bases-from-another-swf) · [Shared-domain fixture](../tests/fixtures/avm2/demo/LoaderDomainPeer.as)
 
-The supported context uses `checkPolicyFile = false` and `securityDomain = null`.
+For `loadBytes`, only `LoaderContext.applicationDomain` applies.
+`checkPolicyFile` and `securityDomain` have no effect on a memory load.
+The loader still applies its byte admission policy to content in the
+caller's sandbox. The supported URL `load` context uses
+`checkPolicyFile = false` and `securityDomain = null`.
 PNG, JPEG, GIF and AVM1 loads leave the supplied domain available for AS3.
+[Player 9 context contract](https://www.oefathaiembdc.org/action%20script/ActionScriptLangRefV3/flash/display/Loader.html#loadBytes()) ·
+[Context and byte admission](../src/avm2/loader.cpp) ·
 [Domain binding](../src/avm2/library_domains.cpp) · [Independent domains](../tests/fixtures/avm2/demo/LoaderDomainMovie.as) · [Shared domain](../tests/fixtures/avm2/demo/SharedLoaderDomainMovie.as)
 
 ## Intrinsic content metadata

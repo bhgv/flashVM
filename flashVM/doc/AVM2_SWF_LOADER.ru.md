@@ -112,9 +112,14 @@ Loader разрешает внешний базовый класс в выбра
 Поддерживаемые сигнатуры и пространства имён перечислены в справке о наследовании.
 [Наследование](AVM2_INHERITANCE.ru.md#базовый-класс-из-другого-swf) · [Проверка общего домена](../tests/fixtures/avm2/demo/LoaderDomainPeer.as)
 
-Поддерживаемый
-контекст использует `checkPolicyFile = false` и `securityDomain = null`.
+Для загрузки по URL поддерживается контекст с `checkPolicyFile = false`
+и `securityDomain = null`.
+Для `loadBytes` применяется только `LoaderContext.applicationDomain`.
+`checkPolicyFile` и `securityDomain` не влияют на загрузку из памяти.
+Допуск байтов по-прежнему определяется песочницей вызывающего фильма.
 Загрузка PNG, JPEG, GIF и AVM1 оставляет переданный домен свободным для AS3.
+[Контракт Player 9](https://www.oefathaiembdc.org/action%20script/ActionScriptLangRefV3/flash/display/Loader.html#loadBytes()) ·
+[Контекст и допуск байтов](../src/avm2/loader.cpp) ·
 [Привязка домена](../src/avm2/library_domains.cpp) · [Независимые домены](../tests/fixtures/avm2/demo/LoaderDomainMovie.as) · [Общий домен](../tests/fixtures/avm2/demo/SharedLoaderDomainMovie.as)
 
 ## Исходные метаданные содержимого

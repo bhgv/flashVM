@@ -172,11 +172,14 @@ FVM_Result enqueue_bytes(Script &script, FVM_Object *info, const FVM_Value &inpu
 }
 
 
-/* EN: Borrow the selected application domain from an optional local LoaderContext.
- * Reject unsupported policy-file and security-domain options before queueing work.
- * RU: Прочитать домен из необязательного локального LoaderContext.
- * Отклонить неподдерживаемые параметры policy-файла и домена безопасности до постановки в очередь. */
-static bool load_context(FVM_Context *context, size_t count, const FVM_Value *args, FVM_Object *&target)
+/* EN: Select the application domain from the optional context in args[1].
+ * For from_bytes only that domain applies. URL loading rejects unsupported
+ * policy-file and security-domain options before queueing work.
+ * RU: Выбрать домен приложения из необязательного контекста args[1].
+ * Для from_bytes применяется только этот домен. При загрузке URL отклонить
+ * неподдерживаемые параметры policy-файла и домена безопасности до постановки в очередь. */
+static bool load_context(FVM_Context *context, size_t count, const FVM_Value *args,
+                         bool from_bytes, FVM_Object *&target)
 {
     target = 0;
     if (count < 2 || args[1].type == FVM_VALUE_NULL || args[1].type == FVM_VALUE_UNDEFINED)
@@ -188,7 +191,7 @@ static bool load_context(FVM_Context *context, size_t count, const FVM_Value *ar
         return false;
     }
     FVM_Object *scope = args[1].object;
-    if (load_slot(scope, LibraryFirst).boolean || load_object(scope, LibraryThird))
+    if (!from_bytes && (load_slot(scope, LibraryFirst).boolean || load_object(scope, LibraryThird)))
     {
         return false;
     }
@@ -221,7 +224,7 @@ FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Valu
     {
         FVM_Object *target = 0;
         if (!count || count > 2 || !loader_instance(script.context, URLRequestType, args[0]) ||
-            !load_context(script.context, count, args, target))
+            !load_context(script.context, count, args, false, target))
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -240,7 +243,7 @@ FVM_Result call_loader(Script &script, const FVM_Value &receiver, const FVM_Valu
     if (load_name(name, "loadBytes"))
     {
         FVM_Object *target = 0;
-        return count && count <= 2 && load_context(script.context, count, args, target) ?
+        return count && count <= 2 && load_context(script.context, count, args, true, target) ?
             enqueue_bytes(script, info, args[0], target) : FVM_INVALID_ARGUMENT;
     }
     if (load_name(name, "close"))
