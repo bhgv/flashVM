@@ -19,6 +19,7 @@ package desktop {
             var chosenNodes:Number = 0;
             var overlayNodes:Number = 0;
             var path:* = null;
+            var transform:* = null;
             if (count < 2) {
                 return null;
             }
@@ -49,32 +50,46 @@ package desktop {
                 return VectorEditPreview.node(wire, chosen, chosenNodes, stride, x, y);
             }
             length = chosenNodes * stride;
-            if (VectorEditPreview.translation(wire, last + 32 + length, stride, x, y)) {
+            transform = VectorEditPreview.transform(wire, last + 32 + length, stride, x, y);
+            if (transform != null) {
                 VectorDrawing.paint(wire.substr(0, start) + "00000001007d3fd80000000200000000" +
                     SourceExchange.word(chosenNodes) + wire.substr(chosen, length), ghost);
                 ghost.visible = false;
-                return [6];
+                return transform;
             }
             return null;
         }
 
 
-        // EN: Verify that the press lies by the copied selection without grabbing its transform handles.
-        // RU: Убедиться, что нажатие рядом с копией выделения и вне ручек преобразования.
-        private static function translation(wire:*, at:Number, stride:Number, x:Number, y:Number):Boolean {
+        // EN: Match the press to the copied selection bounds, corner or rotation handle.
+        // RU: Сопоставить нажатие границам выделения, угловой ручке или ручке поворота.
+        private static function transform(wire:*, at:Number, stride:Number, x:Number, y:Number):* {
             if (at + 5 * stride > wire.length) {
-                return false;
+                return null;
             }
             var left:Number = VectorDrawing.word(wire, at + 8);
             var top:Number = VectorDrawing.word(wire, at + 16);
             var right:Number = VectorDrawing.word(wire, at + 2 * stride + 8);
             var bottom:Number = VectorDrawing.word(wire, at + 2 * stride + 16);
-            return x >= left - 12 && x <= right + 12 && y >= top - 12 && y <= bottom + 12 &&
-                VectorEditPreview.distance(x, y, left, top) > 81 &&
-                VectorEditPreview.distance(x, y, right, top) > 81 &&
-                VectorEditPreview.distance(x, y, left, bottom) > 81 &&
-                VectorEditPreview.distance(x, y, right, bottom) > 81 &&
-                VectorEditPreview.distance(x, y, Math.floor((left + right) / 2), top - 18) > 81;
+            var centerX:Number = (left + right) / 2;
+            var centerY:Number = (top + bottom) / 2;
+            var gripX:Number = 0;
+            var gripY:Number = 0;
+            var plan:* = null;
+            if (VectorEditPreview.distance(x, y, Math.floor(centerX), top - 18) <= 81) {
+                return ["rotate", centerX, centerY, x, y];
+            }
+            for (var corner:Number = 0; corner < 4; corner = corner + 1) {
+                gripX = (corner & 1) != 0 ? right : left;
+                gripY = (corner & 2) != 0 ? bottom : top;
+                if (VectorEditPreview.distance(x, y, gripX, gripY) <= 81) {
+                    plan = ["resize", left + right - gripX, top + bottom - gripY, gripX, gripY];
+                }
+            }
+            if (plan != null) {
+                return plan;
+            }
+            return x >= left - 12 && x <= right + 12 && y >= top - 12 && y <= bottom + 12 ? ["move"] : null;
         }
 
 
@@ -104,7 +119,7 @@ package desktop {
                     distance = VectorEditPreview.distance(x, y, anchorX, anchorY);
                     if (distance <= best) {
                         best = distance;
-                        result = [7, anchorX, anchorY];
+                        result = ["node", anchorX, anchorY];
                     }
                 }
                 at = at + stride;
@@ -120,16 +135,24 @@ package desktop {
         }
 
 
-        // EN: Move the prepared outline or draw the node's provisional handle and displacement.
-        // RU: Сдвинуть готовый контур либо показать пробную ручку узла и её смещение.
+        // EN: Apply a provisional transform to the copied outline, or draw the displaced node handle.
+        // RU: Преобразовать копию контура либо показать предварительный сдвиг ручки узла.
         public static function move(plan:*, ghost:*, dx:Number, dy:Number):void {
             var ink:* = ghost.graphics;
             var x:Number = 0;
             var y:Number = 0;
             ghost.visible = dx != 0 || dy != 0;
-            if (plan[0] == 6) {
+            if (plan[0] == "move") {
                 ghost.x = dx;
                 ghost.y = dy;
+                return;
+            }
+            if (plan[0] == "resize") {
+                VectorEditPreview.resize(plan, ghost, dx, dy);
+                return;
+            }
+            if (plan[0] == "rotate") {
+                VectorEditPreview.rotate(plan, ghost, dx, dy);
                 return;
             }
             x = Math.max(0, Math.min(1000, plan[1] + dx));
@@ -139,6 +162,38 @@ package desktop {
             ink.moveTo(plan[1], plan[2]);
             ink.lineTo(x, y);
             ink.drawRect(x - 4, y - 4, 8, 8);
+        }
+
+
+        // EN: Keep the opposite corner anchored while scaling the outline around it.
+        // RU: Масштабировать обводку относительно противоположного неподвижного угла.
+        private static function resize(plan:*, ghost:*, dx:Number, dy:Number):void {
+            var anchorX:Number = plan[1];
+            var anchorY:Number = plan[2];
+            var width:Number = plan[3] - anchorX;
+            var height:Number = plan[4] - anchorY;
+            var scaleX:Number = width == 0 ? 1 : (width + dx) / width;
+            var scaleY:Number = height == 0 ? 1 : (height + dy) / height;
+            ghost.scaleX = scaleX;
+            ghost.scaleY = scaleY;
+            ghost.x = anchorX - anchorX * scaleX;
+            ghost.y = anchorY - anchorY * scaleY;
+        }
+
+
+        // EN: Rotate the outline around the midpoint of the same copied bounds used for the handles.
+        // RU: Повернуть обводку вокруг центра скопированных границ, по которым расположены ручки.
+        private static function rotate(plan:*, ghost:*, dx:Number, dy:Number):void {
+            var centerX:Number = plan[1];
+            var centerY:Number = plan[2];
+            var x:Number = plan[3] - centerX;
+            var y:Number = plan[4] - centerY;
+            var angle:Number = Math.atan2(y + dy, x + dx) - Math.atan2(y, x);
+            var cosine:Number = Math.cos(angle);
+            var sine:Number = Math.sin(angle);
+            ghost.rotation = angle * 180 / Math.PI;
+            ghost.x = centerX - centerX * cosine + centerY * sine;
+            ghost.y = centerY - centerX * sine - centerY * cosine;
         }
     }
 }

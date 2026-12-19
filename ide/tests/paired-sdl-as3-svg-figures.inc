@@ -113,6 +113,9 @@ static int overlay_visible(SDL_Renderer *renderer, int x, int y)
 }
 
 
+#include "paired-sdl-as3-svg-transforms.inc"
+
+
 /* EN: Find enough blue antialiased edge pixels inside the figure's paper region.
  * RU: Проверить площадь сглаженной синей границы на листе в области фигуры. */
 static int figure_visible(SDL_Renderer *renderer, int x, int y)
@@ -365,6 +368,10 @@ static void figures(SDL_Renderer *renderer)
         figure_release(rect_x + 65, rect_y + 34);
         break;
     case 16:
+        if (!preview_transforms(renderer, rect_x, rect_y))
+        {
+            return;
+        }
         if (!overlay_visible(renderer, rect_x + 65, rect_y + 34) ||
             edit_preview_visible(renderer, rect_x + 65, rect_y + 34))
         {

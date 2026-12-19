@@ -156,8 +156,9 @@ or **N** to drag an individual node or curve handle. In Nodes mode, use
 the **+** and **−** buttons on the right to split the following edge or
 delete the selected anchor. The document owner
 applies editing gestures upon release. The AS3 desktop previews the
-selected outline during a move and shows a provisional anchor while a
-node or handle is dragged. The preview uses copied paths of up to 512 nodes.
+selected outline during a move, corner resize or rotation and shows a
+provisional anchor while a node or handle is dragged. The preview uses
+copied paths of up to 512 nodes.
 Escape cancels the gesture.
 Press Ctrl+Z or
 Ctrl+Y to move through history, and use **Save** or **Save As** to write

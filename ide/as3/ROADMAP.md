@@ -122,11 +122,11 @@ moves one node and verifies both edits in the saved path. The same replay
 switches the fill on for the ellipse, then clears it. It also splits the
 edge after the selected anchor and verifies the new midpoint in the saved
 path. It removes a selected anchor and restores it with Undo before
-checking the saved contour. It holds a selected outline and node anchor on screen before
-release and verifies that Escape cancels a held outline preview. Resize
-and rotation previews,
-extended node actions, advanced paint, layers and the scene timeline remain
-with stage 6.
+checking the saved contour. It holds a selected outline and node anchor
+on screen before release and verifies cancellation with Escape. Resize
+about the opposite corner and rotation about the center also appear before
+release and cancel without changing the saved path. Additional node actions,
+advanced paint, layers and the scene timeline remain in stage 6.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and
