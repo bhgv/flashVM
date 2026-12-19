@@ -100,23 +100,44 @@ tweenrgb(left, right: int, phase: real): int
 }
 
 
-# EN: Interpolate corresponding commands and paint, holding incompatible topology.
-# RU: Интерполировать соответствующие команды и оформление, удерживая несовместимую топологию.
+# EN: Check whether both borrowed paths can interpolate their controls directly.
+# RU: Проверить возможность прямой интерполяции ручек переданных контуров.
+tweencompatible(left, right: array of Node): int
+{
+    if (len left != len right) {
+        return 0;
+    }
+    for (i := 0; i < len left; i++) {
+        if (left[i].verb != right[i].verb) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
+# EN: Interpolate path and paint, resampling unequal but corresponding subpaths.
+# RU: Интерполировать путь и оформление, пересчитывая разные соответствующие подконтуры.
 tweenshape(before, after: ref Shape, phase: real): ref Shape
 {
-    if (len before.nodes != len after.nodes || before.fill != after.fill) {
+    if (before.fill != after.fill) {
         return before;
     }
-    nodes := array[len before.nodes] of Node;
-    for (i := 0; i < len nodes; i++) {
-        left := before.nodes[i];
-        right := after.nodes[i];
-        if (left.verb != right.verb) {
+    nodes: array of Node;
+    if (tweencompatible(before.nodes, after.nodes)) {
+        nodes = array[len before.nodes] of Node;
+        for (i := 0; i < len nodes; i++) {
+            left := before.nodes[i];
+            right := after.nodes[i];
+            nodes[i] = Node(left.verb, tweenvalue(left.x, right.x, phase), tweenvalue(left.y, right.y, phase),
+                tweenvalue(left.cx, right.cx, phase), tweenvalue(left.cy, right.cy, phase),
+                tweenvalue(left.c2x, right.c2x, phase), tweenvalue(left.c2y, right.c2y, phase));
+        }
+    } else {
+        nodes = tweenresample(before.nodes, after.nodes, phase);
+        if (nodes == nil) {
             return before;
         }
-        nodes[i] = Node(left.verb, tweenvalue(left.x, right.x, phase), tweenvalue(left.y, right.y, phase),
-            tweenvalue(left.cx, right.cx, phase), tweenvalue(left.cy, right.cy, phase),
-            tweenvalue(left.c2x, right.c2x, phase), tweenvalue(left.c2y, right.c2y, phase));
     }
     mixed := ref *before;
     mixed.nodes = nodes;

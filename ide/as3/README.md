@@ -224,8 +224,11 @@ Scenes with shared vector definitions and held keys in nested MovieClips
 can be scrubbed and played in the vector pane. A clip held by a one-frame
 parent keeps its own clock. Motion tween sampling follows the shortest
 rotation of matching named instances. Shape tween sampling interpolates
-matching path commands and holds contours whose topology differs. Editing controls are available on flat root
-scenes. Scenes with unsupported content show their embedded SVG cover.
+matching path commands directly. It resamples corresponding open or closed
+subpaths by distance when their command types or counts differ. The current
+shape holds until the next key if subpath counts or closure differ. Editing
+controls are available on flat root scenes. Scenes with unsupported content
+show their embedded SVG cover.
 
 **Test SWF** links the selected SVG scene and runs it in the existing isolated
 Test Movie window. The same linker handles registered groups with an embedded
@@ -235,7 +238,7 @@ from its static cover. Escape closes the guest.
 Use **Export SWF** on the timeline to save a new compressed SWF 8 with
 the stock SWL linker. The export retains root labels, the frame rate, held
 keys and named MovieClips with their independent timelines. The linker
-writes motion as matrix updates and samples compatible shape tweens into
+writes motion as matrix updates and samples shape tweens into
 vector contours. Authored AS2 frame scripts are compiled by the stock frame
 compiler, and linked buttons keep their destinations. A compiler error stops
 the export before opening a file. Existing files and source SVG bytes are preserved.

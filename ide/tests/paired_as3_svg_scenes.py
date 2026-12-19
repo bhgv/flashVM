@@ -78,6 +78,12 @@ P|direct|0|14697540|0|1|~|M 680 125 L 850 125 L 850 285 L 680 285 Z
 """  # EN/RU: Independent motion and shape spans / интервалы движения и формы.
 
 
+TWEEN_RESAMPLED = TWEEN.replace(
+    "M 680 125 L 850 125 L 850 285 L 680 285 Z",
+    "M 680 125 L 680 285 L 850 285 L 850 125 Q 805 125 765 125 Z",
+)  # EN/RU: Reversed key with an extra curved span / обратный ключ с дополнительной кривой.
+
+
 # EN: Embed the same checked bitmap in a group definition and its ordinary SVG cover.
 # RU: Поместить проверенный растр в определение группы и её обычную SVG-обложку.
 def mixed_scene(bitmap):

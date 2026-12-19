@@ -173,7 +173,9 @@ static cover. Both host modes exported identical bytes and the independent
 player verified the group name and registered bitmap and vector positions.
 The frame compiler preserves root and nested AS2 actions and linked frame
 buttons in the exported movie. An independent player verifies all three
-in both modes. Nested authoring and shape resampling remain open.
+in both modes. SDL and the independent player also sample an unequal
+contour with reversed winding and an extra curved span. Nested authoring
+remains open.
 
 The cold-start screen offers Open, Help, new AS1, AS2, AS3, Limbo and SVG
 documents, and five app-owned recent-file slots. The SDL check cancels Open,
@@ -204,8 +206,7 @@ presentation packages. SWF 9 is the AS3 target.
 
 - Finish the gesture and inspector matrix, including crash reports and
   shutdown with outstanding requests.
-- Create and edit nested MovieClips in the AS3 library, and resample contours
-  with different segment layouts before shape interpolation.
+- Create and edit nested MovieClips in the AS3 library.
 - Port the tutorial reader and persistent theme, language and font settings.
   Verify zoom and physical touch before release.
 - Run the same workflows in the installed AS2 and AS3 packages, record timings
