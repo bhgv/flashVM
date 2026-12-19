@@ -13,6 +13,7 @@
 
 static int step = -2; /* Current replay state, starting with keyboard menu navigation. */
 
+#include "paired-sdl-as3-reports.inc"
 
 /* EN: Find a sample inside the unique resize grip of the single open pane.
  * RU: Найти точку внутри ручки изменения размера единственного открытого окна. */
@@ -470,6 +471,13 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             exit(2);
         }
     }
-    advance(renderer);
+    if (getenv("FVM_PAIRED_TEST_AS3_REPORTS"))
+    {
+        advance_reports(renderer);
+    }
+    else
+    {
+        advance(renderer);
+    }
     present_real(renderer);
 }

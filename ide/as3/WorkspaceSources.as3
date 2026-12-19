@@ -86,10 +86,14 @@ package desktop {
         public function key(slot:Number, target:*, code:Number, ctrl:Boolean, port:*):Boolean {
             var buffers:* = this.buffers;
             var buffer:* = buffers[slot];
+            var layout:* = this.layout;
             if (buffer is WorkspaceSource) {
                 return buffer.completionKey(target, code, ctrl) || (ctrl && buffer.clipboard(target, code, port));
             }
-            return buffer is WorkspaceTerminal && buffer.key(target, code, ctrl);
+            if (buffer is WorkspaceTerminal) {
+                return buffer.key(target, code, ctrl);
+            }
+            return ctrl && code == 67 && layout != null && layout.copyReport(port);
         }
 
 

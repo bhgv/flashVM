@@ -115,6 +115,19 @@ package desktop {
             return this.high;
         }
 
+
+        // EN: Copy the acknowledged read-only profiler or transport report on a clipboard shortcut.
+        // RU: Скопировать подтверждённый отчёт профилировщика или транспорта по клавише буфера.
+        public function copyReport(port:*):Boolean {
+            var field:* = this.titleField;
+            var caption:* = field.text;
+            if (port == null || port.editorClipboard == null || this.sourceField != null ||
+                (caption.indexOf("Debug: profile\n") != 0 && caption.indexOf("Debug: StyxRPC\n") != 0)) {
+                return false;
+            }
+            return port.editorClipboard(caption);
+        }
+
         // EN: Preview resized graphics and keep both text fields inside the pane.
         // RU: Показать новый размер, оставив оба текстовых поля внутри окна.
         public function previewSize(width:Number, height:Number):void {

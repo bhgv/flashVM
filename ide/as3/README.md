@@ -93,6 +93,10 @@ Enter or F7 sends the change with the
 original value and stop, and Escape discards the draft. Shift+F5 stops
 the task. Ctrl+Shift+F5 rebuilds and restarts it.
 
+**Build → Profile** opens the live execution report. **Build → StyxRPC**
+opens the transport report. Choose the same command again to refresh its
+window. Ctrl+C copies the current report when that pane is active.
+
 With an ActionScript source active, **Build → Debug** or F5 builds the SWF
 and opens **Debug Movie**. The guest pauses at its first mapped source
 location. The header shows the current line and stop ID. With the guest window

@@ -75,6 +75,15 @@ package desktop {
         }
 
 
+        // EN: Forward the clipboard key to the active read-only report pane.
+        // RU: Передать клавишу буфера в активную панель просмотра отчёта.
+        public function copyReport(port:*):Boolean {
+            var panes:* = this.panes;
+            var pane:* = panes[this.activeSlot];
+            return pane != null && pane.copyReport(port);
+        }
+
+
         // EN: Use acknowledged physical coordinates while retaining the current zoom and pane owners.
         // RU: Применить подтверждённые координаты, сохранив текущий масштаб и владельцев окон.
         public function acknowledgeViewport(wire:*):Boolean {

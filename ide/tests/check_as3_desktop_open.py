@@ -21,6 +21,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "player", "native-events"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    parser.add_argument("--reports", action="store_true", help="open and verify native profile and transport reports")
     args = parser.parse_args()
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
@@ -41,12 +42,22 @@ def main():
             (workspace / "second.as3").write_text('trace("Second");\n', encoding="utf-8")
 
             def player(connection):
+                reports = ("FVM_PAIRED_TEST_AS3_REPORTS=1", "VM_FUNCTION_PROFILE=1",
+                           "STYXRPC_DIAGNOSTICS=1") if args.reports else ()
                 return ("env", "LD_PRELOAD=" + str(args.native_events),
-                        args.player, *connection, mode, "--window")
+                        *reports, args.player, *connection, mode, "--window")
 
             def desktop(connection):
                 return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, "--",
                         "--native-spawn", mode, assets / "desktop-paired.dis")
+
+            if args.reports:
+                paired_exchange(workspace, player, desktop,
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS AS3 copied the live native profile report",
+                                 "PASS AS3 copied the native StyxRPC report"), timeout=25)
+                print(f"PASS {mode}: independent read-only diagnostic reports", flush=True)
+                continue
 
             paired_exchange(workspace, player, desktop,
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown",

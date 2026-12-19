@@ -93,8 +93,10 @@ replay rejects an invalid scalar, writes a valid one at the retained stop
 and verifies that a subsequent source step uses that value.
 Dis Watch also appends consecutive pages of a named array. SDL verifies a
 value beyond the initial copy and checks that the queried pages are refreshed
-after a step in the same frame. The remaining inspection tools still need
-acceptance. The full AS2 IDE supplies the
+after a step in the same frame. The Build menu opens the native execution
+profile and StyxRPC diagnostics in separate read-only panes. The SDL replay
+copies the reports and checks their owner CPU and transport turn counters.
+The remaining inspection tools still need acceptance. The full AS2 IDE supplies the
 working baseline. Earlier extended AS2 checks recorded
 a paired-scenario timeout and an SVG scrollbar rendering error. The standalone
 AS2 `live-movieclip-tree` check also fails to reach its success movie in the
