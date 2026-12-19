@@ -262,6 +262,49 @@ static void nested_timeline(FVM_Context *context, FVM_Object *root)
 }
 
 
+/* EN: Render an independently exported vector sprite at three exact child keys.
+ * RU: Отрисовать экспортированный векторный спрайт на трёх точных ключах. */
+static void nested_vector(FVM_Context *context, FVM_Object *root)
+{
+    FVM_Value holder, child, label, unused;
+    FVM_RasterSurface surface;
+    const unsigned char expected[][3] = {{0xe0, 0x44, 0x44}, {0x22, 0x99, 0x55}};
+    check(fvm_object_get(context, root, "main", &holder) == FVM_OK && holder.type == FVM_VALUE_OBJECT,
+          "exported enclosing clip has a name");
+    check(fvm_object_get(context, holder.object, "child", &child) == FVM_OK && child.type == FVM_VALUE_OBJECT,
+          "exported enclosing clip owns an independent child");
+    fvm_value_string(&label, "Green");
+    check(fvm_object_call(context, root, "gotoAndStop", 1, &label, &unused) == FVM_OK,
+          "root label is resolvable in the exported movie");
+    check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "enter the root label");
+    frame(context, root, 2, 4);
+    surface.pixels = (unsigned char *)malloc(WIDTH * HEIGHT * 4);
+    check(surface.pixels != NULL, "allocate raster for the nested export");
+    surface.width = WIDTH;
+    surface.height = HEIGHT;
+    surface.stride = WIDTH * 4;
+    for (unsigned index = 0; index < 3; ++index)
+    {
+        seek(context, child.object, index + 1);
+        frame(context, child.object, index + 1, 3);
+        memset(surface.pixels, 0, WIDTH * HEIGHT * 4);
+        check(fvm_movieclip_render(context, root, &surface) == FVM_OK, "render the nested export");
+        const unsigned char *pixel = surface.pixels + (200 * WIDTH + 500) * 4;
+        if (index < 2)
+        {
+            check(memcmp(pixel, expected[index], 3) == 0, "nested export preserved the vector fill and transform");
+        }
+        else
+        {
+            check(memcmp(pixel, expected[0], 3) != 0 && memcmp(pixel, expected[1], 3) != 0,
+                  "nested export removed the previous vector on a blank key");
+        }
+    }
+    free(surface.pixels);
+    puts("PASS independent SWF: named nested clips, root frame label and exact rendered vector colors");
+}
+
+
 /* EN: Verify a real independent SWF with the selected AVM1 dispatch policy.
  * RU: Проверить самостоятельный SWF с выбранной политикой выполнения AVM1. */
 int main(int argc, char **argv)
@@ -275,8 +318,8 @@ int main(int argc, char **argv)
     unsigned char *bytes;
     size_t size;
     check(argc == 3 || (argc == 4 && (!strcmp(argv[3], "actions") || !strcmp(argv[3], "clips") ||
-        !strcmp(argv[3], "timeline"))),
-        "usage: check_scene_movie_playback movie.swf --no-jit|--jit [actions|clips|timeline]");
+        !strcmp(argv[3], "timeline") || !strcmp(argv[3], "nested-vector"))),
+        "usage: check_scene_movie_playback movie.swf --no-jit|--jit [actions|clips|timeline|nested-vector]");
     mode = strcmp(argv[2], "--jit") == 0 ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER;
     bytes = read_movie(argv[1], &size);
     check(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK, "runtime");
@@ -296,6 +339,10 @@ int main(int argc, char **argv)
         else if (strcmp(argv[3], "timeline") == 0)
         {
             nested_timeline(context, root);
+        }
+        else if (strcmp(argv[3], "nested-vector") == 0)
+        {
+            nested_vector(context, root);
         }
         else
         {

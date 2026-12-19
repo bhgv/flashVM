@@ -278,12 +278,15 @@ presentdesktop(desktop: ref DesktopState)
                     filemode = 1;
                 } else if (desktop.modal == desk->SaveFile) {
                     filemode = 2;
-                } else if (desktop.modal == desk->AppearanceModal || desktop.modal == desk->LayerNameModal) {
+                } else if (desktop.modal == desk->AppearanceModal || desktop.modal == desk->LayerNameModal ||
+                    desktop.modal == desk->SceneExportModal) {
                     filemode = 3;
                 }
                 layerflag := 0;
                 if (desktop.modal == desk->LayerNameModal) {
                     layerflag = desk->LayerNameField;
+                } else if (desktop.modal == desk->SceneExportModal) {
+                    layerflag = desk->SceneExportField;
                 }
                 initial := desktop.field.text;
                 if (filemode) {

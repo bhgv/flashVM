@@ -155,6 +155,7 @@ Idevector: module
     cancel: fn(doc: ref Document);
     # Return0/1 for undo/redo admission. Gesture-active requests are refused.
     sceneexposure: fn(doc: ref Document, frame: int): (int, string, array of ref Shape); # Checked root vector scene.
+    sceneplan: fn(doc: ref Document): (string, string); # Frozen SWLP1 text or diagnostic.
     appearance: fn(doc: ref Document): string; # Six canonical fields for the selected path.
     applyappearance: fn(doc: ref Document, text: string): int; # One atomic appearance edit.
     paintcolor: fn(doc: ref Document, channel, rgb: int): int; # Selected fill (0), stroke (1) or gradient end (2).

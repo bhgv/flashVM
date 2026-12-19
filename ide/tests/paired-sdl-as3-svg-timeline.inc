@@ -217,6 +217,7 @@ static void advance_timeline(SDL_Renderer *renderer)
 static void advance_nested(SDL_Renderer *renderer)
 {
     static SDL_Point buttons; /* Previous, next and playback cells. */
+    static unsigned char hint[200 * 21 * 3]; /* Export prompt before a refused overwrite. */
     static int saving; /* Use ordinary Save As after the clip replay. */
     if (saving)
     {
@@ -273,9 +274,44 @@ static void advance_nested(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 playback used the nested MovieClip clock");
+        if (getenv("FVM_PAIRED_TEST_SCENE_EXPORT"))
+        {
+            click(buttons.x + 212, buttons.y + 44);
+        }
+        else
+        {
+            click(25, 61);
+            saving = 1;
+            step = 0;
+        }
+        break;
+    case 6:
+        if (pixel(renderer, 660, 283) != 0x293d53 || !appearance_note(renderer, hint))
+        {
+            return;
+        }
+        submit_path("/Taken.swf", 1);
+        break;
+    case 7:
+    {
+        unsigned char note[sizeof(hint)];
+        if (pixel(renderer, 660, 283) != 0x293d53 || !appearance_note(renderer, note) ||
+            memcmp(hint, note, sizeof(note)) == 0)
+        {
+            return;
+        }
+        submit_path("/Экспорт.swf", 1);
+        break;
+    }
+    case 8:
+        if (pixel(renderer, 660, 283) == 0x293d53 || access("Экспорт.swf", F_OK) != 0)
+        {
+            return;
+        }
+        puts("PASS AS3 exported a new SWF after refusing to overwrite the previous file");
         click(25, 61);
         saving = 1;
-        step = 0;
+        step = 3;
         break;
     default:
         return;

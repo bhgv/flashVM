@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
 from check_paired_run_console import ROOT, paired_exchange
+from check_as3_scene_export import verify_nested_movie
 
 FIRST = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600">
   <rect x="140" y="100" width="530" height="320" fill="#e18437"/>
@@ -102,6 +103,7 @@ def main():
     scenarios = parser.add_mutually_exclusive_group()
     scenarios.add_argument("--figures", action="store_true", help="author and verify rectangles, ellipses and lines")
     scenarios.add_argument("--paint", action="store_true", help="verify independent SVG colors and opacity")
+    scenarios.add_argument("--export", action="store_true", help="export and check a nested vector movie")
     scenarios.add_argument("--nested", action="store_true", help="scrub and play nested vector symbols")
     scenarios.add_argument("--timeline", action="store_true", help="scrub a layered vector scene")
     scenarios.add_argument("--structure", action="store_true", help="reorder and lock SVG scene layers")
@@ -112,6 +114,7 @@ def main():
     scenarios.add_argument("--colors", action="store_true", help="edit selected SVG colors and the gradient endpoint")
     scenarios.add_argument("--opacity", action="store_true", help="edit fill and stroke opacity and verify history")
     scenarios.add_argument("--nodes", action="store_true", help="convert the span between two selected anchors")
+    parser.add_argument("--movie-check", type=lambda path: Path(path).resolve())
     args = parser.parse_args()
     keys_scene = SCENE.replace("L|Back|1\n", "L|Back|1|1\n")
     drag_scene = keys_scene.replace("M|4|4", "M|4|6")
@@ -133,10 +136,12 @@ def main():
             (work / "other.svg").write_text(SECOND, encoding="utf-8")
             if args.paint or args.opacity or args.colors or args.appearance:
                 (work / "Styled.svg").write_text(PAINT, encoding="utf-8")
-            if args.timeline or args.layers or args.keys or args.structure or args.key_drag or args.nested:
+            if args.timeline or args.layers or args.keys or args.structure or args.key_drag or args.nested or args.export:
                 scene = structure_scene if args.structure else drag_scene if args.key_drag else keys_scene if args.keys else SCENE
-                if args.nested:
+                if args.nested or args.export:
                     scene = NESTED
+                if args.export:
+                    (work / "Taken.swf").write_bytes(b"keep existing contents")
                 (work / "Scene.svg").write_text(scene, encoding="utf-8")
             if args.nodes:
                 (work / "Nodes.svg").write_text(NODES, encoding="utf-8")
@@ -147,7 +152,7 @@ def main():
 
             def desktop(connection, document_path=None):
                 document = ("--document", document_path or "/Styled.svg") if args.paint or args.opacity or args.colors or args.appearance else ()
-                if args.timeline or args.layers or args.keys or args.structure or args.key_drag or args.nested:
+                if args.timeline or args.layers or args.keys or args.structure or args.key_drag or args.nested or args.export:
                     document = ("--document", document_path or "/Scene.svg")
                 if args.nodes:
                     document = ("--document", "/Nodes.svg")
@@ -166,10 +171,12 @@ def main():
                     scenario = ("FVM_PAIRED_TEST_AS3_COLORS=1",)
                 if args.appearance:
                     scenario = ("FVM_PAIRED_TEST_AS3_APPEARANCE=1",)
-                if args.timeline or args.nested:
+                if args.timeline or args.nested or args.export:
                     scenario = ("FVM_PAIRED_TEST_AS3_TIMELINE=1",)
-                    if args.nested:
+                    if args.nested or args.export:
                         scenario += ("FVM_PAIRED_TEST_NESTED=1",)
+                    if args.export:
+                        scenario += ("FVM_PAIRED_TEST_SCENE_EXPORT=1",)
                 if args.layers:
                     scenario = ("FVM_PAIRED_TEST_AS3_LAYERS=1",)
                     if reopen:
@@ -190,6 +197,26 @@ def main():
                     scenario = ("FVM_PAIRED_TEST_AS3_NODES=1",)
                 return ("env", "LD_PRELOAD=" + str(args.native_events), *scenario, args.player, *connection,
                         mode, "--window")
+
+            if args.export:
+                paired_exchange(work, player, desktop,
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS AS3 exported a new SWF after refusing to overwrite the previous file",),
+                                timeout=25)
+                if (work / "Taken.swf").read_bytes() != b"keep existing contents":
+                    raise RuntimeError(f"{mode}: Export replaced an existing file")
+                if (work / "Scene.svg").read_bytes() != NESTED.encode():
+                    raise RuntimeError(f"{mode}: exporting changed the editable SVG")
+                movie = work / "Экспорт.swf"
+                packed = verify_nested_movie(movie)
+                if args.movie_check:
+                    subprocess.run((args.movie_check, movie, mode, "nested-vector"), check=True, timeout=30)
+                if mode == "--no-jit":
+                    interpreted_movie = packed
+                elif packed != interpreted_movie:
+                    raise RuntimeError("interpreter and JIT exported different nested movies")
+                print(f"PASS {mode}: exported nested SWF sprites, linkage, labels and exclusive creation", flush=True)
+                continue
 
             if args.nested:
                 paired_exchange(work, player, desktop,

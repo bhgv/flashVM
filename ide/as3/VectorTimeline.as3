@@ -57,6 +57,9 @@ package desktop {
             var remove:* = this.caption("Delete layer", 97, 88);
             rename.y = 44;
             remove.y = 44;
+            var exportButton:* = this.caption("Export SWF", 189, 90);
+            exportButton.y = 44;
+            this.addChild(exportButton);
             this.addChild(rename);
             this.addChild(remove);
             this.keyBar = new Sprite();
@@ -160,6 +163,7 @@ package desktop {
             this.button(306, 22, 43, (this.layerFlags & 1) != 0);
             this.button(0, 44, 92, this.hasLayer && this.keyState != "l");
             this.button(94, 44, 88, this.hasLayer && this.keyState != "l" && (this.layerFlags & 3) != 0);
+            this.button(186, 44, 90, this.extent > 0);
             this.paintKeys(0, 0);
         }
 
@@ -287,6 +291,9 @@ package desktop {
         public function request(ticket:String, x:Number, y:Number, ctrl:Boolean, shift:Boolean):String {
             var control:* = this;
             var at:* = control.globalToLocal(new Point(x, y));
+            if (at.y >= 44 && at.y < 64 && at.x >= 186 && at.x < 276 && !ctrl && !shift && this.extent > 0) {
+                return VectorTools.controlRequest(ticket, this.slot, x, y, 82);
+            }
             if (at.y >= 44 && at.y < 64 && at.x >= 0 && !ctrl && !shift && this.hasLayer && this.keyState != "l") {
                 if (at.x < 92) {
                     return VectorTools.controlRequest(ticket, this.slot, x, y, 76);

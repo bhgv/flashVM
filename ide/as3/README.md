@@ -225,6 +225,12 @@ can be scrubbed and played in the vector pane. A clip held by a one-frame
 parent keeps its own clock. Editing controls are available on flat root
 scenes. Scenes with unsupported content show their embedded SVG cover.
 
+Use **Export SWF** on the timeline to save a new compressed SWF 8 with
+the stock SWL linker. The export retains root labels, the frame rate, held
+keys and named MovieClips with their independent timelines. Existing files
+are preserved. Export keeps the source SVG bytes intact. Scenes with frame
+scripts, key flags or linked-frame buttons report an error before writing.
+
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC
 through FIR and links the movie with SWL. The `DesktopView.swlp` plan

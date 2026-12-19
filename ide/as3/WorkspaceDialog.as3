@@ -94,6 +94,9 @@ package desktop {
             }
             var mode:Number = Math.floor(value / 65536) % 4;
             if (mode == 3) {
+                if ((value & 8388608) != 0) {
+                    return 8;
+                }
                 return (value & 4194304) != 0 ? 7 : 6;
             }
             return mode;
@@ -111,12 +114,14 @@ package desktop {
             this.mode = mode;
             title.text = mode == 2 ? "Save workspace file" : mode == 3 ? "Find text" :
                 mode == 4 ? "Find text to replace" : mode == 5 ? "Replace with" :
-                mode == 6 ? "SVG appearance" : mode == 7 ? "Rename layer" : "Open workspace file";
+                mode == 6 ? "SVG appearance" : mode == 7 ? "Rename layer" :
+                mode == 8 ? "Export SWF" : "Open workspace file";
             accept.setCaption(mode == 2 ? "Save" : mode == 3 ? "Find" :
-                mode == 4 ? "Next" : mode == 5 ? "Replace" : mode >= 6 ? "Apply" : "Open");
+                mode == 4 ? "Next" : mode == 5 ? "Replace" : mode == 8 ? "Export" : mode >= 6 ? "Apply" : "Open");
             path.text = initial;
             note.text = mode == 6 ? "Fill, stroke, width, fill %, stroke %, gradient end. Use - for no color." :
-                mode == 7 ? "Begin with a letter or underscore. Use a unique name within this scene." : "";
+                mode == 7 ? "Begin with a letter or underscore. Use a unique name within this scene." :
+                mode == 8 ? "Choose a new .swf file in the workspace." : "";
             if (mode >= 3) {
                 this.visible = true;
                 parentStage.focus = path;

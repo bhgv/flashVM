@@ -13,6 +13,8 @@ Idedesktop: module
     AppearanceModal: con 65599 + 1; # Reserved desktop modal state for exact vector appearance.
     LayerNameModal: con 65601; # Reserved modal state for the selected scene layer.
     SceneKeyDrop: con 65602; # Request: layout, release point, slot/revision/source/target/mode.
+    SceneExportModal: con 65603; # Reserved modal state for the SWF destination.
+    SceneExportField: con 1<<23; # FieldValue first-word flag for a SWF destination.
     LayerNameField: con 1<<22; # FieldValue first-word flag for a layer name prompt.
     ChromeLabels: con 65583; # Recent labels; first=1 for the paired cold-start screen.
     DiagnosticView: con 65584; # View: ticket, pane, physical line and two scalar words followed by the error note.

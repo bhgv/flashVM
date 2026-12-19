@@ -43,6 +43,20 @@ updatescene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docu
 scenerequest(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
     event: ref Uibridge->Message, sys: Sys): (int, string, int)
 {
+    if (event.code == ReadSceneDestination || event.code == ReadScenePlan) {
+        if (event.kind != Uibridge->Request || event.flags != doc.revision || event.text != "" ||
+            doc.scene == "" || cursor.document != doc || event.first != 0 || event.second != 0) {
+            return (Idecore->Conflict, "The scene changed. Reopen the SWF export dialog.", 0);
+        }
+        if (event.code == ReadSceneDestination) {
+            return (Idecore->Ok, "/scene.swf", 0);
+        }
+        (plan, problem) := vector->sceneplan(doc);
+        if (problem != "") {
+            return (Idecore->Invalid, problem, 0);
+        }
+        return (Idecore->Ok, plan, 0);
+    }
     if (event.code == ReadLayerName || event.code == ApplyLayerName) {
         return layernamecontrol(cursor, vector, doc, event);
     }

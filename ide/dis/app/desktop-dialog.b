@@ -38,7 +38,8 @@ handledesktopdialog(desktop: ref DesktopState, event: ref Uibridge->Message): in
         }
     }
     if (desktop.modal != 0) {
-        if ((desktop.modal == desk->AppearanceModal || desktop.modal == desk->LayerNameModal) &&
+        if ((desktop.modal == desk->AppearanceModal || desktop.modal == desk->LayerNameModal ||
+            desktop.modal == desk->SceneExportModal) &&
             handlevectorfield(desktop, event)) {
             return 1;
         }
@@ -172,6 +173,8 @@ beginvectorfield(desktop: ref DesktopState, slot, operation: int)
     desktop.modal = desktop.desk->AppearanceModal;
     if (operation == panes->ReadLayerName) {
         desktop.modal = desktop.desk->LayerNameModal;
+    } else if (operation == panes->ReadSceneDestination) {
+        desktop.modal = desktop.desk->SceneExportModal;
     }
     desktop.filetarget = slot;
     desktop.fieldrevision = result.revision;
@@ -196,6 +199,16 @@ handlevectorfield(desktop: ref DesktopState, event: ref Uibridge->Message): int
     }
     if (event.kind == codec->Request && event.code == desk->FieldValue &&
         event.flags == desktop.fileticket && event.first == 0 && event.second == 0) {
+        if (desktop.modal == desk->SceneExportModal) {
+            problem := exportscenefile(desktop, event.text);
+            if (problem == "") {
+                desktop.modal = 0;
+                desktop.refresh = 1;
+            } else {
+                send(codec, desktop.output, desk->FileFieldRefused, desktop.fileticket, Idecore->Invalid, 0, problem);
+            }
+            return 1;
+        }
         operation := panes->ApplyAppearance;
         conflict := "The selected contour changed. Reopen the appearance editor.";
         invalid := "Use #RRGGBB or -, width 0–32, and opacity 0–100.";
@@ -219,4 +232,33 @@ handlevectorfield(desktop: ref DesktopState, event: ref Uibridge->Message): int
         }
     }
     return 1;
+}
+
+
+
+# EN: Link the retained scene revision before creating an exclusive workspace output file.
+# RU: Собрать закреплённую ревизию сцены до создания нового файла в рабочей области.
+exportscenefile(desktop: ref DesktopState, path: string): string
+{
+    if (len path < 5 || path[len path - 4:] != ".swf") {
+        return "Choose a new workspace path ending in .swf.";
+    }
+    panes := desktop.panes;
+    result := panecall(desktop.windows[desktop.filetarget - 1], panes->VectorControl, "",
+        ref Uibridge->Message(desktop.codec->Request, 0, panes->ReadScenePlan, desktop.fieldrevision, 0, 0, ""));
+    if (result.status != Idecore->Ok) {
+        return result.transfer;
+    }
+    native := load Fircompiler Fircompiler->PATH;
+    if (native == nil) {
+        return "The native SWF linker is unavailable.";
+    }
+    (movie, problem) := native->scene(array of byte result.transfer, Fircompiler->SceneCws);
+    if (movie == nil) {
+        return problem;
+    }
+    if (desktop.files->writebytes(desktop.sys, path, movie, 1) != desktop.files->Ok) {
+        return "Could not create the SWF. Choose a new writable path.";
+    }
+    return "";
 }
