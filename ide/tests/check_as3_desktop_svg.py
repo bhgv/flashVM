@@ -62,6 +62,37 @@ P|hidden|0|10040251|0|1|~|M 120 40 L 860 40 L 860 140 L 120 140 Z
 """  # EN/RU: Held keys, frame label and a hidden track / удерживаемые ключи, метка и скрытый слой.
 
 
+NESTED = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600">
+  <metadata id="flashvm-scene-v1">
+M|4|4
+N|2|Green
+V|1|Leaf|2267477|0|1|~|M 0 0 L 100 0 L 100 60 L 0 60 Z
+T|2|Pulse|1|pulse_link|100|60
+L|PulseArt|1
+K|1
+P|red|0|14697540|0|1|~|M 0 0 L 100 0 L 100 60 L 0 60 Z
+K|2
+P|green|1|2382532|0|1|~|M 0 0 L 100 0 L 100 60 L 0 60 Z
+K|3
+E|2
+T|3|Holder|2|holder_link|120|80
+L|HolderArt|1
+K|1
+P|child|2|2382532|0|1|~|M 10 10 L 110 10 L 110 70 L 10 70 Z
+E|3
+L|Back|1
+K|1
+P|base|0|2382532|0|1|~|M 90 200 L 310 200 L 310 490 L 90 490 Z
+L|Front|1
+K|1
+P|main|3|2382532|0|1|~|M 320 60 L 920 60 L 920 460 L 320 460 Z
+</metadata>
+  <path id="base" fill="#245ac4" d="M 90 200 L 310 200 L 310 490 L 90 490 Z"/>
+  <path id="main" fill="#e04444" d="M 370 110 L 870 110 L 870 410 L 370 410 Z"/>
+</svg>
+"""  # EN/RU: Independent child keys in a static parent / независимые ключи в статичном родителе.
+
+
 # EN: Build the AS3 desktop with DisVM and exercise the real player and file service.
 # RU: Собрать рабочий стол AS3 с помощью DisVM и проверить штатные плеер и файловую службу.
 def main():
@@ -71,6 +102,7 @@ def main():
     scenarios = parser.add_mutually_exclusive_group()
     scenarios.add_argument("--figures", action="store_true", help="author and verify rectangles, ellipses and lines")
     scenarios.add_argument("--paint", action="store_true", help="verify independent SVG colors and opacity")
+    scenarios.add_argument("--nested", action="store_true", help="scrub and play nested vector symbols")
     scenarios.add_argument("--timeline", action="store_true", help="scrub a layered vector scene")
     scenarios.add_argument("--structure", action="store_true", help="reorder and lock SVG scene layers")
     scenarios.add_argument("--key-drag", action="store_true", help="drag SVG keys across the timeline grid")
@@ -101,8 +133,10 @@ def main():
             (work / "other.svg").write_text(SECOND, encoding="utf-8")
             if args.paint or args.opacity or args.colors or args.appearance:
                 (work / "Styled.svg").write_text(PAINT, encoding="utf-8")
-            if args.timeline or args.layers or args.keys or args.structure or args.key_drag:
+            if args.timeline or args.layers or args.keys or args.structure or args.key_drag or args.nested:
                 scene = structure_scene if args.structure else drag_scene if args.key_drag else keys_scene if args.keys else SCENE
+                if args.nested:
+                    scene = NESTED
                 (work / "Scene.svg").write_text(scene, encoding="utf-8")
             if args.nodes:
                 (work / "Nodes.svg").write_text(NODES, encoding="utf-8")
@@ -113,7 +147,7 @@ def main():
 
             def desktop(connection, document_path=None):
                 document = ("--document", document_path or "/Styled.svg") if args.paint or args.opacity or args.colors or args.appearance else ()
-                if args.timeline or args.layers or args.keys or args.structure or args.key_drag:
+                if args.timeline or args.layers or args.keys or args.structure or args.key_drag or args.nested:
                     document = ("--document", document_path or "/Scene.svg")
                 if args.nodes:
                     document = ("--document", "/Nodes.svg")
@@ -132,8 +166,10 @@ def main():
                     scenario = ("FVM_PAIRED_TEST_AS3_COLORS=1",)
                 if args.appearance:
                     scenario = ("FVM_PAIRED_TEST_AS3_APPEARANCE=1",)
-                if args.timeline:
+                if args.timeline or args.nested:
                     scenario = ("FVM_PAIRED_TEST_AS3_TIMELINE=1",)
+                    if args.nested:
+                        scenario += ("FVM_PAIRED_TEST_NESTED=1",)
                 if args.layers:
                     scenario = ("FVM_PAIRED_TEST_AS3_LAYERS=1",)
                     if reopen:
@@ -154,6 +190,16 @@ def main():
                     scenario = ("FVM_PAIRED_TEST_AS3_NODES=1",)
                 return ("env", "LD_PRELOAD=" + str(args.native_events), *scenario, args.player, *connection,
                         mode, "--window")
+
+            if args.nested:
+                paired_exchange(work, player, desktop,
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS AS3 scrubbed red, shared green, blank and looped frames of a nested MovieClip",
+                                 "PASS AS3 playback used the nested MovieClip clock"), timeout=25)
+                if (work / "Краска.svg").read_bytes() != NESTED.encode():
+                    raise RuntimeError(f"{mode}: nested playback changed the saved scene")
+                print(f"PASS {mode}: nested MovieClip playback, vector definition and byte-exact Save As", flush=True)
+                continue
 
             if args.timeline:
                 paired_exchange(work, player, desktop,

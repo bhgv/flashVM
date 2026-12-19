@@ -44,6 +44,9 @@ layerinfo(scene: string): (array of string, int)
     (unused, rows) := sys->tokenize(scene, "\n");
     for (; rows != nil; rows = tl rows) {
         row := hd rows;
+        if (row[0] == 'T' || row[0] == 'V') {
+            return (nil, 0);
+        }
         if (row[0] == 'L') {
             (unused, fields) := sys->tokenize(row[2:], "|");
             names[count] = hd fields;

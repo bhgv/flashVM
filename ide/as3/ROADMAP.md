@@ -160,8 +160,10 @@ frame and checks the frame label and saved rows. SDL rejects a duplicate
 layer name, applies a unique one and checks layer deletion through Undo,
 Redo, Save As and reopening. SDL drags a key across the visible page,
 previews a free and an occupied destination, cancels with Escape, moves the
-key, checks Undo and Redo and duplicates it by Ctrl-drag. Preview of nested
-clips, tweens and library assets remains open.
+key, checks Undo and Redo and duplicates it by Ctrl-drag. SDL scrubs and plays
+a vector MovieClip through its one-frame parent, including a shared definition,
+blank key and loop, and verifies byte-exact Save As. Nested authoring, tween
+preview, other library assets and SWF export remain open.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and

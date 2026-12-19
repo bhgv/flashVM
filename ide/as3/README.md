@@ -220,6 +220,11 @@ layer later, in front of its neighbor, and **Down** paints it earlier.
 **Lock** protects its keys. Use **Unlock** to edit them again. Layer order,
 insertion and locking use the scene’s Undo and Redo history.
 
+Scenes with shared vector definitions and held keys in nested MovieClips
+can be scrubbed and played in the vector pane. A clip held by a one-frame
+parent keeps its own clock. Editing controls are available on flat root
+scenes. Scenes with unsupported content show their embedded SVG cover.
+
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC
 through FIR and links the movie with SWL. The `DesktopView.swlp` plan

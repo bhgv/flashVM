@@ -181,6 +181,9 @@ scenefps(sys: Sys, rows: string): int
     (unused, lines) := sys->tokenize(rows, "\n");
     for (; lines != nil; lines = tl lines) {
         line := hd lines;
+        if (line[0] == 'T') {
+            break;
+        }
         if (line[0] == 'M') {
             (unused, timing) := sys->tokenize(line, "|");
             return int hd tl timing;

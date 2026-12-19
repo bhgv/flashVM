@@ -210,3 +210,76 @@ static void advance_timeline(SDL_Renderer *renderer)
     fflush(stdout);
     ++step;
 }
+
+
+/* EN: Scrub an independently timed vector clip through a one-frame parent symbol.
+ * RU: Перелистать независимый векторный клип внутри однокадрового родителя. */
+static void advance_nested(SDL_Renderer *renderer)
+{
+    static SDL_Point buttons; /* Previous, next and playback cells. */
+    static int saving; /* Use ordinary Save As after the clip replay. */
+    if (saving)
+    {
+        advance_paint(renderer);
+        return;
+    }
+    const int red = has_fill(renderer, 0xe04444);
+    const int green = has_fill(renderer, 0x229955);
+    if (!has_fill(renderer, 0x245ac4))
+    {
+        return;
+    }
+    switch (step)
+    {
+    case 0:
+        if (!timeline_buttons(renderer, &buttons) || !red || green)
+        {
+            return;
+        }
+        click(buttons.x + 26, buttons.y);
+        break;
+    case 1:
+        if (red || !green)
+        {
+            return;
+        }
+        click(buttons.x + 26, buttons.y);
+        break;
+    case 2:
+        if (red || green)
+        {
+            return;
+        }
+        click(buttons.x + 26, buttons.y);
+        break;
+    case 3:
+        if (!red || green || pixel(renderer, buttons.x + 26, buttons.y) != 0x26374a)
+        {
+            return;
+        }
+        puts("PASS AS3 scrubbed red, shared green, blank and looped frames of a nested MovieClip");
+        click(buttons.x + 52, buttons.y);
+        break;
+    case 4:
+        if (red || !green || pixel(renderer, buttons.x + 52, buttons.y) != 0x366e74)
+        {
+            return;
+        }
+        break;
+    case 5:
+        if (!red || green || pixel(renderer, buttons.x + 26, buttons.y) != 0x26374a ||
+            pixel(renderer, buttons.x + 52, buttons.y) != 0x324b61)
+        {
+            return;
+        }
+        puts("PASS AS3 playback used the nested MovieClip clock");
+        click(25, 61);
+        saving = 1;
+        step = 0;
+        break;
+    default:
+        return;
+    }
+    fflush(stdout);
+    ++step;
+}

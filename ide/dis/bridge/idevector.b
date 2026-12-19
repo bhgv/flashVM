@@ -318,6 +318,7 @@ include "idevectorxml.b";
 include "idevectorids.b";
 include "idevectorscene.b";
 include "idevectorscrub.b";
+include "idevectorscrubassets.b";
 include "idevectorfile.b";
 include "idevectorstyles.b";
 include "idevectorappearance.b";
