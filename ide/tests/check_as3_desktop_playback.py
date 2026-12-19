@@ -45,6 +45,43 @@ SOURCE = """package {
 }
 """  # EN/RU: Distinct guest pixels and trace / отличимые пиксели и trace гостя.
 
+TASKS_SOURCE = """package {
+    import flash.display.Sprite;
+    import flash.events.MouseEvent;
+    import flashvm.Channel;
+    public class Tasks extends Sprite {
+        private var inbox:*;
+        private var task:*;
+
+        public function Tasks() {
+            super();
+            var input:* = new Channel("local", 1);
+            this.inbox = input;
+            this.task = Tasks.waitForClick(input);
+            var brush:* = this.graphics;
+            brush.beginFill(0x24b892);
+            brush.drawRect(16, 16, 230, 160);
+            brush.endFill();
+            this.addEventListener("click", this.wake);
+            trace("worker waiting for the timeline");
+        }
+
+        public static asinc function waitForClick(input:*):void {
+            var value:* = input.recv();
+            var index:Number = 0;
+            while (index < 300000) {
+                index = index + 1;
+            }
+        }
+
+        private function wake(event:MouseEvent):void {
+            var input:* = this.inbox;
+            input.send("resume", 1);
+        }
+    }
+}
+"""
+
 
 # EN: Run the paired AS3 package, open a native SWF guest and retire it in both engines.
 # RU: Запустить пакет AS3, открыть штатного гостя SWF и завершить его в обоих режимах.
@@ -55,8 +92,13 @@ def main():
     parser.add_argument("--debug", action="store_true", help="step a compiled Debug Movie before playback")
     parser.add_argument("--apply", action="store_true", help="reject an invalid draft and run a rebuilt Debug Movie")
     parser.add_argument("--watch", action="store_true", help="expand and page a stopped caller's Watch object")
+    parser.add_argument("--tasks", action="store_true", help="switch between independent SWF guest tasks")
     args = parser.parse_args()
-    args.debug = args.debug or args.apply or args.watch
+    if args.tasks and (args.apply or args.watch):
+        parser.error("--tasks uses a separate guest from --apply and --watch")
+    args.debug = args.debug or args.apply or args.watch or args.tasks
+    source_name = "Tasks.as3" if args.tasks else "Preview.as3"
+    source = TASKS_SOURCE if args.tasks else SOURCE
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="paired-as3-playback-") as directory:
@@ -71,7 +113,7 @@ def main():
         for mode in ("--no-jit", "--jit"):
             work = root / mode[2:]
             work.mkdir()
-            (work / "Preview.as3").write_text(SOURCE, encoding="utf-8")
+            (work / source_name).write_text(source, encoding="utf-8")
             if args.apply:
                 (work / "rebuild.txt").write_text(SOURCE.replace("0xc85825", "0xa060d0"), encoding="utf-8")
 
@@ -85,9 +127,11 @@ def main():
                 debug = ("FVM_REPLAY_MOVIE_DEBUG=1", f"FVM_REPLAY_BREAK_LINE={line}") if args.debug else ()
                 apply = ("FVM_REPLAY_MOVIE_APPLY=1",) if args.apply else ()
                 watch = ("FVM_REPLAY_MOVIE_WATCH=1",) if args.watch else ()
+                tasks = ("FVM_REPLAY_MOVIE_TASKS=1",) if args.tasks else ()
                 return ("env", "-u", "FVM_REPLAY_MOVIE_DEBUG", "-u", "FVM_REPLAY_MOVIE_APPLY",
-                        "-u", "FVM_REPLAY_MOVIE_WATCH", "LD_PRELOAD=" + str(args.native_events),
-                        *debug, *apply, *watch, args.player, *connection, mode, "--window")
+                        "-u", "FVM_REPLAY_MOVIE_WATCH", "-u", "FVM_REPLAY_MOVIE_TASKS",
+                        "LD_PRELOAD=" + str(args.native_events),
+                        *debug, *apply, *watch, *tasks, args.player, *connection, mode, "--window")
 
             stops = ("PASS AS3 Debug Movie stopped at entry",
                      "PASS AS3 Debug Movie reached a new stop after the source step",
@@ -106,15 +150,20 @@ def main():
                 stops += ("PASS AS3 Watch expanded the caller's captured array",
                           "PASS AS3 Watch loaded additional fields from the stopped guest",
                           "PASS AS3 Watch replaced a stopped array value and read it from the fresh VM snapshot")
+            markers = (*stops, "PASS AS3 presented the compiled SWF and guest trace",
+                       "PASS AS3 forwarded the pointer to the SWF guest",
+                       "PASS AS3 closed the guest movie and returned to the source")
+            if args.tasks:
+                markers = ("PASS AS3 selected an independent Debug Movie worker",
+                           "PASS AS3 returned to the worker's same stop without pausing the timeline",
+                           "PASS AS3 closed a Debug Movie with a stopped worker")
             paired_exchange(work, player, desktop,
-                            "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                            (*stops, "PASS AS3 presented the compiled SWF and guest trace",
-                             "PASS AS3 forwarded the pointer to the SWF guest",
-                             "PASS AS3 closed the guest movie and returned to the source"),
+                            "PASS MovieClip desktop: independent panes and acknowledged shutdown", markers,
                             timeout=30)
-            if (work / "Preview.as3").read_bytes() != SOURCE.encode():
+            if (work / source_name).read_bytes() != source.encode():
                 raise RuntimeError(f"{mode}: the debugger modified the workspace source")
-            name = "Debug Movie with Apply" if args.apply else "Debug Movie" if args.debug else "Test Movie"
+            name = ("Debug Movie task selection" if args.tasks else "Debug Movie with Apply" if args.apply
+                    else "Debug Movie" if args.debug else "Test Movie")
             print(f"PASS {mode}: isolated SWF {name} from the AS3 desktop", flush=True)
 
 

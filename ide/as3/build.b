@@ -45,6 +45,7 @@ init()
     debugdata := "MovieDebugData.as3";
     group := "WorkspaceGroup.as3";
     archive := "AttachedSources.as3";
+    tasks := "MovieTasks.as3";
     (sourceStatus, input) := files->readbytes(sys, source, Fircompiler->MaxWorkspaceSource);
     (sceneStatus, layout) := files->readbytes(sys, scene, Idefileops->MaxBytes);
     (buttonStatus, control) := files->readbytes(sys, button, Fircompiler->MaxWorkspaceSource);
@@ -66,6 +67,7 @@ init()
     (debugdataStatus, decoder) := files->readbytes(sys, debugdata, Fircompiler->MaxWorkspaceSource);
     (groupStatus, tabgroup) := files->readbytes(sys, group, Fircompiler->MaxWorkspaceSource);
     (archiveStatus, attached) := files->readbytes(sys, archive, Fircompiler->MaxWorkspaceSource);
+    (tasksStatus, owners) := files->readbytes(sys, tasks, Fircompiler->MaxWorkspaceSource);
     if (sourceStatus != Idefileops->Ok || sceneStatus != Idefileops->Ok ||
         buttonStatus != Idefileops->Ok || paneStatus != Idefileops->Ok || dialogStatus != Idefileops->Ok ||
         readerStatus != Idefileops->Ok || gestureStatus != Idefileops->Ok ||
@@ -74,7 +76,8 @@ init()
         commandsStatus != Idefileops->Ok || terminalStatus != Idefileops->Ok ||
         previewStatus != Idefileops->Ok || inspectorStatus != Idefileops->Ok ||
         debugviewStatus != Idefileops->Ok || watchviewStatus != Idefileops->Ok ||
-        debugdataStatus != Idefileops->Ok || groupStatus != Idefileops->Ok || archiveStatus != Idefileops->Ok) {
+        debugdataStatus != Idefileops->Ok || groupStatus != Idefileops->Ok ||
+        archiveStatus != Idefileops->Ok || tasksStatus != Idefileops->Ok) {
         raise "read AS3 desktop source, scene or control";
     }
     sourcePath := "/project/" + source;
@@ -87,7 +90,7 @@ init()
         ("/project/desktop/" + preview, testmovie), ("/project/desktop/" + inspector, watch),
         ("/project/desktop/" + debugview, debugsource), ("/project/desktop/" + watchview, graph),
         ("/project/desktop/" + debugdata, decoder), ("/project/desktop/" + group, tabgroup),
-        ("/project/desktop/" + archive, attached)};
+        ("/project/desktop/" + archive, attached), ("/project/desktop/" + tasks, owners)};
     (stage, movie, nil, diagnostic, nil, line, nil, nil, location, detail) :=
         native->compileproject(1, 0, input, sourcePath, inputs);
     if (stage != Fircompiler->Ok) {

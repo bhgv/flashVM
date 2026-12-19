@@ -11,6 +11,7 @@ package desktop {
         private var valueInput:*; // EN/RU: Draft scalar input / поле черновика скаляра.
         private var valueAccepted:Boolean = false; // EN/RU: Guest accepted edit; await its replacement stop / правка принята, ждём новый снимок.
         private var valueTarget:* = null; // EN/RU: Copied coordinate for the pending edit / координата редактируемого значения.
+        private var task:Number = 0; // EN/RU: Current stopped task / текущая остановленная задача.
         private var watch:*; // EN/RU: Copied Watch graph / копия графа Watch.
         private var watchShown:Boolean = false; // EN/RU: Graph instead of raw locals / граф вместо списка локальных значений.
         private var locals:*; // EN/RU: Active frame's values / значения выбранного кадра.
@@ -89,14 +90,14 @@ package desktop {
 
         // EN: Accept only the latest copied stop. Reset the frame choice when the stop changes.
         // RU: Принять текущую копию остановки. При смене остановки вернуть выбор к первому кадру.
-        public function copy(stop:Number, raw:String, unit:Number, line:Number):Boolean {
+        public function copy(stop:Number, raw:String, unit:Number, line:Number, task:Number):Boolean {
             var entry:* = this.lineEntry;
             var note:* = this.pointNote;
             var watch:* = this.watch;
-            if (this.retainedStop == stop && this.raw == raw) {
+            if (this.retainedStop == stop && this.raw == raw && this.task == task) {
                 return false;
             }
-            if (this.retainedStop != stop) {
+            if (this.retainedStop != stop || this.task != task) {
                 this.hideValue();
                 this.selected = 0;
                 entry.text = line > 0 ? String(line) : "";
@@ -108,9 +109,10 @@ package desktop {
                 }
             }
             this.unit = unit;
+            this.task = task;
             this.retainedStop = stop;
             this.raw = raw;
-            watch.snapshot(stop, raw);
+            watch.snapshot(stop, raw, task);
             this.visible = this.open && stop > 0;
             if (stop > 0) {
                 this.decode(raw);
@@ -134,7 +136,7 @@ package desktop {
             }
             this.restoring = null;
             this.restored = null;
-            this.copy(0, "", 0, 0);
+            this.copy(0, "", 0, 0, 0);
         }
 
 

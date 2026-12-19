@@ -313,7 +313,7 @@ FVM_Result terminal_tick(FVM_Context *owner, FVM_Object *, unsigned argc, const 
     }
 
     const char *const fields[] = {"rate", "revision", "image", "output", "debugStop",
-        "debugLine", "debugText", 0, "debugUnit", "debugPointAck", "debugPointStatus"};
+        "debugLine", "debugText", 0, "debugUnit", "debugPointAck", "debugPointStatus", "debugTasks"};
     const size_t count = debug_guest ? sizeof(fields) / sizeof(*fields) : 4;
     FVM_Value values[sizeof(fields) / sizeof(*fields)];
     for (size_t field = 0; field < count; ++field)
@@ -331,7 +331,7 @@ FVM_Result terminal_tick(FVM_Context *owner, FVM_Object *, unsigned argc, const 
         }
         if (result == FVM_NOT_FOUND || value.type == FVM_VALUE_UNDEFINED)
         {
-            if (field <= 1 || field == 4 || field == 5 || field > 7)
+            if (field <= 1 || field == 4 || field == 5 || (field > 7 && field < 11))
             {
                 fvm_value_number(&value, 0);
             }
@@ -391,6 +391,15 @@ FVM_Result terminal_watch_page(FVM_Context *owner, FVM_Object *, unsigned argc, 
 }
 
 
+/* EN: Select a live debugger task by the ID from the last copied task list.
+ * RU: Выбрать живую задачу по ID из последнего снимка списка задач. */
+FVM_Result terminal_select_task(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *)
+{
+    return preview_command(owner, argc, args, 1, "selectTask", 0, out);
+}
+
+
 /* EN: Request replacement of a scalar belonging to the displayed timeline stop.
  * RU: Запросить замену скаляра, принадлежащего показанной остановке таймлайна. */
 FVM_Result terminal_watch_value(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
@@ -444,6 +453,11 @@ extern "C" FVM_Result fvm_paired_preview_install(FVM_Context *context, FVM_Objec
         {
             result = fvm_object_define_method_rooted(context, terminal.object, "readMovieDebugPage",
                 terminal_watch_page, 0, 0);
+        }
+        if (result == FVM_OK)
+        {
+            result = fvm_object_define_method_rooted(context, terminal.object, "selectMovieDebugTask",
+                terminal_select_task, 0, 0);
         }
         if (result == FVM_OK)
         {

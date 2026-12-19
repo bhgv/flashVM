@@ -84,7 +84,9 @@ pause. Escape or Shift+F5 closes the window and joins the guest thread even
 while it is stopped. The transcript shows trace output and the guest's
 reported failure when execution ends. A retained stop shows the copied call
 stack and the selected frame's local values. Use Up and Down to change the
-frame and Ctrl+F11 to show or hide the inspector. Ctrl+F12 toggles Watch.
+frame and Ctrl+F11 to show or hide the inspector. Ctrl+T and Ctrl+Shift+T
+switch between the timeline and its workers. The header shows the selected
+task. Pause, continue, and Watch follow that task. Ctrl+F12 toggles Watch.
 In Watch, use Up and Down to select a value, Right to open its fields, Left
 to return, and Page Down to fetch more fields from the stopped VM. Ctrl+Up
 and Ctrl+Down switch frames while Watch is open. Ctrl+C copies the displayed

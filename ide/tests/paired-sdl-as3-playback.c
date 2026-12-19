@@ -52,13 +52,13 @@ static int guest_frame(SDL_Renderer *renderer, unsigned int color)
 
 /* EN: Fingerprint the visible status when the debug guest is stopped.
  * RU: Снять отпечаток строки состояния остановленного гостевого отладчика. */
-static uint32_t stopped_title(SDL_Renderer *renderer)
+static uint32_t movie_title(SDL_Renderer *renderer, unsigned int color)
 {
     enum { Width = 530, Height = 27 };
     const SDL_Rect region = {190, 68, Width, Height};
     unsigned char pixels[Width * Height * 3];
     uint32_t stamp = 0;
-    if (pixel(renderer, 710, 80) != 0x395769 ||
+    if (pixel(renderer, 710, 80) != color ||
         SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Width * 3) != 0)
     {
         return 0;
@@ -69,6 +69,16 @@ static uint32_t stopped_title(SDL_Renderer *renderer)
     }
     return stamp;
 }
+
+
+/* EN: Sample the debugger title only while a retained stop is visible.
+ * RU: Прочитать заголовок отладчика только при показанной остановке. */
+static uint32_t stopped_title(SDL_Renderer *renderer)
+{
+    return movie_title(renderer, 0x395769);
+}
+
+#include "paired-sdl-as3-tasks.inc"
 
 
 /* EN: Stop at entry, step once, then resume the same movie under its debugger.
@@ -310,6 +320,7 @@ static void advance(SDL_Renderer *renderer)
 {
     int x, y;
     const int debug = getenv("FVM_REPLAY_MOVIE_DEBUG") != NULL;
+    const int tasks = getenv("FVM_REPLAY_MOVIE_TASKS") != NULL;
     const int launch_y = debug ? 270 : 218;
     const int apply = getenv("FVM_REPLAY_MOVIE_APPLY") != NULL;
     const unsigned int changed_color = apply ? 0xa060d0 : 0xc85825;
@@ -325,7 +336,7 @@ static void advance(SDL_Renderer *renderer)
         break;
     case 2:
         if (pixel(renderer, 660, 283) != 0x293d53) { return; }
-        submit_path("/Preview.as3", 0);
+        submit_path(tasks ? "/Tasks.as3" : "/Preview.as3", 0);
         break;
     case 3:
         if (!title(renderer, 0x4b657d, &x, &y) || !source_visible(renderer, x, y)) { return; }
@@ -336,6 +347,20 @@ static void advance(SDL_Renderer *renderer)
         click(110, launch_y);
         break;
     case 5:
+        if (tasks)
+        {
+            if (!debug_phase)
+            {
+                if (!stopped_title(renderer)) { return; }
+                chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+                ++debug_phase;
+                return;
+            }
+            if (!check_tasks(renderer)) { return; }
+            chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+            step = 8;
+            break;
+        }
         if ((debug && !resume_debug_movie(renderer)) ||
             !guest_frame(renderer, 0x24b892)) { return; }
         puts("PASS AS3 presented the compiled SWF and guest trace");
@@ -370,6 +395,10 @@ static void advance(SDL_Renderer *renderer)
     case 9:
         if (stopped_title(renderer) || !title(renderer, 0x4b657d, &x, &y) ||
             !source_visible(renderer, x, y)) { return; }
+        if (tasks)
+        {
+            puts("PASS AS3 closed a Debug Movie with a stopped worker");
+        }
         puts("PASS AS3 closed a Debug Movie while the guest was stopped");
         click(25, 61);
         break;

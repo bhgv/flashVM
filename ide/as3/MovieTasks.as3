@@ -1,0 +1,68 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Track the exact selected owner and cycle through copied debugger task IDs.
+ * RU: Следить за выбранным владельцем и переключать задачи по скопированным ID.
+ */
+package desktop {
+    public final class MovieTasks {
+        public var selected:Number = 0; // EN/RU: Last reported selection / последний подтверждённый выбор.
+        private var last:* = null; // EN/RU: Last copied registry text / последняя копия списка.
+        private var items:* = null; // EN/RU: Ordered live owner IDs / упорядоченные ID владельцев.
+        private var requested:Number = -1; // EN/RU: Selection awaiting a newly copied snapshot / выбор до нового снимка.
+
+
+        // EN: Adopt the owner's task list and acknowledge any previously submitted selection.
+        // RU: Принять список задач владельца и подтвердить предыдущий запрос выбора.
+        public function snapshot(raw:*):void {
+            var rows:* = null;
+            if (raw != null && raw == this.last) {
+                return;
+            }
+            this.last = raw;
+            rows = raw == null ? ["0", "0 r"] : raw.split("\n");
+            var ids:* = [];
+            var row:* = null;
+            this.selected = Number(rows[0]);
+            for (var index:Number = 1; index < rows.length; index = index + 1) {
+                row = rows[index];
+                ids.push(Number(row.substring(0, row.indexOf(" "))));
+            }
+            this.items = ids;
+            this.requested = -1;
+        }
+
+
+        // EN: Request the adjacent owner in the last published registry and await its own stop.
+        // RU: Запросить соседнего владельца из последнего списка и ожидать его остановку.
+        public function cycle(port:*, guest:*, backwards:Boolean):void {
+            var ids:* = this.items;
+            var index:Number = 0;
+            var next:Number = 0;
+            if (this.waiting() || ids == null || ids.length == 0 || port.selectMovieDebugTask == null) {
+                return;
+            }
+            index = ids.indexOf(this.selected);
+            next = index < 0 ? 0 : (index + (backwards ? ids.length - 1 : 1)) % ids.length;
+            if (ids[next] != this.selected && port.selectMovieDebugTask(guest, ids[next])) {
+                this.requested = ids[next];
+            }
+        }
+
+
+        // EN: Report controls blocked while the visible stop belongs to the previous task.
+        // RU: Сообщить о блокировке команд, пока показана остановка предыдущей задачи.
+        public function waiting():Boolean {
+            return this.requested >= 0;
+        }
+
+
+        // EN: Supply a compact task caption for the movie header.
+        // RU: Вернуть короткую подпись задачи для заголовка ролика.
+        public function caption():String {
+            var ids:* = this.items;
+            if (this.selected != 0) {
+                return "   Task " + this.selected;
+            }
+            return ids != null && ids.length > 1 ? "   Timeline (" + ids.length + " tasks)" : "";
+        }
+    }
+}

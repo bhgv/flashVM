@@ -18,6 +18,7 @@ package desktop {
         private var debugStop:Number = 0; // EN/RU: Last copied stop token / последний номер остановки.
         private var debugging:Boolean = false; // EN/RU: The current guest has a debugger / текущий гость под отладчиком.
         private var returnFocus:* = null; // EN/RU: Prior keyboard target / прежняя цель клавиатуры.
+        private var tasks:*; // EN/RU: Copied movie task registry / скопированные задачи ролика.
         private var inspector:*; // EN/RU: Stopped SWF stack and locals / стек и локальные значения остановленного SWF.
         private var compileGeneration:String = ""; // EN/RU: Pending movie build generation / поколение ожидающей сборки.
         private var candidate:* = null; // EN/RU: Rebuilt guest waiting for a stop / пересобранный гость ждёт остановку.
@@ -83,6 +84,7 @@ package desktop {
             output.selectable = true;
             this.transcript = output;
             this.addChild(output);
+            this.tasks = new MovieTasks();
             this.inspector = new MovieInspector();
             this.addChild(this.inspector);
             this.sourceView = new MovieSource();
@@ -200,6 +202,7 @@ package desktop {
             var command:Number = 0;
             var inspector:* = this.inspector;
             var source:* = this.sourceView;
+            var tasks:* = this.tasks;
             if (source.visible) {
                 if (event.ctrlKey && (event.keyCode == 67 || event.keyCode == 86 || event.keyCode == 88)) {
                     source.clipboard(port, event.keyCode);
@@ -221,6 +224,14 @@ package desktop {
                 if (inspector.editKey(event.keyCode, port, guest)) {
                     event.preventDefault();
                 }
+                return true;
+            }
+            if (this.debugging && guest != null && event.ctrlKey && event.keyCode == 84) {
+                tasks.cycle(port, guest, event.shiftKey);
+                event.preventDefault();
+                return true;
+            }
+            if (tasks.waiting() && event.keyCode != 27 && !(event.keyCode == 116 && event.shiftKey)) {
                 return true;
             }
             if (this.debugging && inspector.key(event.keyCode, event.ctrlKey, port, guest)) {
@@ -258,8 +269,11 @@ package desktop {
         private function movieStatus(snapshot:*, status:*):Boolean {
             var stop:Number = Number(snapshot[4]);
             var line:Number = Number(snapshot[5]);
+            var tasks:* = this.tasks;
             var text:String = stop > 0 ? "Debug Movie   Source line " + line + "   Stop " + stop :
                 "Debug Movie   " + snapshot[6];
+            tasks.snapshot(snapshot[11]);
+            text = text + tasks.caption();
             this.debugStop = stop;
             this.debugLine = line;
             this.debugUnit = Number(snapshot[8]);
@@ -281,6 +295,7 @@ package desktop {
             var status:* = this.debugLabel;
             var inspector:* = this.inspector;
             var source:* = this.sourceView;
+            var tasks:* = this.tasks;
             var button:* = this.closeButton;
             var surface:* = null;
             var snapshot:* = null;
@@ -319,6 +334,7 @@ package desktop {
                 this.debugging = this.visible && this.launchDebug;
                 this.debugStop = 0;
                 inspector.reset(false);
+                tasks.snapshot(null);
                 source.install(this.debugging ? this.symbols : "", this.debugging ? this.compileGeneration : "");
                 status.visible = this.debugging;
                 if (this.visible) {
@@ -350,10 +366,10 @@ package desktop {
             if (guest != null && now >= this.nextTick) {
                 snapshot = port.tickMoviePreview(guest);
                 if (this.debugging && snapshot != null) {
-                    changed = inspector.copy(snapshot[7] ? Number(snapshot[4]) : 0, String(snapshot[6]),
-                        Number(snapshot[8]), Number(snapshot[5])) || changed;
-                    changed = inspector.acknowledge(Number(snapshot[9]), Number(snapshot[10])) || changed;
                     changed = this.movieStatus(snapshot, status) || changed;
+                    changed = inspector.copy(snapshot[7] ? Number(snapshot[4]) : 0, String(snapshot[6]),
+                        Number(snapshot[8]), Number(snapshot[5]), tasks.selected) || changed;
+                    changed = inspector.acknowledge(Number(snapshot[9]), Number(snapshot[10])) || changed;
                 }
                 if (snapshot == null || (this.debugging && !snapshot[7])) {
                     port.closeMoviePreview(guest);
