@@ -139,6 +139,7 @@ static void figures(SDL_Renderer *renderer)
     static int rect_y; /* Screen y of the rectangle retained during ellipse Undo. */
     static int control_x; /* Right-hand toolbar column selected on open. */
     static int control_y; /* Upper button of the right-hand toolbar. */
+    static int fill_requested; /* Fill toggle waiting for its confirmed style. */
     struct stat saved;
     int x, y;
     switch (step)
@@ -180,6 +181,7 @@ static void figures(SDL_Renderer *renderer)
         break;
     case 4:
         if (!figure_visible(renderer, rect_x, rect_y) ||
+            pixel(renderer, rect_x + FigureWidth / 2, rect_y + FigureHeight / 2) != 0xffffff ||
             !figure_tool(renderer, 0x366e74, 0x324b61, &x, &y) || x != control_x)
         {
             return;
@@ -193,12 +195,22 @@ static void figures(SDL_Renderer *renderer)
         {
             return;
         }
+        if (!fill_requested)
+        {
+            click(control_x, control_y + 111);
+            fill_requested = 1;
+            return;
+        }
+        if (pixel(renderer, control_x, control_y + 111) != 0x366e74)
+        {
+            return;
+        }
         start_x = x + 135;
         start_y = y;
         figure_drag(start_x, start_y, FigureWidth, FigureHeight);
         break;
     case 6:
-        if (!figure_visible(renderer, start_x, start_y))
+        if (pixel(renderer, start_x + FigureWidth / 2, start_y + FigureHeight / 2) != 0x245ac4)
         {
             return;
         }
@@ -213,11 +225,22 @@ static void figures(SDL_Renderer *renderer)
         chord(SDLK_y, SDL_SCANCODE_Y, KMOD_CTRL);
         break;
     case 8:
-        if (!figure_visible(renderer, start_x, start_y))
+        if (pixel(renderer, start_x + FigureWidth / 2, start_y + FigureHeight / 2) != 0x245ac4)
+        {
+            return;
+        }
+        if (fill_requested)
+        {
+            click(control_x, control_y + 111);
+            fill_requested = 0;
+            return;
+        }
+        if (pixel(renderer, control_x, control_y + 111) != 0x324b61)
         {
             return;
         }
         puts("PASS AS3 undid and restored the ellipse independently of the rectangle");
+        puts("PASS AS3 confirmed and cleared the native closed-figure fill");
         click(control_x, control_y + 48);
         break;
     case 9:
@@ -295,30 +318,38 @@ static void figures(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 moved the selected rectangle node");
-        click(25, 61);
+        click(control_x, control_y + 135);
         break;
     case 19:
+        if (!overlay_visible(renderer, rect_x + 69, rect_y + 27) ||
+            pixel(renderer, control_x, control_y + 135) != 0x324b61)
+        {
+            return;
+        }
+        click(25, 61);
+        break;
+    case 20:
         if (pixel(renderer, 85, 125) != 0x30445b)
         {
             return;
         }
         click(110, 125);
         break;
-    case 20:
+    case 21:
         if (pixel(renderer, 660, 283) != 0x293d53)
         {
             return;
         }
         submit_path("/Фигуры.svg", 1);
         break;
-    case 21:
+    case 22:
         if (stat("Фигуры.svg", &saved) != 0 || saved.st_size < 320)
         {
             return;
         }
         click(25, 61);
         break;
-    case 22:
+    case 23:
         if (pixel(renderer, 85, 187) != 0x30445b)
         {
             return;

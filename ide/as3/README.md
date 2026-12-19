@@ -140,10 +140,12 @@ renders the straight, quadratic and cubic outlines supplied by Limbo.
 Use **B** for Brush or **P** for Pen. The swatches set the stroke color.
 The **−** and **+** controls change its width. The gutter shows the
 confirmed color and width. Use **R** or **E** on the right, then drag
-between opposite corners to draw a rectangle or ellipse. Use **L** for a
+between opposite corners to draw a rectangle or ellipse. **F** toggles the
+fill for new closed figures. Use **L** for a
 polyline. Each drag adds a segment at its previous endpoint. **End** starts
 a separate path on the next drag. Use **S** to select a figure and move it,
-or **N** to drag an individual node or curve handle. The document owner
+or **N** to drag an individual node or curve handle. With an anchor selected,
+**N+** splits the following edge. The document owner
 applies editing gestures upon release. Press Ctrl+Z or
 Ctrl+Y to move through history, and use **Save** or **Save As** to write
 the SVG. Reopening the file uses a new owner and renders the stored paths.

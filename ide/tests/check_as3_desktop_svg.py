@@ -67,6 +67,7 @@ def main():
                                  "PASS AS3 authored a rectangle through the SVG pane",
                                  "PASS AS3 authored an ellipse through the SVG pane",
                                  "PASS AS3 undid and restored the ellipse independently of the rectangle",
+                                 "PASS AS3 confirmed and cleared the native closed-figure fill",
                                  "PASS AS3 continued the line from its previous endpoint",
                                  "PASS AS3 finished the polyline and drew a separate line",
                                  "PASS AS3 selected and moved the rectangle",
@@ -102,17 +103,22 @@ def main():
 # RU: Проверить простые фигуры и ломаные, записанные штатной командой Save.
 def verify_figures(path, mode):
     shapes = list(ElementTree.parse(path).getroot().findall("{http://www.w3.org/2000/svg}path"))
-    if len(shapes) != 4 or any(shape.get("stroke") != "#245ac4" or shape.get("stroke-width") != "1"
-                              for shape in shapes):
-        raise RuntimeError(f"{mode}: expected four paths with the default stroke style")
+    if len(shapes) != 4 or shapes[1].get("fill") != "#245ac4":
+        raise RuntimeError(f"{mode}: expected four paths including a filled blue ellipse")
+    if any(shapes[index].get("fill") != "none" or shapes[index].get("stroke") != "#245ac4"
+           or shapes[index].get("stroke-width") != "1" for index in (0, 2, 3)):
+        raise RuntimeError(f"{mode}: expected the rectangle and the two lines to retain the selected outline")
     paths = [shape.get("d", "") for shape in shapes]
-    if (paths[0].count("L ") != 3 or paths[1].count("C ") != 4 or
+    if (paths[0].count("L ") != 4 or paths[1].count("C ") != 4 or
             paths[2].count("L ") != 2 or paths[3].count("L ") != 1):
         raise RuntimeError(f"{mode}: expected a rectangle, an ellipse, a connected polyline and a separate segment")
     vertices = paths[0].split()
-    if int(vertices[2]) >= int(vertices[5]) or int(vertices[1]) >= int(vertices[10]):
+    if int(vertices[2]) >= int(vertices[8]) or int(vertices[1]) >= int(vertices[13]):
         raise RuntimeError(f"{mode}: moved node did not change both coordinates of the saved outline")
-    print(f"PASS {mode}: native SVG figures and the edited node saved from the AS3 desktop", flush=True)
+    if any(int(vertices[4 + axis]) != (int(vertices[1 + axis]) + int(vertices[7 + axis])) // 2
+           for axis in (0, 1)):
+        raise RuntimeError(f"{mode}: added node did not split the saved edge at its midpoint")
+    print(f"PASS {mode}: native SVG figures with a moved and an inserted node saved from AS3", flush=True)
 
 
 if __name__ == "__main__":

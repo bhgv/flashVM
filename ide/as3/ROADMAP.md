@@ -105,7 +105,10 @@ ends the current figure on command. The SDL replay checks a connected polyline
 and a separate segment in the saved SVG. **Files → New SVG** starts a blank
 vector document through Limbo. The selection and node tools use the
 same Limbo model and copied handles. The replay moves a selected rectangle,
-moves one node and verifies both edits in the saved path. Live edit previews,
+moves one node and verifies both edits in the saved path. The same replay
+switches the fill on for the ellipse, then clears it. It also splits the
+edge after the selected anchor and verifies the new midpoint in the saved
+path. Live edit previews,
 extended node actions, advanced paint, layers and the scene timeline remain
 with stage 6.
 

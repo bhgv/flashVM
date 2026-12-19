@@ -4,6 +4,7 @@
  */
 package desktop {
     import flash.display.Sprite;
+    import flash.geom.Rectangle;
     import flashvm.Channel;
 
     public final class WorkspaceVector {
@@ -94,11 +95,12 @@ package desktop {
             var tool:Number = VectorDrawing.word(this.drawn, 0) % 65536;
             var color:Number = VectorDrawing.word(this.drawn, 8);
             var width:Number = VectorDrawing.word(this.drawn, 16);
-            var openLine:Boolean = (VectorDrawing.word(this.drawn, 24) & 2) != 0;
+            var style:Number = VectorDrawing.word(this.drawn, 24);
             VectorDrawing.viewport(this.drawn, this.paths, pane, viewport);
-            tools.show(pane.slot, tool, color, width, false);
+            tools.show(pane.slot, tool, color, width, false, false);
             figures.x = pane.paneWidth() - 29;
-            figures.show(pane.slot, tool, color, width, openLine);
+            figures.scrollRect = new Rectangle(0, 0, 25, Math.max(0, pane.paneHeight() - figures.y));
+            figures.show(pane.slot, tool, color, width, (style & 2) != 0, (style & 1) != 0);
             pane.addChild(viewport);
             pane.addChild(tools);
             pane.addChild(figures);

@@ -17,6 +17,7 @@ package desktop {
         private var color:Number = -1; // EN/RU: Confirmed ink color / подтверждённый цвет штриха.
         private var strokeWidth:Number = 0; // EN/RU: Confirmed width in SVG units / подтверждённая ширина в единицах SVG.
         private var openLine:Boolean = false; // EN/RU: Line can accept another vertex / ломаная принимает следующую вершину.
+        private var filled:Boolean = false; // EN/RU: Closed figures use a fill / замкнутые фигуры имеют заливку.
         private var palette:* = [0x245ac4, 0xe04444, 0x229955, 0xf0b323, 0x222222, 0x9933bb]; // EN/RU: Limbo palette / палитра Limbo.
 
 
@@ -27,6 +28,7 @@ package desktop {
             var finish:* = null;
             var selection:* = null;
             var nodes:* = null;
+            var insert:* = null;
             this.figures = figures;
             this.x = 4;
             this.y = 31;
@@ -44,6 +46,10 @@ package desktop {
                 nodes = this.caption("N", 13, 93);
                 nodes.height = 15;
                 this.addChild(nodes);
+                this.addChild(this.caption("F", 7, 111));
+                insert = this.caption("N+", 2, 135);
+                insert.width = 22;
+                this.addChild(insert);
                 return;
             }
             this.addChild(this.caption("B", 7, 0));
@@ -70,15 +76,17 @@ package desktop {
 
         // EN: Highlight tool, palette selection and stroke width from the confirmed snapshot.
         // RU: Показать инструмент, цвет и ширину штриха из подтверждённого снимка.
-        public function show(slot:Number, tool:Number, color:Number, width:Number, openLine:Boolean):void {
+        public function show(slot:Number, tool:Number, color:Number, width:Number, openLine:Boolean, filled:Boolean):void {
             this.slot = slot;
-            if (tool == this.active && color == this.color && width == this.strokeWidth && openLine == this.openLine) {
+            if (tool == this.active && color == this.color && width == this.strokeWidth &&
+                openLine == this.openLine && filled == this.filled) {
                 return;
             }
             this.active = tool;
             this.color = color;
             this.strokeWidth = width;
             this.openLine = openLine;
+            this.filled = filled;
             this.graphics.clear();
             if (this.figures) {
                 this.paintRect(tool == 2 ? 0x366e74 : 0x324b61, 0, 0, 25, 21);
@@ -87,6 +95,8 @@ package desktop {
                 this.paintRect(openLine ? 0x324b61 : 0x26374a, 0, 72, 25, 21);
                 this.paintRect(tool == 6 ? 0x366e74 : 0x324b61, 0, 96, 12, 12);
                 this.paintRect(tool == 7 ? 0x366e74 : 0x324b61, 13, 96, 12, 12);
+                this.paintRect(filled ? 0x366e74 : 0x324b61, 0, 111, 25, 21);
+                this.paintRect(tool == 7 ? 0x324b61 : 0x26374a, 0, 135, 25, 21);
                 return;
             }
             this.paintRect(tool == 1 ? 0x366e74 : 0x324b61, 0, 0, 25, 21);
@@ -133,7 +143,7 @@ package desktop {
         // EN: Resolve an exact local hit to the corresponding stock VectorControl code.
         // RU: Преобразовать попадание в кнопку в штатный код VectorControl.
         private function command(x:Number, y:Number):Number {
-            if (x < 0 || x >= 25 || y < 0 || y >= 108) {
+            if (x < 0 || x >= 25 || y < 0 || y >= 156) {
                 return 0;
             }
             if (y < 21) {
@@ -149,8 +159,14 @@ package desktop {
                 if (this.openLine && y >= 72 && y < 93) {
                     return 17;
                 }
-                if (y >= 96 && (x < 12 || x >= 13)) {
+                if (y >= 96 && y < 108 && (x < 12 || x >= 13)) {
                     return x < 12 ? 18 : 19;
+                }
+                if (y >= 111 && y < 132) {
+                    return 15;
+                }
+                if (this.active == 7 && y >= 135) {
+                    return 24;
                 }
                 return 0;
             }
