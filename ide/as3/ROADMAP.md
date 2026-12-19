@@ -140,6 +140,10 @@ checks both values, Undo and Redo, Cut/Paste through the IDE clipboard,
 the saved SVG and the reopened raster.
 The palette edits the selected fill, stroke and gradient endpoint. SDL
 checks gradient removal and restoration, then compares both saved gradients.
+AS3 displays and scrubs held exposures in root scenes with flat vector
+layers. SDL checks forward and backward navigation across a labeled key,
+layer visibility and byte-exact Save As. Scene authoring and preview of
+nested clips, interpolated keys and library assets remain open.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and

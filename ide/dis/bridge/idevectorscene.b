@@ -334,33 +334,34 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
 }
 
 
-# EN: Consume the exact metadata element emitted by the SVG worker.
-# RU: Прочитать точный элемент метаданных, записанный потоком SVG.
-readscene(r: ref Reader, attrs: array of string): int
+# EN: Consume the exact metadata element and return its verified rows.
+# RU: Прочитать точный элемент метаданных и вернуть проверенные строки.
+readscene(r: ref Reader, attrs: array of string): (int, string)
 {
     opening := "  <metadata id=\"" + SceneId + "\">\n";
     if (len attrs != 2 || attrs[0] != "id" || attrs[1] != SceneId ||
         r.at + 1 < len opening || r.at >= len r.text ||
         r.text[r.at+1-len opening:r.at+1] != opening) {
-        return 0;
+        return (0, "");
     }
     first := ++r.at;
     while (r.at < len r.text && r.text[r.at] != '<') {
         c := r.text[r.at++];
         if ((c != '\n' && (c < ' ' || c > '~')) || c == '&' || c == '>') {
-            return 0;
+            return (0, "");
         }
     }
     closing := "</metadata>\n";
     if (r.at + len closing > len r.text || r.text[r.at:r.at+len closing] != closing) {
-        return 0;
+        return (0, "");
     }
     sys := load Sys Sys->PATH;
-    if (sys == nil || !scenevalid(sys, r.text[first:r.at], r)) {
-        return 0;
+    rows := r.text[first:r.at];
+    if (sys == nil || !scenevalid(sys, rows, r)) {
+        return (0, "");
     }
     r.at += len closing;
-    return 1;
+    return (1, rows);
 }
 
 

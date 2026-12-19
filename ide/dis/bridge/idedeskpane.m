@@ -21,6 +21,7 @@ Idedeskpane: module
     StrokeSwatch: con 43; # Six consecutive palette choices for stroke.
     GradientSwatch: con 49; # Six consecutive palette choices for the second stop.
     LastSwatch: con 54; # Last selectable color in the gradient group.
+    ScenePrevious, SceneNext: con iota + 55; # Change the paired view's held exposure.
     StrokePoints: con 0; # Five hex digits per logical point.
     StrokeTimed: con 1; # Appends six digits of elapsed time.
     StrokeOutline: con 2; # Canonical outline bytes.

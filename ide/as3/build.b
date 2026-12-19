@@ -72,6 +72,7 @@ init()
     ink := "VectorInk.as3";
     shelf := "ShelfPreviews.as3";
     vectorcontrol := "VectorTools.as3";
+    timeline := "VectorTimeline.as3";
     diswatch := "DisWatch.as3";
     diswatchdata := "DisWatchData.as3";
     editpreview := "VectorEditPreview.as3";
@@ -103,6 +104,7 @@ init()
     (drawingStatus, paths) := readasset(sys, files, drawing, Fircompiler->MaxWorkspaceSource);
     (inkStatus, stroke) := readasset(sys, files, ink, Fircompiler->MaxWorkspaceSource);
     (shelfStatus, thumbnails) := readasset(sys, files, shelf, Fircompiler->MaxWorkspaceSource);
+    (timelineStatus, timelineview) := readasset(sys, files, timeline, Fircompiler->MaxWorkspaceSource);
     (vectorcontrolStatus, vectorbuttons) := readasset(sys, files, vectorcontrol, Fircompiler->MaxWorkspaceSource);
     (diswatchStatus, disinspect) := readasset(sys, files, diswatch, Fircompiler->MaxWorkspaceSource);
     (diswatchdataStatus, disgraph) := readasset(sys, files, diswatchdata, Fircompiler->MaxWorkspaceSource);
@@ -119,7 +121,7 @@ init()
         archiveStatus != Idefileops->Ok || tasksStatus != Idefileops->Ok || remoteStatus != Idefileops->Ok ||
         vectorsStatus != Idefileops->Ok || vectorStatus != Idefileops->Ok ||
         drawingStatus != Idefileops->Ok || inkStatus != Idefileops->Ok || shelfStatus != Idefileops->Ok ||
-        vectorcontrolStatus != Idefileops->Ok || diswatchStatus != Idefileops->Ok ||
+        timelineStatus != Idefileops->Ok || vectorcontrolStatus != Idefileops->Ok || diswatchStatus != Idefileops->Ok ||
         diswatchdataStatus != Idefileops->Ok || editpreviewStatus != Idefileops->Ok) {
         raise "read AS3 desktop source, scene or control";
     }
@@ -137,7 +139,7 @@ init()
         ("/project/desktop/" + remote, remoteview), ("/project/desktop/" + vectors, registry),
         ("/project/desktop/" + vector, owner), ("/project/desktop/" + drawing, paths),
         ("/project/desktop/" + ink, stroke), ("/project/desktop/" + shelf, thumbnails),
-        ("/project/desktop/" + vectorcontrol, vectorbuttons), ("/project/desktop/" + diswatch, disinspect),
+        ("/project/desktop/" + timeline, timelineview), ("/project/desktop/" + vectorcontrol, vectorbuttons), ("/project/desktop/" + diswatch, disinspect),
         ("/project/desktop/" + diswatchdata, disgraph), ("/project/desktop/" + editpreview, vectorghost)};
     (stage, movie, nil, diagnostic, nil, line, nil, nil, location, detail) :=
         native->compileproject(1, 0, input, sourcePath, inputs);

@@ -40,6 +40,28 @@ NODES = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" vie
 """  # EN/RU: Adjacent anchors on a visible edge / соседние вершины на видимом ребре.
 
 
+SCENE = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600">
+  <metadata id="flashvm-scene-v1">
+M|12|4
+N|3|Arrival
+L|Back|1
+K|1
+P|base|0|2382532|0|1|~|M 130 150 L 430 150 L 430 450 L 130 450 Z
+L|Front|1
+K|1
+P|mark|0|14697540|0|1|~|M 520 150 L 830 150 L 830 450 L 520 450 Z
+K|3
+P|mark|0|2267477|0|1|~|M 520 150 L 830 150 L 830 450 L 520 450 Z
+L|Hidden|0
+K|1
+P|hidden|0|10040251|0|1|~|M 120 40 L 860 40 L 860 140 L 120 140 Z
+</metadata>
+  <path id="base" fill="#245ac4" d="M 130 150 L 430 150 L 430 450 L 130 450 Z"/>
+  <path id="mark" fill="#e04444" d="M 520 150 L 830 150 L 830 450 L 520 450 Z"/>
+</svg>
+"""  # EN/RU: Held keys, frame label and a hidden track / удерживаемые ключи, метка и скрытый слой.
+
+
 # EN: Build the AS3 desktop with DisVM and exercise the real player and file service.
 # RU: Собрать рабочий стол AS3 с помощью DisVM и проверить штатные плеер и файловую службу.
 def main():
@@ -49,6 +71,7 @@ def main():
     scenarios = parser.add_mutually_exclusive_group()
     scenarios.add_argument("--figures", action="store_true", help="author and verify rectangles, ellipses and lines")
     scenarios.add_argument("--paint", action="store_true", help="verify independent SVG colors and opacity")
+    scenarios.add_argument("--timeline", action="store_true", help="scrub a layered vector scene")
     scenarios.add_argument("--colors", action="store_true", help="edit selected SVG colors and the gradient endpoint")
     scenarios.add_argument("--opacity", action="store_true", help="edit fill and stroke opacity and verify history")
     scenarios.add_argument("--nodes", action="store_true", help="convert the span between two selected anchors")
@@ -69,6 +92,8 @@ def main():
             (work / "other.svg").write_text(SECOND, encoding="utf-8")
             if args.paint or args.opacity or args.colors:
                 (work / "Styled.svg").write_text(PAINT, encoding="utf-8")
+            if args.timeline:
+                (work / "Scene.svg").write_text(SCENE, encoding="utf-8")
             if args.nodes:
                 (work / "Nodes.svg").write_text(NODES, encoding="utf-8")
             blank = work / "Фигуры.svg"
@@ -78,6 +103,8 @@ def main():
 
             def desktop(connection, document_path="/Styled.svg"):
                 document = ("--document", document_path) if args.paint or args.opacity or args.colors else ()
+                if args.timeline:
+                    document = ("--document", "/Scene.svg")
                 if args.nodes:
                     document = ("--document", "/Nodes.svg")
                 return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, *document, "--",
@@ -93,10 +120,22 @@ def main():
                         scenario += ("FVM_PAIRED_TEST_AS3_REOPEN_PAINT=" + ("edited" if args.opacity else "initial"),)
                 if args.colors:
                     scenario = ("FVM_PAIRED_TEST_AS3_COLORS=1",)
+                if args.timeline:
+                    scenario = ("FVM_PAIRED_TEST_AS3_TIMELINE=1",)
                 if args.nodes:
                     scenario = ("FVM_PAIRED_TEST_AS3_NODES=1",)
                 return ("env", "LD_PRELOAD=" + str(args.native_events), *scenario, args.player, *connection,
                         mode, "--window")
+
+            if args.timeline:
+                paired_exchange(work, player, desktop,
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS AS3 scrubbed held SVG exposures across two visible layers and a hidden layer",),
+                                timeout=25)
+                if (work / "Сцена.svg").read_bytes() != SCENE.encode():
+                    raise RuntimeError(f"{mode}: stepping the scene changed its saved metadata or cover")
+                print(f"PASS {mode}: scene exposure, hidden layers and byte-exact Save As", flush=True)
+                continue
 
             if args.colors:
                 paired_exchange(work, player, desktop,

@@ -178,10 +178,12 @@ parsecanonical(text: string): (int, ref Document)
             return (Ok, doc);
         }
         if (label == "metadata" && !selfclose && !objects && !project) {
-            if (!readscene(r, values)) {
+            (accepted, rows) := readscene(r, values);
+            if (!accepted) {
                 return (Invalid, nil);
             }
             project = 1;
+            doc.scene = rows;
             continue;
         }
         if (label == "defs" && !selfclose && !len values) {

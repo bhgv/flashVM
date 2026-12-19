@@ -176,6 +176,10 @@ Escape cancels the gesture.
 Press Ctrl+Z or
 Ctrl+Y to move through history, and use **Save** or **Save As** to write
 the SVG. Reopening the file uses a new owner and renders the stored paths.
+For a root vector scene with held keys, the strip above the canvas shows
+the current frame, total frame count and label. Use the arrow buttons to
+view adjacent exposures. Hidden tracks stay hidden. Save and Save As
+write the original scene and its embedded cover.
 
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC

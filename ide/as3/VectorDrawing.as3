@@ -104,13 +104,13 @@ package desktop {
 
         // EN: Repaint a retained path set at its fitted dimensions and copied camera position.
         // RU: Перерисовать контуры под размер окна и скопированную позицию камеры.
-        public static function viewport(wire:*, paths:*, pane:*, viewport:*):void {
+        public static function viewport(wire:*, paths:*, pane:*, viewport:*, banner:Number):void {
             var flags:Number = Math.floor(VectorDrawing.word(wire, 0) / 65536);
             var camera:Boolean = (flags & 1) != 0;
             var width:Number = pane.paneWidth();
             var gutter:Number = Math.max(2, Math.min(34, Math.floor(width / 4)));
             var scale:Number = Math.max(0.001, Math.min((width - 2 * gutter - 4) / 1000,
-                (pane.paneHeight() - 32) / 600));
+                (pane.paneHeight() - 32 - banner) / 600));
             var wide:Number = Math.max(1, Math.floor(1000 * scale));
             var high:Number = Math.max(1, Math.floor(600 * scale));
             var zoom:Number = camera ? VectorDrawing.word(wire, 48) / 100 : 1;
@@ -118,7 +118,7 @@ package desktop {
             var centerY:Number = camera ? VectorDrawing.word(wire, 64) : 300;
             var background:* = viewport.graphics;
             viewport.x = Math.floor((width - wide) / 2);
-            viewport.y = 28;
+            viewport.y = 28 + banner;
             viewport.scrollRect = new Rectangle(0, 0, wide, high);
             background.clear();
             background.beginFill(0xffffff);

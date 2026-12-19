@@ -8,7 +8,7 @@ from `compiler_engine.h` with `disvm_compiler_engine`.
 
 | Argument | Meaning |
 | --- | --- |
-| `sources`, `count` | Borrowed array of 1–9 snapshots with distinct UTF-8 paths. The first is the entry script or class. Later AS3 snapshots offer package functions and authored classes. Each source is at most 64 KiB. A matching `.swlp` snapshot can hold up to 32 MiB. A `.swc` library snapshot can hold up to 4 MiB. |
+| `sources`, `count` | Borrowed array of 1–64 snapshots with distinct UTF-8 paths. The first is the entry script or class. Later AS3 snapshots offer package functions and authored classes. Each source is at most 64 KiB. A matching `.swlp` snapshot can hold up to 32 MiB. A `.swc` library snapshot can hold up to 4 MiB. |
 | `optimize` | 0 preserves FIR, 1 runs the verified optimizer before emitting ABC. |
 | `debug` | 0 emits a movie, 1 also embeds ABC locations and returns the frozen project source index. |
 | `output` | Required writable result. Dispose it before reuse with `dvm_compile_dispose`. |

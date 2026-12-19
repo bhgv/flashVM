@@ -14,6 +14,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         raise "fail: vector tool labels";
     }
     control := 0;
+    cursor := ref SceneCursor(nil, 1, 0, "");
     diagnostic := "";
     inkack := 0; # Highest adopted native token; fence follows the actual outgoing wire.
     native: Unibus;
@@ -110,6 +111,9 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
                     doc = incoming;
                 }
             }
+        } else if (request.operation == VectorControl && request.event != nil &&
+            (request.event.code == ScenePrevious || request.event.code == SceneNext)) {
+            status = scrubscene(cursor, vector, doc, request.event);
         } else if (doc.project != "" && (request.operation == DrawStroke || request.operation == Draw ||
             request.operation == VectorControl || request.operation == PasteSelection || request.operation == CutSelection)) {
             status = Idecore->Conflict;
@@ -351,6 +355,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
                 busy = 1;
             }
         }
+        updatescene(cursor, vector, doc);
         body := labels->state(doc.tool, doc.width, doc.fill);
         if (doc.tool == vector->Zoom || doc.zoom != 100) {
             body += " | View:" + string doc.zoom + "%";
@@ -367,6 +372,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         if (request.operation == Snapshot && request.text == "paired") {
             parts = vector->pairedparts(doc);
             colors = vectorpaint(codec, doc.shapes);
+            colors = scenedeclaration(codec, cursor) + colors;
             if (doc.tool == vector->Select && doc.edit != nil &&
                 doc.edit.selected >= 0 && doc.edit.selected < len doc.shapes) {
                 colors = selectedopacity(codec, doc.shapes[doc.edit.selected]) + colors;

@@ -1,0 +1,87 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Display the acknowledged frame and label of a root SVG scene.
+ * RU: Показывать подтверждённый кадр и метку корневой сцены SVG.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.geom.Point;
+    import flash.text.TextField;
+
+
+    public final class VectorTimeline extends Sprite {
+        private var slot:Number = 0; // EN/RU: Exact destination pane / точное окно назначения.
+        private var frame:Number = 0; // EN/RU: Confirmed exposure / подтверждённая экспозиция.
+        private var extent:Number = 0; // EN/RU: Confirmed frame count / подтверждённая длина.
+        private var readout:*; // EN/RU: Frame number and optional label / номер и метка кадра.
+
+
+        // EN: Allocate captions on the viewport owner and keep control hits on this sprite.
+        // RU: Создать подписи у владельца просмотра и принимать нажатия самим контролом.
+        public function VectorTimeline() {
+            super();
+            this.x = 5;
+            this.y = 25;
+            this.mouseChildren = false;
+            this.addChild(this.caption("<", 7, 18));
+            this.addChild(this.caption(">", 33, 18));
+            this.readout = this.caption("", 56, 170);
+            this.addChild(this.readout);
+        }
+
+
+        // EN: Create one fixed-height, noneditable caption at the given local offset.
+        // RU: Создать нередактируемую подпись фиксированной высоты на заданном смещении.
+        private function caption(value:String, left:Number, width:Number):* {
+            var field:* = new TextField();
+            field.x = left;
+            field.width = width;
+            field.height = 20;
+            field.textColor = 0xe9eff5;
+            field.text = value;
+            field.mouseEnabled = false;
+            field.selectable = false;
+            return field;
+        }
+
+
+        // EN: Paint one stationary hit cell according to the confirmed frame bounds.
+        // RU: Нарисовать неподвижную кнопку с учётом подтверждённых границ таймлайна.
+        private function button(left:Number, enabled:Boolean):void {
+            this.graphics.beginFill(enabled ? 0x324b61 : 0x26374a);
+            this.graphics.drawRect(left, 0, 25, 20);
+            this.graphics.endFill();
+        }
+
+
+        // EN: Install the matching frame, length and label beside their validated geometry.
+        // RU: Установить согласованный кадр, длину и метку рядом с проверенной геометрией.
+        public function show(slot:Number, wire:String):void {
+            var field:* = this.readout;
+            this.slot = slot;
+            this.frame = VectorDrawing.word(wire, 0);
+            this.extent = VectorDrawing.word(wire, 8);
+            field.text = String(this.frame) + " / " + String(this.extent) + "   " + wire.substr(24);
+            this.graphics.clear();
+            this.button(0, this.frame > 1);
+            this.button(26, this.frame < this.extent);
+        }
+
+
+        // EN: Send a revision-bound toolbar command only for an available adjacent exposure.
+        // RU: Послать команду панели с ревизией только для доступной соседней экспозиции.
+        public function request(ticket:String, x:Number, y:Number, ctrl:Boolean, shift:Boolean):String {
+            var control:* = this;
+            var at:* = control.globalToLocal(new Point(x, y));
+            if (at.y < 0 || at.y >= 20 || at.x < 0 || at.x >= 51 || ctrl || shift) {
+                return "";
+            }
+            if (at.x < 25 && this.frame > 1) {
+                return VectorTools.controlRequest(ticket, this.slot, x, y, 55);
+            }
+            if (at.x >= 26 && this.frame < this.extent) {
+                return VectorTools.controlRequest(ticket, this.slot, x, y, 56);
+            }
+            return "";
+        }
+    }
+}

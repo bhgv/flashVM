@@ -39,11 +39,26 @@ package desktop {
             var parts:* = null;
             var opacity:String = "";
             var paint:* = null;
+            var timeline:String = "";
+            var frame:Number = 0;
+            var extent:Number = 0;
+            var labelSize:Number = 0;
             if (!(slot > 0 && slot <= 8)) {
                 return;
             }
             if (code == "00010035") {
                 paint = wire.substr(77);
+                if (paint.charAt(0) == "t") {
+                    frame = VectorDrawing.word(paint, 1);
+                    extent = VectorDrawing.word(paint, 9);
+                    labelSize = VectorDrawing.word(paint, 17);
+                    if (paint.length < 25 || !(frame >= 1 && frame <= extent && extent <= 120) ||
+                        !(labelSize >= 0 && labelSize <= 64 && 25 + labelSize <= paint.length)) {
+                        return;
+                    }
+                    timeline = paint.substr(1, 24 + labelSize);
+                    paint = paint.substr(25 + labelSize);
+                }
                 if (paint.charAt(0) == "s") {
                     if (paint.length < 5) {
                         return;
@@ -52,7 +67,7 @@ package desktop {
                     paint = paint.substr(5);
                 }
                 if (wire.length >= 77 && paint.length <= 512 && paint.length % 16 == 0) {
-                    headers[slot] = [wire.substr(53, 8), size, paint, opacity];
+                    headers[slot] = [wire.substr(53, 8), size, paint, opacity, timeline];
                 }
             } else if (code == "00010028" && wire.length == 69 && wire.substr(61, 8) == "00000002") {
                 if (size >= 56 && size <= 7571000 && transfer == null) {
@@ -104,7 +119,7 @@ package desktop {
                         parts = transfer[3];
                         data = parts.join("");
                     }
-                    owner.place(panes[slot], data, header[1], header[2], header[3]);
+                    owner.place(panes[slot], data, header[1], header[2], header[3], header[4]);
                 }
             }
             this.begin();

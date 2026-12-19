@@ -222,9 +222,16 @@ package desktop {
             if (command == 0) {
                 return "";
             }
+            return VectorTools.controlRequest(ticket, this.slot, x, y, command);
+        }
+
+
+        // EN: Encode a verified toolbar hit for one scene ticket and pane slot.
+        // RU: Закодировать проверенное попадание для билета сцены и слота окна.
+        public static function controlRequest(ticket:String, slot:Number, x:Number, y:Number, command:Number):String {
             return "fvd1:000000010000000100010024" + ticket + SourceExchange.word(Math.floor(x)) +
                 SourceExchange.word(Math.floor(y) - 40) + "0000000100000001" +
-                SourceExchange.word(this.slot) + SourceExchange.word(-command - 1);
+                SourceExchange.word(slot) + SourceExchange.word(-command - 1);
         }
 
 

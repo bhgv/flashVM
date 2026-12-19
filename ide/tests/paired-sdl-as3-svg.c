@@ -433,6 +433,7 @@ static void advance(SDL_Renderer *renderer)
 #include "paired-sdl-as3-svg-figures.inc"
 #include "paired-sdl-as3-svg-paint.inc"
 #include "paired-sdl-as3-svg-colors.inc"
+#include "paired-sdl-as3-svg-timeline.inc"
 #include "paired-sdl-as3-svg-nodes.inc"
 
 
@@ -462,6 +463,10 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     if (getenv("FVM_PAIRED_TEST_AS3_COLORS"))
     {
         replay = advance_colors;
+    }
+    if (getenv("FVM_PAIRED_TEST_AS3_TIMELINE"))
+    {
+        replay = advance_timeline;
     }
     if (getenv("FVM_PAIRED_TEST_AS3_NODES"))
     {

@@ -116,6 +116,7 @@ Idevector: module
         pickradius: real; # Logical equivalent of20 screen pixels; portable default20.0.
         wirebuilds: int; # Saturating diagnostic count; never a document revision or wire field.
         work: ref Work; # Private fitting cancellation only; never copied into UI owner.
+        scene: string; # Exact metadata rows copied by the validated canonical parser.
     };
 
     # Fit one closed contour after release, up to65536 samples and4096 output nodes.
@@ -153,6 +154,7 @@ Idevector: module
     # Drop only the active uncommitted gesture; source/history remain unchanged.
     cancel: fn(doc: ref Document);
     # Return0/1 for undo/redo admission. Gesture-active requests are refused.
+    sceneexposure: fn(doc: ref Document, frame: int): (int, string, array of ref Shape); # Checked root vector scene.
     paintcolor: fn(doc: ref Document, channel, rgb: int): int; # Selected fill (0), stroke (1) or gradient end (2).
     opacity: fn(doc: ref Document, stroke, delta: int): int; # Edit one selected shape in one history entry.
     history: fn(doc: ref Document, redo: int): int;

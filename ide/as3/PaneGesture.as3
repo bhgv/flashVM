@@ -316,7 +316,7 @@ package desktop {
                 }
                 return message == "" ? null : [message, false];
             }
-            if (pane is VectorTools) {
+            if (pane is VectorTools || pane is VectorTimeline) {
                 message = pane.request(ticket, x, y, event.ctrlKey, event.shiftKey);
             } else if (pane is DesktopPane || pane is WorkspaceGroup) {
                 action = pane.titleControl(x, y);

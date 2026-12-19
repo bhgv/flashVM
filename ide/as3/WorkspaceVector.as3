@@ -17,6 +17,7 @@ package desktop {
         private var viewport:*; // EN/RU: Clipped view target / ограниченная область просмотра.
         private var tools:*; // EN/RU: Document tool controls / инструменты документа.
         private var figures:*; // EN/RU: Figure controls in the right gutter / фигуры на правом поле.
+        private var timeline:*; // EN/RU: Confirmed scene exposure controls / контролы экспозиции сцены.
         private var paths:*; // EN/RU: Vector draw commands owned by the UI / контуры владельца UI.
         private var requested:* = null; // EN/RU: Latest copied geometry / последняя копия геометрии.
         private var flight:* = null; // EN/RU: Geometry being checked / геометрия на проверке.
@@ -25,6 +26,8 @@ package desktop {
         private var drawnPaint:String = ""; // EN/RU: Paint metadata applied with the accepted geometry / оформление принятой геометрии.
         private var requestedOpacity:String = ""; // EN/RU: Candidate selection opacity / прозрачность ожидающего выделения.
         private var drawnOpacity:String = ""; // EN/RU: Accepted selection opacity / прозрачность принятого выделения.
+        private var requestedTimeline:String = ""; // EN/RU: Candidate cursor and label / ожидающий курсор и метка.
+        private var drawnTimeline:String = ""; // EN/RU: Accepted cursor and label / принятый курсор и метка.
         private var rejected:* = null; // EN/RU: Geometry refused by validation / отклонённая геометрия.
         private var revision:Number = 0; // EN/RU: Exact visible document revision / точная ревизия документа.
 
@@ -50,6 +53,7 @@ package desktop {
             this.viewport = viewport;
             this.tools = new VectorTools(false);
             this.figures = new VectorTools(true);
+            this.timeline = new VectorTimeline();
             this.inbox = input;
             this.outbox = output;
             this.worker = WorkspaceVector.validate(input, output);
@@ -70,7 +74,7 @@ package desktop {
 
         // EN: Bind the current layout and accept the latest complete geometry from its indexed transfer.
         // RU: Привязать текущую раскладку и принять последнюю полную геометрию из передачи.
-        public function place(pane:*, geometry:*, revision:Number, paint:String, opacity:String):void {
+        public function place(pane:*, geometry:*, revision:Number, paint:String, opacity:String, scene:String):void {
             var viewport:* = this.viewport;
             var tools:* = this.tools;
             var figures:* = this.figures;
@@ -80,14 +84,19 @@ package desktop {
                 this.requested = geometry;
                 this.requestedPaint = paint;
                 this.requestedOpacity = opacity;
+                this.requestedTimeline = scene;
                 this.revision = revision;
             }
             if (pane != null && this.drawn != null) {
                 this.show(pane);
             } else if (oldPane != null) {
                 oldPane.removeChild(viewport);
-                oldPane.removeChild(tools);
-                oldPane.removeChild(figures);
+                if (tools.parent == oldPane) {
+                    oldPane.removeChild(tools);
+                    oldPane.removeChild(figures);
+                } else {
+                    oldPane.removeChild(this.timeline);
+                }
             }
         }
 
@@ -102,12 +111,26 @@ package desktop {
             var color:Number = VectorDrawing.word(this.drawn, 8);
             var width:Number = VectorDrawing.word(this.drawn, 16);
             var style:Number = VectorDrawing.word(this.drawn, 24);
-            VectorDrawing.viewport(this.drawn, this.paths, pane, viewport);
+            var timeline:* = this.timeline;
+            var scene:String = this.drawnTimeline;
+            VectorDrawing.viewport(this.drawn, this.paths, pane, viewport, scene == "" ? 0 : 20);
+            pane.addChild(viewport);
+            if (scene != "") {
+                if (tools.parent == pane) {
+                    pane.removeChild(tools);
+                    pane.removeChild(figures);
+                }
+                timeline.show(pane.slot, scene);
+                pane.addChild(timeline);
+                return;
+            }
+            if (timeline.parent == pane) {
+                pane.removeChild(timeline);
+            }
             tools.show(pane.slot, tool, color, width, false, false, this.drawnOpacity);
             figures.x = pane.paneWidth() - 29;
             figures.scrollRect = new Rectangle(0, 0, 25, Math.max(0, pane.paneHeight() - figures.y));
             figures.show(pane.slot, tool, color, width, (style & 2) != 0, (style & 1) != 0, this.drawnOpacity);
-            pane.addChild(viewport);
             pane.addChild(tools);
             pane.addChild(figures);
         }
@@ -118,7 +141,7 @@ package desktop {
         public function drawing(pane:*):* {
             var wire:* = this.drawn;
             var tool:Number = wire == null ? 0 : VectorDrawing.word(wire, 0) % 65536;
-            if (pane != this.pane || wire != this.requested || tool < 1 || tool > 7) {
+            if (pane != this.pane || this.drawnTimeline != "" || wire != this.requested || tool < 1 || tool > 7) {
                 return null;
             }
             return [pane.slot, this.viewport, this.paths, this.revision,
@@ -140,6 +163,7 @@ package desktop {
                         this.drawn = this.flight;
                         this.drawnPaint = this.requestedPaint;
                         this.drawnOpacity = this.requestedOpacity;
+                        this.drawnTimeline = this.requestedTimeline;
                         VectorDrawing.styled(this.drawn, this.paths, this.drawnPaint);
                         this.shelfEpoch = this.shelfEpoch + 1;
                         if (pane != null) {
@@ -168,7 +192,7 @@ package desktop {
             return this.flight != null ||
                 (this.requested != null && this.requested != this.rejected &&
                     (this.requested != this.drawn || this.requestedPaint != this.drawnPaint ||
-                        this.requestedOpacity != this.drawnOpacity));
+                        this.requestedOpacity != this.drawnOpacity || this.requestedTimeline != this.drawnTimeline));
         }
 
 
@@ -177,7 +201,7 @@ package desktop {
         public function closeWorker():void {
             var input:* = this.inbox;
             input.send("", 1);
-            this.place(null, null, this.revision, "", "");
+            this.place(null, null, this.revision, "", "", "");
         }
 
 

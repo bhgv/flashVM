@@ -118,7 +118,7 @@ resolvedesktopinput(desktop: ref DesktopState, event: ref Uibridge->Message, com
                 windows[hit-1] != nil && shown[hit-1].kind == panes->Vector))) {
                 if (event.flags != desktop.view.ticket || hit < 1 || hit > len windows ||
                     windows[hit-1] == nil || shown[hit-1].kind != panes->Vector ||
-                    offset < -(panes->LastSwatch + 1) || offset == -1 || offset > 601600 ||
+                    offset < -(panes->SceneNext + 1) || offset == -1 || offset > 601600 ||
                         (desktop.drawing != 0 && desktop.drawing != hit)) {
                     if (desktop.drawing != 0) {
                         panecall(windows[desktop.drawing-1], panes->CancelPointer, "", nil);

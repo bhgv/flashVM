@@ -13,7 +13,7 @@ create(): ref Document
 {
     return ref Document(nil, "", 0, 0, Brush, 16r245ac4, 8, 0, nil, 0,
                         array[16] of array of ref Shape, 0,
-                        array[16] of array of ref Shape, 0, nil, "", 0, nil, 100, Point(500, 300), Brush, nil, nil, 0, 0, 20.0, 0, nil);
+                        array[16] of array of ref Shape, 0, nil, "", 0, nil, 100, Point(500, 300), Brush, nil, nil, 0, 0, 20.0, 0, nil, "");
 }
 
 
@@ -317,6 +317,7 @@ include "idevectorwire.b";
 include "idevectorxml.b";
 include "idevectorids.b";
 include "idevectorscene.b";
+include "idevectorscrub.b";
 include "idevectorfile.b";
 include "idevectorstyles.b";
 include "idevectorappearance.b";
