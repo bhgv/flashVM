@@ -136,7 +136,7 @@ DesktopState: adt
     closing: int;                  # Dirty close target slot or zero / Номер закрываемого изменённого окна или ноль.
     field: ref Idefield->State;    # Current modal field state / Состояние поля открытого диалога.
     fieldrevision: int;            # Captured vector revision / ревизия при открытии поля.
-    fieldindex: int;               # Captured shape or layer ordinal / индекс контура или слоя.
+    fieldindex: int;               # Shape or layer index, or AS3 export flag / индекс контура, слоя или флаг экспорта AS3.
     fileticket: int;               # Active file chooser request identifier / Идентификатор запроса выбора файла.
 
     senders: array of chan of ref Idebulk->Job;         # Geometry worker owners by slot / Владельцы отправки геометрии по номерам.

@@ -198,7 +198,7 @@ def main():
                     raise RuntimeError(f"{mode}: exporting changed the editable SVG")
                 movie = work / "Экспорт.swf"
                 validator = verify_mixed_movie if args.mixed_assets else verify_tween_movie if args.export_tweens else verify_nested_movie
-                packed = validator(movie)
+                packed = validator(movie, 9) if args.test_object_as3 else validator(movie)
                 if args.movie_check:
                     kind = "nested-vector"
                     if args.mixed_assets:

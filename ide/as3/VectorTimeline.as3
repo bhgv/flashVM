@@ -323,6 +323,9 @@ package desktop {
             if (at.y >= 66 && at.y < 86 && at.x >= 289 && at.x < 352 && !ctrl && !shift && this.extent > 0) {
                 return VectorTools.controlRequest(ticket, this.slot, x, y, 85);
             }
+            if (at.y >= 44 && at.y < 64 && at.x >= 186 && at.x < 276 && !ctrl && shift && this.extent > 0) {
+                return VectorTools.controlRequest(ticket, this.slot, x, y, 86);
+            }
             if (at.y >= 44 && at.y < 64 && !ctrl && !shift) {
                 return this.sceneRequest(ticket, x, y, at.x);
             }

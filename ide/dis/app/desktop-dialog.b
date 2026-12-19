@@ -163,13 +163,21 @@ beginvectorfield(desktop: ref DesktopState, slot, operation: int)
 {
     codec := desktop.codec;
     panes := desktop.panes;
+    as3 := operation == panes->ExportSceneAS3;
+    if (as3) {
+        operation = panes->ReadSceneDestination;
+    }
     result := panecall(desktop.windows[slot - 1], panes->VectorControl, "",
         ref Uibridge->Message(codec->Request, 0, operation, desktop.shown[slot - 1].revision, 0, 0, ""));
     if (result.status != Idecore->Ok) {
         return;
     }
     desktop.field = desktop.fields->create();
-    desktop.fields->set(desktop.field, result.transfer, 1);
+    path := result.transfer;
+    if (as3) {
+        path = "/scene-as3.swf";
+    }
+    desktop.fields->set(desktop.field, path, 1);
     desktop.modal = desktop.desk->AppearanceModal;
     if (operation == panes->ReadLayerName) {
         desktop.modal = desktop.desk->LayerNameModal;
@@ -179,6 +187,9 @@ beginvectorfield(desktop: ref DesktopState, slot, operation: int)
     desktop.filetarget = slot;
     desktop.fieldrevision = result.revision;
     desktop.fieldindex = result.rangefirst;
+    if (operation == panes->ReadSceneDestination) {
+        desktop.fieldindex = as3;
+    }
     desktop.request.operation = desktop.desk->Tool;
     desktop.request.window = 0;
     desktop.view = deskcall(desktop.layout, desktop.request);
@@ -243,7 +254,7 @@ exportscenefile(desktop: ref DesktopState, path: string): string
     if (len path < 5 || path[len path - 4:] != ".swf") {
         return "Choose a new workspace path ending in .swf.";
     }
-    (movie, problem) := linkcurrentvector(desktop, desktop.filetarget, desktop.fieldrevision, 0);
+    (movie, problem) := linkcurrentvector(desktop, desktop.filetarget, desktop.fieldrevision, desktop.fieldindex);
     if (movie == nil) {
         return problem;
     }

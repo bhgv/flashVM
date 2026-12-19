@@ -435,6 +435,7 @@ static void advance(SDL_Renderer *renderer)
 #include "paired-sdl-as3-svg-colors.inc"
 #include "paired-sdl-as3-svg-appearance.inc"
 #include "paired-sdl-as3-svg-timeline.inc"
+#include "paired-sdl-as3-svg-mixed.inc"
 #include "paired-sdl-as3-svg-layers.inc"
 #include "paired-sdl-as3-svg-keys.inc"
 #include "paired-sdl-as3-svg-layerstructure.inc"

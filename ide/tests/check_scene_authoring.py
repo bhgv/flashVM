@@ -19,9 +19,9 @@ INK = bytes.fromhex("0d92da")        # Distinct exact colour of the imported ima
 
 # EN: Decode the expected CWS export to its tag offsets and verify the full extent.
 # RU: Распаковать экспорт CWS и проверить полный размер перед разбором тегов.
-def decode_cws(data):
-    if data[:4] != b"CWS\x08":
-        raise RuntimeError("expected zlib-compressed SWF 8")
+def decode_cws(data, version=8):
+    if data[:4] != b"CWS" + bytes((version,)):
+        raise RuntimeError(f"expected zlib-compressed SWF {version}")
     length = int.from_bytes(data[4:8], "little")
     stream = zlib.decompressobj()
     body = stream.decompress(data[8:])

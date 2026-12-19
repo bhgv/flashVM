@@ -37,6 +37,7 @@ Idedeskpane: module
     ReadSceneDestination, ReadScenePlan: con iota + 82; # Export prompt and revision-bound SWL plan.
     PreviewScene: con 84; # Link the selected frozen SVG through the guest movie owner.
     PreviewSceneAS3: con 85; # Build the selected frozen SVG as a SWF 9 project / собрать проект SWF 9.
+    ExportSceneAS3: con 86;  # Open an export field for SWF 9 / открыть поле экспорта SWF 9.
     StrokePoints: con 0; # Five hex digits per logical point.
     StrokeTimed: con 1; # Appends six digits of elapsed time.
     StrokeOutline: con 2; # Canonical outline bytes.
