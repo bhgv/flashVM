@@ -39,7 +39,7 @@ package desktop {
             var cardRank:Number = layout.cardRank(target);
             var frame:* = this.workspaceFrame;
             this.suppressShelfTap = false;
-            if (frame.start(x, y, ticket)) {
+            if (frame.cancelHit(target) || frame.start(x, y, ticket)) {
                 return;
             }
             if (target is VectorTimeline && target.grabFrame(ticket, x, y, extend)) {

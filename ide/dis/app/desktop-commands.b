@@ -322,6 +322,7 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
             desktop.debugcount++;
         }
     } else if (command.action == desk->NewEditor || command.action == desk->VectorEditor ||
+        command.action == Idetools->NewLimboApplication || command.action == Idetools->NewAS3Application ||
         (command.action >= Idetools->NewLimbo && command.action <= Idetools->NewAS3)) {
         created := 0;
         for (index = 0; index < len windows; index++) {
@@ -330,13 +331,17 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
                 if (command.action == desk->VectorEditor) {
                     kind = panes->Vector;
                 }
-                owner := panes->startnotified(kind, "", "", desktop.notices, index + 1);
+                (draftname, initial) := applicationdraft(command.action, index + 1);
+                owner := panes->startnotified(kind, "", initial, desktop.notices, index + 1);
                 if (owner == nil) {
                     panecall(windows[1], panes->SetText, "Cannot start an editor owner.", nil);
                     break;
                 }
                 family := sourcefamily(kind, "");
-                desktop.draftnames[index] = "";
+                desktop.draftnames[index] = draftname;
+                if (command.action == Idetools->NewAS3Application) {
+                    family = 3;
+                }
                 if (command.action >= Idetools->NewLimbo && command.action <= Idetools->NewAS3) {
                     suffix := array[] of {".b", ".as1", ".as2", ".as3"};
                     desktop.draftnames[index] = "Untitled" + string (index + 1) + suffix[command.action - Idetools->NewLimbo];
@@ -414,4 +419,26 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
     } else if (event.kind == codec->Key || event.kind == codec->Text || event.kind == codec->Focus) {
         panecall(windows[desktop.active - 1], panes->Input, "", event);
     }
+}
+
+
+# EN: Supply a complete, runnable application without creating a workspace file.
+# RU: Подготовить полное запускаемое приложение без записи файла в рабочую область.
+applicationdraft(action, slot: int): (string, string)
+{
+    name := "Application" + string slot;
+    if (action == Idetools->NewAS3Application) {
+        return (name + ".as3",
+            "package {\n    import flash.display.Sprite;\n\n    public final class " + name + " extends Sprite {\n" +
+            "        public function " + name + "() {\n            super();\n" +
+            "            this.graphics.beginFill(0x24b892);\n" +
+            "            this.graphics.drawRect(20, 20, 160, 96);\n" +
+            "            this.graphics.endFill();\n        }\n    }\n}\n");
+    }
+    if (action == Idetools->NewLimboApplication) {
+        return (name + ".b",
+            "implement " + name + ";\ninclude \"sys.m\";\n\n" + name + ": module {\n    init: fn();\n};\n\n" +
+            "init()\n{\n    sys := load Sys Sys->PATH;\n    sys->print(\"" + name + " ready\\n\");\n}\n");
+    }
+    return ("", "");
 }

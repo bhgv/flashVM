@@ -21,6 +21,7 @@ static void advance_workspace_shelf(SDL_Renderer *renderer)
 {
     static unsigned int initial;
     static int initial_center;
+    static int cancellation;
     const unsigned int area = fill_area(renderer, 0xe04444);
     const int center = tween_center(renderer, 0xe04444);
     switch (step)
@@ -49,6 +50,32 @@ static void advance_workspace_shelf(SDL_Renderer *renderer)
         break;
     case 3:
         if (pixel(renderer, 668, 114) == 0x293d53)
+        {
+            if (cancellation == 2 && workspace_view_row(renderer, 1))
+            {
+                cancellation = 3;
+            }
+            return;
+        }
+        if (cancellation == 0)
+        {
+            if (pixel(renderer, 375, 47) == 0x30445b)
+            {
+                click(403, 59);
+                cancellation = 1;
+            }
+            return;
+        }
+        if (cancellation == 1)
+        {
+            if (pixel(renderer, 375, 47) != 0x30445b && area == initial && center == initial_center)
+            {
+                click(961, 125);
+                cancellation = 2;
+            }
+            return;
+        }
+        if (cancellation != 3 || pixel(renderer, 375, 47) != 0x30445b)
         {
             return;
         }

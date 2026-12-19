@@ -154,6 +154,74 @@ static void advance(SDL_Renderer *renderer)
 }
 
 
+/* EN: Create an AS3 program from the shelf and run it without writing a file.
+ * RU: Создать программу AS3 с полки и запустить без записи файла. */
+static void advance_new_application(SDL_Renderer *renderer)
+{
+    int x, y;
+    switch (step)
+    {
+    case 0:
+        if (pixel(renderer, 947, 54) != 0x30445b)
+        {
+            return;
+        }
+        click(962, 61);
+        break;
+    case 1:
+        if (pixel(renderer, 668, 50) != 0x293d53)
+        {
+            return;
+        }
+        click(796, 226);
+        break;
+    case 2:
+        if (pixel(renderer, 668, 50) != 0x293d53 || pixel(renderer, 668, 220) == 0x293d53)
+        {
+            return;
+        }
+        click(796, 98);
+        break;
+    case 3:
+        if (!title(renderer, 0x4b657d, &x, &y))
+        {
+            return;
+        }
+        click(962, 125);
+        break;
+    case 4:
+        if (pixel(renderer, 668, 114) != 0x293d53)
+        {
+            return;
+        }
+        click(796, 194);
+        break;
+    case 5:
+        if (!color_visible(renderer, 0x24b892))
+        {
+            return;
+        }
+        puts("PASS right shelf created and ran an unsaved AS3 application");
+        click(774, 81);
+        break;
+    case 6:
+        if (color_visible(renderer, 0x24b892) || !title(renderer, 0x4b657d, &x, &y))
+        {
+            return;
+        }
+        click(962, 255);
+        break;
+    case 7:
+        click(962, 255);
+        break;
+    default:
+        return;
+    }
+    fflush(stdout);
+    ++step;
+}
+
+
 /* EN: Observe UI state before calling the real SDL presentation.
  * RU: Проверить состояние интерфейса перед штатным показом SDL. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
@@ -167,6 +235,13 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             exit(2);
         }
     }
-    advance(renderer);
+    if (getenv("FVM_PAIRED_TEST_NEW_APPLICATION"))
+    {
+        advance_new_application(renderer);
+    }
+    else
+    {
+        advance(renderer);
+    }
     present_real(renderer);
 }

@@ -261,7 +261,11 @@ focus changes.
 On the desktop shelf, **View** fits a rectangle, resets the scale to 100%
 or resets the viewport position. **Minimize all windows** docks the open
 windows. **Restore all windows** brings them back at their previous
-positions. Use Escape to cancel an unfinished zoom rectangle.
+positions. Use **Cancel** or Escape to cancel an unfinished zoom rectangle.
+
+**New → Application** opens a runnable AS3 SWF 9 or Limbo program in an
+editor. Use **Build → Run** on its shelf to run the draft and **File → Save As**
+to choose a workspace path.
 
 Use **Export SWF** on the timeline to save a new compressed SWF 8 with
 the stock SWL linker. The export retains root labels, the frame rate, held

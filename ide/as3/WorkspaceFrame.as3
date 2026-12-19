@@ -8,6 +8,7 @@ package desktop {
 
     public final class WorkspaceFrame extends Sprite {
         private var tip:*; // EN/RU: Visible prompt while waiting for the rectangle / подсказка перед выбором рамки.
+        private var cancelButton:*; // EN/RU: Visible cancellation target / видимая кнопка отмены.
         private var tick:String = ""; // EN/RU: Ticket at press / билет в момент нажатия.
         private var left:Number;
         private var top:Number;
@@ -16,11 +17,10 @@ package desktop {
         // RU: Не перехватывать обычный ввод объектом предпросмотра.
         public function WorkspaceFrame() {
             super();
-            this.mouseChildren = false;
             this.mouseEnabled = false;
             this.visible = false;
             var label:* = new TextField();
-            label.text = "Drag a rectangle to zoom  ·  Esc to cancel";
+            label.text = "Drag a rectangle to zoom";
             label.x = 95;
             label.y = 46;
             label.width = 274;
@@ -29,8 +29,13 @@ package desktop {
             label.backgroundColor = 0x293d53;
             label.textColor = 0xe9eff5;
             label.selectable = false;
+            label.mouseEnabled = false;
             this.tip = label;
             this.addChild(label);
+            var button:* = new ToolbarButton("Cancel", 45);
+            button.x = 373;
+            this.cancelButton = button;
+            this.addChild(button);
         }
 
         // EN: Put the preview above the current table and wait for one rectangle.
@@ -64,6 +69,16 @@ package desktop {
         // RU: Сообщить о захвате отдельно от состояния подсказки.
         public function captured():Boolean {
             return this.tick != "";
+        }
+
+        // EN: Cancel from the explicit button without arming another pointer gesture.
+        // RU: Отменить рамку видимой кнопкой без начала нового жеста.
+        public function cancelHit(target:*):Boolean {
+            if (!this.visible || target != this.cancelButton) {
+                return false;
+            }
+            this.cancel();
+            return true;
         }
 
         // EN: Paint one clipped box without changing the table camera.

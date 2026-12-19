@@ -38,6 +38,7 @@ Idetools: module
     DebugFinish: con 54; # Leave the current call from Attached Movie.
     DebugRestart: con 71; # Restart the IDE-owned debug target.
     DebugStop: con 72; # End an IDE-owned run or detach from an external target.
+    NewLimboApplication, NewAS3Application: con iota + 73; # Open an editable, runnable application draft.
     identity: fn(index: int): int; # Stable MovieClip ID for one toolbar ordinal.
     index: fn(action: int): int; # Toolbar ordinal for a command, zero if palette-only.
     Files, Edit, Search, Undo, Redo, Find, Replace, SaveAs, NewLimbo, NewAS1, NewAS2, NewAS3, Recent: con iota + 20; # App actions; existing1..19 stay unchanged.

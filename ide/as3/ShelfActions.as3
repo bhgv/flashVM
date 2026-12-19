@@ -19,7 +19,7 @@ package desktop {
                 ["breakpoint", 43], ["clear-breakpoint", 44], ["profile", 46],
                 ["diagnostic", 47], ["console", 48], ["terminal", 49], ["watch", 50],
                 ["transport", 51], ["step-out", 54], ["run", 62], ["compile", 63],
-                ["debug", 64], ["stop-debug", 72]
+                ["debug", 64], ["stop-debug", 72], ["new-limbo-app", 73], ["new-as3-app", 74]
             ];
         }
 

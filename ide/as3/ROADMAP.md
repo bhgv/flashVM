@@ -198,6 +198,9 @@ descriptor exposes both SWF versions for test and export.
 The desktop View descriptor exposes rectangle zoom, independent scale and
 position reset, and bulk minimize and restore. SDL checks the resulting
 geometry and visibility while keeping the SVG unchanged in both VM modes.
+The desktop New menu offers AS3 SWF 9 and Limbo application drafts.
+SDL creates and runs the AS3 draft from the shelf in both VM modes
+without writing it to the workspace.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and
