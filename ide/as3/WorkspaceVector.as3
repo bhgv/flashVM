@@ -13,6 +13,7 @@ package desktop {
         private var worker:*; // EN/RU: Owned worker lifetime / время жизни потока.
         private var pane:* = null; // EN/RU: Current layout pane / окно текущей раскладки.
         private var viewport:*; // EN/RU: Clipped view target / ограниченная область просмотра.
+        private var tools:*; // EN/RU: Document tool controls / инструменты документа.
         private var paths:*; // EN/RU: Vector draw commands owned by the UI / контуры владельца UI.
         private var requested:* = null; // EN/RU: Latest copied geometry / последняя копия геометрии.
         private var flight:* = null; // EN/RU: Geometry being checked / геометрия на проверке.
@@ -40,6 +41,7 @@ package desktop {
             viewport.mouseChildren = false;
             viewport.addChild(this.paths);
             this.viewport = viewport;
+            this.tools = new VectorTools();
             this.inbox = input;
             this.outbox = output;
             this.worker = WorkspaceVector.validate(input, output);
@@ -62,6 +64,7 @@ package desktop {
         // RU: Привязать текущую раскладку и принять последнюю полную геометрию из передачи.
         public function place(pane:*, geometry:*, revision:Number):void {
             var viewport:* = this.viewport;
+            var tools:* = this.tools;
             var oldPane:* = viewport.parent;
             this.pane = pane;
             if (geometry != null) {
@@ -69,11 +72,24 @@ package desktop {
                 this.revision = revision;
             }
             if (pane != null && this.drawn != null) {
-                VectorDrawing.viewport(this.drawn, this.paths, pane, viewport);
-                pane.addChild(viewport);
+                this.show(pane);
             } else if (oldPane != null) {
                 oldPane.removeChild(viewport);
+                oldPane.removeChild(tools);
             }
+        }
+
+
+        // EN: Place the clipped picture and its controls on the same display owner.
+        // RU: Поместить изображение и инструменты у одного владельца отображения.
+        private function show(pane:*):void {
+            var viewport:* = this.viewport;
+            var tools:* = this.tools;
+            VectorDrawing.viewport(this.drawn, this.paths, pane, viewport);
+            tools.show(pane.slot, VectorDrawing.word(this.drawn, 0) % 65536,
+                VectorDrawing.word(this.drawn, 8), VectorDrawing.word(this.drawn, 16));
+            pane.addChild(viewport);
+            pane.addChild(tools);
         }
 
 
@@ -95,7 +111,6 @@ package desktop {
         public function turn():Boolean {
             var out:* = this.outbox;
             var input:* = this.inbox;
-            var viewport:* = this.viewport;
             var changed:Boolean = false;
             var pane:* = this.pane;
             if (this.flight != null && out.pending() != 0) {
@@ -104,8 +119,7 @@ package desktop {
                         this.drawn = this.flight;
                         VectorDrawing.paint(this.drawn, this.paths);
                         if (pane != null) {
-                            VectorDrawing.viewport(this.drawn, this.paths, pane, viewport);
-                            pane.addChild(viewport);
+                            this.show(pane);
                             changed = true;
                         }
                     }

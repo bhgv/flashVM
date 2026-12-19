@@ -35,11 +35,11 @@ static unsigned int fill_area(SDL_Renderer *renderer, unsigned int color)
 }
 
 
-/* EN: Require visibly rendered fill coverage.
- * RU: Проверить, что заливка видима на холсте. */
+/* EN: Require visible fill coverage beyond the area of a single palette swatch.
+ * RU: Проверить заливку на площади больше одного образца палитры. */
 static int has_fill(SDL_Renderer *renderer, unsigned int color)
 {
-    return fill_area(renderer, color) >= 60;
+    return fill_area(renderer, color) >= 120;
 }
 
 
@@ -125,6 +125,37 @@ static int shelf_color(SDL_Renderer *renderer, unsigned int color)
         if (rgb == color)
         {
             return 1;
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Find the two SVG tools in the window gutter and return the upper button.
+ * RU: Найти две кнопки на поле окна SVG и вернуть координаты верхней. */
+static int tools(SDL_Renderer *renderer, int pen, int *x, int *y)
+{
+    enum { Width = 830, Height = 470, Row = Width * 3 };
+    const SDL_Rect region = {81, 65, Width, Height};
+    static unsigned char pixels[Height * Row]; /* Color probes on the renderer owner. */
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Row) != 0)
+    {
+        return 0;
+    }
+    for (int row = 0; row < Height - 48; ++row)
+    {
+        for (int col = 0; col < Width - 24; ++col)
+        {
+            const unsigned char *upper = pixels + row * Row + col * 3;
+            const unsigned char *lower = upper + 24 * Row;
+            if (upper[0] == (pen ? 0x32 : 0x36) && upper[1] == (pen ? 0x4b : 0x6e) &&
+                upper[2] == (pen ? 0x61 : 0x74) && lower[0] == (pen ? 0x36 : 0x32) &&
+                lower[1] == (pen ? 0x6e : 0x4b) && lower[2] == (pen ? 0x74 : 0x61))
+            {
+                *x = region.x + col + 2;
+                *y = region.y + row + 2;
+                return 1;
+            }
         }
     }
     return 0;
@@ -360,14 +391,75 @@ static void advance(SDL_Renderer *renderer)
         zoom_wheel(90, 590, -1);
         break;
     case 22:
-        if (fill_area(renderer, 0x19bd85) != normal_area)
+        if (fill_area(renderer, 0x19bd85) != normal_area || !tools(renderer, 0, &x, &y))
         {
             return;
         }
         puts("PASS AS3 zoomed the desktop with Ctrl-wheel while the rail stayed fixed");
-        click(25, 61);
+        click(x, y + 24);
         break;
     case 23:
+        if (!tools(renderer, 1, &x, &y))
+        {
+            return;
+        }
+        puts("PASS AS3 selected Pen via the committed SVG tools");
+        click(x + 14, y + 72);
+        break;
+    case 24:
+        if (!tools(renderer, 1, &x, &y) || pixel(renderer, x + 11, y + 68) != 0xe9eff5)
+        {
+            return;
+        }
+        click(x + 15, y + 51);
+        break;
+    case 25:
+        if (!tools(renderer, 1, &x, &y) || pixel(renderer, x + 6, y + 62) != 0xe9eff5 ||
+            !paper(renderer, &x, &y))
+        {
+            return;
+        }
+        stroke(x, y);
+        break;
+    case 26:
+        if (!has_fill(renderer, 0xe04444) || !tools(renderer, 1, &x, &y))
+        {
+            return;
+        }
+        click(x, y);
+        break;
+    case 27:
+        if (!tools(renderer, 0, &x, &y))
+        {
+            return;
+        }
+        puts("PASS AS3 switched the same document back to Brush");
+        click(25, 61);
+        break;
+    case 28:
+        if (pixel(renderer, 85, 125) != 0x30445b)
+        {
+            return;
+        }
+        click(110, 125);
+        break;
+    case 29:
+        if (pixel(renderer, 660, 283) != 0x293d53)
+        {
+            return;
+        }
+        puts("PASS AS3 opened Save As for the authored Pen stroke");
+        submit_path("/Перо.svg", 1);
+        break;
+    case 30:
+        if (pixel(renderer, 660, 283) == 0x293d53 || access("Перо.svg", F_OK) != 0)
+        {
+            return;
+        }
+        puts("PASS AS3 saved the authored Pen stroke");
+        click(25, 61);
+        break;
+    case 31:
         if (pixel(renderer, 85, 187) != 0x30445b)
         {
             return;

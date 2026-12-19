@@ -85,8 +85,11 @@ interpreter on v0.2326. The same failure remains in v0.2327.
 The AS3 vector pane receives counted Limbo snapshots. Its resident worker
 validates paths before the desktop paints them. SDL opens an SVG with straight
 and curved contours, draws a brush stroke, uses Undo and Redo, saves and reopens
-the SVG, then opens another document in the retired slot. SVG tool selection,
-advanced paint, layers and the scene timeline remain with stage 6.
+the SVG, then opens another document in the retired slot. The SVG tools switch
+between Brush and Pen, select the ink color and change the width. The replay
+saves a Pen stroke and checks its quadratic centerline, color and width.
+The other SVG tools, advanced paint, layers and the scene timeline remain
+with stage 6.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and

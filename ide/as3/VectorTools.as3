@@ -1,0 +1,127 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Draw the document's Brush, Pen, width and palette from the committed vector snapshot.
+ * RU: Рисовать кнопки Кисть, Перо, ширину штриха и палитру по подтверждённому снимку.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.geom.Point;
+    import flash.text.TextField;
+
+
+    // EN: Map visible button presses to the existing Limbo vector control request.
+    // RU: Передавать нажатия кнопок через штатный запрос векторного редактора Limbo.
+    public final class VectorTools extends Sprite {
+        private var slot:Number = 0; // EN/RU: Exact visible document slot / номер видимого документа.
+        private var active:Number = 0; // EN/RU: Confirmed tool / подтверждённый инструмент.
+        private var color:Number = -1; // EN/RU: Confirmed ink color / подтверждённый цвет штриха.
+        private var strokeWidth:Number = 0; // EN/RU: Confirmed width in SVG units / подтверждённая ширина в единицах SVG.
+        private var palette:* = [0x245ac4, 0xe04444, 0x229955, 0xf0b323, 0x222222, 0x9933bb]; // EN/RU: Limbo palette / палитра Limbo.
+
+
+        // EN: Lay out tool and width controls in the gutter at the left of the SVG paper.
+        // RU: Разместить инструменты и управление шириной на левом поле рядом с листом SVG.
+        public function VectorTools() {
+            super();
+            this.x = 4;
+            this.y = 31;
+            this.mouseChildren = false;
+            this.addChild(this.caption("B", 7, 0));
+            this.addChild(this.caption("P", 7, 24));
+            this.addChild(this.caption("-", 1, 44));
+            this.addChild(this.caption("+", 13, 44));
+        }
+
+
+        // EN: Prepare one compact caption at the given local coordinates.
+        // RU: Подготовить короткую подпись в заданных локальных координатах.
+        private function caption(text:String, left:Number, top:Number):* {
+            var label:* = new TextField();
+            label.text = text;
+            label.textColor = 0xe9eff5;
+            label.x = left;
+            label.y = top;
+            label.width = 16;
+            label.height = 21;
+            label.mouseEnabled = false;
+            return label;
+        }
+
+
+        // EN: Highlight tool, palette selection and stroke width from the confirmed snapshot.
+        // RU: Показать инструмент, цвет и ширину штриха из подтверждённого снимка.
+        public function show(slot:Number, tool:Number, color:Number, width:Number):void {
+            this.slot = slot;
+            if (tool == this.active && color == this.color && width == this.strokeWidth) {
+                return;
+            }
+            this.active = tool;
+            this.color = color;
+            this.strokeWidth = width;
+            this.graphics.clear();
+            this.paintRect(tool == 1 ? 0x366e74 : 0x324b61, 0, 0, 25, 21);
+            this.paintRect(tool == 5 ? 0x366e74 : 0x324b61, 0, 24, 25, 21);
+            this.paintRect(0x324b61, 0, 48, 12, 13);
+            this.paintRect(0x324b61, 13, 48, 12, 13);
+            this.paintRect(0xe9eff5, 0, 63, Math.min(25, width), 2);
+            var palette:* = this.palette;
+            var left:Number = 0;
+            var top:Number = 0;
+            for (var index:Number = 0; index < palette.length; index = index + 1) {
+                left = index % 2 * 13;
+                top = 70 + 12 * Math.floor(index / 2);
+                this.paintRect(palette[index] == color ? 0xe9eff5 : 0x324b61, left, top, 12, 10);
+                this.paintRect(palette[index], left + 1, top + 1, 10, 8);
+            }
+        }
+
+
+        // EN: Paint one button, swatch or width marker in gutter pixels.
+        // RU: Нарисовать кнопку, цвет или отметку ширины в пикселях поля.
+        private function paintRect(color:Number, x:Number, y:Number, width:Number, height:Number):void {
+            this.graphics.beginFill(color);
+            this.graphics.drawRect(x, y, width, height);
+            this.graphics.endFill();
+        }
+
+
+        // EN: Encode a button press with its real stage point and the committed scene ticket.
+        // RU: Закодировать нажатие с реальными координатами сцены и подтверждённым билетом.
+        public function request(ticket:String, x:Number, y:Number):String {
+            var controls:* = this;
+            var at:* = controls.globalToLocal(new Point(x, y));
+            var command:Number = this.command(at.x, at.y);
+            if (command == 0) {
+                return "";
+            }
+            return "fvd1:000000010000000100010024" + ticket + SourceExchange.word(Math.floor(x)) +
+                SourceExchange.word(Math.floor(y) - 40) + "0000000100000001" +
+                SourceExchange.word(this.slot) + SourceExchange.word(-command - 1);
+        }
+
+
+        // EN: Resolve an exact local hit to the corresponding stock VectorControl code.
+        // RU: Преобразовать попадание в кнопку в штатный код VectorControl.
+        private function command(x:Number, y:Number):Number {
+            if (x < 0 || x >= 25 || y < 0 || y >= 104) {
+                return 0;
+            }
+            if (y < 21) {
+                return 1;
+            }
+            if (y >= 24 && y < 45) {
+                return 16;
+            }
+            if (x >= 12 && x < 13) {
+                return 0;
+            }
+            var column:Number = x >= 13 ? 1 : 0;
+            if (y >= 48 && y < 61) {
+                return 7 + column;
+            }
+            if (y >= 70 && (y - 70) % 12 < 10) {
+                return 9 + Math.floor((y - 70) / 12) * 2 + column;
+            }
+            return 0;
+        }
+    }
+}

@@ -167,6 +167,25 @@ package desktop {
             return this.placement(ticket, position, target.slot, "00000001");
         }
 
+        // EN: Resolve viewport chrome and vector tool targets before changing focus.
+        // RU: Обработать рамку окна или инструмент SVG до смены фокуса.
+        public function click(ticket:String, pane:*, x:Number, y:Number, sources:*):* {
+            var action:String = "";
+            var message:String = "";
+            if (pane is VectorTools) {
+                message = pane.request(ticket, x, y);
+            } else if (pane is DesktopPane || pane is WorkspaceGroup) {
+                action = pane.titleControl(x, y);
+                if (action == "dock") {
+                    sources.captureDock(pane.slot);
+                    message = this.dockRequest(ticket, pane);
+                } else if (action == "maximize") {
+                    message = this.maximizeRequest(ticket, pane);
+                }
+            }
+            return message == "" ? null : [message, action == "dock"];
+        }
+
         // EN: Restore the pane at the selected shelf slot through ChromeSelect.
         // RU: Восстановить окно выбранной ячейки полки через ChromeSelect.
         public function restoreRequest(ticket:String, slot:Number):String {

@@ -105,6 +105,7 @@ package {
             var gesture:* = this.gesture;
             var sources:* = this.sources;
             var action:String = "";
+            var control:* = null;
             var confirm:* = this.confirmation;
             if (confirm.visible) {
                 if (!this.waiting) {
@@ -116,16 +117,11 @@ package {
                 }
                 return;
             }
-            if ((pane is DesktopPane || pane is WorkspaceGroup) && this.fileTicket == "" && !this.waiting && this.ticket != "") {
-                action = pane.titleControl(event.stageX, event.stageY);
-                if (action == "dock") {
-                    sources.captureDock(pane.slot);
-                    this.pending = gesture.dockRequest(this.ticket, pane);
-                    this.docking = true;
-                } else if (action == "maximize") {
-                    this.pending = gesture.maximizeRequest(this.ticket, pane);
-                }
-                if (action != "") {
+            if (this.fileTicket == "" && !this.waiting && this.ticket != "") {
+                control = gesture.click(this.ticket, pane, event.stageX, event.stageY, sources);
+                if (control != null) {
+                    this.pending = control[0];
+                    this.docking = control[1];
                     this.closeMenu();
                     this.waiting = true;
                     return;
