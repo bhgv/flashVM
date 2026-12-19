@@ -37,26 +37,33 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     // sources across root and MovieClip frames of this build.
     // RU: Хранить результат в hex для линкера и переиспользовать точные
     // исходники между кадрами сцены и MovieClip данной сборки.
-    var compileFrame = function(hex, unit) {
+    var compileFrame = function(hex, unit, profile) {
         var result = [];
-        if (debug) {
-            result = compileAction(files, strings, hex, true, unit);
+        if (profile == 1) {
+            result = compileAction(files, strings, hex, true, 0, 1);
             if (result[0]) {
-                var saved = sources.push(unit + " " + hex);
                 result[0] = files.hexBytes(result[0]);
             }
         } else {
-            var ready = checked(cache, hex);
-            result = [ready, ""];
-            if (!ready) {
-                result = compileAction(files, strings, hex, true);
+            if (debug) {
+                result = compileAction(files, strings, hex, true, unit);
                 if (result[0]) {
-                    var block = files.hexBytes(result[0]);
-                    var stored = cache.unshift([hex, block]);
-                    if (Math.max(0, cache.length - 16)) {
-                        var removed = cache.pop();
+                    var saved = sources.push(unit + " " + hex);
+                    result[0] = files.hexBytes(result[0]);
+                }
+            } else {
+                var ready = checked(cache, hex);
+                result = [ready, ""];
+                if (!ready) {
+                    result = compileAction(files, strings, hex, true);
+                    if (result[0]) {
+                        var block = files.hexBytes(result[0]);
+                        var stored = cache.unshift([hex, block]);
+                        if (Math.max(0, cache.length - 16)) {
+                            var removed = cache.pop();
+                        }
+                        result[0] = block;
                     }
-                    result[0] = block;
                 }
             }
         }

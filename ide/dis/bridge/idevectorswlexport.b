@@ -34,7 +34,7 @@ sceneplan(doc: ref Document): (string, string)
         return ("", "This scene could not be represented by the native SWF plan.");
     }
     plan := ref ScenePlan(assets, nil, 2*SceneSlots + 1);
-    groupactions := swlgroupactions(sys, rows);
+    (groupactions, initialactions) := swlclipactions(sys, rows);
     linkage := "";
     links := 0;
     fps := 12;
@@ -57,7 +57,7 @@ sceneplan(doc: ref Document): (string, string)
             if (groupactions[id-1] != "") {
                 body = ("S|1|" + groupactions[id-1]) :: body;
             }
-            (frames, timeline, problem) := swltimeline(sys, plan, body, 1);
+            (frames, timeline, problem) := swltimeline(sys, plan, body, 1, initialactions[id-1]);
             if (problem != "") {
                 return ("", problem);
             }
@@ -74,7 +74,7 @@ sceneplan(doc: ref Document): (string, string)
             fields := sceneitems(sys, row, "|", 7);
             id := int fields[1];
             clip := assets[id-1];
-            (frames, timeline, problem) := swltimeline(sys, plan, clip.rows, clip.extent);
+            (frames, timeline, problem) := swltimeline(sys, plan, clip.rows, clip.extent, initialactions[id-1]);
             if (problem != "") {
                 return ("", problem);
             }
@@ -86,7 +86,7 @@ sceneplan(doc: ref Document): (string, string)
             }
         }
     }
-    (frames, timeline, problem) := swltimeline(sys, plan, root, 1);
+    (frames, timeline, problem) := swltimeline(sys, plan, root, 1, "");
     if (problem != "") {
         return ("", problem);
     }
@@ -101,11 +101,12 @@ sceneplan(doc: ref Document): (string, string)
 }
 
 
-# EN: Index checked scripts attached to static MovieClip identities.
-# RU: Индексировать проверенные скрипты, привязанные к статическим MovieClip.
-swlgroupactions(sys: Sys, rows: list of string): array of string
+# EN: Index checked AS2 group scripts and AS1 first-frame fallbacks by definition.
+# RU: Индексировать проверенный AS2 групп и резервный AS1 первого кадра по определениям.
+swlclipactions(sys: Sys, rows: list of string): (array of string, array of string)
 {
     actions := array[SceneSlots] of string;
+    initial := array[SceneSlots] of string;
     for (; rows != nil; rows = tl rows) {
         row := hd rows;
         if (row[0] == 'C') {
@@ -113,21 +114,27 @@ swlgroupactions(sys: Sys, rows: list of string): array of string
             if (fields[6] != "~") {
                 actions[int fields[1]-1] = fields[6];
             }
+        } else if (row[0] == 'U') {
+            fields := sceneitems(sys, row, "|", 4);
+            if (fields[2] == "1") {
+                initial[int fields[1]-1] = "A @1 " + fields[3] + "\n";
+            }
         }
     }
-    return actions;
+    return (actions, initial);
 }
 
 # EN: Build one timeline with distinct depths for each layer and sampled key spans.
 # Keep labels, stops and frozen frame source for the ordinary compiler.
 # RU: Собрать таймлайн с отдельными глубинами слоёв и вычисленными интервалами.
 # Сохранить метки, остановки и исходники кадров для штатного компилятора.
-swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int): (int, string, string)
+swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int, initial: string): (int, string, string)
 {
     actions := array[SceneFrames+1] of string;
     labels := array[SceneFrames+1] of string;
     stops := array[SceneFrames+1] of int;
     scripts := array[SceneFrames+1] of string;
+    scripts[1] = initial; # An authored AS2 first frame takes precedence when encountered.
     before, current: ref PlanKey;
     visible := 0;
     frame := 0;

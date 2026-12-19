@@ -26,9 +26,10 @@ finishDesktopMovieDraftRead = function(draft, batch, reply) {
                 var failed = _root.failDesktopMovieBuild(editor, draft.title + ": MovieClip source closed before the build could read it");
             } else {
                 if (!reply[3]) {
-                    var failed = _root.failDesktopMovieBuild(editor, draft.title + ": AS2 source exceeds 8192 UTF-8 bytes");
+                    var failed = _root.failDesktopMovieBuild(editor,
+                        draft.title + ": AS" + draft.profile + " source exceeds 8192 UTF-8 bytes");
                 } else {
-                    var saved = batch.drafts.push([draft.slot, draft.number, reply[2]]);
+                    var saved = batch.drafts.push([draft.slot, draft.number, reply[2], draft.profile]);
                     var ready = _root.finishDesktopSVGTestSnapshot(batch);
                 }
             }
@@ -60,7 +61,8 @@ captureDesktopSVGTestSnapshot = function(editor, focus, ticket) {
     var slot = 1;
     while (slot < editor.clipDrafts.length) {
         var draft = editor.clipDrafts[slot];
-        if (draft && draft.profile == 2 && draft.task && !draft.closed && !draft.detached && _root.dirtyDesktopClipDraft(draft)) {
+        if (draft && draft.profile != 3 && draft.task && !draft.closed &&
+            !draft.detached && _root.dirtyDesktopClipDraft(draft)) {
             var capture = _root.captureDesktopMovieDraft(batch, draft);
         }
         slot = slot + 1;
@@ -79,6 +81,7 @@ overlayDesktopMovieDrafts = function(scene, drafts, encode, files) {
     var at = 0;
     while (!failure && at < drafts.length) {
         var draft = drafts[at];
+        var profile = draft[3];
         var entry = scene[1][draft[0] - 1];
         if (!entry[4] || entry[4][0] != draft[1]) {
             failure = "MovieClip changed before the build. Start the movie again.";
@@ -87,19 +90,23 @@ overlayDesktopMovieDrafts = function(scene, drafts, encode, files) {
             if (draft[2].length) {
                 var bytes = encode(draft[2]);
                 if (!bytes) {
-                    failure = entry[0] + ": AS2 source contains an invalid Unicode character";
+                    failure = entry[0] + ": AS" + profile + " source contains an invalid Unicode character";
                 } else {
                     if (bytes.length > 8192) {
-                        failure = entry[0] + ": AS2 source exceeds 8192 UTF-8 bytes";
+                        failure = entry[0] + ": AS" + profile + " source exceeds 8192 UTF-8 bytes";
                     } else {
                         source = files.hexBytes(bytes);
                     }
                 }
             }
             if (!failure) {
-                entry[4][2] = source;
-                if (entry[5]) {
-                    entry[5][1][1] = source;
+                if (profile == 1) {
+                    entry[4][3] = source;
+                } else {
+                    entry[4][2] = source;
+                    if (entry[5]) {
+                        entry[5][1][1] = source;
+                    }
                 }
             }
         }

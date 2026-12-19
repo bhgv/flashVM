@@ -302,12 +302,18 @@ compileexportactions(sys: Sys, native: Fircompiler, plan: string): (string, stri
     for (; lines != nil; lines = tl lines) {
         line := hd lines;
         if (len line > 3 && line[:3] == "A @") {
-            source := framehexsource(array of byte (line[3:] + "\n"), 0);
+            language := Fircompiler->AS2;
+            start := 3;
+            if (len line > 5 && line[:5] == "A @1 ") {
+                language = Fircompiler->AS1;
+                start = 5;
+            }
+            source := framehexsource(array of byte (line[start:] + "\n"), 0);
             if (source == nil) {
                 return ("", "Invalid frame source in the scene.");
             }
             (status, actions, nil, diagnostic, nil, number, nil, nil, nil, note) :=
-                native->compile(Fircompiler->AS2, Fircompiler->Actions, 0, source, "");
+                native->compile(language, Fircompiler->Actions, 0, source, "");
             if (status != Fircompiler->Ok) {
                 if (note != "") {
                     diagnostic = note;

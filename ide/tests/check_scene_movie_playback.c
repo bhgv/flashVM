@@ -385,6 +385,30 @@ static void scripted_vector(FVM_Context *context, FVM_Object *root)
 }
 
 
+/* EN: Count AS1 output from the child and from the variant superseded by AS2.
+ * RU: Сосчитать вывод AS1 клипа и варианта, замещённого кодом AS2. */
+static FVM_Result count_variant_trace(FVM_Context *context, FVM_Object *receiver, unsigned int argc,
+    const FVM_Value *argv, FVM_Value *result, void *userdata)
+{
+    unsigned int *traces = (unsigned int *)userdata;
+    (void)context;
+    (void)receiver;
+    fvm_value_undefined(result);
+    if (argc == 1 && argv[0].type == FVM_VALUE_STRING)
+    {
+        if (strcmp(argv[0].string, "101") == 0)
+        {
+            traces[0]++;
+        }
+        if (strcmp(argv[0].string, "202") == 0)
+        {
+            traces[1]++;
+        }
+    }
+    return FVM_OK;
+}
+
+
 /* EN: Verify a real independent SWF with the selected AVM1 dispatch policy.
  * RU: Проверить самостоятельный SWF с выбранной политикой выполнения AVM1. */
 int main(int argc, char **argv)
@@ -397,6 +421,7 @@ int main(int argc, char **argv)
     FVM_ExecutionMode mode;
     unsigned char *bytes;
     size_t size;
+    unsigned int traces[2] = {0, 0};
     check(argc == 3 || (argc == 4 && (!strcmp(argv[3], "actions") || !strcmp(argv[3], "clips") ||
         !strcmp(argv[3], "timeline") || !strcmp(argv[3], "nested-vector") || !strcmp(argv[3], "tween-vector") ||
         !strcmp(argv[3], "mixed-vector") || !strcmp(argv[3], "scripted-vector"))),
@@ -406,6 +431,7 @@ int main(int argc, char **argv)
     check(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK, "runtime");
     check(fvm_context_create(runtime, &context) == FVM_OK, "context");
     check(fvm_standard_install(context) == FVM_OK, "standard objects");
+    check(fvm_avm1_set_trace_rooted(context, count_variant_trace, traces, NULL) == FVM_OK, "trace observer");
     check(fvm_execution_set_mode(context, mode, 0) == FVM_OK, "execution mode");
     check(fvm_load_memory(context, bytes, size) == FVM_OK, "load an independent SWF");
     free(bytes);
@@ -436,6 +462,7 @@ int main(int argc, char **argv)
         else if (strcmp(argv[3], "scripted-vector") == 0)
         {
             scripted_vector(context, root);
+            check(traces[0] != 0 && traces[1] == 0, "execute AS1 initial script only where AS2 is absent");
         }
         else
         {

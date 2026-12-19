@@ -15,11 +15,21 @@ desktopSVGClipActions = function(model, scene, compile) {
         if (entry[4]) {
             var scope = model.assetScene(entry, library, 12);
             var frames = model.actionFrames(scope);
+            var as1 = entry[4][3];
+            if (as1 && !scope[2][1]) {
+                var inserted = frames.unshift(1);
+            }
             var blocks = [];
             var index = 0;
             while (!failure * Math.max(0, frames.length - index)) {
                 var frame = frames[index];
-                var result = compile(scope[2][frame], (at + 1) * 128 + frame);
+                var source = scope[2][frame];
+                var profile = 2;
+                if (frame == 1 && !source) {
+                    source = as1;
+                    profile = 1;
+                }
+                var result = compile(source, (at + 1) * 128 + frame, profile);
                 if (result[0]) {
                     blocks[frame] = result[0];
                 } else {

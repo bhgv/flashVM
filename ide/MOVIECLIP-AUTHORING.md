@@ -12,9 +12,10 @@ Each definition can keep all three source variants in the same SVG. Open a
 different language from the context menu on any instance of that definition.
 Accept checks the exact draft through the repository compiler. The AS3 editor
 accepts a method body where `this` is a `MovieClip`. AS1 uses the numeric AS1
-compiler profile. The existing Test, Debug and Export actions run the AS2
-variant. AVM1 playback of the AS1 variant and SWF 9 playback of the AS3 variant
-remain open.
+compiler profile. AVM1 Test and SWF export use AS1 on the clip's first frame
+when that frame has no AS2 source. AS2 still runs on its authored frames.
+The AS1 code runs without source-level debug markers. SWF 9 playback of the
+AS3 variant is pending.
 
 | Action | Effect |
 |---|---|
