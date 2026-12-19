@@ -120,6 +120,9 @@ static void advance(SDL_Renderer *renderer)
 }
 
 
+#include "paired-sdl-as3-dis-watch.inc"
+
+
 /* EN: Replay against the real back buffer immediately before SDL presents it.
  * RU: Выполнить сценарий по реальному буферу перед показом SDL. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
@@ -134,6 +137,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             exit(2);
         }
     }
-    advance(renderer);
+    void (*replay)(SDL_Renderer *) = getenv("FVM_PAIRED_TEST_DIS_WATCH") ? edit_watch : advance;
+    replay(renderer);
     present_real(renderer);
 }

@@ -79,8 +79,12 @@ With a Limbo source active, **Build → Debug** or F5 builds the live
 source and stops an IDE-owned Dis task at entry. The header shows the selected
 task and instruction. F5 continues, F6 pauses, F11 steps into the next source
 location and Shift+F11 steps over a call. F9 and Shift+F9 set or clear a
-breakpoint at the caret in a named source. Ctrl+F11 opens the read-only Watch
-summary. Shift+F5 stops the task. Ctrl+Shift+F5 rebuilds and restarts it.
+breakpoint at the caret in a named source. Ctrl+F11 opens the Watch summary.
+Ctrl+F12 opens the retained Dis frame. Use Up and Down to select a value,
+Left and Right to navigate copied fields, and Ctrl+Up or Ctrl+Down to change
+frames. F2 edits a named scalar. Enter or F7 sends the change with the
+original value and stop, and Escape discards the draft. Shift+F5 stops
+the task. Ctrl+Shift+F5 rebuilds and restarts it.
 
 With an ActionScript source active, **Build → Debug** or F5 builds the SWF
 and opens **Debug Movie**. The guest pauses at its first mapped source

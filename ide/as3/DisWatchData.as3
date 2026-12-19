@@ -1,0 +1,187 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Assemble and index the copied scalar graph of one retained Dis frame.
+ * RU: Собирать и индексировать копию графа скаляров удерживаемого кадра Dis.
+ */
+package desktop {
+    import flash.utils.ByteArray;
+
+
+    // EN: Track copied frame identities and named paths on the desktop display owner.
+    // RU: Хранить копии идентификаторов кадров и именованных путей у владельца отображения.
+    public final class DisWatchData {
+        public var stopKey:String = ""; // EN/RU: Exact generation, task and stop key / точный ключ сеанса, задачи и остановки.
+        public var frame:Number = 0; // EN/RU: Confirmed frame depth / подтверждённая глубина кадра.
+        public var captions:* = []; // EN/RU: Encoded frame captions / кодированные подписи кадров.
+        public var writable:Boolean = false; // EN/RU: Transport advertises compare-and-set / канал поддерживает условную запись.
+        public var fields:* = {}; // EN/RU: Accepted rows by parent ID / принятые строки по ID родителя.
+        public var partial:Boolean = false; // EN/RU: Graph reached its capture limit / снимок достиг предела размера.
+        private var flags:Number = 0; // EN/RU: Flags of an incomplete transfer / флаги незаконченной передачи.
+        private var extent:Number = 0; // EN/RU: Exact ASCII transfer size / точная длина передачи ASCII.
+        private var incomplete:String = ""; // EN/RU: Accumulated ASCII fragments / накопленные части ASCII.
+
+
+        // EN: Invalidate all frame-local values after resume, detach or a refused fragment.
+        // RU: Сбросить значения кадра после продолжения, отключения или отклонения фрагмента.
+        public function clear():void {
+            this.stopKey = "";
+            this.frame = 0;
+            this.captions = [];
+            this.fields = {};
+            this.writable = false;
+            this.partial = false;
+            this.extent = 0;
+            this.incomplete = "";
+        }
+
+
+        // EN: Accept one contiguous WatchView fragment and return the final write acknowledgement, or -1 while pending.
+        // RU: Принять очередную часть WatchView и вернуть подтверждение записи либо -1 до завершения.
+        public function receive(packet:*):Number {
+            var flags:Number = Number("0x" + packet.substr(29, 8));
+            var offset:Number = Number("0x" + packet.substr(37, 8));
+            var total:Number = Number("0x" + packet.substr(45, 8));
+            var fragment:* = packet.substr(53);
+            var data:* = this.incomplete;
+            if ((flags & 512) != 0) {
+                return -1;
+            }
+            if (offset == 0) {
+                data = "";
+                this.flags = flags;
+                this.extent = total;
+            }
+            if (flags != this.flags || total != this.extent || !(total >= 0 && total <= 16384) ||
+                offset != data.length || offset + fragment.length > total) {
+                this.clear();
+                return 0;
+            }
+            data = data + fragment;
+            this.incomplete = data;
+            if (data.length != total) {
+                return -1;
+            }
+            this.snapshot(flags, data);
+            return (flags >> 12) & 3;
+        }
+
+
+        // EN: Replace the graph only for a complete retained Dis stack and use the exact symbolic names.
+        // RU: Заменить граф только полным снимком удерживаемого стека Dis с точными именами из символов.
+        private function snapshot(flags:Number, raw:*):void {
+            this.clear();
+            // EN/RU: Ready graph, retained stop and Dis frame header / граф, остановка и заголовок кадра Dis.
+            var required:Number = 32 | 1024 | 2048;
+            if ((flags & required) != required) {
+                return;
+            }
+            if ((flags & 32768) != 0) {
+                raw = raw.substr(raw.indexOf("\n\n") + 2);
+            }
+            var lines:* = raw.split("\n");
+            if (lines.length < 3) {
+                return;
+            }
+            var header:* = lines[0].split(" ");
+            if (header.length != 2 || !(Number(header[0]) >= 0 && Number(header[0]) < 8)) {
+                return;
+            }
+            var captures:* = header[1].split(",");
+            if (Number(header[0]) >= captures.length || !captures[Number(header[0])]) {
+                return;
+            }
+            this.frame = Number(header[0]);
+            this.captions = captures;
+            this.stopKey = lines[1];
+            this.writable = (flags & 16384) != 0;
+            this.partial = (flags & 16) != 0;
+            var names:* = {};
+            var counts:* = {};
+            var graph:* = lines[2];
+            if ((flags & 128) != 0) {
+                this.symbols(lines[2], names, counts);
+                graph = lines[3];
+            }
+            this.index(graph, names, counts);
+        }
+
+
+        // EN: Map frame offsets to unique encoded source declarations.
+        // RU: Сопоставить смещения слотов уникальным кодированным именам объявлений.
+        private function symbols(header:*, names:*, counts:*):void {
+            var columns:* = header.split(" ");
+            if (columns.length != 5) {
+                return;
+            }
+            var entries:* = columns[4].split(",");
+            var entry:* = null;
+            var name:String = "";
+            for (var index:Number = 0; index < entries.length && index < 384; index = index + 1) {
+                entry = entries[index].split(":");
+                if (entry.length == 2 && Number(entry[0]) > 0) {
+                    name = entry[1];
+                    names[entry[0]] = name;
+                    counts[name] = counts[name] == null ? 1 : counts[name] + 1;
+                }
+            }
+        }
+
+
+        // EN: Index copied edges and keep both display names and exact encoded path components.
+        // RU: Индексировать скопированные связи и хранить подписи и точные кодированные части путей.
+        private function index(graph:*, names:*, counts:*):void {
+            var graphRows:* = graph == null ? [] : graph.split(";");
+            var fields:* = this.fields;
+            var root:String = "f" + this.frame;
+            var row:* = null;
+            var parent:* = null;
+            var name:* = null;
+            var encoded:* = null;
+            for (var at:Number = 0; at < graphRows.length && at < 512; at = at + 1) {
+                row = graphRows[at].split(" ");
+                if (row.length != 5) {
+                    continue;
+                }
+                name = MovieDebugData.text(row[3]);
+                encoded = row[3];
+                if (name.charAt(0) == "+") {
+                    encoded = row[0] == root ? names[name.substr(1)] : null;
+                    if (encoded != null) {
+                        name = MovieDebugData.text(encoded);
+                        if (counts[encoded] != 1) {
+                            encoded = null;
+                        }
+                    }
+                }
+                parent = fields[row[0]];
+                if (parent == null) {
+                    parent = [];
+                    fields[row[0]] = parent;
+                }
+                parent.push([row[1], row[2], name, row[4], encoded]);
+            }
+        }
+
+
+        // EN: Encode one Watch replacement within the scalar limits understood by the Dis runtime.
+        // RU: Закодировать новое значение Watch в пределах формата скаляров DisVM.
+        public static function replacement(value:String, stringValue:Boolean):String {
+            var bytes:* = new ByteArray();
+            bytes.writeUTFBytes(value);
+            if (bytes.length > (stringValue ? 40 : 48) || (!stringValue && bytes.length == 0)) {
+                return "";
+            }
+            bytes.position = 0;
+            var hex:String = "0123456789abcdef";
+            var result:String = stringValue ? "73" : "";
+            var byte:Number = 0;
+            while (bytes.position < bytes.length) {
+                byte = bytes.readUnsignedByte();
+                if (byte < 32 || byte == 127 || (!stringValue && byte > 126)) {
+                    return "";
+                }
+                result = result + hex.charAt(byte >> 4) + hex.charAt(byte & 15);
+            }
+            return result;
+        }
+    }
+}

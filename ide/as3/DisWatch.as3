@@ -1,0 +1,320 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Display copied Dis Watch values and edit one typed scalar at its exact retained stop.
+ * RU: Показывать копии значений Dis Watch и менять скаляр в конкретной удерживаемой остановке.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+
+    // EN: Own the local inspector, keyboard focus, and outstanding compare-and-set request.
+    // RU: Владеть окном инспектора, фокусом и ожидающим запросом условной записи.
+    public final class DisWatch extends Sprite {
+        private var data:*; // EN/RU: Last complete Dis graph / последний полный граф Dis.
+        private var heading:*; // EN/RU: Frame and command hints / кадр и подсказки команд.
+        private var values:*; // EN/RU: Visible rows of the copied graph / видимые строки копии графа.
+        private var editor:*; // EN/RU: Draft for a single scalar / черновик одного скаляра.
+        private var notice:*; // EN/RU: Input error or write acknowledgement / ошибка ввода или подтверждение записи.
+        private var active:Boolean = false; // EN/RU: Local Dis target attached / локальная задача Dis подключена.
+        private var focusBefore:* = null; // EN/RU: Focus before opening the inspector / фокус до открытия инспектора.
+        private var trail:* = []; // EN/RU: Parent IDs, named paths and selection / родители, пути и выбранные строки.
+        private var original:* = null; // EN/RU: Scalar, path, frame and stop at edit start / исходный скаляр, путь, кадр и остановка.
+        private var pending:Boolean = false; // EN/RU: Waiting for exactly one write reply / ожидается один ответ записи.
+        private var outgoing:String = ""; // EN/RU: Prepared point for the current desktop command / подготовленный аргумент команды.
+
+
+        // EN: Build a compact inspector with a separate native input field for typed edits.
+        // RU: Создать инспектор с отдельным нативным полем правки типизированных значений.
+        public function DisWatch() {
+            super();
+            this.x = 190;
+            this.y = 68;
+            this.visible = false;
+            this.data = new DisWatchData();
+            this.heading = this.field(0, 25, 0x506178);
+            this.values = this.field(26, 390, 0x212f3d);
+            var display:* = this.values;
+            display.multiline = true;
+            this.editor = this.field(417, 25, 0x32465b);
+            this.notice = this.field(443, 25, 0x506178);
+            this.closeEdit();
+        }
+
+
+        // EN: Attach one native field with a background, position and height in stage pixels.
+        // RU: Присоединить нативное поле с фоном, смещением и высотой в пикселях сцены.
+        private function field(top:Number, height:Number, color:Number):* {
+            var field:* = new TextField();
+            field.y = top;
+            field.width = 620;
+            field.height = height;
+            field.background = true;
+            field.backgroundColor = color;
+            field.textColor = 0xe9eff5;
+            this.addChild(field);
+            return field;
+        }
+
+
+        // EN: Retire copied values while a task runs, and return focus when the session detaches.
+        // RU: Удалить копии при продолжении задачи и вернуть фокус при отсоединении.
+        public function status(active:Boolean, paused:Boolean):void {
+            var data:* = this.data;
+            if (!active && !this.active) {
+                return;
+            }
+            this.active = active;
+            if (!active || !paused) {
+                data.clear();
+                this.trail = [];
+                this.closeEdit();
+                this.paint();
+            }
+            if (!active && this.visible) {
+                this.toggle();
+            }
+        }
+
+
+        // EN: Commit only a complete graph and apply write acknowledgements to their original stop.
+        // RU: Принять полный граф и применить подтверждение записи к исходной остановке.
+        public function receive(packet:*):void {
+            var data:* = this.data;
+            var editor:* = this.editor;
+            var previous:String = data.stopKey;
+            var oldFrame:Number = data.frame;
+            var result:Number = data.receive(packet);
+            if (result < 0) {
+                return;
+            }
+            if (data.stopKey != previous || data.frame != oldFrame) {
+                this.trail = [];
+                this.closeEdit();
+            } else if (this.pending && result != 0) {
+                this.pending = false;
+                if (result == 1) {
+                    this.closeEdit();
+                } else {
+                    editor.type = "input";
+                    this.message("Value rejected. Check its type and the current stop.", true);
+                }
+            }
+            this.paint();
+        }
+
+
+        // EN: Restore the initial keyboard target when hiding the overlay.
+        // RU: Восстановить прежнюю цель клавиатуры при закрытии окна.
+        private function toggle():void {
+            var stage:* = this.stage;
+            var values:* = this.values;
+            var previous:* = this.focusBefore;
+            if (this.visible) {
+                this.closeEdit();
+                this.visible = false;
+                stage.focus = previous != null && previous.stage == stage ? previous : null;
+                this.focusBefore = null;
+            } else {
+                this.focusBefore = stage.focus;
+                this.visible = true;
+                stage.focus = values;
+                this.paint();
+            }
+        }
+
+
+        // EN: Render copied values for the active frame or object without consulting the task.
+        // RU: Показать копии значений текущего кадра или объекта без обращения к задаче.
+        private function paint():void {
+            var data:* = this.data;
+            var heading:* = this.heading;
+            var values:* = this.values;
+            var trail:* = this.trail;
+            var fields:* = data.fields;
+            var level:* = null;
+            var rows:* = null;
+            var row:* = null;
+            var content:String = "";
+            heading.text = "Dis Watch  #" + data.frame + "   F2 edit  ·  Ctrl+↑/↓ frame  ·  Esc close";
+            if (data.stopKey == "") {
+                values.text = "Pause the Dis task to inspect its values.";
+                return;
+            }
+            if (trail.length == 0) {
+                trail.push(["f" + data.frame, "", 0]);
+            }
+            level = trail[trail.length - 1];
+            rows = fields[level[0]];
+            var captions:* = data.captions;
+            content = MovieDebugData.text(captions[data.frame]) + "\n";
+            if (rows == null || rows.length == 0) {
+                values.text = content + "No copied values";
+                return;
+            }
+            level[2] = Math.min(level[2], rows.length - 1);
+            for (var index:Number = 0; index < rows.length; index = index + 1) {
+                row = rows[index];
+                content = content + (index == level[2] ? "> " : "  ") + row[2] + "  " + row[1] +
+                    "  " + (row[0] == "-" ? MovieDebugData.text(row[3]) : "[+]") + "\n";
+            }
+            values.text = content + (data.partial ? "Partial snapshot" : "");
+            values.scrollV = Math.max(1, level[2] - 8);
+        }
+
+
+        // EN: Route inspector shortcuts and return a stock desktop command if a request is needed.
+        // RU: Обработать клавиши инспектора и вернуть штатный код команды для запроса.
+        public function key(event:*, port:*, maySend:Boolean):String {
+            var code:Number = event.keyCode;
+            var values:* = this.values;
+            var editor:* = this.editor;
+            var data:* = this.data;
+            var captions:* = data.captions;
+            var next:Number = 0;
+            if (!this.active) {
+                return "";
+            }
+            if (event.ctrlKey && code == 123) {
+                this.toggle();
+                return "handled";
+            }
+            if (!this.visible) {
+                return "";
+            }
+            if (code == 27) {
+                if (editor.visible && !this.pending) {
+                    this.closeEdit();
+                } else if (!this.pending) {
+                    this.toggle();
+                }
+                return "handled";
+            }
+            if (editor.visible) {
+                if (code == 13 || code == 118) {
+                    return maySend && this.prepareEdit() ? "00000041" : "handled";
+                }
+                return "";
+            }
+            if (code == 116 || code == 117 || code == 122) {
+                return "";
+            }
+            if (event.ctrlKey && code == 67 && port != null && port.editorClipboard != null) {
+                port.editorClipboard(values.text);
+            } else if (event.ctrlKey && (code == 38 || code == 40) && maySend && data.stopKey != "") {
+                next = data.frame + (code == 40 ? 1 : -1);
+                if (next >= 0 && next < captions.length && captions[next]) {
+                    this.outgoing = data.stopKey + " " + next;
+                    return "0000003d";
+                }
+            } else if (!event.ctrlKey && data.stopKey != "") {
+                this.navigate(code);
+            }
+            return "handled";
+        }
+
+
+        // EN: Follow copied object edges or start editing the declared scalar at the selected row.
+        // RU: Обойти скопированные ссылки либо начать правку объявленного скаляра выбранной строки.
+        private function navigate(code:Number):void {
+            var trail:* = this.trail;
+            var data:* = this.data;
+            var fields:* = data.fields;
+            var level:* = trail[trail.length - 1];
+            var rows:* = fields[level[0]];
+            var row:* = rows == null || rows.length == 0 ? null : rows[level[2]];
+            var path:String = "";
+            if (row != null && row[4] != null && (trail.length == 1 || level[1] != "")) {
+                path = (level[1] == "" ? "" : level[1] + "/") + row[4];
+            }
+            if (code == 37 && trail.length > 1) {
+                trail.pop();
+            } else if (row != null && (code == 38 || code == 40)) {
+                level[2] = Math.max(0, Math.min(rows.length - 1, level[2] + (code == 40 ? 1 : -1)));
+            } else if (row != null && code == 39 && row[0] != "-" && trail.length < 24) {
+                trail.push([row[0], path, 0]);
+            } else if (row != null && code == 113 && path != "" && data.writable && row[0] == "-" &&
+                (row[1] == "word" || row[1] == "byte" || row[1] == "big" || row[1] == "number" || row[1] == "string")) {
+                this.openEdit(row, path);
+            }
+            this.paint();
+        }
+
+
+        // EN: Freeze the path and previous encoding before giving focus to the draft.
+        // RU: Зафиксировать путь и прежнее значение перед передачей фокуса полю правки.
+        private function openEdit(row:*, path:String):void {
+            var editor:* = this.editor;
+            var data:* = this.data;
+            var screen:* = this.stage;
+            this.original = [data.stopKey, data.frame, path, row[3], row[1] == "string"];
+            editor.text = MovieDebugData.text(row[3]);
+            editor.type = "input";
+            editor.visible = true;
+            editor.setSelection(0, editor.length);
+            screen.focus = editor;
+            this.message("Edit " + row[2] + "   Enter or F7 applies the value", false);
+        }
+
+
+        // EN: Prepare an exact compare-and-set. Dis validates the declared type and actual value.
+        // RU: Подготовить точную условную запись. Dis проверяет объявленный тип и фактическое значение.
+        private function prepareEdit():Boolean {
+            var data:* = this.data;
+            var target:* = this.original;
+            var editor:* = this.editor;
+            if (target == null || this.pending || !data.writable || data.stopKey != target[0] || data.frame != target[1]) {
+                return false;
+            }
+            var replacement:String = DisWatchData.replacement(editor.text, target[4]);
+            var previous:String = target[4] ? "73" + (target[3] == "-" ? "" : target[3]) : target[3];
+            if (replacement == "") {
+                this.message("Enter one value within the Watch scalar limit.", true);
+                return false;
+            }
+            this.outgoing = target[0] + " " + target[1] + " " + target[2] + " " + previous + " " + replacement;
+            return true;
+        }
+
+
+        // EN: Release one prepared command and reserve its write reply when the desktop accepts it.
+        // RU: Выдать подготовленную команду и ждать подтверждения после её допуска рабочим столом.
+        public function command(write:Boolean):String {
+            var editor:* = this.editor;
+            var point:String = this.outgoing;
+            this.outgoing = "";
+            if (write && point != "") {
+                this.pending = true;
+                editor.type = "dynamic";
+                this.message("Applying value at the retained stop…", false);
+            }
+            return point;
+        }
+
+
+        // EN: Close the draft and restore Watch focus when the editor still holds it.
+        // RU: Закрыть черновик и вернуть фокус Watch, если он ещё принадлежит редактору.
+        private function closeEdit():void {
+            var editor:* = this.editor;
+            var note:* = this.notice;
+            var screen:* = this.stage;
+            if (editor.visible && screen != null && screen.focus == editor) {
+                screen.focus = this.values;
+            }
+            editor.visible = false;
+            note.visible = false;
+            this.original = null;
+            this.pending = false;
+            this.outgoing = "";
+        }
+
+
+        // EN: Show validation, pending or refusal feedback beside the scalar draft.
+        // RU: Показать проверку, ожидание или отказ рядом с черновиком скаляра.
+        private function message(text:String, failed:Boolean):void {
+            var note:* = this.notice;
+            note.text = text;
+            note.backgroundColor = failed ? 0x673f48 : 0x506178;
+            note.visible = true;
+        }
+    }
+}

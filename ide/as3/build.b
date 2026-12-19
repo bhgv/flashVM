@@ -14,6 +14,25 @@ DesktopAs3Build: module
 };
 
 
+# EN: Read a staged file under its usual size limit without reserving that entire limit.
+# RU: Прочитать подготовленный файл с прежним ограничением, выделив память по его размеру.
+readasset(sys: Sys, files: Idefileops, path: string, limit: int): (int, array of byte)
+{
+    (status, entry) := sys->stat(path);
+    if (status < 0 || (entry.mode & Sys->DMDIR) != 0 || entry.length < big 0) {
+        return (Idefileops->Io, nil);
+    }
+    if (entry.length > big limit) {
+        return (Idefileops->TooLarge, nil);
+    }
+    size := int entry.length;
+    if (size == 0) {
+        size = 1;
+    }
+    return files->readbytes(sys, path, size);
+}
+
+
 # EN: Compile and link the staged desktop sources, then export the complete movie.
 # RU: Скомпилировать и связать подготовленные исходники IDE, затем записать готовый фильм.
 init()
@@ -53,35 +72,39 @@ init()
     ink := "VectorInk.as3";
     shelf := "ShelfPreviews.as3";
     vectorcontrol := "VectorTools.as3";
-    (sourceStatus, input) := files->readbytes(sys, source, Fircompiler->MaxWorkspaceSource);
-    (sceneStatus, layout) := files->readbytes(sys, scene, Idefileops->MaxBytes);
-    (buttonStatus, control) := files->readbytes(sys, button, Fircompiler->MaxWorkspaceSource);
-    (paneStatus, window) := files->readbytes(sys, pane, Fircompiler->MaxWorkspaceSource);
-    (dialogStatus, prompt) := files->readbytes(sys, dialog, Fircompiler->MaxWorkspaceSource);
-    (readerStatus, snapshots) := files->readbytes(sys, reader, Fircompiler->MaxWorkspaceSource);
-    (gestureStatus, capture) := files->readbytes(sys, gesture, Fircompiler->MaxWorkspaceSource);
-    (desktopStatus, composition) := files->readbytes(sys, desktop, Fircompiler->MaxWorkspaceSource);
-    (menuStatus, choices) := files->readbytes(sys, menu, Fircompiler->MaxWorkspaceSource);
-    (bufferStatus, sourcebuffer) := files->readbytes(sys, buffer, Fircompiler->MaxWorkspaceSource);
-    (exchangeStatus, transport) := files->readbytes(sys, exchange, Fircompiler->MaxWorkspaceSource);
-    (confirmStatus, promptclose) := files->readbytes(sys, confirm, Fircompiler->MaxWorkspaceSource);
-    (commandsStatus, tools) := files->readbytes(sys, commands, Fircompiler->MaxWorkspaceSource);
-    (terminalStatus, shell) := files->readbytes(sys, terminal, Fircompiler->MaxWorkspaceSource);
-    (previewStatus, testmovie) := files->readbytes(sys, preview, Fircompiler->MaxWorkspaceSource);
-    (inspectorStatus, watch) := files->readbytes(sys, inspector, Fircompiler->MaxWorkspaceSource);
-    (debugviewStatus, debugsource) := files->readbytes(sys, debugview, Fircompiler->MaxWorkspaceSource);
-    (watchviewStatus, graph) := files->readbytes(sys, watchview, Fircompiler->MaxWorkspaceSource);
-    (debugdataStatus, decoder) := files->readbytes(sys, debugdata, Fircompiler->MaxWorkspaceSource);
-    (groupStatus, tabgroup) := files->readbytes(sys, group, Fircompiler->MaxWorkspaceSource);
-    (archiveStatus, attached) := files->readbytes(sys, archive, Fircompiler->MaxWorkspaceSource);
-    (tasksStatus, owners) := files->readbytes(sys, tasks, Fircompiler->MaxWorkspaceSource);
-    (remoteStatus, remoteview) := files->readbytes(sys, remote, Fircompiler->MaxWorkspaceSource);
-    (vectorsStatus, registry) := files->readbytes(sys, vectors, Fircompiler->MaxWorkspaceSource);
-    (vectorStatus, owner) := files->readbytes(sys, vector, Fircompiler->MaxWorkspaceSource);
-    (drawingStatus, paths) := files->readbytes(sys, drawing, Fircompiler->MaxWorkspaceSource);
-    (inkStatus, stroke) := files->readbytes(sys, ink, Fircompiler->MaxWorkspaceSource);
-    (shelfStatus, thumbnails) := files->readbytes(sys, shelf, Fircompiler->MaxWorkspaceSource);
-    (vectorcontrolStatus, vectorbuttons) := files->readbytes(sys, vectorcontrol, Fircompiler->MaxWorkspaceSource);
+    diswatch := "DisWatch.as3";
+    diswatchdata := "DisWatchData.as3";
+    (sourceStatus, input) := readasset(sys, files, source, Fircompiler->MaxWorkspaceSource);
+    (sceneStatus, layout) := readasset(sys, files, scene, Idefileops->MaxBytes);
+    (buttonStatus, control) := readasset(sys, files, button, Fircompiler->MaxWorkspaceSource);
+    (paneStatus, window) := readasset(sys, files, pane, Fircompiler->MaxWorkspaceSource);
+    (dialogStatus, prompt) := readasset(sys, files, dialog, Fircompiler->MaxWorkspaceSource);
+    (readerStatus, snapshots) := readasset(sys, files, reader, Fircompiler->MaxWorkspaceSource);
+    (gestureStatus, capture) := readasset(sys, files, gesture, Fircompiler->MaxWorkspaceSource);
+    (desktopStatus, composition) := readasset(sys, files, desktop, Fircompiler->MaxWorkspaceSource);
+    (menuStatus, choices) := readasset(sys, files, menu, Fircompiler->MaxWorkspaceSource);
+    (bufferStatus, sourcebuffer) := readasset(sys, files, buffer, Fircompiler->MaxWorkspaceSource);
+    (exchangeStatus, transport) := readasset(sys, files, exchange, Fircompiler->MaxWorkspaceSource);
+    (confirmStatus, promptclose) := readasset(sys, files, confirm, Fircompiler->MaxWorkspaceSource);
+    (commandsStatus, tools) := readasset(sys, files, commands, Fircompiler->MaxWorkspaceSource);
+    (terminalStatus, shell) := readasset(sys, files, terminal, Fircompiler->MaxWorkspaceSource);
+    (previewStatus, testmovie) := readasset(sys, files, preview, Fircompiler->MaxWorkspaceSource);
+    (inspectorStatus, watch) := readasset(sys, files, inspector, Fircompiler->MaxWorkspaceSource);
+    (debugviewStatus, debugsource) := readasset(sys, files, debugview, Fircompiler->MaxWorkspaceSource);
+    (watchviewStatus, graph) := readasset(sys, files, watchview, Fircompiler->MaxWorkspaceSource);
+    (debugdataStatus, decoder) := readasset(sys, files, debugdata, Fircompiler->MaxWorkspaceSource);
+    (groupStatus, tabgroup) := readasset(sys, files, group, Fircompiler->MaxWorkspaceSource);
+    (archiveStatus, attached) := readasset(sys, files, archive, Fircompiler->MaxWorkspaceSource);
+    (tasksStatus, owners) := readasset(sys, files, tasks, Fircompiler->MaxWorkspaceSource);
+    (remoteStatus, remoteview) := readasset(sys, files, remote, Fircompiler->MaxWorkspaceSource);
+    (vectorsStatus, registry) := readasset(sys, files, vectors, Fircompiler->MaxWorkspaceSource);
+    (vectorStatus, owner) := readasset(sys, files, vector, Fircompiler->MaxWorkspaceSource);
+    (drawingStatus, paths) := readasset(sys, files, drawing, Fircompiler->MaxWorkspaceSource);
+    (inkStatus, stroke) := readasset(sys, files, ink, Fircompiler->MaxWorkspaceSource);
+    (shelfStatus, thumbnails) := readasset(sys, files, shelf, Fircompiler->MaxWorkspaceSource);
+    (vectorcontrolStatus, vectorbuttons) := readasset(sys, files, vectorcontrol, Fircompiler->MaxWorkspaceSource);
+    (diswatchStatus, disinspect) := readasset(sys, files, diswatch, Fircompiler->MaxWorkspaceSource);
+    (diswatchdataStatus, disgraph) := readasset(sys, files, diswatchdata, Fircompiler->MaxWorkspaceSource);
     if (sourceStatus != Idefileops->Ok || sceneStatus != Idefileops->Ok ||
         buttonStatus != Idefileops->Ok || paneStatus != Idefileops->Ok || dialogStatus != Idefileops->Ok ||
         readerStatus != Idefileops->Ok || gestureStatus != Idefileops->Ok ||
@@ -94,7 +117,8 @@ init()
         archiveStatus != Idefileops->Ok || tasksStatus != Idefileops->Ok || remoteStatus != Idefileops->Ok ||
         vectorsStatus != Idefileops->Ok || vectorStatus != Idefileops->Ok ||
         drawingStatus != Idefileops->Ok || inkStatus != Idefileops->Ok || shelfStatus != Idefileops->Ok ||
-        vectorcontrolStatus != Idefileops->Ok) {
+        vectorcontrolStatus != Idefileops->Ok || diswatchStatus != Idefileops->Ok ||
+        diswatchdataStatus != Idefileops->Ok) {
         raise "read AS3 desktop source, scene or control";
     }
     sourcePath := "/project/" + source;
@@ -111,7 +135,8 @@ init()
         ("/project/desktop/" + remote, remoteview), ("/project/desktop/" + vectors, registry),
         ("/project/desktop/" + vector, owner), ("/project/desktop/" + drawing, paths),
         ("/project/desktop/" + ink, stroke), ("/project/desktop/" + shelf, thumbnails),
-        ("/project/desktop/" + vectorcontrol, vectorbuttons)};
+        ("/project/desktop/" + vectorcontrol, vectorbuttons), ("/project/desktop/" + diswatch, disinspect),
+        ("/project/desktop/" + diswatchdata, disgraph)};
     (stage, movie, nil, diagnostic, nil, line, nil, nil, location, detail) :=
         native->compileproject(1, 0, input, sourcePath, inputs);
     if (stage != Fircompiler->Ok) {

@@ -1,0 +1,194 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Edit a retained Dis scalar through the real Watch panel and observe the resumed task.
+ * RU: Изменить скаляр удерживаемой задачи Dis через Watch и проверить возобновлённую задачу.
+ */
+
+/* EN: Locate the count row and verify its current value using the copied Watch clipboard payload.
+ * RU: Найти строку count и сверить значение через текст Watch в буфере обмена. */
+static int count_row(const char *value)
+{
+    char *text = SDL_GetClipboardText();
+    int number = -1;
+    if (text != NULL)
+    {
+        const char *row = strchr(text, '\n');
+        int index = 0;
+        const size_t count = strlen(value);
+        while (row != NULL)
+        {
+            ++row;
+            if (strncmp(row + strspn(row, "> "), "count  word  ", 13) == 0)
+            {
+                const char *actual = row + strspn(row, "> ") + 13;
+                if (strncmp(actual, value, count) == 0 && actual[count] == '\n')
+                {
+                    number = index;
+                }
+                break;
+            }
+            row = strchr(row, '\n');
+            ++index;
+        }
+        SDL_free(text);
+    }
+    return number;
+}
+
+
+/* EN: Acknowledge a visual state before sending the next physical input.
+ * RU: Дождаться видимого состояния перед отправкой следующего события ввода. */
+static void edit_watch(SDL_Renderer *renderer)
+{
+    const unsigned int heading = pixel(renderer, 805, 72);
+    const unsigned int editor = pixel(renderer, 805, 492);
+    const unsigned int notice = pixel(renderer, 805, 521);
+    int x, y;
+    int row;
+    uint32_t location;
+    switch (step)
+    {
+    case 0:
+        if (pixel(renderer, 13, 61) != 0x30445b)
+        {
+            return;
+        }
+        click(25, 61);
+        break;
+    case 1:
+        if (pixel(renderer, 85, 61) != 0x30445b)
+        {
+            return;
+        }
+        click(110, 63);
+        break;
+    case 2:
+        if (pixel(renderer, 660, 283) != 0x293d53)
+        {
+            return;
+        }
+        submit_path("/probe.b", 0);
+        break;
+    case 3:
+        if (!title(renderer, 0x4b657d, &x, &y) || !source_visible(renderer, x, y))
+        {
+            return;
+        }
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+        break;
+    case 4:
+        first_stop = stopped_location(renderer);
+        if (!first_stop)
+        {
+            return;
+        }
+        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        break;
+    case 5:
+        if (!stopped_location(renderer) || stopped_location(renderer) == first_stop)
+        {
+            return;
+        }
+        chord(SDLK_F12, SDL_SCANCODE_F12, KMOD_CTRL);
+        break;
+    case 6:
+        if (heading != 0x506178)
+        {
+            return;
+        }
+        puts("PASS AS3 opened the retained Dis Watch graph");
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        break;
+    case 7:
+        row = count_row("0x29");
+        if (row < 0)
+        {
+            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+            return;
+        }
+        for (int index = 0; index < row; ++index)
+        {
+            chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+        }
+        chord(SDLK_F2, SDL_SCANCODE_F2, KMOD_NONE);
+        break;
+    case 8:
+        if (editor != 0x32465b)
+        {
+            return;
+        }
+        select_all();
+        type_text("invalid");
+        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        break;
+    case 9:
+        if (notice != 0x673f48)
+        {
+            return;
+        }
+        puts("PASS AS3 received a typed Dis Watch refusal");
+        select_all();
+        type_text("99");
+        chord(SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
+        break;
+    case 10:
+        if (heading != 0x506178 || editor == 0x32465b || notice == 0x673f48)
+        {
+            return;
+        }
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        break;
+    case 11:
+        if (count_row("0x63") < 0)
+        {
+            return;
+        }
+        puts("PASS AS3 read back the edited Dis scalar from Watch");
+        first_stop = stopped_location(renderer);
+        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        break;
+    case 12:
+        location = stopped_location(renderer);
+        if (!location || location == first_stop)
+        {
+            return;
+        }
+        second_stop = location;
+        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        break;
+    case 13:
+        location = stopped_location(renderer);
+        if (!location || location == second_stop)
+        {
+            return;
+        }
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        break;
+    case 14:
+        if (count_row("0x64") < 0)
+        {
+            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+            return;
+        }
+        puts("PASS AS3 stepped over an increment using the edited Dis scalar");
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+        break;
+    case 15:
+        if (heading == 0x506178 || stopped_location(renderer))
+        {
+            return;
+        }
+        click(25, 61);
+        break;
+    case 16:
+        if (pixel(renderer, 85, 187) != 0x30445b)
+        {
+            return;
+        }
+        click(110, 187);
+        break;
+    default:
+        return;
+    }
+    fflush(stdout);
+    ++step;
+}

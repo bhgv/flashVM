@@ -20,6 +20,7 @@ package desktop {
         private var watchText:String = ""; // EN/RU: Copied locals at the last stop / копия локальных значений.
         public var attachedSources:*; // EN/RU: Read-only attached archive / архив исходников подключённой VM.
         private var inspector:*; // EN/RU: Attached target inspection / инспекция подключённой цели.
+        private var disWatch:*; // EN/RU: Local Dis values and edits / значения и правки локальной задачи Dis.
 
 
         // EN: Add a noninteractive status label in the desktop header.
@@ -52,6 +53,8 @@ package desktop {
             this.addChild(this.attachedSources);
             this.inspector = new AttachedInspector();
             this.addChild(this.inspector);
+            this.disWatch = new DisWatch();
+            this.addChild(this.disWatch);
         }
 
 
@@ -62,6 +65,7 @@ package desktop {
             var archive:* = this.attachedSources;
             var inspect:* = this.inspector;
             var vectors:* = sources.vectors;
+            var dis:* = this.disWatch;
             if (code == "0000002b" || code == "0000002c") {
                 point = archive.visible ? archive.point(code) : sources.sourcePoint(slot, this.flashDebug);
                 if (point == "") {
@@ -69,6 +73,11 @@ package desktop {
                 }
             } else if (code == "00000034" || code == "0000003a") {
                 point = inspect.command(code);
+                if (point == "") {
+                    return false;
+                }
+            } else if (code == "00000041" || code == "0000003d") {
+                point = dis.command(code == "00000041");
                 if (point == "") {
                     return false;
                 }
@@ -158,9 +167,14 @@ package desktop {
         public function debugFrame(code:String, frame:*, panes:*):void {
             var archive:* = this.attachedSources;
             var inspect:* = this.inspector;
+            var dis:* = this.disWatch;
             var label:* = this.debugLabel;
             if (code == "00010039") {
-                inspect.receive(frame);
+                if (this.localDebug) {
+                    dis.receive(frame);
+                } else {
+                    inspect.receive(frame);
+                }
                 return;
             }
             if (code == "0001003b") {
@@ -187,6 +201,7 @@ package desktop {
             archive.status(this.flashDebug, value[2]);
             archive.pointReply(frame.substr(37, 8), source.indexOf("Debugger command failed") != 0);
             inspect.status(this.flashDebug);
+            dis.status(this.localDebug, (flags & 4) != 0);
             if (source.indexOf("Debugger command failed") == 0) {
                 note.text = source;
             }
@@ -203,8 +218,9 @@ package desktop {
         // RU: Передать клавиши инспектору и исходникам до обычных сокращений редактора.
         public function inspectionKey(event:*, port:*, maySend:Boolean):String {
             var inspect:* = this.inspector;
+            var dis:* = this.disWatch;
             var archive:* = this.attachedSources;
-            var command:String = inspect.key(event, port, maySend);
+            var command:String = this.localDebug ? dis.key(event, port, maySend) : inspect.key(event, port, maySend);
             if (command != "") {
                 return command;
             }

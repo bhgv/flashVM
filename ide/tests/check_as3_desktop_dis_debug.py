@@ -25,6 +25,19 @@ init()
 }
 """  # EN/RU: Distinct source locations for one live Dis task / разные позиции исполняемой задачи Dis.
 
+WATCH = r"""implement Probe;
+include "sys.m";
+Probe: module { init: fn(); };
+init()
+{
+    count := 41;
+    sys := load Sys Sys->PATH;
+    count++;
+    sys->print("%d\n", count);
+    sys->sleep(350);
+}
+"""  # EN/RU: Advance past an assignment using the edited value / выполнить присваивание с изменённым значением.
+
 
 # EN: Build the AS3 presentation and step a real Dis task in both VM modes.
 # RU: Собрать представление AS3 и выполнить шаг реальной задачи Dis в обоих режимах.
@@ -32,6 +45,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "player", "native-events"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    parser.add_argument("--watch", action="store_true", help="compare and edit a scalar in a retained Dis frame")
     args = parser.parse_args()
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
@@ -48,15 +62,29 @@ def main():
             workspace = root / mode[2:]
             workspace.mkdir()
             source = workspace / "probe.b"
-            source.write_bytes(PROGRAM.encode())
+            program = WATCH if args.watch else PROGRAM
+            source.write_bytes(program.encode())
 
             def desktop(connection):
                 return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, "--",
                         "--native-spawn", mode, assets / "desktop-paired.dis")
 
             def player(connection):
+                scenario = ("FVM_PAIRED_TEST_DIS_WATCH=1",) if args.watch else ()
                 return ("env", "LD_PRELOAD=" + str(args.native_events),
-                        args.player, *connection, mode, "--window")
+                        *scenario, args.player, *connection, mode, "--window")
+
+            if args.watch:
+                paired_exchange(workspace, player, desktop,
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS AS3 opened the retained Dis Watch graph",
+                                 "PASS AS3 received a typed Dis Watch refusal",
+                                 "PASS AS3 read back the edited Dis scalar from Watch",
+                                 "PASS AS3 stepped over an increment using the edited Dis scalar"), timeout=25)
+                if source.read_bytes() != program.encode():
+                    raise RuntimeError(f"{mode}: the debugger modified workspace source during the Watch edit")
+                print(f"PASS {mode}: typed Dis Watch edit was used by the resumed task", flush=True)
+                continue
 
             paired_exchange(workspace, player, desktop,
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown",
