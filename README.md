@@ -8,7 +8,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2364**. [Русская версия](README.ru.md).
+Development version **0.2365**. [Русская версия](README.ru.md).
 
 [Completion plan for SWF 9, AVM2 and the AS3 toolchain](flashVM/doc/SWF9_COMPLETION.md#remaining-work-in-order)
 

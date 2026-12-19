@@ -145,8 +145,9 @@ checks gradient removal and restoration, then compares both saved gradients.
 AS3 displays and scrubs held exposures in root scenes with flat vector
 layers. SDL checks forward and backward navigation across a labeled key,
 layer visibility and byte-exact Save As. The same scenario plays the held
-frames and checks that playback ends on the last frame. Scene authoring and preview of
-nested clips, interpolated keys and library assets remain open.
+frames and checks playback. SDL verifies both tinted adjacent exposures
+and their removal without changing the saved scene. Scene authoring and
+preview of nested clips, interpolated keys and library assets remain open.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and

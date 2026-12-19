@@ -51,7 +51,7 @@ L|Front|1
 K|1
 P|mark|0|14697540|0|1|~|M 520 150 L 830 150 L 830 450 L 520 450 Z
 K|3
-P|mark|0|2267477|0|1|~|M 520 150 L 830 150 L 830 450 L 520 450 Z
+P|mark|0|2267477|0|1|~|M 590 150 L 935 150 L 935 450 L 590 450 Z
 L|Hidden|0
 K|1
 P|hidden|0|10040251|0|1|~|M 120 40 L 860 40 L 860 140 L 120 140 Z
@@ -134,6 +134,7 @@ def main():
                 paired_exchange(work, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                                 ("PASS AS3 scrubbed held SVG exposures across two visible layers and a hidden layer",
+                                 "PASS AS3 showed and removed the adjacent key overlays",
                                  "PASS AS3 played the held SVG exposures and stopped at the last frame",
                                  "PASS AS3 restarted and paused the held SVG exposures"),
                                 timeout=25)

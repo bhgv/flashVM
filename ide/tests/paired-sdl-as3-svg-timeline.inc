@@ -36,6 +36,35 @@ static int timeline_buttons(SDL_Renderer *renderer, SDL_Point *buttons)
 }
 
 
+/* EN: Find enough pixels tinted with the given adjacent-frame color.
+ * RU: Найти достаточное число пикселей с заданным оттенком соседнего кадра. */
+static int onion_visible(SDL_Renderer *renderer, int red, int green, int blue)
+{
+    enum { Width = 840, Height = 470 };
+    const SDL_Rect region = {81, 65, Width, Height};
+    static unsigned char pixels[Height * Width * 3];
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Width * 3) != 0)
+    {
+        return 0;
+    }
+    int matches = 0;
+    for (size_t byte = 0; byte < sizeof(pixels); byte += 3)
+    {
+        unsigned int rgb = ((unsigned int)pixels[byte] << 16) |
+            ((unsigned int)pixels[byte + 1] << 8) | pixels[byte + 2];
+        if (swatch_rgb(rgb, red, green, blue))
+        {
+            ++matches;
+        }
+        if (matches >= 120)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
 /* EN: Advance the retained scene cursor across a held exposure and one new key.
  * RU: Перевести удерживаемый курсор сцены через повтор экспозиции и новый ключ. */
 static void advance_timeline(SDL_Renderer *renderer)
@@ -57,31 +86,62 @@ static void advance_timeline(SDL_Renderer *renderer)
         {
             return;
         }
-        click(buttons.x + 26, buttons.y);
+        click(buttons.x + 98, buttons.y);
         break;
     case 2:
+        if (!onion_visible(renderer, 196, 226, 234) || !has_fill(renderer, 0xe04444) ||
+            pixel(renderer, buttons.x + 98, buttons.y) != 0x366e74)
+        {
+            return;
+        }
+        click(buttons.x + 98, buttons.y);
+        break;
+    case 3:
+        if (onion_visible(renderer, 196, 226, 234) || pixel(renderer, buttons.x + 98, buttons.y) != 0x324b61)
+        {
+            return;
+        }
+        click(buttons.x + 26, buttons.y);
+        break;
+    case 4:
         if (!has_fill(renderer, 0x229955) || !has_fill(renderer, 0x245ac4) ||
             has_fill(renderer, 0xe04444) || has_fill(renderer, 0x9933bb))
         {
             return;
         }
+        click(buttons.x + 98, buttons.y);
+        break;
+    case 5:
+        if (!onion_visible(renderer, 228, 213, 238) || !has_fill(renderer, 0x229955))
+        {
+            return;
+        }
+        click(buttons.x + 98, buttons.y);
+        break;
+    case 6:
+        if (onion_visible(renderer, 228, 213, 238) ||
+            pixel(renderer, buttons.x + 98, buttons.y) != 0x324b61)
+        {
+            return;
+        }
+        puts("PASS AS3 showed and removed the adjacent key overlays");
         swatch_chord(buttons.x, buttons.y, SDLK_LCTRL, SDL_SCANCODE_LCTRL, KMOD_LCTRL);
         break;
-    case 3:
+    case 7:
         if (pixel(renderer, buttons.x, buttons.y) != 0x26374a || !has_fill(renderer, 0xe04444))
         {
             return;
         }
         swatch_chord(buttons.x + 26, buttons.y, SDLK_LCTRL, SDL_SCANCODE_LCTRL, KMOD_LCTRL);
         break;
-    case 4:
+    case 8:
         if (pixel(renderer, buttons.x + 26, buttons.y) != 0x26374a || !has_fill(renderer, 0x229955))
         {
             return;
         }
         swatch_chord(buttons.x, buttons.y, SDLK_LCTRL, SDL_SCANCODE_LCTRL, KMOD_LCTRL);
         break;
-    case 5:
+    case 9:
         if (!has_fill(renderer, 0xe04444) || !has_fill(renderer, 0x245ac4) ||
             has_fill(renderer, 0x229955) || has_fill(renderer, 0x9933bb))
         {
@@ -90,7 +150,7 @@ static void advance_timeline(SDL_Renderer *renderer)
         puts("PASS AS3 scrubbed held SVG exposures across two visible layers and a hidden layer");
         click(buttons.x + 52, buttons.y);
         break;
-    case 6:
+    case 10:
         if (!has_fill(renderer, 0x229955) ||
             pixel(renderer, buttons.x + 26, buttons.y) != 0x26374a)
         {
@@ -99,7 +159,7 @@ static void advance_timeline(SDL_Renderer *renderer)
         puts("PASS AS3 played the held SVG exposures and stopped at the last frame");
         click(buttons.x + 52, buttons.y);
         break;
-    case 7:
+    case 11:
         if (!has_fill(renderer, 0xe04444) ||
             pixel(renderer, buttons.x + 52, buttons.y) != 0x366e74)
         {
@@ -107,7 +167,7 @@ static void advance_timeline(SDL_Renderer *renderer)
         }
         click(buttons.x + 52, buttons.y);
         break;
-    case 8:
+    case 12:
         if (!has_fill(renderer, 0xe04444) ||
             pixel(renderer, buttons.x + 52, buttons.y) != 0x324b61)
         {
@@ -116,28 +176,28 @@ static void advance_timeline(SDL_Renderer *renderer)
         puts("PASS AS3 restarted and paused the held SVG exposures");
         click(25, 61);
         break;
-    case 9:
+    case 13:
         if (pixel(renderer, 85, 125) != 0x30445b)
         {
             return;
         }
         click(110, 125);
         break;
-    case 10:
+    case 14:
         if (pixel(renderer, 660, 283) != 0x293d53)
         {
             return;
         }
         submit_path("/Сцена.svg", 1);
         break;
-    case 11:
+    case 15:
         if (pixel(renderer, 660, 283) == 0x293d53 || access("Сцена.svg", F_OK) != 0)
         {
             return;
         }
         click(25, 61);
         break;
-    case 12:
+    case 16:
         if (pixel(renderer, 85, 187) != 0x30445b)
         {
             return;

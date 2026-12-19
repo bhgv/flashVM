@@ -27,7 +27,8 @@ package desktop {
             this.addChild(this.caption(">", 33, 18));
             this.playback = this.caption("Play", 55, 42);
             this.addChild(this.playback);
-            this.readout = this.caption("", 101, 170);
+            this.addChild(this.caption("Onion", 100, 45));
+            this.readout = this.caption("", 148, 170);
             this.addChild(this.readout);
         }
 
@@ -73,6 +74,10 @@ package desktop {
                 this.extent > 1 ? 0x324b61 : 0x26374a);
             this.graphics.drawRect(52, 0, 44, 20);
             this.graphics.endFill();
+            this.graphics.beginFill(wire.charAt(0) == "u" ? 0x366e74 :
+                this.extent > 1 ? 0x324b61 : 0x26374a);
+            this.graphics.drawRect(98, 0, 45, 20);
+            this.graphics.endFill();
         }
 
 
@@ -81,7 +86,7 @@ package desktop {
         public function request(ticket:String, x:Number, y:Number, ctrl:Boolean, shift:Boolean):String {
             var control:* = this;
             var at:* = control.globalToLocal(new Point(x, y));
-            if (at.y < 0 || at.y >= 20 || at.x < 0 || at.x >= 96 || shift) {
+            if (at.y < 0 || at.y >= 20 || at.x < 0 || at.x >= 143 || shift) {
                 return "";
             }
             if (at.x < 25 && this.frame > 1) {
@@ -90,7 +95,10 @@ package desktop {
             if (at.x >= 26 && at.x < 51 && this.frame < this.extent) {
                 return VectorTools.controlRequest(ticket, this.slot, x, y, ctrl ? 58 : 56);
             }
-            if (at.x >= 52 && this.extent > 1 && !ctrl) {
+            if (at.x >= 98 && this.extent > 1 && !ctrl) {
+                return VectorTools.controlRequest(ticket, this.slot, x, y, 62);
+            }
+            if (at.x >= 52 && at.x < 96 && this.extent > 1 && !ctrl) {
                 return VectorTools.controlRequest(ticket, this.slot, x, y, 59);
             }
             return "";

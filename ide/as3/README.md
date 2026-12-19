@@ -185,7 +185,10 @@ the current frame, total frame count and label. Use the arrow buttons to
 view adjacent exposures. Ctrl-click jumps to the first or last frame.
 Hidden tracks stay hidden. Use Play to advance held frames at the scene’s
 frame rate and Pause to keep the current frame. Playback ends on the
-last frame. Pressing Play there restarts from the first frame. Save and Save As
+last frame. Pressing Play there restarts from the first frame. **Onion**
+shows the preceding and following exposures behind the current frame, in
+purple and teal respectively. Playback clears the overlay. If the combined
+shape or node count exceeds the preview budget, the current frame is shown. Save and Save As
 write the original scene and its embedded cover.
 
 Build DisVM with the native compiler service. The build places

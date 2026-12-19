@@ -12,6 +12,7 @@ SceneCursor: adt {
     label: string;  # Label of the current frame / метка текущего кадра.
     tick: chan of int; # Ticks owned by this playback session / такты текущего просмотра.
     stop: chan of int; # Buffered cancellation / буфер отмены.
+    onion: int;        # Adjacent frame overlays / просвет соседних кадров.
 };
 
 
@@ -23,6 +24,7 @@ updatescene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docu
         stopscene(cursor);
         cursor.document = doc;
         cursor.frame = 1;
+        cursor.onion = 0;
         paths: array of ref Idevector->Shape;
         (cursor.extent, cursor.label, paths) = vector->sceneexposure(doc, 1);
         if (cursor.extent != 0) {
@@ -43,11 +45,25 @@ scrubscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docum
         cursor.extent < 1 || cursor.document != doc) {
         return Idecore->Conflict;
     }
+    if (event.code == SceneOnion && cursor.extent > 1) {
+        stopscene(cursor);
+        cursor.onion = !cursor.onion;
+        if (!showexposure(cursor, vector, doc, cursor.frame)) {
+            cursor.onion = !cursor.onion;
+            return Idecore->Invalid;
+        }
+        return Idecore->Ok;
+    }
     if (event.code == ScenePlay) {
         if (cursor.tick != nil) {
             stopscene(cursor);
         } else if (cursor.extent > 1) {
-            if (cursor.frame == cursor.extent && !showexposure(cursor, vector, doc, 1)) {
+            target := cursor.frame;
+            if (target == cursor.extent) {
+                target = 1;
+            }
+            cursor.onion = 0;
+            if (!showexposure(cursor, vector, doc, target)) {
                 return Idecore->Invalid;
             }
             cursor.tick = chan of int;
@@ -85,6 +101,9 @@ showexposure(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Doc
     }
     cursor.frame = target;
     cursor.label = label;
+    if (cursor.onion) {
+        paths = onionexposures(vector, doc, target, paths);
+    }
     doc.shapes = paths;
     doc.presentation = nil;
     return 1;
@@ -158,7 +177,54 @@ scenedeclaration(codec: Uibridge, cursor: ref SceneCursor): string
     marker := "t";
     if (cursor.tick != nil) {
         marker = "T";
+    } else if (cursor.onion) {
+        marker = "u";
     }
     return marker + codec->hexword(cursor.frame) + codec->hexword(cursor.extent) +
         codec->hexword(len cursor.label) + cursor.label;
+}
+
+
+# EN: Return the number of wire nodes in copied paths.
+# RU: Вернуть число узлов передачи в скопированных контурах.
+onionnodes(shapes: array of ref Idevector->Shape): int
+{
+    nodes := 0;
+    for (index := 0; index < len shapes; index++) {
+        nodes += len shapes[index].nodes;
+    }
+    return nodes;
+}
+
+
+# EN: Copy tinted shapes that borrow only immutable path commands.
+# RU: Скопировать окрашенные контуры, заимствуя только неизменяемые команды пути.
+onioncopy(destination, source: array of ref Idevector->Shape, color: int)
+{
+    paint := array[] of {color, 25, 25, -1};
+    for (index := 0; index < len source; index++) {
+        shape := source[index];
+        destination[index] = ref Idevector->Shape(color, shape.width, shape.fill, shape.nodes,
+            nil, 0, nil, "", paint);
+    }
+}
+
+
+# EN: Paint up to two adjacent exposures behind the current frame within the vector budget.
+# RU: Нарисовать до двух соседних экспозиций за текущим кадром в пределах векторного бюджета.
+onionexposures(vector: Idevector, doc: ref Idevector->Document, frame: int,
+    current: array of ref Idevector->Shape): array of ref Idevector->Shape
+{
+    (nil, nil, previous) := vector->sceneexposure(doc, frame - 1);
+    (nil, nil, next) := vector->sceneexposure(doc, frame + 1);
+    count := len previous + len next + len current;
+    if (count > Idevector->MaxShapes ||
+        onionnodes(previous) + onionnodes(next) + onionnodes(current) > Idevector->MaxTotal) {
+        return current;
+    }
+    combined := array[count] of ref Idevector->Shape;
+    onioncopy(combined[:len previous], previous, 16r9556bb);
+    onioncopy(combined[len previous:len previous + len next], next, 16r148dac);
+    combined[len previous + len next:] = current;
+    return combined;
 }

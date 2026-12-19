@@ -375,7 +375,7 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
             # Удерживаемые ключи продвигаются, даже если контуры совпадают.
             colors := shown[id-1].colors;
             scene := shown[id-1].kind == desktop.panes->Vector && len colors > 0 &&
-                (colors[0] == 't' || colors[0] == 'T');
+                (colors[0] == 't' || colors[0] == 'T' || colors[0] == 'u');
             mode := "";
             if (scene) {
                 mode = desktop.snapshotmode;
