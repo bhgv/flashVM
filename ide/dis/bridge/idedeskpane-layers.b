@@ -44,7 +44,7 @@ layerinfo(scene: string): (array of string, int)
     (unused, rows) := sys->tokenize(scene, "\n");
     for (; rows != nil; rows = tl rows) {
         row := hd rows;
-        if (row[0] == 'T' || row[0] == 'V') {
+        if (row[0] == 'T' || row[0] == 'V' || row[0] == 'G' || row[0] == 'B') {
             return (nil, 0);
         }
         if (row[0] == 'K') {

@@ -226,11 +226,14 @@ scenetimer(sys: Sys, tick, stop: chan of int, fps: int)
 }
 
 
-# EN: Encode one scene cursor for a paired presentation, or omit it for a cover.
-# RU: Закодировать курсор сцены для парного представления либо опустить его для обложки.
+# EN: Encode the live cursor or a static cover whose scene remains exportable.
+# RU: Закодировать курсор либо статическую обложку сцены с доступным экспортом.
 scenedeclaration(codec: Uibridge, cursor: ref SceneCursor): string
 {
     if (cursor.extent == 0) {
+        if (cursor.document != nil && cursor.document.scene != "") {
+            return "z000000010000000100000000";
+        }
         return "";
     }
     marker := "t";

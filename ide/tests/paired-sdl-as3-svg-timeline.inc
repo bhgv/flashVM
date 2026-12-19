@@ -448,3 +448,49 @@ static void advance_tweens(SDL_Renderer *renderer)
     fflush(stdout);
     ++step;
 }
+
+
+/* EN: Launch the linked mixed artwork in Test SWF, retire it, then export.
+ * RU: Запустить смешанное оформление в Test SWF, закрыть просмотр и экспортировать. */
+static void advance_mixed(SDL_Renderer *renderer)
+{
+    static int exporting; /* Export owns all prompt and quit states. */
+    if (exporting)
+    {
+        advance_scene_export(renderer);
+        return;
+    }
+    const int bitmap = has_fill(renderer, 0x0d92da);
+    const int vector = has_fill(renderer, 0xe04444);
+    switch (step)
+    {
+    case 0:
+        if (!vector || bitmap || pixel(renderer, 442, 120) != 0x324b61)
+        {
+            return;
+        }
+        click(410, 120);
+        break;
+    case 1:
+        if (!bitmap || !vector)
+        {
+            return;
+        }
+        puts("PASS AS3 played the linked bitmap and vector group in Test SWF");
+        chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+        break;
+    case 2:
+        if (bitmap || !vector || pixel(renderer, 442, 120) != 0x324b61)
+        {
+            return;
+        }
+        click(313, 120);
+        exporting = 1;
+        step = 5;
+        break;
+    default:
+        return;
+    }
+    fflush(stdout);
+    ++step;
+}

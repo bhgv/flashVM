@@ -227,6 +227,11 @@ rotation of matching named instances. Shape tween sampling interpolates
 matching path commands and holds contours whose topology differs. Editing controls are available on flat root
 scenes. Scenes with unsupported content show their embedded SVG cover.
 
+**Test SWF** links the selected SVG scene and runs it in the existing isolated
+Test Movie window. The same linker handles registered groups with an embedded
+bitmap and vector artwork. A scene requiring bitmap playback can be tested
+from its static cover. Escape closes the guest.
+
 Use **Export SWF** on the timeline to save a new compressed SWF 8 with
 the stock SWL linker. The export retains root labels, the frame rate, held
 keys and named MovieClips with their independent timelines. The linker

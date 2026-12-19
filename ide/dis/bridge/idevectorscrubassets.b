@@ -13,6 +13,7 @@ ScrubAsset: adt {
     top: int;                # Registration top / верхняя граница размещения.
     width: int;              # Positive extent on X / длина по X.
     height: int;             # Positive extent on Y / длина по Y.
+    bitmap: string;          # Checked embedded bytes in base64 / проверенные байты в base64.
 };
 
 
@@ -25,8 +26,25 @@ scrubassets(sys: Sys, rows: list of string): (int, list of string, array of ref 
     for (; rows != nil; rows = tl rows) {
         row := hd rows;
         case row[0] {
-        'B' or 'G' or 'A' or 'C' =>
-            return (0, nil, nil);
+        'B' =>
+            fields := sceneitems(sys, row, "|", 7);
+            slot := int fields[1] - 1;
+            assets[slot] = ref ScrubAsset(nil, nil, 1, 0, 0, int fields[4], int fields[5], fields[6]);
+        'G' =>
+            fields := sceneitems(sys, row, "|", 4);
+            slot := int fields[1] - 1;
+            (ending, group) := scrubgroup(sys, rows, int fields[3]);
+            if (group == nil) {
+                return (0, nil, nil);
+            }
+            assets[slot] = group;
+            rows = ending;
+        'C' =>
+            fields := sceneitems(sys, row, "|", 7);
+            group := assets[int fields[1] - 1];
+            group.left = group.top = 0;
+            group.width = int fields[4];
+            group.height = int fields[5];
         'V' =>
             (unused, fields) := sys->tokenize(row[2:], "|");
             slot := int hd fields - 1;
@@ -43,7 +61,7 @@ scrubassets(sys: Sys, rows: list of string): (int, list of string, array of ref 
             if (height < 1) {
                 height = 1;
             }
-            assets[slot] = ref ScrubAsset(art, nil, 1, left, top, width, height);
+            assets[slot] = ref ScrubAsset(art, nil, 1, left, top, width, height, "");
         'T' =>
             header := sceneitems(sys, row, "|", 7);
             slot := int header[1] - 1;
@@ -51,7 +69,7 @@ scrubassets(sys: Sys, rows: list of string): (int, list of string, array of ref 
             if (extent == 0) {
                 return (0, nil, nil);
             }
-            assets[slot] = ref ScrubAsset(nil, body, extent, 0, 0, int header[5], int header[6]);
+            assets[slot] = ref ScrubAsset(nil, body, extent, 0, 0, int header[5], int header[6], "");
             rows = ending;
         * =>
             root = row :: root;
@@ -70,6 +88,59 @@ scrubrows(rows: list of string): list of string
         ordered = hd rows :: ordered;
     }
     return ordered;
+}
+
+
+# EN: Convert a checked static group to one held exposure and retain its local bounds.
+# RU: Преобразовать проверенную статичную группу в одну экспозицию и сохранить её рамку.
+scrubgroup(sys: Sys, rows: list of string, count: int): (list of string, ref ScrubAsset)
+{
+    left := 0;
+    top := 0;
+    right := 1;
+    bottom := 1;
+    body := "K|1" :: "L|Group|1" :: nil;
+    for (i := 0; i < count; i++) {
+        rows = tl rows;
+        row := hd rows;
+        if (row[0] != 'A') {
+            return (nil, nil);
+        }
+        fields := sceneitems(sys, row, "|", 7);
+        name := "~";
+        if (fields == nil) {
+            fields = sceneitems(sys, row, "|", 8);
+            name = fields[7];
+        }
+        reader := ref Reader("", 0, 0);
+        nodes := pathdata(fields[6], reader);
+        if (reader.bad || len nodes == 0) {
+            return (nil, nil);
+        }
+        outline := ref Shape(0, 0, 0, nodes, nil, 0, nil, "", nil);
+        (x0, y0, x1, y1) := editbounds(outline);
+        if (i == 0 || x0 < left) {
+            left = x0;
+        }
+        if (i == 0 || y0 < top) {
+            top = y0;
+        }
+        if (i == 0 || x1 > right) {
+            right = x1;
+        }
+        if (i == 0 || y1 > bottom) {
+            bottom = y1;
+        }
+        body = ("P|" + name + "|" + fields[1] + "|" + fields[2] + "|" + fields[3] + "|" + fields[4] + "|" +
+            fields[5] + "|" + fields[6]) :: body;
+    }
+    if (right == left) {
+        right++;
+    }
+    if (bottom == top) {
+        bottom++;
+    }
+    return (rows, ref ScrubAsset(nil, scrubrows(body), 1, left, top, right-left, bottom-top, ""));
 }
 
 
@@ -138,7 +209,7 @@ scrubplacement(sys: Sys, fields, match: list of string, assets: array of ref Scr
         return (1, array[] of {art});
     }
     asset := assets[slot-1];
-    if (asset == nil) {
+    if (asset == nil || asset.bitmap != "") {
         return (0, nil);
     }
     reader := ref Reader("", 0, 0);

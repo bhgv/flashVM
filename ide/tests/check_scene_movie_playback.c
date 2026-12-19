@@ -334,6 +334,32 @@ static void tween_vector(FVM_Context *context, FVM_Object *root)
 }
 
 
+/* EN: Render the exported mixed group and verify the bitmap and vector leaves.
+ * RU: Отрисовать экспортированную смешанную группу и проверить растр и контур. */
+static void mixed_vector(FVM_Context *context, FVM_Object *root)
+{
+    FVM_Value group;
+    FVM_RasterSurface surface;
+    const unsigned char ink[] = {0x0d, 0x92, 0xda};
+    const unsigned char red[] = {0xe0, 0x44, 0x44};
+    check(fvm_object_get(context, root, "card", &group) == FVM_OK && group.type == FVM_VALUE_OBJECT,
+          "mixed artwork remained a named MovieClip");
+    surface.pixels = (unsigned char *)malloc(WIDTH * HEIGHT * 4);
+    check(surface.pixels != NULL, "allocate raster for mixed artwork");
+    surface.width = WIDTH;
+    surface.height = HEIGHT;
+    surface.stride = WIDTH * 4;
+    memset(surface.pixels, 0, WIDTH * HEIGHT * 4);
+    check(fvm_movieclip_render(context, root, &surface) == FVM_OK, "render exported mixed artwork");
+    check(memcmp(surface.pixels + (190 * WIDTH + 200) * 4, ink, 3) == 0,
+          "exported group rendered its registered bitmap");
+    check(memcmp(surface.pixels + (190 * WIDTH + 390) * 4, red, 3) == 0,
+          "exported group rendered its registered vector");
+    free(surface.pixels);
+    puts("PASS independent SWF: named mixed group and registered bitmap and vector pixels");
+}
+
+
 /* EN: Verify a real independent SWF with the selected AVM1 dispatch policy.
  * RU: Проверить самостоятельный SWF с выбранной политикой выполнения AVM1. */
 int main(int argc, char **argv)
@@ -347,8 +373,9 @@ int main(int argc, char **argv)
     unsigned char *bytes;
     size_t size;
     check(argc == 3 || (argc == 4 && (!strcmp(argv[3], "actions") || !strcmp(argv[3], "clips") ||
-        !strcmp(argv[3], "timeline") || !strcmp(argv[3], "nested-vector") || !strcmp(argv[3], "tween-vector"))),
-        "usage: check_scene_movie_playback movie.swf --no-jit|--jit [actions|clips|timeline|nested-vector|tween-vector]");
+        !strcmp(argv[3], "timeline") || !strcmp(argv[3], "nested-vector") || !strcmp(argv[3], "tween-vector") ||
+        !strcmp(argv[3], "mixed-vector"))),
+        "usage: check_scene_movie_playback movie.swf --no-jit|--jit [actions|clips|timeline|nested-vector|tween-vector|mixed-vector]");
     mode = strcmp(argv[2], "--jit") == 0 ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER;
     bytes = read_movie(argv[1], &size);
     check(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK, "runtime");
@@ -376,6 +403,10 @@ int main(int argc, char **argv)
         else if (strcmp(argv[3], "tween-vector") == 0)
         {
             tween_vector(context, root);
+        }
+        else if (strcmp(argv[3], "mixed-vector") == 0)
+        {
+            mixed_vector(context, root);
         }
         else
         {

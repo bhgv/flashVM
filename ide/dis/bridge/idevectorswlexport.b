@@ -31,9 +31,9 @@ sceneplan(doc: ref Document): (string, string)
     (unused, rows) := sys->tokenize(doc.scene, "\n");
     (valid, root, assets) := scrubassets(sys, rows);
     if (!valid) {
-        return ("", "Export currently supports direct paths, vector definitions and held vector MovieClips.");
+        return ("", "This scene could not be represented by the native SWF plan.");
     }
-    plan := ref ScenePlan(assets, nil, SceneSlots + 1);
+    plan := ref ScenePlan(assets, nil, 2*SceneSlots + 1);
     linkage := "";
     links := 0;
     fps := 12;
@@ -42,6 +42,28 @@ sceneplan(doc: ref Document): (string, string)
         if (row[0] == 'M') {
             (unused, timing) := sys->tokenize(row[2:], "|");
             fps = int hd timing;
+        } else if (row[0] == 'B') {
+            fields := sceneitems(sys, row, "|", 7);
+            id := int fields[1];
+            asset := assets[id-1];
+            number := string (SceneSlots + id);
+            plan.definitions = ("J " + number + " " + asset.bitmap + "\nB " + string id + " " +
+                number + " " + string asset.width + " " + string asset.height + "\n") :: plan.definitions;
+        } else if (row[0] == 'G') {
+            fields := sceneitems(sys, row, "|", 4);
+            id := int fields[1];
+            (frames, timeline, problem) := swltimeline(sys, plan, assets[id-1].rows, 1);
+            if (problem != "") {
+                return ("", problem);
+            }
+            plan.definitions = ("T " + string id + " " + string frames + "\n" + timeline) :: plan.definitions;
+        } else if (row[0] == 'C') {
+            fields := sceneitems(sys, row, "|", 7);
+            if (fields[6] != "~") {
+                return ("", "Export does not yet compile MovieClip scripts.");
+            }
+            linkage += " " + fields[1] + " " + fields[3];
+            links++;
         } else if (row[0] == 'V') {
             (unused, fields) := sys->tokenize(row[2:], "|");
             id := int hd fields;

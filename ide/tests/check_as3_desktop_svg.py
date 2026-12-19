@@ -3,6 +3,7 @@
 Открыть SVG через штатную службу файлов Dis в обоих режимах FlashVM.
 """
 import argparse
+import base64
 import os
 from pathlib import Path
 import shutil
@@ -12,8 +13,9 @@ from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
 from check_paired_run_console import ROOT, paired_exchange
-from check_as3_scene_export import verify_nested_movie, verify_tween_movie
-from paired_as3_svg_scenes import NESTED, SCENE, TWEEN
+from check_as3_scene_export import verify_mixed_movie, verify_nested_movie, verify_tween_movie
+from check_scene_authoring import picture
+from paired_as3_svg_scenes import NESTED, SCENE, TWEEN, mixed_scene
 
 FIRST = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600">
   <rect x="140" y="100" width="530" height="320" fill="#e18437"/>
@@ -51,6 +53,7 @@ def main():
     scenarios = parser.add_mutually_exclusive_group()
     scenarios.add_argument("--figures", action="store_true", help="author and verify rectangles, ellipses and lines")
     scenarios.add_argument("--paint", action="store_true", help="verify independent SVG colors and opacity")
+    scenarios.add_argument("--mixed-assets", action="store_true", help="test and export a bitmap and vector group")
     scenarios.add_argument("--export-tweens", action="store_true", help="export and check interpolated vector frames")
     scenarios.add_argument("--export", action="store_true", help="export and check a nested vector movie")
     scenarios.add_argument("--tweens", action="store_true", help="scrub motion and shape interpolation")
@@ -68,6 +71,7 @@ def main():
     args = parser.parse_args()
     args.tweens = args.tweens or args.export_tweens
     keys_scene = SCENE.replace("L|Back|1\n", "L|Back|1|1\n")
+    mixed = mixed_scene(base64.b64encode(picture()).decode("ascii")) if args.mixed_assets else ""
     drag_scene = keys_scene.replace("M|4|4", "M|4|6")
     structure_scene = SCENE.replace("M 520 150 L 830 150 L 830 450 L 520 450 Z",
                                     "M 190 190 L 390 190 L 390 410 L 190 410 Z")
@@ -87,13 +91,15 @@ def main():
             (work / "other.svg").write_text(SECOND, encoding="utf-8")
             if args.paint or args.opacity or args.colors or args.appearance:
                 (work / "Styled.svg").write_text(PAINT, encoding="utf-8")
-            if args.timeline or args.layers or args.keys or args.structure or args.key_drag or args.nested or args.export or args.tweens:
+            if args.timeline or args.layers or args.keys or args.structure or args.key_drag or args.nested or args.export or args.tweens or args.mixed_assets:
                 scene = structure_scene if args.structure else drag_scene if args.key_drag else keys_scene if args.keys else SCENE
                 if args.nested or args.export:
                     scene = NESTED
                 if args.tweens:
                     scene = TWEEN
-                if args.export or args.export_tweens:
+                if args.mixed_assets:
+                    scene = mixed
+                if args.export or args.export_tweens or args.mixed_assets:
                     (work / "Taken.swf").write_bytes(b"keep existing contents")
                 (work / "Scene.svg").write_text(scene, encoding="utf-8")
             if args.nodes:
@@ -105,7 +111,7 @@ def main():
 
             def desktop(connection, document_path=None):
                 document = ("--document", document_path or "/Styled.svg") if args.paint or args.opacity or args.colors or args.appearance else ()
-                if args.timeline or args.layers or args.keys or args.structure or args.key_drag or args.nested or args.export or args.tweens:
+                if args.timeline or args.layers or args.keys or args.structure or args.key_drag or args.nested or args.export or args.tweens or args.mixed_assets:
                     document = ("--document", document_path or "/Scene.svg")
                 if args.nodes:
                     document = ("--document", "/Nodes.svg")
@@ -124,7 +130,7 @@ def main():
                     scenario = ("FVM_PAIRED_TEST_AS3_COLORS=1",)
                 if args.appearance:
                     scenario = ("FVM_PAIRED_TEST_AS3_APPEARANCE=1",)
-                if args.timeline or args.nested or args.export or args.tweens:
+                if args.timeline or args.nested or args.export or args.tweens or args.mixed_assets:
                     scenario = ("FVM_PAIRED_TEST_AS3_TIMELINE=1",)
                     if args.nested or args.export:
                         scenario += ("FVM_PAIRED_TEST_NESTED=1",)
@@ -132,6 +138,8 @@ def main():
                         scenario += ("FVM_PAIRED_TEST_SCENE_EXPORT=1",)
                     if args.tweens:
                         scenario += ("FVM_PAIRED_TEST_TWEENS=1",)
+                    if args.mixed_assets:
+                        scenario += ("FVM_PAIRED_TEST_MIXED_ASSETS=1",)
                 if args.layers:
                     scenario = ("FVM_PAIRED_TEST_AS3_LAYERS=1",)
                     if reopen:
@@ -162,20 +170,23 @@ def main():
                 print(f"PASS {mode}: motion and shape sampling preserved the scene", flush=True)
                 continue
 
-            if args.export or args.export_tweens:
+            if args.export or args.export_tweens or args.mixed_assets:
+                markers = ("PASS AS3 exported a new SWF after refusing to overwrite the previous file",)
+                if args.mixed_assets:
+                    markers += ("PASS AS3 played the linked bitmap and vector group in Test SWF",)
                 paired_exchange(work, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                                ("PASS AS3 exported a new SWF after refusing to overwrite the previous file",),
-                                timeout=25)
+                                markers, timeout=25)
                 if (work / "Taken.swf").read_bytes() != b"keep existing contents":
                     raise RuntimeError(f"{mode}: Export replaced an existing file")
-                fixture = TWEEN if args.export_tweens else NESTED
+                fixture = mixed if args.mixed_assets else TWEEN if args.export_tweens else NESTED
                 if (work / "Scene.svg").read_bytes() != fixture.encode():
                     raise RuntimeError(f"{mode}: exporting changed the editable SVG")
                 movie = work / "Экспорт.swf"
-                packed = verify_tween_movie(movie) if args.export_tweens else verify_nested_movie(movie)
+                validator = verify_mixed_movie if args.mixed_assets else verify_tween_movie if args.export_tweens else verify_nested_movie
+                packed = validator(movie)
                 if args.movie_check:
-                    kind = "tween-vector" if args.export_tweens else "nested-vector"
+                    kind = "mixed-vector" if args.mixed_assets else "tween-vector" if args.export_tweens else "nested-vector"
                     subprocess.run((args.movie_check, movie, mode, kind), check=True, timeout=30)
                 if mode == "--no-jit":
                     interpreted_movie = packed

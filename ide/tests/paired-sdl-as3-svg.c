@@ -470,7 +470,8 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     }
     if (getenv("FVM_PAIRED_TEST_AS3_TIMELINE"))
     {
-        replay = getenv("FVM_PAIRED_TEST_NESTED") ? advance_nested :
+        replay = getenv("FVM_PAIRED_TEST_MIXED_ASSETS") ? advance_mixed :
+            getenv("FVM_PAIRED_TEST_NESTED") ? advance_nested :
             getenv("FVM_PAIRED_TEST_TWEENS") ? advance_tweens : advance_timeline;
     }
     if (getenv("FVM_PAIRED_TEST_AS3_APPEARANCE"))

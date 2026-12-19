@@ -76,3 +76,27 @@ P|direct|0|14697540|0|1|~|M 680 125 L 850 125 L 850 285 L 680 285 Z
   <path id="direct" fill="#e04444" d="M 160 125 L 330 125 L 330 285 L 160 285 Z"/>
 </svg>
 """  # EN/RU: Independent motion and shape spans / интервалы движения и формы.
+
+
+# EN: Embed the same checked bitmap in a group definition and its ordinary SVG cover.
+# RU: Поместить проверенный растр в определение группы и её обычную SVG-обложку.
+def mixed_scene(bitmap):
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600">
+  <metadata id="flashvm-scene-v1">
+M|4|1
+N|1|Card
+B|1|Photo|png|96|64|{bitmap}
+G|2|Artwork|2
+A|1|0|0|1|~|M 20 20 L 116 20 L 116 84 L 20 84 Z|photo
+A|0|14697540|0|1|~|M 125 20 L 200 20 L 200 84 L 125 84 Z|ink
+C|2|1|card_link|220|120|~
+L|Artwork|1
+K|1
+P|card|2|0|0|1|~|M 100 100 L 540 100 L 540 340 L 100 340 Z
+</metadata>
+  <g id="card">
+  <image width="96" height="64" transform="matrix(2 0 0 2 140 140)" href="data:image/png;base64,{bitmap}"/>
+  <path fill="#e04444" d="M 350 140 L 500 140 L 500 268 L 350 268 Z"/>
+  </g>
+</svg>
+"""

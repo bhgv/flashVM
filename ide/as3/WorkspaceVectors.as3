@@ -48,7 +48,7 @@ package desktop {
             }
             if (code == "00010035") {
                 paint = wire.substr(77);
-                if (paint.charAt(0) == "t" || paint.charAt(0) == "T" || paint.charAt(0) == "u") {
+                if (paint.charAt(0) == "t" || paint.charAt(0) == "T" || paint.charAt(0) == "u" || paint.charAt(0) == "z") {
                     frame = VectorDrawing.word(paint, 1);
                     extent = VectorDrawing.word(paint, 9);
                     labelSize = VectorDrawing.word(paint, 17);

@@ -59,6 +59,9 @@ package desktop {
             remove.y = 44;
             var exportButton:* = this.caption("Export SWF", 189, 90);
             exportButton.y = 44;
+            var previewButton:* = this.caption("Test SWF", 281, 68);
+            previewButton.y = 44;
+            this.addChild(previewButton);
             this.addChild(exportButton);
             this.addChild(rename);
             this.addChild(remove);
@@ -136,7 +139,8 @@ package desktop {
             this.pageStart = Math.floor((this.frame - 1) / 12) * 12 + 1;
             var lock:* = this.lockButton;
             lock.text = this.keyState == "l" ? "Unlock" : "Lock";
-            field.text = String(this.frame) + " / " + String(this.extent) + "   " + label + "   " + layer.substr(15);
+            field.text = wire.charAt(0) == "z" ? "SVG cover" :
+                String(this.frame) + " / " + String(this.extent) + "   " + label + "   " + layer.substr(15);
             this.graphics.clear();
             this.button(0, 0, 25, this.frame > 1);
             this.button(26, 0, 25, this.frame < this.extent);
@@ -164,6 +168,7 @@ package desktop {
             this.button(0, 44, 92, this.hasLayer && this.keyState != "l");
             this.button(94, 44, 88, this.hasLayer && this.keyState != "l" && (this.layerFlags & 3) != 0);
             this.button(186, 44, 90, this.extent > 0);
+            this.button(278, 44, 68, this.extent > 0);
             this.paintKeys(0, 0);
         }
 
@@ -286,21 +291,33 @@ package desktop {
             this.paintKeys(0, 0);
         }
 
+        // EN: Route the scene and selected-layer controls on the third row.
+        // RU: Передать команды сцены и выбранного слоя из третьего ряда.
+        private function sceneRequest(ticket:String, x:Number, y:Number, localX:Number):String {
+            if (localX >= 278 && localX < 346 && this.extent > 0) {
+                return VectorTools.controlRequest(ticket, this.slot, x, y, 84);
+            }
+            if (localX >= 186 && localX < 276 && this.extent > 0) {
+                return VectorTools.controlRequest(ticket, this.slot, x, y, 82);
+            }
+            if (localX >= 0 && this.hasLayer && this.keyState != "l") {
+                if (localX < 92) {
+                    return VectorTools.controlRequest(ticket, this.slot, x, y, 76);
+                }
+                if (localX >= 94 && localX < 182 && (this.layerFlags & 3) != 0) {
+                    return VectorTools.controlRequest(ticket, this.slot, x, y, 78);
+                }
+            }
+            return "";
+        }
+
         // EN: Send a revision-bound toolbar command only for an available adjacent exposure.
         // RU: Послать команду панели с ревизией только для доступной соседней экспозиции.
         public function request(ticket:String, x:Number, y:Number, ctrl:Boolean, shift:Boolean):String {
             var control:* = this;
             var at:* = control.globalToLocal(new Point(x, y));
-            if (at.y >= 44 && at.y < 64 && at.x >= 186 && at.x < 276 && !ctrl && !shift && this.extent > 0) {
-                return VectorTools.controlRequest(ticket, this.slot, x, y, 82);
-            }
-            if (at.y >= 44 && at.y < 64 && at.x >= 0 && !ctrl && !shift && this.hasLayer && this.keyState != "l") {
-                if (at.x < 92) {
-                    return VectorTools.controlRequest(ticket, this.slot, x, y, 76);
-                }
-                if (at.x >= 94 && at.x < 182 && (this.layerFlags & 3) != 0) {
-                    return VectorTools.controlRequest(ticket, this.slot, x, y, 78);
-                }
+            if (at.y >= 44 && at.y < 64 && !ctrl && !shift) {
+                return this.sceneRequest(ticket, x, y, at.x);
             }
             if (at.y >= 22 && at.y < 42 && at.x >= 0 && at.x < 349 && !ctrl && !shift) {
                 if (at.x >= 306 && (this.layerFlags & 1) != 0) {

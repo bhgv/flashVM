@@ -243,17 +243,7 @@ exportscenefile(desktop: ref DesktopState, path: string): string
     if (len path < 5 || path[len path - 4:] != ".swf") {
         return "Choose a new workspace path ending in .swf.";
     }
-    panes := desktop.panes;
-    result := panecall(desktop.windows[desktop.filetarget - 1], panes->VectorControl, "",
-        ref Uibridge->Message(desktop.codec->Request, 0, panes->ReadScenePlan, desktop.fieldrevision, 0, 0, ""));
-    if (result.status != Idecore->Ok) {
-        return result.transfer;
-    }
-    native := load Fircompiler Fircompiler->PATH;
-    if (native == nil) {
-        return "The native SWF linker is unavailable.";
-    }
-    (movie, problem) := native->scene(array of byte result.transfer, Fircompiler->SceneCws);
+    (movie, problem) := linkcurrentvector(desktop, desktop.filetarget, desktop.fieldrevision);
     if (movie == nil) {
         return problem;
     }
@@ -261,4 +251,36 @@ exportscenefile(desktop: ref DesktopState, path: string): string
         return "Could not create the SWF. Choose a new writable path.";
     }
     return "";
+}
+
+
+# EN: Read a frozen pane-owned plan and link it on the stock native path.
+# RU: Прочитать неизменяемый план владельца окна и собрать его штатным линкером.
+linkcurrentvector(desktop: ref DesktopState, slot, revision: int): (array of byte, string)
+{
+    panes := desktop.panes;
+    result := panecall(desktop.windows[slot - 1], panes->VectorControl, "",
+        ref Uibridge->Message(desktop.codec->Request, 0, panes->ReadScenePlan, revision, 0, 0, ""));
+    if (result.status != Idecore->Ok) {
+        return (nil, result.transfer);
+    }
+    native := load Fircompiler Fircompiler->PATH;
+    if (native == nil) {
+        return (nil, "The native SWF linker is unavailable.");
+    }
+    return native->scene(array of byte result.transfer, Fircompiler->SceneCws);
+}
+
+
+# EN: Lend the linked snapshot to the existing isolated Test Movie owner.
+# RU: Передать собранный снимок существующему отдельному владельцу Test Movie.
+previewswfscene(desktop: ref DesktopState, slot: int)
+{
+    source := desktop.shown[slot - 1];
+    (movie, problem) := linkcurrentvector(desktop, slot, source.revision);
+    if (movie == nil) {
+        panecall(desktop.windows[1], desktop.panes->SetText, problem, nil);
+        return;
+    }
+    publishrun(desktop, 2, 0, source.path, "", nil, movie);
 }

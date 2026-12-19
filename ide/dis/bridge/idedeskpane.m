@@ -35,6 +35,7 @@ Idedeskpane: module
     SceneLayerDelete: con 78; # Remove one unlocked layer with Undo.
     SceneKeyMove, SceneKeyCopy, SceneSeek: con iota + 79; # Explicit source and destination frame.
     ReadSceneDestination, ReadScenePlan: con iota + 82; # Export prompt and revision-bound SWL plan.
+    PreviewScene: con 84; # Link the selected frozen SVG through the guest movie owner.
     StrokePoints: con 0; # Five hex digits per logical point.
     StrokeTimed: con 1; # Appends six digits of elapsed time.
     StrokeOutline: con 2; # Canonical outline bytes.

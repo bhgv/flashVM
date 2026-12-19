@@ -66,3 +66,18 @@ def verify_tween_movie(path):
     if sum(tag in (2, 22, 32, 83) for tag, _ in timeline) < 4:
         raise RuntimeError("SWF lost the sampled contour")
     return packed
+
+
+
+# EN: Check standard bitmap bytes, a group sprite and its linkage in the mixed export.
+# RU: Проверить штатные байты растра, спрайт группы и его имя привязки в экспорте.
+def verify_mixed_movie(path):
+    packed, movie, at = read_movie(path, 1)
+    timeline = list(records(movie, at))
+    if not any(tag == 21 and data[2:10] == b"\x89PNG\r\n\x1a\n" for tag, data in timeline):
+        raise RuntimeError("SWF lost the exact embedded bitmap format")
+    if not any(tag == 39 and struct.unpack_from("<HH", data) == (2, 1) for tag, data in timeline):
+        raise RuntimeError("SWF lost the named mixed group timeline")
+    if not any(tag == 56 and b"card_link\0" in data for tag, data in timeline):
+        raise RuntimeError("SWF lost the mixed group linkage")
+    return packed

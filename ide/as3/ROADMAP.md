@@ -167,8 +167,11 @@ exports a CWS 8 through SWL. The replay verifies exclusive creation, root
 labels and both linked sprite timelines. An independent player renders the
 three nested key states in both execution modes. SDL samples motion and
 same-topology shape tween midpoints. The independent player checks both
-interpolated positions in the exported SWF. Nested authoring, shape
-resampling, other library assets and export of frame scripts remain open.
+interpolated positions in the exported SWF. Test SWF opens a mixed vector
+and embedded bitmap group in the isolated guest, also available from its
+static cover. Both host modes exported identical bytes and the independent
+player verified the group name and registered bitmap and vector positions.
+Nested authoring, shape resampling and export of frame scripts remain open.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and
