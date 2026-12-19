@@ -63,7 +63,41 @@ static int check_watch(SDL_Renderer *renderer)
             return 0;
         }
         puts("PASS AS3 Watch loaded additional fields from the stopped guest");
-        chord(SDLK_LEFT, SDL_SCANCODE_LEFT, KMOD_NONE);
+        chord(SDLK_F2, SDL_SCANCODE_F2, KMOD_NONE);
+        break;
+    case 4:
+        if (pixel(renderer, 791, 424) != 0x395769)
+        {
+            return 0;
+        }
+        type_text("no");
+        chord(SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
+        break;
+    case 5:
+        if (pixel(renderer, 791, 424) != 0x623b36)
+        {
+            return 0;
+        }
+        select_all();
+        type_text("9090");
+        chord(SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
+        break;
+    case 6:
+        if (pixel(renderer, 791, 424) == 0x395769 || pixel(renderer, 791, 424) == 0x623b36)
+        {
+            return 0;
+        }
+        chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_CTRL);
+        chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+        chord(SDLK_RIGHT, SDL_SCANCODE_RIGHT, KMOD_NONE);
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        break;
+    case 7:
+        if (!copied_watch("[0]  9090"))
+        {
+            return 0;
+        }
+        puts("PASS AS3 Watch replaced a stopped array value and read it from the fresh VM snapshot");
         chord(SDLK_F12, SDL_SCANCODE_F12, KMOD_CTRL);
         break;
     default:

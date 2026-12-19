@@ -88,7 +88,9 @@ frame and Ctrl+F11 to show or hide the inspector. Ctrl+F12 toggles Watch.
 In Watch, use Up and Down to select a value, Right to open its fields, Left
 to return, and Page Down to fetch more fields from the stopped VM. Ctrl+Up
 and Ctrl+Down switch frames while Watch is open. Ctrl+C copies the displayed
-Watch values. To set a breakpoint, enter
+Watch values. F2 edits a selected number, Boolean or string in the
+stopped timeline. F7 submits the value and Escape discards the draft.
+Watch reloads its values after an accepted write. To set a breakpoint, enter
 a line in the stopped source unit and press F9. Shift+F9 requests removal.
 The panel reports the guest's acknowledgement and any unmapped line.
 Ctrl+G opens the exact compiled source at the line that stopped. The view

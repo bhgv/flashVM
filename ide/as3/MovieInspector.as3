@@ -8,6 +8,9 @@ package desktop {
 
     public final class MovieInspector extends Sprite {
         private var stack:*; // EN/RU: Stack caption field / список кадров стека.
+        private var valueInput:*; // EN/RU: Draft scalar input / поле черновика скаляра.
+        private var valueAccepted:Boolean = false; // EN/RU: Guest accepted edit; await its replacement stop / правка принята, ждём новый снимок.
+        private var valueTarget:* = null; // EN/RU: Copied coordinate for the pending edit / координата редактируемого значения.
         private var watch:*; // EN/RU: Copied Watch graph / копия графа Watch.
         private var watchShown:Boolean = false; // EN/RU: Graph instead of raw locals / граф вместо списка локальных значений.
         private var locals:*; // EN/RU: Active frame's values / значения выбранного кадра.
@@ -56,6 +59,12 @@ package desktop {
             entry.wordWrap = false;
             this.lineEntry = entry;
             this.pointNote = this.label(78, 304, 323, 24, 0x26374a);
+            entry = this.label(4, 304, 397, 24, 0x395769);
+            entry.type = "input";
+            entry.multiline = false;
+            entry.wordWrap = false;
+            entry.visible = false;
+            this.valueInput = entry;
         }
 
 
@@ -88,6 +97,7 @@ package desktop {
                 return false;
             }
             if (this.retainedStop != stop) {
+                this.hideValue();
                 this.selected = 0;
                 entry.text = line > 0 ? String(line) : "";
                 entry.visible = unit > 0;
@@ -300,6 +310,10 @@ package desktop {
                 return true;
             }
             if (this.visible && this.watchShown) {
+                if (!ctrl && code == 113 && guest != null && port.editMovieDebugValue != null) {
+                    this.openValue(watch.editTarget());
+                    return true;
+                }
                 if (!ctrl && watch.key(code, port, guest)) {
                     this.paint();
                     return true;
@@ -315,6 +329,73 @@ package desktop {
             }
             this.selected = Math.max(0, Math.min(frames.length - 1, this.selected + (code == 40 ? 1 : -1)));
             this.paint();
+            return true;
+        }
+
+
+        // EN: Report modal scalar input so the parent can leave ordinary typing to TextField.
+        // RU: Сообщить о вводе скаляра, чтобы родитель передал обычный ввод TextField.
+        public function editingValue():Boolean {
+            return this.valueTarget != null;
+        }
+
+
+        // EN: Show the selected target without changing the displayed guest state.
+        // RU: Показать выбранное значение без изменений состояния гостя.
+        private function openValue(target:*):void {
+            var input:* = this.valueInput;
+            var title:* = this.location;
+            var stage:* = this.stage;
+            if (target == null) {
+                title.text = "Select a scalar in a stopped timeline frame or object";
+                return;
+            }
+            this.valueTarget = target;
+            input.type = "input";
+            input.backgroundColor = 0x395769;
+            input.text = target[4];
+            input.visible = true;
+            title.text = target[3] + "   F7 apply   Esc cancel";
+            stage.focus = input;
+            input.setSelection(0, input.length);
+        }
+
+
+        // EN: Drop the pending editor; its retained object IDs expire on every stop change.
+        // RU: Сбросить ввод. ID его объектов действуют только до смены остановки.
+        private function hideValue():void {
+            var input:* = this.valueInput;
+            this.valueTarget = null;
+            this.valueAccepted = false;
+            input.visible = false;
+        }
+
+
+        // EN: Submit or discard a scalar draft, keeping a refused write available to correct.
+        // RU: Передать или отбросить черновик скаляра. При отказе оставить его для исправления.
+        public function editKey(code:Number, port:*, guest:*):Boolean {
+            var input:* = this.valueInput;
+            var title:* = this.location;
+            var target:* = this.valueTarget;
+            if (this.valueAccepted) {
+                return code == 27 || code == 118;
+            }
+            if (code == 27) {
+                this.hideValue();
+                this.decode(this.raw);
+                return true;
+            }
+            if (code != 118) {
+                return false;
+            }
+            if (guest != null && port.editMovieDebugValue(guest, target[0], target[1], target[2], target[3], input.text)) {
+                this.valueAccepted = true;
+                input.type = "dynamic";
+                title.text = "Reading edited Watch values";
+            } else {
+                input.backgroundColor = 0x623b36;
+                title.text = "Value refused   F7 retry   Esc cancel";
+            }
             return true;
         }
 

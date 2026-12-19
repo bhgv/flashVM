@@ -486,7 +486,8 @@ FVM_NativeFunction fvm_paired_debug_movie_callback(const char *name)
     };
     const Method methods[] = {
         {"tick", poll}, {"close", close}, {"pointer", pointer},
-        {"point", source_point}, {"control", control}, {"watchPage", watch_page}
+        {"point", source_point}, {"control", control}, {"watchPage", watch_page},
+        {"setWatchValue", watch_value}
     };
     for (size_t i = 0; i < sizeof(methods) / sizeof(*methods); ++i)
     {

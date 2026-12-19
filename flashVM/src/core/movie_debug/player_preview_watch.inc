@@ -93,8 +93,10 @@ FVM_Result watch_value(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Val
     std::memcpy(edit.name, args[3].string, edit.name_size);
     std::memcpy(edit.value, args[4].string, edit.value_size);
     fvm_port_sync_lock(movie.sync);
+    const unsigned long timeline = 0;
     if (!movie.cancel && movie.command == MovieIdle && movie.sample.stopped &&
-        movie.sample.stop == edit.stop && !movie.edit.pending)
+        movie.sample.stop == edit.stop && !movie.edit.pending &&
+        fvm_debug_task_command(movie.tasks, FVM_DEBUG_TASK_IDLE, 0, &timeline) < 0)
     {
         movie.edit = edit;
         movie.edit.pending = true;

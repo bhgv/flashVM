@@ -62,7 +62,7 @@ package desktop {
                 fields[row[0]] = [];
             }
             parent = fields[row[0]];
-            parent.push([row[1], row[2], MovieDebugData.text(row[3]), MovieDebugData.text(row[4])]);
+            parent.push([row[1], row[2], MovieDebugData.text(row[3]), MovieDebugData.text(row[4]), row[3].length]);
             this.count = this.count + 1;
         }
 
@@ -129,6 +129,23 @@ package desktop {
                 return false;
             }
             return true;
+        }
+
+
+        // EN: Capture the displayed scalar's complete name and exact timeline stop for editing.
+        // RU: Скопировать полное имя скаляра и точную остановку таймлайна для правки.
+        public function editTarget():* {
+            var trail:* = this.trail;
+            var focus:* = trail[trail.length - 1];
+            var fields:* = this.fields;
+            var rows:* = fields[focus[0]];
+            var parent:* = focus[0];
+            var row:* = rows == null ? null : rows[focus[1]];
+            if (this.token == 0 || row == null || row[4] >= 80 ||
+                (row[1] != "number" && row[1] != "boolean" && row[1] != "string")) {
+                return null;
+            }
+            return [this.token, parent.substr(0, 1), Number(parent.substr(1)), row[2], row[3]];
         }
 
 

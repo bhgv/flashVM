@@ -217,12 +217,18 @@ package desktop {
                 }
                 return true;
             }
-            if (this.debugging && this.debugStop > 0 && event.ctrlKey && event.keyCode == 71) {
-                source.reveal(this.debugUnit, this.debugLine);
-                event.preventDefault();
+            if (this.debugging && inspector.editingValue()) {
+                if (inspector.editKey(event.keyCode, port, guest)) {
+                    event.preventDefault();
+                }
                 return true;
             }
             if (this.debugging && inspector.key(event.keyCode, event.ctrlKey, port, guest)) {
+                event.preventDefault();
+                return true;
+            }
+            if (this.debugging && this.debugStop > 0 && event.ctrlKey && event.keyCode == 71) {
+                source.reveal(this.debugUnit, this.debugLine);
                 event.preventDefault();
                 return true;
             }

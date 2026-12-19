@@ -391,6 +391,15 @@ FVM_Result terminal_watch_page(FVM_Context *owner, FVM_Object *, unsigned argc, 
 }
 
 
+/* EN: Request replacement of a scalar belonging to the displayed timeline stop.
+ * RU: Запросить замену скаляра, принадлежащего показанной остановке таймлайна. */
+FVM_Result terminal_watch_value(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *)
+{
+    return preview_command(owner, argc, args, 5, "setWatchValue", 0, out);
+}
+
+
 /* EN: Return the platform's monotonic clock in milliseconds for preview pacing.
  * RU: Вернуть монотонное время платформы в миллисекундах для тактов предпросмотра. */
 FVM_Result terminal_clock(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *,
@@ -435,6 +444,11 @@ extern "C" FVM_Result fvm_paired_preview_install(FVM_Context *context, FVM_Objec
         {
             result = fvm_object_define_method_rooted(context, terminal.object, "readMovieDebugPage",
                 terminal_watch_page, 0, 0);
+        }
+        if (result == FVM_OK)
+        {
+            result = fvm_object_define_method_rooted(context, terminal.object, "editMovieDebugValue",
+                terminal_watch_value, 0, 0);
         }
         if (result == FVM_OK)
         {

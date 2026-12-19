@@ -86,8 +86,8 @@ def main():
                 apply = ("FVM_REPLAY_MOVIE_APPLY=1",) if args.apply else ()
                 watch = ("FVM_REPLAY_MOVIE_WATCH=1",) if args.watch else ()
                 return ("env", "-u", "FVM_REPLAY_MOVIE_DEBUG", "-u", "FVM_REPLAY_MOVIE_APPLY",
-                        "-u", "FVM_REPLAY_MOVIE_WATCH",
-                        "LD_PRELOAD=" + str(args.native_events), *debug, *apply, *watch, args.player, *connection, mode, "--window")
+                        "-u", "FVM_REPLAY_MOVIE_WATCH", "LD_PRELOAD=" + str(args.native_events),
+                        *debug, *apply, *watch, args.player, *connection, mode, "--window")
 
             stops = ("PASS AS3 Debug Movie stopped at entry",
                      "PASS AS3 Debug Movie reached a new stop after the source step",
@@ -104,7 +104,8 @@ def main():
                 stops += ("PASS AS3 cleared the SWF breakpoint",)
             if args.watch:
                 stops += ("PASS AS3 Watch expanded the caller's captured array",
-                          "PASS AS3 Watch loaded additional fields from the stopped guest")
+                          "PASS AS3 Watch loaded additional fields from the stopped guest",
+                          "PASS AS3 Watch replaced a stopped array value and read it from the fresh VM snapshot")
             paired_exchange(work, player, desktop,
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                             (*stops, "PASS AS3 presented the compiled SWF and guest trace",
