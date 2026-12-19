@@ -318,6 +318,12 @@ package desktop {
             return true;
         }
 
+        // EN: A visible clipboard command acts on this buffer's retained selection.
+        // RU: Команда полки работает с сохранённым выделением этого буфера.
+        public function menuClipboard(code:Number, port:*):Boolean {
+            return this.clipboard(this.field, code, port);
+        }
+
 
         // EN: Read the current generation or retry when publication advertises a different revision.
         // RU: Читать текущее поколение и повторять при публикации другой ревизии.

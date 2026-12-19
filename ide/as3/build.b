@@ -153,7 +153,7 @@ init()
         ("/project/desktop/" + timeline, timelineview), ("/project/desktop/" + vectorcontrol, vectorbuttons), ("/project/desktop/" + diswatch, disinspect),
         ("/project/desktop/" + diswatchdata, disgraph), ("/project/desktop/" + editpreview, vectorghost)};
     (stage, movie, nil, diagnostic, nil, line, nil, nil, location, detail) :=
-        native->compileproject(1, 0, input, sourcePath, inputs);
+        native->compileproject(1, 0, input, sourcePath, shelfinputs(sys, files, inputs));
     if (stage != Fircompiler->Ok) {
         if (location == nil) {
             location = source;
@@ -166,4 +166,56 @@ init()
     if (files->writebytes(sys, "desktop-view.swf", movie, 1) != Idefileops->Ok) {
         raise sys->sprint("write desktop-view.swf: %r");
     }
+}
+
+
+# EN: Include the shelf controller and the byte-exact installed menu descriptors.
+# RU: Подключить контроллер полки и точные тексты установленных дескрипторов.
+shelfinputs(sys: Sys, files: Idefileops, inputs: array of (string, array of byte)):
+    array of (string, array of byte)
+{
+    classes := array[] of {"RightShelf.as3", "ShelfMenuSpec.as3", "ShelfActions.as3"};
+    combined := array[len inputs + len classes + 1] of (string, array of byte);
+    combined[:] = inputs;
+    for (i := 0; i < len classes; i++) {
+        (status, data) := readasset(sys, files, classes[i], Fircompiler->MaxWorkspaceSource);
+        if (status != Idefileops->Ok) {
+            raise "read AS3 shelf source " + classes[i];
+        }
+        combined[len inputs + i] = ("/project/desktop/" + classes[i], data);
+    }
+    profiles := array[] of {"desktop", "source", "vector", "scene", "terminal", "inspector"};
+    source := "package desktop { public final class ShelfProfiles { public static function description(profile:String):String {\n";
+    for (i = 0; i < len profiles; i++) {
+        path := "shelf/" + profiles[i] + ".xml";
+        (status, data) := readasset(sys, files, path, 8192);
+        if (status != Idefileops->Ok || len data == 0) {
+            raise "read right shelf descriptor " + path;
+        }
+        source += "if (profile == \"" + profiles[i] + "\") { return " + shelfstring(string data) + "; }\n";
+    }
+    source += "return \"\"; } } }";
+    combined[len combined - 1] = ("/project/desktop/ShelfProfiles.as3", array of byte source);
+    return combined;
+}
+
+
+# EN: Quote exact XML in UTF-8 chunks below the AS3 token limit.
+# RU: Перенести точный UTF-8 XML частями в пределах размера токена AS3.
+shelfstring(data: string): string
+{
+    result := "\"";
+    for (i := 0; i < len data; i++) {
+        if (i > 0 && i % 32 == 0) {
+            result += "\" + \"";
+        }
+        case data[i] {
+        '\n' => result += "\\n";
+        '\r' => result += "\\r";
+        '\t' => result += "\\t";
+        '"' or '\\' => result += "\\" + data[i:i+1];
+        * => result += data[i:i+1];
+        }
+    }
+    return result + "\"";
 }

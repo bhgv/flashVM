@@ -1,0 +1,184 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Reconcile the command rail and its submenus on the display owner.
+ * RU: Обновлять полку команд и её подменю у владельца отображения.
+ */
+package desktop {
+    import flash.display.Sprite;
+
+    public final class RightShelf extends Sprite {
+        private var parser:*;               // EN/RU: Reusable descriptor reader / постоянный декодер дескрипторов.
+        private var xml:String = "";        // EN/RU: Last committed descriptor / последний принятый дескриптор.
+        private var rows:*;                  // EN/RU: Menu tree for current focus / дерево меню текущего фокуса.
+        private var buttons:*;               // EN/RU: Stable top-level controls / контролы верхнего уровня.
+        private var panel:*;                 // EN/RU: Popup display owner / владелец раскрытого меню.
+        private var panelRows:*;             // EN/RU: Actions at the current submenu depth / действия текущего подменю.
+        private var panelButtons:*;          // EN/RU: Current popup controls / контролы раскрытого меню.
+        private var parents:*;               // EN/RU: Open ancestors for Back / открытые уровни для возврата.
+        private var selected:Number = -1;    // EN/RU: Root row owning the popup / корневая строка всплывающего меню.
+        private var desktop:Boolean = false; // EN/RU: Explicit desktop target / явно выбранный рабочий стол.
+
+        // EN: Reserve the native right rail at x=940, alongside the table clip.
+        // RU: Занять штатную правую полку на x=940 рядом с областью рабочего стола.
+        public function RightShelf() {
+            super();
+            this.x = 940;
+            this.y = 40;
+            this.mouseEnabled = false;
+            this.parser = new ShelfMenuSpec();
+            this.rows = [];
+            this.buttons = [];
+            this.panelButtons = [];
+            this.parents = [];
+            var panel:* = new Sprite();
+            panel.x = -274;
+            panel.mouseEnabled = false;
+            panel.visible = false;
+            this.addChild(panel);
+            this.panel = panel;
+            this.graphics.beginFill(0x202e40);
+            this.graphics.drawRect(0, 0, 60, 560);
+            this.graphics.endFill();
+        }
+
+        // EN: Prefer desktop commands only when the user explicitly selects the background or Desk.
+        // RU: Показывать команды стола при выборе фона или кнопки Desk.
+        public function targetDesktop(active:Boolean):void {
+            this.desktop = active;
+        }
+
+        // EN: Apply a descriptor on a focus change and retain surviving top-level controls.
+        // RU: Применить дескриптор при смене фокуса и сохранить совпавшие верхние кнопки.
+        public function show(profile:String):void {
+            var data:String = ShelfProfiles.description(this.desktop ? "desktop" : profile);
+            if (this.xml == data) {
+                return;
+            }
+            var parser:* = this.parser;
+            var next:* = parser.decode(data);
+            var earlier:* = this.rows;
+            var buttons:* = this.buttons;
+            var button:* = null;
+            this.dismiss();
+            this.xml = data;
+            this.rows = next == null ? [] : next;
+            next = this.rows;
+            while (buttons.length > next.length) {
+                this.removeChild(buttons.pop());
+            }
+            for (var index:Number = 0; index < next.length; index = index + 1) {
+                if (index >= buttons.length) {
+                    button = new ToolbarButton(next[index][0], 8 + index * 32);
+                    button.x = 5;
+                    button.setWidth(50);
+                    this.addChildAt(button, index);
+                    buttons.push(button);
+                } else if (earlier[index][0] != next[index][0]) {
+                    button = buttons[index];
+                    button.setCaption(next[index][0]);
+                }
+            }
+        }
+
+        // EN: Release the popup and its selection while keeping the rail controls.
+        // RU: Снять выбор и закрыть меню, сохранив верхние кнопки полки.
+        public function dismiss():void {
+            var panel:* = this.panel;
+            var buttons:* = this.buttons;
+            var button:* = null;
+            if (this.selected >= 0) {
+                button = buttons[this.selected];
+                button.showSelection(false);
+            }
+            this.selected = -1;
+            this.parents = [];
+            panel.visible = false;
+        }
+
+        // EN: Present a submenu using the current root anchor and the available stage height.
+        // RU: Показать подменю у открытой кнопки в пределах высоты сцены.
+        private function open(rows:*):void {
+            var panel:* = this.panel;
+            var buttons:* = this.buttons;
+            var panelButtons:* = this.panelButtons;
+            var parents:* = this.parents;
+            var back:Number = parents.length != 0 ? 1 : 0;
+            var count:Number = rows.length + back;
+            var height:Number = 8 + count * 32;
+            var button:* = null;
+            var name:String = "";
+            this.panelRows = rows;
+            panel.y = Math.max(0, Math.min(560 - height, buttons[this.selected].y));
+            panel.graphics.clear();
+            panel.graphics.beginFill(0x405368);
+            panel.graphics.drawRect(0, 0, 270, height);
+            panel.graphics.endFill();
+            panel.graphics.beginFill(0x293d53);
+            panel.graphics.drawRect(1, 1, 268, height - 2);
+            panel.graphics.endFill();
+            while (panelButtons.length > count) {
+                panel.removeChild(panelButtons.pop());
+            }
+            for (var index:Number = 0; index < count; index = index + 1) {
+                name = index < back ? "Back" : rows[index - back][0];
+                if (index >= panelButtons.length) {
+                    button = new ToolbarButton(name, 4 + index * 32);
+                    button.x = 4;
+                    button.setWidth(262);
+                    panel.addChild(button);
+                    panelButtons.push(button);
+                } else {
+                    button = panelButtons[index];
+                    button.setCaption(name);
+                }
+            }
+            panel.visible = count > 0;
+        }
+
+        // EN: Handle one actual shelf hit. Only current visible controls can return a command.
+        // RU: Обработать нажатие по полке. Команду возвращает только видимый текущий контрол.
+        public function choose(target:*, layout:*):String {
+            var buttons:* = this.buttons;
+            var rows:* = this.rows;
+            var panel:* = this.panel;
+            var panelButtons:* = this.panelButtons;
+            var parents:* = this.parents;
+            var current:* = this.panelRows;
+            var index:Number = buttons.indexOf(target);
+            var value:* = null;
+            var control:* = null;
+            var wasOpen:Boolean = false;
+            if (index >= 0) {
+                wasOpen = this.selected == index;
+                this.dismiss();
+                if (wasOpen) {
+                    return "handled";
+                }
+                value = rows[index][1];
+                if (!(value is Array) && value != "tasks") {
+                    return value;
+                }
+                this.selected = index;
+                control = buttons[index];
+                control.showSelection(true);
+                this.open(value == "tasks" ? layout.taskRows() : value);
+                return "handled";
+            }
+            index = panelButtons.indexOf(target);
+            if (!panel.visible || index < 0) {
+                return "";
+            }
+            if (parents.length > 0 && index == 0) {
+                this.open(parents.pop());
+                return "handled";
+            }
+            value = current[index - (parents.length == 0 ? 0 : 1)][1];
+            if (value is Array) {
+                parents.push(current);
+                this.open(value);
+                return "handled";
+            }
+            this.dismiss();
+            return value;
+        }
+    }
+}

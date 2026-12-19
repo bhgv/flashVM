@@ -1,0 +1,23 @@
+<shelf>
+  <menu label="File">
+    <command label="Save SVG" action="save" />
+    <command label="Save SVG As" action="save-as" />
+    <command label="Close" action="close" />
+  </menu>
+  <menu label="Movie">
+    <command label="Test SWF 8" action="test-swf-8" />
+    <command label="Test SWF 9 (AS3)" action="test-swf-9" />
+    <command label="Export SWF 8…" action="export-swf-8" />
+    <command label="Export SWF 9 (AS3)…" action="export-swf-9" />
+  </menu>
+  <menu label="Edit">
+    <command label="Undo" action="undo" />
+    <command label="Redo" action="redo" />
+  </menu>
+  <menu label="View">
+    <command label="Maximize or restore" action="maximize" />
+    <command label="Restore and fit all windows" action="show-all" />
+  </menu>
+  <command label="Tasks" action="tasks" />
+  <command label="Desk" action="desktop" />
+</shelf>

@@ -150,6 +150,14 @@ package desktop {
             return owners[slot] != null;
         }
 
+        // EN: Distinguish an authored scene from ordinary SVG for the shelf.
+        // RU: Отличить авторскую сцену от обычного SVG для правой полки.
+        public function timeline(slot:Number):Boolean {
+            var owners:* = this.owners;
+            var owner:* = owners[slot];
+            return owner != null && owner.hasTimeline();
+        }
+
 
         // EN: Target Save by slot and document generation even if the layout ticket advances.
         // RU: Привязать Save к слоту и поколению документа даже при смене билета раскладки.

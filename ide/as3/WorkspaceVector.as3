@@ -197,6 +197,12 @@ package desktop {
                         this.requestedOpacity != this.drawnOpacity || this.requestedTimeline != this.drawnTimeline));
         }
 
+        // EN: Report whether the current document snapshot has an authored timeline.
+        // RU: Сообщить, содержит ли текущий снимок документа авторский таймлайн.
+        public function hasTimeline():Boolean {
+            return this.requestedTimeline != "";
+        }
+
 
         // EN: Retire the worker after its one admitted validation job.
         // RU: Завершить поток после единственной принятой проверки.

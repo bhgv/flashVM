@@ -23,7 +23,6 @@ package {
         private var filesButton:ToolbarButton; // EN/RU: Files menu control / кнопка меню Files.
         private var buildButton:ToolbarButton; // EN/RU: Build menu control / кнопка меню Build.
         private var helpButton:ToolbarButton; // EN/RU: Help menu control / кнопка меню Help.
-        private var openButton:* = null; // EN/RU: Selected button or null / выбранная кнопка или null.
         private var popup:DesktopMenu; // EN/RU: Floating menu panel / всплывающая панель меню.
         private var terminal:*; // EN/RU: Credited UI endpoint / канал интерфейса с кредитами.
         private var confirmation:*; // EN/RU: Modal discard prompt / модальный диалог отказа от правок.
@@ -143,9 +142,12 @@ package {
             var menu:* = this.popup;
             var dialog:* = this.dialog;
             var docked:Number = layout.shelfSlot(target);
-            var tool:String = this.fileTicket == "" && !this.waiting ? menu.command(target, this.terminal) : "";
+            var tool:String = this.fileTicket == "" && !this.waiting && this.ticket != "" ?
+                menu.command(target, this.terminal, layout, this.sources, this.activeSlot) : "";
             if (tool != "") {
-                this.requestTool(tool);
+                if (tool != "handled") {
+                    this.requestTool(tool);
+                }
             } else if (target == dialog.acceptButton) {
                 this.finishDialog(true);
             } else if (target == dialog.cancelButton) {
@@ -158,56 +160,38 @@ package {
                 this.closeMenu();
             } else if (target is DesktopPane && !this.waiting) {
                 this.closeMenu();
+                menu.shelfDesktop(false);
+                this.updateMenu();
                 if (this.ticket != "" && this.activeSlot != target.slot) {
                     this.pending = gesture.focusRequest(this.ticket, target.slot);
                     this.waiting = true;
                 }
-            } else if (target == this.filesButton) {
-                this.toggle(this.filesButton);
-            } else if (target == this.buildButton) {
-                this.toggle(this.buildButton);
-            } else if (target == this.helpButton) {
-                this.toggle(this.helpButton);
+            } else if (target == this.filesButton || target == this.buildButton || target == this.helpButton) {
+                this.toggle(target);
             } else {
                 this.closeMenu();
+                if (target == this && !this.waiting) {
+                    menu.shelfDesktop(true);
+                }
             }
         }
 
         // EN/RU: Toggle the rail menu / переключить меню панели.
         private function toggle(button:ToolbarButton):void {
-            var alreadyOpen:Boolean = this.openButton == button;
-            this.closeMenu();
-            if (alreadyOpen) {
-                return;
-            }
-            this.openButton = button;
-            button.showSelection(true);
             var menu:* = this.popup;
-            menu.y = button.y;
+            menu.toggleLeft(button, button == this.filesButton ? "files" : button == this.buildButton ? "build" : "help");
             this.updateMenu();
-            menu.visible = true;
         }
 
         // EN/RU: Update actions for the committed view / обновить команды опубликованного снимка.
         private function updateMenu():void {
             var menu:* = this.popup;
-            var sources:* = this.sources;
-            var tools:* = this.commands;
-            var section:String = this.openButton == this.filesButton ? "files" :
-                this.openButton == this.buildButton ? "build" : "help";
-            var source:Boolean = sources.hasSource(this.activeSlot);
-            menu.showActions(section, this.ticket != "" && this.terminal != null && !this.waiting,
-                this.activeSlot > 0, source || sources.vectors.has(this.activeSlot), source || this.activeSlot == 2,
-                sources.canDebug(this.activeSlot), tools.canAttach());
+            menu.synchronize(this.ticket != "" && this.terminal != null && !this.waiting,
+                this.activeSlot, this.sources, this.commands);
         }
 
         // EN/RU: Clear the menu selection and visibility / сбросить выделение и скрыть меню.
         private function closeMenu():void {
-            var button:* = this.openButton;
-            if (button != null) {
-                button.showSelection(false);
-                this.openButton = null;
-            }
             var menu:* = this.popup;
             menu.dismiss();
         }
@@ -218,8 +202,13 @@ package {
             var tools:* = this.commands;
             this.closeMenu();
             var menu:* = this.popup;
-            if (this.ticket != "" && this.fileTicket == "" && !this.waiting &&
-                !menu.local(action, this.terminal) && tools.begin(action, sources, this.activeSlot)) {
+            if (this.ticket == "" || this.fileTicket != "" || this.waiting) {
+                return;
+            }
+            if (action.substr(0, 6) == "shelf:") {
+                this.pending = menu.shelfRequest(action, this.ticket, this.activeSlot, this.gesture);
+                this.waiting = this.pending != "";
+            } else if (!menu.local(action, this.terminal) && tools.begin(action, sources, this.activeSlot)) {
                 this.waiting = true;
                 sources.flush(action == "00000019" || action == "0000001a" ? this.activeSlot : 0);
             }
@@ -405,6 +394,9 @@ package {
                 this.addChildAt(this.confirmation, this.numChildren - 1);
                 this.layout = staging;
                 this.stagedLayout = null;
+                if (this.activeSlot != staging.activeSlot) {
+                    menu.shelfDesktop(false);
+                }
                 this.activeSlot = staging.activeSlot;
                 this.addChildAt(staging.paneLayer, 0);
                 this.addChildAt(staging.shelf, 1);
@@ -454,16 +446,17 @@ package {
                 return;
             }
             this.waiting = false;
-            if (this.openButton != null) {
-                this.updateMenu();
-                this.redraw = true;
-            }
+            this.updateMenu();
+            this.redraw = true;
         }
         // EN/RU: Apply the acknowledged focus / применить подтверждённый фокус.
         private function applyFocus(slot:Number):void {
             var layout:* = this.layout;
             this.activeSlot = slot;
             layout.focus(slot);
+            var menu:* = this.popup;
+            menu.shelfDesktop(false);
+            this.updateMenu();
             this.redraw = true;
         }
 
@@ -472,9 +465,10 @@ package {
             var gesture:* = this.gesture;
             var pane:* = event.target;
             var confirm:* = this.confirmation;
+            var menu:* = this.popup;
             if (!this.waiting && this.fileTicket == "" && this.ticket != "" && !confirm.visible) {
                 gesture.begin(pane, event.stageX, event.stageY, this.ticket, this.sources,
-                    this.layout, pane == this && this.openButton == null, event.ctrlKey);
+                    this.layout, pane == this && !menu.visible, event.ctrlKey);
             }
         }
         // EN/RU: Preview motion until release / показывать движение до отпускания.

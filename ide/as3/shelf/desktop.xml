@@ -1,0 +1,27 @@
+<shelf>
+  <menu label="New">
+    <command label="Limbo source" action="new-limbo" />
+    <command label="ActionScript 1" action="new-as1" />
+    <command label="ActionScript 2" action="new-as2" />
+    <command label="ActionScript 3" action="new-as3" />
+    <command label="SVG drawing" action="new-svg" />
+  </menu>
+  <command label="Open" action="open" />
+  <menu label="View">
+    <command label="Restore and fit all windows" action="show-all" />
+  </menu>
+  <command label="Tasks" action="tasks" />
+  <menu label="Setup">
+    <command label="Profile" action="profile" />
+    <command label="StyxRPC" action="transport" />
+    <menu label="Tutorial language">
+      <command label="English" action="english" />
+      <command label="Русский" action="russian" />
+    </menu>
+  </menu>
+  <menu label="Help">
+    <command label="Help" action="help" />
+    <command label="Tutorials" action="tutorials" />
+  </menu>
+  <command label="Quit" action="quit" />
+</shelf>

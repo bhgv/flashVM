@@ -192,6 +192,9 @@ independently built movie ran the attached constructor once on the placed
 instance in both VM modes. **Test AS3** builds the scene with its stored
 AS3 variants. SDL checks the placed instance's frame script by its pixels,
 then verifies export to a new SWF 9 with the same class binding.
+The right shelf now uses packaged XML descriptors chosen by the active
+window. The desktop has its own New, Tasks and Setup menus. The scene
+descriptor exposes both SWF versions for test and export.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and

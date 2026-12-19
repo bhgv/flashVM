@@ -1,0 +1,62 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Bind shelf descriptor command names to existing typed desktop actions.
+ * RU: Связать имена команд полки со штатными типизированными действиями.
+ */
+package desktop {
+    public final class ShelfActions {
+        private var tools:*; // EN/RU: Exact command name and tool ID pairs / имена команд и номера инструментов.
+
+        // EN: Keep action identifiers independent of menu order and captions.
+        // RU: Хранить идентификаторы действий независимо от порядка и подписей меню.
+        public function ShelfActions() {
+            this.tools = [
+                ["open", 1], ["save", 2], ["build", 3], ["help", 6], ["quit", 7], ["close", 8],
+                ["show-all", 10], ["maximize", 11], ["copy", 14], ["cut", 15], ["paste", 16],
+                ["new-svg", 17], ["undo", 23], ["redo", 24], ["find", 25], ["replace", 26],
+                ["save-as", 27], ["new-limbo", 28], ["new-as1", 29], ["new-as2", 30], ["new-as3", 31],
+                ["pause", 39], ["continue", 40], ["step-in", 41], ["step-over", 42],
+                ["breakpoint", 43], ["clear-breakpoint", 44], ["profile", 46],
+                ["diagnostic", 47], ["console", 48], ["terminal", 49], ["watch", 50],
+                ["transport", 51], ["step-out", 54], ["run", 62], ["compile", 63],
+                ["debug", 64], ["stop-debug", 72]
+            ];
+        }
+
+        // EN: Return a DesktopCommands tool ID or a named local action.
+        // RU: Вернуть номер команды DesktopCommands или имя локального действия.
+        public function tool(name:String):String {
+            var commands:* = this.tools;
+            var entry:* = null;
+            for (var index:Number = 0; index < commands.length; index = index + 1) {
+                entry = commands[index];
+                if (entry[0] == name) {
+                    return SourceExchange.word(entry[1]);
+                }
+            }
+            if (name == "english" || name == "russian") {
+                return "L" + SourceExchange.word(name == "english" ? 0 : 1);
+            }
+            return name == "tutorials" ? name : "";
+        }
+
+        // EN: Dispatch a scene command to the acknowledged slot without proposing a pointer coordinate.
+        // RU: Передать команду сцены подтверждённому слоту без координат указателя.
+        public function scene(name:String, ticket:String, slot:Number):String {
+            var code:Number = 0;
+            if (name == "test-swf-8") {
+                code = 84;
+            } else if (name == "test-swf-9") {
+                code = 85;
+            } else if (name == "export-swf-8") {
+                code = 82;
+            } else if (name == "export-swf-9") {
+                code = 86;
+            }
+            if (code == 0) {
+                return "";
+            }
+            return "fvd1:00000001000000010001002e" + ticket + "0000000b" +
+                SourceExchange.word(code) + SourceExchange.word(slot);
+        }
+    }
+}

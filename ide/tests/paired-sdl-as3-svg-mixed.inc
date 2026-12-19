@@ -8,6 +8,8 @@
 static void advance_mixed(SDL_Renderer *renderer)
 {
     static int exporting; /* Export owns all prompt and quit states. */
+    static int shelf; /* 1 selects Test AS3, 2 selects the SWF 9 export in the reopened menu. */
+    static int focus; /* Visit desktop profile and return through the task list. */
     if (exporting)
     {
         advance_scene_export(renderer);
@@ -23,7 +25,55 @@ static void advance_mixed(SDL_Renderer *renderer)
         {
             return;
         }
-        click(410, as3 ? 142 : 120);
+        if (as3)
+        {
+            if (focus == 0)
+            {
+                click(902, 544);
+                focus = 1;
+                return;
+            }
+            if (focus == 1)
+            {
+                if (pixel(renderer, 947, 247) != 0x30445b)
+                {
+                    return;
+                }
+                click(960, 158);
+                focus = 2;
+                return;
+            }
+            if (focus == 2)
+            {
+                if (pixel(renderer, 668, 145) != 0x293d53)
+                {
+                    return;
+                }
+                click(790, 159);
+                focus = 3;
+                return;
+            }
+            if (shelf == 0)
+            {
+                if (pixel(renderer, 947, 247) != 0x202e40)
+                {
+                    return;
+                }
+                puts("PASS right shelf switched from desktop XML back to the selected scene");
+                click(962, 94);
+                shelf = 1;
+                return;
+            }
+            if (pixel(renderer, 668, 82) != 0x293d53)
+            {
+                return;
+            }
+            click(796, 130);
+        }
+        else
+        {
+            click(410, 120);
+        }
         break;
     case 1:
         if (!bitmap || !vector || (as3 && !has_fill(renderer, 0x35cc46)))
@@ -41,7 +91,17 @@ static void advance_mixed(SDL_Renderer *renderer)
         }
         if (as3)
         {
-            swatch_chord(313, 120, SDLK_LSHIFT, SDL_SCANCODE_LSHIFT, KMOD_LSHIFT);
+            if (shelf != 2)
+            {
+                click(962, 94);
+                shelf = 2;
+                return;
+            }
+            if (pixel(renderer, 668, 82) != 0x293d53)
+            {
+                return;
+            }
+            click(796, 194);
         }
         else
         {

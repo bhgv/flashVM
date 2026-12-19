@@ -244,9 +244,19 @@ bitmap and vector artwork. A scene requiring bitmap playback can be tested
 from its static cover. Escape closes the guest.
 
 **Test AS3** runs the stored AS3 variants in a SWF 9 guest. Shift-click
-**Export SWF** to save that build to a new file. The AS3 build currently
+**Export SWF** or choose **Movie → Export SWF 9 (AS3)…** on the right shelf
+to save that build to a new file. The AS3 build currently
 accepts vector and bitmap geometry and attached MovieClip scripts.
 Timeline stop markers and linked frame buttons need the AVM1 build.
+
+The right shelf reads [XML descriptors](shelf/) for the focused pane type.
+Select the desktop background or **Desk** to show the desktop descriptor.
+**Tasks** lists current windows with their dimensions or docked state.
+Selecting a row focuses or restores that window. In the descriptors, a
+`menu` contains child rows and a `command` connects its label to an action
+in [ShelfActions.as3](ShelfActions.as3). The desktop build bundles the
+descriptors. Identical menu definitions keep the existing controls on
+focus changes.
 
 Use **Export SWF** on the timeline to save a new compressed SWF 8 with
 the stock SWL linker. The export retains root labels, the frame rate, held

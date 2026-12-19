@@ -17,8 +17,8 @@ when that frame has no AS2 source. AS2 still runs on its authored frames.
 The AS1 code runs without source-level debug markers. Open the SVG in the
 AS3 editor and use **Test AS3** to execute the accepted AS3 variant in a
 SWF 9 guest. Its first-frame method runs in the placed instance.
-Shift-click **Export SWF** on the AS3 timeline to save the SWF 9 with
-the same AS3 variant.
+Choose **Movie → Export SWF 9 (AS3)…** on the right shelf to save the SWF 9
+with the same AS3 variant. Shift-click **Export SWF** is also available.
 
 | Action | Effect |
 |---|---|

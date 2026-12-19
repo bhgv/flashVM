@@ -318,6 +318,21 @@ package desktop {
             return buffers[slot] is WorkspaceSource;
         }
 
+        // EN: Report the committed terminal kind independently of its pane title.
+        // RU: Сообщить тип опубликованного терминала независимо от заголовка.
+        public function hasTerminal(slot:Number):Boolean {
+            var buffers:* = this.buffers;
+            return buffers[slot] is WorkspaceTerminal;
+        }
+
+        // EN: Apply a shelf clipboard command to a live local source buffer.
+        // RU: Применить команду буфера обмена к живому локальному исходнику.
+        public function menuClipboard(slot:Number, code:Number, port:*):Boolean {
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[slot];
+            return buffer is WorkspaceSource && buffer.menuClipboard(code, port);
+        }
+
 
         // EN: Check whether the focused document can launch a debug session.
         // RU: Проверить, может ли активный документ запустить отладку.

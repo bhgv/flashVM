@@ -1,0 +1,35 @@
+<shelf>
+  <menu label="File">
+    <command label="Save" action="save" />
+    <command label="Save As" action="save-as" />
+    <command label="Close" action="close" />
+  </menu>
+  <menu label="Edit">
+    <command label="Undo" action="undo" />
+    <command label="Redo" action="redo" />
+    <command label="Cut" action="cut" />
+    <command label="Copy" action="copy" />
+    <command label="Paste" action="paste" />
+    <command label="Find" action="find" />
+    <command label="Replace" action="replace" />
+  </menu>
+  <menu label="Build">
+    <command label="Compile" action="compile" />
+    <command label="Build" action="build" />
+    <command label="Run" action="run" />
+    <command label="Console" action="console" />
+    <command label="Terminal" action="terminal" />
+    <command label="First error" action="diagnostic" />
+  </menu>
+  <menu label="Debug">
+    <command label="Start debugger" action="debug" />
+    <command label="Toggle breakpoint" action="breakpoint" />
+    <command label="Clear breakpoint" action="clear-breakpoint" />
+  </menu>
+  <menu label="View">
+    <command label="Maximize or restore" action="maximize" />
+    <command label="Restore and fit all windows" action="show-all" />
+  </menu>
+  <command label="Tasks" action="tasks" />
+  <command label="Desk" action="desktop" />
+</shelf>

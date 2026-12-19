@@ -185,7 +185,8 @@ def main():
                 if args.export_tweens:
                     markers += ("PASS AS3 rendered the motion and shape tween midpoints",)
                 if args.test_object_as3:
-                    markers += ("PASS Test AS3 rendered the placed MovieClip script",)
+                    markers += ("PASS right shelf switched from desktop XML back to the selected scene",
+                                "PASS Test AS3 rendered the placed MovieClip script")
                 elif args.mixed_assets:
                     markers += ("PASS AS3 played the linked bitmap and vector group in Test SWF",)
                 paired_exchange(work, player, desktop,

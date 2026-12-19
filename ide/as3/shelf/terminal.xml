@@ -1,0 +1,13 @@
+<shelf>
+  <menu label="Run">
+    <command label="Open terminal" action="terminal" />
+    <command label="Build console" action="console" />
+    <command label="Close active window" action="close" />
+  </menu>
+  <menu label="View">
+    <command label="Maximize or restore" action="maximize" />
+    <command label="Restore and fit all windows" action="show-all" />
+  </menu>
+  <command label="Tasks" action="tasks" />
+  <command label="Desk" action="desktop" />
+</shelf>

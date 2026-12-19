@@ -38,6 +38,7 @@ Idedesktop: module
     ChromeLanguage: con 9; # ChromeEvent: current view ticket, language ordinal, no text.
     ChromeRecent: con 8; # App-owned one-based saved-file slot.
     ChromeReorder: con 10; # Current ticket, source shelf slot and one payload word naming the destination slot.
+    ChromeScene: con 11; # Current ticket, focused scene operation and one word with the target slot.
     ChromeOpen: con 7; # Workspace path selected by the local file chooser.
     ChromeResize: con 6; # Root key and four hex words: signed left, top, width, height.
     ChromeFocus: con 5; # Local pane focus. Reply: base ticket, new ticket, focused slot.

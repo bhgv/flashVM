@@ -249,6 +249,19 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
     if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
         (event.flags == desktop.view.ticket || stablefile != 0 || command.debugpoint != "" ||
             namedtask || namedframe || watchpage || watchedit) && (!desktop.modal || watchpage) && !desktop.closing) {
+        if (event.first == desk->ChromeScene && len event.text == 8) {
+            (valid, slot) := codec->parseword(array of byte event.text, 0);
+            if (valid && slot == desktop.active && slot >= 1 && slot <= len windows &&
+                windows[slot - 1] != nil && desktop.shown[slot - 1].kind == panes->Vector) {
+                if (event.second == panes->ReadSceneDestination || event.second == panes->ExportSceneAS3) {
+                    beginvectorfield(desktop, slot, event.second);
+                } else if (event.second == panes->PreviewScene || event.second == panes->PreviewSceneAS3) {
+                    previewswfscene(desktop, slot, event.second == panes->PreviewSceneAS3);
+                }
+            }
+            desktop.refresh = 1;
+            return 1;
+        }
         if (event.first == desk->ChromeReorder && len event.text == 8) {
             (valid, destination) := codec->parseword(array of byte event.text, 0);
             if (valid && destination >= 1 && destination <= len windows &&

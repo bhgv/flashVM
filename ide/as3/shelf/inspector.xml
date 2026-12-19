@@ -1,0 +1,17 @@
+<shelf>
+  <menu label="Debug">
+    <command label="Pause" action="pause" />
+    <command label="Continue" action="continue" />
+    <command label="Step into" action="step-in" />
+    <command label="Step over" action="step-over" />
+    <command label="Step out" action="step-out" />
+    <command label="Stop or detach" action="stop-debug" />
+    <command label="Watch" action="watch" />
+  </menu>
+  <menu label="View">
+    <command label="Maximize or restore" action="maximize" />
+    <command label="Restore and fit all windows" action="show-all" />
+  </menu>
+  <command label="Tasks" action="tasks" />
+  <command label="Desk" action="desktop" />
+</shelf>
