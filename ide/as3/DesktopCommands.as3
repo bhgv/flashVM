@@ -22,6 +22,7 @@ package desktop {
         private var watchText:String = ""; // EN/RU: Copied locals at the last stop / копия локальных значений.
         public var attachedSources:*; // EN/RU: Read-only attached archive / архив исходников подключённой VM.
         private var inspector:*; // EN/RU: Attached target inspection / инспекция подключённой цели.
+        private var report:*; // EN/RU: Recovered crash report / восстановленный отчёт о сбое.
         private var disWatch:*; // EN/RU: Local Dis values and edits / значения и правки локальной задачи Dis.
 
 
@@ -62,12 +63,31 @@ package desktop {
 
         // EN: Enable the close route only with a paired player that exposes it.
         // RU: Подключить закрытие в плеере, который поддерживает этот маршрут.
-        public function watchWindow(stage:*, port:*):void {
+        public function watchWindow(stage:*, port:*, owner:*):void {
+            if (port.readCrashReport != null && port.dismissCrashReport != null) {
+                this.report = new WorkspaceCrashReport(port);
+                owner.addChild(this.report);
+            }
             if (port.enableWindowClose != null) {
                 stage.addEventListener("close", this.requestWindowClose);
                 port.enableWindowClose();
             }
         }
+
+        // EN: Poll the report if the connected host supplies the report service.
+        // RU: Проверить отчёт при наличии службы отчётов у подключённого хоста.
+        public function reportTurn():Number {
+            var panel:* = this.report;
+            return panel == null ? -1 : panel.turn();
+        }
+
+
+        // EN: Keep the next report poll scheduled while the desktop is idle.
+        // RU: Запланировать следующую проверку отчёта на время простоя.
+        public function reportDelay(delay:Number, report:Number):Number {
+            return report < 0 ? delay : (delay < 0 ? report : Math.min(report, delay));
+        }
+
 
         // EN: Defer native close until file dialogs and document uploads can be resolved.
         // RU: Отложить закрытие до завершения диалогов и передачи исходников.

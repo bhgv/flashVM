@@ -71,8 +71,8 @@ int fvm_desktop_window_copy_text(FVM_DesktopWindow *, const char *, size_t);
  * RU: Прочитать системный буфер заданного предельного размера в значение VM, включая пустой текст. */
 FVM_Result fvm_desktop_window_paste_text(FVM_DesktopWindow *, FVM_Context *, FVM_Value *);
 
-/* EN: Consume the paired stage's current paste (reading) or copy/cut (writing) shortcut.
- * RU: Использовать текущее сочетание клавиш вставки (reading) или копирования/вырезания. */
+/* EN: Consume the paired stage's current paste key or its copy/cut input gesture.
+ * RU: Использовать текущую клавишу вставки или жест копирования/вырезания. */
 int fvm_desktop_window_clipboard_key(FVM_DesktopWindow *view, int reading);
 
 /* EN: Ask the OS to open an HTTPS documentation URL on the SDL owner.

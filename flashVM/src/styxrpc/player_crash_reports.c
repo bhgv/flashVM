@@ -117,6 +117,14 @@ static FVM_Result read_report(FVM_Context *context, FVM_Object *receiver, unsign
     {
         return FVM_INVALID_ARGUMENT;
     }
+    {
+        char path[IDE_REPORT_PATH];
+        if (!ide_report_path(path, IDE_REPORT_FLASH))
+        {
+            out->type = FVM_VALUE_NULL;
+            return FVM_OK;
+        }
+    }
     for (i = 0; i < sizeof(slots) / sizeof(*slots); ++i)
     {
         const size_t room = sizeof(combined) - sizeof(truncated) - size - 1;
@@ -173,11 +181,11 @@ static FVM_Result dismiss_report(FVM_Context *context, FVM_Object *receiver, uns
 
 
 /* EN/RU: See player_crash_reports.h. / См. player_crash_reports.h. */
-FVM_Result fvm_player_crash_reports_install(FVM_Context *context, FVM_Object *host)
+FVM_Result fvm_player_crash_reports_install(FVM_Context *context, FVM_Object *host, int terminal)
 {
     char path[IDE_REPORT_PATH];
     FVM_Result result = FVM_OK;
-    if (ide_report_path(path, IDE_REPORT_FLASH))
+    if (terminal || ide_report_path(path, IDE_REPORT_FLASH))
     {
         result = fvm_object_define_method_rooted(context, host, "readCrashReport", read_report, NULL, NULL);
         if (result == FVM_OK)

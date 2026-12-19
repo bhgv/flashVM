@@ -1,0 +1,84 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Resolve source locations from script and native report frames.
+ * RU: Разрешать позиции в исходниках по кадрам отчёта скрипта или нативного кода.
+ */
+package desktop {
+    public final class CrashSource {
+        // EN: Split a physical path and one-based source line from a symbol.
+        // RU: Отделить путь и номер строки от единицы в символе.
+        private static function position(address:String):* {
+            var pivot:Number = address.lastIndexOf(":");
+            var line:Number = Number(address.substr(pivot + 1));
+            return pivot > 0 && line > 0 && Math.floor(line) == line ? [address.substr(0, pivot), line] : null;
+        }
+
+
+        // EN: Return a checked source address from one logical report row.
+        // RU: Вернуть проверенный адрес исходника из строки отчёта.
+        public static function locate(row:String, port:*):* {
+            var end:Number = 0;
+            var start:Number = 0;
+            var column:Number = 0;
+            var offset:Number = 0;
+            var address:String = "";
+            var parts:* = null;
+            if (row.indexOf("  at ") == 0) {
+                end = Math.max(row.lastIndexOf(" (AVM1 +"), row.lastIndexOf(" (AVM2 +"));
+                start = row.indexOf(" in ", 5);
+                if (end > 0 && start > 0) {
+                    address = row.substring(start + 4, end);
+                } else {
+                    end = row.lastIndexOf(" (pc ");
+                    if (end > 0) {
+                        start = row.lastIndexOf(" in ", end);
+                        address = row.substring(5, start < 5 ? end : start);
+                        column = address.lastIndexOf(":");
+                        address = column > 0 ? address.substr(0, column) : "";
+                    }
+                }
+            } else if (row.indexOf("  native #") == 0) {
+                start = row.indexOf(" at ", 10);
+                if (start > 0) {
+                    address = row.substr(start + 4);
+                }
+            } else if (row.indexOf("  #") == 0 && port.resolveCrashNativeFrame != null) {
+                end = row.lastIndexOf(" @");
+                offset = row.lastIndexOf("+0x", end);
+                if (end > 0 && offset > 0) {
+                    parts = row.substr(end + 2).split(" ");
+                    address = port.resolveCrashNativeFrame(parts[0], row.substring(offset + 3, end));
+                }
+            }
+            if (address != null && address != "") {
+                parts = address.split(" (");
+                return CrashSource.position(parts[0]);
+            }
+            return null;
+        }
+
+
+        // EN: Read only source text through the workspace and installed-source service.
+        // RU: Прочитать исходник через службу рабочей области и установленных исходников.
+        public static function read(port:*, path:String):* {
+            var at:Number = path.lastIndexOf("ide/dis/app/");
+            var text:* = null;
+            var relative:String = path.charAt(0) == "/" ? path.substr(1) : path;
+            if (port.readCrashSource == null) {
+                return null;
+            }
+            if (at >= 0) {
+                text = port.readCrashSource("app/" + path.substr(at + 12), true);
+            }
+            if (text == null) {
+                text = port.readCrashSource(relative, false);
+            }
+            if (text == null) {
+                at = Math.max(path.lastIndexOf("/flashVM/"), path.lastIndexOf("/disVM/"));
+                if (at >= 0) {
+                    text = port.readCrashSource(path.substr(at + 1), false);
+                }
+            }
+            return text;
+        }
+    }
+}

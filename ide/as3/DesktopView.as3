@@ -87,7 +87,7 @@ package {
             this.terminal = port;
             var closeTools:* = this.commands;
             if (port != null) {
-                closeTools.watchWindow(inputStage, port);
+                closeTools.watchWindow(inputStage, port, this);
                 port.enableNotifications(this.terminalEvent);
             }
             trace("Dis IDE AS3 view ready");
@@ -319,8 +319,9 @@ package {
             }
             var movie:* = this.movie;
             var archive:* = tools.attachedSources.turn();
-            return movie.turn(port) || archive === true || changed || this.redraw ? true :
-                sources.busy() || archive == 20 || this.pending != "" ? 20 : movie.delay();
+            var report:Number = tools.reportTurn();
+            return movie.turn(port) || archive === true || changed || this.redraw || report == 0 ? true :
+                sources.busy() || archive == 20 || this.pending != "" ? 20 : tools.reportDelay(movie.delay(), report);
         }
         // EN/RU: Route staged replies and dialog refusals / передать части снимка и отказы диалога.
         private function receiveFrame(frame:String):void {

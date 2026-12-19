@@ -1,0 +1,206 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Present a recoverable report, its exact clipboard text and source excerpts.
+ * RU: Показывать сохранённый отчёт, копировать точный текст и открывать фрагменты исходников.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+    public final class WorkspaceCrashReport extends Sprite {
+        private var port:*; // EN/RU: Current hosted terminal / терминал текущего сеанса.
+        private var title:*; // EN/RU: Heading and navigation feedback / заголовок и состояние навигации.
+        private var body:*; // EN/RU: Current report page or source excerpt / страница отчёта или фрагмент исходника.
+        private var buttons:*; // EN/RU: Direct visible commands / видимые команды.
+        private var text:String = ""; // EN/RU: Exact report used for Copy and Dismiss / точный текст для копирования и закрытия.
+        private var pages:*; // EN/RU: Page starts in the exact report / начала страниц в исходном отчёте.
+        private var page:Number = 0; // EN/RU: Active report page / активная страница.
+        private var available:Boolean = true; // EN/RU: Host has a report directory / каталог отчётов доступен.
+        private var due:Number = 0; // EN/RU: Earliest next report check in milliseconds / время следующей проверки в мс.
+        private var source:Boolean = false; // EN/RU: Showing a source excerpt / показ фрагмента исходника.
+
+
+        // EN: Create the fixed report surface and its visible commands on the display owner.
+        // RU: Создать область отчёта и видимые команды у владельца отрисовки.
+        public function WorkspaceCrashReport(port:*) {
+            super();
+            this.port = port;
+            this.visible = false;
+            this.x = 130;
+            this.y = 55;
+            this.graphics.beginFill(0x536d86);
+            this.graphics.drawRect(0, 0, 726, 477);
+            this.graphics.endFill();
+            this.graphics.beginFill(0x26374a);
+            this.graphics.drawRect(1, 1, 724, 475);
+            this.graphics.endFill();
+            this.title = this.field(10, 7, 706, 24);
+            this.body = this.field(10, 39, 706, 387);
+            var body:* = this.body;
+            body.multiline = true;
+            body.wordWrap = true;
+            var names:* = ["Previous", "Next", "Report", "Copy", "Close"];
+            var buttons:* = [];
+            var button:* = null;
+            for (var i:Number = 0; i < names.length; i = i + 1) {
+                button = new ToolbarButton(names[i], 437);
+                button.x = 10 + i * 121;
+                button.setWidth(115);
+                this.addChild(button);
+                buttons.push(button);
+            }
+            this.buttons = buttons;
+            this.addEventListener("click", this.clicked);
+        }
+
+
+        // EN: Add a read-only text field with bounds in panel coordinates.
+        // RU: Добавить поле только для чтения в координатах окна.
+        private function field(left:Number, top:Number, width:Number, height:Number):* {
+            var label:* = new TextField();
+            label.x = left;
+            label.y = top;
+            label.width = width;
+            label.height = height;
+            label.textColor = 0xe9eff5;
+            label.selectable = false;
+            this.addChild(label);
+            return label;
+        }
+
+
+        // EN: Poll the retained report at most once per 1200 ms and admit a changed copy.
+        // RU: Проверять отчёт с интервалом от 1200 мс и принимать изменённый текст.
+        public function turn():Number {
+            var port:* = this.port;
+            var now:Number = port.moviePreviewClock == null ? this.due : port.moviePreviewClock();
+            var incoming:* = null;
+            var pages:* = [0];
+            var offset:Number = 0;
+            var edge:Number = 0;
+            var code:Number = 0;
+            if (!this.available) {
+                return -1;
+            }
+            if (now < this.due) {
+                return this.due - now + 1;
+            }
+            this.due = now + 1200;
+            incoming = port.readCrashReport();
+            if (incoming === null) {
+                this.available = false;
+                return -1;
+            }
+            if (incoming == null || incoming == "" || incoming == this.text) {
+                return 1200;
+            }
+            this.text = incoming;
+            while (offset < incoming.length) {
+                edge = Math.min(offset + 3600, incoming.length);
+                if (edge < incoming.length) {
+                    code = incoming.lastIndexOf("\n", edge - 1);
+                    if (code >= offset) {
+                        edge = code + 1;
+                    } else {
+                        code = incoming.charCodeAt(edge - 1);
+                        if (code >= 55296 && code <= 56319) {
+                            edge = edge - 1;
+                        }
+                    }
+                }
+                pages.push(edge);
+                offset = edge;
+            }
+            this.pages = pages;
+            this.page = 0;
+            this.showPage();
+            this.visible = true;
+            return 0;
+        }
+
+
+        // EN: Show the selected report page without altering its saved or clipboard bytes.
+        // RU: Показать выбранную страницу, сохраняя исходные байты отчёта.
+        private function showPage():void {
+            var title:* = this.title;
+            var body:* = this.body;
+            var starts:* = this.pages;
+            var index:Number = this.page;
+            this.source = false;
+            title.text = "Crash Report   " + (index + 1) + " / " + (starts.length - 1);
+            var report:String = this.text;
+            body.text = report.substring(starts[index], starts[index + 1]);
+            body.scrollV = 1;
+        }
+
+
+        // EN: Open the clicked logical source line as a read-only excerpt.
+        // RU: Открыть выбранную строку исходника в просмотре только для чтения.
+        private function openFrame(x:Number, y:Number):void {
+            var body:* = this.body;
+            var title:* = this.title;
+            var port:* = this.port;
+            var contents:* = body.text;
+            var text:String = contents;
+            var at:Number = body.getCharIndexAtPoint(x, y);
+            var start:Number = 0;
+            var end:Number = 0;
+            var line:Number = 0;
+            var location:* = null;
+            var code:* = null;
+            var rows:* = null;
+            var sample:* = [];
+            if (at < 0 || this.source) {
+                return;
+            }
+            at = contents.scalarOffset(at);
+            start = at == 0 ? 0 : text.lastIndexOf("\n", at - 1) + 1;
+            end = text.indexOf("\n", at);
+            location = CrashSource.locate(text.substring(start, end < 0 ? text.length : end), port);
+            if (location == null) {
+                return;
+            }
+            code = CrashSource.read(port, location[0]);
+            if (code == null) {
+                title.text = "Crash Report   Source unavailable";
+                return;
+            }
+            rows = code.split("\n");
+            line = location[1];
+            start = Math.max(0, line - 10);
+            end = Math.min(rows.length, line + 19);
+            for (var i:Number = start; i < end; i = i + 1) {
+                text = rows[i];
+                sample.push((i + 1 == line ? "▶ " : "  ") + text);
+            }
+            this.source = true;
+            title.text = location[0] + ":" + line;
+            body.text = sample.join("\n");
+            body.scrollV = 1;
+        }
+
+
+        // EN: Route visible controls and keep clicks inside the report panel.
+        // RU: Обработать видимые команды и удержать щелчок внутри окна.
+        private function clicked(event:*):void {
+            var buttons:* = this.buttons;
+            var starts:* = this.pages;
+            var port:* = this.port;
+            var title:* = this.title;
+            var action:Number = buttons.indexOf(event.target);
+            event.stopPropagation();
+            if (action == 0 || action == 1) {
+                this.page = Math.max(0, Math.min(starts.length - 2, this.page + (action == 0 ? -1 : 1)));
+                this.showPage();
+            } else if (action == 2) {
+                this.showPage();
+            } else if (action == 3 && port.editorClipboard != null) {
+                title.text = port.editorClipboard(this.text) ? "Crash Report   Copied" : "Crash Report   Clipboard unavailable";
+            } else if (action == 4) {
+                port.dismissCrashReport(this.text);
+                this.visible = false;
+            } else if (event.target == this.body) {
+                this.openFrame(event.localX, event.localY);
+            }
+        }
+    }
+}

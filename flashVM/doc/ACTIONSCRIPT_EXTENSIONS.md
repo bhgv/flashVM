@@ -191,12 +191,26 @@ The graphical paired player binds preview methods to the host-owned
 SDL desktop owner. Pass `null` during Ctrl+V to read an independent string
 from the system clipboard, including empty text. A rejected or failed read
 returns `undefined`. Pass the selected text during Ctrl+C or Ctrl+X to write
-it. The Boolean result reports whether SDL accepted the text. An exchange
-consumes the current keyboard gesture. The native clipboard limits text to
+it. A primary pointer release can also authorize one write from a visible
+Copy control. The Boolean result reports whether SDL accepted the text.
+An exchange consumes that input gesture. The native clipboard limits text to
 65,536 UTF-8 bytes.
 
 [Host binding](../src/styxrpc/player_view_clipboard.inc) ·
 [Editor selection](../../ide/as3/WorkspaceSource.as3)
+
+## Recovered reports in the paired AS3 desktop
+
+`StyxTerminal.readCrashReport()` returns the pending combined diagnostic
+text. It returns undefined when no new report is pending and null when
+the launcher has no report directory. `dismissCrashReport(text)` records
+the exact report the user closed. A later report stays pending.
+
+`readCrashSource(path, packaged)` reads a bounded source from the workspace
+or the installed asset tree and returns undefined if the source cannot be
+read. The read-only viewer resolves recorded frame locations with this
+service. [AS3 report window](../../ide/as3/WorkspaceCrashReport.as3) ·
+[Report storage](../src/styxrpc/player_crash_reports.c)
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

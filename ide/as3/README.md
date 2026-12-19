@@ -283,6 +283,12 @@ paint order alongside the paths. Moving a key moves its image placements.
 Editing the key artwork keeps those placements and the original embedded
 file. Saving the scene preserves the embedded bytes for SWF export.
 
+When a previous VM failure leaves a report, the paired AS3 desktop opens
+**Crash Report**. **Previous** and **Next** browse the report. Click a frame
+with a source location to open a read-only excerpt and select **Report** to
+return. **Copy** copies the entire report from any page. **Close** records
+that exact report as read.
+
 **Tasks** lists current windows with their dimensions or docked state.
 Selecting a row focuses or restores that window. In the descriptors, a
 `menu` contains child rows and a `command` connects its label to an action

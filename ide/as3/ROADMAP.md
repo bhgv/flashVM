@@ -264,10 +264,14 @@ The nested timeline snapshot keeps embedded bitmap placements in paint
 order. A paired SDL replay sees the PNG above its contour, moves its key,
 applies a path edit, reopens the SVG and verifies the unchanged PNG in SWF 9.
 
+The AS3 recovery panel opens a retained report, shows the selected source
+excerpt, pages the full text, copies from a later page and records the exact
+dismissed report. The native SDL scenario verifies both VM modes.
+
 **Remaining acceptance**
 
-- Finish the remaining gesture and inspector scenarios, including crash reports
-  and shutdown with pending debugger operations.
+- Finish the remaining gesture and inspector scenarios, including shutdown
+  during additional pending debugger operations.
 - Verify zoom and physical touch before release.
 - Compare input latency and frame time under matching workloads, complete the
   installed-package matrix on x86-64, arm64 and riscv64, then make AS3 the default.

@@ -7,11 +7,13 @@
 #include "flashvm/flashvm.h"
 
 
-/* EN: Install report access on host input in context when launcher storage
- * is configured. host is rooted by the caller. Return a VM status.
- * RU: Установить доступ к отчётам на host ввода в context при настроенном
- * хранилище. host удерживает вызывающий. Вернуть код VM. */
-FVM_Result fvm_player_crash_reports_install(FVM_Context *context, FVM_Object *host);
+/* EN: Install report access on rooted host input when storage is configured.
+ * A nonzero terminal flag also installs the AS3 endpoint without storage,
+ * where readCrashReport returns null. Return the VM status.
+ * RU: Установить доступ на удерживаемом объекте host при настроенном хранилище.
+ * При ненулевом terminal установить функции AS3 и без хранилища. Тогда
+ * readCrashReport вернёт null. Вернуть код VM. */
+FVM_Result fvm_player_crash_reports_install(FVM_Context *context, FVM_Object *host, int terminal);
 
 
 /* EN: Read a fixed state slot into bytes with limit bytes available.

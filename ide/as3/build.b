@@ -174,7 +174,7 @@ init()
 shelfinputs(sys: Sys, files: Idefileops, inputs: array of (string, array of byte)):
     array of (string, array of byte)
 {
-    classes := array[] of {"RightShelf.as3", "ShelfMenuSpec.as3", "ShelfActions.as3", "WorkspaceFrame.as3", "SceneObjectMenu.as3", "VectorRasters.as3"};
+    classes := array[] of {"RightShelf.as3", "ShelfMenuSpec.as3", "ShelfActions.as3", "WorkspaceFrame.as3", "SceneObjectMenu.as3", "VectorRasters.as3", "WorkspaceCrashReport.as3", "CrashSource.as3"};
     combined := array[len inputs + len classes + 1] of (string, array of byte);
     combined[:] = inputs;
     for (i := 0; i < len classes; i++) {

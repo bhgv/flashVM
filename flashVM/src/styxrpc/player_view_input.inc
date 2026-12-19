@@ -433,7 +433,15 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
                 editor_clipboard, view, NULL);
             if (result == FVM_OK)
             {
-                result = fvm_player_help_text_install(context, terminal.object, session);
+                result = fvm_player_asset_text_install(context, terminal.object, session);
+            }
+            if (result == FVM_OK)
+            {
+                result = fvm_player_native_source_install(context, terminal.object);
+            }
+            if (result == FVM_OK)
+            {
+                result = fvm_player_crash_reports_install(context, terminal.object, 1);
             }
         }
         if (result == FVM_OK)
@@ -446,7 +454,7 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
         }
         if (result == FVM_OK)
         {
-            result = fvm_player_crash_reports_install(context, object.object);
+            result = fvm_player_crash_reports_install(context, object.object, 0);
         }
         if (result == FVM_OK)
         {

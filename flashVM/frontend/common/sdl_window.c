@@ -1364,7 +1364,12 @@ FVM_Result fvm_desktop_window_pump_clip_input(
         }
         else
         {
+            /* EN/RU: A primary release can authorize one visible Copy action /
+             * отпускание основной кнопки разрешает одну видимую команду копирования. */
+            view->clipboard_key = view->stage_shortcuts && event.kind == FVM_DESKTOP_EVENT_MOUSE &&
+                event.code == FVM_DESKTOP_BUTTON_LEFT && event.mouse_type == FVM_MOUSE_EVENT_UP ? 'C' : 0;
             result = fvm_input_dispatch_mouse(context, event.mouse_type, world_x, world_y);
+            view->clipboard_key = 0;
         }
         /* Wheel has no ClipActions mouse-up/move analogue. */
         if (result == FVM_OK && root && event.kind != FVM_DESKTOP_EVENT_WHEEL && epoch == view->event_epoch)
