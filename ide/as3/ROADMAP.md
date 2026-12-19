@@ -98,7 +98,9 @@ profile and StyxRPC diagnostics in separate read-only panes. The SDL replay
 copies the reports and checks their owner CPU and transport turn counters.
 The AS2 scenario requests the same reports through its desktop command lane
 and checks the two counters in the published panes with SDL enabled.
-The remaining inspection tools still need acceptance. The full AS2 IDE supplies the
+The AS2 Dis Watch regression restores the same pin and source tab after
+Apply, Step and Continue in both modes. Continue carries the retained
+Dis stop when the layout changes during a rebuild. The remaining inspection tools still need acceptance. The full AS2 IDE supplies the
 working baseline. Earlier extended AS2 checks recorded
 a paired-scenario timeout and an SVG scrollbar rendering error. The standalone
 AS2 `live-movieclip-tree` check also fails to reach its success movie in the

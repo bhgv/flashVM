@@ -200,7 +200,12 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         desktop.debugattached && event.text != "" && len event.text <= 960;
     if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
         event.first == desk->ChromeTool) {
-        if (event.second == desk->SaveFile || event.second == Idetools->SaveAs) {
+        if (event.second == Idetools->DebugContinue && desktop.debugattached &&
+            len event.text > 5 && len event.text <= 64 && event.text[:5] == "stop ") {
+            # EN/RU: The debugger checks the retained stop; layout changes do not replace it.
+            # Отладчик проверяет удерживаемую остановку независимо от изменений раскладки.
+            command.debugpoint = event.text;
+        } else if (event.second == desk->SaveFile || event.second == Idetools->SaveAs) {
             stablefile = shelffiletarget(codec, event.text, windows, desktop.textids);
         } else if (event.second == Idetools->DebugBreak || event.second == Idetools->DebugClear) {
             if (desktop.debugattached && len event.text > 5 && event.text[:5] == "line ") {

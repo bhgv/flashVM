@@ -239,6 +239,10 @@ serve(epoch: int, requests: chan of Request)
                 generation = endpoint.disgeneration;
             }
             endpoint = nil;
+        } else if (request.operation == Continue && request.point != "" &&
+            (endpoint == nil || endpoint.stop == nil || request.point != "stop " + disstopkey(endpoint))) {
+            result.status = Stale;
+            result.diagnostic = "The selected Dis stop changed before Continue.";
         } else if (request.edits != nil && (request.operation == Continue || request.operation == Step ||
             request.operation == Next || request.operation == Finish || request.operation == ContinueAll)) {
             if (endpoint != nil && disdraft(endpoint)) {

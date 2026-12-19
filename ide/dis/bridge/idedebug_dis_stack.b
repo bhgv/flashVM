@@ -61,9 +61,11 @@ moveddispages(pages: list of ref DisPage, previous, replacement: int): list of r
 }
 
 
-# EN: Retry a retained Watch read when another resident briefly holds the graph guard.
-# RU: Повторить чтение Watch, когда другой резидент кратковременно удерживает защиту графа.
-readwatch(endpoint: ref Endpoint, commands, results: ref Sys->FD, command: string): string
+# EN: Retry a retained Watch request only when the supervisor reports a busy graph guard.
+# Edits carry the original stop, frame and expected value on every attempt.
+# RU: Повторить запрос Watch, только если супервизор сообщил о занятой защите графа.
+# При каждой попытке записи сохраняются исходные остановка, кадр и ожидаемое значение.
+watchrequest(endpoint: ref Endpoint, commands, results: ref Sys->FD, command: string): string
 {
     reply := disrpc(endpoint, commands, results, command);
     for (attempt := 0; attempt < 4 && disfield(reply, "error") == "busy"; ++attempt) {
@@ -78,7 +80,7 @@ readwatch(endpoint: ref Endpoint, commands, results: ref Sys->FD, command: strin
 # RU: Прочитать выбранную страницу в удерживаемой остановке.
 readwatchpage(endpoint: ref Endpoint, commands, results: ref Sys->FD, suffix, start, path: string): string
 {
-    return readwatch(endpoint, commands, results, "watch-page " + suffix + " " + endpoint.stop + " " + start + " " + path);
+    return watchrequest(endpoint, commands, results, "watch-page " + suffix + " " + endpoint.stop + " " + start + " " + path);
 }
 
 
@@ -234,7 +236,7 @@ diswatchwrite(endpoint: ref Endpoint, commands, results: ref Sys->FD, point: str
     path := hd tl tl fields;
     expected := hd tl tl tl fields;
     value := hd tl tl tl tl fields;
-    answer := disrpc(endpoint, commands, results, "watch-edit " + string endpoint.pid + " " +
+    answer := watchrequest(endpoint, commands, results, "watch-edit " + string endpoint.pid + " " +
         frame + " " + endpoint.stop + " " + path + " " + expected + " " + value);
     if (disfield(answer, "ok") != "true") {
         reason := disfield(answer, "error");
@@ -291,7 +293,7 @@ disstack(endpoint: ref Endpoint, commands, results: ref Sys->FD, view: ref Reply
         view.stack += marker + "#" + string i + " " + disframecaption(frames[i], symbols[i]) + "\n";
     }
     suffix := pid + " " + string frame;
-    graph := readwatch(endpoint, commands, results, "watch " + suffix);
+    graph := watchrequest(endpoint, commands, results, "watch " + suffix);
     if (disfield(graph, "ok") != "true" || disfield(graph, "steps") != endpoint.stop) {
         endpoint.observed = nil;
         return;
