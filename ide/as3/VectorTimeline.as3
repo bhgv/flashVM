@@ -163,7 +163,18 @@ package desktop {
                     return VectorTools.controlRequest(ticket, this.slot, x, y, 65);
                 }
             }
-            if (at.y < 0 || at.y >= 20 || at.x < 0 || at.x >= 245 || shift) {
+            if (at.y < 0 || at.y >= 20 || at.x < 0 || at.x >= 245) {
+                return "";
+            }
+            if (shift) {
+                if (this.keyState == "k") {
+                    if (at.x < 25 && this.frame > 2) {
+                        return VectorTools.controlRequest(ticket, this.slot, x, y, ctrl ? 74 : 72);
+                    }
+                    if (at.x >= 26 && at.x < 51 && this.frame < this.extent) {
+                        return VectorTools.controlRequest(ticket, this.slot, x, y, ctrl ? 75 : 73);
+                    }
+                }
                 return "";
             }
             if (at.x < 25 && this.frame > 1) {

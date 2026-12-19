@@ -48,6 +48,9 @@ scrubscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docum
         cursor.extent < 1 || cursor.document != doc) {
         return Idecore->Conflict;
     }
+    if (event.code >= SceneKeyEarlier && event.code <= SceneKeyCopyLater) {
+        return retimekey(cursor, vector, doc, event.code);
+    }
     if (event.code >= SceneKeyHold && event.code <= SceneKeyRemove) {
         return editkey(cursor, vector, doc, event.code);
     }

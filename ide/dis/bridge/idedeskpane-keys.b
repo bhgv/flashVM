@@ -96,3 +96,50 @@ editkey(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document
     }
     return editscenerows(cursor, vector, doc, rows[:tail] + inserted + rows[tail:]);
 }
+
+
+
+# EN: Move or duplicate the selected key without retiming labels or other layers.
+# RU: Сдвинуть или скопировать ключ без переноса меток и ключей других слоёв.
+retimekey(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, operation: int): int
+{
+    if (cursor.layers == nil || cursor.frame <= 1) {
+        return Idecore->Conflict;
+    }
+    target := cursor.frame - 1;
+    if (operation == SceneKeyLater || operation == SceneKeyCopyLater) {
+        target = cursor.frame + 1;
+    }
+    if (target <= 1 || target > cursor.extent) {
+        return Idecore->Conflict;
+    }
+    rows := doc.scene;
+    selected := cursor.layers.selected;
+    (first, body, tail, exact) := keyrange(rows, selected, cursor.frame);
+    (nil, nil, dest, occupied) := keyrange(rows, selected, target);
+    if (first < 0 || !exact || occupied) {
+        return Idecore->Conflict;
+    }
+    if (operation >= SceneKeyCopyEarlier) {
+        separator := "";
+        if (rows[dest-1] != '\n') {
+            separator = "\n";
+        }
+        created := "K|" + string target + "\n" + rows[body:tail];
+        if (created[len created-1] != '\n') {
+            created += "\n";
+        }
+        rows = rows[:dest] + separator + created + rows[dest:];
+    } else {
+        end := first + 2;
+        while (end < len rows && rows[end] != '\n') {
+            end++;
+        }
+        rows = rows[:first+2] + string target + rows[end:];
+    }
+    status := editscenerows(cursor, vector, doc, rows);
+    if (status == Idecore->Ok) {
+        showexposure(cursor, vector, doc, target);
+    }
+    return status;
+}

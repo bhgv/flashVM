@@ -200,6 +200,10 @@ the preceding held drawing by deleting the current key. The first key
 can be cleared. Locked layers keep their key contents. Key edits and
 visibility edits share Ctrl+Z and Ctrl+Y history.
 
+Shift-click a timeline arrow to move the selected key to an empty neighboring
+frame. Ctrl+Shift-click copies the key. In either case the view follows
+the destination. The first key, occupied frames and locked layers are protected. Frame labels and other layers keep their places.
+
 **+Layer** inserts an empty layer after the selected one. **Up** paints the
 layer later, in front of its neighbor, and **Down** paints it earlier.
 **Lock** protects its keys. Use **Unlock** to edit them again. Layer order,

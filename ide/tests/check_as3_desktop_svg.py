@@ -188,10 +188,14 @@ def main():
             if args.keys:
                 paired_exchange(work, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                                ("PASS AS3 inserted, cleared, removed and restored a scene key",), timeout=25)
+                                ("PASS AS3 inserted, cleared, removed and restored a scene key",
+                                 "PASS AS3 moved and duplicated a key while its frame label stayed at frame three"),
+                                timeout=25)
                 root_svg = ElementTree.parse(work / "Краска.svg").getroot()
                 metadata = root_svg.find("{*}metadata")
-                expected_svg = keys_scene.replace("L|Hidden|0", "K|4\nL|Hidden|0")
+                green = next(row for row in keys_scene.splitlines() if row.startswith("P|mark|0|2267477|"))
+                expected_svg = keys_scene.replace("K|3\n", f"K|2\n{green}\nK|3\n")
+                expected_svg = expected_svg.replace("L|Hidden|0", "K|4\nL|Hidden|0")
                 expected_metadata = ElementTree.fromstring(expected_svg).find("{*}metadata")
                 if metadata is None or metadata.text != expected_metadata.text:
                     raise RuntimeError(f"{mode}: the saved scene has unexpected key rows")

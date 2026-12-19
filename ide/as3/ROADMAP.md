@@ -106,6 +106,9 @@ working baseline. Earlier extended AS2 checks recorded
 a paired-scenario timeout and an SVG scrollbar rendering error. The standalone
 AS2 `live-movieclip-tree` check also fails to reach its success movie in the
 interpreter on v0.2326. The same failure remains in v0.2327.
+During the v0.2369 checks, the AS2 scene-list replay exited at step zero in
+two runs, once with an SVG worker error. A clean rebuild passed both
+modes. The v0.2368 comparison passed both modes twice.
 
 The AS3 vector pane receives counted Limbo snapshots. Its resident worker
 validates paths before the desktop paints them. SDL opens an SVG with straight
@@ -151,8 +154,9 @@ The replay compares layer flags and the regenerated cover. SDL inserts a
 held key, clears and removes it, checks Undo and Redo and reopens a saved
 blank exposure. SDL also verifies two directions of layer reordering, Undo
 and Redo, insertion and locking, saved metadata and the reopened cover.
-Layer names and deletion, key retiming and preview of nested clips, tweens
-and library assets remain open.
+The AS3 replay shifts a key in both directions, duplicates it onto an adjacent
+frame and checks the frame label and saved rows. Layer names and deletion,
+key dragging and preview of nested clips, tweens and library assets remain open.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and
@@ -173,9 +177,9 @@ presentation packages. SWF 9 is the AS3 target.
 | 7. Help and everyday desktop | Port the welcome screen, help, lessons, recent files, theme and language settings, zoom, fonts and other shell actions. | Launch with an empty workspace and again with saved settings. Check keyboard, mouse, zoom and touch on available target configurations. |
 | 8. Comparison and release | Run the same workflows in both packages, compare behavior and measure both under the same load. Make AS3 the default after acceptance and retain the AS2 launcher path. | Verify installed packages, the regression matrix, timings and the switch back to AS2. |
 
-**Next** — wire the remaining menu commands as their windows and
-services become available. The window stage still needs acceptance of the full
-shell gesture set.
+**Next** — complete the layer and key editors, then exercise a scene with a
+nested clip through playback and export. The earlier window and debugger stages
+still need full gesture and inspector acceptance.
 
 ## Checks for each stage
 

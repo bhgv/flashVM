@@ -106,6 +106,46 @@ static void advance_keys(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 inserted, cleared, removed and restored a scene key");
+        click(buttons.x, buttons.y);
+        break;
+    case 9:
+        if (!green || !layercaption(renderer, buttons, previous))
+        {
+            return;
+        }
+        swatch_chord(buttons.x, buttons.y, SDLK_LSHIFT, SDL_SCANCODE_LSHIFT, KMOD_LSHIFT);
+        break;
+    case 10:
+        if (!green || !layercaption(renderer, buttons, current) ||
+            memcmp(current, previous, sizeof(current)) == 0)
+        {
+            return;
+        }
+        swatch_chord(buttons.x + 26, buttons.y, SDLK_LSHIFT, SDL_SCANCODE_LSHIFT, KMOD_LSHIFT);
+        break;
+    case 11:
+        if (!green || !layercaption(renderer, buttons, current) ||
+            memcmp(current, previous, sizeof(current)) != 0)
+        {
+            return;
+        }
+        swatch_chord(buttons.x, buttons.y, SDLK_LSHIFT, SDL_SCANCODE_LSHIFT, KMOD_LSHIFT);
+        break;
+    case 12:
+        if (!green || !layercaption(renderer, buttons, current) ||
+            memcmp(current, previous, sizeof(current)) == 0)
+        {
+            return;
+        }
+        swatch_chord(buttons.x + 26, buttons.y, SDLK_LSHIFT, SDL_SCANCODE_LSHIFT, KMOD_LSHIFT | KMOD_LCTRL);
+        break;
+    case 13:
+        if (!green || pixel(renderer, buttons.x + 125, buttons.y + 22) != 0x324b61 ||
+            !layercaption(renderer, buttons, current) || memcmp(current, previous, sizeof(current)) != 0)
+        {
+            return;
+        }
+        puts("PASS AS3 moved and duplicated a key while its frame label stayed at frame three");
         click(25, 61);
         saving = 1;
         step = 0;

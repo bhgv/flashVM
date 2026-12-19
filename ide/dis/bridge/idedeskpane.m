@@ -29,6 +29,8 @@ Idedeskpane: module
     SceneLayerNext, SceneLayerVisibility: con iota + 63; # Select or toggle a scene layer.
     SceneKeyHold, SceneKeyBlank, SceneKeyRemove: con iota + 65; # Edit a root layer key.
     SceneLayerLock, SceneLayerAdd, SceneLayerUp, SceneLayerDown: con iota + 68; # Change layer structure.
+    SceneKeyEarlier, SceneKeyLater: con iota + 72; # Move a key to an empty neighboring frame.
+    SceneKeyCopyEarlier, SceneKeyCopyLater: con iota + 74; # Duplicate a key to an empty neighboring frame.
     StrokePoints: con 0; # Five hex digits per logical point.
     StrokeTimed: con 1; # Appends six digits of elapsed time.
     StrokeOutline: con 2; # Canonical outline bytes.
