@@ -50,6 +50,8 @@ for path in sys.argv[2:]:
         raise SystemExit(f"Wrong ELF target for {path}")
     print(f"PASS ELF64 machine {sys.argv[1]} for {path}", flush=True)
 PY
+test -f "$out/desktop-ide/default-as3"
+python3 tools/test_desktop_selection.py "$out"
 if ! readelf -d "$player" | grep 'NEEDED.*libSDL2'; then
     printf 'The installed player needs a shared SDL2 build for this replay.\n' >&2
     exit 2

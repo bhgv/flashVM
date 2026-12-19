@@ -54,9 +54,12 @@ the original FlashVM window remains open and accepts input. See [move an open De
 
 ## ActionScript presentation variants
 
-The installed launcher uses the current [AS2 desktop](as2/) by default.
-The [AS3 preview](as3/) uses the same Limbo bootstrap and runs as a
-separate asset package. See the [build and launch instructions](as3/README.md).
+In a dual installation, menu **8** and `./8.sh` open AS3. Select **8a**
+or run `./8.sh --as2` for AS2. The installed `run-desktop-ide.sh` accepts
+`--as2`, `--as3` and `--assets DIRECTORY`. The last selection wins.
+Compiler-free builds and standalone AS2 packages start AS2.
+
+[AS3](as3/README.md) · [AS2](as2/)
 
 ## Build, Debug and Terminal
 

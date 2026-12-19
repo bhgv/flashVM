@@ -38,7 +38,7 @@ install_desktop_ide() {
         copy_tree "$ROOT/ide/as3" "$destination/source/as3"
         printf '%s\n' '# DesktopIDE AS3' './run-desktop-ide.sh --document /path/to/scene.svg' \
             'Use --no-jit to run both interpreters. Install the FlashVM and DisVM packages alongside this directory.' \
-            'The desktop-ide sibling directory launches the AS2 presentation.' >"$destination/README-FIRSTSTEPS.md"
+            'Pass --as2 to start the sibling AS2 presentation.' >"$destination/README-FIRSTSTEPS.md"
         copy_file "$base/desktop-view-as3.swf" "$destination/desktop-view.swf"
         # EN/RU: Retire any sidecar left by a previous AS2 package copy / убрать прежние символы AS2.
         rm -f -- "$destination/desktop-view.swd"

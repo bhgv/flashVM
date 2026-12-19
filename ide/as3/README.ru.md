@@ -368,6 +368,11 @@ AS3 в ABC через FIR и связывает фильм через SWL. Пл�
 включён нативный компилятор. Оба скрипта используют соседние пакеты DisVM
 и FlashVM. Параметр `--no-jit` включает оба интерпретатора.
 
+В двойной установке пункт **8** и `./8.sh` открывают AS3. Для AS2 выберите
+**8a** или `./8.sh --as2`. Установленный `run-desktop-ide.sh` принимает
+`--as2`, `--as3` и `--assets КАТАЛОГ`. Действует последний указанный вариант.
+Сборка без компилятора AS3 и отдельно перенесённый пакет AS2 запускают AS2.
+
 ```sh
 ./build-workspace.sh --projects desktop-ide
 as2="$PWD/out/desktop-ide"
@@ -375,8 +380,8 @@ as3="$PWD/out/desktop-ide-as3"
 disvm="$PWD/out/disvm-runtime/disvm"
 player="$PWD/out/flashvm/flashvm_styx_player"
 
-"$as3/run-desktop-ide.sh"
 "$as2/run-desktop-ide.sh"
+"$as2/run-desktop-ide.sh" --as2
 ```
 
 Параметр `run-desktop-ide.sh --local-pair` запускает установленный плеер

@@ -255,12 +255,15 @@ EOF
         desktop-ide)
             base="$BUILD/disvm-runtime"
             source="$ROOT/ide"
+            # EN/RU: Clear the previous selection before a possible AS2-only rebuild / сброс перед сборкой только AS2.
+            rm -f -- "$destination/default-as3"
             install_desktop_ide "$base" "$destination" as2
             if [[ -f "$base/CMakeCache.txt" ]] && grep -qx 'DVM_RUNTIME_COMPILER:BOOL=ON' "$base/CMakeCache.txt"; then
                 install_desktop_ide "$base" "$OUT/desktop-ide-as3" as3
                 notices "$OUT/desktop-ide-as3" "$source"
                 printf 'component=desktop-ide-as3\nbuild=%s\nconfiguration=%s\n' "$base" "$CONFIG" \
                     >"$OUT/desktop-ide-as3/PACKAGE.txt"
+                touch "$destination/default-as3"
                 printf 'Installed desktop-ide-as3 -> %s\n' "$OUT/desktop-ide-as3"
             fi
             ;;

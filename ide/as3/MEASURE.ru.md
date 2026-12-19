@@ -47,7 +47,7 @@ python3 ide/tests/check_installed_svg_startup.py --launcher --measure --repeats 
 ## Проверка устройства
 
 В графическом сеансе без модуля проверки откройте один SVG командой
-`out/desktop-ide/run-desktop-ide.sh --local-pair --no-jit --document /путь/Scene.svg`.
+`out/desktop-ide/run-desktop-ide.sh --as2 --local-pair --no-jit --document /путь/Scene.svg`.
 Повторите с `out/desktop-ide-as3`, затем с AS2. Повторите тройку с `--jit`.
 
 1. На каждом запуске увеличьте и уменьшите масштаб через Ctrl+колесо, затем с трекпада. Сравните точку под указателем до и после возврата.

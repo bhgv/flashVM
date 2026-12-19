@@ -47,7 +47,7 @@ is outside this measurement.
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with
-`out/desktop-ide/run-desktop-ide.sh --local-pair --no-jit --document /path/to/Scene.svg`.
+`out/desktop-ide/run-desktop-ide.sh --as2 --local-pair --no-jit --document /path/to/Scene.svg`.
 Repeat with `out/desktop-ide-as3`, then AS2. Repeat the triple with `--jit`.
 
 1. On each launch zoom in and out with Ctrl+wheel, then with the trackpad. Compare the point under the pointer before and after the round trip.

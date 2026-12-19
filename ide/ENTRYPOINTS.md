@@ -8,7 +8,8 @@
 
 | Пункт / Entry | Команда в установленном пакете / Installed command | Назначение / Purpose |
 | --- | --- | --- |
-| 8 / desktop | `./8.sh` из корня или `sh run-desktop-ide.sh` из пакета | Парная IDE на Limbo и ActionScript. Два штатных процесса связаны локальным StyxRPC |
+| 8a / desktop-as2 | `./8.sh --as2` | AS2 в двойной установке / AS2 in a dual installation |
+| 8 / desktop | `./8.sh` из корня или `sh run-desktop-ide.sh` из пакета | AS3 при наличии обоих пакетов / AS3 when both packages are installed. Два штатных процесса связаны локальным StyxRPC |
 | 9 / editor | `sh run-ide.sh` в прежних пакетах | Прежний одиночный графический редактор |
 | 10 / lifecycle | `sh run-desktop-lifecycle.sh` | Переносимый пример независимых владельцев, завершения и нового документа |
 | 11 / pointer | `sh run-desktop-pointer.sh` | Переносимый пример Unicode-выделения и отклонения stale revision |

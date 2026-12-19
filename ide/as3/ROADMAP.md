@@ -251,7 +251,7 @@ presentation packages. SWF 9 is the AS3 target.
 | 5. Debugger and inspectors | Port breakpoints, stepping, pause, continue, Stop/Restart, stack, locals, Watch, source navigation and rebuild/apply. Add guest movie attachment and crash reporting. | Step through a compiled project and verify Watch across a new stop and a rebuild. Check acknowledged retirement of requests and owners on Stop/Restart and guest close. |
 | 6. Vector and scene authoring | Port SVG viewing and editing, pointer and node tools, brush, selection, layers and history. Then port MovieClip, timeline, keys, onion skin, playback and SWF export. | Edit a drawing with undo/redo, save and reopen it. Build a scene with labels and a nested clip, then verify its frames, playback and export. |
 | 7. Help and everyday desktop | Port the welcome screen, help, lessons, recent files, theme and language settings, zoom, fonts and other shell actions. | Launch with an empty workspace and again with saved settings. Check keyboard, mouse, zoom and touch on available target configurations. |
-| 8. Comparison and release | Run the same workflows in both packages, compare behavior and measure both under the same load. Make AS3 the default after acceptance and retain the AS2 launcher path. | Verify installed packages, the regression matrix, timings and the switch back to AS2. |
+| 8. Comparison and release | Run the same workflows in both packages, compare behavior and measure both under the same load. Make AS3 the default and retain the AS2 launcher path. | Verify installed packages, the regression matrix, timings and the switch back to AS2. |
 
 The AS3 right shelf opens the MovieClip catalog, including unplaced
 definitions. A native SDL replay edits a nested timeline and its key artwork,
@@ -332,11 +332,18 @@ passed the native x86-64 and arm64 launcher checks at v0.2406.
 
 [Timing procedure and hardware checklist](MEASURE.md)
 
+In a dual installation, menu **8** and `./8.sh` open AS3. Select **8a**
+or run `./8.sh --as2` for AS2. The installed `run-desktop-ide.sh` accepts
+`--as2`, `--as3` and `--assets DIRECTORY`. The last selection wins.
+Compiler-free builds and standalone AS2 packages start AS2.
+
+At the owner’s request v0.2409 selects AS3 ahead of hardware acceptance.
+
 **Remaining acceptance**
 
 - Verify zoom and physical touch before release.
 - Repeat timing on physical targets and complete the installed-package
-  matrix on riscv64. Then make AS3 the default.
+  matrix on riscv64.
 
 ## Checks for each stage
 

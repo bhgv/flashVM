@@ -350,6 +350,11 @@ DisVM native compiler is enabled. Both launchers use the same sibling
 DisVM and FlashVM packages. Pass `--no-jit` to a launcher to select both
 interpreters.
 
+In a dual installation, menu **8** and `./8.sh` open AS3. Select **8a**
+or run `./8.sh --as2` for AS2. The installed `run-desktop-ide.sh` accepts
+`--as2`, `--as3` and `--assets DIRECTORY`. The last selection wins.
+Compiler-free builds and standalone AS2 packages start AS2.
+
 ```sh
 ./build-workspace.sh --projects desktop-ide
 as2="$PWD/out/desktop-ide"
@@ -357,8 +362,8 @@ as3="$PWD/out/desktop-ide-as3"
 disvm="$PWD/out/disvm-runtime/disvm"
 player="$PWD/out/flashvm/flashvm_styx_player"
 
-"$as3/run-desktop-ide.sh"
 "$as2/run-desktop-ide.sh"
+"$as2/run-desktop-ide.sh" --as2
 ```
 
 Use `run-desktop-ide.sh --local-pair` to start the installed player over an

@@ -11,7 +11,7 @@ if [ "${1-}" = --out ]; then
     shift 2
 fi
 if [ "${1-}" = --help ]; then
-    printf '%s\n' 'Usage: ./8.sh [--out DIR] [--document PATH | --new PATH] [--jit | --no-jit] [--headless] [--capture PPM] [--socket PATH]'
+    printf '%s\n' 'Usage: ./8.sh [--out DIR] [--as2 | --as3] [--document PATH | --new PATH] [--jit | --no-jit] [--headless] [--capture PPM] [--socket PATH]'
     exit 0
 fi
 

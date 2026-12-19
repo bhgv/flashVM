@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[2]  # Checkout root for the default out/
 # dependency. prefix is an explicit path; return stable menu IDs and copied metadata.
 # RU: Обнаружить скрипты в prefix; вернуть стабильные номера и метаданные.
 def product_entries(prefix):
+    primary = prefix / "desktop-ide"
+    dual = (primary / "default-as3").is_file() and (prefix / "desktop-ide-as3/desktop-view.swf").is_file()
     rows = (
         ("4", "console", "Программа Dis", (prefix / "disvm-runtime/run-console.sh",), False),
         (
@@ -29,7 +31,7 @@ def product_entries(prefix):
         (
             "8",
             "desktop",
-            "IDE MovieClip: парный запуск DisVM + FlashVM, MDI, Draw/SVG, Limbo/AS, F7/F8",
+            "IDE MovieClip AS3" if dual else "IDE MovieClip AS2",
             (prefix / "desktop-ide/run-desktop-ide.sh",),
             True,
         ),
@@ -82,6 +84,8 @@ def product_entries(prefix):
         script = next((path for path in candidates if path.is_file()), None)
         if script is not None:
             entries[key] = (name, label, script, graphical)
+    if dual and "8" in entries:
+        entries["8a"] = ("desktop-as2", "IDE MovieClip AS2", entries["8"][2], True)
     return entries
 
 
@@ -92,6 +96,8 @@ def product_entries(prefix):
 def launch_product(entry, args, bash, interactive):
     name, label, script, graphical = entry
     command = [bash, str(script)]
+    if name == "desktop-as2":
+        command.append("--as2")
     if graphical:
         document = getattr(args, "document", None)
         if interactive and document is None:

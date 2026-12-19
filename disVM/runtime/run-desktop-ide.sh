@@ -7,6 +7,11 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 mode=--jit
 document=
 assets=$SCRIPT_DIR
+# EN: Only a completed dual install opts into the sibling movie. A relocated AS2 package still runs alone.
+# RU: Соседний фильм выбирается после полной двойной установки. Перенесённый отдельно пакет AS2 самодостаточен.
+if [ -f "$SCRIPT_DIR/default-as3" ] && [ -f "$SCRIPT_DIR/../desktop-ide-as3/desktop-view.swf" ]; then
+    assets=$SCRIPT_DIR/../desktop-ide-as3
+fi
 document_mode=--document
 capture=
 window=--window
@@ -17,13 +22,15 @@ while [ "$#" -gt 0 ]; do
     case "$1" in
         --jit|--no-jit) mode=$1; shift ;;
         --document|--new) document_mode=$1; document=${2:?missing document path}; shift 2 ;;
+        --as2) assets=$SCRIPT_DIR/../desktop-ide; shift ;;
+        --as3) assets=$SCRIPT_DIR/../desktop-ide-as3; shift ;;
         --assets) assets=${2:?missing assets path}; shift 2 ;;
         --socket) socket=${2:?missing socket path}; external=1; shift 2 ;;
         --local-pair) local_pair=1; shift ;;
         --capture) capture=${2:?missing capture path}; shift 2 ;;
         --headless) window=; shift ;;
         --help)
-            printf '%s\n' 'Usage: run-desktop-ide.sh [--document PATH | --new PATH] [--jit|--no-jit] [--headless] [--capture PPM] [--socket PATH | --local-pair] [--assets DIRECTORY]' \
+            printf '%s\n' 'Usage: run-desktop-ide.sh [--as2 | --as3] [--document PATH | --new PATH] [--jit|--no-jit] [--headless] [--capture PPM] [--socket PATH | --local-pair] [--assets DIRECTORY]' \
                 'Set DISVM_EXECUTABLE and FLASHVM_STYX_PLAYER to select separate VM installations.'
             exit 0 ;;
         *) printf 'Unknown paired desktop option: %s\n' "$1" >&2; exit 2 ;;

@@ -338,7 +338,7 @@ def main(argv=None):
     )
     parser.add_argument(
         "--launch",
-        choices=("console", "terminal", "services", "modules", "desktop",
+        choices=("console", "terminal", "services", "modules", "desktop", "desktop-as2",
                  "lifecycle", "pointer", "clipboard", "envelope", "pilot", "storage",
                  "syntax", "tokens", "flashvm-native", "resident-owners"),
         help="After a successful build launch an installed application; desktop is the MovieClip IDE",
@@ -348,8 +348,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.launch and args.no_install:
         parser.error("--launch requires installation; remove --no-install")
-    if args.document is not None and args.launch != "desktop":
-        parser.error("--document requires --launch desktop")
+    if args.document is not None and args.launch not in ("desktop", "desktop-as2"):
+        parser.error("--document requires --launch desktop or desktop-as2")
     if args.list_backends:
         show_backends()
         return 0
