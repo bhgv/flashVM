@@ -6,7 +6,7 @@
 
 /* EN: Move the background while keeping the left button held for a pixel observation.
  * RU: Сдвинуть фон и оставить левую кнопку нажатой для проверки пикселей. */
-static void table_motion(int x, int y, int end_x, int end_y)
+static void hold_drag(int x, int y, int end_x, int end_y)
 {
     SDL_Event event = {0};
     event.type = SDL_MOUSEBUTTONDOWN;
@@ -26,7 +26,7 @@ static void table_motion(int x, int y, int end_x, int end_y)
 
 /* EN: End a held drag after observing its separate preview.
  * RU: Завершить удерживаемый жест после проверки отдельного предпросмотра. */
-static void release_table(int x, int y)
+static void release_drag(int x, int y)
 {
     SDL_Event event = {0};
     event.type = SDL_MOUSEBUTTONUP;
@@ -54,7 +54,7 @@ static int table_roundtrip(SDL_Renderer *renderer, int title_x, int title_y)
         {
             return 0;
         }
-        table_motion(X, Y, X + DX, Y + DY);
+        hold_drag(X, Y, X + DX, Y + DY);
         break;
     case 1:
     case 3:
@@ -69,7 +69,7 @@ static int table_roundtrip(SDL_Renderer *renderer, int title_x, int title_y)
         }
         else
         {
-            release_table(X + DX, Y + DY);
+            release_drag(X + DX, Y + DY);
         }
         break;
     case 2:
@@ -77,8 +77,8 @@ static int table_roundtrip(SDL_Renderer *renderer, int title_x, int title_y)
         {
             return 0;
         }
-        release_table(X + DX, Y + DY);
-        table_motion(X, Y, X + DX, Y + DY);
+        release_drag(X + DX, Y + DY);
+        hold_drag(X, Y, X + DX, Y + DY);
         break;
     case 4:
         if (!menu_requested)

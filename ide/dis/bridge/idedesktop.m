@@ -29,6 +29,7 @@ Idedesktop: module
     DebugStatusView: con 65599; # Attached/local/stopped bits, command ID, Watch slot, separated source/locals summaries.
     ChromeTool, ChromeSelect, ChromeMaximize, ChromeViewport: con iota + 1;
     ChromeRecent: con 8; # App-owned one-based saved-file slot.
+    ChromeReorder: con 10; # Current ticket, source shelf slot and one payload word naming the destination slot.
     ChromeOpen: con 7; # Workspace path selected by the local file chooser.
     ChromeResize: con 6; # Root key and four hex words: signed left, top, width, height.
     ChromeFocus: con 5; # Local pane focus. Reply: base ticket, new ticket, focused slot.
@@ -67,6 +68,7 @@ Idedesktop: module
     PlaceWindows: con 17; # Mirror one ordered batch of FlashVM's window state.
     PlaceViewport, MaximizeWindow, ChromeAction: con iota + 18; # AS presentation and layout commands.
     SizeWindow: con 21; # Validated paired border drag; x/y=origin, caret/anchor=width/height.
+    ReorderShelf: con 22; # Move window to the rank of the shelf slot in x; keep the document owners and focus.
     StyleTableMax: con 268435456; # Root was maximized within the table stack.
     StyleManualSize: con 536870912; # Root has authored width and height in table pixels.
     MinWindowWidth: con 220; # Smallest usable horizontally resized pane.

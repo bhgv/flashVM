@@ -18,13 +18,26 @@ package desktop {
         private var ink:* = new VectorInk(); // EN/RU: Locally captured vector stroke / локальный штрих.
         private var tableLayout:* = null; // EN/RU: Layout captured by a background drag / раскладка, захваченная фоновым жестом.
         private var camera:* = null; // EN/RU: Camera at press for exact preview and cancellation / камера при нажатии для предпросмотра и отмены.
+        private var card:* = null; // EN/RU: Layout, button, original rank, slot and y / раскладка, карточка, исходная позиция, слот и y.
+        private var suppressShelfTap:Boolean = false; // EN/RU: Prevent a release from activating a dragged card / запретить открытие при отпускании карточки.
 
         // EN: Capture a corner for resizing or a title strip for moving.
         // RU: Захватить угол для изменения размера или заголовок для перемещения.
-        public function begin(target:*, x:Number, y:Number, ticket:String, sources:*):void {
+        public function begin(target:*, x:Number, y:Number, ticket:String, sources:*, layout:*, background:Boolean):void {
             var parent:* = target.parent;
             var ink:* = this.ink;
             var vectors:* = sources.vectors;
+            var cardRank:Number = layout.cardRank(target);
+            this.suppressShelfTap = false;
+            if (background) {
+                this.beginTable(layout, x, y);
+                return;
+            }
+            if (cardRank >= 0) {
+                this.card = [layout, target, cardRank, layout.shelfSlot(target), target.y];
+                this.pressY = y;
+                return;
+            }
             if (target is DesktopPane && ink.begin(vectors.drawing(target), ticket, x, y)) {
                 return;
             }
@@ -57,14 +70,21 @@ package desktop {
 
         public function captured():Boolean {
             var ink:* = this.ink;
-            return this.tableLayout != null || this.pane != null || ink.captured();
+            return this.card != null || this.tableLayout != null || this.pane != null || ink.captured();
         }
 
         public function clear():void {
             var ink:* = this.ink;
             var camera:* = this.camera;
             var tableLayout:* = this.tableLayout;
+            var card:* = this.card;
+            var shelfLayout:* = null;
             ink.cancel();
+            if (card != null) {
+                shelfLayout = card[0];
+                shelfLayout.placeCard(card[1], card[2]);
+                this.card = null;
+            }
             if (tableLayout != null) {
                 tableLayout.viewport(camera[0], camera[1], camera[2]);
                 this.tableLayout = null;
@@ -76,12 +96,12 @@ package desktop {
         public function slot():Number {
             var target:* = this.pane;
             var ink:* = this.ink;
-            return this.tableLayout != null ? 0 : target == null ? ink.slot : target.slot;
+            return this.card != null || this.tableLayout != null ? 0 : target == null ? ink.slot : target.slot;
         }
 
         // EN: Capture a drag starting on the empty table, with all coordinates in stage pixels.
         // RU: Захватить жест на свободном столе. Все координаты заданы в пикселях сцены.
-        public function beginTable(layout:*, x:Number, y:Number):void {
+        private function beginTable(layout:*, x:Number, y:Number):void {
             if (!this.captured() && x >= 80 && x < 940 && y >= 40 && y < 600) {
                 this.tableLayout = layout;
                 this.camera = layout.tableCamera();
@@ -97,6 +117,18 @@ package desktop {
             var ink:* = this.ink;
             var tableLayout:* = this.tableLayout;
             var camera:* = this.camera;
+            var card:* = this.card;
+            var shelfLayout:* = null;
+            if (card != null) {
+                shelfLayout = card[0];
+                if (Math.abs(y - this.pressY) >= 8) {
+                    this.suppressShelfTap = true;
+                }
+                if (this.suppressShelfTap) {
+                    shelfLayout.placeCard(card[1], shelfLayout.dragRank(card[4] + 14 + (y - this.pressY)));
+                }
+                return;
+            }
             if (tableLayout != null) {
                 tableLayout.viewport(Math.max(0, Math.min(26000, camera[0] + Math.round(this.pressY - y))), camera[1],
                     Math.max(-4096, Math.min(4096, camera[2] + Math.round(x - this.pressX))));
@@ -139,6 +171,13 @@ package desktop {
             var tableLayout:* = this.tableLayout;
             var before:* = this.camera;
             var after:* = null;
+            var card:* = this.card;
+            if (card != null) {
+                this.move(x, y);
+                message = this.finishCard(ticket, x, y, card);
+                this.card = null;
+                return message == "" ? null : [message, false];
+            }
             if (tableLayout != null) {
                 this.move(x, y);
                 after = tableLayout.tableCamera();
@@ -180,6 +219,32 @@ package desktop {
         }
 
 
+        // EN: Restore a card dropped on the table or commit its new rank using two stable slots.
+        // RU: Восстановить карточку над столом либо подтвердить перестановку по двум устойчивым слотам.
+        private function finishCard(ticket:String, x:Number, y:Number, card:*):String {
+            var layout:* = card[0];
+            var rank:Number = layout.cardRank(card[1]);
+            if (x >= 105 && x < 940 && y >= 40 && y < 600) {
+                layout.placeCard(card[1], card[2]);
+                this.suppressShelfTap = true;
+                return this.restoreRequest(ticket, card[3]);
+            }
+            if (x >= 0 && x < 80 && y >= 152 && y < 600 && rank != card[2]) {
+                return "fvd1:00000001000000010001002e" + ticket + "0000000a" +
+                    this.word(card[3]) + this.word(layout.displacedSlot(card[2], rank));
+            }
+            layout.placeCard(card[1], card[2]);
+            return "";
+        }
+
+
+        // EN: Distinguish a tap from the click emitted after a drag release.
+        // RU: Отличить короткое нажатие от щелчка после отпускания перетащенной карточки.
+        public function allowsShelfTap():Boolean {
+            return !this.suppressShelfTap;
+        }
+
+
         // EN: Return the next credited fragment of a released stroke.
         // RU: Выдать следующий фрагмент завершённого штриха по кредиту.
         public function nextInk():String {
@@ -192,8 +257,11 @@ package desktop {
         // RU: Отменить предпросмотр камеры или штрих до отправки изменений.
         public function cancelPreview(event:*):Boolean {
             var ink:* = this.ink;
-            if (event.keyCode != 27 || (this.tableLayout == null && !ink.captured())) {
+            if (event.keyCode != 27 || (this.card == null && this.tableLayout == null && !ink.captured())) {
                 return false;
+            }
+            if (this.card != null) {
+                this.suppressShelfTap = true;
             }
             this.clear();
             event.preventDefault();

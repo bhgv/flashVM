@@ -72,6 +72,7 @@ static void drag(int x, int y, int dx, int dy)
 
 
 #include "paired-sdl-as3-table.inc"
+#include "paired-sdl-as3-shelf-order.inc"
 
 
 /* EN: Locate a flat tab background in the visible MDI group.
@@ -256,6 +257,10 @@ static void advance(SDL_Renderer *renderer)
         click(25, 160);
         break;
     case 16:
+        if (!reorder_shelf(renderer, inactive_x, inactive_y))
+        {
+            return;
+        }
         if (pixel(renderer, inactive_x, inactive_y) != 0x4b657d || pixel(renderer, 13, 160) != 0x336d73 ||
             pixel(renderer, grip_x + GrowX, grip_y + GrowY) != 0x7394af ||
             pixel(renderer, grip_x, grip_y) == 0x7394af) { return; }
@@ -286,12 +291,12 @@ static void advance(SDL_Renderer *renderer)
     case 19:
         if (pixel(renderer, inactive_x, inactive_y) == 0x4b657d ||
             pixel(renderer, 13, 160) != 0x30445b) { return; }
-        click(25, 160);
+        drag(25, 160, 125, 12);
         break;
     case 20:
         if (pixel(renderer, 13, 160) == 0x30445b ||
             !title(renderer, 0x4b657d, &x, &y) || !source_visible(renderer, x, y)) { return; }
-        puts("PASS AS3 docked the source by dragging its title and restored it from the shelf");
+        puts("PASS AS3 docked the source by its title and restored it by dragging the shelf card");
         click(25, 61);
         break;
     case 21:

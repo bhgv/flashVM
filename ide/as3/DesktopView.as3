@@ -129,13 +129,13 @@ package {
                 }
             }
             if (event.type == "click") {
-                this.activate(pane);
+                this.activate(pane, true);
             }
         }
 
         // EN: Route a pointer or keyboard activation of a borrowed control.
         // RU: Передать нажатие мышью или клавиатурой заимствованному контролу.
-        private function activate(target:*):void {
+        private function activate(target:*, pointer:Boolean):void {
             var layout:* = this.layout;
             var gesture:* = this.gesture;
             var menu:* = this.popup;
@@ -150,7 +150,7 @@ package {
                 this.finishDialog(false);
             } else if (this.fileTicket != "") {
                 this.closeMenu();
-            } else if (docked != 0 && !this.waiting && this.ticket != "") {
+            } else if (docked != 0 && !this.waiting && this.ticket != "" && (!pointer || gesture.allowsShelfTap())) {
                 this.pending = gesture.restoreRequest(this.ticket, docked);
                 this.waiting = true;
                 this.closeMenu();
@@ -280,7 +280,7 @@ package {
                 } else if (event.keyCode == 27) {
                     this.closeMenu();
                 } else if (event.keyCode == 13 || event.keyCode == 32) {
-                    this.activate(event.target);
+                    this.activate(event.target, false);
                 }
             }
         }
@@ -470,11 +470,8 @@ package {
             var pane:* = event.target;
             var confirm:* = this.confirmation;
             if (!this.waiting && this.fileTicket == "" && this.ticket != "" && !confirm.visible) {
-                if (pane == this && this.openButton == null) {
-                    gesture.beginTable(this.layout, event.stageX, event.stageY);
-                } else {
-                    gesture.begin(pane, event.stageX, event.stageY, this.ticket, this.sources);
-                }
+                gesture.begin(pane, event.stageX, event.stageY, this.ticket, this.sources,
+                    this.layout, pane == this && this.openButton == null);
             }
         }
         // EN/RU: Preview motion until release / показывать движение до отпускания.

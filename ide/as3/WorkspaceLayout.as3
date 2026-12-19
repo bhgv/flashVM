@@ -124,6 +124,46 @@ package desktop {
         }
 
 
+        // EN: Return the displayed rank of a shelf button, or -1 for any other control.
+        // RU: Вернуть видимую позицию карточки или -1 для любого другого контрола.
+        public function cardRank(button:*):Number {
+            var shelf:* = this.shelf;
+            return button != null && button.parent == shelf ? shelf.getChildIndex(button) : -1;
+        }
+
+
+        // EN: Reposition a borrowed shelf button locally while keeping its slot and thumbnail.
+        // RU: Переставить заимствованную карточку локально, сохранив слот и миниатюру.
+        public function placeCard(button:*, rank:Number):void {
+            var shelf:* = this.shelf;
+            var card:* = null;
+            if (shelf.getChildIndex(button) == rank) {
+                return;
+            }
+            shelf.setChildIndex(button, rank);
+            for (var index:Number = 0; index < shelf.numChildren; index = index + 1) {
+                card = shelf.getChildAt(index);
+                card.y = 152 + index * 31;
+            }
+        }
+
+
+        // EN: Resolve a stage y to the nearest row and clip it to the retained shelf.
+        // RU: Найти ближайший к координате y ряд в пределах удерживаемой полки.
+        public function dragRank(y:Number):Number {
+            var shelf:* = this.shelf;
+            return Math.max(0, Math.min(shelf.numChildren - 1, Math.round((y - 166) / 31)));
+        }
+
+
+        // EN: Return the stable slot of the button displaced by the completed drag.
+        // RU: Вернуть устойчивый слот карточки, сдвинутой завершённым жестом.
+        public function displacedSlot(previous:Number, rank:Number):Number {
+            var shelf:* = this.shelf;
+            return this.shelfSlot(shelf.getChildAt(rank + (rank > previous ? -1 : 1)));
+        }
+
+
         // EN: Attach a copied preview to the current shelf card for the given slot.
         // RU: Присоединить скопированный эскиз к текущей карточке слота.
         public function shelfImage(slot:Number, image:*):void {

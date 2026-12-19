@@ -445,6 +445,23 @@ paneitem(window: ref Window, index, width, height, focus, moving, zooming: int):
 }
 
 
+# EN: Move one thumbnail between valid ranks in the layout owner's array.
+# RU: Переместить миниатюру между действительными позициями массива у владельца раскладки.
+reorderthumbnail(order: array of int, previous, destination: int)
+{
+    slot := order[previous];
+    while (previous < destination) {
+        order[previous] = order[previous + 1];
+        previous++;
+    }
+    while (previous > destination) {
+        order[previous] = order[previous - 1];
+        previous--;
+    }
+    order[destination] = slot;
+}
+
+
 # Build fresh scene descriptors. Each stack entry owns its whole visible
 # subtree, so raising a root also raises its tabs, pane and close control.
 scene(windows: array of ref Window, width, height, scroll, focus, drawer, moving, zooming: int,
@@ -753,6 +770,25 @@ serve(requests: chan of Request)
                 deskpan = nextpan;
                 scroll = nextscroll;
                 status = Ok;
+            } else if (request.operation == ReorderShelf && request.ticket == ticket &&
+                       request.window >= 1 && request.window <= len windows &&
+                       request.x >= 1 && request.x <= len windows) {
+                sizes := thumbsizes(windows, width, height);
+                if (sizes[request.window - 1] > 0 && sizes[request.x - 1] > 0) {
+                    source := 0;
+                    destination := 0;
+                    for (rank := 0; rank < len thumbnails; rank++) {
+                        if (thumbnails[rank] == request.window - 1) {
+                            source = rank;
+                        }
+                        if (thumbnails[rank] == request.x - 1) {
+                            destination = rank;
+                        }
+                    }
+                    reorderthumbnail(thumbnails, source, destination);
+                    changed = source != destination;
+                    status = Ok;
+                }
             } else if (request.operation == ChromeAction && request.ticket == ticket &&
                        (request.window == Help || request.window == ShowAll || request.window == MaxNorm)) {
                 (drawer, focus, action) = toolactivate(windows, drawer, focus, request.window);
@@ -1247,15 +1283,8 @@ serve(requests: chan of Request)
                                 changed = 1;
                             }
                             changed = changed || rank != thumbdrag;
-                            while (thumbdrag < rank) {
-                                thumbnails[thumbdrag] = thumbnails[thumbdrag + 1];
-                                thumbdrag++;
-                            }
-                            while (thumbdrag > rank) {
-                                thumbnails[thumbdrag] = thumbnails[thumbdrag - 1];
-                                thumbdrag--;
-                            }
-                            thumbnails[rank] = slot;
+                            reorderthumbnail(thumbnails, thumbdrag, rank);
+                            thumbdrag = rank;
                         }
                         if (toolpress != 0 && (y - starty > 8 || starty - y > 8)) {
                             toolpress = 0;

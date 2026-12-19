@@ -27,6 +27,10 @@ detaches it. The paired replay switches tabs and detaches the active editor.
 It also moves, resizes and maximizes the MDI group, then verifies the restored
 rectangle and selected tab. The shelf lists the documents in the committed
 Limbo order. The replay selects an open document and restores a docked one.
+Dragging along the shelf rearranges its cards and Escape restores their
+previous order. The SDL replay verifies both directions of reordering
+without changing focus. It restores a docked source by dragging its card
+onto the table.
 AS3 copies the pane's pixels for each source, terminal and SVG shelf card.
 Open cards follow changed text, window size and accepted vector geometry.
 The SVG replay checks the visible thumbnail during drawing, Undo and Redo.

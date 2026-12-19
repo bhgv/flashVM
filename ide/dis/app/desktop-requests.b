@@ -232,6 +232,19 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
     if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
         (event.flags == desktop.view.ticket || stablefile != 0 || command.debugpoint != "" ||
             namedtask || namedframe || watchpage || watchedit) && (!desktop.modal || watchpage) && !desktop.closing) {
+        if (event.first == desk->ChromeReorder && len event.text == 8) {
+            (valid, destination) := codec->parseword(array of byte event.text, 0);
+            if (valid && destination >= 1 && destination <= len windows &&
+                event.second >= 1 && event.second <= len windows) {
+                desktop.request.operation = desk->ReorderShelf;
+                desktop.request.ticket = desktop.view.ticket;
+                desktop.request.window = event.second;
+                desktop.request.x = destination;
+                desktop.view = deskcall(layout, desktop.request);
+                desktop.refresh = 0;
+                return 1;
+            }
+        }
         if (event.first == desk->ChromeViewport && len event.text == 8) {
             (valid, pan) := codec->parseword(array of byte event.text, 0);
             pan = signedoffset(pan);

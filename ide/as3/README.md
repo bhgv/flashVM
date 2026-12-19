@@ -20,7 +20,8 @@ pane to focus it, drag its title bar to move it, or drag the bottom-right
 corner to resize it. Double-click the title or click its square to maximize
 the pane or restore its previous size. Click the dash or drag the title to
 the left shelf to dock an ordinary pane at its original position.
-The left shelf shows the workspace documents
+Drag a card along the left shelf to reorder it, or onto the table to restore
+its window. Escape cancels a held reorder. The left shelf shows the workspace documents
 in Limbo's order. Source, terminal and SVG cards show a small copy of the
 displayed pane. The copy follows text, terminal output, accepted SVG geometry
 and window size. The last visible copy is retained when the pane is docked. Selecting a
