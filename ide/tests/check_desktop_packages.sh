@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Copyright (c) 2026 bhgv
+# EN: Build and verify both installed desktop views on the selected Linux64 userspace.
+# RU: Собрать и проверить оба установленных рабочих стола в заданной среде Linux64.
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "$0")/../.." && pwd) # EN/RU: Workspace sources / исходники проекта.
+cd "$root"
+arch=${1:?expected x86_64, aarch64 or riscv64} # EN/RU: Required target ABI / целевой ABI.
+build=${2:-"$root/build/desktop-matrix"}       # EN/RU: CMake trees and probe / сборка и модуль проверки.
+out=${3:-"$root/out"}                         # EN/RU: Product root / папка установки.
+timeout=${4:-45}                              # EN/RU: Seconds for a launch / секунд на запуск.
+
+if [[ $(uname -s) != Linux || $(uname -m) != "$arch" ]]; then
+    printf 'Expected Linux %s, running %s\n' "$arch" "$(uname -sm)" >&2
+    exit 2
+fi
+case "$arch" in
+    x86_64) machine=62 ;;
+    aarch64) machine=183 ;;
+    riscv64) machine=243 ;;
+    *) printf 'Unsupported target %s\n' "$arch" >&2; exit 2 ;;
+esac
+
+# EN: The SDL replay interposes the shared library. An SDK can also be supplied by the caller.
+# RU: Сценарий SDL перехватывает вызовы динамической библиотеки. SDK можно указать извне.
+export SDL2_DIR=${SDL2_DIR:-"/usr/lib/$(cc -print-multiarch)/cmake/SDL2"}
+if [[ ! -d "$SDL2_DIR" ]]; then
+    printf 'Missing shared SDL2 SDK at %s\n' "$SDL2_DIR" >&2
+    exit 2
+fi
+./build-workspace.sh --projects desktop-ide --build-root "$build" --out "$out" --jobs "${JOBS:-4}"
+read -r -a flags <<<"$(sdl2-config --cflags)"
+cc -std=c99 -shared -fPIC "${flags[@]}" ide/tests/paired-sdl-installed-svg.c -o "$build/installed-svg.so" -ldl
+disvm="$out/disvm-runtime/disvm"          # EN/RU: Installed Dis runtime / установленный DisVM.
+player="$out/flashvm/flashvm_styx_player" # EN/RU: Paired player / парный плеер.
+
+# EN: Reject a host tool or probe accidentally staged in place of a target ELF.
+# RU: Исключить случайную подмену целевого ELF программой или модулем хоста.
+python3 - "$machine" "$disvm" "$player" "$build/installed-svg.so" <<'PY'
+from pathlib import Path
+import sys
+
+for path in sys.argv[2:]:
+    with Path(path).open("rb") as stream:
+        header = stream.read(20)
+    if header[:6] != b"\x7fELF\x02\x01" or int.from_bytes(header[18:20], "little") != int(sys.argv[1]):
+        raise SystemExit(f"Wrong ELF target for {path}")
+    print(f"PASS ELF64 machine {sys.argv[1]} for {path}", flush=True)
+PY
+if ! readelf -d "$player" | grep 'NEEDED.*libSDL2'; then
+    printf 'The installed player needs a shared SDL2 build for this replay.\n' >&2
+    exit 2
+fi
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 ide/tests/check_installed_svg_startup.py \
+    --disvm "$disvm" --player "$player" --as2 "$out/desktop-ide" --as3 "$out/desktop-ide-as3" \
+    --native-events "$build/installed-svg.so" --launcher --gestures --repeats 1 --timeout "$timeout"

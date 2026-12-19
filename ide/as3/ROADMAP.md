@@ -307,6 +307,20 @@ close while installing a breakpoint. A new debugger handle verifies the
 retained stop and the installed line, clears the breakpoint and resumes.
 These SDL replays passed in both VM modes on Linux x86-64.
 
+Run the [installed matrix](../tests/check_desktop_packages.sh) from the
+repository root with `bash ide/tests/check_desktop_packages.sh "$(uname -m)"`.
+On Linux x86_64, aarch64 or riscv64 it builds with the workspace compilers,
+verifies both runtime ELF headers and the SDL probe, then exercises the
+installed launchers. Use shared SDL2 2.26+ development files with
+`sdl2-config` on PATH. Set `SDL2_DIR` to the SDK's CMake directory outside
+Debian-style installations. Optional arguments after the architecture are
+the build directory, installation directory and per-launch timeout in seconds
+(defaults `build/desktop-matrix`, `out`, 45). Use a separate output directory
+while an installed player is running. A wrong architecture or missing
+acknowledgement fails the check. [CI](../../.github/workflows/desktop-packages.yml)
+uses native x86-64 and arm64 jobs and an emulated RV64 userspace. All use
+SDL dummy. Record physical input and timing independently.
+
 **Remaining acceptance**
 
 - Check the visible equivalents of inspector keyboard commands.
