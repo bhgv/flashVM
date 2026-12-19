@@ -28,6 +28,10 @@ resolvedesktopinput(desktop: ref DesktopState, event: ref Uibridge->Message, com
     shown := desktop.shown;
     layout := desktop.layout;
 
+    if (event.kind == codec->Request && event.code == desk->SceneKeyDrop) {
+        handledkeydrop(desktop, event);
+        return 1;
+    }
     if (event.kind == codec->Request && event.code == desk->PointerEvent &&
         (len array of byte event.text == 32 || len array of byte event.text == 40)) {
         (phaseok, phase) := codec->parseword(array of byte event.text, 0);
@@ -336,4 +340,47 @@ resolvedesktopinput(desktop: ref DesktopState, event: ref Uibridge->Message, com
         }
     }
     return 0;
+}
+
+
+
+# EN: Resolve one retained frame-grid release through the frontmost vector owner.
+# RU: Передать отпускание в сетке кадров верхнему владельцу векторного окна.
+handledkeydrop(desktop: ref DesktopState, event: ref Uibridge->Message)
+{
+    codec := desktop.codec;
+    panes := desktop.panes;
+    desk := desktop.desk;
+    data := array of byte event.text;
+    if (!desktop.paired || desktop.modal != 0 || desktop.closing != 0 ||
+        event.flags != desktop.view.ticket || len data != 40) {
+        return;
+    }
+    (slotok, slot) := codec->parseword(data, 0);
+    (revisionok, revision) := codec->parseword(data, 8);
+    (sourceok, source) := codec->parseword(data, 16);
+    (targetok, target) := codec->parseword(data, 24);
+    (modeok, mode) := codec->parseword(data, 32);
+    if (!slotok || !revisionok || !sourceok || !targetok || !modeok || mode < 0 || mode > 2 ||
+        slot < 1 || slot > len desktop.windows || desktop.windows[slot-1] == nil ||
+        desktop.shown[slot-1].kind != panes->Vector || desktop.shown[slot-1].revision != revision) {
+        return;
+    }
+    desktop.request.operation = desk->TextHit;
+    desktop.request.window = slot;
+    desktop.request.ticket = event.flags;
+    desktop.request.x = event.first;
+    desktop.request.y = event.second;
+    admitted := deskcall(desktop.layout, desktop.request);
+    if (admitted.status != desk->Ok) {
+        return;
+    }
+    if (desktop.active != slot) {
+        panefocuslost(desktop.windows[desktop.active-1], panes, codec);
+    }
+    desktop.active = slot;
+    desktop.request.operation = desk->Activate;
+    desktop.view = deskcall(desktop.layout, desktop.request);
+    panecall(desktop.windows[slot-1], panes->VectorControl, "",
+        ref Uibridge->Message(codec->Request, 0, panes->SceneKeyMove + mode, revision, source, target, ""));
 }

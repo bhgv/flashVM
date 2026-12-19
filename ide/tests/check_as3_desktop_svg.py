@@ -73,6 +73,7 @@ def main():
     scenarios.add_argument("--paint", action="store_true", help="verify independent SVG colors and opacity")
     scenarios.add_argument("--timeline", action="store_true", help="scrub a layered vector scene")
     scenarios.add_argument("--structure", action="store_true", help="reorder and lock SVG scene layers")
+    scenarios.add_argument("--key-drag", action="store_true", help="drag SVG keys across the timeline grid")
     scenarios.add_argument("--keys", action="store_true", help="author and reopen SVG scene keys")
     scenarios.add_argument("--layers", action="store_true", help="author and reopen SVG layer visibility")
     scenarios.add_argument("--appearance", action="store_true", help="enter all exact selected SVG paint values")
@@ -81,6 +82,7 @@ def main():
     scenarios.add_argument("--nodes", action="store_true", help="convert the span between two selected anchors")
     args = parser.parse_args()
     keys_scene = SCENE.replace("L|Back|1\n", "L|Back|1|1\n")
+    drag_scene = keys_scene.replace("M|4|4", "M|4|6")
     structure_scene = SCENE.replace("M 520 150 L 830 150 L 830 450 L 520 450 Z",
                                     "M 190 190 L 390 190 L 390 410 L 190 410 Z")
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
@@ -99,8 +101,8 @@ def main():
             (work / "other.svg").write_text(SECOND, encoding="utf-8")
             if args.paint or args.opacity or args.colors or args.appearance:
                 (work / "Styled.svg").write_text(PAINT, encoding="utf-8")
-            if args.timeline or args.layers or args.keys or args.structure:
-                scene = structure_scene if args.structure else keys_scene if args.keys else SCENE
+            if args.timeline or args.layers or args.keys or args.structure or args.key_drag:
+                scene = structure_scene if args.structure else drag_scene if args.key_drag else keys_scene if args.keys else SCENE
                 (work / "Scene.svg").write_text(scene, encoding="utf-8")
             if args.nodes:
                 (work / "Nodes.svg").write_text(NODES, encoding="utf-8")
@@ -111,7 +113,7 @@ def main():
 
             def desktop(connection, document_path=None):
                 document = ("--document", document_path or "/Styled.svg") if args.paint or args.opacity or args.colors or args.appearance else ()
-                if args.timeline or args.layers or args.keys or args.structure:
+                if args.timeline or args.layers or args.keys or args.structure or args.key_drag:
                     document = ("--document", document_path or "/Scene.svg")
                 if args.nodes:
                     document = ("--document", "/Nodes.svg")
@@ -140,9 +142,13 @@ def main():
                     scenario = ("FVM_PAIRED_TEST_AS3_STRUCTURE=1",)
                     if reopen:
                         scenario += ("FVM_PAIRED_TEST_REOPEN_STRUCTURE=1",)
-                if args.keys:
+                if args.keys or args.key_drag:
                     scenario = ("FVM_PAIRED_TEST_AS3_KEYS=1",)
-                    if reopen:
+                    if args.key_drag:
+                        scenario += ("FVM_PAIRED_TEST_KEY_DRAG=1",)
+                        if reopen:
+                            scenario += ("FVM_PAIRED_TEST_REOPEN_KEY_DRAG=1",)
+                    elif reopen:
                         scenario += ("FVM_PAIRED_TEST_REOPEN_KEYS=1",)
                 if args.nodes:
                     scenario = ("FVM_PAIRED_TEST_AS3_NODES=1",)
@@ -184,6 +190,24 @@ def main():
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                                 ("PASS AS3 reopened the reordered scene",), timeout=25)
                 print(f"PASS {mode}: layer order, lock, rename, delete, history and reopened cover", flush=True)
+                continue
+
+            if args.key_drag:
+                paired_exchange(work, player, desktop,
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS AS3 key preview refused an occupied frame and cancelled with Escape",
+                                 "PASS AS3 moved and copied the key by drag with Undo and Redo"), timeout=25)
+                root_svg = ElementTree.parse(work / "Краска.svg").getroot()
+                metadata = root_svg.find("{*}metadata")
+                green = next(row for row in drag_scene.splitlines() if row.startswith("P|mark|0|2267477|"))
+                expected = drag_scene.replace("K|3\n", f"K|2\n{green}\nK|6\n")
+                if metadata is None or metadata.text != ElementTree.fromstring(expected).find("{*}metadata").text:
+                    raise RuntimeError(f"{mode}: the saved scene has unexpected dragged keys or labels")
+                paired_exchange(work, lambda connection: player(connection, True),
+                                lambda connection: desktop(connection, "/Краска.svg"),
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS AS3 reopened the dragged key exposures",), timeout=25)
+                print(f"PASS {mode}: timeline drag preview, refusal, cancellation, move, copy and reopening", flush=True)
                 continue
 
             if args.keys:

@@ -33,6 +33,7 @@ Idedeskpane: module
     SceneKeyCopyEarlier, SceneKeyCopyLater: con iota + 74; # Duplicate a key to an empty neighboring frame.
     ReadLayerName, ApplyLayerName: con iota + 76; # Read exact selection and rename its layer.
     SceneLayerDelete: con 78; # Remove one unlocked layer with Undo.
+    SceneKeyMove, SceneKeyCopy, SceneSeek: con iota + 79; # Explicit source and destination frame.
     StrokePoints: con 0; # Five hex digits per logical point.
     StrokeTimed: con 1; # Appends six digits of elapsed time.
     StrokeOutline: con 2; # Canonical outline bytes.

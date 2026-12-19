@@ -158,8 +158,10 @@ and Redo, insertion and locking, saved metadata and the reopened cover.
 The AS3 replay shifts a key in both directions, duplicates it onto an adjacent
 frame and checks the frame label and saved rows. SDL rejects a duplicate
 layer name, applies a unique one and checks layer deletion through Undo,
-Redo, Save As and reopening. Key dragging and preview of nested clips,
-tweens and library assets remain open.
+Redo, Save As and reopening. SDL drags a key across the visible page,
+previews a free and an occupied destination, cancels with Escape, moves the
+key, checks Undo and Redo and duplicates it by Ctrl-drag. Preview of nested
+clips, tweens and library assets remains open.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and
@@ -180,8 +182,7 @@ presentation packages. SWF 9 is the AS3 target.
 | 7. Help and everyday desktop | Port the welcome screen, help, lessons, recent files, theme and language settings, zoom, fonts and other shell actions. | Launch with an empty workspace and again with saved settings. Check keyboard, mouse, zoom and touch on available target configurations. |
 | 8. Comparison and release | Run the same workflows in both packages, compare behavior and measure both under the same load. Make AS3 the default after acceptance and retain the AS2 launcher path. | Verify installed packages, the regression matrix, timings and the switch back to AS2. |
 
-**Next** — complete the layer and key editors, then exercise a scene with a
-nested clip through playback and export. The earlier window and debugger stages
+**Next** — exercise a scene with a nested clip through playback and export. The earlier window and debugger stages
 still need full gesture and inspector acceptance.
 
 ## Checks for each stage

@@ -99,44 +99,72 @@ editkey(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document
 
 
 
+# EN: Copy twelve presence markers for the selected layer on the current page.
+# RU: Скопировать двенадцать признаков ключей выбранного слоя на текущей странице.
+keypage(cursor: ref SceneCursor): string
+{
+    page := "............";
+    first := ((cursor.frame - 1) / len page) * len page + 1;
+    selected := cursor.layers.selected;
+    starts := layerstarts(cursor.document.scene, len cursor.layers.names);
+    rows := cursor.document.scene[starts[selected]:starts[selected+1]];
+    sys := load Sys Sys->PATH;
+    (unused, lines) := sys->tokenize(rows, "\n");
+    for (; lines != nil; lines = tl lines) {
+        row := hd lines;
+        if (row[0] == 'K') {
+            cell := int row[2:] - first;
+            if (cell >= 0 && cell < len page) {
+                page[cell] = 'k';
+            }
+        }
+    }
+    return page;
+}
+
+
 # EN: Move or duplicate the selected key without retiming labels or other layers.
 # RU: Сдвинуть или скопировать ключ без переноса меток и ключей других слоёв.
 retimekey(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, operation: int): int
 {
-    if (cursor.layers == nil || cursor.frame <= 1) {
-        return Idecore->Conflict;
-    }
     target := cursor.frame - 1;
     if (operation == SceneKeyLater || operation == SceneKeyCopyLater) {
         target = cursor.frame + 1;
     }
-    if (target <= 1 || target > cursor.extent) {
+    return movescenekey(cursor, vector, doc, cursor.frame, target, operation >= SceneKeyCopyEarlier);
+}
+
+
+# EN: Move or copy the named exact key to a free frame within the selected track.
+# RU: Перенести или скопировать точный ключ на свободный кадр выбранного слоя.
+movescenekey(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, source, target, duplicate: int): int
+{
+    if (cursor.layers == nil || source <= 1 || source > cursor.extent ||
+        target <= 1 || target > cursor.extent || source == target) {
         return Idecore->Conflict;
     }
     rows := doc.scene;
     selected := cursor.layers.selected;
-    (first, body, tail, exact) := keyrange(rows, selected, cursor.frame);
+    (first, body, tail, exact) := keyrange(rows, selected, source);
     (nil, nil, dest, occupied) := keyrange(rows, selected, target);
     if (first < 0 || !exact || occupied) {
         return Idecore->Conflict;
     }
-    if (operation >= SceneKeyCopyEarlier) {
-        separator := "";
-        if (rows[dest-1] != '\n') {
-            separator = "\n";
-        }
-        created := "K|" + string target + "\n" + rows[body:tail];
-        if (created[len created-1] != '\n') {
-            created += "\n";
-        }
-        rows = rows[:dest] + separator + created + rows[dest:];
-    } else {
-        end := first + 2;
-        while (end < len rows && rows[end] != '\n') {
-            end++;
-        }
-        rows = rows[:first+2] + string target + rows[end:];
+    created := "K|" + string target + "\n" + rows[body:tail];
+    if (created[len created-1] != '\n') {
+        created += "\n";
     }
+    if (!duplicate) {
+        rows = rows[:first] + rows[tail:];
+        if (dest > first) {
+            dest -= tail - first;
+        }
+    }
+    separator := "";
+    if (rows[dest-1] != '\n') {
+        separator = "\n";
+    }
+    rows = rows[:dest] + separator + created + rows[dest:];
     status := editscenerows(cursor, vector, doc, rows);
     if (status == Idecore->Ok) {
         showexposure(cursor, vector, doc, target);

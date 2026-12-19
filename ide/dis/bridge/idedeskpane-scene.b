@@ -46,6 +46,23 @@ scenerequest(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Doc
     if (event.code == ReadLayerName || event.code == ApplyLayerName) {
         return layernamecontrol(cursor, vector, doc, event);
     }
+    if (event.code >= SceneKeyMove && event.code <= SceneSeek) {
+        if (event.kind != Uibridge->Request || event.flags != doc.revision ||
+            event.text != "" || cursor.document != doc || event.second < 1 || event.second > cursor.extent) {
+            return (Idecore->Conflict, "", 0);
+        }
+        if (event.code == SceneSeek && event.first == 0) {
+            stopscene(cursor);
+            if (showexposure(cursor, vector, doc, event.second)) {
+                return (Idecore->Ok, "", 0);
+            }
+            return (Idecore->Invalid, "", 0);
+        }
+        if (event.code != SceneSeek) {
+            return (movescenekey(cursor, vector, doc, event.first, event.second, event.code == SceneKeyCopy), "", 0);
+        }
+        return (Idecore->Conflict, "", 0);
+    }
     return (scrubscene(cursor, vector, doc, event, sys), "", 0);
 }
 

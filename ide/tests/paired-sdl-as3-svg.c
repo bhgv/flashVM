@@ -482,7 +482,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     }
     if (getenv("FVM_PAIRED_TEST_AS3_KEYS"))
     {
-        replay = advance_keys;
+        replay = getenv("FVM_PAIRED_TEST_KEY_DRAG") ? advance_key_drag : advance_keys;
     }
     if (getenv("FVM_PAIRED_TEST_AS3_STRUCTURE"))
     {

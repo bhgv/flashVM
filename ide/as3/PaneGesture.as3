@@ -16,6 +16,7 @@ package desktop {
         private var high:Number;
         private var sequence:Number = 0; // EN/RU: Placement sequence / номер размещения.
         private var ink:* = new VectorInk(); // EN/RU: Locally captured vector stroke / локальный штрих.
+        private var keyStrip:* = null; // EN/RU: Captured timeline grid / захваченная сетка таймлайна.
         private var tableLayout:* = null; // EN/RU: Layout captured by a background drag / раскладка, захваченная фоновым жестом.
         private var camera:* = null; // EN/RU: Camera at press for exact preview and cancellation / камера при нажатии для предпросмотра и отмены.
         private var card:* = null; // EN/RU: Layout, button, original rank, slot and y / раскладка, карточка, исходная позиция, слот и y.
@@ -29,6 +30,10 @@ package desktop {
             var vectors:* = sources.vectors;
             var cardRank:Number = layout.cardRank(target);
             this.suppressShelfTap = false;
+            if (target is VectorTimeline && target.grabFrame(ticket, x, y, extend)) {
+                this.keyStrip = target;
+                return;
+            }
             if (background) {
                 this.beginTable(layout, x, y);
                 return;
@@ -70,7 +75,7 @@ package desktop {
 
         public function captured():Boolean {
             var ink:* = this.ink;
-            return this.card != null || this.tableLayout != null || this.pane != null || ink.captured();
+            return this.keyStrip != null || this.card != null || this.tableLayout != null || this.pane != null || ink.captured();
         }
 
         public function clear():void {
@@ -80,6 +85,11 @@ package desktop {
             var card:* = this.card;
             var shelfLayout:* = null;
             ink.cancel();
+            var keys:* = this.keyStrip;
+            if (keys != null) {
+                keys.clearFrame();
+                this.keyStrip = null;
+            }
             if (card != null) {
                 shelfLayout = card[0];
                 shelfLayout.placeCard(card[1], card[2]);
@@ -96,7 +106,7 @@ package desktop {
         public function slot():Number {
             var target:* = this.pane;
             var ink:* = this.ink;
-            return this.card != null || this.tableLayout != null ? 0 : target == null ? ink.slot : target.slot;
+            return this.card != null || this.tableLayout != null || this.keyStrip != null ? 0 : target == null ? ink.slot : target.slot;
         }
 
         // EN: Capture a drag starting on the empty table, with all coordinates in stage pixels.
@@ -119,6 +129,11 @@ package desktop {
             var camera:* = this.camera;
             var card:* = this.card;
             var shelfLayout:* = null;
+            var keys:* = this.keyStrip;
+            if (keys != null) {
+                keys.moveFrame(x, y);
+                return;
+            }
             if (card != null) {
                 shelfLayout = card[0];
                 if (Math.abs(y - this.pressY) >= 8) {
@@ -172,6 +187,12 @@ package desktop {
             var before:* = this.camera;
             var after:* = null;
             var card:* = this.card;
+            var keys:* = this.keyStrip;
+            if (keys != null) {
+                this.keyStrip = null;
+                message = keys.releaseFrame(ticket, x, y);
+                return message == "" ? null : [message, false];
+            }
             if (card != null) {
                 this.move(x, y);
                 message = this.finishCard(ticket, x, y, card);
@@ -257,7 +278,7 @@ package desktop {
         // RU: Отменить предпросмотр камеры или штрих до отправки изменений.
         public function cancelPreview(event:*):Boolean {
             var ink:* = this.ink;
-            if (event.keyCode != 27 || (this.card == null && this.tableLayout == null && !ink.captured())) {
+            if (event.keyCode != 27 || (this.keyStrip == null && this.card == null && this.tableLayout == null && !ink.captured())) {
                 return false;
             }
             this.cancelPointer(event);

@@ -71,7 +71,7 @@ layerdeclaration(codec: Uibridge, cursor: ref SceneCursor): string
     }
     flags := (layers.selected > 0) | ((layers.selected + 1 < len layers.names) << 1) |
         ((len layers.names < RootSceneLayers) << 2);
-    selected := marker + keymarker(cursor) + string flags + layers.names[layers.selected];
+    selected := marker + keymarker(cursor) + string flags + keypage(cursor) + layers.names[layers.selected];
     return "l" + codec->hexword(len selected) + selected;
 }
 

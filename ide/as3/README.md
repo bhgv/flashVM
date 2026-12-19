@@ -204,6 +204,11 @@ Shift-click a timeline arrow to move the selected key to an empty neighboring
 frame. Ctrl+Shift-click copies the key. In either case the view follows
 the destination. The first key, occupied frames and locked layers are protected. Frame labels and other layers keep their places.
 
+Click a numbered frame cell to view it. Drag a key to another free cell
+on the visible page to move it. Hold Ctrl at the start of the drag to copy.
+Green shows a possible drop, red an occupied destination. Escape cancels the
+preview. Moving or copying follows the destination and adds one history edit.
+
 **Rename layer** accepts a unique name beginning with an ASCII letter
 or underscore. The remaining characters can also include digits, dots
 and hyphens, up to 64 characters total. **Delete layer** removes the

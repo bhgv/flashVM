@@ -29,6 +29,7 @@ package desktop {
         private var requestedTimeline:String = ""; // EN/RU: Candidate cursor and label / ожидающий курсор и метка.
         private var drawnTimeline:String = ""; // EN/RU: Accepted cursor and label / принятый курсор и метка.
         private var rejected:* = null; // EN/RU: Geometry refused by validation / отклонённая геометрия.
+        private var drawnRevision:Number = 0; // EN/RU: Revision accepted with the painted frame / ревизия отрисованного кадра.
         private var revision:Number = 0; // EN/RU: Exact visible document revision / точная ревизия документа.
 
 
@@ -113,14 +114,14 @@ package desktop {
             var style:Number = VectorDrawing.word(this.drawn, 24);
             var timeline:* = this.timeline;
             var scene:String = this.drawnTimeline;
-            VectorDrawing.viewport(this.drawn, this.paths, pane, viewport, scene == "" ? 0 : 64);
+            VectorDrawing.viewport(this.drawn, this.paths, pane, viewport, scene == "" ? 0 : 86);
             pane.addChild(viewport);
             if (scene != "") {
                 if (tools.parent == pane) {
                     pane.removeChild(tools);
                     pane.removeChild(figures);
                 }
-                timeline.show(pane.slot, scene);
+                timeline.show(pane.slot, this.drawnRevision, scene);
                 pane.addChild(timeline);
                 return;
             }
@@ -161,6 +162,7 @@ package desktop {
                 if (out.recv(1)) {
                     if (this.flight == this.requested) {
                         this.drawn = this.flight;
+                        this.drawnRevision = this.revision;
                         this.drawnPaint = this.requestedPaint;
                         this.drawnOpacity = this.requestedOpacity;
                         this.drawnTimeline = this.requestedTimeline;

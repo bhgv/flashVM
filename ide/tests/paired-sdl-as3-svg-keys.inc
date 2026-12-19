@@ -156,3 +156,160 @@ static void advance_keys(SDL_Renderer *renderer)
     fflush(stdout);
     ++step;
 }
+
+
+/* EN: Post one contact edge or motion on the test timeline.
+ * RU: Отправить границу контакта или движение по тестовому таймлайну. */
+static void grid_pointer(Uint32 type, SDL_Point buttons, int frame)
+{
+    SDL_Event event = {0};
+    const int x = buttons.x + (frame - 1) * 24 + 14;
+    const int y = buttons.y + 66;
+    event.type = type;
+    if (type == SDL_MOUSEMOTION)
+    {
+        event.motion.state = SDL_BUTTON_LMASK;
+        event.motion.x = x;
+        event.motion.y = y;
+    }
+    else
+    {
+        event.button.button = SDL_BUTTON_LEFT;
+        event.button.state = type == SDL_MOUSEBUTTONDOWN ? SDL_PRESSED : SDL_RELEASED;
+        event.button.x = x;
+        event.button.y = y;
+    }
+    post(&event);
+}
+
+
+/* EN: Replay a refused drop, Escape, a long move, history and a long Ctrl-copy.
+ * RU: Проверить занятое назначение, Escape, дальний перенос, историю и Ctrl-копию. */
+static void advance_key_drag(SDL_Renderer *renderer)
+{
+    static SDL_Point buttons; /* Previous, next and frame grid coordinates. */
+    static unsigned char previous[110 * 17 * 3]; /* Back caption before selecting Front. */
+    static int saving; /* Use the normal Save As replay once the edit is visible. */
+    unsigned char current[sizeof(previous)];
+    if (saving)
+    {
+        advance_paint(renderer);
+        return;
+    }
+    const int red = has_fill(renderer, 0xe04444);
+    const int green = has_fill(renderer, 0x229955);
+    const int grid_y = buttons.y + 66;
+    switch (step)
+    {
+    case 0:
+        if (!timeline_buttons(renderer, &buttons) || !red || !layercaption(renderer, buttons, previous))
+        {
+            return;
+        }
+        click(buttons.x + 145, buttons.y);
+        break;
+    case 1:
+        if (!layercaption(renderer, buttons, current) || memcmp(current, previous, sizeof(current)) == 0)
+        {
+            return;
+        }
+        if (getenv("FVM_PAIRED_TEST_REOPEN_KEY_DRAG"))
+        {
+            click(buttons.x + 62, grid_y);
+            step = 12;
+            break;
+        }
+        grid_pointer(SDL_MOUSEBUTTONDOWN, buttons, 3);
+        grid_pointer(SDL_MOUSEMOTION, buttons, 1);
+        break;
+    case 2:
+        if (!red || green || pixel(renderer, buttons.x + 14, grid_y) != 0x904d4d)
+        {
+            return;
+        }
+        grid_pointer(SDL_MOUSEMOTION, buttons, 6);
+        break;
+    case 3:
+        if (!red || green || pixel(renderer, buttons.x + 134, grid_y) != 0x527b5f)
+        {
+            return;
+        }
+        chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+        grid_pointer(SDL_MOUSEBUTTONUP, buttons, 6);
+        break;
+    case 4:
+        if (!red || green || pixel(renderer, buttons.x + 134, grid_y) != 0x26374a)
+        {
+            return;
+        }
+        puts("PASS AS3 key preview refused an occupied frame and cancelled with Escape");
+        grid_pointer(SDL_MOUSEBUTTONDOWN, buttons, 3);
+        grid_pointer(SDL_MOUSEMOTION, buttons, 6);
+        grid_pointer(SDL_MOUSEBUTTONUP, buttons, 6);
+        break;
+    case 5:
+        if (red || !green || pixel(renderer, buttons.x + 134, grid_y) != 0x366e74)
+        {
+            return;
+        }
+        click(buttons.x + 62, grid_y);
+        break;
+    case 6:
+        if (!red || green || pixel(renderer, buttons.x + 62, grid_y) != 0x366e74)
+        {
+            return;
+        }
+        layer_history(SDLK_z, SDL_SCANCODE_Z);
+        break;
+    case 7:
+        if (red || !green)
+        {
+            return;
+        }
+        layer_history(SDLK_y, SDL_SCANCODE_Y);
+        break;
+    case 8:
+    {
+        if (!red || green)
+        {
+            return;
+        }
+        SDL_Event control = {0};
+        control.type = SDL_KEYDOWN;
+        control.key.state = SDL_PRESSED;
+        control.key.keysym.sym = SDLK_LCTRL;
+        control.key.keysym.scancode = SDL_SCANCODE_LCTRL;
+        control.key.keysym.mod = KMOD_LCTRL;
+        post(&control);
+        grid_pointer(SDL_MOUSEBUTTONDOWN, buttons, 6);
+        grid_pointer(SDL_MOUSEMOTION, buttons, 2);
+        grid_pointer(SDL_MOUSEBUTTONUP, buttons, 2);
+        release_layer_ctrl();
+        break;
+    }
+    case 9:
+        if (red || !green || pixel(renderer, buttons.x + 38, grid_y) != 0x366e74)
+        {
+            return;
+        }
+        puts("PASS AS3 moved and copied the key by drag with Undo and Redo");
+        click(25, 61);
+        saving = 1;
+        step = 0;
+        break;
+    case 13:
+        if (red || !green)
+        {
+            return;
+        }
+        puts("PASS AS3 reopened the dragged key exposures");
+        click(25, 61);
+        saving = 1;
+        step = 3;
+        break;
+    default:
+        return;
+    }
+    fflush(stdout);
+    ++step;
+}
