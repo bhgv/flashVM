@@ -128,6 +128,7 @@ DesktopState: adt
     recentpaths: array of string;  # Recent file paths for this session / Пути недавних файлов сеанса.
     lessonlanguage: int;          # Persisted tutorial language / сохранённый язык уроков.
     recentlabels: string;          # Last delivered recent labels / Последние отправленные подписи недавних файлов.
+    appearance: ref DesktopAppearance; # Workspace presentation preferences / оформление рабочей области.
     objectmessage: string; # Receipt after the current view / ответ после текущего снимка.
     objectaccepted: int; # Accepted operation / принятое действие.
     objectdrafts: array of ref ObjectDraft; # Bound clip editors / привязанные редакторы клипов.

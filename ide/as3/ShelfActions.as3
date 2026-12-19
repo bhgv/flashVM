@@ -63,7 +63,12 @@ package desktop {
         // EN: Encode a parameterless desktop camera or visibility command.
         // RU: Закодировать команду камеры или видимости без параметров.
         public function workspace(name:String, ticket:String):String {
+            var settings:* = ["slate-theme", "ink-theme", "default-font", "font-12", "font-16", "font-20"];
+            var setting:Number = settings.indexOf(name) + 1;
             var names:* = ["reset-scale", "reset-position", "dock-all", "restore-all", "", "zoom-out", "zoom-in"];
+            if (setting > 0) {
+                return "fvd1:00000001000000010001002e" + ticket + "0000000e" + SourceExchange.word(setting);
+            }
             if (name == "") {
                 return "";
             }

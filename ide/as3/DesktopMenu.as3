@@ -110,11 +110,23 @@ package desktop {
         }
 
 
-        // EN: Display the result of the script command on the desktop.
-        // RU: Показать результат команды скрипта на рабочем столе.
-        public function objectNotice(wire:*):void {
+        // EN: Apply an acknowledged appearance or display a script receipt.
+        // RU: Применить подтверждённое оформление либо показать ответ о скрипте.
+        public function notice(code:String, wire:*, shell:*, sources:*):void {
             var objects:* = this.objects;
-            objects.notice(wire.substr(53), wire.substr(37, 8) == "00000001");
+            var shelf:* = this.shelf;
+            var message:String = wire.substr(53);
+            var theme:Number = VectorDrawing.word(wire, 37);
+            if (code == "00010044") {
+                objects.notice(message, theme == 1);
+            } else {
+                WorkspaceLayout.paintShell(shell, theme);
+                shelf.theme(theme);
+                sources.editorSize(VectorDrawing.word(wire, 45));
+                if (message != "") {
+                    objects.notice(message, false);
+                }
+            }
         }
 
         // EN: Dismiss the startup card only when an ordinary document has reached the view.

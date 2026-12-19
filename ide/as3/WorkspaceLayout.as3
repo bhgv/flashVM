@@ -100,12 +100,15 @@ package desktop {
 
         // EN: Paint the fixed background behind both desktop planes.
         // RU: Нарисовать неподвижный фон под обоими слоями рабочего стола.
-        public static function paintShell(shell:*):void {
-            WorkspaceLayout.fill(shell, 0x192331, 0, 0, 1000, 600);
-            WorkspaceLayout.fill(shell, 0x26374a, 0, 0, 1000, 40);
-            WorkspaceLayout.fill(shell, 0x202e40, 0, 40, 80, 560);
-            WorkspaceLayout.fill(shell, 0x405368, 0, 39, 1000, 1);
-            WorkspaceLayout.fill(shell, 0x405368, 79, 40, 1, 560);
+        public static function paintShell(shell:*, theme:Number):void {
+            var ink:Boolean = theme == 1;
+            var border:Number = ink ? 0x616d80 : 0x405368;
+            shell.graphics.clear();
+            WorkspaceLayout.fill(shell, ink ? 0x10141b : 0x192331, 0, 0, 1000, 600);
+            WorkspaceLayout.fill(shell, ink ? 0x1a212d : 0x26374a, 0, 0, 1000, 40);
+            WorkspaceLayout.fill(shell, ink ? 0x171d28 : 0x202e40, 0, 40, 80, 560);
+            WorkspaceLayout.fill(shell, border, 0, 39, 1000, 1);
+            WorkspaceLayout.fill(shell, border, 79, 40, 1, 560);
         }
 
 

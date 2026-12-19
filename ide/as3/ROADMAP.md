@@ -219,6 +219,10 @@ nested definition. It opens separate sources of the child at the pointer.
 SDL creates a child, saves the SVG, reopens it and edits the child's AS3
 source in both execution modes.
 
+The AS3 Setup shelf offers Slate and Ink themes and a retained editor font
+size. SDL checks the new shell colors and glyph size, restarts the workspace,
+and compares the original source bytes in both VM modes.
+
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and
 debugger. Commands travel through the existing typed channels. AS3 owns
@@ -244,8 +248,8 @@ presentation packages. SWF 9 is the AS3 target.
   shutdown with outstanding requests.
 - Add a library view for browsing definitions and editing artwork and keys in
   nested MovieClip timelines.
-- Persist the desktop theme, interface language and editor font settings.
-  Verify zoom and physical touch before release.
+- Extend the saved tutorial language to the desktop interface. Verify zoom
+  and physical touch before release.
 - Run the same workflows in the installed AS2 and AS3 packages, record timings
   and peak memory on the x86-64, arm64 and riscv64 targets, and verify switching
   back to AS2 before making AS3 the default.

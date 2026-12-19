@@ -27,6 +27,20 @@
       <command label="English" action="english" />
       <command label="Русский" action="russian" />
     </menu>
+    <menu label="Theme">
+      <row>
+        <command label="Slate" action="slate-theme" />
+        <command label="Ink" action="ink-theme" />
+      </row>
+    </menu>
+    <menu label="Editor font size">
+      <row>
+        <command label="Default" action="default-font" />
+        <command label="12 px" action="font-12" />
+        <command label="16 px" action="font-16" />
+        <command label="20 px" action="font-20" />
+      </row>
+    </menu>
   </menu>
   <menu label="Help">
     <command label="Help" action="help" />

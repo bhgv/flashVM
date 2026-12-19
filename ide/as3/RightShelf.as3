@@ -39,7 +39,14 @@ package desktop {
             panel.visible = false;
             this.addChild(panel);
             this.panel = panel;
-            this.graphics.beginFill(0x202e40);
+            this.theme(0);
+        }
+
+        // EN: Repaint the rail surface while retaining the current widgets.
+        // RU: Перерисовать фон полки, сохранив текущие виджеты.
+        public function theme(theme:Number):void {
+            this.graphics.clear();
+            this.graphics.beginFill(theme == 1 ? 0x171d28 : 0x202e40);
             this.graphics.drawRect(0, 0, 60, 560);
             this.graphics.endFill();
         }

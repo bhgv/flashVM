@@ -27,6 +27,8 @@ package desktop {
         private var analyzedText:* = null; // EN/RU: Last attempted color snapshot / снимок последней подсветки.
         private var paintedText:* = null; // EN/RU: Field text associated with the color runs / текст для интервалов подсветки.
         private var ranges:String = ""; // EN/RU: Ordered UTF-16 ranges / упорядоченные интервалы UTF-16.
+        private var defaultSize:Number = 12; // EN/RU: Field font before customization / исходный кегль поля.
+        private var size:Number = 0; // EN/RU: Applied editor font size / текущий кегль редактора.
         private var rangeOffset:Number = 0; // EN/RU: Next range record / следующая запись подсветки.
         private var completionDraft:* = null; // EN/RU: Draft captured on Ctrl+Space / черновик на Ctrl+Пробел.
         private var completionCaret:Number = 0; // EN/RU: Original UTF-16 insertion point / исходная позиция курсора.
@@ -322,6 +324,25 @@ package desktop {
         // RU: Команда полки работает с сохранённым выделением этого буфера.
         public function menuClipboard(code:Number, port:*):Boolean {
             return this.clipboard(this.field, code, port);
+        }
+
+        // EN: Change the rendered size while preserving text, caret and syntax colors.
+        // RU: Изменить кегль, сохранив текст, курсор и синтаксическую подсветку.
+        public function editorSize(value:Number):Boolean {
+            if (value == this.size) {
+                return false;
+            }
+            var field:* = this.field;
+            var format:* = new TextFormat();
+            var original:Number = Number(field.defaultTextFormat.size);
+            if (this.size == 0 && original > 0) {
+                this.defaultSize = original;
+            }
+            this.size = value;
+            format.size = value > 0 ? value : this.defaultSize;
+            field.defaultTextFormat = format;
+            field.setTextFormat(format);
+            return true;
         }
 
         // EN: Select the live editor text through the visible Edit menu.

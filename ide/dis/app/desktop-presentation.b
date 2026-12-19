@@ -358,6 +358,7 @@ presentdesktop(desktop: ref DesktopState)
             <-desktop.delivered;
         }
     }
+    publishappearance(desktop);
     if (desktop.objectmessage != "") {
         send(codec, output, desk->ObjectNotice, desktop.view.ticket, desktop.objectaccepted, 0, desktop.objectmessage);
         desktop.objectmessage = "";

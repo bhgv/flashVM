@@ -48,7 +48,7 @@ package {
         // EN/RU: Create desktop controls / создать контролы рабочего стола.
         public function DesktopView() {
             super();
-            WorkspaceLayout.paintShell(this);
+            WorkspaceLayout.paintShell(this, 0);
             this.commands = new DesktopCommands();
             this.addChild(this.commands);
             this.filesButton = new ToolbarButton("Files", 48);
@@ -338,8 +338,8 @@ package {
             if (wire.length < 53 || wire.substr(0, 21) != "fvd1:0000000700000000") {
                 return;
             }
-            if (code == "00010044" && view == this.ticket) {
-                menu.objectNotice(wire);
+            if ((code == "00010044" || code == "00010045") && view == this.ticket) {
+                menu.notice(code, wire, this, sources);
                 this.releaseCommands();
                 this.redraw = true;
             } else if (code == "00010021") {

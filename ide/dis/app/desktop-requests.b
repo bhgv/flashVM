@@ -249,6 +249,10 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
     if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
         (event.flags == desktop.view.ticket || stablefile != 0 || command.debugpoint != "" ||
             namedtask || namedframe || watchpage || watchedit) && (!desktop.modal || watchpage) && !desktop.closing) {
+        if (event.first == desk->ChromeAppearance && event.text == "") {
+            changeappearance(desktop, event.second);
+            return 1;
+        }
         if (event.first == desk->ChromeObject) {
             openobjectscript(desktop, event);
             desktop.refresh = 1;

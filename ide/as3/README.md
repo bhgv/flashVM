@@ -283,6 +283,10 @@ or resets the viewport position. **Minimize all windows** docks the open
 windows. **Restore all windows** brings them back at their previous
 positions. Use **Cancel** or Escape to cancel an unfinished zoom rectangle.
 
+Use **Desk → Setup → Theme** to choose Slate or Ink and
+**Desk → Setup → Editor font size** to choose the default size or 12, 16,
+or 20 px. The workspace stores both settings and restores them on launch.
+
 **New → Application** opens a runnable AS3 SWF 9 or Limbo program in an
 editor. Use **Build → Run** on its shelf to run the draft and **File → Save As**
 to choose a workspace path.

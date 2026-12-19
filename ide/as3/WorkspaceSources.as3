@@ -4,6 +4,7 @@
  */
 package desktop {
     public final class WorkspaceSources {
+        private var size:Number = 0; // EN/RU: Accepted editor font size / подтверждённый кегль.
         private var bound:*; // EN/RU: Committed editor bindings / подтверждённые привязки редакторов.
         private var staged:*; // EN/RU: Headers from the pending scene / заголовки подготовленной сцены.
         private var buffers:*; // EN/RU: One retained buffer per editor slot / буфер на каждое окно редактора.
@@ -160,6 +161,12 @@ package desktop {
         }
 
 
+        // EN: Apply the workspace setting to existing and future source fields.
+        // RU: Применить настройку к существующим и будущим полям исходников.
+        public function editorSize(size:Number):void {
+            this.size = size;
+        }
+
         // EN: Choose the object editor's shelf only after the scene commits.
         // RU: Выбрать полку редактора объекта после подтверждения снимка.
         public function boundSource(slot:Number):Boolean {
@@ -300,7 +307,8 @@ package desktop {
                     if (pane != null && buffer is WorkspaceTerminal) {
                         paneChanged = buffer.render(pane, editable && slot == active);
                     } else if (pane != null && buffer != null && buffer.field != null) {
-                        paneChanged = pane.bindSource(buffer.field, editable && slot == active);
+                        paneChanged = buffer.editorSize(this.size);
+                        paneChanged = pane.bindSource(buffer.field, editable && slot == active) || paneChanged;
                         if (editable && slot == active && buffer.identity == this.restoreFocus && reply == "read") {
                             field = buffer.field;
                             parentStage = field.stage;
