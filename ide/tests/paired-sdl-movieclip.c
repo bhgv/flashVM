@@ -199,8 +199,8 @@ static void inspect(SDL_Renderer *renderer, int finger)
         if (finger)
         {
             touch(SDL_FINGERUP, x, y);
-            touch(SDL_FINGERDOWN, x + 40, y + 35);
-            touch(SDL_FINGERUP, x + 40, y + 35);
+            touch(SDL_FINGERDOWN, x + 40, y + 80);
+            touch(SDL_FINGERUP, x + 40, y + 80);
             if (!SDL_AddTimer(WAIT_TARGET, library_taps, NULL))
             {
                 fprintf(stderr, "MovieClip SDL timer: %s\n", SDL_GetError());
@@ -210,8 +210,8 @@ static void inspect(SDL_Renderer *renderer, int finger)
         }
         else
         {
-            mouse(SDL_MOUSEBUTTONDOWN, SDL_BUTTON_LEFT, x + 40, y + 14);
-            mouse(SDL_MOUSEBUTTONUP, SDL_BUTTON_LEFT, x + 40, y + 14);
+            mouse(SDL_MOUSEBUTTONDOWN, SDL_BUTTON_LEFT, x + 40, y + 36);
+            mouse(SDL_MOUSEBUTTONUP, SDL_BUTTON_LEFT, x + 40, y + 36);
             if (!SDL_AddTimer(WAIT_TARGET, code_drag, NULL))
             {
                 fprintf(stderr, "MovieClip SDL drag timer: %s\n", SDL_GetError());

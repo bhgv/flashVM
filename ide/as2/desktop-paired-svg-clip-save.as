@@ -25,7 +25,7 @@ commitDesktopClipSource = function(draft, source, test, revision) {
     var entry = draft.entry;
     draft.entry = false;
     draft.committing = true;
-    entry[0] = ["clipProperty", draft.slot, 2, source, [draft.number, draft.original]];
+    entry[0] = ["clipProperty", draft.slot, draft.sourceField, source, [draft.number, draft.original]];
     entry[1] = function(reply) {
         if (!draft.closed * !editor.closed) {
             var applied = _root.applyDesktopSVG(editor, reply);
@@ -42,7 +42,7 @@ commitDesktopClipSource = function(draft, source, test, revision) {
                 if (close) {
                     var retired = _root.completeDesktopClipClose(draft);
                 }
-                if (!reply[9][5] * test) {
+                if (!reply[9][5] && test && draft.profile != 3) {
                     var stopped = _root.stopDesktopSVGTest(editor);
                     var preview = _root.testDesktopSVGMovie(editor, draft.slot);
                 }
@@ -54,18 +54,21 @@ commitDesktopClipSource = function(draft, source, test, revision) {
 };
 
 
-// EN: Compile a frozen text snapshot on the existing detached AS2 compiler route.
-// RU: Проверить снимок текста через существующий отдельный поток компилятора AS2.
+// EN: Compile a frozen text snapshot on the selected detached compiler route.
+// RU: Проверить снимок текста через отдельный поток выбранного компилятора.
 checkDesktopClipSource = function(draft, text, test, revision) {
     var task = _root.checkDesktopFrameText(text, _root.desktopFrameTextBytes,
-        _root.desktopCompileFrame);
+        _root.desktopCompileFrame, draft.profile);
     draft.check = task;
     var watched = task.onDone(function(result) {
         if (!draft.closed * !draft.editor.closed) {
             draft.check = false;
             var value = result.value;
             if (!result.status * !!value * !value.indexOf("k")) {
-                var code = _root.rememberDesktopFrameActions(draft.editor, value);
+                var code = value.substr(1).split("|")[0];
+                if (draft.profile == 2) {
+                    code = _root.rememberDesktopFrameActions(draft.editor, value);
+                }
                 var committed = _root.commitDesktopClipSource(draft, code, test, revision);
             } else {
                 var message = "MovieClip compiler unavailable";
@@ -86,7 +89,7 @@ applyDesktopClipSource = function(draft, test) {
     if (!!draft.frame * !draft.applying * !draft.detached * !editor.closed *
         (!draft.closeRequest + !!draft.applyingClose)) {
         draft.applying = true;
-        draft.message = "Checking AS2";
+        draft.message = "Checking AS" + draft.profile;
         var entry = [["view"], false];
         entry.fitting = true;
         draft.entry = entry;
@@ -96,7 +99,7 @@ applyDesktopClipSource = function(draft, test) {
                 if (reply[3]) {
                     var checked = _root.checkDesktopClipSource(draft, reply[2], test, reply[4]);
                 } else {
-                    var refused = _root.finishDesktopClipApply(draft, "AS2 source exceeds 8192 UTF-8 bytes");
+                    var refused = _root.finishDesktopClipApply(draft, "AS" + draft.profile + " source exceeds 8192 UTF-8 bytes");
                 }
             }
         });

@@ -6,7 +6,15 @@ A MovieClip definition holds shared artwork, layers, keys, labels and AS2 source
 
 ## Create and edit a definition
 
-Select figures on the current layer with **Obj**, a marquee or Ctrl+click/tap. Right-click or long-tap the selection and use **В MovieClip** to create the definition or **Редактор кода** to create it and open its script. The first instance replaces the selection. Its rotation center starts at the middle of the original selection bounds, or at the existing center if you converted one figure with a custom center. The library name and linkage ID both start at `MovieClip1`, with subsequent numbers allocated in the document.
+Select figures on the current layer with **Obj**, a marquee or Ctrl+click/tap. Right-click or long-tap the selection and use **В MovieClip** to create the definition or **Редактор кода AS1**, **Редактор кода AS2** or **Редактор кода AS3** to create it and open the chosen source. The first instance replaces the selection. Its rotation center starts at the middle of the original selection bounds, or at the existing center if you converted one figure with a custom center. The library name and linkage ID both start at `MovieClip1`, with subsequent numbers allocated in the document.
+
+Each definition can keep all three source variants in the same SVG. Open a
+different language from the context menu on any instance of that definition.
+Accept checks the exact draft through the repository compiler. The AS3 editor
+accepts a method body where `this` is a `MovieClip`. AS1 uses the numeric AS1
+compiler profile. The existing Test, Debug and Export actions run the AS2
+variant. AVM1 playback of the AS1 variant and SWF 9 playback of the AS3 variant
+remain open.
 
 | Action | Effect |
 |---|---|

@@ -73,6 +73,7 @@ desktopSVGClipClipboard = function(model, encode) {
         var matched = !left * !right;
         if (!!left * !!right) {
             matched = same(left[1], right[1]) * same(left[2], right[2]) *
+                same("" + left[3], "" + right[3]) * same("" + left[4], "" + right[4]) *
                 !(a[3][2] - b[3][2]) * !(a[3][3] - b[3][3]) * !(!!a[5] - !!b[5]);
             if (matched * !!a[5]) {
                 matched = equalTimeline(a[5], b[5], pathEqual);
@@ -130,6 +131,8 @@ desktopSVGClipClipboard = function(model, encode) {
             info[1] = source[1];
         }
         info[2] = source[2];
+        info[3] = source[3];
+        info[4] = source[4];
         return info;
     };
 };

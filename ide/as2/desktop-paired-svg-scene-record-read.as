@@ -62,6 +62,14 @@ desktopSVGSceneRecordRead = function(model, decode) {
                 var tagged = model.identify(group[2]);
             }
         }
+        if (!kind.indexOf("U")) {
+            var target = library[words[1] * 1 - 1];
+            var field = 4;
+            if (words[2] == "1") {
+                field = 3;
+            }
+            target[4][field] = words[3];
+        }
         if (!kind.indexOf("C")) {
             var clip = library[words[1] * 1 - 1];
             var serial = words[2] * 1;

@@ -164,6 +164,13 @@ desktopSVGSceneFile = function(model, codec, cover, readers) {
                     }
                 }
             }
+            var scripts = art[4];
+            if (scripts && scripts[3]) {
+                var added = lines.push("U|" + slot + "|1|" + scripts[3] + "\n");
+            }
+            if (scripts && scripts[4]) {
+                var added = lines.push("U|" + slot + "|3|" + scripts[4] + "\n");
+            }
             at = at + 1;
         }
         var art = layers(lines, scene);

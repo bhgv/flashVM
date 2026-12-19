@@ -69,6 +69,9 @@ desktopSVGClipProperties = function(model) {
             var old = asset[0];
             if (field) {
                 old = info[field];
+                if (field >= 2 && !old) {
+                    old = "";
+                }
             }
             if (!(serial - guard[0]) * same(old, guard[1]) * (!field + !!info)) {
                 var occupied = 0;
@@ -79,10 +82,10 @@ desktopSVGClipProperties = function(model) {
                     occupied = model.clipLinkIndex(library, value);
                 }
                 var valid = !(!!occupied * (occupied - slot));
-                if (field - 2) {
+                if (field < 2) {
                     valid = valid * !!value.length * model.validObjectId(value);
                 } else {
-                    valid = valid * !Math.max(0, value.length - 16384);
+                    valid = valid && field <= 4 && value.length <= 16384;
                 }
                 if (valid) {
                     allowed = true;

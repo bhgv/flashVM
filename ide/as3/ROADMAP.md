@@ -210,6 +210,8 @@ presentation packages. SWF 9 is the AS3 target.
 
 - Finish the gesture and inspector matrix, including crash reports and
   shutdown with outstanding requests.
+- Port the object context menu and separate AS1, AS2 and AS3 source editors to the
+  AS3 graphics pane. Run the AS1 and AS3 source variants in the appropriate VM.
 - Create and edit nested MovieClips in the AS3 library.
 - Persist the desktop theme, interface language and editor font settings.
   Verify zoom and physical touch before release.

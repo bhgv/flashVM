@@ -39,6 +39,8 @@ scrubassets(sys: Sys, rows: list of string): (int, list of string, array of ref 
             }
             assets[slot] = group;
             rows = ending;
+        'U' =>
+            continue; # Source variants do not affect the copied geometry.
         'C' =>
             fields := sceneitems(sys, row, "|", 7);
             group := assets[int fields[1] - 1];

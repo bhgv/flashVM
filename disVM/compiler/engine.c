@@ -90,17 +90,18 @@ static void compile(
     output->offset = -1;
     output->stage = DVM_COMPILE_INVALID;
     const int frame = target == DVM_COMPILER_TARGET_ACTIONS;
+    const int view_frame = frame && language == FIR_AS2;
     if (language < 1 || language > 4 || target < 1 || target > DVM_COMPILER_TARGET_ACTIONS ||
-        (frame && language != FIR_AS2) || (optimize != 0 && optimize != 1) ||
+        (frame && language != FIR_AS1 && language != FIR_AS2) || (optimize != 0 && optimize != 1) ||
         (!source && size))
     {
         snprintf(output->message, sizeof(output->message), "invalid compiler request");
         return;
     }
-    if (size > DVM_COMPILER_MAX_SOURCE)
+    if (size > (frame ? DVM_COMPILER_MAX_FRAME_SOURCE : DVM_COMPILER_MAX_SOURCE))
     {
         output->stage = DVM_COMPILE_LIMIT;
-        snprintf(output->message, sizeof(output->message), "source exceeds 64 KiB");
+        snprintf(output->message, sizeof(output->message), "source exceeds %d KiB", frame ? 8 : 64);
         return;
     }
     output->stage = DVM_COMPILE_RESOURCE;
@@ -111,7 +112,7 @@ static void compile(
     {
         goto done;
     }
-    if (!frame)
+    if (!view_frame)
     {
         input = fir_temporary();
         debug = fir_temporary();
@@ -123,7 +124,7 @@ static void compile(
         }
     }
     output->stage = DVM_COMPILE_SOURCE;
-    if (frame)
+    if (view_frame)
     {
         if (!dvm_frame_source(fir, source, size, output, unit != 0))
         {

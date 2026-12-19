@@ -4,6 +4,8 @@
 
 FrameCompilePath: con "/ide-compile-frame"; # Execute-only service in the desktop session.
 FrameCompileVersion: con 1;                 # Counted raw source bytes.
+FrameCompileAS1: con '1';                  # Hex AS1 source for AVM1 actions.
+FrameCheckAS3: con '3';                     # Hex AS3 source for validation in MovieClip scope.
 FrameCompileHex: con 'H';                   # ASCII hex source followed by newline.
 FrameCompileDebug: con 'D';                 # Decimal debug unit, newline, hex source, newline.
 FrameDebugUnits: con 4095;                   # Numeric source labels of the debugger.
@@ -114,6 +116,28 @@ framedebugunit(input: array of byte): (int, int)
 }
 
 
+# EN: Check a clip method body in MovieClip scope using the native AS3 compiler.
+# RU: Проверить тело метода в области MovieClip штатным компилятором AS3.
+checkas3clipsource(native: Fircompiler, source: array of byte): array of byte
+{
+    wrapped := "package { import flash.display.MovieClip; public class ClipScript extends MovieClip { " +
+        "public function ClipScript() { super(); } public function script():void {\n" +
+        string source + "\n} } }";
+    (status, nil, nil, diagnostic, nil, line, nil, nil, nil, note) :=
+        native->compile(Fircompiler->AS3, Fircompiler->Swf9, 0, array of byte wrapped, "");
+    if (status != Fircompiler->Ok) {
+        if (note != "") {
+            diagnostic = note;
+        }
+        if (line > 0) {
+            line--;
+        }
+        return framecompileerror(line, diagnostic);
+    }
+    return array[] of {byte 0, byte 0}; # Typed check success without returning a movie.
+}
+
+
 # EN: Compile an exact source prefix from immutable request bytes. A success
 # byte precedes one checked AVM1 block. No project files or timelines are touched.
 # RU: Скомпилировать точный префикс исходника из неизменного запроса. За байтом
@@ -125,6 +149,7 @@ compileframe(native: Fircompiler, input: array of byte, cache: array of FrameCom
     }
     source: array of byte;
     unit := 0;
+    language := Fircompiler->AS2;
     case int input[0] {
     FrameCompileVersion =>
         count := (int input[1] << 8) | int input[2];
@@ -132,7 +157,12 @@ compileframe(native: Fircompiler, input: array of byte, cache: array of FrameCom
             return (framecompileerror(0, "Frame source must contain 1 to 8192 bytes"), slot);
         }
         source = input[FrameCompileHeader:FrameCompileHeader+count];
-    FrameCompileHex =>
+    FrameCompileHex or FrameCompileAS1 or FrameCheckAS3 =>
+        if (input[0] == byte FrameCompileAS1) {
+            language = Fircompiler->AS1;
+        } else if (input[0] == byte FrameCheckAS3) {
+            language = Fircompiler->AS3;
+        }
         source = framehexsource(input, 1);
         if (source == nil) {
             return (framecompileerror(0, "Invalid hex frame source"), slot);
@@ -158,14 +188,17 @@ compileframe(native: Fircompiler, input: array of byte, cache: array of FrameCom
     if (unit) {
         target = Fircompiler->DebugActions;
         path = string unit;
-    } else {
+    } else if (language == Fircompiler->AS2) {
         cached := framecached(cache, source);
         if (cached != nil) {
             return (cached, slot);
         }
     }
+    if (language == Fircompiler->AS3) {
+        return (checkas3clipsource(native, source), slot);
+    }
     (status, actions, nil, diagnostic, nil, line, nil, nil, nil, note) :=
-        native->compile(Fircompiler->AS2, target, 0, source, path);
+        native->compile(language, target, 0, source, path);
     if (status != Fircompiler->Ok) {
         if (note != "") {
             diagnostic = note;
@@ -178,7 +211,7 @@ compileframe(native: Fircompiler, input: array of byte, cache: array of FrameCom
     reply := array[len actions+1] of byte;
     reply[0] = byte 0;
     reply[1:] = actions;
-    if (unit) {
+    if (unit || language != Fircompiler->AS2) {
         return (reply, slot);
     }
     copy := array[len source] of byte;

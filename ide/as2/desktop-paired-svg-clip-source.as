@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Open and maintain one source buffer per library MovieClip.
-// RU: Открывать и вести по одному исходнику для каждого MovieClip библиотеки.
+// EN: Open and maintain one source buffer per MovieClip and language.
+// RU: Открывать и вести по одному исходнику для каждого языка MovieClip.
 
 
 // EN: Look up a published record using its one-based slot.
@@ -19,18 +19,49 @@ desktopClipEntry = function(editor, slot) {
 };
 
 
+// EN: Reserve disjoint draft keys for the sixteen definitions of each profile.
+// RU: Развести ключи черновиков шестнадцати определений каждого профиля.
+desktopClipDraftKey = function(slot, profile) {
+    var offsets = [0, 16, 0, 32];
+    return slot + offsets[profile];
+};
+
+
+// EN: Keep the original AS2 metadata field and assign AS1 and AS3 their own fields.
+// RU: Сохранить поле AS2 и предоставить отдельные поля AS1 и AS3.
+desktopClipSourceField = function(profile) {
+    var fields = [0, 3, 2, 4];
+    return fields[profile];
+};
+
+
+// EN: Treat an absent slot in a legacy record as an empty source.
+// RU: Считать отсутствующее поле старой записи пустым исходником.
+desktopClipSourceValue = function(info, field) {
+    var source = info[field];
+    if (!source) {
+        source = "";
+    }
+    return source;
+};
+
+
 // EN: Open the existing code window or obtain its source from the document queue.
 // RU: Поднять существующее окно кода или получить исходник по очереди документа.
-openDesktopClipSource = function(editor, slot) {
+openDesktopClipSource = function(editor, slot, profile) {
+    if (profile != 1 && profile != 3) {
+        profile = 2;
+    }
+    var key = _root.desktopClipDraftKey(slot, profile);
     var entry = _root.desktopClipEntry(editor, slot);
     if (!!entry[3] * !editor.closed) {
-        var draft = editor.clipDrafts[slot];
+        var draft = editor.clipDrafts[key];
         var added = !draft;
         var replacing = false;
         if (!!draft * !!(draft.number - entry[3])) {
             replacing = true;
             var retired = _root.requestDesktopClipClose(draft, function() {
-                var opened = _root.openDesktopClipSource(editor, slot);
+                var opened = _root.openDesktopClipSource(editor, slot, profile);
             }, false);
         }
         if (!draft) {
@@ -39,10 +70,15 @@ openDesktopClipSource = function(editor, slot) {
             draft.windowId = desktopClipWindowSerial;
             draft.editor = editor;
             draft.slot = slot;
-            draft.debugUnit = slot * 128 + 1;
+            if (profile == 2) {
+                draft.debugUnit = slot * 128 + 1;
+            }
             draft.number = entry[3];
             draft.title = entry[1];
-            draft.language = "as2";
+            draft.key = key;
+            draft.profile = profile;
+            draft.sourceField = _root.desktopClipSourceField(profile);
+            draft.language = "as" + profile;
             draft.queue = [];
             draft.rows = 0;
             draft.base = 0;
@@ -52,7 +88,7 @@ openDesktopClipSource = function(editor, slot) {
             draft.x = 150 + 18 * offset;
             draft.y = 70 + 18 * offset;
             draft.message = "Reading MovieClip source";
-            editor.clipDrafts[slot] = draft;
+            editor.clipDrafts[key] = draft;
             var bound = _root.bindDesktopClipWindow(draft, desktopFrontWidth, desktopFrontHeight);
             var reading = _root.readDesktopClipSource(draft);
         }
@@ -71,8 +107,8 @@ readDesktopClipSource = function(draft) {
         if (!draft.closed * !editor.closed) {
             var info = reply[2];
             if (!!info * !(info[0] - draft.number)) {
-                draft.original = info[2];
-                var task = _root.readDesktopFrameText(info[2], _root.desktopFrameBytes, _root.desktopFrameUTF8Text);
+                draft.original = _root.desktopClipSourceValue(info, draft.sourceField);
+                var task = _root.readDesktopFrameText(draft.original, _root.desktopFrameBytes, _root.desktopFrameUTF8Text);
                 draft.check = task;
                 var observed = task.onDone(function(result) {
                     if (!draft.closed * !editor.closed) {
@@ -112,10 +148,10 @@ syncDesktopClipSources = function(editor) {
     while (Math.max(0, editor.clipDrafts.length - at)) {
         var draft = editor.clipDrafts[at];
         if (draft) {
-            var entry = _root.desktopClipEntry(editor, at);
+            var entry = _root.desktopClipEntry(editor, draft.slot);
             if (!!entry[3] * !(entry[3] - draft.number)) {
                 draft.title = entry[1];
-                draft.pane._desktopSourceTitle = draft.title + " · AS2";
+                draft.pane._desktopSourceTitle = draft.title + " · AS" + draft.profile;
                 draft.pane.caption.text = draft.pane._desktopSourceTitle;
                 if (draft.detached) {
                     draft.detached = false;

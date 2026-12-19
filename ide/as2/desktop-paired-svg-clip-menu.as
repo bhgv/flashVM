@@ -18,19 +18,21 @@ closeDesktopSVGClipMenu = function(repaint) {
 };
 
 
-// EN: Draw two context commands in the same style as the scene controls.
-// RU: Нарисовать две контекстные команды в стиле кнопок палитры.
+// EN: Draw context commands for each source profile in the same style as the scene controls.
+// RU: Нарисовать команды для каждого профиля в стиле кнопок палитры.
 paintDesktopSVGClipMenu = function(editor, x, y) {
     var layer = _root.desktopScenePaletteLayer();
     var pane = layer.createEmptyMovieClip("clipContext", Math.max(1, layer.getNextHighestDepth()));
     var width = 164;
-    var height = 50;
+    var height = 94;
     pane._x = Math.max(3, Math.min(x, desktopFrontWidth - width - 3));
     pane._y = Math.max(3, Math.min(y, desktopFrontHeight - height - 3));
     var skin = _root.drawDesktopChromeItem(pane, 1, 1, [0, 0, width, height], 4, "", true);
     var commands = pane.createEmptyMovieClip("commands", 2);
-    var code = _root.paintDesktopSVGSceneButton(commands, 1, "Редактор кода", [5, 4, width - 8, 20], false);
-    var group = _root.paintDesktopSVGSceneButton(commands, 2, "В MovieClip", [5, 26, width - 8, 20], false);
+    var as1 = _root.paintDesktopSVGSceneButton(commands, 1, "Редактор кода AS1", [5, 4, width - 8, 20], false);
+    var as2 = _root.paintDesktopSVGSceneButton(commands, 2, "Редактор кода AS2", [5, 26, width - 8, 20], false);
+    var as3 = _root.paintDesktopSVGSceneButton(commands, 3, "Редактор кода AS3", [5, 48, width - 8, 20], false);
+    var group = _root.paintDesktopSVGSceneButton(commands, 4, "В MovieClip", [5, 70, width - 8, 20], false);
     var menu = [];
     menu.editor = editor;
     menu.pane = pane;
@@ -66,7 +68,7 @@ openDesktopSVGClipMenu = function(editor, x, y) {
 
 // EN: Group the current selection, optionally opening the bound source draft.
 // RU: Сгруппировать выделение и при необходимости открыть привязанный исходник.
-groupDesktopClipSelection = function(editor, openCode) {
+groupDesktopClipSelection = function(editor, openCode, profile) {
     var queued = _root.queueDesktopEditorJob(editor, ["clipGroup"], function(reply) {
         if (!editor.closed) {
             var slot = reply[2];
@@ -76,7 +78,7 @@ groupDesktopClipSelection = function(editor, openCode) {
                 var drawn = _root.paintDesktopSVGScenePanel(editor);
                 var shown = _root.presentDesktopEditor();
                 if (openCode) {
-                    var opened = _root.openDesktopClipSource(editor, slot);
+                    var opened = _root.openDesktopClipSource(editor, slot, profile);
                 }
             }
         }
@@ -112,7 +114,9 @@ routeDesktopSVGClipMenu = function(kind, code, phase, x, y) {
                 var pressed = menu.pressed;
                 var closed = _root.closeDesktopSVGClipMenu(true);
                 if (!(command - pressed) * !editor.closed) {
-                    var grouped = _root.groupDesktopClipSelection(editor, !(command - 1));
+                    var profiles = [0, 1, 2, 3, 0];
+                    var profile = profiles[command];
+                    var grouped = _root.groupDesktopClipSelection(editor, !!profile, profile);
                 }
                 consumed = true;
             }

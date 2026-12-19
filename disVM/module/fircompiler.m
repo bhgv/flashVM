@@ -11,7 +11,7 @@ Fircompiler: module
     Dis, # Complete NC64 Dis module for this runtime contract.
     Fir, # Canonical textual FIR after optional optimization.
     Swf, # Complete SWF8 linked from the private SWO.
-    Actions, # Optional AS2 View compile to a validated standard AVM1 action block.
+    Actions, # AS1 or optional AS2 View compile to a validated standard AVM1 action block.
     DebugActions: con iota + 1; # Same frontend with debugger marks, path is the numeric source unit.
     DebugSwf: con 6; # Compile one standalone movie and return its matching SWD.
     Swf9: con 7; # Compile a standalone AS3 script or document class into AVM2 SWF 9.
@@ -31,7 +31,7 @@ Fircompiler: module
     # EN: Capture source bytes. Limbo/Dis with path uses Coco/R, FIR and NC64
     # linking and returns a .sbl map. Resolve path and include in the caller's
     # namespace. With nil or empty path, use the bounded in-memory frontend
-    # and FIRDBG1. Actions uses AS2 View and returns raw AVM1 with no debug array.
+    # and FIRDBG1. Actions uses the selected AS1 or AS2 View frontend and returns raw AVM1.
     # For DebugActions use optimize=0 and the decimal source unit (1..4095) in path.
     # The other targets use the bounded frontend for any path.
     # optimize is 0 or 1. Return stage, copied artifact/debug, message, kind,
@@ -41,7 +41,7 @@ Fircompiler: module
     # RU: Скопировать source. Limbo/Dis с path проходит Coco/R, FIR и линкер
     # NC64, возвращает .sbl. Path и include разрешаются в namespace caller.
     # Пустой path выбирает ограниченный фронтенд и FIRDBG1. Остальные цели
-    # используют этот фронтенд. Actions выбирает AS2 View и возвращает байткод
+    # используют этот фронтенд. Actions выбирает AS1 или AS2 View и возвращает байткод
     # AVM1 без массива символов. Для DebugActions передать optimize=0 и номер
     # исходника 1..4095 десятичной строкой в path. Результат включает
     # стадию, копии артефакта/символов, сообщение, вид ошибки, строку от 1,

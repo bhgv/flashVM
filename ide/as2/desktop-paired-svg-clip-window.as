@@ -17,6 +17,14 @@ bindDesktopClipWindow = function(draft, width, height) {
         draft.width = Math.min(480, width - 8);
         draft.height = Math.min(322, height - 8);
     }
+    var profile = draft.profile;
+    if (!profile) {
+        profile = 2;
+    }
+    var key = draft.key;
+    if (!key) {
+        key = draft.slot;
+    }
     var wide = draft.width;
     var tall = draft.height;
     var extent = false;
@@ -39,13 +47,13 @@ bindDesktopClipWindow = function(draft, width, height) {
         if (pane) {
             var removed = _root.removeDesktopFloatingPane(pane);
         }
-        pane = _root.createDesktopFloatingPane(layer, "clipCode" + draft.editor.slot + "_" + draft.number);
+        pane = _root.createDesktopFloatingPane(layer, "clipCode" + draft.editor.slot + "_" + draft.number + "_" + profile);
         pane._desktopClipDraft = draft;
         draft.pane = pane;
         draft.frontDepth = desktopFrontDepth;
         pane._hitWidth = wide;
         pane._hitHeight = tall;
-        pane._dragRasterKey = 32768 + draft.editor.slot * 512 + draft.slot;
+        pane._dragRasterKey = 32768 + draft.editor.slot * 512 + key;
         pane._dragRasterWidth = wide;
         pane._dragRasterHeight = tall;
         pane._dragRasterHeader = 24;
@@ -78,7 +86,7 @@ bindDesktopClipWindow = function(draft, width, height) {
     }
     pane._desktopSourceTitle = draft.title;
     if (!draft.debugSource && !draft.debugEdit) {
-        pane._desktopSourceTitle = draft.title + " · AS2";
+        pane._desktopSourceTitle = draft.title + " · AS" + profile;
     }
     pane.caption.text = pane._desktopSourceTitle;
     pane.status.text = draft.message;
@@ -172,7 +180,7 @@ closeDesktopClipWindow = function(draft) {
                 draft.editor.frameDraft = false;
             } else {
                 if (!draft.debugEdit) {
-                    draft.editor.clipDrafts[draft.slot] = false;
+                    draft.editor.clipDrafts[draft.key] = false;
                 }
             }
         }

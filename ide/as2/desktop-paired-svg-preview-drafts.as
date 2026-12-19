@@ -60,7 +60,7 @@ captureDesktopSVGTestSnapshot = function(editor, focus, ticket) {
     var slot = 1;
     while (slot < editor.clipDrafts.length) {
         var draft = editor.clipDrafts[slot];
-        if (draft && draft.task && !draft.closed && !draft.detached && _root.dirtyDesktopClipDraft(draft)) {
+        if (draft && draft.profile == 2 && draft.task && !draft.closed && !draft.detached && _root.dirtyDesktopClipDraft(draft)) {
             var capture = _root.captureDesktopMovieDraft(batch, draft);
         }
         slot = slot + 1;

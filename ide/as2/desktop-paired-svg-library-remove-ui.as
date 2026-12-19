@@ -109,17 +109,24 @@ inspectDesktopLibraryRemoval = function(editor, slot, serial, message) {
 };
 
 
-// EN: Guard a dirty code window before inspecting deletion's final references.
-// RU: Сначала защитить черновик, затем проверить окончательные ссылки удаления.
-requestDesktopLibraryRemoval = function(editor, slot, serial) {
-    var draft = editor.clipDrafts[slot];
-    var inspect = function() {
-        var checked = _root.inspectDesktopLibraryRemoval(editor, slot, serial, "");
-    };
+// EN: Close every attached profile before inspecting a definition's references.
+// RU: Закрыть все связанные исходники перед проверкой ссылок определения.
+requestDesktopLibraryRemoval = function(editor, slot, serial, profile) {
+    if (!profile) {
+        profile = 1;
+    }
+    var draft = false;
+    while (profile <= 3 && !draft) {
+        var key = _root.desktopClipDraftKey(slot, profile);
+        draft = editor.clipDrafts[key];
+        profile = profile + 1;
+    }
     if (draft) {
-        var waiting = _root.requestDesktopClipClose(draft, inspect, false);
+        var waiting = _root.requestDesktopClipClose(draft, function() {
+            var more = _root.requestDesktopLibraryRemoval(editor, slot, serial, profile);
+        }, false);
     } else {
-        var checked = inspect();
+        var checked = _root.inspectDesktopLibraryRemoval(editor, slot, serial, "");
     }
 };
 

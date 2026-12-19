@@ -60,3 +60,25 @@ sceneclipidentity(slot, number: int, id: string, width, height: int,
     clipids[slot] = id;
     return 1;
 }
+
+
+# EN: Admit one AS1 or AS3 variant for an already declared MovieClip.
+# RU: Принять один вариант AS1 или AS3 уже объявленного MovieClip.
+sceneclipsource(sys: Sys, line: string, r: ref Reader, numbers, sources: array of int): int
+{
+    words := sceneitems(sys, line, "|", 4);
+    if (words == nil || !sceneaction(words[3])) {
+        return 0;
+    }
+    slot := integer(words[1], r)-1;
+    profile := integer(words[2], r);
+    if (r.bad || slot < 0 || slot >= len numbers || !numbers[slot] || (profile != 1 && profile != 3)) {
+        return 0;
+    }
+    mask := 1 << profile;
+    if ((sources[slot] & mask) != 0) {
+        return 0;
+    }
+    sources[slot] |= mask;
+    return 1;
+}

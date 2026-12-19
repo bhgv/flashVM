@@ -191,6 +191,7 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
     groups := array[SceneSlots] of {* => 0};
     clipids := array[SceneSlots] of string;
     clipnumbers := array[SceneSlots] of {* => 0};
+    clipsources := array[SceneSlots] of {* => 0};
     childnames := array[MaxShapes] of string;
     namedchildren := 0;
     group := -1;
@@ -318,6 +319,10 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
             groupchildren--;
         'C' =>
             if (root.layer || !sceneclip(sys, line, r, groups, clipnumbers, clipids)) {
+                return 0;
+            }
+        'U' =>
+            if (root.layer || !sceneclipsource(sys, line, r, clipnumbers, clipsources)) {
                 return 0;
             }
         * =>

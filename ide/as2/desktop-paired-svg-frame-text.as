@@ -114,15 +114,18 @@ asinc function readDesktopFrameText(hex, bytesOf, decode) {
 // source and checked actions in hex, or an error. Empty text removes the action.
 // RU: Передать точный текст компилятору импорта. Вернуть снимок hex или
 // проверенные действия в hex или ошибку. Пустой текст удаляет действие кадра.
-asinc function checkDesktopFrameText(text, bytesOf, compile) {
+asinc function checkDesktopFrameText(text, bytesOf, compile, profile) {
     var result = "k";
     if (text.length) {
         var source = bytesOf(text);
-        result = "!AS2 source contains an invalid Unicode character";
+        if (!profile) {
+            profile = 2;
+        }
+        result = "!AS" + profile + " source contains an invalid Unicode character";
         if (source) {
-            result = "!AS2 source exceeds 8192 UTF-8 bytes";
+            result = "!AS" + profile + " source exceeds 8192 UTF-8 bytes";
             if (!Math.max(0, source.length - 8192)) {
-                var compiled = compile(vfs, String, source);
+                var compiled = compile(vfs, String, source, false, 0, profile);
                 result = "!" + compiled[1];
                 if (compiled[0]) {
                     result = "k" + vfs.hexBytes(source) + "|" + vfs.hexBytes(compiled[0]);
