@@ -20,6 +20,7 @@ TextPart: con 2048;    # Unicode scalars per named-channel source fragment.
 TextParts: con 1024;   # Allows splitting at UTF-16 boundaries on the AS side.
 SourceFetch, SourceReplace, SourceSelect, SourceSubmit, SourceApply, SourceBuildMovie: con iota; # Decoded wire operations.
 SourceColors, SourceComplete: con iota + 6; # Read-only analysis operations on the separate port.
+SourceReadAttached: con 8; # Read one embedded source range from the mounted debugger.
 
 
 # EN: Receive one immutable string value on the borrowed blocking port.
@@ -49,7 +50,7 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
 {
     if (len header != 49 || (header[0] != 's' && header[0] != 'r' &&
         header[0] != 'p' && header[0] != 'e' && header[0] != 'a' && header[0] != 'm' &&
-        header[0] != 'y' && header[0] != 'c')) {
+        header[0] != 'y' && header[0] != 'c' && header[0] != 'j')) {
         return nil;
     }
     words := array[6] of int;
@@ -72,6 +73,9 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
     if (analysis) {
         limit = Idesyntax->MaxCharacters;
     }
+    if (header[0] == 'j') {
+        limit = 32;
+    }
     for (i = 0; i < count; i++) {
         part := textrecv(port);
         if (len part > TextPart || len part > limit - len source) {
@@ -81,7 +85,8 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
             source += part;
         }
     }
-    if (!accepted || (!analysis && header[0] != 's' && header[0] != 'e' && header[0] != 'm' && count != 0)) {
+    if (!accepted || (!analysis && header[0] != 's' && header[0] != 'e' &&
+        header[0] != 'm' && header[0] != 'j' && count != 0)) {
         return nil;
     }
     operation := SourceFetch;
@@ -101,6 +106,8 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
         operation = SourceColors;
     'c' =>
         operation = SourceComplete;
+    'j' =>
+        operation = SourceReadAttached;
     }
     return ref PairedText(words[0], words[1], words[2], words[3], words[4], source,
         operation, chan[1] of Idedeskpane->Reply);
@@ -135,9 +142,19 @@ textserve(codec: Uibridge, control: Processctl, commands: chan of ref PairedText
         * => ready <-= 0; return;
     }
     ready <-= control->pid();
+    sys := load Sys Sys->PATH;
     for (;;) {
         job := textrequest(codec, port, textrecv(port));
-        if (job == nil || job.apply >= SourceColors) {
+        if (job != nil && job.apply == SourceReadAttached) {
+            (ok, source) := readdebugarchive(sys, job.source, job.instance, job.revision);
+            if (ok) {
+                textanswer(codec, port, 0, 0, 0, 0, source);
+            } else {
+                textsend(port, "!");
+            }
+            continue;
+        }
+        if (job == nil || job.apply == SourceColors || job.apply == SourceComplete) {
             textsend(port, "!");
             continue;
         }
@@ -239,7 +256,7 @@ analysisserve(codec: Uibridge, control: Processctl, ready: chan of int)
     query := load Idetokenquery Idetokenquery->PATH;
     for (;;) {
         job := textrequest(codec, port, textrecv(port));
-        if (job == nil || job.apply < SourceColors || syntax == nil || query == nil ||
+        if (job == nil || (job.apply != SourceColors && job.apply != SourceComplete) || syntax == nil || query == nil ||
             job.caret > len job.source) {
             textsend(port, "!");
             continue;

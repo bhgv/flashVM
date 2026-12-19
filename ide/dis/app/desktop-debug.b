@@ -25,8 +25,13 @@ publishdebugstatus(desktop: ref DesktopState, slot: int, snapshot: ref Idedebug-
     if (snapshot.status != Idedebug->Ok && snapshot.id != 0) {
         label = "Debugger command failed (" + string snapshot.status + ").";
     }
-    send(desktop.codec, desktop.output, Idedesktop->DebugStatusView, flags, snapshot.id, slot,
-        label + string (array[] of {byte 31}) + values);
+    separator := string (array[] of {byte 31});
+    status := label + separator + values;
+    if (snapshot.watch != nil && snapshot.watch.symbols != "" &&
+        len (array of byte status) + 1 + len snapshot.watch.symbols <= Uibridge->MaxText) {
+        status += separator + snapshot.watch.symbols;
+    }
+    send(desktop.codec, desktop.output, Idedesktop->DebugStatusView, flags, snapshot.id, slot, status);
 }
 
 

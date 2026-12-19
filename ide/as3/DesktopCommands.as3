@@ -17,6 +17,7 @@ package desktop {
         private var attached:Boolean = false; // EN/RU: Occupied debugger session / занятый сеанс отладки.
         private var watchSlot:Number = 0; // EN/RU: Copied Watch pane slot / номер панели наблюдения.
         private var watchText:String = ""; // EN/RU: Copied locals at the last stop / копия локальных значений.
+        public var attachedSources:*; // EN/RU: Read-only attached archive / архив исходников подключённой VM.
 
 
         // EN: Add a noninteractive status label in the desktop header.
@@ -45,6 +46,8 @@ package desktop {
             label.visible = false;
             this.addChild(label);
             this.debugLabel = label;
+            this.attachedSources = new AttachedSources();
+            this.addChild(this.attachedSources);
         }
 
 
@@ -134,9 +137,14 @@ package desktop {
         }
 
 
-        // EN: Show the copied debugger status and update the optional read-only Watch pane.
-        // RU: Показать скопированное состояние отладчика и обновить панель наблюдения.
-        public function debugStatus(frame:*, panes:*):void {
+        // EN: Route attached sources and copied status to the corresponding desktop controls.
+        // RU: Передать исходники и скопированное состояние соответствующим контролам стола.
+        public function debugFrame(code:String, frame:*, panes:*):void {
+            var archive:* = this.attachedSources;
+            if (code == "0001003c") {
+                archive.catalog(frame);
+                return;
+            }
             var label:* = this.debugLabel;
             var flags:Number = Number("0x" + frame.substr(29, 8));
             var characters:* = String;
@@ -149,7 +157,8 @@ package desktop {
             if (source.indexOf("Debugger command failed") != 0 || !this.attached) {
                 this.flashDebug = this.attached && !this.localDebug && source.indexOf("FlashVM") == 0;
             }
-            this.watchText = this.attached && value.length == 2 ? value[1] : "";
+            this.watchText = this.attached && value.length >= 2 ? value[1] : "";
+            archive.status(this.flashDebug, value[2]);
             if (source.indexOf("Debugger command failed") == 0) {
                 note.text = source;
             }

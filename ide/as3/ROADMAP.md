@@ -64,8 +64,10 @@ The SDL replay checks an array member beyond the first snapshot, rejects an
 invalid edit and reads a valid replacement from the next VM snapshot. Build's
 Attach command binds a separate FlashVM through Limbo. The replay starts,
 steps and detaches the target. Its own controller verifies the retained stop
-and resumes the target independently. Task selection and the full source view
-for attached targets remain with stage 5. The full AS2 IDE supplies the
+and resumes the target independently. The AS3 desktop opens the attached
+FlashVM's embedded sources before Start and selects the exact line at a
+breakpoint. Task selection and the remaining attached inspection controls
+still need acceptance. The full AS2 IDE supplies the
 working baseline. Earlier extended AS2 checks recorded
 a paired-scenario timeout and an SVG scrollbar rendering error. The standalone
 AS2 `live-movieclip-tree` check also fails to reach its success movie in the

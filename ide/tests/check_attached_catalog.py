@@ -46,6 +46,9 @@ def run(args, work, mode, markers=MARKERS, module="catalog-desktop.dis", native_
                 debug.close()
                 player.wait(timeout=5)
                 guest.wait(timeout=5)
+            except subprocess.TimeoutExpired as error:
+                report = (work / "desktop.log").read_text()
+                raise RuntimeError(f"Attached desktop timed out in {mode}\n{report}") from error
             finally:
                 for process in (player, guest):
                     if process.poll() is None:

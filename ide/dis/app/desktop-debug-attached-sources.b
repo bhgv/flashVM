@@ -1,7 +1,35 @@
 # Copyright (c) 2026 bhgv
-# EN: Stage attached-source revisions in the debugger's virtual workspace.
-# RU: Хранить применённые исходники подключения в виртуальной области отладчика.
+# EN: Stage attached-source revisions and read exact compiled source snapshots.
+# RU: Хранить редакции исходников и читать снимки собранного кода подключённой VM.
 
+# EN: Read the compiled bytes from the same fid that supplied the advertised image epoch.
+# RU: Прочитать собранные байты из того же fid, который сообщил поколение образа.
+readdebugarchive(sys: Sys, epoch: string, offset, length: int): (int, string)
+{
+    if (sys == nil || epoch == "" || len epoch > 31 || length > 262144 ||
+        offset < len epoch + 2 || offset > 20971520 - length) {
+        return (0, "");
+    }
+    for (i := 0; i < len epoch; ++i) {
+        if (epoch[i] < '0' || epoch[i] > '9') {
+            return (0, "");
+        }
+    }
+    fd := sys->open("/debug-target/.debug-sources", Sys->OREAD);
+    if (fd == nil) {
+        return (0, "");
+    }
+    header := array[len epoch + 1] of byte;
+    if (sys->readn(fd, header, len header) != len header || string header != epoch + "\n" ||
+        sys->seek(fd, big offset, Sys->SEEKSTART) != big offset) {
+        return (0, "");
+    }
+    data := array[length] of byte;
+    if (length != 0 && sys->readn(fd, data, length) != length) {
+        return (0, "");
+    }
+    return (1, string data);
+}
 
 # EN: Admit exactly the acknowledged editor revision, keeping the executing baseline.
 # RU: Принять точно подтверждённую ревизию редактора и сохранить исходный текст программы.

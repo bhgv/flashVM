@@ -1,0 +1,276 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Browse the exact compiled source archive of an attached FlashVM.
+ * RU: Просматривать точный архив собранных исходников подключённой FlashVM.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+    public final class AttachedSources extends Sprite {
+        private var title:*; // EN/RU: Path and navigation / путь и навигация.
+        private var field:*; // EN/RU: Read-only source / исходник для чтения.
+        private var previousFocus:*; // EN/RU: Desktop focus before opening / фокус до открытия.
+        private var chunks:* = ""; // EN/RU: Partial catalog / части каталога.
+        private var extent:Number = 0; // EN/RU: Declared catalog length / объявленная длина каталога.
+        private var epoch:String = ""; // EN/RU: Exact compiled image / поколение собранного образа.
+        private var entries:*; // EN/RU: Paths and byte ranges / пути и байтовые диапазоны.
+        private var current:Number = 0; // EN/RU: Selected source / открытый исходник.
+        private var path:String = ""; // EN/RU: Copied stop location / путь остановки.
+        private var line:Number = 0; // EN/RU: One-based stopped line / номер строки остановки.
+        private var attached:Boolean = false; // EN/RU: Current FlashVM connection / текущее подключение FlashVM.
+        private var waitingToOpen:Boolean = false; // EN/RU: Show the next complete catalog / открыть после получения каталога.
+        private var exchange:* = null; // EN/RU: Independent I/O owner / отдельный поток ввода-вывода.
+        private var retiring:Boolean = false; // EN/RU: Waiting for owned I/O to finish / ожидание завершения потока.
+        private var pending:* = null; // EN/RU: Image and exact source entry being read / образ и читаемый исходник.
+
+
+        // EN: Build a viewer with native text selection and distinct pending or refused states.
+        // RU: Создать просмотрщик с выделением текста и состояниями ожидания и отказа.
+        public function AttachedSources() {
+            super();
+            this.x = 190;
+            this.y = 68;
+            this.visible = false;
+            this.entries = [];
+            this.title = this.addField(0, 25, 0x395769);
+            this.field = this.addField(26, 440, 0x212f3d);
+        }
+
+
+        // EN: Create one read-only field above the committed desktop panes.
+        // RU: Создать поле только для чтения поверх подтверждённых панелей.
+        private function addField(top:Number, height:Number, color:Number):TextField {
+            var text:* = new TextField();
+            text.y = top;
+            text.width = 620;
+            text.height = height;
+            text.background = true;
+            text.backgroundColor = color;
+            text.textColor = 0xe9eff5;
+            text.multiline = true;
+            this.addChild(text);
+            return text;
+        }
+
+
+        // EN: Adopt only contiguous fragments from one catalog publication.
+        // RU: Принять только последовательные части одной публикации каталога.
+        public function catalog(frame:*):void {
+            var offset:Number = Number("0x" + frame.substr(37, 8));
+            var total:Number = Number("0x" + frame.substr(45, 8));
+            var fragment:* = frame.substr(53);
+            var gathered:* = this.chunks;
+            if (offset == 0) {
+                gathered = "";
+                this.extent = total;
+            }
+            if (total != this.extent || total > 2097152 || offset != gathered.length ||
+                offset + fragment.length > total) {
+                this.extent = 0;
+                this.chunks = "";
+                return;
+            }
+            gathered = gathered + fragment;
+            if (gathered.length == total) {
+                this.install(gathered);
+                gathered = "";
+                this.extent = 0;
+            }
+            this.chunks = gathered;
+        }
+
+
+        // EN: Keep the old selection only while both the image and range list still match.
+        // RU: Сохранить выбор, только пока совпадают образ и список диапазонов.
+        private function install(catalog:*):void {
+            var rows:* = catalog.split("\n");
+            var entries:* = [];
+            var item:* = null;
+            var index:Number = 0;
+            if (this.epoch == rows[0]) {
+                return;
+            }
+            for (index = 1; index < rows.length; index = index + 1) {
+                item = rows[index].split(" ");
+                if (item.length == 3 && item[0] != "") {
+                    entries.push([item[0], Number(item[1]), Number(item[2]), null]);
+                }
+            }
+            this.epoch = rows[0];
+            this.entries = entries;
+            if ((this.visible || this.waitingToOpen) && entries.length != 0) {
+                this.waitingToOpen = false;
+                this.show(this.stoppedSource());
+            } else if (this.visible) {
+                this.hide();
+            }
+        }
+
+
+        // EN: Follow the published stop. Detach drops all cached ranges and retires the reader.
+        // RU: Следовать опубликованной остановке. При отключении сбросить кэш и завершить поток.
+        public function status(attached:Boolean, symbols:*):void {
+            var columns:* = symbols == null ? [] : symbols.split(" ");
+            var worker:* = this.exchange;
+            var oldPath:String = this.path;
+            var oldLine:Number = this.line;
+            this.attached = attached;
+            this.path = columns.length >= 3 ? columns[2] : "";
+            this.line = columns.length >= 3 ? Number(columns[0]) : 0;
+            if (!attached) {
+                this.hide();
+                this.epoch = "";
+                this.entries = [];
+                this.chunks = "";
+                this.extent = 0;
+                if (worker != null && !this.retiring) {
+                    this.retiring = true;
+                    worker.closeWorker();
+                }
+            } else if (this.visible && this.path != "" && (oldPath != this.path || oldLine != this.line)) {
+                this.show(this.stoppedSource());
+            }
+        }
+
+
+        // EN: Resolve the selected stop by its exact copied path and otherwise show the first file.
+        // RU: Найти остановку по точному скопированному пути, иначе открыть первый файл.
+        private function stoppedSource():Number {
+            var entries:* = this.entries;
+            for (var index:Number = 0; index < entries.length; index = index + 1) {
+                if (entries[index][0] == this.path) {
+                    return index;
+                }
+            }
+            return 0;
+        }
+
+
+        // EN: Populate or request one file and move text focus into the read-only view.
+        // RU: Показать или запросить файл и перевести фокус в просмотрщик.
+        private function show(index:Number):void {
+            var entries:* = this.entries;
+            var entry:* = entries[index];
+            var field:* = this.field;
+            var title:* = this.title;
+            var screen:* = this.stage;
+            var text:* = entry[3];
+            var first:Number = 0;
+            var last:Number = 0;
+            var row:Number = 1;
+            var line:Number = entry[0] == this.path ? this.line : 0;
+            if (!this.visible) {
+                this.previousFocus = screen.focus;
+            }
+            this.current = index;
+            this.visible = true;
+            title.text = MovieDebugData.text(entry[0]) + "   " + (index + 1) + "/" + entries.length +
+                "   Ctrl+PgUp/PgDn   Esc";
+            title.backgroundColor = text == null ? 0x30445b : text === false ? 0x623b36 : 0x395769;
+            field.text = text == null ? "Reading compiled source" : text === false ? "Compiled source unavailable" : text;
+            screen.focus = field;
+            if (text is String && line > 0) {
+                for (row = 1; row < line; row = row + 1) {
+                    last = text.indexOf("\n", first);
+                    if (last < 0) {
+                        return;
+                    }
+                    first = last + 1;
+                }
+                last = text.indexOf("\n", first);
+                field.setSelection(first, last < 0 ? text.length : last);
+                field.scrollV = Math.max(1, line - 5);
+            }
+        }
+
+
+        // EN: Restore the previous keyboard target when leaving the viewer.
+        // RU: Восстановить прежнюю цель клавиатуры при закрытии просмотрщика.
+        private function hide():void {
+            var screen:* = this.stage;
+            var field:* = this.field;
+            if (this.visible && screen != null && screen.focus == field) {
+                screen.focus = this.previousFocus;
+            }
+            this.visible = false;
+            this.waitingToOpen = false;
+            this.previousFocus = null;
+        }
+
+
+        // EN: Open the stopped source, switch files, and copy through the desktop clipboard.
+        // RU: Открыть исходник остановки, переключить файлы и скопировать через буфер обмена.
+        public function key(event:*, port:*):Boolean {
+            var code:Number = event.keyCode;
+            var field:* = this.field;
+            var entries:* = this.entries;
+            if (event.ctrlKey && code == 71 && this.attached) {
+                if (entries.length != 0) {
+                    this.show(this.stoppedSource());
+                } else {
+                    this.waitingToOpen = true;
+                }
+            } else if (code == 27 && this.waitingToOpen) {
+                this.waitingToOpen = false;
+            } else if (!this.visible) {
+                return false;
+            } else if (code == 27) {
+                this.hide();
+            } else if (event.ctrlKey && (code == 33 || code == 34)) {
+                this.show((this.current + (code == 34 ? 1 : entries.length - 1)) % entries.length);
+            } else if (event.ctrlKey && code == 65) {
+                field.setSelection(0, field.length);
+            } else if (event.ctrlKey && code == 67 && port.editorClipboard != null &&
+                field.selectionBeginIndex != field.selectionEndIndex) {
+                port.editorClipboard(field.text.substring(field.selectionBeginIndex, field.selectionEndIndex));
+            } else {
+                return code != 116 && code != 117 && code != 122;
+            }
+            event.preventDefault();
+            return true;
+        }
+
+
+        // EN: Discard replies for retired images and never block the desktop on archive I/O.
+        // RU: Отбросить ответы для прежних образов и не блокировать стол чтением архива.
+        public function turn():* {
+            var worker:* = this.exchange;
+            var request:* = this.pending;
+            var response:* = null;
+            var entries:* = this.entries;
+            var entry:* = entries[this.current];
+            if (this.retiring) {
+                if (worker.retired()) {
+                    this.exchange = null;
+                    this.retiring = false;
+                    this.pending = null;
+                }
+                return 20;
+            }
+            if (request != null) {
+                response = worker.poll();
+                if (response == null) {
+                    return 20;
+                }
+                this.pending = null;
+                if (request[0] == this.epoch && this.visible && entry == request[1]) {
+                    entry[3] = response.substr(0, 1) == "k" ? response.substr(41) : false;
+                    this.show(this.current);
+                    return true;
+                }
+            }
+            if (!this.visible || entry[3] != null) {
+                return false;
+            }
+            if (worker == null) {
+                worker = new SourceExchange();
+                this.exchange = worker;
+            }
+            if (worker.offer("j00000000" + SourceExchange.word(entry[1]) +
+                SourceExchange.word(entry[2]) + "0000000000000000" + this.epoch)) {
+                this.pending = [this.epoch, entry];
+            }
+            return 20;
+        }
+    }
+}

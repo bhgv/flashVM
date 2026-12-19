@@ -14,7 +14,9 @@ from check_attached_catalog import ROOT, prepare_debug_pair, run
 
 MARKERS = (
     "PASS AS3 attached to the separately mounted FlashVM",
+    "PASS AS3 copied the unexecuted embedded source before Start",
     "PASS AS3 continued the attached FlashVM to its source breakpoint",
+    "PASS AS3 selected the exact attached breakpoint line",
     "PASS AS3 stepped the attached FlashVM to another source location",
     "PASS AS3 detached the FlashVM and returned to the desktop",
 )  # EN/RU: Exact reports from native SDL replay / точные отчёты прогона SDL.

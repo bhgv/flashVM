@@ -47,12 +47,10 @@ package {
         private var sources:WorkspaceSources; // EN/RU: Source exchanges / обмен снимками исходника.
         private var activeSlot:Number = 0; // EN/RU: Focused slot or zero / окно с фокусом или ноль.
 
-        // EN: Build the desktop, input targets and hidden menu panel.
-        // RU: Создать фон стола, кнопки и скрытую панель меню.
+        // EN/RU: Create desktop controls / создать контролы рабочего стола.
         public function DesktopView() {
             super();
             WorkspaceLayout.paintShell(this);
-
             this.commands = new DesktopCommands();
             this.addChild(this.commands);
             this.filesButton = new ToolbarButton("Files", 48);
@@ -67,7 +65,6 @@ package {
             this.addChildAt(layout.shelf, 1);
             this.popup = new DesktopMenu();
             this.addChild(this.popup);
-
             var dialog:* = new WorkspaceDialog();
             this.dialog = dialog;
             this.addChild(dialog);
@@ -235,8 +232,7 @@ package {
             }
         }
 
-        // EN: Accept Enter or dismiss with Escape while the modal owns keyboard input.
-        // RU: По Enter принять путь, по Escape закрыть диалог, пока он владеет вводом.
+        // EN/RU: Route keyboard input / маршрутизировать клавиатурный ввод.
         private function handleKey(event:KeyboardEvent):void {
             var confirm:* = this.confirmation;
             var sources:* = this.sources;
@@ -260,6 +256,8 @@ package {
                 } else if (event.keyCode == 27) {
                     this.finishDialog(false);
                 }
+            } else if (tools.attachedSources.key(event, this.terminal)) {
+                return;
             } else if (!this.waiting && sources.key(this.activeSlot, event.target, event.keyCode, event.ctrlKey, this.terminal)) {
                 event.preventDefault();
             } else if (event.keyCode == 121 && !this.waiting) {
@@ -319,7 +317,9 @@ package {
                 this.pending = "";
             }
             var movie:* = this.movie;
-            return movie.turn(port) || changed || this.redraw ? true : sources.busy() ? 20 : movie.delay();
+            var archive:* = tools.attachedSources.turn();
+            return movie.turn(port) || archive === true || changed || this.redraw ? true :
+                sources.busy() || archive == 20 ? 20 : movie.delay();
         }
 
         // EN: Stage file fields until EndView and correlate refusals to the active dialog.
@@ -361,8 +361,8 @@ package {
                 if (movie.receive(wire)) {
                     this.releaseCommands();
                 }
-            } else if (code == "0001003f") {
-                tools.debugStatus(wire, current.panes);
+            } else if (code == "0001003c" || code == "0001003f") {
+                tools.debugFrame(code, wire, current.panes);
                 this.updateMenu();
                 this.redraw = true;
             } else if (code == "00010030" && view == this.stagedTicket) {

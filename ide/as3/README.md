@@ -109,6 +109,10 @@ last stopped location. F5 starts or continues the target, F6 interrupts it,
 and F11 steps from the current stop. Shift+F5 detaches and leaves the target
 with its original owner. In an open matching ActionScript source, F9 and
 Shift+F9 set or clear the line at the caret.
+Ctrl+G opens the source archive published by the attached FlashVM and selects
+the current breakpoint line when available. Ctrl+Page Up and Ctrl+Page Down
+browse the embedded files, including files the target has yet to execute.
+Ctrl+A and Ctrl+C select and copy text. Escape closes the viewer.
 
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC
