@@ -8,6 +8,7 @@ package desktop {
 
     public final class DesktopCommands extends Sprite {
         private var action:String = ""; // EN/RU: Waiting tool code / код ожидающей команды.
+        private var languageTicket:String = ""; // EN/RU: Awaited language receipt / ожидаемое подтверждение языка.
         private var point:String = ""; // EN/RU: Exact breakpoint coordinate / точная координата точки останова.
         private var refresh:Boolean = false; // EN/RU: Waiting for view after writing edits / ожидание снимка после записи.
         private var label:*; // EN/RU: Synchronization refusal / сообщение об отказе синхронизации.
@@ -244,7 +245,18 @@ package desktop {
         // EN: Indicate whether a desktop command is waiting for its prerequisites.
         // RU: Сообщить, ожидает ли команда завершения предыдущих обменов.
         public function active():Boolean {
-            return this.action != "";
+            return this.action != "" || this.languageTicket != "";
+        }
+
+
+        // EN: Consume the receipt for the preference request in flight.
+        // RU: Принять подтверждение ожидающего запроса настройки.
+        public function settleLanguage(ticket:String):Boolean {
+            if (this.languageTicket == "" || this.languageTicket != ticket) {
+                return false;
+            }
+            this.languageTicket = "";
+            return true;
         }
 
 
@@ -304,6 +316,10 @@ package desktop {
             this.refresh = false;
             if (code.charAt(0) == "R") {
                 return "fvd1:00000001000000010001002e" + ticket + "00000008" + code.substr(1);
+            }
+            if (code.charAt(0) == "L") {
+                this.languageTicket = ticket;
+                return "fvd1:00000001000000010001002e" + ticket + "00000009" + code.substr(1);
             }
             return code == "00000007" ? "fvd1:000000010000000100010003000000000000000000000000" :
                 "fvd1:00000001000000010001002e" + ticket + "00000001" + code + point;

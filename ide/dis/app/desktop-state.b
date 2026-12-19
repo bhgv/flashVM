@@ -126,6 +126,7 @@ DesktopState: adt
     buildsource: int;              # Last admitted build source slot / Номер последнего исходника для сборки.
     buildinclude: string;          # Include shown while keeping the parent build target / Показанный include при сохранении цели сборки.
     recentpaths: array of string;  # Recent file paths for this session / Пути недавних файлов сеанса.
+    lessonlanguage: int;          # Persisted tutorial language / сохранённый язык уроков.
     recentlabels: string;          # Last delivered recent labels / Последние отправленные подписи недавних файлов.
     draftnames: array of string;   # Untitled captions by slot / Заголовки неназванных документов по номерам.
     searchtext: string;            # First-stage search string for Replace / Строка поиска для первого шага замены.

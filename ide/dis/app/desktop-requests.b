@@ -178,6 +178,18 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         return 1;
     }
     if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
+        event.first == desk->ChromeLanguage) {
+        if (event.flags == desktop.view.ticket && !desktop.modal && !desktop.closing &&
+            event.second >= 0 && event.second <= 1 && event.text == "" && event.second != desktop.lessonlanguage) {
+            saved := desktop.files->write(desktop.sys, desk->LanguageStore, string event.second);
+            if (saved == desktop.files->Ok) {
+                desktop.lessonlanguage = event.second;
+            }
+        }
+        send(codec, desktop.output, desk->ChromeLabels, event.flags, 0, desktop.lessonlanguage, desktop.recentlabels);
+        return 1;
+    }
+    if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
         event.first == desk->ChromeOpen && !desktop.modal && !desktop.closing && len event.text <= 256) {
         command.openedworkspace = event.text;
     }

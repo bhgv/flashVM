@@ -173,8 +173,7 @@ package {
             }
         }
 
-        // EN: Open button's menu with its caption list, or close it on the next click.
-        // RU: Открыть меню button со списком подписей или закрыть повторным щелчком.
+        // EN/RU: Toggle the rail menu / переключить меню панели.
         private function toggle(button:ToolbarButton):void {
             var alreadyOpen:Boolean = this.openButton == button;
             this.closeMenu();
@@ -202,8 +201,7 @@ package {
                 sources.canDebug(this.activeSlot), tools.canAttach());
         }
 
-        // EN: Clear the previous selection and hide the menu before switching controls.
-        // RU: Снять прежнее выделение и скрыть меню перед переключением кнопки.
+        // EN/RU: Clear the menu selection and visibility / сбросить выделение и скрыть меню.
         private function closeMenu():void {
             var button:* = this.openButton;
             if (button != null) {
@@ -359,8 +357,11 @@ package {
                 staging.viewport(Number("0x" + wire.substr(69, 8)), Number("0x" + wire.substr(77, 8)),
                     Number("0x" + wire.substr(85, 8)));
                 this.stagedLayout = staging;
-            } else if (code == "0001002f" && view == "00000000") {
-                menu.recent(wire);
+            } else if (code == "0001002f") {
+                menu.recent(wire, this.terminal);
+                if (tools.settleLanguage(view)) {
+                    this.releaseCommands();
+                }
                 this.redraw = true;
             } else if (code == "00010022" && view == this.stagedTicket) {
                 staging.stage(frame);
@@ -458,8 +459,7 @@ package {
                 this.redraw = true;
             }
         }
-        // EN: Apply an acknowledged focus change within the retained scene.
-        // RU: Применить подтверждённую смену фокуса в удерживаемой сцене.
+        // EN/RU: Apply the acknowledged focus / применить подтверждённый фокус.
         private function applyFocus(slot:Number):void {
             var layout:* = this.layout;
             this.activeSlot = slot;

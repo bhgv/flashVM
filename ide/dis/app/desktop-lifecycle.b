@@ -164,6 +164,7 @@ startdesktop(paired: int): ref DesktopState
     desktop.control = 0;
     desktop.shift = 0;
     desktop.recentpaths = desktop.recents->remember(nil, path);
+    desktop.lessonlanguage = 0;
     if (paired) {
         (status, stored) := desktop.files->read(desktop.sys, desktop.recents->Store, 8192);
         if (status == desktop.files->Ok) {
@@ -171,6 +172,8 @@ startdesktop(paired: int): ref DesktopState
         } else {
             desktop.recentpaths = desktop.recents->remember(nil, "");
         }
+        (status, stored) = desktop.files->read(desktop.sys, desktop.desk->LanguageStore, 1);
+        desktop.lessonlanguage = status == desktop.files->Ok && stored == "1";
     }
     desktop.recentlabels = ""; # Last presentation-only labels sent to the layout owner.
     desktop.draftnames = array[desktop.desk->MaxWindows] of string; # Untitled language hint, never an adopted file path.

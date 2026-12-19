@@ -71,6 +71,9 @@ def main():
                 check_welcome(args, mode, workspace, desktop)
             if args.tutorial_help:
                 check_welcome(args, mode, workspace, desktop, tutorial=True)
+                if (workspace / ".flashvm-as3-language").read_bytes() != b"1":
+                    raise RuntimeError(f"{mode}: wrong persisted lesson language")
+                check_welcome(args, mode, workspace, desktop, tutorial=True, reopening=True)
 
             paired_exchange(workspace, player, desktop,
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown",
@@ -126,17 +129,19 @@ def main():
 
 # EN: Restart the native owner and read the chosen source from its rendered editor.
 # RU: Перезапустить владельца и прочитать выбранный исходник из отрисованного редактора.
-def check_welcome(args, mode, workspace, desktop, contents=None, tutorial=False):
+def check_welcome(args, mode, workspace, desktop, contents=None, tutorial=False, reopening=False):
     def player(connection):
         recent = ("FVM_AS3_RECENT_CONTENTS=" + contents,) if contents is not None else ()
         help_test = ("FVM_AS3_TUTORIAL=1",) if tutorial else ()
-        return ("env", "LD_PRELOAD=" + str(args.welcome_events), *recent, *help_test,
+        preference = ("FVM_AS3_REOPEN_TUTORIAL=1",) if reopening else ()
+        return ("env", "LD_PRELOAD=" + str(args.welcome_events), *recent, *help_test, *preference,
                 args.player, *connection, mode, "--window")
 
     marker = ("PASS AS3 startup dialog cancelled and welcome card dismissed" if contents is None else
               "PASS AS3 reopened the saved recent source after restart")
     if tutorial:
-        marker = "PASS AS3 read the installed tutorial in English and Russian"
+        marker = ("PASS AS3 restored the tutorial language after restart" if reopening else
+                  "PASS AS3 read the installed tutorial in English and Russian")
     paired_exchange(workspace, player, desktop,
                     "PASS MovieClip desktop: independent panes and acknowledged shutdown", (marker,), timeout=25)
     print(f"{mode} {marker}", flush=True)

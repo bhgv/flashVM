@@ -73,7 +73,9 @@ and F8 opens the diagnostic. The **Help** command reveals the Limbo help pane.
 from the installed help volumes. Choose a section and lesson, use **EN** or
 **RU** to switch language, and use **<** and **>** to browse the list or page
 through the text. The reader draws the bundled SVG diagram next to the lesson.
-Ctrl+C copies the current lesson and Escape closes the reader.
+Ctrl+C copies the current lesson and Escape closes the reader. The workspace
+stores the selected tutorial language in `/.flashvm-as3-language` and restores
+it on the next launch.
 
 **Build → Run** starts the current Limbo buffer in a run console.
 **Build → Term** opens the Inferno shell. Enter submits a line and Ctrl+D on

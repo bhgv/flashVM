@@ -62,9 +62,11 @@ package desktop {
 
         // EN: Install labels without accepting a path from the display heap.
         // RU: Принять подписи без передачи пути из кучи отображения.
-        public function recent(frame:*):void {
+        public function recent(frame:*, port:*):void {
             var welcome:* = this.welcome;
+            var tutorial:* = this.tutorial;
             welcome.labels(frame.substr(53));
+            tutorial.language(frame.substr(45, 8) == "00000001" ? 1 : 0, port);
             this.startWelcome = this.startWelcome || frame.substr(37, 8) == "00000001";
         }
 
@@ -206,8 +208,9 @@ package desktop {
             var item:* = null;
             var welcome:* = this.welcome;
             var tutorial:* = this.tutorial;
-            if (tutorial.command(target, port)) {
-                return "";
+            var action:String = tutorial.command(target, port);
+            if (action != "") {
+                return action == "handled" ? "" : action;
             }
             if (!this.visible) {
                 return welcome.command(target);

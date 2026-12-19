@@ -184,7 +184,8 @@ desktop and copies the source from the reopened recent document. AS2 and AS3
 both run their startup checks in the interpreter and JIT. AS3 reads
 the installed bilingual tutorial volumes and replays their diagram rows.
 SDL opens the first lesson from the startup screen, checks a diagram
-pixel and copies both translations with Ctrl+C in each VM mode.
+pixel and copies both translations with Ctrl+C in each VM mode. A fresh
+desktop restores the language last saved by the workspace owner.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and
@@ -210,8 +211,8 @@ presentation packages. SWF 9 is the AS3 target.
 - Finish the gesture and inspector matrix, including crash reports and
   shutdown with outstanding requests.
 - Create and edit nested MovieClips in the AS3 library.
-- Persist theme, language and font settings. Verify zoom and physical touch
-  before release.
+- Persist the desktop theme, interface language and editor font settings.
+  Verify zoom and physical touch before release.
 - Run the same workflows in the installed AS2 and AS3 packages, record timings
   and peak memory on the x86-64, arm64 and riscv64 targets, and verify switching
   back to AS2 before making AS3 the default.

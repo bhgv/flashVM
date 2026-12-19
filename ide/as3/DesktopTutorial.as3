@@ -134,6 +134,8 @@ package desktop {
             var heading:String = this.locale == 0 ? "Tutorials" : "Уроки";
             var note:String = lesson == null ? "" : assets.lesson(port, lesson[0], this.locale);
             var chart:* = this.picture;
+            var english:* = bar[2];
+            var russian:* = bar[3];
             var diagram:Number = chart.show(lesson == null ? "" : assets.picture(port, lesson[0]), 588, 120);
             if (diagram > 0) {
                 diagram = diagram + 8;
@@ -144,6 +146,8 @@ package desktop {
             body.y = 86 + diagram;
             body.height = 300 - diagram;
             body.scrollV = 1;
+            english.showSelection(this.locale == 0);
+            russian.showSelection(this.locale == 1);
             this.showButton(bar[1], section != null);
             this.showButton(bar[4], this.page > 0 || lesson != null);
             this.showButton(bar[5], (this.page + 1) * 8 < count || lesson != null);
@@ -171,7 +175,7 @@ package desktop {
 
         // EN: Route a tutorial button without sending underlying workspace commands.
         // RU: Обработать кнопку урока без команды к нижележащей рабочей области.
-        public function command(target:*, port:*):Boolean {
+        public function command(target:*, port:*):String {
             var assets:* = this.assets;
             var bar:* = this.bar;
             var rows:* = this.rows;
@@ -181,11 +185,11 @@ package desktop {
             var step:Number = target == bar[4] ? -1 : 1;
             var index:Number = 0;
             if (!this.visible) {
-                return false;
+                return "";
             }
             if (target == bar[0]) {
                 this.visible = false;
-                return true;
+                return "handled";
             }
             if (target == bar[1]) {
                 if (this.lesson >= 0) {
@@ -195,12 +199,11 @@ package desktop {
                     this.page = 0;
                 }
             } else if (target == bar[2] || target == bar[3]) {
-                this.locale = target == bar[2] ? 0 : 1;
-
+                return "L" + SourceExchange.word(target == bar[2] ? 0 : 1);
             } else if (target == bar[4] || target == bar[5]) {
                 if (this.lesson >= 0) {
                     body.scrollV = Math.max(1, Math.min(body.maxScrollV, body.scrollV + 15 * step));
-                    return true;
+                    return "handled";
                 }
                 this.page = this.page + step;
             } else {
@@ -209,13 +212,25 @@ package desktop {
                     if (target == row && row.visible) {
                         this.choose(this.page * 8 + index, sections);
                         this.paint(port);
-                        return true;
+                        return "handled";
                     }
                 }
-                return false;
+                return "";
             }
             this.paint(port);
-            return true;
+            return "handled";
+        }
+
+
+        // EN: Restore or acknowledge the locale from the workspace owner.
+        // RU: Восстановить или принять язык от владельца рабочей области.
+        public function language(value:Number, port:*):void {
+            if (this.locale != value) {
+                this.locale = value;
+                if (this.visible) {
+                    this.paint(port);
+                }
+            }
         }
 
 

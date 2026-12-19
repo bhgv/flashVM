@@ -176,7 +176,7 @@ presentdesktop(desktop: ref DesktopState)
             if (desktop.startpage && desktop.recentlabels == "") {
                 welcome = 1;
             }
-            send(codec, output, desk->ChromeLabels, 0, welcome, 0, labels);
+            send(codec, output, desk->ChromeLabels, 0, welcome, desktop.lessonlanguage, labels);
         } else {
             desktop.request.operation = desk->RecentLabels;
             desktop.request.body = labels;

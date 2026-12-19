@@ -120,6 +120,7 @@ static void tutorial(SDL_Renderer *renderer)
     const int choice = row == 0x30445b || row == 0x405e78;
     const int back = pixel(renderer, 190, 142) == 0x30445b;
     const int lesson = pixel(renderer, 714, 491) == 0x30445b;
+    const int reopening = getenv("FVM_AS3_REOPEN_TUTORIAL") != NULL;
     char *text;
     int matched;
     switch (step)
@@ -156,24 +157,30 @@ static void tutorial(SDL_Renderer *renderer)
     case 4:
     case 6:
         text = SDL_GetClipboardText();
-        matched = text && strstr(text, step == 4 ? "Start with an empty drawing and one visible layer."
+        matched = text && strstr(text, step == 4 && !reopening ? "Start with an empty drawing and one visible layer."
                                                : "Начните с чистого листа и одного видимого слоя.");
         SDL_free(text);
         if (!matched)
         {
             return;
         }
-        if (step == 4)
+        if (step == 4 && !reopening)
         {
             click(744, 151);
         }
         else
         {
-            puts("PASS AS3 read the installed tutorial in English and Russian");
+            puts(reopening ? "PASS AS3 restored the tutorial language after restart"
+                           : "PASS AS3 read the installed tutorial in English and Russian");
             chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+            step = 6;
         }
         break;
     case 5:
+        if (pixel(renderer, 729, 142) != 0x336d73)
+        {
+            return;
+        }
         SDL_SetClipboardText("before translation copy");
         chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;

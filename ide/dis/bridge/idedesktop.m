@@ -16,7 +16,8 @@ Idedesktop: module
     SceneExportModal: con 65603; # Reserved modal state for the SWF destination.
     SceneExportField: con 1<<23; # FieldValue first-word flag for a SWF destination.
     LayerNameField: con 1<<22; # FieldValue first-word flag for a layer name prompt.
-    ChromeLabels: con 65583; # Recent labels; first=1 for the paired cold-start screen.
+    ChromeLabels: con 65583; # Flags=0 for publication or request ticket for preference receipt; first=start, second=language.
+    LanguageStore: con "/.flashvm-as3-language"; # Workspace-owned ASCII preference: 0 English, 1 Russian.
     DiagnosticView: con 65584; # View: ticket, pane, physical line and two scalar words followed by the error note.
     SourceView: con 65585; # View: ticket, pane, revision, then instance/saved/focus words and language.
     SourceSearch: con 65586; # Confirmed search or replacement for the local AS buffer.
@@ -34,6 +35,7 @@ Idedesktop: module
     SearchField: con 65598; # View ticket, mode 1/2/3 (find/needle/replacement); mode 0 reports result, second=1 keeps the prompt open for retry.
     DebugStatusView: con 65599; # Attached/local/stopped bits, command ID, Watch slot, separated source/locals summaries.
     ChromeTool, ChromeSelect, ChromeMaximize, ChromeViewport: con iota + 1;
+    ChromeLanguage: con 9; # ChromeEvent: current view ticket, language ordinal, no text.
     ChromeRecent: con 8; # App-owned one-based saved-file slot.
     ChromeReorder: con 10; # Current ticket, source shelf slot and one payload word naming the destination slot.
     ChromeOpen: con 7; # Workspace path selected by the local file chooser.
