@@ -102,6 +102,17 @@ package desktop {
         }
 
 
+        // EN: Attach a copied preview to the current shelf card for the given slot.
+        // RU: Присоединить скопированный эскиз к текущей карточке слота.
+        public function shelfImage(slot:Number, image:*):void {
+            var buttons:* = this.buttons;
+            var button:* = buttons[slot];
+            if (button != null) {
+                button.thumbnail(image);
+            }
+        }
+
+
         // EN: Parse a single or batched ItemView already correlated to this scene.
         // RU: Разобрать отдельный или пакетный ItemView соответствующего снимка.
         public function stage(frame:*):void {

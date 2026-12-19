@@ -88,8 +88,7 @@ package {
             trace("Dis IDE AS3 view ready");
         }
 
-        // EN: Forward a wheel gesture over empty table space or pane chrome.
-        // RU: Передать прокрутку над столом или рамкой окна.
+        // EN/RU: Scroll from the desktop or window border / прокрутить стол с фона или рамки окна.
         private function scrollTable(event:MouseEvent):void {
             var confirm:* = this.confirmation;
             var gesture:* = this.gesture;
@@ -100,11 +99,11 @@ package {
             }
         }
 
-        // EN: Select the clicked menu, or close the selection on the desktop background.
-        // RU: Открыть выбранное меню или закрыть его щелчком по фону рабочего стола.
+        // EN/RU: Route a stage click to window chrome or its control / направить нажатие по рамке или контролу.
         private function handleClick(event:MouseEvent):void {
             var pane:* = event.target;
             var gesture:* = this.gesture;
+            var sources:* = this.sources;
             var action:String = "";
             var confirm:* = this.confirmation;
             if (confirm.visible) {
@@ -120,6 +119,7 @@ package {
             if ((pane is DesktopPane || pane is WorkspaceGroup) && this.fileTicket == "" && !this.waiting && this.ticket != "") {
                 action = pane.titleControl(event.stageX, event.stageY);
                 if (action == "dock") {
+                    sources.captureDock(pane.slot);
                     this.pending = gesture.dockRequest(this.ticket, pane);
                     this.docking = true;
                 } else if (action == "maximize") {
@@ -397,7 +397,7 @@ package {
                 this.addChildAt(staging.shelf, 1);
                 this.docking = false;
                 this.redraw = true;
-                sources.commit(staging.panes);
+                sources.commit(staging);
                 tools.attachWatch(staging.panes);
                 if (tools.awaitingView() && this.pending == "") {
                     this.pending = tools.request(this.ticket);

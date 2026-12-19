@@ -21,6 +21,13 @@ package desktop {
         private var revision:Number = 0; // EN/RU: Exact visible document revision / точная ревизия документа.
 
 
+        // EN: Identify a painted vector window whose first copied snapshot is available.
+        // RU: Определить векторное окно, уже отрисовавшее первый скопированный снимок.
+        public function painted():Boolean {
+            return this.drawn != null;
+        }
+
+
         // EN: Create one shadow validator and one native clipped viewport for a new owner.
         // RU: Создать отдельный поток валидатора и отсечённое представление нового владельца.
         public function WorkspaceVector(identity:String) {

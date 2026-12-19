@@ -65,6 +65,64 @@ static int paper(SDL_Renderer *renderer, int *px, int *py)
 }
 
 
+/* EN: Find the horizontal dock glyph in the active SVG title band.
+ * RU: Найти горизонтальный значок сворачивания в заголовке активного SVG. */
+static int dock(SDL_Renderer *renderer)
+{
+    int title_x, title_y;
+    if (!title(renderer, 0x4b657d, &title_x, &title_y))
+    {
+        return 0;
+    }
+    enum { Width = 860, Height = 24 };
+    const SDL_Rect region = {80, title_y - 10, Width, Height};
+    unsigned char pixels[Width * Height * 3];
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Width * 3) != 0)
+    {
+        return 0;
+    }
+    for (int row = 1; row < Height - 1; ++row)
+    {
+        for (int col = title_x - region.x; col < Width - 29; ++col)
+        {
+            const unsigned char *glyph = pixels + (row * Width + col) * 3;
+            const unsigned char *square = glyph + 21 * 3;
+            if (glyph[-3] == 0x4b && glyph[0] == 0xc8 && glyph[1] == 0xd7 && glyph[2] == 0xe5 &&
+                glyph[7 * 3] == 0xc8 && glyph[9 * 3] == 0x4b && square[0] == 0xc8 && square[1] == 0xd7 &&
+                square[2] == 0xe5)
+            {
+                click(region.x + col + 4, region.y + row);
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Check the copied content of the one shelf card independently of the canvas.
+ * RU: Проверить копию содержимого карточки отдельно от холста. */
+static int shelf_color(SDL_Renderer *renderer, unsigned int color)
+{
+    const SDL_Rect region = {15, 156, 23, 20};
+    unsigned char pixels[23 * 20 * 3];
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, 23 * 3) != 0)
+    {
+        return 0;
+    }
+    for (size_t byte = 0; byte < sizeof(pixels); byte += 3)
+    {
+        const unsigned int rgb = ((unsigned int)pixels[byte] << 16) |
+            ((unsigned int)pixels[byte + 1] << 8) | pixels[byte + 2];
+        if (rgb == color)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
 /* EN: Draw an open stroke with genuine SDL press, motion and release events.
  * RU: Нарисовать открытый штрих настоящими событиями нажатия, движения и отпускания SDL. */
 static void stroke(int x, int y)
@@ -101,72 +159,150 @@ static void advance(SDL_Renderer *renderer)
     switch (step)
     {
     case 0:
-        if (pixel(renderer, 13, 61) != 0x30445b) { return; }
+        if (pixel(renderer, 13, 61) != 0x30445b)
+        {
+            return;
+        }
         click(25, 61);
         break;
     case 1:
-        if (pixel(renderer, 85, 61) != 0x30445b) { return; }
+        if (pixel(renderer, 85, 61) != 0x30445b)
+        {
+            return;
+        }
         click(110, 63);
         break;
     case 2:
-        if (pixel(renderer, 660, 283) != 0x293d53) { return; }
+        if (pixel(renderer, 660, 283) != 0x293d53)
+        {
+            return;
+        }
         submit_path("/Контур.svg", 0);
         break;
     case 3:
-        if (!has_fill(renderer, 0xe18437) || !has_fill(renderer, 0x741ee9) || !paper(renderer, &x, &y)) { return; }
+        if (!has_fill(renderer, 0xe18437) || !has_fill(renderer, 0x741ee9) || !paper(renderer, &x, &y))
+        {
+            return;
+        }
         puts("PASS AS3 rendered straight and curved SVG paths");
         stroke(x, y);
         break;
     case 4:
-        if (!has_fill(renderer, 0x245ac4)) { return; }
+        if (!has_fill(renderer, 0x245ac4))
+        {
+            return;
+        }
         puts("PASS AS3 committed a native SVG brush stroke");
         chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
         break;
     case 5:
-        if (has_fill(renderer, 0x245ac4) || !has_fill(renderer, 0xe18437)) { return; }
+        if (has_fill(renderer, 0x245ac4) || !has_fill(renderer, 0xe18437))
+        {
+            return;
+        }
         chord(SDLK_y, SDL_SCANCODE_Y, KMOD_CTRL);
         break;
     case 6:
-        if (!has_fill(renderer, 0x245ac4)) { return; }
+        if (!has_fill(renderer, 0x245ac4))
+        {
+            return;
+        }
         puts("PASS AS3 undid and restored the SVG brush stroke");
         chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL | KMOD_SHIFT);
         break;
     case 7:
-        if (pixel(renderer, 660, 283) != 0x293d53) { return; }
+        if (pixel(renderer, 660, 283) != 0x293d53)
+        {
+            return;
+        }
         submit_path("/Копия.svg", 1);
         break;
     case 8:
-        if (pixel(renderer, 660, 283) == 0x293d53 || access("Копия.svg", F_OK) != 0) { return; }
+        if (pixel(renderer, 660, 283) == 0x293d53 || access("Копия.svg", F_OK) != 0)
+        {
+            return;
+        }
         chord(SDLK_w, SDL_SCANCODE_W, KMOD_CTRL);
         break;
     case 9:
-        if (has_fill(renderer, 0xe18437) || has_fill(renderer, 0x245ac4)) { return; }
+        if (has_fill(renderer, 0xe18437) || has_fill(renderer, 0x245ac4))
+        {
+            return;
+        }
         chord(SDLK_o, SDL_SCANCODE_O, KMOD_CTRL);
         break;
     case 10:
-        if (pixel(renderer, 660, 283) != 0x293d53) { return; }
+        if (pixel(renderer, 660, 283) != 0x293d53)
+        {
+            return;
+        }
         submit_path("/Копия.svg", 0);
         break;
     case 11:
-        if (!has_fill(renderer, 0xe18437) || !has_fill(renderer, 0x245ac4)) { return; }
+        if (!has_fill(renderer, 0xe18437) || !has_fill(renderer, 0x245ac4) || !dock(renderer))
+        {
+            return;
+        }
         puts("PASS AS3 reopened the saved SVG with the stroke");
-        chord(SDLK_w, SDL_SCANCODE_W, KMOD_CTRL);
         break;
     case 12:
-        if (has_fill(renderer, 0xe18437) || has_fill(renderer, 0x245ac4)) { return; }
-        chord(SDLK_o, SDL_SCANCODE_O, KMOD_CTRL);
+        if (has_fill(renderer, 0xe18437) || !shelf_color(renderer, 0xe18437))
+        {
+            return;
+        }
+        puts("PASS AS3 copied the saved SVG to the shelf");
+        click(25, 166);
         break;
     case 13:
-        if (pixel(renderer, 660, 283) != 0x293d53) { return; }
-        submit_path("/other.svg", 0);
+        if (!has_fill(renderer, 0xe18437))
+        {
+            return;
+        }
+        puts("PASS AS3 restored the saved SVG from the shelf");
+        chord(SDLK_w, SDL_SCANCODE_W, KMOD_CTRL);
         break;
     case 14:
-        if (!has_fill(renderer, 0x19bd85) || has_fill(renderer, 0xe18437)) { return; }
-        puts("PASS AS3 replaced the closed SVG window geometry");
-        click(25, 61);
+        if (has_fill(renderer, 0xe18437) || has_fill(renderer, 0x245ac4) || shelf_color(renderer, 0xe18437))
+        {
+            return;
+        }
+        puts("PASS AS3 discarded the closed SVG thumbnail");
+        chord(SDLK_o, SDL_SCANCODE_O, KMOD_CTRL);
         break;
     case 15:
-        if (pixel(renderer, 85, 187) != 0x30445b) { return; }
+        if (pixel(renderer, 660, 283) != 0x293d53)
+        {
+            return;
+        }
+        submit_path("/other.svg", 0);
+        break;
+    case 16:
+        if (!has_fill(renderer, 0x19bd85) || has_fill(renderer, 0xe18437) || !dock(renderer))
+        {
+            return;
+        }
+        break;
+    case 17:
+        if (has_fill(renderer, 0x19bd85) || !shelf_color(renderer, 0x19bd85) || shelf_color(renderer, 0xe18437))
+        {
+            return;
+        }
+        puts("PASS AS3 replaced the closed SVG window geometry and copied its shelf thumbnail");
+        click(25, 166);
+        break;
+    case 18:
+        if (!has_fill(renderer, 0x19bd85))
+        {
+            return;
+        }
+        puts("PASS AS3 restored the SVG using its thumbnail");
+        click(25, 61);
+        break;
+    case 19:
+        if (pixel(renderer, 85, 187) != 0x30445b)
+        {
+            return;
+        }
         click(110, 187);
         break;
     default:

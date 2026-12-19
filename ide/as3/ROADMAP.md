@@ -20,6 +20,9 @@ detaches it. The paired replay switches tabs and detaches the active editor.
 It also moves, resizes and maximizes the MDI group, then verifies the restored
 rectangle and selected tab. The shelf lists the documents in the committed
 Limbo order. The replay selects an open document and restores a docked one.
+AS3 copies the pane's pixels for each source, terminal and SVG shelf card.
+The SVG replay verifies the copied fill while the window is docked, restores
+it, closes it and checks the thumbnail of a different document in the reused slot.
 **Close** retires the focused document through Limbo and leaves the other pane open.
 **Save As** supports cancellation and a Unicode destination. The replay verifies
 that **Save** then writes the same source bytes to the new path.
@@ -103,8 +106,8 @@ presentation packages. SWF 9 is the AS3 target.
 | 8. Comparison and release | Run the same workflows in both packages, compare behavior and measure both under the same load. Make AS3 the default after acceptance and retain the AS2 launcher path. | Verify installed packages, the regression matrix, timings and the switch back to AS2. |
 
 **Next** — wire the remaining menu commands as their windows and
-services become available. The window stage still needs parity for shelf
-previews and acceptance of the full shell gesture set.
+services become available. The window stage still needs live thumbnail updates
+between docking operations and acceptance of the full shell gesture set.
 
 ## Checks for each stage
 

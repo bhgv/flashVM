@@ -51,6 +51,7 @@ init()
     vector := "WorkspaceVector.as3";
     drawing := "VectorDrawing.as3";
     ink := "VectorInk.as3";
+    shelf := "ShelfPreviews.as3";
     (sourceStatus, input) := files->readbytes(sys, source, Fircompiler->MaxWorkspaceSource);
     (sceneStatus, layout) := files->readbytes(sys, scene, Idefileops->MaxBytes);
     (buttonStatus, control) := files->readbytes(sys, button, Fircompiler->MaxWorkspaceSource);
@@ -78,6 +79,7 @@ init()
     (vectorStatus, owner) := files->readbytes(sys, vector, Fircompiler->MaxWorkspaceSource);
     (drawingStatus, paths) := files->readbytes(sys, drawing, Fircompiler->MaxWorkspaceSource);
     (inkStatus, stroke) := files->readbytes(sys, ink, Fircompiler->MaxWorkspaceSource);
+    (shelfStatus, thumbnails) := files->readbytes(sys, shelf, Fircompiler->MaxWorkspaceSource);
     if (sourceStatus != Idefileops->Ok || sceneStatus != Idefileops->Ok ||
         buttonStatus != Idefileops->Ok || paneStatus != Idefileops->Ok || dialogStatus != Idefileops->Ok ||
         readerStatus != Idefileops->Ok || gestureStatus != Idefileops->Ok ||
@@ -89,7 +91,7 @@ init()
         debugdataStatus != Idefileops->Ok || groupStatus != Idefileops->Ok ||
         archiveStatus != Idefileops->Ok || tasksStatus != Idefileops->Ok || remoteStatus != Idefileops->Ok ||
         vectorsStatus != Idefileops->Ok || vectorStatus != Idefileops->Ok ||
-        drawingStatus != Idefileops->Ok || inkStatus != Idefileops->Ok) {
+        drawingStatus != Idefileops->Ok || inkStatus != Idefileops->Ok || shelfStatus != Idefileops->Ok) {
         raise "read AS3 desktop source, scene or control";
     }
     sourcePath := "/project/" + source;
@@ -105,7 +107,7 @@ init()
         ("/project/desktop/" + archive, attached), ("/project/desktop/" + tasks, owners),
         ("/project/desktop/" + remote, remoteview), ("/project/desktop/" + vectors, registry),
         ("/project/desktop/" + vector, owner), ("/project/desktop/" + drawing, paths),
-        ("/project/desktop/" + ink, stroke)};
+        ("/project/desktop/" + ink, stroke), ("/project/desktop/" + shelf, thumbnails)};
     (stage, movie, nil, diagnostic, nil, line, nil, nil, location, detail) :=
         native->compileproject(1, 0, input, sourcePath, inputs);
     if (stage != Fircompiler->Ok) {

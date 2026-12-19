@@ -10,6 +10,8 @@ package desktop {
         private var diagnostics:*; // EN/RU: Diagnostics in the visible view / диагностика видимого снимка.
         private var retiring:*; // EN/RU: Workers awaiting retirement / завершающиеся потоки.
         private var scene:*; // EN/RU: Current visible panes by slot / видимые окна по номерам.
+        private var layout:*; // EN/RU: Current shelf owner / владелец видимой полки.
+        private var previews:*; // EN/RU: Copied shelf previews / копии для полки.
         private var flight:* = null; // EN/RU: Sole in-flight request on the shared named stream / единственный запрос в общем канале.
         private var flushing:Boolean = false; // EN/RU: Flush before a desktop command / публикация правок до команды.
         private var writeFailed:Boolean = false; // EN/RU: Upload refused / отказ принять правки.
@@ -28,6 +30,7 @@ package desktop {
             this.buffers = {};
             this.retiring = [];
             this.vectors = new WorkspaceVectors();
+            this.previews = new ShelfPreviews();
         }
 
 
@@ -104,8 +107,10 @@ package desktop {
 
         // EN: Commit identities with the scene and retire workers for replaced slots.
         // RU: Опубликовать идентичности вместе со сценой и завершить потоки заменённых окон.
-        public function commit(panes:*):void {
+        public function commit(layout:*):void {
+            var panes:* = layout.panes;
             var vectors:* = this.vectors;
+            var previews:* = this.previews;
             vectors.commit(panes);
             var headers:* = this.staged;
             var buffers:* = this.buffers;
@@ -115,6 +120,7 @@ package desktop {
             var identity:String = "";
             var kind:String = "";
             this.scene = panes;
+            this.layout = layout;
             this.diagnostics = this.stagedDiagnostics;
             for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
                 key = headers[slot];
@@ -140,7 +146,33 @@ package desktop {
                         buffer.language(Number(key.substr(25, 1)));
                     }
                 }
+                previews.bind(layout, slot, this.shelfIdentity(slot, false));
             }
+        }
+
+
+        // EN: Copy the active pane's pixels before its display objects are retired.
+        // RU: Скопировать пиксели активного окна до удаления объектов отображения.
+        public function captureDock(slot:Number):void {
+            var previews:* = this.previews;
+            var scene:* = this.scene;
+            previews.capture(this.layout, slot, this.shelfIdentity(slot, true), scene[slot], true);
+        }
+
+
+        // EN: Keep source and vector generations distinct when reusing pane numbers.
+        // RU: Различать поколения исходников и векторных окон при повторном использовании номеров.
+        private function shelfIdentity(slot:Number, painted:Boolean):String {
+            var buffers:* = this.buffers;
+            var vectors:* = this.vectors;
+            var buffer:* = buffers[slot];
+            if (buffer != null) {
+                if (painted && buffer is WorkspaceSource && buffer.field == null) {
+                    return "";
+                }
+                return "s" + buffer.identity;
+            }
+            return vectors.shelfIdentity(slot, painted);
         }
 
 
@@ -186,6 +218,8 @@ package desktop {
             var buffer:* = null;
             var pane:* = null;
             var scene:* = this.scene;
+            var layout:* = this.layout;
+            var previews:* = this.previews;
             var messages:* = this.diagnostics;
             var frame:* = null;
             var note:String = "";
@@ -259,6 +293,9 @@ package desktop {
                         changed = buffer.paintAnalysis(editable && slot == active) || changed;
                         suggestion = buffer.completionNote();
                         changed = pane.showSourceStatus(suggestion != "" ? suggestion : note, suggestion != "") || changed;
+                    }
+                    if (pane != null) {
+                        changed = previews.capture(layout, slot, this.shelfIdentity(slot, true), pane, false) || changed;
                     }
                 }
             }

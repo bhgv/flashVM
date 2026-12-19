@@ -116,6 +116,15 @@ package desktop {
         }
 
 
+        // EN: Compose a vector generation for the shelf, optionally waiting for its first paint.
+        // RU: Вернуть поколение векторного окна для полки. При необходимости ждать первой отрисовки.
+        public function shelfIdentity(slot:Number, painted:Boolean):String {
+            var owners:* = this.owners;
+            var owner:* = owners[slot];
+            return owner != null && (!painted || owner.painted()) ? "v" + owner.identity : "";
+        }
+
+
         // EN: Poll each live worker and collect acknowledgements for closed windows.
         // RU: Опросить потоки открытых окон и собрать ответы от завершившихся.
         public function turn():Boolean {

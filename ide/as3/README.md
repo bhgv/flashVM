@@ -19,8 +19,9 @@ cancellation. AS3 draws ordinary opened panes from the committed snapshot. Click
 pane to focus it, drag its title bar to move it, or drag the bottom-right
 corner to resize it. The square in the title bar toggles maximized size.
 The dash docks an ordinary pane. The left shelf shows the workspace documents
-in Limbo's order. Selecting a shortcut activates its document, restores it
-if docked, or selects its MDI tab.
+in Limbo's order. Source, terminal and SVG cards show a small copy of the
+displayed pane. The copy is refreshed when the pane is docked. Selecting a
+card activates its document, restores it if docked, or selects its MDI tab.
 Limbo confirms these changes in a desktop snapshot.
 Roll the mouse wheel over the table background or a window frame to scroll
 the table. The confirmed viewport clips the windows at the table boundary
