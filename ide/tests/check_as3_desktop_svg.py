@@ -47,7 +47,6 @@ def main():
             (work / "Контур.svg").write_text(FIRST, encoding="utf-8")
             (work / "other.svg").write_text(SECOND, encoding="utf-8")
             blank = work / "Фигуры.svg"
-            blank.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600"/>', encoding="utf-8")
             build = ("--no-jit",) if mode == "--no-jit" else ()
             subprocess.run((sys.executable, ROOT / "ide/build_as3_view.py", assets / "desktop-view.swf",
                             "--disvm", args.disvm, *build), check=True, timeout=30)
@@ -64,11 +63,14 @@ def main():
             if args.figures:
                 paired_exchange(work, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                                ("PASS AS3 authored a rectangle through the SVG pane",
+                                ("PASS AS3 created a new SVG with the Files menu",
+                                 "PASS AS3 authored a rectangle through the SVG pane",
                                  "PASS AS3 authored an ellipse through the SVG pane",
                                  "PASS AS3 undid and restored the ellipse independently of the rectangle",
                                  "PASS AS3 continued the line from its previous endpoint",
-                                 "PASS AS3 finished the polyline and drew a separate line"), timeout=25)
+                                 "PASS AS3 finished the polyline and drew a separate line",
+                                 "PASS AS3 selected and moved the rectangle",
+                                 "PASS AS3 moved the selected rectangle node"), timeout=25)
                 verify_figures(blank, mode)
                 continue
 
@@ -107,7 +109,10 @@ def verify_figures(path, mode):
     if (paths[0].count("L ") != 3 or paths[1].count("C ") != 4 or
             paths[2].count("L ") != 2 or paths[3].count("L ") != 1):
         raise RuntimeError(f"{mode}: expected a rectangle, an ellipse, a connected polyline and a separate segment")
-    print(f"PASS {mode}: rectangle, ellipse, polyline and line saved from the AS3 desktop", flush=True)
+    vertices = paths[0].split()
+    if int(vertices[2]) >= int(vertices[5]) or int(vertices[1]) >= int(vertices[10]):
+        raise RuntimeError(f"{mode}: moved node did not change both coordinates of the saved outline")
+    print(f"PASS {mode}: native SVG figures and the edited node saved from the AS3 desktop", flush=True)
 
 
 if __name__ == "__main__":

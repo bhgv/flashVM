@@ -110,7 +110,7 @@ package desktop {
         public function drawing(pane:*):* {
             var wire:* = this.drawn;
             var tool:Number = wire == null ? 0 : VectorDrawing.word(wire, 0) % 65536;
-            if (pane != this.pane || wire != this.requested || tool < 1 || tool > 5) {
+            if (pane != this.pane || wire != this.requested || tool < 1 || tool > 7) {
                 return null;
             }
             return [pane.slot, this.viewport, this.paths, this.revision,

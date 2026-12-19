@@ -131,14 +131,17 @@ task. Ctrl+F12 opens its Watch. Use Ctrl+Up and Ctrl+Down to change copied
 frames, the arrows to browse fields, and Page Down to request further fields
 of the same stopped object. Ctrl+C copies the displayed Watch.
 
-**Files → Open** opens an SVG in its vector document window. The AS3 desktop
+**Files → New SVG** creates an empty vector document. **Files → Open** opens
+an existing SVG in the same kind of window. The AS3 desktop
 renders the straight, quadratic and cubic outlines supplied by Limbo.
 Use **B** for Brush or **P** for Pen. The swatches set the stroke color.
 The **−** and **+** controls change its width. The gutter shows the
 confirmed color and width. Use **R** or **E** on the right, then drag
 between opposite corners to draw a rectangle or ellipse. Use **L** for a
 polyline. Each drag adds a segment at its previous endpoint. **End** starts
-a separate path on the next drag. Press Ctrl+Z or
+a separate path on the next drag. Use **S** to select a figure and move it,
+or **N** to drag an individual node or curve handle. The document owner
+applies editing gestures upon release. Press Ctrl+Z or
 Ctrl+Y to move through history, and use **Save** or **Save As** to write
 the SVG. Reopening the file uses a new owner and renders the stored paths.
 
@@ -166,5 +169,20 @@ done
 python3 ide/build_as3_view.py "$as3/desktop-view.swf" --disvm "$disvm"
 
 "$as2/run-desktop-ide.sh"                   # Full AS2 IDE
-"$as2/run-desktop-ide.sh" --assets "$as3"   # AS3 preview
+"$as2/run-desktop-ide.sh" --assets "$as3"   # AS3 desktop
 ```
+
+DisVM's local pair command also starts the installed player over an inherited
+Unix socket pair. From the project directory, set `assets` to `"$as3"` for
+AS3 or `"$as2"` for AS2. Replace `--jit` in both places with `--no-jit` to test
+the interpreters.
+
+```sh
+assets="$as3"
+player=/path/to/flashvm_styx_player
+"$disvm" --styx-local-pair "$player" --jit --window -- \
+    --at /rpc --assets "$assets" --document /example.b -- \
+    --native-spawn --jit "$assets/desktop-paired.dis"
+```
+
+[Local pair CLI](../../disVM/runtime/TERMINAL-LAUNCH-CLI.md)

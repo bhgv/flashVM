@@ -51,6 +51,30 @@ static int line_visible(SDL_Renderer *renderer, int x, int y)
 }
 
 
+/* EN: Distinguish the cyan selection overlay from the default blue outline near a given point.
+ * RU: Отличить бирюзовый контур выделения от синего штриха около заданной точки. */
+static int overlay_visible(SDL_Renderer *renderer, int x, int y)
+{
+    const SDL_Rect region = {x - 3, y - 3, 7, 7};
+    unsigned char pixels[7 * 7 * 3];
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, 7 * 3) != 0)
+    {
+        return 0;
+    }
+    for (size_t byte = 0; byte < sizeof(pixels); byte += 3)
+    {
+        const int red = pixels[byte];
+        const int green = pixels[byte + 1];
+        const int blue = pixels[byte + 2];
+        if (blue > green && green > red + 14 && green - red > blue - green)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
 /* EN: Find enough blue antialiased edge pixels inside the figure's paper region.
  * RU: Проверить площадь сглаженной синей границы на листе в области фигуры. */
 static int figure_visible(SDL_Renderer *renderer, int x, int y)
@@ -127,31 +151,23 @@ static void figures(SDL_Renderer *renderer)
         click(25, 61);
         break;
     case 1:
-        if (pixel(renderer, 85, 61) != 0x30445b)
+        if (pixel(renderer, 85, 216) != 0x30445b)
         {
             return;
         }
-        click(110, 63);
+        click(110, 216);
         break;
     case 2:
-        if (pixel(renderer, 660, 283) != 0x293d53)
-        {
-            return;
-        }
-        puts("PASS AS3 opened the file prompt for the figures");
-        submit_path("/Фигуры.svg", 0);
-        break;
-    case 3:
         if (!figure_tool(renderer, 0x324b61, 0x324b61, &x, &y))
         {
             return;
         }
-        puts("PASS AS3 found the figure toolbar");
+        puts("PASS AS3 created a new SVG with the Files menu");
         control_x = x;
         control_y = y;
         click(x, y);
         break;
-    case 4:
+    case 3:
         if (!figure_tool(renderer, 0x366e74, 0x324b61, &x, &y) || x != control_x ||
             !paper(renderer, &x, &y))
         {
@@ -162,7 +178,7 @@ static void figures(SDL_Renderer *renderer)
         rect_y = y;
         figure_drag(rect_x, rect_y, FigureWidth, FigureHeight);
         break;
-    case 5:
+    case 4:
         if (!figure_visible(renderer, rect_x, rect_y) ||
             !figure_tool(renderer, 0x366e74, 0x324b61, &x, &y) || x != control_x)
         {
@@ -171,7 +187,7 @@ static void figures(SDL_Renderer *renderer)
         puts("PASS AS3 authored a rectangle through the SVG pane");
         click(x, y + 24);
         break;
-    case 6:
+    case 5:
         if (!figure_tool(renderer, 0x324b61, 0x366e74, &x, &y) || x != control_x ||
             !paper(renderer, &x, &y))
         {
@@ -181,7 +197,7 @@ static void figures(SDL_Renderer *renderer)
         start_y = y;
         figure_drag(start_x, start_y, FigureWidth, FigureHeight);
         break;
-    case 7:
+    case 6:
         if (!figure_visible(renderer, start_x, start_y))
         {
             return;
@@ -189,14 +205,14 @@ static void figures(SDL_Renderer *renderer)
         puts("PASS AS3 authored an ellipse through the SVG pane");
         chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
         break;
-    case 8:
+    case 7:
         if (figure_visible(renderer, start_x, start_y) || !figure_visible(renderer, rect_x, rect_y))
         {
             return;
         }
         chord(SDLK_y, SDL_SCANCODE_Y, KMOD_CTRL);
         break;
-    case 9:
+    case 8:
         if (!figure_visible(renderer, start_x, start_y))
         {
             return;
@@ -204,14 +220,14 @@ static void figures(SDL_Renderer *renderer)
         puts("PASS AS3 undid and restored the ellipse independently of the rectangle");
         click(control_x, control_y + 48);
         break;
-    case 10:
+    case 9:
         if (pixel(renderer, control_x, control_y + 48) != 0x366e74)
         {
             return;
         }
         figure_drag(rect_x, rect_y + 85, 68, 22);
         break;
-    case 11:
+    case 10:
         if (pixel(renderer, control_x, control_y + 72) != 0x324b61 ||
             !line_visible(renderer, rect_x + 34, rect_y + 96))
         {
@@ -219,7 +235,7 @@ static void figures(SDL_Renderer *renderer)
         }
         figure_drag(rect_x + 115, rect_y + 155, 65, -45);
         break;
-    case 12:
+    case 11:
         if (!line_visible(renderer, rect_x + 128, rect_y + 108))
         {
             return;
@@ -227,37 +243,82 @@ static void figures(SDL_Renderer *renderer)
         puts("PASS AS3 continued the line from its previous endpoint");
         click(control_x, control_y + 72);
         break;
-    case 13:
+    case 12:
         if (pixel(renderer, control_x, control_y + 72) != 0x26374a)
         {
             return;
         }
         figure_drag(rect_x + 15, rect_y + 145, 52, 16);
         break;
-    case 14:
+    case 13:
         if (!line_visible(renderer, rect_x + 41, rect_y + 153) ||
             pixel(renderer, control_x, control_y + 72) != 0x324b61)
         {
             return;
         }
         puts("PASS AS3 finished the polyline and drew a separate line");
-        click(25, 61);
+        click(control_x - 13, control_y + 96);
         break;
-    case 15:
-        if (pixel(renderer, 85, 94) != 0x30445b)
+    case 14:
+        if (pixel(renderer, control_x - 13, control_y + 96) != 0x366e74)
         {
             return;
         }
-        click(110, 93);
+        click(rect_x + 45, rect_y);
+        break;
+    case 15:
+        if (!overlay_visible(renderer, rect_x + 45, rect_y))
+        {
+            return;
+        }
+        figure_drag(rect_x + 45, rect_y, 20, 34);
         break;
     case 16:
+        if (!overlay_visible(renderer, rect_x + 65, rect_y + 34))
+        {
+            return;
+        }
+        puts("PASS AS3 selected and moved the rectangle");
+        click(control_x, control_y + 96);
+        break;
+    case 17:
+        if (pixel(renderer, control_x, control_y + 96) != 0x366e74 ||
+            !overlay_visible(renderer, rect_x + 20, rect_y + 34))
+        {
+            return;
+        }
+        figure_drag(rect_x + 20, rect_y + 34, -12, -12);
+        break;
+    case 18:
+        if (!overlay_visible(renderer, rect_x + 8, rect_y + 22))
+        {
+            return;
+        }
+        puts("PASS AS3 moved the selected rectangle node");
+        click(25, 61);
+        break;
+    case 19:
+        if (pixel(renderer, 85, 125) != 0x30445b)
+        {
+            return;
+        }
+        click(110, 125);
+        break;
+    case 20:
+        if (pixel(renderer, 660, 283) != 0x293d53)
+        {
+            return;
+        }
+        submit_path("/Фигуры.svg", 1);
+        break;
+    case 21:
         if (stat("Фигуры.svg", &saved) != 0 || saved.st_size < 320)
         {
             return;
         }
         click(25, 61);
         break;
-    case 17:
+    case 22:
         if (pixel(renderer, 85, 187) != 0x30445b)
         {
             return;

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Preview a stroke or figure locally and submit its logical samples on release.
- * RU: Показывать штрих или фигуру локально и передавать логические отсчёты при отпускании.
+ * EN: Collect stroke, figure and editing coordinates on the owner until pointer release.
+ * RU: Собирать на владельце координаты штрихов, фигур и жестов правки до отпускания указателя.
  */
 package desktop {
     import flash.display.Sprite;
@@ -52,8 +52,10 @@ package desktop {
             this.startY = anchor == null ? Math.max(0, Math.min(600, Math.round(cursor.y))) : anchor[1];
             preview.mouseEnabled = false;
             paths.addChild(preview);
-            ink.lineStyle(owner[5], owner[4], 0.65);
-            ink.moveTo(cursor.x, cursor.y);
+            if (this.tool <= 5) {
+                ink.lineStyle(owner[5], owner[4], 0.65);
+                ink.moveTo(cursor.x, cursor.y);
+            }
             this.move(x, y);
             return true;
         }
@@ -80,12 +82,14 @@ package desktop {
             var word:* = SourceExchange.word(px + 1001 * py);
             var sample:String = word.substr(3);
             var ink:* = preview.graphics;
-            if (this.tool >= 2 && this.tool <= 4) {
+            if (this.tool != 1 && this.tool != 5) {
                 if (samples.length == 0) {
                     samples.push(sample);
                 }
                 samples[1] = sample;
-                this.figure(ink, px, py);
+                if (this.tool <= 4) {
+                    this.figure(ink, px, py);
+                }
             } else if (samples.length == 0 || samples[samples.length - 1] != sample) {
                 samples.push(sample);
                 ink.lineTo(px, py);

@@ -25,6 +25,8 @@ package desktop {
         public function VectorTools(figures:Boolean) {
             super();
             var finish:* = null;
+            var selection:* = null;
+            var nodes:* = null;
             this.figures = figures;
             this.x = 4;
             this.y = 31;
@@ -36,6 +38,12 @@ package desktop {
                 finish = this.caption("End", 0, 72);
                 finish.width = 25;
                 this.addChild(finish);
+                selection = this.caption("S", 0, 93);
+                selection.height = 15;
+                this.addChild(selection);
+                nodes = this.caption("N", 13, 93);
+                nodes.height = 15;
+                this.addChild(nodes);
                 return;
             }
             this.addChild(this.caption("B", 7, 0));
@@ -77,6 +85,8 @@ package desktop {
                 this.paintRect(tool == 3 ? 0x366e74 : 0x324b61, 0, 24, 25, 21);
                 this.paintRect(tool == 4 ? 0x366e74 : 0x324b61, 0, 48, 25, 21);
                 this.paintRect(openLine ? 0x324b61 : 0x26374a, 0, 72, 25, 21);
+                this.paintRect(tool == 6 ? 0x366e74 : 0x324b61, 0, 96, 12, 12);
+                this.paintRect(tool == 7 ? 0x366e74 : 0x324b61, 13, 96, 12, 12);
                 return;
             }
             this.paintRect(tool == 1 ? 0x366e74 : 0x324b61, 0, 0, 25, 21);
@@ -123,7 +133,7 @@ package desktop {
         // EN: Resolve an exact local hit to the corresponding stock VectorControl code.
         // RU: Преобразовать попадание в кнопку в штатный код VectorControl.
         private function command(x:Number, y:Number):Number {
-            if (x < 0 || x >= 25 || y < 0 || y >= 104) {
+            if (x < 0 || x >= 25 || y < 0 || y >= 108) {
                 return 0;
             }
             if (y < 21) {
@@ -139,6 +149,9 @@ package desktop {
                 if (this.openLine && y >= 72 && y < 93) {
                     return 17;
                 }
+                if (y >= 96 && (x < 12 || x >= 13)) {
+                    return x < 12 ? 18 : 19;
+                }
                 return 0;
             }
             if (x >= 12 && x < 13) {
@@ -148,7 +161,7 @@ package desktop {
             if (y >= 48 && y < 61) {
                 return 7 + column;
             }
-            if (y >= 70 && (y - 70) % 12 < 10) {
+            if (y >= 70 && y < 104 && (y - 70) % 12 < 10) {
                 return 9 + Math.floor((y - 70) / 12) * 2 + column;
             }
             return 0;

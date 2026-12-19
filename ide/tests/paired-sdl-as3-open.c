@@ -152,7 +152,7 @@ static void advance(SDL_Renderer *renderer)
         chord(SDLK_UP, SDL_SCANCODE_UP, KMOD_NONE);
         break;
     case 0:
-        if (menu != 0x293d53 || pixel(renderer, 85, 179) != 0x336d73)
+        if (menu != 0x293d53 || pixel(renderer, 85, 210) != 0x336d73)
         {
             return;
         }
