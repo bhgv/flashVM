@@ -47,14 +47,15 @@ init()
     if (desktop == nil) {
         raise sys->sprint("fail: paired desktop: %r");
     }
+    closewatch := sys->open("/close-watch", Sys->OREAD) != nil;
     desktop->init();
-    resumeowner(sys, tasks);
+    resumeowner(sys, tasks, closewatch);
 }
 
 
-# EN: Read the detached VM's retained stop on a new fid and resume it independently.
-# RU: Прочитать удерживаемую остановку отключённой VM через новый fid и продолжить отдельно.
-resumeowner(sys: Sys, tasks: int)
+# EN: Verify the retained stop and expected fixture breakpoints after each exit, then resume on a new fid.
+# RU: Проверить удерживаемую остановку и ожидаемые точки сценария после выхода, затем продолжить через новый fid.
+resumeowner(sys: Sys, tasks, closewatch: int)
 {
     target := sys->open("/debug-target/.state", Sys->OREAD);
     bytes := array[4096] of byte;
@@ -84,10 +85,11 @@ resumeowner(sys: Sys, tasks: int)
     if (!retained || stop == "" || (tasks && (selected == "" || selected == "0"))) {
         raise "fail: detached VM lost its stop";
     }
-    if (!tasks && (original || !replacement)) {
+    expectedpoint := !closewatch;
+    if (!tasks && (original || replacement != expectedpoint)) {
         raise "fail: attached source edits did not change the target breakpoints";
     }
-    if (!tasks) {
+    if (!tasks && replacement) {
         target = sys->open("/debug-target/.state", Sys->OWRITE);
         cleared := array of byte "clear-line 9 d0a1d186d0b5d0bdd0b02e617332\n";
         if (target == nil || sys->write(target, cleared, len cleared) != len cleared) {

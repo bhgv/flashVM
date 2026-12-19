@@ -189,6 +189,13 @@ static void advance(SDL_Renderer *renderer)
         watch_stop = stopped(renderer);
         puts("PASS AS3 browsed a copied object in attached FlashVM Watch");
         chord(SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
+        if (getenv("FVM_CLOSE_ATTACHED_WATCH") != NULL)
+        {
+            close_native_window(renderer);
+            puts("PASS native close queued with an attached Watch page request");
+            stage = 18;
+            break;
+        }
         chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;
     case 14:

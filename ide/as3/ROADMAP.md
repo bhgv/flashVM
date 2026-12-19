@@ -268,6 +268,10 @@ The AS3 recovery panel opens a retained report, shows the selected source
 excerpt, pages the full text, copies from a later page and records the exact
 dismissed report. The native SDL scenario verifies both VM modes.
 
+Native Close during an attached FlashVM Watch page request acknowledges
+desktop shutdown. The replay verifies that the attached VM retains its stop
+and can continue through a fresh debugger fid in both VM modes.
+
 **Remaining acceptance**
 
 - Finish the remaining gesture and inspector scenarios, including shutdown

@@ -31,6 +31,9 @@ TASK_MARKERS = (
     "PASS AS3 selected the running timeline while the attached worker remained stopped",
     "PASS AS3 recovered the attached worker stop and detached",
 )
+CLOSE_MARKERS = MARKERS[:7] + (
+    "PASS native close queued with an attached Watch page request",
+)
 
 
 # EN: Build with Dis and run the attached workflow in both FlashVM and DisVM dispatch modes.
@@ -41,7 +44,9 @@ def main():
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
     for name in ("as2", "fir", "swl"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve())
-    parser.add_argument("--tasks", action="store_true", help="attach to a linked SWF with an AS2 worker")
+    scenarios = parser.add_mutually_exclusive_group()
+    scenarios.add_argument("--tasks", action="store_true", help="attach to a linked SWF with an AS2 worker")
+    scenarios.add_argument("--close-watch", action="store_true", help="request an attached Watch page and close the window")
     args = parser.parse_args()
     if args.tasks and not all((args.as2, args.fir, args.swl)):
         parser.error("--tasks requires --as2, --fir and --swl")
@@ -55,6 +60,13 @@ def main():
         desktop = root / "desktop-view.swf"
         subprocess.run([sys.executable, ROOT / "ide/build_as3_view.py", desktop,
                         "--disvm", args.disvm / "disvm"], check=True, timeout=30)
+        os.environ.pop("FVM_REPLAY_ATTACHED_TASKS", None)
+        os.environ.pop("FVM_CLOSE_ATTACHED_WATCH", None)
+        if args.tasks:
+            os.environ["FVM_REPLAY_ATTACHED_TASKS"] = "1"
+        if args.close_watch:
+            os.environ["FVM_CLOSE_ATTACHED_WATCH"] = "1"
+        markers = TASK_MARKERS if args.tasks else CLOSE_MARKERS if args.close_watch else MARKERS
         for mode in ("--no-jit", "--jit"):
             work = root / mode[2:]
             assets = work / "assets"
@@ -65,7 +77,6 @@ def main():
             copytree(ROOT / "ide/assets/fonts", assets / "fonts")
             copy2(desktop, assets / desktop.name)
             if args.tasks:
-                os.environ["FVM_REPLAY_ATTACHED_TASKS"] = "1"
                 source = Path(__file__).with_name("flash-debug-tasks.as").read_text(encoding="utf-8")
                 fixture = work / "one-worker.as"
                 fixture.write_text(source.replace('debugWorkerB = spinner("worker-b");', ""), encoding="utf-8")
@@ -75,9 +86,10 @@ def main():
                 (work / "debug.swd").write_bytes(symbols)
                 (work / "check-tasks").touch()
             else:
-                os.environ.pop("FVM_REPLAY_ATTACHED_TASKS", None)
                 prepare_debug_pair(work, workspace_source=False, watch_fields=36)
-            run(args, work, mode, TASK_MARKERS if args.tasks else MARKERS, module.name, args.native_events)
+                if args.close_watch:
+                    (work / "close-watch").touch()
+            run(args, work, mode, markers, module.name, args.native_events)
 
 
 if __name__ == "__main__":
