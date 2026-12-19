@@ -6,6 +6,7 @@
 
 typedef struct PairedRasterFrame
 {
+    double capture_ms;                  /* Monotonic capture start, zero if timing is disabled. */
     FVM_MovieRaster *recording;
     FVM_RasterSurface surface;
     unsigned long owner, revision, scene;
@@ -87,6 +88,7 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
 {
     FVM_Affine viewport;
     FVM_RasterColor background = {255, 255, 255, 255};
+    double start = paired_frame_start(view);
     FVM_Result result = fvm_stage_prepare_render(context);
     PairedRasterFrame *frame;
     if (result != FVM_OK)
@@ -103,6 +105,7 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     {
         return 0;
     }
+    frame->capture_ms = start;
     frame->owner = view->input_serial;
     frame->revision = revision;
     frame->scene = scene;
@@ -274,6 +277,7 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
                 : fvm_desktop_window_present(view->window, &frame->surface, bytes));
         if (success)
         {
+            paired_frame_finish(frame->capture_ms);
             release_camera(view);
             view->painted_revision = frame->revision;
             view->displayed_scene = frame->scene;

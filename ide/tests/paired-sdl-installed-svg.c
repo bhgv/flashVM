@@ -6,6 +6,7 @@
 #include "paired-sdl-as3-input.h"
 #include <dlfcn.h>
 #include "paired-sdl-installed-zoom.inc"
+#include "paired-sdl-installed-timing.inc"
 
 
 /* EN: Find the fixture's distinct fill in the foreground document area.
@@ -48,7 +49,12 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     }
     const int painted = done ? 0 : painted_document(renderer);
     present_real(renderer);
-    if (painted > 1000 && (!getenv("FVM_INSTALLED_GESTURES") || installed_zoom(painted)))
+    if (painted <= 1000)
+    {
+        return;
+    }
+    if (getenv("FVM_INSTALLED_TIMING") ? installed_series(painted) :
+        (!getenv("FVM_INSTALLED_GESTURES") || installed_zoom(painted)))
     {
         puts("PASS installed SVG painted");
         fflush(stdout);

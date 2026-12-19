@@ -47,6 +47,7 @@ static int submit_visible_damage(FVM_PairedView *view, FVM_Context *context, FVM
     FVM_RasterColor background = {255, 255, 255, 255};
     PairedRasterFrame *frame;
     int replace;
+    double start = paired_frame_start(view);
     if (!damage_clip(context, host, entry->slot, &clip))
     {
         return 0;
@@ -56,6 +57,7 @@ static int submit_visible_damage(FVM_PairedView *view, FVM_Context *context, FVM
     {
         return 0;
     }
+    frame->capture_ms = start;
     frame->owner = view->input_serial;
     frame->scene = scene;
     frame->revision = revision;
@@ -224,6 +226,7 @@ static int take_damage(FVM_PairedView *view, FVM_Context *context, PairedRasterF
     {
         return 0;
     }
+    paired_frame_finish(frame->capture_ms);
     if (frame->pane_complete && entry->serial == frame->pane_serial)
     {
         retire_damage(view, context, host.object, at);

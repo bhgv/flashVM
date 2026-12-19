@@ -330,6 +330,8 @@ The replays compare actual Watch data, copied source lines, stopped tasks
 and acknowledgements. The [installed matrix run](https://github.com/bhgv/flashVM/actions/runs/50541220692)
 passed the native x86-64 and arm64 launcher checks at v0.2406.
 
+[Timing procedure and hardware checklist](MEASURE.md)
+
 **Remaining acceptance**
 
 - Verify zoom and physical touch before release.

@@ -1,0 +1,56 @@
+# Compare installed DesktopIDE packages
+
+[Русский](MEASURE.ru.md) · [Roadmap](ROADMAP.md)
+
+Run AS2, AS3 and AS2 again on one device in the same VM mode. The second
+AS2 run helps reveal changes in host load. Rebuild both packages and the
+SDL2 probe after updating the sources. From the repository root on Linux
+x86-64, arm64 or riscv64, run
+
+```sh
+bash ide/tests/check_desktop_packages.sh "$(uname -m)"
+python3 ide/tests/check_installed_svg_startup.py --launcher --measure --repeats 1 \
+    --disvm out/disvm-runtime/disvm --player out/flashvm/flashvm_styx_player \
+    --as2 out/desktop-ide --as3 out/desktop-ide-as3 \
+    --native-events build/desktop-matrix/installed-svg.so
+```
+
+The first command also checks wheel and touch input with SDL dummy. The
+second runs the installed launchers with the same SVG. Set `SDL_VIDEODRIVER`
+to a supported backend for a graphical session. The default is dummy.
+Record the backend used. This test always generates input in software.
+Keep QEMU timing separate from native results.
+
+## Options and output
+
+`--measure` requires `--launcher` and excludes `--gestures`. Use `--repeats`
+for the number of triples per engine (default 3) and `--timeout` for the
+seconds per launch including shutdown (180 for timing, otherwise 20).
+Both take positive integers. The probe needs access to both processes
+in `/proc`. A nonzero exit indicates a build or replay failure, including
+an incomplete series, changed file or missing shutdown acknowledgement.
+
+| Field | Measurement |
+| --- | --- |
+| `startup_ms` | Launch to the first presented SVG fill |
+| `input_median_ms`, `input_p95_ms` | Median and 95th percentile from posting Ctrl+wheel to the visible response over 32 alternating zoom and return steps |
+| `frame_p95_ms`, `frames` | 95th percentile from capture preparation to SDL present returning, and the number of successful frames during the series. Includes queueing, rasterization and the probe's pixel readback |
+| `flashvm_peak_KiB`, `disvm_peak_KiB` | VmHWM peak resident memory per process in KiB at the final response |
+
+Times are in milliseconds. The p95 rank in sorted samples is ⌈0.95 × N⌉.
+The script sets `FVM_PAIRED_FRAME_TIMING=1` only for measurements. The
+player writes monotonic capture start and elapsed time to stderr. Discarded
+raster jobs are excluded. The series covers synchronous frames, complete
+snapshots, camera translations and pane updates. Physical display latency
+is outside this measurement.
+
+## Device checks
+
+In a graphical session without the probe, open the same SVG with
+`out/desktop-ide/run-desktop-ide.sh --local-pair --no-jit --document /path/to/Scene.svg`.
+Repeat with `out/desktop-ide-as3`, then AS2. Repeat the triple with `--jit`.
+
+1. On each launch zoom in and out with Ctrl+wheel, then with the trackpad. Compare the point under the pointer before and after the round trip.
+2. Spread and pinch two fingers on the empty desktop. Release them in both orders. Verify that a single touch no longer moves the table after release and that a window can be selected.
+3. Check 100% scale and position reset. In AS3 use **Desk → View** on the shelf. Close the window and verify that the SVG is unchanged.
+4. Record the device, architecture, build, SDL backend, VM mode, gesture results and a separate timing series. Identify missing hardware explicitly.

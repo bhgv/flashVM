@@ -29,6 +29,7 @@ static int submit_camera(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     FVM_RasterColor background = {255, 255, 255, 255};
     FVM_Result result;
     PairedRasterFrame *frame;
+    double start = paired_frame_start(view);
     if (!view->camera_from || view->camera_revision != revision || view->camera_failed ||
         scene != view->displayed_scene)
     {
@@ -46,6 +47,7 @@ static int submit_camera(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     {
         return 0;
     }
+    frame->capture_ms = start;
     frame->owner = view->input_serial;
     frame->scene = scene;
     frame->revision = revision;
@@ -124,6 +126,7 @@ static int take_camera(FVM_PairedView *view, FVM_Context *context, PairedRasterF
     {
         return 0;
     }
+    paired_frame_finish(frame->capture_ms);
     if (adopt)
     {
         FVM_Value host, empty;

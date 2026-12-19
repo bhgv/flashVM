@@ -66,6 +66,7 @@ struct FVM_PairedView
     FVM_DesktopWindow *window; /* Owned on the same thread as the VM. */
     ViewWake wake;            /* Native waiter for the server lane and worker completions. */
     int windowed;             /* Open a window after the first movie arrives. */
+    int trace_frames;         /* Opt-in capture-to-present timestamps on the SDL owner. */
     int painted;              /* The current canvas has an initial frame. */
     unsigned long seen_input; /* Native input serial applied to this movie. */
     unsigned long input_serial; /* Identity assigned to each newly installed input object. */
@@ -163,95 +164,47 @@ FVM_PairedView *fvm_paired_view_create(int windowed, const char *capture)
     view = calloc(1, sizeof(*view));
     if (view)
     {
-        view->capture = capture;
 #ifdef FVM_STYXRPC_WINDOW
+        const char *trace = getenv("FVM_PAIRED_FRAME_TIMING");
+        view->trace_frames = trace && strcmp(trace, "1") == 0;
         view->windowed = windowed;
 #endif
+        view->capture = capture;
     }
     return view;
 }
 
 
-/* EN: Allocate the native-size surface and copy the translation from authored twips.
- * RU: Выделить буфер размера сцены и скопировать смещение из авторских твипов. */
-static int stage_surface(FVM_PairedView *view, FVM_Context *context, FVM_Affine *viewport)
-{
-    FVM_SWFStageBounds bounds;
-    double width, height;
-    unsigned int w, h;
-    unsigned char *pixels;
-    bounds.struct_size = sizeof(bounds);
-    if (fvm_swf_stage_bounds(context, &bounds) != FVM_OK)
-    {
-        return 0;
-    }
-    width = ((double)bounds.x_max - bounds.x_min) / FVM_SWF_TWIPS_PER_PIXEL;
-    height = ((double)bounds.y_max - bounds.y_min) / FVM_SWF_TWIPS_PER_PIXEL;
-    if (!(width > 0 && height > 0 && width <= PAIRED_MAX_PIXELS && height <= PAIRED_MAX_PIXELS))
-    {
-        return 0;
-    }
-    w = (unsigned int)width;
-    h = (unsigned int)height;
-    w += w < width;
-    h += h < height;
-#ifdef FVM_STYXRPC_WINDOW
-    observe_canvas(context, &w, &h);
-#endif
-    if (w != view->surface.width || h != view->surface.height)
-    {
-        pixels = realloc(view->surface.pixels, (size_t)w * h * PAIRED_RGBA_BYTES);
-        if (!pixels)
-        {
-            return 0;
-        }
-        view->surface.pixels = pixels;
-        view->surface.width = w;
-        view->surface.height = h;
-        view->surface.stride = (size_t)w * PAIRED_RGBA_BYTES;
-    }
-    viewport->xx = viewport->yy = 1;
-    viewport->xy = viewport->yx = 0;
-    viewport->x0 = -(double)bounds.x_min / FVM_SWF_TWIPS_PER_PIXEL;
-    viewport->y0 = -(double)bounds.y_min / FVM_SWF_TWIPS_PER_PIXEL;
-    return 1;
-}
-
-
-/* EN: Clear the surface to the current stage color, then render the live scene.
- * RU: Очистить буфер цветом сцены, затем отрисовать живое представление. */
-static int render(FVM_RasterSurface *surface, FVM_Context *context, FVM_Object *root, const FVM_Affine *viewport)
-{
-    FVM_RasterColor background = {255, 255, 255, 255};
-    FVM_Result status = fvm_stage_get_background(context, &background);
-    unsigned int x, y;
-    if (status != FVM_OK && status != FVM_NOT_FOUND)
-    {
-        return 0;
-    }
-    for (y = 0; y < surface->height; ++y)
-    {
-        unsigned char *pixel = surface->pixels + y * surface->stride;
-        for (x = 0; x < surface->width; ++x, pixel += PAIRED_RGBA_BYTES)
-        {
-            pixel[0] = background.r;
-            pixel[1] = background.g;
-            pixel[2] = background.b;
-            pixel[3] = background.a;
-        }
-    }
-    status = fvm_movieclip_render_view(context, root, surface, viewport);
-    if (status != FVM_OK)
-    {
-        fprintf(stderr, "flashvm_styx_player: scene raster status %d\n", (int)status);
-    }
-    return status == FVM_OK;
-}
-
-
+#include "player_view_surface.inc"
 #include "player_view_wake.inc"
 
 #ifdef FVM_STYXRPC_WINDOW
+
+/* EN: Mark capture on the window thread only when profiling this view. Zero disables the sample.
+ * RU: Засечь начало записи в потоке окна только при профилировании. Ноль отключает замер. */
+static double paired_frame_start(const FVM_PairedView *view)
+{
+    double start = 0;
+    if (view->trace_frames)
+    {
+        (void)fvm_port_monotonic_ms(&start);
+    }
+    return start;
+}
+
+
+/* EN: Log milliseconds only for a successful present on the owner. Discarded jobs never count.
+ * RU: Вывести миллисекунды только после успешного показа владельцем. Отброшенные задания не учитываются. */
+static void paired_frame_finish(double start)
+{
+    double end;
+    if (start > 0 && fvm_port_monotonic_ms(&end) && end >= start)
+    {
+        fprintf(stderr, "FVM_PAIRED_FRAME %.3f %.3f\n", start, end - start);
+    }
+}
+
+
 #ifdef FVM_STYXRPC_ASYNC_RASTER
 #include "player_view_raster.inc"
 
@@ -431,6 +384,7 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
         if ((!revision && (!view->painted || advanced || before_input != view->seen_input)) ||
             (revision && revision != view->painted_revision))
         {
+            double start = paired_frame_start(view);
             if (fvm_stage_prepare_render(context) != FVM_OK || !stage_surface(view, context, &viewport) ||
                 (resize_policy(context, bounds) && !fvm_desktop_window_canvas(view->window,
                     view->surface.width, view->surface.height)) ||
@@ -439,6 +393,7 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
             {
                 return -1;
             }
+            paired_frame_finish(start);
             view->painted = 1;
             if (view->painted_revision != revision)
             {

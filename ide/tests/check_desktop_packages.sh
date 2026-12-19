@@ -30,6 +30,7 @@ if [[ ! -d "$SDL2_DIR" ]]; then
     exit 2
 fi
 python3 ide/tests/check_inspector_shelf.py
+python3 ide/tests/test_installed_timing.py
 ./build-workspace.sh --projects desktop-ide --build-root "$build" --out "$out" --jobs "${JOBS:-4}"
 read -r -a flags <<<"$(sdl2-config --cflags)"
 cc -std=c99 -shared -fPIC "${flags[@]}" ide/tests/paired-sdl-installed-svg.c -o "$build/installed-svg.so" -ldl

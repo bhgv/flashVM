@@ -9,6 +9,8 @@ on:
         branches: [master]
         paths:
             - '.github/workflows/desktop-packages.yml'
+            - 'flashVM/src/styxrpc/player_view*'
+            - 'flashVM/frontend/common/sdl_window.c'
             - 'ide/as2/**'
             - 'ide/as3/*.as3'
             - 'ide/as3/*.swlp'
@@ -18,6 +20,7 @@ on:
             - 'ide/tests/check_inspector_shelf.py'
             - 'ide/tests/check_desktop_packages.sh'
             - 'ide/tests/check_installed_svg_startup.py'
+            - 'ide/tests/test_installed_timing.py'
             - 'ide/tests/paired-sdl-installed-*'
             - 'tools/install-workspace.sh'
             - 'tools/workspace/**'
@@ -27,14 +30,13 @@ on:
 permissions:
     contents: read
 
-concurrency:
-    group: desktop-packages-${{ github.ref }}
-    cancel-in-progress: false
-
 jobs:
     native:
         name: DesktopIDE ${{ matrix.arch }} SDL replay
         runs-on: ${{ matrix.runner }}
+        concurrency:
+            group: desktop-packages-${{ matrix.arch }}-${{ github.ref }}
+            cancel-in-progress: false
         timeout-minutes: 60
         strategy:
             fail-fast: false
@@ -54,7 +56,19 @@ jobs:
             - name: Build, install, zoom and close both views
               run: bash ide/tests/check_desktop_packages.sh "${{ matrix.arch }}"
 
+            - name: Measure 32 alternating wheel events per installed launch
+              env:
+                  SDL_VIDEODRIVER: dummy
+                  SDL_AUDIODRIVER: dummy
+              run: |
+                  python3 ide/tests/check_installed_svg_startup.py --launcher --measure --repeats 1 --timeout 180 \
+                      --disvm out/disvm-runtime/disvm --player out/flashvm/flashvm_styx_player \
+                      --as2 out/desktop-ide --as3 out/desktop-ide-as3 --native-events build/desktop-matrix/installed-svg.so
+
     emulated:
+        concurrency:
+            group: desktop-packages-${{ github.ref }}
+            cancel-in-progress: false
         name: DesktopIDE riscv64 SDL replay under QEMU
         runs-on: ubuntu-24.04
         timeout-minutes: 240
