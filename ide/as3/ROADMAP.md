@@ -187,6 +187,11 @@ SDL opens the first lesson from the startup screen, checks a diagram
 pixel and copies both translations with Ctrl+C in each VM mode. A fresh
 desktop restores the language last saved by the workspace owner.
 
+SWL binds a sprite definition to an AS3 class in a SWF 9 plan. An
+independently built movie ran the attached constructor once on the placed
+instance in both VM modes. Building such a movie directly from the
+editor's stored AS3 variants remains open.
+
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and
 debugger. Commands travel through the existing typed channels. AS3 owns

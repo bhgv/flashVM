@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define SWL_TAG_SYMBOL_CLASS 76U     /* SymbolClass, SWF 9. */
 #define SWL_TAG_SCENE_LABEL_DATA 86U /* DefineSceneAndFrameLabelData, SWF 9. */
 #define SWL_ENCODED_PAYLOAD 0x7fU    /* Data bits of an EncodedU32 group. / Биты данных. */
 #define SWL_ENCODED_CONTINUES 0x80U  /* More EncodedU32 bytes follow. / Продолжение числа. */
@@ -94,6 +95,7 @@ static void timeline(SceneInput *input, Buffer *output, unsigned frames, int spr
     Buffer body = {0};
     const char *word;
     size_t length;
+    unsigned unbound_sprite = 0;
     while (!input->failed && !output->failed && swl_scene_token(input, &word, &length))
     {
         if (length != 1)
@@ -104,13 +106,28 @@ static void timeline(SceneInput *input, Buffer *output, unsigned frames, int spr
         body.size = 0;
         if (code == 'T' && !sprite)
         {
-            swl_word(&body, swl_scene_int(input, 1, 65535));
+            unbound_sprite = swl_scene_int(input, 1, 65535);
+            swl_word(&body, unbound_sprite);
             unsigned count = swl_scene_int(input, 1, 65535);
             swl_word(&body, count);
             timeline(input, &body, count, 1, avm2);
             append(output, 39, &body);
             continue;
         }
+        if (code == 'Y' && avm2 && unbound_sprite)
+        {
+            swl_word(&body, 1);
+            swl_word(&body, unbound_sprite);
+            swl_scene_name(input, &body, 0);
+            if (input->failed)
+            {
+                break;
+            }
+            append(output, SWL_TAG_SYMBOL_CLASS, &body);
+            unbound_sprite = 0;
+            continue;
+        }
+        unbound_sprite = 0;
         if (sprite && (!code || !strchr("PDLAFE", code)))
         {
             break;

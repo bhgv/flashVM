@@ -66,8 +66,8 @@ static int inspect(void *user, const unsigned char *data, size_t size)
 }
 
 
-/* EN: Inspect the named-scene tag and authored 130-frame header of a borrowed FWS.
- * RU: Сверить тег имён сцен и заголовок 130 кадров в заимствованном FWS. */
+/* EN: Inspect the named scenes, bound sprite and 130-frame header of a borrowed FWS.
+ * RU: Сверить имена сцен, привязанный спрайт и заголовок 130 кадров в заимствованном FWS. */
 static int inspect_scene(void *user, const unsigned char *data, size_t size)
 {
     unsigned *calls = user;
@@ -85,6 +85,9 @@ static int inspect_scene(void *user, const unsigned char *data, size_t size)
     }
     cursor += sizeof(rate_frames);
     const unsigned char scene[] = {2, 0, 'A', 0, 0x81, 1, 'B', 0, 0};
+    const unsigned char sprite_id[] = {7, 0};
+    const unsigned char binding[] = {1, 0, 7, 0, 'a', '.', 'C', 0};
+    int named = 0, sprite = 0, bound = 0;
     while (cursor + 2 <= size)
     {
         const unsigned header = data[cursor] | (unsigned)data[cursor + 1] << 8;
@@ -94,9 +97,22 @@ static int inspect_scene(void *user, const unsigned char *data, size_t size)
         {
             return 0;
         }
-        if ((header >> 6) == 86)
+        const unsigned tag = header >> 6;
+        if (tag == 86)
         {
-            return length == sizeof(scene) && !memcmp(data + cursor, scene, sizeof(scene));
+            named = length == sizeof(scene) && !memcmp(data + cursor, scene, sizeof(scene));
+        }
+        else if (tag == WireSprite)
+        {
+            sprite = length >= sizeof(sprite_id) && !memcmp(data + cursor, sprite_id, sizeof(sprite_id));
+        }
+        else if (tag == WireSymbolClass)
+        {
+            bound = sprite && length == sizeof(binding) && !memcmp(data + cursor, binding, sizeof(binding));
+        }
+        else if (tag == WireFrame)
+        {
+            return named && bound;
         }
         cursor += length;
     }
@@ -108,7 +124,7 @@ static int inspect_scene(void *user, const unsigned char *data, size_t size)
  * RU: Проверить имена сцен и отклонить действия AVM1 в любой области таймлайна. */
 static int scene_links(const SwlAbcBlock *block)
 {
-    const char prefix[] = "SWLP1 24 130 N 1 A N 130 B ";
+    const char prefix[] = "SWLP1 24 130 N 1 A N 130 B T 7 1 F E Y a.C ";
     char plan[sizeof(prefix) + 2 * 130 + 1] = {0};
     char *next = plan + sizeof(prefix) - 1;
     memcpy(plan, prefix, sizeof(prefix) - 1);
@@ -130,7 +146,10 @@ static int scene_links(const SwlAbcBlock *block)
         "SWLP1 24 1 A 00 F E",
         "SWLP1 24 1 T 2 1 A 00 F E F E",
         "SWLP1 24 1 H 3 2 1 -1 F E",
-        "SWLP1 24 2 N 2 B N 1 A F F E"
+        "SWLP1 24 2 N 2 B N 1 A F F E",
+        "SWLP1 24 1 Y a.C T 7 1 F E F E",
+        "SWLP1 24 1 T 7 1 Y a.C F E F E",
+        "SWLP1 24 1 T 7 1 F E Y a.C Y a.A F E"
     };
     for (size_t i = 0; i < sizeof(rejected) / sizeof(*rejected); ++i)
     {
@@ -141,7 +160,9 @@ static int scene_links(const SwlAbcBlock *block)
             return 0;
         }
     }
-    return 1;
+    const char avm2_only[] = "SWLP1 24 1 T 7 1 F E Y a.C F E";
+    return !swl_link_scene(avm2_only, sizeof(avm2_only) - 1, 0,
+                           inspect_scene, &calls, error, sizeof(error)) && calls == 1;
 }
 
 

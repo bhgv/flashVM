@@ -23,6 +23,12 @@ the [fixture plan](../flashVM/tests/fixtures/avm2/project/StatefulDocument.swlp)
 Use methods of the document class for frame callbacks. The linker rejects
 the AVM1 `A` and `H` records.
 
+After a root-level sprite's closing `E`, add `Y class.name` to bind that
+sprite to an AS3 class from the supplied ABC blocks. For example,
+`T 7 1 F E Y art.Card` links character 7 to `art.Card` through SymbolClass.
+Supply a subclass of MovieClip for a bound sprite. Instances created by
+timeline placements then use that class.
+
 The call returns 1 when the writer accepts a complete movie. It returns 0
 on invalid input, an allocation or compression error, output larger than
 4 MiB decoded, or writer refusal. The callback runs synchronously once upon
