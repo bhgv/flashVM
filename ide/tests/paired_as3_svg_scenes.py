@@ -100,3 +100,19 @@ P|card|2|0|0|1|~|M 100 100 L 540 100 L 540 340 L 100 340 Z
   </g>
 </svg>
 """
+
+
+# EN: Attach root and child frame source and a labeled destination to the same nested scene.
+# RU: Добавить код кадров корня и потомка и переход по метке той же вложенной сцене.
+def scripted_scene():
+    first = 'this.phase = "first"; stop();'.encode().hex()
+    second = 'this.phase = "arrived"; stop();'.encode().hex()
+    pulse = 'this.phase = "pulse";'.encode().hex()
+    return (
+        NESTED.replace("N|2|Green\n", f"N|2|Green\nS|1|{first}\nS|2|{second}\n")
+        .replace("L|PulseArt|1", f"S|2|{pulse}\nL|PulseArt|1")
+        .replace(
+            "</metadata>",
+            "L|Controls|1\nK|1\nP|jump|0|2382532|0|1|~|M 90 200 L 310 200 L 310 310 L 90 310 Z|2\n</metadata>",
+        )
+    )

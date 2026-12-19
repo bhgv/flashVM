@@ -360,6 +360,31 @@ static void mixed_vector(FVM_Context *context, FVM_Object *root)
 }
 
 
+/* EN: Check compiled root and child frame actions and the actual button jump.
+ * RU: Проверить код кадров корня и клипа и реальный переход по кнопке. */
+static void scripted_vector(FVM_Context *context, FVM_Object *root)
+{
+    FVM_Value holder, child, phase;
+    frame(context, root, 1, 4);
+    check(fvm_object_get(context, root, "phase", &phase) == FVM_OK && phase.type == FVM_VALUE_STRING &&
+          strcmp(phase.string, "first") == 0, "root script executed on the initial frame");
+    check(fvm_object_get(context, root, "main", &holder) == FVM_OK && holder.type == FVM_VALUE_OBJECT &&
+          fvm_object_get(context, holder.object, "child", &child) == FVM_OK && child.type == FVM_VALUE_OBJECT,
+          "frame code fixture retained both named nested clips");
+    seek(context, child.object, 2);
+    check(fvm_object_get(context, child.object, "phase", &phase) == FVM_OK && phase.type == FVM_VALUE_STRING &&
+          strcmp(phase.string, "pulse") == 0, "child script executed in its own scope");
+    pointer(context, root, 170, 229, FVM_CLIP_EVENT_MOUSE_MOVE);
+    pointer(context, root, 170, 229, FVM_CLIP_EVENT_MOUSE_DOWN);
+    pointer(context, root, 170, 229, FVM_CLIP_EVENT_MOUSE_UP);
+    check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "enter frame requested by exported button");
+    frame(context, root, 2, 4);
+    check(fvm_object_get(context, root, "phase", &phase) == FVM_OK && phase.type == FVM_VALUE_STRING &&
+          strcmp(phase.string, "arrived") == 0, "root destination script executed");
+    puts("PASS independent SWF: root and child frame code and linked button playback");
+}
+
+
 /* EN: Verify a real independent SWF with the selected AVM1 dispatch policy.
  * RU: Проверить самостоятельный SWF с выбранной политикой выполнения AVM1. */
 int main(int argc, char **argv)
@@ -374,8 +399,8 @@ int main(int argc, char **argv)
     size_t size;
     check(argc == 3 || (argc == 4 && (!strcmp(argv[3], "actions") || !strcmp(argv[3], "clips") ||
         !strcmp(argv[3], "timeline") || !strcmp(argv[3], "nested-vector") || !strcmp(argv[3], "tween-vector") ||
-        !strcmp(argv[3], "mixed-vector"))),
-        "usage: check_scene_movie_playback movie.swf --no-jit|--jit [actions|clips|timeline|nested-vector|tween-vector|mixed-vector]");
+        !strcmp(argv[3], "mixed-vector") || !strcmp(argv[3], "scripted-vector"))),
+        "usage: check_scene_movie_playback movie.swf --no-jit|--jit [actions|clips|timeline|nested-vector|tween-vector|mixed-vector|scripted-vector]");
     mode = strcmp(argv[2], "--jit") == 0 ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER;
     bytes = read_movie(argv[1], &size);
     check(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK, "runtime");
@@ -407,6 +432,10 @@ int main(int argc, char **argv)
         else if (strcmp(argv[3], "mixed-vector") == 0)
         {
             mixed_vector(context, root);
+        }
+        else if (strcmp(argv[3], "scripted-vector") == 0)
+        {
+            scripted_vector(context, root);
         }
         else
         {

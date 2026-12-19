@@ -236,8 +236,9 @@ Use **Export SWF** on the timeline to save a new compressed SWF 8 with
 the stock SWL linker. The export retains root labels, the frame rate, held
 keys and named MovieClips with their independent timelines. The linker
 writes motion as matrix updates and samples compatible shape tweens into
-vector contours. Existing files and source SVG bytes are preserved.
-Scenes with frame scripts or linked-frame buttons report an error before writing.
+vector contours. Authored AS2 frame scripts are compiled by the stock frame
+compiler, and linked buttons keep their destinations. A compiler error stops
+the export before opening a file. Existing files and source SVG bytes are preserved.
 
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC

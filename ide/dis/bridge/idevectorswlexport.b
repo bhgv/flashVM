@@ -34,6 +34,7 @@ sceneplan(doc: ref Document): (string, string)
         return ("", "This scene could not be represented by the native SWF plan.");
     }
     plan := ref ScenePlan(assets, nil, 2*SceneSlots + 1);
+    groupactions := swlgroupactions(sys, rows);
     linkage := "";
     links := 0;
     fps := 12;
@@ -52,16 +53,17 @@ sceneplan(doc: ref Document): (string, string)
         } else if (row[0] == 'G') {
             fields := sceneitems(sys, row, "|", 4);
             id := int fields[1];
-            (frames, timeline, problem) := swltimeline(sys, plan, assets[id-1].rows, 1);
+            body := assets[id-1].rows;
+            if (groupactions[id-1] != "") {
+                body = ("S|1|" + groupactions[id-1]) :: body;
+            }
+            (frames, timeline, problem) := swltimeline(sys, plan, body, 1);
             if (problem != "") {
                 return ("", problem);
             }
             plan.definitions = ("T " + string id + " " + string frames + "\n" + timeline) :: plan.definitions;
         } else if (row[0] == 'C') {
             fields := sceneitems(sys, row, "|", 7);
-            if (fields[6] != "~") {
-                return ("", "Export does not yet compile MovieClip scripts.");
-            }
             linkage += " " + fields[1] + " " + fields[3];
             links++;
         } else if (row[0] == 'V') {
@@ -99,15 +101,33 @@ sceneplan(doc: ref Document): (string, string)
 }
 
 
+# EN: Index checked scripts attached to static MovieClip identities.
+# RU: Индексировать проверенные скрипты, привязанные к статическим MovieClip.
+swlgroupactions(sys: Sys, rows: list of string): array of string
+{
+    actions := array[SceneSlots] of string;
+    for (; rows != nil; rows = tl rows) {
+        row := hd rows;
+        if (row[0] == 'C') {
+            fields := sceneitems(sys, row, "|", 7);
+            if (fields[6] != "~") {
+                actions[int fields[1]-1] = fields[6];
+            }
+        }
+    }
+    return actions;
+}
+
 # EN: Build one timeline with distinct depths for each layer and sampled key spans.
-# Preserve labels and stops, and refuse unsupported scripts before linking.
+# Keep labels, stops and frozen frame source for the ordinary compiler.
 # RU: Собрать таймлайн с отдельными глубинами слоёв и вычисленными интервалами.
-# Сохранить метки и остановки, отклонить неподдерживаемые скрипты до сборки.
+# Сохранить метки, остановки и исходники кадров для штатного компилятора.
 swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int): (int, string, string)
 {
     actions := array[SceneFrames+1] of string;
     labels := array[SceneFrames+1] of string;
     stops := array[SceneFrames+1] of int;
+    scripts := array[SceneFrames+1] of string;
     before, current: ref PlanKey;
     visible := 0;
     frame := 0;
@@ -150,8 +170,11 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int): (
             count = 0;
         'P' =>
             if (visible) {
-                if (fields != 7) {
-                    return (0, "", "Export does not yet support linked frame buttons.");
+                if (fields == 8) {
+                    destination := int hd tl tl tl tl tl tl tl words;
+                    if (destination > extent) {
+                        extent = destination;
+                    }
                 }
                 (placed, record) := swlplacement(sys, plan, words, layer*MaxShapes + ++count);
                 if (!placed) {
@@ -172,7 +195,11 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int): (
                 extent = minimum;
             }
         'S' =>
-            return (0, "", "Export does not yet compile scene frame scripts.");
+            scriptframe := int hd words;
+            scripts[scriptframe] = "A @" + hd tl words + "\n";
+            if (scriptframe > extent) {
+                extent = scriptframe;
+            }
         }
     }
     if (!swltweenplan(sys, plan, before, current, actions, layer)) {
@@ -180,7 +207,7 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int): (
     }
     timeline := "";
     for (frame = 1; frame <= extent; frame++) {
-        timeline += labels[frame] + actions[frame];
+        timeline += labels[frame] + actions[frame] + scripts[frame];
         if (stops[frame]) {
             timeline += "A 0700\n";
         }
@@ -213,6 +240,25 @@ swlplacement(sys: Sys, plan: ref ScenePlan, words: list of string, depth: int): 
             return (0, "");
         }
         matrix = swlmatrix(sys, scrubmatrix(asset, quad));
+    }
+    if (len body > 5) {
+        destination := int hd tl tl tl tl tl body;
+        parents := 0;
+        if (len body == 7) {
+            scope := hd tl tl tl tl tl tl body;
+            if (scope == "R") {
+                parents = -1;
+            } else {
+                parents = int scope;
+            }
+        }
+        if (plan.next > 65535) {
+            return (0, "");
+        }
+        button := plan.next++;
+        plan.definitions = ("H " + string button + " " + string id + " " + string destination + " " +
+            string parents + "\n") :: plan.definitions;
+        id = button;
     }
     return (1, "P " + string id + " " + string depth + " " + matrix + " " + name + "\n");
 }

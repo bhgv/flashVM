@@ -268,7 +268,11 @@ linkcurrentvector(desktop: ref DesktopState, slot, revision: int): (array of byt
     if (native == nil) {
         return (nil, "The native SWF linker is unavailable.");
     }
-    return native->scene(array of byte result.transfer, Fircompiler->SceneCws);
+    (plan, problem) := compileexportactions(desktop.sys, native, result.transfer);
+    if (problem != "") {
+        return (nil, problem);
+    }
+    return native->scene(array of byte plan, Fircompiler->SceneCws);
 }
 
 
@@ -283,4 +287,36 @@ previewswfscene(desktop: ref DesktopState, slot: int)
         return;
     }
     publishrun(desktop, 2, 0, source.path, "", nil, movie);
+}
+
+
+
+# EN: Resolve exact scene frame sources with the stock AS2 frame compiler.
+# Refuse the whole artifact on a diagnostic before opening an output path.
+# RU: Собрать точные исходники кадров штатным компилятором кадров AS2.
+# При диагностике отклонить весь артефакт до открытия файла.
+compileexportactions(sys: Sys, native: Fircompiler, plan: string): (string, string)
+{
+    (unused, lines) := sys->tokenize(plan, "\n");
+    linked := "";
+    for (; lines != nil; lines = tl lines) {
+        line := hd lines;
+        if (len line > 3 && line[:3] == "A @") {
+            source := framehexsource(array of byte (line[3:] + "\n"), 0);
+            if (source == nil) {
+                return ("", "Invalid frame source in the scene.");
+            }
+            (status, actions, nil, diagnostic, nil, number, nil, nil, nil, note) :=
+                native->compile(Fircompiler->AS2, Fircompiler->Actions, 0, source, "");
+            if (status != Fircompiler->Ok) {
+                if (note != "") {
+                    diagnostic = note;
+                }
+                return ("", "Frame script line " + string number + " " + diagnostic);
+            }
+            line = "A " + runhex(actions);
+        }
+        linked += line + "\n";
+    }
+    return (linked, "");
 }

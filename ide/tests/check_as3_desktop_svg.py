@@ -15,7 +15,7 @@ from xml.etree import ElementTree
 from check_paired_run_console import ROOT, paired_exchange
 from check_as3_scene_export import verify_mixed_movie, verify_nested_movie, verify_tween_movie
 from check_scene_authoring import picture
-from paired_as3_svg_scenes import NESTED, SCENE, TWEEN, mixed_scene
+from paired_as3_svg_scenes import NESTED, SCENE, TWEEN, mixed_scene, scripted_scene
 
 FIRST = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600">
   <rect x="140" y="100" width="530" height="320" fill="#e18437"/>
@@ -53,6 +53,7 @@ def main():
     scenarios = parser.add_mutually_exclusive_group()
     scenarios.add_argument("--figures", action="store_true", help="author and verify rectangles, ellipses and lines")
     scenarios.add_argument("--paint", action="store_true", help="verify independent SVG colors and opacity")
+    scenarios.add_argument("--export-scripts", action="store_true", help="compile root and clip frame code and linked buttons")
     scenarios.add_argument("--mixed-assets", action="store_true", help="test and export a bitmap and vector group")
     scenarios.add_argument("--export-tweens", action="store_true", help="export and check interpolated vector frames")
     scenarios.add_argument("--export", action="store_true", help="export and check a nested vector movie")
@@ -70,6 +71,8 @@ def main():
     parser.add_argument("--movie-check", type=lambda path: Path(path).resolve())
     args = parser.parse_args()
     args.tweens = args.tweens or args.export_tweens
+    args.export = args.export or args.export_scripts
+    nested = scripted_scene() if args.export_scripts else NESTED
     keys_scene = SCENE.replace("L|Back|1\n", "L|Back|1|1\n")
     mixed = mixed_scene(base64.b64encode(picture()).decode("ascii")) if args.mixed_assets else ""
     drag_scene = keys_scene.replace("M|4|4", "M|4|6")
@@ -94,7 +97,7 @@ def main():
             if args.timeline or args.layers or args.keys or args.structure or args.key_drag or args.nested or args.export or args.tweens or args.mixed_assets:
                 scene = structure_scene if args.structure else drag_scene if args.key_drag else keys_scene if args.keys else SCENE
                 if args.nested or args.export:
-                    scene = NESTED
+                    scene = nested
                 if args.tweens:
                     scene = TWEEN
                 if args.mixed_assets:
@@ -179,14 +182,20 @@ def main():
                                 markers, timeout=25)
                 if (work / "Taken.swf").read_bytes() != b"keep existing contents":
                     raise RuntimeError(f"{mode}: Export replaced an existing file")
-                fixture = mixed if args.mixed_assets else TWEEN if args.export_tweens else NESTED
+                fixture = mixed if args.mixed_assets else TWEEN if args.export_tweens else nested
                 if (work / "Scene.svg").read_bytes() != fixture.encode():
                     raise RuntimeError(f"{mode}: exporting changed the editable SVG")
                 movie = work / "Экспорт.swf"
                 validator = verify_mixed_movie if args.mixed_assets else verify_tween_movie if args.export_tweens else verify_nested_movie
                 packed = validator(movie)
                 if args.movie_check:
-                    kind = "mixed-vector" if args.mixed_assets else "tween-vector" if args.export_tweens else "nested-vector"
+                    kind = "nested-vector"
+                    if args.mixed_assets:
+                        kind = "mixed-vector"
+                    elif args.export_tweens:
+                        kind = "tween-vector"
+                    elif args.export_scripts:
+                        kind = "scripted-vector"
                     subprocess.run((args.movie_check, movie, mode, kind), check=True, timeout=30)
                 if mode == "--no-jit":
                     interpreted_movie = packed

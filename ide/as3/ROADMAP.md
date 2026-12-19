@@ -171,7 +171,9 @@ interpolated positions in the exported SWF. Test SWF opens a mixed vector
 and embedded bitmap group in the isolated guest, also available from its
 static cover. Both host modes exported identical bytes and the independent
 player verified the group name and registered bitmap and vector positions.
-Nested authoring, shape resampling and export of frame scripts remain open.
+The frame compiler preserves root and nested AS2 actions and linked frame
+buttons in the exported movie. An independent player verifies all three
+in both modes. Nested authoring and shape resampling remain open.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and
