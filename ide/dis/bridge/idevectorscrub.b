@@ -63,6 +63,18 @@ sceneexposure(doc: ref Document, frame: int): (int, string, array of ref Shape)
 }
 
 
+# EN: Retain the checked key bodies around the requested frame of one track.
+# RU: Удерживать проверенные тела ключей вокруг нужного кадра одной дорожки.
+ScrubSpan: adt {
+    key: int;                   # Exposed source frame / исходный кадр.
+    flags: int;                 # Source key control flags / флаги исходного ключа.
+    keys: int;                  # Number of keys on this track / число ключей дорожки.
+    next: int;                  # Following key or zero / следующий ключ или ноль.
+    exposed: list of string;    # Latest exposure, reversed / текущая экспозиция в обратном порядке.
+    following: list of string;  # Following exposure, reversed / следующая экспозиция в обратном порядке.
+};
+
+
 # EN: Resolve one root or child timeline, keeping the latest exposed key per visible layer.
 # Return zero extent when this drawing needs its embedded cover instead.
 # RU: Разрешить корневой или вложенный таймлайн по последним ключам видимых слоёв.
@@ -79,9 +91,7 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
     accepting := 0;
     extent := 0;
     used := 0;
-    key := 0;
-    keys := 0;
-    placements: list of string;
+    span := ref ScrubSpan(0, 0, 0, 0, nil, nil);
     for (; rows != nil; rows = tl rows) {
         row := hd rows;
         (count, words) := sys->tokenize(row[2:], "|");
@@ -97,30 +107,37 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
                 extent = number;
             }
         'L' =>
-            used = scrubtrack(sys, placements, assets, shapes, used, frame, elapsed, key, keys, parent, depth);
+            used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth);
             if (used < 0) {
                 return (0, "", nil);
             }
             visible = hd tl words == "1";
-            accepting = keys = 0;
-            placements = nil;
+            accepting = 0;
+            span = ref ScrubSpan(0, 0, 0, 0, nil, nil);
         'K' =>
-            if (count != 1) {
-                return (0, "", nil);
-            }
             number := int hd words;
             if (number > extent) {
                 extent = number;
             }
-            keys++;
-            accepting = visible && number <= frame;
-            if (accepting) {
-                key = number;
-                placements = nil;
+            span.keys++;
+            accepting = 0;
+            if (visible && number <= frame) {
+                span.key = number;
+                span.flags = 0;
+                if (count == 2) {
+                    span.flags = int hd tl words;
+                }
+                span.exposed = nil;
+                accepting = 1;
+            } else if (visible && span.next == 0) {
+                span.next = number;
+                accepting = 2;
             }
         'P' =>
-            if (accepting) {
-                placements = row[2:] :: placements;
+            if (accepting == 1) {
+                span.exposed = row[2:] :: span.exposed;
+            } else if (accepting == 2) {
+                span.following = row[2:] :: span.following;
             }
         * =>
             return (0, "", nil);
@@ -129,7 +146,7 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
     if (extent == 0 || frame > extent) {
         return (0, "", nil);
     }
-    used = scrubtrack(sys, placements, assets, shapes, used, frame, elapsed, key, keys, parent, depth);
+    used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth);
     if (used < 0) {
         return (0, "", nil);
     }
@@ -139,22 +156,35 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
 
 # EN: Expand one exposed layer. A single held key keeps its child clocks across parent loops.
 # RU: Развернуть экспозицию слоя. Одиночный удерживаемый ключ сохраняет ход дочерних клипов при повторе родителя.
-scrubtrack(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, shapes: array of ref Shape,
-    used, frame, elapsed, key, keys: int, parent: SvgMatrix, depth: int): int
+scrubtrack(sys: Sys, span: ref ScrubSpan, assets: array of ref ScrubAsset, shapes: array of ref Shape,
+    used, frame, elapsed: int, parent: SvgMatrix, depth: int): int
 {
-    age := frame - key;
-    if (keys == 1) {
+    age := frame - span.key;
+    if (span.keys == 1) {
         age = elapsed;
     }
-    for (rows = scrubrows(rows); rows != nil; rows = tl rows) {
+    phase := 0.0;
+    if ((span.flags & 5) != 0 && span.key < frame && span.next > frame) {
+        phase = real (frame - span.key) / real (span.next - span.key);
+    }
+    index := 0;
+    rows := scrubrows(span.exposed);
+    following := scrubrows(span.following);
+    positional := len rows == len following;
+    for (; rows != nil; rows = tl rows) {
         (unused, fields) := sys->tokenize(hd rows, "|");
-        (valid, leaves) := scrubplacement(sys, fields, assets, age, parent, depth);
+        match: list of string;
+        if (phase > 0.0) {
+            match = tweenmatch(sys, fields, following, index, positional);
+        }
+        (valid, leaves) := scrubplacement(sys, fields, match, assets, age, parent, depth, span.flags, phase);
         if (!valid || used + len leaves > len shapes) {
             return -1;
         }
         for (i := 0; i < len leaves; i++) {
             shapes[used++] = leaves[i];
         }
+        index++;
     }
     return used;
 }

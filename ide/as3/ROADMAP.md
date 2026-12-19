@@ -165,8 +165,10 @@ a vector MovieClip through its one-frame parent, including a shared definition,
 blank key and loop, and verifies byte-exact Save As. The same kind of scene
 exports a CWS 8 through SWL. The replay verifies exclusive creation, root
 labels and both linked sprite timelines. An independent player renders the
-three nested key states in both execution modes. Nested authoring, tween
-preview, other library assets and export of scripts and tweened scenes remain open.
+three nested key states in both execution modes. SDL samples motion and
+same-topology shape tween midpoints. The independent player checks both
+interpolated positions in the exported SWF. Nested authoring, shape
+resampling, other library assets and export of frame scripts remain open.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and

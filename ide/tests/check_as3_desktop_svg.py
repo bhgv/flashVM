@@ -12,7 +12,8 @@ from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
 from check_paired_run_console import ROOT, paired_exchange
-from check_as3_scene_export import verify_nested_movie
+from check_as3_scene_export import verify_nested_movie, verify_tween_movie
+from paired_as3_svg_scenes import NESTED, SCENE, TWEEN
 
 FIRST = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600">
   <rect x="140" y="100" width="530" height="320" fill="#e18437"/>
@@ -41,59 +42,6 @@ NODES = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" vie
 """  # EN/RU: Adjacent anchors on a visible edge / соседние вершины на видимом ребре.
 
 
-SCENE = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600">
-  <metadata id="flashvm-scene-v1">
-M|4|4
-N|3|Arrival
-L|Back|1
-K|1
-P|base|0|2382532|0|1|~|M 130 150 L 430 150 L 430 450 L 130 450 Z
-L|Front|1
-K|1
-P|mark|0|14697540|0|1|~|M 520 150 L 830 150 L 830 450 L 520 450 Z
-K|3
-P|mark|0|2267477|0|1|~|M 590 150 L 935 150 L 935 450 L 590 450 Z
-L|Hidden|0
-K|1
-P|hidden|0|10040251|0|1|~|M 120 40 L 860 40 L 860 140 L 120 140 Z
-</metadata>
-  <path id="base" fill="#245ac4" d="M 130 150 L 430 150 L 430 450 L 130 450 Z"/>
-  <path id="mark" fill="#e04444" d="M 520 150 L 830 150 L 830 450 L 520 450 Z"/>
-</svg>
-"""  # EN/RU: Held keys, frame label and a hidden track / удерживаемые ключи, метка и скрытый слой.
-
-
-NESTED = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600">
-  <metadata id="flashvm-scene-v1">
-M|4|4
-N|2|Green
-V|1|Leaf|2267477|0|1|~|M 0 0 L 100 0 L 100 60 L 0 60 Z
-T|2|Pulse|1|pulse_link|100|60
-L|PulseArt|1
-K|1
-P|red|0|14697540|0|1|~|M 0 0 L 100 0 L 100 60 L 0 60 Z
-K|2
-P|green|1|2382532|0|1|~|M 0 0 L 100 0 L 100 60 L 0 60 Z
-K|3
-E|2
-T|3|Holder|2|holder_link|120|80
-L|HolderArt|1
-K|1
-P|child|2|2382532|0|1|~|M 10 10 L 110 10 L 110 70 L 10 70 Z
-E|3
-L|Back|1
-K|1
-P|base|0|2382532|0|1|~|M 90 200 L 310 200 L 310 490 L 90 490 Z
-L|Front|1
-K|1
-P|main|3|2382532|0|1|~|M 320 60 L 920 60 L 920 460 L 320 460 Z
-</metadata>
-  <path id="base" fill="#245ac4" d="M 90 200 L 310 200 L 310 490 L 90 490 Z"/>
-  <path id="main" fill="#e04444" d="M 370 110 L 870 110 L 870 410 L 370 410 Z"/>
-</svg>
-"""  # EN/RU: Independent child keys in a static parent / независимые ключи в статичном родителе.
-
-
 # EN: Build the AS3 desktop with DisVM and exercise the real player and file service.
 # RU: Собрать рабочий стол AS3 с помощью DisVM и проверить штатные плеер и файловую службу.
 def main():
@@ -103,7 +51,9 @@ def main():
     scenarios = parser.add_mutually_exclusive_group()
     scenarios.add_argument("--figures", action="store_true", help="author and verify rectangles, ellipses and lines")
     scenarios.add_argument("--paint", action="store_true", help="verify independent SVG colors and opacity")
+    scenarios.add_argument("--export-tweens", action="store_true", help="export and check interpolated vector frames")
     scenarios.add_argument("--export", action="store_true", help="export and check a nested vector movie")
+    scenarios.add_argument("--tweens", action="store_true", help="scrub motion and shape interpolation")
     scenarios.add_argument("--nested", action="store_true", help="scrub and play nested vector symbols")
     scenarios.add_argument("--timeline", action="store_true", help="scrub a layered vector scene")
     scenarios.add_argument("--structure", action="store_true", help="reorder and lock SVG scene layers")
@@ -116,6 +66,7 @@ def main():
     scenarios.add_argument("--nodes", action="store_true", help="convert the span between two selected anchors")
     parser.add_argument("--movie-check", type=lambda path: Path(path).resolve())
     args = parser.parse_args()
+    args.tweens = args.tweens or args.export_tweens
     keys_scene = SCENE.replace("L|Back|1\n", "L|Back|1|1\n")
     drag_scene = keys_scene.replace("M|4|4", "M|4|6")
     structure_scene = SCENE.replace("M 520 150 L 830 150 L 830 450 L 520 450 Z",
@@ -136,11 +87,13 @@ def main():
             (work / "other.svg").write_text(SECOND, encoding="utf-8")
             if args.paint or args.opacity or args.colors or args.appearance:
                 (work / "Styled.svg").write_text(PAINT, encoding="utf-8")
-            if args.timeline or args.layers or args.keys or args.structure or args.key_drag or args.nested or args.export:
+            if args.timeline or args.layers or args.keys or args.structure or args.key_drag or args.nested or args.export or args.tweens:
                 scene = structure_scene if args.structure else drag_scene if args.key_drag else keys_scene if args.keys else SCENE
                 if args.nested or args.export:
                     scene = NESTED
-                if args.export:
+                if args.tweens:
+                    scene = TWEEN
+                if args.export or args.export_tweens:
                     (work / "Taken.swf").write_bytes(b"keep existing contents")
                 (work / "Scene.svg").write_text(scene, encoding="utf-8")
             if args.nodes:
@@ -152,7 +105,7 @@ def main():
 
             def desktop(connection, document_path=None):
                 document = ("--document", document_path or "/Styled.svg") if args.paint or args.opacity or args.colors or args.appearance else ()
-                if args.timeline or args.layers or args.keys or args.structure or args.key_drag or args.nested or args.export:
+                if args.timeline or args.layers or args.keys or args.structure or args.key_drag or args.nested or args.export or args.tweens:
                     document = ("--document", document_path or "/Scene.svg")
                 if args.nodes:
                     document = ("--document", "/Nodes.svg")
@@ -171,12 +124,14 @@ def main():
                     scenario = ("FVM_PAIRED_TEST_AS3_COLORS=1",)
                 if args.appearance:
                     scenario = ("FVM_PAIRED_TEST_AS3_APPEARANCE=1",)
-                if args.timeline or args.nested or args.export:
+                if args.timeline or args.nested or args.export or args.tweens:
                     scenario = ("FVM_PAIRED_TEST_AS3_TIMELINE=1",)
                     if args.nested or args.export:
                         scenario += ("FVM_PAIRED_TEST_NESTED=1",)
-                    if args.export:
+                    if args.export or args.export_tweens:
                         scenario += ("FVM_PAIRED_TEST_SCENE_EXPORT=1",)
+                    if args.tweens:
+                        scenario += ("FVM_PAIRED_TEST_TWEENS=1",)
                 if args.layers:
                     scenario = ("FVM_PAIRED_TEST_AS3_LAYERS=1",)
                     if reopen:
@@ -198,24 +153,35 @@ def main():
                 return ("env", "LD_PRELOAD=" + str(args.native_events), *scenario, args.player, *connection,
                         mode, "--window")
 
-            if args.export:
+            if args.tweens and not args.export_tweens:
+                paired_exchange(work, player, desktop,
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS AS3 rendered the motion and shape tween midpoints",), timeout=25)
+                if (work / "Краска.svg").read_bytes() != TWEEN.encode():
+                    raise RuntimeError(f"{mode}: sampling a tween changed the SVG")
+                print(f"PASS {mode}: motion and shape sampling preserved the scene", flush=True)
+                continue
+
+            if args.export or args.export_tweens:
                 paired_exchange(work, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                                 ("PASS AS3 exported a new SWF after refusing to overwrite the previous file",),
                                 timeout=25)
                 if (work / "Taken.swf").read_bytes() != b"keep existing contents":
                     raise RuntimeError(f"{mode}: Export replaced an existing file")
-                if (work / "Scene.svg").read_bytes() != NESTED.encode():
+                fixture = TWEEN if args.export_tweens else NESTED
+                if (work / "Scene.svg").read_bytes() != fixture.encode():
                     raise RuntimeError(f"{mode}: exporting changed the editable SVG")
                 movie = work / "Экспорт.swf"
-                packed = verify_nested_movie(movie)
+                packed = verify_tween_movie(movie) if args.export_tweens else verify_nested_movie(movie)
                 if args.movie_check:
-                    subprocess.run((args.movie_check, movie, mode, "nested-vector"), check=True, timeout=30)
+                    kind = "tween-vector" if args.export_tweens else "nested-vector"
+                    subprocess.run((args.movie_check, movie, mode, kind), check=True, timeout=30)
                 if mode == "--no-jit":
                     interpreted_movie = packed
                 elif packed != interpreted_movie:
-                    raise RuntimeError("interpreter and JIT exported different nested movies")
-                print(f"PASS {mode}: exported nested SWF sprites, linkage, labels and exclusive creation", flush=True)
+                    raise RuntimeError("interpreter and JIT exported different movies")
+                print(f"PASS {mode}: validated exported SWF and exclusive creation", flush=True)
                 continue
 
             if args.nested:

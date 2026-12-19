@@ -47,6 +47,12 @@ layerinfo(scene: string): (array of string, int)
         if (row[0] == 'T' || row[0] == 'V') {
             return (nil, 0);
         }
+        if (row[0] == 'K') {
+            (fields, nil) := sys->tokenize(row[2:], "|");
+            if (fields != 1) {
+                return (nil, 0);
+            }
+        }
         if (row[0] == 'L') {
             (unused, fields) := sys->tokenize(row[2:], "|");
             names[count] = hd fields;

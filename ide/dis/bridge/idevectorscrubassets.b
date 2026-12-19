@@ -85,10 +85,7 @@ scrubclip(sys: Sys, rows: list of string): (list of string, list of string, int)
             return (rows, scrubrows(reversed), extent);
         }
         if (row[0] == 'K' || row[0] == 'M' || row[0] == 'N' || row[0] == 'S') {
-            (count, fields) := sys->tokenize(row[2:], "|");
-            if (row[0] == 'K' && count != 1) {
-                return (nil, nil, 0);
-            }
+            (unused, fields) := sys->tokenize(row[2:], "|");
             frame := int hd fields;
             if (row[0] == 'M') {
                 frame = int hd tl fields;
@@ -118,8 +115,8 @@ scrubmatrix(asset: ref ScrubAsset, quad: array of Node): SvgMatrix
 
 # EN: Resolve one placement with its registered matrix and independent clip age.
 # RU: Разрешить размещение с матрицей привязки и собственным временем клипа.
-scrubplacement(sys: Sys, fields: list of string, assets: array of ref ScrubAsset, age: int,
-    parent: SvgMatrix, depth: int): (int, array of ref Shape)
+scrubplacement(sys: Sys, fields, match: list of string, assets: array of ref ScrubAsset, age: int,
+    parent: SvgMatrix, depth, flags: int, phase: real): (int, array of ref Shape)
 {
     name := hd fields;
     slot := int hd tl fields;
@@ -128,6 +125,12 @@ scrubplacement(sys: Sys, fields: list of string, assets: array of ref ScrubAsset
         art := scrubshape(sys, name, body);
         if (art == nil) {
             return (0, nil);
+        }
+        if (match != nil && (flags & 4) != 0) {
+            other := scrubshape(sys, name, tl tl match);
+            if (other != nil) {
+                art = tweenshape(art, other, phase);
+            }
         }
         if (depth > 0) {
             art = scrubtransform(art, parent, "");
@@ -143,6 +146,12 @@ scrubplacement(sys: Sys, fields: list of string, assets: array of ref ScrubAsset
     quad := pathdata(geometry, reader);
     if (reader.bad || !scenequad(quad)) {
         return (0, nil);
+    }
+    if (match != nil && (flags & 1) != 0) {
+        other := pathdata(hd tl tl tl tl tl tl match, reader);
+        if (!reader.bad && scenequad(other)) {
+            quad = tweenplacement(quad, other, phase);
+        }
     }
     matrix := svgcompose(parent, scrubmatrix(asset, quad));
     if (asset.art != nil) {

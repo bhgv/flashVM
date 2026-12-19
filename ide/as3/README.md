@@ -222,14 +222,17 @@ insertion and locking use the scene’s Undo and Redo history.
 
 Scenes with shared vector definitions and held keys in nested MovieClips
 can be scrubbed and played in the vector pane. A clip held by a one-frame
-parent keeps its own clock. Editing controls are available on flat root
+parent keeps its own clock. Motion tween sampling follows the shortest
+rotation of matching named instances. Shape tween sampling interpolates
+matching path commands and holds contours whose topology differs. Editing controls are available on flat root
 scenes. Scenes with unsupported content show their embedded SVG cover.
 
 Use **Export SWF** on the timeline to save a new compressed SWF 8 with
 the stock SWL linker. The export retains root labels, the frame rate, held
-keys and named MovieClips with their independent timelines. Existing files
-are preserved. Export keeps the source SVG bytes intact. Scenes with frame
-scripts, key flags or linked-frame buttons report an error before writing.
+keys and named MovieClips with their independent timelines. The linker
+writes motion as matrix updates and samples compatible shape tweens into
+vector contours. Existing files and source SVG bytes are preserved.
+Scenes with frame scripts or linked-frame buttons report an error before writing.
 
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC

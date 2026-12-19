@@ -12,6 +12,14 @@ ScenePlan: adt {
 };
 
 
+# EN: Retain the source shapes of an authored key while the next key is read.
+# RU: Удерживать исходные контуры заданного ключа при чтении соседнего ключа.
+PlanKey: adt {
+    frame: int;              # Exact one-based frame / номер кадра.
+    flags: int;              # Tween and stop flags / флаги интерполяции и остановки.
+    shapes: list of string;  # Placement rows in reverse order / строки размещения в обратном порядке.
+};
+
 # EN: Build a frozen plan and preserve each MovieClip as a separate timeline.
 # RU: Собрать неизменяемый план, сохраняя самостоятельный таймлайн каждого MovieClip.
 sceneplan(doc: ref Document): (string, string)
@@ -69,14 +77,16 @@ sceneplan(doc: ref Document): (string, string)
 }
 
 
-# EN: Build one held timeline with distinct depths for each visible layer.
-# Preserve labels and refuse unsupported script/tween records before linking.
-# RU: Собрать удерживаемый таймлайн с отдельными глубинами для видимых слоёв.
-# Сохранить метки и отклонить неподдерживаемые скрипты или интерполяции до сборки.
+# EN: Build one timeline with distinct depths for each layer and sampled key spans.
+# Preserve labels and stops, and refuse unsupported scripts before linking.
+# RU: Собрать таймлайн с отдельными глубинами слоёв и вычисленными интервалами.
+# Сохранить метки и остановки, отклонить неподдерживаемые скрипты до сборки.
 swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int): (int, string, string)
 {
     actions := array[SceneFrames+1] of string;
     labels := array[SceneFrames+1] of string;
+    stops := array[SceneFrames+1] of int;
+    before, current: ref PlanKey;
     visible := 0;
     frame := 0;
     layer := -1;
@@ -86,6 +96,10 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int): (
         (fields, words) := sys->tokenize(row[2:], "|");
         case row[0] {
         'L' =>
+            if (!swltweenplan(sys, plan, before, current, actions, layer)) {
+                return (0, "", "The sampled keys exceeded the SWF character limit.");
+            }
+            before = current = nil;
             layer++;
             visible = hd tl words == "1";
             count = 0;
@@ -94,10 +108,19 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int): (
             if (frame > extent) {
                 extent = frame;
             }
-            if (fields != 1) {
-                return (0, "", "Export currently requires held keys without tween or stop flags.");
+            if (!swltweenplan(sys, plan, before, current, actions, layer)) {
+                return (0, "", "The sampled keys exceeded the SWF character limit.");
             }
+            before = current;
+            flags := 0;
+            if (fields == 2) {
+                flags = int hd tl words;
+            }
+            current = ref PlanKey(frame, flags, nil);
             if (visible) {
+                if ((flags & 2) != 0) {
+                    stops[frame] = 1;
+                }
                 for (i := 1; i <= count; i++) {
                     actions[frame] += "D " + string (layer*MaxShapes + i) + "\n";
                 }
@@ -113,6 +136,7 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int): (
                     return (0, "", "Could not plan a vector placement.");
                 }
                 actions[frame] += record;
+                current.shapes = row[2:] :: current.shapes;
             }
         'N' =>
             number := int hd words;
@@ -129,9 +153,16 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int): (
             return (0, "", "Export does not yet compile scene frame scripts.");
         }
     }
+    if (!swltweenplan(sys, plan, before, current, actions, layer)) {
+        return (0, "", "The sampled keys exceeded the SWF character limit.");
+    }
     timeline := "";
     for (frame = 1; frame <= extent; frame++) {
-        timeline += labels[frame] + actions[frame] + "F\n";
+        timeline += labels[frame] + actions[frame];
+        if (stops[frame]) {
+            timeline += "A 0700\n";
+        }
+        timeline += "F\n";
     }
     return (extent, timeline + "E\n", "");
 }
@@ -159,10 +190,85 @@ swlplacement(sys: Sys, plan: ref ScenePlan, words: list of string, depth: int): 
         if (asset == nil || reader.bad || !scenequad(quad)) {
             return (0, "");
         }
-        m := scrubmatrix(asset, quad);
-        matrix = sys->sprint("%.10g %.10g %.10g %.10g %.10g %.10g", m.a, m.b, m.c, m.d, m.x, m.y);
+        matrix = swlmatrix(sys, scrubmatrix(asset, quad));
     }
     return (1, "P " + string id + " " + string depth + " " + matrix + " " + name + "\n");
+}
+
+
+# EN: Format the stock linker's six finite affine coefficients.
+# RU: Записать шесть конечных аффинных коэффициентов штатного линкера.
+swlmatrix(sys: Sys, m: SvgMatrix): string
+{
+    return sys->sprint("%.10g %.10g %.10g %.10g %.10g %.10g", m.a, m.b, m.c, m.d, m.x, m.y);
+}
+
+
+# EN: Sample corresponding shapes between adjacent authored keys.
+# RU: Вычислить соответствующие контуры между соседними заданными ключами.
+swltweenplan(sys: Sys, plan: ref ScenePlan, before, after: ref PlanKey, actions: array of string, layer: int): int
+{
+    if (before == nil || after == nil || (before.flags & 5) == 0 || after.frame - before.frame < 2) {
+        return 1;
+    }
+    left := scrubrows(before.shapes);
+    right := scrubrows(after.shapes);
+    positional := len left == len right;
+    index := 0;
+    for (; left != nil; left = tl left) {
+        (unused, fields) := sys->tokenize(hd left, "|");
+        match := tweenmatch(sys, fields, right, index, positional);
+        depth := layer*MaxShapes + ++index;
+        if (match != nil) {
+            if (!swltweenitem(sys, plan, fields, match, actions, before, after.frame, depth)) {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
+
+# EN: Keep an instance's character on motion frames or replace one sampled vector shape.
+# RU: Сохранять ресурс экземпляра на кадрах движения или заменять вычисленный контур.
+swltweenitem(sys: Sys, plan: ref ScenePlan, left, right: list of string, actions: array of string,
+    before: ref PlanKey, end, depth: int): int
+{
+    slot := int hd tl left;
+    if (slot != 0 && (before.flags & 1) != 0) {
+        asset := plan.assets[slot-1];
+        reader := ref Reader("", 0, 0);
+        firstquad := pathdata(hd tl tl tl tl tl tl left, reader);
+        lastquad := pathdata(hd tl tl tl tl tl tl right, reader);
+        if (asset == nil || reader.bad || !scenequad(firstquad) || !scenequad(lastquad)) {
+            return 0;
+        }
+        for (frame := before.frame + 1; frame < end; frame++) {
+            phase := real (frame - before.frame) / real (end - before.frame);
+            matrix := scrubmatrix(asset, tweenplacement(firstquad, lastquad, phase));
+            actions[frame] += "P 0 " + string depth + " " + swlmatrix(sys, matrix) + " ~\n";
+        }
+    } else if (slot == 0 && (before.flags & 4) != 0) {
+        firstshape := scrubshape(sys, "", tl tl left);
+        lastshape := scrubshape(sys, "", tl tl right);
+        if (firstshape == nil || lastshape == nil) {
+            return 0;
+        }
+        for (frame := before.frame + 1; frame < end; frame++) {
+            phase := real (frame - before.frame) / real (end - before.frame);
+            art := tweenshape(firstshape, lastshape, phase);
+            if (art != firstshape) {
+                if (plan.next > 65535) {
+                    return 0;
+                }
+                id := plan.next++;
+                plan.definitions = swlshape(id, art) :: plan.definitions;
+                actions[frame] += "D " + string depth + "\nP " + string id + " " + string depth +
+                    " 1 0 0 1 0 0 " + hd left + "\n";
+            }
+        }
+    }
+    return 1;
 }
 
 

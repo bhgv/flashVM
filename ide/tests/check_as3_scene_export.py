@@ -10,25 +10,11 @@ from check_scene_authoring import decode_cws
 # EN: Verify exact movie rate, separate sprites, linkage and a root frame label in the export.
 # RU: Проверить точную частоту, отдельные спрайты, имена привязки и метку корня в экспорте.
 def verify_nested_movie(path):
-    packed = path.read_bytes()
-    movie = decode_cws(packed)
-    rect_bits = movie[8] >> 3
-    at = 8 + (5 + 4 * rect_bits + 7) // 8
-    if struct.unpack_from("<HH", movie, at) != (4 * 256, 4):
-        raise RuntimeError("SWF has the wrong timeline length or frame rate")
+    packed, movie, at = read_movie(path, 4)
     linkage = b""
     sprite_frames = {}
     labels = []
-    at += 4
-    while at < len(movie):
-        header, = struct.unpack_from("<H", movie, at)
-        at += 2
-        tag, count = header >> 6, header & 63
-        if count == 63:
-            count, = struct.unpack_from("<I", movie, at)
-            at += 4
-        payload = movie[at:at + count]
-        at += count
+    for tag, payload in records(movie, at):
         if tag == 39:
             sprite, frames = struct.unpack_from("<HH", payload)
             sprite_frames[sprite] = frames
@@ -42,3 +28,41 @@ def verify_nested_movie(path):
         raise RuntimeError("SWF lost a standard sprite export name")
     return packed
 
+
+# EN: Read the exact root frame rate and duration from a bounded CWS fixture.
+# RU: Прочитать точную частоту и длительность корневой сцены из кадра CWS.
+def read_movie(path, frames):
+    packed = path.read_bytes()
+    movie = decode_cws(packed)
+    rect_bits = movie[8] >> 3
+    at = 8 + (5 + 4 * rect_bits + 7) // 8
+    if struct.unpack_from("<HH", movie, at) != (4 * 256, frames):
+        raise RuntimeError("SWF has the wrong timeline length or frame rate")
+    return packed, movie, at + 4
+
+
+# EN: Walk the root tags, leaving any embedded sprite bytes together.
+# RU: Перебрать теги корня, сохраняя байты вложенных спрайтов вместе.
+def records(movie, at):
+    while at < len(movie):
+        header, = struct.unpack_from("<H", movie, at)
+        at += 2
+        tag, count = header >> 6, header & 63
+        if count == 63:
+            count, = struct.unpack_from("<I", movie, at)
+            at += 4
+        payload = movie[at:at + count]
+        at += count
+        yield tag, payload
+
+
+# EN: Require an ordinary transform update as well as a baked shape on the tween midpoint.
+# RU: Проверить штатное обновление матрицы и вычисленный контур в середине интервала.
+def verify_tween_movie(path):
+    packed, movie, at = read_movie(path, 3)
+    timeline = list(records(movie, at))
+    if not any(tag == 26 and data[0] == 5 for tag, data in timeline):
+        raise RuntimeError("SWF lost the placement matrix update")
+    if sum(tag in (2, 22, 32, 83) for tag, _ in timeline) < 4:
+        raise RuntimeError("SWF lost the sampled contour")
+    return packed

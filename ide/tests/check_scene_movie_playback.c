@@ -305,6 +305,35 @@ static void nested_vector(FVM_Context *context, FVM_Object *root)
 }
 
 
+/* EN: Render both kinds of interpolation from the independently linked SWF.
+ * RU: Отрисовать оба вида интерполяции из отдельно собранного SWF. */
+static void tween_vector(FVM_Context *context, FVM_Object *root)
+{
+    FVM_RasterSurface surface;
+    const unsigned char red[] = {0xe0, 0x44, 0x44};
+    const unsigned char green[] = {0x22, 0x99, 0x55};
+    surface.pixels = (unsigned char *)malloc(WIDTH * HEIGHT * 4);
+    check(surface.pixels != NULL, "allocate tween raster");
+    surface.width = WIDTH;
+    surface.height = HEIGHT;
+    surface.stride = WIDTH * 4;
+    for (unsigned index = 0; index < 3; ++index)
+    {
+        seek(context, root, index + 1);
+        frame(context, root, index + 1, 3);
+        memset(surface.pixels, 0, WIDTH * HEIGHT * 4);
+        check(fvm_movieclip_render(context, root, &surface) == FVM_OK, "render exported tween");
+        const unsigned int x = 245 + 260 * index;
+        check(memcmp(surface.pixels + (205 * WIDTH + x) * 4, red, 3) == 0,
+              "exported shape tween reached its interpolated coordinates");
+        check(memcmp(surface.pixels + (410 * WIDTH + x) * 4, green, 3) == 0,
+              "exported motion tween reached its interpolated coordinates");
+    }
+    free(surface.pixels);
+    puts("PASS independent SWF: rendered both exported tween midpoints");
+}
+
+
 /* EN: Verify a real independent SWF with the selected AVM1 dispatch policy.
  * RU: Проверить самостоятельный SWF с выбранной политикой выполнения AVM1. */
 int main(int argc, char **argv)
@@ -318,8 +347,8 @@ int main(int argc, char **argv)
     unsigned char *bytes;
     size_t size;
     check(argc == 3 || (argc == 4 && (!strcmp(argv[3], "actions") || !strcmp(argv[3], "clips") ||
-        !strcmp(argv[3], "timeline") || !strcmp(argv[3], "nested-vector"))),
-        "usage: check_scene_movie_playback movie.swf --no-jit|--jit [actions|clips|timeline|nested-vector]");
+        !strcmp(argv[3], "timeline") || !strcmp(argv[3], "nested-vector") || !strcmp(argv[3], "tween-vector"))),
+        "usage: check_scene_movie_playback movie.swf --no-jit|--jit [actions|clips|timeline|nested-vector|tween-vector]");
     mode = strcmp(argv[2], "--jit") == 0 ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER;
     bytes = read_movie(argv[1], &size);
     check(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK, "runtime");
@@ -343,6 +372,10 @@ int main(int argc, char **argv)
         else if (strcmp(argv[3], "nested-vector") == 0)
         {
             nested_vector(context, root);
+        }
+        else if (strcmp(argv[3], "tween-vector") == 0)
+        {
+            tween_vector(context, root);
         }
         else
         {

@@ -212,16 +212,70 @@ static void advance_timeline(SDL_Renderer *renderer)
 }
 
 
+/* EN: Refuse an occupied path, retry with a new SWF destination and quit.
+ * RU: Отклонить занятый путь, повторить экспорт в новый SWF и выйти. */
+static void advance_scene_export(SDL_Renderer *renderer)
+{
+    static unsigned char hint[200 * 21 * 3]; /* Prompt text before refusing an overwrite. */
+    static int quitting; /* Await ordinary quit after observing the file. */
+    if (quitting)
+    {
+        advance_paint(renderer);
+        return;
+    }
+    switch (step)
+    {
+    case 6:
+        if (pixel(renderer, 660, 283) != 0x293d53 || !appearance_note(renderer, hint))
+        {
+            return;
+        }
+        submit_path("/Taken.swf", 1);
+        break;
+    case 7:
+    {
+        unsigned char note[sizeof(hint)];
+        if (pixel(renderer, 660, 283) != 0x293d53 || !appearance_note(renderer, note) ||
+            memcmp(hint, note, sizeof(note)) == 0)
+        {
+            return;
+        }
+        submit_path("/Экспорт.swf", 1);
+        break;
+    }
+    case 8:
+        if (pixel(renderer, 660, 283) == 0x293d53 || access("Экспорт.swf", F_OK) != 0)
+        {
+            return;
+        }
+        puts("PASS AS3 exported a new SWF after refusing to overwrite the previous file");
+        click(25, 61);
+        quitting = 1;
+        step = 3;
+        break;
+    default:
+        return;
+    }
+    fflush(stdout);
+    ++step;
+}
+
+
 /* EN: Scrub an independently timed vector clip through a one-frame parent symbol.
  * RU: Перелистать независимый векторный клип внутри однокадрового родителя. */
 static void advance_nested(SDL_Renderer *renderer)
 {
     static SDL_Point buttons; /* Previous, next and playback cells. */
-    static unsigned char hint[200 * 21 * 3]; /* Export prompt before a refused overwrite. */
+    static int exporting; /* Export owns the replay from the destination prompt. */
     static int saving; /* Use ordinary Save As after the clip replay. */
     if (saving)
     {
         advance_paint(renderer);
+        return;
+    }
+    if (exporting)
+    {
+        advance_scene_export(renderer);
         return;
     }
     const int red = has_fill(renderer, 0xe04444);
@@ -277,6 +331,7 @@ static void advance_nested(SDL_Renderer *renderer)
         if (getenv("FVM_PAIRED_TEST_SCENE_EXPORT"))
         {
             click(buttons.x + 212, buttons.y + 44);
+            exporting = 1;
         }
         else
         {
@@ -285,33 +340,107 @@ static void advance_nested(SDL_Renderer *renderer)
             step = 0;
         }
         break;
-    case 6:
-        if (pixel(renderer, 660, 283) != 0x293d53 || !appearance_note(renderer, hint))
-        {
-            return;
-        }
-        submit_path("/Taken.swf", 1);
-        break;
-    case 7:
-    {
-        unsigned char note[sizeof(hint)];
-        if (pixel(renderer, 660, 283) != 0x293d53 || !appearance_note(renderer, note) ||
-            memcmp(hint, note, sizeof(note)) == 0)
-        {
-            return;
-        }
-        submit_path("/Экспорт.swf", 1);
-        break;
+    default:
+        return;
     }
-    case 8:
-        if (pixel(renderer, 660, 283) == 0x293d53 || access("Экспорт.swf", F_OK) != 0)
+    fflush(stdout);
+    ++step;
+}
+
+
+/* EN: Find a horizontal center from all exact fill pixels in the viewport.
+ * RU: Найти горизонтальный центр по пикселям точной заливки в области просмотра. */
+static int tween_center(SDL_Renderer *renderer, unsigned int color)
+{
+    enum { Width = 830, Height = 470, Stride = Width * 3 };
+    const SDL_Rect region = {81, 85, Width, Height};
+    static unsigned char pixels[Height * Stride];
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Stride) != 0)
+    {
+        return 0;
+    }
+    unsigned int count = 0, sum = 0;
+    for (int y = 0; y < Height; ++y)
+    {
+        for (int x = 0; x < Width; ++x)
+        {
+            const unsigned char *p = pixels + y * Stride + x * 3;
+            const unsigned int rgb = ((unsigned int)p[0] << 16) | ((unsigned int)p[1] << 8) | p[2];
+            if (rgb == color)
+            {
+                ++count;
+                sum += x;
+            }
+        }
+    }
+    return count < 120 ? 0 : region.x + (int)(sum / count);
+}
+
+
+/* EN: Sample both authored spans and compare their exact midpoint to the rendered endpoints.
+ * RU: Вычислить оба интервала и сверить середины с отрисованными концами. */
+static void advance_tweens(SDL_Renderer *renderer)
+{
+    static SDL_Point buttons; /* Previous and next frame controls. */
+    static int start[2], midpoint[2]; /* Independent motion and contour centers. */
+    static int saving; /* Use the ordinary Save As replay. */
+    static int exporting; /* Export owns the replay from its destination prompt. */
+    if (exporting)
+    {
+        advance_scene_export(renderer);
+        return;
+    }
+    if (saving)
+    {
+        advance_paint(renderer);
+        return;
+    }
+    const int motion = tween_center(renderer, 0x229955);
+    const int shape = tween_center(renderer, 0xe04444);
+    if (!motion || !shape)
+    {
+        return;
+    }
+    switch (step)
+    {
+    case 0:
+        if (!timeline_buttons(renderer, &buttons))
         {
             return;
         }
-        puts("PASS AS3 exported a new SWF after refusing to overwrite the previous file");
-        click(25, 61);
-        saving = 1;
-        step = 3;
+        start[0] = motion;
+        start[1] = shape;
+        click(buttons.x + 26, buttons.y);
+        break;
+    case 1:
+        if (motion < start[0] + 30 || shape < start[1] + 30)
+        {
+            return;
+        }
+        midpoint[0] = motion;
+        midpoint[1] = shape;
+        click(buttons.x + 26, buttons.y);
+        break;
+    case 2:
+        if (motion < midpoint[0] + 30 || shape < midpoint[1] + 30 ||
+            abs(start[0] + motion - 2 * midpoint[0]) > 4 ||
+            abs(start[1] + shape - 2 * midpoint[1]) > 4)
+        {
+            return;
+        }
+        puts("PASS AS3 rendered the motion and shape tween midpoints");
+        if (getenv("FVM_PAIRED_TEST_SCENE_EXPORT"))
+        {
+            click(buttons.x + 212, buttons.y + 44);
+            exporting = 1;
+            step = 5;
+        }
+        else
+        {
+            click(25, 61);
+            saving = 1;
+            step = 0;
+        }
         break;
     default:
         return;
