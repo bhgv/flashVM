@@ -179,7 +179,9 @@ the SVG. Reopening the file uses a new owner and renders the stored paths.
 For a root vector scene with held keys, the strip above the canvas shows
 the current frame, total frame count and label. Use the arrow buttons to
 view adjacent exposures. Ctrl-click jumps to the first or last frame.
-Hidden tracks stay hidden. Save and Save As
+Hidden tracks stay hidden. Use Play to advance held frames at the scene’s
+frame rate and Pause to keep the current frame. Playback ends on the
+last frame. Pressing Play there restarts from the first frame. Save and Save As
 write the original scene and its embedded cover.
 
 Build DisVM with the native compiler service. The build places

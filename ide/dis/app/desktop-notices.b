@@ -371,8 +371,18 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
             if (id < 1 || id > len windows || windows[id-1] == nil) {
                 continue;
             }
-            fresh := panecall(windows[id-1], desktop.panes->Snapshot, "", nil);
-            if (fresh.kind == desktop.panes->Vector && !sameparts(fresh.parts, shown[id-1].parts)) {
+            # EN/RU: Held keys advance even when their paths are unchanged.
+            # Удерживаемые ключи продвигаются, даже если контуры совпадают.
+            colors := shown[id-1].colors;
+            scene := shown[id-1].kind == desktop.panes->Vector && len colors > 0 &&
+                (colors[0] == 't' || colors[0] == 'T');
+            mode := "";
+            if (scene) {
+                mode = desktop.snapshotmode;
+            }
+            fresh := panecall(windows[id-1], desktop.panes->Snapshot, mode, nil);
+            if (fresh.kind == desktop.panes->Vector &&
+                (!sameparts(fresh.parts, shown[id-1].parts) || (scene && fresh.colors != shown[id-1].colors))) {
                 viewchanged = 1;
                 desktop.refresh = 1;
                 break;

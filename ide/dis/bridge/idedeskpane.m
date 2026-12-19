@@ -23,6 +23,7 @@ Idedeskpane: module
     LastSwatch: con 54; # Last selectable color in the gradient group.
     ScenePrevious, SceneNext: con iota + 55; # Change the paired view's held exposure.
     SceneFirst, SceneLast: con iota + 57; # Jump to a scene boundary.
+    ScenePlay: con 59; # Toggle playback of held root exposures.
     StrokePoints: con 0; # Five hex digits per logical point.
     StrokeTimed: con 1; # Appends six digits of elapsed time.
     StrokeOutline: con 2; # Canonical outline bytes.

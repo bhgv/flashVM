@@ -10,6 +10,8 @@ SceneCursor: adt {
     frame: int;     # One-based exposure / номер экспозиции.
     extent: int;    # Zero while using the cover / ноль при показе обложки.
     label: string;  # Label of the current frame / метка текущего кадра.
+    tick: chan of int; # Ticks owned by this playback session / такты текущего просмотра.
+    stop: chan of int; # Buffered cancellation / буфер отмены.
 };
 
 
@@ -18,6 +20,7 @@ SceneCursor: adt {
 updatescene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document)
 {
     if (doc != cursor.document) {
+        stopscene(cursor);
         cursor.document = doc;
         cursor.frame = 1;
         paths: array of ref Idevector->Shape;
@@ -33,8 +36,26 @@ updatescene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docu
 # EN: Move one exposure at the committed revision without changing scene history or SVG.
 # RU: Сменить экспозицию на подтверждённой ревизии без правки истории или байтов SVG.
 scrubscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
-    event: ref Uibridge->Message): int
+    event: ref Uibridge->Message, sys: Sys): int
 {
+    if (event.kind != Uibridge->Request || event.flags != doc.revision ||
+        event.first != 0 || event.second != 0 || event.text != "" ||
+        cursor.extent < 1 || cursor.document != doc) {
+        return Idecore->Conflict;
+    }
+    if (event.code == ScenePlay) {
+        if (cursor.tick != nil) {
+            stopscene(cursor);
+        } else if (cursor.extent > 1) {
+            if (cursor.frame == cursor.extent && !showexposure(cursor, vector, doc, 1)) {
+                return Idecore->Invalid;
+            }
+            cursor.tick = chan of int;
+            cursor.stop = chan[1] of int;
+            spawn scenetimer(sys, cursor.tick, cursor.stop, scenefps(sys, doc.scene));
+        }
+        return Idecore->Ok;
+    }
     target := cursor.frame - 1;
     if (event.code == SceneNext) {
         target = cursor.frame + 1;
@@ -43,20 +64,87 @@ scrubscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docum
     } else if (event.code == SceneLast) {
         target = cursor.extent;
     }
-    if (event.kind != Uibridge->Request || event.flags != doc.revision ||
-        event.first != 0 || event.second != 0 || event.text != "" ||
-        target < 1 || target > cursor.extent || cursor.document != doc) {
+    if (target < 1 || target > cursor.extent) {
         return Idecore->Conflict;
     }
+    stopscene(cursor);
+    if (!showexposure(cursor, vector, doc, target)) {
+        return Idecore->Invalid;
+    }
+    return Idecore->Ok;
+}
+
+
+# EN: Install checked drawing snapshots without changing source or undo.
+# RU: Установить проверенный снимок рисунка без изменения исходника и истории.
+showexposure(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, target: int): int
+{
     (extent, label, paths) := vector->sceneexposure(doc, target);
     if (extent == 0) {
-        return Idecore->Invalid;
+        return 0;
     }
     cursor.frame = target;
     cursor.label = label;
     doc.shapes = paths;
     doc.presentation = nil;
-    return Idecore->Ok;
+    return 1;
+}
+
+
+# EN: Advance the current held exposure and stop on the final frame.
+# RU: Перейти к следующей экспозиции и остановиться на последнем кадре.
+advanceexposure(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document)
+{
+    if (!showexposure(cursor, vector, doc, cursor.frame + 1) || cursor.frame == cursor.extent) {
+        stopscene(cursor);
+    }
+}
+
+
+# EN: Retire the borrowed ticker without waiting for its current delay.
+# RU: Остановить заимствованный источник тактов, не ожидая окончания задержки.
+stopscene(cursor: ref SceneCursor)
+{
+    if (cursor.stop != nil) {
+        cursor.stop <-= 1;
+        cursor.stop = nil;
+        cursor.tick = nil;
+    }
+}
+
+
+# EN: Read FPS from the verified root timing row, defaulting to 12.
+# RU: Прочитать частоту кадров из проверенной строки корня, по умолчанию 12.
+scenefps(sys: Sys, rows: string): int
+{
+    (unused, lines) := sys->tokenize(rows, "\n");
+    for (; lines != nil; lines = tl lines) {
+        line := hd lines;
+        if (line[0] == 'M') {
+            (unused, timing) := sys->tokenize(line, "|");
+            return int hd tl timing;
+        }
+    }
+    return 12;
+}
+
+
+# EN: Emit one tick per frame. Carry fractional milliseconds across delays.
+# RU: Посылать один такт на кадр и переносить дробные миллисекунды между задержками.
+scenetimer(sys: Sys, tick, stop: chan of int, fps: int)
+{
+    carry := 0;
+    for (;;) {
+        carry += 1000;
+        sys->sleep(carry / fps);
+        carry %= fps;
+        alt {
+        <-stop =>
+            return;
+        tick <-= 1 =>
+            continue;
+        }
+    }
 }
 
 
@@ -67,6 +155,10 @@ scenedeclaration(codec: Uibridge, cursor: ref SceneCursor): string
     if (cursor.extent == 0) {
         return "";
     }
-    return "t" + codec->hexword(cursor.frame) + codec->hexword(cursor.extent) +
+    marker := "t";
+    if (cursor.tick != nil) {
+        marker = "T";
+    }
+    return marker + codec->hexword(cursor.frame) + codec->hexword(cursor.extent) +
         codec->hexword(len cursor.label) + cursor.label;
 }

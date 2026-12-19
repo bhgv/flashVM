@@ -88,30 +88,56 @@ static void advance_timeline(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 scrubbed held SVG exposures across two visible layers and a hidden layer");
-        click(25, 61);
+        click(buttons.x + 52, buttons.y);
         break;
     case 6:
+        if (!has_fill(renderer, 0x229955) ||
+            pixel(renderer, buttons.x + 26, buttons.y) != 0x26374a)
+        {
+            return;
+        }
+        puts("PASS AS3 played the held SVG exposures and stopped at the last frame");
+        click(buttons.x + 52, buttons.y);
+        break;
+    case 7:
+        if (!has_fill(renderer, 0xe04444) ||
+            pixel(renderer, buttons.x + 52, buttons.y) != 0x366e74)
+        {
+            return;
+        }
+        click(buttons.x + 52, buttons.y);
+        break;
+    case 8:
+        if (!has_fill(renderer, 0xe04444) ||
+            pixel(renderer, buttons.x + 52, buttons.y) != 0x324b61)
+        {
+            return;
+        }
+        puts("PASS AS3 restarted and paused the held SVG exposures");
+        click(25, 61);
+        break;
+    case 9:
         if (pixel(renderer, 85, 125) != 0x30445b)
         {
             return;
         }
         click(110, 125);
         break;
-    case 7:
+    case 10:
         if (pixel(renderer, 660, 283) != 0x293d53)
         {
             return;
         }
         submit_path("/Сцена.svg", 1);
         break;
-    case 8:
+    case 11:
         if (pixel(renderer, 660, 283) == 0x293d53 || access("Сцена.svg", F_OK) != 0)
         {
             return;
         }
         click(25, 61);
         break;
-    case 9:
+    case 12:
         if (pixel(renderer, 85, 187) != 0x30445b)
         {
             return;

@@ -14,7 +14,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         raise "fail: vector tool labels";
     }
     control := 0;
-    cursor := ref SceneCursor(nil, 1, 0, "");
+    cursor := ref SceneCursor(nil, 1, 0, "", nil, nil);
     diagnostic := "";
     inkack := 0; # Highest adopted native token; fence follows the actual outgoing wire.
     native: Unibus;
@@ -34,7 +34,12 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         (jobs, completed) = inkworker->start(vector);
         notifications = inkworker->notifier(notices, identity);
     }
+    quiet := chan of int;
     for (;;) {
+        ticks := cursor.tick;
+        if (ticks == nil) {
+            ticks = quiet;
+        }
         request: Request;
         alt {
         done := <-completed =>
@@ -53,6 +58,12 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
                 if (done.status != Idevector->Ok) {
                     diagnostic = "Refinement refused; raw ink retained";
                 }
+                notifications <-= 1;
+            }
+            continue;
+        <-ticks =>
+            advanceexposure(cursor, vector, doc);
+            if (notifications != nil) {
                 notifications <-= 1;
             }
             continue;
@@ -112,8 +123,8 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
                 }
             }
         } else if (request.operation == VectorControl && request.event != nil &&
-            request.event.code >= ScenePrevious && request.event.code <= SceneLast) {
-            status = scrubscene(cursor, vector, doc, request.event);
+            request.event.code >= ScenePrevious && request.event.code <= ScenePlay) {
+            status = scrubscene(cursor, vector, doc, request.event, sys);
         } else if (doc.project != "" && (request.operation == DrawStroke || request.operation == Draw ||
             request.operation == VectorControl || request.operation == PasteSelection || request.operation == CutSelection)) {
             status = Idecore->Conflict;
@@ -402,6 +413,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         request.reply <-= Reply(request.id, status, Vector, path, body, revision,
             doc.saved, 0, -1, -1, rangefirst, rangelast, transfer, 0, diagnostic, drawing, parts, inkack, colors, nil, nil, nil, nil, "");
         if (stop) {
+            stopscene(cursor);
             if (jobs != nil) {
                 jobs <-= nil;
                 notifications <-= 0;

@@ -42,7 +42,7 @@ NODES = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" vie
 
 SCENE = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600">
   <metadata id="flashvm-scene-v1">
-M|12|4
+M|4|4
 N|3|Arrival
 L|Back|1
 K|1
@@ -130,7 +130,9 @@ def main():
             if args.timeline:
                 paired_exchange(work, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                                ("PASS AS3 scrubbed held SVG exposures across two visible layers and a hidden layer",),
+                                ("PASS AS3 scrubbed held SVG exposures across two visible layers and a hidden layer",
+                                 "PASS AS3 played the held SVG exposures and stopped at the last frame",
+                                 "PASS AS3 restarted and paused the held SVG exposures"),
                                 timeout=25)
                 if (work / "Сцена.svg").read_bytes() != SCENE.encode():
                     raise RuntimeError(f"{mode}: stepping the scene changed its saved metadata or cover")

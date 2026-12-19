@@ -48,7 +48,7 @@ package desktop {
             }
             if (code == "00010035") {
                 paint = wire.substr(77);
-                if (paint.charAt(0) == "t") {
+                if (paint.charAt(0) == "t" || paint.charAt(0) == "T") {
                     frame = VectorDrawing.word(paint, 1);
                     extent = VectorDrawing.word(paint, 9);
                     labelSize = VectorDrawing.word(paint, 17);
@@ -56,7 +56,7 @@ package desktop {
                         !(labelSize >= 0 && labelSize <= 64 && 25 + labelSize <= paint.length)) {
                         return;
                     }
-                    timeline = paint.substr(1, 24 + labelSize);
+                    timeline = paint.substr(0, 25 + labelSize);
                     paint = paint.substr(25 + labelSize);
                 }
                 if (paint.charAt(0) == "s") {
