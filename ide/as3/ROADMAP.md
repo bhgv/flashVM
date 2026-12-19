@@ -189,8 +189,9 @@ desktop restores the language last saved by the workspace owner.
 
 SWL binds a sprite definition to an AS3 class in a SWF 9 plan. An
 independently built movie ran the attached constructor once on the placed
-instance in both VM modes. Building such a movie directly from the
-editor's stored AS3 variants remains open.
+instance in both VM modes. **Test AS3** builds the scene with its stored
+AS3 variants. SDL checks the placed instance's frame script by its pixels
+and verifies that the same scene still exports to SWF 8.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and
@@ -216,7 +217,8 @@ presentation packages. SWF 9 is the AS3 target.
 - Finish the gesture and inspector matrix, including crash reports and
   shutdown with outstanding requests.
 - Port the object context menu and separate AS1, AS2 and AS3 source editors to the
-  AS3 graphics pane. Run the AS3 source variant in authored SWF 9 movies.
+  AS3 graphics pane. Add SWF 9 file export, timeline stops and frame buttons
+  for the AS3 build.
 - Create and edit nested MovieClips in the AS3 library.
 - Persist the desktop theme, interface language and editor font settings.
   Verify zoom and physical touch before release.

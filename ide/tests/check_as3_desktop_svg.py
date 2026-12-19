@@ -55,6 +55,7 @@ def main():
     scenarios.add_argument("--paint", action="store_true", help="verify independent SVG colors and opacity")
     scenarios.add_argument("--export-scripts", action="store_true", help="compile root and clip frame code and linked buttons")
     scenarios.add_argument("--mixed-assets", action="store_true", help="test and export a bitmap and vector group")
+    scenarios.add_argument("--test-object-as3", action="store_true", help="run the AS3 variant on a placed SVG MovieClip")
     scenarios.add_argument("--export-resampled", action="store_true", help="export a tween with unequal contour spans")
     scenarios.add_argument("--export-tweens", action="store_true", help="export and check interpolated vector frames")
     scenarios.add_argument("--export", action="store_true", help="export and check a nested vector movie")
@@ -73,11 +74,12 @@ def main():
     args = parser.parse_args()
     args.export_tweens = args.export_tweens or args.export_resampled
     args.tweens = args.tweens or args.export_tweens
+    args.mixed_assets = args.mixed_assets or args.test_object_as3
     tween = TWEEN_RESAMPLED if args.export_resampled else TWEEN
     args.export = args.export or args.export_scripts
     nested = scripted_scene() if args.export_scripts else NESTED
     keys_scene = SCENE.replace("L|Back|1\n", "L|Back|1|1\n")
-    mixed = mixed_scene(base64.b64encode(picture()).decode("ascii")) if args.mixed_assets else ""
+    mixed = mixed_scene(base64.b64encode(picture()).decode("ascii"), args.test_object_as3) if args.mixed_assets else ""
     drag_scene = keys_scene.replace("M|4|4", "M|4|6")
     structure_scene = SCENE.replace("M 520 150 L 830 150 L 830 450 L 520 450 Z",
                                     "M 190 190 L 390 190 L 390 410 L 190 410 Z")
@@ -146,6 +148,8 @@ def main():
                         scenario += ("FVM_PAIRED_TEST_TWEENS=1",)
                     if args.mixed_assets:
                         scenario += ("FVM_PAIRED_TEST_MIXED_ASSETS=1",)
+                    if args.test_object_as3:
+                        scenario += ("FVM_PAIRED_TEST_OBJECT_AS3=1",)
                 if args.layers:
                     scenario = ("FVM_PAIRED_TEST_AS3_LAYERS=1",)
                     if reopen:
@@ -180,7 +184,9 @@ def main():
                 markers = ("PASS AS3 exported a new SWF after refusing to overwrite the previous file",)
                 if args.export_tweens:
                     markers += ("PASS AS3 rendered the motion and shape tween midpoints",)
-                if args.mixed_assets:
+                if args.test_object_as3:
+                    markers += ("PASS Test AS3 rendered the placed MovieClip script",)
+                elif args.mixed_assets:
                     markers += ("PASS AS3 played the linked bitmap and vector group in Test SWF",)
                 paired_exchange(work, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",

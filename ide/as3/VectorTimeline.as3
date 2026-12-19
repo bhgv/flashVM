@@ -61,6 +61,9 @@ package desktop {
             exportButton.y = 44;
             var previewButton:* = this.caption("Test SWF", 281, 68);
             previewButton.y = 44;
+            var as3Button:* = this.caption("Test AS3", 292, 63);
+            as3Button.y = 66;
+            this.addChild(as3Button);
             this.addChild(previewButton);
             this.addChild(exportButton);
             this.addChild(rename);
@@ -169,6 +172,7 @@ package desktop {
             this.button(94, 44, 88, this.hasLayer && this.keyState != "l" && (this.layerFlags & 3) != 0);
             this.button(186, 44, 90, this.extent > 0);
             this.button(278, 44, 68, this.extent > 0);
+            this.button(289, 66, 63, this.extent > 0);
             this.paintKeys(0, 0);
         }
 
@@ -316,6 +320,9 @@ package desktop {
         public function request(ticket:String, x:Number, y:Number, ctrl:Boolean, shift:Boolean):String {
             var control:* = this;
             var at:* = control.globalToLocal(new Point(x, y));
+            if (at.y >= 66 && at.y < 86 && at.x >= 289 && at.x < 352 && !ctrl && !shift && this.extent > 0) {
+                return VectorTools.controlRequest(ticket, this.slot, x, y, 85);
+            }
             if (at.y >= 44 && at.y < 64 && !ctrl && !shift) {
                 return this.sceneRequest(ticket, x, y, at.x);
             }

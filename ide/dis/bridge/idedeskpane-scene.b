@@ -45,13 +45,14 @@ scenerequest(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Doc
 {
     if (event.code == ReadSceneDestination || event.code == ReadScenePlan) {
         if (event.kind != Uibridge->Request || event.flags != doc.revision || event.text != "" ||
-            doc.scene == "" || cursor.document != doc || event.first != 0 || event.second != 0) {
+            doc.scene == "" || cursor.document != doc || event.second != 0 ||
+            (event.first != 0 && (event.code != ReadScenePlan || event.first != 3))) {
             return (Idecore->Conflict, "The scene changed. Reopen the SWF export dialog.", 0);
         }
         if (event.code == ReadSceneDestination) {
             return (Idecore->Ok, "/scene.swf", 0);
         }
-        (plan, problem) := vector->sceneplan(doc);
+        (plan, problem) := vector->sceneplan(doc, event.first == 3);
         if (problem != "") {
             return (Idecore->Invalid, problem, 0);
         }

@@ -462,6 +462,7 @@ static void advance_mixed(SDL_Renderer *renderer)
     }
     const int bitmap = has_fill(renderer, 0x0d92da);
     const int vector = has_fill(renderer, 0xe04444);
+    const int as3 = getenv("FVM_PAIRED_TEST_OBJECT_AS3") != NULL;
     switch (step)
     {
     case 0:
@@ -469,14 +470,15 @@ static void advance_mixed(SDL_Renderer *renderer)
         {
             return;
         }
-        click(410, 120);
+        click(410, as3 ? 142 : 120);
         break;
     case 1:
-        if (!bitmap || !vector)
+        if (!bitmap || !vector || (as3 && !has_fill(renderer, 0x35cc46)))
         {
             return;
         }
-        puts("PASS AS3 played the linked bitmap and vector group in Test SWF");
+        puts(as3 ? "PASS Test AS3 rendered the placed MovieClip script" :
+                   "PASS AS3 played the linked bitmap and vector group in Test SWF");
         chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
         break;
     case 2:

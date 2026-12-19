@@ -11,6 +11,7 @@ Idevector: module
     MaxSVG: con 1048576; # Complete SVG UTF-8 source bound, including comments.
     MaxTotal: con 16384; # Per-document complete preview/committed command budget.
     MaxObjectId: con 64; # Maximum ASCII length of a nonempty object ID.
+    SceneSlots: con 16;  # Stable one-based definition slots / стабильные номера определений.
 
 
     # Copied logical canvas point, 0..1000 horizontally and 0..600 vertically.
@@ -155,7 +156,9 @@ Idevector: module
     cancel: fn(doc: ref Document);
     # Return0/1 for undo/redo admission. Gesture-active requests are refused.
     sceneexposure: fn(doc: ref Document, frame: int): (int, string, array of ref Shape); # Checked root vector scene.
-    sceneplan: fn(doc: ref Document): (string, string); # Frozen SWLP1 text or diagnostic.
+    # Frozen SWLP1 text or diagnostic. AS3 retains clip sources next to its class bindings.
+    # План SWLP1 или ошибка. Для AS3 исходники следуют за привязками классов клипов.
+    sceneplan: fn(doc: ref Document, as3: int): (string, string);
     appearance: fn(doc: ref Document): string; # Six canonical fields for the selected path.
     applyappearance: fn(doc: ref Document, text: string): int; # One atomic appearance edit.
     paintcolor: fn(doc: ref Document, channel, rgb: int): int; # Selected fill (0), stroke (1) or gradient end (2).

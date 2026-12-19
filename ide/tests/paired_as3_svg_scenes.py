@@ -86,7 +86,9 @@ TWEEN_RESAMPLED = TWEEN.replace(
 
 # EN: Embed the same checked bitmap in a group definition and its ordinary SVG cover.
 # RU: Поместить проверенный растр в определение группы и её обычную SVG-обложку.
-def mixed_scene(bitmap):
+def mixed_scene(bitmap, with_as3=False):
+    source = "this.graphics.beginFill(0x35cc46); this.graphics.drawRect(10, 4, 76, 35); this.graphics.endFill();"
+    variant = f"U|2|3|{source.encode().hex()}\n" if with_as3 else ""
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600">
   <metadata id="flashvm-scene-v1">
 M|4|1
@@ -96,7 +98,7 @@ G|2|Artwork|2
 A|1|0|0|1|~|M 20 20 L 116 20 L 116 84 L 20 84 Z|photo
 A|0|14697540|0|1|~|M 125 20 L 200 20 L 200 84 L 125 84 Z|ink
 C|2|1|card_link|220|120|~
-L|Artwork|1
+{variant}L|Artwork|1
 K|1
 P|card|2|0|0|1|~|M 100 100 L 540 100 L 540 340 L 100 340 Z
 </metadata>

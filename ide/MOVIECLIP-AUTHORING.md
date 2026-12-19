@@ -14,8 +14,9 @@ Accept checks the exact draft through the repository compiler. The AS3 editor
 accepts a method body where `this` is a `MovieClip`. AS1 uses the numeric AS1
 compiler profile. AVM1 Test and SWF export use AS1 on the clip's first frame
 when that frame has no AS2 source. AS2 still runs on its authored frames.
-The AS1 code runs without source-level debug markers. SWF 9 playback of the
-AS3 variant is pending.
+The AS1 code runs without source-level debug markers. Open the SVG in the
+AS3 editor and use **Test AS3** to execute the accepted AS3 variant in a
+SWF 9 guest. Its first-frame method runs in the placed instance.
 
 | Action | Effect |
 |---|---|

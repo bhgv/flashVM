@@ -9,6 +9,7 @@ ScenePlan: adt {
     assets: array of ref ScrubAsset; # Existing ordered library resolved by slot / определения библиотеки по слотам.
     definitions: list of string;   # Completed SWL records in reverse order / записи SWL в обратном порядке.
     next: int;                     # Fresh direct shape ID above the slot range / очередной ID выше диапазона слоёв.
+    as3: int;                      # Plan a SWF 9 project / план проекта SWF 9.
 };
 
 
@@ -22,7 +23,7 @@ PlanKey: adt {
 
 # EN: Build a frozen plan and preserve each MovieClip as a separate timeline.
 # RU: Собрать неизменяемый план, сохраняя самостоятельный таймлайн каждого MovieClip.
-sceneplan(doc: ref Document): (string, string)
+sceneplan(doc: ref Document, as3: int): (string, string)
 {
     if (doc == nil || doc.scene == "") {
         return ("", "Open an SVG timeline before exporting a scene.");
@@ -33,8 +34,8 @@ sceneplan(doc: ref Document): (string, string)
     if (!valid) {
         return ("", "This scene could not be represented by the native SWF plan.");
     }
-    plan := ref ScenePlan(assets, nil, 2*SceneSlots + 1);
-    (groupactions, initialactions) := swlclipactions(sys, rows);
+    plan := ref ScenePlan(assets, nil, 2*SceneSlots + 1, as3);
+    (groupactions, initialactions, classes) := swlclipactions(sys, rows);
     linkage := "";
     links := 0;
     fps := 12;
@@ -54,14 +55,14 @@ sceneplan(doc: ref Document): (string, string)
             fields := sceneitems(sys, row, "|", 4);
             id := int fields[1];
             body := assets[id-1].rows;
-            if (groupactions[id-1] != "") {
+            if (!as3 && groupactions[id-1] != "") {
                 body = ("S|1|" + groupactions[id-1]) :: body;
             }
             (frames, timeline, problem) := swltimeline(sys, plan, body, 1, initialactions[id-1]);
             if (problem != "") {
                 return ("", problem);
             }
-            plan.definitions = ("T " + string id + " " + string frames + "\n" + timeline) :: plan.definitions;
+            swlclipdefinition(plan, id, frames, timeline, classes[id-1]);
         } else if (row[0] == 'C') {
             fields := sceneitems(sys, row, "|", 7);
             linkage += " " + fields[1] + " " + fields[3];
@@ -78,7 +79,7 @@ sceneplan(doc: ref Document): (string, string)
             if (problem != "") {
                 return ("", problem);
             }
-            plan.definitions = ("T " + string id + " " + string frames + "\n" + timeline) :: plan.definitions;
+            swlclipdefinition(plan, id, frames, timeline, classes[id-1]);
             linkage += " " + string id + " " + fields[4];
             links++;
             while (rows != nil && (hd rows)[0] != 'E') {
@@ -94,19 +95,20 @@ sceneplan(doc: ref Document): (string, string)
     for (records := scrubrows(plan.definitions); records != nil; records = tl records) {
         result += hd records;
     }
-    if (links != 0) {
+    if (!as3 && links != 0) {
         result += "X " + string links + linkage + "\n";
     }
     return (result + timeline, "");
 }
 
 
-# EN: Index checked AS2 group scripts and AS1 first-frame fallbacks by definition.
-# RU: Индексировать проверенный AS2 групп и резервный AS1 первого кадра по определениям.
-swlclipactions(sys: Sys, rows: list of string): (array of string, array of string)
+# EN: Index the three source profiles by checked definition.
+# RU: Индексировать три профиля исходников по проверенным определениям.
+swlclipactions(sys: Sys, rows: list of string): (array of string, array of string, array of string)
 {
     actions := array[SceneSlots] of string;
     initial := array[SceneSlots] of string;
+    classes := array[SceneSlots] of string;
     for (; rows != nil; rows = tl rows) {
         row := hd rows;
         if (row[0] == 'C') {
@@ -118,11 +120,25 @@ swlclipactions(sys: Sys, rows: list of string): (array of string, array of strin
             fields := sceneitems(sys, row, "|", 4);
             if (fields[2] == "1") {
                 initial[int fields[1]-1] = "A @1 " + fields[3] + "\n";
+            } else {
+                classes[int fields[1]-1] = fields[3];
             }
         }
     }
-    return (actions, initial);
+    return (actions, initial, classes);
 }
+
+
+# EN: Append a sprite, followed by its optional class name and copied AS3 body.
+# RU: Добавить спрайт с необязательным именем класса и копией тела AS3.
+swlclipdefinition(plan: ref ScenePlan, id, frames: int, timeline, source: string)
+{
+    if (plan.as3 && source != "") {
+        timeline += "Y VectorClip" + string id + " " + source + "\n";
+    }
+    plan.definitions = ("T " + string id + " " + string frames + "\n" + timeline) :: plan.definitions;
+}
+
 
 # EN: Build one timeline with distinct depths for each layer and sampled key spans.
 # Keep labels, stops and frozen frame source for the ordinary compiler.
@@ -134,7 +150,9 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int, in
     labels := array[SceneFrames+1] of string;
     stops := array[SceneFrames+1] of int;
     scripts := array[SceneFrames+1] of string;
-    scripts[1] = initial; # An authored AS2 first frame takes precedence when encountered.
+    if (!plan.as3) {
+        scripts[1] = initial; # An authored AS2 first frame takes precedence when encountered.
+    }
     before, current: ref PlanKey;
     visible := 0;
     frame := 0;
@@ -168,6 +186,9 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int, in
             current = ref PlanKey(frame, flags, nil);
             if (visible) {
                 if ((flags & 2) != 0) {
+                    if (plan.as3) {
+                        return (0, "", "Test AS3 does not support timeline stop markers yet.");
+                    }
                     stops[frame] = 1;
                 }
                 for (i := 1; i <= count; i++) {
@@ -177,6 +198,9 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int, in
             count = 0;
         'P' =>
             if (visible) {
+                if (plan.as3 && fields > 7) {
+                    return (0, "", "Test AS3 does not support linked frame buttons yet.");
+                }
                 if (fields == 8) {
                     destination := int hd tl tl tl tl tl tl tl words;
                     if (destination > extent) {
@@ -203,7 +227,9 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int, in
             }
         'S' =>
             scriptframe := int hd words;
-            scripts[scriptframe] = "A @" + hd tl words + "\n";
+            if (!plan.as3) {
+                scripts[scriptframe] = "A @" + hd tl words + "\n";
+            }
             if (scriptframe > extent) {
                 extent = scriptframe;
             }

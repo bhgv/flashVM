@@ -243,7 +243,7 @@ exportscenefile(desktop: ref DesktopState, path: string): string
     if (len path < 5 || path[len path - 4:] != ".swf") {
         return "Choose a new workspace path ending in .swf.";
     }
-    (movie, problem) := linkcurrentvector(desktop, desktop.filetarget, desktop.fieldrevision);
+    (movie, problem) := linkcurrentvector(desktop, desktop.filetarget, desktop.fieldrevision, 0);
     if (movie == nil) {
         return problem;
     }
@@ -256,17 +256,20 @@ exportscenefile(desktop: ref DesktopState, path: string): string
 
 # EN: Read a frozen pane-owned plan and link it on the stock native path.
 # RU: Прочитать неизменяемый план владельца окна и собрать его штатным линкером.
-linkcurrentvector(desktop: ref DesktopState, slot, revision: int): (array of byte, string)
+linkcurrentvector(desktop: ref DesktopState, slot, revision, as3: int): (array of byte, string)
 {
     panes := desktop.panes;
     result := panecall(desktop.windows[slot - 1], panes->VectorControl, "",
-        ref Uibridge->Message(desktop.codec->Request, 0, panes->ReadScenePlan, revision, 0, 0, ""));
+        ref Uibridge->Message(desktop.codec->Request, 0, panes->ReadScenePlan, revision, as3*3, 0, ""));
     if (result.status != Idecore->Ok) {
         return (nil, result.transfer);
     }
     native := load Fircompiler Fircompiler->PATH;
     if (native == nil) {
         return (nil, "The native SWF linker is unavailable.");
+    }
+    if (as3) {
+        return compileas3scene(desktop.sys, native, result.transfer);
     }
     (plan, problem) := compileexportactions(desktop.sys, native, result.transfer);
     if (problem != "") {
@@ -278,10 +281,10 @@ linkcurrentvector(desktop: ref DesktopState, slot, revision: int): (array of byt
 
 # EN: Lend the linked snapshot to the existing isolated Test Movie owner.
 # RU: Передать собранный снимок существующему отдельному владельцу Test Movie.
-previewswfscene(desktop: ref DesktopState, slot: int)
+previewswfscene(desktop: ref DesktopState, slot, as3: int)
 {
     source := desktop.shown[slot - 1];
-    (movie, problem) := linkcurrentvector(desktop, slot, source.revision);
+    (movie, problem) := linkcurrentvector(desktop, slot, source.revision, as3);
     if (movie == nil) {
         panecall(desktop.windows[1], desktop.panes->SetText, problem, nil);
         return;
@@ -290,10 +293,56 @@ previewswfscene(desktop: ref DesktopState, slot: int)
 }
 
 
+# EN: Split generated sprite bindings and exact UTF-8 bodies from a frozen SWF 9 plan.
+# RU: Разделить сгенерированные привязки спрайтов и точные тела UTF-8 из плана SWF 9.
+compileas3scene(sys: Sys, native: Fircompiler, plan: string): (array of byte, string)
+{
+    (unused, lines) := sys->tokenize(plan, "\n");
+    inputs := array[Idevector->SceneSlots+1] of (string, array of byte);
+    count := 0;
+    root := "package { import flash.display.MovieClip; public final class VectorScene extends MovieClip {\n";
+    layout := "";
+    for (; lines != nil; lines = tl lines) {
+        line := hd lines;
+        if (len line > 2 && line[:2] == "Y ") {
+            (fields, words) := sys->tokenize(line, " ");
+            if (fields != 3 || count >= Idevector->SceneSlots) {
+                return (nil, "Invalid MovieClip definition in the SWF 9 plan.");
+            }
+            name := hd tl words;
+            source := framehexsource(array of byte (hd tl tl words + "\n"), 0);
+            if (source == nil) {
+                return (nil, "Invalid AS3 source in " + name + ".");
+            }
+            wrapped := "package { import flash.display.MovieClip; public final class " + name +
+                " extends MovieClip { public function " + name + "() { super(); this.addFrameScript(0, this.script); }" +
+                " private function script():void {\n" + string source + "\n} } }";
+            inputs[count++] = ("/project/" + name + ".as3", array of byte wrapped);
+            root += "private var type" + string count + ":" + name + ";\n";
+            line = "Y " + name;
+        }
+        layout += line + "\n";
+    }
+    root += "public function VectorScene() { super(); } } }";
+    inputs[count++] = ("/project/VectorScene.swlp", array of byte layout);
+    (status, movie, nil, diagnostic, nil, line, nil, nil, path, note) :=
+        native->compileproject(0, 0, array of byte root, "/project/VectorScene.as3", inputs[:count]);
+    if (status != Fircompiler->Ok) {
+        if (note != "") {
+            diagnostic = note;
+        }
+        if (line > 1 && path != "" && path != "/project/VectorScene.swlp") {
+            line--;
+        }
+        return (nil, path + " line " + string line + " " + diagnostic);
+    }
+    return (movie, "");
+}
 
-# EN: Resolve exact scene frame sources with the stock AS2 frame compiler.
+
+# EN: Resolve exact scene frame sources with the stock AVM1 frame compiler.
 # Refuse the whole artifact on a diagnostic before opening an output path.
-# RU: Собрать точные исходники кадров штатным компилятором кадров AS2.
+# RU: Собрать точные исходники кадров штатным компилятором кадров AVM1.
 # При диагностике отклонить весь артефакт до открытия файла.
 compileexportactions(sys: Sys, native: Fircompiler, plan: string): (string, string)
 {

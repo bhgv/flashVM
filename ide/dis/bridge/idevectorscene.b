@@ -6,7 +6,6 @@ SceneId: con "flashvm-scene-v1"; # Versioned standard SVG metadata element.
 SceneImageInput: con 196608;    # Compressed bytes per library image.
 SceneImagePixels: con 1048576;  # Total decoded pixels per library image.
 SceneImageExtent: con 2880;     # Public BitmapData extent in either dimension.
-SceneSlots: con 16;             # Stable one-based definition slots.
 SceneLayers: con 8;             # Maximum layers per timeline.
 SceneDefaultFps: con 12;        # Canonical inherited symbol timing field.
 SceneKeys: con 64;              # Maximum sum of keyed exposures over all layers.
