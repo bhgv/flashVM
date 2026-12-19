@@ -49,6 +49,7 @@ def main():
     scenarios = parser.add_mutually_exclusive_group()
     scenarios.add_argument("--figures", action="store_true", help="author and verify rectangles, ellipses and lines")
     scenarios.add_argument("--paint", action="store_true", help="verify independent SVG colors and opacity")
+    scenarios.add_argument("--opacity", action="store_true", help="edit fill and stroke opacity and verify history")
     scenarios.add_argument("--nodes", action="store_true", help="convert the span between two selected anchors")
     args = parser.parse_args()
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
@@ -65,7 +66,7 @@ def main():
             work.mkdir()
             (work / "Контур.svg").write_text(FIRST, encoding="utf-8")
             (work / "other.svg").write_text(SECOND, encoding="utf-8")
-            if args.paint:
+            if args.paint or args.opacity:
                 (work / "Styled.svg").write_text(PAINT, encoding="utf-8")
             if args.nodes:
                 (work / "Nodes.svg").write_text(NODES, encoding="utf-8")
@@ -75,7 +76,7 @@ def main():
                             "--disvm", args.disvm, *build), check=True, timeout=30)
 
             def desktop(connection, document_path="/Styled.svg"):
-                document = ("--document", document_path) if args.paint else ()
+                document = ("--document", document_path) if args.paint or args.opacity else ()
                 if args.nodes:
                     document = ("--document", "/Nodes.svg")
                 return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, *document, "--",
@@ -83,19 +84,23 @@ def main():
 
             def player(connection, reopen=False):
                 scenario = ("FVM_PAIRED_TEST_AS3_FIGURES=1",) if args.figures else ()
-                if args.paint:
+                if args.paint or args.opacity:
                     scenario = ("FVM_PAIRED_TEST_AS3_PAINT=1",)
+                    if args.opacity and not reopen:
+                        scenario = ("FVM_PAIRED_TEST_AS3_OPACITY=1",)
                     if reopen:
-                        scenario += ("FVM_PAIRED_TEST_AS3_REOPEN_PAINT=1",)
+                        scenario += ("FVM_PAIRED_TEST_AS3_REOPEN_PAINT=" + ("edited" if args.opacity else "initial"),)
                 if args.nodes:
                     scenario = ("FVM_PAIRED_TEST_AS3_NODES=1",)
                 return ("env", "LD_PRELOAD=" + str(args.native_events), *scenario, args.player, *connection,
                         mode, "--window")
 
-            if args.paint:
+            if args.paint or args.opacity:
+                painted = ("PASS AS3 changed fill and stroke opacity independently and verified Undo and Redo"
+                           if args.opacity else "PASS AS3 rendered independent SVG alpha and a linear gradient")
                 paired_exchange(work, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                                ("PASS AS3 rendered independent SVG alpha and a linear gradient",), timeout=25)
+                                (painted,), timeout=25)
                 root_svg = ElementTree.parse(work / "Краска.svg").getroot()
                 paths = root_svg.findall("{*}path")
                 if len(paths) != 2:
@@ -103,7 +108,8 @@ def main():
                 shape = paths[0]
                 paint = (shape.get("fill"), shape.get("stroke"), shape.get("stroke-width"),
                          float(shape.get("fill-opacity", "1")), float(shape.get("stroke-opacity", "1")))
-                if paint != ("#e02020", "#20e020", "24", 0.5, 0.5):
+                alphas = (0.4, 0.6) if args.opacity else (0.5, 0.5)
+                if paint != ("#e02020", "#20e020", "24", *alphas):
                     raise RuntimeError(f"{mode}: the saved native SVG lost its independent paint")
                 stops = [stop.get("stop-color") for stop in root_svg.findall(".//{*}linearGradient/{*}stop")]
                 if stops != ["#2030e0", "#e030d0"] or not paths[1].get("fill", "").startswith("url(#"):
@@ -112,7 +118,9 @@ def main():
                                 lambda connection: desktop(connection, "/Краска.svg"),
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                                 ("PASS AS3 reopened the saved translucent and gradient paths",), timeout=25)
-                print(f"PASS {mode}: stroke and fill paint rendered, saved and reopened", flush=True)
+                summary = ("independent opacity edits survived history, Save As and reopening"
+                           if args.opacity else "stroke and fill paint rendered, saved and reopened")
+                print(f"PASS {mode}: {summary}", flush=True)
                 continue
 
             if args.nodes:

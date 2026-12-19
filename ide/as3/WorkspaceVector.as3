@@ -23,6 +23,8 @@ package desktop {
         private var drawn:* = null; // EN/RU: Geometry last painted / последняя отрисованная геометрия.
         private var requestedPaint:String = ""; // EN/RU: Paint metadata for the candidate / оформление ожидающей геометрии.
         private var drawnPaint:String = ""; // EN/RU: Paint metadata applied with the accepted geometry / оформление принятой геометрии.
+        private var requestedOpacity:String = ""; // EN/RU: Candidate selection opacity / прозрачность ожидающего выделения.
+        private var drawnOpacity:String = ""; // EN/RU: Accepted selection opacity / прозрачность принятого выделения.
         private var rejected:* = null; // EN/RU: Geometry refused by validation / отклонённая геометрия.
         private var revision:Number = 0; // EN/RU: Exact visible document revision / точная ревизия документа.
 
@@ -68,7 +70,7 @@ package desktop {
 
         // EN: Bind the current layout and accept the latest complete geometry from its indexed transfer.
         // RU: Привязать текущую раскладку и принять последнюю полную геометрию из передачи.
-        public function place(pane:*, geometry:*, revision:Number, paint:String):void {
+        public function place(pane:*, geometry:*, revision:Number, paint:String, opacity:String):void {
             var viewport:* = this.viewport;
             var tools:* = this.tools;
             var figures:* = this.figures;
@@ -77,6 +79,7 @@ package desktop {
             if (geometry != null) {
                 this.requested = geometry;
                 this.requestedPaint = paint;
+                this.requestedOpacity = opacity;
                 this.revision = revision;
             }
             if (pane != null && this.drawn != null) {
@@ -100,10 +103,10 @@ package desktop {
             var width:Number = VectorDrawing.word(this.drawn, 16);
             var style:Number = VectorDrawing.word(this.drawn, 24);
             VectorDrawing.viewport(this.drawn, this.paths, pane, viewport);
-            tools.show(pane.slot, tool, color, width, false, false);
+            tools.show(pane.slot, tool, color, width, false, false, "");
             figures.x = pane.paneWidth() - 29;
             figures.scrollRect = new Rectangle(0, 0, 25, Math.max(0, pane.paneHeight() - figures.y));
-            figures.show(pane.slot, tool, color, width, (style & 2) != 0, (style & 1) != 0);
+            figures.show(pane.slot, tool, color, width, (style & 2) != 0, (style & 1) != 0, this.drawnOpacity);
             pane.addChild(viewport);
             pane.addChild(tools);
             pane.addChild(figures);
@@ -136,6 +139,7 @@ package desktop {
                     if (this.flight == this.requested) {
                         this.drawn = this.flight;
                         this.drawnPaint = this.requestedPaint;
+                        this.drawnOpacity = this.requestedOpacity;
                         VectorDrawing.styled(this.drawn, this.paths, this.drawnPaint);
                         this.shelfEpoch = this.shelfEpoch + 1;
                         if (pane != null) {
@@ -163,7 +167,8 @@ package desktop {
         public function pending():Boolean {
             return this.flight != null ||
                 (this.requested != null && this.requested != this.rejected &&
-                    (this.requested != this.drawn || this.requestedPaint != this.drawnPaint));
+                    (this.requested != this.drawn || this.requestedPaint != this.drawnPaint ||
+                        this.requestedOpacity != this.drawnOpacity));
         }
 
 
@@ -172,7 +177,7 @@ package desktop {
         public function closeWorker():void {
             var input:* = this.inbox;
             input.send("", 1);
-            this.place(null, null, this.revision, "");
+            this.place(null, null, this.revision, "", "");
         }
 
 

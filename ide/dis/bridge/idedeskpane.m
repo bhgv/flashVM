@@ -6,7 +6,7 @@ Idedeskpane: module
     Snapshot, Input, Open, Save, Build, Diagnostic, SetText, Place, CancelPointer, ExportSelection, CutSelection, PasteSelection, Shutdown: con iota; # FIFO operations.
 
     FindText, ReplaceText: con iota + 15; # Exact-revision literal search / one atomic ReplaceAll; event.text is replacement.
-    VectorControl: con 14; # Revision-bound toolbar cell1..16; copied event code, no source coordinates.
+    VectorControl: con 14; # Revision-bound toolbar command; copied event code, no source coordinates.
     Draw: con 13; # Revision-bound logical canvas gesture; event code=phase, first/second=X/Y.
     DrawStroke: con 17; # Released Brush/Pen or two endpoints of a figure or editing gesture.
                          # Packed points, revision in event.flags, encoding in event.first.
@@ -16,6 +16,7 @@ Idedeskpane: module
     CheckRevision: con 24; # Fetch the exact revision and verify the underlying VFS source.
     Relocate: con 23; # Adopt a chooser's renamed path or detach a removed file, without replacing the live buffer.
 
+    FillOpacityDown, FillOpacityUp, StrokeOpacityDown, StrokeOpacityUp: con iota + 33; # Selected shape.
     StrokePoints: con 0; # Five hex digits per logical point.
     StrokeTimed: con 1; # Appends six digits of elapsed time.
     StrokeOutline: con 2; # Canonical outline bytes.

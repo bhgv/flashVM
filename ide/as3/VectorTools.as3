@@ -20,6 +20,9 @@ package desktop {
         private var openLine:Boolean = false; // EN/RU: Line can accept another vertex / ломаная принимает следующую вершину.
         private var filled:Boolean = false; // EN/RU: Closed figures use a fill / замкнутые фигуры имеют заливку.
         private var nodeButtons:* = []; // EN/RU: Additional node controls / дополнительные команды узлов.
+        private var opacity:String = ""; // EN/RU: Confirmed selected fill and stroke percentages / прозрачность выделенной фигуры.
+        private var opacityFormat:*; // EN/RU: Compact opacity readout type / компактный шрифт показаний.
+        private var opacityButtons:* = []; // EN/RU: Two opacity rows / две строки прозрачности.
         private var palette:* = [0x245ac4, 0xe04444, 0x229955, 0xf0b323, 0x222222, 0x9933bb]; // EN/RU: Limbo palette / палитра Limbo.
 
 
@@ -64,6 +67,8 @@ package desktop {
                     buttons.push(label);
                     this.addChild(label);
                 }
+                this.opacityFormat = format;
+                this.addOpacityRows();
                 return;
             }
             this.addChild(this.caption("B", 7, 0));
@@ -88,12 +93,67 @@ package desktop {
         }
 
 
+        // EN: Make one readout and two adjustment buttons for each paint channel.
+        // RU: Создать показание и две кнопки регулировки для каждого вида краски.
+        private function addOpacityRows():void {
+            var rows:* = this.opacityButtons;
+            var top:Number = 0;
+            var value:* = null;
+            var less:* = null;
+            var more:* = null;
+            for (var row:Number = 0; row < 2; row = row + 1) {
+                top = 159 + row * 38;
+                value = this.caption("F 100", 0, top);
+                value.width = 25;
+                less = this.caption("-", 1, top + 14);
+                more = this.caption("+", 13, top + 14);
+                rows.push([value, less, more]);
+                this.addChild(value);
+                this.addChild(less);
+                this.addChild(more);
+            }
+        }
+
+
+        // EN: Draw controls only for paint channels present on the selected shape.
+        // RU: Рисовать кнопки только для существующей заливки и штриха выделенной фигуры.
+        private function showOpacity(opacity:String):void {
+            var rows:* = this.opacityButtons;
+            var controls:* = null;
+            var value:* = null;
+            var less:* = null;
+            var more:* = null;
+            var top:Number = 0;
+            var amount:Number = 0;
+            var shown:Boolean = false;
+            var format:* = this.opacityFormat;
+            for (var row:Number = 0; row < 2; row = row + 1) {
+                controls = rows[row];
+                value = controls[0];
+                less = controls[1];
+                more = controls[2];
+                amount = Number("0x" + opacity.substr(row * 2, 2));
+                shown = opacity.length == 4 && amount <= 100;
+                value.visible = shown;
+                less.visible = shown;
+                more.visible = shown;
+                if (shown) {
+                    top = 159 + row * 38;
+                    value.text = (row == 0 ? "F " : "S ") + String(amount);
+                    value.setTextFormat(format);
+                    this.paintRect(0x324b61, 0, top + 16, 12, 16);
+                    this.paintRect(0x324b61, 13, top + 16, 12, 16);
+                }
+            }
+        }
+
+
         // EN: Highlight tool, palette selection and stroke width from the confirmed snapshot.
         // RU: Показать инструмент, цвет и ширину штриха из подтверждённого снимка.
-        public function show(slot:Number, tool:Number, color:Number, width:Number, openLine:Boolean, filled:Boolean):void {
+        public function show(slot:Number, tool:Number, color:Number, width:Number, openLine:Boolean, filled:Boolean, opacity:String):void {
             this.slot = slot;
             if (tool == this.active && color == this.color && width == this.strokeWidth &&
-                openLine == this.openLine && filled == this.filled) {
+                openLine == this.openLine && filled == this.filled && opacity == this.opacity) {
                 return;
             }
             this.active = tool;
@@ -101,6 +161,7 @@ package desktop {
             this.strokeWidth = width;
             this.openLine = openLine;
             this.filled = filled;
+            this.opacity = opacity;
             var buttons:* = this.nodeButtons;
             var nodeMode:Boolean = tool == 7;
             var node:Number = 0;
@@ -123,6 +184,7 @@ package desktop {
                         this.paintRect(0x324b61, 0, 159 + 18 * node, 25, 16);
                     }
                 }
+                this.showOpacity(opacity);
                 return;
             }
             this.paintRect(tool == 1 ? 0x366e74 : 0x324b61, 0, 0, 25, 21);
@@ -169,6 +231,8 @@ package desktop {
         // EN: Resolve an exact local hit to the corresponding stock VectorControl code.
         // RU: Преобразовать попадание в кнопку в штатный код VectorControl.
         private function command(x:Number, y:Number):Number {
+            var row:Number = 0;
+            var opacity:String = this.opacity;
             if (x < 0 || x >= 25 || y < 0 || y >= 285) {
                 return 0;
             }
@@ -196,6 +260,13 @@ package desktop {
                 }
                 if (this.active == 7 && y >= 159 && (y - 159) % 18 < 16) {
                     return 26 + Math.floor((y - 159) / 18);
+                }
+                if (this.active == 6 && y >= 175 && y < 229 && opacity.length == 4 &&
+                    (x < 12 || x >= 13)) {
+                    row = Math.floor((y - 175) / 38);
+                    if ((y - 175) % 38 < 16 && Number("0x" + opacity.substr(row * 2, 2)) <= 100) {
+                        return 33 + 2 * row + (x >= 13 ? 1 : 0);
+                    }
                 }
                 return 0;
             }

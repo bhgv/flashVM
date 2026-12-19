@@ -454,6 +454,10 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     {
         replay = advance_paint;
     }
+    if (getenv("FVM_PAIRED_TEST_AS3_OPACITY"))
+    {
+        replay = advance_opacity;
+    }
     if (getenv("FVM_PAIRED_TEST_AS3_NODES"))
     {
         replay = advance_nodes;

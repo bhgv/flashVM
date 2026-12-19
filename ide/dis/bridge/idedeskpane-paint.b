@@ -32,3 +32,25 @@ vectorpaint(codec: Uibridge, shapes: array of ref Idevector->Shape): string
     }
     return result;
 }
+
+
+# EN: Report the selected fill and stroke percentages. FF indicates absent paint.
+# RU: Передать проценты прозрачности заливки и штриха. FF означает отсутствие краски.
+selectedopacity(codec: Uibridge, shape: ref Idevector->Shape): string
+{
+    fill := 255;
+    stroke := 255;
+    if (shape.fill) {
+        fill = 100;
+        if (len shape.paint == 4) {
+            fill = shape.paint[1];
+        }
+    }
+    if (shape.width) {
+        stroke = 100;
+        if (len shape.paint == 4) {
+            stroke = shape.paint[2];
+        }
+    }
+    return "s" + codec->hexword(fill)[6:] + codec->hexword(stroke)[6:];
+}

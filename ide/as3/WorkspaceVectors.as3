@@ -37,11 +37,23 @@ package desktop {
             var transfer:* = transfers[slot];
             var part:* = wire.substr(53);
             var parts:* = null;
+            var opacity:String = "";
+            var paint:* = null;
             if (!(slot > 0 && slot <= 8)) {
                 return;
             }
-            if (code == "00010035" && wire.length >= 77 && wire.length <= 589 && (wire.length - 77) % 16 == 0) {
-                headers[slot] = [wire.substr(53, 8), size, wire.substr(77)];
+            if (code == "00010035") {
+                paint = wire.substr(77);
+                if (paint.charAt(0) == "s") {
+                    if (paint.length < 5) {
+                        return;
+                    }
+                    opacity = paint.substr(1, 4);
+                    paint = paint.substr(5);
+                }
+                if (wire.length >= 77 && paint.length <= 512 && paint.length % 16 == 0) {
+                    headers[slot] = [wire.substr(53, 8), size, paint, opacity];
+                }
             } else if (code == "00010028" && wire.length == 69 && wire.substr(61, 8) == "00000002") {
                 if (size >= 56 && size <= 7571000 && transfer == null) {
                     transfers[slot] = [VectorDrawing.word(wire, 53), size, 0, []];
@@ -92,7 +104,7 @@ package desktop {
                         parts = transfer[3];
                         data = parts.join("");
                     }
-                    owner.place(panes[slot], data, header[1], header[2]);
+                    owner.place(panes[slot], data, header[1], header[2], header[3]);
                 }
             }
             this.begin();

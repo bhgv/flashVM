@@ -153,6 +153,7 @@ Idevector: module
     # Drop only the active uncommitted gesture; source/history remain unchanged.
     cancel: fn(doc: ref Document);
     # Return0/1 for undo/redo admission. Gesture-active requests are refused.
+    opacity: fn(doc: ref Document, stroke, delta: int): int; # Edit one selected shape in one history entry.
     history: fn(doc: ref Document, redo: int): int;
     # Serialize a complete copied preview: six style/history words, path count,
     # then bounded ASCII path commands. The typed UI adapter requires Begin v2.

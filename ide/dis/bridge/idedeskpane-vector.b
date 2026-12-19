@@ -64,7 +64,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             request.operation == Shutdown || request.operation == Open ||
             request.operation == ExportSelection || request.operation == CutSelection || request.operation == PasteSelection ||
             (request.operation == VectorControl && request.event != nil &&
-             (request.event.code == 5 || request.event.code == 6)) ||
+             (request.event.code == 5 || request.event.code == 6 || request.event.code >= FillOpacityDown)) ||
             (request.operation == DrawStroke && nativepending) ||
             (request.operation == Draw && request.event != nil && request.event.code == 1 && request.event.text == "" &&
              (nativepending || (doc.tool != vector->Brush && doc.tool != vector->Pen))) ||
@@ -172,11 +172,17 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             }
         } else if (request.operation == VectorControl) {
             e := request.event;
-            if (e == nil || e.kind != Uibridge->Request || e.code < 1 || e.code > 32 ||
+            if (e == nil || e.kind != Uibridge->Request || e.code < 1 || e.code > StrokeOpacityUp ||
                 ((e.code < 21 || e.code > 22) && (e.first != 0 || e.second != 0)) || e.text != "") {
                 status = Idecore->Invalid;
             } else if (e.flags != doc.revision || len doc.points != 0) {
                 status = Idecore->Conflict;
+            } else if (e.code >= FillOpacityDown) {
+                delta := -10;
+                if (e.code == FillOpacityUp || e.code == StrokeOpacityUp) {
+                    delta = 10;
+                }
+                status = vectorstatus(vector->opacity(doc, e.code >= StrokeOpacityDown, delta));
             } else if (e.code >= 24) {
                 status = vectorstatus(vector->nodeoperation(doc,e.code-23));
             } else if (e.code >= 20) {
@@ -358,6 +364,10 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         if (request.operation == Snapshot && request.text == "paired") {
             parts = vector->pairedparts(doc);
             colors = vectorpaint(codec, doc.shapes);
+            if (doc.tool == vector->Select && doc.edit != nil &&
+                doc.edit.selected >= 0 && doc.edit.selected < len doc.shapes) {
+                colors = selectedopacity(codec, doc.shapes[doc.edit.selected]) + colors;
+            }
         } else {
             parts = vector->wireparts(doc);
         }
