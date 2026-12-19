@@ -49,6 +49,7 @@ def main():
     scenarios = parser.add_mutually_exclusive_group()
     scenarios.add_argument("--figures", action="store_true", help="author and verify rectangles, ellipses and lines")
     scenarios.add_argument("--paint", action="store_true", help="verify independent SVG colors and opacity")
+    scenarios.add_argument("--colors", action="store_true", help="edit selected SVG colors and the gradient endpoint")
     scenarios.add_argument("--opacity", action="store_true", help="edit fill and stroke opacity and verify history")
     scenarios.add_argument("--nodes", action="store_true", help="convert the span between two selected anchors")
     args = parser.parse_args()
@@ -66,7 +67,7 @@ def main():
             work.mkdir()
             (work / "Контур.svg").write_text(FIRST, encoding="utf-8")
             (work / "other.svg").write_text(SECOND, encoding="utf-8")
-            if args.paint or args.opacity:
+            if args.paint or args.opacity or args.colors:
                 (work / "Styled.svg").write_text(PAINT, encoding="utf-8")
             if args.nodes:
                 (work / "Nodes.svg").write_text(NODES, encoding="utf-8")
@@ -76,7 +77,7 @@ def main():
                             "--disvm", args.disvm, *build), check=True, timeout=30)
 
             def desktop(connection, document_path="/Styled.svg"):
-                document = ("--document", document_path) if args.paint or args.opacity else ()
+                document = ("--document", document_path) if args.paint or args.opacity or args.colors else ()
                 if args.nodes:
                     document = ("--document", "/Nodes.svg")
                 return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, *document, "--",
@@ -90,10 +91,28 @@ def main():
                         scenario = ("FVM_PAIRED_TEST_AS3_OPACITY=1",)
                     if reopen:
                         scenario += ("FVM_PAIRED_TEST_AS3_REOPEN_PAINT=" + ("edited" if args.opacity else "initial"),)
+                if args.colors:
+                    scenario = ("FVM_PAIRED_TEST_AS3_COLORS=1",)
                 if args.nodes:
                     scenario = ("FVM_PAIRED_TEST_AS3_NODES=1",)
                 return ("env", "LD_PRELOAD=" + str(args.native_events), *scenario, args.player, *connection,
                         mode, "--window")
+
+            if args.colors:
+                paired_exchange(work, player, desktop,
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS AS3 edited fill, stroke and gradient swatches on the selected shape",), timeout=25)
+                root_svg = ElementTree.parse(work / "Краска.svg").getroot()
+                paths = root_svg.findall("{*}path")
+                if len(paths) != 2 or paths[0].get("stroke") != "#f0b323":
+                    raise RuntimeError(f"{mode}: selected SVG stroke color did not survive Save As")
+                gradients = root_svg.findall(".//{*}linearGradient")
+                colors = {g.get("id"): [stop.get("stop-color") for stop in g] for g in gradients}
+                if (colors.get(paths[0].get("fill", "")[5:-1]) != ["#245ac4", "#9933bb"] or
+                    colors.get(paths[1].get("fill", "")[5:-1]) != ["#2030e0", "#e030d0"]):
+                    raise RuntimeError(f"{mode}: SVG did not retain both independent gradients")
+                print(f"PASS {mode}: separate fill, stroke and gradient colors survived Save As", flush=True)
+                continue
 
             if args.paint or args.opacity:
                 painted = ("PASS AS3 changed fill and stroke opacity independently and verified Undo and Redo"

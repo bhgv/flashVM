@@ -121,7 +121,7 @@ package {
                 return;
             }
             if (this.fileTicket == "" && !this.waiting && this.ticket != "") {
-                control = gesture.click(this.ticket, pane, event.stageX, event.stageY, sources, event.type == "doubleClick");
+                control = gesture.click(this.ticket, pane, event.stageX, event.stageY, sources, event);
                 if (control != null) {
                     this.pending = control[0];
                     this.docking = control[1];

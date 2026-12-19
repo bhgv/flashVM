@@ -215,10 +215,10 @@ package desktop {
 
         // EN: Encode a button press with its real stage point and the committed scene ticket.
         // RU: Закодировать нажатие с реальными координатами сцены и подтверждённым билетом.
-        public function request(ticket:String, x:Number, y:Number):String {
+        public function request(ticket:String, x:Number, y:Number, ctrl:Boolean, shift:Boolean):String {
             var controls:* = this;
             var at:* = controls.globalToLocal(new Point(x, y));
-            var command:Number = this.command(at.x, at.y);
+            var command:Number = this.command(at.x, at.y, ctrl, shift);
             if (command == 0) {
                 return "";
             }
@@ -230,7 +230,7 @@ package desktop {
 
         // EN: Resolve an exact local hit to the corresponding stock VectorControl code.
         // RU: Преобразовать попадание в кнопку в штатный код VectorControl.
-        private function command(x:Number, y:Number):Number {
+        private function command(x:Number, y:Number, ctrl:Boolean, shift:Boolean):Number {
             var row:Number = 0;
             var opacity:String = this.opacity;
             if (x < 0 || x >= 25 || y < 0 || y >= 285) {
@@ -278,7 +278,11 @@ package desktop {
                 return 7 + column;
             }
             if (y >= 70 && y < 104 && (y - 70) % 12 < 10) {
-                return 9 + Math.floor((y - 70) / 12) * 2 + column;
+                row = Math.floor((y - 70) / 12) * 2 + column;
+                if (this.active == 6 && opacity.length == 4) {
+                    return (ctrl ? 49 : shift ? 43 : 37) + row;
+                }
+                return 9 + row;
             }
             return 0;
         }

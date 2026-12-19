@@ -319,7 +319,7 @@ include "idevectorids.b";
 include "idevectorscene.b";
 include "idevectorfile.b";
 include "idevectorstyles.b";
-include "idevectoropacity.b";
+include "idevectorappearance.b";
 include "idevectorimportmath.b";
 include "idevectorimportpath.b";
 include "idevectorimportarc.b";

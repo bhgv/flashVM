@@ -130,14 +130,16 @@ about the opposite corner and rotation about the center also appear before
 release and cancel without changing the saved path. The node toolbar uses
 the existing break, join, line, curve and tangent operations. SDL selects
 two adjacent anchors with Ctrl and verifies the cubic coordinates after
-saving. Stage 6 still includes editing object colors and gradients,
-layers and the scene timeline.
+saving. Stage 6 still includes numeric appearance controls, layers and
+the scene timeline.
 AS3 renders the native SVG format’s independent fill and stroke opacity,
 stroke color and two-stop gradients. SDL checks the blended colors and
 both ends of a gradient before Save As and after reopening the saved file.
 The selection gutter edits fill and stroke opacity independently. SDL
 checks both values, Undo and Redo, Cut/Paste through the IDE clipboard,
 the saved SVG and the reopened raster.
+The palette edits the selected fill, stroke and gradient endpoint. SDL
+checks gradient removal and restoration, then compares both saved gradients.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and

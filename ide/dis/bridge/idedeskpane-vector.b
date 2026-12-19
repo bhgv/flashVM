@@ -172,11 +172,14 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             }
         } else if (request.operation == VectorControl) {
             e := request.event;
-            if (e == nil || e.kind != Uibridge->Request || e.code < 1 || e.code > StrokeOpacityUp ||
+            if (e == nil || e.kind != Uibridge->Request || e.code < 1 || e.code > LastSwatch ||
                 ((e.code < 21 || e.code > 22) && (e.first != 0 || e.second != 0)) || e.text != "") {
                 status = Idecore->Invalid;
             } else if (e.flags != doc.revision || len doc.points != 0) {
                 status = Idecore->Conflict;
+            } else if (e.code >= FillSwatch) {
+                swatch := e.code - FillSwatch;
+                status = vectorstatus(vector->paintcolor(doc, swatch / 6, vectorcolor(swatch % 6)));
             } else if (e.code >= FillOpacityDown) {
                 delta := -10;
                 if (e.code == FillOpacityUp || e.code == StrokeOpacityUp) {
@@ -433,8 +436,7 @@ vectorstyle(vector: Idevector, doc: ref Idevector->Document, key: int)
     } else if (key == 70) {
         doc.fill = !doc.fill;
     } else if (key >= 49 && key <= 54) {
-        palette := array[] of {16r245ac4, 16re04444, 16r229955, 16rf0b323, 16r222222, 16r9933bb};
-        doc.color = palette[key - 49];
+        doc.color = vectorcolor(key - 49);
     } else if ((key == 187 || key == 107) && doc.width < 32) {
         doc.width++;
     } else if ((key == 189 || key == 109) && doc.width > 1) {

@@ -302,11 +302,11 @@ package desktop {
 
         // EN: Resolve window chrome, a title double click or a vector tool before changing focus.
         // RU: Обработать рамку, двойной щелчок по заголовку или инструмент SVG до смены фокуса.
-        public function click(ticket:String, pane:*, x:Number, y:Number, sources:*, doubleClick:Boolean):* {
+        public function click(ticket:String, pane:*, x:Number, y:Number, sources:*, event:*):* {
             var action:String = "";
             var message:String = "";
             var point:* = null;
-            if (doubleClick) {
+            if (event.type == "doubleClick") {
                 if (pane is WorkspaceGroup || (pane is DesktopPane && !pane.grouped)) {
                     point = pane.globalToLocal(new Point(x, y));
                     if (point.y >= 0 && point.y < 24 && point.x >= 0 &&
@@ -317,7 +317,7 @@ package desktop {
                 return message == "" ? null : [message, false];
             }
             if (pane is VectorTools) {
-                message = pane.request(ticket, x, y);
+                message = pane.request(ticket, x, y, event.ctrlKey, event.shiftKey);
             } else if (pane is DesktopPane || pane is WorkspaceGroup) {
                 action = pane.titleControl(x, y);
                 if (action == "dock") {

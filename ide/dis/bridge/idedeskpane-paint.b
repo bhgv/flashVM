@@ -54,3 +54,12 @@ selectedopacity(codec: Uibridge, shape: ref Idevector->Shape): string
     }
     return "s" + codec->hexword(fill)[6:] + codec->hexword(stroke)[6:];
 }
+
+
+# EN: Map a verified stock palette index to its RGB24 color.
+# RU: Преобразовать проверенный индекс штатной палитры в цвет RGB24.
+vectorcolor(index: int): int
+{
+    palette := array[] of {16r245ac4, 16re04444, 16r229955, 16rf0b323, 16r222222, 16r9933bb};
+    return palette[index];
+}
