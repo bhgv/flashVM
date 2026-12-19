@@ -258,6 +258,12 @@ native compiler, then updates its source in the scene. **Scene** returns to
 the drawing. Use **File → Save SVG** there to write the scene and all three
 script variants. Undo and Redo on the scene include applied scripts.
 
+In a placed MovieClip, **Make Nested Clip** wraps the pointed-to vector
+contour in a child definition and keeps its position and appearance.
+**Child AS1**, **Child AS2**, and **Child AS3** open the deepest visible
+MovieClip at the pointer. The right shelf also offers both operations
+under **Edit → Scripts → Nested clip**.
+
 The right shelf reads [XML descriptors](shelf/) for the focused pane type.
 Select the desktop background or **Desk** to show the desktop descriptor.
 **Tasks** lists current windows with their dimensions or docked state.

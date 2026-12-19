@@ -70,6 +70,8 @@ ScrubSpan: adt {
     flags: int;                 # Source key control flags / флаги исходного ключа.
     keys: int;                  # Number of keys on this track / число ключей дорожки.
     next: int;                  # Following key or zero / следующий ключ или ноль.
+    layer: int;                 # One-based layer / номер слоя.
+    locked: int;                # Authored layer lock / блокировка слоя.
     exposed: list of string;    # Latest exposure, reversed / текущая экспозиция в обратном порядке.
     following: list of string;  # Following exposure, reversed / следующая экспозиция в обратном порядке.
 };
@@ -91,7 +93,7 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
     accepting := 0;
     extent := 0;
     used := 0;
-    span := ref ScrubSpan(0, 0, 0, 0, nil, nil);
+    span := ref ScrubSpan(0, 0, 0, 0, 0, 0, nil, nil);
     for (; rows != nil; rows = tl rows) {
         row := hd rows;
         (count, words) := sys->tokenize(row[2:], "|");
@@ -113,7 +115,7 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
             }
             visible = hd tl words == "1";
             accepting = 0;
-            span = ref ScrubSpan(0, 0, 0, 0, nil, nil);
+            span = ref ScrubSpan(0, 0, 0, 0, span.layer+1, count == 3 && hd tl tl words == "1", nil, nil);
         'K' =>
             number := int hd words;
             if (number > extent) {
@@ -178,7 +180,17 @@ scrubtrack(sys: Sys, span: ref ScrubSpan, assets: array of ref ScrubAsset, shape
             match = tweenmatch(sys, fields, following, index, positional);
         }
         if (hit != nil) {
-            probeclip(sys, hit, fields, match, span.flags, phase);
+            (picked, quad) := probeclip(sys, hit, fields, match, span.flags, phase);
+            if (picked) {
+                hit.slot = int hd tl fields;
+                hit.quad = quad;
+                hit.age = age;
+                hit.layer = span.layer;
+                hit.key = span.key;
+                hit.flags = span.flags | (span.locked << 3);
+                hit.ordinal = index;
+                hit.placement = hd rows;
+            }
             index++;
             continue;
         }

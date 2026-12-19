@@ -102,7 +102,7 @@ package desktop {
             }
             if (point != "" && secondary) {
                 this.dismiss();
-                objects.open(pane.slot, point, event.stageX, event.stageY);
+                objects.open(pane.slot, point, event.stageX, event.stageY, vectors.timeline(pane.slot));
             } else if (point != "") {
                 objects.select(pane.slot, point);
             }

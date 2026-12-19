@@ -90,14 +90,19 @@ static void advance(SDL_Renderer *renderer)
         else
         {
             if (pixel(renderer, px + 6, py + 4) != 0x30445b) { return; }
-            click(px + 22, py + 16 + 31 * profile);
+            int row = profile == 4 ? 6 : profile;
+            click(px + 22, py + 16 + 31 * row);
+            if (profile == 3)
+            {
+                step = 3; /* Wait for the conversion receipt without opening a draft. */
+            }
         }
         break;
     case 2:
         if (!title(renderer, 0x4b657d, &x, &y) || !source_visible(renderer, x, y)) { return; }
         click(x + 54, y + 31);
         select_all();
-        type_text(scripts[profile]);
+        type_text(scripts[profile > 2 ? 2 : profile]);
         break;
     case 3:
         if (pixel(renderer, 947, 50) != 0x30445b) { return; }
@@ -105,7 +110,15 @@ static void advance(SDL_Renderer *renderer)
         break;
     case 4:
         if (pixel(renderer, 431, 8) != 0x28554a) { return; }
-        click(962, 94);
+        if (profile == 3)
+        {
+            click(962, 60);
+            step = 5;
+        }
+        else
+        {
+            click(962, 94);
+        }
         break;
     case 5:
         if (pixel(renderer, 947, 247) != 0x202e40) { return; }
@@ -121,7 +134,7 @@ static void advance(SDL_Renderer *renderer)
         break;
     case 8:
         if (pixel(renderer, 660, 283) == 0x293d53 || access("Saved.svg", F_OK) != 0) { return; }
-        puts("PASS AS3 applied the selected script through native menus");
+        puts("PASS AS3 saved the object edit from native menus");
         click(25, 61);
         break;
     case 9:
@@ -145,7 +158,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         const char *selected = getenv("FVM_OBJECT_PROFILE");
         void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
         profile = selected == NULL ? 0 : atoi(selected);
-        if (profile < 0 || profile > 2) { exit(2); }
+        if (profile < 0 || profile > 4) { exit(2); }
         memcpy(&present_real, &symbol, sizeof(present_real));
         if (present_real == NULL)
         {

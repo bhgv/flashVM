@@ -157,13 +157,15 @@ Idevector: module
     # Return0/1 for undo/redo admission. Gesture-active requests are refused.
     sceneexposure: fn(doc: ref Document, frame: int): (int, string, array of ref Shape); # Checked root vector scene.
     # EN/RU: Pick a visible clip in the root exposure / выбрать видимый клип корневой экспозиции.
-    sceneclipat: fn(doc: ref Document, frame, x, y: int): int;
+    sceneclipat: fn(doc: ref Document, frame, x, y, nested: int): int;
     # EN/RU: Read identity, linkage and one source / прочитать идентичность, имя и один исходник.
     sceneclipscript: fn(doc: ref Document, slot, profile: int): (int, string, string);
     # EN/RU: Replace one checked source in the complete SVG / заменить один исходник в полном SVG.
     sceneclipreplace: fn(doc: ref Document, slot, serial, profile: int, before, after: string): (string, string);
     # EN/RU: Wrap a selected standalone shape as a MovieClip / обернуть выделенную фигуру в MovieClip.
     sceneclipmake: fn(doc: ref Document, x, y: int): (string, string);
+    # EN/RU: Wrap a visible path inside a placed MovieClip / обернуть видимый контур внутри клипа.
+    scenenestclip: fn(doc: ref Document, frame, x, y: int): (string, string);
     # Frozen SWLP1 text or diagnostic. AS3 retains clip sources next to its class bindings.
     # План SWLP1 или ошибка. Для AS3 исходники следуют за привязками классов клипов.
     sceneplan: fn(doc: ref Document, as3: int): (string, string);

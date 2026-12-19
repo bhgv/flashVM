@@ -4,7 +4,11 @@
 
 ClipHit: adt {
     x, y: int; # Pointer in the logical viewport / указатель в логической области.
-    slot: int; # Topmost asset, or zero / верхний ресурс или ноль.
+    slot: int; # Topmost asset, or zero for path / верхний ресурс или ноль для контура.
+    age: int; # Elapsed frames of held placement / возраст удерживаемого экземпляра.
+    layer, key, flags, ordinal: int; # Exact held placement / точное удерживаемое размещение.
+    placement: string; # Checked path fields / проверенные поля контура.
+    quad: array of Node; # Sampled registration / рамка на текущем кадре.
 };
 
 # EN: Use the same sampled placement as preview, including its motion tween.
@@ -27,12 +31,13 @@ scrubquad(fields, match: list of string, flags: int, phase: real): array of Node
 
 # EN: Follow paint order and accept the topmost registration rectangle or direct path.
 # RU: Следовать порядку отрисовки и учитывать верхнюю рамку регистрации или контур.
-probeclip(sys: Sys, hit: ref ClipHit, fields, match: list of string, flags: int, phase: real)
+probeclip(sys: Sys, hit: ref ClipHit, fields, match: list of string, flags: int, phase: real): (int, array of Node)
 {
     slot := int hd tl fields;
     art: ref Shape;
+    quad: array of Node;
     if (slot != 0) {
-        quad := scrubquad(fields, match, flags, phase);
+        quad = scrubquad(fields, match, flags, phase);
         if (quad != nil) {
             art = ref Shape(0, 0, 1, quad, nil, 0, nil, "", nil);
         }
@@ -47,31 +52,90 @@ probeclip(sys: Sys, hit: ref ClipHit, fields, match: list of string, flags: int,
         radius := real art.width / 2.0;
         (distance, inside) := editquery(nil, art, hit.x, hit.y, radius);
         if (inside || distance <= radius*radius) {
-            hit.slot = slot;
+            return (1, quad);
         }
     }
+    return (0, nil);
 }
 
-sceneclipat(doc: ref Document, frame, x, y: int): int
+# EN: Read the exact exposure used for pointer selection.
+# RU: Прочитать точную экспозицию для выбора указателем.
+scenehitat(sys: Sys, doc: ref Document, frame, x, y: int): (ref ClipHit, array of ref ScrubAsset)
 {
     if (doc == nil || doc.scene == "" || x < 0 || x > 1000 || y < 0 || y > 600 ||
         frame < 1 || frame > SceneFrames) {
-        return 0;
+        return (nil, nil);
     }
-    sys := load Sys Sys->PATH;
     (unused, rows) := sys->tokenize(doc.scene, "\n");
     (valid, root, assets) := scrubassets(sys, rows);
     if (!valid) {
-        return 0;
+        return (nil, nil);
     }
-    hit := ref ClipHit(x, y, 0);
-    (extent, nil, nil) := scrubtimeline(sys, root, assets, frame, frame - 1,
+    return (scenescopehit(sys, root, assets, frame, frame-1, x, y), assets);
+}
+
+scenescopehit(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, frame, age, x, y: int): ref ClipHit
+{
+    hit := ref ClipHit;
+    hit.x = x;
+    hit.y = y;
+    (extent, nil, nil) := scrubtimeline(sys, rows, assets, frame, age,
         SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 0, hit);
-    if (extent == 0) {
+    if (extent == 0 || hit.placement == "") {
+        return nil;
+    }
+    return hit;
+}
+
+# EN: Invert the exposed placement to visit its child timeline with the same pointer.
+# RU: Обратить матрицу экземпляра и проверить ту же точку на дочернем таймлайне.
+childcliphit(sys: Sys, assets: array of ref ScrubAsset, hit: ref ClipHit): ref ClipHit
+{
+    if (hit == nil || hit.slot == 0) {
+        return nil;
+    }
+    asset := assets[hit.slot-1];
+    if (asset == nil || asset.rows == nil || asset.extent == 0) {
+        return nil;
+    }
+    matrix := scrubmatrix(asset, hit.quad);
+    det := matrix.a*matrix.d - matrix.b*matrix.c;
+    if (det == 0.0) {
+        return nil;
+    }
+    x := real hit.x - matrix.x;
+    y := real hit.y - matrix.y;
+    lx := (matrix.d*x - matrix.c*y)/det;
+    ly := (matrix.a*y - matrix.b*x)/det;
+    if (lx < -4000.0 || lx > 5000.0 || ly < -2400.0 || ly > 3000.0) {
+        return nil;
+    }
+    return scenescopehit(sys, asset.rows, assets, 1 + hit.age % asset.extent, hit.age, int lx, int ly);
+}
+
+sceneclipat(doc: ref Document, frame, x, y, nested: int): int
+{
+    sys := load Sys Sys->PATH;
+    (hit, assets) := scenehitat(sys, doc, frame, x, y);
+    if (hit == nil) {
         return 0;
     }
-    (serial, nil, nil) := sceneclipscript(doc, hit.slot, 2);
-    return hit.slot * (serial > 0);
+    if (!nested) {
+        (serial, nil, nil) := sceneclipscript(doc, hit.slot, 2);
+        return hit.slot * (serial > 0);
+    }
+    selected := 0;
+    for (depth := 0; depth < SceneSlots; depth++) {
+        hit = childcliphit(sys, assets, hit);
+        if (hit == nil || hit.slot == 0) {
+            break;
+        }
+        (serial, nil, nil) := sceneclipscript(doc, hit.slot, 2);
+        if (serial > 0) {
+            selected = hit.slot;
+        }
+    }
+    return selected;
 }
 
 sceneclipscript(doc: ref Document, slot, profile: int): (int, string, string)
@@ -134,6 +198,13 @@ sceneclipreplace(doc: ref Document, slot, serial, profile: int, before, after: s
     sys := load Sys Sys->PATH;
     (unused, rows) := sys->tokenize(doc.scene, "\n");
     result := clipvariantrows(sys, rows, slot, profile, before, after);
+    return (withclipmetadata(doc, result), result);
+}
+
+# EN: Preserve the cover and check the exact edited metadata before committing.
+# RU: Сохранить обложку и проверить точные новые метаданные перед записью.
+withclipmetadata(doc: ref Document, result: string): string
+{
     opening := "  <metadata id=\"" + SceneId + "\">\n";
     project := doc.project;
     for (at := 0; at+len opening <= len project; at++) {
@@ -149,12 +220,12 @@ sceneclipreplace(doc: ref Document, slot, serial, profile: int, before, after: s
             candidate := project[:first] + result + project[last:];
             (status, revised) := parse(candidate);
             if (status == Ok && revised.scene == result) {
-                return (candidate, result);
+                return candidate;
             }
             break;
         }
     }
-    return ("", "");
+    return "";
 }
 
 # EN: Update the original storage location for each dialect.

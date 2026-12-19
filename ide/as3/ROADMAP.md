@@ -214,6 +214,11 @@ frame buttons. An independent player verifies held playheads, the attached
 first-frame script, and jumps within the clip and to the root. Both VM modes
 produce identical SWF 9 bytes through the right-shelf export.
 
+The AS3 object menu wraps a visible vector path in a placed clip as a
+nested definition. It opens separate sources of the child at the pointer.
+SDL creates a child, saves the SVG, reopens it and edits the child's AS3
+source in both execution modes.
+
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and
 debugger. Commands travel through the existing typed channels. AS3 owns
@@ -237,7 +242,8 @@ presentation packages. SWF 9 is the AS3 target.
 
 - Finish the gesture and inspector matrix, including crash reports and
   shutdown with outstanding requests.
-- Create and edit nested MovieClips in the AS3 library.
+- Add a library view for browsing definitions and editing artwork and keys in
+  nested MovieClip timelines.
 - Persist the desktop theme, interface language and editor font settings.
   Verify zoom and physical touch before release.
 - Run the same workflows in the installed AS2 and AS3 packages, record timings

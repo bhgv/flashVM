@@ -18,7 +18,12 @@ objectscriptcontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevect
         if (event.flags != doc.revision || doc.revision == Sys->Maxint || event.text != "") {
             return (Idecore->Conflict, "");
         }
-        (project, rows) := vector->sceneclipmake(doc, event.first, event.second);
+        project, rows: string;
+        if (doc.scene == "") {
+            (project, rows) = vector->sceneclipmake(doc, event.first, event.second);
+        } else {
+            (project, rows) = vector->scenenestclip(doc, cursor.frame, event.first, event.second);
+        }
         if (project == "") {
             return (Idecore->Invalid, "");
         }
@@ -35,7 +40,7 @@ objectscriptcontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevect
         if (event.flags != doc.revision || profile < 1 || profile > 3 || string profile != event.text) {
             return (Idecore->Conflict, "");
         }
-        slot := vector->sceneclipat(doc, cursor.frame, event.first, event.second);
+        slot := vector->sceneclipat(doc, cursor.frame, event.first, event.second, event.id == 1);
         (serial, name, source) := vector->sceneclipscript(doc, slot, profile);
         if (!serial) {
             return (Idecore->Invalid, "");
@@ -117,6 +122,7 @@ objecthistory(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Do
         history.nredo = 0;
     }
     flat := doc.scene == "";
+    marks := objectgroups(doc.scene);
     paths: array of ref Idevector->Shape;
     if (redo && history.nredo > 0) {
         history.nundo = pushobject(history.undo, history.nundo, doc);
@@ -129,9 +135,22 @@ objecthistory(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Do
     }
     doc.revision++;
     history.redoFrom = doc.revision;
-    if (flat != (doc.scene == "")) {
+    if (flat != (doc.scene == "") || marks != objectgroups(doc.scene)) {
         cursor.epoch++;
     }
     refreshobjectscene(cursor, vector, doc, paths);
     return 1;
+}
+
+# EN: A structural edit adds or removes a group; an applied source leaves these IDs intact.
+# RU: Структурная правка меняет группы; применение скрипта сохраняет их идентификаторы.
+objectgroups(rows: string): int
+{
+    groups := 0;
+    for (i := 0; i+1 < len rows; i++) {
+        if ((i == 0 || rows[i-1] == '\n') && rows[i] == 'G' && rows[i+1] == '|') {
+            groups++;
+        }
+    }
+    return groups;
 }

@@ -320,6 +320,7 @@ include "idevectorscene.b";
 include "idevectorscrub.b";
 include "idevectorscrubassets.b";
 include "idevectorclipscript.b";
+include "idevectorclipnest.b";
 include "idevectortweenpreview.b";
 include "idevectortweenresample.b";
 include "idevectorswlexport.b";

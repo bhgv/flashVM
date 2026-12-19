@@ -32,7 +32,7 @@ openobjectscript(desktop: ref DesktopState, event: ref Uibridge->Message)
         }
         return;
     }
-    if (profile < 1 || profile > 4 || len event.text != 40) {
+    if (profile < 1 || profile > 8 || profile == 5 || len event.text != 40) {
         return;
     }
     codec := desktop.codec;
@@ -53,14 +53,24 @@ openobjectscript(desktop: ref DesktopState, event: ref Uibridge->Message)
         converted := panecall(scene, panes->VectorControl, "", ref Uibridge->Message(Uibridge->Request, 0,
             panes->MakeObjectClip, revision, x, y, ""));
         if (converted.status != Idecore->Ok) {
-            objectnote(desktop, "Select a figure in a standalone SVG to create a MovieClip.", 0);
+            objectnote(desktop, "Select an unlocked vector contour to make a MovieClip.", 0);
+        } else {
+            objectnote(desktop, "MovieClip created. Save the SVG to write it to disk.", 1);
         }
         return;
     }
-    info := panecall(scene, panes->VectorControl, "", ref Uibridge->Message(Uibridge->Request, 0,
+    nested := profile >= 6;
+    if (nested) {
+        profile -= 5;
+    }
+    info := panecall(scene, panes->VectorControl, "", ref Uibridge->Message(Uibridge->Request, nested,
         panes->ReadObjectScript, revision, x, y, string profile));
     if (info.status != Idecore->Ok) {
-        objectnote(desktop, "Select a visible MovieClip in the current scene and try again.", 0);
+        message := "Select a visible MovieClip in the current scene and try again.";
+        if (nested) {
+            message = "Click artwork in a visible nested MovieClip and try again.";
+        }
+        objectnote(desktop, message, 0);
         return;
     }
     (unused, fields) := desktop.sys->tokenize(info.transfer, "|");

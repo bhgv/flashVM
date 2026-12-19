@@ -16,12 +16,10 @@ package desktop {
         public function SceneObjectMenu() {
             super();
             this.points = [];
-            this.buttons = [this.scriptButton(1), this.scriptButton(2), this.scriptButton(3), this.scriptButton(4)];
+            this.buttons = [this.scriptButton(1), this.scriptButton(2), this.scriptButton(3), this.scriptButton(4),
+                            this.scriptButton(6), this.scriptButton(7), this.scriptButton(8)];
             this.visible = false;
             this.mouseEnabled = false;
-            this.graphics.beginFill(0x293d53);
-            this.graphics.drawRect(0, 0, 144, 128);
-            this.graphics.endFill();
         }
 
         // EN: Put the receipt in the upper bar, outside the mouse hit targets.
@@ -54,7 +52,9 @@ package desktop {
         }
 
         private function scriptButton(profile:Number):ToolbarButton {
-            var button:* = new ToolbarButton(profile == 4 ? "Make MovieClip" : "Edit AS" + profile, 3 + (profile - 1) * 31);
+            var caption:String = profile == 4 ? "Make MovieClip" :
+                profile > 5 ? "Child AS" + (profile - 5) : "Edit AS" + profile;
+            var button:* = new ToolbarButton(caption, 3 + (profile > 5 ? profile - 2 : profile - 1) * 31);
             button.x = 3;
             button.setWidth(138);
             this.addChild(button);
@@ -66,12 +66,25 @@ package desktop {
             points[slot] = point;
         }
 
-        public function open(slot:Number, point:String, x:Number, y:Number):void {
+        public function open(slot:Number, point:String, x:Number, y:Number, scene:Boolean):void {
             var screen:* = this.stage;
+            var buttons:* = this.buttons;
+            var convert:* = buttons[3];
+            var height:Number = scene ? 221 : 128;
+            convert.setCaption(scene ? "Make Nested Clip" : "Make MovieClip");
+            var child:* = null;
+            for (var index:Number = 4; index < buttons.length; index = index + 1) {
+                child = buttons[index];
+                child.visible = scene;
+            }
+            this.graphics.clear();
+            this.graphics.beginFill(0x293d53);
+            this.graphics.drawRect(0, 0, 144, height);
+            this.graphics.endFill();
             this.select(slot, point);
             this.owner = slot;
             this.x = Math.min(x, screen.stageWidth - 144);
-            this.y = Math.min(y, screen.stageHeight - 128);
+            this.y = Math.min(y, screen.stageHeight - height);
             this.visible = true;
         }
 
@@ -83,7 +96,7 @@ package desktop {
                 return "";
             }
             this.commandPoint = points[this.owner];
-            return "shelf:object-" + (index + 1);
+            return "shelf:object-" + (index + (index < 4 ? 1 : 2));
         }
 
         public function request(name:String, ticket:String, slot:Number):String {
