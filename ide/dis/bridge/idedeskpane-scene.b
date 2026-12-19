@@ -13,6 +13,7 @@ SceneCursor: adt {
     tick: chan of int; # Ticks owned by this playback session / такты текущего просмотра.
     stop: chan of int; # Buffered cancellation / буфер отмены.
     onion: int;        # Adjacent frame overlays / просвет соседних кадров.
+    layers: ref SceneLayerState; # Layer selection and history / выбор слоёв и история.
 };
 
 
@@ -27,7 +28,9 @@ updatescene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docu
         cursor.onion = 0;
         paths: array of ref Idevector->Shape;
         (cursor.extent, cursor.label, paths) = vector->sceneexposure(doc, 1);
+        cursor.layers = nil;
         if (cursor.extent != 0) {
+            cursor.layers = scenelayers(doc);
             doc.shapes = paths;
             doc.presentation = nil;
         }
@@ -44,6 +47,9 @@ scrubscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docum
         event.first != 0 || event.second != 0 || event.text != "" ||
         cursor.extent < 1 || cursor.document != doc) {
         return Idecore->Conflict;
+    }
+    if (event.code == SceneLayerNext || event.code == SceneLayerVisibility) {
+        return layercommand(cursor, vector, doc, event.code);
     }
     if (event.code == SceneOnion && cursor.extent > 1) {
         stopscene(cursor);
@@ -181,7 +187,7 @@ scenedeclaration(codec: Uibridge, cursor: ref SceneCursor): string
         marker = "u";
     }
     return marker + codec->hexword(cursor.frame) + codec->hexword(cursor.extent) +
-        codec->hexword(len cursor.label) + cursor.label;
+        codec->hexword(len cursor.label) + cursor.label + layerdeclaration(codec, cursor.layers);
 }
 
 

@@ -14,7 +14,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         raise "fail: vector tool labels";
     }
     control := 0;
-    cursor := ref SceneCursor(nil, 1, 0, "", nil, nil, 0);
+    cursor := ref SceneCursor(nil, 1, 0, "", nil, nil, 0, nil);
     diagnostic := "";
     inkack := 0; # Highest adopted native token; fence follows the actual outgoing wire.
     native: Unibus;
@@ -124,7 +124,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             }
         } else if (request.operation == VectorControl && request.event != nil &&
             ((request.event.code >= ScenePrevious && request.event.code <= ScenePlay) ||
-             request.event.code == SceneOnion)) {
+             (request.event.code >= SceneOnion && request.event.code <= SceneLayerVisibility))) {
             status = scrubscene(cursor, vector, doc, request.event, sys);
         } else if (request.operation == VectorControl && request.event != nil &&
             (request.event.code == ReadAppearance || request.event.code == ApplyAppearance)) {
@@ -329,7 +329,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
                     } else if (e.code == 8 || e.code == 46) {
                         status = vectorstatus(vector->remove(doc));
                     } else if (control && (e.code == 90 || e.code == 89)) {
-                        vector->history(doc, e.code == 89);
+                        vectorhistory(cursor, vector, doc, e.code == 89);
                     } else if (!control) {
                         vectorstyle(vector, doc, e.code);
                     }

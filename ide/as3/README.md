@@ -183,13 +183,16 @@ the SVG. Reopening the file uses a new owner and renders the stored paths.
 For a root vector scene with held keys, the strip above the canvas shows
 the current frame, total frame count and label. Use the arrow buttons to
 view adjacent exposures. Ctrl-click jumps to the first or last frame.
-Hidden tracks stay hidden. Use Play to advance held frames at the scene’s
+Use Play to advance held frames at the scene’s
 frame rate and Pause to keep the current frame. Playback ends on the
 last frame. Pressing Play there restarts from the first frame. **Onion**
 shows the preceding and following exposures behind the current frame, in
 purple and teal respectively. Playback clears the overlay. If the combined
-shape or node count exceeds the preview budget, the current frame is shown. Save and Save As
-write the original scene and its embedded cover.
+shape or node count exceeds the preview budget, the current frame is shown.
+**Layer** cycles through the root layers. **Hide** or **Show** changes the
+selected layer on every frame. Ctrl+Z and Ctrl+Y traverse visibility edits.
+Saving a changed scene writes its layer flags and rebuilds the frame-one
+SVG cover. Playback, onion skin and layer selection leave the file bytes intact.
 
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC

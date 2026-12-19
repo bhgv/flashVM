@@ -59,6 +59,14 @@ package desktop {
                     timeline = paint.substr(0, 25 + labelSize);
                     paint = paint.substr(25 + labelSize);
                 }
+                if (timeline != "" && paint.charAt(0) == "l") {
+                    labelSize = VectorDrawing.word(paint, 1);
+                    if (!(labelSize >= 2 && labelSize <= 65 && 9 + labelSize <= paint.length)) {
+                        return;
+                    }
+                    timeline = timeline + "|" + paint.substr(9, labelSize);
+                    paint = paint.substr(9 + labelSize);
+                }
                 if (paint.charAt(0) == "s") {
                     if (paint.length < 5) {
                         return;

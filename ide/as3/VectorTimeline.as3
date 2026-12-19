@@ -13,6 +13,9 @@ package desktop {
         private var frame:Number = 0; // EN/RU: Confirmed exposure / подтверждённая экспозиция.
         private var extent:Number = 0; // EN/RU: Confirmed frame count / подтверждённая длина.
         private var playback:*; // EN/RU: Play or pause caption / подпись воспроизведения.
+        private var layerButton:*; // EN/RU: Selected layer action / действие выбранного слоя.
+        private var nextLayer:*; // EN/RU: Layer selection button / кнопка выбора слоя.
+        private var layerVisible:Boolean; // EN/RU: A selected layer exists / слой выбран.
         private var readout:*; // EN/RU: Frame number and optional label / номер и метка кадра.
 
 
@@ -28,7 +31,11 @@ package desktop {
             this.playback = this.caption("Play", 55, 42);
             this.addChild(this.playback);
             this.addChild(this.caption("Onion", 100, 45));
-            this.readout = this.caption("", 148, 170);
+            this.nextLayer = this.caption("Layer", 147, 47);
+            this.addChild(this.nextLayer);
+            this.layerButton = this.caption("", 197, 50);
+            this.addChild(this.layerButton);
+            this.readout = this.caption("", 250, 230);
             this.addChild(this.readout);
         }
 
@@ -66,7 +73,17 @@ package desktop {
             playback.text = wire.charAt(0) == "T" ? "Pause" : "Play";
             this.frame = VectorDrawing.word(wire, 1);
             this.extent = VectorDrawing.word(wire, 9);
-            field.text = String(this.frame) + " / " + String(this.extent) + "   " + wire.substr(25);
+            var display:String = wire.substr(25);
+            var fields:* = display.split("|");
+            var label:String = fields[0];
+            var layer:String = fields.length == 2 ? fields[1] : "";
+            var toggle:* = this.layerButton;
+            var picker:* = this.nextLayer;
+            this.layerVisible = layer != "";
+            toggle.visible = this.layerVisible;
+            picker.visible = this.layerVisible;
+            toggle.text = layer.charAt(0) == "v" ? "Hide" : "Show";
+            field.text = String(this.frame) + " / " + String(this.extent) + "   " + label + "   " + layer.substr(1);
             this.graphics.clear();
             this.button(0, this.frame > 1);
             this.button(26, this.frame < this.extent);
@@ -78,6 +95,12 @@ package desktop {
                 this.extent > 1 ? 0x324b61 : 0x26374a);
             this.graphics.drawRect(98, 0, 45, 20);
             this.graphics.endFill();
+            if (this.layerVisible) {
+                this.graphics.beginFill(0x324b61);
+                this.graphics.drawRect(145, 0, 48, 20);
+                this.graphics.drawRect(195, 0, 50, 20);
+                this.graphics.endFill();
+            }
         }
 
 
@@ -86,7 +109,7 @@ package desktop {
         public function request(ticket:String, x:Number, y:Number, ctrl:Boolean, shift:Boolean):String {
             var control:* = this;
             var at:* = control.globalToLocal(new Point(x, y));
-            if (at.y < 0 || at.y >= 20 || at.x < 0 || at.x >= 143 || shift) {
+            if (at.y < 0 || at.y >= 20 || at.x < 0 || at.x >= 245 || shift) {
                 return "";
             }
             if (at.x < 25 && this.frame > 1) {
@@ -95,7 +118,13 @@ package desktop {
             if (at.x >= 26 && at.x < 51 && this.frame < this.extent) {
                 return VectorTools.controlRequest(ticket, this.slot, x, y, ctrl ? 58 : 56);
             }
-            if (at.x >= 98 && this.extent > 1 && !ctrl) {
+            if (at.x >= 195 && this.layerVisible && !ctrl) {
+                return VectorTools.controlRequest(ticket, this.slot, x, y, 64);
+            }
+            if (at.x >= 145 && at.x < 193 && this.layerVisible && !ctrl) {
+                return VectorTools.controlRequest(ticket, this.slot, x, y, 63);
+            }
+            if (at.x >= 98 && at.x < 143 && this.extent > 1 && !ctrl) {
                 return VectorTools.controlRequest(ticket, this.slot, x, y, 62);
             }
             if (at.x >= 52 && at.x < 96 && this.extent > 1 && !ctrl) {
