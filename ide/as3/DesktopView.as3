@@ -74,6 +74,7 @@ package {
             this.sources = new WorkspaceSources();
             this.gesture = new PaneGesture();
             this.addEventListener("click", this.handleClick);
+            this.addEventListener("doubleClick", this.handleClick);
             var inputStage:* = this.stage;
             inputStage.addEventListener("keyDown", this.handleKey);
             this.addEventListener("mouseDown", this.beginDrag);
@@ -118,7 +119,7 @@ package {
                 return;
             }
             if (this.fileTicket == "" && !this.waiting && this.ticket != "") {
-                control = gesture.click(this.ticket, pane, event.stageX, event.stageY, sources);
+                control = gesture.click(this.ticket, pane, event.stageX, event.stageY, sources, event.type == "doubleClick");
                 if (control != null) {
                     this.pending = control[0];
                     this.docking = control[1];
@@ -127,7 +128,9 @@ package {
                     return;
                 }
             }
-            this.activate(pane);
+            if (event.type == "click") {
+                this.activate(pane);
+            }
         }
 
         // EN: Route a pointer or keyboard activation of a borrowed control.
@@ -472,10 +475,11 @@ package {
         private function endDrag(event:MouseEvent):void {
             var gesture:* = this.gesture;
             var slot:Number = gesture.slot();
-            var request:String = gesture.finish(this.ticket, event.stageX, event.stageY);
-            if (request != "") {
+            var result:* = gesture.finish(this.ticket, event.stageX, event.stageY, this.sources);
+            if (result != null) {
                 this.applyFocus(slot);
-                this.pending = request;
+                this.pending = result[0];
+                this.docking = result[1];
                 this.waiting = true;
             }
         }

@@ -17,8 +17,10 @@ with the committed view ticket through the existing channel. The file path
 dialog appears when Limbo publishes the request, and accepts a path or
 cancellation. AS3 draws ordinary opened panes from the committed snapshot. Click a
 pane to focus it, drag its title bar to move it, or drag the bottom-right
-corner to resize it. The square in the title bar toggles maximized size.
-The dash docks an ordinary pane. The left shelf shows the workspace documents
+corner to resize it. Double-click the title or click its square to maximize
+the pane or restore its previous size. Click the dash or drag the title to
+the left shelf to dock an ordinary pane at its original position.
+The left shelf shows the workspace documents
 in Limbo's order. Source, terminal and SVG cards show a small copy of the
 displayed pane. The copy follows text, terminal output, accepted SVG geometry
 and window size. The last visible copy is retained when the pane is docked. Selecting a

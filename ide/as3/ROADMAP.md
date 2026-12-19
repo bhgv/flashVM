@@ -12,7 +12,9 @@ Enter and cancels the dialog with Escape. **Quit** retires the paired
 session. AS3 draws ordinary panes from committed snapshots, switches
 focus between two panes and mirrors a local title-bar drag to Limbo.
 A corner drag resizes a pane. Subsequent Limbo snapshots preserve its new size
-and handle maximization, docking and restoration of ordinary panes.
+and handle maximization, docking and restoration of ordinary panes. The SDL
+replay maximizes a window by double-clicking its title and docks it by dragging
+that title to the shelf.
 The SDL replay scrolls the table in both directions. The original window
 geometry is visible again after the second confirmed viewport.
 The SVG replay uses Ctrl-wheel to zoom the window and the entire table.

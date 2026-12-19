@@ -28,6 +28,7 @@ package desktop {
         public function DesktopPane(key:Number, left:Number, top:Number, width:Number,
                                     height:Number, text:String, active:Boolean, kind:Number) {
             super();
+            this.doubleClickEnabled = kind != 2;
             this.slot = key;
             this.maximized = kind == 1;
             this.grouped = kind == 2;

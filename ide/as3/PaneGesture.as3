@@ -103,13 +103,22 @@ package desktop {
             }
         }
 
-        // EN: Use ChromeResize or WindowPlaces only if the release changed geometry.
-        // RU: Отправить ChromeResize или WindowPlaces, если геометрия изменилась.
-        public function finish(ticket:String, x:Number, y:Number):String {
+        // EN: Finish a stroke or pane gesture. A title released over the shelf keeps its pre-drag position.
+        // RU: Завершить штрих или жест окна. Отпущенный над полкой заголовок сохраняет исходное положение.
+        public function finish(ticket:String, x:Number, y:Number, sources:*):* {
             var target:* = this.pane;
             var ink:* = this.ink;
+            var message:String = "";
             if (target == null) {
-                return ink.release(x, y);
+                message = ink.release(x, y);
+                return message == "" ? null : [message, false];
+            }
+            if (target is DesktopPane && !this.resize && x >= 0 && x < 80 && y >= 40 && y < 600) {
+                target.x = this.left;
+                target.y = this.top;
+                sources.captureDock(target.slot);
+                this.clear();
+                return [this.dockRequest(ticket, target), true];
             }
             this.move(x, y);
             this.clear();
@@ -120,13 +129,13 @@ package desktop {
             var height:Number = target.paneHeight();
             if (this.resize) {
                 if (width != this.wide || height != this.high) {
-                    return "fvd1:00000001000000010001002e" + ticket + "00000006" + position +
+                    message = "fvd1:00000001000000010001002e" + ticket + "00000006" + position +
                         this.word(width) + this.word(height);
                 }
             } else if (target.x != this.left || target.y != this.top) {
-                return this.placement(ticket, position, target.slot, "00000000");
+                message = this.placement(ticket, position, target.slot, "00000000");
             }
-            return "";
+            return message == "" ? null : [message, false];
         }
 
 
@@ -167,11 +176,22 @@ package desktop {
             return this.placement(ticket, position, target.slot, "00000001");
         }
 
-        // EN: Resolve viewport chrome and vector tool targets before changing focus.
-        // RU: Обработать рамку окна или инструмент SVG до смены фокуса.
-        public function click(ticket:String, pane:*, x:Number, y:Number, sources:*):* {
+        // EN: Resolve window chrome, a title double click or a vector tool before changing focus.
+        // RU: Обработать рамку, двойной щелчок по заголовку или инструмент SVG до смены фокуса.
+        public function click(ticket:String, pane:*, x:Number, y:Number, sources:*, doubleClick:Boolean):* {
             var action:String = "";
             var message:String = "";
+            var point:* = null;
+            if (doubleClick) {
+                if (pane is WorkspaceGroup || (pane is DesktopPane && !pane.grouped)) {
+                    point = pane.globalToLocal(new Point(x, y));
+                    if (point.y >= 0 && point.y < 24 && point.x >= 0 &&
+                        point.x < pane.paneWidth() - 42) {
+                        message = this.maximizeRequest(ticket, pane);
+                    }
+                }
+                return message == "" ? null : [message, false];
+            }
             if (pane is VectorTools) {
                 message = pane.request(ticket, x, y);
             } else if (pane is DesktopPane || pane is WorkspaceGroup) {

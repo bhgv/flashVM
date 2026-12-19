@@ -255,7 +255,8 @@ static void advance(SDL_Renderer *renderer)
         puts("PASS AS3 retained the resized pane after the next Limbo snapshot");
         puts("PASS AS3 switched focus between two workspace panes");
         puts("PASS AS3 selected an open source from the Limbo shelf");
-        click(grip_x + GrowX, inactive_y);
+        click(inactive_x, inactive_y);
+        click(inactive_x, inactive_y);
         break;
     case 17:
         if (!title(renderer, 0x4b657d, &x, &maximized_y) ||
@@ -272,8 +273,8 @@ static void advance(SDL_Renderer *renderer)
     case 18:
         if (pixel(renderer, 850, maximized_y) == 0x4b657d ||
             pixel(renderer, grip_x + GrowX, grip_y + GrowY) != 0x7394af) { return; }
-        puts("PASS AS3 maximized the pane and restored its previous size");
-        click(grip_x + GrowX - 21, inactive_y);
+        puts("PASS AS3 maximized the pane by double-click and restored its previous size");
+        drag(inactive_x, inactive_y, 40 - inactive_x, 0);
         break;
     case 19:
         if (pixel(renderer, inactive_x, inactive_y) == 0x4b657d ||
@@ -283,7 +284,7 @@ static void advance(SDL_Renderer *renderer)
     case 20:
         if (pixel(renderer, 13, 160) == 0x30445b ||
             !title(renderer, 0x4b657d, &x, &y) || !source_visible(renderer, x, y)) { return; }
-        puts("PASS AS3 restored the same source document from the Limbo shelf state");
+        puts("PASS AS3 docked the source by dragging its title and restored it from the shelf");
         click(25, 61);
         break;
     case 21:

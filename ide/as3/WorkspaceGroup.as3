@@ -24,6 +24,7 @@ package desktop {
         public function WorkspaceGroup(key:Number, left:Number, top:Number, wide:Number,
                                        high:Number, caption:String, maximized:Boolean) {
             super();
+            this.doubleClickEnabled = true;
             this.x = left;
             this.y = top;
             this.rootKey = key;
