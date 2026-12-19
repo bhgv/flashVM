@@ -12,6 +12,7 @@ SceneLayerState: adt {
     names: array of string; # Root layer names in paint order / имена слоёв по порядку отрисовки.
     selected: int;          # Zero-based selected layer / индекс выделенного слоя.
     mask: int;              # Visible layer bits / биты видимости слоёв.
+    offset: int;             # Start of local layer rows / начало строк локальных слоёв.
     original: string;       # Scene rows at open time / строки сцены при открытии.
     source: string;         # Original bytes used when the first scene is restored / исходные байты.
     undo: array of string;  # Prior scene rows / предыдущие строки сцены.
@@ -23,19 +24,27 @@ SceneLayerState: adt {
 
 # EN: Read names and flags from the verified flat scene. No source bytes change.
 # RU: Прочитать имена и флаги из проверенной плоской сцены без изменения байтов.
-scenelayers(doc: ref Idevector->Document): ref SceneLayerState
+scenelayers(doc: ref Idevector->Document, vector: Idevector, bound: int): ref SceneLayerState
 {
-    (names, mask) := layerinfo(doc.scene);
+    offset := 0;
+    if (bound) {
+        offset = vector->rootlayerstart(doc.scene);
+    }
+    if (offset < 0) {
+        return nil;
+    }
+    rows := doc.scene[offset:];
+    (names, mask) := layerinfo(rows, bound);
     if (len names == 0) {
         return nil;
     }
-    return ref SceneLayerState(names, 0, mask, doc.scene, doc.project, array[16] of string, array[16] of string, 0, 0);
+    return ref SceneLayerState(names, 0, mask, offset, rows, doc.project, array[16] of string, array[16] of string, 0, 0);
 }
 
 
 # EN: Read validated layer names and visibility without allocating editor history.
 # RU: Прочитать проверенные имена и видимость слоёв без выделения истории редактора.
-layerinfo(scene: string): (array of string, int)
+layerinfo(scene: string, bound: int): (array of string, int)
 {
     sys := load Sys Sys->PATH;
     names := array[RootSceneLayers] of string;
@@ -47,7 +56,7 @@ layerinfo(scene: string): (array of string, int)
         if (row[0] == 'T' || row[0] == 'V' || row[0] == 'G' || row[0] == 'B') {
             return (nil, 0);
         }
-        if (row[0] == 'K') {
+        if (row[0] == 'K' && !bound) {
             (fields, nil) := sys->tokenize(row[2:], "|");
             if (fields != 1) {
                 return (nil, 0);
@@ -110,7 +119,7 @@ applyscenerows(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         return 0;
     }
     candidate := *doc;
-    candidate.scene = rows;
+    candidate.scene = doc.scene[:layers.offset] + rows;
     (extent, nil, paths) := vector->sceneexposure(ref candidate, 1);
     if (extent == 0) {
         return 0;
@@ -139,7 +148,7 @@ applyscenerows(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
     doc.scene = candidate.scene;
     doc.revision++;
     active := layers.names[layers.selected];
-    (layers.names, layers.mask) = layerinfo(rows);
+    (layers.names, layers.mask) = layerinfo(rows, cursor.mode == 1);
     if (layers.selected >= len layers.names) {
         layers.selected = len layers.names - 1;
     }
@@ -182,7 +191,7 @@ layercommand(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Doc
         return Idecore->Ok;
     }
     if (operation == SceneLayerVisibility) {
-        rows := visibilityrows(doc.scene, layers.names, layers.mask ^ (1 << layers.selected));
+        rows := visibilityrows(doc.scene[layers.offset:], layers.names, layers.mask ^ (1 << layers.selected));
         return editscenerows(cursor, vector, doc, rows);
     }
     return layerstructure(cursor, vector, doc, operation);
@@ -200,7 +209,7 @@ vectorhistory(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Do
         }
         return;
     }
-    old := doc.scene;
+    old := doc.scene[layers.offset:];
     if (redo) {
         if (layers.nredo > 0 && applyscenerows(cursor, vector, doc, layers.redo[layers.nredo - 1])) {
             layers.nredo--;
@@ -217,7 +226,7 @@ vectorhistory(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Do
 # RU: Применить проверенные строки одной правкой. Совпадающий снимок сохраняет Redo.
 editscenerows(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, rows: string): int
 {
-    prior := doc.scene;
+    prior := doc.scene[cursor.layers.offset:];
     if (rows == prior) {
         return Idecore->Ok;
     }

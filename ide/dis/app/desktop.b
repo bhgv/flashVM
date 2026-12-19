@@ -97,6 +97,7 @@ include "desktop-dialog.b";
 include "desktop-gestures.b";
 include "desktop-commands.b";
 include "desktop-object-source.b";
+include "desktop-library.b";
 include "desktop-appearance.b";
 include "desktop-ink.b";
 include "desktop-drop.b";

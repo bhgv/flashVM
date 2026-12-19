@@ -184,7 +184,7 @@ shelfinputs(sys: Sys, files: Idefileops, inputs: array of (string, array of byte
         }
         combined[len inputs + i] = ("/project/desktop/" + classes[i], data);
     }
-    profiles := array[] of {"desktop", "source", "clip-source", "vector", "scene", "terminal", "inspector"};
+    profiles := array[] of {"desktop", "source", "clip-source", "vector", "scene", "clip-timeline", "clip-artwork", "clip-preview", "terminal", "inspector"};
     source := "package desktop { public final class ShelfProfiles { public static function description(profile:String):String {\n";
     for (i = 0; i < len profiles; i++) {
         path := "shelf/" + profiles[i] + ".xml";

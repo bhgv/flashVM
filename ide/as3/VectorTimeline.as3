@@ -23,6 +23,8 @@ package desktop {
         private var keyBar:*; // EN/RU: Separate layer for local preview / слой предпросмотра.
         private var frameFields:*; // EN/RU: Twelve labels on the visible page / двенадцать подписей страницы.
         private var pageStart:Number = 1; // EN/RU: First displayed frame / первый видимый кадр.
+        private var movieControls:*; // EN/RU: Root-only movie exports / экспорт исходной сцены.
+        private var rootScene:Boolean = false;
         private var pageKeys:String = ""; // EN/RU: A presence mark per frame / признак ключа для каждого кадра.
         private var drag:* = null; // EN/RU: One retained pointer gesture / один удерживаемый жест.
         private var readout:*; // EN/RU: Frame number and optional label / номер и метка кадра.
@@ -63,6 +65,7 @@ package desktop {
             previewButton.y = 44;
             var as3Button:* = this.caption("Test AS3", 292, 63);
             as3Button.y = 66;
+            this.movieControls = [as3Button, previewButton, exportButton];
             this.addChild(as3Button);
             this.addChild(previewButton);
             this.addChild(exportButton);
@@ -118,7 +121,7 @@ package desktop {
 
         // EN: Install the matching frame, length and label beside their validated geometry.
         // RU: Установить согласованный кадр, длину и метку рядом с проверенной геометрией.
-        public function show(slot:Number, revision:Number, wire:String):void {
+        public function show(slot:Number, revision:Number, wire:String, rootScene:Boolean):void {
             var field:* = this.readout;
             this.slot = slot;
             this.paintedRevision = revision;
@@ -170,9 +173,18 @@ package desktop {
             this.button(306, 22, 43, (this.layerFlags & 1) != 0);
             this.button(0, 44, 92, this.hasLayer && this.keyState != "l");
             this.button(94, 44, 88, this.hasLayer && this.keyState != "l" && (this.layerFlags & 3) != 0);
-            this.button(186, 44, 90, this.extent > 0);
-            this.button(278, 44, 68, this.extent > 0);
-            this.button(289, 66, 63, this.extent > 0);
+            this.rootScene = rootScene;
+            var controls:* = this.movieControls;
+            var control:* = null;
+            for (var index:Number = 0; index < controls.length; index = index + 1) {
+                control = controls[index];
+                control.visible = rootScene;
+            }
+            if (rootScene) {
+                this.button(186, 44, 90, this.extent > 0);
+                this.button(278, 44, 68, this.extent > 0);
+                this.button(289, 66, 63, this.extent > 0);
+            }
             this.paintKeys(0, 0);
         }
 
@@ -298,10 +310,10 @@ package desktop {
         // EN: Route the scene and selected-layer controls on the third row.
         // RU: Передать команды сцены и выбранного слоя из третьего ряда.
         private function sceneRequest(ticket:String, x:Number, y:Number, localX:Number):String {
-            if (localX >= 278 && localX < 346 && this.extent > 0) {
+            if (this.rootScene && localX >= 278 && localX < 346 && this.extent > 0) {
                 return VectorTools.controlRequest(ticket, this.slot, x, y, 84);
             }
-            if (localX >= 186 && localX < 276 && this.extent > 0) {
+            if (this.rootScene && localX >= 186 && localX < 276 && this.extent > 0) {
                 return VectorTools.controlRequest(ticket, this.slot, x, y, 82);
             }
             if (localX >= 0 && this.hasLayer && this.keyState != "l") {
@@ -320,7 +332,7 @@ package desktop {
         public function request(ticket:String, x:Number, y:Number, ctrl:Boolean, shift:Boolean):String {
             var control:* = this;
             var at:* = control.globalToLocal(new Point(x, y));
-            if (at.y >= 66 && at.y < 86 && at.x >= 289 && at.x < 352 && !ctrl && !shift && this.extent > 0) {
+            if (this.rootScene && at.y >= 66 && at.y < 86 && at.x >= 289 && at.x < 352 && !ctrl && !shift && this.extent > 0) {
                 return VectorTools.controlRequest(ticket, this.slot, x, y, 85);
             }
             if (at.y >= 44 && at.y < 64 && at.x >= 186 && at.x < 276 && !ctrl && shift && this.extent > 0) {

@@ -132,6 +132,9 @@ package desktop {
             if (!(pane is DesktopPane) || (!secondary && pane.slot != active)) {
                 return secondary;
             }
+            if (vectors.libraryMode(pane.slot) != 0) {
+                return secondary;
+            }
             var point:String = vectors.objectPoint(pane, event.stageX, event.stageY);
             if (point != "") {
                 objects.clearNotice();
@@ -232,10 +235,12 @@ package desktop {
             var source:Boolean = sources.hasSource(slot);
             var vector:Boolean = vectors.has(slot);
             var profile:String = "desktop";
+            var mode:Number = vectors.libraryMode(slot);
             if (source) {
                 profile = sources.boundSource(slot) ? "clip-source" : "source";
             } else if (vector) {
-                profile = vectors.timeline(slot) ? "scene" : "vector";
+                profile = mode == 1 ? "clip-timeline" : (mode == 2 ? "clip-artwork" :
+                    (mode == 3 ? "clip-preview" : (vectors.timeline(slot) ? "scene" : "vector")));
             } else if (slot != 0) {
                 profile = sources.hasTerminal(slot) || tools.canAttach() ? "terminal" : "inspector";
             }
@@ -300,6 +305,12 @@ package desktop {
             }
             var name:* = action.substr(6);
             var objects:* = this.objects;
+            if (name.indexOf("library@") == 0) {
+                return "fvd1:00000001000000010001002e" + ticket + "0000000f" + name.substr(8);
+            }
+            if (name == "library-parent") {
+                return "fvd1:00000001000000010001002e" + ticket + "0000000f00000012";
+            }
             if (name.indexOf("object-") == 0) {
                 return objects.request(name, ticket, slot);
             }
@@ -412,7 +423,8 @@ package desktop {
             if (action != "") {
                 return action;
             }
-            action = shelf.choose(target, layout);
+            var vectors:* = sources.vectors;
+            action = shelf.choose(target, layout, vectors, slot);
             if (action != "") {
                 this.dismissLeft();
             }
@@ -421,6 +433,10 @@ package desktop {
                     this.shelfDesktop(true);
                 }
                 return "handled";
+            }
+            if (action == "key-artwork") {
+                action = vectors.keyArtwork(slot);
+                return action == "" ? "handled" : "shelf:" + action;
             }
             if (action != "") {
                 return this.shelfCommand(action, sources, slot, port);

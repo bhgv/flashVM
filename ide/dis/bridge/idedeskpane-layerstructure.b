@@ -70,7 +70,7 @@ swaplayerblocks(rows: string, left, middle, right: int): string
 layerstructure(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, operation: int): int
 {
     layers := cursor.layers;
-    rows := doc.scene;
+    rows := doc.scene[layers.offset:];
     selected := layers.selected;
     count := len layers.names;
     starts := layerstarts(rows, count);
@@ -88,7 +88,7 @@ layerstructure(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         name = newlayername(layers.names);
         at := starts[selected+1];
         prefix := rows[:at];
-        if (prefix[len prefix-1] != '\n') {
+        if (len prefix && prefix[len prefix-1] != '\n') {
             prefix += "\n";
         }
         rows = prefix + "L|" + name + "|1\nK|1\n" + rows[at:];
@@ -181,8 +181,9 @@ layernamecontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector-
             return (Idecore->Invalid, "", 0);
         }
     }
-    starts := layerstarts(doc.scene, len layers.names);
+    local := doc.scene[layers.offset:];
+    starts := layerstarts(local, len layers.names);
     first := starts[selected] + 2;
-    rows := doc.scene[:first] + name + doc.scene[first+len current:];
+    rows := local[:first] + name + local[first+len current:];
     return (editscenerows(cursor, vector, doc, rows), "", 0);
 }

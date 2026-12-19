@@ -270,6 +270,14 @@ under **Edit → Scripts → Nested clip**.
 
 The right shelf reads [XML descriptors](shelf/) for the focused pane type.
 Select the desktop background or **Desk** to show the desktop descriptor.
+**Clips** on the right shelf opens the MovieClip catalog, including unplaced
+definitions. Select a clip to open its timeline in a separate window. Select
+an explicit key on an unlocked layer and choose **Edit → Edit Key Artwork**.
+The artwork draft uses the regular SVG tools. **Key → Apply Artwork** updates
+the key's paths and keeps placed instances. **Clip → Apply Timeline** updates
+the original scene. Save the SVG from the original scene window. Static
+definitions open in a preview window.
+
 **Tasks** lists current windows with their dimensions or docked state.
 Selecting a row focuses or restores that window. In the descriptors, a
 `menu` contains child rows and a `command` connects its label to an action

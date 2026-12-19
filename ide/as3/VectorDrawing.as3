@@ -14,6 +14,14 @@ package desktop {
         }
 
 
+        // EN: Decode projected path coordinates as signed words, including off-canvas artwork.
+        // RU: Читать координаты контуров как знаковые слова, в том числе за краем холста.
+        private static function coordinate(wire:*, offset:Number):Number {
+            var value:Number = VectorDrawing.word(wire, offset);
+            return value >= 2147483648 ? value - 4294967296 : value;
+        }
+
+
         // EN: Check complete shape and node ranges on the isolated vector window worker.
         // RU: Проверить полноту контуров и диапазоны узлов в отдельном потоке окна.
         public static function valid(wire:*):Boolean {
@@ -29,6 +37,8 @@ package desktop {
             var verb:Number = 0;
             var moved:Boolean = false;
             var coordinate:Number = 0;
+            var value:Number = 0;
+            var vertical:Boolean = false;
             var end:Number = 0;
             var index:Number = 0;
             if (!(flags >= 0 && flags <= 3 && tool > 0 && tool <= 8) ||
@@ -61,7 +71,9 @@ package desktop {
                         return false;
                     }
                     for (coordinate = 8; coordinate < stride; coordinate = coordinate + 8) {
-                        if (!VectorDrawing.range(wire, at + coordinate, 0, coordinate % 16 == 8 ? 1000 : 600)) {
+                        value = VectorDrawing.coordinate(wire, at + coordinate);
+                        vertical = coordinate % 16 == 0;
+                        if (!(value >= (vertical ? -2400 : -4000) && value <= (vertical ? 3000 : 5000))) {
                             return false;
                         }
                     }
@@ -210,8 +222,8 @@ package desktop {
                 end = at + stride * nodes;
                 while (at < end) {
                     verb = VectorDrawing.word(wire, at);
-                    x = VectorDrawing.word(wire, at + 8);
-                    y = VectorDrawing.word(wire, at + 16);
+                    x = VectorDrawing.coordinate(wire, at + 8);
+                    y = VectorDrawing.coordinate(wire, at + 16);
                     if (verb == 0) {
                         ink.moveTo(x, y);
                         startX = x;
@@ -219,7 +231,7 @@ package desktop {
                     } else if (verb == 1) {
                         ink.lineTo(x, y);
                     } else if (verb == 2) {
-                        ink.curveTo(VectorDrawing.word(wire, at + 24), VectorDrawing.word(wire, at + 32), x, y);
+                        ink.curveTo(VectorDrawing.coordinate(wire, at + 24), VectorDrawing.coordinate(wire, at + 32), x, y);
                     } else if (verb == 3) {
                         ink.lineTo(startX, startY);
                         x = startX;
@@ -243,10 +255,10 @@ package desktop {
         // RU: Разместить переносимый двухцветный градиент в логических границах контура.
         private static function gradient(ink:*, wire:*, at:Number, count:Number, stride:Number,
                                          first:Number, last:Number, alpha:Number):void {
-            var left:Number = 1000;
-            var right:Number = 0;
-            var top:Number = 600;
-            var bottom:Number = 0;
+            var left:Number = 5000;
+            var right:Number = -4000;
+            var top:Number = 3000;
+            var bottom:Number = -2400;
             var verb:Number = 0;
             var points:Number = 0;
             var point:Number = 0;
@@ -258,8 +270,8 @@ package desktop {
                 points = verb == 4 ? 3 : verb == 2 ? 2 : 1;
                 if (verb != 3) {
                     for (point = 0; point < points; point = point + 1) {
-                        x = VectorDrawing.word(wire, at + 8 + point * 16);
-                        y = VectorDrawing.word(wire, at + 16 + point * 16);
+                        x = VectorDrawing.coordinate(wire, at + 8 + point * 16);
+                        y = VectorDrawing.coordinate(wire, at + 16 + point * 16);
                         left = Math.min(left, x);
                         right = Math.max(right, x);
                         top = Math.min(top, y);
@@ -277,10 +289,10 @@ package desktop {
         // RU: Аппроксимировать кубическую кривую шестнадцатью равными шагами параметра.
         private static function cubic(wire:*, at:Number, ink:*, x0:Number, y0:Number,
                                       x3:Number, y3:Number, controls:*):void {
-            controls[0] = VectorDrawing.word(wire, at + 24);
-            controls[1] = VectorDrawing.word(wire, at + 32);
-            controls[2] = VectorDrawing.word(wire, at + 40);
-            controls[3] = VectorDrawing.word(wire, at + 48);
+            controls[0] = VectorDrawing.coordinate(wire, at + 24);
+            controls[1] = VectorDrawing.coordinate(wire, at + 32);
+            controls[2] = VectorDrawing.coordinate(wire, at + 40);
+            controls[3] = VectorDrawing.coordinate(wire, at + 48);
             VectorDrawing.strokeCubic(ink, x0, y0, x3, y3, controls);
         }
 

@@ -131,6 +131,7 @@ DesktopState: adt
     appearance: ref DesktopAppearance; # Workspace presentation preferences / оформление рабочей области.
     objectmessage: string; # Receipt after the current view / ответ после текущего снимка.
     objectaccepted: int; # Accepted operation / принятое действие.
+    librarydrafts: array of ref LibraryDraft; # Bound vector editors / привязанные векторные редакторы.
     objectdrafts: array of ref ObjectDraft; # Bound clip editors / привязанные редакторы клипов.
     draftnames: array of string;   # Untitled captions by slot / Заголовки неназванных документов по номерам.
     searchtext: string;            # First-stage search string for Replace / Строка поиска для первого шага замены.

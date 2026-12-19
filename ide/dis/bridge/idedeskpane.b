@@ -118,23 +118,7 @@ startnotified(kind: int, path, text: string, notices: chan of int, identity: int
         return nil;
     }
     if (kind == Vector) {
-        vector := load Idevector Idevector->PATH;
-        sys := load Sys Sys->PATH;
-        files := load Idefileops Idefileops->PATH;
-        if (vector == nil || sys == nil || files == nil) {
-            return nil;
-        }
-        doc := vector->create();
-        if (text != "") {
-            (status, imported) := vector->parse(text);
-            if (status != vector->Ok) {
-                return nil;
-            }
-            doc = imported;
-        }
-        endpoint := chan of Request;
-        spawn servevector(endpoint, vector, doc, sys, files, path, notices, identity);
-        return endpoint;
+        return startvector(path, text, 0, notices, identity);
     }
     sys := load Sys Sys->PATH;
     core := load Idecore Idecore->PATH;
@@ -163,12 +147,49 @@ startnotified(kind: int, path, text: string, notices: chan of int, identity: int
 }
 
 
+# EN: Give each bound draft its own vector owner and restrict rebinding.
+# RU: Выделить каждому черновику отдельного владельца и ограничить перепривязку.
+startlibrary(text: string, mode: int, notices: chan of int, identity: int): chan of Request
+{
+    if (mode < 1 || mode > 3 || text == "" || len text > Idevector->MaxSVG) {
+        return nil;
+    }
+    return startvector("", text, mode, notices, identity);
+}
+
+# EN: Parse the initial SVG before admitting a vector owner.
+# RU: Проверить начальный SVG перед запуском владельца векторного окна.
+startvector(path, text: string, mode: int, notices: chan of int, identity: int): chan of Request
+{
+    vector := load Idevector Idevector->PATH;
+    sys := load Sys Sys->PATH;
+    files := load Idefileops Idefileops->PATH;
+    if (vector == nil || sys == nil || files == nil) {
+        return nil;
+    }
+    doc := vector->create();
+    if (text != "") {
+        (status, imported) := vector->parse(text);
+        if (status != vector->Ok) {
+            return nil;
+        }
+        doc = imported;
+    }
+    if ((mode == 1 || mode == 3) && doc.scene == "" || mode == 2 && doc.scene != "") {
+        return nil;
+    }
+    endpoint := chan of Request;
+    spawn servevector(endpoint, vector, doc, sys, files, path, mode, notices, identity);
+    return endpoint;
+}
+
 include "idedeskpane-text.b";
 include "idedeskpane-build.b";
 include "idedeskpane-vector.b";
 include "idedeskpane-paint.b";
 include "idedeskpane-scene.b";
 include "idedeskpane-object.b";
+include "idedeskpane-library.b";
 include "idedeskpane-layers.b";
 include "idedeskpane-keys.b";
 include "idedeskpane-layerstructure.b";

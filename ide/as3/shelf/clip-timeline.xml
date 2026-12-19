@@ -1,0 +1,18 @@
+<shelf>
+  <menu label="Clip" label_ru="Клип">
+    <command label="Apply Timeline" label_ru="Применить таймлайн" action="save" />
+    <command label="Go to Original Scene" label_ru="К исходной сцене" action="library-parent" />
+    <command label="Close" label_ru="Закрыть" action="close" />
+  </menu>
+  <menu label="Edit" label_ru="Правка">
+    <command label="Edit Key Artwork" label_ru="Править графику ключа" action="key-artwork" />
+    <command label="Undo" label_ru="Отменить" action="undo" />
+    <command label="Redo" label_ru="Повторить" action="redo" />
+  </menu>
+  <menu label="View" label_ru="Вид">
+    <command label="Maximize or restore" label_ru="Развернуть или восстановить" action="maximize" />
+    <command label="Restore and fit all windows" label_ru="Восстановить и вписать все окна" action="show-all" />
+  </menu>
+  <command label="Tasks" label_ru="Задачи" action="tasks" />
+  <command label="Desk" label_ru="Стол" action="desktop" />
+</shelf>

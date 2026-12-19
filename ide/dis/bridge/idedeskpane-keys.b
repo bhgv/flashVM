@@ -54,7 +54,7 @@ keyrange(rows: string, selected, frame: int): (int, int, int, int)
 # RU: Опубликовать доступные операции выбранного кадра.
 keymarker(cursor: ref SceneCursor): string
 {
-    (first, nil, nil, exact) := keyrange(cursor.document.scene, cursor.layers.selected, cursor.frame);
+    (first, nil, nil, exact) := keyrange(cursor.document.scene[cursor.layers.offset:], cursor.layers.selected, cursor.frame);
     if (first < 0) {
         return "l";
     }
@@ -75,7 +75,7 @@ editkey(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document
     if (cursor.layers == nil) {
         return Idecore->Conflict;
     }
-    rows := doc.scene;
+    rows := doc.scene[cursor.layers.offset:];
     (first, body, tail, exact) := keyrange(rows, cursor.layers.selected, cursor.frame);
     if (first < 0 || (operation == SceneKeyHold && exact) ||
         (operation == SceneKeyRemove && (!exact || cursor.frame == 1))) {
@@ -106,8 +106,9 @@ keypage(cursor: ref SceneCursor): string
     page := "............";
     first := ((cursor.frame - 1) / len page) * len page + 1;
     selected := cursor.layers.selected;
-    starts := layerstarts(cursor.document.scene, len cursor.layers.names);
-    rows := cursor.document.scene[starts[selected]:starts[selected+1]];
+    root := cursor.document.scene[cursor.layers.offset:];
+    starts := layerstarts(root, len cursor.layers.names);
+    rows := root[starts[selected]:starts[selected+1]];
     sys := load Sys Sys->PATH;
     (unused, lines) := sys->tokenize(rows, "\n");
     for (; lines != nil; lines = tl lines) {
@@ -143,14 +144,18 @@ movescenekey(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Doc
         target <= 1 || target > cursor.extent || source == target) {
         return Idecore->Conflict;
     }
-    rows := doc.scene;
+    rows := doc.scene[cursor.layers.offset:];
     selected := cursor.layers.selected;
     (first, body, tail, exact) := keyrange(rows, selected, source);
     (nil, nil, dest, occupied) := keyrange(rows, selected, target);
     if (first < 0 || !exact || occupied) {
         return Idecore->Conflict;
     }
-    created := "K|" + string target + "\n" + rows[body:tail];
+    flag := first+2;
+    while (flag < body && rows[flag] >= '0' && rows[flag] <= '9') {
+        flag++;
+    }
+    created := "K|" + string target + rows[flag:body] + rows[body:tail];
     if (created[len created-1] != '\n') {
         created += "\n";
     }

@@ -121,7 +121,7 @@ static void advance(SDL_Renderer *renderer)
         }
         break;
     case 5:
-        if (pixel(renderer, 947, 247) != 0x202e40) { return; }
+        if (pixel(renderer, 947, 280) != 0x202e40) { return; }
         click(962, 60);
         break;
     case 6:

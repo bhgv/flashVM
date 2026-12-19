@@ -1,0 +1,187 @@
+# Copyright (c) 2026 bhgv
+# EN: Own the binding between each vector draft and the scene or key it edits.
+# RU: Владеть привязкой векторного черновика к редактируемой сцене или ключу.
+
+LibraryDraft: adt {
+    editor, parent: chan of Idedeskpane->Request; # Exact owners / точные владельцы.
+    parentslot, revision: int; # Last accepted parent revision / последняя принятая ревизия владельца.
+    mode, target, layer: int; # Timeline, artwork or preview and its slot/frame / режим, слот или кадр.
+};
+
+# EN: Resolve a draft by its exact window owner, clearing a recycled slot.
+# RU: Найти черновик по владельцу окна, сбросив повторно занятый слот.
+librarydraftstate(desktop: ref DesktopState, slot: int): ref LibraryDraft
+{
+    draft := desktop.librarydrafts[slot-1];
+    if (draft != nil && draft.editor != desktop.windows[slot-1]) {
+        desktop.librarydrafts[slot-1] = nil;
+        return nil;
+    }
+    return draft;
+}
+
+# EN: Encode the bound editor role for the paired view.
+# RU: Закодировать роль привязанного редактора для парного представления.
+bounddraftmode(desktop: ref DesktopState, slot: int): int
+{
+    draft := librarydraftstate(desktop, slot);
+    if (draft != nil) {
+        return draft.mode;
+    }
+    return objectdraft(desktop, slot) != nil;
+}
+
+# EN: Decode the action against the same owner generation as the catalog entry.
+# RU: Декодировать действие по тому же поколению владельца, что и запись каталога.
+openlibrary(desktop: ref DesktopState, event: ref Uibridge->Message)
+{
+    slot := desktop.active;
+    if (slot < 1 || slot > len desktop.windows || desktop.windows[slot-1] == nil ||
+        desktop.shown[slot-1].kind != Idedeskpane->Vector) {
+        return;
+    }
+    draft := librarydraftstate(desktop, slot);
+    action := event.second;
+    if (action == 18 && event.text == "") {
+        if (draft != nil && desktop.windows[draft.parentslot-1] == draft.parent) {
+            focusobjectdraft(desktop, draft.parentslot);
+        } else {
+            objectnote(desktop, "The original scene or timeline has been closed.", 0);
+        }
+        return;
+    }
+    codec := desktop.codec;
+    bytes := array of byte event.text;
+    if (len bytes < 24) {
+        return;
+    }
+    (slotok, origin) := codec->parseword(bytes, 0);
+    (ownerok, generation) := codec->parseword(bytes, 8);
+    (revisionok, revision) := codec->parseword(bytes, 16);
+    if (!slotok || !ownerok || !revisionok || origin != slot || desktop.textids[slot-1] != generation) {
+        return;
+    }
+    panes := desktop.panes;
+    scene := desktop.windows[slot-1];
+    operation := panes->ReadLibraryClip;
+    target := action;
+    name := "";
+    if (action == 17 && draft != nil && draft.mode == 1) {
+        (valid, frame) := codec->parseword(bytes, 24);
+        if (!valid || len bytes < 33 || len bytes > 32 + Idevector->MaxObjectId) {
+            return;
+        }
+        target = frame;
+        operation = panes->ReadKeyArt;
+        name = event.text[32:];
+    } else if (draft != nil || action < 1 || action > Idevector->SceneSlots || len bytes != 24) {
+        return;
+    }
+    info := panecall(scene, panes->VectorControl, "", ref Uibridge->Message(codec->Request, 0,
+        operation, revision, target, 0, name));
+    if (info.status != Idecore->Ok) {
+        message := "Cannot preview this definition at the displayed revision.";
+        if (operation == panes->ReadKeyArt) {
+            message = "Select an unlocked layer and an explicit key to edit its artwork.";
+        }
+        objectnote(desktop, message, 0);
+        return;
+    }
+    end := 0;
+    while (info.transfer[end] != '\n') {
+        end++;
+    }
+    (unused, fields) := desktop.sys->tokenize(info.transfer[:end], "|");
+    mode := int hd fields;
+    layer := 0;
+    title := hd tl fields;
+    if (operation == panes->ReadKeyArt) {
+        layer = mode;
+        mode = 2;
+        title += " / " + string target + " Artwork";
+    } else if (mode == 1) {
+        title += " Timeline";
+    } else {
+        title += " Preview";
+    }
+    registerlibrary(desktop, LibraryDraft(nil, scene, slot, revision, mode, target, layer),
+        title, info.transfer[end+1:]);
+}
+
+# EN: Reuse an existing editor for the same key or clip and keep its work.
+# RU: Повторно открыть редактор того же ключа или клипа с сохранением его правок.
+registerlibrary(desktop: ref DesktopState, binding: LibraryDraft, title, source: string)
+{
+    free := -1;
+    for (i := 0; i < len desktop.windows; i++) {
+        entry := librarydraftstate(desktop, i+1);
+        if (entry != nil && entry.parent == binding.parent && entry.mode == binding.mode &&
+            entry.target == binding.target && entry.layer == binding.layer) {
+            focusobjectdraft(desktop, i+1);
+            return;
+        }
+        if (free < 0 && desktop.windows[i] == nil) {
+            free = i;
+        }
+    }
+    if (free < 0) {
+        objectnote(desktop, "Desktop window limit reached.", 0);
+        return;
+    }
+    panes := desktop.panes;
+    owner := panes->startlibrary(source, binding.mode, desktop.notices, free+1);
+    if (owner == nil) {
+        objectnote(desktop, "Cannot start the library editor.", 0);
+        return;
+    }
+    family := Idemdi->Graphics;
+    registered := mdicall(desktop.membership, desktop.mdirevision, Idemdi->Register, free+1, family);
+    if (registered.status != Idemdi->Ok) {
+        panecall(owner, panes->Shutdown, "", nil);
+        objectnote(desktop, "Cannot register the library editor.", 0);
+        return;
+    }
+    desktop.mdirevision = registered.revision;
+    desktop.draftnames[free] = title;
+    desktop.families[free] = family;
+    desktop.windows[free] = owner;
+    binding.editor = owner;
+    desktop.librarydrafts[free] = ref binding;
+    focusobjectdraft(desktop, free+1);
+}
+
+# EN: Acknowledge the draft only after the parent commits the checked replacement.
+# RU: Подтвердить черновик только после принятия проверенной замены владельцем.
+savelibrary(desktop: ref DesktopState, draft: ref LibraryDraft)
+{
+    if (draft.mode == 3) {
+        return;
+    }
+    if (desktop.windows[draft.parentslot-1] != draft.parent) {
+        objectnote(desktop, "The original scene or timeline has been closed.", 0);
+        return;
+    }
+    panes := desktop.panes;
+    source := panecall(draft.editor, panes->FetchSource, "", nil);
+    if (source.status != Idecore->Ok || source.revision == source.saved) {
+        return;
+    }
+    operation := panes->ApplyLibraryClip;
+    if (draft.mode == 2) {
+        operation = panes->ApplyKeyArt;
+    }
+    result := panecall(draft.parent, panes->VectorControl, source.transfer, ref Uibridge->Message(
+        Uibridge->Request, 0, operation, draft.revision, draft.target, draft.layer, ""));
+    if (result.status != Idecore->Ok) {
+        objectnote(desktop, "Apply failed. The parent revision changed or the edit exceeds the scene limits.", 0);
+        return;
+    }
+    draft.revision = result.revision;
+    panecall(draft.editor, panes->AcceptBoundSource, "",
+        ref Uibridge->Message(Uibridge->Request, 0, 0, source.revision, 0, 0, ""));
+    message := "Timeline applied. Save the original SVG to write it to disk.";
+    if (draft.mode == 2) {
+        message = "Artwork applied. Apply the timeline to update the original scene.";
+    }
+    objectnote(desktop, message, 1);
+}

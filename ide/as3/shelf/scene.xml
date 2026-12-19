@@ -33,4 +33,5 @@
   </menu>
   <command label="Tasks" label_ru="Задачи" action="tasks" />
   <command label="Desk" label_ru="Стол" action="desktop" />
+  <command label="Clips" label_ru="Клипы" action="library" />
 </shelf>

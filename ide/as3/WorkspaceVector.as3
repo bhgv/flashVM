@@ -18,6 +18,7 @@ package desktop {
         private var viewport:*; // EN/RU: Clipped view target / ограниченная область просмотра.
         private var tools:*; // EN/RU: Document tool controls / инструменты документа.
         private var figures:*; // EN/RU: Figure controls in the right gutter / фигуры на правом поле.
+        private var mode:Number = 0; // EN/RU: Bound vector editor role / роль привязанного окна.
         private var timeline:*; // EN/RU: Confirmed scene exposure controls / контролы экспозиции сцены.
         private var paths:*; // EN/RU: Vector draw commands owned by the UI / контуры владельца UI.
         private var requested:* = null; // EN/RU: Latest copied geometry / последняя копия геометрии.
@@ -76,12 +77,13 @@ package desktop {
 
         // EN: Bind the current layout and accept the latest complete geometry from its indexed transfer.
         // RU: Привязать текущую раскладку и принять последнюю полную геометрию из передачи.
-        public function place(pane:*, geometry:*, revision:Number, paint:String, opacity:String, scene:String):void {
+        public function place(pane:*, geometry:*, revision:Number, paint:String, opacity:String, scene:String, mode:Number):void {
             var viewport:* = this.viewport;
             var tools:* = this.tools;
             var figures:* = this.figures;
             var oldPane:* = viewport.parent;
             this.pane = pane;
+            this.mode = mode;
             if (geometry != null) {
                 this.requested = geometry;
                 this.requestedPaint = paint;
@@ -122,7 +124,7 @@ package desktop {
                     pane.removeChild(tools);
                     pane.removeChild(figures);
                 }
-                timeline.show(pane.slot, this.drawnRevision, scene);
+                timeline.show(pane.slot, this.drawnRevision, scene, this.mode == 0);
                 pane.addChild(timeline);
                 return;
             }
@@ -232,7 +234,7 @@ package desktop {
         public function closeWorker():void {
             var input:* = this.inbox;
             input.send("", 1);
-            this.place(null, null, this.revision, "", "", "");
+            this.place(null, null, this.revision, "", "", "", this.mode);
         }
 
 

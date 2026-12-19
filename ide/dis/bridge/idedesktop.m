@@ -43,6 +43,7 @@ Idedesktop: module
     ChromeScene: con 11; # Current ticket, focused scene operation and one word with the target slot.
     ChromeWorkspace: con 12; # Current ticket, workspace action, optional four-word viewport rectangle.
     ChromeObject: con 13; # Current ticket, dialect, pane identity, revision and logical point.
+    ChromeLibrary: con 15; # Focused vector library and key commands / команды библиотеки векторного окна.
     ChromeAppearance: con 14; # Workspace appearance option / настройка внешнего вида.
     ChromeOpen: con 7; # Workspace path selected by the local file chooser.
     ChromeResize: con 6; # Root key and four hex words: signed left, top, width, height.

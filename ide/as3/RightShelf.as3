@@ -228,7 +228,7 @@ package desktop {
 
         // EN: Handle one actual shelf hit. Only current visible controls can return a command.
         // RU: Обработать нажатие по полке. Команду возвращает только видимый текущий контрол.
-        public function choose(target:*, layout:*):String {
+        public function choose(target:*, layout:*, vectors:*, slot:Number):String {
             var controls:* = this.controls;
             var rows:* = this.rows;
             var panel:* = this.panel;
@@ -247,13 +247,18 @@ package desktop {
                     return "handled";
                 }
                 value = rows[index][1];
-                if (!(value is Array) && value != "tasks") {
+                if (!(value is Array) && value != "tasks" && value != "library") {
                     return value;
                 }
                 this.selected = index;
                 control = controls[index];
                 control.showSelection(true);
-                this.open(value == "tasks" ? layout.taskRows() : value);
+                if (value == "library") {
+                    value = vectors.libraryRows(slot, this.russian);
+                } else if (value == "tasks") {
+                    value = layout.taskRows();
+                }
+                this.open(value);
                 return "handled";
             }
             index = panelControls.indexOf(target);

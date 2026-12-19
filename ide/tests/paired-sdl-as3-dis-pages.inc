@@ -74,6 +74,12 @@ static void page_watch(SDL_Renderer *renderer)
             return;
         puts("PASS AS3 opened the first copied Dis array rows");
         chord(SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
+        if (getenv("FVM_CLOSE_DURING_WATCH") != NULL)
+        {
+            puts("PASS native close queued with a page request at a retained Dis stop");
+            close_native_window(renderer);
+            step = 14;
+        }
         break;
     case 9:
         if (await_watch_row("[39]  word  ") < 0 || watch_row("[47]  word  ") >= 0)

@@ -16,6 +16,7 @@ SceneCursor: adt {
     epoch: int;      # Changes on reopen / меняется при повторном открытии.
     scripts: ref ObjectHistory; # Script changes for complex scenes / правки кода сложных сцен.
     layers: ref SceneLayerState; # Layer selection and history / выбор слоёв и история.
+    mode: int;         # Bound timeline, artwork or preview when nonzero / привязанный таймлайн, графика или просмотр.
 };
 
 
@@ -34,7 +35,7 @@ updatescene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docu
         (cursor.extent, cursor.label, paths) = vector->sceneexposure(doc, 1);
         cursor.layers = nil;
         if (cursor.extent != 0) {
-            cursor.layers = scenelayers(doc);
+            cursor.layers = scenelayers(doc, vector, cursor.mode == 1);
             doc.shapes = paths;
             doc.presentation = nil;
         }

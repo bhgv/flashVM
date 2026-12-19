@@ -4,6 +4,7 @@
  */
 package desktop {
     public final class WorkspaceVectors {
+        private var committed:*; // EN/RU: Last complete scene headers / заголовки последней полной сцены.
         private var headers:*; // EN/RU: Staged slot generation and revision / подготовленные поколения и ревизии.
         private var transfers:*; // EN/RU: In-progress vector streams by slot / входящие потоки по слотам.
         private var owners:*; // EN/RU: Resident vector windows / постоянные владельцы векторных окон.
@@ -14,6 +15,7 @@ package desktop {
         // RU: Начать без векторных окон и незавершённых передач.
         public function WorkspaceVectors() {
             this.owners = [];
+            this.committed = [];
             this.retiring = [];
             this.begin();
         }
@@ -40,6 +42,8 @@ package desktop {
             var opacity:String = "";
             var paint:* = null;
             var timeline:String = "";
+            var mode:Number = 0;
+            var library:String = "";
             var frame:Number = 0;
             var extent:Number = 0;
             var labelSize:Number = 0;
@@ -48,6 +52,21 @@ package desktop {
             }
             if (code == "00010035") {
                 paint = wire.substr(77);
+                if (paint.charAt(0) == "d") {
+                    mode = Number(paint.charAt(1));
+                    if (!(mode >= 1 && mode <= 3)) {
+                        return;
+                    }
+                    paint = paint.substr(2);
+                }
+                if (paint.charAt(0) == "b") {
+                    labelSize = VectorDrawing.word(paint, 1);
+                    if (!(labelSize >= 0 && labelSize <= 1200 && 9 + labelSize <= paint.length)) {
+                        return;
+                    }
+                    library = paint.substr(9, labelSize);
+                    paint = paint.substr(9 + labelSize);
+                }
                 if (paint.charAt(0) == "t" || paint.charAt(0) == "T" || paint.charAt(0) == "u" || paint.charAt(0) == "z") {
                     frame = VectorDrawing.word(paint, 1);
                     extent = VectorDrawing.word(paint, 9);
@@ -75,7 +94,7 @@ package desktop {
                     paint = paint.substr(5);
                 }
                 if (wire.length >= 77 && paint.length <= 512 && paint.length % 16 == 0) {
-                    headers[slot] = [wire.substr(53, 8), size, paint, opacity, timeline];
+                    headers[slot] = [wire.substr(53, 8), size, paint, opacity, timeline, mode, library];
                 }
             } else if (code == "00010028" && wire.length == 69 && wire.substr(61, 8) == "00000002") {
                 if (size >= 56 && size <= 7571000 && transfer == null) {
@@ -127,10 +146,76 @@ package desktop {
                         parts = transfer[3];
                         data = parts.join("");
                     }
-                    owner.place(panes[slot], data, header[1], header[2], header[3], header[4]);
+                    owner.place(panes[slot], data, header[1], header[2], header[3], header[4], header[5]);
                 }
             }
+            this.committed = headers;
             this.begin();
+        }
+
+
+        // EN: Offer the catalog entries against the acknowledged generation and revision.
+        // RU: Предложить записи каталога по подтверждённым поколению и ревизии.
+        public function libraryRows(slot:Number, russian:Boolean):* {
+            var headers:* = this.committed;
+            var header:* = headers[slot];
+            var entries:* = header == null ? [] : header[6].split("\n");
+            var result:* = [];
+            var pages:* = [];
+            var fields:* = null;
+            var target:String = "";
+            var label:String = "";
+            for (var i:Number = 0; i < entries.length - 1; i = i + 1) {
+                if (i == 8) {
+                    pages.push([russian ? "Клипы 1–8" : "Clips 1–8", result, 0, 0, 1, false]);
+                    result = [];
+                }
+                fields = entries[i].split("|");
+                label = fields[2] + (fields[0] == "T" ? "" : (russian ? " (просмотр)" : " (preview)"));
+                target = "library@" + SourceExchange.word(Number(fields[1])) + this.libraryTarget(slot);
+                result.push([label, target, result.length, 0, 1, false]);
+            }
+            if (pages.length != 0) {
+                pages.push([russian ? "Остальные клипы" : "More clips", result, 1, 0, 1, false]);
+                return pages;
+            }
+            if (result.length == 0) {
+                result.push([russian ? "Нет MovieClip" : "No MovieClips", "handled", 0, 0, 1, false]);
+            }
+            return result;
+        }
+
+        // EN: Read the acknowledged editor role for the shelf descriptor.
+        // RU: Прочитать подтверждённую роль редактора для дескриптора полки.
+        public function libraryMode(slot:Number):Number {
+            var headers:* = this.committed;
+            var header:* = headers[slot];
+            return header == null ? 0 : header[5];
+        }
+
+        // EN: Encode a slot, owner and revision from one complete snapshot.
+        // RU: Закодировать слот, владельца и ревизию из одного полного снимка.
+        private function libraryTarget(slot:Number):String {
+            var headers:* = this.committed;
+            var header:* = headers[slot];
+            return header == null ? "" : SourceExchange.word(slot) + header[0] + SourceExchange.word(header[1]);
+        }
+
+        // EN: Bind the artwork action to the frame and layer shown in the committed timeline.
+        // RU: Привязать правку рисунка к показанным кадру и слою таймлайна.
+        public function keyArtwork(slot:Number):String {
+            var headers:* = this.committed;
+            var header:* = headers[slot];
+            if (header == null || header[5] != 1) {
+                return "";
+            }
+            var timeline:String = header[4];
+            var layer:Number = timeline.indexOf("|");
+            if (layer < 0 || timeline.charAt(layer + 2) == "l") {
+                return "";
+            }
+            return "library@" + SourceExchange.word(17) + this.libraryTarget(slot) +
+                timeline.substr(1, 8) + timeline.substr(layer + 16);
         }
 
 

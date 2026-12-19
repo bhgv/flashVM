@@ -155,6 +155,13 @@ Idevector: module
     # Drop only the active uncommitted gesture; source/history remain unchanged.
     cancel: fn(doc: ref Document);
     # Return0/1 for undo/redo admission. Gesture-active requests are refused.
+    # EN/RU: Immutable library and key drafts / неизменяемые черновики библиотеки и ключей.
+    scenelibrary: fn(doc: ref Document): string;
+    librarydraft: fn(doc: ref Document, slot: int): (string, string, int);
+    librarycommit: fn(doc: ref Document, slot: int, source: string): (string, string);
+    rootlayerstart: fn(rows: string): int;
+    keyartdraft: fn(rows: string): string;
+    keyartcommit: fn(rows, source: string): (int, string);
     sceneexposure: fn(doc: ref Document, frame: int): (int, string, array of ref Shape); # Checked root vector scene.
     # EN/RU: Pick a visible clip in the root exposure / выбрать видимый клип корневой экспозиции.
     sceneclipat: fn(doc: ref Document, frame, x, y, nested: int): int;

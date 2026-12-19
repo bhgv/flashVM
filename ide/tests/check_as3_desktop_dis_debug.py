@@ -61,12 +61,15 @@ def main():
     scenarios = parser.add_mutually_exclusive_group()
     scenarios.add_argument("--watch", action="store_true", help="compare and edit a scalar in a retained Dis frame")
     scenarios.add_argument("--watch-pages", action="store_true", help="read and replay pages of a retained Dis array")
+    scenarios.add_argument("--close-watch", action="store_true", help="request a Watch page and close the native window")
     args = parser.parse_args()
     program, scenario = PROGRAM, ()
     if args.watch:
         program, scenario = WATCH, ("FVM_PAIRED_TEST_DIS_WATCH=edit",)
-    if args.watch_pages:
+    if args.watch_pages or args.close_watch:
         program, scenario = PAGES, ("FVM_PAIRED_TEST_DIS_WATCH=pages",)
+        if args.close_watch:
+            scenario += ("FVM_CLOSE_DURING_WATCH=1",)
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="paired-as3-dis-debug-") as directory:
@@ -102,6 +105,15 @@ def main():
                 if source.read_bytes() != program.encode():
                     raise RuntimeError(f"{mode}: the debugger modified workspace source during the Watch edit")
                 print(f"PASS {mode}: typed Dis Watch edit was used by the resumed task", flush=True)
+                continue
+
+            if args.close_watch:
+                paired_exchange(workspace, player, desktop,
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS native close queued with a page request at a retained Dis stop",), timeout=25)
+                if source.read_bytes() != program.encode():
+                    raise RuntimeError(f"{mode}: desktop close changed the workspace source")
+                print(f"PASS {mode}: native close during the Dis Watch page request", flush=True)
                 continue
 
             if args.watch_pages:

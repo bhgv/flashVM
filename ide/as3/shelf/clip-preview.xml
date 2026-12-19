@@ -1,0 +1,8 @@
+<shelf>
+  <menu label="Clip" label_ru="Клип">
+    <command label="Go to Original Scene" label_ru="К исходной сцене" action="library-parent" />
+    <command label="Close" label_ru="Закрыть" action="close" />
+  </menu>
+  <command label="Tasks" label_ru="Задачи" action="tasks" />
+  <command label="Desk" label_ru="Стол" action="desktop" />
+</shelf>

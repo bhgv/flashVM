@@ -1,0 +1,20 @@
+<shelf>
+  <menu label="Key" label_ru="Ключ">
+    <command label="Apply Artwork" label_ru="Применить графику" action="save" />
+    <command label="Go to Clip Timeline" label_ru="К таймлайну клипа" action="library-parent" />
+    <command label="Close" label_ru="Закрыть" action="close" />
+  </menu>
+  <menu label="Edit" label_ru="Правка">
+    <command label="Undo" label_ru="Отменить" action="undo" />
+    <command label="Redo" label_ru="Повторить" action="redo" />
+    <command label="Cut" label_ru="Вырезать" action="cut" />
+    <command label="Copy" label_ru="Копировать" action="copy" />
+    <command label="Paste" label_ru="Вставить" action="paste" />
+  </menu>
+  <menu label="View" label_ru="Вид">
+    <command label="Maximize or restore" label_ru="Развернуть или восстановить" action="maximize" />
+    <command label="Restore and fit all windows" label_ru="Восстановить и вписать все окна" action="show-all" />
+  </menu>
+  <command label="Tasks" label_ru="Задачи" action="tasks" />
+  <command label="Desk" label_ru="Стол" action="desktop" />
+</shelf>

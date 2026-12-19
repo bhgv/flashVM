@@ -1,0 +1,107 @@
+# Copyright (c) 2026 bhgv
+"""Edit nested MovieClip drafts, reopen the saved SVG and export SWF 9.
+Редактировать черновики MovieClip, переоткрыть сохранённый SVG и экспортировать SWF 9.
+"""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from xml.etree import ElementTree
+
+from check_as3_scene_export import read_movie, records
+from check_paired_run_console import ROOT, paired_exchange
+from paired_as3_svg_scenes import NESTED
+
+
+# EN: Include shared placements, an unplaced timeline, and a static clip.
+# RU: Включить размещения символов, неразмещённый таймлайн и статический клип.
+def fixture():
+    scene = NESTED.replace("L|PulseArt|1\nK|1\n", "M|12|4\nL|PulseArt|1\nK|1|2\n")
+    scene = scene.replace("14697540|0|1|~|", "14697540|0|1|00000;10,10|")
+    scene = scene.replace("K|2\n", "P|stamp|1|0|0|1|~|M 0 0 L 15 0 L 15 20 L 0 20 Z\nK|2\n", 1)
+    return scene.replace("L|Back|1\n", (
+        "T|4|Unused|3|unused_link|20|20\nL|Empty|1\nK|1\nE|4\n"
+        "G|5|Still|1\nA|0|2267477|0|1|~|M 0 0 L 20 0 L 20 20 L 0 20 Z\n"
+        "C|5|4|static_link|20|20|~\nL|Back|1\n"
+    ))
+
+
+def run_paired(args, assets, work, mode, source, marker, reopen=False):
+    work.mkdir()
+    original = work / "Scene.svg"
+    original.write_text(source, encoding="utf-8")
+
+    def desktop(connection):
+        return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, "--document", "/Scene.svg",
+                "--", "--native-spawn", mode, assets / "desktop-paired.dis")
+
+    def player(connection):
+        setting = ("FVM_LIBRARY_REOPEN=1",) if reopen else ()
+        return ("env", "LD_PRELOAD=" + str(args.native_events), *setting, args.player, *connection, mode, "--window")
+
+    paired_exchange(work, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                    (marker,), timeout=25)
+    if original.read_bytes() != source.encode():
+        raise RuntimeError(f"{mode}: the original SVG changed")
+
+
+def metadata(source):
+    return ElementTree.fromstring(source).find("{http://www.w3.org/2000/svg}metadata").text
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("disvm", "player", "native-events", "limbo"):
+        parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    args = parser.parse_args()
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+    source = fixture()
+    with TemporaryDirectory(prefix="paired-as3-library-") as directory:
+        root = Path(directory)
+        assets = root / "assets"
+        assets.mkdir()
+        for module in args.disvm.parent.glob("*.dis"):
+            shutil.copyfile(module, assets / module.name)
+        shutil.copytree(ROOT / "ide/assets/fonts", assets / "fonts")
+        (assets / "library.svg").write_text(source, encoding="utf-8")
+        model = assets / "library-model.dis"
+        subprocess.run((args.limbo, "-I" + str(args.disvm.parent / "include/limbo"),
+                        "-o", model, ROOT / "ide/tests/as3-library-model.b"), check=True, timeout=20)
+        prior = None
+        for mode in ("--no-jit", "--jit"):
+            subprocess.run((args.disvm, "--native-spawn", mode, model), cwd=assets, check=True, timeout=15)
+            build = ("--no-jit",) if mode == "--no-jit" else ()
+            subprocess.run((sys.executable, ROOT / "ide/build_as3_view.py", assets / "desktop-view.swf",
+                            "--disvm", args.disvm, *build), check=True, timeout=30)
+            work = root / (mode[2:] + "-edit")
+            run_paired(args, assets, work, mode, source, "PASS native library retained edited child artwork and keys")
+            saved = (work / "Saved.svg").read_text(encoding="utf-8")
+            rows = metadata(saved)
+            new_paths = [line for line in rows.splitlines() if line.startswith("P|~|0|")]
+            if len(new_paths) != 1:
+                raise RuntimeError(f"{mode}: unexpected paths in the edited key")
+            expected = metadata(source)
+            first, next_key = expected.index("K|2\n"), expected.index("K|3\n")
+            expected = (expected[:first] + new_paths[0] + "\nK|3\nK|4\n" +
+                        expected[first + len("K|2\n"):next_key] + expected[next_key + len("K|3\n"):])
+            if rows != expected:
+                raise RuntimeError(f"{mode}: unrelated scene records changed:\n{rows}")
+            work = root / (mode[2:] + "-reopen")
+            run_paired(args, assets, work, mode, saved,
+                       "PASS reopened library timeline and exported its original scene to SWF 9", reopen=True)
+            swf, body, offset = read_movie(work / "Library.swf", 4, 9)
+            tags = list(records(body, offset))
+            if not any(tag == 82 for tag, _ in tags) or sum(tag == 39 for tag, _ in tags) < 3:
+                raise RuntimeError(f"{mode}: exported film does not contain nested definitions and ABC")
+            if prior is not None and swf != prior:
+                raise RuntimeError("SWF 9 bytes differ between the interpreter and JIT")
+            prior = swf
+            print(f"PASS {mode}: nested keys and artwork, exact SVG merge and SWF 9 export", flush=True)
+
+
+if __name__ == "__main__":
+    main()

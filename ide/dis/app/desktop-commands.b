@@ -193,7 +193,14 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
     } else if (command.action == desk->OpenFile || command.action == desk->SaveFile ||
         command.action == Idetools->SaveAs) {
         current := panecall(windows[command.filecommand - 1], panes->Snapshot, "", nil);
-        if (objectdraft(desktop, command.filecommand) != nil && command.action != desk->OpenFile) {
+        bound := librarydraftstate(desktop, command.filecommand);
+        if (bound != nil) {
+            if (command.action == desk->OpenFile) {
+                objectnote(desktop, "Open files from the desktop or scene.", 0);
+            } else {
+                savelibrary(desktop, bound);
+            }
+        } else if (objectdraft(desktop, command.filecommand) != nil && command.action != desk->OpenFile) {
             saveobjectscript(desktop, command.filecommand, current.revision);
         } else if (current.kind == panes->Editor || current.kind == panes->Vector) {
             if (command.action == desk->SaveFile && current.path != "" && !desktop.shift) {

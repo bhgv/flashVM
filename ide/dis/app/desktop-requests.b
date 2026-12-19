@@ -253,6 +253,11 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
             changeappearance(desktop, event.second);
             return 1;
         }
+        if (event.first == desk->ChromeLibrary) {
+            openlibrary(desktop, event);
+            desktop.refresh = 1;
+            return 1;
+        }
         if (event.first == desk->ChromeObject) {
             openobjectscript(desktop, event);
             desktop.refresh = 1;
@@ -261,7 +266,8 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         if (event.first == desk->ChromeScene && len event.text == 8) {
             (valid, slot) := codec->parseword(array of byte event.text, 0);
             if (valid && slot == desktop.active && slot >= 1 && slot <= len windows &&
-                windows[slot - 1] != nil && desktop.shown[slot - 1].kind == panes->Vector) {
+                windows[slot - 1] != nil && desktop.shown[slot - 1].kind == panes->Vector &&
+                librarydraftstate(desktop, slot) == nil) {
                 if (event.second == panes->ReadSceneDestination || event.second == panes->ExportSceneAS3) {
                     beginvectorfield(desktop, slot, event.second);
                 } else if (event.second == panes->PreviewScene || event.second == panes->PreviewSceneAS3) {

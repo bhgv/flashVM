@@ -84,3 +84,41 @@ vectorappearancecontrol(vector: Idevector, doc: ref Idevector->Document, event: 
     }
     return (vectorstatus(vector->applyappearance(doc, event.text)), "");
 }
+
+# Apply one copied authoring key to a borrowed pane-owned document. Tool/style
+# changes require an idle gesture and do not alter source, history or saved state.
+# Used by explicit Key and asynchronous/batched SDL Text input; no UI/I/O occurs.
+vectorstyle(vector: Idevector, doc: ref Idevector->Document, key: int)
+{
+    if (len doc.points != 0) {
+        return;
+    }
+    if (key == 66 || key == 80 || key == 82 || key == 69 || key == 76 || (key >= 49 && key <= 54)) {
+        vector->finish(doc);
+    }
+    if (key == 86 || key == 78) {
+        vector->finish(doc);
+        doc.tool = vector->Select;
+        if (key == 78) {
+            doc.tool = vector->Nodes;
+        }
+    } else if (key == 66) {
+        doc.tool = vector->Brush;
+    } else if (key == 80) {
+        doc.tool = vector->Pen;
+    } else if (key == 82) {
+        doc.tool = vector->Rectangle;
+    } else if (key == 69) {
+        doc.tool = vector->Ellipse;
+    } else if (key == 76) {
+        doc.tool = vector->Line;
+    } else if (key == 70) {
+        doc.fill = !doc.fill;
+    } else if (key >= 49 && key <= 54) {
+        doc.color = vectorcolor(key - 49);
+    } else if ((key == 187 || key == 107) && doc.width < 32) {
+        doc.width++;
+    } else if ((key == 189 || key == 109) && doc.width > 1) {
+        doc.width--;
+    }
+}

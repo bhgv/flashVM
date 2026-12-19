@@ -8,16 +8,6 @@
 
 static int step;
 
-static void native_close(SDL_Renderer *renderer)
-{
-    SDL_Window *window = SDL_RenderGetWindow(renderer);
-    SDL_Event event = {0};
-    event.type = SDL_WINDOWEVENT;
-    event.window.event = SDL_WINDOWEVENT_CLOSE;
-    event.window.windowID = SDL_GetWindowID(window);
-    post(&event);
-}
-
 static void file_dialog(SDL_Renderer *renderer)
 {
     int x, y;
@@ -34,7 +24,7 @@ static void file_dialog(SDL_Renderer *renderer)
     case 2:
         if (pixel(renderer, 660, 283) != 0x293d53) { return; }
         puts("PASS native close arrived while the file field was open");
-        native_close(renderer);
+        close_native_window(renderer);
         break;
     default:
         return;
@@ -54,7 +44,7 @@ static void dirty_source(SDL_Renderer *renderer)
         click(x + 54, y + 31);
         select_all();
         type_text("trace(999);");
-        native_close(renderer);
+        close_native_window(renderer);
         break;
     case 1:
         if (confirmation != 0x293d53) { return; }
@@ -62,7 +52,7 @@ static void dirty_source(SDL_Renderer *renderer)
         break;
     case 2:
         if (confirmation == 0x293d53) { return; }
-        native_close(renderer);
+        close_native_window(renderer);
         break;
     case 3:
         if (confirmation != 0x293d53) { return; }

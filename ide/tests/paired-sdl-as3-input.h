@@ -22,6 +22,18 @@ static void post(SDL_Event *event)
 }
 
 
+/* EN: Deliver a native close to the window owned by the active renderer.
+ * RU: Передать штатное событие закрытия окну активного владельца отрисовки. */
+static void close_native_window(SDL_Renderer *renderer)
+{
+    SDL_Window *window = SDL_RenderGetWindow(renderer);
+    SDL_Event event = {0};
+    event.type = SDL_WINDOWEVENT;
+    event.window.event = SDL_WINDOWEVENT_CLOSE;
+    event.window.windowID = SDL_GetWindowID(window);
+    post(&event);
+}
+
 /* EN: Click one point in native window pixels.
  * RU: Щёлкнуть в точке нативного окна в пикселях. */
 static void click(int x, int y)

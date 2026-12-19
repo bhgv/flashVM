@@ -42,6 +42,7 @@ Idedeskpane: module
     ExportSceneAS3: con 86;  # Open an export field for SWF 9 / открыть поле экспорта SWF 9.
     ReadObjectScript, ApplyObjectScript: con iota + 87; # Read a placement or update its bound dialect / код объекта.
     MakeObjectClip: con 90; # Wrap a standalone SVG path / превратить плоский SVG-контур в клип.
+    ReadLibraryClip, ApplyLibraryClip, ReadKeyArt, ApplyKeyArt: con iota + 91;
     StrokePoints: con 0; # Five hex digits per logical point.
     StrokeTimed: con 1; # Appends six digits of elapsed time.
     StrokeOutline: con 2; # Canonical outline bytes.
@@ -141,6 +142,7 @@ Idedeskpane: module
     # Notified vector replies expose immutable parts and ink fence instead of
     # copying the complete drawing string. No mutable document or native pointer
     # is sent through readiness notifications.
+    startlibrary: fn(text: string, mode: int, notices: chan of int, identity: int): chan of Request;
     startnotified: fn(kind: int, path, text: string, notices: chan of int,
                       identity: int): chan of Request;
 };

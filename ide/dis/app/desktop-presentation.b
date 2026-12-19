@@ -227,7 +227,7 @@ presentdesktop(desktop: ref DesktopState)
                         shown[slot].kind == panes->Terminal || shown[slot].kind == panes->Vector)) {
                         textmetadata(codec, output, desktop.view.ticket, slot + 1, windows[slot],
                             desktop.textowners, desktop.textids,
-                            shown[slot], desktop.active, desktop.draftnames[slot], objectdraft(desktop, slot+1) != nil);
+                            shown[slot], desktop.active, desktop.draftnames[slot], bounddraftmode(desktop, slot+1));
                     }
                 }
             }

@@ -253,12 +253,17 @@ presentation packages. SWF 9 is the AS3 target.
 | 7. Help and everyday desktop | Port the welcome screen, help, lessons, recent files, theme and language settings, zoom, fonts and other shell actions. | Launch with an empty workspace and again with saved settings. Check keyboard, mouse, zoom and touch on available target configurations. |
 | 8. Comparison and release | Run the same workflows in both packages, compare behavior and measure both under the same load. Make AS3 the default after acceptance and retain the AS2 launcher path. | Verify installed packages, the regression matrix, timings and the switch back to AS2. |
 
+The AS3 right shelf opens the MovieClip catalog, including unplaced
+definitions. A native SDL replay edits a nested timeline and its key artwork,
+then saves, reopens and exports the scene as SWF 9 in both modes. Native
+Close also retires a paused Dis session with a Watch page request queued.
+
 **Remaining acceptance**
 
 - Finish the remaining gesture and inspector scenarios, including crash reports
   and shutdown with pending debugger operations.
-- Add a library view for browsing definitions and editing artwork and keys in
-  nested MovieClip timelines.
+- Extend the library catalog's static MovieClip previews to artwork editing
+  and cover nested timelines with bitmap exposures.
 - Verify zoom and physical touch before release.
 - Compare input latency and frame time under matching workloads, complete the
   installed-package matrix on x86-64, arm64 and riscv64, then make AS3 the default.

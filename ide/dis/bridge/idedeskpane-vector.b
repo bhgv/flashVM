@@ -7,14 +7,14 @@
 # All UI/document commands arrive through the ordinary pane channel. File calls
 # may block this owner. No native graphics/VM pointer or mutable path is shared.
 servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Document,
-            sys: Sys, files: Idefileops, path: string, notices: chan of int, identity: int)
+            sys: Sys, files: Idefileops, path: string, mode: int, notices: chan of int, identity: int)
 {
     labels := load Idevectorlabels Idevectorlabels->PATH;
     if (labels == nil) {
         raise "fail: vector tool labels";
     }
     control := 0;
-    cursor := ref SceneCursor(nil, 1, 0, "", nil, nil, 0, 0, nil, nil);
+    cursor := ref SceneCursor(nil, 1, 0, "", nil, nil, 0, 0, nil, nil, mode);
     diagnostic := "";
     inkack := 0; # Highest adopted native token; fence follows the actual outgoing wire.
     native: Unibus;
@@ -109,6 +109,17 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         } else if (request.operation == FetchSource) {
             # EN/RU: Canonical file snapshot / Канонический снимок файла.
             transfer = vector->svg(doc);
+        } else if (request.operation == AcceptBoundSource && (mode == 1 || mode == 2)) {
+            status = Idecore->Conflict;
+            if (request.event != nil && request.event.flags == doc.revision && !len doc.points) {
+                doc.saved = doc.revision;
+                status = Idecore->Ok;
+            }
+        } else if (mode && (request.operation == Open || request.operation == SyncSource || request.operation == Save)) {
+            status = Idecore->Conflict;
+        } else if (request.operation == VectorControl && request.event != nil &&
+            request.event.code >= ReadLibraryClip && request.event.code <= ApplyKeyArt) {
+            (status, transfer) = librarycontrol(cursor, vector, doc, request, sys);
         } else if (request.operation == SyncSource) {
             # EN/RU: Validate a frozen AS drawing before saving / Проверить снимок AS перед записью.
             e := request.event;
@@ -123,7 +134,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
                 }
             }
         } else if (request.operation == VectorControl && request.event != nil &&
-            request.event.code >= ReadObjectScript && request.event.code <= MakeObjectClip) {
+            !mode && request.event.code >= ReadObjectScript && request.event.code <= MakeObjectClip) {
             (status, transfer) = objectscriptcontrol(cursor, vector, doc, request.event, sys);
         } else if (request.operation == VectorControl && request.event != nil &&
             ((request.event.code >= ScenePrevious && request.event.code <= ScenePlay) ||
@@ -390,11 +401,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         if (request.operation == Snapshot && request.text == "paired") {
             parts = vector->pairedparts(doc);
             colors = vectorpaint(codec, doc.shapes);
-            colors = scenedeclaration(codec, cursor) + colors;
-            if (doc.tool == vector->Select && doc.edit != nil &&
-                doc.edit.selected >= 0 && doc.edit.selected < len doc.shapes) {
-                colors = selectedopacity(codec, doc.shapes[doc.edit.selected]) + colors;
-            }
+            colors = vectorpresentation(cursor, vector, doc, codec, colors);
         } else {
             parts = vector->wireparts(doc);
         }
@@ -429,45 +436,6 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         }
     }
 }
-
-# Apply one copied authoring key to a borrowed pane-owned document. Tool/style
-# changes require an idle gesture and do not alter source, history or saved state.
-# Used by explicit Key and asynchronous/batched SDL Text input; no UI/I/O occurs.
-vectorstyle(vector: Idevector, doc: ref Idevector->Document, key: int)
-{
-    if (len doc.points != 0) {
-        return;
-    }
-    if (key == 66 || key == 80 || key == 82 || key == 69 || key == 76 || (key >= 49 && key <= 54)) {
-        vector->finish(doc);
-    }
-    if (key == 86 || key == 78) {
-        vector->finish(doc);
-        doc.tool = vector->Select;
-        if (key == 78) {
-            doc.tool = vector->Nodes;
-        }
-    } else if (key == 66) {
-        doc.tool = vector->Brush;
-    } else if (key == 80) {
-        doc.tool = vector->Pen;
-    } else if (key == 82) {
-        doc.tool = vector->Rectangle;
-    } else if (key == 69) {
-        doc.tool = vector->Ellipse;
-    } else if (key == 76) {
-        doc.tool = vector->Line;
-    } else if (key == 70) {
-        doc.fill = !doc.fill;
-    } else if (key >= 49 && key <= 54) {
-        doc.color = vectorcolor(key - 49);
-    } else if ((key == 187 || key == 107) && doc.width < 32) {
-        doc.width++;
-    } else if ((key == 189 || key == 109) && doc.width > 1) {
-        doc.width--;
-    }
-}
-
 
 # Translate the pure model's local status namespace into the shared pane contract.
 # No model constants are leaked as unrelated Idecore status values.

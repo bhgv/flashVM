@@ -55,7 +55,7 @@ static void advance_mixed(SDL_Renderer *renderer)
             }
             if (shelf == 0)
             {
-                if (pixel(renderer, 947, 247) != 0x202e40)
+                if (pixel(renderer, 947, 280) != 0x202e40)
                 {
                     return;
                 }
