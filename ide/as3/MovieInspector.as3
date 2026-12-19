@@ -28,6 +28,8 @@ package desktop {
         private var restorePending:Boolean = false; // EN/RU: Pending replacement point / ожидающая подтверждения точка замены.
         private var unavailable:Number = 0; // EN/RU: Unmapped points after Apply / несовпавшие точки после Apply.
         private var pointLine:Number = 0; // EN/RU: Line of outstanding change / строка запроса точки.
+        private var pointCondition:String = ""; // EN/RU: Submitted source condition / отправленное условие.
+        private var conditionOpen:Boolean = false; // EN/RU: Value editor holds a point draft / поле содержит условие точки.
         private var pointEnabled:Boolean = false; // EN/RU: Requested presence of the source point / запрошенная точка.
         private var pointPending:Boolean = false; // EN/RU: Waiting for guest acknowledgement / ожидание подтверждения гостя.
         private var location:*; // EN/RU: Stopped source / исходник остановки.
@@ -153,7 +155,7 @@ package desktop {
                 point = points[index];
                 unit = replacement.indexOf(previous[point[0]]);
                 if (unit > 0) {
-                    mapped.push([unit, point[1]]);
+                    mapped.push([unit, point[1], point[2]]);
                 }
             }
             this.restoring = mapped;
@@ -188,14 +190,14 @@ package desktop {
                 return true;
             }
             point = mapped[this.restoreIndex];
-            this.restorePending = port.setMovieDebugPoint(guest, point[0], point[1], 1);
+            this.restorePending = port.setMovieDebugPoint(guest, point[0], point[1], 1, point[2]);
             return false;
         }
 
 
         // EN: Submit the entered line to the exact guest whose source unit is displayed.
         // RU: Передать введённую строку гостю, чья единица исходника показана.
-        public function point(port:*, guest:*, enabled:Boolean):void {
+        public function point(port:*, guest:*, enabled:Boolean, conditional:Boolean):void {
             var entry:* = this.lineEntry;
             var note:* = this.pointNote;
             var line:Number = Number(entry.text);
@@ -207,14 +209,47 @@ package desktop {
                 note.backgroundColor = 0x623b36;
                 return;
             }
-            if (port.setMovieDebugPoint(guest, this.unit, line, enabled ? 1 : 0)) {
+            if (conditional && enabled) {
+                this.openCondition(line);
+                return;
+            }
+            this.sendPoint(port, guest, line, enabled, "");
+        }
+
+
+        // EN: Submit an unconditional or conditional point to the owner and await its acknowledgement.
+        // RU: Передать точку с условием или без условия владельцу и дождаться подтверждения.
+        private function sendPoint(port:*, guest:*, line:Number, enabled:Boolean, condition:String):Boolean {
+            var note:* = this.pointNote;
+            if (guest != null && !this.pointPending &&
+                port.setMovieDebugPoint(guest, this.unit, line, enabled ? 1 : 0, condition)) {
                 this.pointPending = true;
                 this.pointUnit = this.unit;
                 this.pointLine = line;
                 this.pointEnabled = enabled;
+                this.pointCondition = condition;
                 note.text = "Waiting for line " + line;
                 note.backgroundColor = 0x26374a;
+                return true;
             }
+            return false;
+        }
+
+
+        // EN: Reopen the last accepted condition for the selected unit and line, or start empty.
+        // RU: Открыть последнее подтверждённое условие модуля и строки либо пустое поле.
+        private function openCondition(line:Number):void {
+            var points:* = this.points;
+            var point:* = null;
+            var text:String = "";
+            for (var index:Number = 0; index < points.length; index = index + 1) {
+                point = points[index];
+                if (point[0] == this.unit && point[1] == line) {
+                    text = point[2];
+                }
+            }
+            this.openValue([line, "", "", "Breakpoint condition", text]);
+            this.conditionOpen = true;
         }
 
 
@@ -251,12 +286,14 @@ package desktop {
                 if (point[0] == this.pointUnit && point[1] == this.pointLine) {
                     if (!this.pointEnabled) {
                         points.splice(index, 1);
+                    } else {
+                        point[2] = this.pointCondition;
                     }
                     return;
                 }
             }
             if (this.pointEnabled) {
-                points.push([this.pointUnit, this.pointLine]);
+                points.push([this.pointUnit, this.pointLine, this.pointCondition]);
             }
         }
 
@@ -299,7 +336,7 @@ package desktop {
 
         // EN: Consume the inspector toggle or a frame navigation key at a retained stop.
         // RU: Обработать переключение инспектора или выбор кадра во время остановки.
-        public function key(code:Number, ctrl:Boolean, port:*, guest:*):Boolean {
+        public function key(code:Number, ctrl:Boolean, shift:Boolean, port:*, guest:*):Boolean {
             var frames:* = this.frames;
             var watch:* = this.watch;
             var locals:* = this.locals;
@@ -313,7 +350,13 @@ package desktop {
                 this.paint();
                 return true;
             }
+            var action:Number = WatchValueFormat.command(code, ctrl, shift);
             if (this.visible && this.watchShown) {
+                if (action != 0) {
+                    watch.valueCommand(action, port);
+                    this.paint();
+                    return true;
+                }
                 if (!ctrl && code == 113 && guest != null && port.editMovieDebugValue != null) {
                     this.openValue(watch.editTarget());
                     return true;
@@ -380,6 +423,7 @@ package desktop {
         private function hideValue():void {
             var input:* = this.valueInput;
             this.valueTarget = null;
+            this.conditionOpen = false;
             this.valueAccepted = false;
             input.visible = false;
         }
@@ -404,6 +448,13 @@ package desktop {
             }
             if (code != 118) {
                 return false;
+            }
+            if (this.conditionOpen) {
+                if (this.sendPoint(port, guest, target[0], true, input.text)) {
+                    this.hideValue();
+                    this.decode(this.raw);
+                }
+                return true;
             }
             if (guest != null && port.editMovieDebugValue(guest, target[0], target[1], target[2], target[3], input.text)) {
                 this.valueAccepted = true;

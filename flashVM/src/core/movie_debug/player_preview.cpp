@@ -378,7 +378,8 @@ FVM_Result terminal_control(FVM_Context *owner, FVM_Object *, unsigned argc, con
 FVM_Result terminal_source_point(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
     FVM_Value *out, void *)
 {
-    return preview_command(owner, argc, args, 3, "point", 0, out);
+    const unsigned operands = argc == 5 ? 4 : 3;
+    return preview_command(owner, argc, args, operands, "point", 0, out);
 }
 
 

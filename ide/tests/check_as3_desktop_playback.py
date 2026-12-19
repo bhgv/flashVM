@@ -155,7 +155,8 @@ def main():
                      "PASS AS3 selected the exact Unicode line from the compiled source",
                      "PASS AS3 closed a Debug Movie while the guest was stopped") if args.debug else ()
             if args.apply:
-                stops += ("PASS AS3 rejected an invalid draft while the old guest remained stopped",
+                stops += ("PASS AS3 guest rejected an invalid breakpoint condition",
+                          "PASS AS3 rejected an invalid draft while the old guest remained stopped",
                           "PASS AS3 installed a rebuilt SWF at its entry stop",
                           "PASS AS3 restored the breakpoint in the rebuilt SWF")
             elif args.debug:
@@ -163,7 +164,8 @@ def main():
             if args.watch:
                 stops += ("PASS AS3 Watch expanded the caller's captured array",
                           "PASS AS3 Watch loaded additional fields from the stopped guest",
-                          "PASS AS3 Watch replaced a stopped array value and read it from the fresh VM snapshot")
+                          "PASS AS3 Watch replaced a stopped array value and read it from the fresh VM snapshot",
+                          "PASS AS3 copied the edited SWF value in binary")
             markers = (*stops, "PASS AS3 presented the compiled SWF and guest trace",
                        "PASS AS3 forwarded the pointer to the SWF guest",
                        "PASS AS3 closed the guest movie and returned to the source")

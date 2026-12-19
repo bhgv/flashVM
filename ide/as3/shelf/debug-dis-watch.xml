@@ -8,7 +8,17 @@
   <command label="Caller" label_ru="Вызывающий" action="older" />
   <command label="Callee" label_ru="Вызванный" action="newer" />
   <command label="Edit value" label_ru="Изменить" action="edit" />
-  <command label="Close" label_ru="Закрыть" action="close" />
+  <row>
+    <command label="Close" label_ru="Закрыть" action="close" />
+    <menu label="Value" label_ru="Вид">
+      <command label="Original value" label_ru="Исходный вид" action="original-value" />
+      <command label="Decimal" label_ru="Десятичный" action="decimal-value" />
+      <command label="Hexadecimal" label_ru="Шестнадцатеричный" action="hex-value" />
+      <command label="Binary" label_ru="Двоичный" action="binary-value" />
+      <command label="Copy value" label_ru="Копировать значение" action="copy-value" />
+      <command label="Copy path" label_ru="Копировать путь" action="copy-path" />
+    </menu>
+  </row>
   <command label="Step into" label_ru="Шаг внутрь" action="step" />
   <command label="Step over" label_ru="Шаг через" action="over" />
   <command label="Restart" label_ru="Заново" action="restart" />

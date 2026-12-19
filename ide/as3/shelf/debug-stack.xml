@@ -12,5 +12,8 @@
   <command label="Clear break" label_ru="Снять точку" action="clear" />
   <command label="Caller" label_ru="Вызывающий" action="caller" />
   <command label="Callee" label_ru="Вызванный" action="callee" />
-  <command label="Stack" label_ru="Стек" action="stack" />
+  <row>
+    <command label="Stack" label_ru="Стек" action="stack" />
+    <command label="If…" label_ru="Если…" action="condition" />
+  </row>
 </shelf>

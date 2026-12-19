@@ -1,0 +1,161 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Format copied Dis scalars without altering the raw debugger value.
+ * RU: Форматировать копии скаляров Dis, сохраняя исходные значения отладчика.
+ */
+package desktop {
+
+
+    // EN: Keep integral conversion exact through 64 bits. Only floating values pass through Number.
+    // RU: Сохранять точность целых до 64 бит. Преобразовывать в Number только дробные значения.
+    public final class WatchValueFormat {
+
+
+        // EN: Select decimal, hex or binary for numeric types. Format zero restores the wire display.
+        // RU: Выбрать десятичный, двоичный или шестнадцатеричный вид числа. Ноль восстанавливает вид из канала.
+        public static function text(row:*, format:Number):String {
+            return WatchValueFormat.scalar(row[1], MovieDebugData.text(row[3]), format);
+        }
+
+
+        // EN: Format a previously decoded primitive without reading or evaluating the target.
+        // RU: Форматировать уже декодированный примитив без чтения или исполнения цели.
+        public static function scalar(kind:String, value:String, format:Number):String {
+            var number:Number = 0;
+            if (format == 0) {
+                return value;
+            }
+            if (kind == "word" || kind == "byte" || kind == "big") {
+                return WatchValueFormat.integer(value, format);
+            }
+            if (kind == "number" && format != 10) {
+                number = Number(value);
+                if (number - number == 0) {
+                    return WatchValueFormat.floating(number, format);
+                }
+            }
+            return value;
+        }
+
+
+        // EN: Resolve shared Watch display shortcuts. Zero means the command is unrelated.
+        // RU: Распознать общие команды вида Watch. Ноль означает чужую команду.
+        public static function command(code:Number, ctrl:Boolean, shift:Boolean):Number {
+            if (!ctrl) {
+                return 0;
+            }
+            if (code >= 48 && code <= 51) {
+                return code - 47;
+            }
+            return shift && code == 67 ? 5 : shift && code == 88 ? 6 : 0;
+        }
+
+
+        // EN: Resolve the selected command to the internal display base.
+        // RU: Преобразовать команду в основание представления.
+        public static function base(command:Number):Number {
+            return command == 1 ? 0 : command == 2 ? 10 : command == 3 ? 16 : 2;
+        }
+
+
+        // EN: Decode the owner path into source-style field names and array indices for copying.
+        // RU: Декодировать путь владельца в имена полей и индексы массива для копирования.
+        public static function path(encoded:String):String {
+            var fields:* = encoded.split("/");
+            var member:String = "";
+            var result:String = "";
+            for (var index:Number = 0; index < fields.length; index = index + 1) {
+                member = MovieDebugData.text(fields[index]);
+                result = result + (index == 0 || member.charAt(0) == "[" ? "" : ".") + member;
+            }
+            return result;
+        }
+
+
+        // EN: Convert a signed or unsigned hex payload without rounding any of its bits.
+        // RU: Преобразовать знаковый или беззнаковый hex без округления битов.
+        private static function integer(value:String, base:Number):String {
+            var alphabet:* = "0123456789abcdef";
+            if (base == 16) {
+                return value;
+            }
+            var sign:String = value.charAt(0) == "-" ? "-" : "";
+            var digits:String = value.substr(sign.length);
+            if (digits.substr(0, 2) != "0x" || digits.length < 3 || digits.length > 18) {
+                return value;
+            }
+            var decimal:* = [0];
+            var binary:String = "";
+            var nibble:Number = 0;
+            var bit:Number = 0;
+            var carry:Number = 0;
+            var place:Number = 0;
+            var product:Number = 0;
+            for (var index:Number = 2; index < digits.length; index = index + 1) {
+                nibble = alphabet.indexOf(digits.charAt(index));
+                if (nibble < 0) {
+                    return value;
+                }
+                if (base == 2) {
+                    for (bit = 8; bit > 0; bit = bit >> 1) {
+                        if (binary != "" || (nibble & bit) != 0) {
+                            binary = binary + ((nibble & bit) != 0 ? "1" : "0");
+                        }
+                    }
+                } else {
+                    carry = nibble;
+                    for (place = 0; place < decimal.length || carry > 0; place = place + 1) {
+                        product = (place < decimal.length ? decimal[place] * 16 : 0) + carry;
+                        decimal[place] = product % 10;
+                        carry = Math.floor(product / 10);
+                    }
+                }
+            }
+            return base == 2 ? sign + "0b" + (binary == "" ? "0" : binary) : sign + decimal.reverse().join("");
+        }
+
+
+        // EN: Write a finite number in base 2 or 16 with a bounded mantissa and optional exponent.
+        // RU: Записать конечное число по основанию 2 или 16 с ограниченной мантиссой и показателем.
+        private static function floating(number:Number, base:Number):String {
+            var alphabet:* = "0123456789abcdef";
+            var prefix:String = (number < 0 ? "-" : "") + (base == 2 ? "0b" : "0x");
+            var magnitude:Number = Math.abs(number);
+            var exponent:Number = 0;
+            var limit:Number = Math.pow(base, 40);
+            while (magnitude >= limit) {
+                magnitude = magnitude / base;
+                exponent = exponent + 1;
+            }
+            if (magnitude > 0 && magnitude < 1 / limit) {
+                while (magnitude < 1) {
+                    magnitude = magnitude * base;
+                    exponent = exponent - 1;
+                }
+            }
+            var whole:Number = Math.floor(magnitude);
+            var integer:Number = whole;
+            var result:String = alphabet.charAt(integer % base);
+            var fraction:Number = magnitude - whole;
+            var digit:Number = 0;
+            var index:Number = 0;
+            integer = Math.floor(integer / base);
+            while (integer > 0) {
+                result = alphabet.charAt(integer % base) + result;
+                integer = Math.floor(integer / base);
+            }
+            if (fraction > 0) {
+                result = result + ".";
+                for (index = 0; fraction > 0 && index < 64; index = index + 1) {
+                    fraction = fraction * base;
+                    digit = Math.floor(fraction);
+                    result = result + alphabet.charAt(digit);
+                    fraction = fraction - digit;
+                }
+                if (fraction > 0) {
+                    result = result + "…";
+                }
+            }
+            return prefix + result + (exponent != 0 ? " × " + base + "^" + exponent : "");
+        }
+    }
+}

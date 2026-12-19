@@ -44,6 +44,7 @@ package desktop {
                 ["source", 71, true, false],
                 ["set", 120, false, false],
                 ["clear", 120, false, true],
+                ["condition", 120, true, false],
                 ["next-task", 84, true, false],
                 ["prev-task", 84, true, true],
                 ["up", 38, false, false],
@@ -64,7 +65,13 @@ package desktop {
                 ["prev-file", 33, true, false],
                 ["select", 65, true, false],
                 ["cut", 88, true, false],
-                ["paste", 86, true, false]
+                ["paste", 86, true, false],
+                ["original-value", 48, true, false],
+                ["decimal-value", 49, true, false],
+                ["hex-value", 50, true, false],
+                ["binary-value", 51, true, false],
+                ["copy-value", 67, true, true],
+                ["copy-path", 88, true, true]
             ];
         }
 

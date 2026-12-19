@@ -23,6 +23,7 @@ MARKERS = (
     "PASS AS3 stepped the attached FlashVM to another source location",
     "PASS AS3 browsed a copied object in attached FlashVM Watch",
     "PASS AS3 read another page from the same attached stop",
+    "PASS AS3 copied a binary value from the attached Watch",
     "PASS AS3 set a breakpoint from the selected embedded source line",
     "PASS AS3 detached the FlashVM and returned to the desktop",
 )  # EN/RU: Exact reports from native SDL replay / точные отчёты прогона SDL.
@@ -75,7 +76,7 @@ def main():
         markers = TASK_MARKERS if args.tasks else CLOSE_MARKERS if args.close_watch else MARKERS
         if args.close_breakpoint:
             os.environ["FVM_CLOSE_ATTACHED_POINT"] = "1"
-            markers = MARKERS[:8] + ("PASS native close queued with an attached breakpoint change",)
+            markers = MARKERS[:9] + ("PASS native close queued with an attached breakpoint change",)
         for mode in ("--no-jit", "--jit"):
             work = root / mode[2:]
             assets = work / "assets"

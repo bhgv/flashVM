@@ -228,6 +228,31 @@ static void advance(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 read another page from the same attached stop");
+        for (int row = 0; row < 3; ++row)
+        {
+            inspector_action(1, SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+        }
+        if (getenv("FVM_REPLAY_INSPECTOR_SHELF") != NULL)
+        {
+            click(907, 317);
+            click(670, 415);
+            click(907, 317);
+            click(670, 447);
+        }
+        else
+        {
+            chord(SDLK_3, SDL_SCANCODE_3, KMOD_CTRL);
+            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL | KMOD_SHIFT);
+        }
+        stage = 22;
+        break;
+    case 23:
+        if (!copied("0b1111101000") || stopped(renderer) != watch_stop)
+        {
+            return;
+        }
+        puts("PASS AS3 copied a binary value from the attached Watch");
+        stage = 14;
         inspector_action(9, SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
         break;
     case 15:

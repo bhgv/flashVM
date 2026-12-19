@@ -243,7 +243,7 @@ package desktop {
             if (tasks.waiting() && event.keyCode != 27 && !(event.keyCode == 116 && event.shiftKey)) {
                 return true;
             }
-            if (this.debugging && inspector.key(event.keyCode, event.ctrlKey, port, guest)) {
+            if (this.debugging && inspector.key(event.keyCode, event.ctrlKey, event.shiftKey, port, guest)) {
                 event.preventDefault();
                 return true;
             }
@@ -256,7 +256,7 @@ package desktop {
                 this.closing = true;
             } else if (this.debugging && guest != null) {
                 if (event.keyCode == 120 && port.setMovieDebugPoint != null) {
-                    inspector.point(port, guest, !event.shiftKey);
+                    inspector.point(port, guest, !event.shiftKey, event.ctrlKey);
                 }
                 if (event.keyCode == 116) {
                     command = 2;

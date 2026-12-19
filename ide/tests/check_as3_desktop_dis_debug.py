@@ -66,8 +66,11 @@ def main():
     scenarios.add_argument("--stop-edit", action="store_true", help="stop with a scalar Watch write in flight")
     scenarios.add_argument("--close-edit", action="store_true", help="close the desktop during a scalar Watch write")
     scenarios.add_argument("--restart-edit", action="store_true", help="restart and inspect a fresh scalar during a write")
+    parser.add_argument("--formats", action="store_true", help="check numerical formats and clipboard with --watch")
     parser.add_argument("--inspector-shelf", action="store_true", help="click the contextual debugger column instead of using inspector shortcuts")
     args = parser.parse_args()
+    if args.formats and not args.watch:
+        parser.error("--formats requires --watch")
     os.environ.pop("FVM_REPLAY_INSPECTOR_SHELF", None)
     if args.inspector_shelf:
         os.environ["FVM_REPLAY_INSPECTOR_SHELF"] = "1"
@@ -75,6 +78,8 @@ def main():
     program, scenario = PROGRAM, ()
     if editing:
         program, scenario = WATCH, ("FVM_PAIRED_TEST_DIS_WATCH=edit",)
+        if args.formats:
+            scenario += ("FVM_REPLAY_DIS_FORMAT=1",)
         if args.stop_edit:
             scenario += ("FVM_STOP_DURING_WATCH_EDIT=1",)
         if args.close_edit:
@@ -114,6 +119,8 @@ def main():
 
             if editing:
                 markers = ("PASS AS3 opened the retained Dis Watch graph", "PASS AS3 received a typed Dis Watch refusal")
+                if args.formats:
+                    markers += ("PASS AS3 formatted and copied a Dis scalar and its path",)
                 if args.close_edit:
                     markers += ("PASS native close queued with a Dis scalar write",)
                 elif args.restart_edit:

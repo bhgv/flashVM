@@ -115,7 +115,33 @@ static int check_watch(SDL_Renderer *renderer)
             return 0;
         }
         puts("PASS AS3 Watch replaced a stopped array value and read it from the fresh VM snapshot");
-        inspector_action(9, SDLK_F12, SDL_SCANCODE_F12, KMOD_CTRL);
+        if (getenv("FVM_REPLAY_INSPECTOR_SHELF") != NULL)
+        {
+            click(907, 349);
+            click(670, 447);
+            click(907, 349);
+            click(670, 479);
+        }
+        else
+        {
+            chord(SDLK_3, SDL_SCANCODE_3, KMOD_CTRL);
+            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL | KMOD_SHIFT);
+        }
+        break;
+    case 8:
+        if (!copied_watch("0b10001110000010"))
+        {
+            return 0;
+        }
+        puts("PASS AS3 copied the edited SWF value in binary");
+        if (getenv("FVM_REPLAY_INSPECTOR_SHELF") != NULL)
+        {
+            click(855, 349);
+        }
+        else
+        {
+            chord(SDLK_F12, SDL_SCANCODE_F12, KMOD_CTRL);
+        }
         break;
     default:
         return pixel(renderer, 791, 380) == 0x233d48;

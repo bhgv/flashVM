@@ -236,7 +236,11 @@ package desktop {
             if (code == 116 || code == 117 || code == 122) {
                 return "";
             }
-            if (event.ctrlKey && code == 67 && port.editorClipboard != null) {
+            var action:Number = WatchValueFormat.command(code, event.ctrlKey, event.shiftKey);
+            if (action != 0 && this.token != 0) {
+                watch.valueCommand(action, port);
+                this.paint();
+            } else if (event.ctrlKey && code == 67 && port.editorClipboard != null) {
                 port.editorClipboard(field.text);
             } else if (this.token != 0 && maySend && code == 34 && this.query == "") {
                 return "0000003a";

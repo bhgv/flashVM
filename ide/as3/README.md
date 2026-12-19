@@ -102,6 +102,17 @@ inspector is read-only. Choose **Source** to browse the embedded files.
 returns from Watch to the stack and breakpoint controls. The [XML files](shelf)
 use the desktop language. The main shelf flyout takes precedence while open.
 
+In each Watch, use the **Value** menu for the selected row.
+Ctrl+0 restores the original display. Ctrl+1, Ctrl+2 and Ctrl+3 choose
+decimal, hexadecimal and binary. Ctrl+Shift+C copies the value.
+Ctrl+Shift+X copies its path. Display formats apply to the current
+stop's copy. The edit field uses the original value.
+
+In the local Debug Movie stack, enter a line and select **If…** or
+Ctrl+F9. Enter the condition and choose **Apply**. An empty condition
+sets an ordinary breakpoint. Rebuild preserves the accepted condition
+when the breakpoint can be mapped to the replacement SWF.
+
 With a Limbo source active, **Build → Debug** or F5 builds the live
 source and stops an IDE-owned Dis task at entry. The header shows the selected
 task and instruction. F5 continues, F6 pauses, F11 steps into the next source

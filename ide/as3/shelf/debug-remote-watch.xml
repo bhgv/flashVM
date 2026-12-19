@@ -7,7 +7,17 @@
   <command label="Copy" label_ru="Копировать" action="copy" />
   <command label="Caller" label_ru="Вызывающий" action="older" />
   <command label="Callee" label_ru="Вызванный" action="newer" />
-  <command label="Close" label_ru="Закрыть" action="close" />
+  <row>
+    <command label="Close" label_ru="Закрыть" action="close" />
+    <menu label="Value" label_ru="Вид">
+      <command label="Original value" label_ru="Исходный вид" action="original-value" />
+      <command label="Decimal" label_ru="Десятичный" action="decimal-value" />
+      <command label="Hexadecimal" label_ru="Шестнадцатеричный" action="hex-value" />
+      <command label="Binary" label_ru="Двоичный" action="binary-value" />
+      <command label="Copy value" label_ru="Копировать значение" action="copy-value" />
+      <command label="Copy path" label_ru="Копировать путь" action="copy-path" />
+    </menu>
+  </row>
   <command label="Source" label_ru="Исходник" action="source" />
   <command label="Next task" label_ru="След. задача" action="next-task" />
   <command label="Prev task" label_ru="Пред. задача" action="prev-task" />

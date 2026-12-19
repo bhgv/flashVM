@@ -323,7 +323,7 @@ SDL dummy. Record physical input and timing independently.
 
 The [inspector shelf](InspectorShelf.as3) shares the keyboard command
 dispatcher with ten XML profiles. The [descriptor check](../tests/check_inspector_shelf.py)
-checks both languages and all 35 action names against the handler table.
+checks both languages and all 42 action names against the handler table.
 Run the Dis, Debug Movie and attachment replays above with
 `--inspector-shelf` to click the controls. Omit the option for keyboard input.
 The replays compare actual Watch data, copied source lines, stopped tasks
@@ -339,11 +339,12 @@ Compiler-free builds and standalone AS2 packages start AS2.
 
 At the owner’s request v0.2409 selects AS3 ahead of hardware acceptance.
 
+[AS2 and AS3 comparison (Russian)](PARITY.ru.md) tracks confirmed gaps.
+
 **Remaining acceptance**
 
 - Verify zoom and physical touch before release.
-- Repeat timing on physical targets and complete the installed-package
-  matrix on riscv64.
+- Repeat timing on physical targets and check the latest installed packages on riscv64. The v0.2406 replay passed all six launches under QEMU.
 
 ## Checks for each stage
 

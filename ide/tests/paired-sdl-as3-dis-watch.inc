@@ -33,10 +33,38 @@ static int watch_row(const char *expected)
 }
 
 
+/* EN: Use the selected row menu or its keyboard equivalent, without changing row focus.
+ * RU: Выбрать команду строки в меню либо с клавиатуры, сохраняя выбор строки. */
+static void watch_value_action(int row, SDL_Keycode key, SDL_Scancode scan, Uint16 modifiers)
+{
+    if (getenv("FVM_REPLAY_INSPECTOR_SHELF") != NULL)
+    {
+        click(907, 349);
+        click(670, 351 + row * 32);
+    }
+    else
+    {
+        chord(key, scan, modifiers);
+    }
+}
+
+
+/* EN: Confirm the exact single value published to the native clipboard.
+ * RU: Сверить точное значение в системном буфере обмена. */
+static int watch_copied_value(const char *expected)
+{
+    char *text = SDL_GetClipboardText();
+    const int copied = text != NULL && !strcmp(text, expected);
+    SDL_free(text);
+    return copied;
+}
+
+
 /* EN: Acknowledge a visual state before sending the next physical input.
  * RU: Дождаться видимого состояния перед отправкой следующего события ввода. */
 static void edit_watch(SDL_Renderer *renderer)
 {
+    static int checked_format; /* Preserve the ordinary write test after checking display-only operations. */
     static int canceled;  /* Reopen the same scalar after canceling a shelf edit. */
     static int restarted; /* Recheck the initialized scalar in the replacement task. */
     const int restart = getenv("FVM_RESTART_DURING_WATCH_EDIT") != NULL;
@@ -118,6 +146,14 @@ static void edit_watch(SDL_Renderer *renderer)
         {
             inspector_action(1, SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
         }
+        if (!checked_format && getenv("FVM_REPLAY_DIS_FORMAT") != NULL)
+        {
+            checked_format = 1;
+            watch_value_action(1, SDLK_1, SDL_SCANCODE_1, KMOD_CTRL);
+            watch_value_action(4, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL | KMOD_SHIFT);
+            step = 22;
+            return;
+        }
         inspector_action(8, SDLK_F2, SDL_SCANCODE_F2, KMOD_NONE);
         break;
     case 8:
@@ -152,6 +188,31 @@ static void edit_watch(SDL_Renderer *renderer)
         }
         step = 20;
         return;
+    case 22:
+        if (!watch_copied_value("41"))
+        {
+            return;
+        }
+        watch_value_action(3, SDLK_3, SDL_SCANCODE_3, KMOD_CTRL);
+        watch_value_action(4, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL | KMOD_SHIFT);
+        break;
+    case 23:
+        if (!watch_copied_value("0b101001"))
+        {
+            return;
+        }
+        watch_value_action(5, SDLK_x, SDL_SCANCODE_X, KMOD_CTRL | KMOD_SHIFT);
+        break;
+    case 24:
+        if (!watch_copied_value("count"))
+        {
+            return;
+        }
+        puts("PASS AS3 formatted and copied a Dis scalar and its path");
+        watch_value_action(0, SDLK_0, SDL_SCANCODE_0, KMOD_CTRL);
+        inspector_action(8, SDLK_F2, SDL_SCANCODE_F2, KMOD_NONE);
+        step = 7;
+        break;
     case 21:
         if (editor == 0x32465b)
         {

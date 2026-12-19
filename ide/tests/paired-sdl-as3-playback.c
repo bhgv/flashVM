@@ -89,6 +89,26 @@ static int resume_debug_movie(SDL_Renderer *renderer)
     {
         return 1;
     }
+    if (debug_phase == 1 && getenv("FVM_REPLAY_MOVIE_APPLY") != NULL)
+    {
+        static int condition_attempt; /* Reject a syntax error before submitting the accepted expression. */
+        if (pixel(renderer, 791, 424) == 0x395769)
+        {
+            type_text(condition_attempt == 0 ? "(" : "1 == 1");
+            inspector_action(0, SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
+            ++condition_attempt;
+            debug_phase = condition_attempt == 1 ? 1 : 2;
+            return 0;
+        }
+        if (condition_attempt == 1 && pixel(renderer, 795, 427) != 0x623b36)
+        {
+            return 0;
+        }
+        if (condition_attempt == 1)
+        {
+            puts("PASS AS3 guest rejected an invalid breakpoint condition");
+        }
+    }
     if (debug_phase == 2)
     {
         if (pixel(renderer, 795, 427) != 0x335144)
@@ -124,6 +144,18 @@ static int resume_debug_movie(SDL_Renderer *renderer)
         click(415, 422);
         select_all();
         type_text(line);
+        if (getenv("FVM_REPLAY_MOVIE_APPLY") != NULL)
+        {
+            if (getenv("FVM_REPLAY_INSPECTOR_SHELF") != NULL)
+            {
+                click(907, 477);
+            }
+            else
+            {
+                chord(SDLK_F9, SDL_SCANCODE_F9, KMOD_CTRL);
+            }
+            return 0;
+        }
         inspector_action(9, SDLK_F9, SDL_SCANCODE_F9, KMOD_NONE);
     }
     fflush(stdout);
