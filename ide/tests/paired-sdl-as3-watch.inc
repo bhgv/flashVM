@@ -5,6 +5,7 @@
 
 static unsigned int watch_phase; /* Resumed test steps for the current stop. */
 static unsigned int watch_pages; /* Number of explicitly requested pages. */
+static int watch_closed_guest;   /* Close queued for the first page at the retained stop. */
 
 
 /* EN: Test whether the latest copied Watch text has the expected exact member.
@@ -48,7 +49,16 @@ static int check_watch(SDL_Renderer *renderer)
         }
         puts("PASS AS3 Watch expanded the caller's captured array");
         chord(SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
-        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        if (getenv("FVM_REPLAY_MOVIE_CLOSE_WATCH") != NULL)
+        {
+            click(774, 81);
+            puts("PASS guest Close clicked with a retained Watch page request");
+            watch_closed_guest = 1;
+        }
+        else
+        {
+            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        }
         break;
     case 3:
         if (!copied_watch("[47]  1047"))

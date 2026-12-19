@@ -9,6 +9,8 @@ package desktop {
     public final class DesktopCommands extends Sprite {
         private var closeRequested:Boolean = false; // EN/RU: Deferred native close / отложенное закрытие.
         private var action:String = ""; // EN/RU: Waiting tool code / код ожидающей команды.
+        private var deferred:String = ""; // EN/RU: Lifecycle action after an inspector receipt / команда после ответа инспектора.
+        private var dispatch:*; // EN/RU: Desktop tool dispatcher / диспетчер команд рабочего стола.
         private var languageTicket:String = ""; // EN/RU: Awaited language receipt / ожидаемое подтверждение языка.
         private var point:String = ""; // EN/RU: Exact breakpoint coordinate / точная координата точки останова.
         private var refresh:Boolean = false; // EN/RU: Waiting for view after writing edits / ожидание снимка после записи.
@@ -26,10 +28,11 @@ package desktop {
         private var disWatch:*; // EN/RU: Local Dis values and edits / значения и правки локальной задачи Dis.
 
 
-        // EN: Add a noninteractive status label in the desktop header.
-        // RU: Добавить неинтерактивное поле состояния в заголовок стола.
-        public function DesktopCommands() {
+        // EN: Create debugger controls that use the desktop's shared command dispatcher.
+        // RU: Создать контролы отладки с общим диспетчером рабочего стола.
+        public function DesktopCommands(dispatch:*) {
             super();
+            this.dispatch = dispatch;
             var label:* = new TextField();
             label.x = 94;
             label.y = 7;
@@ -56,7 +59,7 @@ package desktop {
             this.addChild(this.attachedSources);
             this.inspector = new AttachedInspector();
             this.addChild(this.inspector);
-            this.disWatch = new DisWatch();
+            this.disWatch = new DisWatch(dispatch);
             this.addChild(this.disWatch);
         }
 
@@ -106,6 +109,35 @@ package desktop {
             }
             this.closeRequested = false;
             return confirm ? 0 : 2;
+        }
+
+
+        // EN: Admit ordinary tools outside the modal prompt. Defer local Stop/Restart behind a Watch request.
+        // RU: Принимать команды вне модального диалога. Отложить остановку или перезапуск после запроса Watch.
+        public function admit(code:String, busy:Boolean, confirmation:*):Boolean {
+            if (confirmation.visible) {
+                return false;
+            }
+            if (!busy) {
+                return true;
+            }
+            var dis:* = this.disWatch;
+            if (this.localDebug && dis.outstanding() && (code == "00000047" || code == "00000048")) {
+                this.deferred = code;
+            }
+            return false;
+        }
+
+
+        // EN: Consume the deferred tool after the normal receipt. Closing the desktop takes precedence.
+        // RU: Передать отложенную команду после штатного ответа. Выход со стола имеет приоритет.
+        public function dispatchDeferred():void {
+            var code:String = this.deferred;
+            var dispatch:* = this.dispatch;
+            this.deferred = "";
+            if (code != "" && !this.closeRequested && this.localDebug) {
+                dispatch(code);
+            }
         }
 
 
@@ -247,6 +279,9 @@ package desktop {
             var note:* = this.label;
             this.attached = (flags & 1) != 0;
             this.localDebug = this.attached && (flags & 2) != 0;
+            if (!this.localDebug) {
+                this.deferred = "";
+            }
             this.watchSlot = Number("0x" + frame.substr(45, 8));
             if (source.indexOf("Debugger command failed") != 0 || !this.attached) {
                 this.flashDebug = this.attached && !this.localDebug && source.indexOf("FlashVM") == 0;

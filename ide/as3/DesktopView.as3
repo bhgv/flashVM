@@ -48,7 +48,7 @@ package {
         public function DesktopView() {
             super();
             WorkspaceLayout.paintShell(this, 0);
-            this.commands = new DesktopCommands();
+            this.commands = new DesktopCommands(this.requestTool);
             this.addChild(this.commands);
             this.filesButton = new ToolbarButton("Files", 48);
             this.buildButton = new ToolbarButton("Build", 80);
@@ -201,7 +201,7 @@ package {
             var tools:* = this.commands;
             this.closeMenu();
             var menu:* = this.popup;
-            if (this.ticket == "" || this.fileTicket != "" || this.waiting) {
+            if (this.ticket == "" || this.fileTicket != "" || !tools.admit(action, this.waiting, this.confirmation)) {
                 return;
             }
             if (action.substr(0, 6) == "shelf:") {
@@ -454,6 +454,7 @@ package {
             }
             this.waiting = false;
             this.updateMenu();
+            tools.dispatchDeferred();
             this.redraw = true;
         }
         // EN/RU: Apply the acknowledged focus / применить подтверждённый фокус.
@@ -482,7 +483,6 @@ package {
             var gesture:* = this.gesture;
             gesture.move(event.stageX, event.stageY);
         }
-
         private function endDrag(event:MouseEvent):void {
             var gesture:* = this.gesture;
             var slot:Number = gesture.slot();

@@ -367,6 +367,18 @@ static void advance(SDL_Renderer *renderer)
         click(227, 140);
         break;
     case 6:
+        if (watch_closed_guest)
+        {
+            if (stopped_title(renderer) || !title(renderer, 0x4b657d, &x, &y) ||
+                !source_visible(renderer, x, y))
+            {
+                return;
+            }
+            puts("PASS AS3 retired the guest and returned to the source during Watch");
+            chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+            step = 7;
+            break;
+        }
         if ((debug && !inspect_breakpoint(renderer, apply)) || !guest_frame(renderer, changed_color))
         {
             return;

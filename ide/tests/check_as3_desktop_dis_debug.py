@@ -62,14 +62,17 @@ def main():
     scenarios.add_argument("--watch", action="store_true", help="compare and edit a scalar in a retained Dis frame")
     scenarios.add_argument("--watch-pages", action="store_true", help="read and replay pages of a retained Dis array")
     scenarios.add_argument("--close-watch", action="store_true", help="request a Watch page and close the native window")
+    scenarios.add_argument("--restart-watch", action="store_true", help="restart and stop with a Watch page in flight")
     args = parser.parse_args()
     program, scenario = PROGRAM, ()
     if args.watch:
         program, scenario = WATCH, ("FVM_PAIRED_TEST_DIS_WATCH=edit",)
-    if args.watch_pages or args.close_watch:
+    if args.watch_pages or args.close_watch or args.restart_watch:
         program, scenario = PAGES, ("FVM_PAIRED_TEST_DIS_WATCH=pages",)
         if args.close_watch:
             scenario += ("FVM_CLOSE_DURING_WATCH=1",)
+        if args.restart_watch:
+            scenario += ("FVM_RESTART_DURING_WATCH=1",)
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="paired-as3-dis-debug-") as directory:
@@ -114,6 +117,18 @@ def main():
                 if source.read_bytes() != program.encode():
                     raise RuntimeError(f"{mode}: desktop close changed the workspace source")
                 print(f"PASS {mode}: native close during the Dis Watch page request", flush=True)
+                continue
+
+            if args.restart_watch:
+                paired_exchange(workspace, player, desktop,
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS Restart clicked with a retained Dis Watch page request",
+                                 "PASS local Dis reached a fresh entry stop after the Watch request",
+                                 "PASS Stop clicked with a Dis Watch page request in the new task",
+                                 "PASS local Dis detached after the queued Stop"), timeout=30)
+                if source.read_bytes() != program.encode():
+                    raise RuntimeError(f"{mode}: debugger changed the workspace source during restart")
+                print(f"PASS {mode}: visible Restart and Stop wait for the pending Dis Watch page", flush=True)
                 continue
 
             if args.watch_pages:

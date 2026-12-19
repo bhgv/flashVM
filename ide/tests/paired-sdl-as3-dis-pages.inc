@@ -46,6 +46,9 @@ static int expand_watch_array(const char *caption)
  * RU: Сверить исходные, добавленные и восстановленные строки остановленной задачи. */
 static void page_watch(SDL_Renderer *renderer)
 {
+    static int restarted; /* Revisit the array after the restarted program reaches a new entry stop. */
+    static uint32_t previous_task_stop; /* Visible stop retained before the first page request. */
+    const int check_lifecycle = getenv("FVM_RESTART_DURING_WATCH") != NULL;
     if (step < 5)
     {
         advance(renderer);
@@ -72,9 +75,27 @@ static void page_watch(SDL_Renderer *renderer)
     case 8:
         if (await_watch_row("[31]  word  ") < 0 || watch_row("[39]  word  ") >= 0)
             return;
+        if (check_lifecycle && pixel(renderer, restarted ? 301 : 194, 543) != 0x30445b)
+            return;
         puts("PASS AS3 opened the first copied Dis array rows");
         chord(SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
-        if (getenv("FVM_CLOSE_DURING_WATCH") != NULL)
+        if (check_lifecycle)
+        {
+            if (restarted)
+            {
+                click(315, 552);
+                puts("PASS Stop clicked with a Dis Watch page request in the new task");
+                step = 12;
+            }
+            else
+            {
+                previous_task_stop = location;
+                click(213, 552);
+                puts("PASS Restart clicked with a retained Dis Watch page request");
+                step = 14;
+            }
+        }
+        else if (getenv("FVM_CLOSE_DURING_WATCH") != NULL)
         {
             puts("PASS native close queued with a page request at a retained Dis stop");
             close_native_window(renderer);
@@ -106,12 +127,26 @@ static void page_watch(SDL_Renderer *renderer)
     case 13:
         if (location || pixel(renderer, 805, 72) == 0x506178)
             return;
+        if (check_lifecycle)
+        {
+            puts("PASS local Dis detached after the queued Stop");
+        }
         click(25, 61);
         break;
     case 14:
         if (pixel(renderer, 85, 187) != 0x30445b)
             return;
         click(110, 187);
+        break;
+    case 15:
+        if (!check_lifecycle || !location || location == previous_task_stop)
+            return;
+        puts("PASS local Dis reached a fresh entry stop after the Watch request");
+        SDL_SetClipboardText("");
+        restarted = 1;
+        first_stop = location;
+        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        step = 4;
         break;
     default:
         return;

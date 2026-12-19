@@ -23,12 +23,15 @@ package desktop {
         private var outgoing:String = ""; // EN/RU: Prepared point for the current desktop command / подготовленный аргумент команды.
         private var page:* = null; // EN/RU: Array query and exact frame / запрос массива и точный кадр.
         private var pageNotice:String = ""; // EN/RU: Latest page outcome / результат запроса страницы.
+        private var dispatch:*; // EN/RU: Desktop tool dispatch / диспетчер команд рабочего стола.
+        private var restartButton:*; // EN/RU: Start the local task again / заново запустить локальную задачу.
 
 
-        // EN: Build a compact inspector with a separate native input field for typed edits.
-        // RU: Создать инспектор с отдельным нативным полем правки типизированных значений.
-        public function DisWatch() {
+        // EN: Build the inspector and route its lifecycle buttons through the shared dispatcher.
+        // RU: Создать инспектор и направить команды завершения через общий диспетчер.
+        public function DisWatch(dispatch:*) {
             super();
+            this.dispatch = dispatch;
             this.x = 190;
             this.y = 68;
             this.visible = false;
@@ -39,7 +42,35 @@ package desktop {
             display.multiline = true;
             this.editor = this.field(417, 25, 0x32465b);
             this.notice = this.field(443, 25, 0x506178);
+            this.restartButton = new ToolbarButton("Restart", 472);
+            var restart:* = this.restartButton;
+            restart.x = 0;
+            restart.setWidth(100);
+            restart.addEventListener("click", this.lifecycle);
+            this.addChild(restart);
+            var stop:* = new ToolbarButton("Stop", 472);
+            stop.x = 106;
+            stop.setWidth(76);
+            stop.addEventListener("click", this.lifecycle);
+            this.addChild(stop);
             this.closeEdit();
+        }
+
+
+        // EN: Dispatch a visible control against the active local debugger.
+        // RU: Передать команду видимого контрола активному локальному отладчику.
+        private function lifecycle(event:*):void {
+            var dispatch:* = this.dispatch;
+            if (this.active) {
+                dispatch(event.currentTarget == this.restartButton ? "00000047" : "00000048");
+            }
+        }
+
+
+        // EN: Identify an inspector request whose result may precede a deferred lifecycle action.
+        // RU: Определить ожидаемый ответ, за которым может следовать команда завершения.
+        public function outstanding():Boolean {
+            return this.pending || this.page != null;
         }
 
 

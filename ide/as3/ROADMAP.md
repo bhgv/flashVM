@@ -278,6 +278,13 @@ command conflict before the document's first painted frame. The
 [installed startup check](../tests/check_installed_svg_startup.py) opens the
 same SVG in AS2, AS3 and AS2 again through the stock local pair launcher.
 
+The local Dis Watch offers **Restart** and **Stop** while a page request is
+outstanding. The desktop waits for the current command receipt before sending
+the lifecycle action. The SDL replay checks a fresh entry stop, opens the
+same array in the restarted task and stops it with a second page request
+queued. A separate local Debug Movie replay closes the stopped SWF guest
+during a Watch page request and starts another guest from the same source.
+
 **Remaining acceptance**
 
 - Finish the remaining gesture and inspector scenarios, including shutdown
