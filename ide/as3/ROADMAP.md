@@ -272,6 +272,12 @@ Native Close during an attached FlashVM Watch page request acknowledges
 desktop shutdown. The replay verifies that the attached VM retains its stop
 and can continue through a fresh debugger fid in both VM modes.
 
+The AS2 SVG worker sends command and reply payloads through local queues.
+Each side publishes only its own sequence number. This fixes a captured
+command conflict before the document's first painted frame. The
+[installed startup check](../tests/check_installed_svg_startup.py) opens the
+same SVG in AS2, AS3 and AS2 again through the stock local pair launcher.
+
 **Remaining acceptance**
 
 - Finish the remaining gesture and inspector scenarios, including shutdown

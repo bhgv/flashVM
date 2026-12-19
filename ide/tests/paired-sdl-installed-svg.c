@@ -1,0 +1,57 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Recognize the installed desktop's first SVG frame and close its native window.
+ * RU: Найти первый кадр SVG в установленном рабочем столе и закрыть штатное окно.
+ */
+#define _GNU_SOURCE /* Resolve the following SDL renderer. */
+#include "paired-sdl-as3-input.h"
+#include <dlfcn.h>
+
+
+/* EN: Find the fixture's distinct fill in the foreground document area.
+ * RU: Найти отличимую заливку сценария в области активного документа. */
+static int painted_document(SDL_Renderer *renderer)
+{
+    enum { Width = 700, Height = 424 };
+    const SDL_Rect region = {100, 54, Width, Height};
+    static unsigned char pixels[Width * Height * 3]; /* Used on the SDL owner thread. */
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Width * 3) != 0)
+    {
+        return 0;
+    }
+    size_t matches = 0;
+    for (size_t i = 0; i < sizeof(pixels); i += 3)
+    {
+        if (pixels[i] == 0xe1 && pixels[i + 1] == 0x84 && pixels[i + 2] == 0x37)
+        {
+            ++matches;
+        }
+    }
+    return matches > 1000;
+}
+
+
+/* EN: Present the actual frame before acknowledging the check and posting native close.
+ * RU: Показать кадр, подтвердить проверку и запросить штатное закрытие окна. */
+void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
+{
+    static void (SDLCALL *present_real)(SDL_Renderer *); /* Next SDL implementation. */
+    static int done; /* Only one close per player process. */
+    if (!present_real)
+    {
+        void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
+        memcpy(&present_real, &symbol, sizeof(present_real));
+        if (!present_real)
+        {
+            exit(2);
+        }
+    }
+    const int painted = !done && painted_document(renderer);
+    present_real(renderer);
+    if (painted)
+    {
+        puts("PASS installed SVG painted");
+        fflush(stdout);
+        done = 1;
+        close_native_window(renderer);
+    }
+}

@@ -4,22 +4,26 @@
 
 
 // EN: Start the pane worker with copied factories and an ordered file snapshot.
+// Local channels own one request and one reply. Each capture has a single writer.
 // RU: Запустить поток панели со скопированными функциями и снимком файла.
+// Локальные каналы хранят один запрос и один ответ. У каждого захвата один писатель.
 startDesktopSVG = function(editor, source) {
-    var command = false;
-    var response = false;
-    var work = asinc function(builders, operations, nativeGeometry, scene) {
+    var commands = new Channel("local", 1);
+    var replies = new Channel("local", 1);
+    var commandSequence = 0;
+    var replySequence = 0;
+    var work = asinc function(ports, builders, operations, nativeGeometry, scene) {
+        var requests = ports[0];
+        var responses = ports[1];
         var prepare = builders[7];
         var run = prepare(builders, operations, nativeGeometry, scene);
         var sequence = 0;
         while (true) {
-            var job = command;
-            if (!!job * Math.max(0, job[0] - sequence)) {
+            if (commandSequence > sequence) {
+                var job = requests.recv();
                 sequence = job[0];
-                // EN: The private job retains the request through run.
-                // RU: Частная задача удерживает запрос до выхода из run.
-                command = false;
-                response = run(job);
+                var queuedReply = responses.send(run(job));
+                replySequence = sequence;
             } else {
                 var wake = Async.wait();
             }
@@ -30,11 +34,12 @@ startDesktopSVG = function(editor, source) {
     editor.movieCache = false;
     editor.frameActions = []; // EN/RU: Last validated code blocks / последние проверенные действия.
     editor.send = function(message) {
-        command = message;
+        var queuedCommand = commands.send(message);
+        commandSequence = message[0];
     };
-    var observed = response.onChangeVarAsinc(function(previous, current) {
-        if (!!current * !editor.closed * !!editor.pending * !(editor.sequence - current[0])) {
-            response = false;
+    var observed = replySequence.onChangeVarAsinc(function(previous, sequence) {
+        if (!editor.closed && editor.pending && editor.sequence == sequence) {
+            var current = replies.recv();
             var job = editor.pending;
             editor.pending = false;
             if (job[1]) {
@@ -55,7 +60,8 @@ startDesktopSVG = function(editor, source) {
         var queued = opening.push([["load", part, !(at - source.length)], false]);
     }
     editor.queue = opening.concat(editor.queue);
-    editor.task = work([_root.desktopSVGModel, _root.desktopSVGCodec, _root.desktopSVGPrimitives,
+    editor.task = work([commands, replies],
+        [_root.desktopSVGModel, _root.desktopSVGCodec, _root.desktopSVGPrimitives,
         _root.desktopSVGCamera, _root.desktopSVGSelection, _root.desktopSVGNodes, _root.desktopSVGNames,
         _root.desktopSVGDocument],
         _root.desktopSVGWorkerOperations(),
@@ -76,7 +82,9 @@ startDesktopSVG = function(editor, source) {
                 _root.desktopSVGGroups, _root.desktopSVGAssetOrder, _root.desktopSVGFrameModel,
                 [_root.desktopSVGSceneRead, _root.desktopSVGSceneRecordRead], _root.desktopSVGFrameLabels]]);
     var watched = editor.task.onDone(function(result) {
-        var removed = response.onChangeVarAsinc(null);
+        var removed = replySequence.onChangeVarAsinc(null);
+        var commandsClosed = commands.close();
+        var repliesClosed = replies.close();
         var finished = _root.finishDesktopEditorWorker(editor);
         if (!editor.closed) {
             var failed = _root.desktopEditorError(editor, "SVG editor stopped");
