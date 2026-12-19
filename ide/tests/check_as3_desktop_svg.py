@@ -34,6 +34,12 @@ PAINT = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" vie
 """  # EN/RU: Independent SVG fill and stroke paint / раздельное оформление заливки и штриха.
 
 
+NODES = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600">
+  <path fill="#e18437" stroke="none" d="M 150 150 L 650 150 L 650 450 L 150 450 Z"/>
+</svg>
+"""  # EN/RU: Adjacent anchors on a visible edge / соседние вершины на видимом ребре.
+
+
 # EN: Build the AS3 desktop with DisVM and exercise the real player and file service.
 # RU: Собрать рабочий стол AS3 с помощью DisVM и проверить штатные плеер и файловую службу.
 def main():
@@ -43,6 +49,7 @@ def main():
     scenarios = parser.add_mutually_exclusive_group()
     scenarios.add_argument("--figures", action="store_true", help="author and verify rectangles, ellipses and lines")
     scenarios.add_argument("--paint", action="store_true", help="verify independent SVG colors and opacity")
+    scenarios.add_argument("--nodes", action="store_true", help="convert the span between two selected anchors")
     args = parser.parse_args()
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
@@ -60,6 +67,8 @@ def main():
             (work / "other.svg").write_text(SECOND, encoding="utf-8")
             if args.paint:
                 (work / "Styled.svg").write_text(PAINT, encoding="utf-8")
+            if args.nodes:
+                (work / "Nodes.svg").write_text(NODES, encoding="utf-8")
             blank = work / "Фигуры.svg"
             build = ("--no-jit",) if mode == "--no-jit" else ()
             subprocess.run((sys.executable, ROOT / "ide/build_as3_view.py", assets / "desktop-view.swf",
@@ -67,6 +76,8 @@ def main():
 
             def desktop(connection, document_path="/Styled.svg"):
                 document = ("--document", document_path) if args.paint else ()
+                if args.nodes:
+                    document = ("--document", "/Nodes.svg")
                 return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, *document, "--",
                         "--native-spawn", mode, assets / "desktop-paired.dis")
 
@@ -76,6 +87,8 @@ def main():
                     scenario = ("FVM_PAIRED_TEST_AS3_PAINT=1",)
                     if reopen:
                         scenario += ("FVM_PAIRED_TEST_AS3_REOPEN_PAINT=1",)
+                if args.nodes:
+                    scenario = ("FVM_PAIRED_TEST_AS3_NODES=1",)
                 return ("env", "LD_PRELOAD=" + str(args.native_events), *scenario, args.player, *connection,
                         mode, "--window")
 
@@ -100,6 +113,19 @@ def main():
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                                 ("PASS AS3 reopened the saved translucent and gradient paths",), timeout=25)
                 print(f"PASS {mode}: stroke and fill paint rendered, saved and reopened", flush=True)
+                continue
+
+            if args.nodes:
+                paired_exchange(work, player, desktop,
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS AS3 converted the span between two selected anchors",), timeout=25)
+                node_svg = ElementTree.parse(work / "Nodes.svg").getroot()
+                path = node_svg.find("{*}path")
+                if path is None or path.get("d", "").split() != (
+                    "M 150 150 C 316 150 483 150 650 150 L 650 450 L 150 450 Z".split()
+                ):
+                    raise RuntimeError(f"{mode}: the saved path lost the cubic span: {(work / 'Nodes.svg').read_text()}")
+                print(f"PASS {mode}: native SVG saved the converted span between both selected anchors", flush=True)
                 continue
 
             if args.figures:

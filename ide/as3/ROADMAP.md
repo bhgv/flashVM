@@ -125,8 +125,11 @@ path. It removes a selected anchor and restores it with Undo before
 checking the saved contour. It holds a selected outline and node anchor
 on screen before release and verifies cancellation with Escape. Resize
 about the opposite corner and rotation about the center also appear before
-release and cancel without changing the saved path. Additional node actions,
-advanced paint editing, layers and the scene timeline remain in stage 6.
+release and cancel without changing the saved path. The node toolbar uses
+the existing break, join, line, curve and tangent operations. SDL selects
+two adjacent anchors with Ctrl and verifies the cubic coordinates after
+saving. Advanced paint editing, layers and the scene timeline remain in
+stage 6.
 AS3 renders the native SVG format’s independent fill and stroke opacity,
 stroke color and two-stop gradients. SDL checks the blended colors and
 both ends of a gradient before Save As and after reopening the saved file.

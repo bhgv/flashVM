@@ -473,7 +473,7 @@ package {
             var confirm:* = this.confirmation;
             if (!this.waiting && this.fileTicket == "" && this.ticket != "" && !confirm.visible) {
                 gesture.begin(pane, event.stageX, event.stageY, this.ticket, this.sources,
-                    this.layout, pane == this && this.openButton == null);
+                    this.layout, pane == this && this.openButton == null, event.ctrlKey);
             }
         }
         // EN/RU: Preview motion until release / показывать движение до отпускания.

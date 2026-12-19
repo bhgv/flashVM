@@ -174,7 +174,8 @@ init()
     samples := array[] of {
         "<rect x='10' y='20' width='30' height='40' fill='#ff0000'/>",
         "<ellipse cx='400' cy='300' rx='100' ry='80' fill='none' stroke='#229955' stroke-width='8'/>",
-        "<line x1='10' y1='20' x2='900' y2='500' fill='none' stroke='#222222'/>"};
+        "<line x1='10' y1='20' x2='900' y2='500' fill='none' stroke='#222222'/>",
+        "<path fill='none' stroke='#222222' d='M 10 10 L 1001 20'/>"};
     for (i = 0; i < len samples; i++) {
         (status, loaded) = vector->parse("<svg>" + samples[i] + "</svg>");
         require(status == vector->Ok && len loaded.shapes == 1, "ordinary SVG primitive import");
@@ -186,7 +187,7 @@ init()
         "<svg><script/></svg>", "<!DOCTYPE svg><svg></svg>",
         "<svg><path d='M 0 0 L 1 1' onclick='run()'/></svg>",
         "<svg><path d='M 0 0 A 1 1 2 2 3 3'/></svg>",
-        "<svg><path d='M 0 0 L 1001 0'/></svg>",
+        "<svg><path d='M 0 0 L 5001 0'/></svg>",
         "<svg><rect width='20.5.0' height='30'/></svg>",
         "<svg><rect width='20' width='30' height='30'/></svg>",
         "<svg><rect width='20' height='30' fill='url(#missing)' stroke='#000000'/></svg>",
@@ -194,7 +195,7 @@ init()
         "<svg></svg>trailing", "<svg viewBox='0 0 0 20'></svg>"};
     for (i = 0; i < len bad; i++) {
         (status, loaded) = vector->parse(bad[i]);
-        require(status != vector->Ok && loaded == nil, "unsupported SVG refused atomically");
+        require(status != vector->Ok && loaded == nil, "unsupported SVG refused atomically at index " + string i);
     }
     for (i = 2; i <= 16; i++) {
         (status, loaded) = vector->parse(before[0:len before - i]);

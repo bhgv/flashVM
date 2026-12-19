@@ -73,14 +73,16 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
         (!endpoints && doc.tool != Idevector->Brush && doc.tool != Idevector->Pen)) {
         return Idecore->Conflict;
     }
-    if (endpoints && (e.first != 0 || len bytes != 10)) {
+    extend := e.first == StrokeExtend && doc.tool == Idevector->Nodes;
+    if (e.first < StrokePoints || e.first > StrokeExtend || (e.first == StrokeExtend && !extend) ||
+        (endpoints && (len bytes != 10 || (e.first != StrokePoints && !extend)))) {
         return Idecore->Invalid;
     }
     width := 5;
-    if (e.first == 1) {
+    if (e.first == StrokeTimed) {
         width = 11;
     }
-    if (e.first == 2) {
+    if (e.first == StrokeOutline) {
         return vectorstatus(vector->brushoutline(doc, request.text, deferred));
     }
     count := len bytes / width;
@@ -111,6 +113,10 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
         points = smoothtimedink(points, times);
         count = len points;
     }
+    control := doc.control;
+    if (extend) {
+        doc.control = 1;
+    }
     for (i = 0; i < count; i++) {
         phase := 2;
         if (i == 0) {
@@ -129,8 +135,10 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
             if (i > 0) {
                 vector->cancel(doc);
             }
+            doc.control = control;
             return vectorstatus(status);
         }
     }
+    doc.control = control;
     return Idecore->Ok;
 }

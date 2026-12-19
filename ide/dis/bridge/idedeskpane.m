@@ -9,12 +9,17 @@ Idedeskpane: module
     VectorControl: con 14; # Revision-bound toolbar cell1..16; copied event code, no source coordinates.
     Draw: con 13; # Revision-bound logical canvas gesture; event code=phase, first/second=X/Y.
     DrawStroke: con 17; # Released Brush/Pen or two endpoints of a figure or editing gesture.
-                         # Packed points, revision in event.flags, timing flag in event.first.
+                         # Packed points, revision in event.flags, encoding in event.first.
     MarkDiagnostic: con 18; # Revision-bound compiler selection and display; nil event clears.
     FetchSource, SyncSource: con iota + 19; # Paired editor snapshots via a separate exchange.
     SubmitLine, TerminalDelta: con iota + 21; # Committed shell input and pending output only.
     CheckRevision: con 24; # Fetch the exact revision and verify the underlying VFS source.
     Relocate: con 23; # Adopt a chooser's renamed path or detach a removed file, without replacing the live buffer.
+
+    StrokePoints: con 0; # Five hex digits per logical point.
+    StrokeTimed: con 1; # Appends six digits of elapsed time.
+    StrokeOutline: con 2; # Canonical outline bytes.
+    StrokeExtend: con 3; # Two node points with Ctrl held at the press.
 
 
     # First compiler error in a source snapshot. Первая ошибка в снимке исходника.

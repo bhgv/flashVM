@@ -157,7 +157,10 @@ polyline. Each drag adds a segment at its previous endpoint. **End** starts
 a separate path on the next drag. Use **S** to select a figure and move it,
 or **N** to drag an individual node or curve handle. In Nodes mode, use
 the **+** and **−** buttons on the right to split the following edge or
-delete the selected anchor. The document owner
+delete the selected anchor. Ctrl-click adds or removes an anchor from
+the selection. The remaining buttons in the gutter break and join paths,
+convert a selected span between a line and a curve, and set cusp, smooth
+or symmetric tangents. The document owner
 applies editing gestures upon release. The AS3 desktop previews the
 selected outline during a move, corner resize or rotation and shows a
 provisional anchor while a node or handle is dragged. The preview uses

@@ -11,6 +11,7 @@ PairedInk: adt
     revision: int; # Source revision from its vector declaration.
     x: int; # Window pixel of the initial press.
     y: int; # Window pixel of the initial press.
+    mode: int; # Document-side point encoding and node selection mode.
     width: int; # Bytes per sample. One carries an ASCII outline byte.
     used: int; # Number of bytes already accepted.
     points: array of byte; # Immutable packed points when complete.
@@ -20,17 +21,20 @@ PairedInk: adt
 # EN: Append a fragment for the current ticket. Payload is eight hex digits
 # each for pane, revision, sample offset and total. Optional 't' adds six
 # elapsed-time digits to each five-digit point. Marker 'v' counts ASCII bytes
-# of one fitted path instead of samples. The current input turn owns the assembly.
+# of one fitted path instead of samples. Marker 'm' extends node selection.
+# The current input turn owns the assembly.
 # RU: Добавить фрагмент текущего билета. Панель, ревизия, смещение и число
 # точек задаются по восемь шестнадцатеричных цифр. Маркер 't' добавляет шесть
 # цифр времени к пяти цифрам каждой точки. Маркер 'v' считает байты ASCII
-# готового контура вместо отсчётов. Буфер принадлежит текущему циклу ввода.
+# готового контура вместо отсчётов. Маркер 'm' меняет выделение узлов.
+# Буфер принадлежит текущему циклу ввода.
 appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
           stroke: ref PairedInk): ref PairedInk
 {
     bytes := array of byte event.text;
     start := 32;
     width := 5;
+    mode := Idedeskpane->StrokePoints;
     if (event.flags != ticket || len bytes <= start) {
         return nil;
     }
@@ -46,10 +50,16 @@ appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
     if (int bytes[start] == 'v') {
         start++;
         width = 1;
+        mode = Idedeskpane->StrokeOutline;
         limit *= 32; # One cubic verb and six bounded decimal coordinates.
     } else if (int bytes[start] == 't') {
         start++;
         width = 11;
+        mode = Idedeskpane->StrokeTimed;
+    } else if (int bytes[start] == 'm') {
+        start++;
+        mode = Idedeskpane->StrokeExtend;
+        limit = 2;
     }
     if (count > limit) {
         return nil;
@@ -62,11 +72,11 @@ appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
         return nil;
     }
     if (offset == 0) {
-        stroke = ref PairedInk(slot, revision, event.first, event.second, width, 0, array[width * count] of byte);
+        stroke = ref PairedInk(slot, revision, event.first, event.second, mode, width, 0, array[width * count] of byte);
     }
     if (stroke == nil || slot != stroke.slot || revision != stroke.revision ||
         event.first != stroke.x || event.second != stroke.y ||
-        width != stroke.width || width * count != len stroke.points || width * offset != stroke.used) {
+        mode != stroke.mode || width != stroke.width || width * count != len stroke.points || width * offset != stroke.used) {
         return nil;
     }
     stroke.points[stroke.used:] = bytes[start:];

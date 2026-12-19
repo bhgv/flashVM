@@ -432,6 +432,7 @@ static void advance(SDL_Renderer *renderer)
 
 #include "paired-sdl-as3-svg-figures.inc"
 #include "paired-sdl-as3-svg-paint.inc"
+#include "paired-sdl-as3-svg-nodes.inc"
 
 
 /* EN: Run the replay on the owning SDL renderer before its normal presentation.
@@ -452,6 +453,10 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     if (getenv("FVM_PAIRED_TEST_AS3_PAINT"))
     {
         replay = advance_paint;
+    }
+    if (getenv("FVM_PAIRED_TEST_AS3_NODES"))
+    {
+        replay = advance_nodes;
     }
     replay(renderer);
     present_real(renderer);

@@ -23,7 +23,7 @@ package desktop {
 
         // EN: Capture a corner for resizing or a title strip for moving.
         // RU: Захватить угол для изменения размера или заголовок для перемещения.
-        public function begin(target:*, x:Number, y:Number, ticket:String, sources:*, layout:*, background:Boolean):void {
+        public function begin(target:*, x:Number, y:Number, ticket:String, sources:*, layout:*, background:Boolean, extend:Boolean):void {
             var parent:* = target.parent;
             var ink:* = this.ink;
             var vectors:* = sources.vectors;
@@ -38,7 +38,7 @@ package desktop {
                 this.pressY = y;
                 return;
             }
-            if (target is DesktopPane && ink.begin(vectors.drawing(target), ticket, x, y)) {
+            if (target is DesktopPane && ink.begin(vectors.drawing(target), ticket, x, y, extend)) {
                 return;
             }
             if (parent is WorkspaceGroup && parent.grip == target) {

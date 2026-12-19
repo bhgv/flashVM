@@ -16,6 +16,7 @@ package desktop {
         private var head:String = ""; // EN/RU: Ticket, press position and pane revision / билет, позиция и ревизия окна.
         private var tool:Number = 0; // EN/RU: Tool captured with the view / инструмент из снимка.
         private var color:Number = 0; // EN/RU: Captured ink color / зафиксированный цвет.
+        private var extend:Boolean = false; // EN/RU: Toggle existing node selection / изменить выделение узлов.
         private var filled:Boolean = false; // EN/RU: Captured figure fill / зафиксированная заливка фигуры.
         private var startX:Number = 0; // EN/RU: First logical x coordinate / начальная логическая координата x.
         private var startY:Number = 0; // EN/RU: First logical y coordinate / начальная логическая координата y.
@@ -24,7 +25,7 @@ package desktop {
 
         // EN: Capture one press inside the committed page and borrow its transform until release.
         // RU: Захватить нажатие внутри подтверждённой страницы и заимствовать преобразование до отпускания.
-        public function begin(owner:*, ticket:String, x:Number, y:Number):Boolean {
+        public function begin(owner:*, ticket:String, x:Number, y:Number, extend:Boolean):Boolean {
             if (owner == null || this.paths != null || this.parts != null) {
                 return false;
             }
@@ -47,6 +48,7 @@ package desktop {
             this.viewport = viewport;
             this.preview = preview;
             this.tool = owner[6];
+            this.extend = extend && this.tool == 7;
             this.color = owner[4];
             this.filled = this.tool != 4 && owner[7] != 0;
             this.startX = anchor == null ? Math.max(0, Math.min(1000, Math.round(cursor.x))) : anchor[0];
@@ -156,12 +158,13 @@ package desktop {
                 samples.push(samples[0]);
             }
             var data:* = samples.join("");
+            var modifier:String = this.extend ? "m" : "";
             var first:Number = 0;
             var count:Number = samples.length;
             var parts:* = [];
             while (first < count) {
                 parts.push(this.head + SourceExchange.word(first) + SourceExchange.word(count) +
-                    data.substr(first * 5, 950));
+                    modifier + data.substr(first * 5, 950));
                 first = first + 190;
             }
             this.cancel();

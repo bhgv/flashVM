@@ -27,7 +27,7 @@ handlecapture(desktop: ref DesktopState, event: ref Uibridge->Message, stroke: r
             if (admitted.status == desk->Ok) {
                 result := panecall(windows[stroke.slot-1], panes->DrawStroke, string stroke.points,
                     ref Uibridge->Message(codec->Request, 1, 0, stroke.revision,
-                        (stroke.width == 11) + 2 * (stroke.width == 1), 0, ""));
+                        stroke.mode, 0, ""));
                 if (result.status == Idecore->Ok) {
                     if (desktop.pointing != 0) {
                         panecall(windows[desktop.pointing-1], panes->CancelPointer, "", nil);
