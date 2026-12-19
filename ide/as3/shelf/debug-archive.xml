@@ -7,4 +7,5 @@
   <command label="Set break" label_ru="Поставить" action="set" />
   <command label="Clear break" label_ru="Снять точку" action="clear" />
   <command label="Detach" label_ru="Отключить" action="detach" />
+  <command label="If…" label_ru="Если…" action="condition" />
 </shelf>

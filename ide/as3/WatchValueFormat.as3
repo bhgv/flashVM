@@ -49,7 +49,13 @@ package desktop {
             if (code >= 48 && code <= 51) {
                 return code - 47;
             }
-            if (code == 52 || code == 53) {
+            if (code == 88 && !shift) {
+                return 11;
+            }
+            if (code == 56) {
+                return 12;
+            }
+            if (code >= 52 && code <= 55) {
                 return code - 45;
             }
             return shift && code == 67 ? 5 : shift && code == 88 ? 6 : 0;

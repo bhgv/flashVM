@@ -232,13 +232,22 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
                 event.second == Idetools->DebugBreak && event.flags == desktop.view.ticket &&
                 len event.text <= 1056) {
                 command.debugpoint = event.text;
-            } else if (len event.text == 24 && len (array of byte event.text) == 24) {
+            } else if ((len event.text == 24 || (event.second == Idetools->DebugBreak &&
+                len event.text > 25 && len event.text <= 281 && event.text[24] == '\t')) &&
+                len (array of byte event.text[:24]) == 24) {
                 stabledebug = shelffiletarget(codec, event.text[:16], windows, desktop.textids);
                 (validline, line) := codec->parseword(array of byte event.text, 16);
                 if (stabledebug != 0 && validline && line > 0) {
                     source := panecall(windows[stabledebug - 1], panes->Snapshot, "", nil);
                     if (source.path != "") {
-                        command.debugpoint = "line " + string line + " " + source.path;
+                        # EN: Resolve the captured editor key before attaching its AS3 draft.
+                        # RU: Разрешить ключ редактора перед присоединением черновика AS3.
+                        coordinate := string line + " " + source.path;
+                        if (len event.text > 24) {
+                            command.debugpoint = "if " + coordinate + event.text[24:];
+                        } else {
+                            command.debugpoint = "line " + coordinate;
+                        }
                     }
                 }
             }

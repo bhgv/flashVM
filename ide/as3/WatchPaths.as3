@@ -1,0 +1,230 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Keep display preferences and pinned named paths across copied debugger stops.
+ * RU: Сохранять форматы и закреплённые именованные пути между снимками отладчика.
+ */
+package desktop {
+
+
+    // EN: One inspector owns only names and scalar copies. Resolve graph IDs anew for every stop.
+    // RU: Инспектор хранит только имена и копии скаляров. Номера объектов ищутся заново на каждой остановке.
+    public final class WatchPaths {
+        private var scope:String = ""; // EN/RU: Session and task / сеанс и задача.
+        private var stopToken:String = ""; // EN/RU: Active stop token / текущая остановка.
+        private var pins:* = []; // EN/RU: Frame, path, stop, current and previous scalar / кадр, путь, остановка, два значения.
+        private var cursor:Number = 0; // EN/RU: Next path to follow / следующий путь перехода.
+        private var notice:String = ""; // EN/RU: Local command feedback / ответ на команду.
+        public var formats:* = {}; // EN/RU: Radix by frame and encoded path / формат по кадру и пути.
+
+
+        // EN: Drop retained copies at task changes, including detach. Ignore a temporary resume.
+        // RU: Удалить копии при смене задачи и отключении. Пропустить временное продолжение.
+        public function bind(owner:String, token:String):void {
+            if (owner != this.scope) {
+                this.scope = owner;
+                this.pins = [];
+                this.formats = {};
+                this.cursor = 0;
+            }
+            this.stopToken = token;
+            this.notice = "";
+        }
+
+
+        // EN: Use only complete, unambiguous encoded names. Movie and Dis rows differ in layout.
+        // RU: Использовать только полные однозначные имена. Строки Movie и Dis имеют разную структуру.
+        public static function rowName(row:*, movie:Boolean):String {
+            if (row == null) {
+                return "";
+            }
+            if (movie) {
+                return row[4] < 80 ? row[5] : "";
+            }
+            return row[4] == null ? "" : row[4];
+        }
+
+
+        // EN: Construct a frame-local name, excluding ambiguous, unnamed or truncated ancestors.
+        // RU: Составить имя в пределах кадра, исключая неоднозначных, безымянных и обрезанных предков.
+        public static function path(trail:*, row:*, movie:Boolean):String {
+            var name:String = WatchPaths.rowName(row, movie);
+            var prefix:String = "";
+            var level:* = trail[trail.length - 1];
+            if (name == "" || trail.length == 1) {
+                return name;
+            }
+            if (!movie) {
+                return level[1] == "" ? "" : level[1] + "/" + name;
+            }
+            for (var index:Number = 1; index < trail.length; index = index + 1) {
+                if (trail[index][3].length >= 80 || trail[index][3] == "") {
+                    return "";
+                }
+                prefix = prefix + trail[index][3] + "/";
+            }
+            return prefix + name;
+        }
+
+
+        // EN: Skip path construction until a named format exists. Anonymous formats stay on the copied row.
+        // RU: Собирать путь только при наличии формата по имени. Вид безымянной строки хранить в её копии.
+        public static function format(formats:*, frame:Number, trail:*, row:*, movie:Boolean):Number {
+            if (row[7] != null || !formats.active) {
+                return row[7] || 0;
+            }
+            return formats[frame + "/" + WatchPaths.path(trail, row, movie)] || 0;
+        }
+
+
+        // EN: Toggle one bounded pin without retaining any live row, object or stack reference.
+        // RU: Переключить закрепление без сохранения ссылок на строки, объекты или стек.
+        private function toggle(frame:Number, path:String):void {
+            var pins:* = this.pins;
+            if (path == "") {
+                this.notice = "A complete named path is required.";
+                return;
+            }
+            for (var i:Number = 0; i < pins.length; i = i + 1) {
+                if (pins[i][0] == frame && pins[i][1] == path) {
+                    pins.splice(i, 1);
+                    this.cursor = 0;
+                    return;
+                }
+            }
+            if (pins.length < 16) {
+                pins.push([frame, path, "", null, null]);
+                this.cursor = pins.length - 1;
+            } else {
+                this.notice = "All 16 pins are in use.";
+            }
+        }
+
+
+        // EN: Walk the current copied graph by exact path. Optionally collect a new navigation trail.
+        // RU: Пройти текущий граф по точному пути. При запросе собрать новый стек переходов.
+        private function resolve(pin:*, fields:*, movie:Boolean, trail:*):* {
+            var names:* = pin[1].split("/");
+            var parent:String = "f" + pin[0];
+            var level:* = movie ? [parent, 0, "Watch   #" + pin[0]] : [parent, "", 0, null];
+            var rows:* = null;
+            var row:* = null;
+            var prefix:String = "";
+            var j:Number = 0;
+            for (var i:Number = 0; i < names.length; i = i + 1) {
+                rows = fields[parent];
+                if (rows == null) {
+                    return null;
+                }
+                row = null;
+                for (j = 0; j < rows.length; j = j + 1) {
+                    if (WatchPaths.rowName(rows[j], movie) == names[i]) {
+                        row = rows[j];
+                        level[movie ? 1 : 2] = j;
+                        break;
+                    }
+                }
+                if (row == null) {
+                    return null;
+                }
+                if (trail != null) {
+                    trail.push(level);
+                }
+                if (i + 1 < names.length) {
+                    parent = row[0];
+                    if (parent == "-") {
+                        return null;
+                    }
+                    prefix = prefix + (i == 0 ? "" : "/") + names[i];
+                    level = movie ? [parent, 0, row[2] + "   " + row[1], row[5]] :
+                        [parent, prefix, 0, DisWatchData.arrayLength(row)];
+                }
+            }
+            return row;
+        }
+
+
+        // EN: Format a retained type and byte payload using the live preference for its path.
+        // RU: Применить текущий формат пути к сохранённой паре типа и байтов.
+        private function value(pin:*, copy:*):String {
+            var formats:* = this.formats;
+            if (copy == null) {
+                return "?";
+            }
+            if (copy[0] == "+") {
+                return "[+]";
+            }
+            return WatchValueFormat.scalar(copy[0], MovieDebugData.text(copy[1]),
+                formats[pin[0] + "/" + pin[1]] || 0, copy[1]);
+        }
+
+
+        // EN: Rebind pins of the shown frame, advancing history only on a new observed stop.
+        // RU: Перепривязать пути показанного кадра. Продвигать историю только на новой остановке.
+        public function summary(frame:Number, fields:*, movie:Boolean):String {
+            var pins:* = this.pins;
+            var pin:* = null;
+            var row:* = null;
+            var text:String = "";
+            for (var i:Number = 0; i < pins.length; i = i + 1) {
+                pin = pins[i];
+                if (pin[0] == frame) {
+                    row = this.resolve(pin, fields, movie, null);
+                    if (pin[2] != this.stopToken) {
+                        pin[4] = pin[3];
+                        pin[2] = this.stopToken;
+                    }
+                    pin[3] = row == null ? null : row[0] == "-" ?
+                        [row[1], movie ? row[6] : row[3]] : ["+", ""];
+                    text = text + "* " + WatchValueFormat.path(pin[1]) + " = " + this.value(pin, pin[3]);
+                    if (pin[4] != null) {
+                        text = text + "  previous " + this.value(pin, pin[4]);
+                    }
+                    text = text + "\n";
+                }
+            }
+            return text + this.notice;
+        }
+
+
+        // EN: Pin, follow, copy previous or clear. Return a complete new trail only on successful follow.
+        // RU: Закрепить, перейти, скопировать предыдущее или очистить. Вернуть путь только при успешном переходе.
+        public function action(code:Number, frame:Number, path:String, fields:*, movie:Boolean, port:*):* {
+            var pins:* = this.pins;
+            var pin:* = null;
+            var trail:* = [];
+            var i:Number = 0;
+            this.notice = "";
+            if (code == 9) {
+                this.toggle(frame, path);
+            } else if (code == 10) {
+                for (i = 0; i < pins.length; i = i + 1) {
+                    pin = pins[this.cursor % pins.length];
+                    this.cursor = (this.cursor + 1) % pins.length;
+                    if (pin[0] == frame) {
+                        if (this.resolve(pin, fields, movie, trail) != null) {
+                            return trail;
+                        }
+                        this.notice = "Path unavailable here. Load the object page first.";
+                        return null;
+                    }
+                }
+                this.notice = "No pins in this frame.";
+            } else if (code == 11) {
+                for (i = 0; i < pins.length; i = i + 1) {
+                    pin = pins[i];
+                    if (pin[0] == frame && pin[1] == path && pin[4] != null && pin[4][0] != "+" &&
+                        port != null && port.editorClipboard != null) {
+                        if (!port.editorClipboard(this.value(pin, pin[4]))) {
+                            this.notice = "Clipboard write failed.";
+                        }
+                        return null;
+                    }
+                }
+                this.notice = "No previous scalar for this pin.";
+            } else if (code == 12) {
+                this.pins = [];
+                this.cursor = 0;
+            }
+            return null;
+        }
+    }
+}

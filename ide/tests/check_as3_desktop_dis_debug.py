@@ -132,6 +132,8 @@ def main():
                 else:
                     markers += ("PASS AS3 read back the edited Dis scalar from Watch",
                                 "PASS AS3 stepped over an increment using the edited Dis scalar")
+                    if args.formats:
+                        markers += ("PASS AS3 followed a pinned Dis path and copied its previous scalar",)
                 paired_exchange(workspace, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                                 markers, timeout=25)
@@ -176,6 +178,7 @@ def main():
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                             ("PASS AS3 started a local Dis task and reached a retained stop",
                              "PASS AS3 stepped to a new Dis location",
+                             "PASS AS3 continued to the conditional Dis breakpoint",
                              "PASS AS3 restarted the local Dis task and reached a new retained stop",
                              "PASS AS3 stopped the attached Dis debugger"),
                             timeout=25)

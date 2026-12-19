@@ -4,7 +4,7 @@
  */
 package desktop {
     public final class MovieWatch {
-        private var formats:*; // EN/RU: Formats by copied owner and row / вид полей по владельцу и строке.
+        private var memory:* = new WatchPaths(); // EN/RU: Session pins and formats / пути и форматы сеанса.
         private var task:Number = 0; // EN/RU: Owner of the copied graph / владелец копии графа.
         private var token:Number = 0; // EN/RU: Exact retained stop / точная остановка.
         private var frame:Number = -1; // EN/RU: Selected stack frame / выбранный кадр стека.
@@ -29,7 +29,10 @@ package desktop {
             this.task = task;
             this.frame = -1;
             this.fields = {};
-            this.formats = {};
+            var memory:* = this.memory;
+            if (token > 0) {
+                memory.bind(String(task), String(token));
+            }
             this.present = {};
             this.cursors = {};
             this.done = {};
@@ -108,7 +111,8 @@ package desktop {
             var rows:* = fields[focus[0]];
             var row:* = null;
             var text:String = focus[2] + "\n";
-            var formats:* = this.formats;
+            var memory:* = this.memory;
+            var formats:* = memory.formats;
             var index:Number = 0;
             if (rows == null || rows.length == 0) {
                 text = text + "No copied fields\n";
@@ -116,10 +120,10 @@ package desktop {
                 for (index = 0; index < rows.length; index = index + 1) {
                     row = rows[index];
                     text = text + (index == focus[1] ? "> " : "  ") + row[2] +
-                        "  " + (row[0] != "-" ? "[+]" : row[3] == "" && row[1] != "string" ? row[1] : WatchValueFormat.scalar(row[1], row[3], formats[focus[0] + "/" + index] || 0, row[6])) + "\n";
+                        "  " + (row[0] != "-" ? "[+]" : row[3] == "" && row[1] != "string" ? row[1] : WatchValueFormat.scalar(row[1], row[3], WatchPaths.format(formats, frame, trail, row, true), row[6])) + "\n";
                 }
             }
-            return text + this.note;
+            return text + memory.summary(frame, fields, true) + this.note;
         }
 
 
@@ -165,32 +169,39 @@ package desktop {
         public function valueCommand(action:Number, port:*):void {
             var trail:* = this.trail;
             var fields:* = this.fields;
-            var formats:* = this.formats;
+            var memory:* = this.memory;
+            var formats:* = memory.formats;
             if (trail == null || trail.length == 0) {
                 return;
             }
             var focus:* = trail[trail.length - 1];
             var rows:* = fields[focus[0]];
             var row:* = rows == null ? null : rows[focus[1]];
-            var path:String = "";
-            var index:Number = 0;
+            var encoded:String = WatchPaths.path(trail, row, true);
+            var next:* = null;
+            if (action >= 9) {
+                next = memory.action(action, this.frame, encoded, fields, true, port);
+                if (next != null) {
+                    this.trail = next;
+                }
+                return;
+            }
             if (row == null) {
                 return;
             }
-            var key:String = focus[0] + "/" + focus[1];
+            var key:String = this.frame + "/" + encoded;
             if ((action <= 4 || action >= 7) && row[0] == "-") {
-                formats[key] = WatchValueFormat.base(action);
+                if (encoded == "") {
+                    row[7] = WatchValueFormat.base(action);
+                } else {
+                    formats.active = true;
+                    formats[key] = WatchValueFormat.base(action);
+                }
             } else if (port != null && port.editorClipboard != null) {
                 if (action == 5 && row[0] == "-") {
-                    port.editorClipboard(WatchValueFormat.scalar(row[1], row[3], formats[key] || 0, row[6]));
-                } else if (action == 6 && row[4] < 80) {
-                    for (index = 1; index < trail.length; index = index + 1) {
-                        if (trail[index][3].length >= 80) {
-                            return;
-                        }
-                        path = path + trail[index][3] + "/";
-                    }
-                    port.editorClipboard(WatchValueFormat.path(path + row[5]));
+                    port.editorClipboard(WatchValueFormat.scalar(row[1], row[3], row[7] || formats[key] || 0, row[6]));
+                } else if (action == 6 && encoded != "") {
+                    port.editorClipboard(WatchValueFormat.path(encoded));
                 }
             }
         }

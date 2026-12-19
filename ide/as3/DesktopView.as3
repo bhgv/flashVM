@@ -244,6 +244,8 @@ package {
                 } else if (event.keyCode == 27) {
                     this.finishDialog(false);
                 }
+            } else if (action == "typing") {
+                return;
             } else if (action != "") {
                 event.preventDefault();
                 if (action != "handled") {

@@ -73,7 +73,11 @@ package desktop {
                 ["copy-value", 67, true, true],
                 ["copy-path", 88, true, true],
                 ["latin-value", 52, true, false],
-                ["bytes-value", 53, true, false]
+                ["bytes-value", 53, true, false],
+                ["pin-value", 54, true, false],
+                ["follow-pin", 55, true, false],
+                ["copy-previous", 88, true, false],
+                ["clear-pins", 56, true, false]
             ];
         }
 

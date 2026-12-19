@@ -25,6 +25,7 @@ package desktop {
         public var attachedSources:*; // EN/RU: Read-only attached archive / архив исходников подключённой VM.
         private var inspector:*; // EN/RU: Attached target inspection / инспекция подключённой цели.
         private var report:*; // EN/RU: Recovered crash report / восстановленный отчёт о сбое.
+        private var condition:*; // EN/RU: Captured source condition / условие для строки исходника.
         private var disWatch:*; // EN/RU: Local Dis values and edits / значения и правки локальной задачи Dis.
 
 
@@ -61,6 +62,8 @@ package desktop {
             this.addChild(this.inspector);
             this.disWatch = new DisWatch(dispatch);
             this.addChild(this.disWatch);
+            this.condition = new SourceCondition();
+            this.addChild(this.condition);
         }
 
 
@@ -135,7 +138,8 @@ package desktop {
         // EN: Admit ordinary tools outside the modal prompt. Defer local Stop/Restart behind a Watch request.
         // RU: Принимать команды вне модального диалога. Отложить остановку или перезапуск после запроса Watch.
         public function admit(code:String, busy:Boolean, confirmation:*):Boolean {
-            if (confirmation.visible) {
+            var prompt:* = this.condition;
+            if (confirmation.visible || (prompt.visible && code != "apply-condition")) {
                 return false;
             }
             var dis:* = this.disWatch;
@@ -171,8 +175,19 @@ package desktop {
             var inspect:* = this.inspector;
             var vectors:* = sources.vectors;
             var dis:* = this.disWatch;
-            if (code == "0000002b" || code == "0000002c") {
+            var prompt:* = this.condition;
+            if (code == "apply-condition") {
+                point = prompt.submit(archive);
+                code = "0000002b";
+                if (point == "") {
+                    return false;
+                }
+            } else if (code == "0000002b" || code == "0000002c" || code == "condition") {
                 point = archive.visible ? archive.point(code) : sources.sourcePoint(slot, this.flashDebug);
+                if (code == "condition" && point != "") {
+                    prompt.open(point);
+                    return false;
+                }
                 if (point == "") {
                     return false;
                 }
@@ -254,7 +269,7 @@ package desktop {
                 return "00000027";
             }
             if (code == 120 && (debuggable || archive.visible)) {
-                return shift ? "0000002c" : "0000002b";
+                return shift ? "0000002c" : ctrl ? "condition" : "0000002b";
             }
             if (code == 122) {
                 return ctrl ? "00000032" : shift ? "0000002a" : "00000029";
@@ -266,6 +281,10 @@ package desktop {
         // EN: Select the visible inspector or the session controls for the attached owner.
         // RU: Выбрать видимый инспектор либо команды сеанса подключённого владельца.
         public function debugProfile():String {
+            var prompt:* = this.condition;
+            if (prompt.visible) {
+                return "debug-edit";
+            }
             var dis:* = this.disWatch;
             var inspect:* = this.inspector;
             var archive:* = this.attachedSources;
@@ -316,6 +335,10 @@ package desktop {
             var source:* = value[0];
             var note:* = this.label;
             this.attached = (flags & 1) != 0;
+            var prompt:* = this.condition;
+            if (!this.attached && prompt.visible) {
+                prompt.close();
+            }
             this.localDebug = this.attached && (flags & 2) != 0;
             if (!this.localDebug) {
                 this.deferred = "";
@@ -347,6 +370,10 @@ package desktop {
             var inspect:* = this.inspector;
             var dis:* = this.disWatch;
             var archive:* = this.attachedSources;
+            var prompt:* = this.condition;
+            if (prompt.visible) {
+                return prompt.key(event, port, maySend);
+            }
             var command:String = this.localDebug ? dis.key(event, port, maySend) : inspect.key(event, port, maySend);
             if (command != "") {
                 return command;

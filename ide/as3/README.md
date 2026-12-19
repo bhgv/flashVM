@@ -106,8 +106,22 @@ In each Watch, use the **Value** menu for the selected row.
 Ctrl+0 restores the original display. Ctrl+1, Ctrl+2 and Ctrl+3 choose
 decimal, hexadecimal and binary. For strings, Ctrl+4 displays Latin-1
 and Ctrl+5 displays the copied bytes in hex. Ctrl+Shift+C copies the value.
-Ctrl+Shift+X copies its path. Display formats apply to the current
-stop's copy. The edit field uses the original value.
+Ctrl+Shift+X copies its path. Named paths keep their formats across
+stops in the same frame and task. Anonymous rows keep them only until
+the next snapshot. Edits always start with the original value.
+
+Use **Pins → Pin / unpin** (Ctrl+6) on a named row. Watch resolves up
+to 16 paths against the current frame at each displayed stop. A missing
+field shows `?`. Load the required object page to resolve it. **Follow
+next pin** (Ctrl+7) opens the next available path in this frame. **Copy
+previous** (Ctrl+X) copies the previous observed scalar of the selected
+pin. **Clear all pins** (Ctrl+8) removes pins in all frames. Detach or
+changing tasks discards retained copies. Pins do not evaluate expressions.
+
+In a local Dis session or an attached FlashVM, select a source line
+and use **If…** (Ctrl+F9). Enter a single line of up to 256 UTF-8 bytes,
+then use **Apply** or **Cancel**. An empty field sets a plain breakpoint.
+The attached debugger also accepts this command in its source archive.
 
 In the local Debug Movie stack, enter a line and select **If…** or
 Ctrl+F9. Enter the condition and choose **Apply**. An empty condition

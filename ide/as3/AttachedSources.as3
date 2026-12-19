@@ -246,6 +246,9 @@ package desktop {
             }
             var leading:* = field.text.substring(0, field.selectionBeginIndex);
             var lines:* = leading.split("\n");
+            if (command == "condition") {
+                return "line " + lines.length + " " + MovieDebugData.text(entry[0]);
+            }
             this.pointRequest = command;
             this.pointEntry = entry;
             var title:* = this.title;

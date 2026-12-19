@@ -6,7 +6,15 @@
   <command label="Next page" label_ru="Ещё" action="more" />
   <command label="Copy" label_ru="Копировать" action="copy" />
   <command label="Caller" label_ru="Вызывающий" action="older" />
-  <command label="Callee" label_ru="Вызванный" action="newer" />
+  <row>
+    <command label="Callee" label_ru="Вызов" action="newer" />
+    <menu label="Pins" label_ru="Пути">
+      <command label="Pin / unpin" label_ru="Закрепить / снять" action="pin-value" />
+      <command label="Follow next pin" label_ru="К следующему" action="follow-pin" />
+      <command label="Copy previous" label_ru="Копия предыдущего" action="copy-previous" />
+      <command label="Clear all pins" label_ru="Снять все" action="clear-pins" />
+    </menu>
+  </row>
   <command label="Edit value" label_ru="Изменить" action="edit" />
   <row>
     <command label="Close" label_ru="Закрыть" action="close" />

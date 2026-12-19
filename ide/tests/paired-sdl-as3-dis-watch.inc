@@ -49,6 +49,22 @@ static void watch_value_action(int row, SDL_Keycode key, SDL_Scancode scan, Uint
 }
 
 
+/* EN: Exercise retained paths using the visible Pins submenu or the equivalent chord.
+ * RU: Проверить закрепления через видимое меню путей или соответствующее сочетание клавиш. */
+static void watch_pin_action(int row, SDL_Keycode key, SDL_Scancode scan)
+{
+    if (getenv("FVM_REPLAY_INSPECTOR_SHELF") != NULL)
+    {
+        click(907, 285);
+        click(670, 287 + row * 32);
+    }
+    else
+    {
+        chord(key, scan, KMOD_CTRL);
+    }
+}
+
+
 /* EN: Confirm the exact single value published to the native clipboard.
  * RU: Сверить точное значение в системном буфере обмена. */
 static int watch_copied_value(const char *expected)
@@ -209,7 +225,8 @@ static void edit_watch(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 formatted and copied a Dis scalar and its path");
-        watch_value_action(0, SDLK_0, SDL_SCANCODE_0, KMOD_CTRL);
+        watch_value_action(1, SDLK_1, SDL_SCANCODE_1, KMOD_CTRL);
+        watch_pin_action(0, SDLK_6, SDL_SCANCODE_6);
         inspector_action(8, SDLK_F2, SDL_SCANCODE_F2, KMOD_NONE);
         step = 7;
         break;
@@ -263,7 +280,7 @@ static void edit_watch(SDL_Renderer *renderer)
         inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;
     case 11:
-        if (watch_row("count  word  0x63") < 0)
+        if (watch_row(checked_format ? "count  word  99" : "count  word  0x63") < 0)
         {
             inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
             return;
@@ -290,14 +307,39 @@ static void edit_watch(SDL_Renderer *renderer)
         inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;
     case 14:
-        if (watch_row("count  word  0x64") < 0)
+        if (watch_row(checked_format ? "count  word  100" : "count  word  0x64") < 0)
         {
             inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
             return;
         }
         puts("PASS AS3 stepped over an increment using the edited Dis scalar");
+        if (checked_format)
+        {
+            if (watch_row("* count = 100  previous 99") < 0)
+            {
+                inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+                return;
+            }
+            inspector_action(1, SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+            watch_pin_action(1, SDLK_7, SDL_SCANCODE_7);
+            watch_pin_action(2, SDLK_x, SDL_SCANCODE_X);
+            /* EN/RU: Repaint after a clipboard-only action / перерисовать после копирования. */
+            inspector_action(1, SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+            step = 25;
+            return;
+        }
         inspector_action(13, SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
         break;
+    case 25:
+        if (!watch_copied_value("99"))
+        {
+            return;
+        }
+        puts("PASS AS3 followed a pinned Dis path and copied its previous scalar");
+        watch_pin_action(3, SDLK_8, SDL_SCANCODE_8);
+        inspector_action(13, SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+        step = 15;
+        return;
     case 15:
         if (heading == 0x506178 || stopped_location(renderer))
         {

@@ -23,7 +23,7 @@ package desktop {
         private var outgoing:String = ""; // EN/RU: Prepared point for the current desktop command / подготовленный аргумент команды.
         private var page:* = null; // EN/RU: Array query and exact frame / запрос массива и точный кадр.
         private var pageNotice:String = ""; // EN/RU: Latest page outcome / результат запроса страницы.
-        private var formats:* = {}; // EN/RU: Stop-local display choices by frame, parent and row / вид строки в текущей остановке.
+        private var memory:* = new WatchPaths(); // EN/RU: Session pins and formats / пути и форматы сеанса.
         private var dispatch:*; // EN/RU: Desktop tool dispatch / диспетчер команд рабочего стола.
         private var restartButton:*; // EN/RU: Start the local task again / заново запустить локальную задачу.
 
@@ -107,7 +107,9 @@ package desktop {
             }
             this.active = active;
             if (!active || !paused) {
-                this.formats = {};
+                if (!active) {
+                    this.memory = new WatchPaths();
+                }
                 data.clear();
                 this.trail = [];
                 this.page = null;
@@ -143,9 +145,13 @@ package desktop {
                 }
                 return;
             }
+            var memory:* = this.memory;
+            var key:* = data.stopKey.split(":");
+            if (data.stopKey != "") {
+                memory.bind(key[0] + ":" + key[1], data.stopKey);
+            }
             if (data.stopKey != previous || data.frame != oldFrame) {
                 this.trail = [];
-                this.formats = {};
                 this.page = null;
                 this.pageNotice = "";
                 this.closeEdit();
@@ -196,6 +202,7 @@ package desktop {
             var level:* = null;
             var rows:* = null;
             var row:* = null;
+            var memory:* = this.memory;
             var content:String = "";
             heading.text = "Dis Watch  #" + data.frame + "   F2 edit  ·  Ctrl+↑/↓ frame  ·  PgDn array page  ·  Esc close";
             if (data.stopKey == "") {
@@ -210,19 +217,19 @@ package desktop {
             var captions:* = data.captions;
             content = MovieDebugData.text(captions[data.frame]) + "\n";
             if (rows == null || rows.length == 0) {
-                values.text = content + "No copied values\n" + this.pageNotice;
+                values.text = content + "No copied values\n" + memory.summary(data.frame, fields, false) + this.pageNotice;
                 return;
             }
             level[2] = Math.min(level[2], rows.length - 1);
-            var formats:* = this.formats;
+            var formats:* = memory.formats;
             var format:Number = 0;
             for (var index:Number = 0; index < rows.length; index = index + 1) {
                 row = rows[index];
-                format = formats[level[0] + "/" + index] || 0;
+                format = WatchPaths.format(formats, data.frame, trail, row, false);
                 content = content + (index == level[2] ? "> " : "  ") + row[2] + "  " + row[1] +
                     "  " + (row[0] == "-" ? WatchValueFormat.text(row, format) : "[+]") + "\n";
             }
-            values.text = content + (data.partial ? "Partial snapshot\n" : "") + this.pageNotice;
+            values.text = content + (data.partial ? "Partial snapshot\n" : "") + memory.summary(data.frame, fields, false) + this.pageNotice;
             values.scrollV = Math.max(1, level[2] - 8);
         }
 
@@ -294,25 +301,41 @@ package desktop {
             var data:* = this.data;
             var trail:* = this.trail;
             var fields:* = data.fields;
-            var formats:* = this.formats;
+            var memory:* = this.memory;
+            var formats:* = memory.formats;
             if (data.stopKey == "" || trail.length == 0) {
                 return;
             }
             var level:* = trail[trail.length - 1];
             var rows:* = fields[level[0]];
             var row:* = rows == null ? null : rows[level[2]];
+            var encoded:String = WatchPaths.path(trail, row, false);
+            var next:* = null;
+            if (action >= 9) {
+                next = memory.action(action, data.frame, encoded, fields, false, port);
+                if (next != null) {
+                    this.trail = next;
+                }
+                this.paint();
+                return;
+            }
             if (row == null) {
                 return;
             }
-            var key:String = level[0] + "/" + level[2];
+            var key:String = data.frame + "/" + encoded;
             if ((action <= 4 || action >= 7) && row[0] == "-") {
-                formats[key] = WatchValueFormat.base(action);
+                if (encoded == "") {
+                    row[7] = WatchValueFormat.base(action);
+                } else {
+                    formats.active = true;
+                    formats[key] = WatchValueFormat.base(action);
+                }
                 this.paint();
             } else if (port != null && port.editorClipboard != null) {
                 if (action == 5 && row[0] == "-") {
-                    port.editorClipboard(WatchValueFormat.text(row, formats[key] || 0));
-                } else if (action == 6 && row[4] != null && (trail.length == 1 || level[1] != "")) {
-                    port.editorClipboard(WatchValueFormat.path((level[1] == "" ? "" : level[1] + "/") + row[4]));
+                    port.editorClipboard(WatchValueFormat.text(row, row[7] || formats[key] || 0));
+                } else if (action == 6 && encoded != "") {
+                    port.editorClipboard(WatchValueFormat.path(encoded));
                 }
             }
         }

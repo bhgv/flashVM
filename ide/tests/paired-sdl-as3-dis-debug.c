@@ -87,6 +87,42 @@ static void advance(SDL_Renderer *renderer)
         }
         second_stop = location;
         puts("PASS AS3 stepped to a new Dis location");
+        if (!title(renderer, 0x4b657d, &x, &y))
+        {
+            return;
+        }
+        click(x + 24, y + 23);
+        for (int line = 1; line < 8; ++line)
+        {
+            chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+        }
+        inspector_action(10, SDLK_F9, SDL_SCANCODE_F9, KMOD_CTRL);
+        step = 9;
+        return;
+    case 9:
+        if (pixel(renderer, 730, 295) != 0x32465b)
+        {
+            return;
+        }
+        type_text("count == 41");
+        inspector_action(0, SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        break;
+    case 10:
+        if (pixel(renderer, 730, 295) == 0x32465b || !stopped_location(renderer))
+        {
+            return;
+        }
+        inspector_action(1, SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+        break;
+    case 11:
+        location = stopped_location(renderer);
+        if (!location || location == second_stop)
+        {
+            return;
+        }
+        puts("PASS AS3 continued to the conditional Dis breakpoint");
+        second_stop = location;
+        step = 5;
         inspector_action(5, SDLK_F5, SDL_SCANCODE_F5, KMOD_CTRL | KMOD_SHIFT);
         break;
     case 6:

@@ -1,0 +1,115 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Edit a condition locally against a captured editor or archive line.
+ * RU: Редактировать условие локально для выбранной строки редактора или архива.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+
+    // EN: Keep the coordinate separate from the input field until Apply.
+    // RU: Хранить координату отдельно от поля ввода до подтверждения.
+    public final class SourceCondition extends Sprite {
+        private var field:*; // EN/RU: Single line draft / однострочный черновик.
+        private var caption:*; // EN/RU: Prompt or input error / подсказка или ошибка ввода.
+        private var target:String = ""; // EN/RU: Stable source ID or compiled path / ключ документа или путь сборки.
+
+
+        // EN: Place the input above the source and leave the inspector shelf accessible.
+        // RU: Поместить ввод поверх исходника и оставить доступной полку инспектора.
+        public function SourceCondition() {
+            super();
+            this.visible = false;
+            var title:* = new TextField();
+            title.x = 130;
+            title.y = 255;
+            title.width = 620;
+            title.height = 28;
+            title.background = true;
+            title.backgroundColor = 0x30445b;
+            title.textColor = 0xffffff;
+            title.selectable = false;
+            this.caption = title;
+            this.addChild(title);
+            var input:* = new TextField();
+            input.x = 130;
+            input.y = 283;
+            input.width = 620;
+            input.height = 30;
+            input.background = true;
+            input.backgroundColor = 0x32465b;
+            input.textColor = 0xffffff;
+            input.type = "input";
+            input.multiline = false;
+            this.field = input;
+            this.addChild(input);
+        }
+
+
+        // EN: Capture the current source coordinate before the text field takes focus.
+        // RU: Запомнить текущую координату исходника до передачи фокуса полю ввода.
+        public function open(point:String):void {
+            var title:* = this.caption;
+            var input:* = this.field;
+            var screen:* = this.stage;
+            this.target = point;
+            this.visible = true;
+            title.text = "Breakpoint condition   Enter: apply   Esc: cancel";
+            input.text = "";
+            screen.focus = input;
+        }
+
+
+        // EN: Release the draft on cancel, detach or a completed submission.
+        // RU: Освободить черновик после отмены, отключения или отправки.
+        public function close():void {
+            var screen:* = this.stage;
+            if (screen != null && screen.focus == this.field) {
+                screen.focus = null;
+            }
+            this.visible = false;
+            this.target = "";
+        }
+
+
+        // EN: Handle shelf and keyboard editing. Only an explicit Apply dispatches a point.
+        // RU: Обработать полку и клавиатуру. Отправлять точку только после явного подтверждения.
+        public function key(event:*, port:*, ready:Boolean):String {
+            var code:Number = event.keyCode;
+            var title:* = this.caption;
+            var input:* = this.field;
+            var text:* = input.text;
+            if (code == 27) {
+                this.close();
+            } else if (code == 13 || code == 118) {
+                if (ready && text.length <= 256 && text.indexOf("\t") < 0 &&
+                    text.indexOf("\n") < 0 && text.indexOf("\r") < 0) {
+                    return "apply-condition";
+                }
+                title.text = ready ? "Use a single line without tabs, up to 256 characters." : "Wait for the debugger.";
+            } else if (!event.ctrlKey || !InspectorShelf.clipboard(input, port, code)) {
+                return "typing";
+            }
+            return "handled";
+        }
+
+
+        // EN: Keep an empty condition unconditional. Dis resolves its stable pane key at the owner.
+        // RU: Пустое условие задаёт обычную точку. Dis разрешает устойчивый ключ окна у владельца.
+        public function submit(archive:*):String {
+            var input:* = this.field;
+            var text:* = input.text;
+            var point:* = this.target;
+            this.close();
+            if (point.indexOf("line ") == 0) {
+                if (archive.point("0000002b") != point) {
+                    return "";
+                }
+                if (text != "") {
+                    point = "if " + point.substr(5);
+                }
+            }
+            return text == "" ? point : point + "\t" + text;
+        }
+    }
+}

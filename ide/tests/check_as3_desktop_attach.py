@@ -24,6 +24,7 @@ MARKERS = (
     "PASS AS3 browsed a copied object in attached FlashVM Watch",
     "PASS AS3 read another page from the same attached stop",
     "PASS AS3 copied a binary value from the attached Watch",
+    "PASS AS3 received the attached breakpoint condition refusal",
     "PASS AS3 set a breakpoint from the selected embedded source line",
     "PASS AS3 detached the FlashVM and returned to the desktop",
 )  # EN/RU: Exact reports from native SDL replay / точные отчёты прогона SDL.

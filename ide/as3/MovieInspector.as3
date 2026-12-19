@@ -134,6 +134,7 @@ package desktop {
             this.pointPending = false;
             this.points = rebuilt ? this.restored : [];
             if (!rebuilt) {
+                this.watch = new MovieWatch();
                 this.open = true;
                 this.watchShown = false;
                 this.unavailable = 0;

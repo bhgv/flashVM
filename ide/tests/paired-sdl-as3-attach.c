@@ -257,16 +257,50 @@ static void advance(SDL_Renderer *renderer)
         break;
     case 15:
         if (pixel(renderer, 797, 79) != 0x395769) { return; }
-        inspector_action(5, SDLK_F9, SDL_SCANCODE_F9, KMOD_NONE);
-        if (getenv("FVM_CLOSE_ATTACHED_POINT") != NULL)
+        if (getenv("FVM_CLOSE_ATTACHED_POINT") == NULL)
         {
+            inspector_action(8, SDLK_F9, SDL_SCANCODE_F9, KMOD_CTRL);
+            stage = 24;
+            return;
+        }
+        else
+        {
+            inspector_action(5, SDLK_F9, SDL_SCANCODE_F9, KMOD_NONE);
             close_native_window(renderer);
             puts("PASS native close queued with an attached breakpoint change");
             stage = 18;
         }
         break;
+    case 24:
+        if (pixel(renderer, 730, 295) != 0x32465b)
+        {
+            return;
+        }
+        type_text("(");
+        inspector_action(0, SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        break;
+    case 25:
+        if (pixel(renderer, 797, 79) != 0x623b36)
+        {
+            return;
+        }
+        puts("PASS AS3 received the attached breakpoint condition refusal");
+        inspector_action(8, SDLK_F9, SDL_SCANCODE_F9, KMOD_CTRL);
+        break;
+    case 26:
+        if (pixel(renderer, 730, 295) != 0x32465b)
+        {
+            return;
+        }
+        type_text("1 == 1");
+        inspector_action(0, SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        stage = 16;
+        return;
     case 16:
-        if (pixel(renderer, 797, 79) != 0x335144) { return; }
+        if (pixel(renderer, 797, 79) != 0x335144)
+        {
+            return;
+        }
         puts("PASS AS3 set a breakpoint from the selected embedded source line");
         inspector_action(7, SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
         break;

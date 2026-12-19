@@ -59,6 +59,7 @@ package desktop {
         public function status(active:Boolean):void {
             var tasks:* = this.tasks;
             if (!active && this.attached) {
+                this.watch = new MovieWatch();
                 this.selected = 0;
                 tasks.snapshot(null);
                 this.reset();
