@@ -98,10 +98,16 @@ package desktop {
             this.closeRequested = true;
         }
 
-        // EN: Wait for an existing barrier. Cancel a file prompt before dispatching Quit.
-        // RU: Дождаться текущего обмена. Перед выходом отменить файловый диалог.
-        public function windowCloseAction(waiting:Boolean, file:Boolean, confirm:Boolean):Number {
-            if (!this.closeRequested || waiting) {
+        // EN: Act after draining receipts. Native Close cancels file prompts and precedes deferred debugger actions.
+        // RU: Обработать очередь после ответов. Штатное закрытие отменяет файловый диалог и имеет приоритет.
+        public function afterReceipts(waiting:Boolean, file:Boolean, confirm:Boolean):Number {
+            if (waiting) {
+                return 0;
+            }
+            if (!this.closeRequested) {
+                if (!file && !confirm) {
+                    this.dispatchDeferred();
+                }
                 return 0;
             }
             if (file) {
@@ -118,24 +124,26 @@ package desktop {
             if (confirmation.visible) {
                 return false;
             }
-            if (!busy) {
-                return true;
-            }
             var dis:* = this.disWatch;
             if (this.localDebug && dis.outstanding() && (code == "00000047" || code == "00000048")) {
                 this.deferred = code;
+                return false;
             }
-            return false;
+            return !busy;
         }
 
 
-        // EN: Consume the deferred tool after the normal receipt. Closing the desktop takes precedence.
-        // RU: Передать отложенную команду после штатного ответа. Выход со стола имеет приоритет.
-        public function dispatchDeferred():void {
+        // EN: Wait for the Watch reply itself. A generic input receipt can arrive before it.
+        // RU: Дождаться ответа Watch. Общее подтверждение ввода может прийти раньше.
+        private function dispatchDeferred():void {
             var code:String = this.deferred;
             var dispatch:* = this.dispatch;
+            var dis:* = this.disWatch;
+            if (code == "" || dis.outstanding()) {
+                return;
+            }
             this.deferred = "";
-            if (code != "" && !this.closeRequested && this.localDebug) {
+            if (this.localDebug) {
                 dispatch(code);
             }
         }

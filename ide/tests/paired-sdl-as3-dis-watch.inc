@@ -37,6 +37,7 @@ static int watch_row(const char *expected)
  * RU: Дождаться видимого состояния перед отправкой следующего события ввода. */
 static void edit_watch(SDL_Renderer *renderer)
 {
+    const int stop_during_write = getenv("FVM_STOP_DURING_WATCH_EDIT") != NULL;
     const unsigned int heading = pixel(renderer, 805, 72);
     const unsigned int editor = pixel(renderer, 805, 492);
     const unsigned int notice = pixel(renderer, 805, 521);
@@ -119,7 +120,7 @@ static void edit_watch(SDL_Renderer *renderer)
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
         break;
     case 9:
-        if (notice != 0x673f48)
+        if (notice != 0x673f48 || (stop_during_write && pixel(renderer, 301, 543) != 0x30445b))
         {
             return;
         }
@@ -127,6 +128,12 @@ static void edit_watch(SDL_Renderer *renderer)
         select_all();
         type_text("99");
         chord(SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
+        if (stop_during_write)
+        {
+            click(315, 552);
+            puts("PASS Stop clicked with a retained Dis scalar write queued");
+            step = 14;
+        }
         break;
     case 10:
         if (heading != 0x506178 || editor == 0x32465b || notice == 0x673f48)
@@ -175,6 +182,10 @@ static void edit_watch(SDL_Renderer *renderer)
         if (heading == 0x506178 || stopped_location(renderer))
         {
             return;
+        }
+        if (stop_during_write)
+        {
+            puts("PASS local Dis retired after the queued write and Stop");
         }
         click(25, 61);
         break;

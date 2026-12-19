@@ -63,10 +63,13 @@ def main():
     scenarios.add_argument("--watch-pages", action="store_true", help="read and replay pages of a retained Dis array")
     scenarios.add_argument("--close-watch", action="store_true", help="request a Watch page and close the native window")
     scenarios.add_argument("--restart-watch", action="store_true", help="restart and stop with a Watch page in flight")
+    scenarios.add_argument("--stop-edit", action="store_true", help="stop with a scalar Watch write in flight")
     args = parser.parse_args()
     program, scenario = PROGRAM, ()
-    if args.watch:
+    if args.watch or args.stop_edit:
         program, scenario = WATCH, ("FVM_PAIRED_TEST_DIS_WATCH=edit",)
+        if args.stop_edit:
+            scenario += ("FVM_STOP_DURING_WATCH_EDIT=1",)
     if args.watch_pages or args.close_watch or args.restart_watch:
         program, scenario = PAGES, ("FVM_PAIRED_TEST_DIS_WATCH=pages",)
         if args.close_watch:
@@ -98,16 +101,21 @@ def main():
                 return ("env", "LD_PRELOAD=" + str(args.native_events),
                         *scenario, args.player, *connection, mode, "--window")
 
-            if args.watch:
+            if args.watch or args.stop_edit:
+                markers = ("PASS AS3 opened the retained Dis Watch graph", "PASS AS3 received a typed Dis Watch refusal")
+                if args.stop_edit:
+                    markers += ("PASS Stop clicked with a retained Dis scalar write queued",
+                                "PASS local Dis retired after the queued write and Stop")
+                else:
+                    markers += ("PASS AS3 read back the edited Dis scalar from Watch",
+                                "PASS AS3 stepped over an increment using the edited Dis scalar")
                 paired_exchange(workspace, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                                ("PASS AS3 opened the retained Dis Watch graph",
-                                 "PASS AS3 received a typed Dis Watch refusal",
-                                 "PASS AS3 read back the edited Dis scalar from Watch",
-                                 "PASS AS3 stepped over an increment using the edited Dis scalar"), timeout=25)
+                                markers, timeout=25)
                 if source.read_bytes() != program.encode():
                     raise RuntimeError(f"{mode}: the debugger modified workspace source during the Watch edit")
-                print(f"PASS {mode}: typed Dis Watch edit was used by the resumed task", flush=True)
+                result = "Stop waited for the Dis scalar write" if args.stop_edit else "the resumed Dis task used the Watch edit"
+                print(f"PASS {mode}: {result}", flush=True)
                 continue
 
             if args.close_watch:

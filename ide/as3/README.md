@@ -104,8 +104,8 @@ same frame. Ctrl+C copies the displayed rows. F2 edits a named scalar.
 Enter or F7 sends the change with the
 original value and stop, and Escape discards the draft. Shift+F5 stops
 the task. Ctrl+Shift+F5 rebuilds and restarts it. The local Watch also has
-**Stop** and **Restart** buttons. An action selected during a page request
-runs after the current command receipt.
+**Stop** and **Restart** buttons. A command selected while reading a page
+or writing a value runs after the Watch reply and the completed layout.
 
 **Build → Profile** opens the live execution report. **Build → StyxRPC**
 opens the transport report. Choose the same command again to refresh its

@@ -297,7 +297,8 @@ package {
             var changed:Boolean = sources.update(this.activeSlot, !this.waiting && this.fileTicket == "" && !confirm.visible);
             var tools:* = this.commands;
             var result:Number = 0;
-            var close:Number = tools.windowCloseAction(this.waiting || this.ticket == "", this.fileTicket != "", confirm.visible);
+            var close:Number = tools.afterReceipts(this.waiting || this.ticket == "" || this.stagedLayout != null,
+                this.fileTicket != "", confirm.visible);
             if (close == 1) {
                 this.finishDialog(false);
             } else if (close == 2) {
@@ -454,7 +455,6 @@ package {
             }
             this.waiting = false;
             this.updateMenu();
-            tools.dispatchDeferred();
             this.redraw = true;
         }
         // EN/RU: Apply the acknowledged focus / применить подтверждённый фокус.
