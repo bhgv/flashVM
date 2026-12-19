@@ -121,6 +121,9 @@ package desktop {
             if ((source || vector) && (code == 89 || code == 90)) {
                 return code == 89 || shift ? "00000018" : "00000017";
             }
+            if (vector && (code == 67 || code == 88 || code == 86)) {
+                return code == 67 ? "0000000e" : code == 88 ? "0000000f" : "00000010";
+            }
             if (source && (code == 70 || code == 72)) {
                 return code == 70 ? "00000019" : "0000001a";
             }

@@ -193,6 +193,21 @@ static void advance_opacity(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 changed fill and stroke opacity independently and verified Undo and Redo");
+        chord(SDLK_x, SDL_SCANCODE_X, KMOD_CTRL);
+        break;
+    case 7:
+        if (pixel(renderer, shape.x, shape.y) != 0xffffff)
+        {
+            return;
+        }
+        chord(SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
+        break;
+    case 8:
+        if (!transparent_paint(renderer, 40, 60, NULL))
+        {
+            return;
+        }
+        puts("PASS AS3 cut and pasted the styled SVG path through the session clipboard");
         click(25, 61);
         saving = 1;
         step = 0;

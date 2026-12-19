@@ -134,7 +134,8 @@ AS3 renders the native SVG format’s independent fill and stroke opacity,
 stroke color and two-stop gradients. SDL checks the blended colors and
 both ends of a gradient before Save As and after reopening the saved file.
 The selection gutter edits fill and stroke opacity independently. SDL
-checks both values, Undo and Redo, the saved SVG and the reopened raster.
+checks both values, Undo and Redo, Cut/Paste through the IDE clipboard,
+the saved SVG and the reopened raster.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and

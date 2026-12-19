@@ -98,27 +98,32 @@ def main():
             if args.paint or args.opacity:
                 painted = ("PASS AS3 changed fill and stroke opacity independently and verified Undo and Redo"
                            if args.opacity else "PASS AS3 rendered independent SVG alpha and a linear gradient")
+                painted_markers = (painted,)
+                if args.opacity:
+                    painted_markers += ("PASS AS3 cut and pasted the styled SVG path through the session clipboard",)
                 paired_exchange(work, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                                (painted,), timeout=25)
+                                painted_markers, timeout=25)
                 root_svg = ElementTree.parse(work / "Краска.svg").getroot()
                 paths = root_svg.findall("{*}path")
                 if len(paths) != 2:
                     raise RuntimeError(f"{mode}: the saved native SVG lost a styled path")
-                shape = paths[0]
+                shape = next((path for path in paths if path.get("fill") == "#e02020"), None)
+                if shape is None or shape.get("d", "").split() != "M 150 150 L 650 150 L 650 450 L 150 450 Z".split():
+                    raise RuntimeError(f"{mode}: the saved native SVG lost the solid shape's geometry")
                 paint = (shape.get("fill"), shape.get("stroke"), shape.get("stroke-width"),
                          float(shape.get("fill-opacity", "1")), float(shape.get("stroke-opacity", "1")))
                 alphas = (0.4, 0.6) if args.opacity else (0.5, 0.5)
                 if paint != ("#e02020", "#20e020", "24", *alphas):
                     raise RuntimeError(f"{mode}: the saved native SVG lost its independent paint")
                 stops = [stop.get("stop-color") for stop in root_svg.findall(".//{*}linearGradient/{*}stop")]
-                if stops != ["#2030e0", "#e030d0"] or not paths[1].get("fill", "").startswith("url(#"):
+                if stops != ["#2030e0", "#e030d0"] or not any(path.get("fill", "").startswith("url(#") for path in paths):
                     raise RuntimeError(f"{mode}: the saved native SVG lost its linear gradient")
                 paired_exchange(work, lambda connection: player(connection, True),
                                 lambda connection: desktop(connection, "/Краска.svg"),
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                                 ("PASS AS3 reopened the saved translucent and gradient paths",), timeout=25)
-                summary = ("independent opacity edits survived history, Save As and reopening"
+                summary = ("styled SVG survived history, Cut/Paste, Save As and reopening"
                            if args.opacity else "stroke and fill paint rendered, saved and reopened")
                 print(f"PASS {mode}: {summary}", flush=True)
                 continue
