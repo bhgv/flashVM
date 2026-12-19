@@ -91,6 +91,12 @@ static int check_watch(SDL_Renderer *renderer)
         select_all();
         type_text("9090");
         chord(SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
+        if (getenv("FVM_REPLAY_MOVIE_CLOSE_EDIT") != NULL)
+        {
+            click(774, 81);
+            puts("PASS guest Close clicked with a stopped array write queued");
+            watch_closed_guest = 1;
+        }
         break;
     case 6:
         if (pixel(renderer, 791, 424) == 0x395769 || pixel(renderer, 791, 424) == 0x623b36)

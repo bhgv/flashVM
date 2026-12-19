@@ -64,12 +64,19 @@ def main():
     scenarios.add_argument("--close-watch", action="store_true", help="request a Watch page and close the native window")
     scenarios.add_argument("--restart-watch", action="store_true", help="restart and stop with a Watch page in flight")
     scenarios.add_argument("--stop-edit", action="store_true", help="stop with a scalar Watch write in flight")
+    scenarios.add_argument("--close-edit", action="store_true", help="close the desktop during a scalar Watch write")
+    scenarios.add_argument("--restart-edit", action="store_true", help="restart and inspect a fresh scalar during a write")
     args = parser.parse_args()
+    editing = args.watch or args.stop_edit or args.close_edit or args.restart_edit
     program, scenario = PROGRAM, ()
-    if args.watch or args.stop_edit:
+    if editing:
         program, scenario = WATCH, ("FVM_PAIRED_TEST_DIS_WATCH=edit",)
         if args.stop_edit:
             scenario += ("FVM_STOP_DURING_WATCH_EDIT=1",)
+        if args.close_edit:
+            scenario += ("FVM_CLOSE_DURING_WATCH_EDIT=1",)
+        if args.restart_edit:
+            scenario += ("FVM_RESTART_DURING_WATCH_EDIT=1",)
     if args.watch_pages or args.close_watch or args.restart_watch:
         program, scenario = PAGES, ("FVM_PAIRED_TEST_DIS_WATCH=pages",)
         if args.close_watch:
@@ -101,9 +108,14 @@ def main():
                 return ("env", "LD_PRELOAD=" + str(args.native_events),
                         *scenario, args.player, *connection, mode, "--window")
 
-            if args.watch or args.stop_edit:
+            if editing:
                 markers = ("PASS AS3 opened the retained Dis Watch graph", "PASS AS3 received a typed Dis Watch refusal")
-                if args.stop_edit:
+                if args.close_edit:
+                    markers += ("PASS native close queued with a Dis scalar write",)
+                elif args.restart_edit:
+                    markers += ("PASS Restart clicked with a retained Dis scalar write queued",
+                                "PASS restarted Dis task initialized its own Watch scalar")
+                elif args.stop_edit:
                     markers += ("PASS Stop clicked with a retained Dis scalar write queued",
                                 "PASS local Dis retired after the queued write and Stop")
                 else:
@@ -114,8 +126,7 @@ def main():
                                 markers, timeout=25)
                 if source.read_bytes() != program.encode():
                     raise RuntimeError(f"{mode}: the debugger modified workspace source during the Watch edit")
-                result = "Stop waited for the Dis scalar write" if args.stop_edit else "the resumed Dis task used the Watch edit"
-                print(f"PASS {mode}: {result}", flush=True)
+                print(f"PASS {mode}: {markers[-1][5:]}", flush=True)
                 continue
 
             if args.close_watch:

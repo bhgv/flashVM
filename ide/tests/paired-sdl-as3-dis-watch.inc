@@ -37,6 +37,8 @@ static int watch_row(const char *expected)
  * RU: Дождаться видимого состояния перед отправкой следующего события ввода. */
 static void edit_watch(SDL_Renderer *renderer)
 {
+    static int restarted; /* Recheck the initialized scalar in the replacement task. */
+    const int restart = getenv("FVM_RESTART_DURING_WATCH_EDIT") != NULL;
     const int stop_during_write = getenv("FVM_STOP_DURING_WATCH_EDIT") != NULL;
     const unsigned int heading = pixel(renderer, 805, 72);
     const unsigned int editor = pixel(renderer, 805, 492);
@@ -104,6 +106,13 @@ static void edit_watch(SDL_Renderer *renderer)
             chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
             return;
         }
+        if (restarted)
+        {
+            puts("PASS restarted Dis task initialized its own Watch scalar");
+            click(315, 552);
+            step = 14;
+            break;
+        }
         for (int index = 0; index < row; ++index)
         {
             chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
@@ -128,7 +137,20 @@ static void edit_watch(SDL_Renderer *renderer)
         select_all();
         type_text("99");
         chord(SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
-        if (stop_during_write)
+        if (getenv("FVM_CLOSE_DURING_WATCH_EDIT") != NULL)
+        {
+            puts("PASS native close queued with a Dis scalar write");
+            close_native_window(renderer);
+            step = 18;
+        }
+        else if (restart)
+        {
+            SDL_SetClipboardText("");
+            click(213, 552);
+            puts("PASS Restart clicked with a retained Dis scalar write queued");
+            step = 16;
+        }
+        else if (stop_during_write)
         {
             click(315, 552);
             puts("PASS Stop clicked with a retained Dis scalar write queued");
@@ -195,6 +217,16 @@ static void edit_watch(SDL_Renderer *renderer)
             return;
         }
         click(110, 187);
+        break;
+    case 17:
+        if (heading == 0x506178 || !stopped_location(renderer))
+        {
+            return;
+        }
+        restarted = 1;
+        first_stop = stopped_location(renderer);
+        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        step = 4;
         break;
     default:
         return;

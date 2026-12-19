@@ -47,6 +47,7 @@ def main():
     scenarios = parser.add_mutually_exclusive_group()
     scenarios.add_argument("--tasks", action="store_true", help="attach to a linked SWF with an AS2 worker")
     scenarios.add_argument("--close-watch", action="store_true", help="request an attached Watch page and close the window")
+    scenarios.add_argument("--close-breakpoint", action="store_true", help="close while installing a source breakpoint")
     args = parser.parse_args()
     if args.tasks and not all((args.as2, args.fir, args.swl)):
         parser.error("--tasks requires --as2, --fir and --swl")
@@ -62,11 +63,15 @@ def main():
                         "--disvm", args.disvm / "disvm"], check=True, timeout=30)
         os.environ.pop("FVM_REPLAY_ATTACHED_TASKS", None)
         os.environ.pop("FVM_CLOSE_ATTACHED_WATCH", None)
+        os.environ.pop("FVM_CLOSE_ATTACHED_POINT", None)
         if args.tasks:
             os.environ["FVM_REPLAY_ATTACHED_TASKS"] = "1"
         if args.close_watch:
             os.environ["FVM_CLOSE_ATTACHED_WATCH"] = "1"
         markers = TASK_MARKERS if args.tasks else CLOSE_MARKERS if args.close_watch else MARKERS
+        if args.close_breakpoint:
+            os.environ["FVM_CLOSE_ATTACHED_POINT"] = "1"
+            markers = MARKERS[:8] + ("PASS native close queued with an attached breakpoint change",)
         for mode in ("--no-jit", "--jit"):
             work = root / mode[2:]
             assets = work / "assets"

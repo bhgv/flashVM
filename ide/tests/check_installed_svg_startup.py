@@ -24,6 +24,9 @@ def check_launch(args, work, assets, mode):
         "XDG_RUNTIME_DIR": str(work),
         "FVM_IDE_CRASH_DIR": str(work / "reports"),
     }
+    environment.pop("FVM_INSTALLED_GESTURES", None)
+    if args.gestures:
+        environment["FVM_INSTALLED_GESTURES"] = "1"
     sidecar = assets / "desktop-view.swd"
     symbols = ("--symbols", sidecar) if assets == args.as2 and sidecar.is_file() else ()
     command = (args.disvm, "--styx-local-pair", args.player, mode, "--window", *symbols,
@@ -36,12 +39,14 @@ def check_launch(args, work, assets, mode):
     with subprocess.Popen(command, cwd=work, env=environment, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True, start_new_session=True) as pair:
         try:
-            report, _ = pair.communicate(timeout=20)
+            report, _ = pair.communicate(timeout=args.timeout)
         except subprocess.TimeoutExpired as error:
             os.killpg(pair.pid, signal.SIGKILL)
             report, _ = pair.communicate()
             raise RuntimeError(f"{mode}: first SVG or clean shutdown timed out in {assets}\n{report}") from error
     expected = ("PASS installed SVG painted", "PASS MovieClip desktop: independent panes and acknowledged shutdown")
+    if args.gestures:
+        expected += ("PASS installed wheel and pinch round trips",)
     if pair.returncode or not all(line in report.splitlines() for line in expected):
         raise RuntimeError(f"{mode}: installed view failed in {assets}\n{report}")
 
@@ -54,9 +59,18 @@ def main():
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
     parser.add_argument("--repeats", type=int, default=3, help="cold AS2/AS3/AS2 cycles per engine")
     parser.add_argument("--launcher", action="store_true", help="select local pair mode on each installed launcher")
+    parser.add_argument("--gestures", action="store_true", help="require visible wheel and pinch round trips")
+    parser.add_argument("--timeout", type=int, default=20, help="seconds per launch, including shutdown")
     args = parser.parse_args()
+    if args.timeout < 1:
+        parser.error("--timeout must be positive")
     if args.repeats < 1:
         parser.error("--repeats must be positive")
+    for assets, version in ((args.as2, 8), (args.as3, 9)):
+        with (assets / "desktop-view.swf").open("rb") as movie:
+            header = movie.read(4)
+        if len(header) != 4 or header[:3] not in (b"FWS", b"CWS") or header[3] != version:
+            parser.error(f"expected SWF {version} in {assets}")
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     for mode in ("--no-jit", "--jit"):
@@ -69,7 +83,8 @@ def main():
                     check_launch(args, work, assets, mode)
                     if scene.read_bytes() != SCENE.encode("utf-8"):
                         raise RuntimeError(f"{mode}: {name} changed the shared SVG while opening it")
-                    print(f"PASS {mode}: {name} painted SVG and retired (cycle {attempt})", flush=True)
+                    action = "zoomed SVG by wheel and touch" if args.gestures else "painted SVG"
+                    print(f"PASS {mode}: {name} {action} and retired (cycle {attempt})", flush=True)
 
 
 if __name__ == "__main__":

@@ -92,14 +92,17 @@ def main():
     parser.add_argument("--debug", action="store_true", help="step a compiled Debug Movie before playback")
     parser.add_argument("--apply", action="store_true", help="reject an invalid draft and run a rebuilt Debug Movie")
     parser.add_argument("--watch", action="store_true", help="expand and page a stopped caller's Watch object")
-    parser.add_argument("--close-watch", action="store_true", help="close a local Debug Movie with a Watch page queued")
+    closing = parser.add_mutually_exclusive_group()
+    closing.add_argument("--close-edit", action="store_true", help="close a local Debug Movie during a Watch edit")
+    closing.add_argument("--close-watch", action="store_true", help="close a local Debug Movie with a Watch page queued")
     parser.add_argument("--tasks", action="store_true", help="switch between independent SWF guest tasks")
     args = parser.parse_args()
-    if args.tasks and (args.apply or args.watch or args.close_watch):
-        parser.error("--tasks uses a separate guest from --apply, --watch and --close-watch")
-    if args.close_watch and (args.apply or args.watch):
-        parser.error("--close-watch ends the guest during Watch and cannot be combined with --apply or --watch")
-    args.debug = args.debug or args.apply or args.watch or args.close_watch or args.tasks
+    close_guest = args.close_watch or args.close_edit
+    if args.tasks and (args.apply or args.watch or close_guest):
+        parser.error("--tasks uses a separate guest from Apply and Watch")
+    if close_guest and (args.apply or args.watch):
+        parser.error("closing ends the guest during Watch and cannot be combined with --apply or --watch")
+    args.debug = args.debug or args.apply or args.watch or close_guest or args.tasks
     source_name = "Tasks.as3" if args.tasks else "Preview.as3"
     source = TASKS_SOURCE if args.tasks else SOURCE
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
@@ -129,12 +132,14 @@ def main():
                             if row.strip().startswith("brush.beginFill(shade);"))
                 debug = ("FVM_REPLAY_MOVIE_DEBUG=1", f"FVM_REPLAY_BREAK_LINE={line}") if args.debug else ()
                 apply = ("FVM_REPLAY_MOVIE_APPLY=1",) if args.apply else ()
-                watch = ("FVM_REPLAY_MOVIE_WATCH=1",) if (args.watch or args.close_watch) else ()
+                watch = ("FVM_REPLAY_MOVIE_WATCH=1",) if (args.watch or close_guest) else ()
                 close_watch = ("FVM_REPLAY_MOVIE_CLOSE_WATCH=1",) if args.close_watch else ()
+                if args.close_edit:
+                    close_watch = ("FVM_REPLAY_MOVIE_CLOSE_EDIT=1",)
                 tasks = ("FVM_REPLAY_MOVIE_TASKS=1",) if args.tasks else ()
                 return ("env", "-u", "FVM_REPLAY_MOVIE_DEBUG", "-u", "FVM_REPLAY_MOVIE_APPLY",
                         "-u", "FVM_REPLAY_MOVIE_WATCH", "-u", "FVM_REPLAY_MOVIE_TASKS",
-                        "-u", "FVM_REPLAY_MOVIE_CLOSE_WATCH",
+                        "-u", "FVM_REPLAY_MOVIE_CLOSE_WATCH", "-u", "FVM_REPLAY_MOVIE_CLOSE_EDIT",
                         "LD_PRELOAD=" + str(args.native_events),
                         *debug, *apply, *watch, *close_watch, *tasks, args.player, *connection, mode, "--window")
 
@@ -162,9 +167,12 @@ def main():
                 markers = ("PASS AS3 selected an independent Debug Movie worker",
                            "PASS AS3 returned to the worker's same stop without pausing the timeline",
                            "PASS AS3 closed a Debug Movie with a stopped worker")
-            if args.close_watch:
-                markers = (*stops[:4], "PASS AS3 Watch expanded the caller's captured array",
-                           "PASS guest Close clicked with a retained Watch page request",
+            if close_guest:
+                pending = ("PASS guest Close clicked with a retained Watch page request",)
+                if args.close_edit:
+                    pending = ("PASS AS3 Watch loaded additional fields from the stopped guest",
+                               "PASS guest Close clicked with a stopped array write queued")
+                markers = (*stops[:4], "PASS AS3 Watch expanded the caller's captured array", *pending,
                            "PASS AS3 retired the guest and returned to the source during Watch",
                            "PASS AS3 closed a Debug Movie while the guest was stopped")
             paired_exchange(work, player, desktop,
@@ -173,7 +181,7 @@ def main():
             if (work / source_name).read_bytes() != source.encode():
                 raise RuntimeError(f"{mode}: the debugger modified the workspace source")
             name = ("Debug Movie task selection" if args.tasks else "Debug Movie with Apply" if args.apply
-                    else "Debug Movie with Watch close" if args.close_watch else "Debug Movie" if args.debug else "Test Movie")
+                    else "Debug Movie with Watch close" if close_guest else "Debug Movie" if args.debug else "Test Movie")
             print(f"PASS {mode}: isolated SWF {name} from the AS3 desktop", flush=True)
 
 

@@ -29,11 +29,8 @@ function beginDesktopScene() {
     desktopExpected = ("0x" + desktopWire.substr(61, 8)) * 1;
     desktopScroll = ("0x" + desktopWire.substr(69, 8)) * 1;
     desktopScale = ("0x" + desktopWire.substr(77, 8)) / 100;
-    desktopPan = ("0x" + desktopWire.substr(85, 8)) * 1;
+    desktopPan = _root.desktopCoordinate(85);
     desktopReveal = desktopWire.substr(93, 8);
-    if (desktopSign.indexOf(desktopWire.substr(85, 1)) + 1) {
-        desktopPan = desktopPan - 65536 * 65536;
-    }
     desktopWidth = ("0x" + desktopWire.substr(37, 8)) * 1;
     desktopHeight = ("0x" + desktopWire.substr(45, 8)) * 1;
     desktopLayersSet = _root.setupDesktopLayers();

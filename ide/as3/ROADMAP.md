@@ -102,7 +102,7 @@ The AS2 Dis Watch regression restores the same pin and source tab after
 Apply, Step and Continue in both modes. Continue carries the retained Dis stop when the layout changes during a
 rebuild. The native x86-64 replays passed in both modes for the keyboard and
 pointer workspace flows, Dis Watch paging, Debug Movie Apply, object Watch
-and guest task switching. Full gesture and inspector acceptance remains open. The full AS2 IDE supplies the
+and guest task switching. Physical gesture acceptance remains open. The full AS2 IDE supplies the
 working baseline. Earlier extended AS2 checks recorded
 a paired-scenario timeout and an SVG scrollbar rendering error. The standalone
 AS2 `live-movieclip-tree` check also fails to reach its success movie in the
@@ -291,10 +291,25 @@ installer places them in `desktop-ide` and `desktop-ide-as3`. Each includes
 its own launcher and uses the same sibling VM packages. The Linux x86-64
 SDL acceptance exercises AS2, AS3 and the switch back with both engines.
 
+With `--gestures`, the installed startup check verifies the SWF 8 and
+SWF 9 headers, then waits for the SVG fill to grow and return to its original
+area after Ctrl-wheel and a two-finger pinch. The two pinch directions lift
+different fingers first. AS2 now decodes signed table and pane positions
+from 16-bit halves. On x86-64, a negative pan previously moved the table
+by an extra −2³² pixels and aborted raster capture.
+
+The [Dis replay](../tests/check_as3_desktop_dis_debug.py) closes the native
+window during a scalar write or restarts and reads the new task's initial
+value. The [guest replay](../tests/check_as3_desktop_playback.py) closes a
+Debug Movie during an array write and starts a fresh guest. The
+[attachment replay](../tests/check_as3_desktop_attach.py) requests window
+close while installing a breakpoint. A new debugger handle verifies the
+retained stop and the installed line, clears the breakpoint and resumes.
+These SDL replays passed in both VM modes on Linux x86-64.
+
 **Remaining acceptance**
 
-- Finish the remaining gesture and inspector scenarios, including shutdown
-  during additional pending debugger operations.
+- Check the visible equivalents of inspector keyboard commands.
 - Verify zoom and physical touch before release.
 - Repeat timing on physical targets and complete the installed-package
   matrix on arm64 and riscv64. Then make AS3 the default.

@@ -11,17 +11,11 @@
 function drawDesktopItem(owner, depth, buttonArt) {
     desktopId = ("0x" + desktopWire.substr(37, 8)) * 1;
     desktopParent = ("0x" + desktopWire.substr(53, 8)) * 1;
-    desktopX = ("0x" + desktopWire.substr(61, 8)) * 1;
-    desktopY = ("0x" + desktopWire.substr(69, 8)) * 1;
+    desktopX = _root.desktopCoordinate(61);
+    desktopY = _root.desktopCoordinate(69);
     desktopW = ("0x" + desktopWire.substr(77, 8)) * 1;
     desktopH = ("0x" + desktopWire.substr(85, 8)) * 1;
     desktopMirror = ("0x" + desktopWire.substr(109, 8)) * 1;
-    if (desktopSign.indexOf(desktopWire.substr(61, 1)) + 1) {
-        desktopX = desktopX - 65536 * 65536;
-    }
-    if (desktopSign.indexOf(desktopWire.substr(69, 1)) + 1) {
-        desktopY = desktopY - 65536 * 65536;
-    }
     var toolbar = "|64|42|43|65|45|46|66|69|67|68|70|";
     if (desktopLocalChrome * !(desktopParent - 3) * (toolbar.indexOf("|" + desktopId + "|") + 1)) {
         if (!(desktopId - 46)) {

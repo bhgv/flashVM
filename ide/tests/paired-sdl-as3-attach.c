@@ -217,6 +217,12 @@ static void advance(SDL_Renderer *renderer)
     case 15:
         if (pixel(renderer, 797, 79) != 0x395769) { return; }
         chord(SDLK_F9, SDL_SCANCODE_F9, KMOD_NONE);
+        if (getenv("FVM_CLOSE_ATTACHED_POINT") != NULL)
+        {
+            close_native_window(renderer);
+            puts("PASS native close queued with an attached breakpoint change");
+            stage = 18;
+        }
         break;
     case 16:
         if (pixel(renderer, 797, 79) != 0x335144) { return; }

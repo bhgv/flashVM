@@ -5,6 +5,7 @@
 #define _GNU_SOURCE /* Resolve the following SDL renderer. */
 #include "paired-sdl-as3-input.h"
 #include <dlfcn.h>
+#include "paired-sdl-installed-zoom.inc"
 
 
 /* EN: Find the fixture's distinct fill in the foreground document area.
@@ -26,7 +27,7 @@ static int painted_document(SDL_Renderer *renderer)
             ++matches;
         }
     }
-    return matches > 1000;
+    return (int)matches;
 }
 
 
@@ -45,9 +46,9 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             exit(2);
         }
     }
-    const int painted = !done && painted_document(renderer);
+    const int painted = done ? 0 : painted_document(renderer);
     present_real(renderer);
-    if (painted)
+    if (painted > 1000 && (!getenv("FVM_INSTALLED_GESTURES") || installed_zoom(painted)))
     {
         puts("PASS installed SVG painted");
         fflush(stdout);
