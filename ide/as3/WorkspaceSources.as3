@@ -4,6 +4,7 @@
  */
 package desktop {
     public final class WorkspaceSources {
+        private var bound:*; // EN/RU: Committed editor bindings / подтверждённые привязки редакторов.
         private var staged:*; // EN/RU: Headers from the pending scene / заголовки подготовленной сцены.
         private var buffers:*; // EN/RU: One retained buffer per editor slot / буфер на каждое окно редактора.
         private var stagedDiagnostics:*; // EN/RU: Incoming diagnostic frames / входящие кадры диагностики.
@@ -27,6 +28,7 @@ package desktop {
             this.staged = {};
             this.stagedDiagnostics = {};
             this.diagnostics = {};
+            this.bound = [];
             this.buffers = {};
             this.retiring = [];
             this.vectors = new WorkspaceVectors();
@@ -53,7 +55,8 @@ package desktop {
             var language:String = wire.substr(93, 2);
             if (slot >= 1 && slot <= 8 && wire.length >= 93) {
                 target[slot] = "s" + wire.substr(37, 8) + wire.substr(53, 8) + wire.substr(45, 8) +
-                    (language == "li" ? "1" : language == "as" ? "2" : "0");
+                    (language == "li" ? "1" : language == "as" ? "2" : "0") +
+                    (language == "as" && wire.charAt(96) == "c" ? "c" : "");
             }
         }
 
@@ -126,8 +129,10 @@ package desktop {
             this.scene = panes;
             this.layout = layout;
             this.diagnostics = this.stagedDiagnostics;
+            var bound:* = this.bound;
             for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
                 key = headers[slot];
+                bound[slot] = key != null && key.substr(26, 1) == "c";
                 buffer = buffers[slot];
                 identity = key == null ? "" : key.substr(1, 16);
                 kind = key == null ? "" : key.substr(0, 1);
@@ -154,6 +159,13 @@ package desktop {
             }
         }
 
+
+        // EN: Choose the object editor's shelf only after the scene commits.
+        // RU: Выбрать полку редактора объекта после подтверждения снимка.
+        public function boundSource(slot:Number):Boolean {
+            var bound:* = this.bound;
+            return bound[slot] == true;
+        }
 
         // EN: Copy the active pane's pixels before its display objects are retired.
         // RU: Скопировать пиксели активного окна до удаления объектов отображения.
@@ -340,6 +352,8 @@ package desktop {
             var buffer:* = buffers[slot];
             if (action == "complete" && buffer is WorkspaceSource) {
                 buffer.menuCompletion();
+            } else if (action == "select-all" && buffer is WorkspaceSource) {
+                buffer.menuSelectAll();
             } else if (buffer is WorkspaceTerminal) {
                 buffer.submit(action == "terminal-eof");
             }

@@ -214,17 +214,9 @@ scrubplacement(sys: Sys, fields, match: list of string, assets: array of ref Scr
     if (asset == nil || asset.bitmap != "") {
         return (0, nil);
     }
-    reader := ref Reader("", 0, 0);
-    geometry := hd tl tl tl tl body;
-    quad := pathdata(geometry, reader);
-    if (reader.bad || !scenequad(quad)) {
+    quad := scrubquad(fields, match, flags, phase);
+    if (quad == nil) {
         return (0, nil);
-    }
-    if (match != nil && (flags & 1) != 0) {
-        other := pathdata(hd tl tl tl tl tl tl match, reader);
-        if (!reader.bad && scenequad(other)) {
-            quad = tweenplacement(quad, other, phase);
-        }
     }
     matrix := svgcompose(parent, scrubmatrix(asset, quad));
     if (asset.art != nil) {
@@ -233,7 +225,7 @@ scrubplacement(sys: Sys, fields, match: list of string, assets: array of ref Scr
         }
         return (1, array[] of {scrubtransform(asset.art, matrix, name)});
     }
-    (extent, nil, paths) := scrubtimeline(sys, asset.rows, assets, 1 + age % asset.extent, age, matrix, depth+1);
+    (extent, nil, paths) := scrubtimeline(sys, asset.rows, assets, 1 + age % asset.extent, age, matrix, depth+1, nil);
     return (extent > 0, paths);
 }
 

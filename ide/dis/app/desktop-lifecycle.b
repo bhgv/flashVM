@@ -176,6 +176,7 @@ startdesktop(paired: int): ref DesktopState
         desktop.lessonlanguage = status == desktop.files->Ok && stored == "1";
     }
     desktop.recentlabels = ""; # Last presentation-only labels sent to the layout owner.
+    desktop.objectdrafts = array[desktop.desk->MaxWindows] of ref ObjectDraft;
     desktop.draftnames = array[desktop.desk->MaxWindows] of string; # Untitled language hint, never an adopted file path.
     desktop.searchtext = ""; # First stage of Replace; no source mutation until replacement is entered.
     desktop.replacing = 0; # Second-stage replacement field when1.

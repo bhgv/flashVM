@@ -59,27 +59,37 @@ svg(doc: ref Document): string
             thickness += " id=\"" + shape.objectid + "\"";
         }
         result += "  <path fill=\"" + fill + "\" stroke=\"" + stroke + "\"" + thickness + " d=\"";
-        for (j := 0; j < len shape.nodes; j++) {
-            n := shape.nodes[j];
-            if (n.verb == Close) {
-                result += "Z ";
-            } else {
-                if (n.verb == Move) {
-                    result += "M ";
-                } else if (n.verb == Segment) {
-                    result += "L ";
-                } else if (n.verb == Cubic) {
-                    result += "C " + string n.cx + " " + string n.cy + " " +
-                        string n.c2x + " " + string n.c2y + " ";
-                } else {
-                    result += "Q " + string n.cx + " " + string n.cy + " ";
-                }
-                result += string n.x + " " + string n.y + " ";
-            }
-        }
+        result += svggeometry(shape);
         result += "\"/>\n";
     }
     return result + "</svg>\n";
+}
+
+
+# EN: Share the canonical path spelling with the scene writer.
+# RU: Использовать то же каноническое описание контура в записи сцены.
+svggeometry(shape: ref Shape): string
+{
+    result := "";
+    for (j := 0; j < len shape.nodes; j++) {
+        n := shape.nodes[j];
+        if (n.verb == Close) {
+            result += "Z ";
+        } else {
+            if (n.verb == Move) {
+                result += "M ";
+            } else if (n.verb == Segment) {
+                result += "L ";
+            } else if (n.verb == Cubic) {
+                result += "C " + string n.cx + " " + string n.cy + " " +
+                    string n.c2x + " " + string n.c2y + " ";
+            } else {
+                result += "Q " + string n.cx + " " + string n.cy + " ";
+            }
+            result += string n.x + " " + string n.y + " ";
+        }
+    }
+    return result;
 }
 
 

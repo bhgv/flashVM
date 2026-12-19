@@ -319,6 +319,7 @@ include "idevectorids.b";
 include "idevectorscene.b";
 include "idevectorscrub.b";
 include "idevectorscrubassets.b";
+include "idevectorclipscript.b";
 include "idevectortweenpreview.b";
 include "idevectortweenresample.b";
 include "idevectorswlexport.b";

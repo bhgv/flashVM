@@ -1,0 +1,294 @@
+# Copyright (c) 2026 bhgv
+# EN: Hit-test registered root placements and edit independent MovieClip sources.
+# RU: Выбирать размещения корневой сцены и редактировать независимые исходники MovieClip.
+
+ClipHit: adt {
+    x, y: int; # Pointer in the logical viewport / указатель в логической области.
+    slot: int; # Topmost asset, or zero / верхний ресурс или ноль.
+};
+
+# EN: Use the same sampled placement as preview, including its motion tween.
+# RU: Использовать то же положение, что и при просмотре, включая интерполяцию.
+scrubquad(fields, match: list of string, flags: int, phase: real): array of Node
+{
+    reader := ref Reader("", 0, 0);
+    quad := pathdata(hd tl tl tl tl tl tl fields, reader);
+    if (reader.bad || !scenequad(quad)) {
+        return nil;
+    }
+    if (match != nil && (flags & 1) != 0) {
+        other := pathdata(hd tl tl tl tl tl tl match, reader);
+        if (!reader.bad && scenequad(other)) {
+            quad = tweenplacement(quad, other, phase);
+        }
+    }
+    return quad;
+}
+
+# EN: Follow paint order and accept the topmost registration rectangle or direct path.
+# RU: Следовать порядку отрисовки и учитывать верхнюю рамку регистрации или контур.
+probeclip(sys: Sys, hit: ref ClipHit, fields, match: list of string, flags: int, phase: real)
+{
+    slot := int hd tl fields;
+    art: ref Shape;
+    if (slot != 0) {
+        quad := scrubquad(fields, match, flags, phase);
+        if (quad != nil) {
+            art = ref Shape(0, 0, 1, quad, nil, 0, nil, "", nil);
+        }
+    } else {
+        (valid, paths) := scrubplacement(sys, fields, match, nil, 0,
+            SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 0, flags, phase);
+        if (valid) {
+            art = paths[0];
+        }
+    }
+    if (art != nil) {
+        radius := real art.width / 2.0;
+        (distance, inside) := editquery(nil, art, hit.x, hit.y, radius);
+        if (inside || distance <= radius*radius) {
+            hit.slot = slot;
+        }
+    }
+}
+
+sceneclipat(doc: ref Document, frame, x, y: int): int
+{
+    if (doc == nil || doc.scene == "" || x < 0 || x > 1000 || y < 0 || y > 600 ||
+        frame < 1 || frame > SceneFrames) {
+        return 0;
+    }
+    sys := load Sys Sys->PATH;
+    (unused, rows) := sys->tokenize(doc.scene, "\n");
+    (valid, root, assets) := scrubassets(sys, rows);
+    if (!valid) {
+        return 0;
+    }
+    hit := ref ClipHit(x, y, 0);
+    (extent, nil, nil) := scrubtimeline(sys, root, assets, frame, frame - 1,
+        SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 0, hit);
+    if (extent == 0) {
+        return 0;
+    }
+    (serial, nil, nil) := sceneclipscript(doc, hit.slot, 2);
+    return hit.slot * (serial > 0);
+}
+
+sceneclipscript(doc: ref Document, slot, profile: int): (int, string, string)
+{
+    if (slot < 1 || slot > SceneSlots || profile < 1 || profile > 3) {
+        return (0, "", "");
+    }
+    sys := load Sys Sys->PATH;
+    (unused, rows) := sys->tokenize(doc.scene, "\n");
+    serial := 0;
+    linkage := "";
+    source := "~";
+    local := 0;
+    for (; rows != nil; rows = tl rows) {
+        row := hd rows;
+        case row[0] {
+        'C' or 'T' =>
+            words := sceneitems(sys, row, "|", 7);
+            if (int words[1] == slot) {
+                if (row[0] == 'C') {
+                    serial = int words[2];
+                    linkage = words[3];
+                    if (profile == 2) {
+                        source = words[6];
+                    }
+                } else {
+                    serial = int words[3];
+                    linkage = words[4];
+                    local = 1;
+                }
+            }
+        'E' =>
+            local = 0;
+        'S' =>
+            if (local && profile == 2 && len row > 4 && row[:4] == "S|1|") {
+                source = row[4:];
+            }
+        'U' =>
+            words := sceneitems(sys, row, "|", 4);
+            if (int words[1] == slot && int words[2] == profile) {
+                source = words[3];
+            }
+        }
+    }
+    return (serial, linkage, source);
+}
+
+# EN: Replace metadata in place, preserving the original cover even for bitmap scenes.
+# RU: Заменить метаданные на месте, сохранив обложку в том числе для растровых сцен.
+sceneclipreplace(doc: ref Document, slot, serial, profile: int, before, after: string): (string, string)
+{
+    (identity, nil, source) := sceneclipscript(doc, slot, profile);
+    if (identity <= 0 || identity != serial || source != before ||
+        (after != "~" && !sceneaction(after))) {
+        return ("", "");
+    }
+    if (before == after) {
+        return (doc.project, doc.scene);
+    }
+    sys := load Sys Sys->PATH;
+    (unused, rows) := sys->tokenize(doc.scene, "\n");
+    result := clipvariantrows(sys, rows, slot, profile, before, after);
+    opening := "  <metadata id=\"" + SceneId + "\">\n";
+    project := doc.project;
+    for (at := 0; at+len opening <= len project; at++) {
+        if (project[at] != ' ') {
+            continue;
+        }
+        if (project[at:at+len opening] == opening) {
+            first := at+len opening;
+            last := first+len doc.scene;
+            if (last > len project || project[first:last] != doc.scene) {
+                continue;
+            }
+            candidate := project[:first] + result + project[last:];
+            (status, revised) := parse(candidate);
+            if (status == Ok && revised.scene == result) {
+                return (candidate, result);
+            }
+            break;
+        }
+    }
+    return ("", "");
+}
+
+# EN: Update the original storage location for each dialect.
+# RU: Обновить исходное место хранения каждого диалекта.
+clipvariantrows(sys: Sys, rows: list of string, slot, profile: int, before, after: string): string
+{
+    result := "";
+    variant := "U|" + string slot + "|" + string profile + "|";
+    static := "C|" + string slot + "|";
+    timeline := "T|" + string slot + "|";
+    local := 0;
+    inserted := 0;
+    declared := 0;
+    for (; rows != nil; rows = tl rows) {
+        row := hd rows;
+        if (profile == 2 && len row > len static && row[:len static] == static) {
+            words := sceneitems(sys, row, "|", 7);
+            row = row[:len row-len words[6]] + after;
+        } else if (profile == 2 && len row > len timeline && row[:len timeline] == timeline) {
+            local = 1;
+        } else if (local && (row[0] == 'S' || row[0] == 'L' || row[0] == 'E')) {
+            if (!inserted && after != "~") {
+                result += "S|1|" + after + "\n";
+            }
+            inserted = 1;
+            if (len row > 4 && row[:4] == "S|1|") {
+                continue;
+            }
+            if (row[0] == 'E') {
+                local = 0;
+            }
+        } else if (profile != 2) {
+            if (len row > len variant && row[:len variant] == variant) {
+                if (after != "~") {
+                    result += variant + after + "\n";
+                }
+                continue;
+            }
+            if (len row > len static && row[:len static] == static) {
+                declared = 1;
+            }
+            if (len row > len timeline && row[:len timeline] == timeline) {
+                declared = 2;
+            }
+            if (declared == 2 && row[0] == 'E') {
+                declared = 1;
+            }
+        }
+        result += row + "\n";
+        if (declared == 1) {
+            if (before == "~" && after != "~") {
+                result += variant + after + "\n";
+            }
+            declared = 0;
+        }
+    }
+    return result;
+}
+
+# EN: Write the selected standalone SVG path as a clip with local coordinates.
+# RU: Записать выбранный контур обычного SVG как клип с локальными координатами.
+sceneclipmake(doc: ref Document, x, y: int): (string, string)
+{
+    if (doc.project != "" || len doc.points != 0 || len doc.chain != 0 ||
+        x < 0 || x > 1000 || y < 0 || y > 600) {
+        return ("", "");
+    }
+    selected := -1;
+    for (i := len doc.shapes-1; i >= 0; i--) {
+        path := doc.shapes[i];
+        radius := real path.width / 2.0 + 1.0;
+        (distance, inside) := editquery(nil, path, x, y, radius);
+        if (inside || distance <= radius*radius) {
+            selected = i;
+            break;
+        }
+    }
+    if (selected < 0) {
+        return ("", "");
+    }
+    sys := load Sys Sys->PATH;
+    art := doc.shapes[selected];
+    (left, top, right, bottom) := editbounds(art);
+    if (left == right) {
+        right++;
+    }
+    if (top == bottom) {
+        bottom++;
+    }
+    local := scrubtransform(art, SvgMatrix(1.0, 0.0, 0.0, 1.0, real -left, real -top), "");
+    rows := "M|12|1\nG|1|ClipArt|1\nA|0|" + clipstyle(sys, local) + "\nC|1|1|clip_1|" +
+        string (right-left) + "|" + string (bottom-top) + "|~\nL|Artwork|1\nK|1\n";
+    for (i = 0; i < len doc.shapes; i++) {
+        art = doc.shapes[i];
+        name := art.objectid;
+        if (name == "") {
+            name = "~";
+        }
+        if (i == selected) {
+            quad := sys->sprint("M %d %d L %d %d L %d %d L %d %d Z",
+                left, top, right, top, right, bottom, left, bottom);
+            rows += "P|" + name + "|1|0|0|1|~|" + quad + "\n";
+        } else {
+            rows += "P|" + name + "|0|" + clipstyle(sys, art) + "\n";
+        }
+    }
+    cover := svg(doc);
+    for (at := 0; at < len cover && cover[at] != '\n'; at++) {
+    }
+    if (at == len cover) {
+        return ("", "");
+    }
+    project := cover[:at+1] + "  <metadata id=\"" + SceneId + "\">\n" + rows + "</metadata>\n" + cover[at+1:];
+    (status, revised) := parse(project);
+    if (status != Ok || revised.scene != rows) {
+        return ("", "");
+    }
+    return (project, rows);
+}
+
+# EN: Preserve the path's join marks, gradient and independent fill/stroke paint.
+# RU: Сохранить соединения, градиент и раздельное оформление заливки и штриха.
+clipstyle(sys: Sys, art: ref Shape): string
+{
+    style := "~";
+    if (len art.joins == len art.nodes) {
+        style = "";
+        for (i := 0; i < len art.joins; i++) {
+            style[len style] = '0'+art.joins[i];
+        }
+    }
+    if (len art.paint == 4) {
+        style += sys->sprint(":%d,%d,%d,%d", art.paint[0], art.paint[1], art.paint[2], art.paint[3]);
+    }
+    geometry := svggeometry(art);
+    return sys->sprint("%d|%d|%d|%s|%s", art.color, art.width, art.fill, style, geometry[:len geometry-1]);
+}

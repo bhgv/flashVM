@@ -47,6 +47,13 @@ FVM_API FVM_Result fvm_input_dispatch_mouse_wheel(FVM_Context *, double delta,
                                                   double world_x, double world_y);
 
 
+/* [GC:] EN: Deliver a secondary click to the AVM2 hit target in stage pixels.
+ * The borrowed context stays on its owner thread. Primary press, focus and drag are untouched.
+ * RU: Доставить правый щелчок цели AVM2 в координатах сцены.
+ * Контекст остаётся у владельца. Основное нажатие, фокус и перетаскивание не меняются. */
+FVM_API FVM_Result fvm_input_dispatch_secondary_click(FVM_Context *, double stage_x, double stage_y);
+
+
 /* EN: Cancel the AVM2 primary press on the owner thread and deliver Event.CANCEL to Stage.
  * The borrowed context stays owned by the caller. No click or mouseUp is generated.
  * A context without an active AVM2 Stage has no press to cancel.

@@ -14,6 +14,7 @@ Idedesktop: module
     LayerNameModal: con 65601; # Reserved modal state for the selected scene layer.
     SceneKeyDrop: con 65602; # Request: layout, release point, slot/revision/source/target/mode.
     SceneExportModal: con 65603; # Reserved modal state for the SWF destination.
+    ObjectNotice: con 65604; # Script receipt or diagnostic / подтверждение или диагностика скрипта.
     SceneExportField: con 1<<23; # FieldValue first-word flag for a SWF destination.
     LayerNameField: con 1<<22; # FieldValue first-word flag for a layer name prompt.
     ChromeLabels: con 65583; # Flags=0 for publication or request ticket for preference receipt; first=start, second=language.
@@ -40,6 +41,7 @@ Idedesktop: module
     ChromeReorder: con 10; # Current ticket, source shelf slot and one payload word naming the destination slot.
     ChromeScene: con 11; # Current ticket, focused scene operation and one word with the target slot.
     ChromeWorkspace: con 12; # Current ticket, workspace action, optional four-word viewport rectangle.
+    ChromeObject: con 13; # Current ticket, dialect, pane identity, revision and logical point.
     ChromeOpen: con 7; # Workspace path selected by the local file chooser.
     ChromeResize: con 6; # Root key and four hex words: signed left, top, width, height.
     ChromeFocus: con 5; # Local pane focus. Reply: base ticket, new ticket, focused slot.

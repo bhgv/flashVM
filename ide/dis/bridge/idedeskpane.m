@@ -16,6 +16,8 @@ Idedeskpane: module
     CheckRevision: con 24; # Fetch the exact revision and verify the underlying VFS source.
     Relocate: con 23; # Adopt a chooser's renamed path or detach a removed file, without replacing the live buffer.
 
+    AcceptBoundSource: con 25; # Mark the exact accepted draft revision saved / подтвердить запись ревизии.
+
     FillOpacityDown, FillOpacityUp, StrokeOpacityDown, StrokeOpacityUp: con iota + 33; # Selected shape.
     FillSwatch: con 37; # Six consecutive palette choices for fill.
     StrokeSwatch: con 43; # Six consecutive palette choices for stroke.
@@ -38,6 +40,8 @@ Idedeskpane: module
     PreviewScene: con 84; # Link the selected frozen SVG through the guest movie owner.
     PreviewSceneAS3: con 85; # Build the selected frozen SVG as a SWF 9 project / собрать проект SWF 9.
     ExportSceneAS3: con 86;  # Open an export field for SWF 9 / открыть поле экспорта SWF 9.
+    ReadObjectScript, ApplyObjectScript: con iota + 87; # Read a placement or update its bound dialect / код объекта.
+    MakeObjectClip: con 90; # Wrap a standalone SVG path / превратить плоский SVG-контур в клип.
     StrokePoints: con 0; # Five hex digits per logical point.
     StrokeTimed: con 1; # Appends six digits of elapsed time.
     StrokeOutline: con 2; # Canonical outline bytes.

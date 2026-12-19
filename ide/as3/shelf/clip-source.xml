@@ -1,0 +1,27 @@
+<shelf>
+  <command label="Apply" action="save" />
+  <command label="Scene" action="object-parent" />
+  <menu label="File">
+    <command label="Close" action="close" />
+  </menu>
+  <menu label="Edit">
+    <command label="Undo" action="undo" />
+    <command label="Redo" action="redo" />
+    <command label="Select All" action="select-all" />
+    <command label="Cut" action="cut" />
+    <command label="Copy" action="copy" />
+    <command label="Paste" action="paste" />
+    <command label="Find" action="find" />
+    <command label="Replace" action="replace" />
+    <command label="Complete at caret" action="complete" />
+  </menu>
+  <command label="Console" action="console" />
+  <menu label="View">
+    <command label="Group in a tabbed window" action="group" />
+    <command label="Detach from tabbed window" action="detach" />
+    <command label="Maximize or restore" action="maximize" />
+    <command label="Restore and fit all windows" action="show-all" />
+  </menu>
+  <command label="Tasks" action="tasks" />
+  <command label="Desk" action="desktop" />
+</shelf>

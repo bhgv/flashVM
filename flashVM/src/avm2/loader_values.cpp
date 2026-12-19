@@ -58,7 +58,7 @@ const EventSpelling Events[] = {
     {"rollOut", "ROLL_OUT"}, {"rollOver", "ROLL_OVER"}, {"doubleClick", "DOUBLE_CLICK"},
     {"frameConstructed", "FRAME_CONSTRUCTED"}, {"exitFrame", "EXIT_FRAME"}, {"soundComplete", "SOUND_COMPLETE"},
     {"connect", "CONNECT"}, {"close", "CLOSE"}, {"socketData", "SOCKET_DATA"}, {"securityError", "SECURITY_ERROR"},
-    {"scroll", "SCROLL"}, {"render", "RENDER"}, {"cancel", "CANCEL"}
+    {"scroll", "SCROLL"}, {"render", "RENDER"}, {"cancel", "CANCEL"}, {"rightClick", "RIGHT_CLICK"}
 }; /* Same order as LoaderEvent. */
 
 const EventSpelling BaseEventConstants[] = {
@@ -78,7 +78,8 @@ GlobalNative event_class(LoaderEvent event)
     {
         return NativeProgressEvent;
     }
-    if ((event >= MouseDown && event <= MouseWheel) || (event >= MouseRollOut && event <= MouseDoubleClick))
+    if ((event >= MouseDown && event <= MouseWheel) || (event >= MouseRollOut && event <= MouseDoubleClick) ||
+        event == MouseRightClick)
     {
         return NativeMouseEvent;
     }

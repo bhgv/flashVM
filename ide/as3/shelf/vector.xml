@@ -10,6 +10,12 @@
     <command label="Cut" action="cut" />
     <command label="Copy" action="copy" />
     <command label="Paste" action="paste" />
+    <menu label="Scripts">
+      <command label="Make MovieClip" action="object-4" />
+      <command label="Edit AS1" action="object-1" />
+      <command label="Edit AS2" action="object-2" />
+      <command label="Edit AS3" action="object-3" />
+    </menu>
   </menu>
   <menu label="View">
     <command label="Group in a tabbed window" action="group" />

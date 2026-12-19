@@ -59,7 +59,7 @@ sceneexposure(doc: ref Document, frame: int): (int, string, array of ref Shape)
         return (0, "", nil);
     }
     identity := SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
-    return scrubtimeline(sys, root, assets, frame, frame - 1, identity, 0);
+    return scrubtimeline(sys, root, assets, frame, frame - 1, identity, 0, nil);
 }
 
 
@@ -80,7 +80,7 @@ ScrubSpan: adt {
 # RU: Разрешить корневой или вложенный таймлайн по последним ключам видимых слоёв.
 # Вернуть нулевую длину, если рисунку нужна встроенная обложка.
 scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, frame, elapsed: int,
-    parent: SvgMatrix, depth: int): (int, string, array of ref Shape)
+    parent: SvgMatrix, depth: int, hit: ref ClipHit): (int, string, array of ref Shape)
 {
     if (depth > SceneSlots) {
         return (0, "", nil);
@@ -107,7 +107,7 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
                 extent = number;
             }
         'L' =>
-            used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth);
+            used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth, hit);
             if (used < 0) {
                 return (0, "", nil);
             }
@@ -146,7 +146,7 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
     if (extent == 0 || frame > extent) {
         return (0, "", nil);
     }
-    used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth);
+    used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth, hit);
     if (used < 0) {
         return (0, "", nil);
     }
@@ -157,7 +157,7 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
 # EN: Expand one exposed layer. A single held key keeps its child clocks across parent loops.
 # RU: Развернуть экспозицию слоя. Одиночный удерживаемый ключ сохраняет ход дочерних клипов при повторе родителя.
 scrubtrack(sys: Sys, span: ref ScrubSpan, assets: array of ref ScrubAsset, shapes: array of ref Shape,
-    used, frame, elapsed: int, parent: SvgMatrix, depth: int): int
+    used, frame, elapsed: int, parent: SvgMatrix, depth: int, hit: ref ClipHit): int
 {
     age := frame - span.key;
     if (span.keys == 1) {
@@ -176,6 +176,11 @@ scrubtrack(sys: Sys, span: ref ScrubSpan, assets: array of ref ScrubAsset, shape
         match: list of string;
         if (phase > 0.0) {
             match = tweenmatch(sys, fields, following, index, positional);
+        }
+        if (hit != nil) {
+            probeclip(sys, hit, fields, match, span.flags, phase);
+            index++;
+            continue;
         }
         (valid, leaves) := scrubplacement(sys, fields, match, assets, age, parent, depth, span.flags, phase);
         if (!valid || used + len leaves > len shapes) {

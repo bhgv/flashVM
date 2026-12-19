@@ -195,7 +195,9 @@ vectorhistory(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Do
 {
     layers := cursor.layers;
     if (layers == nil) {
-        vector->history(doc, redo);
+        if (!objecthistory(cursor, vector, doc, redo)) {
+            vector->history(doc, redo);
+        }
         return;
     }
     old := doc.scene;

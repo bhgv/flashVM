@@ -13,6 +13,8 @@ SceneCursor: adt {
     tick: chan of int; # Ticks owned by this playback session / такты текущего просмотра.
     stop: chan of int; # Buffered cancellation / буфер отмены.
     onion: int;        # Adjacent frame overlays / просвет соседних кадров.
+    epoch: int;      # Changes on reopen / меняется при повторном открытии.
+    scripts: ref ObjectHistory; # Script changes for complex scenes / правки кода сложных сцен.
     layers: ref SceneLayerState; # Layer selection and history / выбор слоёв и история.
 };
 
@@ -24,6 +26,8 @@ updatescene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docu
     if (doc != cursor.document) {
         stopscene(cursor);
         cursor.document = doc;
+        cursor.epoch++;
+        cursor.scripts = nil;
         cursor.frame = 1;
         cursor.onion = 0;
         paths: array of ref Idevector->Shape;

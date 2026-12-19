@@ -249,6 +249,15 @@ to save that build to a new file. The AS3 build currently
 accepts vector and bitmap geometry and attached MovieClip scripts.
 Timeline stop markers and linked frame buttons need the AVM1 build.
 
+Right-click a visible MovieClip in the graphics editor and choose **Edit AS1**,
+**Edit AS2**, or **Edit AS3**. The same choices are under **Edit → Scripts**
+on the right shelf after clicking the clip on the canvas. For a path in a
+standalone SVG, **Make MovieClip** creates the first clip and a one-frame scene.
+Each script opens in its own editor. **Apply** checks that dialect with the
+native compiler, then updates its source in the scene. **Scene** returns to
+the drawing. Use **File → Save SVG** there to write the scene and all three
+script variants. Undo and Redo on the scene include applied scripts.
+
 The right shelf reads [XML descriptors](shelf/) for the focused pane type.
 Select the desktop background or **Desk** to show the desktop descriptor.
 **Tasks** lists current windows with their dimensions or docked state.

@@ -7,6 +7,7 @@
   <menu label="Edit">
     <command label="Undo" action="undo" />
     <command label="Redo" action="redo" />
+    <command label="Select All" action="select-all" />
     <command label="Cut" action="cut" />
     <command label="Copy" action="copy" />
     <command label="Paste" action="paste" />

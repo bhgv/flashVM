@@ -1132,6 +1132,7 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
     if (event->type == SDL_MOUSEBUTTONDOWN || event->type == SDL_MOUSEBUTTONUP)
     {
         unsigned int bit;
+        const unsigned int previous_buttons = view->input.buttons;
         if (event->button.which == SDL_TOUCH_MOUSEID || view->touch_active)
         {
             return 1;
@@ -1152,7 +1153,9 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
             view->input.buttons &= ~bit;
         }
         if (bit == FVM_DESKTOP_BUTTON_LEFT ||
-            (view->direct_input && (bit == FVM_DESKTOP_BUTTON_MIDDLE || bit == FVM_DESKTOP_BUTTON_RIGHT)))
+            (view->direct_input && (bit == FVM_DESKTOP_BUTTON_MIDDLE || bit == FVM_DESKTOP_BUTTON_RIGHT)) ||
+            (!view->direct_input && view->stage_shortcuts && bit == FVM_DESKTOP_BUTTON_RIGHT && event->type == SDL_MOUSEBUTTONUP &&
+             (previous_buttons & FVM_DESKTOP_BUTTON_RIGHT)))
         {
             queue_pointer(view, event->type == SDL_MOUSEBUTTONDOWN ? FVM_MOUSE_EVENT_DOWN : FVM_MOUSE_EVENT_UP,
                 bit, event->button.timestamp, 0);
@@ -1334,6 +1337,15 @@ FVM_Result fvm_desktop_window_pump_clip_input(
         else if (event.kind == FVM_DESKTOP_EVENT_TOUCH)
         {
             result = deliver_stage_touch(context, event.code, world_x, world_y);
+            if (result != FVM_OK)
+            {
+                break;
+            }
+            continue;
+        }
+        else if (event.kind == FVM_DESKTOP_EVENT_MOUSE && event.code == FVM_DESKTOP_BUTTON_RIGHT)
+        {
+            result = fvm_input_dispatch_secondary_click(context, world_x, world_y);
             if (result != FVM_OK)
             {
                 break;

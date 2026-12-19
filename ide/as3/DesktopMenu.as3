@@ -17,6 +17,7 @@ package desktop {
         private var shelf:*; // EN/RU: Contextual right shelf / контекстная правая полка.
         private var bindings:*; // EN/RU: Descriptor-to-command bindings / привязки дескрипторов к командам.
         private var trigger:* = null; // EN/RU: Selected left rail button / выбранная кнопка левой панели.
+        private var objects:*; // EN/RU: Object script popup / меню скриптов объекта.
         private var section:String = ""; // EN/RU: Open left rail section / открытый раздел левой панели.
 
 
@@ -31,6 +32,7 @@ package desktop {
             this.tutorial = new DesktopTutorial();
             this.shelf = new RightShelf();
             this.bindings = new ShelfActions();
+            this.objects = new SceneObjectMenu();
             var captions:* = new TextField();
             captions.multiline = true;
             captions.selectable = false;
@@ -64,6 +66,9 @@ package desktop {
             parent.addChild(this.tutorial);
             parent.addChild(this);
             parent.addChild(this.shelf);
+            var objects:* = this.objects;
+            parent.addChild(objects);
+            objects.installNotice(parent);
         }
 
 
@@ -77,6 +82,40 @@ package desktop {
             this.startWelcome = this.startWelcome || frame.substr(37, 8) == "00000001";
         }
 
+
+        // EN: Keep the same point for the popup and right-shelf script commands.
+        // RU: Хранить одну точку для контекстного меню и команд правой полки.
+        public function objectPointer(event:*, sources:*, active:Number):Boolean {
+            if (event.type == "doubleClick") {
+                return false;
+            }
+            var pane:* = event.target;
+            var objects:* = this.objects;
+            var vectors:* = sources.vectors;
+            var secondary:Boolean = event.type == "rightClick";
+            if (!(pane is DesktopPane) || (!secondary && pane.slot != active)) {
+                return secondary;
+            }
+            var point:String = vectors.objectPoint(pane, event.stageX, event.stageY);
+            if (point != "") {
+                objects.clearNotice();
+            }
+            if (point != "" && secondary) {
+                this.dismiss();
+                objects.open(pane.slot, point, event.stageX, event.stageY);
+            } else if (point != "") {
+                objects.select(pane.slot, point);
+            }
+            return secondary;
+        }
+
+
+        // EN: Display the result of the script command on the desktop.
+        // RU: Показать результат команды скрипта на рабочем столе.
+        public function objectNotice(wire:*):void {
+            var objects:* = this.objects;
+            objects.notice(wire.substr(53), wire.substr(37, 8) == "00000001");
+        }
 
         // EN: Dismiss the startup card only when an ordinary document has reached the view.
         // RU: Закрыть стартовую карточку после появления обычного документа.
@@ -146,7 +185,7 @@ package desktop {
             var vector:Boolean = vectors.has(slot);
             var profile:String = "desktop";
             if (source) {
-                profile = "source";
+                profile = sources.boundSource(slot) ? "clip-source" : "source";
             } else if (vector) {
                 profile = vectors.timeline(slot) ? "scene" : "vector";
             } else if (slot != 0) {
@@ -190,7 +229,7 @@ package desktop {
         public function shelfCommand(action:String, sources:*, slot:Number, port:*):String {
             var bindings:* = this.bindings;
             var code:Number = 0;
-            if (action == "complete" || action == "terminal-send" || action == "terminal-eof") {
+            if (action == "complete" || action == "select-all" || action == "terminal-send" || action == "terminal-eof") {
                 sources.menuInput(slot, action);
                 return "handled";
             }
@@ -212,6 +251,10 @@ package desktop {
                 return "";
             }
             var name:* = action.substr(6);
+            var objects:* = this.objects;
+            if (name.indexOf("object-") == 0) {
+                return objects.request(name, ticket, slot);
+            }
             if (name.indexOf("restore:") == 0) {
                 this.shelfDesktop(false);
                 return gesture.restoreRequest(ticket, Number(name.substr(8)));
@@ -233,6 +276,8 @@ package desktop {
         public function dismiss():void {
             var shelf:* = this.shelf;
             shelf.dismiss();
+            var objects:* = this.objects;
+            objects.visible = false;
             this.dismissLeft();
         }
 
@@ -314,7 +359,12 @@ package desktop {
         // RU: Вернуть код доступного инструмента или пустую строку для другой кнопки.
         public function command(target:*, port:*, layout:*, sources:*, slot:Number):String {
             var shelf:* = this.shelf;
-            var action:String = shelf.choose(target, layout);
+            var objects:* = this.objects;
+            var action:String = objects.choose(target);
+            if (action != "") {
+                return action;
+            }
+            action = shelf.choose(target, layout);
             if (action != "") {
                 this.dismissLeft();
             }

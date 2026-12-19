@@ -249,6 +249,11 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
     if (desktop.paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
         (event.flags == desktop.view.ticket || stablefile != 0 || command.debugpoint != "" ||
             namedtask || namedframe || watchpage || watchedit) && (!desktop.modal || watchpage) && !desktop.closing) {
+        if (event.first == desk->ChromeObject) {
+            openobjectscript(desktop, event);
+            desktop.refresh = 1;
+            return 1;
+        }
         if (event.first == desk->ChromeScene && len event.text == 8) {
             (valid, slot) := codec->parseword(array of byte event.text, 0);
             if (valid && slot == desktop.active && slot >= 1 && slot <= len windows &&

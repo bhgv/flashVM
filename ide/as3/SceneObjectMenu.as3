@@ -1,0 +1,103 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Expose the three object script editors at the pointer and on the shelf.
+ * RU: Показывать три редактора скриптов объекта у указателя и на полке.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+    public final class SceneObjectMenu extends Sprite {
+        private var receipt:*; // EN/RU: Latest result of a script command / последний результат команды.
+        private var buttons:*; // EN/RU: Popup actions in dialect order / пункты меню в порядке диалектов.
+        private var points:*; // EN/RU: Last canvas point by window / последняя точка в каждом окне.
+        private var owner:Number = 0; // EN/RU: Context menu's target slot / слот цели контекстного меню.
+        private var commandPoint:String = ""; // EN/RU: Point captured at menu activation / точка при выборе пункта.
+
+        public function SceneObjectMenu() {
+            super();
+            this.points = [];
+            this.buttons = [this.scriptButton(1), this.scriptButton(2), this.scriptButton(3), this.scriptButton(4)];
+            this.visible = false;
+            this.mouseEnabled = false;
+            this.graphics.beginFill(0x293d53);
+            this.graphics.drawRect(0, 0, 144, 128);
+            this.graphics.endFill();
+        }
+
+        // EN: Put the receipt in the upper bar, outside the mouse hit targets.
+        // RU: Разместить результат в верхней полосе вне целей указателя.
+        public function installNotice(parent:*):void {
+            var field:* = new TextField();
+            field.x = 430;
+            field.y = 7;
+            field.width = 560;
+            field.height = 24;
+            field.textColor = 0xe9eff5;
+            field.background = true;
+            field.selectable = false;
+            field.mouseEnabled = false;
+            field.visible = false;
+            parent.addChild(field);
+            this.receipt = field;
+        }
+
+        public function notice(text:String, accepted:Boolean):void {
+            var field:* = this.receipt;
+            field.text = text;
+            field.backgroundColor = accepted ? 0x28554a : 0x623b36;
+            field.visible = true;
+        }
+
+        public function clearNotice():void {
+            var field:* = this.receipt;
+            field.visible = false;
+        }
+
+        private function scriptButton(profile:Number):ToolbarButton {
+            var button:* = new ToolbarButton(profile == 4 ? "Make MovieClip" : "Edit AS" + profile, 3 + (profile - 1) * 31);
+            button.x = 3;
+            button.setWidth(138);
+            this.addChild(button);
+            return button;
+        }
+
+        public function select(slot:Number, point:String):void {
+            var points:* = this.points;
+            points[slot] = point;
+        }
+
+        public function open(slot:Number, point:String, x:Number, y:Number):void {
+            var screen:* = this.stage;
+            this.select(slot, point);
+            this.owner = slot;
+            this.x = Math.min(x, screen.stageWidth - 144);
+            this.y = Math.min(y, screen.stageHeight - 128);
+            this.visible = true;
+        }
+
+        public function choose(target:*):String {
+            var buttons:* = this.buttons;
+            var points:* = this.points;
+            var index:Number = buttons.indexOf(target);
+            if (!this.visible || index < 0) {
+                return "";
+            }
+            this.commandPoint = points[this.owner];
+            return "shelf:object-" + (index + 1);
+        }
+
+        public function request(name:String, ticket:String, slot:Number):String {
+            var points:* = this.points;
+            var point:* = this.commandPoint == "" ? points[slot] : this.commandPoint;
+            this.commandPoint = "";
+            if (name == "object-parent") {
+                return "fvd1:00000001000000010001002e" + ticket + "0000000d00000005";
+            }
+            if (point == null) {
+                return "";
+            }
+            return "fvd1:00000001000000010001002e" + ticket + "0000000d" +
+                SourceExchange.word(Number(name.substr(7))) + point;
+        }
+    }
+}

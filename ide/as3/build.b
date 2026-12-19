@@ -174,7 +174,7 @@ init()
 shelfinputs(sys: Sys, files: Idefileops, inputs: array of (string, array of byte)):
     array of (string, array of byte)
 {
-    classes := array[] of {"RightShelf.as3", "ShelfMenuSpec.as3", "ShelfActions.as3", "WorkspaceFrame.as3"};
+    classes := array[] of {"RightShelf.as3", "ShelfMenuSpec.as3", "ShelfActions.as3", "WorkspaceFrame.as3", "SceneObjectMenu.as3"};
     combined := array[len inputs + len classes + 1] of (string, array of byte);
     combined[:] = inputs;
     for (i := 0; i < len classes; i++) {
@@ -184,7 +184,7 @@ shelfinputs(sys: Sys, files: Idefileops, inputs: array of (string, array of byte
         }
         combined[len inputs + i] = ("/project/desktop/" + classes[i], data);
     }
-    profiles := array[] of {"desktop", "source", "vector", "scene", "terminal", "inspector"};
+    profiles := array[] of {"desktop", "source", "clip-source", "vector", "scene", "terminal", "inspector"};
     source := "package desktop { public final class ShelfProfiles { public static function description(profile:String):String {\n";
     for (i = 0; i < len profiles; i++) {
         path := "shelf/" + profiles[i] + ".xml";

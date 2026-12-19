@@ -5,6 +5,7 @@
 package desktop {
     import flash.display.Sprite;
     import flash.geom.Rectangle;
+    import flash.geom.Point;
     import flashvm.Channel;
 
     public final class WorkspaceVector {
@@ -148,6 +149,28 @@ package desktop {
             return [pane.slot, this.viewport, this.paths, this.revision,
                 VectorDrawing.word(wire, 8), VectorDrawing.word(wire, 16), tool, VectorDrawing.word(wire, 24) & 1,
                 tool == 4 ? VectorDrawing.lineAnchor(wire) : null, tool >= 6 ? wire : null];
+        }
+
+
+        // EN: Match the published viewport and get its logical scene coordinate.
+        // RU: Сопоставить опубликованную область и получить логическую точку сцены.
+        public function objectPoint(pane:*, x:Number, y:Number):String {
+            var viewport:* = this.viewport;
+            var paths:* = this.paths;
+            var cursor:* = new Point(x, y);
+            var clip:* = viewport.scrollRect;
+            var at:* = viewport.globalToLocal(cursor);
+            if (pane != this.pane || this.drawn == null || this.drawn != this.requested ||
+                this.drawnRevision != this.revision || clip == null ||
+                at.x < 0 || at.y < 0 || at.x >= clip.width || at.y >= clip.height) {
+                return "";
+            }
+            var p:* = paths.globalToLocal(cursor);
+            if (!(p.x >= 0 && p.x <= 1000 && p.y >= 0 && p.y <= 600)) {
+                return "";
+            }
+            return SourceExchange.word(pane.slot) + this.identity + SourceExchange.word(this.revision) +
+                SourceExchange.word(Math.floor(p.x)) + SourceExchange.word(Math.floor(p.y));
         }
 
 

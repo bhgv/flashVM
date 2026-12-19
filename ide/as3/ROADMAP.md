@@ -204,6 +204,11 @@ without writing it to the workspace.
 Shelf XML now supports multi-control rows and a live scale readout.
 SDL checks both buttons in the same row and the readout as the scale changes.
 
+The AS3 graphics pane opens separate AS1, AS2 and AS3 MovieClip editors
+from a native secondary click and the right shelf. Apply checks the
+selected dialect and updates its source in the scene. A standalone SVG
+path can become a one-frame MovieClip with an independent registration.
+
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and
 debugger. Commands travel through the existing typed channels. AS3 owns
@@ -227,8 +232,7 @@ presentation packages. SWF 9 is the AS3 target.
 
 - Finish the gesture and inspector matrix, including crash reports and
   shutdown with outstanding requests.
-- Port the object context menu and separate AS1, AS2 and AS3 source editors to the
-  AS3 graphics pane. Add timeline stops and frame buttons to the AS3 build.
+- Add timeline stops and frame buttons to the AS3 build.
 - Create and edit nested MovieClips in the AS3 library.
 - Persist the desktop theme, interface language and editor font settings.
   Verify zoom and physical touch before release.

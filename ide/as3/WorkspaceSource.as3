@@ -324,6 +324,15 @@ package desktop {
             return this.clipboard(this.field, code, port);
         }
 
+        // EN: Select the live editor text through the visible Edit menu.
+        // RU: Выделить весь текст текущего редактора через видимое меню Edit.
+        public function menuSelectAll():void {
+            var input:* = this.field;
+            if (input != null && input.type == "input") {
+                input.setSelection(0, input.length);
+            }
+        }
+
         // EN: Request completion for the selected buffer's current caret.
         // RU: Запросить подсказки у текущей позиции выбранного исходника.
         public function menuCompletion():Boolean {

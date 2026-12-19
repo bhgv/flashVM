@@ -14,7 +14,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         raise "fail: vector tool labels";
     }
     control := 0;
-    cursor := ref SceneCursor(nil, 1, 0, "", nil, nil, 0, nil);
+    cursor := ref SceneCursor(nil, 1, 0, "", nil, nil, 0, 0, nil, nil);
     diagnostic := "";
     inkack := 0; # Highest adopted native token; fence follows the actual outgoing wire.
     native: Unibus;
@@ -122,6 +122,9 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
                     doc = incoming;
                 }
             }
+        } else if (request.operation == VectorControl && request.event != nil &&
+            request.event.code >= ReadObjectScript && request.event.code <= MakeObjectClip) {
+            (status, transfer) = objectscriptcontrol(cursor, vector, doc, request.event, sys);
         } else if (request.operation == VectorControl && request.event != nil &&
             ((request.event.code >= ScenePrevious && request.event.code <= ScenePlay) ||
              (request.event.code >= SceneOnion && request.event.code <= ReadScenePlan))) {
@@ -426,7 +429,6 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         }
     }
 }
-
 
 # Apply one copied authoring key to a borrowed pane-owned document. Tool/style
 # changes require an idle gesture and do not alter source, history or saved state.

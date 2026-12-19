@@ -193,7 +193,9 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
     } else if (command.action == desk->OpenFile || command.action == desk->SaveFile ||
         command.action == Idetools->SaveAs) {
         current := panecall(windows[command.filecommand - 1], panes->Snapshot, "", nil);
-        if (current.kind == panes->Editor || current.kind == panes->Vector) {
+        if (objectdraft(desktop, command.filecommand) != nil && command.action != desk->OpenFile) {
+            saveobjectscript(desktop, command.filecommand, current.revision);
+        } else if (current.kind == panes->Editor || current.kind == panes->Vector) {
             if (command.action == desk->SaveFile && current.path != "" && !desktop.shift) {
                 result := panecall(windows[command.filecommand - 1], panes->Save, "", nil);
                 panecall(windows[1], panes->SetText, "Save status=" + string result.status, nil);

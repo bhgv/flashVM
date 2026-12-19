@@ -103,6 +103,12 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
             } else if (kind == Editor && request.operation == FetchSource) {
                 transfer = current.text;
                 status = core->Ok;
+            } else if (kind == Editor && request.operation == AcceptBoundSource) {
+                status = core->Conflict;
+                if (request.event != nil && request.event.flags == current.revision && path == "") {
+                    current = call(document, core->MarkSaved, current.revision, "");
+                    status = current.status;
+                }
             } else if (kind == Editor && request.operation == SyncSource && request.event != nil) {
                 event := request.event;
                 status = core->Conflict;

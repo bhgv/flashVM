@@ -180,6 +180,31 @@ extern "C" FVM_Result fvm_input_dispatch_mouse_wheel(FVM_Context *context, doubl
 }
 
 
+/* [GC:] EN/RU: See mouse.h. / См. mouse.h. */
+extern "C" FVM_Result fvm_input_dispatch_secondary_click(FVM_Context *context, double x, double y)
+{
+    if (!fvm_mouse_context_usable(context) || !fvm_mouse_event_valid(FVM_MOUSE_EVENT_UP, x, y) ||
+        context->mouse_dispatching)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    try
+    {
+        DeliveryScope guard(context);
+        FVM_ExecutionWorkScope work(context);
+        return fvm_avm2::secondary_stage_click(context, x, y, work);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    catch (...)
+    {
+        return FVM_ERROR;
+    }
+}
+
+
 /* [GC:] EN: Cancel the current Stage press within one guarded host delivery.
  * RU: Отменить текущее нажатие Stage в рамках одной защищённой доставки хоста. */
 extern "C" FVM_Result fvm_input_cancel_primary_pointer(FVM_Context *context)

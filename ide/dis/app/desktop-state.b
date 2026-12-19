@@ -128,6 +128,9 @@ DesktopState: adt
     recentpaths: array of string;  # Recent file paths for this session / Пути недавних файлов сеанса.
     lessonlanguage: int;          # Persisted tutorial language / сохранённый язык уроков.
     recentlabels: string;          # Last delivered recent labels / Последние отправленные подписи недавних файлов.
+    objectmessage: string; # Receipt after the current view / ответ после текущего снимка.
+    objectaccepted: int; # Accepted operation / принятое действие.
+    objectdrafts: array of ref ObjectDraft; # Bound clip editors / привязанные редакторы клипов.
     draftnames: array of string;   # Untitled captions by slot / Заголовки неназванных документов по номерам.
     searchtext: string;            # First-stage search string for Replace / Строка поиска для первого шага замены.
     replacing: int;                # Replacement field is active / Активно поле текста замены.

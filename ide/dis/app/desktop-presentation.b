@@ -227,7 +227,7 @@ presentdesktop(desktop: ref DesktopState)
                         shown[slot].kind == panes->Terminal || shown[slot].kind == panes->Vector)) {
                         textmetadata(codec, output, desktop.view.ticket, slot + 1, windows[slot],
                             desktop.textowners, desktop.textids,
-                            shown[slot], desktop.active, desktop.draftnames[slot]);
+                            shown[slot], desktop.active, desktop.draftnames[slot], objectdraft(desktop, slot+1) != nil);
                     }
                 }
             }
@@ -357,6 +357,10 @@ presentdesktop(desktop: ref DesktopState)
         for (index = 0; !desktop.paired && index < transfers; index++) {
             <-desktop.delivered;
         }
+    }
+    if (desktop.objectmessage != "") {
+        send(codec, output, desk->ObjectNotice, desktop.view.ticket, desktop.objectaccepted, 0, desktop.objectmessage);
+        desktop.objectmessage = "";
     }
     if (desktop.localpublish) {
         sendlocaldebug(desktop);

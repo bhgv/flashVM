@@ -74,6 +74,7 @@ package {
             this.sources = new WorkspaceSources();
             this.gesture = new PaneGesture();
             this.addEventListener("click", this.handleClick);
+            this.addEventListener("rightClick", this.handleClick);
             this.addEventListener("doubleClick", this.handleClick);
             var inputStage:* = this.stage;
             inputStage.addEventListener("keyDown", this.handleKey);
@@ -109,6 +110,7 @@ package {
             var sources:* = this.sources;
             var action:String = "";
             var control:* = null;
+            var menu:* = this.popup;
             var confirm:* = this.confirmation;
             if (confirm.visible) {
                 if (!this.waiting) {
@@ -121,6 +123,9 @@ package {
                 return;
             }
             if (this.fileTicket == "" && !this.waiting && this.ticket != "") {
+                if (menu.objectPointer(event, sources, this.activeSlot)) {
+                    return;
+                }
                 control = gesture.click(this.ticket, pane, event.stageX, event.stageY, sources, event);
                 if (control != null) {
                     this.pending = control[0];
@@ -134,7 +139,6 @@ package {
                 this.activate(pane, true);
             }
         }
-
         // EN/RU: Activate a borrowed control / передать нажатие заимствованному контролу.
         private function activate(target:*, pointer:Boolean):void {
             var layout:* = this.layout;
@@ -189,7 +193,6 @@ package {
             menu.synchronize(this.ticket != "" && this.terminal != null && !this.waiting,
                 this.activeSlot, this.sources, this.commands, this.layout);
         }
-
         // EN/RU: Clear the menu selection and visibility / сбросить выделение и скрыть меню.
         private function closeMenu():void {
             var menu:* = this.popup;
@@ -318,7 +321,6 @@ package {
             return movie.turn(port) || archive === true || changed || this.redraw ? true :
                 sources.busy() || archive == 20 || this.pending != "" ? 20 : movie.delay();
         }
-
         // EN/RU: Route staged replies and dialog refusals / передать части снимка и отказы диалога.
         private function receiveFrame(frame:String):void {
             var wire:* = frame;
@@ -336,7 +338,11 @@ package {
             if (wire.length < 53 || wire.substr(0, 21) != "fvd1:0000000700000000") {
                 return;
             }
-            if (code == "00010021") {
+            if (code == "00010044" && view == this.ticket) {
+                menu.objectNotice(wire);
+                this.releaseCommands();
+                this.redraw = true;
+            } else if (code == "00010021") {
                 sources.begin();
                 this.stagedTicket = wire.substr(53, 8);
                 this.stagedFile = "";

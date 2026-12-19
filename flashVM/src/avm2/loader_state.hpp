@@ -109,6 +109,7 @@ enum LoaderEvent
     TextScroll,   /* A TextField's effective viewport offset changed. */
     StageRender,  /* Last script phase before a host's fresh scene presentation. */
     PointerCancel, /* The host cancelled a provisional primary pointer. */
+    MouseRightClick, /* An opted-in host delivered a secondary click. */
     LoadUnknown   /* No supported event matches. */
 };
 

@@ -143,6 +143,15 @@ package desktop {
         }
 
 
+        // EN: Copy a point on the matching visible vector pane.
+        // RU: Скопировать точку соответствующего видимого векторного окна.
+        public function objectPoint(pane:*, x:Number, y:Number):String {
+            var owners:* = this.owners;
+            var owner:* = owners[pane.slot];
+            return owner == null ? "" : owner.objectPoint(pane, x, y);
+        }
+
+
         // EN: Identify a document eligible for ordinary Save and Undo commands.
         // RU: Определить документ, которому доступны обычные команды Save и Undo.
         public function has(slot:Number):Boolean {

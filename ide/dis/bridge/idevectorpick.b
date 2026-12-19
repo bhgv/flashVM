@@ -199,6 +199,9 @@ editnear(x, y, a, b, radius: int): int
 # automatically, independently of revisions, Undo and worker publication.
 pickbounds(e: ref Edit, shape: ref Shape): (int,int,int,int)
 {
+    if (e == nil) {
+        return editbounds(shape);
+    }
     if (e.boundshape != shape || len e.boundbox != 4) {
         (l,t,r,b) := editbounds(shape);
         e.boundbox = array[] of {l,t,r,b};
