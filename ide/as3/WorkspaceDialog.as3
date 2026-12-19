@@ -25,7 +25,7 @@ package desktop {
         public var fileProblem:*; // EN/RU: Limbo diagnostic field / поле диагностики Limbo.
         public var acceptButton:*; // EN/RU: Confirm path / подтвердить путь.
         public var cancelButton:*; // EN/RU: Cancel dialog / отменить диалог.
-        public var mode:Number = 0; // EN/RU: 1/2 path, 3/4/5 search / 1/2 путь, 3/4/5 поиск.
+        public var mode:Number = 0; // EN/RU: Path, search or vector field / путь, поиск или векторное поле.
 
 
         // EN: Create the hidden editable dialog once.
@@ -93,7 +93,10 @@ package desktop {
                 return value >= 1 && value <= 3 ? value + 2 : 0;
             }
             var mode:Number = Math.floor(value / 65536) % 4;
-            return mode == 3 ? 6 : mode;
+            if (mode == 3) {
+                return (value & 4194304) != 0 ? 7 : 6;
+            }
+            return mode;
         }
 
 
@@ -107,11 +110,13 @@ package desktop {
             var parentStage:* = this.stage;
             this.mode = mode;
             title.text = mode == 2 ? "Save workspace file" : mode == 3 ? "Find text" :
-                mode == 4 ? "Find text to replace" : mode == 5 ? "Replace with" : mode == 6 ? "SVG appearance" : "Open workspace file";
+                mode == 4 ? "Find text to replace" : mode == 5 ? "Replace with" :
+                mode == 6 ? "SVG appearance" : mode == 7 ? "Rename layer" : "Open workspace file";
             accept.setCaption(mode == 2 ? "Save" : mode == 3 ? "Find" :
-                mode == 4 ? "Next" : mode == 5 ? "Replace" : mode == 6 ? "Apply" : "Open");
+                mode == 4 ? "Next" : mode == 5 ? "Replace" : mode >= 6 ? "Apply" : "Open");
             path.text = initial;
-            note.text = mode == 6 ? "Fill, stroke, width, fill %, stroke %, gradient end. Use - for no color." : "";
+            note.text = mode == 6 ? "Fill, stroke, width, fill %, stroke %, gradient end. Use - for no color." :
+                mode == 7 ? "Begin with a letter or underscore. Use a unique name within this scene." : "";
             if (mode >= 3) {
                 this.visible = true;
                 parentStage.focus = path;

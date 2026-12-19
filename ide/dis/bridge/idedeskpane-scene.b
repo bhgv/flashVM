@@ -38,6 +38,18 @@ updatescene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docu
 }
 
 
+# EN: Read or change one scene layer name, or dispatch a parameterless timeline command.
+# RU: Прочитать или изменить имя слоя, либо вызвать команду таймлайна без параметров.
+scenerequest(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
+    event: ref Uibridge->Message, sys: Sys): (int, string, int)
+{
+    if (event.code == ReadLayerName || event.code == ApplyLayerName) {
+        return layernamecontrol(cursor, vector, doc, event);
+    }
+    return (scrubscene(cursor, vector, doc, event, sys), "", 0);
+}
+
+
 # EN: Move one exposure at the committed revision without changing scene history or SVG.
 # RU: Сменить экспозицию на подтверждённой ревизии без правки истории или байтов SVG.
 scrubscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
@@ -54,7 +66,7 @@ scrubscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docum
     if (event.code >= SceneKeyHold && event.code <= SceneKeyRemove) {
         return editkey(cursor, vector, doc, event.code);
     }
-    if (event.code == SceneLayerNext || event.code == SceneLayerVisibility ||
+    if (event.code == SceneLayerNext || event.code == SceneLayerVisibility || event.code == SceneLayerDelete ||
         (event.code >= SceneLayerLock && event.code <= SceneLayerDown)) {
         return layercommand(cursor, vector, doc, event.code);
     }

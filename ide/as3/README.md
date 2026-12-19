@@ -204,6 +204,12 @@ Shift-click a timeline arrow to move the selected key to an empty neighboring
 frame. Ctrl+Shift-click copies the key. In either case the view follows
 the destination. The first key, occupied frames and locked layers are protected. Frame labels and other layers keep their places.
 
+**Rename layer** accepts a unique name beginning with an ASCII letter
+or underscore. The remaining characters can also include digits, dots
+and hyphens, up to 64 characters total. **Delete layer** removes the
+selected layer and its keys. An unlocked layer can be deleted when
+another layer remains. Both operations are undoable.
+
 **+Layer** inserts an empty layer after the selected one. **Up** paints the
 layer later, in front of its neighbor, and **Down** paints it earlier.
 **Lock** protects its keys. Use **Unlock** to edit them again. Layer order,

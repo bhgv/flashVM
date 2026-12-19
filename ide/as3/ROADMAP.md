@@ -99,9 +99,10 @@ copies the reports and checks their owner CPU and transport turn counters.
 The AS2 scenario requests the same reports through its desktop command lane
 and checks the two counters in the published panes with SDL enabled.
 The AS2 Dis Watch regression restores the same pin and source tab after
-Apply, Step and Continue in both modes. Continue carries the retained
-Dis stop when the layout changes during a rebuild. The remaining inspection tools still need acceptance. The attached task scenario passed again with the current AS3 desktop
-in the interpreter and JIT. The full AS2 IDE supplies the
+Apply, Step and Continue in both modes. Continue carries the retained Dis stop when the layout changes during a
+rebuild. The native x86-64 replays passed in both modes for the keyboard and
+pointer workspace flows, Dis Watch paging, Debug Movie Apply, object Watch
+and guest task switching. Full gesture and inspector acceptance remains open. The full AS2 IDE supplies the
 working baseline. Earlier extended AS2 checks recorded
 a paired-scenario timeout and an SVG scrollbar rendering error. The standalone
 AS2 `live-movieclip-tree` check also fails to reach its success movie in the
@@ -155,8 +156,10 @@ held key, clears and removes it, checks Undo and Redo and reopens a saved
 blank exposure. SDL also verifies two directions of layer reordering, Undo
 and Redo, insertion and locking, saved metadata and the reopened cover.
 The AS3 replay shifts a key in both directions, duplicates it onto an adjacent
-frame and checks the frame label and saved rows. Layer names and deletion,
-key dragging and preview of nested clips, tweens and library assets remain open.
+frame and checks the frame label and saved rows. SDL rejects a duplicate
+layer name, applies a unique one and checks layer deletion through Undo,
+Redo, Save As and reopening. Key dragging and preview of nested clips,
+tweens and library assets remain open.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and

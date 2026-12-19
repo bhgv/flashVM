@@ -38,7 +38,8 @@ handledesktopdialog(desktop: ref DesktopState, event: ref Uibridge->Message): in
         }
     }
     if (desktop.modal != 0) {
-        if (desktop.modal == desk->AppearanceModal && handledappearance(desktop, event)) {
+        if ((desktop.modal == desk->AppearanceModal || desktop.modal == desk->LayerNameModal) &&
+            handlevectorfield(desktop, event)) {
             return 1;
         }
         directsearch := 0;
@@ -155,23 +156,26 @@ handledesktopdialog(desktop: ref DesktopState, event: ref Uibridge->Message): in
 }
 
 
-# EN: Open the exact appearance prompt with the current vector selection as target.
-# RU: Открыть диалог точного оформления для текущего выделенного контура.
-beginappearance(desktop: ref DesktopState, slot: int)
+# EN: Open a vector field with the current shape or layer as its exact target.
+# RU: Открыть поле векторного редактора для точного контура или слоя.
+beginvectorfield(desktop: ref DesktopState, slot, operation: int)
 {
     codec := desktop.codec;
     panes := desktop.panes;
     result := panecall(desktop.windows[slot - 1], panes->VectorControl, "",
-        ref Uibridge->Message(codec->Request, 0, panes->ReadAppearance, desktop.shown[slot - 1].revision, 0, 0, ""));
+        ref Uibridge->Message(codec->Request, 0, operation, desktop.shown[slot - 1].revision, 0, 0, ""));
     if (result.status != Idecore->Ok) {
         return;
     }
     desktop.field = desktop.fields->create();
     desktop.fields->set(desktop.field, result.transfer, 1);
     desktop.modal = desktop.desk->AppearanceModal;
+    if (operation == panes->ReadLayerName) {
+        desktop.modal = desktop.desk->LayerNameModal;
+    }
     desktop.filetarget = slot;
-    desktop.paintrevision = result.revision;
-    desktop.paintindex = result.rangefirst;
+    desktop.fieldrevision = result.revision;
+    desktop.fieldindex = result.rangefirst;
     desktop.request.operation = desktop.desk->Tool;
     desktop.request.window = 0;
     desktop.view = deskcall(desktop.layout, desktop.request);
@@ -180,9 +184,9 @@ beginappearance(desktop: ref DesktopState, slot: int)
 }
 
 
-# EN: Apply a complete paint field or consume input while the prompt owns the desk.
-# RU: Применить всё поле оформления или принять ввод, пока диалог владеет столом.
-handledappearance(desktop: ref DesktopState, event: ref Uibridge->Message): int
+# EN: Apply a complete vector field or consume input while its prompt owns the desk.
+# RU: Применить всё векторное поле или принять ввод, пока диалог владеет столом.
+handlevectorfield(desktop: ref DesktopState, event: ref Uibridge->Message): int
 {
     codec := desktop.codec;
     panes := desktop.panes;
@@ -192,18 +196,26 @@ handledappearance(desktop: ref DesktopState, event: ref Uibridge->Message): int
     }
     if (event.kind == codec->Request && event.code == desk->FieldValue &&
         event.flags == desktop.fileticket && event.first == 0 && event.second == 0) {
+        operation := panes->ApplyAppearance;
+        conflict := "The selected contour changed. Reopen the appearance editor.";
+        invalid := "Use #RRGGBB or -, width 0–32, and opacity 0–100.";
+        if (desktop.modal == desk->LayerNameModal) {
+            operation = panes->ApplyLayerName;
+            conflict = "The selected layer changed. Reopen the rename dialog.";
+            invalid = "Enter an unused layer name with up to 64 letters, digits, underscores, dots or hyphens.";
+        }
         result := panecall(desktop.windows[desktop.filetarget - 1], panes->VectorControl, "",
-            ref Uibridge->Message(codec->Request, 0, panes->ApplyAppearance, desktop.paintrevision,
-                desktop.paintindex, 0, event.text));
+            ref Uibridge->Message(codec->Request, 0, operation, desktop.fieldrevision,
+                desktop.fieldindex, 0, event.text));
         if (result.status == Idecore->Ok) {
             desktop.modal = 0;
             desktop.refresh = 1;
         } else if (result.status == Idecore->Conflict) {
             send(codec, desktop.output, desk->FileFieldRefused, desktop.fileticket, result.status, 0,
-                "The selected contour changed. Reopen the appearance editor.");
+                conflict);
         } else {
             send(codec, desktop.output, desk->FileFieldRefused, desktop.fileticket, result.status, 0,
-                "Use #RRGGBB or -, width 0–32, and opacity 0–100.");
+                invalid);
         }
     }
     return 1;

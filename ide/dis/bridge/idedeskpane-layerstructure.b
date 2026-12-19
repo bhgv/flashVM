@@ -76,6 +76,11 @@ layerstructure(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
     starts := layerstarts(rows, count);
     name := layers.names[selected];
     case operation {
+    SceneLayerDelete =>
+        if (count < 2 || lockedlayer(cursor)) {
+            return Idecore->Conflict;
+        }
+        rows = rows[:starts[selected]] + rows[starts[selected+1]:];
     SceneLayerAdd =>
         if (count == RootSceneLayers) {
             return Idecore->Conflict;
@@ -112,4 +117,72 @@ layerstructure(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         selectscenelayer(layers, name);
     }
     return status;
+}
+
+
+
+# EN: Check lock state on the same inspected layer header as key authoring.
+# RU: Проверить блокировку по заголовку того же слоя, что и при правке ключей.
+lockedlayer(cursor: ref SceneCursor): int
+{
+    return keymarker(cursor) == "l";
+}
+
+
+# EN: Admit only one portable ID before substituting a name into the scene rows.
+# RU: Допустить один переносимый идентификатор перед подстановкой имени в строки сцены.
+validlayername(name: string): int
+{
+    if (len name < 1 || len name > Idevector->MaxObjectId) {
+        return 0;
+    }
+    for (i := 0; i < len name; i++) {
+        c := name[i];
+        if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_') {
+            continue;
+        }
+        if (i == 0 || !((c >= '0' && c <= '9') || c == '-' || c == '.')) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
+# EN: Bind the prompt to an exact checked layer and document revision.
+# Keep the entire scene and history when the name is invalid or already used.
+# RU: Привязать запрос к конкретному слою и ревизии документа.
+# Сохранить сцену и историю при недопустимом или занятом имени.
+layernamecontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
+    event: ref Uibridge->Message): (int, string, int)
+{
+    layers := cursor.layers;
+    if (layers == nil || cursor.document != doc || event.kind != Uibridge->Request ||
+        event.flags != doc.revision || event.second != 0 || lockedlayer(cursor)) {
+        return (Idecore->Conflict, "", 0);
+    }
+    selected := layers.selected;
+    current := layers.names[selected];
+    if (event.code == ReadLayerName && event.first == 0 && event.text == "") {
+        return (Idecore->Ok, current, selected);
+    }
+    if (event.code != ApplyLayerName || event.first != selected) {
+        return (Idecore->Conflict, "", 0);
+    }
+    name := event.text;
+    if (name == current) {
+        return (Idecore->Ok, "", 0);
+    }
+    if (!validlayername(name)) {
+        return (Idecore->Invalid, "", 0);
+    }
+    for (i := 0; i < len layers.names; i++) {
+        if (layers.names[i] == name) {
+            return (Idecore->Invalid, "", 0);
+        }
+    }
+    starts := layerstarts(doc.scene, len layers.names);
+    first := starts[selected] + 2;
+    rows := doc.scene[:first] + name + doc.scene[first+len current:];
+    return (editscenerows(cursor, vector, doc, rows), "", 0);
 }

@@ -47,6 +47,12 @@ package desktop {
             this.rowCaption("+Layer", 223, 52);
             this.rowCaption("Up", 277, 30);
             this.rowCaption("Down", 309, 43);
+            var rename:* = this.caption("Rename layer", 3, 92);
+            var remove:* = this.caption("Delete layer", 97, 88);
+            rename.y = 44;
+            remove.y = 44;
+            this.addChild(rename);
+            this.addChild(remove);
         }
 
 
@@ -132,6 +138,8 @@ package desktop {
             this.button(220, 22, 52, (this.layerFlags & 4) != 0);
             this.button(274, 22, 30, (this.layerFlags & 2) != 0);
             this.button(306, 22, 43, (this.layerFlags & 1) != 0);
+            this.button(0, 44, 92, this.hasLayer && this.keyState != "l");
+            this.button(94, 44, 88, this.hasLayer && this.keyState != "l" && (this.layerFlags & 3) != 0);
         }
 
 
@@ -140,6 +148,14 @@ package desktop {
         public function request(ticket:String, x:Number, y:Number, ctrl:Boolean, shift:Boolean):String {
             var control:* = this;
             var at:* = control.globalToLocal(new Point(x, y));
+            if (at.y >= 44 && at.y < 64 && at.x >= 0 && !ctrl && !shift && this.hasLayer && this.keyState != "l") {
+                if (at.x < 92) {
+                    return VectorTools.controlRequest(ticket, this.slot, x, y, 76);
+                }
+                if (at.x >= 94 && at.x < 182 && (this.layerFlags & 3) != 0) {
+                    return VectorTools.controlRequest(ticket, this.slot, x, y, 78);
+                }
+            }
             if (at.y >= 22 && at.y < 42 && at.x >= 0 && at.x < 349 && !ctrl && !shift) {
                 if (at.x >= 306 && (this.layerFlags & 1) != 0) {
                     return VectorTools.controlRequest(ticket, this.slot, x, y, 71);

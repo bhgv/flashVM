@@ -376,8 +376,8 @@ package {
                 mode = dialog.promptMode(code, wire);
                 if (mode > 0) {
                     this.stagedMode = mode;
-                    this.stagedFile = (mode <= 2 || mode == 6) ? wire.substr(53, 8) : view;
-                    this.stagedPath = wire.substr((mode <= 2 || mode == 6) ? 61 : 53);
+                    this.stagedFile = (mode <= 2 || mode >= 6) ? wire.substr(53, 8) : view;
+                    this.stagedPath = wire.substr((mode <= 2 || mode >= 6) ? 61 : 53);
                 }
             } else if (code == "00010023" && view == this.stagedTicket) {
                 this.ticket = view;

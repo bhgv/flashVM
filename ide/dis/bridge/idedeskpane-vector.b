@@ -124,8 +124,8 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             }
         } else if (request.operation == VectorControl && request.event != nil &&
             ((request.event.code >= ScenePrevious && request.event.code <= ScenePlay) ||
-             (request.event.code >= SceneOnion && request.event.code <= SceneKeyCopyLater))) {
-            status = scrubscene(cursor, vector, doc, request.event, sys);
+             (request.event.code >= SceneOnion && request.event.code <= SceneLayerDelete))) {
+            (status, transfer, rangefirst) = scenerequest(cursor, vector, doc, request.event, sys);
         } else if (request.operation == VectorControl && request.event != nil &&
             (request.event.code == ReadAppearance || request.event.code == ApplyAppearance)) {
             (status, transfer) = vectorappearancecontrol(vector, doc, request.event);

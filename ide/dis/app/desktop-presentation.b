@@ -278,15 +278,19 @@ presentdesktop(desktop: ref DesktopState)
                     filemode = 1;
                 } else if (desktop.modal == desk->SaveFile) {
                     filemode = 2;
-                } else if (desktop.modal == desk->AppearanceModal) {
+                } else if (desktop.modal == desk->AppearanceModal || desktop.modal == desk->LayerNameModal) {
                     filemode = 3;
+                }
+                layerflag := 0;
+                if (desktop.modal == desk->LayerNameModal) {
+                    layerflag = desk->LayerNameField;
                 }
                 initial := desktop.field.text;
                 if (filemode) {
                     initial = codec->hexword(desktop.fileticket) + initial;
                 }
                 send(codec, output, desk->FieldValue, desktop.view.ticket,
-                    desktop.field.caret + 65536 * filemode + 262144 * desktop.filetarget * (filemode != 0),
+                    desktop.field.caret + 65536 * filemode + 262144 * desktop.filetarget * (filemode != 0) + layerflag,
                      desktop.field.anchor, initial);
                 if (desktop.modal == Idetools->Find || desktop.modal == Idetools->Replace) {
                     mode := 1;

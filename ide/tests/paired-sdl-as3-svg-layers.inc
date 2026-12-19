@@ -13,11 +13,10 @@ static int layercaption(SDL_Renderer *renderer, SDL_Point buttons, unsigned char
 }
 
 
-/* EN: Send the history shortcut, then release the modifier before the next click.
- * RU: Отправить сочетание истории и отпустить модификатор до следующего нажатия. */
-static void layer_history(SDL_Keycode code, SDL_Scancode scan)
+/* EN: Release Ctrl as a hardware modifier before the next simulated pointer click.
+ * RU: Отпустить Ctrl как аппаратный модификатор до следующего нажатия указателем. */
+static void release_layer_ctrl(void)
 {
-    chord(code, scan, KMOD_LCTRL);
     SDL_Event release = {0};
     release.type = SDL_KEYUP;
     release.key.state = SDL_RELEASED;
@@ -25,6 +24,15 @@ static void layer_history(SDL_Keycode code, SDL_Scancode scan)
     release.key.keysym.scancode = SDL_SCANCODE_LCTRL;
     release.key.keysym.mod = KMOD_NONE;
     post(&release);
+}
+
+
+/* EN: Send history input followed by the physical modifier release.
+ * RU: Передать сочетание истории и физическое отпускание модификатора. */
+static void layer_history(SDL_Keycode code, SDL_Scancode scan)
+{
+    chord(code, scan, KMOD_LCTRL);
+    release_layer_ctrl();
 }
 
 

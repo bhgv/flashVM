@@ -165,24 +165,25 @@ def main():
             if args.structure:
                 paired_exchange(work, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                                ("PASS AS3 reordered, inserted and locked layers with history",), timeout=25)
+                                ("PASS AS3 reordered, inserted and locked layers with history",
+                                 "PASS AS3 rejected a duplicate layer name, renamed the layer and checked deletion history"),
+                                timeout=25)
                 root_svg = ElementTree.parse(work / "Краска.svg").getroot()
                 metadata = root_svg.find("{*}metadata")
                 original = ElementTree.fromstring(structure_scene).find("{*}metadata").text
                 back = original.index("L|Back|1")
                 front = original.index("L|Front|1")
                 hidden = original.index("L|Hidden|0")
-                expected = (original[:back] + original[front:hidden] + "L|Layer_1|1|1\nK|1\n" +
-                            original[back:front] + original[hidden:])
+                expected = (original[:back] + original[front:hidden] + "L|Middle|1\nK|1\n" + original[hidden:])
                 if metadata is None or metadata.text != expected:
                     raise RuntimeError(f"{mode}: the saved scene has unexpected layer rows")
-                if [path.get("id") for path in root_svg.findall("{*}path")] != ["mark", "base"]:
+                if [path.get("id") for path in root_svg.findall("{*}path")] != ["mark"]:
                     raise RuntimeError(f"{mode}: the first-frame cover has the wrong layer order")
                 paired_exchange(work, lambda connection: player(connection, True),
                                 lambda connection: desktop(connection, "/Краска.svg"),
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                                 ("PASS AS3 reopened the reordered scene",), timeout=25)
-                print(f"PASS {mode}: layer order, insertion, lock, history and reopened cover", flush=True)
+                print(f"PASS {mode}: layer order, lock, rename, delete, history and reopened cover", flush=True)
                 continue
 
             if args.keys:

@@ -11,6 +11,8 @@ Idedesktop: module
     InputAck: con 65581; # View: current ticket for an input transition with no scene change.
     ChromeEvent: con 65582; # AS chrome action. Viewport reply carries scroll and signed pan in two payload words.
     AppearanceModal: con 65599 + 1; # Reserved desktop modal state for exact vector appearance.
+    LayerNameModal: con 65601; # Reserved modal state for the selected scene layer.
+    LayerNameField: con 1<<22; # FieldValue first-word flag for a layer name prompt.
     ChromeLabels: con 65583; # Recent labels; first=1 for the paired cold-start screen.
     DiagnosticView: con 65584; # View: ticket, pane, physical line and two scalar words followed by the error note.
     SourceView: con 65585; # View: ticket, pane, revision, then instance/saved/focus words and language.

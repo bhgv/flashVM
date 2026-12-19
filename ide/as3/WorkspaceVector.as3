@@ -113,7 +113,7 @@ package desktop {
             var style:Number = VectorDrawing.word(this.drawn, 24);
             var timeline:* = this.timeline;
             var scene:String = this.drawnTimeline;
-            VectorDrawing.viewport(this.drawn, this.paths, pane, viewport, scene == "" ? 0 : 42);
+            VectorDrawing.viewport(this.drawn, this.paths, pane, viewport, scene == "" ? 0 : 64);
             pane.addChild(viewport);
             if (scene != "") {
                 if (tools.parent == pane) {
