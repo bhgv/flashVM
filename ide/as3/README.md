@@ -145,6 +145,9 @@ of the same stopped object. Ctrl+C copies the displayed Watch.
 **Files → New SVG** creates an empty vector document. **Files → Open** opens
 an existing SVG in the same kind of window. The AS3 desktop
 renders the straight, quadratic and cubic outlines supplied by Limbo.
+Imported native SVG paint carries separate fill and stroke opacity, stroke
+color and two-stop horizontal gradients. The paint survives Save As and
+reopening the saved file.
 Use **B** for Brush or **P** for Pen. The swatches set the stroke color.
 The **−** and **+** controls change its width. The gutter shows the
 confirmed color and width. Use **R** or **E** on the right, then drag

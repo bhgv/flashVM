@@ -3,6 +3,7 @@
  * RU: Проверить парный векторный снимок и нарисовать контуры у владельца окна AS3.
  */
 package desktop {
+    import flash.geom.Matrix;
     import flash.geom.Rectangle;
 
     public final class VectorDrawing {
@@ -133,6 +134,13 @@ package desktop {
         // EN: Replay one verified snapshot in order, preserving subdivisions used by the AS2 renderer.
         // RU: Воспроизвести проверенный снимок по порядку с разбиением кривых как в AS2.
         public static function paint(wire:*, surface:*):void {
+            VectorDrawing.styled(wire, surface, "");
+        }
+
+
+        // EN: Replay accepted geometry and optional per-path paint from the same document snapshot.
+        // RU: Отрисовать принятую геометрию и оформление контуров из того же снимка документа.
+        public static function styled(wire:*, surface:*, styles:*):void {
             var flags:Number = Math.floor(VectorDrawing.word(wire, 0) / 65536);
             var at:Number = 48 + ((flags & 1) != 0 ? 24 : 0);
             var stride:Number = (flags & 2) != 0 ? 56 : 40;
@@ -150,6 +158,12 @@ package desktop {
             var previousY:Number = 0;
             var x:Number = 0;
             var y:Number = 0;
+            var stroke:Number = 0;
+            var fillAlpha:Number = 0;
+            var strokeAlpha:Number = 0;
+            var gradientEnd:Number = -1;
+            var offset:Number = 0;
+            var styled:Boolean = false;
             at = at + 8;
             ink.clear();
             for (var index:Number = 0; index < count; index = index + 1) {
@@ -157,11 +171,39 @@ package desktop {
                 width = VectorDrawing.word(wire, at + 8);
                 fill = VectorDrawing.word(wire, at + 16) != 0;
                 nodes = VectorDrawing.word(wire, at + 24);
+                offset = 16 * index;
+                styled = styles.length >= offset + 16;
+                stroke = color;
+                fillAlpha = 1;
+                strokeAlpha = 1;
+                gradientEnd = -1;
+                if (styled) {
+                    stroke = Number("0x" + styles.substr(offset, 6));
+                    fillAlpha = Number("0x" + styles.substr(offset + 6, 2)) / 100;
+                    strokeAlpha = Number("0x" + styles.substr(offset + 8, 2)) / 100;
+                    if (!(stroke >= 0 && stroke <= 16777215 && fillAlpha >= 0 && fillAlpha <= 1 &&
+                        strokeAlpha >= 0 && strokeAlpha <= 1)) {
+                        stroke = color;
+                        fillAlpha = 1;
+                        strokeAlpha = 1;
+                        styled = false;
+                    } else if (styles.substr(offset + 10, 6) != "------") {
+                        gradientEnd = Number("0x" + styles.substr(offset + 10, 6));
+                    }
+                }
                 if (fill) {
-                    ink.lineStyle();
-                    ink.beginFill(color);
+                    if (styled && width > 0) {
+                        ink.lineStyle(width, stroke, strokeAlpha);
+                    } else {
+                        ink.lineStyle();
+                    }
+                    if (gradientEnd >= 0 && gradientEnd <= 16777215) {
+                        VectorDrawing.gradient(ink, wire, at + 32, nodes, stride, color, gradientEnd, fillAlpha);
+                    } else {
+                        ink.beginFill(color, fillAlpha);
+                    }
                 } else {
-                    ink.lineStyle(width, color, 1);
+                    ink.lineStyle(width, stroke, strokeAlpha);
                 }
                 at = at + 32;
                 end = at + stride * nodes;
@@ -193,6 +235,40 @@ package desktop {
                 }
             }
             ink.lineStyle();
+        }
+
+
+        // EN: Map the portable two-stop gradient to the path's logical bounding box.
+        // RU: Разместить переносимый двухцветный градиент в логических границах контура.
+        private static function gradient(ink:*, wire:*, at:Number, count:Number, stride:Number,
+                                         first:Number, last:Number, alpha:Number):void {
+            var left:Number = 1000;
+            var right:Number = 0;
+            var top:Number = 600;
+            var bottom:Number = 0;
+            var verb:Number = 0;
+            var points:Number = 0;
+            var point:Number = 0;
+            var x:Number = 0;
+            var y:Number = 0;
+            var matrix:* = new Matrix();
+            for (var index:Number = 0; index < count; index = index + 1) {
+                verb = VectorDrawing.word(wire, at);
+                points = verb == 4 ? 3 : verb == 2 ? 2 : 1;
+                if (verb != 3) {
+                    for (point = 0; point < points; point = point + 1) {
+                        x = VectorDrawing.word(wire, at + 8 + point * 16);
+                        y = VectorDrawing.word(wire, at + 16 + point * 16);
+                        left = Math.min(left, x);
+                        right = Math.max(right, x);
+                        top = Math.min(top, y);
+                        bottom = Math.max(bottom, y);
+                    }
+                }
+                at = at + stride;
+            }
+            matrix.createGradientBox(Math.max(1, right - left), Math.max(1, bottom - top), 0, left, top);
+            ink.beginGradientFill("linear", [first, last], [alpha, alpha], [0, 255], matrix);
         }
 
 

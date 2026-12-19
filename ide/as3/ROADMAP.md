@@ -126,7 +126,10 @@ checking the saved contour. It holds a selected outline and node anchor
 on screen before release and verifies cancellation with Escape. Resize
 about the opposite corner and rotation about the center also appear before
 release and cancel without changing the saved path. Additional node actions,
-advanced paint, layers and the scene timeline remain in stage 6.
+advanced paint editing, layers and the scene timeline remain in stage 6.
+AS3 renders the native SVG format’s independent fill and stroke opacity,
+stroke color and two-stop gradients. SDL checks the blended colors and
+both ends of a gradient before Save As and after reopening the saved file.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and

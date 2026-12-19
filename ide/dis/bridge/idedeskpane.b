@@ -166,5 +166,6 @@ startnotified(kind: int, path, text: string, notices: chan of int, identity: int
 include "idedeskpane-text.b";
 include "idedeskpane-build.b";
 include "idedeskpane-vector.b";
+include "idedeskpane-paint.b";
 include "idedeskpane-ink.b";
 include "idedeskpane-diagnostic.b";

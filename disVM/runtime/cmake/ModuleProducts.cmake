@@ -79,6 +79,7 @@ list(APPEND module_headers "${root}/ide/dis/bridge/idedebug_flash.b"
   "${root}/ide/dis/bridge/idedebug_symbols.b")
 list(APPEND module_headers "${root}/ide/dis/bridge/idedeskpane-text.b"
   "${root}/ide/dis/bridge/idedeskpane-vector.b"
+  "${root}/ide/dis/bridge/idedeskpane-paint.b"
   "${root}/ide/dis/bridge/idedeskpane-build.b"
   "${root}/ide/dis/bridge/idedeskpane-ink.b"
   "${root}/ide/dis/bridge/idedeskpane-diagnostic.b"

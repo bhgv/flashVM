@@ -40,8 +40,8 @@ package desktop {
             if (!(slot > 0 && slot <= 8)) {
                 return;
             }
-            if (code == "00010035" && wire.length == 77) {
-                headers[slot] = [wire.substr(53, 8), size];
+            if (code == "00010035" && wire.length >= 77 && wire.length <= 589 && (wire.length - 77) % 16 == 0) {
+                headers[slot] = [wire.substr(53, 8), size, wire.substr(77)];
             } else if (code == "00010028" && wire.length == 69 && wire.substr(61, 8) == "00000002") {
                 if (size >= 56 && size <= 7571000 && transfer == null) {
                     transfers[slot] = [VectorDrawing.word(wire, 53), size, 0, []];
@@ -92,7 +92,7 @@ package desktop {
                         parts = transfer[3];
                         data = parts.join("");
                     }
-                    owner.place(panes[slot], data, header[1]);
+                    owner.place(panes[slot], data, header[1], header[2]);
                 }
             }
             this.begin();

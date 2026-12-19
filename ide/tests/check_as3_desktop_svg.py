@@ -23,6 +23,16 @@ SECOND = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600">
 </svg>
 """  # EN/RU: Different document identity and color / другой документ и заливка.
 
+PAINT = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600">
+  <path fill="#e02020" stroke="#20e020" stroke-width="24" data-flashvm-painted="1"
+        fill-opacity="0.5" stroke-opacity="0.5" d="M 150 150 L 650 150 L 650 450 L 150 450 Z"/>
+  <defs><linearGradient id="flashvm:fill1"><stop offset="0" stop-color="#2030e0"/>
+  <stop offset="1" stop-color="#e030d0"/></linearGradient></defs>
+  <path fill="url(#flashvm:fill1)" stroke="none" data-flashvm-painted="1"
+        d="M 710 180 L 930 180 L 930 380 L 710 380 Z"/>
+</svg>
+"""  # EN/RU: Independent SVG fill and stroke paint / раздельное оформление заливки и штриха.
+
 
 # EN: Build the AS3 desktop with DisVM and exercise the real player and file service.
 # RU: Собрать рабочий стол AS3 с помощью DisVM и проверить штатные плеер и файловую службу.
@@ -30,7 +40,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "player", "native-events"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
-    parser.add_argument("--figures", action="store_true", help="author and verify rectangles, ellipses and lines")
+    scenarios = parser.add_mutually_exclusive_group()
+    scenarios.add_argument("--figures", action="store_true", help="author and verify rectangles, ellipses and lines")
+    scenarios.add_argument("--paint", action="store_true", help="verify independent SVG colors and opacity")
     args = parser.parse_args()
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
@@ -46,19 +58,49 @@ def main():
             work.mkdir()
             (work / "Контур.svg").write_text(FIRST, encoding="utf-8")
             (work / "other.svg").write_text(SECOND, encoding="utf-8")
+            if args.paint:
+                (work / "Styled.svg").write_text(PAINT, encoding="utf-8")
             blank = work / "Фигуры.svg"
             build = ("--no-jit",) if mode == "--no-jit" else ()
             subprocess.run((sys.executable, ROOT / "ide/build_as3_view.py", assets / "desktop-view.swf",
                             "--disvm", args.disvm, *build), check=True, timeout=30)
 
-            def desktop(connection):
-                return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, "--",
+            def desktop(connection, document_path="/Styled.svg"):
+                document = ("--document", document_path) if args.paint else ()
+                return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, *document, "--",
                         "--native-spawn", mode, assets / "desktop-paired.dis")
 
-            def player(connection):
+            def player(connection, reopen=False):
                 scenario = ("FVM_PAIRED_TEST_AS3_FIGURES=1",) if args.figures else ()
+                if args.paint:
+                    scenario = ("FVM_PAIRED_TEST_AS3_PAINT=1",)
+                    if reopen:
+                        scenario += ("FVM_PAIRED_TEST_AS3_REOPEN_PAINT=1",)
                 return ("env", "LD_PRELOAD=" + str(args.native_events), *scenario, args.player, *connection,
                         mode, "--window")
+
+            if args.paint:
+                paired_exchange(work, player, desktop,
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS AS3 rendered independent SVG alpha and a linear gradient",), timeout=25)
+                root_svg = ElementTree.parse(work / "Краска.svg").getroot()
+                paths = root_svg.findall("{*}path")
+                if len(paths) != 2:
+                    raise RuntimeError(f"{mode}: the saved native SVG lost a styled path")
+                shape = paths[0]
+                paint = (shape.get("fill"), shape.get("stroke"), shape.get("stroke-width"),
+                         float(shape.get("fill-opacity", "1")), float(shape.get("stroke-opacity", "1")))
+                if paint != ("#e02020", "#20e020", "24", 0.5, 0.5):
+                    raise RuntimeError(f"{mode}: the saved native SVG lost its independent paint")
+                stops = [stop.get("stop-color") for stop in root_svg.findall(".//{*}linearGradient/{*}stop")]
+                if stops != ["#2030e0", "#e030d0"] or not paths[1].get("fill", "").startswith("url(#"):
+                    raise RuntimeError(f"{mode}: the saved native SVG lost its linear gradient")
+                paired_exchange(work, lambda connection: player(connection, True),
+                                lambda connection: desktop(connection, "/Краска.svg"),
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS AS3 reopened the saved translucent and gradient paths",), timeout=25)
+                print(f"PASS {mode}: stroke and fill paint rendered, saved and reopened", flush=True)
+                continue
 
             if args.figures:
                 paired_exchange(work, player, desktop,

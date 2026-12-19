@@ -90,7 +90,7 @@ Idedeskpane: module
         drawing: string; # Legacy synchronous vector snapshot; empty for notified/segmented owners.
         parts: array of string; # Immutable geometry segments for notified owners; caller never mutates.
         ink: int; # Cumulative preview token; sender fences the exact outgoing parts before delivery.
-        colors: string; # Empty while pending; otherwise one ASCII palette class 0..5 per body scalar.
+        colors: string; # Editor: palette classes. Paired Vector Snapshot: optional sixteen-byte paint records in path order.
         failure: ref Failure; # Build/Diagnostic only; first located compiler error.
         annotation: ref Annotation; # Body-relative error label for this revision, if any.
         artifact: array of byte; # Immutable compiled image for a test or debug run.

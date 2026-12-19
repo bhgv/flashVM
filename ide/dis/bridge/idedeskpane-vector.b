@@ -354,8 +354,10 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             revision++;
         }
         parts: array of string;
+        colors := "";
         if (request.operation == Snapshot && request.text == "paired") {
             parts = vector->pairedparts(doc);
+            colors = vectorpaint(codec, doc.shapes);
         } else {
             parts = vector->wireparts(doc);
         }
@@ -379,7 +381,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             rangelast = rangefirst+1;
         }
         request.reply <-= Reply(request.id, status, Vector, path, body, revision,
-            doc.saved, 0, -1, -1, rangefirst, rangelast, transfer, 0, diagnostic, drawing, parts, inkack, "", nil, nil, nil, nil, "");
+            doc.saved, 0, -1, -1, rangefirst, rangelast, transfer, 0, diagnostic, drawing, parts, inkack, colors, nil, nil, nil, nil, "");
         if (stop) {
             if (jobs != nil) {
                 jobs <-= nil;

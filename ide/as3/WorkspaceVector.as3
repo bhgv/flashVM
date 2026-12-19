@@ -21,6 +21,8 @@ package desktop {
         private var requested:* = null; // EN/RU: Latest copied geometry / последняя копия геометрии.
         private var flight:* = null; // EN/RU: Geometry being checked / геометрия на проверке.
         private var drawn:* = null; // EN/RU: Geometry last painted / последняя отрисованная геометрия.
+        private var requestedPaint:String = ""; // EN/RU: Paint metadata for the candidate / оформление ожидающей геометрии.
+        private var drawnPaint:String = ""; // EN/RU: Paint metadata applied with the accepted geometry / оформление принятой геометрии.
         private var rejected:* = null; // EN/RU: Geometry refused by validation / отклонённая геометрия.
         private var revision:Number = 0; // EN/RU: Exact visible document revision / точная ревизия документа.
 
@@ -66,7 +68,7 @@ package desktop {
 
         // EN: Bind the current layout and accept the latest complete geometry from its indexed transfer.
         // RU: Привязать текущую раскладку и принять последнюю полную геометрию из передачи.
-        public function place(pane:*, geometry:*, revision:Number):void {
+        public function place(pane:*, geometry:*, revision:Number, paint:String):void {
             var viewport:* = this.viewport;
             var tools:* = this.tools;
             var figures:* = this.figures;
@@ -74,6 +76,7 @@ package desktop {
             this.pane = pane;
             if (geometry != null) {
                 this.requested = geometry;
+                this.requestedPaint = paint;
                 this.revision = revision;
             }
             if (pane != null && this.drawn != null) {
@@ -132,7 +135,8 @@ package desktop {
                 if (out.recv(1)) {
                     if (this.flight == this.requested) {
                         this.drawn = this.flight;
-                        VectorDrawing.paint(this.drawn, this.paths);
+                        this.drawnPaint = this.requestedPaint;
+                        VectorDrawing.styled(this.drawn, this.paths, this.drawnPaint);
                         this.shelfEpoch = this.shelfEpoch + 1;
                         if (pane != null) {
                             this.show(pane);
@@ -158,7 +162,8 @@ package desktop {
         // RU: Сохранять такты, пока конкретный снимок ожидает результат.
         public function pending():Boolean {
             return this.flight != null ||
-                (this.requested != null && this.requested != this.drawn && this.requested != this.rejected);
+                (this.requested != null && this.requested != this.rejected &&
+                    (this.requested != this.drawn || this.requestedPaint != this.drawnPaint));
         }
 
 
@@ -167,7 +172,7 @@ package desktop {
         public function closeWorker():void {
             var input:* = this.inbox;
             input.send("", 1);
-            this.place(null, null, this.revision);
+            this.place(null, null, this.revision, "");
         }
 
 

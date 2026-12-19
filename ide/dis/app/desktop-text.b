@@ -350,7 +350,7 @@ textmetadata(codec: Uibridge, output: chan of array of byte, ticket, slot: int,
     }
     if (snapshot.kind == Idedeskpane->Vector) {
         send(codec, output, Idedesktop->VectorView, ticket, slot, snapshot.revision,
-            codec->hexword(identity[index]) + codec->hexword(snapshot.saved) + codec->hexword(active == slot));
+            codec->hexword(identity[index]) + codec->hexword(snapshot.saved) + codec->hexword(active == slot) + snapshot.colors);
         return;
     }
     language := "";
