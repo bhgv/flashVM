@@ -121,6 +121,12 @@ task. Ctrl+F12 opens its Watch. Use Ctrl+Up and Ctrl+Down to change copied
 frames, the arrows to browse fields, and Page Down to request further fields
 of the same stopped object. Ctrl+C copies the displayed Watch.
 
+**Files → Open** opens an SVG in its vector document window. The AS3 desktop
+renders the straight, quadratic and cubic outlines supplied by Limbo. Draw
+with the current brush, press Ctrl+Z or Ctrl+Y to move through history, and
+use **Save** or **Save As** to write the SVG. Reopening the file uses a new
+document owner and renders the stored stroke.
+
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC
 through FIR and links the movie with SWL. The `DesktopView.swlp` plan

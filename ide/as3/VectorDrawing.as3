@@ -1,0 +1,202 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Validate a paired vector snapshot and paint its paths in the AS3 window owner.
+ * RU: Проверить парный векторный снимок и нарисовать контуры у владельца окна AS3.
+ */
+package desktop {
+    import flash.geom.Rectangle;
+
+    public final class VectorDrawing {
+        // EN: Decode one unsigned scalar from the counted ASCII geometry stream.
+        // RU: Прочитать одно беззнаковое слово из ASCII-потока геометрии.
+        public static function word(wire:*, offset:Number):Number {
+            return Number("0x" + wire.substr(offset, 8));
+        }
+
+
+        // EN: Check complete shape and node ranges on the isolated vector window worker.
+        // RU: Проверить полноту контуров и диапазоны узлов в отдельном потоке окна.
+        public static function valid(wire:*):Boolean {
+            var header:Number = VectorDrawing.word(wire, 0);
+            var flags:Number = Math.floor(header / 65536);
+            var tool:Number = header % 65536;
+            var camera:Boolean = (flags & 1) != 0;
+            var cubic:Boolean = (flags & 2) != 0;
+            var at:Number = camera ? 72 : 48;
+            var stride:Number = cubic ? 56 : 40;
+            var count:Number = 0;
+            var nodes:Number = 0;
+            var verb:Number = 0;
+            var moved:Boolean = false;
+            var coordinate:Number = 0;
+            var end:Number = 0;
+            var index:Number = 0;
+            if (!(flags >= 0 && flags <= 3 && tool > 0 && tool <= 8) ||
+                wire.length < at + 8 || wire.length > 7571000) {
+                return false;
+            }
+            if (camera && (!VectorDrawing.range(wire, 48, 25, 1600) ||
+                !VectorDrawing.range(wire, 56, 0, 1000) || !VectorDrawing.range(wire, 64, 0, 600))) {
+                return false;
+            }
+            count = VectorDrawing.word(wire, at);
+            at = at + 8;
+            if (!(count >= 0 && count <= 33)) {
+                return false;
+            }
+            for (index = 0; index < count; index = index + 1) {
+                nodes = VectorDrawing.word(wire, at + 24);
+                if (!(nodes > 0 && nodes <= 4096 && at + 32 + nodes * stride <= wire.length) ||
+                    !VectorDrawing.range(wire, at, 0, 16777215) ||
+                    !VectorDrawing.range(wire, at + 8, 0, 256) ||
+                    !VectorDrawing.range(wire, at + 16, 0, 1)) {
+                    return false;
+                }
+                at = at + 32;
+                end = at + nodes * stride;
+                moved = false;
+                while (at < end) {
+                    verb = VectorDrawing.word(wire, at);
+                    if (!(verb >= 0 && verb <= (cubic ? 4 : 3)) || (!moved && verb != 0)) {
+                        return false;
+                    }
+                    for (coordinate = 8; coordinate < stride; coordinate = coordinate + 8) {
+                        if (!VectorDrawing.range(wire, at + coordinate, 0, coordinate % 16 == 8 ? 1000 : 600)) {
+                            return false;
+                        }
+                    }
+                    moved = true;
+                    at = at + stride;
+                }
+            }
+            return at == wire.length;
+        }
+
+
+        // EN: Reject malformed or out-of-range quantities before adding paths to the display list.
+        // RU: Отклонить неверные величины до добавления контуров в список отображения.
+        private static function range(wire:*, offset:Number, lower:Number, upper:Number):Boolean {
+            var number:Number = VectorDrawing.word(wire, offset);
+            return number >= lower && number <= upper;
+        }
+
+
+        // EN: Repaint a retained path set at its fitted dimensions and copied camera position.
+        // RU: Перерисовать контуры под размер окна и скопированную позицию камеры.
+        public static function viewport(wire:*, paths:*, pane:*, viewport:*):void {
+            var flags:Number = Math.floor(VectorDrawing.word(wire, 0) / 65536);
+            var camera:Boolean = (flags & 1) != 0;
+            var width:Number = pane.paneWidth();
+            var gutter:Number = Math.max(2, Math.min(34, Math.floor(width / 4)));
+            var scale:Number = Math.max(0.001, Math.min((width - 2 * gutter - 4) / 1000,
+                (pane.paneHeight() - 32) / 600));
+            var wide:Number = Math.max(1, Math.floor(1000 * scale));
+            var high:Number = Math.max(1, Math.floor(600 * scale));
+            var zoom:Number = camera ? VectorDrawing.word(wire, 48) / 100 : 1;
+            var centerX:Number = camera ? VectorDrawing.word(wire, 56) : 500;
+            var centerY:Number = camera ? VectorDrawing.word(wire, 64) : 300;
+            var background:* = viewport.graphics;
+            viewport.x = Math.floor((width - wide) / 2);
+            viewport.y = 28;
+            viewport.scrollRect = new Rectangle(0, 0, wide, high);
+            background.clear();
+            background.beginFill(0xffffff);
+            background.drawRect(0, 0, wide, high);
+            background.endFill();
+            paths.scaleX = scale * zoom;
+            paths.scaleY = scale * zoom;
+            paths.x = (wide / 2) - centerX * paths.scaleX;
+            paths.y = (high / 2) - centerY * paths.scaleY;
+        }
+
+
+        // EN: Replay one verified snapshot in order, preserving subdivisions used by the AS2 renderer.
+        // RU: Воспроизвести проверенный снимок по порядку с разбиением кривых как в AS2.
+        public static function paint(wire:*, surface:*):void {
+            var flags:Number = Math.floor(VectorDrawing.word(wire, 0) / 65536);
+            var at:Number = 48 + ((flags & 1) != 0 ? 24 : 0);
+            var stride:Number = (flags & 2) != 0 ? 56 : 40;
+            var count:Number = VectorDrawing.word(wire, at);
+            var ink:* = surface.graphics;
+            var color:Number = 0;
+            var width:Number = 0;
+            var fill:Boolean = false;
+            var nodes:Number = 0;
+            var end:Number = 0;
+            var verb:Number = 0;
+            var startX:Number = 0;
+            var startY:Number = 0;
+            var previousX:Number = 0;
+            var previousY:Number = 0;
+            var x:Number = 0;
+            var y:Number = 0;
+            at = at + 8;
+            ink.clear();
+            for (var index:Number = 0; index < count; index = index + 1) {
+                color = VectorDrawing.word(wire, at);
+                width = VectorDrawing.word(wire, at + 8);
+                fill = VectorDrawing.word(wire, at + 16) != 0;
+                nodes = VectorDrawing.word(wire, at + 24);
+                if (fill) {
+                    ink.lineStyle();
+                    ink.beginFill(color);
+                } else {
+                    ink.lineStyle(width, color, 1);
+                }
+                at = at + 32;
+                end = at + stride * nodes;
+                while (at < end) {
+                    verb = VectorDrawing.word(wire, at);
+                    x = VectorDrawing.word(wire, at + 8);
+                    y = VectorDrawing.word(wire, at + 16);
+                    if (verb == 0) {
+                        ink.moveTo(x, y);
+                        startX = x;
+                        startY = y;
+                    } else if (verb == 1) {
+                        ink.lineTo(x, y);
+                    } else if (verb == 2) {
+                        ink.curveTo(VectorDrawing.word(wire, at + 24), VectorDrawing.word(wire, at + 32), x, y);
+                    } else if (verb == 3) {
+                        ink.lineTo(startX, startY);
+                        x = startX;
+                        y = startY;
+                    } else {
+                        VectorDrawing.cubic(wire, at, ink, previousX, previousY, x, y);
+                    }
+                    previousX = x;
+                    previousY = y;
+                    at = at + stride;
+                }
+                if (fill) {
+                    ink.endFill();
+                }
+            }
+            ink.lineStyle();
+        }
+
+
+        // EN: Approximate one cubic with the paired renderer's sixteen equal parameter increments.
+        // RU: Аппроксимировать кубическую кривую шестнадцатью равными шагами параметра.
+        private static function cubic(wire:*, at:Number, ink:*, x0:Number, y0:Number, x3:Number, y3:Number):void {
+            var x1:Number = VectorDrawing.word(wire, at + 24);
+            var y1:Number = VectorDrawing.word(wire, at + 32);
+            var x2:Number = VectorDrawing.word(wire, at + 40);
+            var y2:Number = VectorDrawing.word(wire, at + 48);
+            var s:Number = 0;
+            var t:Number = 0;
+            var a:Number = 0;
+            var b:Number = 0;
+            var c:Number = 0;
+            var d:Number = 0;
+            for (var index:Number = 1; index <= 16; index = index + 1) {
+                t = index / 16;
+                s = 1 - t;
+                a = s * s * s;
+                b = 3 * s * s * t;
+                c = 3 * s * t * t;
+                d = t * t * t;
+                ink.lineTo(a * x0 + b * x1 + c * x2 + d * x3, a * y0 + b * y1 + c * y2 + d * y3);
+            }
+        }
+    }
+}

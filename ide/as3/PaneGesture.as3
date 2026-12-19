@@ -15,11 +15,17 @@ package desktop {
         private var wide:Number;
         private var high:Number;
         private var sequence:Number = 0; // EN/RU: Placement sequence / номер размещения.
+        private var ink:* = new VectorInk(); // EN/RU: Locally captured vector stroke / локальный штрих.
 
         // EN: Capture a corner for resizing or a title strip for moving.
         // RU: Захватить угол для изменения размера или заголовок для перемещения.
-        public function begin(target:*, x:Number, y:Number):void {
+        public function begin(target:*, x:Number, y:Number, ticket:String, sources:*):void {
             var parent:* = target.parent;
+            var ink:* = this.ink;
+            var vectors:* = sources.vectors;
+            if (target is DesktopPane && ink.begin(vectors.brush(target), ticket, x, y)) {
+                return;
+            }
             if (parent is WorkspaceGroup && parent.grip == target) {
                 target = parent;
             }
@@ -48,23 +54,29 @@ package desktop {
         }
 
         public function captured():Boolean {
-            return this.pane != null;
+            var ink:* = this.ink;
+            return this.pane != null || ink.captured();
         }
 
         public function clear():void {
+            var ink:* = this.ink;
+            ink.cancel();
             this.pane = null;
         }
 
         public function slot():Number {
             var target:* = this.pane;
-            return target == null ? 0 : target.slot;
+            var ink:* = this.ink;
+            return target == null ? ink.slot : target.slot;
         }
 
         // EN: Update the preview with the bounds shared by the Limbo window owner.
         // RU: Обновить показ окна с ограничениями владельца окна в Limbo.
         public function move(x:Number, y:Number):void {
             var target:* = this.pane;
+            var ink:* = this.ink;
             if (target == null) {
+                ink.move(x, y);
                 return;
             }
             var plane:* = target.parent;
@@ -95,8 +107,9 @@ package desktop {
         // RU: Отправить ChromeResize или WindowPlaces, если геометрия изменилась.
         public function finish(ticket:String, x:Number, y:Number):String {
             var target:* = this.pane;
+            var ink:* = this.ink;
             if (target == null) {
-                return "";
+                return ink.release(x, y);
             }
             this.move(x, y);
             this.clear();
@@ -115,6 +128,28 @@ package desktop {
             }
             return "";
         }
+
+
+        // EN: Return the next credited fragment of a released stroke.
+        // RU: Выдать следующий фрагмент завершённого штриха по кредиту.
+        public function nextInk():String {
+            var ink:* = this.ink;
+            return ink.next();
+        }
+
+
+        // EN: Cancel an active stroke before any document mutation is requested.
+        // RU: Отменить активный штрих до запроса изменения документа.
+        public function cancelInk(event:*):Boolean {
+            var ink:* = this.ink;
+            if (event.keyCode != 27 || !ink.captured()) {
+                return false;
+            }
+            ink.cancel();
+            event.preventDefault();
+            return true;
+        }
+
 
         // EN: Form one placement with its pane slot, coordinates and visibility.
         // RU: Сформировать размещение с номером окна, координатами и видимостью.

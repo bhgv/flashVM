@@ -82,7 +82,8 @@ package desktop {
 
         // EN: Resolve desktop keys to the same Limbo tool codes used by the menus.
         // RU: Сопоставить клавиши рабочего стола кодам команд Limbo из меню.
-        public function shortcut(code:Number, ctrl:Boolean, shift:Boolean, source:Boolean, pane:Boolean, debuggable:Boolean):String {
+        public function shortcut(code:Number, ctrl:Boolean, shift:Boolean, source:Boolean, pane:Boolean,
+                                 debuggable:Boolean, vector:Boolean):String {
             var debuggerCode:String = this.debugShortcut(code, ctrl, shift, debuggable);
             if (debuggerCode != "") {
                 return debuggerCode;
@@ -99,13 +100,13 @@ package desktop {
             if (code == 87 && pane) {
                 return "00000008";
             }
-            if (source && code == 83) {
+            if ((source || vector) && code == 83) {
                 return shift ? "0000001b" : "00000002";
             }
-            if (source && (code == 71 || code == 68)) {
+            if ((source || vector) && (code == 71 || code == 68)) {
                 return code == 71 ? "00000012" : "00000013";
             }
-            if (source && (code == 89 || code == 90)) {
+            if ((source || vector) && (code == 89 || code == 90)) {
                 return code == 89 || shift ? "00000018" : "00000017";
             }
             if (source && (code == 70 || code == 72)) {

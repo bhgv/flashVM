@@ -47,6 +47,10 @@ init()
     archive := "AttachedSources.as3";
     tasks := "MovieTasks.as3";
     remote := "AttachedInspector.as3";
+    vectors := "WorkspaceVectors.as3";
+    vector := "WorkspaceVector.as3";
+    drawing := "VectorDrawing.as3";
+    ink := "VectorInk.as3";
     (sourceStatus, input) := files->readbytes(sys, source, Fircompiler->MaxWorkspaceSource);
     (sceneStatus, layout) := files->readbytes(sys, scene, Idefileops->MaxBytes);
     (buttonStatus, control) := files->readbytes(sys, button, Fircompiler->MaxWorkspaceSource);
@@ -70,6 +74,10 @@ init()
     (archiveStatus, attached) := files->readbytes(sys, archive, Fircompiler->MaxWorkspaceSource);
     (tasksStatus, owners) := files->readbytes(sys, tasks, Fircompiler->MaxWorkspaceSource);
     (remoteStatus, remoteview) := files->readbytes(sys, remote, Fircompiler->MaxWorkspaceSource);
+    (vectorsStatus, registry) := files->readbytes(sys, vectors, Fircompiler->MaxWorkspaceSource);
+    (vectorStatus, owner) := files->readbytes(sys, vector, Fircompiler->MaxWorkspaceSource);
+    (drawingStatus, paths) := files->readbytes(sys, drawing, Fircompiler->MaxWorkspaceSource);
+    (inkStatus, stroke) := files->readbytes(sys, ink, Fircompiler->MaxWorkspaceSource);
     if (sourceStatus != Idefileops->Ok || sceneStatus != Idefileops->Ok ||
         buttonStatus != Idefileops->Ok || paneStatus != Idefileops->Ok || dialogStatus != Idefileops->Ok ||
         readerStatus != Idefileops->Ok || gestureStatus != Idefileops->Ok ||
@@ -79,7 +87,9 @@ init()
         previewStatus != Idefileops->Ok || inspectorStatus != Idefileops->Ok ||
         debugviewStatus != Idefileops->Ok || watchviewStatus != Idefileops->Ok ||
         debugdataStatus != Idefileops->Ok || groupStatus != Idefileops->Ok ||
-        archiveStatus != Idefileops->Ok || tasksStatus != Idefileops->Ok || remoteStatus != Idefileops->Ok) {
+        archiveStatus != Idefileops->Ok || tasksStatus != Idefileops->Ok || remoteStatus != Idefileops->Ok ||
+        vectorsStatus != Idefileops->Ok || vectorStatus != Idefileops->Ok ||
+        drawingStatus != Idefileops->Ok || inkStatus != Idefileops->Ok) {
         raise "read AS3 desktop source, scene or control";
     }
     sourcePath := "/project/" + source;
@@ -93,7 +103,9 @@ init()
         ("/project/desktop/" + debugview, debugsource), ("/project/desktop/" + watchview, graph),
         ("/project/desktop/" + debugdata, decoder), ("/project/desktop/" + group, tabgroup),
         ("/project/desktop/" + archive, attached), ("/project/desktop/" + tasks, owners),
-        ("/project/desktop/" + remote, remoteview)};
+        ("/project/desktop/" + remote, remoteview), ("/project/desktop/" + vectors, registry),
+        ("/project/desktop/" + vector, owner), ("/project/desktop/" + drawing, paths),
+        ("/project/desktop/" + ink, stroke)};
     (stage, movie, nil, diagnostic, nil, line, nil, nil, location, detail) :=
         native->compileproject(1, 0, input, sourcePath, inputs);
     if (stage != Fircompiler->Ok) {

@@ -142,6 +142,48 @@ paintjoin(doc: ref Document, used: array of int, areas: array of array of byte,
 }
 
 
+# EN: Use a conservative hull plus stroke and cell-touch padding before
+# rasterizing an unchanged layer. Raw strokes require the full merge path.
+# RU: Проверить консервативную оболочку с запасом на обводку и касание ячеек
+# до растеризации прежнего слоя. Сырые штрихи требуют полного объединения.
+brushoverlaps(shape: ref Shape, shapes: array of ref Shape): int
+{
+    (left, top, right, bottom) := editbounds(shape);
+    for (index := 0; index < len shapes; index++) {
+        prior := shapes[index];
+        (a, b, c, d) := editbounds(prior);
+        padding := (prior.width + 1) / 2 + 1;
+        if (prior.author != 0 || (left <= c + padding && right >= a - padding &&
+                                  top <= d + padding && bottom >= b - padding)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
+# EN: Substitute the exact disjoint outline while preserving the original
+# shapes and immutable history. Return Limit before committing any change.
+# RU: Подставить точный непересекающийся контур, сохраняя исходные фигуры
+# и неизменяемую историю. Вернуть Limit до публикации изменений.
+brushseparate(doc: ref Document, shape: ref Shape): int
+{
+    count := len doc.shapes;
+    total := len shape.nodes;
+    for (index := 0; index < count - 1; index++) {
+        total += len doc.shapes[index].nodes;
+    }
+    if (total > MaxTotal) {
+        return Limit;
+    }
+    replacement := array[count] of ref Shape;
+    replacement[0:] = doc.shapes[:count - 1];
+    replacement[count - 1] = shape;
+    doc.shapes = replacement;
+    return Ok;
+}
+
+
 # EN: Apply one stroke to a private document. Only publish complete bounded
 # geometry. The original shapes and their masks belong to immutable Undo.
 # RU: Применить один мазок к частному документу. Публиковать только полный
@@ -158,12 +200,17 @@ mergebrush(doc: ref Document, raw: ref Shape): int
         }
     }
     footprint: array of byte;
+    count := len doc.shapes - 1;
     if (exact != nil) {
-        footprint = shapearea(ref Shape(raw.color, 0, 1, exact, nil, 0, nil, "", nil), doc.work);
+        outlined := ref Shape(raw.color, 0, 1, exact, nil, 0, nil, "", nil);
+        footprint = shapearea(outlined, doc.work);
+        if (!brushoverlaps(outlined, doc.shapes[:count])) {
+            outlined.area = footprint;
+            return brushseparate(doc, outlined);
+        }
     } else {
         footprint = shapearea(raw, doc.work);
     }
-    count := len doc.shapes - 1;
     (areas, visible) := paintlayers(doc, raw.color, count);
     used := array[count] of { * => 0 };
     combined := array[GridBytes] of byte;
@@ -295,18 +342,11 @@ brushoutline(doc: ref Document, path: string, deferred: int): int
         }
     }
     shape := ref Shape(doc.color, 0, 1, nodes, nil, 0, nil, "", nil);
-    (left, top, right, bottom) := editbounds(shape);
     total := len nodes;
-    overlaps := 0;
+    overlaps := brushoverlaps(shape, doc.shapes);
     for (index = 0; index < len doc.shapes; index++) {
         prior := doc.shapes[index];
         total += len prior.nodes;
-        if (!overlaps) {
-            (a, b, c, d) := editbounds(prior);
-            padding := (prior.width + 1) / 2 + 1;
-            overlaps = prior.author != 0 || (left <= c + padding && right >= a - padding &&
-                                            top <= d + padding && bottom >= b - padding);
-        }
     }
     if (total > MaxTotal) {
         return Limit;

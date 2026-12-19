@@ -1,0 +1,158 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Bind counted vector transfers by ticket, slot, revision and owner.
+ * RU: Привязывать передачи векторных снимков к билету, слоту, ревизии и владельцу.
+ */
+package desktop {
+    public final class WorkspaceVectors {
+        private var headers:*; // EN/RU: Staged slot generation and revision / подготовленные поколения и ревизии.
+        private var transfers:*; // EN/RU: In-progress vector streams by slot / входящие потоки по слотам.
+        private var owners:*; // EN/RU: Resident vector windows / постоянные владельцы векторных окон.
+        private var retiring:*; // EN/RU: Workers awaiting termination / завершающиеся потоки.
+
+
+        // EN: Start with no owned vector windows or pending staged transfers.
+        // RU: Начать без векторных окон и незавершённых передач.
+        public function WorkspaceVectors() {
+            this.owners = [];
+            this.retiring = [];
+            this.begin();
+        }
+
+
+        // EN: Discard incomplete geometry when the layout owner starts another ticket.
+        // RU: Сбросить неполную геометрию с началом другого билета раскладки.
+        public function begin():void {
+            this.headers = [];
+            this.transfers = [];
+        }
+
+
+        // EN: Admit exact VectorView, VectorBegin and VectorData records already matched to a scene ticket.
+        // RU: Принять точные VectorView, VectorBegin и VectorData после проверки билета сцены.
+        public function stage(code:String, wire:*):void {
+            var headers:* = this.headers;
+            var transfers:* = this.transfers;
+            var slot:Number = VectorDrawing.word(wire, 37);
+            var size:Number = VectorDrawing.word(wire, 45);
+            var transfer:* = transfers[slot];
+            var part:* = wire.substr(53);
+            var parts:* = null;
+            if (!(slot > 0 && slot <= 8)) {
+                return;
+            }
+            if (code == "00010035" && wire.length == 77) {
+                headers[slot] = [wire.substr(53, 8), size];
+            } else if (code == "00010028" && wire.length == 69 && wire.substr(61, 8) == "00000002") {
+                if (size >= 56 && size <= 7571000 && transfer == null) {
+                    transfers[slot] = [VectorDrawing.word(wire, 53), size, 0, []];
+                } else {
+                    transfers[slot] = null;
+                }
+            } else if (code == "00010029" && transfer != null) {
+                if (size == transfer[2] && part.length > 0 && size + part.length <= transfer[1]) {
+                    parts = transfer[3];
+                    parts.push(part);
+                    transfer[2] = size + part.length;
+                } else {
+                    transfers[slot] = null;
+                }
+            }
+        }
+
+
+        // EN: Bind vector owners to a complete scene. Reusing the slot alone cannot reuse its worker.
+        // RU: Привязать владельцев к полному снимку. Повторный слот сам по себе не сохраняет поток.
+        public function commit(panes:*):void {
+            var owners:* = this.owners;
+            var retiring:* = this.retiring;
+            var headers:* = this.headers;
+            var transfers:* = this.transfers;
+            var header:* = null;
+            var transfer:* = null;
+            var owner:* = null;
+            var parts:* = null;
+            var data:* = null;
+            for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
+                header = headers[slot];
+                owner = owners[slot];
+                if (owner != null && (header == null || owner.identity != header[0])) {
+                    owner.closeWorker();
+                    retiring.push(owner);
+                    owners[slot] = null;
+                    owner = null;
+                }
+                if (header != null) {
+                    if (owner == null) {
+                        owner = new WorkspaceVector(header[0]);
+                        owners[slot] = owner;
+                    }
+                    transfer = transfers[slot];
+                    data = null;
+                    if (transfer != null && transfer[0] == header[1] && transfer[1] == transfer[2]) {
+                        parts = transfer[3];
+                        data = parts.join("");
+                    }
+                    owner.place(panes[slot], data, header[1]);
+                }
+            }
+            this.begin();
+        }
+
+
+        // EN: Resolve an exact current vector pane to its retained brush transform.
+        // RU: Разрешить точное текущее векторное окно в сохранённое преобразование кисти.
+        public function brush(pane:*):* {
+            var owners:* = this.owners;
+            var owner:* = owners[pane.slot];
+            return owner == null ? null : owner.brush(pane);
+        }
+
+
+        // EN: Identify a document eligible for ordinary Save and Undo commands.
+        // RU: Определить документ, которому доступны обычные команды Save и Undo.
+        public function has(slot:Number):Boolean {
+            var owners:* = this.owners;
+            return owners[slot] != null;
+        }
+
+
+        // EN: Poll each live worker and collect acknowledgements for closed windows.
+        // RU: Опросить потоки открытых окон и собрать ответы от завершившихся.
+        public function turn():Boolean {
+            var owners:* = this.owners;
+            var retiring:* = this.retiring;
+            var owner:* = null;
+            var changed:Boolean = false;
+            var slot:Number = 0;
+            for (slot = 1; slot <= 8; slot = slot + 1) {
+                owner = owners[slot];
+                if (owner != null) {
+                    changed = owner.turn() || changed;
+                }
+            }
+            for (slot = retiring.length - 1; slot >= 0; slot = slot - 1) {
+                owner = retiring[slot];
+                if (owner.retired()) {
+                    retiring.splice(slot, 1);
+                }
+            }
+            return changed;
+        }
+
+
+        // EN: Report work requiring another idle tick after this view has been applied.
+        // RU: Сообщить о работе, требующей следующего такта после применения снимка.
+        public function pending():Boolean {
+            var owners:* = this.owners;
+            var retiring:* = this.retiring;
+            var owner:* = null;
+            for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
+                owner = owners[slot];
+                if (owner != null && owner.pending()) {
+                    return true;
+                }
+            }
+            return retiring.length != 0;
+        }
+    }
+}

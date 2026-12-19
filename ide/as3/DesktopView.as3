@@ -194,7 +194,8 @@ package {
                 this.openButton == this.buildButton ? "build" : "help";
             var source:Boolean = sources.hasSource(this.activeSlot);
             menu.showActions(section, this.ticket != "" && this.terminal != null && !this.waiting,
-                this.activeSlot > 0, source, source || this.activeSlot == 2, sources.canDebug(this.activeSlot), tools.canAttach());
+                this.activeSlot > 0, source || sources.vectors.has(this.activeSlot), source || this.activeSlot == 2,
+                sources.canDebug(this.activeSlot), tools.canAttach());
         }
 
         // EN: Clear the previous selection and hide the menu before switching controls.
@@ -237,7 +238,8 @@ package {
             var menu:* = this.popup;
             var action:String = "";
             var movie:* = this.movie;
-            if (movie.keyMovie(event)) {
+            var gesture:* = this.gesture;
+            if (movie.keyMovie(event) || gesture.cancelInk(event)) {
                 return;
             }
             if (confirm.visible) {
@@ -268,7 +270,8 @@ package {
                 action = menu.keyboard(event.keyCode);
                 if (action == "") {
                     action = tools.shortcut(event.keyCode, event.ctrlKey, event.shiftKey,
-                        sources.hasSource(this.activeSlot), this.activeSlot > 0, sources.canDebug(this.activeSlot));
+                        sources.hasSource(this.activeSlot), this.activeSlot > 0, sources.canDebug(this.activeSlot),
+                        sources.vectors.has(this.activeSlot));
                 }
                 if (action != "") {
                     event.preventDefault();
@@ -283,8 +286,7 @@ package {
             }
         }
 
-        // EN: Drain credited frames, return true to repaint, zero to continue, or -1 to wait.
-        // RU: Принять кадры. true перерисовывает, ноль продолжает приём, -1 ждёт событий.
+        // EN/RU: Drain frames and select repaint or delay / принять кадры и выбрать отрисовку или задержку.
         private function terminalEvent():* {
             this.redraw = false;
             var port:* = this.terminal;
@@ -315,12 +317,12 @@ package {
                 }
             }
             if (!gesture.captured() && this.pending != "" && port.send(this.pending)) {
-                this.pending = "";
+                this.pending = gesture.nextInk();
             }
             var movie:* = this.movie;
             var archive:* = tools.attachedSources.turn();
             return movie.turn(port) || archive === true || changed || this.redraw ? true :
-                sources.busy() || archive == 20 ? 20 : movie.delay();
+                sources.busy() || archive == 20 || this.pending != "" ? 20 : movie.delay();
         }
 
         // EN/RU: Route staged replies and dialog refusals / передать части снимка и отказы диалога.
@@ -351,6 +353,8 @@ package {
                 this.stagedLayout = staging;
             } else if (code == "00010022" && view == this.stagedTicket) {
                 staging.stage(frame);
+            } else if ((code == "00010028" || code == "00010029" || code == "00010035") && view == this.stagedTicket) {
+                sources.vectors.stage(code, wire);
             } else if (code == "00010031" && view == this.stagedTicket) {
                 sources.stage(frame);
             } else if (code == "00010033" && view == this.stagedTicket) {
@@ -422,8 +426,7 @@ package {
             }
         }
 
-        // EN: Re-enable menu actions after the owner has retired the pending command.
-        // RU: Разрешить команды меню после подтверждения ранее отправленной команды.
+        // EN/RU: Release acknowledged commands / снять ожидание подтверждённых команд.
         private function releaseCommands():void {
             var tools:* = this.commands;
             if (tools.active()) {
@@ -435,8 +438,7 @@ package {
                 this.redraw = true;
             }
         }
-        // EN: Send the existing focus command for a visible pane's stable slot.
-        // RU: Передать штатную команду фокуса для устойчивого номера видимого окна.
+        // EN/RU: Request focus by the stable slot / запросить фокус по устойчивому номеру окна.
         private function focusPane(pane:*):void {
             var gesture:* = this.gesture;
             this.closeMenu();
@@ -455,19 +457,17 @@ package {
             this.redraw = true;
         }
 
-        // EN: Start a title or corner gesture in the committed scene.
-        // RU: Начать жест на заголовке или углу в опубликованной сцене.
+        // EN/RU: Start local pointer capture / начать локальный захват указателя.
         private function beginDrag(event:MouseEvent):void {
             var gesture:* = this.gesture;
             var pane:* = event.target;
             var confirm:* = this.confirmation;
             if (!this.waiting && this.fileTicket == "" && this.ticket != "" && !confirm.visible) {
-                gesture.begin(pane, event.stageX, event.stageY);
+                gesture.begin(pane, event.stageX, event.stageY, this.ticket, this.sources);
             }
         }
 
-        // EN: Preview geometry on pointer movement and commit once on release.
-        // RU: Показывать геометрию при движении и отправить её один раз после отпускания.
+        // EN/RU: Preview motion until release / показывать движение до отпускания.
         private function moveDrag(event:MouseEvent):void {
             var gesture:* = this.gesture;
             gesture.move(event.stageX, event.stageY);

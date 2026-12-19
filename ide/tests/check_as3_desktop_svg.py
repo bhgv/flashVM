@@ -1,0 +1,74 @@
+# Copyright (c) 2026 bhgv
+"""Open SVG through the stock Dis file service in both FlashVM engines.
+Открыть SVG через штатную службу файлов Dis в обоих режимах FlashVM.
+"""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from xml.etree import ElementTree
+
+from check_paired_run_console import ROOT, paired_exchange
+
+FIRST = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600">
+  <rect x="140" y="100" width="530" height="320" fill="#e18437"/>
+  <path d="M 75 250 C 75 80 350 80 350 250 Q 200 440 75 250 Z" fill="#741ee9"/>
+</svg>
+"""  # EN/RU: Distinct straight and curved paths / различимые прямые и кривые контуры.
+SECOND = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600">
+  <rect x="175" y="120" width="390" height="360" fill="#19bd85"/>
+</svg>
+"""  # EN/RU: Different document identity and color / другой документ и заливка.
+
+
+# EN: Build the AS3 desktop with DisVM and exercise the real player and file service.
+# RU: Собрать рабочий стол AS3 с помощью DisVM и проверить штатные плеер и файловую службу.
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("disvm", "player", "native-events"):
+        parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    args = parser.parse_args()
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+    with TemporaryDirectory(prefix="paired-as3-svg-") as directory:
+        root = Path(directory)
+        assets = root / "assets"
+        assets.mkdir()
+        for module in args.disvm.parent.glob("*.dis"):
+            shutil.copyfile(module, assets / module.name)
+        shutil.copytree(ROOT / "ide/assets/fonts", assets / "fonts")
+        for mode in ("--no-jit", "--jit"):
+            work = root / mode[2:]
+            work.mkdir()
+            (work / "Контур.svg").write_text(FIRST, encoding="utf-8")
+            (work / "other.svg").write_text(SECOND, encoding="utf-8")
+            build = ("--no-jit",) if mode == "--no-jit" else ()
+            subprocess.run((sys.executable, ROOT / "ide/build_as3_view.py", assets / "desktop-view.swf",
+                            "--disvm", args.disvm, *build), check=True, timeout=30)
+
+            def desktop(connection):
+                return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, "--",
+                        "--native-spawn", mode, assets / "desktop-paired.dis")
+
+            def player(connection):
+                return ("env", "LD_PRELOAD=" + str(args.native_events), args.player, *connection, mode, "--window")
+
+            paired_exchange(work, player, desktop,
+                            "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                            ("PASS AS3 rendered straight and curved SVG paths",
+                             "PASS AS3 committed a native SVG brush stroke",
+                             "PASS AS3 undid and restored the SVG brush stroke",
+                             "PASS AS3 reopened the saved SVG with the stroke",
+                             "PASS AS3 replaced the closed SVG window geometry"), timeout=25)
+            saved = ElementTree.parse(work / "Копия.svg").getroot()
+            colors = {value.lower() for shape in saved.iter() for value in shape.attrib.values()}
+            if not {"#e18437", "#741ee9", "#245ac4"} <= colors:
+                raise RuntimeError(f"{mode}: saved SVG lost an authored fill")
+            print(f"PASS {mode}: separate native SVG owners rendered by the AS3 desktop", flush=True)
+
+
+if __name__ == "__main__":
+    main()

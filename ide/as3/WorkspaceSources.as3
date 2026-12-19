@@ -16,6 +16,7 @@ package desktop {
         private var wrote:Boolean = false; // EN/RU: A command's barrier wrote at least one source / правки опубликованы перед командой.
         private var selection:Number = 0; // EN/RU: Slot whose caret must also be copied / окно, чей курсор нужно передать.
         private var restoreFocus:String = ""; // EN/RU: Editor generation to refocus after search / редактор для возврата фокуса.
+        public var vectors:*; // EN/RU: Vector pane owners and staged geometry / владельцы окон и подготовленная геометрия.
 
 
         // EN: Initialize the editor registry and the retirement queue.
@@ -26,12 +27,15 @@ package desktop {
             this.diagnostics = {};
             this.buffers = {};
             this.retiring = [];
+            this.vectors = new WorkspaceVectors();
         }
 
 
         // EN: Start staging one complete view.
         // RU: Начать подготовку полного снимка.
         public function begin():void {
+            var vectors:* = this.vectors;
+            vectors.begin();
             this.staged = {};
             this.stagedDiagnostics = {};
         }
@@ -101,6 +105,8 @@ package desktop {
         // EN: Commit identities with the scene and retire workers for replaced slots.
         // RU: Опубликовать идентичности вместе со сценой и завершить потоки заменённых окон.
         public function commit(panes:*):void {
+            var vectors:* = this.vectors;
+            vectors.commit(panes);
             var headers:* = this.staged;
             var buffers:* = this.buffers;
             var retired:* = this.retiring;
@@ -187,7 +193,8 @@ package desktop {
             var reply:String = "";
             var field:* = null;
             var parentStage:* = null;
-            var changed:Boolean = false;
+            var vectors:* = this.vectors;
+            var changed:Boolean = vectors.turn();
             var slot:Number = 0;
             var index:Number = 0;
             for (index = retired.length - 1; index >= 0; index = index - 1) {
@@ -289,7 +296,8 @@ package desktop {
         // RU: Продолжать опрос до получения ответов и завершения потоков окон.
         public function busy():Boolean {
             var retired:* = this.retiring;
-            return this.flight != null || this.flushing || retired.length != 0;
+            var vectors:* = this.vectors;
+            return this.flight != null || this.flushing || retired.length != 0 || vectors.pending();
         }
     }
 }

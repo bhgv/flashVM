@@ -1,0 +1,145 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Keep an independent geometry validator for one vector document and paint accepted snapshots.
+ * RU: Держать отдельный поток проверки геометрии документа и рисовать подтверждённые снимки.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flashvm.Channel;
+
+    public final class WorkspaceVector {
+        public var identity:String; // EN/RU: Limbo slot generation / поколение слота Limbo.
+        private var inbox:*; // EN/RU: Copied validation jobs / задания проверки.
+        private var outbox:*; // EN/RU: Worker acknowledgements / ответы потока.
+        private var worker:*; // EN/RU: Owned worker lifetime / время жизни потока.
+        private var pane:* = null; // EN/RU: Current layout pane / окно текущей раскладки.
+        private var viewport:*; // EN/RU: Clipped view target / ограниченная область просмотра.
+        private var paths:*; // EN/RU: Vector draw commands owned by the UI / контуры владельца UI.
+        private var requested:* = null; // EN/RU: Latest copied geometry / последняя копия геометрии.
+        private var flight:* = null; // EN/RU: Geometry being checked / геометрия на проверке.
+        private var drawn:* = null; // EN/RU: Geometry last painted / последняя отрисованная геометрия.
+        private var rejected:* = null; // EN/RU: Geometry refused by validation / отклонённая геометрия.
+        private var revision:Number = 0; // EN/RU: Exact visible document revision / точная ревизия документа.
+
+
+        // EN: Create one shadow validator and one native clipped viewport for a new owner.
+        // RU: Создать отдельный поток валидатора и отсечённое представление нового владельца.
+        public function WorkspaceVector(identity:String) {
+            this.identity = identity;
+            var input:* = new Channel("local", 2);
+            var output:* = new Channel("local", 1);
+            var viewport:* = new Sprite();
+            this.paths = new Sprite();
+            viewport.mouseEnabled = false;
+            viewport.mouseChildren = false;
+            viewport.addChild(this.paths);
+            this.viewport = viewport;
+            this.inbox = input;
+            this.outbox = output;
+            this.worker = WorkspaceVector.validate(input, output);
+        }
+
+
+        // EN: Read copied data without retaining another VM's objects. An empty job retires this worker.
+        // RU: Читать данные без объектов чужой VM. Пустое задание завершает поток.
+        public static asinc function validate(input:*, output:*):void {
+            var geometry:* = input.recv();
+            while (geometry != null && geometry != "") {
+                output.send(VectorDrawing.valid(geometry));
+                geometry = input.recv();
+            }
+            output.close();
+        }
+
+
+        // EN: Bind the current layout and accept the latest complete geometry from its indexed transfer.
+        // RU: Привязать текущую раскладку и принять последнюю полную геометрию из передачи.
+        public function place(pane:*, geometry:*, revision:Number):void {
+            var viewport:* = this.viewport;
+            var oldPane:* = viewport.parent;
+            this.pane = pane;
+            if (geometry != null) {
+                this.requested = geometry;
+                this.revision = revision;
+            }
+            if (pane != null && this.drawn != null) {
+                VectorDrawing.viewport(this.drawn, this.paths, pane, viewport);
+                pane.addChild(viewport);
+            } else if (oldPane != null) {
+                oldPane.removeChild(viewport);
+            }
+        }
+
+
+        // EN: Lend the published brush transform and typed revision while the pane is current.
+        // RU: Передать преобразование кисти и ревизию, пока окно остаётся текущим.
+        public function brush(pane:*):* {
+            var wire:* = this.drawn;
+            var tool:Number = wire == null ? 0 : VectorDrawing.word(wire, 0) % 65536;
+            if (pane != this.pane || wire != this.requested || (tool != 1 && tool != 5)) {
+                return null;
+            }
+            return [pane.slot, this.viewport, this.paths, this.revision,
+                VectorDrawing.word(wire, 8), VectorDrawing.word(wire, 16)];
+        }
+
+
+        // EN: Acknowledge one result, discarding it if superseded, and start the latest pending validation.
+        // RU: Принять один результат, отбросить устаревший и запустить проверку свежего снимка.
+        public function turn():Boolean {
+            var out:* = this.outbox;
+            var input:* = this.inbox;
+            var viewport:* = this.viewport;
+            var changed:Boolean = false;
+            var pane:* = this.pane;
+            if (this.flight != null && out.pending() != 0) {
+                if (out.recv(1)) {
+                    if (this.flight == this.requested) {
+                        this.drawn = this.flight;
+                        VectorDrawing.paint(this.drawn, this.paths);
+                        if (pane != null) {
+                            VectorDrawing.viewport(this.drawn, this.paths, pane, viewport);
+                            pane.addChild(viewport);
+                            changed = true;
+                        }
+                    }
+                } else {
+                    this.rejected = this.flight;
+                }
+                this.flight = null;
+            } else if (this.flight != null && this.retired()) {
+                this.rejected = this.requested;
+                this.flight = null;
+            }
+            if (this.flight == null && this.pending() && input.send(this.requested, 1)) {
+                this.flight = this.requested;
+            }
+            return changed;
+        }
+
+
+        // EN: Keep delivering ticks while a specific snapshot still awaits a result.
+        // RU: Сохранять такты, пока конкретный снимок ожидает результат.
+        public function pending():Boolean {
+            return this.flight != null ||
+                (this.requested != null && this.requested != this.drawn && this.requested != this.rejected);
+        }
+
+
+        // EN: Retire the worker after its one admitted validation job.
+        // RU: Завершить поток после единственной принятой проверки.
+        public function closeWorker():void {
+            var input:* = this.inbox;
+            input.send("", 1);
+            this.place(null, null, this.revision);
+        }
+
+
+        // EN: Reclaim the owner only when its isolated task acknowledges termination.
+        // RU: Освободить владельца после подтверждённого завершения отдельной задачи.
+        public function retired():Boolean {
+            var worker:* = this.worker;
+            var status:* = worker.poll();
+            return status.done;
+        }
+    }
+}

@@ -77,6 +77,12 @@ a paired-scenario timeout and an SVG scrollbar rendering error. The standalone
 AS2 `live-movieclip-tree` check also fails to reach its success movie in the
 interpreter on v0.2326. The same failure remains in v0.2327.
 
+The AS3 vector pane receives counted Limbo snapshots. Its resident worker
+validates paths before the desktop paints them. SDL opens an SVG with straight
+and curved contours, draws a brush stroke, uses Undo and Redo, saves and reopens
+the SVG, then opens another document in the retired slot. SVG tool selection,
+advanced paint, layers and the scene timeline remain with stage 6.
+
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and
 debugger. Commands travel through the existing typed channels. AS3 owns

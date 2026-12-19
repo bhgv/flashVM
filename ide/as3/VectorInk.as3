@@ -1,0 +1,137 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Preview a single vector stroke locally and submit its copied logical samples on release.
+ * RU: Показывать штрих локально и передавать копию логических отсчётов при отпускании.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.geom.Point;
+
+    public final class VectorInk {
+        private var paths:* = null; // EN/RU: Committed transform owner / владелец подтверждённого преобразования.
+        private var preview:* = null; // EN/RU: Temporary stroke preview / временный показ штриха.
+        private var viewport:* = null; // EN/RU: Borrowed clipping rectangle / заимствованная область отсечения.
+        private var samples:* = null; // EN/RU: Current packed logical points / упакованные логические точки.
+        private var parts:* = null; // EN/RU: Frames waiting for credits / кадры, ожидающие кредитов.
+        private var head:String = ""; // EN/RU: Ticket, press position and pane revision / билет, позиция и ревизия окна.
+        public var slot:Number = 0; // EN/RU: Exact destination pane / точный слот назначения.
+
+
+        // EN: Capture one press inside the committed page and borrow its transform until release.
+        // RU: Захватить нажатие внутри подтверждённой страницы и заимствовать преобразование до отпускания.
+        public function begin(owner:*, ticket:String, x:Number, y:Number):Boolean {
+            if (owner == null || this.paths != null || this.parts != null) {
+                return false;
+            }
+            var viewport:* = owner[1];
+            var paths:* = owner[2];
+            var clip:* = viewport.scrollRect;
+            var at:* = viewport.globalToLocal(new Point(x, y));
+            if (clip == null || at.x < 0 || at.y < 0 || at.x >= clip.width || at.y >= clip.height) {
+                return false;
+            }
+            var cursor:* = paths.globalToLocal(new Point(x, y));
+            var preview:* = new Sprite();
+            var ink:* = preview.graphics;
+            this.slot = owner[0];
+            this.head = "fvd1:00000001000000010001002a" + ticket + SourceExchange.word(Math.floor(x)) +
+                SourceExchange.word(Math.floor(y)) + SourceExchange.word(owner[0]) + SourceExchange.word(owner[3]);
+            this.samples = [];
+            this.paths = paths;
+            this.viewport = viewport;
+            this.preview = preview;
+            preview.mouseEnabled = false;
+            paths.addChild(preview);
+            ink.lineStyle(owner[5], owner[4], 0.65);
+            ink.moveTo(cursor.x, cursor.y);
+            this.move(x, y);
+            return true;
+        }
+
+
+        // EN: Append a bounded logical point and render it locally without an owner round trip.
+        // RU: Добавить ограниченную логическую точку и показать её без обращения к владельцу.
+        public function move(x:Number, y:Number):void {
+            var paths:* = this.paths;
+            var viewport:* = this.viewport;
+            var samples:* = this.samples;
+            var preview:* = this.preview;
+            if (paths == null || samples.length >= 4096) {
+                return;
+            }
+            var boundary:* = viewport.scrollRect;
+            var at:* = viewport.globalToLocal(new Point(x, y));
+            if (at.x < 0 || at.y < 0 || at.x >= boundary.width || at.y >= boundary.height) {
+                return;
+            }
+            var cursor:* = paths.globalToLocal(new Point(x, y));
+            var px:Number = Math.max(0, Math.min(1000, Math.round(cursor.x)));
+            var py:Number = Math.max(0, Math.min(600, Math.round(cursor.y)));
+            var word:* = SourceExchange.word(px + 1001 * py);
+            var sample:String = word.substr(3);
+            var ink:* = preview.graphics;
+            if (samples.length == 0 || samples[samples.length - 1] != sample) {
+                samples.push(sample);
+                ink.lineTo(px, py);
+            }
+        }
+
+
+        // EN: Drop transient graphics, including on layout replacement or cancellation.
+        // RU: Удалить временную графику, в том числе при смене раскладки или отмене.
+        public function cancel():void {
+            var paths:* = this.paths;
+            if (paths != null) {
+                paths.removeChild(this.preview);
+            }
+            this.paths = null;
+            this.preview = null;
+            this.viewport = null;
+            this.samples = null;
+        }
+
+
+        // EN: Freeze one released stroke as ordered fragments with the original placement ticket.
+        // RU: Зафиксировать завершённый штрих последовательными фрагментами с исходным билетом.
+        public function release(x:Number, y:Number):String {
+            var samples:* = this.samples;
+            if (samples == null) {
+                return "";
+            }
+            this.move(x, y);
+            if (samples.length == 1) {
+                samples.push(samples[0]);
+            }
+            var data:* = samples.join("");
+            var first:Number = 0;
+            var count:Number = samples.length;
+            var parts:* = [];
+            while (first < count) {
+                parts.push(this.head + SourceExchange.word(first) + SourceExchange.word(count) +
+                    data.substr(first * 5, 950));
+                first = first + 190;
+            }
+            this.cancel();
+            this.parts = parts;
+            return this.next();
+        }
+
+
+        // EN: Remove one outgoing frame only after its predecessor was accepted or after release.
+        // RU: Выдать один кадр после допуска предшествующего кадра или после отпускания.
+        public function next():String {
+            var parts:* = this.parts;
+            if (parts == null || parts.length == 0) {
+                this.parts = null;
+                return "";
+            }
+            return parts.shift();
+        }
+
+
+        // EN: Report active local capture independently of any outgoing fragments.
+        // RU: Сообщить о локальном захвате независимо от отправляемых фрагментов.
+        public function captured():Boolean {
+            return this.paths != null;
+        }
+    }
+}
