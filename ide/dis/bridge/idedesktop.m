@@ -17,6 +17,8 @@ Idedesktop: module
     SceneExportModal: con 65603; # Reserved modal state for the SWF destination.
     ObjectNotice: con 65604; # Script receipt or diagnostic / подтверждение или диагностика скрипта.
     DesktopAppearanceView: con 65605; # Theme and editor size receipt / ответ о теме и кегле.
+    BoundsModal, UnionModal, DifferenceModal, IntersectionModal: con iota + 65610; # Geometry / геометрия.
+    GeometryField: con 1<<24; # Multiples 1..4 encode geometry prompts / номера диалогов геометрии.
     SceneExportField: con 1<<23; # FieldValue first-word flag for a SWF destination.
     LayerNameField: con 1<<22; # FieldValue first-word flag for a layer name prompt.
     ChromeLabels: con 65583; # Flags=0 for publication or request ticket for preference receipt; first=start, second=language.

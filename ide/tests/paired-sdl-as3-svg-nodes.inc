@@ -69,6 +69,8 @@ static int converted_saved(void)
 }
 
 
+#include "paired-sdl-as3-svg-geometry.inc"
+
 /* EN: Retain the first anchor while toggling the second, then convert and save normally.
  * RU: Сохранить первое выделение при добавлении второй вершины, затем преобразовать и сохранить. */
 static void advance_nodes(SDL_Renderer *renderer)

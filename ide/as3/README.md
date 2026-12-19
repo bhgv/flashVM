@@ -179,6 +179,31 @@ task. Ctrl+F12 opens its Watch. Use Ctrl+Up and Ctrl+Down to change copied
 frames, the arrows to browse fields, and Page Down to request further fields
 of the same stopped object. Ctrl+C copies the displayed Watch.
 
+### Shape and guide controls
+
+In a flat SVG or an artwork draft, choose **S**, select a path and open
+**Shape** on the right. **X, Y, width, height** takes four integer SVG units,
+such as `80,70,410,220`. The rectangle includes curve controls. A flat axis
+must stay flat. Positions must stay within the pasteboard from −4000 to
+5000 horizontally and −2400 to 3000 vertically.
+
+For **Union**, **Subtract** or **Intersect**, enter additional filled path
+numbers separated by commas. Count from 1 at the back. The backmost path
+supplies paint, ID and position in the drawing order. Subtract removes all
+other operands from it. An empty result removes the operands. One Undo
+restores them. As in the AS2 editor, composition works on sampled segments.
+The AS3 worker uses 16 steps per curve, up to 1024 input edges and 4096
+split intervals. A refused operation leaves the originals intact.
+
+**Shape → Place pivot** sets a crosshair on the next canvas drag. Drag the
+crosshair in Select mode to move it. **Auto pivot** restores the outline
+centre. **Guides** toggles rulers, guide and node snapping independently.
+Drag from the top or left ruler to place a horizontal or vertical guide,
+or from their corner to move the origin. The same operations have menu
+buttons. To remove a guide, choose **Remove nearest guide** and click near
+it. Each window holds up to 64 guides per axis. The construction overlay
+and rotation origin last for the window lifetime and stay out of saved SVG.
+
 **Files → New SVG** creates an empty vector document. **Files → Open** opens
 an existing SVG in the same kind of window. The AS3 desktop
 renders the straight, quadratic and cubic outlines supplied by Limbo.

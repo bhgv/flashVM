@@ -10,13 +10,44 @@ package desktop {
         // EN: Decode one unsigned scalar from the counted ASCII geometry stream.
         // RU: Прочитать одно беззнаковое слово из ASCII-потока геометрии.
         public static function word(wire:*, offset:Number):Number {
+            var page:* = null;
+            if (wire is Array) {
+                page = wire[Math.floor(offset / 256)];
+                return page == null ? -1 : Number("0x" + page.substr(offset % 256, 8));
+            }
             return Number("0x" + wire.substr(offset, 8));
+        }
+
+
+        // EN: Split a long ASCII snapshot on word boundaries by halving it. FlashVM
+        // decodes a whole receiver per substr, so keep repeated reads on small pages.
+        // RU: Делить длинный снимок пополам по границам слов. FlashVM декодирует
+        // всю строку при substr, поэтому повторное чтение идёт с коротких страниц.
+        public static function pages(wire:*):* {
+            if (wire.length <= 512 || wire is Array) {
+                return wire;
+            }
+            var parts:* = [];
+            var stack:* = [wire];
+            var part:* = null;
+            var middle:Number = 0;
+            while (stack.length > 0) {
+                part = stack.pop();
+                if (part.length <= 256) {
+                    parts.push(part);
+                } else {
+                    middle = 256 * Math.ceil(part.length / 512);
+                    stack.push(part.substr(middle));
+                    stack.push(part.substr(0, middle));
+                }
+            }
+            return parts;
         }
 
 
         // EN: Decode projected path coordinates as signed words, including off-canvas artwork.
         // RU: Читать координаты контуров как знаковые слова, в том числе за краем холста.
-        private static function coordinate(wire:*, offset:Number):Number {
+        public static function coordinate(wire:*, offset:Number):Number {
             var value:Number = VectorDrawing.word(wire, offset);
             return value >= 2147483648 ? value - 4294967296 : value;
         }
@@ -25,6 +56,11 @@ package desktop {
         // EN: Check complete shape and node ranges on the isolated vector window worker.
         // RU: Проверить полноту контуров и диапазоны узлов в отдельном потоке окна.
         public static function valid(wire:*):Boolean {
+            var length:Number = wire.length;
+            if (length < 56 || length > 7571000 || length % 8 != 0) {
+                return false;
+            }
+            wire = VectorDrawing.pages(wire);
             var header:Number = VectorDrawing.word(wire, 0);
             var flags:Number = Math.floor(header / 65536);
             var tool:Number = header % 65536;
@@ -42,7 +78,7 @@ package desktop {
             var end:Number = 0;
             var index:Number = 0;
             if (!(flags >= 0 && flags <= 3 && tool > 0 && tool <= 8) ||
-                wire.length < at + 8 || wire.length > 7571000) {
+                length < at + 8) {
                 return false;
             }
             if (camera && (!VectorDrawing.range(wire, 48, 25, 1600) ||
@@ -56,7 +92,7 @@ package desktop {
             }
             for (index = 0; index < count; index = index + 1) {
                 nodes = VectorDrawing.word(wire, at + 24);
-                if (!(nodes > 0 && nodes <= 4096 && at + 32 + nodes * stride <= wire.length) ||
+                if (!(nodes > 0 && nodes <= 4096 && at + 32 + nodes * stride <= length) ||
                     !VectorDrawing.range(wire, at, 0, 16777215) ||
                     !VectorDrawing.range(wire, at + 8, 0, 256) ||
                     !VectorDrawing.range(wire, at + 16, 0, 1)) {
@@ -81,7 +117,7 @@ package desktop {
                     at = at + stride;
                 }
             }
-            return at == wire.length;
+            return at == length;
         }
 
 
@@ -153,6 +189,7 @@ package desktop {
         // EN: Replay accepted geometry and optional per-path paint from the same document snapshot.
         // RU: Отрисовать принятую геометрию и оформление контуров из того же снимка документа.
         public static function styled(wire:*, surface:*, styles:*, rasters:*):void {
+            wire = VectorDrawing.pages(wire);
             var flags:Number = Math.floor(VectorDrawing.word(wire, 0) / 65536);
             var at:Number = 48 + ((flags & 1) != 0 ? 24 : 0);
             var stride:Number = (flags & 2) != 0 ? 56 : 40;

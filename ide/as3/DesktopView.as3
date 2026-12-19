@@ -131,7 +131,7 @@ package {
                 if (control != null) {
                     this.pending = control[0];
                     this.docking = control[1];
-                    this.closeMenu();
+                    menu.dismiss();
                     this.waiting = true;
                     return;
                 }
@@ -158,13 +158,13 @@ package {
             } else if (target == dialog.cancelButton) {
                 this.finishDialog(false);
             } else if (this.fileTicket != "") {
-                this.closeMenu();
+                menu.dismiss();
             } else if (docked != 0 && !this.waiting && this.ticket != "" && (!pointer || gesture.allowsShelfTap())) {
                 this.pending = gesture.restoreRequest(this.ticket, docked);
                 this.waiting = true;
-                this.closeMenu();
+                menu.dismiss();
             } else if (target is DesktopPane && !this.waiting) {
-                this.closeMenu();
+                menu.dismiss();
                 menu.shelfDesktop(false);
                 this.updateMenu();
                 if (this.ticket != "" && this.activeSlot != target.slot) {
@@ -174,7 +174,7 @@ package {
             } else if (target == this.filesButton || target == this.buildButton || target == this.helpButton) {
                 this.toggle(target);
             } else {
-                this.closeMenu();
+                menu.dismiss();
                 if (target == this && !this.waiting) {
                     menu.shelfDesktop(true);
                 }
@@ -192,17 +192,12 @@ package {
             menu.synchronize(this.ticket != "" && this.terminal != null && !this.waiting,
                 this.activeSlot, this.sources, this.commands, this.layout);
         }
-        // EN/RU: Clear the menu selection and visibility / сбросить выделение и скрыть меню.
-        private function closeMenu():void {
-            var menu:* = this.popup;
-            menu.dismiss();
-        }
         // EN/RU: Queue ChromeTool for the committed view / поставить ChromeTool для показанного снимка.
         private function requestTool(action:String):void {
             var sources:* = this.sources;
             var tools:* = this.commands;
-            this.closeMenu();
             var menu:* = this.popup;
+            menu.dismiss();
             if (this.ticket == "" || this.fileTicket != "" || !tools.admit(action, this.waiting, this.confirmation)) {
                 return;
             }
@@ -217,7 +212,7 @@ package {
         // EN/RU: Submit or cancel the current file ticket / передать или отменить текущий билет файла.
         private function finishDialog(accept:Boolean):void {
             var dialog:* = this.dialog;
-            var request:String = dialog.request(this.fileTicket, this.waiting, accept);
+            var request:String = dialog.request(this.fileTicket, this.waiting, accept, this.sources, this.activeSlot);
             if (request != "") {
                 this.pending = request;
                 this.waiting = true;
@@ -273,7 +268,7 @@ package {
                         this.requestTool(action);
                     }
                 } else if (event.keyCode == 27) {
-                    this.closeMenu();
+                    menu.dismiss();
                 } else if (event.keyCode == 13 || event.keyCode == 32) {
                     this.activate(event.target, false);
                 }
@@ -317,7 +312,10 @@ package {
                     this.pending = tools.afterFlush(result, this.ticket);
                 }
             }
-            if (!gesture.captured() && this.pending != "" && port.send(this.pending)) {
+            var dialog:* = this.dialog;
+            if (this.pending == "geometry") {
+                this.pending = dialog.pump(port);
+            } else if (!gesture.captured() && this.pending != "" && port.send(this.pending)) {
                 this.pending = gesture.nextInk();
             }
             var menu:* = this.popup;

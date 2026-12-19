@@ -295,6 +295,10 @@ package desktop {
                 return "handled";
             }
             this.dismiss();
+            if (value.indexOf("guide-") == 0) {
+                vectors.measure(slot, value);
+                return "handled";
+            }
             return value;
         }
     }

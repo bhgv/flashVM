@@ -17,4 +17,26 @@
   </menu>
   <command label="Tasks" label_ru="Задачи" action="tasks" />
   <command label="Desk" label_ru="Стол" action="desktop" />
+  <menu label="Shape" label_ru="Форма">
+    <command label="X, Y, width, height" label_ru="X, Y, ширина, высота" action="path-bounds" />
+    <command label="Union" label_ru="Объединить" action="path-union" />
+    <command label="Subtract" label_ru="Вычесть" action="path-difference" />
+    <command label="Intersect" label_ru="Пересечь" action="path-intersection" />
+    <row>
+      <command label="Place pivot" label_ru="Центр поворота" action="guide-pivot" />
+      <command label="Auto pivot" label_ru="Автоцентр" action="guide-auto" />
+    </row>
+  </menu>
+  <menu label="Guides" label_ru="Сетка">
+    <command label="Toggle rulers" label_ru="Показать или скрыть линейки" action="guide-rulers" />
+    <row>
+      <command label="Vertical" label_ru="Вертикаль" action="guide-x" />
+      <command label="Horizontal" label_ru="Горизонталь" action="guide-y" />
+    </row>
+    <command label="Place ruler origin" label_ru="Задать начало отсчёта" action="guide-origin" />
+    <command label="Toggle snap to guides" label_ru="Привязка к направляющим" action="guide-snap" />
+    <command label="Toggle snap to nodes" label_ru="Привязка к узлам" action="guide-nodes" />
+    <command label="Remove nearest guide" label_ru="Убрать ближайшую направляющую" action="guide-remove" />
+    <command label="Clear guides and reset origin" label_ru="Убрать все и сбросить начало" action="guide-clear" />
+  </menu>
 </shelf>

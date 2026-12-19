@@ -36,6 +36,10 @@ editmove(doc: ref Document, x, y: int): int
         if (math == nil) {
             return Invalid;
         }
+        if (e.handle > 0) {
+            centerx = real ((e.handle-1)%1001);
+            centery = real ((e.handle-1)/1001);
+        }
         angle := math->atan2(real y-centery, real x-centerx)-
                  math->atan2(real e.origin.y-centery, real e.origin.x-centerx);
         cosine = math->cos(angle);
@@ -173,6 +177,7 @@ editpointer(doc: ref Document, phase, x, y: int): int
                 }
                 if (editnear(x, y, (l+r)/2, t-18, 9)) {
                     e.mode = 3;
+                    e.handle = 0;
                 }
             } else {
                 hit := -1;

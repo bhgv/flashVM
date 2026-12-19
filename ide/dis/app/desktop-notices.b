@@ -300,6 +300,13 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                 raise "fail: desktop event envelope";
             }
             event = decoded;
+            if (desktop.paired && event.kind == codec->Request && event.code == desktop.desk->FieldValue &&
+                desktop.modal >= desktop.desk->BoundsModal && desktop.modal <= desktop.desk->IntersectionModal &&
+                event.flags == desktop.fileticket && (event.first == 2 || event.first == 3)) {
+                if (appendgeometry(desktop, event)) {
+                    continue;
+                }
+            }
             if (desktop.paired && event.kind == codec->Key && event.first >= 1 && event.first <= 4) {
                 desktop.control = (event.first - 1) & 1;
                 desktop.shift = (event.first - 1) >> 1;

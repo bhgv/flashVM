@@ -1,0 +1,330 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Keep rulers, guide lines, snapping and a movable rotation centre in one SVG viewport.
+ * RU: Хранить линейки, направляющие, привязку и подвижный центр поворота одного окна SVG.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+
+    // EN: All stored positions use document units. The overlay never enters SVG history.
+    // RU: Все позиции в единицах документа. Вспомогательный слой не входит в историю SVG.
+    public final class VectorGuides extends Sprite {
+        private var marker:*; // EN/RU: Reusable moving crosshair / подвижное перекрестие.
+        private var paths:*; // EN/RU: Committed transform / подтверждённое преобразование.
+        private var view:*; // EN/RU: Clipping viewport / область просмотра.
+        private var rulers:Boolean = false; // EN/RU: Scale visibility / видимость шкал.
+        private var snap:Boolean = false; // EN/RU: Guide attraction / привязка к линиям.
+        private var nodes:Boolean = false; // EN/RU: Anchor attraction / привязка к узлам.
+        private var indexed:* = null; // EN/RU: Last indexed immutable snapshot / снимок индекса привязки.
+        private var anchors:* = []; // EN/RU: Anchor rows by X / ординаты узлов по X.
+        private var vertical:* = []; // EN/RU: Vertical guides / вертикали.
+        private var horizontal:* = []; // EN/RU: Horizontal guides / горизонтали.
+        private var originX:Number = 0; // EN/RU: Horizontal zero / ноль по X.
+        private var originY:Number = 0; // EN/RU: Vertical zero / ноль по Y.
+        private var action:String = ""; // EN/RU: Next canvas operation / следующая операция на холсте.
+        private var dragging:Boolean = false; // EN/RU: Preview a placement / показ размещения.
+        private var markerX:Number = 0; // EN/RU: Proposed X / предлагаемая абсцисса.
+        private var markerY:Number = 0; // EN/RU: Proposed Y / предлагаемая ордината.
+        public var pivot:* = null; // EN/RU: Optional rotation origin / заданный центр поворота.
+
+
+        // EN: Pass pointer events through to the existing pane capture.
+        // RU: Пропускать события указателя к штатному захвату окна.
+        public function VectorGuides() {
+            super();
+            var marker:* = new Sprite();
+            marker.graphics.beginFill(0xd03567);
+            marker.graphics.drawRect(-6, -1, 13, 2);
+            marker.graphics.drawRect(-1, -6, 2, 13);
+            marker.graphics.endFill();
+            this.marker = marker;
+            this.mouseChildren = false;
+            this.mouseEnabled = false;
+        }
+
+
+        // EN: Reproject retained positions after a camera, size or content change.
+        // RU: Пересчитать позиции после смены камеры, размера или рисунка.
+        public function place(view:*, paths:*, enabled:Boolean):void {
+            this.view = view;
+            this.paths = paths;
+            this.visible = enabled;
+            this.paint();
+        }
+
+
+        // EN: Dispatch a visible menu choice. A placement consumes the next canvas drag.
+        // RU: Обработать команду меню. Размещение займёт следующий жест на холсте.
+        public function choose(name:String):void {
+            this.action = "";
+            if (name == "guide-rulers") {
+                this.rulers = !this.rulers;
+            } else if (name == "guide-snap") {
+                this.snap = !this.snap;
+            } else if (name == "guide-nodes") {
+                this.nodes = !this.nodes;
+                this.indexed = null;
+                this.anchors = [];
+            } else if (name == "guide-auto") {
+                this.pivot = null;
+            } else if (name == "guide-clear") {
+                this.vertical = [];
+                this.horizontal = [];
+                this.originX = 0;
+                this.originY = 0;
+            } else {
+                this.action = name.substr(6);
+            }
+            this.paint();
+        }
+
+
+        // EN: Arm a local drag from a menu, ruler, ruler corner, or the visible pivot.
+        // RU: Начать локальный жест из меню, с линейки, их угла или видимого центра.
+        public function begin(x:Number, y:Number, wire:*, tool:Number):Boolean {
+            var paths:* = this.paths;
+            var pivot:* = this.pivot;
+            var px:Number = paths.x + x * paths.scaleX;
+            var py:Number = paths.y + y * paths.scaleY;
+            if (this.action == "" && this.rulers && (px < 14 || py < 14)) {
+                this.action = px < 14 ? (py < 14 ? "origin" : "x") : "y";
+            }
+            if (this.action == "" && tool == 6 && pivot != null &&
+                Math.abs(x - pivot[0]) * paths.scaleX < 5 && Math.abs(y - pivot[1]) * paths.scaleY < 5) {
+                this.action = "pivot";
+            }
+            this.dragging = this.action != "";
+            if (this.dragging) {
+                this.addChild(this.marker);
+            }
+            if (this.nodes && !this.dragging && wire != this.indexed) {
+                this.anchors = [];
+                this.indexNodes(wire, tool);
+                this.indexed = wire;
+            }
+            return this.dragging;
+        }
+
+
+        // EN: Index anchors in the validated stream once per gesture, excluding transient handles.
+        // RU: Индексировать узлы проверенного потока один раз на жест, пропуская временные ручки.
+        private function indexNodes(wire:*, tool:Number):void {
+            wire = VectorDrawing.pages(wire);
+            var flags:Number = Math.floor(VectorDrawing.word(wire, 0) / 65536);
+            var stride:Number = (flags & 2) != 0 ? 56 : 40;
+            var at:Number = (flags & 1) != 0 ? 72 : 48;
+            var count:Number = VectorDrawing.word(wire, at);
+            var grid:* = this.anchors;
+            var rows:* = null;
+            var end:Number = 0;
+            var x:Number = 0;
+            var y:Number = 0;
+            at = at + 8;
+            for (var index:Number = 0; index < count; index = index + 1) {
+                if (index + 1 == count && tool >= 6 && VectorDrawing.word(wire, at) == 0x1687df &&
+                    VectorDrawing.word(wire, at + 8) == 1 && VectorDrawing.word(wire, at + 16) == 0) {
+                    return;
+                }
+                end = at + 32 + stride * VectorDrawing.word(wire, at + 24);
+                at = at + 32;
+                while (at < end) {
+                    x = VectorDrawing.word(wire, at + 8);
+                    y = VectorDrawing.word(wire, at + 16);
+                    if (VectorDrawing.word(wire, at) != 3 && x <= 1000 && y <= 600) {
+                        rows = grid[x];
+                        if (rows == null) {
+                            rows = [];
+                            grid[x] = rows;
+                        }
+                        rows.push(y);
+                    }
+                    at = at + stride;
+                }
+            }
+        }
+
+
+        // EN: Find the closest line within the viewport tolerance on one axis.
+        // RU: Найти ближайшую линию в пределах допуска окна по одной оси.
+        private function nearest(lines:*, value:Number, radius:Number):Number {
+            var best:Number = -1;
+            var delta:Number = 0;
+            for (var i:Number = 0; i < lines.length; i = i + 1) {
+                delta = Math.abs(lines[i] - value);
+                if (delta <= radius) {
+                    best = i;
+                    radius = delta;
+                }
+            }
+            return best;
+        }
+
+
+        // EN: Resolve one sample for both preview and release. A nearby node wins over guide lines.
+        // RU: Вычислить отсчёт для показа и записи. Близкий узел имеет приоритет перед линиями.
+        public function resolve(x:Number, y:Number):* {
+            var paths:* = this.paths;
+            var radius:Number = Math.min(24, Math.max(1, Math.round(5 / paths.scaleX)));
+            var best:Number = radius * radius;
+            var dx:Number = 0;
+            var dy:Number = 0;
+            var rows:* = null;
+            var grid:* = this.anchors;
+            var marker:* = this.marker;
+            var result:* = [x, y];
+            var xs:* = this.vertical;
+            var ys:* = this.horizontal;
+            var ix:Number = -1;
+            var iy:Number = -1;
+            var i:Number = 0;
+            if (this.dragging) {
+                this.markerX = x;
+                this.markerY = y;
+                marker.x = paths.x + x * paths.scaleX;
+                marker.y = paths.y + y * paths.scaleY;
+                return result;
+            }
+            if (this.snap) {
+                ix = this.nearest(xs, x, radius);
+                iy = this.nearest(ys, y, radius);
+                if (ix >= 0) {
+                    result[0] = xs[ix];
+                }
+                if (iy >= 0) {
+                    result[1] = ys[iy];
+                }
+            }
+            if (this.nodes) {
+                for (dx = -radius; dx <= radius; dx = dx + 1) {
+                    rows = grid[x + dx];
+                    if (rows != null) {
+                        for (i = 0; i < rows.length; i = i + 1) {
+                            dy = rows[i] - y;
+                            if (dx * dx + dy * dy <= best) {
+                                result = [x + dx, rows[i]];
+                                best = dx * dx + dy * dy;
+                            }
+                        }
+                    }
+                }
+            }
+            return result;
+        }
+
+
+        // EN: Commit only on release. Escape discards the proposed position.
+        // RU: Принять позицию только при отпускании. Escape отменяет предложение.
+        public function finish(commit:Boolean):void {
+            var x:Number = this.markerX;
+            var y:Number = this.markerY;
+            var xs:* = this.vertical;
+            var ys:* = this.horizontal;
+            var ix:Number = -1;
+            var iy:Number = -1;
+            if (!this.dragging) {
+                return;
+            }
+            if (commit) {
+                if (this.action == "origin") {
+                    this.originX = x;
+                    this.originY = y;
+                    this.rulers = true;
+                } else if (this.action == "pivot") {
+                    this.pivot = [x, y];
+                } else if (this.action == "x" && xs.length < 64 && xs.indexOf(x) < 0) {
+                    xs.push(x);
+                } else if (this.action == "y" && ys.length < 64 && ys.indexOf(y) < 0) {
+                    ys.push(y);
+                } else if (this.action == "remove") {
+                    ix = this.nearest(xs, x, 1000);
+                    iy = this.nearest(ys, y, 600);
+                    if (ix >= 0 && (iy < 0 || Math.abs(xs[ix] - x) <= Math.abs(ys[iy] - y))) {
+                        xs.splice(ix, 1);
+                    } else if (iy >= 0) {
+                        ys.splice(iy, 1);
+                    }
+                }
+            }
+            this.dragging = false;
+            this.action = "";
+            this.paint();
+        }
+
+
+        // EN: Place a small readout in viewport pixels, independent of document zoom.
+        // RU: Разместить небольшую подпись в пикселях окна независимо от масштаба документа.
+        private function label(value:String, x:Number, y:Number, width:Number):void {
+            var field:* = new TextField();
+            field.x = x;
+            field.y = y;
+            field.width = width;
+            field.height = 18;
+            field.textColor = 0x16465b;
+            field.text = value;
+            field.selectable = false;
+            this.addChild(field);
+        }
+
+
+        // EN: Rebuild only the nonprinting layer from the current pane transform.
+        // RU: Перерисовать только непечатаемый слой по текущему преобразованию окна.
+        private function paint():void {
+            var paths:* = this.paths;
+            var view:* = this.view;
+            var clip:* = view.scrollRect;
+            var ink:* = this.graphics;
+            var xs:* = this.vertical;
+            var ys:* = this.horizontal;
+            var pivot:* = this.pivot;
+            var scale:Number = paths.scaleX;
+            var x:Number = 0;
+            var y:Number = 0;
+            var i:Number = 0;
+            var interval:Number = scale < 0.3 ? 200 : scale < 0.7 ? 100 : 50;
+            var status:String = (this.snap ? "Guides " : "") + (this.nodes ? "Nodes " : "") + this.action;
+            ink.clear();
+            while (this.numChildren > 0) {
+                this.removeChildAt(this.numChildren - 1);
+            }
+            if (!this.visible || clip == null) {
+                return;
+            }
+            if (this.rulers) {
+                ink.beginFill(0xc9e3ed);
+                ink.drawRect(0, 0, clip.width, 14);
+                ink.drawRect(0, 0, 14, clip.height);
+                ink.endFill();
+                for (i = -1000; i <= 1000; i = i + interval) {
+                    x = paths.x + (this.originX + i) * scale;
+                    y = paths.y + (this.originY + i) * scale;
+                    if (x >= 14 && x < clip.width) {
+                        this.label(String(i), x, -2, 45);
+                    }
+                    if (y >= 14 && y < clip.height) {
+                        this.label(String(i), 0, y - 7, 45);
+                    }
+                }
+            }
+            ink.beginFill(0x10a9bf);
+            for (i = 0; i < xs.length; i = i + 1) {
+                ink.drawRect(paths.x + xs[i] * scale, 0, 1, clip.height);
+            }
+            for (i = 0; i < ys.length; i = i + 1) {
+                ink.drawRect(0, paths.y + ys[i] * scale, clip.width, 1);
+            }
+            ink.endFill();
+            if (pivot != null) {
+                x = paths.x + pivot[0] * scale;
+                y = paths.y + pivot[1] * scale;
+                ink.beginFill(0xd03567);
+                ink.drawRect(x - 6, y - 1, 13, 2);
+                ink.drawRect(x - 1, y - 6, 2, 13);
+                ink.endFill();
+            }
+            if (status != "") {
+                this.label(status, 18, clip.height - 19, 180);
+            }
+        }
+    }
+}

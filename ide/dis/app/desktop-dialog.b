@@ -38,7 +38,8 @@ handledesktopdialog(desktop: ref DesktopState, event: ref Uibridge->Message): in
         }
     }
     if (desktop.modal != 0) {
-        if ((desktop.modal == desk->AppearanceModal || desktop.modal == desk->LayerNameModal ||
+        if (((desktop.modal >= desk->BoundsModal && desktop.modal <= desk->IntersectionModal) ||
+            desktop.modal == desk->AppearanceModal || desktop.modal == desk->LayerNameModal ||
             desktop.modal == desk->SceneExportModal) &&
             handlevectorfield(desktop, event)) {
             return 1;
@@ -179,13 +180,17 @@ beginvectorfield(desktop: ref DesktopState, slot, operation: int)
     }
     desktop.fields->set(desktop.field, path, 1);
     desktop.modal = desktop.desk->AppearanceModal;
-    if (operation == panes->ReadLayerName) {
+    if (operation >= panes->ReadBounds && operation <= panes->ReadIntersection) {
+        desktop.modal = desktop.desk->BoundsModal + operation - panes->ReadBounds;
+    } else if (operation == panes->ReadLayerName) {
         desktop.modal = desktop.desk->LayerNameModal;
     } else if (operation == panes->ReadSceneDestination) {
         desktop.modal = desktop.desk->SceneExportModal;
     }
     desktop.filetarget = slot;
     desktop.fieldrevision = result.revision;
+    desktop.geometrybytes = nil;
+    desktop.geometryused = 0;
     desktop.fieldindex = result.rangefirst;
     if (operation == panes->ReadSceneDestination) {
         desktop.fieldindex = as3;
@@ -206,6 +211,7 @@ handlevectorfield(desktop: ref DesktopState, event: ref Uibridge->Message): int
     panes := desktop.panes;
     desk := desktop.desk;
     if (event.kind == codec->Key && event.flags == 1 && event.code == 27) {
+        desktop.geometrybytes = nil;
         return 0; # Ordinary modal cancellation / штатная отмена.
     }
     if (event.kind == codec->Request && event.code == desk->FieldValue &&
@@ -223,7 +229,14 @@ handlevectorfield(desktop: ref DesktopState, event: ref Uibridge->Message): int
         operation := panes->ApplyAppearance;
         conflict := "The selected contour changed. Reopen the appearance editor.";
         invalid := "Use #RRGGBB or -, width 0–32, and opacity 0–100.";
-        if (desktop.modal == desk->LayerNameModal) {
+        if (desktop.modal >= desk->BoundsModal && desktop.modal <= desk->IntersectionModal) {
+            operation = panes->ApplyBounds + desktop.modal - desk->BoundsModal;
+            conflict = "The selected contour changed. Reopen the geometry editor.";
+            invalid = "Choose other filled paths. Check the selection and boundary complexity.";
+            if (operation == panes->ApplyBounds) {
+                invalid = "Enter four integers X, Y, W, H inside the SVG workspace. Preserve flat axes.";
+            }
+        } else if (desktop.modal == desk->LayerNameModal) {
             operation = panes->ApplyLayerName;
             conflict = "The selected layer changed. Reopen the rename dialog.";
             invalid = "Enter an unused layer name with up to 64 letters, digits, underscores, dots or hyphens.";

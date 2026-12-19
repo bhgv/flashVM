@@ -11,6 +11,8 @@ package desktop {
     public final class WorkspaceVector {
         public var identity:String; // EN/RU: Limbo slot generation / поколение слота Limbo.
         public var shelfEpoch:Number = 0; // EN/RU: Accepted visible geometry counter / счётчик принятой геометрии.
+        private var edits:*; // EN/RU: Path results independent of validation replies / результаты правок отдельно от проверки.
+        private var cached:Boolean = false; // EN/RU: Worker retained the painted geometry / поток хранит показанные контуры.
         private var inbox:*; // EN/RU: Copied validation jobs / задания проверки.
         private var outbox:*; // EN/RU: Worker acknowledgements / ответы потока.
         private var worker:*; // EN/RU: Owned worker lifetime / время жизни потока.
@@ -20,6 +22,7 @@ package desktop {
         private var figures:*; // EN/RU: Figure controls in the right gutter / фигуры на правом поле.
         private var mode:Number = 0; // EN/RU: Bound vector editor role / роль привязанного окна.
         private var timeline:*; // EN/RU: Confirmed scene exposure controls / контролы экспозиции сцены.
+        private var guides:* = new VectorGuides(); // EN/RU: Window-local construction aids / направляющие окна.
         private var paths:*; // EN/RU: Vector draw commands owned by the UI / контуры владельца UI.
         private var requested:* = null; // EN/RU: Latest copied geometry / последняя копия геометрии.
         private var flight:* = null; // EN/RU: Geometry being checked / геометрия на проверке.
@@ -56,24 +59,38 @@ package desktop {
             viewport.mouseEnabled = false;
             viewport.mouseChildren = false;
             viewport.addChild(this.paths);
+            viewport.addChild(this.guides);
             this.viewport = viewport;
             this.tools = new VectorTools(false);
             this.figures = new VectorTools(true);
             this.timeline = new VectorTimeline();
             this.inbox = input;
             this.outbox = output;
-            this.worker = WorkspaceVector.validate(input, output);
+            this.edits = new Channel("local", 1);
+            this.worker = WorkspaceVector.validate(input, output, this.edits);
         }
 
 
         // EN: Read copied data without retaining another VM's objects. An empty job retires this worker.
         // RU: Читать данные без объектов чужой VM. Пустое задание завершает поток.
-        public static asinc function validate(input:*, output:*):void {
+        public static asinc function validate(input:*, output:*, edits:*):void {
             var geometry:* = input.recv();
+            var retained:String = "";
+            var valid:Boolean = false;
+            var result:String = "";
             while (geometry != null && geometry != "") {
-                output.send(VectorRasters.valid(geometry));
+                if (geometry.charAt(0) == "g") {
+                    result = VectorGeometry.compute(retained, VectorDrawing.word(geometry, 1),
+                        VectorDrawing.word(geometry, 9), VectorDrawing.word(geometry, 17), geometry.substr(25));
+                    edits.send(result == "" ? "!" : result);
+                } else {
+                    valid = VectorRasters.valid(geometry);
+                    retained = valid ? VectorRasters.geometry(geometry) : "";
+                    output.send(valid);
+                }
                 geometry = input.recv();
             }
+            edits.close();
             output.close();
         }
 
@@ -121,6 +138,8 @@ package desktop {
             var timeline:* = this.timeline;
             var scene:String = this.drawnTimeline;
             VectorDrawing.viewport(this.geometry, this.paths, pane, viewport, scene == "" ? 0 : 86);
+            var guides:* = this.guides;
+            guides.place(viewport, this.paths, scene == "");
             pane.addChild(viewport);
             if (scene != "") {
                 if (tools.parent == pane) {
@@ -153,7 +172,29 @@ package desktop {
             }
             return [pane.slot, this.viewport, this.paths, this.revision,
                 VectorDrawing.word(wire, 8), VectorDrawing.word(wire, 16), tool, VectorDrawing.word(wire, 24) & 1,
-                tool == 4 ? VectorDrawing.lineAnchor(wire) : null, tool >= 6 ? wire : null];
+                tool == 4 ? VectorDrawing.lineAnchor(wire) : null, wire, this.guides];
+        }
+
+
+        // EN: Send only parameters to the resident window worker holding the displayed revision.
+        // RU: Послать только параметры штатному потоку окна, хранящему показанную ревизию.
+        public function compute(revision:Number, request:String):* {
+            var input:* = this.inbox;
+            if (this.cached && this.drawnRevision == revision && this.drawn == this.requested &&
+                input.send(request, 1)) {
+                return [this.worker, this.edits];
+            }
+            return null;
+        }
+
+
+        // EN: Apply a shelf choice to this window's construction overlay only.
+        // RU: Применить команду полки к вспомогательному слою только этого окна.
+        public function measure(action:String):void {
+            var guides:* = this.guides;
+            if (this.drawnTimeline == "" && this.pane != null) {
+                guides.choose(action);
+            }
         }
 
 
@@ -190,6 +231,7 @@ package desktop {
             if (this.flight != null && out.pending() != 0) {
                 if (out.recv(1)) {
                     if (this.flight == this.requested) {
+                        this.cached = true;
                         this.drawn = this.flight;
                         this.drawnRevision = this.revision;
                         this.drawnPaint = this.requestedPaint;
@@ -213,6 +255,7 @@ package desktop {
                 this.flight = null;
             }
             if (this.flight == null && this.pending() && input.send(this.requested, 1)) {
+                this.cached = false;
                 this.flight = this.requested;
             }
             return changed;
@@ -224,7 +267,7 @@ package desktop {
         public function pending():Boolean {
             return this.flight != null ||
                 (this.requested != null && this.requested != this.rejected &&
-                    (this.requested != this.drawn || this.requestedPaint != this.drawnPaint ||
+                    (!this.cached || this.requested != this.drawn || this.requestedPaint != this.drawnPaint ||
                         this.requestedOpacity != this.drawnOpacity || this.requestedTimeline != this.drawnTimeline));
         }
 

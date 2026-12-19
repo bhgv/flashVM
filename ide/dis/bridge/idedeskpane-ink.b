@@ -74,8 +74,12 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
         return Idecore->Conflict;
     }
     extend := e.first == StrokeExtend && doc.tool == Idevector->Nodes;
-    if (e.first < StrokePoints || e.first > StrokeExtend || (e.first == StrokeExtend && !extend) ||
-        (endpoints && (len bytes != 10 || (e.first != StrokePoints && !extend)))) {
+    pivot := e.first == StrokePivot;
+    if (pivot && (doc.tool != Idevector->Select || len bytes != 15)) {
+        return Idecore->Invalid;
+    }
+    if (!pivot && (e.first < StrokePoints || e.first > StrokeExtend || (e.first == StrokeExtend && !extend) ||
+        (endpoints && (len bytes != 10 || (e.first != StrokePoints && !extend))))) {
         return Idecore->Invalid;
     }
     width := 5;
@@ -113,6 +117,9 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
         points = smoothtimedink(points, times);
         count = len points;
     }
+    if (pivot) {
+        count = 2;
+    }
     control := doc.control;
     if (extend) {
         doc.control = 1;
@@ -130,6 +137,14 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
             status = vector->defer(doc, phase, point % 1001, point / 1001);
         } else {
             status = vector->pointer(doc, phase, point % 1001, point / 1001);
+        }
+        if (pivot && i == 0 && status == Idevector->Ok) {
+            if (doc.edit == nil || doc.edit.mode != 3) {
+                vector->cancel(doc);
+                return Idecore->Conflict;
+            }
+            # EN/RU: Reserve zero for the default centre / ноль означает штатный центр.
+            doc.edit.handle = points[2]+1;
         }
         if (status != Idevector->Ok) {
             if (i > 0) {

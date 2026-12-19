@@ -72,15 +72,26 @@ vectorappearancecontrol(vector: Idevector, doc: ref Idevector->Document, event: 
     if (event.kind != Uibridge->Request || event.flags != doc.revision) {
         return (Idecore->Conflict, "");
     }
-    if (event.code == ReadAppearance) {
-        text := vector->appearance(doc);
+    if (event.code == ReadAppearance || (event.code >= ReadBounds && event.code <= ReadIntersection)) {
+        text := "";
+        if (event.code == ReadAppearance) {
+            text = vector->appearance(doc);
+        } else {
+            text = vector->geometryfield(doc, event.code - ReadBounds);
+        }
         if (text == "") {
             return (Idecore->Conflict, "");
+        }
+        if (event.code != ReadAppearance) {
+            text = string doc.edit.selected + "|" + string doc.revision + "|" + string len doc.shapes + "|" + text;
         }
         return (Idecore->Ok, text);
     }
     if (doc.edit == nil || doc.edit.selected != event.first) {
         return (Idecore->Conflict, "");
+    }
+    if (event.code >= ApplyBounds && event.code <= ApplyIntersection) {
+        return (vectorstatus(vector->applygeometry(doc, event.code - ApplyBounds, event.text)), "");
     }
     return (vectorstatus(vector->applyappearance(doc, event.text)), "");
 }

@@ -89,6 +89,7 @@ init()
     wirecache();
     picking();
     editing();
+    geometryedits();
     nodeoperations();
     vectorclipboard();
     objectids();

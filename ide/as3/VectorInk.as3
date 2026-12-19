@@ -7,6 +7,9 @@ package desktop {
     import flash.geom.Point;
 
     public final class VectorInk {
+        private var guides:* = null; // EN/RU: Current pane overlay / вспомогательный слой окна.
+        private var placing:Boolean = false; // EN/RU: Local guide drag / локальный жест направляющей.
+        private var pivot:* = null; // EN/RU: Rotation centre for this gesture / центр текущего поворота.
         private var paths:* = null; // EN/RU: Committed transform owner / владелец подтверждённого преобразования.
         private var preview:* = null; // EN/RU: Temporary stroke preview / временный показ штриха.
         private var viewport:* = null; // EN/RU: Borrowed clipping rectangle / заимствованная область отсечения.
@@ -53,13 +56,34 @@ package desktop {
             this.filled = this.tool != 4 && owner[7] != 0;
             this.startX = anchor == null ? Math.max(0, Math.min(1000, Math.round(cursor.x))) : anchor[0];
             this.startY = anchor == null ? Math.max(0, Math.min(600, Math.round(cursor.y))) : anchor[1];
+            var guides:* = owner[10];
+            var point:* = null;
+            var plan:* = null;
+            var pivot:* = guides.pivot;
+            this.guides = guides;
+            this.placing = guides.begin(this.startX, this.startY, owner[9], this.tool);
+            if (!this.placing && anchor == null && this.tool >= 2 && this.tool <= 4) {
+                point = guides.resolve(this.startX, this.startY);
+                this.startX = point[0];
+                this.startY = point[1];
+            }
             preview.mouseEnabled = false;
             paths.addChild(preview);
+            if (this.placing) {
+                this.move(x, y);
+                return true;
+            }
             if (this.tool <= 5) {
                 ink.lineStyle(owner[5], owner[4], 0.65);
                 ink.moveTo(cursor.x, cursor.y);
             } else {
-                this.edit = VectorEditPreview.begin(owner[9], this.tool, this.startX, this.startY, preview);
+                plan = VectorEditPreview.begin(owner[9], this.tool, this.startX, this.startY, preview);
+                if (plan != null && plan[0] == "rotate" && pivot != null) {
+                    plan[1] = pivot[0];
+                    plan[2] = pivot[1];
+                    this.pivot = pivot;
+                }
+                this.edit = plan;
             }
             this.move(x, y);
             return true;
@@ -84,6 +108,28 @@ package desktop {
             var cursor:* = paths.globalToLocal(new Point(x, y));
             var px:Number = Math.max(0, Math.min(1000, Math.round(cursor.x)));
             var py:Number = Math.max(0, Math.min(600, Math.round(cursor.y)));
+            var guides:* = this.guides;
+            var point:* = null;
+            var plan:* = this.edit;
+            var dx:Number = 0;
+            var dy:Number = 0;
+            if (this.placing) {
+                guides.resolve(px, py);
+                return;
+            }
+            if ((this.tool >= 2 && this.tool <= 4) ||
+                (this.tool >= 6 && (px != this.startX || py != this.startY))) {
+                if (plan != null && plan[0] == "node") {
+                    dx = plan[1] - this.startX;
+                    dy = plan[2] - this.startY;
+                } else if (plan != null && plan[0] == "resize") {
+                    dx = plan[3] - this.startX;
+                    dy = plan[4] - this.startY;
+                }
+                point = guides.resolve(px + dx, py + dy);
+                px = Math.max(0, Math.min(1000, point[0] - dx));
+                py = Math.max(0, Math.min(600, point[1] - dy));
+            }
             var word:* = SourceExchange.word(px + 1001 * py);
             var sample:String = word.substr(3);
             var ink:* = preview.graphics;
@@ -138,6 +184,13 @@ package desktop {
             if (paths != null) {
                 paths.removeChild(this.preview);
             }
+            var guides:* = this.guides;
+            if (guides != null) {
+                guides.finish(false);
+            }
+            this.pivot = null;
+            this.placing = false;
+            this.guides = null;
             this.paths = null;
             this.preview = null;
             this.viewport = null;
@@ -154,11 +207,23 @@ package desktop {
                 return "";
             }
             this.move(x, y);
+            var guides:* = this.guides;
+            var pivot:* = this.pivot;
+            var packed:* = null;
+            if (this.placing) {
+                guides.finish(true);
+                this.cancel();
+                return "";
+            }
+            if (pivot != null) {
+                packed = SourceExchange.word(pivot[0] + 1001 * pivot[1]);
+                samples.push(packed.substr(3));
+            }
             if (samples.length == 1) {
                 samples.push(samples[0]);
             }
             var data:* = samples.join("");
-            var modifier:String = this.extend ? "m" : "";
+            var modifier:String = pivot != null ? "p" : this.extend ? "m" : "";
             var first:Number = 0;
             var count:Number = samples.length;
             var parts:* = [];

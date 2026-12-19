@@ -493,7 +493,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     }
     if (getenv("FVM_PAIRED_TEST_AS3_NODES"))
     {
-        replay = advance_nodes;
+        replay = getenv("FVM_AS3_GEOMETRY") ? advance_geometry : advance_nodes;
     }
     replay(renderer);
     present_real(renderer);

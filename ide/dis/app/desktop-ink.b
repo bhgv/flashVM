@@ -56,6 +56,13 @@ appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
         start++;
         width = 11;
         mode = Idedeskpane->StrokeTimed;
+    } else if (int bytes[start] == 'p') {
+        if (count != 3) {
+            return nil;
+        }
+        start++;
+        mode = Idedeskpane->StrokePivot;
+        limit = 3;
     } else if (int bytes[start] == 'm') {
         start++;
         mode = Idedeskpane->StrokeExtend;
@@ -82,4 +89,36 @@ appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
     stroke.points[stroke.used:] = bytes[start:];
     stroke.used += payload;
     return stroke;
+}
+
+
+# EN: Append one ticket-checked ASCII fragment. Continue reading until the last
+# packet (3), then submit the complete path or an explicit invalid field.
+# RU: Принять фрагмент ASCII с проверенным билетом. До последнего пакета (3)
+# читать дальше, затем передать целый путь или явно ошибочное поле.
+appendgeometry(desktop: ref DesktopState, event: ref Uibridge->Message): int
+{
+    data := array of byte event.text;
+    if (event.second == 0) {
+        desktop.geometrybytes = array[Idevector->MaxNodes*40+8] of byte;
+        desktop.geometryused = 0;
+    }
+    if (desktop.geometrybytes == nil || event.second != desktop.geometryused ||
+        len data == 0 || len data > len desktop.geometrybytes-desktop.geometryused) {
+        desktop.geometrybytes = nil;
+    } else {
+        desktop.geometrybytes[desktop.geometryused:] = data;
+        desktop.geometryused += len data;
+    }
+    if (event.first == 2) {
+        return 1;
+    }
+    event.text = "";
+    if (desktop.geometrybytes != nil) {
+        event.text = string desktop.geometrybytes[:desktop.geometryused];
+    }
+    desktop.geometrybytes = nil;
+    event.first = 0;
+    event.second = 0;
+    return 0;
 }

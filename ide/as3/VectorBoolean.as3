@@ -1,0 +1,304 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Split sampled SVG edges and trace oriented boundaries in the AS3 geometry worker.
+ * RU: Делить рёбра аппроксимации SVG и собирать направленные границы в потоке геометрии AS3.
+ */
+package desktop {
+    public final class VectorBoolean {
+
+
+        // EN: Combine filled paths in stacking order. Empty output is distinct from a refused job.
+        // RU: Объединить заливки по порядку наложения. Пустой результат отличается от отказа.
+        public static function combine(paths:*, operation:Number):String {
+            var edges:* = [];
+            var bands:* = [];
+            var output:* = [];
+            var i:Number = 0;
+            var j:Number = 0;
+            var edge:* = null;
+            var cuts:* = null;
+            var tested:Number = 0;
+            var part:* = null;
+            var seen:* = {};
+            var key:String = "";
+            if (operation < 0 || operation > 2 || paths.length < 2) {
+                return "";
+            }
+            for (i = 0; i < paths.length; i = i + 1) {
+                if (!VectorBoolean.sample(paths[i], i, edges, bands)) {
+                    return "";
+                }
+            }
+            for (i = 0; i < edges.length; i = i + 1) {
+                edge = edges[i];
+                cuts = VectorBoolean.split(edge, edges);
+                for (j = 1; j < cuts.length; j = j + 1) {
+                    tested = tested + 1;
+                    if (tested > 4096) {
+                        return "";
+                    }
+                    part = VectorBoolean.boundary(edge, cuts[j - 1], cuts[j], bands, paths.length, operation);
+                    if (part != null) {
+                        key = "e" + part[0] + "," + part[1] + "," + part[2] + "," + part[3];
+                        if (!seen[key]) {
+                            seen[key] = true;
+                            output.push(part);
+                        }
+                    }
+                }
+            }
+            return VectorBoolean.rings(output);
+        }
+
+
+        // EN: Append one nonzero segment and index its vertical extent for winding tests.
+        // RU: Добавить ненулевой отрезок и индексировать диапазон высот для проверки обхода.
+        private static function add(edges:*, bands:*, owner:Number, x:Number, y:Number, u:Number, v:Number):void {
+            if (x == u && y == v) {
+                return;
+            }
+            var edge:* = [x, y, u - x, v - y, owner, Math.min(x, u), Math.max(x, u), Math.min(y, v), Math.max(y, v)];
+            var entries:* = null;
+            var last:Number = Math.floor((edge[8] + 2400) / 32);
+            var i:Number = 0;
+            edges.push(edge);
+            if (y != v) {
+                for (i = Math.floor((edge[7] + 2400) / 32); i <= last; i = i + 1) {
+                    entries = bands[i];
+                    if (entries == null) {
+                        entries = [];
+                        bands[i] = entries;
+                    }
+                    entries.push(edge);
+                }
+            }
+        }
+
+
+        // EN: Close each fill implicitly and sample quadratic and cubic spans at sixteen intervals.
+        // RU: Неявно замкнуть заливки и разбить квадратичные и кубические кривые на 16 частей.
+        private static function sample(nodes:*, owner:Number, edges:*, bands:*):Boolean {
+            var x:Number = 0;
+            var y:Number = 0;
+            var firstX:Number = 0;
+            var firstY:Number = 0;
+            var startX:Number = 0;
+            var startY:Number = 0;
+            var n:* = null;
+            var u:Number = 0;
+            var v:Number = 0;
+            var s:Number = 0;
+            var t:Number = 0;
+            var step:Number = 0;
+            for (var i:Number = 0; i < nodes.length; i = i + 1) {
+                n = nodes[i];
+                if (n[0] == 0 || n[0] == 3) {
+                    VectorBoolean.add(edges, bands, owner, x, y, firstX, firstY);
+                    if (n[0] == 0) {
+                        firstX = n[1];
+                        firstY = n[2];
+                    }
+                    x = firstX;
+                    y = firstY;
+                } else if (n[0] == 1) {
+                    VectorBoolean.add(edges, bands, owner, x, y, n[1], n[2]);
+                    x = n[1];
+                    y = n[2];
+                } else {
+                    startX = x;
+                    startY = y;
+                    for (step = 1; step <= 16; step = step + 1) {
+                        t = step / 16;
+                        s = 1 - t;
+                        if (n[0] == 2) {
+                            u = s * s * startX + 2 * t * s * n[3] + t * t * n[1];
+                            v = s * s * startY + 2 * t * s * n[4] + t * t * n[2];
+                        } else {
+                            u = s*s*s*startX + 3*t*s*s*n[3] + 3*t*t*s*n[5] + t*t*t*n[1];
+                            v = s*s*s*startY + 3*t*s*s*n[4] + 3*t*t*s*n[6] + t*t*t*n[2];
+                        }
+                        VectorBoolean.add(edges, bands, owner, x, y, u, v);
+                        x = u;
+                        y = v;
+                    }
+                }
+                if (edges.length > 1024) {
+                    return false;
+                }
+            }
+            VectorBoolean.add(edges, bands, owner, x, y, firstX, firstY);
+            return edges.length <= 1024;
+        }
+
+
+        // EN: Insert one distinct interior parameter in ascending order.
+        // RU: Вставить уникальный внутренний параметр по возрастанию.
+        private static function insert(cuts:*, t:Number):void {
+            var i:Number = 1;
+            if (t <= 0.000001 || t >= 0.999999) {
+                return;
+            }
+            while (cuts[i] < t) {
+                i = i + 1;
+            }
+            if (t - cuts[i - 1] > 0.000001 && cuts[i] - t > 0.000001) {
+                cuts.splice(i, 0, t);
+            }
+        }
+
+
+        // EN: Split a segment at crossings and projected endpoints of coincident neighbours.
+        // RU: Разделить отрезок пересечениями и проекциями концов совпадающих соседей.
+        private static function split(a:*, edges:*):* {
+            var cuts:* = [0, 1];
+            var b:* = null;
+            var dx:Number = a[2];
+            var dy:Number = a[3];
+            var square:Number = dx * dx + dy * dy;
+            var x:Number = 0;
+            var y:Number = 0;
+            var area:Number = 0;
+            var u:Number = 0;
+            for (var i:Number = 0; i < edges.length; i = i + 1) {
+                b = edges[i];
+                if (a != b && b[5] <= a[6] && b[6] >= a[5] && b[7] <= a[8] && b[8] >= a[7]) {
+                    x = b[0] - a[0];
+                    y = b[1] - a[1];
+                    area = dx * b[3] - dy * b[2];
+                    if (Math.abs(area) > 0.0000001) {
+                        u = (x * dy - y * dx) / area;
+                        if (u >= -0.000001 && u <= 1.000001) {
+                            VectorBoolean.insert(cuts, (x * b[3] - y * b[2]) / area);
+                        }
+                    } else if (Math.abs(x * dy - y * dx) < 0.0000001) {
+                        VectorBoolean.insert(cuts, (x * dx + y * dy) / square);
+                        VectorBoolean.insert(cuts, ((x + b[2]) * dx + (y + b[3]) * dy) / square);
+                    }
+                }
+            }
+            return cuts;
+        }
+
+
+        // EN: Evaluate nonzero winding per operand in one horizontal band at the sampled point.
+        // RU: Вычислить ненулевой обход каждого операнда в одной полосе на высоте точки.
+        private static function inside(bands:*, count:Number, op:Number, x:Number, y:Number):Boolean {
+            var rows:* = bands[Math.floor((y + 2400) / 32)];
+            var winding:* = [];
+            var e:* = null;
+            var hits:Number = 0;
+            var i:Number = 0;
+            if (rows == null) {
+                return false;
+            }
+            for (i = 0; i < count; i = i + 1) {
+                winding.push(0);
+            }
+            for (i = 0; i < rows.length; i = i + 1) {
+                e = rows[i];
+                if (y >= e[7] && y < e[8] && e[0] + (y - e[1]) * e[2] / e[3] > x) {
+                    winding[e[4]] = winding[e[4]] + (e[3] > 0 ? 1 : -1);
+                }
+            }
+            for (i = 0; i < count; i = i + 1) {
+                if (winding[i] != 0) {
+                    hits = hits + 1;
+                }
+            }
+            return op == 0 ? hits > 0 : op == 1 ? winding[0] != 0 && hits == 1 : hits == count;
+        }
+
+
+        // EN: Keep an oriented interval only if its two sides differ after composition.
+        // RU: Оставить направленный интервал только при различии двух сторон результата.
+        private static function boundary(e:*, lo:Number, hi:Number, bands:*, count:Number, op:Number):* {
+            var x:Number = e[0] + e[2] * (lo + hi) / 2;
+            var y:Number = e[1] + e[3] * (lo + hi) / 2;
+            var step:Number = 0.00005 / Math.sqrt(e[2] * e[2] + e[3] * e[3]);
+            var left:Boolean = VectorBoolean.inside(bands, count, op, x - e[3]*step, y + e[2]*step);
+            var right:Boolean = VectorBoolean.inside(bands, count, op, x + e[3]*step, y - e[2]*step);
+            if (left == right) {
+                return null;
+            }
+            var ax:Number = Math.round(e[0] + e[2] * lo);
+            var ay:Number = Math.round(e[1] + e[3] * lo);
+            var bx:Number = Math.round(e[0] + e[2] * hi);
+            var by:Number = Math.round(e[1] + e[3] * hi);
+            if (ax == bx && ay == by) {
+                return null;
+            }
+            return left ? [ax, ay, bx, by, false] : [bx, by, ax, ay, false];
+        }
+
+
+        // EN: Follow unused directed edges by turn angle. Refuse an incomplete ring atomically.
+        // RU: Обойти свободные рёбра по углу поворота. Целиком отклонить незамкнутый результат.
+        private static function rings(edges:*):String {
+            var parts:* = [];
+            var first:* = null;
+            var e:* = null;
+            var next:* = null;
+            var candidate:* = null;
+            var turn:Number = 0;
+            var best:Number = 0;
+            var j:Number = 0;
+            var count:Number = 0;
+            var outgoing:* = {};
+            var key:String = "";
+            var list:* = null;
+            var i:Number = 0;
+            for (i = 0; i < edges.length; i = i + 1) {
+                e = edges[i];
+                key = "v" + e[0] + "," + e[1];
+                list = outgoing[key];
+                if (list == null) {
+                    list = [];
+                    outgoing[key] = list;
+                }
+                list.push(e);
+            }
+            for (i = 0; i < edges.length; i = i + 1) {
+                first = edges[i];
+                if (!first[4]) {
+                    parts.push("M", first[0], first[1]);
+                    count = 0;
+                    e = first;
+                    while (e != null) {
+                        e[4] = true;
+                        count = count + 1;
+                        if (e[2] == first[0] && e[3] == first[1]) {
+                            if (count < 3) {
+                                return "";
+                            }
+                            parts.push("Z");
+                            break;
+                        }
+                        parts.push("L", e[2], e[3]);
+                        list = outgoing["v" + e[2] + "," + e[3]];
+                        next = null;
+                        best = 7;
+                        if (list == null) {
+                            return "";
+                        }
+                        for (j = 0; j < list.length; j = j + 1) {
+                            candidate = list[j];
+                            if (!candidate[4]) {
+                                turn = Math.atan2(e[1] - e[3], e[0] - e[2]) -
+                                    Math.atan2(candidate[3] - candidate[1], candidate[2] - candidate[0]);
+                                turn = turn - 2 * Math.PI * Math.floor(turn / (2 * Math.PI));
+                                if (turn < best) {
+                                    best = turn;
+                                    next = candidate;
+                                }
+                            }
+                        }
+                        if (next == null) {
+                            return "";
+                        }
+                        e = next;
+                    }
+                }
+            }
+            return parts.length == 0 ? "-" : parts.join(" ") + " ";
+        }
+    }
+}

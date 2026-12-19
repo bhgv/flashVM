@@ -20,6 +20,8 @@ package desktop {
             return closedSearch;
         }
 
+        private var job:* = null; // EN/RU: AS3 geometry worker / поток геометрии AS3.
+        private var binding:*; // EN/RU: Shape, revision and count / контур, ревизия и число фигур.
         private var heading:*; // EN/RU: File operation label / заголовок файловой операции.
         public var pathInput:*; // EN/RU: Input path field / поле ввода пути.
         public var fileProblem:*; // EN/RU: Limbo diagnostic field / поле диагностики Limbo.
@@ -94,6 +96,9 @@ package desktop {
             }
             var mode:Number = Math.floor(value / 65536) % 4;
             if (mode == 3) {
+                if (value >= 16777216 && value < 83886080) {
+                    return 8 + Math.floor(value / 16777216);
+                }
                 if ((value & 8388608) != 0) {
                     return 8;
                 }
@@ -115,13 +120,24 @@ package desktop {
             title.text = mode == 2 ? "Save workspace file" : mode == 3 ? "Find text" :
                 mode == 4 ? "Find text to replace" : mode == 5 ? "Replace with" :
                 mode == 6 ? "SVG appearance" : mode == 7 ? "Rename layer" :
-                mode == 8 ? "Export SWF" : "Open workspace file";
+                mode == 8 ? "Export SWF" : mode == 9 ? "SVG bounds" :
+                mode == 10 ? "Union" : mode == 11 ? "Subtract" :
+                mode == 12 ? "Intersect" : "Open workspace file";
             accept.setCaption(mode == 2 ? "Save" : mode == 3 ? "Find" :
                 mode == 4 ? "Next" : mode == 5 ? "Replace" : mode == 8 ? "Export" : mode >= 6 ? "Apply" : "Open");
+            var description:* = initial;
+            var fields:* = null;
+            if (mode >= 9) {
+                fields = description.split("|");
+                this.binding = fields;
+                initial = fields[3];
+            }
             path.text = initial;
             note.text = mode == 6 ? "Fill, stroke, width, fill %, stroke %, gradient end. Use - for no color." :
                 mode == 7 ? "Begin with a letter or underscore. Use a unique name within this scene." :
-                mode == 8 ? "Choose a new .swf file in the workspace." : "";
+                mode == 8 ? "Choose a new .swf file in the workspace." :
+                mode == 9 ? "X, Y, W, H in SVG units. Include curve controls." :
+                mode >= 10 ? "Other filled paths, e.g. 2,3. Count from 1 at the back. Subtract from the backmost." : "";
             if (mode >= 3) {
                 this.visible = true;
                 parentStage.focus = path;
@@ -131,7 +147,7 @@ package desktop {
 
         // EN: Return a ticket-bound field submission or Escape, or empty while waiting.
         // RU: Вернуть ввод с билетом либо Escape, или пустую строку в ожидании ответа.
-        public function request(ticket:String, waiting:Boolean, accept:Boolean):String {
+        public function request(ticket:String, waiting:Boolean, accept:Boolean, sources:*, slot:Number):String {
             var input:* = this.pathInput;
             if (ticket == "" || waiting || (accept && input.text == "" && this.mode != 5)) {
                 return "";
@@ -139,8 +155,26 @@ package desktop {
             if (!accept) {
                 return "fvd1:00000004000000000000001b000000010000000000000000";
             }
+            var fields:* = this.binding;
+            var vectors:* = sources.vectors;
+            if (this.mode >= 9) {
+                this.job = new VectorGeometry(ticket, vectors, slot, this.mode, fields, input.text);
+                return "geometry";
+            }
             return "fvd1:000000010000000100010036" + ticket +
                 (this.mode >= 3 && this.mode <= 5 ? "00000001" : "00000000") + "00000000" + input.text;
+        }
+
+
+        // EN: Offer one completed geometry fragment on the credited desktop channel.
+        // RU: Передать один готовый фрагмент геометрии по каналу рабочего стола с кредитами.
+        public function pump(port:*):String {
+            var job:* = this.job;
+            var pending:String = job.pump(port);
+            if (pending == "") {
+                this.job = null;
+            }
+            return pending;
         }
 
 

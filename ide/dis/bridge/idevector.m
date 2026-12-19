@@ -64,7 +64,7 @@ Idevector: module
         base: array of ref Shape; # Original committed array for one active gesture.
         origin: Point; # Logical pointer-down position.
         mode: int; # 0 idle, 1 translate, 2 scale, 3 rotate, 4 nodes, 5 marquee.
-        handle: int; # Corner ordinal for scaling.
+        handle: int; # Corner ordinal for scaling, or packed rotation pivot + 1 (0 for centre).
         current: Point; # Last marquee position.
         bindings: array of int; # Overlay destination bindings to source control points.
         applied: Point; # Pointer represented by actual valid baseline geometry.
@@ -189,6 +189,11 @@ Idevector: module
     # Frozen SWLP1 text or diagnostic. AS3 retains clip sources next to its class bindings.
     # План SWLP1 или ошибка. Для AS3 исходники следуют за привязками классов клипов.
     sceneplan: fn(doc: ref Document, as3: int): (string, string);
+    # EN: Read bounds or suggested operand. Apply against the same selection in one Undo step.
+    # RU: Прочитать рамку или номер второго контура. Применить к тому же выделению одним шагом.
+    Bounds, Unite, Difference, Intersection: con iota;
+    geometryfield: fn(doc: ref Document, operation: int): string;
+    applygeometry: fn(doc: ref Document, operation: int, text: string): int;
     appearance: fn(doc: ref Document): string; # Six canonical fields for the selected path.
     applyappearance: fn(doc: ref Document, text: string): int; # One atomic appearance edit.
     paintcolor: fn(doc: ref Document, channel, rgb: int): int; # Selected fill (0), stroke (1) or gradient end (2).

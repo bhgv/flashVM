@@ -329,6 +329,7 @@ include "idevectorswlexport.b";
 include "idevectorfile.b";
 include "idevectorstyles.b";
 include "idevectorappearance.b";
+include "idevectorgeometry.b";
 include "idevectorimportmath.b";
 include "idevectorimportpath.b";
 include "idevectorimportarc.b";

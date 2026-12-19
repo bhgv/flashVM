@@ -138,10 +138,10 @@ editpick(doc: ref Document, x, y: int): int
 # Return conservative bounds including quadratic controls for one borrowed shape.
 editbounds(shape: ref Shape): (int, int, int, int)
 {
-    left := 1000;
-    top := 600;
-    right := 0;
-    bottom := 0;
+    left := 5000;
+    top := 3000;
+    right := -4000;
+    bottom := -2400;
     for (i := 0; i < len shape.nodes; i++) {
         n := shape.nodes[i];
         if (n.verb == Close) {

@@ -140,6 +140,8 @@ DesktopState: adt
     filetarget: int;               # Document slot retained by the file dialog / Номер окна, закреплённый за файловым диалогом.
     closing: int;                  # Dirty close target slot or zero / Номер закрываемого изменённого окна или ноль.
     field: ref Idefield->State;    # Current modal field state / Состояние поля открытого диалога.
+    geometrybytes: array of byte; # Ordered AS3 path under the modal ticket / путь AS3 текущего диалога.
+    geometryused: int; # Accepted ASCII byte count / число принятых байтов ASCII.
     fieldrevision: int;            # Captured vector revision / ревизия при открытии поля.
     fieldindex: int;               # Shape or layer index, or AS3 export flag / индекс контура, слоя или флаг экспорта AS3.
     fileticket: int;               # Active file chooser request identifier / Идентификатор запроса выбора файла.

@@ -234,6 +234,26 @@ package desktop {
         }
 
 
+        // EN: Match the modal revision to a live SVG owner before dispatching work.
+        // RU: Сверить ревизию диалога с открытым окном SVG перед отправкой задачи.
+        public function compute(slot:Number, revision:Number, request:String):* {
+            var owners:* = this.owners;
+            var owner:* = owners[slot];
+            return owner == null ? null : owner.compute(revision, request);
+        }
+
+
+        // EN: Route a guide command only to the focused, live pane.
+        // RU: Передать команду направляющих только активному открытому окну.
+        public function measure(slot:Number, action:String):void {
+            var owners:* = this.owners;
+            var owner:* = owners[slot];
+            if (owner != null) {
+                owner.measure(action);
+            }
+        }
+
+
         // EN: Resolve an exact current vector pane to its retained tool transform.
         // RU: Разрешить текущее векторное окно в сохранённое преобразование инструмента.
         public function drawing(pane:*):* {

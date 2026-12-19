@@ -187,3 +187,54 @@ picking()
     vector->pointer(lines,3,400,150);
     require(lines.edit.selected == 1,"20-unit contour boundary is inclusive");
 }
+
+
+# EN: Check hull edits, refusal, pivot and exact boolean results through the real owner.
+# RU: Проверить рамку, отказ, центр поворота и точные операции над контурами у владельца.
+geometryedits()
+{
+    source := "<svg><rect id='base' x='100' y='100' width='200' height='200' fill='#ff0000'/>" +
+        "<rect x='200' y='200' width='250' height='150' fill='#00ff00'/></svg>";
+    expected := array[] of {"100,100,350,250", "100,100,200,200", "200,200,100,100"};
+    paths := array[] of {"M 100 100 L 300 100 L 300 200 L 450 200 L 450 350 L 200 350 L 200 300 L 100 300 Z",
+        "M 100 100 L 300 100 L 300 200 L 200 200 L 200 300 L 100 300 Z",
+        "M 200 200 L 300 200 L 300 300 L 200 300 Z"};
+    for (op := vector->Unite; op <= vector->Intersection; op++) {
+        (status, doc) := vector->parse(source);
+        require(status == vector->Ok, "two filled paths");
+        doc.tool = vector->Select;
+        vector->pointer(doc, 1, 150, 150);
+        vector->pointer(doc, 3, 150, 150);
+        before := doc.shapes;
+        require(vector->geometryfield(doc, op) == "2" &&
+            vector->applygeometry(doc, op, "00000001" + paths[op-1]) == vector->Invalid && doc.shapes == before,
+            "cannot combine a path with itself");
+        require(vector->applygeometry(doc, op, "00000003" + paths[op-1]) == vector->Ok && len doc.shapes == 1 &&
+            doc.shapes[0].objectid == "base" && doc.shapes[0].color == 16rff0000 &&
+            vector->geometryfield(doc, vector->Bounds) == expected[op-1], "boolean bounds and identity");
+        saved := vector->svg(doc);
+        (readstatus, loaded) := vector->parse(saved);
+        require(readstatus == vector->Ok && vector->svg(loaded) == saved, "combined path reload");
+        require(vector->history(doc, 0) && doc.shapes == before && vector->history(doc, 1) &&
+            vector->svg(doc) == saved, "one combination undo and redo");
+    }
+    (status, doc) := vector->parse(source);
+    doc.tool = vector->Select;
+    vector->pointer(doc, 1, 120, 120);
+    vector->pointer(doc, 3, 120, 120);
+    before := doc.shapes;
+    require(vector->applygeometry(doc, vector->Bounds, "00000000M 10 20 L 30 40 Z ") == vector->Invalid &&
+        vector->applygeometry(doc, vector->Bounds, "00000000M 10 20 L 999999999 40 Z ") == vector->Invalid &&
+        doc.shapes == before && !doc.nundo, "rejected size preserves history");
+    require(vector->applygeometry(doc, vector->Bounds, "00000000M 30 40 L 150 40 L 150 150 L 30 150 Z ") == vector->Ok &&
+        vector->geometryfield(doc, vector->Bounds) == "30,40,120,110" && doc.nundo == 1,
+        "change position and size together");
+    require(vector->applygeometry(doc, vector->Bounds, "00000000M 30 40 L 150 40 L 150 150 L 30 150 Z ") == vector->Ok &&
+        doc.nundo == 1, "same bounds keep history");
+    # Rotate about (140,150) in the resized shape./ Поворот относительно (140,150).
+    vector->pointer(doc, 1, 90, 22);
+    doc.edit.handle = 1 + 140 + 1001*150;
+    vector->pointer(doc, 3, 268, 100);
+    require(doc.shapes[0].nodes[0].x == 250 && doc.shapes[0].nodes[0].y == 40 &&
+        doc.shapes[0].nodes[1].x == 250 && doc.shapes[0].nodes[1].y == 160, "custom rotation pivot");
+}
