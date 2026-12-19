@@ -172,7 +172,8 @@ void fvm_desktop_window_set_title(FVM_DesktopWindow *view, const char *title)
 
 
 /* EN/RU: See window.h. / См. window.h. */
-void fvm_desktop_window_stage_shortcuts(FVM_DesktopWindow *view, int enabled)
+void fvm_desktop_window_stage_shortcuts(FVM_DesktopWindow *view, int enabled, int handles_close)
 {
     view->stage_shortcuts = enabled;
+    view->stage_close = enabled && handles_close;
 }

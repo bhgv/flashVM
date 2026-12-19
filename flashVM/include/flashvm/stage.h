@@ -87,6 +87,13 @@ FVM_API FVM_Result fvm_stage_set_background(FVM_Context *, FVM_RasterColor);
 FVM_API FVM_Result fvm_stage_clear_background(FVM_Context *);
 
 
+/* EN: Notify the active AVM2 Stage of an opted-in native window close request.
+ * The embedding host keeps the window alive until its application acknowledges shutdown.
+ * RU: Уведомить активную Stage AVM2 о запросе закрытия окна после подключения обработчика.
+ * Хост удерживает окно до подтверждения завершения приложением. */
+FVM_API FVM_Result fvm_stage_request_close(FVM_Context *);
+
+
 /* Coalesce an explicit host redraw request, independently of ActionScript event eligibility.
      * Owner thread only; no allocation, callbacks, GC roots, rendering or timeline advancement.
      * INVALID_ARGUMENT during destruction/collection/release; existing pending state is preserved. */

@@ -54,6 +54,11 @@ FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, doub
 FVM_Result secondary_stage_click(FVM_Context *context, double x, double y, FVM_ExecutionWorkScope &work);
 
 
+/* [GC:] EN: Notify the active Stage of an opted-in native window close.
+ * RU: Уведомить активную Stage о запросе закрытия нативного окна. */
+FVM_Result window_stage_close(FVM_Context *context, FVM_ExecutionWorkScope &work);
+
+
 /* [GC:] EN: Retire any pressed target and emit a nonbubbling cancel to the active Stage.
  * RU: Освободить цель нажатия и послать активной Stage невсплывающую отмену. */
 FVM_Result cancel_primary_pointer(FVM_Context *context, FVM_ExecutionWorkScope &work);

@@ -127,6 +127,22 @@ static FVM_Result enable_notifications(FVM_Context *context, FVM_Object *object,
 }
 
 
+/* EN: Opt the paired view in to acknowledging native window close requests.
+ * RU: Передать подтверждение закрытия нативного окна парному представлению. */
+static FVM_Result enable_window_close(FVM_Context *context, FVM_Object *object, unsigned argc,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    (void)args;
+    (void)state;
+    if (argc != 0)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    fvm_value_boolean(out, 1);
+    return fvm_object_set(context, object, "windowCloseInStage", out);
+}
+
+
 /* EN/RU: See player_terminal.h. / См. player_terminal.h. */
 int fvm_styxrpc_player_terminal_enabled(FVM_Context *context)
 {
@@ -186,6 +202,11 @@ FVM_Result fvm_styxrpc_player_terminal(FVM_Context *context, StyxRpcTerminal *te
     if (status == FVM_OK)
     {
         status = fvm_object_define_method_rooted(context, object.object, "enableNotifications", enable_notifications,
+            NULL, NULL);
+    }
+    if (status == FVM_OK)
+    {
+        status = fvm_object_define_method_rooted(context, object.object, "enableWindowClose", enable_window_close,
             NULL, NULL);
     }
     if (status == FVM_OK)

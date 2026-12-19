@@ -44,7 +44,6 @@ package {
         private var gesture:PaneGesture; // EN/RU: Window pointer capture / захват указателя окном.
         private var sources:WorkspaceSources; // EN/RU: Source exchanges / обмен снимками исходника.
         private var activeSlot:Number = 0; // EN/RU: Focused slot or zero / окно с фокусом или ноль.
-
         // EN/RU: Create desktop controls / создать контролы рабочего стола.
         public function DesktopView() {
             super();
@@ -86,12 +85,13 @@ package {
             inputStage.addEventListener("cancel", gestures.cancelPointer);
             var port:* = StyxTerminal;
             this.terminal = port;
+            var closeTools:* = this.commands;
             if (port != null) {
+                closeTools.watchWindow(inputStage, port);
                 port.enableNotifications(this.terminalEvent);
             }
             trace("Dis IDE AS3 view ready");
         }
-
         // EN/RU: Scroll or zoom from desktop or window chrome / прокрутить или масштабировать стол с фона или рамки.
         private function scrollTable(event:MouseEvent):void {
             var confirm:* = this.confirmation;
@@ -102,7 +102,6 @@ package {
                 this.waiting = this.pending != "";
             }
         }
-
         // EN/RU: Route a stage click to window chrome or its control / направить нажатие по рамке или контролу.
         private function handleClick(event:MouseEvent):void {
             var pane:* = event.target;
@@ -179,14 +178,12 @@ package {
                 }
             }
         }
-
         // EN/RU: Toggle the rail menu / переключить меню панели.
         private function toggle(button:ToolbarButton):void {
             var menu:* = this.popup;
             menu.toggleLeft(button, button == this.filesButton ? "files" : button == this.buildButton ? "build" : "help");
             this.updateMenu();
         }
-
         // EN/RU: Update actions for the committed view / обновить команды опубликованного снимка.
         private function updateMenu():void {
             var menu:* = this.popup;
@@ -198,7 +195,6 @@ package {
             var menu:* = this.popup;
             menu.dismiss();
         }
-
         // EN/RU: Queue ChromeTool for the committed view / поставить ChromeTool для показанного снимка.
         private function requestTool(action:String):void {
             var sources:* = this.sources;
@@ -225,7 +221,6 @@ package {
                 this.waiting = true;
             }
         }
-
         // EN/RU: Route keyboard input / маршрутизировать клавиатурный ввод.
         private function handleKey(event:KeyboardEvent):void {
             var confirm:* = this.confirmation;
@@ -282,7 +277,6 @@ package {
                 }
             }
         }
-
         // EN/RU: Drain frames and select repaint or delay / принять кадры и выбрать отрисовку или задержку.
         private function terminalEvent():* {
             this.redraw = false;
@@ -303,6 +297,13 @@ package {
             var changed:Boolean = sources.update(this.activeSlot, !this.waiting && this.fileTicket == "" && !confirm.visible);
             var tools:* = this.commands;
             var result:Number = 0;
+            var close:Number = tools.windowCloseAction(this.waiting || this.ticket == "", this.fileTicket != "", confirm.visible);
+            if (close == 1) {
+                this.finishDialog(false);
+            } else if (close == 2) {
+                gesture.cancelPointer(null);
+                this.requestTool("00000007");
+            }
             if (tools.active()) {
                 result = sources.status();
                 if (result < 0) {
@@ -444,7 +445,6 @@ package {
                 this.redraw = true;
             }
         }
-
         // EN/RU: Release acknowledged commands / снять ожидание подтверждённых команд.
         private function releaseCommands():void {
             var tools:* = this.commands;
@@ -465,7 +465,6 @@ package {
             this.updateMenu();
             this.redraw = true;
         }
-
         // EN/RU: Start local pointer capture / начать локальный захват указателя.
         private function beginDrag(event:MouseEvent):void {
             var gesture:* = this.gesture;

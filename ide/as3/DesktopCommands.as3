@@ -7,6 +7,7 @@ package desktop {
     import flash.text.TextField;
 
     public final class DesktopCommands extends Sprite {
+        private var closeRequested:Boolean = false; // EN/RU: Deferred native close / отложенное закрытие.
         private var action:String = ""; // EN/RU: Waiting tool code / код ожидающей команды.
         private var languageTicket:String = ""; // EN/RU: Awaited language receipt / ожидаемое подтверждение языка.
         private var point:String = ""; // EN/RU: Exact breakpoint coordinate / точная координата точки останова.
@@ -56,6 +57,35 @@ package desktop {
             this.addChild(this.inspector);
             this.disWatch = new DisWatch();
             this.addChild(this.disWatch);
+        }
+
+
+        // EN: Enable the close route only with a paired player that exposes it.
+        // RU: Подключить закрытие в плеере, который поддерживает этот маршрут.
+        public function watchWindow(stage:*, port:*):void {
+            if (port.enableWindowClose != null) {
+                stage.addEventListener("close", this.requestWindowClose);
+                port.enableWindowClose();
+            }
+        }
+
+        // EN: Defer native close until file dialogs and document uploads can be resolved.
+        // RU: Отложить закрытие до завершения диалогов и передачи исходников.
+        public function requestWindowClose(event:*):void {
+            this.closeRequested = true;
+        }
+
+        // EN: Wait for an existing barrier. Cancel a file prompt before dispatching Quit.
+        // RU: Дождаться текущего обмена. Перед выходом отменить файловый диалог.
+        public function windowCloseAction(waiting:Boolean, file:Boolean, confirm:Boolean):Number {
+            if (!this.closeRequested || waiting) {
+                return 0;
+            }
+            if (file) {
+                return 1;
+            }
+            this.closeRequested = false;
+            return confirm ? 0 : 2;
         }
 
 

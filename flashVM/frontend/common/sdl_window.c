@@ -67,6 +67,7 @@ struct FVM_DesktopWindow
     int file_gesture;               /* One permission within physical click or key dispatch. */
 #endif
     int direct_input;               /* The scene pulls copied native input from the ordered FIFO. */
+    int stage_close;                /* The paired Stage owns the native close request. */
     int stage_shortcuts;            /* The paired stage handles Escape and clipboard shortcuts. */
     unsigned int clipboard_key;     /* Clipboard shortcut being delivered to the paired stage. */
 #if defined(_WIN32) && defined(SDL_VIDEO_DRIVER_WINDOWS)
@@ -946,7 +947,7 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
     }
     if (event->type == SDL_QUIT || (event->type == SDL_WINDOWEVENT && event->window.event == SDL_WINDOWEVENT_CLOSE))
     {
-        if (view->direct_input)
+        if (view->direct_input || view->stage_close)
         {
             queue_input(view, FVM_DESKTOP_EVENT_CLOSE, FVM_MOUSE_EVENT_MOVE, 0, 0);
             return 1;
@@ -1298,6 +1299,15 @@ FVM_Result fvm_desktop_window_pump_clip_input(
             result = root && !blocked_text_input(view) ?
                 deliver_text_packet(view, context, &event, &composition_ended) : FVM_OK;
             SDL_free(event.extended_composition);
+            if (result != FVM_OK)
+            {
+                break;
+            }
+            continue;
+        }
+        if (event.kind == FVM_DESKTOP_EVENT_CLOSE)
+        {
+            result = fvm_stage_request_close(context);
             if (result != FVM_OK)
             {
                 break;

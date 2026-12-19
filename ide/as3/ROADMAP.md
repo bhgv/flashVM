@@ -227,6 +227,13 @@ The AS3 Setup shelf selects English or Russian for the shell, welcome
 screen, shelf and object menus. The SDL replay compares the localized
 caption before and after restart together with the saved theme and font.
 
+The AS3 desktop acknowledges native window close after resolving the
+file field or dirty-editor confirmation. SDL tests a file dialog and a
+dirty source, including Cancel followed by Discard, in both modes.
+One installed x86-64 replay opened the same SVG over inherited Styx
+sockets in the sequence AS2 → AS3 → AS2 in both VM modes. Repeat runs of
+the classic view still need stabilization.
+
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and
 debugger. Commands travel through the existing typed channels. AS3 owns
@@ -248,14 +255,13 @@ presentation packages. SWF 9 is the AS3 target.
 
 **Remaining acceptance**
 
-- Finish the gesture and inspector matrix, including crash reports and
-  shutdown with outstanding requests.
+- Finish the remaining gesture and inspector scenarios, including crash reports
+  and shutdown with pending debugger operations.
 - Add a library view for browsing definitions and editing artwork and keys in
   nested MovieClip timelines.
 - Verify zoom and physical touch before release.
-- Run the same workflows in the installed AS2 and AS3 packages, record timings
-  and peak memory on the x86-64, arm64 and riscv64 targets, and verify switching
-  back to AS2 before making AS3 the default.
+- Compare input latency and frame time under matching workloads, complete the
+  installed-package matrix on x86-64, arm64 and riscv64, then make AS3 the default.
 
 ## Checks for each stage
 

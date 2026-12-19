@@ -29,3 +29,17 @@ FVM_Result cancel_primary_pointer(FVM_Context *context, FVM_ExecutionWorkScope &
     }
     return result == FVM_OK ? dispatch_native_event(*stage, PointerCancel, work) : result;
 }
+
+
+/* [GC:] EN/RU: See input_events.hpp. / См. input_events.hpp. */
+FVM_Result window_stage_close(FVM_Context *context, FVM_ExecutionWorkScope &work)
+{
+    FVM_Object *stage = 0;
+    const FVM_Result result = input_stage(context, stage);
+    if (result != FVM_OK || !stage)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope root(context, stage);
+    return dispatch_native_event(*stage, SocketClose, work); /* Standard Event.CLOSE spelling. */
+}

@@ -9,7 +9,7 @@
 static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
 {
     FVM_Value object, serial, enabled, callback;
-    int direct = 0;
+    int direct = 0, shortcuts, closes;
     unsigned long owner = 0;
     if (fvm_get_global(c, "hostInput", &object) == FVM_OK && object.type == FVM_VALUE_OBJECT &&
         fvm_object_get(c, object.object, "serial", &serial) == FVM_OK && serial.type == FVM_VALUE_NUMBER &&
@@ -46,9 +46,11 @@ static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
 #endif
     }
     fvm_desktop_window_host_input(view->window, direct);
-    fvm_desktop_window_stage_shortcuts(view->window,
-        fvm_get_global(c, "styxTerminal", &object) == FVM_OK && object.type == FVM_VALUE_OBJECT &&
+    shortcuts = fvm_get_global(c, "styxTerminal", &object) == FVM_OK && object.type == FVM_VALUE_OBJECT &&
         fvm_object_get(c, object.object, "onTerminalEvent", &callback) == FVM_OK &&
-        fvm_styxrpc_player_avm2_callback(c, &callback));
+        fvm_styxrpc_player_avm2_callback(c, &callback);
+    closes = shortcuts && fvm_object_get(c, object.object, "windowCloseInStage", &enabled) == FVM_OK &&
+        enabled.type == FVM_VALUE_BOOLEAN && enabled.boolean;
+    fvm_desktop_window_stage_shortcuts(view->window, shortcuts, closes);
     return direct;
 }

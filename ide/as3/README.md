@@ -64,6 +64,10 @@ Editing the buffer or moving the caret clears the corresponding suggestions.
 The [AS2 presentation](../as2/) provides the full editor. Both variants use
 `desktop-paired.dis`.
 
+The native window close button uses the same workspace shutdown as
+**Files → Quit**. An open file dialog is cancelled first. Unsaved source
+is synchronized and prompts for confirmation before its editor retires.
+
 **Build → Compile** checks the live source. **Build → Build** links the project
 using unsaved named dependencies. **Error** returns to the diagnostic range in
 the matching editor revision, and **Log** shows the compiler report. F7 builds

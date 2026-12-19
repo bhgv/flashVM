@@ -106,9 +106,9 @@ typedef struct FVM_DesktopHostEvent
  * RU: Выбрать опрос событий сценой, сбросив события прошлого режима при переключении. */
 void fvm_desktop_window_host_input(FVM_DesktopWindow *, int enabled);
 
-/* EN: Deliver Escape and admit clipboard shortcuts through paired stage input. SDL owner only.
- * RU: Передавать Escape и принимать команды буфера через ввод парной сцены. Только поток SDL. */
-void fvm_desktop_window_stage_shortcuts(FVM_DesktopWindow *view, int enabled);
+/* EN: Route paired Escape, clipboard shortcuts and opted-in close requests on the SDL owner.
+ * RU: Доставлять Escape, команды буфера и запрос закрытия парной сцене в потоке SDL. */
+void fvm_desktop_window_stage_shortcuts(FVM_DesktopWindow *view, int enabled, int handles_close);
 
 
 /* EN: Copy/pop the oldest opted-in event matching kind (zero accepts any).

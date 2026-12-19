@@ -146,7 +146,7 @@ size_t extension_method_arity(FVM_Context *context, FVM_Object *object, const FV
         return extension_arity(name, refs);
     }
 #endif
-    const ExtensionMethod terminal[] = {{"send", 2}, {"recv", 1}, {"enableNotifications", 1},
+    const ExtensionMethod terminal[] = {{"send", 2}, {"recv", 1}, {"enableNotifications", 1}, {"enableWindowClose", 0},
         {"openMoviePreview", 1}, {"tickMoviePreview", 1}, {"closeMoviePreview", 1},
         {"openMovieDebug", 4}, {"controlMovieDebug", 3}, {"setMovieDebugPoint", 4},
         {"readMovieDebugPage", 2}, {"selectMovieDebugTask", 2}, {"editMovieDebugValue", 6},
