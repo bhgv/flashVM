@@ -191,6 +191,15 @@ package desktop {
         }
 
 
+        // EN: Keep the movie's own commands above the modal preview and retire them on close.
+        // RU: Показывать команды ролика поверх модального просмотра и снимать их при закрытии.
+        public function debugProfile():String {
+            var inspector:* = this.inspector;
+            var source:* = this.sourceView;
+            return !this.debugging ? "" : source.visible ? "debug-source" : inspector.profile();
+        }
+
+
         // EN: Use the most recently displayed stop token for guest debugger controls.
         // RU: Передать отладчику гостя номер последней показанной остановки.
         public function keyMovie(event:KeyboardEvent):Boolean {
@@ -204,7 +213,7 @@ package desktop {
             var source:* = this.sourceView;
             var tasks:* = this.tasks;
             if (source.visible) {
-                if (event.ctrlKey && (event.keyCode == 67 || event.keyCode == 86 || event.keyCode == 88)) {
+                if (event.ctrlKey && (event.keyCode == 65 || event.keyCode == 67 || event.keyCode == 86 || event.keyCode == 88)) {
                     source.clipboard(port, event.keyCode);
                     event.preventDefault();
                 } else if (event.keyCode == 118) {
@@ -221,7 +230,7 @@ package desktop {
                 return true;
             }
             if (this.debugging && inspector.editingValue()) {
-                if (inspector.editKey(event.keyCode, port, guest)) {
+                if (inspector.editKey(event.keyCode, event.ctrlKey, port, guest)) {
                     event.preventDefault();
                 }
                 return true;

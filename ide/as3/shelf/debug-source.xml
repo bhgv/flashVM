@@ -1,0 +1,9 @@
+<shelf>
+  <command label="Apply" label_ru="Применить" action="accept" />
+  <command label="Back" label_ru="Назад" action="close" />
+  <command label="Copy" label_ru="Копировать" action="copy" />
+  <command label="Cut" label_ru="Вырезать" action="cut" />
+  <command label="Paste" label_ru="Вставить" action="paste" />
+  <command label="Stop" label_ru="Стоп" action="stop" />
+  <command label="Select all" label_ru="Выбрать всё" action="select" />
+</shelf>

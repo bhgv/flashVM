@@ -37,6 +37,7 @@ static int watch_row(const char *expected)
  * RU: Дождаться видимого состояния перед отправкой следующего события ввода. */
 static void edit_watch(SDL_Renderer *renderer)
 {
+    static int canceled;  /* Reopen the same scalar after canceling a shelf edit. */
     static int restarted; /* Recheck the initialized scalar in the replacement task. */
     const int restart = getenv("FVM_RESTART_DURING_WATCH_EDIT") != NULL;
     const int stop_during_write = getenv("FVM_STOP_DURING_WATCH_EDIT") != NULL;
@@ -82,14 +83,14 @@ static void edit_watch(SDL_Renderer *renderer)
         {
             return;
         }
-        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        inspector_action(3, SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
         break;
     case 5:
         if (!stopped_location(renderer) || stopped_location(renderer) == first_stop)
         {
             return;
         }
-        chord(SDLK_F12, SDL_SCANCODE_F12, KMOD_CTRL);
+        inspector_action(0, SDLK_F12, SDL_SCANCODE_F12, KMOD_CTRL);
         break;
     case 6:
         if (heading != 0x506178)
@@ -97,13 +98,13 @@ static void edit_watch(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 opened the retained Dis Watch graph");
-        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;
     case 7:
         row = watch_row("count  word  0x29");
         if (row < 0)
         {
-            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+            inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
             return;
         }
         if (restarted)
@@ -115,18 +116,26 @@ static void edit_watch(SDL_Renderer *renderer)
         }
         for (int index = 0; index < row; ++index)
         {
-            chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+            inspector_action(1, SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
         }
-        chord(SDLK_F2, SDL_SCANCODE_F2, KMOD_NONE);
+        inspector_action(8, SDLK_F2, SDL_SCANCODE_F2, KMOD_NONE);
         break;
     case 8:
         if (editor != 0x32465b)
         {
             return;
         }
-        select_all();
+        if (!canceled && getenv("FVM_REPLAY_INSPECTOR_SHELF") != NULL)
+        {
+            canceled = 1;
+            type_text("51");
+            inspector_action(1, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+            step = 21;
+            return;
+        }
+        inspector_action(2, SDLK_a, SDL_SCANCODE_A, KMOD_CTRL);
         type_text("invalid");
-        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        inspector_action(0, SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
         break;
     case 9:
         if (notice != 0x673f48 || (stop_during_write && pixel(renderer, 301, 543) != 0x30445b))
@@ -134,9 +143,37 @@ static void edit_watch(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 received a typed Dis Watch refusal");
-        select_all();
+        inspector_action(2, SDLK_a, SDL_SCANCODE_A, KMOD_CTRL);
         type_text("99");
-        chord(SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
+        if (canceled)
+        {
+            inspector_action(2, SDLK_a, SDL_SCANCODE_A, KMOD_CTRL);
+            inspector_action(4, SDLK_x, SDL_SCANCODE_X, KMOD_CTRL);
+        }
+        step = 20;
+        return;
+    case 21:
+        if (editor == 0x32465b)
+        {
+            return;
+        }
+        inspector_action(8, SDLK_F2, SDL_SCANCODE_F2, KMOD_NONE);
+        step = 8;
+        return;
+    case 20:
+        if (canceled)
+        {
+            char *text = SDL_GetClipboardText();
+            const int copied = text != NULL && !strcmp(text, "99");
+            SDL_free(text);
+            if (!copied)
+            {
+                return;
+            }
+            inspector_action(5, SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
+        }
+        step = 9;
+        inspector_action(0, SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
         if (getenv("FVM_CLOSE_DURING_WATCH_EDIT") != NULL)
         {
             puts("PASS native close queued with a Dis scalar write");
@@ -162,17 +199,17 @@ static void edit_watch(SDL_Renderer *renderer)
         {
             return;
         }
-        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;
     case 11:
         if (watch_row("count  word  0x63") < 0)
         {
-            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+            inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
             return;
         }
         puts("PASS AS3 read back the edited Dis scalar from Watch");
         first_stop = stopped_location(renderer);
-        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        inspector_action(10, SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
         break;
     case 12:
         location = stopped_location(renderer);
@@ -181,7 +218,7 @@ static void edit_watch(SDL_Renderer *renderer)
             return;
         }
         second_stop = location;
-        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        inspector_action(10, SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
         break;
     case 13:
         location = stopped_location(renderer);
@@ -189,16 +226,16 @@ static void edit_watch(SDL_Renderer *renderer)
         {
             return;
         }
-        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;
     case 14:
         if (watch_row("count  word  0x64") < 0)
         {
-            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+            inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
             return;
         }
         puts("PASS AS3 stepped over an increment using the edited Dis scalar");
-        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+        inspector_action(13, SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
         break;
     case 15:
         if (heading == 0x506178 || stopped_location(renderer))
@@ -225,7 +262,7 @@ static void edit_watch(SDL_Renderer *renderer)
         }
         restarted = 1;
         first_stop = stopped_location(renderer);
-        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        inspector_action(3, SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
         step = 4;
         break;
     default:

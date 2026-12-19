@@ -67,6 +67,14 @@ package desktop {
         }
 
 
+        // EN: Route Apply and Cancel only to an open scalar editor.
+        // RU: Направлять применение и отмену только открытому редактору скаляра.
+        public function profile():String {
+            var editor:* = this.editor;
+            return editor.visible ? "debug-edit" : "debug-dis-watch";
+        }
+
+
         // EN: Identify an inspector request whose result may precede a deferred lifecycle action.
         // RU: Определить ожидаемый ответ, за которым может следовать команда завершения.
         public function outstanding():Boolean {
@@ -144,6 +152,9 @@ package desktop {
                     this.closeEdit();
                 } else {
                     editor.type = "input";
+                    if (this.visible) {
+                        InspectorShelf.clipboard(editor, null, 65);
+                    }
                     this.message("Value rejected. Check its type and the current stop.", true);
                 }
             }
@@ -238,6 +249,9 @@ package desktop {
                 return "handled";
             }
             if (editor.visible) {
+                if (!this.pending && event.ctrlKey && InspectorShelf.clipboard(editor, port, code)) {
+                    return "handled";
+                }
                 if (code == 13 || code == 118) {
                     return maySend && this.prepareEdit() ? "00000041" : "handled";
                 }
@@ -318,6 +332,7 @@ package desktop {
             var replacement:String = DisWatchData.replacement(editor.text, target[4]);
             var previous:String = target[4] ? "73" + (target[3] == "-" ? "" : target[3]) : target[3];
             if (replacement == "") {
+                InspectorShelf.clipboard(editor, null, 65);
                 this.message("Enter one value within the Watch scalar limit.", true);
                 return false;
             }

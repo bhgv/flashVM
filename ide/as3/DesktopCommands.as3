@@ -77,6 +77,20 @@ package desktop {
             }
         }
 
+
+        // EN: Poll archive, report and guest once per turn. Keep a short delay while source or transport work remains.
+        // RU: Опросить архив, отчёт и гостя один раз за такт. Сократить паузу при работе с исходником или каналом.
+        public function nextTurn(rail:*, movie:*, port:*, modal:Boolean, redraw:Boolean, busy:Boolean):* {
+            var archive:* = this.attachedSources;
+            var delay:* = archive.turn();
+            var report:Number = this.reportTurn();
+            if (rail.turn(movie, port, this, modal) || delay === true || redraw || report == 0) {
+                return true;
+            }
+            return busy || delay == 20 ? 20 : this.reportDelay(movie.delay(), report);
+        }
+
+
         // EN: Poll the report if the connected host supplies the report service.
         // RU: Проверить отчёт при наличии службы отчётов у подключённого хоста.
         public function reportTurn():Number {
@@ -246,6 +260,22 @@ package desktop {
                 return ctrl ? "00000032" : shift ? "0000002a" : "00000029";
             }
             return "";
+        }
+
+
+        // EN: Select the visible inspector or the session controls for the attached owner.
+        // RU: Выбрать видимый инспектор либо команды сеанса подключённого владельца.
+        public function debugProfile():String {
+            var dis:* = this.disWatch;
+            var inspect:* = this.inspector;
+            var archive:* = this.attachedSources;
+            if (this.localDebug) {
+                return dis.visible ? dis.profile() : "debug-dis";
+            }
+            if (!this.flashDebug) {
+                return "";
+            }
+            return inspect.visible ? "debug-remote-watch" : archive.visible ? "debug-archive" : "debug-remote";
         }
 
 

@@ -71,8 +71,13 @@ int fvm_desktop_window_copy_text(FVM_DesktopWindow *, const char *, size_t);
  * RU: Прочитать системный буфер заданного предельного размера в значение VM, включая пустой текст. */
 FVM_Result fvm_desktop_window_paste_text(FVM_DesktopWindow *, FVM_Context *, FVM_Value *);
 
-/* EN: Consume the paired stage's current paste key or its copy/cut input gesture.
- * RU: Использовать текущую клавишу вставки или жест копирования/вырезания. */
+#define FVM_DESKTOP_CLIPBOARD_CLICK (~0U) /* Paired primary release, distinct from every native key code. */
+
+
+/* EN: Consume a single paired clipboard action during its input callback. A primary release
+ * accepts either direction. A shortcut accepts only the direction indicated by its key.
+ * RU: Принять одну команду буфера парного стола в обработчике ввода. Отпускание основной
+ * кнопки допускает оба направления, сочетание клавиш — только указанное клавишей. */
 int fvm_desktop_window_clipboard_key(FVM_DesktopWindow *view, int reading);
 
 /* EN: Ask the OS to open an HTTPS documentation URL on the SDL owner.

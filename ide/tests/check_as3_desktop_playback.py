@@ -96,7 +96,11 @@ def main():
     closing.add_argument("--close-edit", action="store_true", help="close a local Debug Movie during a Watch edit")
     closing.add_argument("--close-watch", action="store_true", help="close a local Debug Movie with a Watch page queued")
     parser.add_argument("--tasks", action="store_true", help="switch between independent SWF guest tasks")
+    parser.add_argument("--inspector-shelf", action="store_true", help="click the contextual debugger column instead of using inspector shortcuts")
     args = parser.parse_args()
+    os.environ.pop("FVM_REPLAY_INSPECTOR_SHELF", None)
+    if args.inspector_shelf:
+        os.environ["FVM_REPLAY_INSPECTOR_SHELF"] = "1"
     close_guest = args.close_watch or args.close_edit
     if args.tasks and (args.apply or args.watch or close_guest):
         parser.error("--tasks uses a separate guest from Apply and Watch")

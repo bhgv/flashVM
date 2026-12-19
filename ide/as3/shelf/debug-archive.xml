@@ -1,0 +1,10 @@
+<shelf>
+  <command label="Back" label_ru="Назад" action="close" />
+  <command label="Next file" label_ru="След. файл" action="next-file" />
+  <command label="Prev file" label_ru="Пред. файл" action="prev-file" />
+  <command label="Select all" label_ru="Выбрать всё" action="select" />
+  <command label="Copy" label_ru="Копировать" action="copy" />
+  <command label="Set break" label_ru="Поставить" action="set" />
+  <command label="Clear break" label_ru="Снять точку" action="clear" />
+  <command label="Detach" label_ru="Отключить" action="detach" />
+</shelf>

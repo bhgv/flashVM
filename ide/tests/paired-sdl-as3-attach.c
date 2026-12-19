@@ -6,6 +6,7 @@
 #include "paired-sdl-as3-input.h"
 #include <dlfcn.h>
 #include <stdint.h>
+#include "paired-sdl-as3-inspector.inc"
 
 static int stage;           /* Number of admitted replay transitions. */
 static uint32_t first_stop; /* Visible location of the first external breakpoint. */
@@ -98,22 +99,22 @@ static void advance(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 attached to the separately mounted FlashVM");
-        chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
+        inspector_action(6, SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
         break;
     case 3:
         if (pixel(renderer, 797, 79) != 0x395769)
         {
             return;
         }
-        chord(SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_CTRL);
+        inspector_action(1, SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_CTRL);
         break;
     case 4:
         if (pixel(renderer, 797, 79) != 0x395769)
         {
             return;
         }
-        select_all();
-        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        inspector_action(3, SDLK_a, SDL_SCANCODE_A, KMOD_CTRL);
+        inspector_action(4, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;
     case 5:
         if (!copied("trace(42);"))
@@ -121,8 +122,16 @@ static void advance(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 copied the unexecuted embedded source before Start");
-        chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
-        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+        inspector_action(0, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+        stage = 20;
+        break;
+    case 21:
+        if (pixel(renderer, 797, 79) == 0x395769)
+        {
+            return;
+        }
+        stage = 5;
+        inspector_action(1, SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
         break;
     case 6:
         first_stop = stopped(renderer);
@@ -131,14 +140,14 @@ static void advance(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 continued the attached FlashVM to its source breakpoint");
-        chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
+        inspector_action(6, SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
         break;
     case 7:
         if (pixel(renderer, 797, 79) != 0x395769)
         {
             return;
         }
-        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        inspector_action(4, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;
     case 8:
         if (!copied("profileProbe(node);"))
@@ -146,13 +155,21 @@ static void advance(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 selected the exact attached breakpoint line");
-        chord(SDLK_F9, SDL_SCANCODE_F9, KMOD_SHIFT);
+        inspector_action(6, SDLK_F9, SDL_SCANCODE_F9, KMOD_SHIFT);
         break;
     case 9:
         if (pixel(renderer, 797, 79) != 0x335144) { return; }
         puts("PASS AS3 cleared the attached breakpoint from embedded source");
-        chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
-        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        inspector_action(0, SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+        stage = 21;
+        break;
+    case 22:
+        if (pixel(renderer, 797, 79) == 0x335144)
+        {
+            return;
+        }
+        stage = 9;
+        inspector_action(3, SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
         break;
     case 10:
         location = stopped(renderer);
@@ -161,25 +178,25 @@ static void advance(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 stepped the attached FlashVM to another source location");
-        chord(SDLK_F12, SDL_SCANCODE_F12, KMOD_CTRL);
+        inspector_action(0, SDLK_F12, SDL_SCANCODE_F12, KMOD_CTRL);
         break;
     case 11:
         if (pixel(renderer, 797, 79) != 0x506178)
         {
             return;
         }
-        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;
     case 12:
         if (!watch_has("value  [+]"))
         {
-            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+            inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
             return;
         }
-        chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
-        chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
-        chord(SDLK_RIGHT, SDL_SCANCODE_RIGHT, KMOD_NONE);
-        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        inspector_action(1, SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+        inspector_action(1, SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+        inspector_action(2, SDLK_RIGHT, SDL_SCANCODE_RIGHT, KMOD_NONE);
+        inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;
     case 13:
         if (!watch_has("field00  1000") || watch_has("field30  1030"))
@@ -188,7 +205,7 @@ static void advance(SDL_Renderer *renderer)
         }
         watch_stop = stopped(renderer);
         puts("PASS AS3 browsed a copied object in attached FlashVM Watch");
-        chord(SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
+        inspector_action(4, SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
         if (getenv("FVM_CLOSE_ATTACHED_WATCH") != NULL)
         {
             close_native_window(renderer);
@@ -196,7 +213,7 @@ static void advance(SDL_Renderer *renderer)
             stage = 18;
             break;
         }
-        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;
     case 14:
         if (!watch_has("field30  1030") || stopped(renderer) != watch_stop)
@@ -205,18 +222,17 @@ static void advance(SDL_Renderer *renderer)
             {
                 ++page_probes;
                 SDL_SetClipboardText("");
-                chord(SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
+                inspector_action(4, SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
             }
-            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+            inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
             return;
         }
         puts("PASS AS3 read another page from the same attached stop");
-        chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
-        chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
+        inspector_action(9, SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
         break;
     case 15:
         if (pixel(renderer, 797, 79) != 0x395769) { return; }
-        chord(SDLK_F9, SDL_SCANCODE_F9, KMOD_NONE);
+        inspector_action(5, SDLK_F9, SDL_SCANCODE_F9, KMOD_NONE);
         if (getenv("FVM_CLOSE_ATTACHED_POINT") != NULL)
         {
             close_native_window(renderer);
@@ -227,8 +243,7 @@ static void advance(SDL_Renderer *renderer)
     case 16:
         if (pixel(renderer, 797, 79) != 0x335144) { return; }
         puts("PASS AS3 set a breakpoint from the selected embedded source line");
-        chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
-        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+        inspector_action(7, SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
         break;
     case 17:
         if (stopped(renderer) || pixel(renderer, 978, 15) == 0x335144)

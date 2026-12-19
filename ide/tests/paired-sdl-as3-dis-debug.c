@@ -6,6 +6,7 @@
 #include "paired-sdl-as3-input.h"
 #include <dlfcn.h>
 #include <stdint.h>
+#include "paired-sdl-as3-inspector.inc"
 
 static int step;            /* Number of admitted replay transitions. */
 static uint32_t first_stop;  /* Raster fingerprint of the original debugger location. */
@@ -76,7 +77,7 @@ static void advance(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 started a local Dis task and reached a retained stop");
-        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        inspector_action(3, SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
         break;
     case 5:
         location = stopped_location(renderer);
@@ -86,7 +87,7 @@ static void advance(SDL_Renderer *renderer)
         }
         second_stop = location;
         puts("PASS AS3 stepped to a new Dis location");
-        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_CTRL | KMOD_SHIFT);
+        inspector_action(5, SDLK_F5, SDL_SCANCODE_F5, KMOD_CTRL | KMOD_SHIFT);
         break;
     case 6:
         location = stopped_location(renderer);
@@ -95,7 +96,7 @@ static void advance(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 restarted the local Dis task and reached a new retained stop");
-        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+        inspector_action(6, SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
         break;
     case 7:
         if (stopped_location(renderer) || pixel(renderer, 978, 15) == 0x335144)

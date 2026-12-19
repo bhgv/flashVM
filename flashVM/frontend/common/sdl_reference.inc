@@ -115,7 +115,7 @@ int fvm_desktop_window_open_reference(FVM_DesktopWindow *view, const char *text,
 int fvm_desktop_window_clipboard_key(FVM_DesktopWindow *view, int reading)
 {
     unsigned int key = view ? view->clipboard_key : 0;
-    if ((reading && key == 'V') || (!reading && (key == 'C' || key == 'X')))
+    if (key == FVM_DESKTOP_CLIPBOARD_CLICK || (reading && key == 'V') || (!reading && (key == 'C' || key == 'X')))
     {
         view->clipboard_key = 0;
         return 1;

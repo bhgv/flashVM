@@ -132,6 +132,8 @@ package desktop {
             this.pointPending = false;
             this.points = rebuilt ? this.restored : [];
             if (!rebuilt) {
+                this.open = true;
+                this.watchShown = false;
                 this.unavailable = 0;
             }
             this.restoring = null;
@@ -335,6 +337,16 @@ package desktop {
         }
 
 
+        // EN: Choose visible guest commands for the current stop and focused control.
+        // RU: Выбрать команды гостя для текущей остановки и контрола в фокусе.
+        public function profile():String {
+            if (this.valueTarget != null) {
+                return "debug-edit";
+            }
+            return !this.visible ? "debug-movie" : this.watchShown ? "debug-movie-watch" : "debug-stack";
+        }
+
+
         // EN: Report modal scalar input so the parent can leave ordinary typing to TextField.
         // RU: Сообщить о вводе скаляра, чтобы родитель передал обычный ввод TextField.
         public function editingValue():Boolean {
@@ -375,12 +387,15 @@ package desktop {
 
         // EN: Submit or discard a scalar draft, keeping a refused write available to correct.
         // RU: Передать или отбросить черновик скаляра. При отказе оставить его для исправления.
-        public function editKey(code:Number, port:*, guest:*):Boolean {
+        public function editKey(code:Number, ctrl:Boolean, port:*, guest:*):Boolean {
             var input:* = this.valueInput;
             var title:* = this.location;
             var target:* = this.valueTarget;
             if (this.valueAccepted) {
                 return code == 27 || code == 118;
+            }
+            if (ctrl && InspectorShelf.clipboard(input, port, code)) {
+                return true;
             }
             if (code == 27) {
                 this.hideValue();
@@ -395,6 +410,7 @@ package desktop {
                 input.type = "dynamic";
                 title.text = "Reading edited Watch values";
             } else {
+                InspectorShelf.clipboard(input, port, 65);
                 input.backgroundColor = 0x623b36;
                 title.text = "Value refused   F7 retry   Esc cancel";
             }

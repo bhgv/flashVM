@@ -1,0 +1,158 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Keep a contextual debugger column next to the ordinary XML shelf.
+ * RU: Показывать контекстную колонку отладчика рядом с основной полкой XML.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.events.KeyboardEvent;
+    import flash.events.MouseEvent;
+
+
+    // EN: Use the existing keyboard dispatcher so both input paths share session and credit checks.
+    // RU: Общий диспетчер клавиш проверяет сеанс и кредиты для обоих способов ввода.
+    public final class InspectorShelf extends Sprite {
+        private var rail:*; // EN/RU: Reusable XML controls / переиспользуемые контролы XML.
+        private var invoke:*; // EN/RU: Bound command handler / обработчик команд стола.
+        private var actions:*; // EN/RU: Descriptor, key code, Ctrl, Shift / имя, код клавиши, Ctrl, Shift.
+        private var current:String = ""; // EN/RU: Last presented profile / показанный профиль.
+
+
+        // EN: Bind a desktop callback for the lifetime of the display owner.
+        // RU: Сохранить обработчик на срок работы владельца отображения.
+        public function InspectorShelf(handler:*) {
+            super();
+            this.visible = false;
+            this.mouseEnabled = false;
+            this.invoke = handler;
+            var controls:* = new RightShelf();
+            controls.inspectorColumn();
+            this.rail = controls;
+            this.addChild(controls);
+            this.addEventListener("click", this.choose);
+            this.actions = [
+                ["resume", 116, false, false],
+                ["pause", 117, false, false],
+                ["step", 122, false, false],
+                ["over", 122, false, true],
+                ["stop", 116, false, true],
+                ["detach", 116, false, true],
+                ["restart", 116, true, true],
+                ["stack", 122, true, false],
+                ["summary", 122, true, false],
+                ["watch", 123, true, false],
+                ["locals", 123, true, false],
+                ["source", 71, true, false],
+                ["set", 120, false, false],
+                ["clear", 120, false, true],
+                ["next-task", 84, true, false],
+                ["prev-task", 84, true, true],
+                ["up", 38, false, false],
+                ["down", 40, false, false],
+                ["open", 39, false, false],
+                ["back", 37, false, false],
+                ["more", 34, false, false],
+                ["copy", 67, true, false],
+                ["edit", 113, false, false],
+                ["accept", 118, false, false],
+                ["cancel", 27, false, false],
+                ["close", 27, false, false],
+                ["older", 40, true, false],
+                ["newer", 38, true, false],
+                ["caller", 40, false, false],
+                ["callee", 38, false, false],
+                ["next-file", 34, true, false],
+                ["prev-file", 33, true, false],
+                ["select", 65, true, false],
+                ["cut", 88, true, false],
+                ["paste", 86, true, false]
+            ];
+        }
+
+
+        // EN: Handle text commands on the retained field after a shelf click changes focus.
+        // RU: Обработать команды текста в сохранённом поле после смены фокуса щелчком по полке.
+        public static function clipboard(field:*, port:*, code:Number):Boolean {
+            var text:* = field.text;
+            var value:* = null;
+            var screen:* = field.stage;
+            if (code != 65 && code != 67 && code != 86 && code != 88) {
+                return false;
+            }
+            if (screen != null) {
+                screen.focus = field;
+            }
+            if (code == 65) {
+                field.setSelection(0, field.length);
+                return true;
+            }
+            if (port == null || port.editorClipboard == null) {
+                return true;
+            }
+            if (code == 86 && field.type == "input") {
+                value = port.editorClipboard(null);
+                if (value is String && value != "") {
+                    field.replaceSelectedText(value.split("\r\n").join("\n").split("\r").join("\n"));
+                }
+            } else if ((code == 67 || code == 88) && field.selectionBeginIndex != field.selectionEndIndex) {
+                if (port.editorClipboard(text.substring(field.selectionBeginIndex, field.selectionEndIndex)) &&
+                    code == 88 && field.type == "input") {
+                    field.replaceSelectedText("");
+                }
+            }
+            return true;
+        }
+
+
+        // EN: Follow the language selected for the main shelf.
+        // RU: Принять язык основной полки.
+        public function language(russian:Boolean):void {
+            var controls:* = this.rail;
+            controls.language(russian);
+        }
+
+
+        // EN: Apply the same palette as the adjacent workspace controls.
+        // RU: Применить палитру соседних контролов стола.
+        public function theme(value:Number):void {
+            var controls:* = this.rail;
+            controls.theme(value);
+        }
+
+
+        // EN: Poll the guest once and reconcile the column after session changes. Modal prompts take priority.
+        // RU: Опросить гостя один раз и обновить колонку для сеанса. Модальный диалог имеет приоритет.
+        public function turn(movie:*, port:*, tools:*, modal:Boolean):Boolean {
+            var changed:Boolean = movie.turn(port);
+            var profile:String = modal ? "" : movie.visible ? movie.debugProfile() : tools.debugProfile();
+            var controls:* = this.rail;
+            if (this.current == profile) {
+                return changed;
+            }
+            this.current = profile;
+            this.visible = profile != "";
+            if (this.visible) {
+                controls.show(profile);
+            }
+            return true;
+        }
+
+
+        // EN: Resolve only a displayed action and invoke the desktop handler without posting another stage event.
+        // RU: Выполнить только показанную команду через обработчик стола без повторной отправки события на сцену.
+        private function choose(event:MouseEvent):void {
+            var controls:* = this.rail;
+            var name:String = controls.choose(event.target, null, null, 0);
+            var actions:* = this.actions;
+            var entry:* = null;
+            var callback:* = this.invoke;
+            event.stopPropagation();
+            for (var index:Number = 0; index < actions.length; index = index + 1) {
+                entry = actions[index];
+                if (entry[0] == name) {
+                    callback(new KeyboardEvent("keyDown", false, true, 0, entry[1], 0, entry[2], false, entry[3]));
+                    return;
+                }
+            }
+        }
+    }
+}

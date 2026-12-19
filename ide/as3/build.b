@@ -174,7 +174,7 @@ init()
 shelfinputs(sys: Sys, files: Idefileops, inputs: array of (string, array of byte)):
     array of (string, array of byte)
 {
-    classes := array[] of {"RightShelf.as3", "ShelfMenuSpec.as3", "ShelfActions.as3", "WorkspaceFrame.as3", "SceneObjectMenu.as3", "VectorRasters.as3", "WorkspaceCrashReport.as3", "CrashSource.as3"};
+    classes := array[] of {"RightShelf.as3", "ShelfMenuSpec.as3", "ShelfActions.as3", "WorkspaceFrame.as3", "SceneObjectMenu.as3", "VectorRasters.as3", "WorkspaceCrashReport.as3", "CrashSource.as3", "InspectorShelf.as3"};
     combined := array[len inputs + len classes + 1] of (string, array of byte);
     combined[:] = inputs;
     for (i := 0; i < len classes; i++) {
@@ -184,9 +184,16 @@ shelfinputs(sys: Sys, files: Idefileops, inputs: array of (string, array of byte
         }
         combined[len inputs + i] = ("/project/desktop/" + classes[i], data);
     }
-    profiles := array[] of {"desktop", "source", "clip-source", "vector", "scene", "clip-timeline", "clip-artwork", "clip-preview", "terminal", "inspector"};
+    profiles := array[] of {"desktop", "source", "clip-source", "vector", "scene", "clip-timeline", "clip-artwork", "clip-preview", "terminal", "inspector",
+        "debug-dis", "debug-remote", "debug-movie", "debug-stack", "debug-dis-watch", "debug-remote-watch", "debug-movie-watch", "debug-edit", "debug-source", "debug-archive"};
     source := "package desktop { public final class ShelfProfiles { public static function description(profile:String):String {\n";
     for (i = 0; i < len profiles; i++) {
+        # EN: Keep the two descriptor sets in separate FIR expression tables.
+        # RU: Разместить два набора описаний в отдельных таблицах выражений FIR.
+        if (profiles[i] == "debug-dis") {
+            source += "return ShelfProfiles.inspection(profile); }\n";
+            source += "public static function inspection(profile:String):String {\n";
+        }
         path := "shelf/" + profiles[i] + ".xml";
         (status, data) := readasset(sys, files, path, 8192);
         if (status != Idefileops->Ok || len data == 0) {

@@ -1,0 +1,14 @@
+<shelf>
+  <command label="Watch" label_ru="Значения" action="watch" />
+  <command label="Continue" label_ru="Дальше" action="resume" />
+  <command label="Pause" label_ru="Пауза" action="pause" />
+  <command label="Step into" label_ru="Шаг внутрь" action="step" />
+  <command label="Step over" label_ru="Шаг через" action="over" />
+  <command label="Detach" label_ru="Отключить" action="detach" />
+  <command label="Source" label_ru="Исходник" action="source" />
+  <command label="Next task" label_ru="След. задача" action="next-task" />
+  <command label="Prev task" label_ru="Пред. задача" action="prev-task" />
+  <command label="Set break" label_ru="Поставить" action="set" />
+  <command label="Clear break" label_ru="Снять точку" action="clear" />
+  <command label="Summary" label_ru="Сводка" action="summary" />
+</shelf>

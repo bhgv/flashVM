@@ -10,14 +10,14 @@ static int await_watch_row(const char *entry)
     const int row = watch_row(entry);
     if (row < 0)
     {
-        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
     }
     return row;
 }
 
 
-/* EN: Expand the array through the normal Watch keyboard controls.
- * RU: Раскрыть массив штатными клавишами Watch. */
+/* EN: Expand the array through the normal Watch controls.
+ * RU: Раскрыть массив штатными командами Watch. */
 static int expand_watch_array(const char *caption)
 {
     char *text = SDL_GetClipboardText();
@@ -25,7 +25,7 @@ static int expand_watch_array(const char *caption)
     SDL_free(text);
     if (!ready)
     {
-        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         return 0;
     }
     const int row = await_watch_row("items  array  [+]");
@@ -35,9 +35,9 @@ static int expand_watch_array(const char *caption)
     }
     for (int move = 0; move < row; ++move)
     {
-        chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+        inspector_action(1, SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
     }
-    chord(SDLK_RIGHT, SDL_SCANCODE_RIGHT, KMOD_NONE);
+    inspector_action(2, SDLK_RIGHT, SDL_SCANCODE_RIGHT, KMOD_NONE);
     return 1;
 }
 
@@ -61,12 +61,12 @@ static void page_watch(SDL_Renderer *renderer)
         if (!location || location == first_stop)
             return;
         second_stop = location;
-        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        inspector_action(3, SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
         break;
     case 6:
         if (!location || location == second_stop)
             return;
-        chord(SDLK_F12, SDL_SCANCODE_F12, KMOD_CTRL);
+        inspector_action(0, SDLK_F12, SDL_SCANCODE_F12, KMOD_CTRL);
         break;
     case 7:
         if (pixel(renderer, 805, 72) != 0x506178 || !expand_watch_array("Probe.init:8\n"))
@@ -78,7 +78,7 @@ static void page_watch(SDL_Renderer *renderer)
         if (check_lifecycle && pixel(renderer, restarted ? 301 : 194, 543) != 0x30445b)
             return;
         puts("PASS AS3 opened the first copied Dis array rows");
-        chord(SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
+        inspector_action(4, SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
         if (check_lifecycle)
         {
             if (restarted)
@@ -105,14 +105,14 @@ static void page_watch(SDL_Renderer *renderer)
     case 9:
         if (await_watch_row("[39]  word  ") < 0 || watch_row("[47]  word  ") >= 0)
             return;
-        chord(SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
+        inspector_action(4, SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
         break;
     case 10:
         if (await_watch_row("[47]  word  0x4d") < 0 || watch_row("[31]  word  ") < 0)
             return;
         puts("PASS AS3 appended consecutive pages to the retained Dis array");
         first_stop = location;
-        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        inspector_action(10, SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
         break;
     case 11:
         if (!location || location == first_stop || !expand_watch_array("Probe.init:9\n"))
@@ -122,7 +122,7 @@ static void page_watch(SDL_Renderer *renderer)
         if (await_watch_row("[47]  word  0x4d") < 0 || watch_row("[39]  word  ") < 0)
             return;
         puts("PASS AS3 restored queried Dis array pages at the next retained stop");
-        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+        inspector_action(13, SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
         break;
     case 13:
         if (location || pixel(renderer, 805, 72) == 0x506178)
@@ -145,7 +145,7 @@ static void page_watch(SDL_Renderer *renderer)
         SDL_SetClipboardText("");
         restarted = 1;
         first_stop = location;
-        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        inspector_action(3, SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
         step = 4;
         break;
     default:

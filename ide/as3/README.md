@@ -91,6 +91,17 @@ An isolated guest thread owns the movie VM. The AS3 desktop receives copied
 frames and trace output, translates pointer coordinates, and joins the guest
 when you close the preview. [Preview binding](../../flashVM/include/flashvm/movie_preview.h)
 
+Start a debugger to show an extra column on the right shelf. Open
+**Watch**, select a row with **Up** or **Down**, then choose **Open** to
+inspect a child or **Next page** to read more values. **Parent** goes up
+one level. **Caller** and **Callee** change frames. For a writable scalar,
+choose **Edit value**, enter a replacement, then **Apply** or **Cancel**.
+A refused write selects the draft for correction. The attached FlashVM
+inspector is read-only. Choose **Source** to browse the embedded files.
+**Detach** leaves the external target alive. In Debug Movie, **Locals**
+returns from Watch to the stack and breakpoint controls. The [XML files](shelf)
+use the desktop language. The main shelf flyout takes precedence while open.
+
 With a Limbo source active, **Build → Debug** or F5 builds the live
 source and stops an IDE-owned Dis task at entry. The header shows the selected
 task and instruction. F5 continues, F6 pauses, F11 steps into the next source

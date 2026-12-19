@@ -96,7 +96,7 @@ static int resume_debug_movie(SDL_Renderer *renderer)
             return 0;
         }
         puts("PASS AS3 installed a mapped SWF breakpoint");
-        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+        inspector_action(1, SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
         fflush(stdout);
         ++debug_phase;
         return 0;
@@ -110,7 +110,7 @@ static int resume_debug_movie(SDL_Renderer *renderer)
     {
         first_stop = stop;
         puts("PASS AS3 Debug Movie stopped at entry");
-        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        inspector_action(3, SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
     }
     else
     {
@@ -124,7 +124,7 @@ static int resume_debug_movie(SDL_Renderer *renderer)
         click(415, 422);
         select_all();
         type_text(line);
-        chord(SDLK_F9, SDL_SCANCODE_F9, KMOD_NONE);
+        inspector_action(9, SDLK_F9, SDL_SCANCODE_F9, KMOD_NONE);
     }
     fflush(stdout);
     ++debug_phase;
@@ -174,8 +174,8 @@ static void paste_replacement(void)
         fputs("Cannot populate the debugger test clipboard\n", stderr);
         exit(2);
     }
-    select_all();
-    chord(SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
+    inspector_action(6, SDLK_a, SDL_SCANCODE_A, KMOD_CTRL);
+    inspector_action(4, SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
 }
 
 
@@ -191,7 +191,7 @@ static int apply_draft(SDL_Renderer *renderer)
         }
         puts("PASS AS3 rejected an invalid draft while the old guest remained stopped");
         paste_replacement();
-        chord(SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
+        inspector_action(0, SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
     }
     else if (inspect_phase == 5)
     {
@@ -201,7 +201,7 @@ static int apply_draft(SDL_Renderer *renderer)
             return 0;
         }
         puts("PASS AS3 installed a rebuilt SWF at its entry stop");
-        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+        inspector_action(1, SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
     }
     else if (inspect_phase == 6)
     {
@@ -218,7 +218,7 @@ static int apply_draft(SDL_Renderer *renderer)
             return 0;
         }
         puts("PASS AS3 restored the breakpoint in the rebuilt SWF");
-        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+        inspector_action(1, SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
     }
     fflush(stdout);
     ++inspect_phase;
@@ -248,7 +248,7 @@ static int inspect_breakpoint(SDL_Renderer *renderer, int apply)
         }
         callee_locals = locals;
         puts("PASS AS3 Debug Movie stopped inside the nested pointer handler");
-        chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+        inspector_action(11, SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
         break;
     case 1:
         if (watch_phase == 0 && (!locals || locals == callee_locals))
@@ -260,14 +260,14 @@ static int inspect_breakpoint(SDL_Renderer *renderer, int apply)
             return 0;
         }
         puts("PASS AS3 showed different locals after selecting the caller");
-        chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
+        inspector_action(6, SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
         break;
     case 2:
         if (pixel(renderer, 802, 116) != 0x395769)
         {
             return 0;
         }
-        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        inspector_action(2, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;
     case 3:
     {
@@ -282,11 +282,11 @@ static int inspect_breakpoint(SDL_Renderer *renderer, int apply)
         if (apply)
         {
             type_text(")");
-            chord(SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
+            inspector_action(0, SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
         }
         else
         {
-            chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
+            inspector_action(1, SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
         }
         break;
     }
@@ -295,7 +295,7 @@ static int inspect_breakpoint(SDL_Renderer *renderer, int apply)
         {
             return 0;
         }
-        chord(SDLK_F9, SDL_SCANCODE_F9, KMOD_SHIFT);
+        inspector_action(10, SDLK_F9, SDL_SCANCODE_F9, KMOD_SHIFT);
         break;
     case 5:
         if (pixel(renderer, 795, 427) != 0x395769)
@@ -303,7 +303,7 @@ static int inspect_breakpoint(SDL_Renderer *renderer, int apply)
             return 0;
         }
         puts("PASS AS3 cleared the SWF breakpoint");
-        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+        inspector_action(1, SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
         break;
     default:
         return 0;
@@ -352,12 +352,12 @@ static void advance(SDL_Renderer *renderer)
             if (!debug_phase)
             {
                 if (!stopped_title(renderer)) { return; }
-                chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+                inspector_action(1, SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
                 ++debug_phase;
                 return;
             }
             if (!check_tasks(renderer)) { return; }
-            chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+            inspector_action(5, SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
             step = 8;
             break;
         }

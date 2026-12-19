@@ -15,7 +15,7 @@ package {
     import desktop.WorkspaceDialog;
     import desktop.WorkspaceSources;
     import desktop.WorkspaceLayout;
-    import desktop.WorkspaceGroup;
+    import desktop.InspectorShelf;
     import desktop.WorkspaceMovie;
 
     // EN/RU: Own the SWF 9 desktop view / владеть представлением рабочего стола SWF 9.
@@ -70,6 +70,8 @@ package {
             this.addChild(this.confirmation);
             this.movie = new WorkspaceMovie();
             this.addChild(this.movie);
+            menu.debugRail = new InspectorShelf(this.handleKey);
+            this.addChild(menu.debugRail);
             this.sources = new WorkspaceSources();
             this.gesture = new PaneGesture();
             this.addEventListener("click", this.handleClick);
@@ -318,11 +320,9 @@ package {
             if (!gesture.captured() && this.pending != "" && port.send(this.pending)) {
                 this.pending = gesture.nextInk();
             }
-            var movie:* = this.movie;
-            var archive:* = tools.attachedSources.turn();
-            var report:Number = tools.reportTurn();
-            return movie.turn(port) || archive === true || changed || this.redraw || report == 0 ? true :
-                sources.busy() || archive == 20 || this.pending != "" ? 20 : tools.reportDelay(movie.delay(), report);
+            var menu:* = this.popup;
+            return tools.nextTurn(menu.debugRail, this.movie, port, this.fileTicket != "" || confirm.visible || menu.expanded(),
+                changed || this.redraw, sources.busy() || this.pending != "");
         }
         // EN/RU: Route staged replies and dialog refusals / передать части снимка и отказы диалога.
         private function receiveFrame(frame:String):void {

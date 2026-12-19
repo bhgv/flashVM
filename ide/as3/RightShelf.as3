@@ -7,6 +7,7 @@ package desktop {
     import flash.text.TextField;
 
     public final class RightShelf extends Sprite {
+        private var span:Number = 60; // EN/RU: Rail width in stage pixels / ширина полки в пикселях сцены.
         private var parser:*;               // EN/RU: Reusable descriptor reader / постоянный декодер дескрипторов.
         private var xml:String = "";         // EN/RU: Last committed descriptor / последний принятый дескриптор.
         private var rows:*;                  // EN/RU: Menu tree for current focus / дерево меню текущего фокуса.
@@ -44,12 +45,30 @@ package desktop {
             this.theme(0);
         }
 
+
+        // EN: Report when the main flyout occupies the inspector column.
+        // RU: Сообщить, когда подменю основной полки занимает колонку инспектора.
+        public function expanded():Boolean {
+            var panel:* = this.panel;
+            return panel.visible;
+        }
+
+
+        // EN: Reserve the column beside the main shelf before installing the first profile.
+        // RU: Выделить колонку рядом с основной полкой до установки первого профиля.
+        public function inspectorColumn():void {
+            this.span = 114;
+            this.x = 826;
+            this.theme(0);
+        }
+
+
         // EN: Repaint the rail surface while retaining the current widgets.
         // RU: Перерисовать фон полки, сохранив текущие виджеты.
         public function theme(theme:Number):void {
             this.graphics.clear();
             this.graphics.beginFill(theme == 1 ? 0x171d28 : 0x202e40);
-            this.graphics.drawRect(0, 0, 60, 560);
+            this.graphics.drawRect(0, 0, this.span, 560);
             this.graphics.endFill();
         }
 
@@ -116,7 +135,7 @@ package desktop {
         private function reconcile(parent:*, earlier:*, entries:*, objects:*, rail:Boolean):void {
             var left:Number = rail ? 5 : 4;
             var top:Number = rail ? 8 : 4;
-            var available:Number = rail ? 50 : 262;
+            var available:Number = rail ? this.span - 10 : 262;
             var width:Number = 0;
             var x:Number = 0;
             var y:Number = 0;

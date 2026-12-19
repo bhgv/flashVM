@@ -321,12 +321,20 @@ acknowledgement fails the check. [CI](../../.github/workflows/desktop-packages.y
 uses native x86-64 and arm64 jobs and an emulated RV64 userspace. All use
 SDL dummy. Record physical input and timing independently.
 
+The [inspector shelf](InspectorShelf.as3) shares the keyboard command
+dispatcher with ten XML profiles. The [descriptor check](../tests/check_inspector_shelf.py)
+checks both languages and all 35 action names against the handler table.
+Run the Dis, Debug Movie and attachment replays above with
+`--inspector-shelf` to click the controls. Omit the option for keyboard input.
+The replays compare actual Watch data, copied source lines, stopped tasks
+and acknowledgements. The [installed matrix run](https://github.com/bhgv/flashVM/actions/runs/50541220692)
+passed the native x86-64 and arm64 launcher checks at v0.2406.
+
 **Remaining acceptance**
 
-- Check the visible equivalents of inspector keyboard commands.
 - Verify zoom and physical touch before release.
 - Repeat timing on physical targets and complete the installed-package
-  matrix on arm64 and riscv64. Then make AS3 the default.
+  matrix on riscv64. Then make AS3 the default.
 
 ## Checks for each stage
 

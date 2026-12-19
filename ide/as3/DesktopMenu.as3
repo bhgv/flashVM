@@ -15,6 +15,7 @@ package desktop {
         private var items:*; // EN/RU: All action targets in stable order / цели команд в устойчивом порядке.
         private var commands:*; // EN/RU: Limbo tool code for each action / код инструмента Limbo для каждой команды.
         private var selection:Number = -1; // EN/RU: Keyboard row or none / строка клавиатуры или нет.
+        public var debugRail:*; // EN/RU: Adjacent debugger controls / кнопки отладчика рядом с полкой.
         private var shelf:*; // EN/RU: Contextual right shelf / контекстная правая полка.
         private var bindings:*; // EN/RU: Descriptor-to-command bindings / привязки дескрипторов к командам.
         private var trigger:* = null; // EN/RU: Selected left rail button / выбранная кнопка левой панели.
@@ -58,6 +59,14 @@ package desktop {
                              "0000003f", "00000003", "0000002f", "00000030", "00000006",
                              "0000003e", "00000031", "00000040", "00000025", "00000011",
                              "0000002e", "00000033", "tutorials"];
+        }
+
+
+        // EN: Hide debugger actions while the main shelf spans both columns.
+        // RU: Скрыть команды отладки, пока основное меню занимает обе колонки.
+        public function expanded():Boolean {
+            var shelf:* = this.shelf;
+            return shelf.expanded();
         }
 
         // EN: Attach the cold-start card below menus and modal controls on the shell.
@@ -114,6 +123,8 @@ package desktop {
                 button.setCaption(labels[index]);
             }
             shelf.language(russian);
+            var debug:* = this.debugRail;
+            debug.language(russian);
             welcome.language(russian);
             objects.language(russian);
         }
@@ -155,12 +166,14 @@ package desktop {
             var objects:* = this.objects;
             var shelf:* = this.shelf;
             var message:String = wire.substr(53);
+            var debug:* = this.debugRail;
             var theme:Number = VectorDrawing.word(wire, 37);
             if (code == "00010044") {
                 objects.notice(message, theme == 1);
             } else {
                 WorkspaceLayout.paintShell(shell, theme);
                 shelf.theme(theme);
+                debug.theme(theme);
                 sources.editorSize(VectorDrawing.word(wire, 45));
                 if (message != "") {
                     objects.notice(message, false);

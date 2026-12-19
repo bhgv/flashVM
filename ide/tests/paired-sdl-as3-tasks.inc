@@ -41,7 +41,7 @@ static int check_tasks(SDL_Renderer *renderer)
             return 0;
         }
         timeline = running;
-        chord(SDLK_t, SDL_SCANCODE_T, KMOD_CTRL);
+        inspector_action(6, SDLK_t, SDL_SCANCODE_T, KMOD_CTRL);
         break;
     case 1:
         if (!running || running == timeline)
@@ -49,7 +49,7 @@ static int check_tasks(SDL_Renderer *renderer)
             return 0;
         }
         puts("PASS AS3 selected an independent Debug Movie worker");
-        chord(SDLK_F6, SDL_SCANCODE_F6, KMOD_NONE);
+        inspector_action(2, SDLK_F6, SDL_SCANCODE_F6, KMOD_NONE);
         click(227, 140);
         break;
     case 2:
@@ -58,14 +58,14 @@ static int check_tasks(SDL_Renderer *renderer)
             return 0;
         }
         worker_stop = stopped;
-        chord(SDLK_t, SDL_SCANCODE_T, KMOD_CTRL | KMOD_SHIFT);
+        inspector_action(8, SDLK_t, SDL_SCANCODE_T, KMOD_CTRL | KMOD_SHIFT);
         break;
     case 3:
         if (running != timeline)
         {
             return 0;
         }
-        chord(SDLK_t, SDL_SCANCODE_T, KMOD_CTRL);
+        inspector_action(6, SDLK_t, SDL_SCANCODE_T, KMOD_CTRL);
         break;
     case 4:
         if (stopped != worker_stop)
@@ -73,7 +73,7 @@ static int check_tasks(SDL_Renderer *renderer)
             return 0;
         }
         puts("PASS AS3 returned to the worker's same stop without pausing the timeline");
-        chord(SDLK_t, SDL_SCANCODE_T, KMOD_CTRL | KMOD_SHIFT);
+        inspector_action(8, SDLK_t, SDL_SCANCODE_T, KMOD_CTRL | KMOD_SHIFT);
         break;
     default:
         return running == timeline;

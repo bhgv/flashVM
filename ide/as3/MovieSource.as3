@@ -331,22 +331,7 @@ package desktop {
         // RU: Копировать, вырезать или вставлять через буфер рабочего стола согласно режиму исходника.
         public function clipboard(port:*, code:Number):void {
             var field:* = this.sourceField;
-            var text:* = field.text;
-            var value:* = null;
-            if (port.editorClipboard == null) {
-                return;
-            }
-            if (code == 86 && field.type == "input") {
-                value = port.editorClipboard(null);
-                if (value is String && value != "") {
-                    field.replaceSelectedText(value.split("\r\n").join("\n").split("\r").join("\n"));
-                }
-            } else if ((code == 67 || code == 88) && field.selectionBeginIndex != field.selectionEndIndex) {
-                if (port.editorClipboard(text.substring(field.selectionBeginIndex, field.selectionEndIndex)) &&
-                    code == 88 && field.type == "input") {
-                    field.replaceSelectedText("");
-                }
-            }
+            InspectorShelf.clipboard(field, port, code);
         }
     }
 }

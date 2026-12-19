@@ -1,0 +1,15 @@
+<shelf>
+  <command label="Up" label_ru="Вверх" action="up" />
+  <command label="Down" label_ru="Вниз" action="down" />
+  <command label="Open" label_ru="Внутрь" action="open" />
+  <command label="Parent" label_ru="К родителю" action="back" />
+  <command label="Next page" label_ru="Ещё" action="more" />
+  <command label="Copy" label_ru="Копировать" action="copy" />
+  <command label="Caller" label_ru="Вызывающий" action="older" />
+  <command label="Callee" label_ru="Вызванный" action="newer" />
+  <command label="Close" label_ru="Закрыть" action="close" />
+  <command label="Source" label_ru="Исходник" action="source" />
+  <command label="Next task" label_ru="След. задача" action="next-task" />
+  <command label="Prev task" label_ru="Пред. задача" action="prev-task" />
+  <command label="Detach" label_ru="Отключить" action="detach" />
+</shelf>

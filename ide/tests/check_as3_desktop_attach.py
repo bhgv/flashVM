@@ -48,7 +48,11 @@ def main():
     scenarios.add_argument("--tasks", action="store_true", help="attach to a linked SWF with an AS2 worker")
     scenarios.add_argument("--close-watch", action="store_true", help="request an attached Watch page and close the window")
     scenarios.add_argument("--close-breakpoint", action="store_true", help="close while installing a source breakpoint")
+    parser.add_argument("--inspector-shelf", action="store_true", help="click the contextual debugger column instead of using inspector shortcuts")
     args = parser.parse_args()
+    os.environ.pop("FVM_REPLAY_INSPECTOR_SHELF", None)
+    if args.inspector_shelf:
+        os.environ["FVM_REPLAY_INSPECTOR_SHELF"] = "1"
     if args.tasks and not all((args.as2, args.fir, args.swl)):
         parser.error("--tasks requires --as2, --fir and --swl")
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")

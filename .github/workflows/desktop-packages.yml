@@ -9,6 +9,13 @@ on:
         branches: [master]
         paths:
             - '.github/workflows/desktop-packages.yml'
+            - 'ide/as2/**'
+            - 'ide/as3/*.as3'
+            - 'ide/as3/*.swlp'
+            - 'ide/as3/shelf/*.xml'
+            - 'ide/as3/build.b'
+            - 'ide/build_as3_view.py'
+            - 'ide/tests/check_inspector_shelf.py'
             - 'ide/tests/check_desktop_packages.sh'
             - 'ide/tests/check_installed_svg_startup.py'
             - 'ide/tests/paired-sdl-installed-*'

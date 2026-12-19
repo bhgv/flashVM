@@ -66,7 +66,11 @@ def main():
     scenarios.add_argument("--stop-edit", action="store_true", help="stop with a scalar Watch write in flight")
     scenarios.add_argument("--close-edit", action="store_true", help="close the desktop during a scalar Watch write")
     scenarios.add_argument("--restart-edit", action="store_true", help="restart and inspect a fresh scalar during a write")
+    parser.add_argument("--inspector-shelf", action="store_true", help="click the contextual debugger column instead of using inspector shortcuts")
     args = parser.parse_args()
+    os.environ.pop("FVM_REPLAY_INSPECTOR_SHELF", None)
+    if args.inspector_shelf:
+        os.environ["FVM_REPLAY_INSPECTOR_SHELF"] = "1"
     editing = args.watch or args.stop_edit or args.close_edit or args.restart_edit
     program, scenario = PROGRAM, ()
     if editing:

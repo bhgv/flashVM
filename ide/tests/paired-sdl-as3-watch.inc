@@ -2,6 +2,7 @@
  * EN: Drive expandable Watch and verify copied pages using the SDL clipboard.
  * RU: Управлять раскрытием Watch и проверять страницы через буфер обмена SDL.
  */
+#include "paired-sdl-as3-inspector.inc"
 
 static unsigned int watch_phase; /* Resumed test steps for the current stop. */
 static unsigned int watch_pages; /* Number of explicitly requested pages. */
@@ -26,16 +27,16 @@ static int check_watch(SDL_Renderer *renderer)
     switch (watch_phase)
     {
     case 0:
-        chord(SDLK_F12, SDL_SCANCODE_F12, KMOD_CTRL);
+        inspector_action(0, SDLK_F12, SDL_SCANCODE_F12, KMOD_CTRL);
         break;
     case 1:
         if (pixel(renderer, 791, 380) != 0x243b52)
         {
             return 0;
         }
-        chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
-        chord(SDLK_RIGHT, SDL_SCANCODE_RIGHT, KMOD_NONE);
-        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        inspector_action(1, SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+        inspector_action(2, SDLK_RIGHT, SDL_SCANCODE_RIGHT, KMOD_NONE);
+        inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;
     case 2:
         if (!copied_watch("[0]  1000"))
@@ -48,7 +49,7 @@ static int check_watch(SDL_Renderer *renderer)
             exit(2);
         }
         puts("PASS AS3 Watch expanded the caller's captured array");
-        chord(SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
+        inspector_action(4, SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
         if (getenv("FVM_REPLAY_MOVIE_CLOSE_WATCH") != NULL)
         {
             click(774, 81);
@@ -57,7 +58,7 @@ static int check_watch(SDL_Renderer *renderer)
         }
         else
         {
-            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+            inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         }
         break;
     case 3:
@@ -68,12 +69,12 @@ static int check_watch(SDL_Renderer *renderer)
                 fputs("Watch did not copy the final array field\n", stderr);
                 exit(2);
             }
-            chord(SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
-            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+            inspector_action(4, SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
+            inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
             return 0;
         }
         puts("PASS AS3 Watch loaded additional fields from the stopped guest");
-        chord(SDLK_F2, SDL_SCANCODE_F2, KMOD_NONE);
+        inspector_action(8, SDLK_F2, SDL_SCANCODE_F2, KMOD_NONE);
         break;
     case 4:
         if (pixel(renderer, 791, 424) != 0x395769)
@@ -81,16 +82,16 @@ static int check_watch(SDL_Renderer *renderer)
             return 0;
         }
         type_text("no");
-        chord(SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
+        inspector_action(0, SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
         break;
     case 5:
         if (pixel(renderer, 791, 424) != 0x623b36)
         {
             return 0;
         }
-        select_all();
+        inspector_action(2, SDLK_a, SDL_SCANCODE_A, KMOD_CTRL);
         type_text("9090");
-        chord(SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
+        inspector_action(0, SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
         if (getenv("FVM_REPLAY_MOVIE_CLOSE_EDIT") != NULL)
         {
             click(774, 81);
@@ -103,10 +104,10 @@ static int check_watch(SDL_Renderer *renderer)
         {
             return 0;
         }
-        chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_CTRL);
-        chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
-        chord(SDLK_RIGHT, SDL_SCANCODE_RIGHT, KMOD_NONE);
-        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        inspector_action(6, SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_CTRL);
+        inspector_action(1, SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+        inspector_action(2, SDLK_RIGHT, SDL_SCANCODE_RIGHT, KMOD_NONE);
+        inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;
     case 7:
         if (!copied_watch("[0]  9090"))
@@ -114,7 +115,7 @@ static int check_watch(SDL_Renderer *renderer)
             return 0;
         }
         puts("PASS AS3 Watch replaced a stopped array value and read it from the fresh VM snapshot");
-        chord(SDLK_F12, SDL_SCANCODE_F12, KMOD_CTRL);
+        inspector_action(9, SDLK_F12, SDL_SCANCODE_F12, KMOD_CTRL);
         break;
     default:
         return pixel(renderer, 791, 380) == 0x233d48;

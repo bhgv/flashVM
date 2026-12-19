@@ -43,30 +43,30 @@ static void advance_tasks(SDL_Renderer *renderer)
         break;
     case 2:
         if (!running) { return; }
-        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+        inspector_action(1, SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
         break;
     case 3:
         if (!running || !task_list_visible(renderer)) { return; }
-        chord(SDLK_t, SDL_SCANCODE_T, KMOD_CTRL);
+        inspector_action(7, SDLK_t, SDL_SCANCODE_T, KMOD_CTRL);
         break;
     case 4:
         if (!status_stamp(renderer, 0x344c61)) { return; }
         puts("PASS AS3 selected an attached FlashVM worker");
-        chord(SDLK_F6, SDL_SCANCODE_F6, KMOD_NONE);
+        inspector_action(2, SDLK_F6, SDL_SCANCODE_F6, KMOD_NONE);
         break;
     case 5:
         worker_stamp = stopped(renderer);
         if (!worker_stamp) { return; }
-        chord(SDLK_t, SDL_SCANCODE_T, KMOD_CTRL | KMOD_SHIFT);
+        inspector_action(8, SDLK_t, SDL_SCANCODE_T, KMOD_CTRL | KMOD_SHIFT);
         break;
     case 6:
         if (!running || !task_list_visible(renderer)) { return; }
         puts("PASS AS3 selected the running timeline while the attached worker remained stopped");
-        chord(SDLK_t, SDL_SCANCODE_T, KMOD_CTRL);
+        inspector_action(7, SDLK_t, SDL_SCANCODE_T, KMOD_CTRL);
         break;
     case 7:
         if (stopped(renderer) != worker_stamp) { return; }
-        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+        inspector_action(5, SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
         break;
     case 8:
         if (running || stopped(renderer)) { return; }
