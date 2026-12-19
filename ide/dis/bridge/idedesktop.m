@@ -10,6 +10,7 @@ Idedesktop: module
     WindowPlaces: con 65580; # Request: base, count, zero and 56 ASCII bytes per placement. View: base, new ticket, ack.
     InputAck: con 65581; # View: current ticket for an input transition with no scene change.
     ChromeEvent: con 65582; # AS chrome action. Viewport reply carries scroll and signed pan in two payload words.
+    AppearanceModal: con 65599 + 1; # Reserved desktop modal state for exact vector appearance.
     ChromeLabels: con 65583; # Recent labels; first=1 for the paired cold-start screen.
     DiagnosticView: con 65584; # View: ticket, pane, physical line and two scalar words followed by the error note.
     SourceView: con 65585; # View: ticket, pane, revision, then instance/saved/focus words and language.

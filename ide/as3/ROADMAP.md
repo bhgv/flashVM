@@ -100,7 +100,8 @@ The AS2 scenario requests the same reports through its desktop command lane
 and checks the two counters in the published panes with SDL enabled.
 The AS2 Dis Watch regression restores the same pin and source tab after
 Apply, Step and Continue in both modes. Continue carries the retained
-Dis stop when the layout changes during a rebuild. The remaining inspection tools still need acceptance. The full AS2 IDE supplies the
+Dis stop when the layout changes during a rebuild. The remaining inspection tools still need acceptance. The attached task scenario passed again with the current AS3 desktop
+in the interpreter and JIT. The full AS2 IDE supplies the
 working baseline. Earlier extended AS2 checks recorded
 a paired-scenario timeout and an SVG scrollbar rendering error. The standalone
 AS2 `live-movieclip-tree` check also fails to reach its success movie in the
@@ -130,8 +131,9 @@ about the opposite corner and rotation about the center also appear before
 release and cancel without changing the saved path. The node toolbar uses
 the existing break, join, line, curve and tangent operations. SDL selects
 two adjacent anchors with Ctrl and verifies the cubic coordinates after
-saving. Stage 6 still includes numeric appearance controls, layers and
-the scene timeline.
+saving. The exact appearance prompt applies six fields in one history entry. SDL
+checks invalid input, Undo, Redo and both gradients in the saved file.
+Layer and scene timeline authoring remain in stage 6.
 AS3 renders the native SVG format’s independent fill and stroke opacity,
 stroke color and two-stop gradients. SDL checks the blended colors and
 both ends of a gradient before Save As and after reopening the saved file.

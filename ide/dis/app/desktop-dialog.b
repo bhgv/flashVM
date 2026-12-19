@@ -38,6 +38,9 @@ handledesktopdialog(desktop: ref DesktopState, event: ref Uibridge->Message): in
         }
     }
     if (desktop.modal != 0) {
+        if (desktop.modal == desk->AppearanceModal && handledappearance(desktop, event)) {
+            return 1;
+        }
         directsearch := 0;
         # EN/RU: Validate the complete edit once, on Enter / Проверить всё поле один раз при Enter.
         if (desktop.paired && event.kind == codec->Request && event.code == desk->FieldValue) {
@@ -149,4 +152,59 @@ handledesktopdialog(desktop: ref DesktopState, event: ref Uibridge->Message): in
         return 1;
     }
     return 0;
+}
+
+
+# EN: Open the exact appearance prompt with the current vector selection as target.
+# RU: Открыть диалог точного оформления для текущего выделенного контура.
+beginappearance(desktop: ref DesktopState, slot: int)
+{
+    codec := desktop.codec;
+    panes := desktop.panes;
+    result := panecall(desktop.windows[slot - 1], panes->VectorControl, "",
+        ref Uibridge->Message(codec->Request, 0, panes->ReadAppearance, desktop.shown[slot - 1].revision, 0, 0, ""));
+    if (result.status != Idecore->Ok) {
+        return;
+    }
+    desktop.field = desktop.fields->create();
+    desktop.fields->set(desktop.field, result.transfer, 1);
+    desktop.modal = desktop.desk->AppearanceModal;
+    desktop.filetarget = slot;
+    desktop.paintrevision = result.revision;
+    desktop.paintindex = result.rangefirst;
+    desktop.request.operation = desktop.desk->Tool;
+    desktop.request.window = 0;
+    desktop.view = deskcall(desktop.layout, desktop.request);
+    desktop.fileticket = desktop.view.ticket;
+    desktop.refresh = 1;
+}
+
+
+# EN: Apply a complete paint field or consume input while the prompt owns the desk.
+# RU: Применить всё поле оформления или принять ввод, пока диалог владеет столом.
+handledappearance(desktop: ref DesktopState, event: ref Uibridge->Message): int
+{
+    codec := desktop.codec;
+    panes := desktop.panes;
+    desk := desktop.desk;
+    if (event.kind == codec->Key && event.flags == 1 && event.code == 27) {
+        return 0; # Ordinary modal cancellation / штатная отмена.
+    }
+    if (event.kind == codec->Request && event.code == desk->FieldValue &&
+        event.flags == desktop.fileticket && event.first == 0 && event.second == 0) {
+        result := panecall(desktop.windows[desktop.filetarget - 1], panes->VectorControl, "",
+            ref Uibridge->Message(codec->Request, 0, panes->ApplyAppearance, desktop.paintrevision,
+                desktop.paintindex, 0, event.text));
+        if (result.status == Idecore->Ok) {
+            desktop.modal = 0;
+            desktop.refresh = 1;
+        } else if (result.status == Idecore->Conflict) {
+            send(codec, desktop.output, desk->FileFieldRefused, desktop.fileticket, result.status, 0,
+                "The selected contour changed. Reopen the appearance editor.");
+        } else {
+            send(codec, desktop.output, desk->FileFieldRefused, desktop.fileticket, result.status, 0,
+                "Use #RRGGBB or -, width 0–32, and opacity 0–100.");
+        }
+    }
+    return 1;
 }

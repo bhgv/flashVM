@@ -12,7 +12,7 @@ package desktop {
         // EN: Publish the acknowledged prompt and report when it retires an open search.
         // RU: Показать подтверждённый диалог и сообщить о закрытии открытого поиска.
         public function publish(previous:String, ticket:String, mode:Number, path:String):Boolean {
-            var closedSearch:Boolean = this.mode >= 3 && mode == 0;
+            var closedSearch:Boolean = this.mode >= 3 && this.mode <= 5 && mode == 0;
             if (ticket != previous || this.mode != mode) {
                 this.prepare(mode, path);
             }
@@ -93,7 +93,7 @@ package desktop {
                 return value >= 1 && value <= 3 ? value + 2 : 0;
             }
             var mode:Number = Math.floor(value / 65536) % 4;
-            return mode <= 2 ? mode : 0;
+            return mode == 3 ? 6 : mode;
         }
 
 
@@ -107,11 +107,11 @@ package desktop {
             var parentStage:* = this.stage;
             this.mode = mode;
             title.text = mode == 2 ? "Save workspace file" : mode == 3 ? "Find text" :
-                mode == 4 ? "Find text to replace" : mode == 5 ? "Replace with" : "Open workspace file";
+                mode == 4 ? "Find text to replace" : mode == 5 ? "Replace with" : mode == 6 ? "SVG appearance" : "Open workspace file";
             accept.setCaption(mode == 2 ? "Save" : mode == 3 ? "Find" :
-                mode == 4 ? "Next" : mode == 5 ? "Replace" : "Open");
+                mode == 4 ? "Next" : mode == 5 ? "Replace" : mode == 6 ? "Apply" : "Open");
             path.text = initial;
-            note.text = "";
+            note.text = mode == 6 ? "Fill, stroke, width, fill %, stroke %, gradient end. Use - for no color." : "";
             if (mode >= 3) {
                 this.visible = true;
                 parentStage.focus = path;
@@ -130,7 +130,7 @@ package desktop {
                 return "fvd1:00000004000000000000001b000000010000000000000000";
             }
             return "fvd1:000000010000000100010036" + ticket +
-                (this.mode >= 3 ? "00000001" : "00000000") + "00000000" + input.text;
+                (this.mode >= 3 && this.mode <= 5 ? "00000001" : "00000000") + "00000000" + input.text;
         }
 
 

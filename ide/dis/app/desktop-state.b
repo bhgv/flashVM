@@ -134,6 +134,8 @@ DesktopState: adt
     filetarget: int;               # Document slot retained by the file dialog / Номер окна, закреплённый за файловым диалогом.
     closing: int;                  # Dirty close target slot or zero / Номер закрываемого изменённого окна или ноль.
     field: ref Idefield->State;    # Current modal field state / Состояние поля открытого диалога.
+    paintrevision: int;            # Source revision captured when the appearance prompt opened.
+    paintindex: int;               # Selected shape ordinal captured with that revision.
     fileticket: int;               # Active file chooser request identifier / Идентификатор запроса выбора файла.
 
     senders: array of chan of ref Idebulk->Job;         # Geometry worker owners by slot / Владельцы отправки геометрии по номерам.

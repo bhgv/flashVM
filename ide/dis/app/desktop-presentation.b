@@ -278,6 +278,8 @@ presentdesktop(desktop: ref DesktopState)
                     filemode = 1;
                 } else if (desktop.modal == desk->SaveFile) {
                     filemode = 2;
+                } else if (desktop.modal == desk->AppearanceModal) {
+                    filemode = 3;
                 }
                 initial := desktop.field.text;
                 if (filemode) {

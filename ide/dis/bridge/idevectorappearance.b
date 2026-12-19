@@ -108,3 +108,92 @@ opacity(doc: ref Document, stroke, delta: int): int
     shape.paint = paint;
     return commitappearance(doc, ref shape);
 }
+
+
+# EN: Format the exact current paint for the selected contour's editor.
+# RU: Сформировать точное оформление выделенного контура для поля ввода.
+appearance(doc: ref Document): string
+{
+    shape := appearanceowner(doc);
+    if (shape == nil) {
+        return "";
+    }
+    codec := load Uibridge Uibridge->PATH;
+    if (codec == nil) {
+        return "";
+    }
+    paint := copyappearance(shape);
+    fill := "-";
+    line := "-";
+    gradient := "-";
+    if (shape.fill) {
+        fill = "#" + codec->hexword(shape.color)[2:];
+    }
+    if (shape.width) {
+        line = "#" + codec->hexword(paint[0])[2:];
+    }
+    if (paint[3] >= 0) {
+        gradient = "#" + codec->hexword(paint[3])[2:];
+    }
+    return fill + "," + line + "," + string shape.width + "," +
+        string paint[1] + "," + string paint[2] + "," + gradient;
+}
+
+
+# EN: Parse a single paint token without applying it to the borrowed shape.
+# RU: Прочитать одно поле цвета без изменения заимствованного контура.
+appearancecolor(text: string, reader: ref Reader): int
+{
+    if (text == "-") {
+        return -1;
+    }
+    return colour(text, reader);
+}
+
+
+# EN: Replace all six fields together after validating their values and relationships.
+# RU: Заменить все шесть полей вместе после проверки значений и их согласованности.
+applyappearance(doc: ref Document, text: string): int
+{
+    source := appearanceowner(doc);
+    if (source == nil) {
+        return Conflict;
+    }
+    sys := load Sys Sys->PATH;
+    if (sys == nil || len text > 48) {
+        return Invalid;
+    }
+    values := sceneitems(sys, text, ",", 6);
+    if (values == nil) {
+        return Invalid;
+    }
+    reader := ref Reader("", 0, 0);
+    fill := appearancecolor(values[0], reader);
+    stroke := appearancecolor(values[1], reader);
+    width := integer(values[2], reader);
+    fillalpha := integer(values[3], reader);
+    strokealpha := integer(values[4], reader);
+    gradient := appearancecolor(values[5], reader);
+    if (reader.bad || width < 0 || width > 32 || fillalpha < 0 || fillalpha > 100 ||
+        strokealpha < 0 || strokealpha > 100 || (width == 0) != (stroke < 0) ||
+        (fill < 0 && (stroke < 0 || gradient >= 0))) {
+        return Invalid;
+    }
+    shape := *source;
+    shape.width = width;
+    shape.fill = fill >= 0;
+    shape.color = fill;
+    if (fill < 0) {
+        shape.color = stroke;
+    }
+    if (stroke < 0) {
+        stroke = shape.color;
+    }
+    paint := copyappearance(source);
+    if (shape.color == source.color && shape.fill == source.fill && width == source.width &&
+        stroke == paint[0] && fillalpha == paint[1] && strokealpha == paint[2] && gradient == paint[3]) {
+        return Ok;
+    }
+    shape.paint = array[] of {stroke, fillalpha, strokealpha, gradient};
+    return commitappearance(doc, ref shape);
+}

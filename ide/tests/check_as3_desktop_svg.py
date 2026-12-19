@@ -72,6 +72,7 @@ def main():
     scenarios.add_argument("--figures", action="store_true", help="author and verify rectangles, ellipses and lines")
     scenarios.add_argument("--paint", action="store_true", help="verify independent SVG colors and opacity")
     scenarios.add_argument("--timeline", action="store_true", help="scrub a layered vector scene")
+    scenarios.add_argument("--appearance", action="store_true", help="enter all exact selected SVG paint values")
     scenarios.add_argument("--colors", action="store_true", help="edit selected SVG colors and the gradient endpoint")
     scenarios.add_argument("--opacity", action="store_true", help="edit fill and stroke opacity and verify history")
     scenarios.add_argument("--nodes", action="store_true", help="convert the span between two selected anchors")
@@ -90,7 +91,7 @@ def main():
             work.mkdir()
             (work / "Контур.svg").write_text(FIRST, encoding="utf-8")
             (work / "other.svg").write_text(SECOND, encoding="utf-8")
-            if args.paint or args.opacity or args.colors:
+            if args.paint or args.opacity or args.colors or args.appearance:
                 (work / "Styled.svg").write_text(PAINT, encoding="utf-8")
             if args.timeline:
                 (work / "Scene.svg").write_text(SCENE, encoding="utf-8")
@@ -102,7 +103,7 @@ def main():
                             "--disvm", args.disvm, *build), check=True, timeout=30)
 
             def desktop(connection, document_path="/Styled.svg"):
-                document = ("--document", document_path) if args.paint or args.opacity or args.colors else ()
+                document = ("--document", document_path) if args.paint or args.opacity or args.colors or args.appearance else ()
                 if args.timeline:
                     document = ("--document", "/Scene.svg")
                 if args.nodes:
@@ -120,6 +121,8 @@ def main():
                         scenario += ("FVM_PAIRED_TEST_AS3_REOPEN_PAINT=" + ("edited" if args.opacity else "initial"),)
                 if args.colors:
                     scenario = ("FVM_PAIRED_TEST_AS3_COLORS=1",)
+                if args.appearance:
+                    scenario = ("FVM_PAIRED_TEST_AS3_APPEARANCE=1",)
                 if args.timeline:
                     scenario = ("FVM_PAIRED_TEST_AS3_TIMELINE=1",)
                 if args.nodes:
@@ -137,6 +140,28 @@ def main():
                 if (work / "Сцена.svg").read_bytes() != SCENE.encode():
                     raise RuntimeError(f"{mode}: stepping the scene changed its saved metadata or cover")
                 print(f"PASS {mode}: scene exposure, hidden layers and byte-exact Save As", flush=True)
+                continue
+
+            if args.appearance:
+                paired_exchange(work, player, desktop,
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS AS3 refused inconsistent exact paint and kept the prompt open",
+                                 "PASS AS3 applied all exact paint fields as one undoable edit"), timeout=25)
+                root_svg = ElementTree.parse(work / "Краска.svg").getroot()
+                paths = root_svg.findall("{*}path")
+                if len(paths) != 2:
+                    raise RuntimeError(f"{mode}: expected both paths in the saved document")
+                shape = paths[0]
+                fields = tuple(shape.get(name) for name in
+                               ("stroke", "stroke-width", "fill-opacity", "stroke-opacity"))
+                if fields != ("#aabbcc", "17", "0.75", "0.25"):
+                    raise RuntimeError(f"{mode}: incorrect exact appearance fields {fields}")
+                gradients = root_svg.findall(".//{*}linearGradient")
+                colors = {g.get("id"): [stop.get("stop-color") for stop in g] for g in gradients}
+                if (colors.get(shape.get("fill", "")[5:-1]) != ["#123456", "#89abcd"] or
+                    colors.get(paths[1].get("fill", "")[5:-1]) != ["#2030e0", "#e030d0"]):
+                    raise RuntimeError(f"{mode}: SVG did not retain both independent gradients")
+                print(f"PASS {mode}: exact paint, refusal, history and Save As", flush=True)
                 continue
 
             if args.colors:

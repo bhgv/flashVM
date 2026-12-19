@@ -63,3 +63,24 @@ vectorcolor(index: int): int
     palette := array[] of {16r245ac4, 16re04444, 16r229955, 16rf0b323, 16r222222, 16r9933bb};
     return palette[index];
 }
+
+
+# EN: Fence a paint submission by the selected contour and its document revision.
+# RU: Проверить отправку оформления по выделенному контуру и ревизии документа.
+vectorappearancecontrol(vector: Idevector, doc: ref Idevector->Document, event: ref Uibridge->Message): (int, string)
+{
+    if (event.kind != Uibridge->Request || event.flags != doc.revision) {
+        return (Idecore->Conflict, "");
+    }
+    if (event.code == ReadAppearance) {
+        text := vector->appearance(doc);
+        if (text == "") {
+            return (Idecore->Conflict, "");
+        }
+        return (Idecore->Ok, text);
+    }
+    if (doc.edit == nil || doc.edit.selected != event.first) {
+        return (Idecore->Conflict, "");
+    }
+    return (vectorstatus(vector->applyappearance(doc, event.text)), "");
+}

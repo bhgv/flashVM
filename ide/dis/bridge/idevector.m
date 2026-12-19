@@ -155,6 +155,8 @@ Idevector: module
     cancel: fn(doc: ref Document);
     # Return0/1 for undo/redo admission. Gesture-active requests are refused.
     sceneexposure: fn(doc: ref Document, frame: int): (int, string, array of ref Shape); # Checked root vector scene.
+    appearance: fn(doc: ref Document): string; # Six canonical fields for the selected path.
+    applyappearance: fn(doc: ref Document, text: string): int; # One atomic appearance edit.
     paintcolor: fn(doc: ref Document, channel, rgb: int): int; # Selected fill (0), stroke (1) or gradient end (2).
     opacity: fn(doc: ref Document, stroke, delta: int): int; # Edit one selected shape in one history entry.
     history: fn(doc: ref Document, redo: int): int;

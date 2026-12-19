@@ -118,7 +118,7 @@ resolvedesktopinput(desktop: ref DesktopState, event: ref Uibridge->Message, com
                 windows[hit-1] != nil && shown[hit-1].kind == panes->Vector))) {
                 if (event.flags != desktop.view.ticket || hit < 1 || hit > len windows ||
                     windows[hit-1] == nil || shown[hit-1].kind != panes->Vector ||
-                    offset < -(panes->ScenePlay + 1) || offset == -1 || offset > 601600 ||
+                    offset < -(panes->ReadAppearance + 1) || offset == -1 || offset > 601600 ||
                         (desktop.drawing != 0 && desktop.drawing != hit)) {
                     if (desktop.drawing != 0) {
                         panecall(windows[desktop.drawing-1], panes->CancelPointer, "", nil);
@@ -154,8 +154,12 @@ resolvedesktopinput(desktop: ref DesktopState, event: ref Uibridge->Message, com
                         desktop.active = hit;
                         desktop.request.operation = desk->Activate;
                         desktop.view = deskcall(layout, desktop.request);
-                        panecall(windows[hit-1], panes->VectorControl, "",
-                            ref Uibridge->Message(codec->Request, 0, -offset - 1, shown[hit-1].revision, 0, 0, ""));
+                        if (-offset - 1 == panes->ReadAppearance) {
+                            beginappearance(desktop, hit);
+                        } else {
+                            panecall(windows[hit-1], panes->VectorControl, "",
+                                ref Uibridge->Message(codec->Request, 0, -offset - 1, shown[hit-1].revision, 0, 0, ""));
+                        }
                     }
                     return 1;
                 }
