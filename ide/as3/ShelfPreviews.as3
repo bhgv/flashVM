@@ -26,23 +26,40 @@ package desktop {
         }
 
 
-        // EN: Paint a small copy when the identity first appears or immediately before it is docked.
-        // RU: Скопировать уменьшенное изображение нового поколения или обновить его перед сворачиванием.
-        public function capture(layout:*, slot:Number, identity:String, pane:*, refresh:Boolean):Boolean {
+        // EN: Repaint a live card when its visible state changes, or just before docking.
+        // RU: Обновить карточку при изменении видимого состояния или перед сворачиванием.
+        public function capture(layout:*, slot:Number, identity:String, pane:*, epoch:Number, refresh:Boolean):Boolean {
             var entries:* = this.entries;
             var entry:* = entries[slot];
-            if (identity == "" || pane == null || (!refresh && entry != null && entry[0] == identity)) {
+            if (identity == "" || pane == null) {
                 return false;
             }
             var width:Number = pane.paneWidth();
             var height:Number = pane.paneHeight();
+            var state:* = pane.shelfState();
+            if (!refresh && entry != null && entry[0] == identity && entry[2] == epoch &&
+                entry[3] == width && entry[4] == height && this.same(entry[5], state)) {
+                return false;
+            }
             var scale:Number = Math.min(23 / width, 20 / height);
             var left:Number = (23 - width * scale) / 2;
             var top:Number = (20 - height * scale) / 2;
             var image:* = new BitmapData(23, 20, false, 0x26374a);
             image.draw(pane, new Matrix(scale, 0, 0, scale, left, top));
-            entries[slot] = [identity, image];
+            entries[slot] = [identity, image, epoch, width, height, state];
             layout.shelfImage(slot, image);
+            return true;
+        }
+
+
+        // EN: Compare copied values without retaining any live display objects in the cache.
+        // RU: Сравнить скопированные значения, не сохраняя объекты отображения в кэше.
+        private function same(previous:*, state:*):Boolean {
+            for (var index:Number = 0; index < state.length; index = index + 1) {
+                if (previous[index] !== state[index]) {
+                    return false;
+                }
+            }
             return true;
         }
     }

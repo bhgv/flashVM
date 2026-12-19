@@ -8,6 +8,7 @@ package desktop {
 
     public final class WorkspaceVector {
         public var identity:String; // EN/RU: Limbo slot generation / поколение слота Limbo.
+        public var shelfEpoch:Number = 0; // EN/RU: Accepted visible geometry counter / счётчик принятой геометрии.
         private var inbox:*; // EN/RU: Copied validation jobs / задания проверки.
         private var outbox:*; // EN/RU: Worker acknowledgements / ответы потока.
         private var worker:*; // EN/RU: Owned worker lifetime / время жизни потока.
@@ -128,6 +129,7 @@ package desktop {
                     if (this.flight == this.requested) {
                         this.drawn = this.flight;
                         VectorDrawing.paint(this.drawn, this.paths);
+                        this.shelfEpoch = this.shelfEpoch + 1;
                         if (pane != null) {
                             this.show(pane);
                             changed = true;

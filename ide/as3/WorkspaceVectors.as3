@@ -134,6 +134,15 @@ package desktop {
         }
 
 
+        // EN: Report the last accepted geometry version for a visible shelf card.
+        // RU: Вернуть версию принятой геометрии для видимой карточки полки.
+        public function shelfEpoch(slot:Number):Number {
+            var owners:* = this.owners;
+            var owner:* = owners[slot];
+            return owner == null ? 0 : owner.shelfEpoch;
+        }
+
+
         // EN: Poll each live worker and collect acknowledgements for closed windows.
         // RU: Опросить потоки открытых окон и собрать ответы от завершившихся.
         public function turn():Boolean {

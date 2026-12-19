@@ -142,6 +142,16 @@ package desktop {
             this.highlight(this.active);
         }
 
+        // EN: Copy shelf inputs from the fields currently rendered by this pane.
+        // RU: Скопировать данные для полки из полей, которые сейчас показывает окно.
+        public function shelfState():* {
+            var field:* = this.sourceField == null ? this.terminalOutput : this.sourceField;
+            var input:* = this.terminalInput;
+            return [this.active, field == null ? null : field.text, field == null ? 0 : field.scrollV,
+                field == null ? 0 : field.scrollH, input == null || !input.visible ? null : input.text];
+        }
+
+
         // EN: Attach the slot's retained TextField. Only the active editor accepts input.
         // RU: Присоединить сохранённый TextField окна. Ввод принимает только активный редактор.
         public function bindSource(field:*, editable:Boolean):Boolean {

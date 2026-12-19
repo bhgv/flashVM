@@ -73,62 +73,7 @@ static int paper(SDL_Renderer *renderer, int *px, int *py)
 }
 
 
-/* EN: Find the horizontal dock glyph in the active SVG title band.
- * RU: Найти горизонтальный значок сворачивания в заголовке активного SVG. */
-static int dock(SDL_Renderer *renderer)
-{
-    int title_x, title_y;
-    if (!title(renderer, 0x4b657d, &title_x, &title_y))
-    {
-        return 0;
-    }
-    enum { Width = 860, Height = 24 };
-    const SDL_Rect region = {80, title_y - 10, Width, Height};
-    unsigned char pixels[Width * Height * 3];
-    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Width * 3) != 0)
-    {
-        return 0;
-    }
-    for (int row = 1; row < Height - 1; ++row)
-    {
-        for (int col = title_x - region.x; col < Width - 29; ++col)
-        {
-            const unsigned char *glyph = pixels + (row * Width + col) * 3;
-            const unsigned char *square = glyph + 21 * 3;
-            if (glyph[-3] == 0x4b && glyph[0] == 0xc8 && glyph[1] == 0xd7 && glyph[2] == 0xe5 &&
-                glyph[7 * 3] == 0xc8 && glyph[9 * 3] == 0x4b && square[0] == 0xc8 && square[1] == 0xd7 &&
-                square[2] == 0xe5)
-            {
-                click(region.x + col + 4, region.y + row);
-                return 1;
-            }
-        }
-    }
-    return 0;
-}
-
-
-/* EN: Check the copied content of the one shelf card independently of the canvas.
- * RU: Проверить копию содержимого карточки отдельно от холста. */
-static int shelf_color(SDL_Renderer *renderer, unsigned int color)
-{
-    const SDL_Rect region = {15, 156, 23, 20};
-    unsigned char pixels[23 * 20 * 3];
-    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, 23 * 3) != 0)
-    {
-        return 0;
-    }
-    for (size_t byte = 0; byte < sizeof(pixels); byte += 3)
-    {
-        const unsigned int rgb = ((unsigned int)pixels[byte] << 16) |
-            ((unsigned int)pixels[byte + 1] << 8) | pixels[byte + 2];
-        if (rgb == color)
-        {
-            return 1;
-        }
-    }
-    return 0;
-}
+#include "paired-sdl-as3-svg-shelf.inc"
 
 
 /* EN: Find the two SVG tools in the window gutter and return the upper button.
@@ -222,6 +167,7 @@ static void zoom_wheel(int x, int y, int delta)
 static void advance(SDL_Renderer *renderer)
 {
     static unsigned int normal_area; /* Unscaled second document's raster. */
+    static unsigned char empty_preview[ShelfBytes]; /* First document before the brush edit. */
     int x, y;
     switch (step)
     {
@@ -247,7 +193,8 @@ static void advance(SDL_Renderer *renderer)
         submit_path("/Контур.svg", 0);
         break;
     case 3:
-        if (!has_fill(renderer, 0xe18437) || !has_fill(renderer, 0x741ee9) || !paper(renderer, &x, &y))
+        if (!has_fill(renderer, 0xe18437) || !has_fill(renderer, 0x741ee9) || !paper(renderer, &x, &y) ||
+            !shelf_color(renderer, 0xe18437) || !read_shelf(renderer, empty_preview))
         {
             return;
         }
@@ -255,7 +202,7 @@ static void advance(SDL_Renderer *renderer)
         stroke(x, y);
         break;
     case 4:
-        if (!has_fill(renderer, 0x245ac4))
+        if (!has_fill(renderer, 0x245ac4) || preview_equals(renderer, empty_preview))
         {
             return;
         }
@@ -263,18 +210,20 @@ static void advance(SDL_Renderer *renderer)
         chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
         break;
     case 5:
-        if (has_fill(renderer, 0x245ac4) || !has_fill(renderer, 0xe18437))
+        if (has_fill(renderer, 0x245ac4) || !has_fill(renderer, 0xe18437) ||
+            !preview_equals(renderer, empty_preview))
         {
             return;
         }
         chord(SDLK_y, SDL_SCANCODE_Y, KMOD_CTRL);
         break;
     case 6:
-        if (!has_fill(renderer, 0x245ac4))
+        if (!has_fill(renderer, 0x245ac4) || preview_equals(renderer, empty_preview))
         {
             return;
         }
         puts("PASS AS3 undid and restored the SVG brush stroke");
+        puts("PASS AS3 refreshed the live shelf thumbnail after drawing, Undo and Redo");
         chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL | KMOD_SHIFT);
         break;
     case 7:

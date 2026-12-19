@@ -156,7 +156,8 @@ package desktop {
         public function captureDock(slot:Number):void {
             var previews:* = this.previews;
             var scene:* = this.scene;
-            previews.capture(this.layout, slot, this.shelfIdentity(slot, true), scene[slot], true);
+            var vectors:* = this.vectors;
+            previews.capture(this.layout, slot, this.shelfIdentity(slot, true), scene[slot], vectors.shelfEpoch(slot), true);
         }
 
 
@@ -229,6 +230,7 @@ package desktop {
             var parentStage:* = null;
             var vectors:* = this.vectors;
             var changed:Boolean = vectors.turn();
+            var paneChanged:Boolean = false;
             var slot:Number = 0;
             var index:Number = 0;
             for (index = retired.length - 1; index >= 0; index = index - 1) {
@@ -278,10 +280,11 @@ package desktop {
                 for (slot = 1; slot <= 8; slot = slot + 1) {
                     pane = scene[slot];
                     buffer = buffers[slot];
+                    paneChanged = false;
                     if (pane != null && buffer is WorkspaceTerminal) {
-                        changed = buffer.render(pane, editable && slot == active) || changed;
+                        paneChanged = buffer.render(pane, editable && slot == active);
                     } else if (pane != null && buffer != null && buffer.field != null) {
-                        changed = pane.bindSource(buffer.field, editable && slot == active) || changed;
+                        paneChanged = pane.bindSource(buffer.field, editable && slot == active);
                         if (editable && slot == active && buffer.identity == this.restoreFocus && reply == "read") {
                             field = buffer.field;
                             parentStage = field.stage;
@@ -290,12 +293,13 @@ package desktop {
                         }
                         frame = messages[slot];
                         note = buffer.diagnostic(frame);
-                        changed = buffer.paintAnalysis(editable && slot == active) || changed;
+                        paneChanged = buffer.paintAnalysis(editable && slot == active) || paneChanged;
                         suggestion = buffer.completionNote();
-                        changed = pane.showSourceStatus(suggestion != "" ? suggestion : note, suggestion != "") || changed;
+                        paneChanged = pane.showSourceStatus(suggestion != "" ? suggestion : note, suggestion != "") || paneChanged;
                     }
                     if (pane != null) {
-                        changed = previews.capture(layout, slot, this.shelfIdentity(slot, true), pane, false) || changed;
+                        changed = previews.capture(layout, slot, this.shelfIdentity(slot, true), pane,
+                            vectors.shelfEpoch(slot), paneChanged) || paneChanged || changed;
                     }
                 }
             }

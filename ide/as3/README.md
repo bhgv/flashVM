@@ -20,7 +20,8 @@ pane to focus it, drag its title bar to move it, or drag the bottom-right
 corner to resize it. The square in the title bar toggles maximized size.
 The dash docks an ordinary pane. The left shelf shows the workspace documents
 in Limbo's order. Source, terminal and SVG cards show a small copy of the
-displayed pane. The copy is refreshed when the pane is docked. Selecting a
+displayed pane. The copy follows text, terminal output, accepted SVG geometry
+and window size. The last visible copy is retained when the pane is docked. Selecting a
 card activates its document, restores it if docked, or selects its MDI tab.
 Limbo confirms these changes in a desktop snapshot.
 Roll the mouse wheel over the table background or a window frame to scroll

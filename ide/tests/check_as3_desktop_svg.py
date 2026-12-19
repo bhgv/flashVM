@@ -75,6 +75,7 @@ def main():
                             ("PASS AS3 rendered straight and curved SVG paths",
                              "PASS AS3 committed a native SVG brush stroke",
                              "PASS AS3 undid and restored the SVG brush stroke",
+                             "PASS AS3 refreshed the live shelf thumbnail after drawing, Undo and Redo",
                              "PASS AS3 reopened the saved SVG with the stroke",
                              "PASS AS3 replaced the closed SVG window geometry and copied its shelf thumbnail",
                              "PASS AS3 restored the SVG using its thumbnail",
