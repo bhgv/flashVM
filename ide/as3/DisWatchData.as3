@@ -15,6 +15,12 @@ package desktop {
         public var writable:Boolean = false; // EN/RU: Transport advertises compare-and-set / канал поддерживает условную запись.
         public var fields:* = {}; // EN/RU: Accepted rows by parent ID / принятые строки по ID родителя.
         public var partial:Boolean = false; // EN/RU: Graph reached its capture limit / снимок достиг предела размера.
+        public var pageBody:String = ""; // EN/RU: Last complete page reply / последняя полная страница.
+        private var captured:String = ""; // EN/RU: Base snapshot for the current page series / исходный снимок серии страниц.
+        private var rowCount:Number = 0; // EN/RU: Total retained rows / общее число строк.
+        private var pageNumber:Number = 0; // EN/RU: Namespace for page-local graph identities / пространство номеров узлов страницы.
+        private var seen:* = {}; // EN/RU: Exact encoded member keys / точные кодированные имена полей.
+        private var cursors:* = {}; // EN/RU: Next array index by object / следующий индекс по объекту.
         private var flags:Number = 0; // EN/RU: Flags of an incomplete transfer / флаги незаконченной передачи.
         private var extent:Number = 0; // EN/RU: Exact ASCII transfer size / точная длина передачи ASCII.
         private var incomplete:String = ""; // EN/RU: Accumulated ASCII fragments / накопленные части ASCII.
@@ -29,22 +35,25 @@ package desktop {
             this.fields = {};
             this.writable = false;
             this.partial = false;
+            this.pageBody = "";
+            this.captured = "";
+            this.rowCount = 0;
+            this.pageNumber = 0;
+            this.seen = {};
+            this.cursors = {};
             this.extent = 0;
             this.incomplete = "";
         }
 
 
-        // EN: Accept one contiguous WatchView fragment and return the final write acknowledgement, or -1 while pending.
-        // RU: Принять очередную часть WatchView и вернуть подтверждение записи либо -1 до завершения.
+        // EN: Accept one contiguous WatchView fragment. Return -1 while pending, 4 for a page, or the write acknowledgement.
+        // RU: Принять часть WatchView. Вернуть -1 до завершения, 4 для страницы или подтверждение записи.
         public function receive(packet:*):Number {
             var flags:Number = Number("0x" + packet.substr(29, 8));
             var offset:Number = Number("0x" + packet.substr(37, 8));
             var total:Number = Number("0x" + packet.substr(45, 8));
             var fragment:* = packet.substr(53);
             var data:* = this.incomplete;
-            if ((flags & 512) != 0) {
-                return -1;
-            }
             if (offset == 0) {
                 data = "";
                 this.flags = flags;
@@ -60,6 +69,12 @@ package desktop {
             if (data.length != total) {
                 return -1;
             }
+            if ((flags & 512) != 0) {
+                this.pageBody = data;
+                this.incomplete = "";
+                this.extent = 0;
+                return 4;
+            }
             this.snapshot(flags, data);
             return (flags >> 12) & 3;
         }
@@ -68,15 +83,29 @@ package desktop {
         // EN: Replace the graph only for a complete retained Dis stack and use the exact symbolic names.
         // RU: Заменить граф только полным снимком удерживаемого стека Dis с точными именами из символов.
         private function snapshot(flags:Number, raw:*):void {
+            var replay:String = "";
+            var separator:Number = 0;
+            if ((flags & 32768) != 0) {
+                separator = raw.indexOf("\n\n");
+                if (separator < 0) {
+                    this.clear();
+                    return;
+                }
+                replay = raw.substring(0, separator);
+                raw = raw.substr(separator + 2);
+            }
+            if (this.stopKey != "" && this.captured == raw && (flags & (64 | 256 | 12288)) == 0) {
+                this.writable = (flags & 16384) != 0;
+                this.partial = (flags & 16) != 0;
+                return;
+            }
             this.clear();
             // EN/RU: Ready graph, retained stop and Dis frame header / граф, остановка и заголовок кадра Dis.
             var required:Number = 32 | 1024 | 2048;
             if ((flags & required) != required) {
                 return;
             }
-            if ((flags & 32768) != 0) {
-                raw = raw.substr(raw.indexOf("\n\n") + 2);
-            }
+            this.captured = raw;
             var lines:* = raw.split("\n");
             if (lines.length < 3) {
                 return;
@@ -101,7 +130,10 @@ package desktop {
                 this.symbols(lines[2], names, counts);
                 graph = lines[3];
             }
-            this.index(graph, names, counts);
+            this.index(graph, names, counts, "", "");
+            if (replay != "") {
+                this.replayPages(replay);
+            }
         }
 
 
@@ -128,7 +160,7 @@ package desktop {
 
         // EN: Index copied edges and keep both display names and exact encoded path components.
         // RU: Индексировать скопированные связи и хранить подписи и точные кодированные части путей.
-        private function index(graph:*, names:*, counts:*):void {
+        private function index(graph:*, names:*, counts:*, pageRoot:String, prefix:String):void {
             var graphRows:* = graph == null ? [] : graph.split(";");
             var fields:* = this.fields;
             var root:String = "f" + this.frame;
@@ -136,9 +168,18 @@ package desktop {
             var parent:* = null;
             var name:* = null;
             var encoded:* = null;
-            for (var at:Number = 0; at < graphRows.length && at < 512; at = at + 1) {
+            var parentId:String = "";
+            var key:String = "";
+            var seen:* = this.seen;
+            var target:String = "";
+            for (var at:Number = 0; at < graphRows.length && this.rowCount < 512; at = at + 1) {
                 row = graphRows[at].split(" ");
                 if (row.length != 5) {
+                    continue;
+                }
+                parentId = pageRoot != "" && row[0] == "f0" ? pageRoot : prefix + row[0];
+                key = parentId + "/" + row[3];
+                if (seen[key]) {
                     continue;
                 }
                 name = MovieDebugData.text(row[3]);
@@ -152,13 +193,154 @@ package desktop {
                         }
                     }
                 }
-                parent = fields[row[0]];
+                parent = fields[parentId];
                 if (parent == null) {
                     parent = [];
-                    fields[row[0]] = parent;
+                    fields[parentId] = parent;
                 }
-                parent.push([row[1], row[2], name, row[4], encoded]);
+                target = row[1] == "-" ? "-" : prefix + row[1];
+                parent.push([target, row[2], name, row[4], encoded]);
+                seen[key] = true;
+                this.rowCount = this.rowCount + 1;
             }
+        }
+
+
+        // EN: Bind an array page to the exact stop, current frame, named array and next uninspected index.
+        // RU: Привязать страницу к точной остановке, кадру, именованному массиву и следующему непрочитанному индексу.
+        public function pageQuery(level:*):String {
+            var fields:* = this.fields;
+            var rows:* = fields[level[0]];
+            var cursors:* = this.cursors;
+            var index:Number = 0;
+            var key:* = this.stopKey;
+            var parts:* = key.split(":");
+            var id:* = level[0];
+            var row:* = null;
+            if (level[1] == "" || level[3] == null || this.rowCount >= 512) {
+                return "";
+            }
+            if (cursors[id] != null) {
+                index = cursors[id];
+                if (index == 0) {
+                    return "";
+                }
+            } else if (rows != null) {
+                while (index < rows.length) {
+                    row = rows[index];
+                    if (row[2] != "[" + index + "]") {
+                        break;
+                    }
+                    index = index + 1;
+                }
+            }
+            if (!(index < level[3]) || parts.length != 3) {
+                return "";
+            }
+            var query:String = parts[1] + " " + key + "/" + this.frame + " " +
+                id.substr(id.lastIndexOf("o") + 1) + " " + index + " " + level[1];
+            return query.length <= 840 ? query : "";
+        }
+
+
+        // EN: Append only a page echoing the retained request. Namespace copied object IDs per reply.
+        // RU: Добавить только страницу с точным подтверждением запроса. Различать номера объектов разных ответов.
+        public function appendPage(query:String, level:*):Boolean {
+            var packet:* = this.pageBody;
+            var end:Number = packet.indexOf("\t");
+            if (end <= query.length || packet.indexOf(query + " ") != 0) {
+                return false;
+            }
+            var header:* = packet.substring(query.length + 1, end).split(" ");
+            var original:* = query.split(" ");
+            if (header.length != 2) {
+                return false;
+            }
+            return this.mergePage(level[0], level[3], Number(original[3]), Number(header[0]),
+                header[1], packet.substr(end + 1));
+        }
+
+
+        // EN: Identify paging bounds from a typed copied array row.
+        // RU: Получить границы страниц из типизированной скопированной строки массива.
+        public static function arrayLength(row:*):* {
+            var caption:* = MovieDebugData.text(row[3]);
+            return row[1] == "array" && caption.indexOf("length ") == 0 ? Number(caption.substr(7)) : null;
+        }
+
+
+        // EN: Restore owner-replayed pages using exact named paths in the fresh frame graph.
+        // RU: Восстановить присланные владельцем страницы по точным именованным путям свежего кадра.
+        private function replayPages(replay:*):void {
+            var lines:* = replay.split("\n");
+            var line:* = null;
+            var parts:* = null;
+            var row:* = null;
+            var end:Number = 0;
+            for (var index:Number = 0; index < lines.length && this.rowCount < 512; index = index + 1) {
+                line = lines[index];
+                end = line.indexOf("\t");
+                if (end < 0) {
+                    continue;
+                }
+                parts = line.substr(0, end).split(" ");
+                if (parts.length != 4) {
+                    continue;
+                }
+                row = this.namedRow(parts[0]);
+                if (row != null) {
+                    this.mergePage(row[0], DisWatchData.arrayLength(row), Number(parts[1]), Number(parts[2]),
+                        parts[3], line.substr(end + 1));
+                }
+            }
+        }
+
+
+        // EN: Resolve one named path through copied parent rows.
+        // RU: Разрешить один именованный путь через скопированные родительские строки.
+        private function namedRow(path:*):* {
+            var keys:* = path.split("/");
+            var fields:* = this.fields;
+            var parent:String = "f" + this.frame;
+            var rows:* = null;
+            var row:* = null;
+            var item:* = null;
+            var at:Number = 0;
+            for (var node:Number = 0; node < keys.length; node = node + 1) {
+                rows = fields[parent];
+                row = null;
+                if (rows == null) {
+                    return null;
+                }
+                for (at = 0; at < rows.length; at = at + 1) {
+                    item = rows[at];
+                    if (item[4] == keys[node]) {
+                        row = item;
+                        break;
+                    }
+                }
+                if (row == null) {
+                    return null;
+                }
+                parent = row[0];
+            }
+            return row;
+        }
+
+
+        // EN: Accept monotonic cursors and preserve object identities across copied pages.
+        // RU: Принимать монотонные курсоры и различать объекты скопированных страниц.
+        private function mergePage(id:String, length:*, start:Number, next:Number,
+                                   exact:String, graph:String):Boolean {
+            if (length == null || !(start >= 0 && start < length) ||
+                !(next == 0 || (next > start && next < length)) || (exact != "0" && exact != "1")) {
+                return false;
+            }
+            var cursors:* = this.cursors;
+            cursors[id] = next;
+            this.pageNumber = this.pageNumber + 1;
+            this.index(graph, {}, {}, id, "p" + this.pageNumber + ":");
+            return true;
         }
 
 

@@ -82,7 +82,10 @@ location and Shift+F11 steps over a call. F9 and Shift+F9 set or clear a
 breakpoint at the caret in a named source. Ctrl+F11 opens the Watch summary.
 Ctrl+F12 opens the retained Dis frame. Use Up and Down to select a value,
 Left and Right to navigate copied fields, and Ctrl+Up or Ctrl+Down to change
-frames. F2 edits a named scalar. Enter or F7 sends the change with the
+frames. Inside a named array, Page Down fetches the next slice at the same
+stop. The debugger refreshes the requested slices at the next stop in the
+same frame. Ctrl+C copies the displayed rows. F2 edits a named scalar.
+Enter or F7 sends the change with the
 original value and stop, and Escape discards the draft. Shift+F5 stops
 the task. Ctrl+Shift+F5 rebuilds and restarts it.
 

@@ -72,7 +72,7 @@ package desktop {
                     return false;
                 }
             } else if (code == "00000034" || code == "0000003a") {
-                point = inspect.command(code);
+                point = code == "0000003a" && this.localDebug ? dis.pageCommand() : inspect.command(code);
                 if (point == "") {
                     return false;
                 }

@@ -38,6 +38,19 @@ init()
 }
 """  # EN/RU: Advance past an assignment using the edited value / выполнить присваивание с изменённым значением.
 
+PAGES = r"""implement Probe;
+include "sys.m";
+Probe: module { init: fn(); };
+init()
+{
+    items := array[56] of int;
+    items[47] = 77;
+    sys := load Sys Sys->PATH;
+    sys->print("%d\n", items[47]);
+    sys->sleep(350);
+}
+"""  # EN/RU: Distinguishable element beyond the initial copy / отличимый элемент за пределами исходной копии.
+
 
 # EN: Build the AS3 presentation and step a real Dis task in both VM modes.
 # RU: Собрать представление AS3 и выполнить шаг реальной задачи Dis в обоих режимах.
@@ -45,8 +58,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "player", "native-events"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
-    parser.add_argument("--watch", action="store_true", help="compare and edit a scalar in a retained Dis frame")
+    scenarios = parser.add_mutually_exclusive_group()
+    scenarios.add_argument("--watch", action="store_true", help="compare and edit a scalar in a retained Dis frame")
+    scenarios.add_argument("--watch-pages", action="store_true", help="read and replay pages of a retained Dis array")
     args = parser.parse_args()
+    program, scenario = PROGRAM, ()
+    if args.watch:
+        program, scenario = WATCH, ("FVM_PAIRED_TEST_DIS_WATCH=edit",)
+    if args.watch_pages:
+        program, scenario = PAGES, ("FVM_PAIRED_TEST_DIS_WATCH=pages",)
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="paired-as3-dis-debug-") as directory:
@@ -62,7 +82,6 @@ def main():
             workspace = root / mode[2:]
             workspace.mkdir()
             source = workspace / "probe.b"
-            program = WATCH if args.watch else PROGRAM
             source.write_bytes(program.encode())
 
             def desktop(connection):
@@ -70,7 +89,6 @@ def main():
                         "--native-spawn", mode, assets / "desktop-paired.dis")
 
             def player(connection):
-                scenario = ("FVM_PAIRED_TEST_DIS_WATCH=1",) if args.watch else ()
                 return ("env", "LD_PRELOAD=" + str(args.native_events),
                         *scenario, args.player, *connection, mode, "--window")
 
@@ -84,6 +102,17 @@ def main():
                 if source.read_bytes() != program.encode():
                     raise RuntimeError(f"{mode}: the debugger modified workspace source during the Watch edit")
                 print(f"PASS {mode}: typed Dis Watch edit was used by the resumed task", flush=True)
+                continue
+
+            if args.watch_pages:
+                paired_exchange(workspace, player, desktop,
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS AS3 opened the first copied Dis array rows",
+                                 "PASS AS3 appended consecutive pages to the retained Dis array",
+                                 "PASS AS3 restored queried Dis array pages at the next retained stop"), timeout=25)
+                if source.read_bytes() != program.encode():
+                    raise RuntimeError(f"{mode}: debugger changed the workspace source while paging")
+                print(f"PASS {mode}: Dis array pages extend the original graph and survive a step", flush=True)
                 continue
 
             paired_exchange(workspace, player, desktop,

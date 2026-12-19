@@ -3,9 +3,9 @@
  * RU: Изменить скаляр удерживаемой задачи Dis через Watch и проверить возобновлённую задачу.
  */
 
-/* EN: Locate the count row and verify its current value using the copied Watch clipboard payload.
- * RU: Найти строку count и сверить значение через текст Watch в буфере обмена. */
-static int count_row(const char *value)
+/* EN: Locate an expected row and value using the copied Watch clipboard payload.
+ * RU: Найти ожидаемую строку со значением через текст Watch в буфере обмена. */
+static int watch_row(const char *expected)
 {
     char *text = SDL_GetClipboardText();
     int number = -1;
@@ -13,17 +13,15 @@ static int count_row(const char *value)
     {
         const char *row = strchr(text, '\n');
         int index = 0;
-        const size_t count = strlen(value);
+        const size_t count = strlen(expected);
         while (row != NULL)
         {
             ++row;
-            if (strncmp(row + strspn(row, "> "), "count  word  ", 13) == 0)
+            const char *actual = row + strspn(row, "> ");
+            if (strncmp(actual, expected, count) == 0 &&
+                (expected[count - 1] == ' ' || actual[count] == '\n'))
             {
-                const char *actual = row + strspn(row, "> ") + 13;
-                if (strncmp(actual, value, count) == 0 && actual[count] == '\n')
-                {
-                    number = index;
-                }
+                number = index;
                 break;
             }
             row = strchr(row, '\n');
@@ -99,7 +97,7 @@ static void edit_watch(SDL_Renderer *renderer)
         chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;
     case 7:
-        row = count_row("0x29");
+        row = watch_row("count  word  0x29");
         if (row < 0)
         {
             chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
@@ -138,8 +136,9 @@ static void edit_watch(SDL_Renderer *renderer)
         chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;
     case 11:
-        if (count_row("0x63") < 0)
+        if (watch_row("count  word  0x63") < 0)
         {
+            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
             return;
         }
         puts("PASS AS3 read back the edited Dis scalar from Watch");
@@ -164,7 +163,7 @@ static void edit_watch(SDL_Renderer *renderer)
         chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;
     case 14:
-        if (count_row("0x64") < 0)
+        if (watch_row("count  word  0x64") < 0)
         {
             chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
             return;

@@ -82,7 +82,10 @@ between a stopped worker and the running timeline, pages a stopped object
 and clears and sets source breakpoints from the embedded viewer. The Dis Watch
 replay rejects an invalid scalar, writes a valid one at the retained stop
 and verifies that a subsequent source step uses that value.
-Dis Watch paging and the remaining inspection tools still need acceptance. The full AS2 IDE supplies the
+Dis Watch also appends consecutive pages of a named array. SDL verifies a
+value beyond the initial copy and checks that the queried pages are refreshed
+after a step in the same frame. The remaining inspection tools still need
+acceptance. The full AS2 IDE supplies the
 working baseline. Earlier extended AS2 checks recorded
 a paired-scenario timeout and an SVG scrollbar rendering error. The standalone
 AS2 `live-movieclip-tree` check also fails to reach its success movie in the

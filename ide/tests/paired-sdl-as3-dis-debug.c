@@ -121,6 +121,7 @@ static void advance(SDL_Renderer *renderer)
 
 
 #include "paired-sdl-as3-dis-watch.inc"
+#include "paired-sdl-as3-dis-pages.inc"
 
 
 /* EN: Replay against the real back buffer immediately before SDL presents it.
@@ -137,7 +138,12 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             exit(2);
         }
     }
-    void (*replay)(SDL_Renderer *) = getenv("FVM_PAIRED_TEST_DIS_WATCH") ? edit_watch : advance;
+    const char *scenario = getenv("FVM_PAIRED_TEST_DIS_WATCH");
+    void (*replay)(SDL_Renderer *) = advance;
+    if (scenario)
+    {
+        replay = strcmp(scenario, "pages") == 0 ? page_watch : edit_watch;
+    }
     replay(renderer);
     present_real(renderer);
 }

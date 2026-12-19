@@ -21,6 +21,8 @@ package desktop {
         private var original:* = null; // EN/RU: Scalar, path, frame and stop at edit start / исходный скаляр, путь, кадр и остановка.
         private var pending:Boolean = false; // EN/RU: Waiting for exactly one write reply / ожидается один ответ записи.
         private var outgoing:String = ""; // EN/RU: Prepared point for the current desktop command / подготовленный аргумент команды.
+        private var page:* = null; // EN/RU: Array query and exact frame / запрос массива и точный кадр.
+        private var pageNotice:String = ""; // EN/RU: Latest page outcome / результат запроса страницы.
 
 
         // EN: Build a compact inspector with a separate native input field for typed edits.
@@ -67,6 +69,8 @@ package desktop {
             if (!active || !paused) {
                 data.clear();
                 this.trail = [];
+                this.page = null;
+                this.pageNotice = "";
                 this.closeEdit();
                 this.paint();
             }
@@ -84,11 +88,24 @@ package desktop {
             var previous:String = data.stopKey;
             var oldFrame:Number = data.frame;
             var result:Number = data.receive(packet);
+            var request:* = this.page;
+            var body:* = data.pageBody;
             if (result < 0) {
+                return;
+            }
+            if (result == 4) {
+                if (request != null && request[2] == data.stopKey && request[3] == data.frame &&
+                    body.indexOf(request[0] + " ") == 0) {
+                    this.page = null;
+                    this.pageNotice = data.appendPage(request[0], request[1]) ? "" : "Array page refused.";
+                    this.paint();
+                }
                 return;
             }
             if (data.stopKey != previous || data.frame != oldFrame) {
                 this.trail = [];
+                this.page = null;
+                this.pageNotice = "";
                 this.closeEdit();
             } else if (this.pending && result != 0) {
                 this.pending = false;
@@ -135,20 +152,20 @@ package desktop {
             var rows:* = null;
             var row:* = null;
             var content:String = "";
-            heading.text = "Dis Watch  #" + data.frame + "   F2 edit  ·  Ctrl+↑/↓ frame  ·  Esc close";
+            heading.text = "Dis Watch  #" + data.frame + "   F2 edit  ·  Ctrl+↑/↓ frame  ·  PgDn array page  ·  Esc close";
             if (data.stopKey == "") {
                 values.text = "Pause the Dis task to inspect its values.";
                 return;
             }
             if (trail.length == 0) {
-                trail.push(["f" + data.frame, "", 0]);
+                trail.push(["f" + data.frame, "", 0, null]);
             }
             level = trail[trail.length - 1];
             rows = fields[level[0]];
             var captions:* = data.captions;
             content = MovieDebugData.text(captions[data.frame]) + "\n";
             if (rows == null || rows.length == 0) {
-                values.text = content + "No copied values";
+                values.text = content + "No copied values\n" + this.pageNotice;
                 return;
             }
             level[2] = Math.min(level[2], rows.length - 1);
@@ -157,7 +174,7 @@ package desktop {
                 content = content + (index == level[2] ? "> " : "  ") + row[2] + "  " + row[1] +
                     "  " + (row[0] == "-" ? MovieDebugData.text(row[3]) : "[+]") + "\n";
             }
-            values.text = content + (data.partial ? "Partial snapshot" : "");
+            values.text = content + (data.partial ? "Partial snapshot\n" : "") + this.pageNotice;
             values.scrollV = Math.max(1, level[2] - 8);
         }
 
@@ -200,6 +217,8 @@ package desktop {
             }
             if (event.ctrlKey && code == 67 && port != null && port.editorClipboard != null) {
                 port.editorClipboard(values.text);
+            } else if (code == 34 && !event.ctrlKey && maySend && data.stopKey != "" && this.page == null) {
+                return "0000003a";
             } else if (event.ctrlKey && (code == 38 || code == 40) && maySend && data.stopKey != "") {
                 next = data.frame + (code == 40 ? 1 : -1);
                 if (next >= 0 && next < captions.length && captions[next]) {
@@ -231,8 +250,8 @@ package desktop {
             } else if (row != null && (code == 38 || code == 40)) {
                 level[2] = Math.max(0, Math.min(rows.length - 1, level[2] + (code == 40 ? 1 : -1)));
             } else if (row != null && code == 39 && row[0] != "-" && trail.length < 24) {
-                trail.push([row[0], path, 0]);
-            } else if (row != null && code == 113 && path != "" && data.writable && row[0] == "-" &&
+                trail.push([row[0], path, 0, DisWatchData.arrayLength(row)]);
+            } else if (row != null && code == 113 && this.page == null && path != "" && data.writable && row[0] == "-" &&
                 (row[1] == "word" || row[1] == "byte" || row[1] == "big" || row[1] == "number" || row[1] == "string")) {
                 this.openEdit(row, path);
             }
@@ -288,6 +307,22 @@ package desktop {
                 this.message("Applying value at the retained stop…", false);
             }
             return point;
+        }
+
+
+        // EN: Reserve a page only when the desktop admits the command.
+        // RU: Зарезервировать страницу только после допуска команды рабочим столом.
+        public function pageCommand():String {
+            var data:* = this.data;
+            var trail:* = this.trail;
+            var level:* = trail[trail.length - 1];
+            var query:String = level == null ? "" : data.pageQuery(level);
+            if (query != "") {
+                this.page = [query, level, data.stopKey, data.frame];
+                this.pageNotice = "Reading array page…";
+                this.paint();
+            }
+            return query;
         }
 
 
