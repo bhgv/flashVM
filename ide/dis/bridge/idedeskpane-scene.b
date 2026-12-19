@@ -51,7 +51,8 @@ scrubscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docum
     if (event.code >= SceneKeyHold && event.code <= SceneKeyRemove) {
         return editkey(cursor, vector, doc, event.code);
     }
-    if (event.code == SceneLayerNext || event.code == SceneLayerVisibility) {
+    if (event.code == SceneLayerNext || event.code == SceneLayerVisibility ||
+        (event.code >= SceneLayerLock && event.code <= SceneLayerDown)) {
         return layercommand(cursor, vector, doc, event.code);
     }
     if (event.code == SceneOnion && cursor.extent > 1) {

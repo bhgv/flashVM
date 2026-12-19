@@ -149,8 +149,10 @@ and their removal without changing the saved scene. SDL also hides a visible
 layer, checks Undo and Redo, reveals a hidden layer and reopens the saved SVG.
 The replay compares layer flags and the regenerated cover. SDL inserts a
 held key, clears and removes it, checks Undo and Redo and reopens a saved
-blank exposure. Layer structure, key retiming and preview of nested clips,
-tweens and library assets remain open.
+blank exposure. SDL also verifies two directions of layer reordering, Undo
+and Redo, insertion and locking, saved metadata and the reopened cover.
+Layer names and deletion, key retiming and preview of nested clips, tweens
+and library assets remain open.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and

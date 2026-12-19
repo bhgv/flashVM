@@ -17,6 +17,8 @@ package desktop {
         private var nextLayer:*; // EN/RU: Layer selection button / кнопка выбора слоя.
         private var hasLayer:Boolean; // EN/RU: A selected layer exists / слой выбран.
         private var keyState:String = ""; // EN/RU: Held, locked or explicit key / удерживаемый, заблокированный или явный ключ.
+        private var layerFlags:Number = 0; // EN/RU: Reorder and insertion controls / перестановка и вставка.
+        private var lockButton:*; // EN/RU: Lock or Unlock caption / подпись блокировки.
         private var readout:*; // EN/RU: Frame number and optional label / номер и метка кадра.
 
 
@@ -38,15 +40,13 @@ package desktop {
             this.addChild(this.layerButton);
             this.readout = this.caption("", 250, 230);
             this.addChild(this.readout);
-            var key:* = this.caption("Key", 3, 53);
-            var blank:* = this.caption("Blank", 58, 53);
-            var remove:* = this.caption("Remove", 113, 53);
-            key.y = 22;
-            blank.y = 22;
-            remove.y = 22;
-            this.addChild(key);
-            this.addChild(blank);
-            this.addChild(remove);
+            this.rowCaption("Key", 3, 53);
+            this.rowCaption("Blank", 58, 53);
+            this.rowCaption("Remove", 113, 53);
+            this.lockButton = this.rowCaption("Lock", 168, 53);
+            this.rowCaption("+Layer", 223, 52);
+            this.rowCaption("Up", 277, 30);
+            this.rowCaption("Down", 309, 43);
         }
 
 
@@ -61,6 +61,16 @@ package desktop {
             field.text = value;
             field.mouseEnabled = false;
             field.selectable = false;
+            return field;
+        }
+
+
+        // EN: Place a second-row caption and return it for optional relabeling.
+        // RU: Поместить подпись второго ряда и вернуть её для смены текста.
+        private function rowCaption(value:String, left:Number, width:Number):* {
+            var field:* = this.caption(value, left, width);
+            field.y = 22;
+            this.addChild(field);
             return field;
         }
 
@@ -94,7 +104,10 @@ package desktop {
             picker.visible = this.hasLayer;
             toggle.text = layer.charAt(0) == "v" ? "Hide" : "Show";
             this.keyState = layer.charAt(1);
-            field.text = String(this.frame) + " / " + String(this.extent) + "   " + label + "   " + layer.substr(2);
+            this.layerFlags = Number(layer.charAt(2));
+            var lock:* = this.lockButton;
+            lock.text = this.keyState == "l" ? "Unlock" : "Lock";
+            field.text = String(this.frame) + " / " + String(this.extent) + "   " + label + "   " + layer.substr(3);
             this.graphics.clear();
             this.button(0, 0, 25, this.frame > 1);
             this.button(26, 0, 25, this.frame < this.extent);
@@ -115,6 +128,10 @@ package desktop {
             this.button(0, 22, 53, this.keyState == "h");
             this.button(55, 22, 53, this.hasLayer && this.keyState != "l");
             this.button(110, 22, 53, this.keyState == "k");
+            this.button(165, 22, 53, this.hasLayer);
+            this.button(220, 22, 52, (this.layerFlags & 4) != 0);
+            this.button(274, 22, 30, (this.layerFlags & 2) != 0);
+            this.button(306, 22, 43, (this.layerFlags & 1) != 0);
         }
 
 
@@ -123,8 +140,20 @@ package desktop {
         public function request(ticket:String, x:Number, y:Number, ctrl:Boolean, shift:Boolean):String {
             var control:* = this;
             var at:* = control.globalToLocal(new Point(x, y));
-            if (at.y >= 22 && at.y < 42 && at.x >= 0 && at.x < 163 && !ctrl && !shift) {
-                if (at.x >= 110 && this.keyState == "k") {
+            if (at.y >= 22 && at.y < 42 && at.x >= 0 && at.x < 349 && !ctrl && !shift) {
+                if (at.x >= 306 && (this.layerFlags & 1) != 0) {
+                    return VectorTools.controlRequest(ticket, this.slot, x, y, 71);
+                }
+                if (at.x >= 274 && at.x < 304 && (this.layerFlags & 2) != 0) {
+                    return VectorTools.controlRequest(ticket, this.slot, x, y, 70);
+                }
+                if (at.x >= 220 && at.x < 272 && (this.layerFlags & 4) != 0) {
+                    return VectorTools.controlRequest(ticket, this.slot, x, y, 69);
+                }
+                if (at.x >= 165 && at.x < 218 && this.hasLayer) {
+                    return VectorTools.controlRequest(ticket, this.slot, x, y, 68);
+                }
+                if (at.x >= 110 && at.x < 163 && this.keyState == "k") {
                     return VectorTools.controlRequest(ticket, this.slot, x, y, 67);
                 }
                 if (at.x >= 55 && at.x < 108 && this.hasLayer && this.keyState != "l") {

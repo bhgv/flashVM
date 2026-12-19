@@ -437,6 +437,7 @@ static void advance(SDL_Renderer *renderer)
 #include "paired-sdl-as3-svg-timeline.inc"
 #include "paired-sdl-as3-svg-layers.inc"
 #include "paired-sdl-as3-svg-keys.inc"
+#include "paired-sdl-as3-svg-layerstructure.inc"
 #include "paired-sdl-as3-svg-nodes.inc"
 
 
@@ -482,6 +483,10 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     if (getenv("FVM_PAIRED_TEST_AS3_KEYS"))
     {
         replay = advance_keys;
+    }
+    if (getenv("FVM_PAIRED_TEST_AS3_STRUCTURE"))
+    {
+        replay = advance_layerstructure;
     }
     if (getenv("FVM_PAIRED_TEST_AS3_NODES"))
     {

@@ -3,14 +3,17 @@
 # RU: Владеть правками видимости и историей плоской сцены SVG в векторном окне.
 
 
-# EN: Store layer selection and bounded history over the same checked tracks.
-# RU: Хранить выбор слоя и ограниченную историю одних и тех же проверенных слоёв.
+RootSceneLayers: con 8; # Checked layer limit / предел числа слоёв.
+
+
+# EN: Store the layer selection and the bounded history of scene edits.
+# RU: Хранить выбор слоя и ограниченную историю правок сцены.
 SceneLayerState: adt {
     names: array of string; # Root layer names in paint order / имена слоёв по порядку отрисовки.
     selected: int;          # Zero-based selected layer / индекс выделенного слоя.
     mask: int;              # Visible layer bits / биты видимости слоёв.
     original: string;       # Scene rows at open time / строки сцены при открытии.
-    source: string;         # Original bytes used when the mask is restored / исходные байты.
+    source: string;         # Original bytes used when the first scene is restored / исходные байты.
     undo: array of string;  # Prior scene rows / предыдущие строки сцены.
     redo: array of string;  # Redo scene rows / строки сцены для повтора.
     nundo: int;             # Undo length / длина истории отмены.
@@ -22,11 +25,23 @@ SceneLayerState: adt {
 # RU: Прочитать имена и флаги из проверенной плоской сцены без изменения байтов.
 scenelayers(doc: ref Idevector->Document): ref SceneLayerState
 {
+    (names, mask) := layerinfo(doc.scene);
+    if (len names == 0) {
+        return nil;
+    }
+    return ref SceneLayerState(names, 0, mask, doc.scene, doc.project, array[16] of string, array[16] of string, 0, 0);
+}
+
+
+# EN: Read validated layer names and visibility without allocating editor history.
+# RU: Прочитать проверенные имена и видимость слоёв без выделения истории редактора.
+layerinfo(scene: string): (array of string, int)
+{
     sys := load Sys Sys->PATH;
-    names := array[8] of string;
+    names := array[RootSceneLayers] of string;
     count := 0;
     mask := 0;
-    (unused, rows) := sys->tokenize(doc.scene, "\n");
+    (unused, rows) := sys->tokenize(scene, "\n");
     for (; rows != nil; rows = tl rows) {
         row := hd rows;
         if (row[0] == 'L') {
@@ -38,10 +53,7 @@ scenelayers(doc: ref Idevector->Document): ref SceneLayerState
             count++;
         }
     }
-    if (count == 0) {
-        return nil;
-    }
-    return ref SceneLayerState(names[:count], 0, mask, doc.scene, doc.project, array[16] of string, array[16] of string, 0, 0);
+    return (names[:count], mask);
 }
 
 
@@ -57,7 +69,9 @@ layerdeclaration(codec: Uibridge, cursor: ref SceneCursor): string
     if (layers.mask & (1 << layers.selected)) {
         marker = "v";
     }
-    selected := marker + keymarker(cursor) + layers.names[layers.selected];
+    flags := (layers.selected > 0) | ((layers.selected + 1 < len layers.names) << 1) |
+        ((len layers.names < RootSceneLayers) << 2);
+    selected := marker + keymarker(cursor) + string flags + layers.names[layers.selected];
     return "l" + codec->hexword(len selected) + selected;
 }
 
@@ -115,7 +129,12 @@ applyscenerows(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
     doc.project = result;
     doc.scene = candidate.scene;
     doc.revision++;
-    layers.mask = scenelayers(doc).mask;
+    active := layers.names[layers.selected];
+    (layers.names, layers.mask) = layerinfo(rows);
+    if (layers.selected >= len layers.names) {
+        layers.selected = len layers.names - 1;
+    }
+    selectscenelayer(layers, active);
     cursor.extent = extent;
     if (cursor.frame > extent) {
         cursor.frame = extent;
@@ -153,8 +172,11 @@ layercommand(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Doc
         layers.selected = (layers.selected + 1) % len layers.names;
         return Idecore->Ok;
     }
-    rows := visibilityrows(doc.scene, layers.names, layers.mask ^ (1 << layers.selected));
-    return editscenerows(cursor, vector, doc, rows);
+    if (operation == SceneLayerVisibility) {
+        rows := visibilityrows(doc.scene, layers.names, layers.mask ^ (1 << layers.selected));
+        return editscenerows(cursor, vector, doc, rows);
+    }
+    return layerstructure(cursor, vector, doc, operation);
 }
 
 

@@ -200,6 +200,11 @@ the preceding held drawing by deleting the current key. The first key
 can be cleared. Locked layers keep their key contents. Key edits and
 visibility edits share Ctrl+Z and Ctrl+Y history.
 
+**+Layer** inserts an empty layer after the selected one. **Up** paints the
+layer later, in front of its neighbor, and **Down** paints it earlier.
+**Lock** protects its keys. Use **Unlock** to edit them again. Layer order,
+insertion and locking use the scene’s Undo and Redo history.
+
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC
 through FIR and links the movie with SWL. The `DesktopView.swlp` plan

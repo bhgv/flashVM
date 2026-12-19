@@ -72,6 +72,7 @@ def main():
     scenarios.add_argument("--figures", action="store_true", help="author and verify rectangles, ellipses and lines")
     scenarios.add_argument("--paint", action="store_true", help="verify independent SVG colors and opacity")
     scenarios.add_argument("--timeline", action="store_true", help="scrub a layered vector scene")
+    scenarios.add_argument("--structure", action="store_true", help="reorder and lock SVG scene layers")
     scenarios.add_argument("--keys", action="store_true", help="author and reopen SVG scene keys")
     scenarios.add_argument("--layers", action="store_true", help="author and reopen SVG layer visibility")
     scenarios.add_argument("--appearance", action="store_true", help="enter all exact selected SVG paint values")
@@ -80,6 +81,8 @@ def main():
     scenarios.add_argument("--nodes", action="store_true", help="convert the span between two selected anchors")
     args = parser.parse_args()
     keys_scene = SCENE.replace("L|Back|1\n", "L|Back|1|1\n")
+    structure_scene = SCENE.replace("M 520 150 L 830 150 L 830 450 L 520 450 Z",
+                                    "M 190 190 L 390 190 L 390 410 L 190 410 Z")
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="paired-as3-svg-") as directory:
@@ -96,8 +99,9 @@ def main():
             (work / "other.svg").write_text(SECOND, encoding="utf-8")
             if args.paint or args.opacity or args.colors or args.appearance:
                 (work / "Styled.svg").write_text(PAINT, encoding="utf-8")
-            if args.timeline or args.layers or args.keys:
-                (work / "Scene.svg").write_text(keys_scene if args.keys else SCENE, encoding="utf-8")
+            if args.timeline or args.layers or args.keys or args.structure:
+                scene = structure_scene if args.structure else keys_scene if args.keys else SCENE
+                (work / "Scene.svg").write_text(scene, encoding="utf-8")
             if args.nodes:
                 (work / "Nodes.svg").write_text(NODES, encoding="utf-8")
             blank = work / "Фигуры.svg"
@@ -107,7 +111,7 @@ def main():
 
             def desktop(connection, document_path=None):
                 document = ("--document", document_path or "/Styled.svg") if args.paint or args.opacity or args.colors or args.appearance else ()
-                if args.timeline or args.layers or args.keys:
+                if args.timeline or args.layers or args.keys or args.structure:
                     document = ("--document", document_path or "/Scene.svg")
                 if args.nodes:
                     document = ("--document", "/Nodes.svg")
@@ -132,6 +136,10 @@ def main():
                     scenario = ("FVM_PAIRED_TEST_AS3_LAYERS=1",)
                     if reopen:
                         scenario += ("FVM_PAIRED_TEST_REOPEN_LAYERS=1",)
+                if args.structure:
+                    scenario = ("FVM_PAIRED_TEST_AS3_STRUCTURE=1",)
+                    if reopen:
+                        scenario += ("FVM_PAIRED_TEST_REOPEN_STRUCTURE=1",)
                 if args.keys:
                     scenario = ("FVM_PAIRED_TEST_AS3_KEYS=1",)
                     if reopen:
@@ -152,6 +160,29 @@ def main():
                 if (work / "Сцена.svg").read_bytes() != SCENE.encode():
                     raise RuntimeError(f"{mode}: stepping the scene changed its saved metadata or cover")
                 print(f"PASS {mode}: scene exposure, hidden layers and byte-exact Save As", flush=True)
+                continue
+
+            if args.structure:
+                paired_exchange(work, player, desktop,
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS AS3 reordered, inserted and locked layers with history",), timeout=25)
+                root_svg = ElementTree.parse(work / "Краска.svg").getroot()
+                metadata = root_svg.find("{*}metadata")
+                original = ElementTree.fromstring(structure_scene).find("{*}metadata").text
+                back = original.index("L|Back|1")
+                front = original.index("L|Front|1")
+                hidden = original.index("L|Hidden|0")
+                expected = (original[:back] + original[front:hidden] + "L|Layer_1|1|1\nK|1\n" +
+                            original[back:front] + original[hidden:])
+                if metadata is None or metadata.text != expected:
+                    raise RuntimeError(f"{mode}: the saved scene has unexpected layer rows")
+                if [path.get("id") for path in root_svg.findall("{*}path")] != ["mark", "base"]:
+                    raise RuntimeError(f"{mode}: the first-frame cover has the wrong layer order")
+                paired_exchange(work, lambda connection: player(connection, True),
+                                lambda connection: desktop(connection, "/Краска.svg"),
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS AS3 reopened the reordered scene",), timeout=25)
+                print(f"PASS {mode}: layer order, insertion, lock, history and reopened cover", flush=True)
                 continue
 
             if args.keys:

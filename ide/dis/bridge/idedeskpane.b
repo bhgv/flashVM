@@ -170,5 +170,6 @@ include "idedeskpane-paint.b";
 include "idedeskpane-scene.b";
 include "idedeskpane-layers.b";
 include "idedeskpane-keys.b";
+include "idedeskpane-layerstructure.b";
 include "idedeskpane-ink.b";
 include "idedeskpane-diagnostic.b";
