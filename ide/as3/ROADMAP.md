@@ -96,6 +96,8 @@ value beyond the initial copy and checks that the queried pages are refreshed
 after a step in the same frame. The Build menu opens the native execution
 profile and StyxRPC diagnostics in separate read-only panes. The SDL replay
 copies the reports and checks their owner CPU and transport turn counters.
+The AS2 scenario requests the same reports through its desktop command lane
+and checks the two counters in the published panes with SDL enabled.
 The remaining inspection tools still need acceptance. The full AS2 IDE supplies the
 working baseline. Earlier extended AS2 checks recorded
 a paired-scenario timeout and an SVG scrollbar rendering error. The standalone
@@ -119,7 +121,8 @@ same Limbo model and copied handles. The replay moves a selected rectangle,
 moves one node and verifies both edits in the saved path. The same replay
 switches the fill on for the ellipse, then clears it. It also splits the
 edge after the selected anchor and verifies the new midpoint in the saved
-path. It holds a selected outline and node anchor on screen before
+path. It removes a selected anchor and restores it with Undo before
+checking the saved contour. It holds a selected outline and node anchor on screen before
 release and verifies that Escape cancels a held outline preview. Resize
 and rotation previews,
 extended node actions, advanced paint, layers and the scene timeline remain

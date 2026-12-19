@@ -3,37 +3,51 @@
 // RU: Открыть штатную панель профиля и дождаться асинхронного снимка.
 
 
-// EN: Drive the visible Debug button and Profile entry through their actual tickets.
-// RU: Нажать видимые кнопку Debug и пункт Profile по их настоящим билетам.
+// EN: Confirm the report's real body in a copied scene descriptor.
+// RU: Сверить содержимое отчёта в скопированном дескрипторе сцены.
+function observeDesktopReport(caption) {
+    if (caption.indexOf("Debug: profile\nFlashVM ") == 0) {
+        profilePaneSeen = caption.indexOf("Owner CPU ") >= 0 && caption.indexOf("Completed sites ") >= 0;
+    }
+    if (caption.indexOf("Debug: StyxRPC\nIDE link") == 0) {
+        transportPaneSeen = caption.indexOf("Turns ") >= 0;
+    }
+}
+
+
+// EN: Drive the normal desktop command lane and inspect both individual and batched view frames.
+// RU: Передать команды штатным каналом и проверить отдельные и пакетные кадры представления.
 function onDesktopRecord() {
-    if (!desktopWire.indexOf("fvd1:000000070000000000010021")) {
+    var code = desktopWire.substr(21, 8);
+    var phase = profileTestPhase;
+    if (code == "00010021") {
         profilePaneSeen = false;
+        transportPaneSeen = false;
     }
-    if (!desktopWire.indexOf("fvd1:000000070000000000010022")) {
-        var profileCaption = desktopWire.substr(125);
-        if (!profileCaption.indexOf("Debug: profile\nFlashVM running")) {
-            profilePaneSeen = (profileCaption.indexOf("Owner CPU ") + 1)
-                * (profileCaption.indexOf("Completed sites ") + 1);
-        }
-    }
-    if (!desktopWire.indexOf("fvd1:000000070000000000010023")) {
-        var profilePhase = profileTestPhase;
-        if (!profilePhase) {
-            profileTestPhase = 1;
-            desktopOutgoing = "fvd1:000000010000000100010024" + desktopFrontTicket
-                + "000003a1000000c4000000010000000e0000002dffffffff";
-        }
-        if (!(profilePhase - 1)) {
-            var profilePalette = desktopFront.getInstanceAtDepth(desktopPaletteLayerDepth);
-            var profileMenu = profilePalette.getInstanceAtDepth(desktopFrontPaletteDepth);
-            if (profileMenu.getChildDepthAtPoint(805, 290)) {
-                profileTestPhase = 2;
-                desktopOutgoing = "fvd1:000000010000000100010024" + desktopFrontTicket
-                    + "0000032500000122000000010000000100000052ffffffff";
+    if (code == "00010022") {
+        if (desktopWire.substr(37, 8) == "00000000") {
+            var items = desktopWire.substr(53).split(String.fromCharCode(31));
+            var index = 0;
+            while (index < items.length) {
+                _root.observeDesktopReport(items[index].substr(80));
+                index = index + 1;
             }
+        } else {
+            _root.observeDesktopReport(desktopWire.substr(125));
         }
-        if (!(profilePhase - 2) * profilePaneSeen) {
+    }
+    if (code == "00010023") {
+        if (!phase) {
+            profileTestPhase = 1;
+            var profile = desktopChromeCommands.push([1, 46, ""]);
+        }
+        if (phase == 1 && profilePaneSeen) {
+            profileTestPhase = 2;
+            var transport = desktopChromeCommands.push([1, 51, ""]);
+        }
+        if (phase == 2 && transportPaneSeen && profilePaneSeen) {
             profileTestPhase = 3;
+            trace("PASS paired AS2 read the native execution profile and StyxRPC counters");
             desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
         }
     }

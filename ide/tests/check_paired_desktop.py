@@ -135,7 +135,7 @@ def check(args, directory, movie, mode):
                 environment.append("FVM_PAIRED_TEST_BRUSH_CURVES=" + ("long" if args.long_brush else "1"))
             return [*environment, *argv]
         if args.profile:
-            return ["env", "VM_FUNCTION_PROFILE=1", *argv]
+            return ["env", "VM_FUNCTION_PROFILE=1", "STYXRPC_DIAGNOSTICS=1", *argv]
         return argv
 
     def desktop(connection):
@@ -175,6 +175,7 @@ def check(args, directory, movie, mode):
                           "PASS Stage matches the acknowledged IDE viewport")
     if args.profile:
         expected = {}
+        provider_trace = ("PASS paired AS2 read the native execution profile and StyxRPC counters",)
     if args.editor:
         expected = {"paired-local.b": 'include "sys.m";\ncode := 1;\n# Я🙂\n'}
         provider_trace = ("PASS AS editor changed its text while Dis was suspended",
@@ -263,7 +264,7 @@ def check(args, directory, movie, mode):
         print(f"PASS {mode}: local editor syntax colors, line numbers, replacement and snapshot save")
         return None
     if args.profile:
-        print(f"PASS {mode}: Debug menu opened the live FlashVM profile panel")
+        print(f"PASS {mode}: AS2 read the native execution profile and StyxRPC reports")
         return None
     if args.overlays:
         return verify_vector_overlays(drawing, capture)
@@ -386,7 +387,7 @@ def main():
     parser.add_argument("--native-events", type=lambda path: Path(path).resolve(),
                         help="load the Linux SDL2 event fixture and exercise the production SWF")
     scenarios = parser.add_mutually_exclusive_group()
-    scenarios.add_argument("--profile", action="store_true", help="open a live profile in the paired IDE")
+    scenarios.add_argument("--profile", action="store_true", help="check the live profile and StyxRPC report with a window")
     scenarios.add_argument("--stage-resize", action="store_true", help="check Stage against the acknowledged SDL viewport")
     scenarios.add_argument("--mdi", action="store_true", help="exercise native resize and MDI in the SDL2 fixture")
     scenarios.add_argument("--thumbnails", action="store_true", help="exercise real shelf and overview navigation")
@@ -406,7 +407,7 @@ def main():
     scenarios.add_argument("--long-brush", action="store_true", help="save a long brush gesture and quit on release")
     args = parser.parse_args()
     if args.profile and args.native_events:
-        parser.error("--profile uses a scripted menu observer")
+        parser.error("--profile drives the desktop command lane from an AS2 fixture")
     tools = (args.player, args.as2, args.fir, args.swl)
     if args.assets is None:
         args.assets = args.disvm.parent / "desktop-ide" if args.installed else args.disvm
@@ -432,6 +433,8 @@ def main():
     args.installed_document = args.installed and not native_scenario
     if args.native_events:
         args.text = args.window = True
+    if args.profile:
+        args.window = True
     args.capture = args.capture or args.text
     with TemporaryDirectory(prefix="paired-desktop-") as temporary:
         directory = Path(temporary)

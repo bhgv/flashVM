@@ -398,7 +398,7 @@ static void figures(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 moved the selected rectangle node");
-        click(control_x, control_y + 135);
+        click(control_x - 13, control_y + 135);
         break;
     case 19:
         if (!overlay_visible(renderer, rect_x + 69, rect_y + 27) ||
@@ -409,27 +409,74 @@ static void figures(SDL_Renderer *renderer)
         click(25, 61);
         break;
     case 20:
+        if (pixel(renderer, 85, 61) != 0x30445b || pixel(renderer, 225, 58) != 0x293d53)
+        {
+            return;
+        }
+        click(25, 61);
+        break;
+    case 21:
+        if (pixel(renderer, 225, 58) == 0x293d53 || !overlay_visible(renderer, rect_x + 130, rect_y + 34))
+        {
+            return;
+        }
+        click(rect_x + 130, rect_y + 34);
+        break;
+    case 22:
+        click(25, 61);
+        break;
+    case 23:
+        if (pixel(renderer, 85, 61) != 0x30445b || pixel(renderer, 225, 58) != 0x293d53)
+        {
+            return;
+        }
+        click(25, 61);
+        break;
+    case 24:
+        if (pixel(renderer, 225, 58) == 0x293d53 || pixel(renderer, control_x, control_y + 135) != 0x324b61)
+        {
+            return;
+        }
+        click(control_x, control_y + 135);
+        break;
+    case 25:
+        if (line_visible(renderer, rect_x + 130, rect_y + 34))
+        {
+            return;
+        }
+        puts("PASS AS3 deleted one selected anchor from the vector contour");
+        chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
+        break;
+    case 26:
+        if (!line_visible(renderer, rect_x + 130, rect_y + 34))
+        {
+            return;
+        }
+        puts("PASS AS3 restored the deleted anchor with Undo");
+        click(25, 61);
+        break;
+    case 27:
         if (pixel(renderer, 85, 125) != 0x30445b)
         {
             return;
         }
         click(110, 125);
         break;
-    case 21:
+    case 28:
         if (pixel(renderer, 660, 283) != 0x293d53)
         {
             return;
         }
         submit_path("/Фигуры.svg", 1);
         break;
-    case 22:
+    case 29:
         if (stat("Фигуры.svg", &saved) != 0 || saved.st_size < 320)
         {
             return;
         }
         click(25, 61);
         break;
-    case 23:
+    case 30:
         if (pixel(renderer, 85, 187) != 0x30445b)
         {
             return;

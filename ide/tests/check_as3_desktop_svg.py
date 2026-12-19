@@ -73,7 +73,9 @@ def main():
                                  "PASS AS3 previewed and cancelled the outline while the drag was held",
                                  "PASS AS3 selected and moved the rectangle",
                                  "PASS AS3 previewed the anchor while the node drag was held",
-                                 "PASS AS3 moved the selected rectangle node"), timeout=25)
+                                 "PASS AS3 moved the selected rectangle node",
+                                 "PASS AS3 deleted one selected anchor from the vector contour",
+                                 "PASS AS3 restored the deleted anchor with Undo"), timeout=25)
                 verify_figures(blank, mode)
                 continue
 
