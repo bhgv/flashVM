@@ -1,52 +1,52 @@
 <shelf>
-  <menu label="New">
-    <command label="Limbo source" action="new-limbo" />
+  <menu label="New" label_ru="Новый">
+    <command label="Limbo source" label_ru="Исходник Limbo" action="new-limbo" />
     <command label="ActionScript 1" action="new-as1" />
     <command label="ActionScript 2" action="new-as2" />
     <command label="ActionScript 3" action="new-as3" />
-    <command label="SVG drawing" action="new-svg" />
-    <menu label="Application">
-      <command label="AS3 SWF 9 application" action="new-as3-app" />
-      <command label="Limbo program" action="new-limbo-app" />
+    <command label="SVG drawing" label_ru="Рисунок SVG" action="new-svg" />
+    <menu label="Application" label_ru="Приложение">
+      <command label="AS3 SWF 9 application" label_ru="Приложение AS3 SWF 9" action="new-as3-app" />
+      <command label="Limbo program" label_ru="Программа Limbo" action="new-limbo-app" />
     </menu>
   </menu>
-  <command label="Open" action="open" />
-  <menu label="View">
-    <command label="Reset scale to 100%" action="reset-scale" />
-    <command label="Fit a rectangle…" action="zoom-frame" />
-    <command label="Reset desktop position" action="reset-position" />
-    <command label="Minimize all windows" action="dock-all" />
-    <command label="Restore all windows" action="restore-all" />
-    <command label="Restore and fit all windows" action="show-all" />
+  <command label="Open" label_ru="Открыть" action="open" />
+  <menu label="View" label_ru="Вид">
+    <command label="Reset scale to 100%" label_ru="Масштаб 100%" action="reset-scale" />
+    <command label="Fit a rectangle…" label_ru="Масштаб рамкой…" action="zoom-frame" />
+    <command label="Reset desktop position" label_ru="Вернуть положение стола" action="reset-position" />
+    <command label="Minimize all windows" label_ru="Свернуть все окна" action="dock-all" />
+    <command label="Restore all windows" label_ru="Восстановить все окна" action="restore-all" />
+    <command label="Restore and fit all windows" label_ru="Восстановить и вписать все окна" action="show-all" />
   </menu>
-  <command label="Tasks" action="tasks" />
-  <menu label="Setup">
-    <command label="Profile" action="profile" />
+  <command label="Tasks" label_ru="Задачи" action="tasks" />
+  <menu label="Setup" label_ru="Настр.">
+    <command label="Profile" label_ru="Профиль" action="profile" />
     <command label="StyxRPC" action="transport" />
-    <menu label="Tutorial language">
+    <menu label="Interface language" label_ru="Язык интерфейса">
       <command label="English" action="english" />
       <command label="Русский" action="russian" />
     </menu>
-    <menu label="Theme">
+    <menu label="Theme" label_ru="Тема">
       <row>
         <command label="Slate" action="slate-theme" />
         <command label="Ink" action="ink-theme" />
       </row>
     </menu>
-    <menu label="Editor font size">
+    <menu label="Editor font size" label_ru="Кегль редактора">
       <row>
-        <command label="Default" action="default-font" />
-        <command label="12 px" action="font-12" />
-        <command label="16 px" action="font-16" />
-        <command label="20 px" action="font-20" />
+        <command label="Default" label_ru="Обычный" action="default-font" />
+        <command label="12 px" label_ru="12 пкс" action="font-12" />
+        <command label="16 px" label_ru="16 пкс" action="font-16" />
+        <command label="20 px" label_ru="20 пкс" action="font-20" />
       </row>
     </menu>
   </menu>
-  <menu label="Help">
-    <command label="Help" action="help" />
-    <command label="Tutorials" action="tutorials" />
+  <menu label="Help" label_ru="Справ.">
+    <command label="Help" label_ru="Справ." action="help" />
+    <command label="Tutorials" label_ru="Уроки" action="tutorials" />
   </menu>
-  <command label="Quit" action="quit" />
+  <command label="Quit" label_ru="Выход" action="quit" />
   <row>
     <command label="−" action="zoom-out" />
     <command label="+" action="zoom-in" />

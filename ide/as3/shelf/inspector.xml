@@ -1,17 +1,17 @@
 <shelf>
-  <menu label="Debug">
-    <command label="Pause" action="pause" />
-    <command label="Continue" action="continue" />
-    <command label="Step into" action="step-in" />
-    <command label="Step over" action="step-over" />
-    <command label="Step out" action="step-out" />
-    <command label="Stop or detach" action="stop-debug" />
-    <command label="Watch" action="watch" />
+  <menu label="Debug" label_ru="Отладка">
+    <command label="Pause" label_ru="Пауза" action="pause" />
+    <command label="Continue" label_ru="Продолжить" action="continue" />
+    <command label="Step into" label_ru="Шаг внутрь" action="step-in" />
+    <command label="Step over" label_ru="Шаг через вызов" action="step-over" />
+    <command label="Step out" label_ru="Шаг наружу" action="step-out" />
+    <command label="Stop or detach" label_ru="Остановить или отключить" action="stop-debug" />
+    <command label="Watch" label_ru="Набл." action="watch" />
   </menu>
-  <menu label="View">
-    <command label="Maximize or restore" action="maximize" />
-    <command label="Restore and fit all windows" action="show-all" />
+  <menu label="View" label_ru="Вид">
+    <command label="Maximize or restore" label_ru="Развернуть или восстановить" action="maximize" />
+    <command label="Restore and fit all windows" label_ru="Восстановить и вписать все окна" action="show-all" />
   </menu>
-  <command label="Tasks" action="tasks" />
-  <command label="Desk" action="desktop" />
+  <command label="Tasks" label_ru="Задачи" action="tasks" />
+  <command label="Desk" label_ru="Стол" action="desktop" />
 </shelf>

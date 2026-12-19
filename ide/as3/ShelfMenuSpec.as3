@@ -4,15 +4,17 @@
  */
 package desktop {
     public final class ShelfMenuSpec {
+        private var russian:Boolean; // EN/RU: Prefer translated captions / выбирать перевод.
         private var count:Number; // EN/RU: Number of admitted controls / число принятых контролов.
 
         // EN: Use FlashVM's XML implementation and reject an invalid complete descriptor.
         // RU: Использовать XML FlashVM и отклонить дескриптор целиком при ошибке.
-        public function decode(text:String):* {
+        public function decode(text:String, russian:Boolean):* {
             if (text == "" || text.length > 8192) {
                 return null;
             }
             this.count = 0;
+            this.russian = russian;
             var root:* = null;
             try {
                 root = new XML(text);
@@ -72,6 +74,10 @@ package desktop {
             var kind:* = item.localName();
             var label:* = item.attribute("label").toString();
             var value:* = null;
+            var translated:* = this.russian ? item.attribute("label_ru").toString() : "";
+            if (translated != "") {
+                label = translated;
+            }
             if (kind == "readout") {
                 value = item.attribute("value").toString();
                 if (value != "zoom" || item.elements().length() != 0) {

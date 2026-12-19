@@ -47,14 +47,16 @@ def main():
 
             expected = "PASS MovieClip desktop: independent panes and acknowledged shutdown"
             paired_exchange(work, player, desktop, expected,
-                            ("PASS AS3 applied theme and editor size through visible shelf controls",), timeout=22)
+                            ("PASS AS3 applied theme, editor size and Russian interface through visible shelf controls",), timeout=22)
             if (work / ".flashvm-as3-appearance").read_bytes() != b"1 20":
                 raise RuntimeError(f"{mode}: appearance was not saved to the workspace")
+            if (work / ".flashvm-as3-language").read_bytes() != b"1":
+                raise RuntimeError(f"{mode}: Russian interface was not saved")
             paired_exchange(work, lambda connection: player(connection, True), desktop, expected,
-                            ("PASS AS3 restored the theme and editor font size after reopening",), timeout=22)
+                            ("PASS AS3 restored the theme, editor size and Russian interface after reopening",), timeout=22)
             if (work / "Source.as3").read_bytes() != lines:
                 raise RuntimeError(f"{mode}: changing appearance changed source bytes")
-            print(f"PASS {mode}: persisted Ink theme and 20 px font; source unchanged", flush=True)
+            print(f"PASS {mode}: persisted Ink theme, 20 px font and the Russian interface; source unchanged", flush=True)
 
 
 if __name__ == "__main__":

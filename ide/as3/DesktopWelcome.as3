@@ -75,6 +75,23 @@ package desktop {
         }
 
 
+        // EN: Translate the welcome actions without changing the saved path labels.
+        // RU: Перевести команды приветствия, сохраняя имена недавних файлов.
+        public function language(russian:Boolean):void {
+            var labels:* = russian ? ["Открыть", "Новый SVG", "Справка", "Новый AS1", "Новый AS2",
+                "Новый AS3", "Новый Limbo", "Уроки"] :
+                ["Open", "New SVG", "Help", "New AS1", "New AS2", "New AS3", "New Limbo", "Tutorials"];
+            var choices:* = this.choices;
+            var heading:* = this.recentTitle;
+            var choice:* = null;
+            for (var index:Number = 0; index < choices.length; index = index + 1) {
+                choice = choices[index];
+                choice.setCaption(labels[index]);
+            }
+            heading.text = russian ? "Недавние файлы" : "Recently saved";
+        }
+
+
         // EN: Display sanitized labels in Limbo order while retaining only their indices.
         // RU: Показать очищенные подписи в порядке Limbo, сохраняя только номера.
         public function labels(value:String):void {

@@ -17,6 +17,8 @@ package desktop {
         private var panelControls:*;         // EN/RU: Actual popup display objects / объекты отображения меню.
         private var parents:*;               // EN/RU: Open ancestors for Back / открытые уровни для возврата.
         private var selected:Number = -1;    // EN/RU: Root control owning the popup / корневой контрол меню.
+        private var profile:String = "desktop"; // EN/RU: Focused descriptor / активный дескриптор.
+        private var russian:Boolean = false; // EN/RU: Confirmed interface language / язык интерфейса.
         private var desktop:Boolean = false; // EN/RU: Explicit desktop target / явно выбранный рабочий стол.
         private var zoom:Number = 100;      // EN/RU: Acknowledged viewport percent / подтверждённый масштаб.
 
@@ -57,6 +59,16 @@ package desktop {
             this.desktop = active;
         }
 
+        // EN: Refresh the current descriptor only when its preferred captions change.
+        // RU: Обновить текущий дескриптор при смене языка подписей.
+        public function language(russian:Boolean):void {
+            if (russian != this.russian) {
+                this.russian = russian;
+                this.xml = "";
+                this.show(this.profile);
+            }
+        }
+
         // EN: Update only the readouts when the acknowledged camera scale changes.
         // RU: Обновлять только индикаторы при смене подтверждённого масштаба.
         public function camera(scale:Number):void {
@@ -85,12 +97,13 @@ package desktop {
         // EN: Apply a descriptor on a focus change and retain surviving top-level controls.
         // RU: Применить дескриптор при смене фокуса и сохранить совпавшие верхние контролы.
         public function show(profile:String):void {
+            this.profile = profile;
             var data:String = ShelfProfiles.description(this.desktop ? "desktop" : profile);
             if (this.xml == data) {
                 return;
             }
             var parser:* = this.parser;
-            var next:* = parser.decode(data);
+            var next:* = parser.decode(data, this.russian);
             var earlier:* = this.rows;
             this.dismiss();
             this.xml = data;
@@ -192,7 +205,7 @@ package desktop {
             var count:Number = back;
             this.panelRows = rows;
             if (back != 0) {
-                cells.push(["Back", "", 0, 0, 1, false]);
+                cells.push([this.russian ? "Назад" : "Back", "", 0, 0, 1, false]);
             }
             for (var index:Number = 0; index < rows.length; index = index + 1) {
                 entry = rows[index];

@@ -1,39 +1,39 @@
 <shelf>
-  <menu label="File">
-    <command label="Save" action="save" />
-    <command label="Save As" action="save-as" />
-    <command label="Close" action="close" />
+  <menu label="File" label_ru="Файл">
+    <command label="Save" label_ru="Сохранить" action="save" />
+    <command label="Save As" label_ru="Сохранить как" action="save-as" />
+    <command label="Close" label_ru="Закрыть" action="close" />
   </menu>
-  <menu label="Edit">
-    <command label="Undo" action="undo" />
-    <command label="Redo" action="redo" />
-    <command label="Select All" action="select-all" />
-    <command label="Cut" action="cut" />
-    <command label="Copy" action="copy" />
-    <command label="Paste" action="paste" />
-    <command label="Find" action="find" />
-    <command label="Replace" action="replace" />
-    <command label="Complete at caret" action="complete" />
+  <menu label="Edit" label_ru="Правка">
+    <command label="Undo" label_ru="Отменить" action="undo" />
+    <command label="Redo" label_ru="Повторить" action="redo" />
+    <command label="Select All" label_ru="Выделить всё" action="select-all" />
+    <command label="Cut" label_ru="Вырезать" action="cut" />
+    <command label="Copy" label_ru="Копировать" action="copy" />
+    <command label="Paste" label_ru="Вставить" action="paste" />
+    <command label="Find" label_ru="Найти" action="find" />
+    <command label="Replace" label_ru="Заменить" action="replace" />
+    <command label="Complete at caret" label_ru="Дополнить у курсора" action="complete" />
   </menu>
-  <menu label="Build">
-    <command label="Compile" action="compile" />
-    <command label="Build" action="build" />
-    <command label="Run" action="run" />
-    <command label="Console" action="console" />
-    <command label="Terminal" action="terminal" />
-    <command label="First error" action="diagnostic" />
+  <menu label="Build" label_ru="Сборка">
+    <command label="Compile" label_ru="Компилировать" action="compile" />
+    <command label="Build" label_ru="Сборка" action="build" />
+    <command label="Run" label_ru="Запустить" action="run" />
+    <command label="Console" label_ru="Лог" action="console" />
+    <command label="Terminal" label_ru="Терм." action="terminal" />
+    <command label="First error" label_ru="Первая ошибка" action="diagnostic" />
   </menu>
-  <menu label="Debug">
-    <command label="Start debugger" action="debug" />
-    <command label="Toggle breakpoint" action="breakpoint" />
-    <command label="Clear breakpoint" action="clear-breakpoint" />
+  <menu label="Debug" label_ru="Отладка">
+    <command label="Start debugger" label_ru="Запустить отладчик" action="debug" />
+    <command label="Toggle breakpoint" label_ru="Переключить точку останова" action="breakpoint" />
+    <command label="Clear breakpoint" label_ru="Снять точку останова" action="clear-breakpoint" />
   </menu>
-  <menu label="View">
-    <command label="Group in a tabbed window" action="group" />
-    <command label="Detach from tabbed window" action="detach" />
-    <command label="Maximize or restore" action="maximize" />
-    <command label="Restore and fit all windows" action="show-all" />
+  <menu label="View" label_ru="Вид">
+    <command label="Group in a tabbed window" label_ru="Сгруппировать во вкладки" action="group" />
+    <command label="Detach from tabbed window" label_ru="Вынести вкладку в окно" action="detach" />
+    <command label="Maximize or restore" label_ru="Развернуть или восстановить" action="maximize" />
+    <command label="Restore and fit all windows" label_ru="Восстановить и вписать все окна" action="show-all" />
   </menu>
-  <command label="Tasks" action="tasks" />
-  <command label="Desk" action="desktop" />
+  <command label="Tasks" label_ru="Задачи" action="tasks" />
+  <command label="Desk" label_ru="Стол" action="desktop" />
 </shelf>

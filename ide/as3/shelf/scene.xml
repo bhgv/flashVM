@@ -1,36 +1,36 @@
 <shelf>
-  <menu label="File">
-    <command label="Save SVG" action="save" />
-    <command label="Save SVG As" action="save-as" />
-    <command label="Close" action="close" />
+  <menu label="File" label_ru="Файл">
+    <command label="Save SVG" label_ru="Сохранить SVG" action="save" />
+    <command label="Save SVG As" label_ru="Сохранить SVG как" action="save-as" />
+    <command label="Close" label_ru="Закрыть" action="close" />
   </menu>
-  <menu label="Movie">
-    <command label="Test SWF 8" action="test-swf-8" />
-    <command label="Test SWF 9 (AS3)" action="test-swf-9" />
-    <command label="Export SWF 8…" action="export-swf-8" />
-    <command label="Export SWF 9 (AS3)…" action="export-swf-9" />
+  <menu label="Movie" label_ru="Ролик">
+    <command label="Test SWF 8" label_ru="Проверить SWF 8" action="test-swf-8" />
+    <command label="Test SWF 9 (AS3)" label_ru="Проверить SWF 9 (AS3)" action="test-swf-9" />
+    <command label="Export SWF 8…" label_ru="Экспорт SWF 8…" action="export-swf-8" />
+    <command label="Export SWF 9 (AS3)…" label_ru="Экспорт SWF 9 (AS3)…" action="export-swf-9" />
   </menu>
-  <menu label="Edit">
-    <command label="Undo" action="undo" />
-    <command label="Redo" action="redo" />
-    <menu label="Scripts">
-      <command label="Edit AS1" action="object-1" />
-      <command label="Edit AS2" action="object-2" />
-      <command label="Edit AS3" action="object-3" />
-      <menu label="Nested clip">
-        <command label="Make Nested Clip" action="object-4" />
-        <command label="Edit Child AS1" action="object-6" />
-        <command label="Edit Child AS2" action="object-7" />
-        <command label="Edit Child AS3" action="object-8" />
+  <menu label="Edit" label_ru="Правка">
+    <command label="Undo" label_ru="Отменить" action="undo" />
+    <command label="Redo" label_ru="Повторить" action="redo" />
+    <menu label="Scripts" label_ru="Скрипты">
+      <command label="Edit AS1" label_ru="Править AS1" action="object-1" />
+      <command label="Edit AS2" label_ru="Править AS2" action="object-2" />
+      <command label="Edit AS3" label_ru="Править AS3" action="object-3" />
+      <menu label="Nested clip" label_ru="Вложенный клип">
+        <command label="Make Nested Clip" label_ru="Создать вложенный клип" action="object-4" />
+        <command label="Edit Child AS1" label_ru="Править вложенный AS1" action="object-6" />
+        <command label="Edit Child AS2" label_ru="Править вложенный AS2" action="object-7" />
+        <command label="Edit Child AS3" label_ru="Править вложенный AS3" action="object-8" />
       </menu>
     </menu>
   </menu>
-  <menu label="View">
-    <command label="Group in a tabbed window" action="group" />
-    <command label="Detach from tabbed window" action="detach" />
-    <command label="Maximize or restore" action="maximize" />
-    <command label="Restore and fit all windows" action="show-all" />
+  <menu label="View" label_ru="Вид">
+    <command label="Group in a tabbed window" label_ru="Сгруппировать во вкладки" action="group" />
+    <command label="Detach from tabbed window" label_ru="Вынести вкладку в окно" action="detach" />
+    <command label="Maximize or restore" label_ru="Развернуть или восстановить" action="maximize" />
+    <command label="Restore and fit all windows" label_ru="Восстановить и вписать все окна" action="show-all" />
   </menu>
-  <command label="Tasks" action="tasks" />
-  <command label="Desk" action="desktop" />
+  <command label="Tasks" label_ru="Задачи" action="tasks" />
+  <command label="Desk" label_ru="Стол" action="desktop" />
 </shelf>

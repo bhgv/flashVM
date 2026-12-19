@@ -353,7 +353,7 @@ package {
                     Number("0x" + wire.substr(85, 8)));
                 this.stagedLayout = staging;
             } else if (code == "0001002f") {
-                menu.recent(wire, this.terminal);
+                menu.recent(wire, this.terminal, [this.filesButton, this.buildButton, this.helpButton]);
                 if (tools.settleLanguage(view)) {
                     this.releaseCommands();
                 }

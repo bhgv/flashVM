@@ -1,27 +1,27 @@
 <shelf>
-  <command label="Apply" action="save" />
-  <command label="Scene" action="object-parent" />
-  <menu label="File">
-    <command label="Close" action="close" />
+  <command label="Apply" label_ru="Прим." action="save" />
+  <command label="Scene" label_ru="Сцена" action="object-parent" />
+  <menu label="File" label_ru="Файл">
+    <command label="Close" label_ru="Закрыть" action="close" />
   </menu>
-  <menu label="Edit">
-    <command label="Undo" action="undo" />
-    <command label="Redo" action="redo" />
-    <command label="Select All" action="select-all" />
-    <command label="Cut" action="cut" />
-    <command label="Copy" action="copy" />
-    <command label="Paste" action="paste" />
-    <command label="Find" action="find" />
-    <command label="Replace" action="replace" />
-    <command label="Complete at caret" action="complete" />
+  <menu label="Edit" label_ru="Правка">
+    <command label="Undo" label_ru="Отменить" action="undo" />
+    <command label="Redo" label_ru="Повторить" action="redo" />
+    <command label="Select All" label_ru="Выделить всё" action="select-all" />
+    <command label="Cut" label_ru="Вырезать" action="cut" />
+    <command label="Copy" label_ru="Копировать" action="copy" />
+    <command label="Paste" label_ru="Вставить" action="paste" />
+    <command label="Find" label_ru="Найти" action="find" />
+    <command label="Replace" label_ru="Заменить" action="replace" />
+    <command label="Complete at caret" label_ru="Дополнить у курсора" action="complete" />
   </menu>
-  <command label="Console" action="console" />
-  <menu label="View">
-    <command label="Group in a tabbed window" action="group" />
-    <command label="Detach from tabbed window" action="detach" />
-    <command label="Maximize or restore" action="maximize" />
-    <command label="Restore and fit all windows" action="show-all" />
+  <command label="Console" label_ru="Лог" action="console" />
+  <menu label="View" label_ru="Вид">
+    <command label="Group in a tabbed window" label_ru="Сгруппировать во вкладки" action="group" />
+    <command label="Detach from tabbed window" label_ru="Вынести вкладку в окно" action="detach" />
+    <command label="Maximize or restore" label_ru="Развернуть или восстановить" action="maximize" />
+    <command label="Restore and fit all windows" label_ru="Восстановить и вписать все окна" action="show-all" />
   </menu>
-  <command label="Tasks" action="tasks" />
-  <command label="Desk" action="desktop" />
+  <command label="Tasks" label_ru="Задачи" action="tasks" />
+  <command label="Desk" label_ru="Стол" action="desktop" />
 </shelf>

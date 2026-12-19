@@ -10,6 +10,7 @@ package desktop {
         private var startWelcome:Boolean = false; // EN/RU: Open after the first committed snapshot / открыть после первого снимка.
         private var welcome:*; // EN/RU: Cold-start workspace card / карточка запуска рабочей области.
         private var tutorial:*; // EN/RU: Packaged tutorial reader / просмотр уроков пакета.
+        private var russian:Boolean = false; // EN/RU: Current interface language / текущий язык интерфейса.
         private var label:*; // EN/RU: Captions for the current inactive menu / подписи отключённых пунктов меню.
         private var items:*; // EN/RU: All action targets in stable order / цели команд в устойчивом порядке.
         private var commands:*; // EN/RU: Limbo tool code for each action / код инструмента Limbo для каждой команды.
@@ -74,12 +75,47 @@ package desktop {
 
         // EN: Install labels without accepting a path from the display heap.
         // RU: Принять подписи без передачи пути из кучи отображения.
-        public function recent(frame:*, port:*):void {
+        public function recent(frame:*, port:*, rail:*):void {
             var welcome:* = this.welcome;
             var tutorial:* = this.tutorial;
+            var russian:Boolean = frame.substr(45, 8) == "00000001";
+            this.language(russian, rail);
             welcome.labels(frame.substr(53));
-            tutorial.language(frame.substr(45, 8) == "00000001" ? 1 : 0, port);
+            tutorial.language(russian ? 1 : 0, port);
             this.startWelcome = this.startWelcome || frame.substr(37, 8) == "00000001";
+        }
+
+
+        // EN: Change visible captions without changing any action binding.
+        // RU: Поменять видимые подписи, сохраняя привязки команд.
+        private function language(russian:Boolean, rail:*):void {
+            if (russian == this.russian) {
+                return;
+            }
+            this.russian = russian;
+            var shelf:* = this.shelf;
+            var welcome:* = this.welcome;
+            var objects:* = this.objects;
+            var items:* = this.items;
+            var labels:* = russian ?
+                ["Открыть", "Сохр.", "Как…", "Закрыть", "Выход", "Компи.", "Сборка", "Ошибка", "Лог", "Справ.",
+                 "Запуск", "Терм.", "Отладка", "Подкл.", "SVG", "Проф.", "StyxRPC", "Уроки"] :
+                ["Open", "Save", "Save As", "Close", "Quit", "Compile", "Build", "Error", "Log", "Help",
+                 "Run", "Term", "Debug", "Attach", "New SVG", "Profile", "StyxRPC", "Tutorials"];
+            var button:* = null;
+            button = rail[0];
+            button.setCaption(russian ? "Файлы" : "Files");
+            button = rail[1];
+            button.setCaption(russian ? "Сборка" : "Build");
+            button = rail[2];
+            button.setCaption(russian ? "Справ." : "Help");
+            for (var index:Number = 0; index < items.length; index = index + 1) {
+                button = items[index];
+                button.setCaption(labels[index]);
+            }
+            shelf.language(russian);
+            welcome.language(russian);
+            objects.language(russian);
         }
 
 

@@ -1,15 +1,15 @@
 <shelf>
-  <menu label="Run">
-    <command label="Send terminal line" action="terminal-send" />
-    <command label="End terminal input" action="terminal-eof" />
-    <command label="Open terminal" action="terminal" />
-    <command label="Build console" action="console" />
-    <command label="Close active window" action="close" />
+  <menu label="Run" label_ru="Запустить">
+    <command label="Send terminal line" label_ru="Отправить строку" action="terminal-send" />
+    <command label="End terminal input" label_ru="Закрыть ввод терминала" action="terminal-eof" />
+    <command label="Open terminal" label_ru="Открыть терминал" action="terminal" />
+    <command label="Build console" label_ru="Консоль сборки" action="console" />
+    <command label="Close active window" label_ru="Закрыть активное окно" action="close" />
   </menu>
-  <menu label="View">
-    <command label="Maximize or restore" action="maximize" />
-    <command label="Restore and fit all windows" action="show-all" />
+  <menu label="View" label_ru="Вид">
+    <command label="Maximize or restore" label_ru="Развернуть или восстановить" action="maximize" />
+    <command label="Restore and fit all windows" label_ru="Восстановить и вписать все окна" action="show-all" />
   </menu>
-  <command label="Tasks" action="tasks" />
-  <command label="Desk" action="desktop" />
+  <command label="Tasks" label_ru="Задачи" action="tasks" />
+  <command label="Desk" label_ru="Стол" action="desktop" />
 </shelf>

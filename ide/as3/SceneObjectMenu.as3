@@ -7,6 +7,7 @@ package desktop {
     import flash.text.TextField;
 
     public final class SceneObjectMenu extends Sprite {
+        private var russian:Boolean = false; // EN/RU: Retained context-menu language / язык меню.
         private var receipt:*; // EN/RU: Latest result of a script command / последний результат команды.
         private var buttons:*; // EN/RU: Popup actions in dialect order / пункты меню в порядке диалектов.
         private var points:*; // EN/RU: Last canvas point by window / последняя точка в каждом окне.
@@ -51,6 +52,12 @@ package desktop {
             field.visible = false;
         }
 
+        // EN: Retain the language for the next context menu.
+        // RU: Сохранить язык для следующего контекстного меню.
+        public function language(russian:Boolean):void {
+            this.russian = russian;
+        }
+
         private function scriptButton(profile:Number):ToolbarButton {
             var caption:String = profile == 4 ? "Make MovieClip" :
                 profile > 5 ? "Child AS" + (profile - 5) : "Edit AS" + profile;
@@ -71,11 +78,18 @@ package desktop {
             var buttons:* = this.buttons;
             var convert:* = buttons[3];
             var height:Number = scene ? 221 : 128;
-            convert.setCaption(scene ? "Make Nested Clip" : "Make MovieClip");
             var child:* = null;
-            for (var index:Number = 4; index < buttons.length; index = index + 1) {
+            var index:Number = 0;
+            convert.setCaption(this.russian ? (scene ? "Влож. клип" : "Создать клип") :
+                (scene ? "Make Nested Clip" : "Make MovieClip"));
+            for (index = 0; index < 3; index = index + 1) {
+                child = buttons[index];
+                child.setCaption((this.russian ? "Править AS" : "Edit AS") + (index + 1));
+            }
+            for (index = 4; index < buttons.length; index = index + 1) {
                 child = buttons[index];
                 child.visible = scene;
+                child.setCaption((this.russian ? "Вложенный AS" : "Child AS") + (index - 3));
             }
             this.graphics.clear();
             this.graphics.beginFill(0x293d53);
