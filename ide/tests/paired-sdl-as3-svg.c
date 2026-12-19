@@ -429,18 +429,17 @@ static void advance(SDL_Renderer *renderer)
     ++step;
 }
 
-
 #include "paired-sdl-as3-svg-figures.inc"
 #include "paired-sdl-as3-svg-paint.inc"
 #include "paired-sdl-as3-svg-colors.inc"
 #include "paired-sdl-as3-svg-appearance.inc"
 #include "paired-sdl-as3-svg-timeline.inc"
 #include "paired-sdl-as3-svg-mixed.inc"
+#include "paired-sdl-as3-svg-workspace.inc"
 #include "paired-sdl-as3-svg-layers.inc"
 #include "paired-sdl-as3-svg-keys.inc"
 #include "paired-sdl-as3-svg-layerstructure.inc"
 #include "paired-sdl-as3-svg-nodes.inc"
-
 
 /* EN: Run the replay on the owning SDL renderer before its normal presentation.
  * RU: Выполнить сценарий у владельца растеризатора SDL перед обычным показом. */
@@ -471,7 +470,8 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     }
     if (getenv("FVM_PAIRED_TEST_AS3_TIMELINE"))
     {
-        replay = getenv("FVM_PAIRED_TEST_MIXED_ASSETS") ? advance_mixed :
+        replay = getenv("FVM_PAIRED_TEST_WORKSPACE_SHELF") ? advance_workspace_shelf :
+            getenv("FVM_PAIRED_TEST_MIXED_ASSETS") ? advance_mixed :
             getenv("FVM_PAIRED_TEST_NESTED") ? advance_nested :
             getenv("FVM_PAIRED_TEST_TWEENS") ? advance_tweens : advance_timeline;
     }

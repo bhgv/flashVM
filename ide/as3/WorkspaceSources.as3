@@ -333,6 +333,18 @@ package desktop {
             return buffer is WorkspaceSource && buffer.menuClipboard(code, port);
         }
 
+        // EN: Route completion and terminal commands to the acknowledged pane owner.
+        // RU: Передать дополнение кода и команды терминала владельцу текущего окна.
+        public function menuInput(slot:Number, action:String):void {
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[slot];
+            if (action == "complete" && buffer is WorkspaceSource) {
+                buffer.menuCompletion();
+            } else if (buffer is WorkspaceTerminal) {
+                buffer.submit(action == "terminal-eof");
+            }
+        }
+
 
         // EN: Check whether the focused document can launch a debug session.
         // RU: Проверить, может ли активный документ запустить отладку.

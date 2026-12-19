@@ -1,5 +1,7 @@
 <shelf>
   <menu label="Run">
+    <command label="Send terminal line" action="terminal-send" />
+    <command label="End terminal input" action="terminal-eof" />
     <command label="Open terminal" action="terminal" />
     <command label="Build console" action="console" />
     <command label="Close active window" action="close" />

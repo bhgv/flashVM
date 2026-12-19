@@ -21,6 +21,14 @@ package desktop {
         private var camera:* = null; // EN/RU: Camera at press for exact preview and cancellation / камера при нажатии для предпросмотра и отмены.
         private var card:* = null; // EN/RU: Layout, button, original rank, slot and y / раскладка, карточка, исходная позиция, слот и y.
         private var suppressShelfTap:Boolean = false; // EN/RU: Prevent a release from activating a dragged card / запретить открытие при отпускании карточки.
+        private var workspaceFrame:* = new WorkspaceFrame(); // EN/RU: Explicit camera rectangle / явная рамка масштаба.
+
+        // EN: Enable one visual rectangle gesture on the desktop owner.
+        // RU: Разрешить один жест рамкой у владельца рабочего стола.
+        public function armWorkspaceFrame(owner:*):void {
+            var frame:* = this.workspaceFrame;
+            frame.arm(owner);
+        }
 
         // EN: Capture a corner for resizing or a title strip for moving.
         // RU: Захватить угол для изменения размера или заголовок для перемещения.
@@ -29,7 +37,11 @@ package desktop {
             var ink:* = this.ink;
             var vectors:* = sources.vectors;
             var cardRank:Number = layout.cardRank(target);
+            var frame:* = this.workspaceFrame;
             this.suppressShelfTap = false;
+            if (frame.start(x, y, ticket)) {
+                return;
+            }
             if (target is VectorTimeline && target.grabFrame(ticket, x, y, extend)) {
                 this.keyStrip = target;
                 return;
@@ -75,7 +87,9 @@ package desktop {
 
         public function captured():Boolean {
             var ink:* = this.ink;
-            return this.keyStrip != null || this.card != null || this.tableLayout != null || this.pane != null || ink.captured();
+            var frame:* = this.workspaceFrame;
+            return this.keyStrip != null || this.card != null || this.tableLayout != null ||
+                this.pane != null || ink.captured() || frame.captured();
         }
 
         public function clear():void {
@@ -84,6 +98,8 @@ package desktop {
             var tableLayout:* = this.tableLayout;
             var card:* = this.card;
             var shelfLayout:* = null;
+            var frame:* = this.workspaceFrame;
+            frame.cancel();
             ink.cancel();
             var keys:* = this.keyStrip;
             if (keys != null) {
@@ -123,6 +139,11 @@ package desktop {
         // EN: Update the preview with the bounds shared by the Limbo window owner.
         // RU: Обновить показ окна с ограничениями владельца окна в Limbo.
         public function move(x:Number, y:Number):void {
+            var frame:* = this.workspaceFrame;
+            if (frame.captured()) {
+                frame.move(x, y);
+                return;
+            }
             var target:* = this.pane;
             var ink:* = this.ink;
             var tableLayout:* = this.tableLayout;
@@ -188,6 +209,11 @@ package desktop {
             var after:* = null;
             var card:* = this.card;
             var keys:* = this.keyStrip;
+            var frame:* = this.workspaceFrame;
+            if (frame.captured()) {
+                message = frame.finish(ticket, x, y);
+                return message == "" ? null : [message, false];
+            }
             if (keys != null) {
                 this.keyStrip = null;
                 message = keys.releaseFrame(ticket, x, y);
@@ -278,7 +304,9 @@ package desktop {
         // RU: Отменить предпросмотр камеры или штрих до отправки изменений.
         public function cancelPreview(event:*):Boolean {
             var ink:* = this.ink;
-            if (event.keyCode != 27 || (this.keyStrip == null && this.card == null && this.tableLayout == null && !ink.captured())) {
+            var frame:* = this.workspaceFrame;
+            if (event.keyCode != 27 || (this.keyStrip == null && this.card == null &&
+                this.tableLayout == null && !ink.captured() && !frame.visible)) {
                 return false;
             }
             this.cancelPointer(event);

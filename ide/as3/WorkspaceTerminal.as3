@@ -57,6 +57,11 @@ package desktop {
             return true;
         }
 
+        // EN: Submit the retained terminal line or send EOF from the visual menu.
+        // RU: Отправить строку терминала или конец ввода из видимого меню.
+        public function submit(eof:Boolean):Boolean {
+            return this.key(this.input, eof ? 68 : 13, eof);
+        }
 
         // EN: Request the initial snapshot, then send one line at a time through the shared stream.
         // RU: Запросить начальный снимок, затем отправлять по одной строке через общий канал.

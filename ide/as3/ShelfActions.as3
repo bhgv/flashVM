@@ -12,7 +12,8 @@ package desktop {
             this.tools = [
                 ["open", 1], ["save", 2], ["build", 3], ["help", 6], ["quit", 7], ["close", 8],
                 ["show-all", 10], ["maximize", 11], ["copy", 14], ["cut", 15], ["paste", 16],
-                ["new-svg", 17], ["undo", 23], ["redo", 24], ["find", 25], ["replace", 26],
+                ["new-svg", 17], ["group", 18], ["detach", 19], ["undo", 23], ["redo", 24],
+                ["find", 25], ["replace", 26],
                 ["save-as", 27], ["new-limbo", 28], ["new-as1", 29], ["new-as2", 30], ["new-as3", 31],
                 ["pause", 39], ["continue", 40], ["step-in", 41], ["step-over", 42],
                 ["breakpoint", 43], ["clear-breakpoint", 44], ["profile", 46],
@@ -57,6 +58,17 @@ package desktop {
             }
             return "fvd1:00000001000000010001002e" + ticket + "0000000b" +
                 SourceExchange.word(code) + SourceExchange.word(slot);
+        }
+
+        // EN: Encode a parameterless desktop camera or visibility command.
+        // RU: Закодировать команду камеры или видимости без параметров.
+        public function workspace(name:String, ticket:String):String {
+            var names:* = ["reset-scale", "reset-position", "dock-all", "restore-all"];
+            var code:Number = names.indexOf(name) + 1;
+            if (code == 0) {
+                return "";
+            }
+            return "fvd1:00000001000000010001002e" + ticket + "0000000c" + SourceExchange.word(code);
         }
     }
 }

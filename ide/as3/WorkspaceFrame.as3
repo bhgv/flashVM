@@ -1,0 +1,111 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Preview a workspace zoom rectangle and submit the released bounds.
+ * RU: Показывать рамку масштаба стола и передавать её границы по отпусканию.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+    public final class WorkspaceFrame extends Sprite {
+        private var tip:*; // EN/RU: Visible prompt while waiting for the rectangle / подсказка перед выбором рамки.
+        private var tick:String = ""; // EN/RU: Ticket at press / билет в момент нажатия.
+        private var left:Number;
+        private var top:Number;
+
+        // EN: Keep the preview transparent to ordinary pointer routing.
+        // RU: Не перехватывать обычный ввод объектом предпросмотра.
+        public function WorkspaceFrame() {
+            super();
+            this.mouseChildren = false;
+            this.mouseEnabled = false;
+            this.visible = false;
+            var label:* = new TextField();
+            label.text = "Drag a rectangle to zoom  ·  Esc to cancel";
+            label.x = 95;
+            label.y = 46;
+            label.width = 274;
+            label.height = 22;
+            label.background = true;
+            label.backgroundColor = 0x293d53;
+            label.textColor = 0xe9eff5;
+            label.selectable = false;
+            this.tip = label;
+            this.addChild(label);
+        }
+
+        // EN: Put the preview above the current table and wait for one rectangle.
+        // RU: Поместить предпросмотр над текущим столом и ждать одной рамки.
+        public function arm(owner:*):void {
+            var tip:* = this.tip;
+            owner.addChild(this);
+            this.visible = true;
+            tip.visible = true;
+        }
+
+        // EN: Accept only a press within the table clip.
+        // RU: Принять нажатие только в области рабочего стола.
+        public function start(x:Number, y:Number, ticket:String):Boolean {
+            if (!this.visible) {
+                return false;
+            }
+            if (x < 80 || x >= 940 || y < 40 || y >= 600) {
+                this.cancel();
+                return false;
+            }
+            this.left = Math.floor(x);
+            this.top = Math.floor(y);
+            this.tick = ticket;
+            var tip:* = this.tip;
+            tip.visible = false;
+            return true;
+        }
+
+        // EN: Report the capture state independently of the visible prompt.
+        // RU: Сообщить о захвате отдельно от состояния подсказки.
+        public function captured():Boolean {
+            return this.tick != "";
+        }
+
+        // EN: Paint one clipped box without changing the table camera.
+        // RU: Рисовать ограниченную рамку без изменения масштаба стола.
+        public function move(x:Number, y:Number):void {
+            var point:* = this.bounds(x, y);
+            var ink:* = this.graphics;
+            ink.clear();
+            ink.lineStyle(1, 0x8ddcef);
+            ink.beginFill(0x75bfea, 0.18);
+            ink.drawRect(point[0], point[1], point[2] - point[0], point[3] - point[1]);
+            ink.endFill();
+        }
+
+        // EN: Return one coordinate-only request for the retained layout ticket.
+        // RU: Вернуть один запрос с координатами для сохранённого билета раскладки.
+        public function finish(ticket:String, x:Number, y:Number):String {
+            var point:* = this.bounds(x, y);
+            var valid:Boolean = this.tick == ticket && point[2] - point[0] >= 16 && point[3] - point[1] >= 16;
+            this.cancel();
+            if (!valid) {
+                return "";
+            }
+            return "fvd1:00000001000000010001002e" + ticket + "0000000c00000005" +
+                SourceExchange.word(point[0]) + SourceExchange.word(point[1] - 40) +
+                SourceExchange.word(point[2]) + SourceExchange.word(point[3] - 40);
+        }
+
+        // EN: Drop an unfinished rectangle after Escape, cancellation or a snapshot replacement.
+        // RU: Снять незавершённую рамку по Escape, отмене или смене снимка.
+        public function cancel():void {
+            this.graphics.clear();
+            this.visible = false;
+            this.tick = "";
+        }
+
+        // EN: Normalize corners in either drag direction within the physical table clip.
+        // RU: Упорядочить углы при любом направлении жеста в пределах полей стола.
+        private function bounds(x:Number, y:Number):* {
+            x = Math.floor(Math.max(80, Math.min(940, x)));
+            y = Math.floor(Math.max(40, Math.min(600, y)));
+            return [Math.min(x, this.left), Math.min(y, this.top), Math.max(x, this.left), Math.max(y, this.top)];
+        }
+    }
+}

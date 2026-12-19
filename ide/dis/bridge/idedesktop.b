@@ -770,6 +770,16 @@ serve(requests: chan of Request)
                 deskpan = nextpan;
                 scroll = nextscroll;
                 status = Ok;
+            } else if (request.operation == WorkspaceView && request.ticket == ticket) {
+                if (request.window == DockAll || request.window == RestoreAll) {
+                    workspacevisibility(windows, containers, request.window == DockAll);
+                    changed = 1;
+                    status = Ok;
+                } else {
+                    (status, deskzoom, deskpan, scroll) =
+                        workspacecamera(request, width, height, deskzoom, deskpan, scroll);
+                    changed = status == Ok;
+                }
             } else if (request.operation == ReorderShelf && request.ticket == ticket &&
                        request.window >= 1 && request.window <= len windows &&
                        request.x >= 1 && request.x <= len windows) {

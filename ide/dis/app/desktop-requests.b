@@ -262,6 +262,16 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
             desktop.refresh = 1;
             return 1;
         }
+        if (event.first == desk->ChromeWorkspace &&
+            workspaceviewrequest(desktop, event)) {
+            desktop.view = deskcall(layout, desktop.request);
+            if (desktop.view.focus != desktop.active && desktop.view.focus > 0) {
+                panefocuslost(windows[desktop.active - 1], panes, codec);
+                desktop.active = desktop.view.focus;
+            }
+            desktop.refresh = 1;
+            return 1;
+        }
         if (event.first == desk->ChromeReorder && len event.text == 8) {
             (valid, destination) := codec->parseword(array of byte event.text, 0);
             if (valid && destination >= 1 && destination <= len windows &&
@@ -382,4 +392,36 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         }
     }
     return 0;
+}
+
+
+# EN: Decode the viewport box, or require an empty payload for the other workspace tools.
+# RU: Разобрать рамку просмотра или потребовать пустые данные для остальных команд стола.
+workspaceviewrequest(desktop: ref DesktopState, event: ref Uibridge->Message): int
+{
+    codec := desktop.codec;
+    desk := desktop.desk;
+    request := desktop.request;
+    action := event.second;
+    if (action == desk->ZoomFrame && len event.text == 32) {
+        words := array of byte event.text;
+        (a, left) := codec->parseword(words, 0);
+        (b, top) := codec->parseword(words, 8);
+        (c, right) := codec->parseword(words, 16);
+        (d, bottom) := codec->parseword(words, 24);
+        if (!a || !b || !c || !d) {
+            return 0;
+        }
+        request.x = left;
+        request.y = top;
+        request.caret = right;
+        request.anchor = bottom;
+    } else if (action < desk->ResetScale || action > desk->RestoreAll || event.text != "") {
+        return 0;
+    }
+    request.operation = desk->WorkspaceView;
+    request.window = action;
+    request.ticket = event.flags;
+    desktop.request = request;
+    return 1;
 }

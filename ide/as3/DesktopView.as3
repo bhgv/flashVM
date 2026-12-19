@@ -206,7 +206,7 @@ package {
                 return;
             }
             if (action.substr(0, 6) == "shelf:") {
-                this.pending = menu.shelfRequest(action, this.ticket, this.activeSlot, this.gesture);
+                this.pending = menu.shelfRequest(action, this.ticket, this.activeSlot, this.gesture, this);
                 this.waiting = this.pending != "";
             } else if (!menu.local(action, this.terminal) && tools.begin(action, sources, this.activeSlot)) {
                 this.waiting = true;

@@ -188,6 +188,10 @@ package desktop {
         public function shelfCommand(action:String, sources:*, slot:Number, port:*):String {
             var bindings:* = this.bindings;
             var code:Number = 0;
+            if (action == "complete" || action == "terminal-send" || action == "terminal-eof") {
+                sources.menuInput(slot, action);
+                return "handled";
+            }
             if (action == "copy" || action == "cut" || action == "paste") {
                 code = action == "copy" ? 67 : action == "cut" ? 88 : 86;
                 if (sources.menuClipboard(slot, code, port)) {
@@ -200,19 +204,26 @@ package desktop {
 
         // EN: Encode scene or task operations against the same acknowledged ticket as regular tools.
         // RU: Закодировать действия сцены или задачи с тем же подтверждённым билетом.
-        public function shelfRequest(action:*, ticket:String, slot:Number, gesture:*):String {
+        public function shelfRequest(action:*, ticket:String, slot:Number, gesture:*, owner:*):String {
             var bindings:* = this.bindings;
             if (action.indexOf("shelf:") != 0) {
                 return "";
             }
             var name:* = action.substr(6);
             if (name.indexOf("restore:") == 0) {
+                this.shelfDesktop(false);
                 return gesture.restoreRequest(ticket, Number(name.substr(8)));
             }
             if (name.indexOf("focus:") == 0) {
+                this.shelfDesktop(false);
                 return gesture.focusRequest(ticket, Number(name.substr(6)));
             }
-            return bindings.scene(name, ticket, slot);
+            if (name == "zoom-frame") {
+                gesture.armWorkspaceFrame(owner);
+                return "";
+            }
+            var workspace:String = bindings.workspace(name, ticket);
+            return workspace == "" ? bindings.scene(name, ticket, slot) : workspace;
         }
 
         // EN: Hide the menu and release its keyboard selection.

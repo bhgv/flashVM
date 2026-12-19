@@ -8,6 +8,11 @@
   </menu>
   <command label="Open" action="open" />
   <menu label="View">
+    <command label="Reset scale to 100%" action="reset-scale" />
+    <command label="Fit a rectangle…" action="zoom-frame" />
+    <command label="Reset desktop position" action="reset-position" />
+    <command label="Minimize all windows" action="dock-all" />
+    <command label="Restore all windows" action="restore-all" />
     <command label="Restore and fit all windows" action="show-all" />
   </menu>
   <command label="Tasks" action="tasks" />

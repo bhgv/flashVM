@@ -12,6 +12,7 @@
     <command label="Paste" action="paste" />
     <command label="Find" action="find" />
     <command label="Replace" action="replace" />
+    <command label="Complete at caret" action="complete" />
   </menu>
   <menu label="Build">
     <command label="Compile" action="compile" />
@@ -27,6 +28,8 @@
     <command label="Clear breakpoint" action="clear-breakpoint" />
   </menu>
   <menu label="View">
+    <command label="Group in a tabbed window" action="group" />
+    <command label="Detach from tabbed window" action="detach" />
     <command label="Maximize or restore" action="maximize" />
     <command label="Restore and fit all windows" action="show-all" />
   </menu>

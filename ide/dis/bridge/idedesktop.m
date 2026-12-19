@@ -39,6 +39,7 @@ Idedesktop: module
     ChromeRecent: con 8; # App-owned one-based saved-file slot.
     ChromeReorder: con 10; # Current ticket, source shelf slot and one payload word naming the destination slot.
     ChromeScene: con 11; # Current ticket, focused scene operation and one word with the target slot.
+    ChromeWorkspace: con 12; # Current ticket, workspace action, optional four-word viewport rectangle.
     ChromeOpen: con 7; # Workspace path selected by the local file chooser.
     ChromeResize: con 6; # Root key and four hex words: signed left, top, width, height.
     ChromeFocus: con 5; # Local pane focus. Reply: base ticket, new ticket, focused slot.
@@ -78,6 +79,8 @@ Idedesktop: module
     PlaceViewport, MaximizeWindow, ChromeAction: con iota + 18; # AS presentation and layout commands.
     SizeWindow: con 21; # Validated paired border drag; x/y=origin, caret/anchor=width/height.
     ReorderShelf: con 22; # Move window to the rank of the shelf slot in x; keep the document owners and focus.
+    WorkspaceView: con 23; # Workspace action in window; box left/top/right/bottom in x/y/caret/anchor.
+    ResetScale, ResetPosition, DockAll, RestoreAll, ZoomFrame: con iota + 1; # Typed workspace view actions.
     StyleTableMax: con 268435456; # Root was maximized within the table stack.
     StyleManualSize: con 536870912; # Root has authored width and height in table pixels.
     MinWindowWidth: con 220; # Smallest usable horizontally resized pane.

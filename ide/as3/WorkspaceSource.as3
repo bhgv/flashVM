@@ -324,6 +324,12 @@ package desktop {
             return this.clipboard(this.field, code, port);
         }
 
+        // EN: Request completion for the selected buffer's current caret.
+        // RU: Запросить подсказки у текущей позиции выбранного исходника.
+        public function menuCompletion():Boolean {
+            return this.completionKey(this.field, 32, true);
+        }
+
 
         // EN: Read the current generation or retry when publication advertises a different revision.
         // RU: Читать текущее поколение и повторять при публикации другой ревизии.

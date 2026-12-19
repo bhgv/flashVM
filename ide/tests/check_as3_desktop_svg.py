@@ -56,6 +56,7 @@ def main():
     scenarios.add_argument("--export-scripts", action="store_true", help="compile root and clip frame code and linked buttons")
     scenarios.add_argument("--mixed-assets", action="store_true", help="test and export a bitmap and vector group")
     scenarios.add_argument("--test-object-as3", action="store_true", help="run the AS3 variant on a placed SVG MovieClip")
+    scenarios.add_argument("--workspace-shelf", action="store_true", help="fit, normalize, dock and restore through the shelf")
     scenarios.add_argument("--export-resampled", action="store_true", help="export a tween with unequal contour spans")
     scenarios.add_argument("--export-tweens", action="store_true", help="export and check interpolated vector frames")
     scenarios.add_argument("--export", action="store_true", help="export and check a nested vector movie")
@@ -75,6 +76,7 @@ def main():
     args.export_tweens = args.export_tweens or args.export_resampled
     args.tweens = args.tweens or args.export_tweens
     args.mixed_assets = args.mixed_assets or args.test_object_as3
+    args.timeline = args.timeline or args.workspace_shelf
     tween = TWEEN_RESAMPLED if args.export_resampled else TWEEN
     args.export = args.export or args.export_scripts
     nested = scripted_scene() if args.export_scripts else NESTED
@@ -140,6 +142,8 @@ def main():
                     scenario = ("FVM_PAIRED_TEST_AS3_APPEARANCE=1",)
                 if args.timeline or args.nested or args.export or args.tweens or args.mixed_assets:
                     scenario = ("FVM_PAIRED_TEST_AS3_TIMELINE=1",)
+                    if args.workspace_shelf:
+                        scenario += ("FVM_PAIRED_TEST_WORKSPACE_SHELF=1",)
                     if args.nested or args.export:
                         scenario += ("FVM_PAIRED_TEST_NESTED=1",)
                     if args.export or args.export_tweens:
@@ -170,6 +174,16 @@ def main():
                     scenario = ("FVM_PAIRED_TEST_AS3_NODES=1",)
                 return ("env", "LD_PRELOAD=" + str(args.native_events), *scenario, args.player, *connection,
                         mode, "--window")
+
+            if args.workspace_shelf:
+                paired_exchange(work, player, desktop,
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS workspace shelf fitted a frame and reset scale and position",
+                                 "PASS workspace shelf minimized and restored the open scene"), timeout=25)
+                if (work / "Scene.svg").read_bytes() != SCENE.encode():
+                    raise RuntimeError(f"{mode}: workspace controls changed the SVG")
+                print(f"PASS {mode}: right shelf camera and window controls", flush=True)
+                continue
 
             if args.tweens and not args.export_tweens:
                 paired_exchange(work, player, desktop,

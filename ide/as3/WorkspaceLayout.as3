@@ -232,11 +232,11 @@ package desktop {
                 return;
             }
             if (key >= 1 && key <= 8) {
-                details[key] = [title, wide, high, false];
+                details[key] = [title, wide, high, left == 65536];
                 this.addPane(key, parentId, left, top, wide, high, style, title);
             } else if (parentId == 2 && key >= 20 && key <= 27) {
                 if (details[key - 19] == null) {
-                    details[key - 19] = [title, 0, 0, true];
+                    details[key - 19] = [title, wide, high, true];
                 }
                 this.addShortcut(key - 19, title, style % 2 == 1);
             } else if ((parentId == 1 || parentId == 4) &&
@@ -338,16 +338,19 @@ package desktop {
         // RU: Описать текущие задачи для подменю Tasks в порядке слотов.
         public function taskRows():* {
             var details:* = this.taskDetails;
+            var tabs:* = this.tabs;
             var rows:* = [];
             var task:* = null;
             var label:* = null;
+            var docked:Boolean = false;
             for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
                 task = details[slot];
                 if (task != null) {
                     label = task[0];
                     label = label.split("\n")[0];
-                    rows.push([label.substr(0, 24) + (task[3] ? " (docked)" : "  " + task[1] + "×" + task[2]),
-                        (task[3] ? "restore:" : "focus:") + slot]);
+                    docked = task[3] && tabs[slot] == null;
+                    rows.push([label.substr(0, 24) + "  " + task[1] + "×" + task[2] + (docked ? " (docked)" : ""),
+                        (docked ? "restore:" : "focus:") + slot]);
                 }
             }
             return rows;
