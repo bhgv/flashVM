@@ -59,15 +59,15 @@ smoothtimedink(points, times: array of int): array of int
 
 # EN: Read all copied packed points before starting any document gesture.
 # The caller owns doc and the request; accepted samples go through the same
-# Brush/Pen or Rectangle/Ellipse model and history with one release.
+# Brush/Pen or Rectangle/Ellipse/Line model and history with one release.
 # RU: Проверить все упакованные точки до начала жеста. Документ и запрос
 # принадлежат владельцу панели. Точки проходят через штатную модель кисти
-# или пера. Две крайние точки дают прямоугольник или эллипс за одно отпускание.
+# или пера. Две крайние точки задают прямоугольник, эллипс или отрезок ломаной.
 portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request, deferred: int): int
 {
     e := request.event;
     bytes := array of byte request.text;
-    figure := doc.tool == Idevector->Rectangle || doc.tool == Idevector->Ellipse;
+    figure := doc.tool == Idevector->Rectangle || doc.tool == Idevector->Ellipse || doc.tool == Idevector->Line;
     if (e == nil || e.kind != Uibridge->Request || e.flags != doc.revision || len doc.points != 0 ||
         (!figure && doc.tool != Idevector->Brush && doc.tool != Idevector->Pen)) {
         return Idecore->Conflict;

@@ -35,6 +35,7 @@ package desktop {
                 return false;
             }
             var cursor:* = paths.globalToLocal(new Point(x, y));
+            var anchor:* = owner[8];
             var preview:* = new Sprite();
             var ink:* = preview.graphics;
             this.slot = owner[0];
@@ -46,9 +47,9 @@ package desktop {
             this.preview = preview;
             this.tool = owner[6];
             this.color = owner[4];
-            this.filled = owner[7] != 0;
-            this.startX = Math.max(0, Math.min(1000, Math.round(cursor.x)));
-            this.startY = Math.max(0, Math.min(600, Math.round(cursor.y)));
+            this.filled = this.tool != 4 && owner[7] != 0;
+            this.startX = anchor == null ? Math.max(0, Math.min(1000, Math.round(cursor.x))) : anchor[0];
+            this.startY = anchor == null ? Math.max(0, Math.min(600, Math.round(cursor.y))) : anchor[1];
             preview.mouseEnabled = false;
             paths.addChild(preview);
             ink.lineStyle(owner[5], owner[4], 0.65);
@@ -79,7 +80,7 @@ package desktop {
             var word:* = SourceExchange.word(px + 1001 * py);
             var sample:String = word.substr(3);
             var ink:* = preview.graphics;
-            if (this.tool == 2 || this.tool == 3) {
+            if (this.tool >= 2 && this.tool <= 4) {
                 if (samples.length == 0) {
                     samples.push(sample);
                 }
@@ -92,8 +93,8 @@ package desktop {
         }
 
 
-        // EN: Replace the local preview with the rectangle or ellipse defined by the copied endpoints.
-        // RU: Заменить локальный эскиз прямоугольником или эллипсом по двум конечным точкам.
+        // EN: Replace the local figure preview, anchoring a continued line at its last accepted vertex.
+        // RU: Обновить эскиз фигуры. Продолжение ломаной начинается у последней подтверждённой вершины.
         private function figure(ink:*, x:Number, y:Number):void {
             var left:Number = Math.min(x, this.startX);
             var top:Number = Math.min(y, this.startY);
@@ -107,8 +108,11 @@ package desktop {
             }
             if (this.tool == 2) {
                 ink.drawRect(left, top, wide, high);
-            } else {
+            } else if (this.tool == 3) {
                 ink.drawEllipse(left, top, wide, high);
+            } else {
+                ink.moveTo(this.startX, this.startY);
+                ink.lineTo(x, y);
             }
             if (this.filled) {
                 ink.endFill();

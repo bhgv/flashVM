@@ -136,7 +136,9 @@ renders the straight, quadratic and cubic outlines supplied by Limbo.
 Use **B** for Brush or **P** for Pen. The swatches set the stroke color.
 The **−** and **+** controls change its width. The gutter shows the
 confirmed color and width. Use **R** or **E** on the right, then drag
-between opposite corners to draw a rectangle or ellipse. Press Ctrl+Z or
+between opposite corners to draw a rectangle or ellipse. Use **L** for a
+polyline. Each drag adds a segment at its previous endpoint. **End** starts
+a separate path on the next drag. Press Ctrl+Z or
 Ctrl+Y to move through history, and use **Save** or **Save As** to write
 the SVG. Reopening the file uses a new owner and renders the stored paths.
 

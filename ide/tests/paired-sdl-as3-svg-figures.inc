@@ -9,7 +9,7 @@ enum { FigureWidth = 110, FigureHeight = 52 }; /* Screen extent of the native dr
 
 /* EN: Send the two endpoints through a native mouse press, move and release.
  * RU: Передать две конечные точки нативными нажатиями и движением мыши. */
-static void figure_drag(int x, int y)
+static void figure_drag(int x, int y, int dx, int dy)
 {
     SDL_Event event = {0};
     event.type = SDL_MOUSEBUTTONDOWN;
@@ -20,15 +20,34 @@ static void figure_drag(int x, int y)
     post(&event);
     event.type = SDL_MOUSEMOTION;
     event.motion.state = SDL_BUTTON_LMASK;
-    event.motion.x = x + FigureWidth;
-    event.motion.y = y + FigureHeight;
+    event.motion.x = x + dx;
+    event.motion.y = y + dy;
     post(&event);
     event.type = SDL_MOUSEBUTTONUP;
     event.button.button = SDL_BUTTON_LEFT;
     event.button.state = SDL_RELEASED;
-    event.button.x = x + FigureWidth;
-    event.button.y = y + FigureHeight;
+    event.button.x = x + dx;
+    event.button.y = y + dy;
     post(&event);
+}
+
+
+/* EN: Sample a narrow section of a proposed line segment, away from the earlier figures.
+ * RU: Сверить узкий участок предполагаемого отрезка вдали от других фигур. */
+static int line_visible(SDL_Renderer *renderer, int x, int y)
+{
+    for (int dy = -4; dy <= 4; ++dy)
+    {
+        unsigned int color = pixel(renderer, x, y + dy);
+        unsigned int red = color >> 16;
+        unsigned int green = (color >> 8) & 255;
+        unsigned int blue = color & 255;
+        if (blue > red + 14 && blue > green + 14)
+        {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 
@@ -95,6 +114,7 @@ static void figures(SDL_Renderer *renderer)
     static int rect_x; /* Screen x of the rectangle retained during ellipse Undo. */
     static int rect_y; /* Screen y of the rectangle retained during ellipse Undo. */
     static int control_x; /* Right-hand toolbar column selected on open. */
+    static int control_y; /* Upper button of the right-hand toolbar. */
     struct stat saved;
     int x, y;
     switch (step)
@@ -128,6 +148,7 @@ static void figures(SDL_Renderer *renderer)
         }
         puts("PASS AS3 found the figure toolbar");
         control_x = x;
+        control_y = y;
         click(x, y);
         break;
     case 4:
@@ -139,7 +160,7 @@ static void figures(SDL_Renderer *renderer)
         puts("PASS AS3 selected Rectangle");
         rect_x = x;
         rect_y = y;
-        figure_drag(rect_x, rect_y);
+        figure_drag(rect_x, rect_y, FigureWidth, FigureHeight);
         break;
     case 5:
         if (!figure_visible(renderer, rect_x, rect_y) ||
@@ -158,7 +179,7 @@ static void figures(SDL_Renderer *renderer)
         }
         start_x = x + 135;
         start_y = y;
-        figure_drag(start_x, start_y);
+        figure_drag(start_x, start_y, FigureWidth, FigureHeight);
         break;
     case 7:
         if (!figure_visible(renderer, start_x, start_y))
@@ -181,23 +202,62 @@ static void figures(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 undid and restored the ellipse independently of the rectangle");
-        click(25, 61);
+        click(control_x, control_y + 48);
         break;
     case 10:
+        if (pixel(renderer, control_x, control_y + 48) != 0x366e74)
+        {
+            return;
+        }
+        figure_drag(rect_x, rect_y + 85, 68, 22);
+        break;
+    case 11:
+        if (pixel(renderer, control_x, control_y + 72) != 0x324b61 ||
+            !line_visible(renderer, rect_x + 34, rect_y + 96))
+        {
+            return;
+        }
+        figure_drag(rect_x + 115, rect_y + 155, 65, -45);
+        break;
+    case 12:
+        if (!line_visible(renderer, rect_x + 128, rect_y + 108))
+        {
+            return;
+        }
+        puts("PASS AS3 continued the line from its previous endpoint");
+        click(control_x, control_y + 72);
+        break;
+    case 13:
+        if (pixel(renderer, control_x, control_y + 72) != 0x26374a)
+        {
+            return;
+        }
+        figure_drag(rect_x + 15, rect_y + 145, 52, 16);
+        break;
+    case 14:
+        if (!line_visible(renderer, rect_x + 41, rect_y + 153) ||
+            pixel(renderer, control_x, control_y + 72) != 0x324b61)
+        {
+            return;
+        }
+        puts("PASS AS3 finished the polyline and drew a separate line");
+        click(25, 61);
+        break;
+    case 15:
         if (pixel(renderer, 85, 94) != 0x30445b)
         {
             return;
         }
         click(110, 93);
         break;
-    case 11:
+    case 16:
         if (stat("Фигуры.svg", &saved) != 0 || saved.st_size < 320)
         {
             return;
         }
         click(25, 61);
         break;
-    case 12:
+    case 17:
         if (pixel(renderer, 85, 187) != 0x30445b)
         {
             return;

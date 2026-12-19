@@ -94,10 +94,11 @@ package desktop {
             var tool:Number = VectorDrawing.word(this.drawn, 0) % 65536;
             var color:Number = VectorDrawing.word(this.drawn, 8);
             var width:Number = VectorDrawing.word(this.drawn, 16);
+            var openLine:Boolean = (VectorDrawing.word(this.drawn, 24) & 2) != 0;
             VectorDrawing.viewport(this.drawn, this.paths, pane, viewport);
-            tools.show(pane.slot, tool, color, width);
+            tools.show(pane.slot, tool, color, width, false);
             figures.x = pane.paneWidth() - 29;
-            figures.show(pane.slot, tool, color, width);
+            figures.show(pane.slot, tool, color, width, openLine);
             pane.addChild(viewport);
             pane.addChild(tools);
             pane.addChild(figures);
@@ -109,11 +110,12 @@ package desktop {
         public function drawing(pane:*):* {
             var wire:* = this.drawn;
             var tool:Number = wire == null ? 0 : VectorDrawing.word(wire, 0) % 65536;
-            if (pane != this.pane || wire != this.requested || tool < 1 || tool > 5 || tool == 4) {
+            if (pane != this.pane || wire != this.requested || tool < 1 || tool > 5) {
                 return null;
             }
             return [pane.slot, this.viewport, this.paths, this.revision,
-                VectorDrawing.word(wire, 8), VectorDrawing.word(wire, 16), tool, VectorDrawing.word(wire, 24) & 1];
+                VectorDrawing.word(wire, 8), VectorDrawing.word(wire, 16), tool, VectorDrawing.word(wire, 24) & 1,
+                tool == 4 ? VectorDrawing.lineAnchor(wire) : null];
         }
 
 

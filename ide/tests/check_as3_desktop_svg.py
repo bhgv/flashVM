@@ -30,7 +30,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "player", "native-events"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
-    parser.add_argument("--figures", action="store_true", help="author and verify rectangle and ellipse paths")
+    parser.add_argument("--figures", action="store_true", help="author and verify rectangles, ellipses and lines")
     args = parser.parse_args()
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
@@ -66,7 +66,9 @@ def main():
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                                 ("PASS AS3 authored a rectangle through the SVG pane",
                                  "PASS AS3 authored an ellipse through the SVG pane",
-                                 "PASS AS3 undid and restored the ellipse independently of the rectangle"), timeout=25)
+                                 "PASS AS3 undid and restored the ellipse independently of the rectangle",
+                                 "PASS AS3 continued the line from its previous endpoint",
+                                 "PASS AS3 finished the polyline and drew a separate line"), timeout=25)
                 verify_figures(blank, mode)
                 continue
 
@@ -94,16 +96,18 @@ def main():
             print(f"PASS {mode}: separate native SVG owners rendered by the AS3 desktop", flush=True)
 
 
-# EN: Check both primitive shapes in the SVG written by the ordinary Save command.
-# RU: Проверить обе фигуры в SVG, записанном штатной командой Save.
+# EN: Check the elementary figures and line chains written by the ordinary Save command.
+# RU: Проверить простые фигуры и ломаные, записанные штатной командой Save.
 def verify_figures(path, mode):
     shapes = list(ElementTree.parse(path).getroot().findall("{http://www.w3.org/2000/svg}path"))
-    if len(shapes) != 2 or any(shape.get("stroke") != "#245ac4" or shape.get("stroke-width") != "1"
+    if len(shapes) != 4 or any(shape.get("stroke") != "#245ac4" or shape.get("stroke-width") != "1"
                               for shape in shapes):
-        raise RuntimeError(f"{mode}: expected two paths with the default stroke style")
-    if shapes[0].get("d", "").count("L ") != 3 or shapes[1].get("d", "").count("C ") != 4:
-        raise RuntimeError(f"{mode}: expected rectangle lines and four ellipse cubics")
-    print(f"PASS {mode}: native rectangle and ellipse paths saved from the AS3 desktop", flush=True)
+        raise RuntimeError(f"{mode}: expected four paths with the default stroke style")
+    paths = [shape.get("d", "") for shape in shapes]
+    if (paths[0].count("L ") != 3 or paths[1].count("C ") != 4 or
+            paths[2].count("L ") != 2 or paths[3].count("L ") != 1):
+        raise RuntimeError(f"{mode}: expected a rectangle, an ellipse, a connected polyline and a separate segment")
+    print(f"PASS {mode}: rectangle, ellipse, polyline and line saved from the AS3 desktop", flush=True)
 
 
 if __name__ == "__main__":

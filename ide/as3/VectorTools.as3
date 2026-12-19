@@ -16,6 +16,7 @@ package desktop {
         private var active:Number = 0; // EN/RU: Confirmed tool / подтверждённый инструмент.
         private var color:Number = -1; // EN/RU: Confirmed ink color / подтверждённый цвет штриха.
         private var strokeWidth:Number = 0; // EN/RU: Confirmed width in SVG units / подтверждённая ширина в единицах SVG.
+        private var openLine:Boolean = false; // EN/RU: Line can accept another vertex / ломаная принимает следующую вершину.
         private var palette:* = [0x245ac4, 0xe04444, 0x229955, 0xf0b323, 0x222222, 0x9933bb]; // EN/RU: Limbo palette / палитра Limbo.
 
 
@@ -23,6 +24,7 @@ package desktop {
         // RU: Разместить инструменты штриха или кнопки фигур на отдельных полях окна.
         public function VectorTools(figures:Boolean) {
             super();
+            var finish:* = null;
             this.figures = figures;
             this.x = 4;
             this.y = 31;
@@ -30,6 +32,10 @@ package desktop {
             if (figures) {
                 this.addChild(this.caption("R", 7, 0));
                 this.addChild(this.caption("E", 7, 24));
+                this.addChild(this.caption("L", 7, 48));
+                finish = this.caption("End", 0, 72);
+                finish.width = 25;
+                this.addChild(finish);
                 return;
             }
             this.addChild(this.caption("B", 7, 0));
@@ -56,18 +62,21 @@ package desktop {
 
         // EN: Highlight tool, palette selection and stroke width from the confirmed snapshot.
         // RU: Показать инструмент, цвет и ширину штриха из подтверждённого снимка.
-        public function show(slot:Number, tool:Number, color:Number, width:Number):void {
+        public function show(slot:Number, tool:Number, color:Number, width:Number, openLine:Boolean):void {
             this.slot = slot;
-            if (tool == this.active && color == this.color && width == this.strokeWidth) {
+            if (tool == this.active && color == this.color && width == this.strokeWidth && openLine == this.openLine) {
                 return;
             }
             this.active = tool;
             this.color = color;
             this.strokeWidth = width;
+            this.openLine = openLine;
             this.graphics.clear();
             if (this.figures) {
                 this.paintRect(tool == 2 ? 0x366e74 : 0x324b61, 0, 0, 25, 21);
                 this.paintRect(tool == 3 ? 0x366e74 : 0x324b61, 0, 24, 25, 21);
+                this.paintRect(tool == 4 ? 0x366e74 : 0x324b61, 0, 48, 25, 21);
+                this.paintRect(openLine ? 0x324b61 : 0x26374a, 0, 72, 25, 21);
                 return;
             }
             this.paintRect(tool == 1 ? 0x366e74 : 0x324b61, 0, 0, 25, 21);
@@ -124,6 +133,12 @@ package desktop {
                 return this.figures ? 3 : 16;
             }
             if (this.figures) {
+                if (y >= 48 && y < 69) {
+                    return 4;
+                }
+                if (this.openLine && y >= 72 && y < 93) {
+                    return 17;
+                }
                 return 0;
             }
             if (x >= 12 && x < 13) {

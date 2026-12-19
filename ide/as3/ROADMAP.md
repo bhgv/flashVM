@@ -97,8 +97,10 @@ saves a Pen stroke and checks its quadratic centerline, color and width.
 The rectangle and ellipse tools show a local preview while dragging and send
 the two endpoints to the document owner. The SDL replay checks both saved
 paths. Save and Save As target the exact vector document generation across
-layout updates. Line, selection, node tools, advanced paint, layers and the
-scene timeline remain with stage 6.
+layout updates. The line tool appends segments at the previous endpoint and
+ends the current figure on command. The SDL replay checks a connected polyline
+and a separate segment in the saved SVG. Selection, node tools, advanced paint,
+layers and the scene timeline remain with stage 6.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and

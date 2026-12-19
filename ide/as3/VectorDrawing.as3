@@ -80,6 +80,27 @@ package desktop {
         }
 
 
+        // EN: Read the last endpoint of the unfinished line in an already validated vector snapshot.
+        // RU: Прочитать последний узел незавершённой ломаной из проверенного векторного снимка.
+        public static function lineAnchor(wire:*):* {
+            if ((VectorDrawing.word(wire, 24) & 2) == 0) {
+                return null;
+            }
+            var flags:Number = Math.floor(VectorDrawing.word(wire, 0) / 65536);
+            var stride:Number = (flags & 2) != 0 ? 56 : 40;
+            var at:Number = (flags & 1) != 0 ? 72 : 48;
+            var count:Number = VectorDrawing.word(wire, at);
+            if (count < 1) {
+                return null;
+            }
+            at = at + 8;
+            for (var index:Number = 0; index < count; index = index + 1) {
+                at = at + 32 + stride * VectorDrawing.word(wire, at + 24);
+            }
+            return [VectorDrawing.word(wire, at - stride + 8), VectorDrawing.word(wire, at - stride + 16)];
+        }
+
+
         // EN: Repaint a retained path set at its fitted dimensions and copied camera position.
         // RU: Перерисовать контуры под размер окна и скопированную позицию камеры.
         public static function viewport(wire:*, paths:*, pane:*, viewport:*):void {
