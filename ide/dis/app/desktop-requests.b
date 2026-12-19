@@ -417,7 +417,8 @@ workspaceviewrequest(desktop: ref DesktopState, event: ref Uibridge->Message): i
         request.y = top;
         request.caret = right;
         request.anchor = bottom;
-    } else if (action < desk->ResetScale || action > desk->RestoreAll || event.text != "") {
+    } else if (((action < desk->ResetScale || action > desk->RestoreAll) &&
+        action != desk->ZoomOut && action != desk->ZoomIn) || event.text != "") {
         return 0;
     }
     request.operation = desk->WorkspaceView;

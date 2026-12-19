@@ -201,6 +201,8 @@ geometry and visibility while keeping the SVG unchanged in both VM modes.
 The desktop New menu offers AS3 SWF 9 and Limbo application drafts.
 SDL creates and runs the AS3 draft from the shelf in both VM modes
 without writing it to the workspace.
+Shelf XML now supports multi-control rows and a live scale readout.
+SDL checks both buttons in the same row and the readout as the scale changes.
 
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and

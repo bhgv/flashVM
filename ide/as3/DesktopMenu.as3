@@ -139,7 +139,7 @@ package desktop {
 
         // EN: Reconcile the right shelf for the acknowledged owner and refresh any open left menu.
         // RU: Обновить правую полку для подтверждённого владельца и открытое левое меню.
-        public function synchronize(enabled:Boolean, slot:Number, sources:*, tools:*):void {
+        public function synchronize(enabled:Boolean, slot:Number, sources:*, tools:*, layout:*):void {
             var shelf:* = this.shelf;
             var vectors:* = sources.vectors;
             var source:Boolean = sources.hasSource(slot);
@@ -153,6 +153,8 @@ package desktop {
                 profile = sources.hasTerminal(slot) || tools.canAttach() ? "terminal" : "inspector";
             }
             shelf.show(profile);
+            var camera:* = layout.tableCamera();
+            shelf.camera(camera[1]);
             if (this.visible) {
                 this.showActions(this.section, enabled, slot > 0, source || vector, source || slot == 2,
                     sources.canDebug(slot), tools.canAttach());
@@ -230,12 +232,18 @@ package desktop {
         // RU: Скрыть меню и сбросить клавиатурное выделение.
         public function dismiss():void {
             var shelf:* = this.shelf;
+            shelf.dismiss();
+            this.dismissLeft();
+        }
+
+        // EN: Retire the left popup without changing the open right shelf.
+        // RU: Закрыть левое меню, сохранив открытое меню правой полки.
+        private function dismissLeft():void {
             var button:* = this.trigger;
             if (button != null) {
                 button.showSelection(false);
                 this.trigger = null;
             }
-            shelf.dismiss();
             this.selectRow(-1);
             this.visible = false;
         }
@@ -307,6 +315,9 @@ package desktop {
         public function command(target:*, port:*, layout:*, sources:*, slot:Number):String {
             var shelf:* = this.shelf;
             var action:String = shelf.choose(target, layout);
+            if (action != "") {
+                this.dismissLeft();
+            }
             if (action == "desktop" || action == "handled") {
                 if (action == "desktop") {
                     this.shelfDesktop(true);

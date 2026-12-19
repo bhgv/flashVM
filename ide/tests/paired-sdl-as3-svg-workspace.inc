@@ -15,6 +15,14 @@ static int workspace_view_row(SDL_Renderer *renderer, int row)
     return 1;
 }
 
+/* EN: Capture the visible scale readout without inspecting its AS owner.
+ * RU: Скопировать видимый индикатор масштаба без доступа к владельцу AS. */
+static int workspace_scale_sample(SDL_Renderer *renderer, unsigned char *pixels)
+{
+    const SDL_Rect region = {945, 304, 50, 24};
+    return SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, 50 * 3) == 0;
+}
+
 /* EN: Sketch a frame, reset the camera and dock and restore open windows.
  * RU: Задать рамку, нормализовать камеру, свернуть и вернуть открытые окна. */
 static void advance_workspace_shelf(SDL_Renderer *renderer)
@@ -22,6 +30,9 @@ static void advance_workspace_shelf(SDL_Renderer *renderer)
     static unsigned int initial;
     static int initial_center;
     static int cancellation;
+    static int grid;
+    static unsigned char scale_sample[50 * 24 * 3];
+    unsigned char sample[sizeof(scale_sample)];
     const unsigned int area = fill_area(renderer, 0xe04444);
     const int center = tween_center(renderer, 0xe04444);
     switch (step)
@@ -40,6 +51,34 @@ static void advance_workspace_shelf(SDL_Renderer *renderer)
         {
             return;
         }
+        if (grid == 0)
+        {
+            if (pixel(renderer, 947, 280) != 0x30445b || pixel(renderer, 989, 280) != 0x30445b ||
+                pixel(renderer, 969, 280) != 0x202e40 || !workspace_scale_sample(renderer, scale_sample))
+            {
+                return;
+            }
+            click(983, 285);
+            grid = 1;
+            return;
+        }
+        if (grid == 1)
+        {
+            if (area <= initial || !workspace_scale_sample(renderer, sample) ||
+                memcmp(sample, scale_sample, sizeof(sample)) == 0)
+            {
+                return;
+            }
+            click(956, 285);
+            grid = 2;
+            return;
+        }
+        if (area != initial || !workspace_scale_sample(renderer, sample) ||
+            memcmp(sample, scale_sample, sizeof(sample)) != 0)
+        {
+            return;
+        }
+        puts("PASS workspace shelf displayed two zoom controls in one row and a live readout");
         click(961, 125);
         break;
     case 2:

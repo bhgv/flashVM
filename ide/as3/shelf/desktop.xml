@@ -33,4 +33,9 @@
     <command label="Tutorials" action="tutorials" />
   </menu>
   <command label="Quit" action="quit" />
+  <row>
+    <command label="−" action="zoom-out" />
+    <command label="+" action="zoom-in" />
+  </row>
+  <readout value="zoom" />
 </shelf>

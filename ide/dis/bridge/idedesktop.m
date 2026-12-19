@@ -81,6 +81,7 @@ Idedesktop: module
     ReorderShelf: con 22; # Move window to the rank of the shelf slot in x; keep the document owners and focus.
     WorkspaceView: con 23; # Workspace action in window; box left/top/right/bottom in x/y/caret/anchor.
     ResetScale, ResetPosition, DockAll, RestoreAll, ZoomFrame: con iota + 1; # Typed workspace view actions.
+    ZoomOut, ZoomIn: con iota + 6; # Visible scale steps on the workspace shelf.
     StyleTableMax: con 268435456; # Root was maximized within the table stack.
     StyleManualSize: con 536870912; # Root has authored width and height in table pixels.
     MinWindowWidth: con 220; # Smallest usable horizontally resized pane.

@@ -187,7 +187,7 @@ package {
         private function updateMenu():void {
             var menu:* = this.popup;
             menu.synchronize(this.ticket != "" && this.terminal != null && !this.waiting,
-                this.activeSlot, this.sources, this.commands);
+                this.activeSlot, this.sources, this.commands, this.layout);
         }
 
         // EN/RU: Clear the menu selection and visibility / сбросить выделение и скрыть меню.

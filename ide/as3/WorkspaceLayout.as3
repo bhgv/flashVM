@@ -350,7 +350,7 @@ package desktop {
                     label = label.split("\n")[0];
                     docked = task[3] && tabs[slot] == null;
                     rows.push([label.substr(0, 24) + "  " + task[1] + "×" + task[2] + (docked ? " (docked)" : ""),
-                        (docked ? "restore:" : "focus:") + slot]);
+                        (docked ? "restore:" : "focus:") + slot, rows.length, 0, 1, false]);
                 }
             }
             return rows;

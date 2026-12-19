@@ -73,8 +73,10 @@ package desktop {
         // RU: Задать ширину пункта меню или приветствия с обычной обработкой ввода.
         public function setWidth(value:Number):void {
             var label:* = this.textLabel;
+            var inset:Number = value < 40 ? 3 : 7;
             this.widthPixels = value;
-            label.width = value - 14;
+            label.x = inset;
+            label.width = value - 2 * inset;
             this.paint();
         }
 

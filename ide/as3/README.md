@@ -258,6 +258,11 @@ in [ShelfActions.as3](ShelfActions.as3). The desktop build bundles the
 descriptors. Identical menu definitions keep the existing controls on
 focus changes.
 
+Use `row` to arrange up to four controls side by side on the shelf or in
+a submenu. A `readout value="zoom"` cell displays the acknowledged scale.
+The [desktop descriptor](shelf/desktop.xml) puts both scale buttons in
+one row and has a separate readout.
+
 On the desktop shelf, **View** fits a rectangle, resets the scale to 100%
 or resets the viewport position. **Minimize all windows** docks the open
 windows. **Restore all windows** brings them back at their previous

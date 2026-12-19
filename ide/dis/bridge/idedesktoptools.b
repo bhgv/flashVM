@@ -52,6 +52,14 @@ workspacecamera(request: Request, width, height, zoom, pan, scroll: int): (int, 
     if (request.window == ResetScale) {
         return (Ok, 100, pan*100/zoom, scroll*100/zoom);
     }
+    if (request.window == ZoomOut || request.window == ZoomIn) {
+        delta := 10;
+        if (request.window == ZoomOut) {
+            delta = -delta;
+        }
+        scale := placeclamp(zoom + delta, 10, 180);
+        return (Ok, scale, pan*scale/zoom, scroll*scale/zoom);
+    }
     if (request.window == ResetPosition) {
         return (Ok, zoom, 0, 0);
     }

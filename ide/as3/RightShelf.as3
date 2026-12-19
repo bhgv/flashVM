@@ -4,18 +4,21 @@
  */
 package desktop {
     import flash.display.Sprite;
+    import flash.text.TextField;
 
     public final class RightShelf extends Sprite {
         private var parser:*;               // EN/RU: Reusable descriptor reader / постоянный декодер дескрипторов.
-        private var xml:String = "";        // EN/RU: Last committed descriptor / последний принятый дескриптор.
+        private var xml:String = "";         // EN/RU: Last committed descriptor / последний принятый дескриптор.
         private var rows:*;                  // EN/RU: Menu tree for current focus / дерево меню текущего фокуса.
-        private var buttons:*;               // EN/RU: Stable top-level controls / контролы верхнего уровня.
+        private var controls:*;              // EN/RU: Stable top-level controls / контролы верхнего уровня.
         private var panel:*;                 // EN/RU: Popup display owner / владелец раскрытого меню.
-        private var panelRows:*;             // EN/RU: Actions at the current submenu depth / действия текущего подменю.
-        private var panelButtons:*;          // EN/RU: Current popup controls / контролы раскрытого меню.
+        private var panelRows:*;             // EN/RU: Current submenu before navigation / подменю без навигации.
+        private var panelCells:*;            // EN/RU: Positioned popup controls / размещённые контролы меню.
+        private var panelControls:*;         // EN/RU: Actual popup display objects / объекты отображения меню.
         private var parents:*;               // EN/RU: Open ancestors for Back / открытые уровни для возврата.
-        private var selected:Number = -1;    // EN/RU: Root row owning the popup / корневая строка всплывающего меню.
+        private var selected:Number = -1;    // EN/RU: Root control owning the popup / корневой контрол меню.
         private var desktop:Boolean = false; // EN/RU: Explicit desktop target / явно выбранный рабочий стол.
+        private var zoom:Number = 100;      // EN/RU: Acknowledged viewport percent / подтверждённый масштаб.
 
         // EN: Reserve the native right rail at x=940, alongside the table clip.
         // RU: Занять штатную правую полку на x=940 рядом с областью рабочего стола.
@@ -26,8 +29,9 @@ package desktop {
             this.mouseEnabled = false;
             this.parser = new ShelfMenuSpec();
             this.rows = [];
-            this.buttons = [];
-            this.panelButtons = [];
+            this.controls = [];
+            this.panelCells = [];
+            this.panelControls = [];
             this.parents = [];
             var panel:* = new Sprite();
             panel.x = -274;
@@ -46,8 +50,33 @@ package desktop {
             this.desktop = active;
         }
 
+        // EN: Update only the readouts when the acknowledged camera scale changes.
+        // RU: Обновлять только индикаторы при смене подтверждённого масштаба.
+        public function camera(scale:Number):void {
+            if (scale != this.zoom) {
+                this.zoom = scale;
+                this.readouts(this.rows, this.controls);
+                this.readouts(this.panelCells, this.panelControls);
+            }
+        }
+
+        // EN: Update visible widget values independently of labels and command bindings.
+        // RU: Обновить значения виджетов отдельно от подписей и привязок.
+        private function readouts(entries:*, objects:*):void {
+            var field:* = null;
+            var text:String = String(this.zoom) + "%";
+            for (var index:Number = 0; index < entries.length; index = index + 1) {
+                if (entries[index][5]) {
+                    field = objects[index];
+                    if (field.text != text) {
+                        field.text = text;
+                    }
+                }
+            }
+        }
+
         // EN: Apply a descriptor on a focus change and retain surviving top-level controls.
-        // RU: Применить дескриптор при смене фокуса и сохранить совпавшие верхние кнопки.
+        // RU: Применить дескриптор при смене фокуса и сохранить совпавшие верхние контролы.
         public function show(profile:String):void {
             var data:String = ShelfProfiles.description(this.desktop ? "desktop" : profile);
             if (this.xml == data) {
@@ -56,38 +85,88 @@ package desktop {
             var parser:* = this.parser;
             var next:* = parser.decode(data);
             var earlier:* = this.rows;
-            var buttons:* = this.buttons;
-            var button:* = null;
             this.dismiss();
             this.xml = data;
             this.rows = next == null ? [] : next;
-            next = this.rows;
-            while (buttons.length > next.length) {
-                this.removeChild(buttons.pop());
+            this.reconcile(this, earlier, this.rows, this.controls, true);
+        }
+
+        // EN: Reuse matching control kinds, independently updating their geometry and label.
+        // RU: Переиспользовать контролы того же типа, отдельно обновляя геометрию и подпись.
+        private function reconcile(parent:*, earlier:*, entries:*, objects:*, rail:Boolean):void {
+            var left:Number = rail ? 5 : 4;
+            var top:Number = rail ? 8 : 4;
+            var available:Number = rail ? 50 : 262;
+            var width:Number = 0;
+            var x:Number = 0;
+            var y:Number = 0;
+            var entry:* = null;
+            var old:* = null;
+            var control:* = null;
+            while (objects.length > entries.length) {
+                parent.removeChild(objects.pop());
             }
-            for (var index:Number = 0; index < next.length; index = index + 1) {
-                if (index >= buttons.length) {
-                    button = new ToolbarButton(next[index][0], 8 + index * 32);
-                    button.x = 5;
-                    button.setWidth(50);
-                    this.addChildAt(button, index);
-                    buttons.push(button);
-                } else if (earlier[index][0] != next[index][0]) {
-                    button = buttons[index];
-                    button.setCaption(next[index][0]);
+            for (var index:Number = 0; index < entries.length; index = index + 1) {
+                entry = entries[index];
+                old = earlier[index];
+                control = objects[index];
+                width = Math.floor((available - (entry[4] - 1) * 4) / entry[4]);
+                if (control == null || old[5] != entry[5]) {
+                    if (control != null) {
+                        parent.removeChild(control);
+                    }
+                    control = this.create(entry);
+                    objects[index] = control;
+                    parent.addChildAt(control, index);
+                    old = null;
+                }
+                x = left + entry[3] * (width + 4);
+                y = top + entry[2] * 32;
+                if (control.x != x) {
+                    control.x = x;
+                }
+                if (control.y != y) {
+                    control.y = y;
+                }
+                if (old == null || old[4] != entry[4]) {
+                    if (entry[5]) {
+                        control.width = width;
+                    } else {
+                        control.setWidth(width);
+                    }
+                }
+                if (!entry[5] && old != null && old[0] != entry[0]) {
+                    control.setCaption(entry[0]);
                 }
             }
+            this.readouts(entries, objects);
+        }
+
+        // EN: Create one button or passive readout from a checked descriptor cell.
+        // RU: Создать кнопку или пассивный индикатор из проверенной ячейки.
+        private function create(entry:*):* {
+            if (!entry[5]) {
+                return new ToolbarButton(entry[0], 0);
+            }
+            var field:* = new TextField();
+            field.height = 24;
+            field.textColor = 0xb9d7ed;
+            field.background = true;
+            field.backgroundColor = 0x26374a;
+            field.selectable = false;
+            field.mouseEnabled = false;
+            return field;
         }
 
         // EN: Release the popup and its selection while keeping the rail controls.
-        // RU: Снять выбор и закрыть меню, сохранив верхние кнопки полки.
+        // RU: Снять выбор и закрыть меню, сохранив верхние контролы полки.
         public function dismiss():void {
             var panel:* = this.panel;
-            var buttons:* = this.buttons;
-            var button:* = null;
+            var controls:* = this.controls;
+            var control:* = null;
             if (this.selected >= 0) {
-                button = buttons[this.selected];
-                button.showSelection(false);
+                control = controls[this.selected];
+                control.showSelection(false);
             }
             this.selected = -1;
             this.parents = [];
@@ -98,16 +177,23 @@ package desktop {
         // RU: Показать подменю у открытой кнопки в пределах высоты сцены.
         private function open(rows:*):void {
             var panel:* = this.panel;
-            var buttons:* = this.buttons;
-            var panelButtons:* = this.panelButtons;
+            var controls:* = this.controls;
             var parents:* = this.parents;
             var back:Number = parents.length != 0 ? 1 : 0;
-            var count:Number = rows.length + back;
-            var height:Number = 8 + count * 32;
-            var button:* = null;
-            var name:String = "";
+            var cells:* = [];
+            var entry:* = null;
+            var count:Number = back;
             this.panelRows = rows;
-            panel.y = Math.max(0, Math.min(560 - height, buttons[this.selected].y));
+            if (back != 0) {
+                cells.push(["Back", "", 0, 0, 1, false]);
+            }
+            for (var index:Number = 0; index < rows.length; index = index + 1) {
+                entry = rows[index];
+                cells.push([entry[0], entry[1], entry[2] + back, entry[3], entry[4], entry[5]]);
+                count = entry[2] + back + 1;
+            }
+            var height:Number = 8 + count * 32;
+            panel.y = Math.max(0, Math.min(560 - height, controls[this.selected].y));
             panel.graphics.clear();
             panel.graphics.beginFill(0x405368);
             panel.graphics.drawRect(0, 0, 270, height);
@@ -115,39 +201,26 @@ package desktop {
             panel.graphics.beginFill(0x293d53);
             panel.graphics.drawRect(1, 1, 268, height - 2);
             panel.graphics.endFill();
-            while (panelButtons.length > count) {
-                panel.removeChild(panelButtons.pop());
-            }
-            for (var index:Number = 0; index < count; index = index + 1) {
-                name = index < back ? "Back" : rows[index - back][0];
-                if (index >= panelButtons.length) {
-                    button = new ToolbarButton(name, 4 + index * 32);
-                    button.x = 4;
-                    button.setWidth(262);
-                    panel.addChild(button);
-                    panelButtons.push(button);
-                } else {
-                    button = panelButtons[index];
-                    button.setCaption(name);
-                }
-            }
+            this.reconcile(panel, this.panelCells, cells, this.panelControls, false);
+            this.panelCells = cells;
             panel.visible = count > 0;
         }
 
         // EN: Handle one actual shelf hit. Only current visible controls can return a command.
         // RU: Обработать нажатие по полке. Команду возвращает только видимый текущий контрол.
         public function choose(target:*, layout:*):String {
-            var buttons:* = this.buttons;
+            var controls:* = this.controls;
             var rows:* = this.rows;
             var panel:* = this.panel;
-            var panelButtons:* = this.panelButtons;
+            var panelControls:* = this.panelControls;
             var parents:* = this.parents;
             var current:* = this.panelRows;
-            var index:Number = buttons.indexOf(target);
+            var cells:* = this.panelCells;
+            var index:Number = controls.indexOf(target);
             var value:* = null;
             var control:* = null;
             var wasOpen:Boolean = false;
-            if (index >= 0) {
+            if (index >= 0 && !rows[index][5]) {
                 wasOpen = this.selected == index;
                 this.dismiss();
                 if (wasOpen) {
@@ -158,20 +231,20 @@ package desktop {
                     return value;
                 }
                 this.selected = index;
-                control = buttons[index];
+                control = controls[index];
                 control.showSelection(true);
                 this.open(value == "tasks" ? layout.taskRows() : value);
                 return "handled";
             }
-            index = panelButtons.indexOf(target);
-            if (!panel.visible || index < 0) {
+            index = panelControls.indexOf(target);
+            if (!panel.visible || index < 0 || cells[index][5]) {
                 return "";
             }
             if (parents.length > 0 && index == 0) {
                 this.open(parents.pop());
                 return "handled";
             }
-            value = current[index - (parents.length == 0 ? 0 : 1)][1];
+            value = cells[index][1];
             if (value is Array) {
                 parents.push(current);
                 this.open(value);

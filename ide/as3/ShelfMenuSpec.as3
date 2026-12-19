@@ -1,10 +1,10 @@
 /* Copyright (c) 2026 bhgv
- * EN: Copy bounded command and submenu rows from a packaged XML descriptor.
- * RU: Копировать ограниченное дерево команд и подменю из дескриптора XML.
+ * EN: Copy bounded command and widget rows from a packaged XML descriptor.
+ * RU: Копировать ограниченное дерево команд и виджетов из дескриптора XML.
  */
 package desktop {
     public final class ShelfMenuSpec {
-        private var count:Number; // EN/RU: Number of admitted rows / число принятых строк.
+        private var count:Number; // EN/RU: Number of admitted controls / число принятых контролов.
 
         // EN: Use FlashVM's XML implementation and reject an invalid complete descriptor.
         // RU: Использовать XML FlashVM и отклонить дескриптор целиком при ошибке.
@@ -22,41 +22,80 @@ package desktop {
             return root.localName() == "shelf" ? this.menu(root, 0) : null;
         }
 
-        // EN: Bound both visible row count and recursion before publishing the copied tree.
-        // RU: Ограничить число видимых строк и глубину до публикации скопированного дерева.
+        // EN: Copy single controls and explicit rows to the same grid representation.
+        // RU: Скопировать отдельные контролы и явные строки в одну сетку.
         private function menu(node:*, depth:Number):* {
             var elements:* = node.elements();
             var length:Number = elements.length();
-            if (depth > 4 || length > 14 || this.count + length > 96) {
+            if (depth > 4 || length > 14) {
                 return null;
             }
-            this.count = this.count + length;
-            var rows:* = [];
+            var entries:* = [];
+            var children:* = null;
             var item:* = null;
-            var label:* = null;
-            var value:* = null;
+            var entry:* = null;
+            var columns:Number = 0;
+            var column:Number = 0;
             for (var index:Number = 0; index < length; index = index + 1) {
                 item = elements[index];
-                label = item.attribute("label").toString();
-                if (label.length < 1 || label.length > 96) {
-                    return null;
-                }
-                if (item.localName() == "menu") {
-                    value = this.menu(item, depth + 1);
-                    if (value == null || value.length == 0) {
+                if (item.localName() == "row") {
+                    children = item.elements();
+                    columns = children.length();
+                    if (columns < 1 || columns > 4) {
                         return null;
                     }
-                } else if (item.localName() == "command" && item.elements().length() == 0) {
-                    value = item.attribute("action").toString();
-                    if (value.length < 1 || value.length > 64) {
-                        return null;
+                    for (column = 0; column < columns; column = column + 1) {
+                        entry = this.control(children[column], depth, index, column, columns);
+                        if (entry == null) {
+                            return null;
+                        }
+                        entries.push(entry);
                     }
                 } else {
+                    entry = this.control(item, depth, index, 0, 1);
+                    if (entry == null) {
+                        return null;
+                    }
+                    entries.push(entry);
+                }
+            }
+            return entries;
+        }
+
+        // EN: Return [label, action or submenu, row, column, columns, readout].
+        // RU: Вернуть [подпись, команда или подменю, строка, столбец, число столбцов, индикатор].
+        private function control(item:*, depth:Number, row:Number, column:Number, columns:Number):* {
+            this.count = this.count + 1;
+            if (this.count > 96) {
+                return null;
+            }
+            var kind:* = item.localName();
+            var label:* = item.attribute("label").toString();
+            var value:* = null;
+            if (kind == "readout") {
+                value = item.attribute("value").toString();
+                if (value != "zoom" || item.elements().length() != 0) {
                     return null;
                 }
-                rows.push([label, value]);
+                return ["", value, row, column, columns, true];
             }
-            return rows;
+            if (label.length < 1 || label.length > 96) {
+                return null;
+            }
+            if (kind == "menu") {
+                value = this.menu(item, depth + 1);
+                if (value == null || value.length == 0) {
+                    return null;
+                }
+            } else if (kind == "command" && item.elements().length() == 0) {
+                value = item.attribute("action").toString();
+                if (value.length < 1 || value.length > 64) {
+                    return null;
+                }
+            } else {
+                return null;
+            }
+            return [label, value, row, column, columns, false];
         }
     }
 }

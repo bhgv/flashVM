@@ -178,7 +178,8 @@ def main():
             if args.workspace_shelf:
                 paired_exchange(work, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                                ("PASS workspace shelf fitted a frame and reset scale and position",
+                                ("PASS workspace shelf displayed two zoom controls in one row and a live readout",
+                                 "PASS workspace shelf fitted a frame and reset scale and position",
                                  "PASS workspace shelf minimized and restored the open scene"), timeout=25)
                 if (work / "Scene.svg").read_bytes() != SCENE.encode():
                     raise RuntimeError(f"{mode}: workspace controls changed the SVG")
