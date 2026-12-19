@@ -128,9 +128,10 @@ of the same stopped object. Ctrl+C copies the displayed Watch.
 renders the straight, quadratic and cubic outlines supplied by Limbo.
 Use **B** for Brush or **P** for Pen. The swatches set the stroke color.
 The **−** and **+** controls change its width. The gutter shows the
-confirmed color and width. Press Ctrl+Z or Ctrl+Y to move through history,
-and use **Save** or **Save As** to write the SVG. Reopening the file uses
-a new document owner and renders the stored stroke.
+confirmed color and width. Use **R** or **E** on the right, then drag
+between opposite corners to draw a rectangle or ellipse. Press Ctrl+Z or
+Ctrl+Y to move through history, and use **Save** or **Save As** to write
+the SVG. Reopening the file uses a new owner and renders the stored paths.
 
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC

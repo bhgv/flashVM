@@ -30,6 +30,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "player", "native-events"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    parser.add_argument("--figures", action="store_true", help="author and verify rectangle and ellipse paths")
     args = parser.parse_args()
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
@@ -45,6 +46,8 @@ def main():
             work.mkdir()
             (work / "Контур.svg").write_text(FIRST, encoding="utf-8")
             (work / "other.svg").write_text(SECOND, encoding="utf-8")
+            blank = work / "Фигуры.svg"
+            blank.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600"/>', encoding="utf-8")
             build = ("--no-jit",) if mode == "--no-jit" else ()
             subprocess.run((sys.executable, ROOT / "ide/build_as3_view.py", assets / "desktop-view.swf",
                             "--disvm", args.disvm, *build), check=True, timeout=30)
@@ -54,7 +57,18 @@ def main():
                         "--native-spawn", mode, assets / "desktop-paired.dis")
 
             def player(connection):
-                return ("env", "LD_PRELOAD=" + str(args.native_events), args.player, *connection, mode, "--window")
+                scenario = ("FVM_PAIRED_TEST_AS3_FIGURES=1",) if args.figures else ()
+                return ("env", "LD_PRELOAD=" + str(args.native_events), *scenario, args.player, *connection,
+                        mode, "--window")
+
+            if args.figures:
+                paired_exchange(work, player, desktop,
+                                "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                                ("PASS AS3 authored a rectangle through the SVG pane",
+                                 "PASS AS3 authored an ellipse through the SVG pane",
+                                 "PASS AS3 undid and restored the ellipse independently of the rectangle"), timeout=25)
+                verify_figures(blank, mode)
+                continue
 
             paired_exchange(work, player, desktop,
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown",
@@ -77,6 +91,18 @@ def main():
                        "Q " in shape.get("d", "") for shape in pen.iter()):
                 raise RuntimeError(f"{mode}: saved Pen stroke lacks the selected color, width or quadratic centerline")
             print(f"PASS {mode}: separate native SVG owners rendered by the AS3 desktop", flush=True)
+
+
+# EN: Check both primitive shapes in the SVG written by the ordinary Save command.
+# RU: Проверить обе фигуры в SVG, записанном штатной командой Save.
+def verify_figures(path, mode):
+    shapes = list(ElementTree.parse(path).getroot().findall("{http://www.w3.org/2000/svg}path"))
+    if len(shapes) != 2 or any(shape.get("stroke") != "#245ac4" or shape.get("stroke-width") != "1"
+                              for shape in shapes):
+        raise RuntimeError(f"{mode}: expected two paths with the default stroke style")
+    if shapes[0].get("d", "").count("L ") != 3 or shapes[1].get("d", "").count("C ") != 4:
+        raise RuntimeError(f"{mode}: expected rectangle lines and four ellipse cubics")
+    print(f"PASS {mode}: native rectangle and ellipse paths saved from the AS3 desktop", flush=True)
 
 
 if __name__ == "__main__":

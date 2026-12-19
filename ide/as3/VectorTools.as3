@@ -11,6 +11,7 @@ package desktop {
     // EN: Map visible button presses to the existing Limbo vector control request.
     // RU: Передавать нажатия кнопок через штатный запрос векторного редактора Limbo.
     public final class VectorTools extends Sprite {
+        private var figures:Boolean; // EN/RU: Shape controls on the right / кнопки фигур справа.
         private var slot:Number = 0; // EN/RU: Exact visible document slot / номер видимого документа.
         private var active:Number = 0; // EN/RU: Confirmed tool / подтверждённый инструмент.
         private var color:Number = -1; // EN/RU: Confirmed ink color / подтверждённый цвет штриха.
@@ -18,13 +19,19 @@ package desktop {
         private var palette:* = [0x245ac4, 0xe04444, 0x229955, 0xf0b323, 0x222222, 0x9933bb]; // EN/RU: Limbo palette / палитра Limbo.
 
 
-        // EN: Lay out tool and width controls in the gutter at the left of the SVG paper.
-        // RU: Разместить инструменты и управление шириной на левом поле рядом с листом SVG.
-        public function VectorTools() {
+        // EN: Lay out the ink controls or the separate figure controls in their gutters.
+        // RU: Разместить инструменты штриха или кнопки фигур на отдельных полях окна.
+        public function VectorTools(figures:Boolean) {
             super();
+            this.figures = figures;
             this.x = 4;
             this.y = 31;
             this.mouseChildren = false;
+            if (figures) {
+                this.addChild(this.caption("R", 7, 0));
+                this.addChild(this.caption("E", 7, 24));
+                return;
+            }
             this.addChild(this.caption("B", 7, 0));
             this.addChild(this.caption("P", 7, 24));
             this.addChild(this.caption("-", 1, 44));
@@ -58,6 +65,11 @@ package desktop {
             this.color = color;
             this.strokeWidth = width;
             this.graphics.clear();
+            if (this.figures) {
+                this.paintRect(tool == 2 ? 0x366e74 : 0x324b61, 0, 0, 25, 21);
+                this.paintRect(tool == 3 ? 0x366e74 : 0x324b61, 0, 24, 25, 21);
+                return;
+            }
             this.paintRect(tool == 1 ? 0x366e74 : 0x324b61, 0, 0, 25, 21);
             this.paintRect(tool == 5 ? 0x366e74 : 0x324b61, 0, 24, 25, 21);
             this.paintRect(0x324b61, 0, 48, 12, 13);
@@ -106,10 +118,13 @@ package desktop {
                 return 0;
             }
             if (y < 21) {
-                return 1;
+                return this.figures ? 2 : 1;
             }
             if (y >= 24 && y < 45) {
-                return 16;
+                return this.figures ? 3 : 16;
+            }
+            if (this.figures) {
+                return 0;
             }
             if (x >= 12 && x < 13) {
                 return 0;

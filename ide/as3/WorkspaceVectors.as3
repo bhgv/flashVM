@@ -99,12 +99,12 @@ package desktop {
         }
 
 
-        // EN: Resolve an exact current vector pane to its retained brush transform.
-        // RU: Разрешить точное текущее векторное окно в сохранённое преобразование кисти.
-        public function brush(pane:*):* {
+        // EN: Resolve an exact current vector pane to its retained tool transform.
+        // RU: Разрешить текущее векторное окно в сохранённое преобразование инструмента.
+        public function drawing(pane:*):* {
             var owners:* = this.owners;
             var owner:* = owners[pane.slot];
-            return owner == null ? null : owner.brush(pane);
+            return owner == null ? null : owner.drawing(pane);
         }
 
 
@@ -113,6 +113,15 @@ package desktop {
         public function has(slot:Number):Boolean {
             var owners:* = this.owners;
             return owners[slot] != null;
+        }
+
+
+        // EN: Target Save by slot and document generation even if the layout ticket advances.
+        // RU: Привязать Save к слоту и поколению документа даже при смене билета раскладки.
+        public function fileTarget(slot:Number):String {
+            var owners:* = this.owners;
+            var owner:* = owners[slot];
+            return owner == null ? "" : SourceExchange.word(slot) + owner.identity;
         }
 
 

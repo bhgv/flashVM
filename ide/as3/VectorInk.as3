@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Preview a single vector stroke locally and submit its copied logical samples on release.
- * RU: Показывать штрих локально и передавать копию логических отсчётов при отпускании.
+ * EN: Preview a stroke or figure locally and submit its logical samples on release.
+ * RU: Показывать штрих или фигуру локально и передавать логические отсчёты при отпускании.
  */
 package desktop {
     import flash.display.Sprite;
@@ -13,6 +13,11 @@ package desktop {
         private var samples:* = null; // EN/RU: Current packed logical points / упакованные логические точки.
         private var parts:* = null; // EN/RU: Frames waiting for credits / кадры, ожидающие кредитов.
         private var head:String = ""; // EN/RU: Ticket, press position and pane revision / билет, позиция и ревизия окна.
+        private var tool:Number = 0; // EN/RU: Tool captured with the view / инструмент из снимка.
+        private var color:Number = 0; // EN/RU: Captured ink color / зафиксированный цвет.
+        private var filled:Boolean = false; // EN/RU: Captured figure fill / зафиксированная заливка фигуры.
+        private var startX:Number = 0; // EN/RU: First logical x coordinate / начальная логическая координата x.
+        private var startY:Number = 0; // EN/RU: First logical y coordinate / начальная логическая координата y.
         public var slot:Number = 0; // EN/RU: Exact destination pane / точный слот назначения.
 
 
@@ -39,6 +44,11 @@ package desktop {
             this.paths = paths;
             this.viewport = viewport;
             this.preview = preview;
+            this.tool = owner[6];
+            this.color = owner[4];
+            this.filled = owner[7] != 0;
+            this.startX = Math.max(0, Math.min(1000, Math.round(cursor.x)));
+            this.startY = Math.max(0, Math.min(600, Math.round(cursor.y)));
             preview.mouseEnabled = false;
             paths.addChild(preview);
             ink.lineStyle(owner[5], owner[4], 0.65);
@@ -69,9 +79,39 @@ package desktop {
             var word:* = SourceExchange.word(px + 1001 * py);
             var sample:String = word.substr(3);
             var ink:* = preview.graphics;
-            if (samples.length == 0 || samples[samples.length - 1] != sample) {
+            if (this.tool == 2 || this.tool == 3) {
+                if (samples.length == 0) {
+                    samples.push(sample);
+                }
+                samples[1] = sample;
+                this.figure(ink, px, py);
+            } else if (samples.length == 0 || samples[samples.length - 1] != sample) {
                 samples.push(sample);
                 ink.lineTo(px, py);
+            }
+        }
+
+
+        // EN: Replace the local preview with the rectangle or ellipse defined by the copied endpoints.
+        // RU: Заменить локальный эскиз прямоугольником или эллипсом по двум конечным точкам.
+        private function figure(ink:*, x:Number, y:Number):void {
+            var left:Number = Math.min(x, this.startX);
+            var top:Number = Math.min(y, this.startY);
+            var wide:Number = Math.abs(x - this.startX);
+            var high:Number = Math.abs(y - this.startY);
+            ink.clear();
+            if (this.filled) {
+                ink.beginFill(this.color, 0.65);
+            } else {
+                ink.lineStyle(1, this.color, 0.65);
+            }
+            if (this.tool == 2) {
+                ink.drawRect(left, top, wide, high);
+            } else {
+                ink.drawEllipse(left, top, wide, high);
+            }
+            if (this.filled) {
+                ink.endFill();
             }
         }
 

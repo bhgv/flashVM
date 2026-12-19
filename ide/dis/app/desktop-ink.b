@@ -1,6 +1,6 @@
 # Copyright (c) 2026 bhgv
-# EN: Receive one released stroke as ordered, bounded pieces of copied data.
-# RU: Принять завершённый штрих упорядоченными фрагментами скопированных данных.
+# EN: Receive a released stroke or figure endpoints as ordered, bounded pieces of copied data.
+# RU: Принять отсчёты штриха или крайние точки фигуры упорядоченными фрагментами скопированных данных.
 
 
 # EN: Assembly lives only in the desktop's input turn, for one view ticket.

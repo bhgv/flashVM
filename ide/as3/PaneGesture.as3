@@ -23,7 +23,7 @@ package desktop {
             var parent:* = target.parent;
             var ink:* = this.ink;
             var vectors:* = sources.vectors;
-            if (target is DesktopPane && ink.begin(vectors.brush(target), ticket, x, y)) {
+            if (target is DesktopPane && ink.begin(vectors.drawing(target), ticket, x, y)) {
                 return;
             }
             if (parent is WorkspaceGroup && parent.grip == target) {

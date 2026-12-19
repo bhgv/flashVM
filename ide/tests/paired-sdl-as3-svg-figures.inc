@@ -1,0 +1,212 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Drive rectangle and ellipse authoring in the real SVG owner.
+ * RU: Проверить создание прямоугольника и эллипса у штатного владельца SVG.
+ */
+#include <sys/stat.h>
+
+enum { FigureWidth = 110, FigureHeight = 52 }; /* Screen extent of the native drag. */
+
+
+/* EN: Send the two endpoints through a native mouse press, move and release.
+ * RU: Передать две конечные точки нативными нажатиями и движением мыши. */
+static void figure_drag(int x, int y)
+{
+    SDL_Event event = {0};
+    event.type = SDL_MOUSEBUTTONDOWN;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.state = SDL_PRESSED;
+    event.button.x = x;
+    event.button.y = y;
+    post(&event);
+    event.type = SDL_MOUSEMOTION;
+    event.motion.state = SDL_BUTTON_LMASK;
+    event.motion.x = x + FigureWidth;
+    event.motion.y = y + FigureHeight;
+    post(&event);
+    event.type = SDL_MOUSEBUTTONUP;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.state = SDL_RELEASED;
+    event.button.x = x + FigureWidth;
+    event.button.y = y + FigureHeight;
+    post(&event);
+}
+
+
+/* EN: Find enough blue antialiased edge pixels inside the figure's paper region.
+ * RU: Проверить площадь сглаженной синей границы на листе в области фигуры. */
+static int figure_visible(SDL_Renderer *renderer, int x, int y)
+{
+    enum { Width = FigureWidth + 6, Height = FigureHeight + 6 };
+    const SDL_Rect region = {x - 3, y - 3, Width, Height};
+    unsigned char pixels[Width * Height * 3];
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Width * 3) != 0)
+    {
+        return 0;
+    }
+    unsigned int blue = 0;
+    for (size_t byte = 0; byte < sizeof(pixels); byte += 3)
+    {
+        if (pixels[byte + 2] > pixels[byte] + 10 && pixels[byte + 2] > pixels[byte + 1] + 15)
+        {
+            ++blue;
+        }
+    }
+    return blue >= 70;
+}
+
+
+/* EN: Find the two figure controls at the far side of the active pane.
+ * RU: Найти кнопки фигур с правого края активного окна. */
+static int figure_tool(SDL_Renderer *renderer, unsigned int first, unsigned int second, int *x, int *y)
+{
+    enum { Width = 830, Height = 470, Row = Width * 3 };
+    const SDL_Rect region = {81, 65, Width, Height};
+    static unsigned char pixels[Height * Row]; /* Color readback on the renderer owner. */
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Row) != 0)
+    {
+        return 0;
+    }
+    for (int col = Width - 3; col >= 0; --col)
+    {
+        for (int row = 0; row < Height - 24; ++row)
+        {
+            const unsigned char *upper = pixels + row * Row + col * 3;
+            const unsigned char *lower = upper + 24 * Row;
+            unsigned int upper_color = ((unsigned int)upper[0] << 16) | ((unsigned int)upper[1] << 8) | upper[2];
+            unsigned int lower_color = ((unsigned int)lower[0] << 16) | ((unsigned int)lower[1] << 8) | lower[2];
+            if (upper_color == first && lower_color == second)
+            {
+                *x = region.x + col - 1;
+                *y = region.y + row + 2;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Author two shapes on a blank page and confirm the selected tool between drags.
+ * RU: Создать две фигуры на пустом листе и проверить выбранный инструмент перед каждым жестом. */
+static void figures(SDL_Renderer *renderer)
+{
+    static int start_x; /* Screen x of the current figure's first point. */
+    static int start_y; /* Screen y of the current figure's first point. */
+    static int rect_x; /* Screen x of the rectangle retained during ellipse Undo. */
+    static int rect_y; /* Screen y of the rectangle retained during ellipse Undo. */
+    static int control_x; /* Right-hand toolbar column selected on open. */
+    struct stat saved;
+    int x, y;
+    switch (step)
+    {
+    case 0:
+        if (pixel(renderer, 13, 61) != 0x30445b)
+        {
+            return;
+        }
+        click(25, 61);
+        break;
+    case 1:
+        if (pixel(renderer, 85, 61) != 0x30445b)
+        {
+            return;
+        }
+        click(110, 63);
+        break;
+    case 2:
+        if (pixel(renderer, 660, 283) != 0x293d53)
+        {
+            return;
+        }
+        puts("PASS AS3 opened the file prompt for the figures");
+        submit_path("/Фигуры.svg", 0);
+        break;
+    case 3:
+        if (!figure_tool(renderer, 0x324b61, 0x324b61, &x, &y))
+        {
+            return;
+        }
+        puts("PASS AS3 found the figure toolbar");
+        control_x = x;
+        click(x, y);
+        break;
+    case 4:
+        if (!figure_tool(renderer, 0x366e74, 0x324b61, &x, &y) || x != control_x ||
+            !paper(renderer, &x, &y))
+        {
+            return;
+        }
+        puts("PASS AS3 selected Rectangle");
+        rect_x = x;
+        rect_y = y;
+        figure_drag(rect_x, rect_y);
+        break;
+    case 5:
+        if (!figure_visible(renderer, rect_x, rect_y) ||
+            !figure_tool(renderer, 0x366e74, 0x324b61, &x, &y) || x != control_x)
+        {
+            return;
+        }
+        puts("PASS AS3 authored a rectangle through the SVG pane");
+        click(x, y + 24);
+        break;
+    case 6:
+        if (!figure_tool(renderer, 0x324b61, 0x366e74, &x, &y) || x != control_x ||
+            !paper(renderer, &x, &y))
+        {
+            return;
+        }
+        start_x = x + 135;
+        start_y = y;
+        figure_drag(start_x, start_y);
+        break;
+    case 7:
+        if (!figure_visible(renderer, start_x, start_y))
+        {
+            return;
+        }
+        puts("PASS AS3 authored an ellipse through the SVG pane");
+        chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
+        break;
+    case 8:
+        if (figure_visible(renderer, start_x, start_y) || !figure_visible(renderer, rect_x, rect_y))
+        {
+            return;
+        }
+        chord(SDLK_y, SDL_SCANCODE_Y, KMOD_CTRL);
+        break;
+    case 9:
+        if (!figure_visible(renderer, start_x, start_y))
+        {
+            return;
+        }
+        puts("PASS AS3 undid and restored the ellipse independently of the rectangle");
+        click(25, 61);
+        break;
+    case 10:
+        if (pixel(renderer, 85, 94) != 0x30445b)
+        {
+            return;
+        }
+        click(110, 93);
+        break;
+    case 11:
+        if (stat("Фигуры.svg", &saved) != 0 || saved.st_size < 320)
+        {
+            return;
+        }
+        click(25, 61);
+        break;
+    case 12:
+        if (pixel(renderer, 85, 187) != 0x30445b)
+        {
+            return;
+        }
+        click(110, 187);
+        break;
+    default:
+        return;
+    }
+    fflush(stdout);
+    ++step;
+}

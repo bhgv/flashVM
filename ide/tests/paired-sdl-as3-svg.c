@@ -474,6 +474,9 @@ static void advance(SDL_Renderer *renderer)
 }
 
 
+#include "paired-sdl-as3-svg-figures.inc"
+
+
 /* EN: Run the replay on the owning SDL renderer before its normal presentation.
  * RU: Выполнить сценарий у владельца растеризатора SDL перед обычным показом. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
@@ -488,6 +491,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             exit(2);
         }
     }
-    advance(renderer);
+    void (*replay)(SDL_Renderer *) = getenv("FVM_PAIRED_TEST_AS3_FIGURES") ? figures : advance;
+    replay(renderer);
     present_real(renderer);
 }

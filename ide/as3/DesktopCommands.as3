@@ -61,6 +61,7 @@ package desktop {
             var point:String = "";
             var archive:* = this.attachedSources;
             var inspect:* = this.inspector;
+            var vectors:* = sources.vectors;
             if (code == "0000002b" || code == "0000002c") {
                 point = archive.visible ? archive.point(code) : sources.sourcePoint(slot, this.flashDebug);
                 if (point == "") {
@@ -71,6 +72,8 @@ package desktop {
                 if (point == "") {
                     return false;
                 }
+            } else if (code == "00000002" || code == "0000001b") {
+                point = vectors.fileTarget(slot);
             }
             var label:* = this.label;
             label.text = "";

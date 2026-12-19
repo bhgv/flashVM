@@ -14,6 +14,7 @@ package desktop {
         private var pane:* = null; // EN/RU: Current layout pane / окно текущей раскладки.
         private var viewport:*; // EN/RU: Clipped view target / ограниченная область просмотра.
         private var tools:*; // EN/RU: Document tool controls / инструменты документа.
+        private var figures:*; // EN/RU: Figure controls in the right gutter / фигуры на правом поле.
         private var paths:*; // EN/RU: Vector draw commands owned by the UI / контуры владельца UI.
         private var requested:* = null; // EN/RU: Latest copied geometry / последняя копия геометрии.
         private var flight:* = null; // EN/RU: Geometry being checked / геометрия на проверке.
@@ -41,7 +42,8 @@ package desktop {
             viewport.mouseChildren = false;
             viewport.addChild(this.paths);
             this.viewport = viewport;
-            this.tools = new VectorTools();
+            this.tools = new VectorTools(false);
+            this.figures = new VectorTools(true);
             this.inbox = input;
             this.outbox = output;
             this.worker = WorkspaceVector.validate(input, output);
@@ -65,6 +67,7 @@ package desktop {
         public function place(pane:*, geometry:*, revision:Number):void {
             var viewport:* = this.viewport;
             var tools:* = this.tools;
+            var figures:* = this.figures;
             var oldPane:* = viewport.parent;
             this.pane = pane;
             if (geometry != null) {
@@ -76,6 +79,7 @@ package desktop {
             } else if (oldPane != null) {
                 oldPane.removeChild(viewport);
                 oldPane.removeChild(tools);
+                oldPane.removeChild(figures);
             }
         }
 
@@ -85,24 +89,30 @@ package desktop {
         private function show(pane:*):void {
             var viewport:* = this.viewport;
             var tools:* = this.tools;
+            var figures:* = this.figures;
+            var tool:Number = VectorDrawing.word(this.drawn, 0) % 65536;
+            var color:Number = VectorDrawing.word(this.drawn, 8);
+            var width:Number = VectorDrawing.word(this.drawn, 16);
             VectorDrawing.viewport(this.drawn, this.paths, pane, viewport);
-            tools.show(pane.slot, VectorDrawing.word(this.drawn, 0) % 65536,
-                VectorDrawing.word(this.drawn, 8), VectorDrawing.word(this.drawn, 16));
+            tools.show(pane.slot, tool, color, width);
+            figures.x = pane.paneWidth() - 29;
+            figures.show(pane.slot, tool, color, width);
             pane.addChild(viewport);
             pane.addChild(tools);
+            pane.addChild(figures);
         }
 
 
-        // EN: Lend the published brush transform and typed revision while the pane is current.
-        // RU: Передать преобразование кисти и ревизию, пока окно остаётся текущим.
-        public function brush(pane:*):* {
+        // EN: Lend the published draw transform, style and revision while the pane is current.
+        // RU: Передать преобразование, стиль и ревизию, пока окно остаётся текущим.
+        public function drawing(pane:*):* {
             var wire:* = this.drawn;
             var tool:Number = wire == null ? 0 : VectorDrawing.word(wire, 0) % 65536;
-            if (pane != this.pane || wire != this.requested || (tool != 1 && tool != 5)) {
+            if (pane != this.pane || wire != this.requested || tool < 1 || tool > 5 || tool == 4) {
                 return null;
             }
             return [pane.slot, this.viewport, this.paths, this.revision,
-                VectorDrawing.word(wire, 8), VectorDrawing.word(wire, 16)];
+                VectorDrawing.word(wire, 8), VectorDrawing.word(wire, 16), tool, VectorDrawing.word(wire, 24) & 1];
         }
 
 
