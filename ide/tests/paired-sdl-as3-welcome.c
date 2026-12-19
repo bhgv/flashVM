@@ -110,6 +110,94 @@ static void advance(SDL_Renderer *renderer)
 
 
 
+/* EN: Read a packaged lesson in both languages through the real clipboard control.
+ * RU: Прочитать урок пакета на обоих языках через настоящий буфер обмена. */
+static void tutorial(SDL_Renderer *renderer)
+{
+    static int step; /* Ordered replay state on the SDL owner thread. */
+    const int panel = pixel(renderer, 782, 106) == 0x293d53;
+    const unsigned int row = pixel(renderer, 190, 185);
+    const int choice = row == 0x30445b || row == 0x405e78;
+    const int back = pixel(renderer, 190, 142) == 0x30445b;
+    const int lesson = pixel(renderer, 714, 491) == 0x30445b;
+    char *text;
+    int matched;
+    switch (step)
+    {
+    case 0:
+        if (pixel(renderer, 625, 519) != 0x293d53)
+        {
+            return;
+        }
+        click(500, 277);
+        break;
+    case 1:
+        if (!panel || !choice || back)
+        {
+            return;
+        }
+        click(220, 193);
+        break;
+    case 2:
+        if (!back || !choice)
+        {
+            return;
+        }
+        click(220, 193);
+        break;
+    case 3:
+        if (!lesson || choice || pixel(renderer, 189, 179) != 0x1b3159)
+        {
+            return;
+        }
+        SDL_SetClipboardText("before tutorial copy");
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        break;
+    case 4:
+    case 6:
+        text = SDL_GetClipboardText();
+        matched = text && strstr(text, step == 4 ? "Start with an empty drawing and one visible layer."
+                                               : "Начните с чистого листа и одного видимого слоя.");
+        SDL_free(text);
+        if (!matched)
+        {
+            return;
+        }
+        if (step == 4)
+        {
+            click(744, 151);
+        }
+        else
+        {
+            puts("PASS AS3 read the installed tutorial in English and Russian");
+            chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+        }
+        break;
+    case 5:
+        SDL_SetClipboardText("before translation copy");
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        break;
+    case 7:
+        if (panel)
+        {
+            return;
+        }
+        click(25, 61);
+        break;
+    case 8:
+        if (pixel(renderer, 85, 187) != 0x30445b)
+        {
+            return;
+        }
+        click(112, 187);
+        break;
+    default:
+        return;
+    }
+    ++step;
+}
+
+
 /* EN: Observe the borrowed renderer on its owner thread before the real SDL presentation.
  * RU: Проверить переданный рендерер на потоке владельца перед штатным показом SDL. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
@@ -124,6 +212,13 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             exit(2);
         }
     }
-    advance(renderer);
+    if (getenv("FVM_AS3_TUTORIAL"))
+    {
+        tutorial(renderer);
+    }
+    else
+    {
+        advance(renderer);
+    }
     present_real(renderer);
 }

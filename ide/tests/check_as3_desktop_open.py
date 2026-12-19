@@ -24,7 +24,11 @@ def main():
     parser.add_argument("--reports", action="store_true", help="open and verify native profile and transport reports")
     parser.add_argument("--welcome-events", type=lambda path: Path(path).resolve(),
                         help="also check a cold start and reopen a saved recent source")
+    parser.add_argument("--tutorial-help", type=lambda path: Path(path).resolve(),
+                        help="also read a bilingual lesson from the generated help volumes")
     args = parser.parse_args()
+    if args.tutorial_help and not args.welcome_events:
+        parser.error("--tutorial-help requires --welcome-events")
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="paired-as3-open-") as work:
@@ -34,6 +38,8 @@ def main():
         for module in args.disvm.parent.glob("*.dis"):
             shutil.copyfile(module, assets / module.name)
         shutil.copytree(ROOT / "ide/assets/fonts", assets / "fonts")
+        if args.tutorial_help:
+            shutil.copytree(args.tutorial_help, assets / "help")
         subprocess.run((sys.executable, ROOT / "ide/build_as3_view.py", assets / "desktop-view.swf",
                         "--disvm", args.disvm), check=True, timeout=30)
         for mode in ("--no-jit", "--jit"):
@@ -63,6 +69,8 @@ def main():
 
             if args.welcome_events:
                 check_welcome(args, mode, workspace, desktop)
+            if args.tutorial_help:
+                check_welcome(args, mode, workspace, desktop, tutorial=True)
 
             paired_exchange(workspace, player, desktop,
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown",
@@ -118,14 +126,17 @@ def main():
 
 # EN: Restart the native owner and read the chosen source from its rendered editor.
 # RU: Перезапустить владельца и прочитать выбранный исходник из отрисованного редактора.
-def check_welcome(args, mode, workspace, desktop, contents=None):
+def check_welcome(args, mode, workspace, desktop, contents=None, tutorial=False):
     def player(connection):
         recent = ("FVM_AS3_RECENT_CONTENTS=" + contents,) if contents is not None else ()
-        return ("env", "LD_PRELOAD=" + str(args.welcome_events), *recent,
+        help_test = ("FVM_AS3_TUTORIAL=1",) if tutorial else ()
+        return ("env", "LD_PRELOAD=" + str(args.welcome_events), *recent, *help_test,
                 args.player, *connection, mode, "--window")
 
     marker = ("PASS AS3 startup dialog cancelled and welcome card dismissed" if contents is None else
               "PASS AS3 reopened the saved recent source after restart")
+    if tutorial:
+        marker = "PASS AS3 read the installed tutorial in English and Russian"
     paired_exchange(workspace, player, desktop,
                     "PASS MovieClip desktop: independent panes and acknowledged shutdown", (marker,), timeout=25)
     print(f"{mode} {marker}", flush=True)

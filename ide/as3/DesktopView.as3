@@ -136,15 +136,14 @@ package {
             }
         }
 
-        // EN: Route a pointer or keyboard activation of a borrowed control.
-        // RU: Передать нажатие мышью или клавиатурой заимствованному контролу.
+        // EN/RU: Activate a borrowed control / передать нажатие заимствованному контролу.
         private function activate(target:*, pointer:Boolean):void {
             var layout:* = this.layout;
             var gesture:* = this.gesture;
             var menu:* = this.popup;
             var dialog:* = this.dialog;
             var docked:Number = layout.shelfSlot(target);
-            var tool:String = this.fileTicket == "" && !this.waiting ? menu.command(target) : "";
+            var tool:String = this.fileTicket == "" && !this.waiting ? menu.command(target, this.terminal) : "";
             if (tool != "") {
                 this.requestTool(tool);
             } else if (target == dialog.acceptButton) {
@@ -190,8 +189,7 @@ package {
             menu.visible = true;
         }
 
-        // EN: Expose file actions when the first workspace view has been admitted.
-        // RU: Показать файловые команды после приёма первого снимка рабочего стола.
+        // EN/RU: Update actions for the committed view / обновить команды опубликованного снимка.
         private function updateMenu():void {
             var menu:* = this.popup;
             var sources:* = this.sources;
@@ -221,7 +219,9 @@ package {
             var sources:* = this.sources;
             var tools:* = this.commands;
             this.closeMenu();
-            if (this.ticket != "" && this.fileTicket == "" && !this.waiting && tools.begin(action, sources, this.activeSlot)) {
+            var menu:* = this.popup;
+            if (this.ticket != "" && this.fileTicket == "" && !this.waiting &&
+                !menu.local(action, this.terminal) && tools.begin(action, sources, this.activeSlot)) {
                 this.waiting = true;
                 sources.flush(action == "00000019" || action == "0000001a" ? this.activeSlot : 0);
             }
@@ -267,7 +267,8 @@ package {
                 if (action != "handled") {
                     this.requestTool(action);
                 }
-            } else if (!this.waiting && sources.key(this.activeSlot, event.target, event.keyCode, event.ctrlKey, this.terminal)) {
+            } else if (menu.tutorialKey(event, this.terminal) || (!this.waiting &&
+                sources.key(this.activeSlot, event.target, event.keyCode, event.ctrlKey, this.terminal))) {
                 event.preventDefault();
             } else if (event.keyCode == 121 && !this.waiting) {
                 event.preventDefault();

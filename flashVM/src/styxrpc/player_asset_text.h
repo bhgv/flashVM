@@ -15,4 +15,9 @@ struct StyxClient; /* Reverse mounted VFS session. */
  * Заимствовать session до остановки ролика. Вернуть статус регистрации. */
 FVM_Result fvm_player_asset_text_install(FVM_Context *context, FVM_Object *host, struct StyxClient *session);
 
+
+/* EN: Add the packaged help reader to host with the borrowed reverse VFS session.
+ * RU: Установить чтение справки пакета в host с заимствованным сеансом встречной VFS. */
+FVM_Result fvm_player_help_text_install(FVM_Context *context, FVM_Object *host, struct StyxClient *session);
+
 #endif

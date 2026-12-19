@@ -1,0 +1,126 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Paint generated tutorial path and caption rows in the AS3 help view.
+ * RU: Рисовать подготовленные контуры и подписи схем в справке AS3.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+    import flash.text.TextFormat;
+
+
+    public final class TutorialPicture extends Sprite {
+        private var artwork:* = null; // EN/RU: Drawing and labels for one lesson / схема с подписями одного урока.
+
+
+        // EN: Replace the borrowed serialized drawing and return its displayed height.
+        // RU: Заменить переданную схему и вернуть её высоту после масштабирования.
+        public function show(data:*, width:Number, height:Number):Number {
+            var old:* = this.artwork;
+            var rows:* = data.split("\n");
+            var size:* = rows[0].split("\t");
+            var view:* = null;
+            var row:* = null;
+            var naturalWidth:Number = Number(size[0]);
+            var naturalHeight:Number = Number(size[1]);
+            var scale:Number = 1;
+            if (old != null) {
+                this.removeChild(old);
+                this.artwork = null;
+            }
+            if (!(naturalWidth > 0 && naturalWidth <= 1024 && naturalHeight > 0 &&
+                  naturalHeight <= 768 && rows.length <= 98)) {
+                return 0;
+            }
+            view = new Sprite();
+            view.mouseEnabled = false;
+            view.mouseChildren = false;
+            scale = Math.min(1, Math.min(width / naturalWidth, height / naturalHeight));
+            view.scaleX = scale;
+            view.scaleY = scale;
+            this.addChild(view);
+            this.artwork = view;
+            for (var index:Number = 1; index < rows.length; index = index + 1) {
+                row = rows[index].split("|");
+                if (row[0] == "path" && row.length == 5) {
+                    this.path(view.graphics, row);
+                } else if (row[0] == "text" && row.length == 6) {
+                    this.caption(view, row, naturalWidth);
+                }
+            }
+            return Math.ceil(naturalHeight * scale);
+        }
+
+
+        // EN: Paint one path, where zero means no paint and other colors are RGB plus one.
+        // RU: Нарисовать контур, где ноль означает отсутствие краски, остальные цвета равны RGB плюс один.
+        private function path(ink:*, row:*):void {
+            var nodes:* = row[4].split(",");
+            var controls:* = null;
+            var fill:Number = Number(row[1]);
+            var stroke:Number = Number(row[2]);
+            var verb:Number = 0;
+            var x:Number = 0;
+            var y:Number = 0;
+            var startX:Number = 0;
+            var startY:Number = 0;
+            var previousX:Number = 0;
+            var previousY:Number = 0;
+            ink.lineStyle();
+            if (stroke > 0) {
+                ink.lineStyle(Number(row[3]), stroke - 1);
+            }
+            if (fill > 0) {
+                ink.beginFill(fill - 1);
+            }
+            for (var at:Number = 0; at + 2 < nodes.length; at = at + 3) {
+                verb = Number(nodes[at]);
+                x = Number(nodes[at + 1]);
+                y = Number(nodes[at + 2]);
+                if (verb == 0) {
+                    ink.moveTo(x, y);
+                    startX = x;
+                    startY = y;
+                } else if (verb == 1) {
+                    ink.lineTo(x, y);
+                } else if (verb == 2 && at + 4 < nodes.length) {
+                    ink.curveTo(Number(nodes[at + 3]), Number(nodes[at + 4]), x, y);
+                    at = at + 2;
+                } else if (verb == 3 && at + 6 < nodes.length) {
+                    controls = [Number(nodes[at + 3]), Number(nodes[at + 4]),
+                        Number(nodes[at + 5]), Number(nodes[at + 6])];
+                    VectorDrawing.strokeCubic(ink, previousX, previousY, x, y, controls);
+                    at = at + 4;
+                } else if (verb == 4) {
+                    ink.lineTo(startX, startY);
+                    x = startX;
+                    y = startY;
+                }
+                previousX = x;
+                previousY = y;
+            }
+            if (fill > 0) {
+                ink.endFill();
+            }
+        }
+
+
+        // EN: Add a copied annotation at its diagram baseline in the supplied drawing.
+        // RU: Добавить скопированную подпись рисунка на её базовой линии.
+        private function caption(view:*, row:*, width:Number):void {
+            var label:* = new TextField();
+            var format:* = new TextFormat();
+            var left:Number = Number(row[1]);
+            var size:Number = Number(row[3]);
+            format.size = size;
+            label.defaultTextFormat = format;
+            label.x = left;
+            label.y = Number(row[2]) - size - 2;
+            label.width = Math.max(12, width - left);
+            label.height = size + 8;
+            label.text = row[5];
+            label.textColor = Number(row[4]) - 1;
+            label.selectable = false;
+            view.addChild(label);
+        }
+    }
+}

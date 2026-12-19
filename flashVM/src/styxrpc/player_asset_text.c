@@ -121,9 +121,16 @@ static FVM_Result read_source(FVM_Context *context, FVM_Object *self, unsigned c
 
 
 /* EN/RU: See player_asset_text.h. / См. player_asset_text.h. */
+FVM_Result fvm_player_help_text_install(FVM_Context *context, FVM_Object *host, struct StyxClient *session)
+{
+    return fvm_object_define_method_rooted(context, host, "readHelpFile", read_help, session, NULL);
+}
+
+
+/* EN/RU: See player_asset_text.h. / См. player_asset_text.h. */
 FVM_Result fvm_player_asset_text_install(FVM_Context *context, FVM_Object *host, struct StyxClient *session)
 {
-    FVM_Result result = fvm_object_define_method_rooted(context, host, "readHelpFile", read_help, session, NULL);
+    FVM_Result result = fvm_player_help_text_install(context, host, session);
     if (result == FVM_OK)
     {
         result = fvm_object_define_method_rooted(context, host, "readCrashSource", read_source, session, NULL);

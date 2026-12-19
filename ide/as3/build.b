@@ -53,6 +53,9 @@ init()
     desktop := "WorkspaceLayout.as3";
     menu := "DesktopMenu.as3";
     welcome := "DesktopWelcome.as3";
+    tutorial := "DesktopTutorial.as3";
+    tutorialassets := "TutorialAssets.as3";
+    tutorialpicture := "TutorialPicture.as3";
     buffer := "WorkspaceSource.as3";
     exchange := "SourceExchange.as3";
     confirm := "WorkspaceConfirm.as3";
@@ -87,6 +90,9 @@ init()
     (desktopStatus, composition) := readasset(sys, files, desktop, Fircompiler->MaxWorkspaceSource);
     (menuStatus, choices) := readasset(sys, files, menu, Fircompiler->MaxWorkspaceSource);
     (welcomeStatus, launchcard) := readasset(sys, files, welcome, Fircompiler->MaxWorkspaceSource);
+    (tutorialStatus, readerpanel) := readasset(sys, files, tutorial, Fircompiler->MaxWorkspaceSource);
+    (tutorialassetsStatus, lessonindex) := readasset(sys, files, tutorialassets, Fircompiler->MaxWorkspaceSource);
+    (tutorialpictureStatus, lessondiagram) := readasset(sys, files, tutorialpicture, Fircompiler->MaxWorkspaceSource);
     (bufferStatus, sourcebuffer) := readasset(sys, files, buffer, Fircompiler->MaxWorkspaceSource);
     (exchangeStatus, transport) := readasset(sys, files, exchange, Fircompiler->MaxWorkspaceSource);
     (confirmStatus, promptclose) := readasset(sys, files, confirm, Fircompiler->MaxWorkspaceSource);
@@ -115,6 +121,7 @@ init()
         buttonStatus != Idefileops->Ok || paneStatus != Idefileops->Ok || dialogStatus != Idefileops->Ok ||
         readerStatus != Idefileops->Ok || gestureStatus != Idefileops->Ok ||
         desktopStatus != Idefileops->Ok || menuStatus != Idefileops->Ok || welcomeStatus != Idefileops->Ok ||
+        tutorialStatus != Idefileops->Ok || tutorialassetsStatus != Idefileops->Ok || tutorialpictureStatus != Idefileops->Ok ||
         bufferStatus != Idefileops->Ok || exchangeStatus != Idefileops->Ok || confirmStatus != Idefileops->Ok ||
         commandsStatus != Idefileops->Ok || terminalStatus != Idefileops->Ok ||
         previewStatus != Idefileops->Ok || inspectorStatus != Idefileops->Ok ||
@@ -131,7 +138,9 @@ init()
     inputs := array[] of {("/project/" + scene, layout), ("/project/desktop/" + button, control),
         ("/project/desktop/" + pane, window), ("/project/desktop/" + dialog, prompt),
         ("/project/desktop/" + reader, snapshots), ("/project/desktop/" + gesture, capture), ("/project/desktop/" + desktop, composition),
-        ("/project/desktop/" + menu, choices), ("/project/desktop/" + welcome, launchcard), ("/project/desktop/" + buffer, sourcebuffer),
+        ("/project/desktop/" + menu, choices), ("/project/desktop/" + welcome, launchcard),
+        ("/project/desktop/" + tutorial, readerpanel), ("/project/desktop/" + tutorialassets, lessonindex),
+        ("/project/desktop/" + tutorialpicture, lessondiagram), ("/project/desktop/" + buffer, sourcebuffer),
         ("/project/desktop/" + exchange, transport), ("/project/desktop/" + confirm, promptclose),
         ("/project/desktop/" + commands, tools), ("/project/desktop/" + terminal, shell),
         ("/project/desktop/" + preview, testmovie), ("/project/desktop/" + inspector, watch),

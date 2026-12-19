@@ -1,0 +1,86 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Load the installed bilingual tutorial catalog and its topic volumes.
+ * RU: Загружать установленный двуязычный каталог уроков и тематические тома.
+ */
+package desktop {
+    public final class TutorialAssets {
+        public var sections:*; // EN/RU: Bilingual section titles and ranges / названия разделов и диапазоны.
+        public var lessons:*; // EN/RU: Ordered lesson keys and titles / ключи и названия уроков.
+        private var paths:*; // EN/RU: Relative packaged paths and topics / относительные пути и темы.
+
+
+        // EN: Borrow the paired terminal while copying the installed index into this view.
+        // RU: Заимствовать парный терминал, копируя установленный указатель в представление.
+        public function TutorialAssets(port:*) {
+            this.sections = this.parseRows(this.readText(port, "tutorials/sections.tsv"));
+            this.lessons = this.parseRows(this.readText(port, "tutorials/lessons.tsv"));
+            this.paths = this.parseRows(this.readText(port, "locations.tsv"));
+        }
+
+
+        // EN: Copy text from the installed help tree through the existing read-only service.
+        // RU: Копировать текст из установленной справки через существующую службу чтения.
+        private function readText(port:*, path:String):String {
+            var raw:* = null;
+            if (port != null && port.readHelpFile != null) {
+                raw = port.readHelpFile(path);
+            }
+            return raw == null ? "" : String(raw);
+        }
+
+
+        // EN: Decode the nonempty rows from one copied UTF-8 table.
+        // RU: Разобрать непустые строки скопированной таблицы UTF-8.
+        private function parseRows(text:*):* {
+            var rows:* = text.split("\n");
+            var result:* = [];
+            var row:* = null;
+            for (var index:Number = 0; index < rows.length; index = index + 1) {
+                row = rows[index];
+                if (row != "") {
+                    result.push(row.split("\t"));
+                }
+            }
+            return result;
+        }
+
+
+        // EN: Read the resource through its copied topic path from the installed manifest.
+        // RU: Прочитать ресурс через скопированный тематический путь установленного указателя.
+        private function topic(port:*, path:String):String {
+            var records:* = this.paths;
+            var record:* = null;
+            for (var index:Number = 0; index < records.length; index = index + 1) {
+                record = records[index];
+                if (record[0] == path) {
+                    return this.readText(port, record[1] + "/" + path);
+                }
+            }
+            return "";
+        }
+
+
+        // EN: Resolve the selected lesson's bundled and already compiled SVG diagram.
+        // RU: Найти подготовленную SVG-схему выбранного урока в пакете.
+        public function picture(port:*, key:String):String {
+            return this.topic(port, "tutorials/images/" + key + ".svg.draw");
+        }
+
+
+        // EN: Resolve one installed lesson and return its text with navigation links removed.
+        // RU: Найти установленный урок и вернуть текст без файловых ссылок навигации.
+        public function lesson(port:*, key:String, locale:Number):String {
+            var source:* = this.topic(port, "tutorials/" + key + (locale == 0 ? ".md" : ".ru.md"));
+            var lines:* = source.split("\n");
+            var line:* = "";
+            var result:String = "";
+            for (var index:Number = 1; index < lines.length; index = index + 1) {
+                line = lines[index];
+                if (line.charAt(0) != "[" && line.substr(0, 2) != "![") {
+                    result = result + line.split("**").join("").split("`").join("") + "\n";
+                }
+            }
+            return source == "" ? "" : result;
+        }
+    }
+}

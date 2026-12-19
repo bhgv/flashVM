@@ -32,8 +32,8 @@ package desktop {
             this.choices = [this.action("Open", 16, 54, 82), this.action("New SVG", 106, 54, 98),
                 this.action("Help", 212, 54, 82), this.action("New AS1", 16, 90, 82),
                 this.action("New AS2", 106, 90, 98), this.action("New AS3", 212, 90, 82),
-                this.action("New Limbo", 16, 126, 112)];
-            this.codes = ["00000001", "00000011", "00000006", "0000001d", "0000001e", "0000001f", "0000001c"];
+                this.action("New Limbo", 16, 126, 112), this.action("Tutorials", 136, 126, 102)];
+            this.codes = ["00000001", "00000011", "00000006", "0000001d", "0000001e", "0000001f", "0000001c", "tutorials"];
             var title:* = this.heading("Recently saved", 164);
             this.addChild(title);
             this.recentTitle = title;

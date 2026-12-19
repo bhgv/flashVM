@@ -431,6 +431,10 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
         {
             result = fvm_object_define_method_rooted(context, terminal.object, "editorClipboard",
                 editor_clipboard, view, NULL);
+            if (result == FVM_OK)
+            {
+                result = fvm_player_help_text_install(context, terminal.object, session);
+            }
         }
         if (result == FVM_OK)
         {

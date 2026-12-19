@@ -9,6 +9,7 @@ package desktop {
     public final class DesktopMenu extends Sprite {
         private var startWelcome:Boolean = false; // EN/RU: Open after the first committed snapshot / открыть после первого снимка.
         private var welcome:*; // EN/RU: Cold-start workspace card / карточка запуска рабочей области.
+        private var tutorial:*; // EN/RU: Packaged tutorial reader / просмотр уроков пакета.
         private var label:*; // EN/RU: Captions for the current inactive menu / подписи отключённых пунктов меню.
         private var items:*; // EN/RU: All action targets in stable order / цели команд в устойчивом порядке.
         private var commands:*; // EN/RU: Limbo tool code for each action / код инструмента Limbo для каждой команды.
@@ -23,6 +24,7 @@ package desktop {
             this.mouseEnabled = false;
             this.visible = false;
             this.welcome = new DesktopWelcome();
+            this.tutorial = new DesktopTutorial();
             var captions:* = new TextField();
             captions.multiline = true;
             captions.selectable = false;
@@ -42,17 +44,18 @@ package desktop {
                           this.addItem("Run", 126), this.addItem("Term", 157),
                           this.addItem("Debug", 188), this.addItem("Attach", 219),
                           this.addItem("New SVG", 157), this.addItem("Profile", 250),
-                          this.addItem("StyxRPC", 281)];
+                          this.addItem("StyxRPC", 281), this.addItem("Tutorials", 33)];
             this.commands = ["00000001", "00000002", "0000001b", "00000008", "00000007",
                              "0000003f", "00000003", "0000002f", "00000030", "00000006",
                              "0000003e", "00000031", "00000040", "00000025", "00000011",
-                             "0000002e", "00000033"];
+                             "0000002e", "00000033", "tutorials"];
         }
 
         // EN: Attach the cold-start card below menus and modal controls on the shell.
         // RU: Установить карточку запуска под меню и модальными контролами оболочки.
         public function install(parent:*):void {
             parent.addChild(this.welcome);
+            parent.addChild(this.tutorial);
             parent.addChild(this);
         }
 
@@ -96,7 +99,7 @@ package desktop {
                                     runnable:Boolean, debugging:Boolean, attach:Boolean):void {
             var height:Number = section == "files" ? 188 : section == "build" ? 312 : 96;
             var captions:String = section == "files" ? "Open\nSave\nSave As\nClose\nQuit\nNew SVG" :
-                section == "build" ? "Compile\nBuild\nError\nLog\nRun\nTerm\nDebug\nAttach\nProfile\nStyxRPC" : "Help";
+                section == "build" ? "Compile\nBuild\nError\nLog\nRun\nTerm\nDebug\nAttach\nProfile\nStyxRPC" : "Help\nTutorials";
             var fileRow:Boolean = false;
             var buildRow:Boolean = false;
             this.graphics.clear();
@@ -116,7 +119,7 @@ package desktop {
                 buildRow = section == "build" && ((index >= 5 && index <= 8 && (focused || index == 8)) ||
                     (index == 10 && runnable) || index == 11 || (index == 12 && debugging && attach) ||
                     (index == 13 && attach) || index == 15 || index == 16);
-                item.visible = enabled && (fileRow || buildRow || (section == "help" && index == 9));
+                item.visible = enabled && (fileRow || buildRow || (section == "help" && (index == 9 || index == 17)));
             }
             item = this.selection < 0 ? null : items[this.selection];
             if (item != null && !item.visible) {
@@ -162,7 +165,12 @@ package desktop {
             var row:Number = this.selection;
             var item:* = null;
             var welcome:* = this.welcome;
+            var tutorial:* = this.tutorial;
             if (!this.visible) {
+                if (tutorial.visible && code == 27) {
+                    tutorial.visible = false;
+                    return "handled";
+                }
                 if (welcome.visible && code == 27) {
                     welcome.visible = false;
                     return "handled";
@@ -192,11 +200,15 @@ package desktop {
 
         // EN: Return one eligible tool code or an empty result for a different control.
         // RU: Вернуть код доступного инструмента или пустую строку для другой кнопки.
-        public function command(target:*):String {
+        public function command(target:*, port:*):String {
             var items:* = this.items;
             var codes:* = this.commands;
             var item:* = null;
             var welcome:* = this.welcome;
+            var tutorial:* = this.tutorial;
+            if (tutorial.command(target, port)) {
+                return "";
+            }
             if (!this.visible) {
                 return welcome.command(target);
             }
@@ -207,6 +219,28 @@ package desktop {
                 }
             }
             return "";
+        }
+
+
+        // EN: Offer the clipboard shortcut to the visible tutorial before workspace panes.
+        // RU: Передать сочетание буфера открытому уроку раньше окон рабочего стола.
+        public function tutorialKey(event:*, port:*):Boolean {
+            var tutorial:* = this.tutorial;
+            return event.ctrlKey && event.keyCode == 67 && tutorial.copy(port);
+        }
+
+
+        // EN: Open the document-independent reader with the paired help service.
+        // RU: Открыть просмотр уроков через службу справки парного сеанса.
+        public function local(action:String, port:*):Boolean {
+            var welcome:* = this.welcome;
+            var tutorial:* = this.tutorial;
+            if (action != "tutorials") {
+                return false;
+            }
+            welcome.visible = false;
+            tutorial.open(port);
+            return true;
         }
     }
 }

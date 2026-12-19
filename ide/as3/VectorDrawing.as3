@@ -164,6 +164,7 @@ package desktop {
             var gradientEnd:Number = -1;
             var offset:Number = 0;
             var styled:Boolean = false;
+            var controls:* = stride == 56 ? [0, 0, 0, 0] : null;
             at = at + 8;
             ink.clear();
             for (var index:Number = 0; index < count; index = index + 1) {
@@ -224,7 +225,7 @@ package desktop {
                         x = startX;
                         y = startY;
                     } else {
-                        VectorDrawing.cubic(wire, at, ink, previousX, previousY, x, y);
+                        VectorDrawing.cubic(wire, at, ink, previousX, previousY, x, y, controls);
                     }
                     previousX = x;
                     previousY = y;
@@ -274,11 +275,23 @@ package desktop {
 
         // EN: Approximate one cubic with the paired renderer's sixteen equal parameter increments.
         // RU: Аппроксимировать кубическую кривую шестнадцатью равными шагами параметра.
-        private static function cubic(wire:*, at:Number, ink:*, x0:Number, y0:Number, x3:Number, y3:Number):void {
-            var x1:Number = VectorDrawing.word(wire, at + 24);
-            var y1:Number = VectorDrawing.word(wire, at + 32);
-            var x2:Number = VectorDrawing.word(wire, at + 40);
-            var y2:Number = VectorDrawing.word(wire, at + 48);
+        private static function cubic(wire:*, at:Number, ink:*, x0:Number, y0:Number,
+                                      x3:Number, y3:Number, controls:*):void {
+            controls[0] = VectorDrawing.word(wire, at + 24);
+            controls[1] = VectorDrawing.word(wire, at + 32);
+            controls[2] = VectorDrawing.word(wire, at + 40);
+            controls[3] = VectorDrawing.word(wire, at + 48);
+            VectorDrawing.strokeCubic(ink, x0, y0, x3, y3, controls);
+        }
+
+
+        // EN: Append a bounded cubic approximation to the supplied SWF 9 drawing.
+        // RU: Добавить ограниченную аппроксимацию кубической кривой в переданный рисунок SWF 9.
+        public static function strokeCubic(ink:*, x0:Number, y0:Number, x3:Number, y3:Number, controls:*):void {
+            var x1:Number = controls[0];
+            var y1:Number = controls[1];
+            var x2:Number = controls[2];
+            var y2:Number = controls[3];
             var s:Number = 0;
             var t:Number = 0;
             var a:Number = 0;

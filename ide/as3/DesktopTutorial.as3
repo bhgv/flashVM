@@ -1,0 +1,248 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Navigate the installed lesson sections and read a selected bilingual lesson.
+ * RU: Обходить разделы установленных уроков и читать выбранный двуязычный урок.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+
+    public final class DesktopTutorial extends Sprite {
+        private var assets:* = null; // EN/RU: Installed catalog for this session / каталог текущего сеанса.
+        private var locale:Number = 0; // EN/RU: English or Russian / английский или русский.
+        private var section:Number = -1; // EN/RU: Active section or section list / текущий раздел или список.
+        private var lesson:Number = -1; // EN/RU: Active lesson or lesson list / текущий урок или список.
+        private var page:Number = 0; // EN/RU: Window in the current index / страница указателя.
+        private var title:*; // EN/RU: Selected section or lesson title / заголовок раздела или урока.
+        private var picture:*; // EN/RU: Rendered diagram / отрисованная схема.
+        private var body:*; // EN/RU: Read-only text of one lesson / текст урока для чтения.
+        private var rows:*; // EN/RU: Eight reusable list actions / восемь переиспользуемых строк.
+        private var copyHint:*; // EN/RU: Copy shortcut and acknowledgement / сочетание и подтверждение копирования.
+        private var bar:*; // EN/RU: Navigation buttons / кнопки навигации.
+
+
+        // EN: Build one hidden overlay with list controls and a scrollable lesson.
+        // RU: Собрать скрытую панель со строками списка и прокруткой урока.
+        public function DesktopTutorial() {
+            super();
+            this.x = 170;
+            this.y = 90;
+            this.visible = false;
+            this.graphics.beginFill(0x405368);
+            this.graphics.drawRect(0, 0, 620, 438);
+            this.graphics.endFill();
+            this.graphics.beginFill(0x293d53);
+            this.graphics.drawRect(1, 1, 618, 436);
+            this.graphics.endFill();
+            var title:* = this.field(15, 11, 538, 24);
+            title.mouseEnabled = false;
+            title.selectable = false;
+            this.title = title;
+            var text:* = this.field(16, 86, 588, 300);
+            text.multiline = true;
+            text.wordWrap = true;
+            this.body = text;
+            var picture:* = new TutorialPicture();
+            picture.x = 16;
+            picture.y = 86;
+            this.addChild(picture);
+            this.picture = picture;
+            this.bar = [this.button("×", 568, 10, 36), this.button("Back", 16, 48, 72),
+                this.button("EN", 490, 48, 50), this.button("RU", 554, 48, 50),
+                this.button("<", 16, 398, 65), this.button(">", 539, 398, 65)];
+            var hint:* = this.field(403, 399, 125, 22);
+            hint.selectable = false;
+            hint.mouseEnabled = false;
+            this.copyHint = hint;
+            var rows:* = [];
+            for (var index:Number = 0; index < 8; index = index + 1) {
+                rows.push(this.button("", 16, 90 + index * 36, 588));
+            }
+            this.rows = rows;
+        }
+
+
+        // EN: Attach one text field within the tutorial panel.
+        // RU: Добавить одно текстовое поле внутри панели уроков.
+        private function field(x:Number, y:Number, width:Number, height:Number):* {
+            var text:* = new TextField();
+            text.x = x;
+            text.y = y;
+            text.width = width;
+            text.height = height;
+            text.textColor = 0xe9eff5;
+            this.addChild(text);
+            return text;
+        }
+
+
+        // EN: Attach one standard rail button at a panel-relative position.
+        // RU: Добавить одну штатную кнопку в координатах панели.
+        private function button(caption:String, x:Number, y:Number, width:Number):* {
+            var action:* = new ToolbarButton(caption, y);
+            action.x = x;
+            action.setWidth(width);
+            this.addChild(action);
+            return action;
+        }
+
+
+        // EN: Load the borrowed terminal's asset catalog once on first use.
+        // RU: При первом открытии загрузить каталог из заимствованного терминала.
+        public function open(port:*):void {
+            if (this.assets == null) {
+                this.assets = new TutorialAssets(port);
+            }
+            this.visible = true;
+            this.paint(port);
+        }
+
+
+        // EN: Resolve a localized message when the help package is absent.
+        // RU: Выбрать сообщение на текущем языке при отсутствии пакета справки.
+        private function unavailable():String {
+            return this.locale == 0 ? "Help files are unavailable." : "Файлы справки недоступны.";
+        }
+
+
+        // EN: Get the visible item count from one section or the section index.
+        // RU: Получить число доступных строк раздела или списка разделов.
+        private function count():Number {
+            var assets:* = this.assets;
+            var sections:* = assets.sections;
+            var row:* = this.section < 0 ? null : sections[this.section];
+            return row == null ? sections.length : Number(row[3]);
+        }
+
+
+        // EN: Bind eight reusable rows or load one installed lesson into the read-only field.
+        // RU: Заполнить восемь переиспользуемых строк или загрузить урок в поле чтения.
+        private function paint(port:*):void {
+            var assets:* = this.assets;
+            var sections:* = assets.sections;
+            var lessons:* = assets.lessons;
+            var section:* = this.section < 0 ? null : sections[this.section];
+            var lesson:* = this.lesson < 0 ? null : lessons[this.lesson];
+            var title:* = this.title;
+            var body:* = this.body;
+            var bar:* = this.bar;
+            var rows:* = this.rows;
+            var row:* = null;
+            var record:* = null;
+            var at:Number = 0;
+            var count:Number = this.count();
+            var heading:String = this.locale == 0 ? "Tutorials" : "Уроки";
+            var note:String = lesson == null ? "" : assets.lesson(port, lesson[0], this.locale);
+            var chart:* = this.picture;
+            var diagram:Number = chart.show(lesson == null ? "" : assets.picture(port, lesson[0]), 588, 120);
+            if (diagram > 0) {
+                diagram = diagram + 8;
+            }
+            title.text = lesson != null ? lesson[1 + this.locale] : section != null ? section[this.locale] : heading;
+            body.visible = count == 0 || lesson != null;
+            body.text = note == "" ? this.unavailable() : note;
+            body.y = 86 + diagram;
+            body.height = 300 - diagram;
+            body.scrollV = 1;
+            this.showButton(bar[1], section != null);
+            this.showButton(bar[4], this.page > 0 || lesson != null);
+            this.showButton(bar[5], (this.page + 1) * 8 < count || lesson != null);
+            var hint:* = this.copyHint;
+            hint.visible = note != "";
+            hint.text = "Ctrl+C";
+            for (var index:Number = 0; index < rows.length; index = index + 1) {
+                row = rows[index];
+                at = this.page * 8 + index;
+                row.visible = lesson == null && at < count;
+                if (row.visible) {
+                    record = section == null ? sections[at] : lessons[Number(section[2]) + at];
+                    row.setCaption(record[(section == null ? 0 : 1) + this.locale]);
+                }
+            }
+        }
+
+
+        // EN: Show or hide a borrowed navigation control for the current page.
+        // RU: Показать или скрыть переданную кнопку текущей страницы.
+        private function showButton(button:*, shown:Boolean):void {
+            button.visible = shown;
+        }
+
+
+        // EN: Route a tutorial button without sending underlying workspace commands.
+        // RU: Обработать кнопку урока без команды к нижележащей рабочей области.
+        public function command(target:*, port:*):Boolean {
+            var assets:* = this.assets;
+            var bar:* = this.bar;
+            var rows:* = this.rows;
+            var body:* = this.body;
+            var row:* = null;
+            var sections:* = assets == null ? null : assets.sections;
+            var step:Number = target == bar[4] ? -1 : 1;
+            var index:Number = 0;
+            if (!this.visible) {
+                return false;
+            }
+            if (target == bar[0]) {
+                this.visible = false;
+                return true;
+            }
+            if (target == bar[1]) {
+                if (this.lesson >= 0) {
+                    this.lesson = -1;
+                } else {
+                    this.section = -1;
+                    this.page = 0;
+                }
+            } else if (target == bar[2] || target == bar[3]) {
+                this.locale = target == bar[2] ? 0 : 1;
+
+            } else if (target == bar[4] || target == bar[5]) {
+                if (this.lesson >= 0) {
+                    body.scrollV = Math.max(1, Math.min(body.maxScrollV, body.scrollV + 15 * step));
+                    return true;
+                }
+                this.page = this.page + step;
+            } else {
+                for (index = 0; index < rows.length; index = index + 1) {
+                    row = rows[index];
+                    if (target == row && row.visible) {
+                        this.choose(this.page * 8 + index, sections);
+                        this.paint(port);
+                        return true;
+                    }
+                }
+                return false;
+            }
+            this.paint(port);
+            return true;
+        }
+
+
+        // EN: Copy the installed lesson only from the host clipboard key callback.
+        // RU: Копировать установленный урок только из клавиатурного вызова буфера.
+        public function copy(port:*):Boolean {
+            var body:* = this.body;
+            var hint:* = this.copyHint;
+            if (!this.visible || !hint.visible || port == null || port.editorClipboard == null) {
+                return false;
+            }
+            if (port.editorClipboard(body.text)) {
+                hint.text = this.locale == 0 ? "Copied" : "Скопировано";
+            }
+            return true;
+        }
+
+
+        // EN: Select a section or choose a lesson within its checked catalog range.
+        // RU: Выбрать раздел или урок в диапазоне этого раздела каталога.
+        private function choose(index:Number, sections:*):void {
+            if (this.section < 0) {
+                this.section = index;
+                this.page = 0;
+            } else {
+                this.lesson = Number(sections[this.section][2]) + index;
+            }
+        }
+    }
+}

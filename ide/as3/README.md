@@ -69,6 +69,12 @@ using unsaved named dependencies. **Error** returns to the diagnostic range in
 the matching editor revision, and **Log** shows the compiler report. F7 builds
 and F8 opens the diagnostic. The **Help** command reveals the Limbo help pane.
 
+**Help → Tutorials** and the startup **Tutorials** button open the lessons
+from the installed help volumes. Choose a section and lesson, use **EN** or
+**RU** to switch language, and use **<** and **>** to browse the list or page
+through the text. The reader draws the bundled SVG diagram next to the lesson.
+Ctrl+C copies the current lesson and Escape closes the reader.
+
 **Build → Run** starts the current Limbo buffer in a run console.
 **Build → Term** opens the Inferno shell. Enter submits a line and Ctrl+D on
 an empty line sends EOF. The terminal owner sends output and reports whether
