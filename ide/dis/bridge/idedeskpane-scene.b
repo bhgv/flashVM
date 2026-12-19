@@ -48,6 +48,9 @@ scrubscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docum
         cursor.extent < 1 || cursor.document != doc) {
         return Idecore->Conflict;
     }
+    if (event.code >= SceneKeyHold && event.code <= SceneKeyRemove) {
+        return editkey(cursor, vector, doc, event.code);
+    }
     if (event.code == SceneLayerNext || event.code == SceneLayerVisibility) {
         return layercommand(cursor, vector, doc, event.code);
     }
@@ -187,7 +190,7 @@ scenedeclaration(codec: Uibridge, cursor: ref SceneCursor): string
         marker = "u";
     }
     return marker + codec->hexword(cursor.frame) + codec->hexword(cursor.extent) +
-        codec->hexword(len cursor.label) + cursor.label + layerdeclaration(codec, cursor.layers);
+        codec->hexword(len cursor.label) + cursor.label + layerdeclaration(codec, cursor);
 }
 
 

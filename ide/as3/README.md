@@ -194,6 +194,12 @@ selected layer on every frame. Ctrl+Z and Ctrl+Y traverse visibility edits.
 Saving a changed scene writes its layer flags and rebuilds the frame-one
 SVG cover. Playback, onion skin and layer selection leave the file bytes intact.
 
+Use **Key** to copy the selected layer’s held drawing into a key at the
+current frame. **Blank** clears or inserts a key and **Remove** restores
+the preceding held drawing by deleting the current key. The first key
+can be cleared. Locked layers keep their key contents. Key edits and
+visibility edits share Ctrl+Z and Ctrl+Y history.
+
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC
 through FIR and links the movie with SWL. The `DesktopView.swlp` plan

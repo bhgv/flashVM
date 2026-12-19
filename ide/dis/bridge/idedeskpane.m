@@ -27,6 +27,7 @@ Idedeskpane: module
     ReadAppearance, ApplyAppearance: con iota + 60; # Query or apply the selected shape style.
     SceneOnion: con 62; # Toggle adjacent held exposures in the scene preview.
     SceneLayerNext, SceneLayerVisibility: con iota + 63; # Select or toggle a scene layer.
+    SceneKeyHold, SceneKeyBlank, SceneKeyRemove: con iota + 65; # Edit a root layer key.
     StrokePoints: con 0; # Five hex digits per logical point.
     StrokeTimed: con 1; # Appends six digits of elapsed time.
     StrokeOutline: con 2; # Canonical outline bytes.

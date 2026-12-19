@@ -15,7 +15,8 @@ package desktop {
         private var playback:*; // EN/RU: Play or pause caption / подпись воспроизведения.
         private var layerButton:*; // EN/RU: Selected layer action / действие выбранного слоя.
         private var nextLayer:*; // EN/RU: Layer selection button / кнопка выбора слоя.
-        private var layerVisible:Boolean; // EN/RU: A selected layer exists / слой выбран.
+        private var hasLayer:Boolean; // EN/RU: A selected layer exists / слой выбран.
+        private var keyState:String = ""; // EN/RU: Held, locked or explicit key / удерживаемый, заблокированный или явный ключ.
         private var readout:*; // EN/RU: Frame number and optional label / номер и метка кадра.
 
 
@@ -37,6 +38,15 @@ package desktop {
             this.addChild(this.layerButton);
             this.readout = this.caption("", 250, 230);
             this.addChild(this.readout);
+            var key:* = this.caption("Key", 3, 53);
+            var blank:* = this.caption("Blank", 58, 53);
+            var remove:* = this.caption("Remove", 113, 53);
+            key.y = 22;
+            blank.y = 22;
+            remove.y = 22;
+            this.addChild(key);
+            this.addChild(blank);
+            this.addChild(remove);
         }
 
 
@@ -57,9 +67,9 @@ package desktop {
 
         // EN: Paint one stationary hit cell according to the confirmed frame bounds.
         // RU: Нарисовать неподвижную кнопку с учётом подтверждённых границ таймлайна.
-        private function button(left:Number, enabled:Boolean):void {
+        private function button(left:Number, top:Number, width:Number, enabled:Boolean):void {
             this.graphics.beginFill(enabled ? 0x324b61 : 0x26374a);
-            this.graphics.drawRect(left, 0, 25, 20);
+            this.graphics.drawRect(left, top, width, 20);
             this.graphics.endFill();
         }
 
@@ -79,14 +89,15 @@ package desktop {
             var layer:String = fields.length == 2 ? fields[1] : "";
             var toggle:* = this.layerButton;
             var picker:* = this.nextLayer;
-            this.layerVisible = layer != "";
-            toggle.visible = this.layerVisible;
-            picker.visible = this.layerVisible;
+            this.hasLayer = layer != "";
+            toggle.visible = this.hasLayer;
+            picker.visible = this.hasLayer;
             toggle.text = layer.charAt(0) == "v" ? "Hide" : "Show";
-            field.text = String(this.frame) + " / " + String(this.extent) + "   " + label + "   " + layer.substr(1);
+            this.keyState = layer.charAt(1);
+            field.text = String(this.frame) + " / " + String(this.extent) + "   " + label + "   " + layer.substr(2);
             this.graphics.clear();
-            this.button(0, this.frame > 1);
-            this.button(26, this.frame < this.extent);
+            this.button(0, 0, 25, this.frame > 1);
+            this.button(26, 0, 25, this.frame < this.extent);
             this.graphics.beginFill(wire.charAt(0) == "T" ? 0x366e74 :
                 this.extent > 1 ? 0x324b61 : 0x26374a);
             this.graphics.drawRect(52, 0, 44, 20);
@@ -95,12 +106,15 @@ package desktop {
                 this.extent > 1 ? 0x324b61 : 0x26374a);
             this.graphics.drawRect(98, 0, 45, 20);
             this.graphics.endFill();
-            if (this.layerVisible) {
+            if (this.hasLayer) {
                 this.graphics.beginFill(0x324b61);
                 this.graphics.drawRect(145, 0, 48, 20);
                 this.graphics.drawRect(195, 0, 50, 20);
                 this.graphics.endFill();
             }
+            this.button(0, 22, 53, this.keyState == "h");
+            this.button(55, 22, 53, this.hasLayer && this.keyState != "l");
+            this.button(110, 22, 53, this.keyState == "k");
         }
 
 
@@ -109,6 +123,17 @@ package desktop {
         public function request(ticket:String, x:Number, y:Number, ctrl:Boolean, shift:Boolean):String {
             var control:* = this;
             var at:* = control.globalToLocal(new Point(x, y));
+            if (at.y >= 22 && at.y < 42 && at.x >= 0 && at.x < 163 && !ctrl && !shift) {
+                if (at.x >= 110 && this.keyState == "k") {
+                    return VectorTools.controlRequest(ticket, this.slot, x, y, 67);
+                }
+                if (at.x >= 55 && at.x < 108 && this.hasLayer && this.keyState != "l") {
+                    return VectorTools.controlRequest(ticket, this.slot, x, y, 66);
+                }
+                if (at.x < 53 && this.keyState == "h") {
+                    return VectorTools.controlRequest(ticket, this.slot, x, y, 65);
+                }
+            }
             if (at.y < 0 || at.y >= 20 || at.x < 0 || at.x >= 245 || shift) {
                 return "";
             }
@@ -118,10 +143,10 @@ package desktop {
             if (at.x >= 26 && at.x < 51 && this.frame < this.extent) {
                 return VectorTools.controlRequest(ticket, this.slot, x, y, ctrl ? 58 : 56);
             }
-            if (at.x >= 195 && this.layerVisible && !ctrl) {
+            if (at.x >= 195 && at.x < 245 && this.hasLayer && !ctrl) {
                 return VectorTools.controlRequest(ticket, this.slot, x, y, 64);
             }
-            if (at.x >= 145 && at.x < 193 && this.layerVisible && !ctrl) {
+            if (at.x >= 145 && at.x < 193 && this.hasLayer && !ctrl) {
                 return VectorTools.controlRequest(ticket, this.slot, x, y, 63);
             }
             if (at.x >= 98 && at.x < 143 && this.extent > 1 && !ctrl) {

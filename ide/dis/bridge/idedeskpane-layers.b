@@ -3,16 +3,16 @@
 # RU: Владеть правками видимости и историей плоской сцены SVG в векторном окне.
 
 
-# EN: Store layer names and bounded history as masks over the same checked tracks.
-# RU: Хранить имена и ограниченную историю в виде масок одних и тех же проверенных слоёв.
+# EN: Store layer selection and bounded history over the same checked tracks.
+# RU: Хранить выбор слоя и ограниченную историю одних и тех же проверенных слоёв.
 SceneLayerState: adt {
     names: array of string; # Root layer names in paint order / имена слоёв по порядку отрисовки.
     selected: int;          # Zero-based selected layer / индекс выделенного слоя.
     mask: int;              # Visible layer bits / биты видимости слоёв.
-    original: int;          # Mask at open time / маска при открытии.
+    original: string;       # Scene rows at open time / строки сцены при открытии.
     source: string;         # Original bytes used when the mask is restored / исходные байты.
-    undo: array of int;     # Prior masks / предыдущие маски.
-    redo: array of int;     # Redo masks / маски для повтора.
+    undo: array of string;  # Prior scene rows / предыдущие строки сцены.
+    redo: array of string;  # Redo scene rows / строки сцены для повтора.
     nundo: int;             # Undo length / длина истории отмены.
     nredo: int;             # Redo length / длина истории повтора.
 };
@@ -41,14 +41,15 @@ scenelayers(doc: ref Idevector->Document): ref SceneLayerState
     if (count == 0) {
         return nil;
     }
-    return ref SceneLayerState(names[:count], 0, mask, mask, doc.project, array[16] of int, array[16] of int, 0, 0);
+    return ref SceneLayerState(names[:count], 0, mask, doc.scene, doc.project, array[16] of string, array[16] of string, 0, 0);
 }
 
 
 # EN: Send the name and current visibility of the selected layer to its view.
 # RU: Передать имя и видимость выбранного слоя его представлению.
-layerdeclaration(codec: Uibridge, layers: ref SceneLayerState): string
+layerdeclaration(codec: Uibridge, cursor: ref SceneCursor): string
 {
+    layers := cursor.layers;
     if (layers == nil) {
         return "";
     }
@@ -56,7 +57,7 @@ layerdeclaration(codec: Uibridge, layers: ref SceneLayerState): string
     if (layers.mask & (1 << layers.selected)) {
         marker = "v";
     }
-    selected := marker + layers.names[layers.selected];
+    selected := marker + keymarker(cursor) + layers.names[layers.selected];
     return "l" + codec->hexword(len selected) + selected;
 }
 
@@ -78,21 +79,21 @@ visibilityrows(rows: string, names: array of string, mask: int): string
 
 # EN: Build a replacement scene and cover before publishing a new revision.
 # RU: Собрать замену сцены и обложки до публикации новой ревизии.
-applylayerstate(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
-    mask: int): int
+applyscenerows(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
+    rows: string): int
 {
     layers := cursor.layers;
     if (doc.revision == Sys->Maxint) {
         return 0;
     }
     candidate := *doc;
-    candidate.scene = visibilityrows(doc.scene, layers.names, mask);
+    candidate.scene = rows;
     (extent, nil, paths) := vector->sceneexposure(ref candidate, 1);
     if (extent == 0) {
         return 0;
     }
     result := layers.source;
-    if (mask != layers.original) {
+    if (rows != layers.original) {
         candidate.project = "";
         candidate.shapes = paths;
         cover := vector->svg(ref candidate);
@@ -105,7 +106,8 @@ applylayerstate(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->
         }
         result = cover[:line+1] + "  <metadata id=\"flashvm-scene-v1\">\n" +
             candidate.scene + "</metadata>\n" + cover[line+1:];
-        if (len array of byte result > Idevector->MaxSVG) {
+        (status, nil) := vector->parse(result);
+        if (status != Idevector->Ok) {
             return 0;
         }
     }
@@ -113,15 +115,19 @@ applylayerstate(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->
     doc.project = result;
     doc.scene = candidate.scene;
     doc.revision++;
-    layers.mask = mask;
+    layers.mask = scenelayers(doc).mask;
+    cursor.extent = extent;
+    if (cursor.frame > extent) {
+        cursor.frame = extent;
+    }
     showexposure(cursor, vector, doc, cursor.frame);
     return 1;
 }
 
 
-# EN: Save a prior mask, discarding the oldest mask when the history is full.
-# RU: Записать прежнюю маску, удаляя самую старую при заполнении истории.
-pushlayer(stack: array of int, used, mask: int): int
+# EN: Save prior scene rows, discarding the oldest entry when history is full.
+# RU: Записать прежние строки сцены, удаляя самую старую запись при заполнении истории.
+pushscene(stack: array of string, used: int, rows: string): int
 {
     if (used == len stack) {
         for (index := 1; index < used; index++) {
@@ -129,7 +135,7 @@ pushlayer(stack: array of int, used, mask: int): int
         }
         used--;
     }
-    stack[used++] = mask;
+    stack[used++] = rows;
     return used;
 }
 
@@ -147,13 +153,8 @@ layercommand(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Doc
         layers.selected = (layers.selected + 1) % len layers.names;
         return Idecore->Ok;
     }
-    old := layers.mask;
-    if (!applylayerstate(cursor, vector, doc, old ^ (1 << layers.selected))) {
-        return Idecore->Invalid;
-    }
-    layers.nundo = pushlayer(layers.undo, layers.nundo, old);
-    layers.nredo = 0;
-    return Idecore->Ok;
+    rows := visibilityrows(doc.scene, layers.names, layers.mask ^ (1 << layers.selected));
+    return editscenerows(cursor, vector, doc, rows);
 }
 
 
@@ -166,14 +167,32 @@ vectorhistory(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Do
         vector->history(doc, redo);
         return;
     }
-    old := layers.mask;
+    old := doc.scene;
     if (redo) {
-        if (layers.nredo > 0 && applylayerstate(cursor, vector, doc, layers.redo[layers.nredo - 1])) {
+        if (layers.nredo > 0 && applyscenerows(cursor, vector, doc, layers.redo[layers.nredo - 1])) {
             layers.nredo--;
-            layers.nundo = pushlayer(layers.undo, layers.nundo, old);
+            layers.nundo = pushscene(layers.undo, layers.nundo, old);
         }
-    } else if (layers.nundo > 0 && applylayerstate(cursor, vector, doc, layers.undo[layers.nundo - 1])) {
+    } else if (layers.nundo > 0 && applyscenerows(cursor, vector, doc, layers.undo[layers.nundo - 1])) {
         layers.nundo--;
-        layers.nredo = pushlayer(layers.redo, layers.nredo, old);
+        layers.nredo = pushscene(layers.redo, layers.nredo, old);
     }
+}
+
+
+# EN: Commit checked scene rows as one edit. An identical draft keeps Redo available.
+# RU: Применить проверенные строки одной правкой. Совпадающий снимок сохраняет Redo.
+editscenerows(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, rows: string): int
+{
+    prior := doc.scene;
+    if (rows == prior) {
+        return Idecore->Ok;
+    }
+    if (!applyscenerows(cursor, vector, doc, rows)) {
+        return Idecore->Invalid;
+    }
+    layers := cursor.layers;
+    layers.nundo = pushscene(layers.undo, layers.nundo, prior);
+    layers.nredo = 0;
+    return Idecore->Ok;
 }
