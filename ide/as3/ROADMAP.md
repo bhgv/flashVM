@@ -260,11 +260,14 @@ catalog opens static clip artwork for editing while keeping its linkage,
 scripts and placements. Native Close also retires a paused Dis session with
 a Watch page request queued.
 
+The nested timeline snapshot keeps embedded bitmap placements in paint
+order. A paired SDL replay sees the PNG above its contour, moves its key,
+applies a path edit, reopens the SVG and verifies the unchanged PNG in SWF 9.
+
 **Remaining acceptance**
 
 - Finish the remaining gesture and inspector scenarios, including crash reports
   and shutdown with pending debugger operations.
-- Support artwork and keys in nested timelines with bitmap exposures.
 - Verify zoom and physical touch before release.
 - Compare input latency and frame time under matching workloads, complete the
   installed-package matrix on x86-64, arm64 and riscv64, then make AS3 the default.

@@ -143,7 +143,7 @@ svgimportshape(label: string, attrs: array of string, style: SvgStyle, math: Mat
         return nil;
     }
     paint := array[] of {ink, opacity, lineopacity, -1};
-    return ref Shape(color, wide, fill, nodes, nil, 0, nil, id, paint);
+    return ref Shape(color, wide, fill, nodes, nil, 0, nil, id, paint, nil);
 }
 
 

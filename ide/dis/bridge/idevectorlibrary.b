@@ -111,8 +111,20 @@ librarycover(sys: Sys, rows: string): string
     if (cover == "") {
         return "";
     }
+    return scenewithcover(rows, cover);
+}
+
+
+# EN: Validate a complete SVG. Keep the scene authoritative if repeated cover images exceed its budget.
+# RU: Проверить полный SVG. Если копии растров обложки превышают бюджет, сохранить данные сцены.
+scenewithcover(rows, cover: string): string
+{
+    metadata := "  <metadata id=\"" + SceneId + "\">\n" + rows + "</metadata>\n";
+    if (len cover + len metadata > MaxSVG) {
+        cover = svg(create());
+    }
     first := librarylineend(cover, 0);
-    result := cover[:first] + "  <metadata id=\"" + SceneId + "\">\n" + rows + "</metadata>\n" + cover[first:];
+    result := cover[:first] + metadata + cover[first:];
     (status, nil) := parse(result);
     if (status != Ok) {
         return "";
@@ -120,13 +132,14 @@ librarycover(sys: Sys, rows: string): string
     return result;
 }
 
+
 # EN: Project isolated first-frame artwork through an ordinary SVG document.
 # RU: Показать изолированную графику первого кадра средствами обычного SVG.
 libraryimage(rows: string): string
 {
     page := create();
     page.scene = rows;
-    (extent, nil, art) := sceneexposure(page, 1);
+    (extent, nil, art) := mixedexposure(page, 1);
     if (!extent) {
         return "";
     }
@@ -175,14 +188,14 @@ librarycommit(doc: ref Document, slot: int, source: string): (string, string)
 libraryproject(sys: Sys, doc: ref Document, rows: string): (string, string)
 {
     project := withclipmetadata(doc, rows);
-    if (project == "") {
-        return ("", "");
-    }
-    if (libraryimage(rows) != libraryimage(doc.scene)) {
+    if (project == "" || libraryimage(rows) != libraryimage(doc.scene)) {
         cover := librarycover(sys, rows);
         if (cover != "") {
             project = cover;
         }
+    }
+    if (project == "") {
+        return ("", "");
     }
     return (project, rows);
 }

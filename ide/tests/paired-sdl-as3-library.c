@@ -10,6 +10,7 @@
 static int step;
 static int reopen;
 static int static_clip;
+static int mixed;
 static int frame_x;
 static int frame_y;
 static int ink_x;
@@ -154,6 +155,10 @@ static void advance(SDL_Renderer *renderer)
         {
             return;
         }
+        if (mixed && !paint(renderer, 0x0d92da))
+        {
+            return;
+        }
         if (reopen)
         {
             click(frame_x + 72, frame_y);
@@ -248,7 +253,11 @@ static void advance(SDL_Renderer *renderer)
         step = 24;
         break;
     case 19:
-        if (pixel(renderer, frame_x + 72, frame_y) != 0x366e74 || !paint(renderer, 0x229955)) { return; }
+        if (pixel(renderer, frame_x + 72, frame_y) != 0x366e74 || !paint(renderer, 0x229955) ||
+            (mixed && !paint(renderer, 0x0d92da)))
+        {
+            return;
+        }
         shelf_click(962, 60);
         break;
     case 20:
@@ -295,6 +304,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         if (present_real == NULL) { exit(2); }
         reopen = getenv("FVM_LIBRARY_REOPEN") != NULL;
         static_clip = getenv("FVM_LIBRARY_STATIC") != NULL;
+        mixed = getenv("FVM_LIBRARY_BITMAP") != NULL;
     }
     advance(renderer);
     present_real(renderer);

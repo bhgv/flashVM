@@ -202,7 +202,7 @@ mergebrush(doc: ref Document, raw: ref Shape): int
     footprint: array of byte;
     count := len doc.shapes - 1;
     if (exact != nil) {
-        outlined := ref Shape(raw.color, 0, 1, exact, nil, 0, nil, "", nil);
+        outlined := ref Shape(raw.color, 0, 1, exact, nil, 0, nil, "", nil, nil);
         footprint = shapearea(outlined, doc.work);
         if (!brushoverlaps(outlined, doc.shapes[:count])) {
             outlined.area = footprint;
@@ -250,7 +250,7 @@ mergebrush(doc: ref Document, raw: ref Shape): int
             if (original != nil) {
                 pieces = array[] of {original};
             } else if (merged > 0 && outline != nil) {
-                geometric := shapearea(ref Shape(raw.color, 0, 1, outline.nodes, nil, 0, nil, "", nil), doc.work);
+                geometric := shapearea(ref Shape(raw.color, 0, 1, outline.nodes, nil, 0, nil, "", nil, nil), doc.work);
                 pieces = paintregions(raw.color, geometric, outline.nodes, outline.modes, doc.work);
             }
             if (pieces == nil) {
@@ -341,7 +341,7 @@ brushoutline(doc: ref Document, path: string, deferred: int): int
             vertices++;
         }
     }
-    shape := ref Shape(doc.color, 0, 1, nodes, nil, 0, nil, "", nil);
+    shape := ref Shape(doc.color, 0, 1, nodes, nil, 0, nil, "", nil, nil);
     total := len nodes;
     overlaps := brushoverlaps(shape, doc.shapes);
     for (index = 0; index < len doc.shapes; index++) {

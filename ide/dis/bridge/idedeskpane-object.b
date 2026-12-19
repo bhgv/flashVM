@@ -101,7 +101,7 @@ refreshobjectscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevecto
     paths: array of ref Idevector->Shape)
 {
     projected: array of ref Idevector->Shape;
-    (cursor.extent, cursor.label, projected) = vector->sceneexposure(doc, cursor.frame);
+    (cursor.extent, cursor.label, projected) = paneexposure(cursor, vector, doc, cursor.frame);
     if (cursor.extent > 0) {
         paths = projected;
     }

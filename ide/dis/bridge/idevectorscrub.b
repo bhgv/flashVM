@@ -38,13 +38,29 @@ scrubshape(sys: Sys, name: string, fields: list of string): ref Shape
     if (name == "~") {
         name = "";
     }
-    return ref Shape(rgb, width, fill, nodes, nil, 0, nil, name, paint);
+    return ref Shape(rgb, width, fill, nodes, nil, 0, nil, name, paint, nil);
 }
 
 
 # EN: Read a checked project's supported asset definitions and project one frame.
 # RU: Прочитать поддерживаемые определения проекта и показать нужный кадр.
 sceneexposure(doc: ref Document, frame: int): (int, string, array of ref Shape)
+{
+    return projectexposure(doc, frame, 0);
+}
+
+
+# EN: Include projected bitmap leaves along with ordinary paths.
+# RU: Включить размещённые растры вместе с обычными контурами.
+mixedexposure(doc: ref Document, frame: int): (int, string, array of ref Shape)
+{
+    return projectexposure(doc, frame, 1);
+}
+
+
+# EN: Project one checked timeline with the requested bitmap support.
+# RU: Показать кадр проверенного таймлайна с заданной поддержкой растров.
+projectexposure(doc: ref Document, frame, mixed: int): (int, string, array of ref Shape)
 {
     if (doc == nil || doc.scene == "" || frame < 1 || frame > SceneFrames) {
         return (0, "", nil);
@@ -59,7 +75,7 @@ sceneexposure(doc: ref Document, frame: int): (int, string, array of ref Shape)
         return (0, "", nil);
     }
     identity := SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
-    return scrubtimeline(sys, root, assets, frame, frame - 1, identity, 0, nil);
+    return scrubtimeline(sys, root, assets, frame, frame - 1, identity, 0, nil, mixed);
 }
 
 
@@ -82,7 +98,7 @@ ScrubSpan: adt {
 # RU: Разрешить корневой или вложенный таймлайн по последним ключам видимых слоёв.
 # Вернуть нулевую длину, если рисунку нужна встроенная обложка.
 scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, frame, elapsed: int,
-    parent: SvgMatrix, depth: int, hit: ref ClipHit): (int, string, array of ref Shape)
+    parent: SvgMatrix, depth: int, hit: ref ClipHit, mixed: int): (int, string, array of ref Shape)
 {
     if (depth > SceneSlots) {
         return (0, "", nil);
@@ -109,7 +125,7 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
                 extent = number;
             }
         'L' =>
-            used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth, hit);
+            used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth, hit, mixed);
             if (used < 0) {
                 return (0, "", nil);
             }
@@ -148,7 +164,7 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
     if (extent == 0 || frame > extent) {
         return (0, "", nil);
     }
-    used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth, hit);
+    used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth, hit, mixed);
     if (used < 0) {
         return (0, "", nil);
     }
@@ -159,7 +175,7 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
 # EN: Expand one exposed layer. A single held key keeps its child clocks across parent loops.
 # RU: Развернуть экспозицию слоя. Одиночный удерживаемый ключ сохраняет ход дочерних клипов при повторе родителя.
 scrubtrack(sys: Sys, span: ref ScrubSpan, assets: array of ref ScrubAsset, shapes: array of ref Shape,
-    used, frame, elapsed: int, parent: SvgMatrix, depth: int, hit: ref ClipHit): int
+    used, frame, elapsed: int, parent: SvgMatrix, depth: int, hit: ref ClipHit, mixed: int): int
 {
     age := frame - span.key;
     if (span.keys == 1) {
@@ -194,7 +210,7 @@ scrubtrack(sys: Sys, span: ref ScrubSpan, assets: array of ref ScrubAsset, shape
             index++;
             continue;
         }
-        (valid, leaves) := scrubplacement(sys, fields, match, assets, age, parent, depth, span.flags, phase);
+        (valid, leaves) := scrubplacement(sys, fields, match, assets, age, parent, depth, span.flags, phase, mixed);
         if (!valid || used + len leaves > len shapes) {
             return -1;
         }

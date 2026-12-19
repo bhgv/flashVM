@@ -42,9 +42,13 @@ publish(codec: Uibridge, output: chan of array of byte, ticket, slot, revision: 
     for (index := 0; index < len parts; index++) {
         extent += len parts[index];
     }
+    version := Idedesktop->VectorVersion;
+    if (len parts && len parts[0] && parts[0][0] == 'r') {
+        version = Idedesktop->RasterVectorVersion;
+    }
     (valid, wire) := codec->encode(ref Uibridge->Message(codec->View, 0,
         Idedesktop->VectorBegin, ticket, slot, extent,
-        codec->hexword(revision) + codec->hexword(Idedesktop->VectorVersion)));
+        codec->hexword(revision) + codec->hexword(version)));
     if (!valid) {
         raise "fail: paired vector declaration encoding";
     }

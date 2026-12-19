@@ -39,11 +39,11 @@ probeclip(sys: Sys, hit: ref ClipHit, fields, match: list of string, flags: int,
     if (slot != 0) {
         quad = scrubquad(fields, match, flags, phase);
         if (quad != nil) {
-            art = ref Shape(0, 0, 1, quad, nil, 0, nil, "", nil);
+            art = ref Shape(0, 0, 1, quad, nil, 0, nil, "", nil, nil);
         }
     } else {
         (valid, paths) := scrubplacement(sys, fields, match, nil, 0,
-            SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 0, flags, phase);
+            SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 0, flags, phase, 0);
         if (valid) {
             art = paths[0];
         }
@@ -80,7 +80,7 @@ scenescopehit(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
     hit.x = x;
     hit.y = y;
     (extent, nil, nil) := scrubtimeline(sys, rows, assets, frame, age,
-        SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 0, hit);
+        SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 0, hit, 0);
     if (extent == 0 || hit.placement == "") {
         return nil;
     }

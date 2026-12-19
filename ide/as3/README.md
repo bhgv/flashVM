@@ -278,6 +278,10 @@ the key's paths and keeps placed instances. **Clip → Apply Timeline** updates
 the original scene. Save the SVG from the original scene window. For a
 static definition, choose **Preview** or **Edit Artwork** in its submenu.
 **Key → Apply Artwork** updates that definition in the original scene.
+In a nested timeline, placed PNG, JPEG and GIF images appear in their
+paint order alongside the paths. Moving a key moves its image placements.
+Editing the key artwork keeps those placements and the original embedded
+file. Saving the scene preserves the embedded bytes for SWF export.
 
 **Tasks** lists current windows with their dimensions or docked state.
 Selecting a row focuses or restores that window. In the descriptors, a

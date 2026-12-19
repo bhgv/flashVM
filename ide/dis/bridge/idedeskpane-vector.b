@@ -409,6 +409,9 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         colors := "";
         if (request.operation == Snapshot && request.text == "paired") {
             parts = vector->pairedparts(doc);
+            if (mode == 1 || mode == 3) {
+                parts = vector->rasterparts(doc, parts);
+            }
             colors = vectorpaint(codec, doc.shapes);
             colors = vectorpresentation(cursor, vector, doc, codec, colors);
         } else {

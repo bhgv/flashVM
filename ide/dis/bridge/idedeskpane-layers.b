@@ -120,7 +120,7 @@ applyscenerows(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
     }
     candidate := *doc;
     candidate.scene = doc.scene[:layers.offset] + rows;
-    (extent, nil, paths) := vector->sceneexposure(ref candidate, 1);
+    (extent, nil, paths) := paneexposure(cursor, vector, ref candidate, 1);
     if (extent == 0) {
         return 0;
     }
@@ -128,18 +128,8 @@ applyscenerows(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
     if (rows != layers.original) {
         candidate.project = "";
         candidate.shapes = paths;
-        cover := vector->svg(ref candidate);
-        line := 0;
-        while (line < len cover && cover[line] != '\n') {
-            line++;
-        }
-        if (line == len cover) {
-            return 0;
-        }
-        result = cover[:line+1] + "  <metadata id=\"flashvm-scene-v1\">\n" +
-            candidate.scene + "</metadata>\n" + cover[line+1:];
-        (status, nil) := vector->parse(result);
-        if (status != Idevector->Ok) {
+        result = vector->scenewithcover(candidate.scene, vector->svg(ref candidate));
+        if (result == "") {
             return 0;
         }
     }

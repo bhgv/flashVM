@@ -146,13 +146,13 @@ package desktop {
         // EN: Replay one verified snapshot in order, preserving subdivisions used by the AS2 renderer.
         // RU: Воспроизвести проверенный снимок по порядку с разбиением кривых как в AS2.
         public static function paint(wire:*, surface:*):void {
-            VectorDrawing.styled(wire, surface, "");
+            VectorDrawing.styled(wire, surface, "", null);
         }
 
 
         // EN: Replay accepted geometry and optional per-path paint from the same document snapshot.
         // RU: Отрисовать принятую геометрию и оформление контуров из того же снимка документа.
-        public static function styled(wire:*, surface:*, styles:*):void {
+        public static function styled(wire:*, surface:*, styles:*, rasters:*):void {
             var flags:Number = Math.floor(VectorDrawing.word(wire, 0) / 65536);
             var at:Number = 48 + ((flags & 1) != 0 ? 24 : 0);
             var stride:Number = (flags & 2) != 0 ? 56 : 40;
@@ -176,6 +176,7 @@ package desktop {
             var gradientEnd:Number = -1;
             var offset:Number = 0;
             var styled:Boolean = false;
+            var raster:* = null;
             var controls:* = stride == 56 ? [0, 0, 0, 0] : null;
             at = at + 8;
             ink.clear();
@@ -184,6 +185,11 @@ package desktop {
                 width = VectorDrawing.word(wire, at + 8);
                 fill = VectorDrawing.word(wire, at + 16) != 0;
                 nodes = VectorDrawing.word(wire, at + 24);
+                raster = rasters == null ? null : rasters[index];
+                if (raster != null && raster[0] == null) {
+                    at = at + 32 + stride * nodes;
+                    continue;
+                }
                 offset = 16 * index;
                 styled = styles.length >= offset + 16;
                 stroke = color;
@@ -210,7 +216,9 @@ package desktop {
                     } else {
                         ink.lineStyle();
                     }
-                    if (gradientEnd >= 0 && gradientEnd <= 16777215) {
+                    if (raster != null) {
+                        ink.beginBitmapFill(raster[0], raster[1], false, true);
+                    } else if (gradientEnd >= 0 && gradientEnd <= 16777215) {
                         VectorDrawing.gradient(ink, wire, at + 32, nodes, stride, color, gradientEnd, fillAlpha);
                     } else {
                         ink.beginFill(color, fillAlpha);

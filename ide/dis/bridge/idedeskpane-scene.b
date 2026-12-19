@@ -32,7 +32,7 @@ updatescene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docu
         cursor.frame = 1;
         cursor.onion = 0;
         paths: array of ref Idevector->Shape;
-        (cursor.extent, cursor.label, paths) = vector->sceneexposure(doc, 1);
+        (cursor.extent, cursor.label, paths) = paneexposure(cursor, vector, doc, 1);
         cursor.layers = nil;
         if (cursor.extent != 0) {
             cursor.layers = scenelayers(doc, vector, cursor.mode == 1);
@@ -153,11 +153,23 @@ scrubscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docum
 }
 
 
+# EN: Bound AS3 timelines can carry bitmap leaves on the extended snapshot.
+# RU: Привязанные таймлайны AS3 передают растры в расширенном снимке.
+paneexposure(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
+    frame: int): (int, string, array of ref Idevector->Shape)
+{
+    if (cursor.mode == 1 || cursor.mode == 3) {
+        return vector->mixedexposure(doc, frame);
+    }
+    return vector->sceneexposure(doc, frame);
+}
+
+
 # EN: Install checked drawing snapshots without changing source or undo.
 # RU: Установить проверенный снимок рисунка без изменения исходника и истории.
 showexposure(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, target: int): int
 {
-    (extent, label, paths) := vector->sceneexposure(doc, target);
+    (extent, label, paths) := paneexposure(cursor, vector, doc, target);
     if (extent == 0) {
         return 0;
     }
@@ -273,7 +285,7 @@ onioncopy(destination, source: array of ref Idevector->Shape, color: int)
     for (index := 0; index < len source; index++) {
         shape := source[index];
         destination[index] = ref Idevector->Shape(color, shape.width, shape.fill, shape.nodes,
-            nil, 0, nil, "", paint);
+            nil, 0, nil, "", paint, nil);
     }
 }
 

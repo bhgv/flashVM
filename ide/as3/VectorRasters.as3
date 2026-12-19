@@ -1,0 +1,148 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Read mixed snapshots and keep decoded bitmap resources on the display owner.
+ * RU: Читать смешанные снимки и держать декодированные растры у владельца отрисовки.
+ */
+package desktop {
+    import flash.display.BitmapData;
+    import flash.geom.Matrix;
+
+    public final class VectorRasters {
+        private var cache:*; // EN/RU: Last decoded resource at each slot / последний декодированный ресурс слота.
+
+        // EN: Start an empty cache on the display owner.
+        // RU: Создать пустой кэш у владельца отрисовки.
+        public function VectorRasters() {
+            this.cache = [];
+        }
+
+
+        // EN: Extract the ordinary drawing from a counted mixed snapshot or pass it through.
+        // RU: Извлечь контуры из смешанного снимка либо вернуть исходный поток.
+        public static function geometry(wire:*):String {
+            if (wire.charAt(0) != "r") {
+                return wire;
+            }
+            var size:Number = VectorDrawing.word(wire, 1);
+            if (!(size >= 56 && size <= 7571000 && 9 + size < wire.length)) {
+                return "";
+            }
+            return wire.substr(9, size);
+        }
+
+
+        // EN: Read counted bitmap definitions and affine placements after the geometry.
+        // Return only data that can be copied to the display owner.
+        // RU: Прочитать растровые определения и размещения после контуров.
+        // Возвращаются только данные, пригодные для передачи владельцу отрисовки.
+        private static function records(wire:*, geometry:String):* {
+            var definitions:* = [];
+            var placements:* = [];
+            var count:Number = 0;
+            var flags:Number = Math.floor(VectorDrawing.word(geometry, 0) / 65536);
+            var shapeCount:Number = VectorDrawing.word(geometry, (flags & 1) != 0 ? 72 : 48);
+            var rows:* = wire.substr(9 + geometry.length).split("\n");
+            var fields:* = null;
+            var matrix:* = null;
+            var slot:Number = 0;
+            var width:Number = 0;
+            var height:Number = 0;
+            var index:Number = 0;
+            var size:Number = 0;
+            var scalar:Number = 0;
+            var j:Number = 0;
+            if (rows.length > 49 || rows[rows.length - 1] != "") {
+                return null;
+            }
+            for (var i:Number = 0; i < rows.length - 1; i = i + 1) {
+                fields = rows[i].split("|");
+                if (fields[0] == "d" && fields.length == 5) {
+                    slot = Number(fields[1]);
+                    width = Number(fields[2]);
+                    height = Number(fields[3]);
+                    size = fields[4].length;
+                    if (!(slot >= 1 && slot <= 16 && slot == Math.floor(slot) &&
+                        width >= 1 && width <= 2880 && height >= 1 && height <= 2880 &&
+                        width == Math.floor(width) && height == Math.floor(height) &&
+                        width * height <= 1048576 && size >= 4 && size <= 262144 && size % 4 == 0) ||
+                        definitions[slot] != null) {
+                        return null;
+                    }
+                    definitions[slot] = [width, height, fields[4]];
+                } else if (fields[0] == "p" && fields.length == 4) {
+                    index = Number(fields[1]);
+                    slot = Number(fields[2]);
+                    matrix = fields[3].split(" ");
+                    if (!(index >= 0 && index < shapeCount && index == Math.floor(index)) ||
+                        matrix.length != 6 || definitions[slot] == null || placements[index] != null) {
+                        return null;
+                    }
+                    for (j = 0; j < 6; j = j + 1) {
+                        scalar = Number(matrix[j]);
+                        if (matrix[j] == "" || !(Math.abs(scalar) <= 1000000000)) {
+                            return null;
+                        }
+                        matrix[j] = scalar;
+                    }
+                    placements[index] = [slot, matrix];
+                    count = count + 1;
+                } else {
+                    return null;
+                }
+            }
+            return count > 0 ? [definitions, placements] : null;
+        }
+
+
+        // EN: Validate a candidate on the pane worker before it is painted.
+        // RU: Проверить снимок в рабочем потоке окна до отрисовки.
+        public static function valid(wire:*):Boolean {
+            var paths:String = VectorRasters.geometry(wire);
+            return paths != "" && VectorDrawing.valid(paths) &&
+                (wire.charAt(0) != "r" || VectorRasters.records(wire, paths) != null);
+        }
+
+
+        // EN: Resolve checked resources to owner-local pixels and matrices for one paint.
+        // RU: Разрешить проверенные ресурсы в локальные пиксели и матрицы одной отрисовки.
+        public function resolve(wire:*, geometry:String):* {
+            if (wire.charAt(0) != "r") {
+                return null;
+            }
+            var records:* = VectorRasters.records(wire, geometry);
+            if (records == null) {
+                return null;
+            }
+            var definitions:* = records[0];
+            var placements:* = records[1];
+            var cache:* = this.cache;
+            var decoder:* = BitmapData;
+            var entry:* = null;
+            var old:* = null;
+            var bitmap:* = null;
+            var placement:* = null;
+            var matrix:* = null;
+            var result:* = [];
+            for (var slot:Number = 1; slot <= 16; slot = slot + 1) {
+                entry = definitions[slot];
+                old = cache[slot];
+                if (entry != null && (old == null || old[0] != entry[2] ||
+                    old[1] != entry[0] || old[2] != entry[1])) {
+                    bitmap = decoder.decodeImage(entry[2]);
+                    if (bitmap != null && (bitmap.width != entry[0] || bitmap.height != entry[1])) {
+                        bitmap = null;
+                    }
+                    cache[slot] = [entry[2], entry[0], entry[1], bitmap];
+                }
+            }
+            for (var i:Number = 0; i < placements.length; i = i + 1) {
+                placement = placements[i];
+                if (placement != null) {
+                    old = cache[placement[0]];
+                    matrix = placement[1];
+                    result[i] = [old[3], new Matrix(matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5])];
+                }
+            }
+            return result;
+        }
+    }
+}

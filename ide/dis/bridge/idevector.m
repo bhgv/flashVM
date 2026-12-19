@@ -34,6 +34,13 @@ Idevector: module
 
 
     # Published paths and node arrays must not be mutated after insertion/history capture.
+    Raster: adt {
+        slot: int; # Source asset slot / слот исходного ресурса.
+        format, bytes: string; # SVG MIME suffix and canonical base64 / суффикс MIME и base64.
+        width, height: int; # Bitmap pixel dimensions / размеры растра в пикселях.
+        matrix: string; # Six affine coefficients in stage units / шесть коэффициентов преобразования.
+    };
+
     Shape: adt {
         color: int; # RGB24 fill, or stroke without fill.
         width: int; # Logical stroke width,0 disables it; otherwise1..32.
@@ -44,6 +51,7 @@ Idevector: module
         joins: array of int; # Immutable per-anchor0 cusp/1 smooth/2 symmetric; nil means cusp.
         objectid: string; # Case-sensitive SVG id, unique in the document or empty.
         paint: array of int; # Optional stroke RGB, two alpha percentages and gradient end RGB (-1 off).
+        raster: ref Raster; # Projected bitmap on an ordered quad / растр на рамке в порядке отрисовки.
     };
 
 
@@ -164,6 +172,9 @@ Idevector: module
     rootlayerstart: fn(rows: string): int;
     keyartdraft: fn(rows: string): string;
     keyartcommit: fn(rows, source: string): (int, string);
+    scenewithcover: fn(rows, cover: string): string;
+    mixedexposure: fn(doc: ref Document, frame: int): (int, string, array of ref Shape);
+    rasterparts: fn(doc: ref Document, parts: array of string): array of string;
     sceneexposure: fn(doc: ref Document, frame: int): (int, string, array of ref Shape); # Checked root vector scene.
     # EN/RU: Pick a visible clip in the root exposure / выбрать видимый клип корневой экспозиции.
     sceneclipat: fn(doc: ref Document, frame, x, y, nested: int): int;

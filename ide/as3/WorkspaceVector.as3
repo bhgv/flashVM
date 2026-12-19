@@ -23,6 +23,8 @@ package desktop {
         private var paths:*; // EN/RU: Vector draw commands owned by the UI / контуры владельца UI.
         private var requested:* = null; // EN/RU: Latest copied geometry / последняя копия геометрии.
         private var flight:* = null; // EN/RU: Geometry being checked / геометрия на проверке.
+        private var rasters:*; // EN/RU: View-owned decoded bitmap cache / кэш пикселей владельца вида.
+        private var geometry:String = ""; // EN/RU: Accepted plain geometry / принятые контуры.
         private var drawn:* = null; // EN/RU: Geometry last painted / последняя отрисованная геометрия.
         private var requestedPaint:String = ""; // EN/RU: Paint metadata for the candidate / оформление ожидающей геометрии.
         private var drawnPaint:String = ""; // EN/RU: Paint metadata applied with the accepted geometry / оформление принятой геометрии.
@@ -50,6 +52,7 @@ package desktop {
             var output:* = new Channel("local", 1);
             var viewport:* = new Sprite();
             this.paths = new Sprite();
+            this.rasters = new VectorRasters();
             viewport.mouseEnabled = false;
             viewport.mouseChildren = false;
             viewport.addChild(this.paths);
@@ -68,7 +71,7 @@ package desktop {
         public static asinc function validate(input:*, output:*):void {
             var geometry:* = input.recv();
             while (geometry != null && geometry != "") {
-                output.send(VectorDrawing.valid(geometry));
+                output.send(VectorRasters.valid(geometry));
                 geometry = input.recv();
             }
             output.close();
@@ -111,13 +114,13 @@ package desktop {
             var viewport:* = this.viewport;
             var tools:* = this.tools;
             var figures:* = this.figures;
-            var tool:Number = VectorDrawing.word(this.drawn, 0) % 65536;
-            var color:Number = VectorDrawing.word(this.drawn, 8);
-            var width:Number = VectorDrawing.word(this.drawn, 16);
-            var style:Number = VectorDrawing.word(this.drawn, 24);
+            var tool:Number = VectorDrawing.word(this.geometry, 0) % 65536;
+            var color:Number = VectorDrawing.word(this.geometry, 8);
+            var width:Number = VectorDrawing.word(this.geometry, 16);
+            var style:Number = VectorDrawing.word(this.geometry, 24);
             var timeline:* = this.timeline;
             var scene:String = this.drawnTimeline;
-            VectorDrawing.viewport(this.drawn, this.paths, pane, viewport, scene == "" ? 0 : 86);
+            VectorDrawing.viewport(this.geometry, this.paths, pane, viewport, scene == "" ? 0 : 86);
             pane.addChild(viewport);
             if (scene != "") {
                 if (tools.parent == pane) {
@@ -183,6 +186,7 @@ package desktop {
             var input:* = this.inbox;
             var changed:Boolean = false;
             var pane:* = this.pane;
+            var rasters:* = this.rasters;
             if (this.flight != null && out.pending() != 0) {
                 if (out.recv(1)) {
                     if (this.flight == this.requested) {
@@ -191,7 +195,9 @@ package desktop {
                         this.drawnPaint = this.requestedPaint;
                         this.drawnOpacity = this.requestedOpacity;
                         this.drawnTimeline = this.requestedTimeline;
-                        VectorDrawing.styled(this.drawn, this.paths, this.drawnPaint);
+                        this.geometry = VectorRasters.geometry(this.drawn);
+                        VectorDrawing.styled(this.geometry, this.paths, this.drawnPaint,
+                            rasters.resolve(this.drawn, this.geometry));
                         this.shelfEpoch = this.shelfEpoch + 1;
                         if (pane != null) {
                             this.show(pane);

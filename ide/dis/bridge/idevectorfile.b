@@ -17,6 +17,10 @@ svg(doc: ref Document): string
     result := "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1000\" height=\"600\" viewBox=\"0 0 1000 600\">\n";
     for (i := 0; i < len doc.shapes; i++) {
         shape := doc.shapes[i];
+        if (shape.raster != nil) {
+            result += rasterimage(shape.raster);
+            continue;
+        }
         encoded := codec->hexword(shape.color);
         color := "#" + encoded[2:];
         fill := "none";
@@ -359,6 +363,6 @@ parsecanonical(text: string): (int, ref Document)
                 joins[part] = modes[part]-'0';
             }
         }
-        storage[count++] = ref Shape(rgb, wide, fill != "none", nodes, nil, 0, joins, object, paint);
+        storage[count++] = ref Shape(rgb, wide, fill != "none", nodes, nil, 0, joins, object, paint, nil);
     }
 }

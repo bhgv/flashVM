@@ -157,9 +157,10 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return DateOperation(*this).static_method(key, count, args, out);
     }
-    if (id == NativePoint)
+    if (id == NativePoint || id == NativeBitmapData)
     {
-        return BitmapOperation(*this).method(*receiver.object, PointType, key, count, args, out, true);
+        const Type type = id == NativePoint ? PointType : BitmapDataType;
+        return BitmapOperation(*this).method(*receiver.object, type, key, count, args, out, true);
     }
     if (id == NativeMath)
     {

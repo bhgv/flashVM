@@ -13,6 +13,7 @@ ScrubAsset: adt {
     top: int;                # Registration top / верхняя граница размещения.
     width: int;              # Positive extent on X / длина по X.
     height: int;             # Positive extent on Y / длина по Y.
+    format: string;          # Embedded image format / формат встроенного изображения.
     bitmap: string;          # Checked embedded bytes in base64 / проверенные байты в base64.
 };
 
@@ -29,7 +30,7 @@ scrubassets(sys: Sys, rows: list of string): (int, list of string, array of ref 
         'B' =>
             fields := sceneitems(sys, row, "|", 7);
             slot := int fields[1] - 1;
-            assets[slot] = ref ScrubAsset(nil, nil, 1, 0, 0, int fields[4], int fields[5], fields[6]);
+            assets[slot] = ref ScrubAsset(nil, nil, 1, 0, 0, int fields[4], int fields[5], fields[3], fields[6]);
         'G' =>
             fields := sceneitems(sys, row, "|", 4);
             slot := int fields[1] - 1;
@@ -63,7 +64,7 @@ scrubassets(sys: Sys, rows: list of string): (int, list of string, array of ref 
             if (height < 1) {
                 height = 1;
             }
-            assets[slot] = ref ScrubAsset(art, nil, 1, left, top, width, height, "");
+            assets[slot] = ref ScrubAsset(art, nil, 1, left, top, width, height, "", "");
         'T' =>
             header := sceneitems(sys, row, "|", 7);
             slot := int header[1] - 1;
@@ -71,7 +72,7 @@ scrubassets(sys: Sys, rows: list of string): (int, list of string, array of ref 
             if (extent == 0) {
                 return (0, nil, nil);
             }
-            assets[slot] = ref ScrubAsset(nil, body, extent, 0, 0, int header[5], int header[6], "");
+            assets[slot] = ref ScrubAsset(nil, body, extent, 0, 0, int header[5], int header[6], "", "");
             rows = ending;
         * =>
             root = row :: root;
@@ -119,7 +120,7 @@ scrubgroup(sys: Sys, rows: list of string, count: int): (list of string, ref Scr
         if (reader.bad || len nodes == 0) {
             return (nil, nil);
         }
-        outline := ref Shape(0, 0, 0, nodes, nil, 0, nil, "", nil);
+        outline := ref Shape(0, 0, 0, nodes, nil, 0, nil, "", nil, nil);
         (x0, y0, x1, y1) := editbounds(outline);
         if (i == 0 || x0 < left) {
             left = x0;
@@ -142,7 +143,7 @@ scrubgroup(sys: Sys, rows: list of string, count: int): (list of string, ref Scr
     if (bottom == top) {
         bottom++;
     }
-    return (rows, ref ScrubAsset(nil, scrubrows(body), 1, left, top, right-left, bottom-top, ""));
+    return (rows, ref ScrubAsset(nil, scrubrows(body), 1, left, top, right-left, bottom-top, "", ""));
 }
 
 
@@ -189,7 +190,7 @@ scrubmatrix(asset: ref ScrubAsset, quad: array of Node): SvgMatrix
 # EN: Resolve one placement with its registered matrix and independent clip age.
 # RU: Разрешить размещение с матрицей привязки и собственным временем клипа.
 scrubplacement(sys: Sys, fields, match: list of string, assets: array of ref ScrubAsset, age: int,
-    parent: SvgMatrix, depth, flags: int, phase: real): (int, array of ref Shape)
+    parent: SvgMatrix, depth, flags: int, phase: real, mixed: int): (int, array of ref Shape)
 {
     name := hd fields;
     slot := int hd tl fields;
@@ -211,7 +212,7 @@ scrubplacement(sys: Sys, fields, match: list of string, assets: array of ref Scr
         return (1, array[] of {art});
     }
     asset := assets[slot-1];
-    if (asset == nil || asset.bitmap != "") {
+    if (asset == nil || (asset.bitmap != "" && !mixed)) {
         return (0, nil);
     }
     quad := scrubquad(fields, match, flags, phase);
@@ -219,13 +220,16 @@ scrubplacement(sys: Sys, fields, match: list of string, assets: array of ref Scr
         return (0, nil);
     }
     matrix := svgcompose(parent, scrubmatrix(asset, quad));
+    if (asset.bitmap != "") {
+        return (1, array[] of {scrubraster(sys, asset, slot, matrix)});
+    }
     if (asset.art != nil) {
         if (depth > 0 || name == "~") {
             name = "";
         }
         return (1, array[] of {scrubtransform(asset.art, matrix, name)});
     }
-    (extent, nil, paths) := scrubtimeline(sys, asset.rows, assets, 1 + age % asset.extent, age, matrix, depth+1, nil);
+    (extent, nil, paths) := scrubtimeline(sys, asset.rows, assets, 1 + age % asset.extent, age, matrix, depth+1, nil, mixed);
     return (extent > 0, paths);
 }
 

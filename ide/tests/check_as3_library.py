@@ -3,6 +3,7 @@
 Редактировать черновики MovieClip, переоткрыть сохранённый SVG и экспортировать SWF 9.
 """
 import argparse
+import base64
 import os
 from pathlib import Path
 import shutil
@@ -12,6 +13,7 @@ from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
 from check_as3_scene_export import read_movie, records
+from check_scene_authoring import picture
 from check_paired_run_console import ROOT, paired_exchange
 from paired_as3_svg_scenes import NESTED
 
@@ -29,6 +31,16 @@ def fixture():
     ))
 
 
+
+# EN: Place a real embedded bitmap in front of one contour in the nested clip.
+# RU: Поместить встроенный PNG перед контуром во вложенном клипе.
+def mixed_fixture():
+    encoded = base64.b64encode(picture()).decode("ascii")
+    source = fixture()
+    source = source.replace("T|2|Pulse", f"B|6|Pixels|png|96|64|{encoded}\nT|2|Pulse")
+    image = "P|pixels|6|0|0|1|~|M 40 4 L 96 4 L 96 58 L 40 58 Z\n"
+    return source.replace("P|stamp|", image + "P|stamp|").replace("K|3\n", image + "K|3\n", 1)
+
 def run_paired(args, assets, work, mode, source, marker, replay=None):
     work.mkdir()
     original = work / "Scene.svg"
@@ -40,6 +52,8 @@ def run_paired(args, assets, work, mode, source, marker, replay=None):
 
     def player(connection):
         setting = (f"FVM_LIBRARY_{replay}=1",) if replay else ()
+        if "B|6|Pixels|" in source and replay != "STATIC":
+            setting += ("FVM_LIBRARY_BITMAP=1",)
         return ("env", "LD_PRELOAD=" + str(args.native_events), *setting, args.player, *connection, mode, "--window")
 
     paired_exchange(work, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
@@ -56,10 +70,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "player", "native-events", "limbo"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    parser.add_argument("--bitmap", action="store_true", help="exercise the nested bitmap and its paint order")
     args = parser.parse_args()
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
-    source = fixture()
+    source = mixed_fixture() if args.bitmap else fixture()
     with TemporaryDirectory(prefix="paired-as3-library-") as directory:
         root = Path(directory)
         assets = root / "assets"
@@ -91,6 +106,10 @@ def main():
                         expected[first + len("K|2\n"):next_key] + expected[next_key + len("K|3\n"):])
             if rows != expected:
                 raise RuntimeError(f"{mode}: unrelated scene records changed:\n{rows}")
+            if args.bitmap:
+                image = ElementTree.fromstring(saved).find("{http://www.w3.org/2000/svg}image")
+                if image is None or base64.b64decode(image.attrib["href"].partition(",")[2]) != picture():
+                    raise RuntimeError(f"{mode}: the saved first-frame SVG cover lost its bitmap")
             # EN/RU: Compare exports of identical authored bytes, independent of SDL stroke timing.
             # Сравнивать экспорт одних и тех же байтов независимо от времени событий штриха SDL.
             if export_source is None:
@@ -105,6 +124,8 @@ def main():
             if (classes != expected_classes or sum(tag == 82 for tag, _ in tags) != len(expected_classes)
                     or sum(tag == 39 for tag, _ in tags) != 4):
                 raise RuntimeError(f"{mode}: exported film lost a definition or generated an unauthored stop")
+            if args.bitmap and not any(tag == 21 and data[2:] == picture() for tag, data in tags):
+                raise RuntimeError(f"{mode}: export did not retain the embedded PNG bytes")
             if prior is not None and swf != prior:
                 raise RuntimeError("SWF 9 bytes differ between the interpreter and JIT")
             static_work = root / (mode[2:] + "-static")

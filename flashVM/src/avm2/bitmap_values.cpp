@@ -102,6 +102,7 @@ const AssetMethod Methods[] = {
 }; /* Shared native methods with AS3 coercions at their boundary. */
 
 const AssetMethod ClassMethods[] = {
+    {"decodeImage", BitmapDataType, 1, 1, {StringType}, false},
     {"distance", PointType, 2, 2, {PointType, PointType}, false},
     {"interpolate", PointType, 3, 3, {PointType, PointType, NumberType}, false},
     {"polar", PointType, 2, 2, {NumberType, NumberType}, false}
@@ -398,7 +399,7 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
             return raise_error(context, NativeArgumentError, "Invalid source BitmapData", BitmapError);
         }
     }
-    if (type == BitmapDataType && !live_bitmap(&target))
+    if (!class_side && type == BitmapDataType && !live_bitmap(&target))
     {
         if (core_name(name, "dispose"))
         {
@@ -471,7 +472,7 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
     if (class_side)
     {
         const fvm_detail::map<fvm_detail::string, FVM_NativeEntry>::const_iterator factory =
-            context->constructors.find(PointFactory);
+            context->constructors.find(type == BitmapDataType ? "flash.display.BitmapData" : PointFactory);
         if (factory == context->constructors.end() || !factory->second.root)
         {
             return FVM_NOT_FOUND;

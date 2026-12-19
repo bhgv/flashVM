@@ -22,3 +22,6 @@ captured variable. Codecs require the image-enabled FlashVM build profile.
 The [SVG image importer](../../ide/as2/desktop-paired-svg-image-task.as) reads
 bounded bytes from the mounted workspace and uses this method for validation
 and display.
+
+The extension is available to AS2 and AS3. The [AS3 timeline renderer](../../ide/as3/VectorRasters.as3)
+caches the decoded bitmap by asset slot and uses it with the placement matrix for the current frame.
